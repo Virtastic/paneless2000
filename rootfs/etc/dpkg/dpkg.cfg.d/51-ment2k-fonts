@@ -1,0 +1,3 @@
+# The Chinese, Japanese and Korean fonts without their serif half (54 MB): Noto Sans CJK shows every one of these characters.
+# Remove this file and reinstall fonts-noto-cjk to get it back.
+path-exclude=/usr/share/fonts/opentype/noto/NotoSerifCJK*

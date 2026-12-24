@@ -468,6 +468,10 @@ def build(stage, since):
                     os.chown(dst, 0, 0)
         files.append(e)
 
+    left_out = []                       # dpkg itself keeps these files out (path-exclude): no diversion needed
+    for f in glob.glob('/etc/dpkg/dpkg.cfg.d/*-ment2k-*'):
+        left_out += [l.strip().split('=', 1)[1] for l in open(f) if l.startswith('path-exclude=')]
+
     if os.path.isdir(FILES):
         shutil.rmtree(FILES)
     os.makedirs(FILES)
@@ -486,6 +490,8 @@ def build(stage, since):
                 continue
             kw = dict(pkgs=[pkg], stock=md5, listed=listed)
             if not os.path.lexists(p):
+                if any(fnmatch.fnmatchcase(p, x) for x in left_out):
+                    continue
                 if not p.startswith(('/usr/share/doc/', '/usr/share/man/', '/usr/share/info/', '/usr/share/locale/')):
                     add('absent', p, **kw)
             elif touched(p) and (os.path.islink(p) or digest(p, 'md5') != md5):

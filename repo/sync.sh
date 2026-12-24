@@ -33,7 +33,7 @@ sync() {
   done
   # -c: compare contents, because the clone's copies of some files are rewritten below. "P" = never delete these in the clone.
   rsync -rlpc --delete --filter='P /.git' --filter='P *.msi' --exclude-from="$HERE/repo/gitignore" "$HERE/" "$CLONE/"
-  cp "$HERE/repo/README.md" "$CLONE/README.md"
+  cp "$HERE/repo/README.md" "$HERE/repo/NOTICE.md" "$HERE/repo/LICENSE" "$CLONE/"      # GitHub looks for them at the top
   cp "$HERE/repo/gitignore" "$CLONE/.gitignore"
   cp "$HERE/repo/gitattributes" "$CLONE/.gitattributes"
   # git keeps neither empty folders nor modes other than 644/755: written down here, repo/prepare-clone.sh puts them back

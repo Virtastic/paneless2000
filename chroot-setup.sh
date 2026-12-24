@@ -28,7 +28,7 @@ PKGS=(
   python3-pil                                            # renders boot artwork; used by the art importer
   libcanberra-gtk3-module gnome-session-canberra sound-theme-freedesktop   # Win2K event sounds
   pulseaudio-utils pipewire-bin alsa-utils python3-gi gir1.2-gtk-3.0 libglib2.0-bin   # players, Shut Down dialog, gdbus
-  gtkterm hardinfo bleachbit orca                          # Start menu backends: HyperTerminal, System Information, Disk Cleanup, Narrator
+  gtkterm orca                                           # Start menu backends: HyperTerminal, Narrator
 )
 avail=()
 for p in "${PKGS[@]}"; do
@@ -36,13 +36,24 @@ for p in "${PKGS[@]}"; do
 done
 apt-get "${APT[@]}" install -y -qq --no-install-recommends "${avail[@]}" >/dev/null
 # Not Windows 2000 programs, and the owner does not want them (2026-12-22). Their own libraries go with the autoremove at the end.
+# Unused (user, 2026-12-24: "take them out"): kernel developers' tools, the old help viewer, LibreOffice's spare pictures, and programs whose
+# Windows 2000 counterpart is ours. Installed machines keep them (update/make-update). Keep cpp (xrdb, so the whole desktop, needs it),
+# the compiler (the games installer builds with it) and xfburn (the only program that writes CDs).
+UNUSED=(linux-perf bpftrace bpfcc-tools python3-bpfcc libbpfcc bpftool trace-cmd ubuntu-kernel-accessories gdb libc6-dbg libclang-cpp21 libclang1-21
+        yelp yelp-xsl libyelp-1-0 libwebkitgtk-6.0-4 libjavascriptcoregtk-6.0-1
+        libreoffice-style-yaru libreoffice-style-elementary
+        sgt-puzzles sgt-launcher gnome-mines gnome-sudoku mate-calc mate-calc-common xfce4-taskmanager catfish gucharmap gnome-font-viewer
+        baobab xfce4-dict mugshot menulibre gigolo gnome-accessibility-themes libgtk-4-bin memtest86+)
 NOTWIN=()
 for p in hexchat hexchat-common hexchat-lua hexchat-perl hexchat-plugins hexchat-python3 gimp gimp-data libgimp-3.0-0 gir1.2-gimp-3.0 \
          transmission-gtk transmission-common rhythmbox rhythmbox-data rhythmbox-plugins rhythmbox-plugin-alternative-toolbar librhythmbox-core10 \
-         xubuntu-docs; do
+         xubuntu-docs "${UNUSED[@]}"; do
   [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | cut -c1-2)" = ii ] && NOTWIN+=("$p")
 done
-[ ${#NOTWIN[@]} = 0 ] || apt-get "${APT[@]}" purge -y -qq "${NOTWIN[@]}" >/dev/null || echo "  !! HexChat, GIMP, Transmission, Rhythmbox or the Xubuntu help could not be removed"
+[ ${#NOTWIN[@]} = 0 ] || apt-get "${APT[@]}" purge -y -qq "${NOTWIN[@]}" >/dev/null || echo "  !! HexChat, GIMP, Transmission, Rhythmbox, the Xubuntu help or the unused programs could not be removed"
+for p in xubuntu-desktop-minimal xfce4-session x11-xserver-utils atril cpp gcc xfburn libreoffice-writer; do   # nothing else may go with them
+  dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | grep -q ^ii || { echo "  !! slim: $p was removed too"; exit 1; }
+done
 
 log "MENT2K theme files"
 install -d /usr/share/themes /usr/share/icons /usr/share/ment2k
@@ -129,7 +140,7 @@ gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
 
 log "Everyday Win2K: Getting Started, Help, Windows Update, tray volume/power, wallpapers"
 apt-get "${APT[@]}" install -y -qq --no-install-recommends gir1.2-webkit2-4.1 packagekit gir1.2-packagekitglib-1.0 \
-  gir1.2-upowerglib-1.0 upower pulseaudio-utils wmctrl catfish network-manager-gnome mate-polkit >/dev/null || echo "  !! some everyday packages missing"
+  gir1.2-upowerglib-1.0 upower pulseaudio-utils wmctrl network-manager-gnome mate-polkit >/dev/null || echo "  !! some everyday packages missing"
 cp -a "$S/everyday/rootfs/." /
 chmod 755 /usr/local/bin/ment2k-welcome /usr/local/bin/ment2k-help /usr/local/bin/ment2k-windowsupdate \
           /usr/local/bin/ment2k-tray /usr/local/bin/ment2k-everyday-setup
@@ -137,7 +148,7 @@ chmod 755 /usr/local/bin/ment2k-welcome /usr/local/bin/ment2k-help /usr/local/bi
 log "Win2K accessories: Calculator, Paint, Minesweeper, Solitaire, FreeCell, Sound Recorder, Media Player, Character Map"
 apt-get "${APT[@]}" install -y -qq --no-install-recommends python3-gi-cairo python3-cairo gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
   gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-gtk3 \
-  gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
+  gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
 cp -a "$S/accessories/rootfs/." /
 cp -a "$S/accessories2/rootfs/." /      # original cards, icons and dialog layouts, saver textures, help topics
 chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bin/ment2k-sol \
@@ -145,7 +156,7 @@ chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bi
   /usr/local/bin/ment2k-mplayer2 /usr/local/bin/ment2k-charmap /usr/local/bin/ment2k-import-cards
 python3 -m compileall -q /usr/lib/ment2k-accessories
 mkdir -p /usr/local/share/applications
-for d in abiword org.xfce.ristretto gtkterm gucharmap; do
+for d in org.xfce.ristretto gtkterm gucharmap; do
   [ -f /usr/share/applications/$d.desktop ] && sed '/^NoDisplay=/d; /^\[Desktop Entry\]/a NoDisplay=true' /usr/share/applications/$d.desktop \
     > /usr/local/share/applications/$d.desktop
 done
@@ -793,12 +804,12 @@ python3 -I "$S/slim/drop-snaps.py" / bare firefox firmware-updater gnome-46-2404
 log "slim: firmware for servers, network switches and ARM chips (list: /etc/dpkg/dpkg.cfg.d/50-ment2k-firmware)"
 n=0
 while IFS= read -r p; do
-  case "$p" in /usr/lib/firmware/?*) ;; *) echo "  !! slim: not a firmware path: $p"; continue ;; esac
+  case "$p" in /usr/lib/firmware/?*|/usr/share/fonts/?*) ;; *) echo "  !! slim: not a firmware or font path: $p"; continue ;; esac
   for f in ${p%/\*}; do                      # a folder, or the files a pattern stands for
     if [ -e "$f" ]; then rm -rf -- "$f"; n=$((n+1)); fi
   done
-done < <(sed -n 's/^path-exclude=//p' /etc/dpkg/dpkg.cfg.d/50-ment2k-firmware)
-[ "$n" -ge 17 ] || echo "  !! slim: only $n firmware folders found, linux-firmware changed its layout"
+done < <(sed -n 's/^path-exclude=//p' /etc/dpkg/dpkg.cfg.d/50-ment2k-firmware /etc/dpkg/dpkg.cfg.d/51-ment2k-fonts)
+[ "$n" -ge 19 ] || echo "  !! slim: only $n folders and files found, a package changed its layout"
 
 log "cleanup"
 apt-mark manual libinih1 >/dev/null || echo "  !! libinih1 missing"      # xfsprogs in the live layer (installer) needs it; it came with GIMP. build.sh prints "!! live:" when more is missing

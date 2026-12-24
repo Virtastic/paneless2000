@@ -162,7 +162,7 @@ class FolderWindow(Gtk.ApplicationWindow):
         tbtn('Forward', 'go-next')
         tbtn('Up', 'go-up', self._up)
         tb.insert(Gtk.SeparatorToolItem(), -1)
-        tbtn('Search', 'system-search', lambda: self._first(['catfish']), True)
+        tbtn('Search', 'system-search', lambda: self._first(['ment2k-search', 'catfish']), True)
         tbtn('Folders', 'folder', lambda: self._first(['thunar']), True)
         tbtn('History', 'document-open-recent', lambda: None, True)
         tb.insert(Gtk.SeparatorToolItem(), -1)

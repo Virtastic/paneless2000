@@ -1,71 +1,192 @@
-# Paneless 2000 (branch `windows-2000`)
+<div align="center">
 
-Scripts and files that turn the stock Xubuntu 26.04.1 live ISO into an installer ISO that looks and behaves like
-Windows 2000 Professional, tuned for the Google Pixelbook 2017 ("eve"). It also starts in a virtual machine and on other PCs.
+# Paneless 2000
 
-> **Keep this repository private.** It holds Microsoft's Windows 2000 artwork, icons, wallpapers, sounds, texts and fonts
-> (Tahoma, Arial, Times New Roman, Verdana and others). They are for one personal image and may not be published or passed on.
-> The same goes for the ISO that comes out of it.
+**by [Virtastic](https://github.com/Virtastic)**
 
-## Build
+A modern Xubuntu 26.04 system that looks and works like a classic desktop from the year 2000,
+tuned for the Google Pixelbook 2017.
 
-You need a Linux PC with root rights, about 30 GB of free space in `/var/tmp`, an internet connection (the build fetches
-Ubuntu packages and five GitHub projects at fixed commits, listed in `build.sh`), and these programs:
-`unsquashfs`, `mksquashfs`, `xorriso`, `git`, `cpio`, `rsync`, `python3`, `curl`.
+[![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://github.com/Virtastic)
+[![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://github.com/Virtastic/paneless2000/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-a6192e?style=for-the-badge)](LICENSE)
 
-1. Download `xubuntu-26.04.1-desktop-amd64.iso` from xubuntu.org and check its checksum.
-2. Clone this branch and prepare the clone once:
+[![Base: Xubuntu 26.04.1](https://img.shields.io/badge/base-Xubuntu%2026.04.1-0044aa)](https://xubuntu.org)
+[![Architecture: x86-64](https://img.shields.io/badge/architecture-x86--64-555555)](#what-you-need)
+[![Firmware: UEFI](https://img.shields.io/badge/firmware-UEFI-555555)](#what-you-need)
+[![Tuned for: Pixelbook 2017](https://img.shields.io/badge/tuned%20for-Pixelbook%202017-555555)](#what-you-need)
+[![Desktop: Xfce 4.20](https://img.shields.io/badge/desktop-Xfce%204.20-2284f2)](https://xfce.org)
+[![Not affiliated with Microsoft](https://img.shields.io/badge/Microsoft-not%20affiliated-lightgrey)](#not-affiliated-with-microsoft)
 
-   ```
+[Download](#download) · [Install](#install) · [Update](#update) · [Build it yourself](#build-it-yourself) · [License](#license)
+
+<img src="repo/media/start-menu.png" width="800" alt="The desktop with the Start menu open">
+
+</div>
+
+> [!IMPORTANT]
+> **Paneless 2000 is not a Microsoft product.** It is an independent project by Virtastic. It is not affiliated with, authorized,
+> sponsored, endorsed or supported by Microsoft Corporation. [Read the full notice](#not-affiliated-with-microsoft).
+
+> [!WARNING]
+> **This repository is private, and has to stay so in its present form.** The branch `windows-2000` and the ISO made from it contain
+> artwork, icons, sounds, texts and fonts that belong to Microsoft. The license below does not cover them, and nobody
+> may publish them or pass them on.
+
+## What it is
+
+Paneless 2000 takes the stock Xubuntu live ISO and turns it into a new installer ISO. The kernel, the drivers, the security updates
+and the package system stay Ubuntu's. What you see and click is rebuilt: start-up, logon, desktop, taskbar, Start menu, folder
+windows, Control Panel, administrative tools, accessories and dialogs.
+
+Nothing in it is meant to be a mock-up. The controls work on the real system underneath: Services shows systemd's services, Disk Management the real disks,
+Device Manager the real hardware, Windows Update installs real Ubuntu updates. A control with nothing behind it is greyed out.
+
+| | |
+|---|---|
+| <img src="repo/media/control-panel.png" alt="Control Panel"> | <img src="repo/media/drive-properties.png" alt="Properties of a drive"> |
+| <img src="repo/media/wordpad.png" alt="WordPad"> | <img src="repo/media/command-prompt.png" alt="Command Prompt"> |
+
+### What is in it
+
+- **Desktop and Explorer:** cascading Start menu, Quick Launch, notification area, folder windows with the web view, desktop icons that drag as they used to
+- **Internet:** Firefox as the browser and Thunderbird as the mail program, both in the classic layout and both up to date
+- **Office:** LibreOffice with classic menus and toolbars
+- **Programs for Windows:** Wine opens `.exe` and `.msi` files. Many programs work, not all
+- **Linux programs:** `.deb`, AppImage, Flatpak and Snap install through a classic setup wizard and show up in Add/Remove Programs
+- **Games:** `install-games` sets up engines for 28 classic strategy, simulation, role-playing and shooter games. No game data is included: you add your own copies
+- **Pixelbook 2017:** native 2400x1600 at 200 %, safe speaker levels, touch, pen and tablet mode, sleep and battery tuning
+
+## What you need
+
+| | |
+|---|---|
+| Computer | 64-bit PC (x86-64) with UEFI. Tuned for the Google Pixelbook 2017 ("eve") with MrChromebox UEFI firmware |
+| Memory | 4 GB or more |
+| Disk | 25 GB or more. Setup can erase the whole disk: back up first |
+| USB stick | 8 GB or more. Writing the image erases it |
+| Virtual machine | QEMU/KVM with UEFI is what the tests use. UTM on a Mac works by emulation and is slow |
+
+## Download
+
+Every version is on the **[Releases page](https://github.com/Virtastic/paneless2000/releases)**. While the repository is private, you have to be
+signed in to GitHub with an account that has access.
+
+GitHub takes files up to 2 GB, so the ISO comes in two parts that you join.
+
+**1. Get the files**, in the browser or with the [GitHub command line](https://cli.github.com):
+
+```bash
+gh release download --repo Virtastic/paneless2000 --pattern '*.iso.part*' --pattern 'SHA256SUMS'
+```
+
+**2. Join the parts.** Linux and macOS:
+
+```bash
+cat paneless2000-amd64.iso.part1 paneless2000-amd64.iso.part2 > paneless2000-amd64.iso
+```
+
+Windows (Command Prompt):
+
+```bat
+copy /b paneless2000-amd64.iso.part1 + paneless2000-amd64.iso.part2 paneless2000-amd64.iso
+```
+
+**3. Check the result.** The number has to be the same as in the line for `paneless2000-amd64.iso` in `SHA256SUMS`:
+
+| System | Command |
+|---|---|
+| Linux | `sha256sum paneless2000-amd64.iso` |
+| macOS | `shasum -a 256 paneless2000-amd64.iso` |
+| Windows | `certutil -hashfile paneless2000-amd64.iso SHA256` |
+
+## Install
+
+1. Write the ISO to a USB stick with [balenaEtcher](https://etcher.balena.io), Rufus (in DD mode) or `dd`. **This erases the stick.**
+2. Start the computer from the stick. The desktop opens without changing anything on the disk, so you can try it first.
+3. Open **Windows 2000 Setup** on the desktop and follow the pages. Nothing is written before the last question.
+4. Restart, remove the stick and log on. The first start takes a little longer.
+5. For the games, open a Command Prompt and type `install-games`.
+
+The full guide, with the Pixelbook's firmware, virtual machines and problem solving, is [`guide/GUIDE.html`](guide/GUIDE.html).
+
+## Update
+
+An installed machine does not have to be set up again. Each release has a file `Windows2000-Update-N.deb`:
+
+1. Download the newest one. It contains everything from the earlier updates.
+2. Double-click it and follow the wizard. It asks for your password and restarts at the end.
+3. It can be taken off again in Add/Remove Programs.
+
+Ubuntu's own security updates arrive separately, through Windows Update in the Start menu.
+
+## Build it yourself
+
+You need a Linux PC with root rights, about 30 GB of free space in `/var/tmp`, an internet connection, and `unsquashfs`, `mksquashfs`,
+`xorriso`, `git`, `cpio`, `rsync`, `python3` and `curl`.
+
+1. Download `xubuntu-26.04.1-desktop-amd64.iso` from [xubuntu.org](https://xubuntu.org) and check its checksum.
+2. Clone this branch and prepare it once. This gets Wine Mono and Wine Gecko (185 MB) from dl.winehq.org, checked against `wine/ADDONS.sha256`:
+
+   ```bash
    git clone -b windows-2000 https://github.com/Virtastic/paneless2000.git
    cd paneless2000
    repo/prepare-clone.sh
    ```
 
-   This puts back what git does not keep (empty folders) and gets Wine Mono and Wine Gecko (185 MB) from dl.winehq.org,
-   checked against `wine/ADDONS.sha256`.
-3. Build, giving both file names:
+3. Build:
 
-   ```
-   sudo ./build.sh path/to/xubuntu-26.04.1-desktop-amd64.iso path/to/windows-2000-pixelbook-amd64.iso
+   ```bash
+   sudo ./build.sh path/to/xubuntu-26.04.1-desktop-amd64.iso path/to/paneless2000-amd64.iso
    ```
 
-4. Test the result: `qa/smoke/static.sh ISO`, then `qa/smoke/boot.py ISO`.
+4. Test the result in a virtual machine:
 
-How to write the ISO to a USB stick and install it: `guide/GUIDE.html`.
+   ```bash
+   qa/smoke/static.sh path/to/paneless2000-amd64.iso
+   qa/smoke/boot.py path/to/paneless2000-amd64.iso
+   ```
 
-## What is where
+<details>
+<summary><b>What is where</b></summary>
 
 - `build.sh` runs on the PC, `chroot-setup.sh` runs inside the new system. Together they show what goes in, and in which order.
 - `rootfs/` and every `<part>/rootfs/` are copied over `/` of the new system.
-- Each folder is one part (Explorer, Start menu, Control Panel, boot screen, ...). Its `INTEGRATION.md` explains it.
+- Each folder is one part (Explorer, Start menu, Control Panel, boot screen ...). Its `INTEGRATION.md` explains it.
 - `CLAUDE.md` has the goal, the rules and a table of all parts. Read it before changing anything.
-- `qa/` has the test tools and reports.
-- `repo/` has the tools for this repository.
+- `update/` makes the update files, `qa/` has the test tools and reports, `repo/` the tools for this repository.
 
-## What is not in the repository
+</details>
+
+<details>
+<summary><b>What is not in the repository</b></summary>
 
 | Left out | Where it comes from |
 |---|---|
 | Xubuntu ISO | xubuntu.org |
 | Wine Mono and Gecko (`*.msi`) | `repo/fetch-wine-addons.sh` (dl.winehq.org) |
-| MENT2K, Redmond97 and the three Chromebook projects | `build.sh` fetches them from GitHub |
+| The base theme, Redmond97 and the three Chromebook projects | `build.sh` fetches them from GitHub at fixed commits |
 | Files from the Windows 2000 CD (`whatsthis/src`, `whatsthis2/src`) | your own CD. The build does not need them, only some tools that extract texts and pictures do |
-| Screenshots, comparisons and downloaded reference pictures (`screenshots/`, `refs/`, `shots/`, ...) | only on the main PC. The build does not need them. Some notes and comparison tools name them |
-| Work folders, logs, virtual disks, finished ISOs | made again when needed |
+| Test screenshots, comparisons and downloaded reference pictures | only on the main PC. Some notes and tools name them |
+| Work folders, logs, virtual disks, finished ISOs | made again when needed. Finished ISOs are on the Releases page |
 | Older versions of our rebuilt marco and xfce4-panel packages | replaced by those in `animations/` |
 
 The full list is `repo/gitignore`. In scripts and notes, folders of the main PC are replaced by `/path/to/paneless2000`,
 `/tmp/ment2k-scratch` and `/home/user`: set them to your own before you run a test tool that uses them.
 
-## Updating the repository from the working folder
+</details>
+
+<details>
+<summary><b>For maintainers: syncing and releasing</b></summary>
 
 The work happens in a folder without git. In that folder:
 
-```
+```bash
 repo/sync.sh                     # copy into the clone, check it, show what changed
 repo/sync.sh commit "message"    # the same, then commit
 repo/sync.sh push                # push, only if the repository is still private
+repo/release.sh draft ISO UPDATE.deb    # split the ISO, upload everything as a draft that readers do not see
+repo/release.sh publish                 # check the draft's files, then show it to everyone with access
 ```
 
 The clone is `/var/tmp/ment2k-repo` (`CLONE=folder` for another place). `repo/check.py` runs every time and stops at Windows
@@ -73,3 +194,35 @@ binaries, files over 50 MB, paths of the main PC and things that look like passw
 clone are lost at the next sync: make them in the working folder.
 
 `repo/compare-stage.sh PROJECT CLONE EMPTY-FOLDER` proves that a clone gives `build.sh` the same files as the working folder.
+
+</details>
+
+## Not affiliated with Microsoft
+
+Paneless 2000 is an independent project by Virtastic. **It is not affiliated with, associated with, authorized, sponsored, endorsed,
+certified or supported by Microsoft Corporation or any of its subsidiaries.**
+
+Microsoft, Windows, Windows 2000, Internet Explorer, Outlook, Word, Excel and PowerPoint are trademarks of the Microsoft group of
+companies. They are used here only to describe what the project looks like and works with. All other names belong to their owners:
+Google and Pixelbook to Google LLC, Ubuntu and Xubuntu to Canonical Ltd., Firefox and Thunderbird to the Mozilla Foundation,
+LibreOffice to The Document Foundation. None of them is connected with this project either.
+
+Paneless 2000 is not Windows and contains none of Windows' own programs. Do not ask Microsoft for support, and do not enter a Windows product key anywhere in it.
+
+## License
+
+Copyright © 2026 Virtastic.
+
+Virtastic's own code is under the **[GNU Affero General Public License, version 3 only](LICENSE)** (AGPL-3.0-only). In short: you may use, study, change and share it,
+but whoever passes it on, or offers a changed version over a network, has to give the complete source code under the same license. There is no warranty.
+
+**The license does not cover everything here.** Microsoft's material stays Microsoft's, and parts from other projects keep their own licenses.
+[NOTICE.md](NOTICE.md) says which is which.
+
+---
+
+<div align="center">
+
+**Paneless 2000** · made by [Virtastic](https://github.com/Virtastic) · not affiliated with Microsoft
+
+</div>
