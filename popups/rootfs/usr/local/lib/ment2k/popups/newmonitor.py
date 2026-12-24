@@ -3,6 +3,8 @@
 Windows 2000 left this to Display Properties > Settings ("Extend my Windows desktop onto this monitor"); without a question
 here the new monitor would stay dark.  The change is made with xrandr, taken back after 15 seconds without a Yes (Display
 Properties' own box) and then stored where Xfce keeps it.  Exit code 0 = handled, anything else = let Xfce ask."""
+import fcntl
+import os
 import re
 import subprocess
 import sys
@@ -63,13 +65,25 @@ def xrandr(args):
 def main():
     outs = outputs(xrandr(['--query']).stdout)
     old = next((o for o in outs if o['geo'] and o['primary']), None) or next((o for o in outs if o['geo']), None)
-    new = next((o for o in outs if o is not old and not o['geo']), None)
     if not old:
         return 1
+    # Xfce's settings program has turned the new monitor on itself a moment before it asks here: with its own size on top of the old picture,
+    # and the desktop then has only that size (seen with two monitors).  So: the dark one, else the one that lies on the old one.
+    new = next((o for o in outs if o is not old and not o['geo']), None) or \
+        next((o for o in outs if o is not old and o['geo'][2:] == old['geo'][2:]), None)
     if not new:
-        return 0                                          # unplugged again, or it already shows something
+        return 0                                          # unplugged again, or it already shows something of its own
+    if new['geo']:
+        xrandr(['--output', new['name'], '--off'])
+        new['geo'] = None                                 # dark is also what Cancel, "Do not use" and no answer bring back
+    lock = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR') or os.path.expanduser('~'), 'ment2k-newmonitor.lock'), 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0                                          # plugged in again (loose cable): the question is on the screen already
     import popdlg
     from popdlg import Gtk
+    from gi.repository import GLib
     got = []
     d = popdlg.Dialog('Display Properties', 240, 116, lambda w: (got.append(w), Gtk.main_quit()), icon='preferences-desktop-display')
     d.icon('preferences-desktop-display', 7, 7)
@@ -88,6 +102,14 @@ def main():
     state = {}
     for r, key in radios:
         r.connect('toggled', lambda b, k=key: b.get_active() and state.update(k=k))
+
+    def still_there():
+        if any(o['name'] == new['name'] for o in outputs(xrandr(['--current']).stdout)):
+            return True
+        got.append('gone')
+        Gtk.main_quit()
+        return False
+    GLib.timeout_add_seconds(2, still_there)              # pulled out again: nothing left to ask
     Gtk.main()
     args = command(state.get('k', 'extend'), old, new) if got == ['ok'] else None
     if not args:

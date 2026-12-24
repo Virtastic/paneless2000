@@ -12,18 +12,19 @@ The Sharing page is Internet Connection Sharing (ics.py); as in Windows it is th
 import os
 import sys
 
-from cplbase import Gtk, DRY, cpl, dry_spawn, log, sunken
+from checklist import CheckList
+from cplbase import Gtk, DRY, cpl, dry_spawn, log, sunken, surface
 from w2kdlg import DlgPage, add_page, fit_sheet
 import sharing
 
 sys.path.append('/usr/local/lib/ment2k/tray')
 import trayconf  # noqa: E402
 
-CLIENT = ('Client for Microsoft Networks', 'network-workgroup',
+CLIENT = ('Client for Microsoft Networks', 'netcomp-client-16',
           'Allows your computer to access resources on a Microsoft network.')
-SERVER = ('File and Printer Sharing for Microsoft Networks', 'network-server',
+SERVER = ('File and Printer Sharing for Microsoft Networks', 'netcomp-service-16',
           'Allows other computers to access resources on your computer using a Microsoft network.')
-TCPIP = ('Internet Protocol (TCP/IP)', 'network-wired',
+TCPIP = ('Internet Protocol (TCP/IP)', 'netcomp-protocol-16',
          'Transmission Control Protocol/Internet Protocol. The default wide area network protocol that provides '
          'communication across diverse interconnected networks.')
 
@@ -40,8 +41,9 @@ class ConnectionProperties(cpl.Sheet):
         p.w[15021].get_style_context().add_class('ment2k-cpl2-readonly')
         p.text(15003, device or 'Network adapter')
         p.w[15003].set_ellipsize(3)
-        p.w[16006].set_from_icon_name('network-card', Gtk.IconSize.MENU)
+        p.w[16006].set_from_surface(surface('netcomp-adapter-16', 'ico'))
         p.w[16006].set_halign(Gtk.Align.START); p.w[16006].set_valign(Gtk.Align.START)
+        p.move_ctrl(16006, 13, 28)                  # where the original has it (measured)
         p.click(15031, lambda: dry_spawn(['ment2k-cpl', 'devmgr']))
         p.click(15011, self.protocol)
         p.check(15001, trayconf.get('net.' + key))
@@ -58,30 +60,23 @@ class ConnectionProperties(cpl.Sheet):
         if self.ics is not None:
             add_page(self, self.ics)
         fit_sheet(self)
+        self.apply.set_no_show_all(True)            # as in the original: OK and Cancel only
+        p.w[15031]._w2k_focus = True                # the first control, and the button with the ring, also while the list has the keyboard
+        p.w[15031].set_can_default(True)
+        p.w[15031].grab_default()
         self.show_all()
 
     def build_list(self, _c):
-        st = Gtk.ListStore(bool, str, str)
-        for n, ic, _d in self.comps:
-            st.append([self.server if n == SERVER[0] else True, ic, n])
-        self.view = tv = Gtk.TreeView(model=st, headers_visible=False, enable_search=False)
-        col = Gtk.TreeViewColumn()
-        for r, attr, i in ((Gtk.CellRendererToggle(), 'active', 0), (Gtk.CellRendererPixbuf(), 'icon-name', 1),
-                           (Gtk.CellRendererText(), 'text', 2)):
-            col.pack_start(r, i == 2)
-            col.add_attribute(r, attr, i)
-            if i == 0:
-                r.connect('toggled', self.tick)
-        tv.append_column(col)
-        sw = sunken(tv)
+        self.list = CheckList([(self.server if c is SERVER else True, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
+        self.view = self.list.view
+        sw = sunken(self.view)
         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         return sw
 
-    def tick(self, _r, path):
+    def tick(self, row, on):
         """Only sharing can be switched off: without the other two this computer would have no network at all"""
-        st = self.view.get_model()
-        if self.comps[int(path)] is SERVER:
-            st[path][0] = self.server = not st[path][0]
+        if self.comps[row] is SERVER:
+            self.list.store[row][0] = self.server = on
             self.changed()
 
     def current(self):

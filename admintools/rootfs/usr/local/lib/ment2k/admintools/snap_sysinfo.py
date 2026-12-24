@@ -400,6 +400,26 @@ def report(node, advanced=True, paper=False):
 class Info:
     """The Action and View menus of every page"""
     advanced = True             # of the whole snap-in: View > Basic, Advanced
+    can_print = True
+
+    def toolbar(self):
+        return [('tb-nfo-save', 'Save System Information File', self.save_nfo, True), ('tb-nfo-open', 'Open System Information File', self.open_file, True),
+                ('tb-nfo-report', 'Save Report', self.save_text, True), ('tb-nfo-find', 'Find', self.find, True)]
+
+    def has_properties(self):
+        return True
+
+    can_properties = has_properties
+
+    def properties(self):
+        """Which computer the data come from (msinfo32.dll, dialog 970). Another one cannot be read from here."""
+        import tpl
+        s = w2kui.PropertySheet(self.win, 'System Information Properties', width=-1)
+        p = tpl.page(s, 'msinfo32', 970, 'General')
+        p.w[972].set_active(True)
+        for c in (973, 974):
+            p.w[c].set_sensitive(False)
+        s.show_all()
 
     def top(self):
         n = self.node
@@ -638,7 +658,7 @@ class FolderView(Info, mmc.ChildrenView):
 # ---------------------------------------------------------------- views
 class DataView(Info, mmc.ListView):
     """A msinfo32 data page: columns and rows filled in the background."""
-    can_refresh = True
+    can_refresh = can_print = True
 
     def __init__(self, win, node):
         super().__init__(win, node, node.columns, sortable=False)
@@ -658,7 +678,7 @@ class DataView(Info, mmc.ListView):
 
 
 class InfoNode(mmc.Node):
-    def __init__(self, title, source, columns=(('Item', 200), ('Value', 300)), children=None):
+    def __init__(self, title, source, columns=(('Item', 150), ('Value', 286)), children=None):
         super().__init__(title, 'folder', children=children,
                          view=DataView if source else FolderView, help_text=HELP)
         self.source = source

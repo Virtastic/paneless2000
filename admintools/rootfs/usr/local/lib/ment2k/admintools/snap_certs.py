@@ -1,8 +1,8 @@
 """certmgr.msc: Certificates - Current User.
 
-One store is real here: the certification authorities this computer trusts (ca-certificates).  Personal certificates belong to
-the browser and the mail program, which keep them in their own stores and have their own windows for them; the console does not
-show an empty "Personal" that would say there are none.  Trusting or removing an authority is not offered.
+Two stores are real here: the user's own certificates with their keys (owncerts.py: the security database that Chromium-based programs
+read; Internet Explorer and Outlook Express keep their own, with their own windows) and the certification authorities this computer
+trusts (ca-certificates).  Trusting or removing an authority is not offered, and importing a file never adds one.
 """
 import os
 
@@ -15,14 +15,16 @@ import mmc  # noqa: E402
 import tpl  # noqa: E402,F401  (its path leads to certview)
 import w2kui  # noqa: E402
 
-HELP = ('Certificates\n\nThis console lists the certification authorities this computer trusts. Double-click a certificate to see who issued '
+HELP = ('Certificates\n\nPersonal holds your own certificates with their private keys: Import and Export are in All Tasks on the Action menu. '
+        'Trusted Root Certification Authorities lists the authorities this computer trusts. Double-click a certificate to see who issued '
         'it, how long it is valid and what it is used for.')
 
 
-def rows():
+def rows(own=False):
     import certview as cv
+    import owncerts
     out = []
-    for c in cv.store():
+    for c in owncerts.certs() if own else cv.store():
         try:
             out.append(('cert', [cv.short(c.subject), cv.short(c.issuer), cv.day(c.not_valid_after_utc), ', '.join(cv.purposes(c)) or '<None>'], c,
                         {3: c.not_valid_after_utc.timestamp()}))
@@ -95,7 +97,49 @@ class CertView(mmc.ListView):
         return [('_Open', self.open, on), ('_Export...', self.export, on)]
 
 
+class PersonalView(CertView):
+    """The user's own: import, export with the key, delete"""
+
+    def refresh(self):
+        w2kui.bg(rows, self._loaded, True)
+
+    def _loaded(self, got):
+        import owncerts
+        if isinstance(got, owncerts.Refused):
+            w2kui.msgbox(self.win, str(got), 'Certificates', 'error')
+        super()._loaded(got)
+
+    def status(self):
+        return 'Personal store contains %d certificate%s.' % (self.count, '' if self.count == 1 else 's') if self.count else 'There are no items to show in this view.'
+
+    def import_(self):
+        import certwiz
+        certwiz.import_wizard(self.win, self.refresh)
+
+    def export(self):
+        import certwiz
+        certwiz.export_wizard(self.win, self.selected())
+
+    def delete(self):
+        import owncerts
+        cert = self.selected()
+        if cert is None or w2kui.msgbox(self.win, 'You cannot decrypt data encrypted using the certificates. Do you want to delete the certificates?',
+                                        'Certificates', 'warning', ('Yes', 'No'), 1) != 0:
+            return
+        try:
+            owncerts.delete(cert)
+        except owncerts.Refused as e:
+            w2kui.msgbox(self.win, str(e), 'Certificates', 'error')
+        self.refresh()
+
+    def actions(self):
+        on = self.selected() is not None
+        return [('_Open', self.open, on),
+                ('All Tas_ks', [('_Import...', self.import_, True), ('_Export...', self.export, on)], True), mmc.SEP, ('_Delete', self.delete, on)]
+
+
 def make_node():
+    mine = mmc.Node('Personal', 'folder', children=[mmc.Node('Certificates', 'folder', children=[], view=PersonalView, help_text=HELP)], help_text=HELP)
     leaf = mmc.Node('Certificates', 'folder', children=[], view=CertView, help_text=HELP)
-    root = mmc.Node('Trusted Root Certification Authorities', 'certs', children=[leaf], help_text=HELP)
-    return mmc.Node('Certificates - Current User', 'certs', children=[root], help_text=HELP)
+    root = mmc.Node('Trusted Root Certification Authorities', 'folder', children=[leaf], help_text=HELP)
+    return mmc.Node('Certificates - Current User', 'certs', children=[mine, root], help_text=HELP)

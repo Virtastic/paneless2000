@@ -42,10 +42,12 @@ CSS = b"""
 .ment2k-search paned { padding: 0; margin: 0; }
 .ment2k-search paned > separator { min-width: 4px; margin: 0; padding: 0; background-image: none; border-image: none; border: none; box-shadow: none; -gtk-icon-source: none; background-color: #d4d0c8; }
 .ment2k-search-pane label, .ment2k-search-pane entry, .ment2k-search-pane button, .ment2k-search-pane cellview { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
-.ment2k-search-pane button.ment2k-button { padding-bottom: 2px; }
+.ment2k-search-pane button.ment2k-button { padding: 0 2px 2px 2px; min-width: 0; }
 .ment2k-search-pane, .ment2k-search-pane viewport { background-color: #ffffff; }
-.ment2k-search-frame { background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
-  box-shadow: inset -1px -1px #808080; padding: 0 1px 1px 0; }
+.ment2k-search-frame { background-color: #d4d0c8; border: none;
+  box-shadow: inset 1px 1px #808080, inset -2px -2px #808080, inset -1px -1px #ffffff; padding: 1px 2px 2px 1px; }
+.ment2k-search-pane combobox arrow { background-position: 1px 2px; }
+.ment2k-search-pane combobox > box > button.combo:active arrow { background-position: 2px 3px; }
 .ment2k-search-pane entry { min-height: 15px; padding-top: 1px; padding-bottom: 1px; }
 /* there is no bold Microsoft Sans Serif: Windows draws every letter twice, 1 px apart */
 .ment2k-search-pane label.ment2k-search-title { font-weight: normal; letter-spacing: 1px; text-shadow: 1px 0 #000000; }
@@ -92,10 +94,8 @@ def index_enabled():
 
 def band(cr, W, H):
     """A raised explorer-bar band: white above and at the left, grey below and at the right."""
-    cr.set_source_rgb(*FACE)
-    cr.paint()
-    for rgb, rects in (((1, 1, 1), ((0, 0, W, 1), (0, 0, 1, H - 1))),
-                       ((0.502, 0.502, 0.502), ((0, H - 1, W, 1),))):
+    for rgb, rects in ((FACE, ((0, 0, W, H),)), ((1, 1, 1), ((0, 0, W, 1),)),
+                       ((0.502, 0.502, 0.502), ((0, H - 1, W, 1),)), ((1, 1, 1), ((0, 0, 1, H),))):
         cr.set_source_rgb(*rgb)
         for r in rects:
             cr.rectangle(*r)
@@ -244,14 +244,14 @@ class PaneButton(Gtk.DrawingArea):
         if self.lay:
             from gi.repository import PangoCairo
             cr.set_source_rgb(0, 0, 0)
-            cr.move_to(23 + o, (H - self.lay.get_pixel_size()[1]) // 2 + o)
+            cr.move_to(24 + o, (H - self.lay.get_pixel_size()[1]) // 2 + o)
             PangoCairo.show_layout(cr, self.lay)
         return False
 
 
 class Banner(Gtk.DrawingArea):
     """Right pane web-view header: search art, 'Search Results' (bold), blue rule, hint text."""
-    H = 127
+    H = 128
 
     def __init__(self):
         super().__init__()
@@ -273,9 +273,9 @@ class Banner(Gtk.DrawingArea):
             cr.set_source_surface(s, 0, 0)
             cr.paint()
         if D is not None:
-            D.draw_title(cr, D.title_layout(w, 'Search Results')[0], 12, 50)
+            D.draw_title(cr, D.title_layout(w, 'Search Results')[0], 14, 50)
         cr.set_source_rgb(0x66 / 255., 0x99 / 255., 0xcc / 255.)
-        cr.rectangle(0, 74, 160, 2)
+        cr.rectangle(2, 74, 160, 2)
         cr.fill()
         if self.bold or self.lines:
             lo = w.create_pango_layout('')
@@ -566,7 +566,7 @@ class SearchPane(Gtk.Box):
                 w.connect('draw', lambda w, cr: [(cr.set_source_rgb(c, c, c), cr.rectangle(x, 0, 1, 18), cr.fill())
                                                  for x, c in ((0, 0.502), (1, 1))] and False)
             w.set_valign(Gtk.Align.CENTER)
-            w.set_margin_start(4 if n == 0 else 5 if n == 2 else 2)
+            w.set_margin_start(3 if n == 0 else 4)
             tr.pack_start(w, False, False, 0)
         outer.pack_start(tr, False, False, 0)
         sw = Gtk.ScrolledWindow()
@@ -614,8 +614,8 @@ class SearchPane(Gtk.Box):
         self.look_store = Gtk.ListStore(str, str, str)     # icon, label, key/path
         self.look.set_model(self.look_store)
         pr = Gtk.CellRendererPixbuf(xalign=0)
-        pr.set_fixed_size(20, -1)
-        tr2 = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+        pr.set_fixed_size(19, -1)
+        tr2 = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END, yalign=0.7)
         self.look.pack_start(pr, False)
         self.look.pack_start(tr2, True)
         self.look.add_attribute(pr, 'icon-name', 0)

@@ -68,5 +68,10 @@
   "check": "desktop-files",
   "match": "/usr/share/xfce4/panel/plugins/.*\\.desktop has no \\[Desktop Entry\\]",
   "why": "xfce4-panel plugins have [Xfce Panel] instead, the stock ones too"
+ },
+ {
+  "check": "workstreams",
+  "match": "^qa/round11: marked merged, but 1 files from qa/round11/frames/rootfs are not in the image: build\\.sh$",
+  "why": "a copy of the project's own build script, not a file for the image"
  }
 ]

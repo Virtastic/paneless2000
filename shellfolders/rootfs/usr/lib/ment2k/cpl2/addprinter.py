@@ -2,6 +2,9 @@
 location, test page, finish. Layout: refs/digi-addprinter-*.jpg, epson-addprinter-*.gif. Nothing changes before Finish."""
 import os
 
+import gi
+gi.require_version('PangoCairo', '1.0')
+from gi.repository import PangoCairo
 from cplbase import Gtk, Gdk, GLib, Pango, icon, message, sunken, dry_spawn, log
 import cupsinfo
 import printadmin as pa
@@ -171,13 +174,43 @@ def typeahead(tv):
     tv.connect('key-press-event', key)
 
 
+class LabelCell(Gtk.CellRendererText):
+    """a row of a Windows list: only the name itself is lit (blue with the focus, else grey), 2 px lie above the first row"""
+    __gtype_name__ = 'Ment2kLabelCell'
+
+    def do_render(self, cr, tv, bg, cell, flags):
+        lay = tv.create_pango_layout(self.get_property('text') or '')
+        lay.set_width((cell.width - 6) * Pango.SCALE); lay.set_ellipsize(Pango.EllipsizeMode.END)
+        w, h = lay.get_pixel_size()
+        x, y = cell.x + 3, bg.y + bg.height - 14
+        col = (0, 0, 0)
+        if flags & Gtk.CellRendererState.SELECTED:
+            lit = tv.has_focus()
+            col = (1, 1, 1) if lit else col
+            cr.set_source_rgb(*((10 / 255, 36 / 255, 106 / 255) if lit else (212 / 255, 208 / 255, 200 / 255)))
+            cr.rectangle(x - 2, y, w + 6, 14); cr.fill()
+            if lit and tv.get_toplevel().get_focus_visible():    # every second pixel of the edge in the opposite colour
+                cr.set_source_rgb(245 / 255, 219 / 255, 149 / 255)
+                for i in range(w + 6):
+                    for j in (0, 13) if 0 < i < w + 5 else range(14):
+                        if (i + j) % 2 == 0:
+                            cr.rectangle(x - 2 + i, y + j, 1, 1)
+                cr.fill()
+        if not tv.is_sensitive():
+            col = (128 / 255,) * 3
+        cr.set_source_rgb(*col); cr.move_to(x, y); PangoCairo.show_layout(cr, lay)
+
+
 def simple_list(cb=None, title=None):
     """one text column; row = [text, data]"""
     st = Gtk.ListStore(str, object)
     tv = Gtk.TreeView(model=st, headers_visible=title is not None)
-    tv.get_style_context().add_class('w2k-list')
-    r = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0)
-    tv.append_column(Gtk.TreeViewColumn(title or '', r, text=0))
+    tv.get_style_context().add_class('w2k-list'); tv.get_style_context().add_class('w2k-labels')
+    r = LabelCell(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0)
+    col = Gtk.TreeViewColumn(title or '', r, text=0)
+    first = 16 if title is None else 14
+    col.set_cell_data_func(r, lambda c, cell, m, it, *_: cell.set_property('height', 14 if m.iter_previous(it.copy()) else first))
+    tv.append_column(col)
     typeahead(tv)
     tv.connect('row-activated', lambda *_: tv.get_toplevel().activate_default())
     if cb:
@@ -200,9 +233,9 @@ class DriverLists:
         self.tm, self.sm = simple_list(self._make); self.tp, self.sp = simple_list(self._pick)
         l1.set_mnemonic_widget(self.tm); l2.set_mnemonic_widget(self.tp)
         for tv, dx, w in ((self.tm, 0, 170), (self.tp, 176, 300)):
-            s = px(fixed, sunken(tv), x + dx, y + 16, w, 97); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        px(fixed, sized('_Windows Update', lambda: dry_spawn(['ment2k-windowsupdate']), 99), x + 271, y + 119)
-        px(fixed, sized('_Have Disk...', self.disk, 99), x + 377, y + 119)
+            s = px(fixed, sunken(tv), x + dx, y + 16, w, 98); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        px(fixed, sized('_Windows Update', lambda: dry_spawn(['ment2k-windowsupdate']), 99), x + 272, y + 120)
+        px(fixed, sized('_Have Disk...', self.disk, 99), x + 378, y + 120)
 
     def fill(self, db, want=''):
         self.db = db
@@ -212,6 +245,7 @@ class DriverLists:
         self.select(want) or (len(self.sm) and self.tm.set_cursor(Gtk.TreePath(0)))
 
     def select(self, model):
+        model = pa.SAME.get(model, model)
         for m, rows in self.db.items():
             for k, (t, name) in enumerate(rows):
                 if name == model:
@@ -299,53 +333,52 @@ class AddPrinterWizard(Wizard):
 
     def pages(self):
         p = self.exterior('welcome', 'Welcome to the Add Printer Wizard')
-        p.at(text('This wizard helps you install a printer or make printer connections.'), 174, 65, 290)
-        p.at(text('To continue, click Next.'), 174, 102)
+        p.at(text('This wizard helps you install a printer or make printer connections.'), 173, 65, 290)
+        p.at(text('To continue, click Next.'), 173, 102)
 
         p = self.interior('where', 'Local or Network Printer', 'Is the printer attached to your computer?')
         p.at(text('If the printer is directly attached to your computer, click Local printer.  If it is attached to another computer, or '
-                  'directly to the network, click Network printer.'), 43, 72, 424)
-        self.local = p.at(radio('_Local printer'), 44, 109)
-        self.auto = p.at(Gtk.CheckButton.new_with_mnemonic('_Automatically detect and install my Plug and Play printer'), 62, 130)
+                  'directly to the network, click Network printer.'), 43, 71, 413)
+        self.local = p.choice(radio('_Local printer'), 43, 108)
+        self.auto = p.choice(Gtk.CheckButton.new_with_mnemonic('_Automatically detect and install my Plug and Play printer'), 62, 129)
         self.auto.set_active(True)
-        self.network = p.at(radio('N_etwork printer', self.local), 44, 151)
+        self.network = p.choice(radio('N_etwork printer', self.local), 43, 150)
         self.local.connect('toggled', lambda *_: self.auto.set_sensitive(self.local.get_active()))
 
         p = self.interior('detect', 'New Printer Detection', 'The wizard automatically detects and installs new Plug and Play printers.')
-        self.dtext = p.at(text(''), 43, 72, 424)
+        self.dtext = p.at(text(''), 43, 71, 413)
 
         p = self.interior('port', 'Select the Printer Port', 'Computers communicate with printers through ports.')
-        p.at(text('Select the port you want your printer to use.  If the port is not listed, you can create a new port.'), 43, 72, 424)
-        self.use = p.at(radio('_Use the following port:'), 44, 109)
+        p.at(text('Select the port you want your printer to use.  If the port is not listed, you can create a new port.'), 43, 71, 413)
+        self.use = p.choice(radio('_Use the following port:'), 43, 108)
         self.ports = Gtk.ListStore(str, str, str, object)
         tv = self.tports = Gtk.TreeView(model=self.ports)
         tv.get_style_context().add_class('w2k-list'); typeahead(tv)
-        for k, (t, w) in enumerate((('Port', 90), ('Description', 134), ('Printer', 130))):
-            r = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0)
+        for k, (t, w) in enumerate((('Port', 64), ('Description', 124), ('Printer', 130))):
+            r = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0); r.set_property('xpad', 5 if k else 3)
             c = Gtk.TreeViewColumn(t, r, text=k); c.set_sizing(Gtk.TreeViewColumnSizing.FIXED); c.set_fixed_width(w); c.set_resizable(True)
             tv.append_column(c)
         tv.get_selection().connect('changed', self.update)
-        tv.connect('button-press-event', lambda *_: self.use.set_active(True) or False)
-        s = p.at(sunken(tv), 61, 129, 376, 100); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        p.at(text('Note: Most computers use the LPT1: port to communicate with a local printer.'), 61, 236)
-        self.create = p.at(radio('_Create a new port:', self.use), 44, 256)
-        p.at(text('Type:'), 61, 275)
+        s = p.at(sunken(tv), 61, 128, 377, 102); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        p.at(text('Note: Most computers use the LPT1: port to communicate with a local printer.'), 61, 235)
+        self.create = p.choice(radio('_Create a new port:', self.use), 43, 256)
+        p.at(text('Type:'), 61, 274)
         self.kind = Gtk.ComboBoxText()
         for t in LOCAL_TYPES:
             self.kind.append_text(t)
-        self.kind.set_active(2); p.at(self.kind, 161, 271, 275, 21)
+        self.kind.set_active(2); p.at(self.kind, 161, 271, 276, 21)
         for r in (self.use, self.create):
             r.connect('toggled', self.update)
 
         p = self.interior('locate', 'Locate Your Printer', 'How do you want to locate your printer?')
-        p.at(text("If you don't know the name of the printer, you can browse for one on the network."), 43, 72, 424)
-        p.at(text('What do you want to do?'), 43, 95)
-        self.byname = p.at(radio('_Type the printer name, or click Next to browse for a printer'), 44, 117)
-        p.at(text('Name:'), 62, 141)
-        self.name1 = p.at(Gtk.Entry(activates_default=True), 104, 137, 300, 21)
-        self.byurl = p.at(radio('_Connect to a printer on the Internet or on your intranet', self.byname), 44, 174)
-        p.at(text('URL:'), 62, 198)
-        self.url = p.at(Gtk.Entry(activates_default=True), 104, 194, 300, 21)
+        p.at(text("If you don't know the name of the printer, you can browse for one on the network."), 43, 71, 413)
+        p.at(text('What do you want to do?'), 43, 108)
+        self.byname = p.choice(radio('_Type the printer name, or click Next to browse for a printer'), 43, 154)
+        p.at(text('Name:'), 62, 180)
+        self.name1 = p.at(Gtk.Entry(activates_default=True), 100, 175, 194, 23)
+        self.byurl = p.choice(radio('_Connect to a printer on the Internet or on your intranet', self.byname), 43, 204)
+        p.at(text('URL:'), 62, 233)
+        self.url = p.at(Gtk.Entry(activates_default=True), 100, 228, 194, 23)
         for w in (self.byname, self.byurl):
             w.connect('toggled', self.update)
         self.url.connect('changed', self.update)
@@ -360,52 +393,52 @@ class AddPrinterWizard(Wizard):
         self.ninfo.set_ellipsize(Pango.EllipsizeMode.END)
 
         p = self.interior('driver', 'Add Printer Wizard', 'The manufacturer and model determine which printer to use.')
-        p.at(icon('ment2k-printer', 32), 13, 70)
+        p.at(icon('ment2k-printer', 32), 11, 69)
         p.at(text('Select the manufacturer and model of your printer. If your printer came with an installation disk, click Have Disk. '
-                  'If your printer is not listed, consult your printer documentation for a compatible printer.'), 56, 70, 425)
+                  'If your printer is not listed, consult your printer documentation for a compatible printer.'), 56, 69, 425)
         self.drv = DriverLists(p, 11, 141, self, self.update)
         self.chosen_ppd = p.at(text(''), 11, 266, 260)
 
         p = self.interior('name', 'Name Your Printer', 'You must assign a name for this printer.')
         p.at(text('Supply a name for this printer. Some programs do not support server and printer name combinations of more than '
-                  '31 characters.'), 43, 72, 424)
-        l = Gtk.Label.new_with_mnemonic('_Printer name:'); p.at(l, 58, 109)
-        self.pn = p.at(Gtk.Entry(activates_default=True, max_length=120), 58, 125, 260, 21); l.set_mnemonic_widget(self.pn)
+                  '31 characters.'), 43, 71, 413)
+        l = Gtk.Label.new_with_mnemonic('_Printer name:'); p.at(l, 58, 108)
+        self.pn = p.at(Gtk.Entry(activates_default=True, max_length=120), 58, 124, 261, 23); l.set_mnemonic_widget(self.pn)
         self.pn.connect('changed', self.update)
-        self.dq = p.at(text('Do you want your Windows-based programs to use this printer as the default printer?'), 43, 164, 424)
-        self.dyes = p.at(radio('_Yes'), 60, 189); self.dno = p.at(radio('N_o', self.dyes), 60, 213)
+        self.dq = p.at(text('Do you want your Windows-based programs to use this printer as the default printer?'), 43, 163, 413)
+        self.dyes = p.choice(radio('_Yes'), 58, 188); self.dno = p.choice(radio('N_o', self.dyes), 58, 212)
 
         p = self.interior('share', 'Printer Sharing', 'You can share this printer with other network users.')
         p.at(text('Indicate whether you want this printer to be available to other users. If you share this printer, you must provide a '
-                  'share name.'), 43, 72, 424)
-        self.sno = p.at(radio('D_o not share this printer'), 44, 109); self.syes = p.at(radio('_Share as:', self.sno), 44, 131)
-        self.sname = p.at(Gtk.Entry(editable=False), 123, 129, 311, 21)
+                  'share name.'), 43, 71, 413)
+        self.sno = p.choice(radio('D_o not share this printer'), 43, 109); self.syes = p.choice(radio('_Share as:', self.sno), 43, 131)
+        self.sname = p.at(Gtk.Entry(editable=False), 122, 128, 311, 23)
         self.syes.connect('toggled', lambda *_: self.sname.set_sensitive(self.syes.get_active()))
         self.sname.set_sensitive(False)
 
         p = self.interior('location', 'Location and Comment', 'You have the option of supplying a location and description for this printer.')
-        p.at(text('You can describe the location and capabilities of this printer. This information may be helpful to users.'), 43, 72, 424)
-        l = Gtk.Label.new_with_mnemonic('_Location:'); p.at(l, 43, 116)
-        self.loc = p.at(Gtk.Entry(activates_default=True), 117, 112, 317, 21); l.set_mnemonic_widget(self.loc)
-        l = Gtk.Label.new_with_mnemonic('_Comment:'); p.at(l, 43, 144)
+        p.at(text('You can describe the location and capabilities of this printer. This information may be helpful to users.'), 43, 71, 413)
+        l = Gtk.Label.new_with_mnemonic('_Location:'); p.at(l, 43, 111)
+        self.loc = p.at(Gtk.Entry(activates_default=True), 97, 108, 275, 23); l.set_mnemonic_widget(self.loc)
+        l = Gtk.Label.new_with_mnemonic('_Comment:'); p.at(l, 43, 139)
         self.com = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD, accepts_tab=False); l.set_mnemonic_widget(self.com)
-        p.at(sunken(self.com), 117, 141, 317, 60)
+        p.at(sunken(self.com), 97, 137, 359, 33)
 
         p = self.interior('test', 'Print Test Page', 'To confirm that the printer is installed properly, you can print a test page.')
-        p.at(text('Do you want to print a test page?'), 43, 72)
-        self.tyes = p.at(radio('_Yes'), 60, 96); self.tno = p.at(radio('N_o', self.tyes), 60, 120)
+        p.at(text('Do you want to print a test page?'), 43, 71)
+        self.tyes = p.choice(radio('_Yes'), 58, 95); self.tno = p.choice(radio('N_o', self.tyes), 58, 119)
 
         p = self.exterior('finish', 'Completing the Add Printer Wizard')
-        p.at(text('You have successfully completed the Add Printer wizard.'), 174, 58, 300)
-        p.at(text('You specified the following printer settings:'), 174, 90, 300)
-        p.at(text('Name:\nShare name:\nPort:\nModel:\nDefault:\nTest page:'), 174, 112)
+        p.at(text('You have successfully completed the Add Printer wizard.'), 173, 58, 300)
+        p.at(text('You specified the following printer settings:'), 173, 90, 300)
+        p.at(text('Name:\nShare name:\nPort:\nModel:\nDefault:\nTest page:'), 173, 112)
         self.sum = p.at(text(''), 250, 112, 236); self.sum.set_line_wrap(False); self.sum.set_ellipsize(Pango.EllipsizeMode.END)
-        p.at(text('To close this wizard, click Finish.'), 174, 289)
+        p.at(text('To close this wizard, click Finish.'), 173, 289)
 
     # ---------------------------------------------------------------- state of the buttons
     def ready(self, n):
         if n == 'port':
-            self.kind.set_sensitive(self.create.get_active())
+            self.kind.set_sensitive(self.create.get_active()); self.tports.set_sensitive(self.use.get_active())
             return self.create.get_active() or chosen(self.tports) is not None
         if n == 'locate':
             self.name1.set_sensitive(self.byname.get_active()); self.url.set_sensitive(self.byurl.get_active())

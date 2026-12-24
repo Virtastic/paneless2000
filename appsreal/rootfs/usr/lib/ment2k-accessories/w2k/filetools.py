@@ -165,7 +165,7 @@ def file_dialog(parent, save, filters, title=None, folder=None, name=None, curre
         win = parent.get_window() if parent else None
         if win is not None and hasattr(win, "get_xid"):
             argv += ["--parent", "x11:%x" % win.get_xid()]
-        if save and name:
+        if name and (save or "*" in name):                     # Open can start with a pattern ("*.txt"), as Notepad's does
             argv += ["--name", name]
         if not confirm:
             argv.append("--no-overwrite-confirm")

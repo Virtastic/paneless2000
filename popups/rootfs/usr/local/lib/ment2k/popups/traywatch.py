@@ -452,4 +452,9 @@ def start(tray):
         w.keeper = shellkeep.Keeper()
     except Exception as e:                                # noqa: BLE001
         print('traywatch: shellkeep: %r' % e, file=sys.stderr)
+    try:
+        import monitorpaper                               # a monitor used for the first time gets the background of the others
+        w.monitors = monitorpaper.Monitors()
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: monitorpaper: %r' % e, file=sys.stderr)
     return w

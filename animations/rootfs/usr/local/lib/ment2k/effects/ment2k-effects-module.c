@@ -12,6 +12,7 @@
  * Everything is drawn by GTK as usual, so a highlight that moves during the fade is right in every frame. The first
  * click or key ends it at once. Selection fade: a small window of its own with the picture of the item, drawn by a
  * short-lived thread with its own X connection, so it runs evenly while the program is busy with the command.
+ * That thread uses Xlib and XRender only, never cairo or GDK: see select_begin.
  *
  * Tooltips also get their Windows 2000 lifetime: gone after ten double-click times (5 s; every movement on the same tool
  * starts them anew) or with a click, and not back before the pointer has left the tool.
@@ -20,7 +21,7 @@
  * Switch: ~/.config/ment2k/menu-effect holds fade, scroll or none (Display Properties > Effects); no file = fade.
  * MENT2K_NO_EFFECTS=1 turns the module off for one program.
  * Build: gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-effects.so ment2k-effects-module.c \
- *            $(pkg-config --libs gtk+-3.0) -lX11 -lpthread
+ *            $(pkg-config --libs gtk+-3.0) -lX11 -lXext -lXrender -lpthread
  */
 #include <gtk/gtk.h>
 #include <gdk/gdkx.h>
@@ -28,6 +29,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/shape.h>
+#include <X11/extensions/Xrender.h>
 #include <pthread.h>
 #include <signal.h>
 #include <string.h>
@@ -472,7 +474,8 @@ my_map (GtkWidget *win)
 typedef struct {
   Display *display;             /* the thread's own connection */
   Window win;
-  Pixmap item, below;
+  Pixmap item, below, work;
+  Picture p_item, p_below, p_work, p_win;
   int x, y, w, h;
 } Select;
 
@@ -506,10 +509,6 @@ select_thread (void *data)
 
     {
       Window root = DefaultRootWindow (d);
-      Visual *vis = DefaultVisual (d, DefaultScreen (d));
-      cairo_surface_t *si = cairo_xlib_surface_create (d, s->item, vis, s->w, s->h);
-      cairo_surface_t *sb = cairo_xlib_surface_create (d, s->below, vis, s->w, s->h);
-      cairo_surface_t *sw = cairo_xlib_surface_create (d, s->win, vis, s->w, s->h);
       gint64 start = g_get_monotonic_time () - (gint64) (FADE_BEGIN * SELECT_MS * 1000);
       unsigned int buttons = 0;
       char keys[32] = { 0 };
@@ -520,20 +519,17 @@ select_thread (void *data)
       while (!stop)
         {
           double t = (g_get_monotonic_time () - start) / (SELECT_MS * 1000.);
-          cairo_t *cr;
+          XRenderColor c = { 0, 0, 0, 0 };
+          Picture alpha;
 
           if (t >= 1)
             break;
-          cr = cairo_create (sw);
-          cairo_push_group (cr);
-          cairo_set_source_surface (cr, sb, 0, 0);
-          cairo_paint (cr);
-          cairo_set_source_surface (cr, si, 0, 0);
-          cairo_paint_with_alpha (cr, 1 - t);
-          cairo_pop_group_to_source (cr);
-          cairo_paint (cr);
-          cairo_destroy (cr);
-          cairo_surface_flush (sw);
+          c.alpha = (unsigned short) ((1 - t) * 65535);
+          alpha = XRenderCreateSolidFill (d, &c);
+          XRenderComposite (d, PictOpSrc, s->p_below, None, s->p_work, 0, 0, 0, 0, 0, 0, s->w, s->h);
+          XRenderComposite (d, PictOpOver, s->p_item, alpha, s->p_work, 0, 0, 0, 0, 0, 0, s->w, s->h);
+          XRenderComposite (d, PictOpSrc, s->p_work, None, s->p_win, 0, 0, 0, 0, 0, 0, s->w, s->h);
+          XRenderFreePicture (d, alpha);
           stop = new_input (d, root, &buttons, keys);           /* also waits for the frame */
           while (XPending (d))                                  /* a new window at this place: out of its way */
             {
@@ -551,12 +547,14 @@ select_thread (void *data)
             }
           usleep (10000);
         }
-      cairo_surface_destroy (si);
-      cairo_surface_destroy (sb);
-      cairo_surface_destroy (sw);
+      XRenderFreePicture (d, s->p_item);
+      XRenderFreePicture (d, s->p_below);
+      XRenderFreePicture (d, s->p_work);
+      XRenderFreePicture (d, s->p_win);
       XDestroyWindow (d, s->win);
       XFreePixmap (d, s->item);
       XFreePixmap (d, s->below);
+      XFreePixmap (d, s->work);
       XCloseDisplay (d);
     }
   g_free (s);
@@ -582,9 +580,10 @@ select_begin (GtkWidget *win, Effect *e, GtkWidget *item)
 {
   GdkWindow *gw = gtk_widget_get_window (win);
   GtkAllocation a;
-  int x, y, sc;
+  int x, y, sc, x0, y0;
   Display *d;
   Window root;
+  XRenderPictFormat *fmt;
   XSetWindowAttributes at;
   XGCValues v = { 0 };
   GC gc;
@@ -609,9 +608,20 @@ select_begin (GtkWidget *win, Effect *e, GtkWidget *item)
 
   s = g_new0 (Select, 1);
   /* Opened here, never in the thread: Xlib keeps its lock while it connects, and GDK grabs the server when it looks for the
-   * window under the pointer. If both met, each waited for the other and the program stood still for good. */
+   * window under the pointer. If both met, each waited for the other and the program stood still for good.
+   * cairo does the same: it asks the server about a new connection, and says goodbye to it, with a lock held that every
+   * cairo_xlib_surface_create needs. The window manager grabs the server for its flying title bar just when "Minimize" was
+   * chosen in its menu, and with the server grabbed the whole desktop stood still. So the thread stays away from cairo, and
+   * XRender's own questions about the connection are asked here. */
   if (!(s->display = XOpenDisplay (DisplayString (d))))
     {
+      g_free (s);
+      return;
+    }
+  if (!XRenderQueryExtension (s->display, &x0, &y0) ||
+      !(fmt = XRenderFindVisualFormat (s->display, DefaultVisual (s->display, DefaultScreen (s->display)))))
+    {
+      XCloseDisplay (s->display);
       g_free (s);
       return;
     }
@@ -622,6 +632,7 @@ select_begin (GtkWidget *win, Effect *e, GtkWidget *item)
   s->h = a.height * sc;
   s->item = XCreatePixmap (d, root, s->w, s->h, DefaultDepth (d, DefaultScreen (d)));
   s->below = XCreatePixmap (d, root, s->w, s->h, DefaultDepth (d, DefaultScreen (d)));
+  s->work = XCreatePixmap (d, root, s->w, s->h, DefaultDepth (d, DefaultScreen (d)));
   v.subwindow_mode = IncludeInferiors;
   v.graphics_exposures = False;
   gc = XCreateGC (d, root, GCSubwindowMode | GCGraphicsExposures, &v);
@@ -637,6 +648,10 @@ select_begin (GtkWidget *win, Effect *e, GtkWidget *item)
   XShapeCombineRectangles (d, s->win, ShapeInput, 0, 0, NULL, 0, ShapeSet, Unsorted);   /* clicks go through */
   XMapRaised (d, s->win);
   XSync (d, False);                     /* the other connection may use them now */
+  s->p_item = XRenderCreatePicture (s->display, s->item, fmt, 0, NULL);
+  s->p_below = XRenderCreatePicture (s->display, s->below, fmt, 0, NULL);
+  s->p_work = XRenderCreatePicture (s->display, s->work, fmt, 0, NULL);
+  s->p_win = XRenderCreatePicture (s->display, s->win, fmt, 0, NULL);
 
   if (!errors)
     {
@@ -653,6 +668,7 @@ select_begin (GtkWidget *win, Effect *e, GtkWidget *item)
       XDestroyWindow (d, s->win);
       XFreePixmap (d, s->item);
       XFreePixmap (d, s->below);
+      XFreePixmap (d, s->work);
       XCloseDisplay (s->display);
       g_free (s);
     }

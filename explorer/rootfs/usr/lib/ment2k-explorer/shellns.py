@@ -1,7 +1,7 @@
 # MENT2K Explorer - the Windows 2000 shell namespace on top of GIO.
 # Presentation only: real paths are never renamed, they are only *shown* the Windows 2000 way
 # (/ = "Local Disk (C:)" = C:\, /home = C:\Documents and Settings, ~/Documents = My Documents ...).
-import json, os, re, time, pwd, configparser
+import json, os, re, time, pwd, configparser, weakref
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib
@@ -279,6 +279,9 @@ def _floppy(dev):
     return {'fd0': 'A', 'fd1': 'B'}.get(dev)
 
 
+PHONES = ('mtp://', 'gphoto2://', 'afc://')
+
+
 class Drives:
     SIGNALS = ('mount-added', 'mount-removed', 'mount-changed', 'volume-added', 'volume-removed',
                'drive-connected', 'drive-disconnected', 'drive-changed')
@@ -328,6 +331,7 @@ class Drives:
         seen_roots = {'/'}
         items = []
         online = []
+        phones = {}                              # phones and cameras: a name, never a letter
         for m in self.monitor.get_mounts():
             if m.is_shadowed():
                 continue
@@ -336,6 +340,9 @@ class Drives:
             if p in seen_roots:
                 continue
             if p and (p.startswith('/boot') or p.startswith('/snap')):
+                continue
+            if root.get_uri().startswith(PHONES):
+                phones.setdefault(root.get_uri(), m)
                 continue
             if not root.get_uri().startswith('file:'):       # a network location: a drive only when it was mapped to a letter
                 online.append((netdrives.norm(root.get_uri()) + '/', m))
@@ -349,6 +356,11 @@ class Drives:
             out.append((d['letter'], netdrives.label(d['uri'], d['letter']), Gio.File.new_for_uri(d['uri']),
                         'ment2k-network-drive' if m else 'ment2k-network-drive-off', 'Network Drive', m))
         vols = [v for v in self.monitor.get_volumes() if v.get_mount() is None]
+        for v in list(vols):
+            u = v.get_activation_root()
+            if u and u.get_uri().startswith(PHONES):
+                vols.remove(v)
+                phones.setdefault(u.get_uri(), v)
         letters = self._given()
         free = [c for c in 'DEFGHIJKLMNOPQRSTUVWXYZ' if c not in letters.values()] + list('DEFGHIJKLMNOPQRSTUVWXYZ')
         for m in items:
@@ -390,6 +402,11 @@ class Drives:
             if floppy:
                 name, kind, icon = '3½ Floppy (%s:)' % letter, '3½-Inch Floppy Disk', 'media-floppy'
             out.append((letter, name, None, icon, kind, v))
+        for uri, o in phones.items():
+            letter = next(l for l in free if l not in used)            # only a key for this list, not shown
+            used.add(letter)
+            out.append((letter, o.get_name() or 'Portable Device', o.get_root() if isinstance(o, Gio.Mount) else None, 'camera-photo',
+                        'Digital Camera' if uri.startswith('gphoto2:') else 'Portable Device', o))
         out += self._empty(used, free, letters)
         out.sort(key=lambda d: d[0])
         return out
@@ -460,6 +477,16 @@ def path_of(uri):
     return f.get_path() if f else None
 
 
+SERVERS = ('ftp', 'ftps', 'sftp', 'nfs', 'smb', 'dav', 'davs')
+WATCHERS = weakref.WeakSet()             # open folders on servers
+
+
+def touched():
+    """a file command of ours has ended: folders on servers look again (local ones notice by themselves)"""
+    for m in list(WATCHERS):
+        m._schedule_refresh()
+
+
 def display_name(uri):
     """Window title / tree label of a location (Win2K: folder name only)."""
     if uri == DESKTOP:
@@ -504,6 +531,8 @@ def display_name(uri):
     f = Gio.File.new_for_uri(uri)
     if uri.startswith('smb://'):                 # server, share or folder: its own name (GVfs says "Windows shares on ...")
         return win_path(uri).rstrip('\\').rsplit('\\', 1)[-1] or uri
+    if uri.startswith(('ftp://', 'ftps://', 'sftp://', 'nfs://')) and f.get_parent() is None:
+        return uri.split('://', 1)[1].split('/', 1)[0].rsplit('@', 1)[-1] or uri      # the top of a site: the name of the server, not "/"
     try:
         info = f.query_info('standard::display-name', 0, None)
         return info.get_display_name()
@@ -525,6 +554,11 @@ def win_path(uri, full=False):
                 return '%s:\\%s' % (d['letter'], rest.replace('/', '\\').strip('\\'))
         if uri.startswith('smb://') and len(uri) > 6:
             return netdrives.unc(uri)
+        if uri.startswith(('ftp://', 'ftps://', 'sftp://', 'nfs://')):      # the address as typed, never the folder it is mounted on
+            return re.sub(r'^([a-z]+://)[^/@]*@', r'\1', GLib.uri_unescape_string(uri, None) or uri)
+        if uri.startswith(PHONES):                # a phone or camera: its own name, then its folders
+            top, _, rest = uri.split('://', 1)[1].partition('/')
+            return '\\'.join([display_name('%s://%s/' % (uri.split('://', 1)[0], top))] + [GLib.uri_unescape_string(s, None) or s for s in rest.split('/') if s])
     p = path_of(uri)
     if not p:
         return uri
@@ -647,14 +681,20 @@ def from_win(text):
 
 
 def parent_of(uri):
-    if uri in (DESKTOP, FOUND):
+    if uri == DESKTOP:
         return None
+    if uri == FOUND:
+        return DESKTOP
     if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
         return DESKTOP if uri not in (ENTIRENET, NEARME) else NETWORK
     if uri == CONTROLPANEL:
         return MYCOMPUTER
     if uri in VFOLDERS:
         return VFOLDERS[uri].get('parent') or CONTROLPANEL
+    if uri.split(':', 1)[0] in SERVERS + ('mtp', 'gphoto2', 'afc'):        # never the folder it is mounted on
+        par = Gio.File.new_for_uri(uri).get_parent()
+        par = par and par.get_uri()
+        return par if par and par.split('://', 1)[-1].strip('/') else NETWORK if uri.split(':', 1)[0] in SERVERS else MYCOMPUTER
     p = path_of(uri)
     if p:
         if p == DOCS or p == DESKDIR:
@@ -691,7 +731,7 @@ def location_icon(uri):
     if uri == NEARME:
         return 'ment2k-computers-near-me'
     if uri == FOUND:
-        return 'system-search'
+        return 'ment2k-search-results'           # shell32's icon 134
     if uri in VFOLDERS:
         return VFOLDERS[uri].get('icon') or 'folder'
     if uri.rstrip('/') in ('trash:', 'trash://'):

@@ -1,0 +1,321 @@
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cplreal/rootfs/usr/lib/ment2k/cpl2/netid.py	2026-12-24 12:20:15.247363423 -0500
+@@ -0,0 +1,143 @@
++"""System Properties > Network Identification > Properties: "Identification Changes" (netid.dll 103) and behind More "DNS Suffix and NetBIOS
++Computer Name" (104). Name and suffix are real (ment2k-netid-helper, password every time) and take effect at the next start; the workgroup is
++Samba's (ment2k-share-helper). Joining a domain is not possible here: greyed."""
++import json
++import os
++import re
++import socket
++
++import gi
++gi.require_version('GdkX11', '3.0')
++from gi.repository import GdkX11  # noqa: E402
++
++from cplbase import Gdk, Gtk, act, cpl, message, read  # noqa: E402
++from w2kdlg import S, dialog  # noqa: E402
++
++HELPER = '/usr/local/libexec/ment2k-netid-helper'
++TITLE = 'Network Identification'
++LABEL = r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?'
++fill = lambda sid, *a: re.sub(r'%(\d)(?:!d!)?', lambda m: str(a[int(m.group(1)) - 1]), S('netid', sid))
++
++
++def names():
++    """(computer name, primary DNS suffix) as they are from the next start on"""
++    return cpl.identification()
++
++
++def full(name, suffix):
++    return cpl.full_name_of(name, suffix)
++
++
++def ok_name(d, name, group):
++    e = lambda sid, *a: message(d, fill(sid, *a), Gtk.MessageType.ERROR, title=TITLE)
++    if len(name) > 63:
++        return e(10, name, 63)
++    if name.isdigit():
++        return e(1029, name)
++    if not re.fullmatch(LABEL, name):
++        return e(11)
++    if name.upper() == group.upper():
++        return e(1033)
++    if len(name) > 15:
++        q = Gtk.MessageDialog(transient_for=d, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.OK_CANCEL,
++                              text=fill(28, 15, name[:15].upper()))
++        q.set_title(TITLE)
++        r = q.run()
++        q.destroy()
++        return r == Gtk.ResponseType.OK
++    return True
++
++
++def ok_suffix(d, s):
++    e = lambda sid, *a: message(d, fill(sid, *a), Gtk.MessageType.ERROR, title=TITLE)
++    if not s:
++        return True
++    if len(s) > 155:
++        return e(9, s, 155)
++    parts = s.split('.')
++    if not all(parts) or any(len(p) > 63 for p in parts):
++        return e(8, s, 63)
++    if parts[0].isdigit() or parts[-1].isdigit():
++        return e(1031, s)
++    if not all(re.fullmatch(LABEL, p) for p in parts):
++        return e(1032, s)
++    return True
++
++
++def more(d, name, suffix):
++    m = dialog(d, 'netid', '104')
++    p = m.page
++    p.text(1011, suffix)
++    p.text(1013, name[:15].upper())
++    p.w[1013].get_style_context().add_class('ment2k-cpl2-readonly')
++    p.check(115, True)
++    p.sensitive(115, False)                                  # only a domain could change it
++    m.show_all()
++    while m.run() == Gtk.ResponseType.OK:
++        new = p.text(1011).strip().strip('.')
++        if ok_suffix(m, new):
++            suffix = new
++            break
++    m.destroy()
++    return suffix
++
++
++def save(d, name, suffix, group):
++    """True when the window can close"""
++    now, now_suffix = names()
++    renamed = (name, suffix) != (now, now_suffix)
++    if renamed and not ok_name(d, name, group):
++        return False
++    if group.upper() != cpl.workgroup():
++        if not re.fullmatch(r'[A-Z0-9][A-Z0-9 !@#$^&()_.{}~-]{0,14}', group.upper()):
++            message(d, 'The workgroup name "%s" is not valid.' % group, Gtk.MessageType.ERROR, title=TITLE)
++            return False
++        rc, out = act([cpl.SHARE_HELPER], root=True, input=json.dumps({'do': 'workgroup', 'name': group.upper()}))
++        if rc:
++            if rc not in (126, 127):
++                message(d, fill(18, group) + '\n\n' + (out.strip() or 'Access is denied.'), Gtk.MessageType.ERROR, title=TITLE)
++            return False
++        message(d, fill(22, group.upper()), Gtk.MessageType.INFO, title=TITLE)
++    if renamed:
++        rc, out = act([HELPER], root=True, input=json.dumps({'name': name, 'suffix': suffix}))
++        if rc:
++            if rc not in (126, 127):                         # those two: the password question was cancelled or refused, which has said so
++                message(d, fill(14 if name != now else 16, name if name != now else suffix) + '\n\n' + (out.strip() or 'Access is denied.'),
++                        Gtk.MessageType.ERROR, title=TITLE)
++            return False
++        message(d, S('netid', 24), Gtk.MessageType.INFO, title=TITLE)
++    return True
++
++
++def show(parent='0'):
++    d = dialog(None, 'netid', '103', custom={1001: lambda c: Gtk.Label(xalign=0, yalign=0, selectable=True)})     # an edit field without a frame
++    p = d.page
++    name, suffix = names()
++    state = {'suffix': suffix}
++    p.text(1017, S('netid', 25))
++    p.w[1002].set_max_length(63)
++    p.w[1007].set_max_length(15)
++    say = lambda *_: p.text(1001, full(p.text(1002).strip(), state['suffix']))
++    p.text(1002, name)
++    p.text(1007, cpl.workgroup())
++    say()
++    p.w[1002].connect('changed', say)
++
++    def on_more():
++        state['suffix'] = more(d, p.text(1002).strip(), state['suffix'])
++        say()
++    p.click(1003, on_more)
++    p.check(1004, True)
++    for cid in (1008, 116):
++        p.sensitive(cid, False)
++    if not (os.path.exists(cpl.SHARE_HELPER) and os.path.exists('/usr/sbin/smbd')):
++        p.sensitive(1007, False)
++    d.show_all()
++    p.w[1002].grab_focus()
++    if int(parent, 0):
++        top = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(parent, 0))
++        if top is not None:
++            d.get_window().set_transient_for(top)
++    while d.run() == Gtk.ResponseType.OK and not save(d, p.text(1002).strip(), state['suffix'], p.text(1007).strip()):
++        pass
++    d.destroy()
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cplreal/rootfs/usr/local/libexec/ment2k-netid-helper	2026-12-24 12:17:15.282977194 -0500
+@@ -0,0 +1,68 @@
++#!/usr/bin/python3 -I
++"""Root part of System Properties > Network Identification (org.ment2k.identification: asks for the password every time). Nothing is taken from
++the command line; one request as JSON on standard input: {"name": computer name, "suffix": primary DNS suffix or ""}.
++
++It writes the name to /etc/hostname, name.suffix to the 127.0.1.1 line of /etc/hosts and the suffix as the first search domain of the name
++service. As in Windows 2000 all of it takes effect at the next start."""
++import json
++import os
++import re
++import sys
++import tempfile
++
++HOSTNAME, HOSTS, RESOLVED = '/etc/hostname', '/etc/hosts', '/etc/systemd/resolved.conf.d/50-primary-suffix.conf'
++STAMP = '/run/ment2k-identification'                         # until the next start: "Changes will take effect after you restart"
++LABEL = r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
++
++
++def put(path, text):
++    path = os.path.realpath(path)
++    os.makedirs(os.path.dirname(path), mode=0o755, exist_ok=True)
++    fd, new = tempfile.mkstemp(dir=os.path.dirname(path), prefix='.netid-')
++    with os.fdopen(fd, 'w') as f:
++        f.write(text)
++        f.flush()
++        os.fchmod(f.fileno(), 0o644)
++        os.fsync(f.fileno())
++    os.replace(new, path)
++
++
++def main():
++    if len(sys.argv) != 1:
++        sys.exit('Bad request.')
++    try:
++        d = json.loads(sys.stdin.read(4096))
++        name, suffix = d['name'], d['suffix']
++    except (ValueError, KeyError, TypeError):
++        sys.exit('Bad request.')
++    if not (isinstance(name, str) and isinstance(suffix, str) and re.fullmatch(LABEL, name) and not name.isdigit()):
++        sys.exit('The new computer name is not valid.')
++    if suffix and not (re.fullmatch(r'%s(?:\.%s)*' % (LABEL, LABEL), suffix) and not suffix.split('.')[0].isdigit()
++                       and not suffix.split('.')[-1].isdigit() and len(name) + 1 + len(suffix) <= 253):
++        sys.exit('The domain name is not valid.')
++    try:
++        with open(HOSTS) as f:
++            lines = f.read().splitlines()
++    except FileNotFoundError:
++        lines = ['127.0.0.1 localhost']
++    mine = '127.0.1.1 ' + ('%s.%s %s' % (name, suffix, name) if suffix else name)
++    at = [i for i, s in enumerate(lines) if s.split()[:1] == ['127.0.1.1']]
++    if at:
++        lines[at[0]] = mine
++        lines = [s for i, s in enumerate(lines) if i not in at[1:]]
++    else:
++        first = [i for i, s in enumerate(lines) if s.split()[:1] == ['127.0.0.1']]
++        lines.insert(first[-1] + 1 if first else 0, mine)
++    put(HOSTS, '\n'.join(lines) + '\n')
++    if suffix:
++        put(RESOLVED, '# Written by System Properties > Network Identification > Properties > More\n[Resolve]\nDomains=%s\n' % suffix)
++    else:
++        try:
++            os.unlink(RESOLVED)
++        except FileNotFoundError:
++            pass
++    put(HOSTNAME, name + '\n')
++    put(STAMP, '')
++
++
++main()
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cplreal/rootfs/usr/share/ment2k/cpl2/dlg/netid/DIALOG_104.txt	2026-12-24 12:17:15.264976798 -0500
+@@ -0,0 +1,9 @@
++DIALOG 0,0 260x125 style=80c820c0 title='DNS Suffix and NetBIOS Computer Name' font=MS Shell Dlg 8
++  STATIC             id=65535    7,   7  113x8    style=50020000 ex=00000000 '&Primary DNS suffix of this computer:'
++  EDIT               id=1011     7,  17  246x14   style=50810080 ex=00000000 ''
++  BUTTON             id=115      7,  37  225x10   style=50010003 ex=00000000 '&Change primary DNS suffix when domain membership changes'
++  STATIC             id=65535    7,  57   82x8    style=50020000 ex=00000000 '&NetBIOS computer name:'
++  EDIT               id=1013     7,  67  133x14   style=50810888 ex=00000000 ''
++  BUTTON             id=1      149, 104   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      203, 104   50x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=13       7,  87  225x8    style=50020000 ex=00000000 'This name is used for interoperability with older computers and services.'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cplreal/rootfs/usr/share/ment2k/cpl2/dlg/netid/DIALOG_112.txt	2026-12-24 12:17:15.264976798 -0500
+@@ -0,0 +1,14 @@
++DIALOG 0,0 252x218 style=90c000c0 title='Network Identification' font=MS Shell Dlg 8
++  STATIC             id=1028     7,  71  178x24   style=50020000 ex=00000000 'To use the Network Identification Wizard to join a domain and create a local user, click Network ID.'
++  BUTTON             id=119    195,  71   50x14   style=50010000 ex=00000000 '&Network ID'
++  STATIC             id=1027     7, 102  178x24   style=50020000 ex=00000000 'To rename this computer or join a domain, click Properties.'
++  BUTTON             id=115    195, 102   50x14   style=50010000 ex=00000000 'P&roperties'
++  STATIC             id=1017     7, 133  238x46   style=50000000 ex=00000000 '(message text appears here)'
++  STATIC             id=120      7,  35   77x8    style=50020000 ex=00000000 'Full computer name:'
++  EDIT               id=1001    90,  35  155x12   style=50000880 ex=00000000 ''
++  STATIC             id=117      7,  50   77x8    style=50020000 ex=00000000 'Domain:'
++  EDIT               id=116     90,  50  155x12   style=50000880 ex=00000000 ''
++  STATIC             id=113      7,   7   20x20   style=50000003 ex=00000000 '#101'
++  STATIC             id=121     40,   9  205x16   style=50000000 ex=00000000 'Windows uses the following information to identify your computer on the network.'
++  STATIC             id=1026     7, 194   20x20   style=50000003 ex=00000000 ''
++  STATIC             id=1019    25, 195  209x16   style=50020000 ex=00000000 'Changes will take effect after you restart this computer.'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cplreal/rootfs/usr/share/ment2k/cpl2/dlg/netid/strings.txt	2026-12-24 12:17:15.279977128 -0500
+@@ -0,0 +1,40 @@
++    2 WORKGROUP
++    3 The following error occurred while attempting to read domain membership information:
++    4 Network Identification
++    5 Workgroup:
++    6 Domain:
++    7 The domain name "%1" does not conform to Internet Domain Name Service specifications, although it is a legal Microsoft name.  You must use Microsoft DNS server for non-standard names.
++    8 The domain name "%1" is not properly formatted.  Periods (.) are used to separate domains.  Each domain is limited to %2!d! characters.  Example: domain-1.microsoft.com.
++    9 The DNS name "%1" is too long.  The name may not be longer than %2!d! bytes.
++   10 The new computer name "%1" is too long.  The name may not be longer than %2!d! bytes.
++   11 The new computer name entered is not properly formatted.  Standard names may contain letters (a-z, A-Z), numbers (0-9), and hyphens (-), but no spaces or periods (.).  The name may not consist entirely of digits.
++   12  The following error occurred validating the name "%1".
++   13 The following error occurred attempting to join the domain "%1":
++   14 The following error occurred attempting to change the computer name to "%1":
++   15 The following error occurred attempting to change the computer name to "%1": (The domain "%2" was joined under the old computer name "%3")
++   16 The following error occurred attempting to change the Primary Domain DNS name of this computer to "%1":
++   17 The following error occurred attempting to unjoin the domain "%1":
++   18 The following error occurred attempting to join the workgroup "%1":
++   19 The following error occurred attempting to rename the computer to "%1":
++   20 This computer was disjoined from the domain "%1", but the computer account could not be disabled.  You should contact your network administrator with this information.
++   22 Welcome to the %1 workgroup.
++   23 Welcome to the %1 domain.
++   24 You must reboot this computer for the changes to take effect.
++   25 You can change the name and the membership of this computer. Changes may affect access to network resources.
++   26 You can change the name of this computer.  You must install networking before you can change this computer's domain membership.
++   27 Enter the name and password of an account with permission to rename this computer in the domain.
++   28 The NetBIOS name of the computer is limited to %1!d! bytes.  The NetBIOS name will be truncated to "%2".
++   29 The computer name "%1" contains one or more non-standard characters.  Standard characters include letters (A-Z, a-z), digits (0-9), and hyphens (-).  Using a non-standard name will prevent other users from finding your computer on the network, unless your network is using the Microsoft DNS Server.  Do you want to use this non-standard name?
++   30 The computer name "%1" contains one or more characters that could not be converted to a NetBIOS name.  The error was:
++   31 The NetBIOS name of the computer name contains illegal characters.  Illegal characters include " / \\ [ ] : | < > + = ; , ? and *
++ 1021 Note: Only Administrators can change the identification of this computer.
++ 1022 Note: The identification of the computer cannot be changed because:
++ 1023 - The computer is a domain controller.
++ 1024 - The Certification Authority Service is installed on this computer.
++ 1025 - Networking is not installed or is not properly configured.
++ 1029 The new computer name "%1" is a number.  The name may not be a number.
++ 1030 The new computer name "%1" contains illegal characters.
++ 1031 The first domain of the domain name "%1" is a number.  The first domain may not be a number.
++ 1032 The domain name "%1" contains illegal characters.  Standard DNS names may contain letters (a-z, A-Z), numbers (0-9), and hyphens, but no spaces.  Periods (.) are used to separate domains.  Example: domain-1.microsoft.com.
++ 1033 The new computer name may not be the same as the Workgroup name.
++ 1034 The new computer name may not be the same as the Domain name.
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cplreal/rootfs/usr/share/polkit-1/actions/org.ment2k.identification.policy	2026-12-24 12:17:15.286977282 -0500
+@@ -0,0 +1,17 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
++ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
++<policyconfig>
++  <vendor>Windows 2000</vendor>
++  <action id="org.ment2k.identification.helper">
++    <description>Change the identification of this computer</description>
++    <message>System Properties needs administrator rights to change the name of this computer.</message>
++    <icon_name>ment2k-sysdm</icon_name>
++    <defaults>
++      <allow_any>auth_admin</allow_any>
++      <allow_inactive>auth_admin</allow_inactive>
++      <allow_active>auth_admin</allow_active>
++    </defaults>
++    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/ment2k-netid-helper</annotate>
++  </action>
++</policyconfig>
+--- a/shell3/rootfs/usr/lib/ment2k/cpl2/sysdlg.py	2026-12-24 08:11:07.961912824 -0500
++++ b/shell3/rootfs/usr/lib/ment2k/cpl2/sysdlg.py	2026-12-24 12:17:15.297688821 -0500
+@@ -86,6 +86,9 @@
+ 
+ 
+ def show(which='performance', parent='0', *_):
++    if which == 'computername':                              # Network Identification > Properties
++        import netid
++        return netid.show(parent)
+     module, dlg, fill = DIALOGS[which]
+     d = dialog(None, module, dlg)
+     for cid in fill(d):

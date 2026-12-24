@@ -159,6 +159,21 @@ function keysAndTabs(win) {
   }, { capture: true, mozSystemGroup: true });
 }
 
+/** The underlined letters of the menus are hidden until Alt is pressed, Windows 2000's setting ("Hide keyboard navigation indicators until I use
+ * the Alt key") and what every other window here does. Only the drawn label loses its letter; the menu keeps it, Alt+F works all the same. */
+function letters(win) {
+  const bar = win.document.getElementById("main-menubar"); if (!bar) return; let keys = false, active = false;
+  const dress = box => { for (const m of box.children) { const l = m.querySelector?.(":scope > label:is(.menubar-text, .menu-text)"), k = m.getAttribute("accesskey"); if (l && k) keys ? l.setAttribute("accesskey", k) : l.removeAttribute("accesskey"); } };
+  const show = on => { if (on != keys) { keys = on; dress(bar); } };
+  dress(bar);
+  win.addEventListener("keydown", ev => { if (ev.key == "Alt" || ev.key == "F10" || ev.key == "ContextMenu") show(true); }, { capture: true, mozSystemGroup: true });
+  win.addEventListener("keyup", ev => { if (ev.key == "Alt") win.setTimeout(() => active || show(false), 50); }, { capture: true, mozSystemGroup: true });
+  win.addEventListener("mousedown", () => show(false), { capture: true, mozSystemGroup: true });
+  bar.addEventListener("DOMMenuBarActive", () => { active = true; }); bar.addEventListener("DOMMenuBarInactive", () => { active = false; show(false); });
+  win.addEventListener("popupshowing", ev => { if (ev.target.localName == "menupopup") dress(ev.target); });
+  win.addEventListener("deactivate", () => active || show(false));
+}
+
 /** the bars at the left carry the names of Internet Explorer; other places of Firefox that open its own About window get ours */
 function names(win) {
   const doc = win.document; win.openAboutDialog = () => dlg(win, "about", 357, 299);
@@ -266,6 +281,7 @@ export function begin(dir, own) {
   // the bar above a PDF page: the actor looks at the document's principal, so only Firefox's own viewer is dressed.
   // It has no part in the main process and takes no messages, so there is nothing in it a bad page could talk to (that is what the "safe" word below declares)
   try { ChromeUtils.registerWindowActor("Ment2kPdf", { child: { esModuleURI: BASE + "pdf.sys.mjs", events: { DOMContentLoaded: {} } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("PDF bar", e); }
+  try { ChromeUtils.registerWindowActor("Ment2kScroll", { child: { esModuleURI: BASE + "scroll.sys.mjs", events: { DOMContentLoaded: {}, pageshow: {}, resize: {} } }, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("scroll bar", e); }
   // the user may change these; they are Firefox's own switches
   const d = Services.prefs.getDefaultBranch("");
   d.setBoolPref("print.prefer_system_dialog", true);                      // the Windows 2000 Print dialog instead of the print page
@@ -282,6 +298,6 @@ export function begin(dir, own) {
     const url = "chrome://places/locale/places.properties", t = readText(url).replace(/^(\w+)=.*$/gm, (l, k) => Object.hasOwn(words, k) ? k + "=" + words[k] : l);
     handle.push(Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), [["override", url, "data:text/plain;charset=utf-8," + encodeURIComponent(t)]]));
   } catch (e) { err("folder names", e); }
-  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
+  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); letters(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
   Services.obs.addObserver(watch, "chrome-document-interactive"); Services.obs.addObserver(watch, "content-document-interactive"); Services.obs.addObserver(watch, "browser-delayed-startup-finished");
 }

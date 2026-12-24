@@ -356,6 +356,8 @@ class LogView(mmc.ListView):
         FilterDialog(self.win, self).nb.set_current_page(0)
 
     def actions(self):
+        if self.win.on_line():       # one event: only Refresh, Properties and Help
+            return []
         items = [('_Open Log File...', self.do_open, True),
                  ('Sa_ve Log File As...', self.do_save, True),
                  ('Ne_w Log View', self.new_view, True),

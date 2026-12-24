@@ -1,0 +1,7 @@
+DIALOG 0,0 203x140 style=90c800c4 title='General' font=MS Shell Dlg 8
+  STATIC             id=8206     7,   7   18x20   style=50000003 ex=00000000 ''
+  STATIC             id=8207    35,  11  151x15   style=50020000 ex=00000000 ''
+  STATIC             id=8208     7,  34  185x27   style=50020000 ex=00000000 ''
+  BUTTON             id=8204     7,  64  180x10   style=50000009 ex=00000000 ''
+  BUTTON             id=8205     7,  77  180x10   style=50000009 ex=00000000 ''
+  BUTTON             id=8209   146, 119   50x14   style=50010001 ex=00000000 '&Settings...'

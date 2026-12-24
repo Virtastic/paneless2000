@@ -24,7 +24,8 @@ TITLE = 'Disk Management'
 COLORS = (('Black', '#000000'), ('Dark Blue', '#000080'), ('Dark Green', '#008000'), ('Dark Cyan', '#008080'), ('Dark Red', '#800000'),
           ('Dark Magenta', '#800080'), ('Dark Yellow', '#808000'), ('Dark Gray', '#808080'), ('Light Gray', '#C0C0C0'), ('Blue', '#0000FF'),
           ('Green', '#00FF00'), ('Cyan', '#00FFFF'), ('Red', '#FF0000'), ('Magenta', '#FF00FF'), ('Yellow', '#FFFF00'), ('White', '#FFFFFF'))
-REGIONS = (('unalloc', 'Unallocated', 'Black'), ('primary', 'Primary Partition', 'Dark Blue'))
+REGIONS = (('unalloc', 'Unallocated', 'Black'), ('primary', 'Primary Partition', 'Dark Blue'), ('extended', 'Extended Partition', 'Dark Green'),
+           ('free', 'Free Space', 'Green'), ('logical', 'Logical Drive', 'Blue'))
 PATTERNS = ('Solid', 'Horizontal', 'Vertical', 'Forward Diagonal', 'Backward Diagonal', 'Cross', 'Diagonal Cross')
 START = {'top': 'volumes', 'bottom': 'graph', 'disks': 'same', 'regions': 'log', 'look': {}}
 

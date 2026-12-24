@@ -1,0 +1,4 @@
+DIALOG 0,0 257x215 style=90c800c4 title='Properties' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  100x9    style=50020000 ex=00000000 '&Multimedia devices:'
+  SysTreeView32      id=8211     7,  16  212x174  style=50810027 ex=00000000 ''
+  BUTTON             id=307    156, 196   63x14   style=50010001 ex=00000000 '&Properties'

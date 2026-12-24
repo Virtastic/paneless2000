@@ -1,0 +1,8 @@
+DIALOG 0,0 256x218 style=90c000c8 title='User Profiles' font=MS Shell Dlg 8
+  STATIC             id=1004     8,  11   18x20   style=50000003 ex=00000000 '#2'
+  STATIC             id=1005    46,  11  188x40   style=50020000 ex=00000000 'User profiles contain desktop settings and other information related to your logon.  A different profile can be created on each computer you use, or you can select a roaming profile that is the same on every computer you use.'
+  STATIC             id=65535    8,  59  125x8    style=50020000 ex=00000000 '&Profiles stored on this computer:'
+  SysListView32      id=1000     8,  70  240x132  style=5081801d ex=00000200 ''
+  BUTTON             id=1001     8, 208   75x13   style=50010000 ex=00000000 '&Delete'
+  BUTTON             id=1002    91, 208   75x13   style=50010000 ex=00000000 '&Change Type...'
+  BUTTON             id=1003   173, 208   75x13   style=50010000 ex=00000000 'Copy &To...'

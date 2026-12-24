@@ -17,29 +17,40 @@ import ment2k_region as region  # noqa: E402
 import w2kicons  # noqa: E402
 
 CSS = b"""
-.w2k-rebar { border: 1px solid #808080; box-shadow: inset 1px 1px #ffffff, 1px 1px #ffffff;
+.w2k-rebar { border: 1px solid #808080; box-shadow: inset 1px 1px #ffffff, 0 1px #ffffff, 1px 0 #ffffff, 1px 1px #ffffff;
              margin: 0 1px 3px 0; padding: 1px 0 0 1px; }
 .w2k-rebar menubar { background: transparent; border: none; box-shadow: none; padding: 0; }
 .w2k-rebar menubar > menuitem { padding: 3px 8px; }
 .w2k-rebar toolbar { background: transparent; border: none; box-shadow: none; padding: 0 2px; }
 .w2k-rebar toolbar button { min-width: 21px; min-height: 20px; padding: 0; margin: 0; }
-.w2k-rebar toolbar separator { margin: 2px 4px 3px 2px; }
+.w2k-rebar toolbar separator { margin: 2px 3px 2px 3px; }
+.w2k-rebar image, .w2k-rebar image:disabled { -gtk-icon-shadow: none; -gtk-icon-effect: none; }
 .w2k-console-body { padding: 0; }
+.w2k-console-body > separator { background-image: none; min-width: 3px; }
+.w2k-console-body.w2k-split4 > separator { min-width: 4px; }
 .w2k-console-body treeview header button label { margin: -1px 0 -1px 0; }
 .w2k-console-body treeview header button image { color: #808080; }
 .w2k-statusbar { padding: 2px 0 0 0; }
 .w2k-statusbar frame { margin-right: 2px; padding: 0; }
+.w2k-statusbar frame#w2k-grip { margin-right: 0; }
 .w2k-statusbar frame > border { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; border-image: none; box-shadow: none; }
 .w2k-statusbar frame label { margin: 0; padding: 1px 0 2px 1px; }
-.w2k-white { background-color: #ffffff; }
+.w2k-white { background-color: @theme_base_color; }
+.w2k-white > junction { background-color: @theme_bg_color; }
 .w2k-msgtext { padding: 0; }
 .w2k-readonly-box { background-color: #d4d0c8; }
 .w2k-header { font-weight: bold; }
-.w2k-tab-tree tab { padding: 1px 6px; }
-.w2k-sheet notebook > stack { padding: 0; }
+.w2k-tab-tree > header.top > tabs > tab, .w2k-tab-tree > header.top > tabs > tab:checked { min-width: 0; padding-left: 2px; padding-right: 2px; }
+.w2k-tab-tree > header.top > tabs > tab:checked { padding-top: 0; padding-bottom: 4px; }
+.w2k-tab-tree > stack:not(:only-child) { border-image: none; border-style: solid; border-width: 1px 0 0 0; border-color: #ffffff; padding: 3px 0 0 0; box-shadow: none; }
+.w2k-sheet notebook > stack, .w2k-sheet notebook > stack:not(:only-child) { border: none; border-image: none; padding: 0;
+             box-shadow: inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #404040; }          /* the picture of the theme is not drawn at a few sizes, 392 px among them */
 .w2k-sheet, .w2k-sheet * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
 .w2k-sheet button { padding: 0 2px 2px 2px; }
-.w2k-sheet entry.w2k-tall { padding-bottom: 4px; }          /* the text of a tall edit field stays at its top */
+.w2k-sheet entry.w2k-tall { padding-left: 1px; }
+.w2k-sheet combobox entry.combo + button.combo { padding: 2px 2px 2px 0; }
+.w2k-sheet entry.w2k-static { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; border-image: none; box-shadow: none; min-height: 13px; padding: 0 0 5px 0; margin: 0; background-color: @theme_bg_color; }
+.w2k-sheet entry.w2k-tall { padding-bottom: 3px; }          /* the text of a tall edit field stays at its top */
 treeview.w2k-tree:selected, treeview.w2k-tree:selected:focus, treeview.w2k-tree:selected:backdrop, treeview.w2k-tree.view:selected, treeview.w2k-tree.view:selected:backdrop { background-color: #ffffff; color: #000000; }
 treeview { -GtkTreeView-tree-line-pattern: "\\001\\001"; -GtkTreeView-tree-line-width: 1; }
 .w2k-value-box { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }
@@ -57,6 +68,7 @@ def init_css():
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     s = Gtk.Settings.get_default()
+    s.set_property('gtk-enable-animations', False)              # a list jumps by whole lines (w2klist.whole_rows), it does not glide
     s.set_property('gtk-alternative-sort-arrows', True)         # a list sorted from A to Z has its arrow pointing up
     # the tools are meant to look like Win2K even when launched outside the MENT2K session
     if os.environ.get('MENT2K_ADMIN_FORCE_THEME'):
@@ -106,12 +118,12 @@ class Gripper(Gtk.DrawingArea):
         cr.move_to(2.5, 2)
         cr.line_to(2.5, h - 2)
         cr.move_to(2, 2.5)
-        cr.line_to(5, 2.5)
+        cr.line_to(4, 2.5)
         cr.stroke()
         cr.set_source_rgb(0.5, 0.5, 0.5)
-        cr.move_to(4.5, 3)
+        cr.move_to(4.5, 2)
         cr.line_to(4.5, h - 2)
-        cr.move_to(3, h - 2.5)
+        cr.move_to(2, h - 2.5)
         cr.line_to(5, h - 2.5)
         cr.stroke()
         return False
@@ -139,10 +151,13 @@ class BandSep(Gtk.DrawingArea):
         return False
 
 
+w2klist_FACE = (212 / 255, 208 / 255, 200 / 255)
+
+
 class StatusBar(Gtk.Box):
     """Win2K status bar: a row of sunken panes, the first one expands."""
 
-    def __init__(self, widths=(0, 120, 120)):
+    def __init__(self, widths=(0, 120, 120), grip=False):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         self.get_style_context().add_class('w2k-statusbar')
         self.labels = []
@@ -155,8 +170,36 @@ class StatusBar(Gtk.Box):
             fr.add(lab)
             if w:
                 fr.set_size_request(w, -1)
+            fr.connect_after('draw', self._corners)
             self.pack_start(fr, i == 0, True, 0)
             self.labels.append(lab)
+        if grip:
+            fr.set_name('w2k-grip')
+            self.connect_after('draw', self._grip)
+
+    @staticmethod
+    def _corners(fr, cr):
+        """The light edge of a pane goes all the way into its corners"""
+        w, h = fr.get_allocated_width() - (0 if fr.get_name() == 'w2k-grip' else 2), fr.get_allocated_height()
+        cr.set_source_rgb(1, 1, 1)
+        cr.rectangle(w - 1, 0, 1, 1)
+        cr.rectangle(0, h - 1, 1, 1)
+        cr.fill()
+        return False
+
+    def _grip(self, w, cr):
+        """The size grip in the corner (SBARS_SIZEGRIP)"""
+        x1, y1 = w.get_allocated_width() - 1, w.get_allocated_height() - 1
+        cr.set_source_rgb(*w2klist_FACE)
+        cr.rectangle(x1 - 13, y1 - 11, 14, 12)
+        cr.fill()
+        for k in range(12):
+            for i in range(k + 1):
+                if i % 4 < 3:
+                    cr.set_source_rgb(*((1, 1, 1) if i % 4 == 0 else (.5, .5, .5)))
+                    cr.rectangle(x1 - 1 - k + i, y1 - 12 + k, 1, 1)
+                    cr.fill()
+        return False
 
     def set(self, i, text):
         self.labels[i].set_text(text or '')
@@ -218,7 +261,7 @@ def combo():
 
 def button(label, cb=None, width=75):
     b = Gtk.Button.new_with_mnemonic(label)
-    b.set_size_request(width, 23)
+    b.set_size_request(width, 24)                # draws 23 rows, like Win2K's
     if cb:
         b.connect('clicked', lambda *_: cb())
     return b
@@ -304,7 +347,7 @@ def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
     bb.set_margin_bottom(10)
     res = [-1]
     for i, t in enumerate(buttons):
-        b = button(t)
+        b = button({'Yes': '_Yes', 'No': '_No', 'Retry': '_Retry'}.get(t, t))
 
         def clicked(_b, i=i):
             res[0] = i
@@ -348,14 +391,14 @@ class PropertySheet(Gtk.Dialog):
         area.set_border_width(0)
         self.set_border_width(0)
         self.nb = Gtk.Notebook()
-        self.nb.set_margin_start(7)
-        self.nb.set_margin_end(7)
+        self.nb.set_margin_start(6)
+        self.nb.set_margin_end(6)
         self.nb.set_margin_top(7)
         area.pack_start(self.nb, True, True, 0)
         bb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         bb.set_halign(Gtk.Align.END)
-        bb.set_margin_top(7)
-        bb.set_margin_bottom(7)
+        bb.set_margin_top(6)
+        bb.set_margin_bottom(6)
         bb.set_margin_end(6)
         self.on_apply = None
         if buttons is None:

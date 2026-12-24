@@ -1,0 +1,34 @@
+window	reference	size before / now / original	px before	px now	verdict	what differs now	fixable?	picture
+System Properties, Network Identification	real picture (refs/sysprops-netid.png)	416x434 / 410x461 / 410x461	other size	4841 raw; 15 without the watermark, names, two buttons and the letters	equal	those 15 lie under the watermark; Network ID is grey here; the original was opened with underlined letters	-	compare/sysdm-netid.png
+System Properties, Hardware	Microsoft figure 5-03, reduced	416x434 / 410x461 / 410x461	other size	not countable	layout like the original	Hardware Profiles is grey (nothing behind it)	-	compare/sysdm-hardware.png
+System Properties, User Profiles	Microsoft figure, reduced	416x434 / 410x461 / 410x458 (rounding)	other size	not countable	layout like the original	Change Type, Copy To grey	-	compare/sysdm-profiles.png
+System Properties, General and Advanced	CD templates 101, 115	416x434 / 410x461 / 410x461	-	-	as the template	no usable picture	-	compare/sysdm-general.png
+Phone and Modem Options	CD templates tapiui 101, 113, modemui 20011	416x408 / 404x448 / 404x448	-	-	as the template	column widths are not in the template; all buttons grey	with a picture	compare/phone.png
+Properties: file, folder, shortcut	CD templates 1041, 1044, 1040	391x457 / 367x443 / 367x443	-	-	as the template	no picture found	with a picture	compare/props-file.png
+Properties: several items	CD template 1042	391x301 / 367x419 / 367x419	-	-	as the template	no picture found	with a picture	compare/props-several.png
+Confirm Attribute Changes	CD template 1056	not measured / 392x240 / 392x240	-	-	as the template	-	-	ours/fp-deep.png
+Confirm File Delete	InformIT figure 9.2, reduced	349x120 / 419x133 / 419x132 (rounding)	other size	not countable	layout like the original	nothing seen	-	compare/delete-file.png
+Confirm File Delete, read-only	CD template 1011	480x120 / 419x133 / 419x163 or lower	-	-	as the template	height by the rule measured on the figure	with a picture	compare/delete-ro.png
+Confirm File Delete, for good	CD template 1011	267x120 / 419x133 / 419x163 or lower	-	-	as the template	height as above; the icon (bin with paper) has no proof	with a picture	compare/delete-perm.png
+Confirm Folder Delete	CD template 1012	472x122 / 419x133 / 419x163 or lower	-	-	as the template	height as above	with a picture	compare/delete-folder.png
+Confirm Multiple File Delete	CD template 1013	397x120 / 419x131 / 419x131	-	-	as the template	-	-	compare/delete-multi.png
+Confirm Shortcut Delete	CD template 1025	not measured / 419x192 / 419x192	-	-	as the template	-	-	ours/d-short.png
+Confirm File Replace	CD template 1014	415x247 / 426x254 / 426x254	-	-	as the template	-	-	compare/delete-replace.png
+Confirm Folder Replace	CD template 1015	495x140 / 419x163 / 419x163	-	-	as the template	-	-	compare/delete-repfolder.png
+Confirm File Move, File Rename (read-only)	CD templates 1016, 1018	not measured / 419x131 / 419x131	-	-	as the template	Folder Move (1017) was not opened	-	ours/d-romove.png
+Open With	CD template 1063	not measured / 308x309 / 308x309	-	-	as the template	-	-	compare/open-with.png
+Open With, unknown type	CD template 1070	not measured / 329x365 / 329x365	-	-	as the template	-	-	compare/open-with.png
+Change Icon	CD template 1060	not measured / 324x350 / 324x350	-	-	as the template	-	-	compare/open-with.png
+Column Settings	CD template 1096	330x322 / 330x313 / 330x313	-	-	as the template	-	-	compare/columns.png
+Create Shortcut	CD template appwiz 200	474x356 / same / not known: page 441x250 plus wizard frame	-	-	not rebuilt	page 430 px wide instead of 441	yes	ours-before/s-newlink.png
+Create Shortcut, Browse	CD template shell32 1079	327x316 / same / 324x331	-	-	not rebuilt	3 px wider, 15 px shorter	yes	ours-before/s-browse.png
+Disk Cleanup	CD template cleanmgr 101	380x417 / same / 379x443	-	-	not rebuilt	26 px shorter	yes	ours-before/s-cleanmgr.png
+Available Wireless Networks	none: Windows 2000 has no such window	416x420 / same / -	-	-	no original	-	-	ours-before/s-wireless.png
+Connection Status	netshell.dll, template not compared	366x318 / same / not compared	-	-	not rebuilt	laid out by hand	yes	ours-before/s-netstat.png
+Registry Editor, Find	template not compared	363x188 / same / not compared	-	-	not rebuilt	laid out by hand	yes	ours-before/s-regedit.png
+Remove Shortcuts	CD template appwiz 400	not measured / same / 324x350	-	-	not rebuilt	laid out by hand	yes	-
+Disk Cleanup, Select Drive	CD template cleanmgr 116	not measured / same / 312x158	-	-	not rebuilt	laid out by hand	yes	-
+Disk Cleanup, progress	CD templates cleanmgr 102, 106	not measured / same / 341x139	-	-	not rebuilt	laid out by hand	yes	-
+Set Password, New User	localsec.dll	not measured	-	-	not rebuilt	laid out by hand	yes	-
+Service Control box; Event Viewer Find	template not looked up	not measured	-	-	not rebuilt	laid out by hand	yes	-
+Backup, console author mode, Signature Verification, Windows Update, Search, Print, Browse for Folder, tray and pop-up boxes, performance logs	templates not compared	not measured	-	-	not rebuilt	modules without a template: systools, admintools, winupdate, shell2, filedlg, popups, tray, toolsreal	partly	-

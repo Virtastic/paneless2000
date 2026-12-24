@@ -33,6 +33,10 @@ CSS = b"""
 .w2k-header { font-weight: bold; }
 .w2k-tab-tree tab { padding: 1px 6px; }
 .w2k-sheet notebook > stack { padding: 6px; }
+.w2k-dlgface, .w2k-dlgface * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
+.w2k-dlgface button { padding: 0 2px 2px 2px; }
+.w2k-dlgface combobox entry.combo + button.combo { padding: 2px 2px 2px 0; }
+.w2k-plain-split > separator { background-image: none; min-width: 3px; }
 treeview.w2k-tree:selected, treeview.w2k-tree:selected:focus, treeview.w2k-tree:selected:backdrop, treeview.w2k-tree.view:selected, treeview.w2k-tree.view:selected:backdrop { background-color: #ffffff; color: #000000; }
 treeview { -GtkTreeView-tree-line-pattern: "\\001\\001"; -GtkTreeView-tree-line-width: 1; }
 .w2k-value-box { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }

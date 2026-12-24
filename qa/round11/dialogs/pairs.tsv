@@ -1,0 +1,15 @@
+mouse-2	gbg_settings_mouse_win2000pro-1-2
+power-5	gbg_settings_power_win2000pro-1-5
+timedate-1	gbg_settings_timedate_win2000pro-1-1
+intl-1	gbg_settings_international_win2000pro-1-1
+intl-5	gbg_settings_international_win2000pro-1-5
+display-3	gbg_settings_appearance_win2000pro-1-2
+display-5	gbg_settings_appearance_win2000pro-1-4
+display-6	gbg_settings_display_win2000pro
+open	../../refs/gbg_interface_dialogs_openfile_win2000pro.png
+font	../../refs/gbg_interface_dialogs_font_win2000pro.png
+colour	../../refs/gbg_interface_dialogs_colourselector_win2000pro.png
+welcome	../../round10/look/refs/welcome.png
+printer	../../round10/look/refs/printer.png
+lanprops	../../round10/look/refs/lanprops.png
+tcpip	../../round10/look/refs/tcpip.png

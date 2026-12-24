@@ -161,6 +161,7 @@ enum { UNIT_INCH = 2 };
 
 static const char *K_RESULT = "ment2k-filedlg-files";   /* GSList* of GFile (owned) */
 static const char *K_FOLDER = "ment2k-filedlg-folder";  /* GFile* (owned) */
+static const char *K_WANTED = "ment2k-filedlg-wanted";  /* GFile* (owned): the folder to start in */
 static const char *K_BUSY = "ment2k-filedlg-busy";
 
 typedef enum { KIND_FILE, KIND_PRINT, KIND_PAGESETUP } Kind;
@@ -172,14 +173,35 @@ typedef struct { Kind kind; gpointer dialog; GString *buf; gint fd; } Job;
  * unselect_file, select_all, unselect_all, get_files, ... */
 typedef struct {
     GType g_type, g_instance_type;
-    gpointer set_current_folder;
+    gint (*set_current_folder)(gpointer chooser, gpointer file, gpointer *error);
     gpointer (*get_current_folder)(gpointer chooser);
-    gpointer set_current_name, get_current_name, select_file, unselect_file, select_all, unselect_all;
+    gpointer set_current_name, get_current_name;
+    gint (*select_file)(gpointer chooser, gpointer file, gpointer *error);
+    gpointer unselect_file, select_all, unselect_all;
     GSList *(*get_files)(gpointer chooser);
 } ChooserIface;
 
 static gpointer (*orig_get_current_folder)(gpointer);
 static GSList *(*orig_get_files)(gpointer);
+static gint (*orig_set_current_folder)(gpointer, gpointer, gpointer *);
+static gint (*orig_select_file)(gpointer, gpointer, gpointer *);
+
+/* GTK looks at a folder in the background before get_current_folder answers with it: a program that sets the folder
+ * and shows the dialog at once got My Documents. The wish is kept here. */
+static gint wrap_set_current_folder(gpointer chooser, gpointer file, gpointer *error)
+{
+    if (file)
+        g_object_set_data_full(chooser, K_WANTED, g_object_ref(file), g_object_unref);
+    return orig_set_current_folder(chooser, file, error);
+}
+
+static gint wrap_select_file(gpointer chooser, gpointer file, gpointer *error)
+{
+    gpointer up = file ? g_file_get_parent(file) : NULL;
+    if (up)
+        g_object_set_data_full(chooser, K_WANTED, up, g_object_unref);
+    return orig_select_file(chooser, file, error);
+}
 
 static GSList *wrap_get_files(gpointer chooser)
 {
@@ -327,6 +349,8 @@ static void apply_file_result(Job *job, gchar **lines)
         g_object_set_data_full(d, K_FOLDER, g_object_ref(files->data), g_object_unref);
     else
         g_object_set_data_full(d, K_FOLDER, g_file_get_parent(files->data), g_object_unref);
+    if (g_object_get_data(d, K_FOLDER))                         /* shown again, it opens where the last file was */
+        g_object_set_data_full(d, K_WANTED, g_object_ref(g_object_get_data(d, K_FOLDER)), g_object_unref);
     file_accept(d);
 }
 
@@ -506,7 +530,11 @@ static void file_show(gpointer dialog)
         argv_add(a, "--multiple");
     if (action == ACT_SAVE && !gtk_file_chooser_get_do_overwrite_confirmation(dialog))
         argv_add(a, "--no-overwrite-confirm");
-    gpointer cf = orig_get_current_folder ? orig_get_current_folder(dialog) : NULL;
+    gpointer cf = g_object_get_data(dialog, K_WANTED);
+    if (cf)
+        g_object_ref(cf);
+    else if (orig_get_current_folder)
+        cf = orig_get_current_folder(dialog);
     if (cf) {
         gchar *p = g_file_get_path(cf);
         if (p) { argv_add(a, "--folder"); argv_add(a, p); g_free(p); }
@@ -629,6 +657,12 @@ void gtk_module_init(gint *argc, gchar ***argv)
         orig_get_current_folder = iface->get_current_folder;
         iface->get_files = wrap_get_files;
         iface->get_current_folder = wrap_get_current_folder;
+        if (iface->set_current_folder && iface->select_file) {
+            orig_set_current_folder = iface->set_current_folder;
+            orig_select_file = iface->select_file;
+            iface->set_current_folder = wrap_set_current_folder;
+            iface->select_file = wrap_select_file;
+        }
         g_signal_override_class_handler("show", fcd, (GCallback)file_show);
     }
     g_type_class_ref(gtk_print_unix_dialog_get_type());

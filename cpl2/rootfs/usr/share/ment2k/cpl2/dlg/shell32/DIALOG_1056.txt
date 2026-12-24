@@ -1,0 +1,8 @@
+DIALOG 0,0 257x132 style=80c801cc title='Confirm Attribute Changes' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  243x10   style=50020000 ex=00000000 'You have chosen to make the following attribute change(s):'
+  EDIT               id=13162   35,  23  215x18   style=50000804 ex=00000000 ''
+  STATIC             id=13164    7,  47  243x20   style=50020000 ex=00000000 'Do you want to apply this change to %s only, or do you want to apply it to all subfolders and files as well?'
+  BUTTON             id=13163   35,  71  210x10   style=50000009 ex=00000000 'Apply changes to %s only'
+  BUTTON             id=13165   35,  85  210x10   style=50000009 ex=00000000 'Apply changes to %s, subfolders and files'
+  BUTTON             id=1      146, 111   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      200, 111   50x14   style=50010000 ex=00000000 'Cancel'

@@ -263,7 +263,7 @@ class SharingPage(DlgPage):
         self.w[1014].connect('toggled', self.switch)
         self.click(1008, self.permissions)
         self.click(1019, self.caching)
-        self.click(1012, self.remove)
+        self.click(1012, self.remove_share)
         self.click(1017, self.new)
         self.names.connect('changed', self.choose)
         self.reload()
@@ -349,7 +349,7 @@ class SharingPage(DlgPage):
         if caching(self.get_toplevel(), self.current()):
             self.changed()
 
-    def remove(self):
+    def remove_share(self):
         self.now.pop(self.at)
         self.at = 0
         self.show_share()

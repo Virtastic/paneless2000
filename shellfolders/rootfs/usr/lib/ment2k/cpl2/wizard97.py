@@ -1,12 +1,13 @@
 """The Windows 2000 wizard frame (Wizard97) and small dialogs with fixed positions, shared by the Add Printer, TCP/IP port and
 Network Connection wizards. Positions are pixels inside the window's client area, measured on real screenshots
-(refs/digi-addprinter-*.jpg, snapgear-ncw-*.png). The line drawings are made here."""
+(refs/digi-addprinter-*.jpg, snapgear-ncw-*.png). The pictures of the Add Printer and the Network Connection wizard are the
+CD's own (printui.dll 426 and 427, netshell.dll 21201 and 21202); the other line drawings are made here."""
 import math
 import threading
 
-from cplbase import Gtk, Gdk, GLib, message
+from cplbase import Gtk, Gdk, GLib, message, paint, pixbuf
 from hdwwiz import text, _area, _white, NAVY, DARK, WHITE
-from w2kdlg import Etched
+from w2kdlg import Etched, _box_css
 
 W, H = 497, 313
 
@@ -14,7 +15,15 @@ css = Gtk.CssProvider()
 # the templates of these wizards say "MS Shell Dlg": Microsoft Sans Serif in Windows 2000
 css.load_from_data(b'.w97-face, .w97-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; } '
                    b'treeview.w2k-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 14; } '
-                   b'textview.w2k-grey text { background-color: #d4d0c8; }')
+                   # the heading of a list on a wizard page: 17 px, its text 4 px below the edge, 1 px of the list's own colour under it (measured)
+                   b'.w97-page treeview.w2k-list header button { padding-top: 1px; padding-bottom: 4px; margin-bottom: 2px; min-height: 0; } '
+                   b'.w97-page treeview.w2k-list:disabled, .w97-page treeview.w2k-list:disabled header button, .w97-page treeview.w2k-list:disabled header button * { color: #000000; text-shadow: none; } .w97-page treeview.w2k-list:disabled, .w97-page treeview.w2k-list:disabled header { background-color: #d4d0c8; } '
+                   b'treeview.w2k-labels:selected, treeview.w2k-labels:selected:focus { background-color: transparent; background-image: none; } '
+                   b'textview.w2k-grey text { background-color: #d4d0c8; } '
+                   # as in w2kdlg: the button fills its 75 x 23 px, the 13 px box of a choice lies at the control's left edge
+                   b'.w97-face button.ment2k-cpl2-sized { margin-bottom: 0; padding-bottom: 1px; } '
+                   b'.w97-page checkbutton > check, .w97-page radiobutton > radio { min-width: 13px; min-height: 13px; margin: 0; padding: 0; } '
+                   + _box_css().replace(b'.ment2k-dlgpage', b'.w97-page'))
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
 
@@ -86,6 +95,10 @@ class PPage(Gtk.Fixed):
     def at(self, *a):
         return px(self, *a)
 
+    def choice(self, w, x, y):
+        """a check box or radio button at its place in the template (16 px high)"""
+        return px(self, w, x, y, -1, 16)
+
 
 class FixedPage(PPage):
     """a property page of exactly this size, whatever its children would like"""
@@ -101,11 +114,22 @@ class FixedPage(PPage):
         return self.ph, self.ph
 
 
+# the CD's bitmaps of a wizard: the drawing they stand for -> (left side of the first page, corner of the others)
+PICTURES = {art_printer: 'wizard-printer', art_plug: 'wizard-network'}
+
+
 class Exterior(PPage):
     def __init__(self, title, art, big):
         super().__init__()
+        self.get_style_context().add_class('w97-page')
+
+        cd = PICTURES.get(art)
+        cd = cd if cd and pixbuf(cd) else None
 
         def mark(w, cr):
+            if cd:
+                paint(cr, cd, 0, 0)
+                return True
             cr.set_source_rgb(*DARK); cr.paint()
             cr.save(); cr.rectangle(0, 0, 164, H); cr.clip()
             if big is art:
@@ -119,14 +143,21 @@ class Exterior(PPage):
             return True
         self.put(_area(W, H, _white), 0, 0)
         self.put(_area(164, H, mark), 0, 0)
-        self.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288" line_height="18432">%s</span>' % GLib.markup_escape_text(title)), 174, 13)
+        self.at(text('', 300, markup='<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288" line_height="18432">%s</span>' % GLib.markup_escape_text(title)), 173, 13)
 
 
 class Interior(PPage):
     def __init__(self, title, sub, art):
         super().__init__()
+        self.get_style_context().add_class('w97-page')
+
+        cd = PICTURES.get(art, '') + '-head'
+        cd = cd if pixbuf(cd) else None
 
         def head(w, cr):
+            if cd:
+                paint(cr, cd, 0, 0)
+                return True
             cr.set_source_rgb(*DARK); cr.paint(); art(cr, WHITE)
             return True
         self.put(_area(W, 58, _white), 0, 0)

@@ -1,0 +1,58 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
+@@ -400,6 +400,26 @@
+ class Info:
+     """The Action and View menus of every page"""
+     advanced = True             # of the whole snap-in: View > Basic, Advanced
++    can_print = True
++
++    def toolbar(self):
++        return [('tb-nfo-save', 'Save System Information File', self.save_nfo, True), ('tb-nfo-open', 'Open System Information File', self.open_file, True),
++                ('tb-nfo-report', 'Save Report', self.save_text, True), ('tb-nfo-find', 'Find', self.find, True)]
++
++    def has_properties(self):
++        return True
++
++    can_properties = has_properties
++
++    def properties(self):
++        """Which computer the data come from (msinfo32.dll, dialog 970). Another one cannot be read from here."""
++        import tpl
++        s = w2kui.PropertySheet(self.win, 'System Information Properties', width=-1)
++        p = tpl.page(s, 'msinfo32', 970, 'General')
++        p.w[972].set_active(True)
++        for c in (973, 974):
++            p.w[c].set_sensitive(False)
++        s.show_all()
+ 
+     def top(self):
+         n = self.node
+@@ -638,7 +658,7 @@
+ # ---------------------------------------------------------------- views
+ class DataView(Info, mmc.ListView):
+     """A msinfo32 data page: columns and rows filled in the background."""
+-    can_refresh = True
++    can_refresh = can_print = True
+ 
+     def __init__(self, win, node):
+         super().__init__(win, node, node.columns, sortable=False)
+@@ -658,7 +678,7 @@
+ 
+ 
+ class InfoNode(mmc.Node):
+-    def __init__(self, title, source, columns=(('Item', 200), ('Value', 300)), children=None):
++    def __init__(self, title, source, columns=(('Item', 150), ('Value', 286)), children=None):
+         super().__init__(title, 'folder', children=children,
+                          view=DataView if source else FolderView, help_text=HELP)
+         self.source = source
+--- /dev/null
++++ b/admintools/rootfs/usr/share/ment2k/cpl2/dlg/msinfo32/DIALOG_970.txt
+@@ -0,0 +1,8 @@
++DIALOG 0,0 331x157 style=80c820c0 title='Select Computer' font=MS Shell Dlg 8
++  STATIC             id=970      7,   6  317x8    style=50020000 ex=00000000 'Select the computer you want this Snap-in to manage. '
++  BUTTON             id=971      7,  20  317x76   style=50000007 ex=00000000 'This snap-in will always manage:'
++  BUTTON             id=972     16,  34  297x10   style=50030009 ex=00000000 '&Local computer:  (the computer this console is running on)'
++  BUTTON             id=973     16,  51   83x10   style=50000009 ex=00000000 '&Another computer:'
++  EDIT               id=974    102,  50  154x13   style=50810080 ex=00000000 ''
++  BUTTON             id=975    262,  49   53x14   style=48010000 ex=00000000 'B&rowse...'
++  BUTTON             id=976     17,  71  296x20   style=40012403 ex=00000000 'Allo&w the selected computer to be changed when launching from the command line.  This only applies if you save the console.'

@@ -135,8 +135,6 @@ ipconfig	cmd /c ipconfig
 ping	cmd /c ping
 tlist	cmd /c tlist
 tracert	cmd /c tracert
-# programs of ours that are not from Windows
-discord	ment2k-discord
 
 # the console programs of the CD: Run opens a window for each, as Windows does
 welcome	ment2k-welcome

@@ -10,6 +10,7 @@ import struct
 
 from cplbase import Gtk, Gdk, GLib, cpl, run, spawn, message, paint, pick_tab, DRY, log
 import audioadv
+import sounddev
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 
@@ -283,6 +284,13 @@ class SoundsProperties2(cpl.SoundsProperties):
         card = audioadv.card_of(self.dev_combos['sinks'].get_active_id() or '')
         if card:
             audioadv.Advanced(self, card, lambda: GLib.timeout_add(600, self.new_devices))
+
+    def hw_properties(self):
+        """Hardware > Properties: the sound device that is selected in the list"""
+        m, it = self.hw_view.get_selection().get_selected()
+        name = m[it][1] if it else ''
+        if not name or not sounddev.open_for(self, name, lambda: GLib.timeout_add(600, self.new_devices)):
+            super().hw_properties()                          # a device the sound service does not know
 
     def new_devices(self):
         """Another speaker setup: other devices"""

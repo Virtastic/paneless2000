@@ -7,8 +7,8 @@ import shellns as ns
 from model import Item, ATTRS, item_from_info, gicon_named
 from fileops import msgbox
 
-COLUMNS = [('name', 'Name', 120, 0), ('x:infolder', 'In Folder', 118, 0), ('x:relevance', 'Relevance', 68, 0), ('size', 'Size', 60, 1),
-           ('type', 'Type', 120, 0), ('mtime', 'Modified', 120, 0)]
+COLUMNS = [('name', 'Name', 120, 0), ('x:infolder', 'In Folder', 120, 0), ('x:relevance', 'Relevance', 60, 0), ('size', 'Size', 60, 1),
+           ('type', 'Type', 120, 0), ('mtime', 'Modified', 180, 0)]
 COMPUTERS = [('name', 'Name', 200, 0), ('x:infolder', 'In Folder', 118, 0)]
 FND = '.fnd'                                    # shell32 9245
 
@@ -110,7 +110,7 @@ class SearchSide:
                 self.find.connect('mode', self._find_mode)
                 self.connect('destroy', lambda *a: (self.find.stop(), self.found.clear()))
             self.find_on = True
-            self._pack_bar(self.find_bar)
+            self._pack_bar(self.find_bar, 251)
             if 'folder' not in how and self.uri != ns.FOUND:
                 how['folder'] = ns.path_of(self.uri) if self.uri else None
         elif not on and self.find_on:
@@ -181,7 +181,7 @@ class SearchSide:
         if getattr(self, 'banner', None) is None:
             S = _shell2()
             self.banner = S.Banner()
-            self.find_msg = Gtk.Label(xalign=0, yalign=0, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=4, margin_top=3)
+            self.find_msg = Gtk.Label(xalign=0, yalign=0, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=4, margin_top=4)
             self.lbox.pack_start(self.banner, False, False, 0)
             self.lbox.reorder_child(self.banner, 0)
             self.view_over.add_overlay(self.find_msg)

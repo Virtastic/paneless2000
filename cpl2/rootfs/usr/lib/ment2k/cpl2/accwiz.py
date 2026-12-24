@@ -468,7 +468,7 @@ class Outside(Plain):
         self.d.dw, self.d.dh = 317, 193
         self.put(self.d, 0, 0)
         title = self.d.w[2092]
-        title.set_markup('<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title.get_text()))
+        title.set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title.get_text()))
 
 
 class Inside(Plain):

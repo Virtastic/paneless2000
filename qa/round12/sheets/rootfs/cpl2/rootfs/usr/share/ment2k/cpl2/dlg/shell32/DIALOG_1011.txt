@@ -1,0 +1,11 @@
+DIALOG 0,0 275x85 style=90c80acc title='Confirm File Delete' font=MS Shell Dlg 8
+  BUTTON             id=6       41,  64   53x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=12807   99,  64   53x14   style=50010000 ex=00000000 'Yes to &All'
+  BUTTON             id=7      157,  64   53x14   style=50010000 ex=00000000 '&No'
+  BUTTON             id=2      215,  64   53x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#142'
+  STATIC             id=12291   41,  10  220x28   style=50020080 ex=00000000 'Are you sure you want to send \'%1\' to the Recycle Bin?'
+  STATIC             id=12292   41,  10  220x40   style=50020080 ex=00000000 'The file \'%1\' is a read-only file. %3'
+  STATIC             id=12293   41,  10  220x52   style=50020080 ex=00000000 'The file \'%1\' is a system file.\n\nIf you remove it, your computer or one of your programs may no longer work correctly. %3'
+  STATIC             id=12294   41,  10  220x52   style=50020080 ex=00000000 'The file \'%1\' is a program.\n\nIf you remove it, you will no longer be able to run this program or edit some documents. %3'
+  STATIC             id=12295   41,  10  220x28   style=50020080 ex=00000000 'Are you sure you want to delete \'%1\'?'

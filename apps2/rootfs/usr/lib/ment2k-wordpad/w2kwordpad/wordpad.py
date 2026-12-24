@@ -126,7 +126,7 @@ def dither(cr, x, y, w, h):
     fill(cr, x, y, w, h, FACE)
     cr.set_source_rgb(*WHITE)
     for j in range(y, y + h):
-        for i in range(x + ((j + x) % 2), x + w, 2):
+        for i in range(x + ((j + x + 1) % 2), x + w, 2):
             cr.rectangle(i, j, 1, 1)
     cr.fill()
 

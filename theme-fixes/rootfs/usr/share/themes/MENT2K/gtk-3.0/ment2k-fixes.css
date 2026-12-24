@@ -341,7 +341,16 @@ notebook > header.top > tabs > tab {
   margin-top: 2px; padding: 1px 1px 0px 1px; min-width: 30px;
   border-width: 2px 5px 2px 5px;
   border-image: -gtk-scaled(url("assets/ment2k-tab.png"), url("assets/ment2k-tab@2.png")) 2 5 2 5; }
-/* the page's edge: the corners top right and bottom left are dark */
+/* the page's edge: the corners top right and bottom left are dark.
+   GTK works out the page's style while the row of tabs still counts as hidden, so `:not(:only-child)` is false at first, and nothing asks
+   again when the tabs appear: only a later change (the window becoming active) brought the edge, in about one opening of ten none did.
+   `.frame` (a notebook with a border, GTK's default) is there from the start. Programs that hide the tabs take the border off as well. */
+notebook.frame > stack,
+notebook.ment2k-sheet > stack {
+  margin: 0; padding: 3px; border: 1px solid @border_dark;
+  background-color: @bg_color; box-shadow: inset -1px -1px @border_shade; }
+notebook.frame > stack,
+notebook.ment2k-sheet > stack,
 notebook > stack:not(:only-child) {
   border-image: -gtk-scaled(url("assets/ment2k-btn.png"), url("assets/ment2k-btn@2.png")) 2 / 2px; }
 .ment2k-sunken { border-image: -gtk-scaled(url("assets/ment2k-sunken.png"), url("assets/ment2k-sunken@2.png")) 2 / 2px; }

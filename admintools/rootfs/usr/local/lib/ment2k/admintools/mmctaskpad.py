@@ -568,7 +568,7 @@ class Wizard(wizard97.Wizard):
                 c._w2k_rect = (0, 0, 164, 314)
         for cid in (4099, 4100):
             if cid in p.w:
-                p.w[cid].set_markup('<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(p.text(cid)))
+                p.w[cid].set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(p.text(cid)))
         box.put(p, 0, 0)
         self.stack.add_named(box, name)
         self.p[name] = p

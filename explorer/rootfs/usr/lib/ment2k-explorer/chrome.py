@@ -179,7 +179,7 @@ class TbButton(Gtk.DrawingArea):
         D.fill(cr, 0, 0, W, H, D.FACE)
         down = self.pressed == 1 or (self.checked and not self.pressed)
         if self.checked:
-            D.checker(cr, 1, 1, mw - 2, H - 2)
+            D.checker(cr, 2, 2, mw - 4, H - 4)
             D.sunken_thin(cr, 0, 0, mw, H)
         elif self.pressed == 1:
             D.sunken_thin(cr, 0, 0, mw, H)
@@ -193,9 +193,9 @@ class TbButton(Gtk.DrawingArea):
         off = 1 if down else 0
         st = 'disabled' if not self.sensitive else ('hot' if (self.hot or self.checked or self.pressed) else 'cold')
         surf = D.res_surface('tb/%s-%s.png' % (self.icon, st), self.get_scale_factor())
-        D.paint_surface(cr, surf, 4 + self.dx + off, 3 + off)
+        D.paint_surface(cr, surf, 5 + self.dx + off, 3 + off)       # (the button's frame begins one pixel before the comctl32 padding)
         if self.label:
-            tx = 4 + 16 + 2 + off
+            tx = 5 + 16 + 2 + off
             lo = self._lo or D.layout(self, self.label)
             th = D.text_size(lo)[1]
             ty = (H - th) // 2 + off
@@ -206,12 +206,12 @@ class TbButton(Gtk.DrawingArea):
                 D.draw_layout(cr, lo, tx, ty, D.SHADOW)
         col = D.TEXT if self.sensitive else D.SHADOW
         if self.split:
-            ax = mw + 6 + (1 if self.pressed == 2 else 0)
+            ax = mw + 7 + (1 if self.pressed == 2 else 0)
             if not self.sensitive:
                 D.arrow_down(cr, ax + 1, 11, D.HILIGHT)
             D.arrow_down(cr, ax, 10 + (1 if self.pressed == 2 else 0), col)
         elif self.arrow:
-            D.arrow_down(cr, 4 + 16 + 2 + 2 + off, 10 + off, col)
+            D.arrow_down(cr, 5 + 16 + 2 + 2 + off, 10 + off, col)
         return False
 
 
@@ -219,7 +219,7 @@ class TbSeparator(Gtk.DrawingArea):
     def __init__(self, w=8):
         super().__init__()
         self.set_size_request(w, 22)
-        self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, 22, D.FACE), D.etched_v(cr, 3, 2, 18)) and False)
+        self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, 22, D.FACE), D.etched_v(cr, 4, 2, 18)) and False)
 
 
 class Throbber(Gtk.DrawingArea):
@@ -311,9 +311,9 @@ class AddressBar(Gtk.Box):
         self.pack_start(self.frame, True, True, 0)
         self.go = TbButton('go', 'Go', tip='Go to "%s"', dx=1)
         self.go.connect('clicked', lambda b: self.emit('go-text', self.entry.get_text()))
-        self.pack_start(Spacer(3), False, False, 0)
-        self.pack_start(self.go, False, False, 0)
         self.pack_start(Spacer(2), False, False, 0)
+        self.pack_start(self.go, False, False, 0)
+        self.pack_start(Spacer(3), False, False, 0)
 
     def set_location(self, uri):
         self.uri = uri
@@ -345,7 +345,7 @@ class AddressBar(Gtk.Box):
         else:
             D.raised_button(cr, 0, 0, a.width, a.height)
             o = 0
-        D.arrow_down(cr, a.width // 2 + o, a.height // 2 - 2 + o, D.TEXT, 4)
+        D.arrow_down(cr, a.width // 2 - 1 + o, a.height // 2 - 2 + o, D.TEXT, 4)
         return False
 
     def _set_drop_pressed(self, p):
@@ -407,7 +407,7 @@ class AddressBar(Gtk.Box):
 
 
 class StatusBar(Gtk.DrawingArea):
-    """Three sunken panes: text | size (76 px) | zone (153 px, icon + 'My Computer') + size grip."""
+    """Three sunken panes: text | size (76 px) | zone (153 px, icon + 'My Computer') + size grip. Without a zone (Search Results) one."""
     H = 20
 
     def __init__(self):
@@ -451,13 +451,14 @@ class StatusBar(Gtk.DrawingArea):
             lo = D.layout(self, D.win_ellipsize(self, self.simple, None, W - 8))
             D.draw_layout(cr, lo, 2, y + 2)
         else:
-            zw, sw = 153, 76
+            zw, sw = (153, 76) if self.zone is not None else (0, -4)
             x3 = W - zw
             x2 = x3 - 2 - sw
             p1w = x2 - 2
             D.sunken_thin(cr, 0, y, p1w, h)              # 2 px between the panes, as comctl32 draws them
-            D.sunken_thin(cr, x2, y, sw, h)
-            D.sunken_thin(cr, x3, y, zw, h)
+            if zw:
+                D.sunken_thin(cr, x2, y, sw, h)
+                D.sunken_thin(cr, x3, y, zw, h)
             lo = D.layout(self, D.win_ellipsize(self, self.text, None, p1w - 6))
             D.draw_layout(cr, lo, 2, y + 2)
             if self.size:
@@ -550,8 +551,9 @@ class WebViewPane(Gtk.DrawingArea):
         if self.gicon is not None:
             D.paint_icon(cr, D.icon_surface(self.gicon, 32, scale), 12, 11, size=32)
         # content right edge: the rule and the text column stop at 184 px even in a wider pane
-        # (refs gbg-trashcan.png: pane 201, rule 0..183; gbg-filemanager.png: rule 0..183)
-        RE = max(40, min(W - 6, 184))
+        # (refs gbg-trashcan.png: pane 201, rule 0..183; gbg-filemanager.png: rule 0..183), and the same 184 beside a
+        # scroll bar (Resource Kit, Network and Dial-up Connections)
+        RE = max(40, min(W, 184))
         tw = max(40, RE - 13)
         lo, th = D.title_layout(self, self.title, tw)
         D.draw_title(cr, lo, 12, 48)

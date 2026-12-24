@@ -1,0 +1,1910 @@
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1011.txt	2026-12-24 14:40:18.974055864 -0500
+@@ -0,0 +1,11 @@
++DIALOG 0,0 275x85 style=90c80acc title='Confirm File Delete' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  64   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  64   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  64   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  64   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#142'
++  STATIC             id=12291   41,  10  220x28   style=50020080 ex=00000000 'Are you sure you want to send \'%1\' to the Recycle Bin?'
++  STATIC             id=12292   41,  10  220x40   style=50020080 ex=00000000 'The file \'%1\' is a read-only file. %3'
++  STATIC             id=12293   41,  10  220x52   style=50020080 ex=00000000 'The file \'%1\' is a system file.\n\nIf you remove it, your computer or one of your programs may no longer work correctly. %3'
++  STATIC             id=12294   41,  10  220x52   style=50020080 ex=00000000 'The file \'%1\' is a program.\n\nIf you remove it, you will no longer be able to run this program or edit some documents. %3'
++  STATIC             id=12295   41,  10  220x28   style=50020080 ex=00000000 'Are you sure you want to delete \'%1\'?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1012.txt	2026-12-24 14:40:18.974152903 -0500
+@@ -0,0 +1,9 @@
++DIALOG 0,0 275x85 style=90c80acc title='Confirm Folder Delete' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  64   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  64   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  64   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  64   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#143'
++  STATIC             id=12291   38,  10  220x40   style=50020080 ex=00000000 'Are you sure you want to remove the folder \'%1\' and %3'
++  STATIC             id=12292   38,  10  220x40   style=50020080 ex=00000000 'The folder \'%1\' is a read-only folder. Are you sure you want to remove it and %3'
++  STATIC             id=12293   38,  10  220x52   style=50020080 ex=00000000 'The folder \'%1\' is a system folder. If you delete it, Windows or another program may no longer work correctly. Are you sure you want to delete this folder and %3'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1013.txt	2026-12-24 14:40:18.974224907 -0500
+@@ -0,0 +1,7 @@
++DIALOG 0,0 275x65 style=90c80acc title='Confirm Multiple File Delete' font=MS Shell Dlg 8
++  BUTTON             id=6      147,  43   58x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=7      210,  43   58x14   style=50010000 ex=00000000 '&No'
++  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#144'
++  STATIC             id=12291   41,  14  224x24   style=50020000 ex=00000000 'Are you sure you want to send these %1 items to the Recycle Bin?'
++  STATIC             id=12294   41,  14  224x24   style=50020000 ex=00000000 'Are you sure you want to delete all of the items in the Recycle Bin?'
++  STATIC             id=12295   41,  14  224x24   style=50020000 ex=00000000 'Are you sure you want to delete these %1 items?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1014.txt	2026-12-24 14:40:18.974314847 -0500
+@@ -0,0 +1,15 @@
++DIALOG 0,0 280x141 style=90c80acc title='Confirm File Replace' font=MS Shell Dlg 8
++  BUTTON             id=6       46, 120   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807  104, 120   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      161, 120   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      219, 120   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#145'
++  STATIC             id=12291   41,  10  222x22   style=50020080 ex=00000000 'This folder already contains a file named \'%2\'.'
++  STATIC             id=12292   41,  10  222x22   style=50020080 ex=00000000 'This folder already contains a read-only file named \'%2\'.'
++  STATIC             id=12293   41,  10  222x22   style=50020080 ex=00000000 'This folder already contains a system file named \'%2\'.'
++  STATIC             id=65535   41,  35  180x10   style=50020080 ex=00000000 'Would you like to replace the existing file'
++  STATIC             id=12302   79,  51  194x18   style=50020080 ex=00000000 '(unknown date and size)'
++  STATIC             id=12300   51,  49   18x20   style=50000003 ex=00000000 ''
++  STATIC             id=65535   41,  75  180x10   style=50020080 ex=00000000 'with this one?'
++  STATIC             id=12303   79,  91  194x18   style=50020080 ex=00000000 '(unknown date and size)'
++  STATIC             id=12301   51,  89   18x20   style=50000003 ex=00000000 ''
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1015.txt	2026-12-24 14:40:18.974376625 -0500
+@@ -0,0 +1,7 @@
++DIALOG 0,0 275x85 style=90c80acc title='Confirm Folder Replace' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  64   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  64   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  64   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  64   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#146'
++  STATIC             id=12291   41,  10  222x53   style=50020080 ex=00000000 'This folder already contains a folder named \'%2\'.\n\nIf the files in the existing folder have the same name as files in the folder you are moving or copying, they will be replaced.  Do you still want to move or copy the folder?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1016.txt	2026-12-24 14:40:18.974430550 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 275x65 style=90c80acc title='Confirm File Move' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  43   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  43   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  43   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  43   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#148'
++  STATIC             id=12292   41,  14  222x24   style=50020080 ex=00000000 'Are you sure you want to move the read-only file \'%2\'?'
++  STATIC             id=12293   41,  14  222x22   style=50020080 ex=00000000 'Are you sure you want to move the system file \'%2\'?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1017.txt	2026-12-24 14:40:18.974482189 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 275x65 style=90c80acc title='Confirm Folder Move' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  43   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  43   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  43   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  43   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#148'
++  STATIC             id=12292   41,  14  222x24   style=50020080 ex=00000000 'Are you sure you want to move the read-only folder \'%2\'?'
++  STATIC             id=12293   41,  14  222x24   style=50020080 ex=00000000 'Are you sure you want to move the system folder \'%2\'?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1018.txt	2026-12-24 14:40:18.974535529 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 275x65 style=90c80acc title='Confirm File Rename' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  43   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  43   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  43   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  43   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#147'
++  STATIC             id=12292   41,  14  222x26   style=50020080 ex=00000000 'Are you sure you want to rename the read-only file \'%1\' to \'%2\'?'
++  STATIC             id=12293   41,  14  222x26   style=50020080 ex=00000000 'Are you sure you want to rename the system file \'%1\' to \'%2\'?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1019.txt	2026-12-24 14:40:18.974589323 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 275x65 style=90c80acc title='Confirm File Rename' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  43   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  43   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  43   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  43   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#145'
++  STATIC             id=12292   41,  14  222x26   style=50020080 ex=00000000 'Are you sure you want to rename the read-only folder \'%1\' to \'%2\'?'
++  STATIC             id=12293   41,  14  222x26   style=50020080 ex=00000000 'Are you sure you want to rename the system folder \'%1\' to \'%2\'?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1025.txt	2026-12-24 14:40:18.974658676 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 275x103 style=90c80acc title='Confirm Shortcut Delete' font=MS Shell Dlg 8
++  BUTTON             id=6      157,  45   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=7      215,  45   53x14   style=50010000 ex=00000000 '&No'
++  STATIC             id=12304    7,  10   18x20   style=50000003 ex=00000000 '#142'
++  STATIC             id=12296   41,  10  220x28   style=50020080 ex=00000000 'Are you sure you want to delete the shortcut to %1? This will not uninstall the program.'
++  STATIC             id=65535    7,  66  261x1    style=50001000 ex=00000000 ''
++  STATIC             id=12326    7,  73   18x20   style=50000003 ex=00000000 ''
++  Link Window        id=12325   41,  76  230x20   style=50010000 ex=00000000 'To uninstall %1, use <A>Add/Remove Programs</A> in Control Panel.'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1026.txt	2026-12-24 14:40:18.974711160 -0500
+@@ -0,0 +1,7 @@
++DIALOG 0,0 275x85 style=90c80acc title='Confirm File Delete' font=MS Shell Dlg 8
++  BUTTON             id=6       41,  64   53x14   style=50010001 ex=00000000 '&Yes'
++  BUTTON             id=12807   99,  64   53x14   style=50010000 ex=00000000 'Yes to &All'
++  BUTTON             id=7      157,  64   53x14   style=50010000 ex=00000000 '&No'
++  BUTTON             id=2      215,  64   53x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#142'
++  STATIC             id=12291   38,  10  220x40   style=50020080 ex=00000000 'The folder \'%1\' contains items whose name is too long for the Recycle Bin.\n\nDo you want to permanently delete it?'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1040.txt	2026-12-24 14:28:05.571374452 -0500
+@@ -0,0 +1,24 @@
++DIALOG 0,0 227x215 style=80c801cc title='Shortcut' font=MS Shell Dlg 8
++  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 ''
++  EDIT               id=102     49,  12  172x12   style=50000880 ex=00000000 ''
++  STATIC             id=13095    7,  31  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13080    7,  39   53x10   style=50020000 ex=00000000 'Target type:'
++  STATIC             id=13059   60,  39  160x10   style=5000000c ex=00000000 ''
++  STATIC             id=13089    7,  55   53x10   style=50020000 ex=00000000 'Target location:'
++  STATIC             id=65535    7,  71   24x10   style=50020000 ex=00000000 '&Target:'
++  EDIT               id=13058   60,  69  160x14   style=50810080 ex=00000000 ''
++  EDIT               id=13065   60,  55  160x14   style=50000880 ex=00000000 ''
++  STATIC             id=13096    7,  88  214x1    style=50000010 ex=00000000 ''
++  BUTTON             id=12306    7,  96  117x10   style=58010003 ex=00000000 'Run in separate &memory space'
++  BUTTON             id=13321  129,  96   92x10   style=58010003 ex=00000000 'Run as different &user'
++  STATIC             id=13097    7, 112  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=65535    7, 122   41x10   style=50020000 ex=00000000 '&Start in:'
++  EDIT               id=12290   60, 120  160x14   style=50810080 ex=00000000 ''
++  STATIC             id=65535    8, 141   50x10   style=50020000 ex=00000000 'Shortcut &key:'
++  msctls_hotkey32    id=13316   60, 139  160x14   style=50810000 ex=00000000 ''
++  STATIC             id=65535    7, 160   31x10   style=50020000 ex=00000000 '&Run:'
++  COMBOBOX           id=13320   60, 158  160x200  style=50210003 ex=00000000 ''
++  STATIC             id=65535    7, 178   41x10   style=50020000 ex=00000000 'C&omment:'
++  EDIT               id=13313   60, 176  160x14   style=50810080 ex=00000000 ''
++  BUTTON             id=13318   96, 194   60x14   style=50030000 ex=00000000 '&Find Target...'
++  BUTTON             id=13319  160, 194   60x14   style=50010000 ex=00000000 '&Change Icon...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1041.txt	2026-12-24 14:28:05.571494342 -0500
+@@ -0,0 +1,31 @@
++DIALOG 0,0 227x215 style=80c001cc title='General' font=MS Shell Dlg 8
++  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 ''
++  STATIC             id=65535   50,  11    0x0    style=40020000 ex=00000000 'File name:'
++  EDIT               id=13156   56,  11  164x14   style=50810080 ex=00000000 ''
++  STATIC             id=13095    7,  32  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13080    7,  40   42x9    style=50020000 ex=00000000 'Type of file:'
++  EDIT               id=13059   56,  40  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13108   56,  56   11x10   style=50000003 ex=00000000 ''
++  STATIC             id=13152    7,  56   42x9    style=50020000 ex=00000000 'Opens with:'
++  EDIT               id=13153   74,  56   91x14   style=50000880 ex=00000000 ''
++  BUTTON             id=13155  170,  54   50x14   style=50010000 ex=00000000 '&Change...'
++  STATIC             id=13096    7,  72  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13089    7,  80   42x9    style=50020000 ex=00000000 'Location:'
++  EDIT               id=13065   56,  80  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13081    7,  96   42x9    style=50020000 ex=00000000 'Size:'
++  EDIT               id=13064   56,  96  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13107    7, 112   42x9    style=50020000 ex=00000000 'Size on disk:'
++  EDIT               id=13106   56, 112  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13097    7, 128  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13092    7, 136   42x9    style=50020000 ex=00000000 'Created:'
++  EDIT               id=13072   56, 136  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13093    7, 152   42x9    style=50020000 ex=00000000 'Modified:'
++  EDIT               id=13073   56, 152  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13094    7, 168   42x9    style=50020000 ex=00000000 'Accessed:'
++  EDIT               id=13074   56, 168  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13109    7, 184  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13091    7, 192   42x9    style=50020000 ex=00000000 'Attributes:'
++  BUTTON             id=13075   56, 192   50x10   style=50010003 ex=00000000 '&Read-only'
++  BUTTON             id=13076  109, 192   50x10   style=50010003 ex=00000000 '&Hidden'
++  BUTTON             id=13077  162, 192   50x10   style=50010003 ex=00000000 'Arch&ive'
++  BUTTON             id=13154  170, 190   50x14   style=50010000 ex=00000000 'A&dvanced...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1042.txt	2026-12-24 14:28:05.571569418 -0500
+@@ -0,0 +1,18 @@
++DIALOG 0,0 227x200 style=80c001cc title='General' font=MS Shell Dlg 8
++  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 '#133'
++  STATIC             id=14113   56,  11  164x10   style=50020000 ex=00000000 ''
++  STATIC             id=13095    7,  32  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13080    7,  40   49x9    style=50020000 ex=00000000 'Type:'
++  EDIT               id=13059   56,  40  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13089    7,  56   49x9    style=50020000 ex=00000000 'Location:'
++  EDIT               id=13065   56,  56  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13081    7,  72   49x9    style=50020000 ex=00000000 'Size:'
++  EDIT               id=13064   56,  72  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13107    7,  88   49x9    style=50020000 ex=00000000 'Size on disk:'
++  EDIT               id=13106   56,  88  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13096    7, 104  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13091    7, 112   32x8    style=50020000 ex=00000000 'Attributes:'
++  BUTTON             id=13075   56, 112   50x10   style=50010003 ex=00000000 '&Read-only'
++  BUTTON             id=13076   56, 126   50x10   style=50010003 ex=00000000 '&Hidden'
++  BUTTON             id=13077   56, 140   50x10   style=50010003 ex=00000000 'Arch&ive'
++  BUTTON             id=13154  170, 110   50x14   style=50010000 ex=00000000 'A&dvanced...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1044.txt	2026-12-24 14:28:05.571658585 -0500
+@@ -0,0 +1,24 @@
++DIALOG 0,0 227x215 style=80c001cc title='General' font=MS Shell Dlg 8
++  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 ''
++  STATIC             id=13095    7,  32  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=65535   50,  11    0x0    style=40020000 ex=00000000 'Folder name:'
++  EDIT               id=13156   56,  11  164x14   style=50810080 ex=00000000 ''
++  STATIC             id=13080    7,  40   42x9    style=50020000 ex=00000000 'Type:'
++  EDIT               id=13059   56,  40  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13089    7,  56   42x9    style=50020000 ex=00000000 'Location:'
++  EDIT               id=13065   56,  56  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13081    7,  72   42x9    style=50020000 ex=00000000 'Size:'
++  EDIT               id=13064   56,  72  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13107    7,  88   42x9    style=50020000 ex=00000000 'Size on disk:'
++  EDIT               id=13106   56,  88  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13088    7, 104   42x9    style=50020000 ex=00000000 'Contains:'
++  STATIC             id=14113   56, 104  164x14   style=50020000 ex=00000000 ''
++  STATIC             id=13096    7, 120  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13092    7, 128   42x9    style=50020000 ex=00000000 'Created:'
++  EDIT               id=13072   56, 128  164x14   style=50000880 ex=00000000 ''
++  STATIC             id=13097    7, 144  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13091    7, 152   42x9    style=50020000 ex=00000000 'Attributes:'
++  BUTTON             id=13075   56, 152   50x10   style=50010003 ex=00000000 '&Read-only'
++  BUTTON             id=13076   56, 166   50x10   style=50010003 ex=00000000 '&Hidden'
++  BUTTON             id=13077   56, 180   50x10   style=50010003 ex=00000000 'Arch&ive'
++  BUTTON             id=13154  169, 150   50x14   style=50010000 ex=00000000 'A&dvanced...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1047.txt	2026-12-24 14:28:05.571733891 -0500
+@@ -0,0 +1,21 @@
++DIALOG 0,0 227x215 style=80c001cc title='General' font=MS Shell Dlg 8
++  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 ''
++  EDIT               id=102     33,  11  172x14   style=50000880 ex=00000000 ''
++  STATIC             id=13095    7,  32  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13080    7,  40   40x9    style=50020000 ex=00000000 'Type:'
++  EDIT               id=13059   48,  40  172x14   style=50000880 ex=00000000 ''
++  STATIC             id=13089    7,  53   40x9    style=50020000 ex=00000000 'Origin:'
++  EDIT               id=13065   48,  53  172x14   style=50000880 ex=00000000 ''
++  STATIC             id=13081    7,  66   24x9    style=50020000 ex=00000000 'Size:'
++  EDIT               id=13064   48,  66  172x14   style=50000880 ex=00000000 ''
++  STATIC             id=13096    7,  84  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13104    7,  92   50x9    style=50020000 ex=00000000 'Deleted:'
++  EDIT               id=13079   68,  92  152x14   style=50000880 ex=00000000 ''
++  STATIC             id=13092    7, 105   36x9    style=50020000 ex=00000000 'Created:'
++  EDIT               id=13072   68, 105  152x14   style=50000880 ex=00000000 ''
++  STATIC             id=13097    7, 123  213x1    style=50000010 ex=00000000 ''
++  STATIC             id=13091    7, 131   32x9    style=50020000 ex=00000000 'Attributes:'
++  BUTTON             id=13075   68, 131   58x10   style=58010003 ex=00000000 '&Read-only'
++  BUTTON             id=13076  129, 131   58x10   style=58010003 ex=00000000 '&Hidden'
++  BUTTON             id=13077   68, 143   58x10   style=58010003 ex=00000000 'Arch&ive'
++  BUTTON             id=13105   68, 155   58x10   style=48010003 ex=00000000 'Co&mpressed'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1056.txt	2026-12-24 14:28:05.571823070 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 257x132 style=80c801cc title='Confirm Attribute Changes' font=MS Shell Dlg 8
++  STATIC             id=65535    7,   7  243x10   style=50020000 ex=00000000 'You have chosen to make the following attribute change(s):'
++  EDIT               id=13162   35,  23  215x18   style=50000804 ex=00000000 ''
++  STATIC             id=13164    7,  47  243x20   style=50020000 ex=00000000 'Do you want to apply this change to %s only, or do you want to apply it to all subfolders and files as well?'
++  BUTTON             id=13163   35,  71  210x10   style=50000009 ex=00000000 'Apply changes to %s only'
++  BUTTON             id=13165   35,  85  210x10   style=50000009 ex=00000000 'Apply changes to %s, subfolders and files'
++  BUTTON             id=1      146, 111   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      200, 111   50x14   style=50010000 ex=00000000 'Cancel'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1060.txt	2026-12-24 14:28:05.571875237 -0500
+@@ -0,0 +1,8 @@
++DIALOG 0,0 212x200 style=80c821c8 title='Change Icon' font=MS Shell Dlg 8
++  STATIC             id=65535    7,   7   43x10   style=50000000 ex=00000000 '&File name:'
++  EDIT               id=12290    7,  17  197x14   style=50810080 ex=00000000 ''
++  STATIC             id=65535    7,  36   79x10   style=50000000 ex=00000000 '&Current icon:'
++  LISTBOX            id=12297    7,  47  197x41   style=50911311 ex=00000000 ''
++  BUTTON             id=1       46, 179   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      100, 179   50x14   style=50010000 ex=00000000 'Cancel'
++  BUTTON             id=12288  154, 179   50x14   style=50010000 ex=00000000 '&Browse...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1063.txt	2026-12-24 14:35:50.491902588 -0500
+@@ -0,0 +1,9 @@
++DIALOG 0,0 201x175 style=80c820c8 title='Open With' font=MS Shell Dlg 8
++  STATIC             id=12297    7,   7   21x20   style=50000003 ex=00000000 '#134'
++  STATIC             id=12291   36,   7  158x27   style=50000000 ex=00000000 'Click the program you want to use to open \'%s\'.\nIf the program is not in the list, click Other.'
++  STATIC             id=65535   36,  39  158x8    style=50020000 ex=00000000 '&Choose the program you want to use:'
++  SysListView32      id=13829   36,  50  158x80   style=5001404d ex=00000000 ''
++  BUTTON             id=13577   36, 136  151x10   style=50010003 ex=00000000 '&Always use this program to open these files'
++  BUTTON             id=1       36, 154   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2       90, 154   50x14   style=50010000 ex=00000000 'Cancel'
++  BUTTON             id=13575  144, 154   50x14   style=50010000 ex=00000000 'O&ther...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1070.txt	2026-12-24 14:35:50.492009922 -0500
+@@ -0,0 +1,11 @@
++DIALOG 0,0 215x209 style=80c820c8 title='Open With...' font=MS Shell Dlg 8
++  STATIC             id=12297    7,   7   20x20   style=50000003 ex=00000000 '#134'
++  STATIC             id=12291   36,   7  172x27   style=50020000 ex=00000000 'Click the program you want to use to open \'%s\'.\nIf the program is not listed, click Other.'
++  STATIC             id=13576   36,  39  172x8    style=50020000 ex=00000000 '&Description for files of this type:'
++  EDIT               id=13574   36,  50  172x14   style=50810080 ex=00000000 ''
++  STATIC             id=65535   36,  70  172x8    style=50020000 ex=00000000 '&Choose the program you want to use:'
++  SysListView32      id=13829   36,  81  172x80   style=5001404d ex=00000000 ''
++  BUTTON             id=13577   36, 166  172x10   style=50010003 ex=00000000 '&Always use this program to open these files'
++  BUTTON             id=1       50, 188   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      104, 188   50x14   style=50010000 ex=00000000 'Cancel'
++  BUTTON             id=13575  158, 188   50x14   style=50010000 ex=00000000 'O&ther...'
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1096.txt	2026-12-24 14:47:55.854064587 -0500
+@@ -0,0 +1,13 @@
++DIALOG 0,0 216x177 style=80c808c8 title='Column Settings' font=MS Shell Dlg 8
++  STATIC             id=65535    7,   7  202x25   style=50020000 ex=00000000 'Check the columns that you would like to make visible in this folder.  Use the Move Up and Move Down buttons to reorder the columns.'
++  SysListView32      id=1001     7,  39  145x82   style=5081400d ex=00000000 ''
++  BUTTON             id=1003   159,  39   50x14   style=50030000 ex=00000000 'Move &Up'
++  BUTTON             id=1004   159,  56   50x14   style=50010000 ex=00000000 'Move &Down'
++  BUTTON             id=1006   159,  73   50x14   style=50010000 ex=00000000 '&Show'
++  BUTTON             id=1007   159,  90   50x14   style=50010000 ex=00000000 '&Hide'
++  STATIC             id=65535    7, 131  102x8    style=50020000 ex=00000000 'The selected column should be '
++  STATIC             id=65535  133, 131   37x8    style=50020000 ex=00000000 'pixels &wide.'
++  EDIT               id=1005   110, 129   20x13   style=50832082 ex=00000000 ''
++  STATIC             id=65535    7, 149  202x1    style=50000010 ex=00000000 ''
++  BUTTON             id=1      102, 156   50x14   style=50030001 ex=00000000 'OK'
++  BUTTON             id=2      159, 156   50x14   style=50010000 ex=00000000 'Cancel'
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/columns.py	2026-12-23 20:08:36.021143319 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/columns.py	2026-12-24 14:47:55.863203676 -0500
+@@ -136,29 +136,46 @@
+     m.popup_at_pointer(ev)
+ 
+ 
+-class ColumnSettings(Gtk.Dialog):
++class ColumnSettings:
+     """shell32 dialog 1096"""
+ 
+     def __init__(self, view):
+-        top = view.get_toplevel()
+-        super().__init__(title='Column Settings', transient_for=top, modal=True)
++        import pages
++        pages.load()
++        import w2kdlg
+         self.view = view
+-        self.set_resizable(False)
+-        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+-        self.set_skip_taskbar_hint(True)
+-        X, Y = 1.5, 1.625                        # dialog units of the 8 pt font at 96 dpi
+-        f = Gtk.Fixed()
+-        f.set_size_request(int(216 * X), int(177 * Y))
+-        put = lambda w, x, y, cx, cy: (w.set_size_request(int(cx * X), int(cy * Y)), f.put(w, int(x * X), int(y * Y)))
+-        l = Gtk.Label(label='Check the columns that you would like to make visible in this folder.  Use the Move Up and Move Down '
+-                      'buttons to reorder the columns.', xalign=0, yalign=0, wrap=True)
+-        l.set_max_width_chars(50)
+-        put(l, 7, 7, 202, 28)
+         self.store = Gtk.ListStore(bool, str, str, int, int)            # shown, key, title, width, right
+         for c in view.columns:
+             self.store.append([True, c[0], c[1], c[2], c[3]])
+         for c in view.spare:
+             self.store.append([False, c[0], c[1], c[2], c[3]])
++        d = self.dlg = w2kdlg.dialog(view.get_toplevel(), 'shell32', '1096', custom={1001: self._list})
++        p = d.page
++        d.set_skip_taskbar_hint(True)
++        self.b = {'Move _Up': p.w[1003], 'Move _Down': p.w[1004], '_Show': p.w[1006], '_Hide': p.w[1007]}
++        p.click(1003, lambda: self._move(-1))
++        p.click(1004, lambda: self._move(1))
++        p.click(1006, lambda: self._show(None, True))
++        p.click(1007, lambda: self._show(None, False))
++        self.w = p.w[1005]
++        self.w.set_alignment(1)
++        self.w.set_max_length(4)
++        self.w.set_activates_default(True)
++        p.click(1, self._ok)
++        p.click(2, d.destroy)
++        d.connect('response', lambda _d, r: r == Gtk.ResponseType.DELETE_EVENT and _d.destroy())
++        tv = self.tv
++        tv.get_selection().connect('changed', lambda *a: self._sel())
++        self.w.connect('changed', lambda *a: self._width())
++        tv.connect('key-press-event', lambda _w, e: e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (self._ok() or True))
++        tv.connect('row-activated', lambda _t, path, _c: self._show(path, None))
++        tv.get_selection().select_path(0)
++        p.w[1].set_can_default(True)
++        d.set_default(p.w[1])
++        d.show_all()
++        tv.grab_focus()
++
++    def _list(self, _ctrl):
+         self.tv = tv = Gtk.TreeView(model=self.store, headers_visible=False)
+         tg = Gtk.CellRendererToggle(ypad=0)
+         tg.connect('toggled', lambda _r, p: self._show(Gtk.TreePath.new_from_string(p), None))
+@@ -167,39 +184,7 @@
+         sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
+         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+         sw.add(tv)
+-        put(sw, 7, 39, 145, 82)
+-        self.b = {}
+-        css = Gtk.CssProvider()
+-        css.load_from_data(b'button { padding: 0 2px; min-width: 0; }')
+-        for name, y, cb in (('Move _Up', 39, lambda: self._move(-1)), ('Move _Down', 56, lambda: self._move(1)),
+-                            ('_Show', 73, lambda: self._show(None, True)), ('_Hide', 90, lambda: self._show(None, False))):
+-            b = self.b[name] = Gtk.Button(label=name, use_underline=True)
+-            b.connect('clicked', lambda _b, cb=cb: cb())
+-            b.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+-            put(b, 159, y, 50, 14)
+-        put(Gtk.Label(label='The selected column should be ', xalign=0), 7, 131, 102, 8)
+-        self.w = Gtk.Entry(xalign=1, max_length=4, width_chars=3, activates_default=True)
+-        put(self.w, 110, 129, 20, 13)
+-        l = Gtk.Label(label='pixels _wide.', use_underline=True, xalign=0)
+-        l.set_mnemonic_widget(self.w)
+-        put(l, 133, 131, 37, 8)
+-        put(Gtk.Separator(), 7, 149, 202, 1)
+-        ok, no = Gtk.Button(label='OK', can_default=True), Gtk.Button(label='Cancel')
+-        ok.connect('clicked', lambda *a: self._ok())
+-        no.connect('clicked', lambda *a: self.destroy())
+-        put(ok, 102, 156, 50, 14)
+-        put(no, 159, 156, 50, 14)
+-        self.get_content_area().add(f)
+-        self.get_content_area().set_border_width(0)
+-        self.set_border_width(0)
+-        tv.get_selection().connect('changed', lambda *a: self._sel())
+-        self.w.connect('changed', lambda *a: self._width())
+-        tv.connect('key-press-event', lambda _w, e: e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (self._ok() or True))
+-        tv.connect('row-activated', lambda _t, p, _c: self._show(p, None))
+-        tv.get_selection().select_path(0)
+-        self.set_default(ok)
+-        self.show_all()
+-        tv.grab_focus()
++        return sw
+ 
+     def _row(self):
+         m, it = self.tv.get_selection().get_selected()
+@@ -240,4 +225,4 @@
+         self.view.spare = [r[:4] for r in rows if not r[4]]
+         self.view._relayout()
+         self.view.emit('columns-changed')
+-        self.destroy()
++        self.dlg.destroy()
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-24 13:48:01.066415383 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-24 14:40:19.066945939 -0500
+@@ -58,21 +58,74 @@
+     return r if r in BTN_LABEL else (NO if NO in buttons and CANCEL not in buttons else CANCEL)     # Esc, Close button
+ 
+ 
+-def file_desc_box(gfile):
+-    """icon + size + 'modified on ...' block used by Confirm File Replace."""
+-    b = Gtk.Box(spacing=12)
+-    b.set_margin_start(24); b.set_margin_top(6); b.set_margin_bottom(6)
++BUTTON = {YES: 6, YESALL: 12807, NO: 7, CANCEL: 2}                             # their numbers in shell32's boxes
++
++
++def confirm(parent, number, text, values=(), buttons=(YES, NO), icon=None, more=None):
++    """One of shell32's questions (dialogs 1011-1026).  text: the control that has the sentence, values: what stands for %1, %2, %3.
++    icon: another picture than the template's; more(page) fills in the rest."""
++    import pages
++    pages.load()
++    import w2kdlg
++    d = w2kdlg.dialog(parent, 'shell32', str(number))
++    p = d.page
++    d.set_skip_taskbar_hint(True)
++    for n in [c.id for c in p.ctrls if 12291 <= c.id <= 12296 and c.id != text]:
++        p.hide(n)
++    lab, say = p.w[text], p.ctrl[text].text
++    for i, v in enumerate(values, 1):
++        say = say.replace('%%%d' % i, str(v))
++    lab.set_text(say)
++    lab.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)                       # a long name without spaces
++    if icon:
++        img = p.w[12304]
++        img.set_from_icon_name(icon, Gtk.IconSize.DND)
++        img.set_pixel_size(32)
++        img.set_halign(Gtk.Align.START); img.set_valign(Gtk.Align.START)
++    if len(buttons) == 2 and 12807 in p.w:                                 # Yes and No move to the places of No and Cancel
++        for b, at in ((YES, 7), (NO, 2)):
++            p.move_ctrl(BUTTON[b], x=p.ctrl[at].px()[0])
++        for b in (YESALL, CANCEL):
++            p.hide(BUTTON[b])
++    if number in (1011, 1012, 1026):                                       # measured: the box is as high as its sentence needs
++        x, y, w, h = p.outer[text]._w2k_rect
++        now = p.ctrl[7].px()[1]
++        less = max(0, now - max(74, y + lab.get_preferred_height_for_width(w)[1] + 23))
++        for n in BUTTON.values():
++            p.move_ctrl(n, y=now - less)
++        p.make_lower(less)
++    for b, n in BUTTON.items():
++        if n in p.w:
++            p.click(n, lambda b=b: d.response(b))
++    if more:
++        more(p)
++    p.w[6].set_can_default(True)
++    p.w[6].grab_default()
++    p.w[6].grab_focus()
++    d.show_all()
++    r = d.run()
++    d.destroy()
++    return r if r in buttons else NO if CANCEL not in buttons else CANCEL       # Esc, Close button
++
++
++def file_details(page, picture, line, gfile):
++    """the picture of a file, its size and date in Confirm File Replace"""
+     try:
+         info = gfile.query_info('standard::icon,standard::size,time::modified', 0, None)
+-        img = Gtk.Image.new_from_gicon(info.get_icon(), Gtk.IconSize.DIALOG)
+-        img.set_pixel_size(32)
+-        b.pack_start(img, False, False, 0)
+-        t = '%s\nmodified on %s' % (ns.fmt_bytes(info.get_size()),
+-                                     ns.fmt_date_long(info.get_attribute_uint64('time::modified')))
+     except GLib.Error:
+-        t = ''
+-    b.pack_start(Gtk.Label(label=t, xalign=0), False, False, 0)
+-    return b
++        return
++    img = page.w[picture]
++    img.set_from_gicon(info.get_icon(), Gtk.IconSize.DND)
++    img.set_pixel_size(32)
++    img.set_halign(Gtk.Align.START); img.set_valign(Gtk.Align.START)
++    page.text(line, '%s\nmodified: %s' % (ns.fmt_bytes(info.get_size()),                 # shell32 64
++                                          ns.fmt_date_long(info.get_attribute_uint64('time::modified'))))
++
++
++# shell32 65-68: how a question ends
++DELETE, ALL = 'Are you sure you want to delete it?', 'all its contents?'
++TO_BIN, ALL_TO_BIN = 'Are you sure you want to move it to the Recycle Bin?', 'move all its contents to the Recycle Bin?'
++BIN = 'user-trash-full'
+ 
+ 
+ def _quote(name):
+@@ -517,7 +570,7 @@
+ 
+     def _transfer_worker(self, parent, dlg, srcs, dest, action, undoable=True):
+         cancel = dlg.cancel
+-        state = {'done': 0, 'total': 0, 'yesall': False}
++        state = {'done': 0, 'total': 0, 'yesall': False, 'single': len(srcs) == 1}
+         moved = []
+         created = []
+         # fast path for moves on the same filesystem: rename, no byte counting
+@@ -538,8 +591,8 @@
+                         continue
+                 if action == 'move' and undoable and not state.get('roall') and _read_only(s):          # shell32 1016, 1017
+                     kind = 'folder' if os.path.isdir(s.get_path()) else 'file'
+-                    r = self._ask(msgbox, parent, 'Confirm %s Move' % kind.capitalize(), 'Are you sure you want to move the read-only %s %s?'
+-                                  % (kind, _quote(s.get_basename())), 'dialog-warning', (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
++                    r = self._ask(confirm, parent, 1017 if kind == 'folder' else 1016, 12292, ('', s.get_basename()),
++                                  (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
+                     if r == YESALL:
+                         state['roall'] = True
+                     elif r == NO:
+@@ -598,14 +651,9 @@
+         if target.query_exists(cancel):
+             if not state['yesall']:
+                 if isdir:
+-                    txt = ('This folder already contains a folder named %s.\n\nIf the files in the existing '
+-                           'folder have the same name as files in the folder you are moving or copying, they '
+-                           'will be replaced. Do you still want to move or copy the folder?' % _quote(target.get_basename()))
+-                    r = self._ask(msgbox, parent, 'Confirm Folder Replace', txt, 'dialog-warning',
+-                                  (YES, YESALL, NO, CANCEL))
++                    r = self._ask(confirm, parent, 1015, 12291, ('', target.get_basename()), (YES, YESALL, NO, CANCEL))
+                 else:
+-                    ex = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-                    r = self._ask(self._replace_box, parent, target, s)
++                    r = self._ask(self._replace_box, parent, target, s, state['single'])
+                 if r == CANCEL:
+                     cancel.cancel()
+                     return CANCEL
+@@ -635,17 +683,12 @@
+             return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir, True)
+         return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir)
+ 
+-    def _replace_box(self, parent, target, src):
+-        ex = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-        ex.pack_start(Gtk.Label(label='Would you like to replace the existing file', xalign=0), False, False, 8)
+-        ex.pack_start(file_desc_box(target), False, False, 0)
+-        ex.pack_start(Gtk.Label(label='with this one?', xalign=0), False, False, 4)
+-        ex.pack_start(file_desc_box(src), False, False, 0)
+-        ex.show_all()
+-        return msgbox(parent, 'Confirm File Replace',
+-                      'This folder already contains a %sfile named %s.' % ('read-only ' if _read_only(target) else '',
+-                                                                           _quote(target.get_basename())),
+-                      'dialog-warning', (YES, YESALL, NO, CANCEL), extra=ex)
++    def _replace_box(self, parent, target, src, single=False):
++        def more(p):
++            file_details(p, 12300, 12302, target)
++            file_details(p, 12301, 12303, src)
++        return confirm(parent, 1014, 12292 if _read_only(target) else 12291, ('', target.get_basename()),
++                       (YES, NO) if single else (YES, YESALL, NO, CANCEL), more=more)
+ 
+     def _copy_tree(self, parent, dlg, s, target, state, dest_disp, isdir, moving=False):
+         """True: all of s was copied (moving: and removed from its old place). None: something was skipped
+@@ -760,11 +803,8 @@
+     def confirm_delete(self, parent, items, permanent):
+         """the items to delete; [] when the user said No. Read-only files and programs are asked about one by one."""
+         def ask(it, buttons):                                        # shell32 dialog 1011
+-            return msgbox(parent, 'Confirm File Delete', ('The file %s is a read-only file. Are you sure you want to %s?' if why[it] == 'ro' else
+-                          'The file %s is a program.\n\nIf you remove it, you will no longer be able to run this program or edit some '
+-                          'documents. Are you sure you want to %s?')
+-                          % (_quote(it.name), 'delete it' if permanent else 'move it to the Recycle Bin'),
+-                          'edit-delete' if permanent else 'user-trash-full', buttons)
++            return confirm(parent, 1011, 12292 if why[it] == 'ro' else 12294, (it.name, '', DELETE if permanent else TO_BIN), buttons,
++                           None if permanent else BIN)
+ 
+         quiet = not bin_setting('confirm', True)
+ 
+@@ -794,48 +834,37 @@
+ 
+     def _confirm_shortcut(self, parent, it, permanent):
+         """shell32 dialog 1025"""
+-        ex = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_top=8)
+-        ex.set_markup('To uninstall %s, use <a href="appwiz">Add/Remove Programs</a> in Control Panel.' % GLib.markup_escape_text(it.name))
++        def more(p):
++            x, y, w, h = p.outer[12325]._w2k_rect
++            ex = Gtk.Label(xalign=0, yalign=0, wrap=True, max_width_chars=1)
++            ex.set_markup('To uninstall %s, use <a href="appwiz">Add/Remove Programs</a> in Control Panel.' % GLib.markup_escape_text(it.name))
++            ex.connect('activate-link', go)
++            p.hide(12325)
++            ex.set_size_request(w, h)
++            ex._w2k_rect = (x, y, w, h)
++            p.put(ex, x, y)
++            p.icon(12326, 'appwiz-1500-32')
+ 
+-        def go(*a):
++        def go(ex, *a):
+             if parent is not None and hasattr(parent, 'app'):
+                 parent.app.launch_cpl('appwiz')
+             ex.get_toplevel().response(Gtk.ResponseType.DELETE_EVENT)
+             return True
+-        ex.connect('activate-link', go)
+-        ex.show()
+-        return msgbox(parent, 'Confirm Shortcut Delete', 'Are you sure you want to delete the shortcut to %s? This will not uninstall the '
+-                      'program.' % it.name, 'edit-delete' if permanent else 'user-trash-full', (YES, NO), extra=ex) == YES
++        return confirm(parent, 1025, 12296, (it.name,), icon=None if permanent else BIN, more=more) == YES
+ 
+     def _confirm_delete(self, parent, items, permanent):
+         n = len(items)
+         if n == 0:
+             return False
+-        if permanent:
+-            if n == 1:
+-                it = items[0]
+-                if it.is_dir and not it.link:
+-                    return msgbox(parent, 'Confirm Folder Delete',
+-                                  'Are you sure you want to remove the folder %s and all its contents?' % _quote(it.name),
+-                                  'edit-delete', (YES, NO)) == YES
+-                return msgbox(parent, 'Confirm File Delete', 'Are you sure you want to delete %s?' % _quote(it.name),
+-                              'edit-delete', (YES, NO)) == YES
+-            return msgbox(parent, 'Confirm Multiple File Delete',
+-                          'Are you sure you want to delete these %d items?' % n, 'edit-delete', (YES, NO)) == YES
+-        if not bin_setting('confirm', True):
++        if not permanent and not bin_setting('confirm', True):
+             return True
+-        if n == 1:
+-            it = items[0]
+-            if it.is_dir and not it.link:
+-                return msgbox(parent, 'Confirm Folder Delete',
+-                              'Are you sure you want to remove the folder %s and move all its contents to the '
+-                              'Recycle Bin?' % _quote(it.name), 'user-trash-full', (YES, NO)) == YES
+-            return msgbox(parent, 'Confirm File Delete',
+-                          'Are you sure you want to send %s to the Recycle Bin?' % _quote(it.name),
+-                          'user-trash-full', (YES, NO)) == YES
+-        return msgbox(parent, 'Confirm Multiple File Delete',
+-                      'Are you sure you want to send these %d items to the Recycle Bin?' % n,
+-                      'user-trash-full', (YES, NO)) == YES
++        icon = None if permanent else BIN
++        it = items[0]
++        if n > 1:
++            return confirm(parent, 1013, 12295 if permanent else 12291, (n,), icon=icon) == YES
++        if it.is_dir and not it.link:
++            return confirm(parent, 1012, 12291, (it.name, '', ALL if permanent else ALL_TO_BIN), icon=icon) == YES
++        return confirm(parent, 1011, 12295 if permanent else 12291, (it.name,), icon=icon) == YES
+ 
+     def trash(self, parent, files, undoable=True):
+         dlg = ProgressDialog(parent, 'Deleting...', 'recycle')
+@@ -936,11 +965,9 @@
+         if n == 1:
+             items = self._trash_items()
+             nm = os.path.basename(items[0][1]) if items and items[0][1] else 'this item'
+-            ok = msgbox(parent, 'Confirm File Delete', 'Are you sure you want to delete %s?' % _quote(nm),
+-                        'edit-delete', (YES, NO)) == YES
++            ok = confirm(parent, 1011, 12295, (nm,)) == YES
+         else:
+-            ok = msgbox(parent, 'Confirm Multiple File Delete',
+-                        'Are you sure you want to delete all of the items in the Recycle Bin?', 'edit-delete', (YES, NO)) == YES
++            ok = confirm(parent, 1013, 12294) == YES
+         if not ok:
+             return
+         files = [f for f, o, d in self._trash_items()]
+@@ -987,8 +1014,7 @@
+                 return False
+         p = item.path
+         if p and not os.path.islink(p) and not item.is_dir and not os.access(p, os.W_OK) and os.access(os.path.dirname(p), os.W_OK) and \
+-                msgbox(parent, 'Confirm File Rename', "Are you sure you want to rename the read-only file '%s' to '%s'?" % (old, new),
+-                       'dialog-warning', (YES, NO)) != YES:           # shell32 dialog 1018
++                confirm(parent, 1018, 12292, (old, new)) != YES:
+             return False
+         try:
+             nf = item.gfile.set_display_name(new, None)
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileprops.py	2026-12-24 14:35:50.609807409 -0500
+@@ -0,0 +1,519 @@
++# MENT2K Explorer - Properties of files and folders on their original pages (shell32.dll): 1041 a file, 1044 a folder, 1042 several
++# items, 1047 an item in the Recycle Bin, 1040 the Shortcut tab, 1056 the question about subfolders. Loaded with the first Properties
++# window (props.PropertiesDialog); the pages Sharing and Security come from pages.py.
++import os
++import stat
++import threading
++from gi.repository import Gtk, Gio, GLib
++from cplbase import cpl
++import w2kdlg
++from w2kdlg import DlgPage, S, add_page, fit_sheet
++import launching
++import pages
++import props
++import shellns as ns
++
++ICON, NAME, NAME2, COUNT = 13057, 13156, 102, 14113                       # control numbers of the pages
++TYPE, PLACE, SIZE, DISK = 13059, 13065, 13064, 13106
++APP_ICON, APP_KEY, APP, CHANGE = 13108, 13152, 13153, 13155
++CREATED, MODIFIED, ACCESSED, DELETED = 13072, 13073, 13074, 13079
++READONLY, HIDDEN, ARCHIVE, ADVANCED = 13075, 13076, 13077, 13154
++
++
++def picture(img, gicon, size=32):
++    img.set_from_gicon(gicon, Gtk.IconSize.DND if size > 16 else Gtk.IconSize.MENU)
++    img.set_pixel_size(size)
++    img.set_halign(Gtk.Align.START)
++    img.set_valign(Gtk.Align.START)
++
++
++def value(n):
++    return '%s (%s)' % (ns.fmt_bytes(n), ns.fmt_bytes_exact(n))
++
++
++def enter_is_ok(page):
++    for w in page.w.values():
++        if isinstance(w, Gtk.Entry):
++            w.set_activates_default(True)
++
++
++class ShortcutPage(DlgPage):
++    """The Shortcut tab of a program shortcut (.desktop) or of a link to a file or folder"""
++
++    def __init__(self, sheet, it):
++        self.path, self.kf = it.path, None
++        if it.kind == 'launcher':
++            self.kf = GLib.KeyFile()
++            try:
++                self.kf.load_from_file(self.path, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
++            except GLib.Error:
++                self.kf = None
++        super().__init__('shell32', '1040', custom={
++            13316: lambda _c: launching.KeyBox(self.stored(launching.KEY) if self.kf is not None else '', self.path)})
++        self.sheet, self.name = sheet, it.name
++        self.run0, self.as0, self.new_icon = 'normal', False, None
++        self.codes, self.real, self.head, self.place = '', [], '', None
++        target, start, comment, self.file = '', '', '', None
++        if it.kind == 'launcher':
++            link = it.extra.get('type') == 'Link'
++            kind = 'Internet Shortcut' if link else 'Application'
++            start, comment = self.stored('Path'), self.stored('Comment')
++            if link:
++                target = it.extra.get('url') or ''
++            else:
++                self.run0, cmd = launching.split_run(self.stored('Exec') or it.extra.get('exec', ''))
++                self.as0, cmd = launching.split_as(cmd)
++                target = self.windows_command(cmd)
++        else:
++            self.file = os.path.realpath(self.path)
++            kind = 'File Folder' if os.path.isdir(self.file) else ns.type_name(
++                Gio.content_type_guess(self.file, None)[0], os.path.basename(self.file), False)
++            target = ns.fs_location(Gio.File.new_for_path(self.file).get_uri()).rstrip('\\') + '\\' + os.path.basename(self.file)
++        edit = self.kf is not None and os.access(self.path, os.W_OK)
++        prog = edit and it.extra.get('type') != 'Link'
++        place = self.place if self.place is not None else os.path.basename(os.path.dirname(self.file or ''))
++        fixed = props.OURS in target.lower()               # a command of ours that has no Windows name
++        if fixed:
++            target = it.name + '.exe'
++        if fixed or props.OURS in place.lower():
++            place = 'system32'
++        picture(self.w[ICON], it.gicon or Gio.ThemedIcon.new('text-x-generic'))
++        for n, text in ((NAME2, it.name), (TYPE, kind), (PLACE, place), (13058, target), (12290, start), (13313, comment)):
++            self.text(n, text)
++        self.combo(13320, ('Normal window', 'Minimized', 'Maximized'))
++        self.w[13320].set_active(launching.RUN.index(self.run0))
++        self.check(13321, self.as0)                        # the box above it is for 16-bit programs only: greyed in the template
++        for n, on in ((13058, edit and not fixed), (12290, prog), (13316, edit), (13320, prog), (13313, edit), (13321, prog)):
++            self.sensitive(n, on)
++        self.click(13318, lambda: Gio.Subprocess.new(['ment2k-explorer', '--select', self.file], 0))
++        self.sensitive(13318, self.can_find())
++        self.click(13319, self.change_icon)
++        self.sensitive(13319, edit)
++        enter_is_ok(self)
++        self.orig = self.values()
++        self.watch(sheet.changed, (13058, 12290, 13316, 13320, 13313, 13321))
++
++    def stored(self, key):
++        try:
++            return self.kf.get_locale_string('Desktop Entry', key, None) or ''
++        except (GLib.Error, AttributeError):
++            return ''
++
++    def change_icon(self):
++        new = launching.ChangeIcon(self.sheet, self.new_icon or self.stored('Icon')).pick()
++        if new:
++            self.new_icon = new
++            picture(self.w[ICON], Gio.FileIcon.new(Gio.File.new_for_path(new)) if new.startswith('/') else Gio.ThemedIcon.new(new))
++            self.sheet.changed()
++
++    def windows_command(self, text):
++        """an Exec= line as Windows shows it: our programs by their Windows name, field codes left out"""
++        try:
++            argv = props.shlex.split(text)
++        except ValueError:
++            argv = text.split()
++        self.codes = ' '.join(w for w in argv if len(w) == 2 and w[0] == '%' and w[1] != '%')
++        argv = [w for w in argv if not (len(w) == 2 and w[0] == '%' and w[1] != '%')]
++        if not argv:
++            return ''
++        self.file = argv[0] if argv[0].startswith('/') else GLib.find_program_in_path(argv[0])
++        found = props._windows_name(argv)
++        n = found[1] if found else 1
++        self.real = argv[:n]
++        if found:
++            self.head = props._windows_path(found[0])
++            folder = props._words(self.head)[0].rsplit('\\', 2)[-2]
++            self.place = 'WINNT' if folder == '%SystemRoot%' else folder
++        else:
++            self.head = '"%s"' % argv[0] if ' ' in argv[0] else argv[0]
++        return ' '.join([self.head] + ['"%s"' % w if ' ' in w or not w else w for w in argv[n:]])
++
++    def real_command(self, text):
++        """the other way round: the words to run, or None when there is no such program"""
++        words, head = props._words(text), props._words(self.head)
++        if [w.lower() for w in words[:len(head)]] == [w.lower() for w in head]:
++            return self.real + words[len(head):]
++        return props.real_command(words)
++
++    def can_find(self):
++        """Find Target shows the folder of the program; not one where our programs lie under their file names"""
++        if self.place is not None or not self.file or not os.path.exists(self.file) or props.OURS in self.file:
++            return False
++        try:
++            return not any(props.OURS in n for n in os.listdir(os.path.dirname(self.file)))
++        except OSError:
++            return False
++
++    def values(self):
++        return (self.text(13058).strip(), self.text(12290).strip(), self.text(13313), self.w[13316].accel,
++                launching.RUN[self.w[13320].get_active()], self.new_icon, self.check(13321))
++
++    def apply(self):
++        """True when there is nothing (more) to save"""
++        new = self.values()
++        if self.kf is None or new == self.orig:
++            return True
++        if new[0] != self.orig[0]:                           # an unchanged Target leaves the command alone
++            link = self.kf.get_string('Desktop Entry', 'Type') == 'Link'
++            real = [new[0]] if link and new[0] else None if link else self.real_command(new[0])
++            if not real:
++                from fileops import msgbox
++                msgbox(self.sheet, self.name, "The name '%s' specified in the Target box is not valid. Make sure the path "
++                       "and filename are correct." % (new[0] if link else (props._words(new[0]) or [''])[0]), 'dialog-error')
++                self.sheet.notebook.set_current_page(self.sheet.notebook.page_num(self))
++                self.w[13058].grab_focus()
++                return False
++            self.kf.set_string('Desktop Entry', 'URL' if link else 'Exec', new[0] if link else
++                               ' '.join([props._exec_word(w) for w in real] + ([self.codes] if self.codes else [])))
++        if new[4] != self.orig[4] or new[6] != self.orig[6] or new[0] != self.orig[0] and (new[4] != 'normal' or new[6]):
++            cmd = launching.split_as(launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1])[1]
++            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], (launching.AS if new[6] else '') + cmd))
++        for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2]), (launching.KEY, new[3], self.orig[3]),
++                          ('Icon', new[5], None)):
++            if key == 'Icon' and not a:
++                continue
++            if a != b:
++                for k in list(self.kf.get_keys('Desktop Entry')[0]):       # its translations would still show the old text
++                    if k == key or k.startswith(key + '['):
++                        self.kf.remove_key('Desktop Entry', k)
++                if a:
++                    self.kf.set_string('Desktop Entry', key, a)
++        trusted = props._trusted(self.path)
++        try:
++            self.kf.save_to_file(self.path)
++        except GLib.Error as e:
++            from fileops import msgbox
++            msgbox(self.sheet, 'Shortcut', 'Unable to save changes to this shortcut.\n\n%s' % e.message, 'dialog-error')
++            return False
++        if trusted:
++            props._trusted(self.path, True)
++        if new[3] != self.orig[3]:
++            launching.set_key(self.path, self.orig[3], new[3])
++        self.new_icon = None
++        self.orig = new[:5] + (None, new[6])
++        return True
++
++
++class FileProperties(cpl.Sheet):
++    def __init__(self, parent, items, folder_uri=None, tab=None):
++        self.items, self.win, self.closed = items, parent, False
++        it = items[0]
++        super().__init__('%s Properties' % (it.name if len(items) == 1 else S('shell32', 8713, '%s, ...') % it.name), None,
++                         apply_cb=self.save, main=False)
++        if parent is not None:
++            self.set_transient_for(parent)
++        self.connect('destroy', lambda *_: setattr(self, 'closed', True))
++        in_bin = it.kind == 'trashitem' and len(items) == 1
++        self.shortcut = self.ctype = None
++        n = '1042' if len(items) > 1 else '1047' if in_bin else '1044' if it.is_dir and not it.link else '1041'
++        self.gen = p = DlgPage('shell32', n)
++        {'1042': self.several, '1047': self.deleted, '1044': self.folder, '1041': self.file}[n](p, it)
++        self.attributes(p, in_bin)
++        enter_is_ok(p)
++        add_page(self, p)
++        if n == '1041' and it.path and (it.kind == 'launcher' or it.link):
++            self.shortcut = add_page(self, ShortcutPage(self, it))
++        self.extra = pages.pages(it, self.changed) if len(items) == 1 else []
++        for x in self.extra:
++            add_page(self, x)
++        fit_sheet(self, p.get_size_request()[0])
++        self.show_all()
++        for x in self.extra:
++            if hasattr(x, 'show_share'):
++                x.show_share()
++        if self.shortcut is not None:                      # Windows 2000 opens a shortcut's Properties on this tab
++            self.notebook.set_current_page(1)
++        for x in self.extra:
++            if x.title.strip() == tab:
++                self.notebook.set_current_page(self.notebook.page_num(x))
++
++    # ---- the General pages
++    def named(self, p, it):
++        picture(p.w[ICON], it.gicon or Gio.ThemedIcon.new('text-x-generic'))
++        p.text(NAME, it.name)
++        p.sensitive(NAME, it.kind in ('file', 'launcher'))
++        p.w[NAME].connect('changed', self.changed)
++
++    def several(self, p, it):
++        p.icon(ICON, 'shell32-133-32')
++        types = {i.tname for i in self.items}
++        p.text(TYPE, S('shell32', 8707, 'All of type ') + types.pop() if len(types) == 1 else S('shell32', 8705, 'Multiple Types'))
++        homes = {i.gfile.get_parent().get_uri() for i in self.items if i.gfile is not None and i.gfile.get_parent()}
++        p.text(PLACE, S('shell32', 8706, 'All in ') + ns.win_path(homes.pop(), full=True) if len(homes) == 1 else
++               S('shell32', 8709, 'Various Folders'))
++        self.count([i.path for i in self.items if i.path], p, SIZE, DISK, COUNT)
++
++    def deleted(self, p, it):
++        picture(p.w[ICON], it.gicon or Gio.ThemedIcon.new('text-x-generic'))
++        p.text(NAME2, it.name)
++        p.text(TYPE, it.tname)
++        p.text(PLACE, ns.win_path(Gio.File.new_for_path(os.path.dirname(it.extra.get('orig') or '/')).get_uri(), full=True))
++        if it.is_dir:
++            self.count([self.in_trash(it)], p, SIZE)
++        else:
++            p.text(SIZE, value(max(0, it.size)))
++        try:
++            gone = GLib.DateTime.new_from_iso8601(it.extra.get('deleted', ''), GLib.TimeZone.new_local()).to_unix()
++        except (GLib.Error, AttributeError, TypeError):
++            gone = 0
++        p.text(DELETED, ns.fmt_date_long(gone))
++        p.text(CREATED, ns.fmt_date_long(self.created(it)))
++
++    @staticmethod
++    def in_trash(it):
++        return os.path.join(GLib.get_user_data_dir(), 'Trash', 'files', it.gfile.get_basename())
++
++    def folder(self, p, it):
++        self.named(p, it)
++        p.text(TYPE, 'File Folder')
++        p.text(PLACE, ns.fs_location(it.uri) if it.path else '')
++        self.count([it.path], p, SIZE, DISK, COUNT)
++        p.text(CREATED, ns.fmt_date_long(self.created(it)))
++
++    def file(self, p, it):
++        self.named(p, it)
++        try:
++            st = os.lstat(it.path) if it.path else None
++        except OSError:
++            st = None
++        p.text(TYPE, it.tname)
++        if it.path and (it.kind == 'launcher' or it.link):  # nothing opens a shortcut: Windows 2000 says here what it is
++            p.text(APP_KEY, S('shell32', 28957, 'Description:'))
++            p.text(APP, it.name)
++            x, _y, w, _h = p.outer[PLACE]._w2k_rect
++            p.move_ctrl(APP, x=x, w=w)
++            p.hide(CHANGE)
++            p.hide(APP_ICON)
++        else:
++            self.ctype = it.info.get_content_type() if it.info else None
++            self.opens_with()
++            p.click(CHANGE, self.change_app)
++        size = st.st_size if st else max(0, it.size)
++        p.text(PLACE, ns.fs_location(it.uri))
++        p.text(SIZE, value(size))
++        p.text(DISK, value(st.st_blocks * 512 if st else size))
++        p.text(CREATED, ns.fmt_date_long(self.created(it)))
++        p.text(MODIFIED, ns.fmt_date_long(st.st_mtime if st else it.mtime))
++        p.text(ACCESSED, ns.fmt_date_long(st.st_atime if st else 0))
++
++    def opens_with(self):
++        app = Gio.AppInfo.get_default_for_type(self.ctype, False) if self.ctype else None
++        self.gen.text(APP, app.get_display_name() if app else S('shell32', 28956, 'Unknown application'))
++        if app is not None:
++            picture(self.gen.w[APP_ICON], app.get_icon() or Gio.ThemedIcon.new('application-x-executable'), 16)
++
++    def change_app(self):
++        if not self.ctype:
++            return
++
++        # shell2/: the Win2K Open With box; --type makes the choice the default for this kind of file
++        def done(proc, res):
++            proc.wait_finish(res)
++            if not self.closed:
++                try:                                       # a type nobody knew may have got a name of its own
++                    self.ctype = self.items[0].gfile.query_info('standard::content-type', 0, None).get_content_type()
++                except GLib.Error:
++                    pass
++                self.opens_with()
++        Gio.Subprocess.new(['ment2k-openwith', '--type', self.ctype, '--name', self.items[0].gfile.get_basename()], Gio.SubprocessFlags.STDOUT_SILENCE).wait_async(None, done)
++
++    @staticmethod
++    def created(it):
++        try:
++            info = it.gfile.query_info('time::created,time::changed', 0, None)
++            return info.get_attribute_uint64('time::created' if info.has_attribute('time::created') else 'time::changed')
++        except (GLib.Error, AttributeError):
++            return 0
++
++    def count(self, paths, p, size, disk=None, contains=None):
++        """adds up what lies inside, in the background; the numbers grow while it counts, as in Windows"""
++        tot = {'size': 0, 'disk': 0, 'files': 0, 'dirs': 0, 'done': False}
++
++        def work():
++            stack, first = list(paths), True
++            while stack and not self.closed:
++                f = stack.pop()
++                try:
++                    st = os.lstat(f)
++                except OSError:
++                    continue
++                if stat.S_ISDIR(st.st_mode):
++                    if not first or len(paths) > 1:
++                        tot['dirs'] += 1
++                    try:
++                        with os.scandir(f) as inside:
++                            stack.extend(e.path for e in inside)
++                    except OSError:
++                        pass
++                else:
++                    tot['files'] += 1
++                    tot['size'] += st.st_size
++                    tot['disk'] += st.st_blocks * 512
++                first = False
++            tot['done'] = True
++
++        def shown():
++            if self.closed:
++                return False
++            done = tot['done']
++            p.text(size, value(tot['size']))
++            if disk:
++                p.text(disk, value(tot['disk']))
++            if contains:
++                p.text(contains, '{:,} Files, {:,} Folders'.format(tot['files'], tot['dirs']))
++            return not done
++        threading.Thread(target=work, daemon=True).start()
++        GLib.timeout_add(60, lambda: shown() and GLib.timeout_add(400, shown) and False)
++
++    # ---- attributes
++    def attributes(self, p, in_bin):
++        it = self.items[0]
++        self.ro, self.hid = p.w[READONLY], p.w[HIDDEN]
++        self.more = None
++        self.more_new = {}
++        if in_bin:                                         # greyed in the template: they only tell
++            f = self.in_trash(it)
++            have = props.attributes(f)
++            for c, on in zip((self.ro, self.hid), have or (False, False)):
++                c.set_active(on)
++            p.check(ARCHIVE, bool(pages.dos(f) & pages.ARCHIVE))
++            self.orig = self.ticks()
++            return
++        p.hide(ARCHIVE)                                    # on NTFS it is behind Advanced
++        have = [props.attributes(i.path) for i in self.items if i.path and i.kind != 'trashitem']
++        have = [h for h in have if h is not None]
++        for n, c in enumerate((self.ro, self.hid)):
++            vals = {h[n] for h in have}
++            c.set_active(True in vals)
++            c.set_inconsistent(len(vals) > 1)              # some have it, some have not: the grey tick; left alone unless clicked
++            c.set_sensitive(len(have) == len(self.items) and
++                            not (n == 1 and any(os.path.basename(i.path).startswith('.') for i in self.items)))
++            c.three = len(vals) > 1
++            c.connect('toggled', self.toggled)
++        self.orig = self.ticks()
++        if len(self.items) == 1 and it.path and it.kind != 'trashitem' and not it.link and have:
++            self.more = pages.state(it.path)
++        self.more_new = dict(self.more or {})
++        p.click(ADVANCED, self.advanced)
++        p.sensitive(ADVANCED, self.more is not None and os.access(it.path, os.W_OK))
++
++    def toggled(self, c):
++        """three states where the files differ: on, grey (as it was), off"""
++        if getattr(c, 'busy', False):
++            return
++        if c.three:
++            c.busy = True
++            if c.get_inconsistent():                       # grey -> on or off
++                c.set_inconsistent(False)
++                c.set_active(True)
++            elif c.get_active():                           # off -> grey
++                c.set_inconsistent(True)
++            c.busy = False
++        self.changed()
++
++    def ticks(self):
++        return tuple(None if c.get_inconsistent() else c.get_active() for c in (self.ro, self.hid))
++
++    def advanced(self):
++        new = pages.advanced(self, self.items[0], self.more_new)
++        if new is not None and new != self.more_new:
++            self.more_new = new
++            self.changed()
++
++    def ask_deep(self, change, one):
++        """True: with everything inside; None: Cancel"""
++        what = S('shell32', 28961, 'this folder') if one else S('shell32', 28962, 'the selected items')
++        words = [S('shell32', a if v else b, d).strip().rstrip(',') for v, a, b, d in
++                 zip(change, (28944, 28946), (28945, 28947), ('read-only', 'hide')) if v is not None]
++        d = w2kdlg.dialog(self, 'shell32', '1056')
++        p = d.page
++        p.w[13162].get_buffer().set_text(', '.join(words))
++        for n in (13164, 13163, 13165):
++            c = p.ctrl[n]
++            text = c.text.replace('%s', what)
++            p.text(n, text) if n == 13164 else p.w[n].get_child().set_text(text)
++        p.check(13163, True)
++        d.show_all()
++        ok, deep = d.run() == Gtk.ResponseType.OK, p.check(13165)
++        d.destroy()
++        return deep if ok else None
++
++    # ---- OK / Apply
++    def on_apply(self):
++        if self.save() is False:                           # the window stays open, as in Windows 2000
++            return False
++        self.apply.set_sensitive(False)
++        return True
++
++    def on_ok(self):
++        if not self.apply.get_sensitive() or self.on_apply():
++            self.destroy()
++
++    def look_again(self):
++        if hasattr(self.win, 'refresh'):
++            self.win.refresh(keep=True)
++
++    def failed(self, path, why):
++        from fileops import msgbox, OK
++        msgbox(self, 'Error Applying Attributes', 'An error occurred applying attributes to the file:\n\n%s\n\n%s' % (
++            ns.win_path(Gio.File.new_for_path(path).get_uri(), full=True), why), 'dialog-error', (OK,))
++
++    def save(self):
++        it = self.items[0]
++        path = it.path
++        if self.shortcut is not None and not self.shortcut.apply():
++            return False
++        before = ns.shared_folders()
++        for p in self.extra:                               # Sharing and Security: a page that could not do it keeps the window open
++            if p.apply() is False:
++                return False
++        if ns.shared_folders() != before:
++            self.look_again()                              # the hand under the folder
++        if self.more is not None and self.more_new != self.more:
++            try:
++                pages.store(path, {k: v for k, v in self.more_new.items() if v != self.more[k]})
++                self.more = dict(self.more_new)
++            except OSError as e:
++                self.failed(path, e.strerror or e)
++                return False
++        now = self.ticks()
++        change = [n if n is not None and n != o else None for n, o in zip(now, self.orig)]
++        if change != [None, None]:
++            deep = False
++            if any(i.is_dir and not i.link and i.path for i in self.items):
++                deep = self.ask_deep(change, len(self.items) == 1)
++                if deep is None:
++                    return False
++            bad = props._set_attributes([i.path for i in self.items if i.path], change, deep)
++            if bad:
++                self.failed(bad, 'Access is denied.')
++            self.orig = now
++            self.look_again()
++        if path and len(self.items) == 1 and NAME in self.gen.w and self.gen.w[NAME].get_sensitive():
++            new = self.gen.text(NAME)
++            if new and new != it.name:
++                return self.rename(it, new)
++
++    def rename(self, it, new):
++        """False: it kept its name, and the user has seen why"""
++        ops = getattr(self.win, 'ops', None) or getattr(Gio.Application.get_default(), 'ops', None)
++        if ops is None:
++            import fileops
++            ops = fileops.Ops()
++        ext = it.extra.get('ext')                          # an extension that Folder Options hides stays
++        nf = ops.rename(self, it, new + ext if ext and new.strip(' .') else new)
++        if not nf:
++            return False
++        if isinstance(nf, Gio.File):                       # everything after Apply goes to the file under its new name
++            from model import ATTRS, item_from_info
++            try:
++                it = item_from_info(nf.get_parent(), nf.query_info(ATTRS, 0, None))
++            except GLib.Error:
++                return None
++            for p in self.extra + [self.shortcut] * (self.shortcut is not None):
++                p.path = it.path
++            self.items = [it]
++        else:
++            it.name = new                                  # a program shortcut: only its Name= has changed
++        self.set_title('%s Properties' % it.name)
++        self.look_again()
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/launching.py	2026-12-24 08:11:07.904390363 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/launching.py	2026-12-24 14:35:50.610125082 -0500
+@@ -204,36 +204,19 @@
+         self.set_resizable(False)
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+         self.set_skip_taskbar_hint(True)
+-        f = Gtk.Fixed()
+-        X, Y = 1.5, 1.625
+-        f.set_size_request(int(211 * X), int(200 * Y))
+-
+-        def put(w, x, y, cx, cy):
+-            w.set_size_request(int(cx * X), int(cy * Y))
+-            f.put(w, int(x * X), int(y * Y))
+-        self.name = Gtk.Entry(text=LIBRARY if not icon.startswith('/') else ns.win_path(Gio.File.new_for_path(icon).get_uri(), full=True))
++        import pages
++        pages.load()
++        import w2kdlg
++        f = w2kdlg.DlgPage('shell32', '1060', custom={12297: self._box})
++        f.move_ctrl(12297, h=205)                             # five rows: the program makes the template's box higher
++        self.name, iv = f.w[12290], self.iv
++        self.name.set_text(LIBRARY if not icon.startswith('/') else ns.win_path(Gio.File.new_for_path(icon).get_uri(), full=True))
+         self.lib = self.name.get_text()
+-        for text, w, x, y, cx in (('_File name:', self.name, 7, 7, 43), ('_Current icon:', None, 7, 36, 79)):
+-            l = Gtk.Label(label=text, use_underline=True, xalign=0)
+-            if w is not None:
+-                l.set_mnemonic_widget(w)
+-            put(l, x, y, cx, 10)
+-        put(self.name, 7, 17, 197, 14)
+-        self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
+-        iv = self.iv = Gtk.IconView(model=self.store, pixbuf_column=0, item_orientation=Gtk.Orientation.VERTICAL, item_padding=2,
+-                                    column_spacing=0, row_spacing=0, margin=0, spacing=0)
+-        l.set_mnemonic_widget(iv)
+-        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
+-        sw.set_policy(Gtk.PolicyType.ALWAYS, Gtk.PolicyType.NEVER)
+-        sw.add(iv)
+-        put(sw, 7, 47, 197, 126)
+-        for text, r, x in (('OK', Gtk.ResponseType.OK, 46), ('Cancel', Gtk.ResponseType.CANCEL, 100), ('_Browse...', 1, 154)):
+-            b = Gtk.Button(label=text, use_underline=True)
+-            b.connect('clicked', lambda _b, r=r: self.response(r) if r != 1 else self._browse())
+-            put(b, x, 179, 50, 14)
+-            if text == 'OK':
+-                b.set_can_default(True)
+-                self.set_default(b)
++        f.click(1, lambda: self.response(Gtk.ResponseType.OK))
++        f.click(2, lambda: self.response(Gtk.ResponseType.CANCEL))
++        f.click(12288, self._browse)
++        self.set_default(f.w[1])
++        self.connect('show', lambda w: w.get_action_area().hide())
+         self.name.set_activates_default(True)
+         iv.connect('item-activated', lambda *a: self.response(Gtk.ResponseType.OK))
+         self.get_content_area().add(f)
+@@ -242,6 +225,15 @@
+         self.show_all()
+         iv.grab_focus()
+ 
++    def _box(self, _ctrl):
++        self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
++        self.iv = Gtk.IconView(model=self.store, pixbuf_column=0, item_orientation=Gtk.Orientation.VERTICAL, item_padding=2,
++                               column_spacing=0, row_spacing=0, margin=0, spacing=0)
++        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
++        sw.set_policy(Gtk.PolicyType.ALWAYS, Gtk.PolicyType.NEVER)
++        sw.add(self.iv)
++        return sw
++
+     def _fill(self, icon):
+         self.store.clear()
+         rows = _library() if self.lib == LIBRARY else self._file_icons(ns.path_of(ns.parse_address(self.lib) or '') or '')
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-24 08:11:07.905878875 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-24 14:28:05.590435021 -0500
+@@ -1,25 +1,10 @@
+-# MENT2K Explorer - Windows 2000 file/folder Properties dialog (General tab, a shortcut's Shortcut tab)
+-import os, re, shlex, stat, threading
+-import gi
+-gi.require_version('Gtk', '3.0')
+-from gi.repository import Gtk, Gdk, Gio, GLib
+-try:
+-    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
+-except ImportError:
+-    ment2k_helpbtn = None
+-import w2kdraw as D
++# MENT2K Explorer - what stands behind the Properties window (fileprops.py): Windows names of programs, attributes, trust of shortcuts
++import os, re, shlex
++from gi.repository import Gio, GLib
+ import shellns as ns
+-import launching
+ import pages
+ 
+ 
+-def _sep():
+-    s = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+-    s.set_margin_top(6)
+-    s.set_margin_bottom(6)
+-    return s
+-
+-
+ def _hidden_list(dirpath):
+     try:
+         with open(os.path.join(dirpath, '.hidden')) as f:
+@@ -118,217 +103,6 @@
+     return w if re.fullmatch(r'[\w@%+=:,./~-]+', w) else '"' + re.sub(r'(["`$\\])', r'\\\1', w) + '"'
+ 
+ 
+-class Shortcut(Gtk.Box):
+-    """Properties > Shortcut (shell32 dialog 1040) of a program shortcut (.desktop) or of a link to a file or folder"""
+-
+-    def __init__(self, dlg, it):
+-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+-        self.set_margin_start(12); self.set_margin_end(12); self.set_margin_top(12); self.set_margin_bottom(12)
+-        self.path = it.path
+-        self.kf = None
+-        self.run0, self.as0, self.icon = 'normal', False, None
+-        self.codes, self.real, self.head, self.place, self.name = '', [], '', None, it.name
+-        top = Gtk.Box(spacing=0)
+-        img = Gtk.Image.new_from_gicon(it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
+-        img.set_pixel_size(32)
+-        img.set_size_request(75, -1)
+-        img.set_halign(Gtk.Align.START)
+-        top.pack_start(img, False, False, 0)
+-        top.pack_start(Gtk.Label(label=it.name, xalign=0), True, True, 0)
+-        self.pack_start(top, False, False, 0)
+-        self.pack_start(_sep(), False, False, 0)
+-        kind, target, start, comment, self.file = '', '', '', '', None
+-        if it.kind == 'launcher':
+-            self.kf = GLib.KeyFile()
+-            try:
+-                self.kf.load_from_file(self.path, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+-            except GLib.Error:
+-                self.kf = None
+-            link = it.extra.get('type') == 'Link'
+-            kind = 'Internet Shortcut' if link else 'Application'
+-            start, comment = self._get('Path'), self._get('Comment')
+-            if link:
+-                target = it.extra.get('url') or ''
+-            else:
+-                self.run0, cmd = launching.split_run(self._get('Exec') or it.extra.get('exec', ''))
+-                self.as0, cmd = launching.split_as(cmd)
+-                target = self._command(cmd)
+-        else:
+-            self.file = os.path.realpath(self.path)
+-            kind = 'File Folder' if os.path.isdir(self.file) else ns.type_name(
+-                Gio.content_type_guess(self.file, None)[0], os.path.basename(self.file), False)
+-            target = ns.fs_location(Gio.File.new_for_path(self.file).get_uri()).rstrip('\\') + '\\' + os.path.basename(self.file)
+-        edit = self.kf is not None and os.access(self.path, os.W_OK)
+-        place = self.place if self.place is not None else os.path.basename(os.path.dirname(self.file or ''))
+-        fixed = OURS in target.lower()               # a command of ours that has no Windows name
+-        if fixed:
+-            target = it.name + '.exe'
+-        if fixed or OURS in place.lower():
+-            place = 'system32'
+-        self._row('Target type:', Gtk.Label(label=kind, xalign=0))
+-        self._row('Target location:', Gtk.Label(label=place, xalign=0))
+-        self.target = self._entry(dlg, '_Target:', target, edit and not fixed)
+-        self.pack_start(_sep(), False, False, 0)
+-        opts = Gtk.Box(spacing=12)
+-        prog = edit and it.extra.get('type') != 'Link'
+-        for text in ('Run in separate _memory space', 'Run as different _user'):        # the first is for 16-bit programs only
+-            c = Gtk.CheckButton.new_with_mnemonic(text)
+-            c.set_sensitive(prog and text.endswith('user'))
+-            opts.pack_start(c, True, True, 0)
+-        self.other = c
+-        c.set_active(self.as0)
+-        c.connect('toggled', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+-        self.pack_start(opts, False, False, 0)
+-        self.pack_start(_sep(), False, False, 0)
+-        self.start = self._entry(dlg, '_Start in:', start, edit and it.extra.get('type') != 'Link')
+-        self.key = launching.KeyBox(self._get(launching.KEY) if self.kf is not None else '', self.path)
+-        self.key.set_sensitive(edit)
+-        self.key.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+-        self._row('Shortcut _key:', self.key)
+-        self.run = Gtk.ComboBoxText()
+-        for text in ('Normal window', 'Minimized', 'Maximized'):
+-            self.run.append_text(text)
+-        self.run.set_active(launching.RUN.index(self.run0))
+-        self.run.set_sensitive(prog)
+-        self.run.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+-        self._row('_Run:', self.run)
+-        self.comment = self._entry(dlg, 'C_omment:', comment, edit)
+-        bb = Gtk.Box(spacing=6)
+-        find = Gtk.Button(label='_Find Target...', use_underline=True)
+-        find.set_sensitive(self._can_find())
+-        find.connect('clicked', lambda *a: Gio.Subprocess.new(['ment2k-explorer', '--select', self.file], 0))
+-        icon = Gtk.Button(label='_Change Icon...', use_underline=True)
+-        icon.set_sensitive(edit)
+-        icon.connect('clicked', lambda *a: self._change_icon(dlg, img))
+-        for b in (icon, find):
+-            b.set_size_request(90, 23)
+-            bb.pack_end(b, False, False, 0)
+-        self.pack_start(bb, False, False, 0)
+-        self.orig = self._values()
+-
+-    def _change_icon(self, dlg, img):
+-        new = launching.ChangeIcon(dlg, self.icon or self._get('Icon')).pick()
+-        if new:
+-            self.icon = new
+-            img.set_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(new)) if new.startswith('/') else Gio.ThemedIcon.new(new),
+-                               Gtk.IconSize.DIALOG)
+-            dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True)
+-
+-    def _command(self, text):
+-        """an Exec= line as Windows shows it: our programs by their Windows name, field codes left out"""
+-        try:
+-            argv = shlex.split(text)
+-        except ValueError:
+-            argv = text.split()
+-        self.codes = ' '.join(w for w in argv if len(w) == 2 and w[0] == '%' and w[1] != '%')
+-        argv = [w for w in argv if not (len(w) == 2 and w[0] == '%' and w[1] != '%')]
+-        if not argv:
+-            return ''
+-        self.file = argv[0] if argv[0].startswith('/') else GLib.find_program_in_path(argv[0])
+-        found = _windows_name(argv)
+-        n = found[1] if found else 1
+-        self.real = argv[:n]
+-        if found:
+-            self.head = _windows_path(found[0])
+-            folder = _words(self.head)[0].rsplit('\\', 2)[-2]
+-            self.place = 'WINNT' if folder == '%SystemRoot%' else folder
+-        else:
+-            self.head = '"%s"' % argv[0] if ' ' in argv[0] else argv[0]
+-        return ' '.join([self.head] + ['"%s"' % w if ' ' in w or not w else w for w in argv[n:]])
+-
+-    def _real_command(self, text):
+-        """the other way round: the words to run, or None when there is no such program"""
+-        words, head = _words(text), _words(self.head)
+-        if [w.lower() for w in words[:len(head)]] == [w.lower() for w in head]:
+-            return self.real + words[len(head):]
+-        return real_command(words)
+-
+-    def _can_find(self):
+-        """Find Target shows the folder of the program; not one where our programs lie under their file names"""
+-        if self.place is not None or not self.file or not os.path.exists(self.file) or OURS in self.file:
+-            return False
+-        try:
+-            return not any(OURS in n for n in os.listdir(os.path.dirname(self.file)))
+-        except OSError:
+-            return False
+-
+-    def _get(self, key):
+-        try:
+-            return self.kf.get_locale_string('Desktop Entry', key, None) or ''
+-        except (GLib.Error, AttributeError):
+-            return ''
+-
+-    def _row(self, key, widget):
+-        b = Gtk.Box(spacing=0)
+-        l = Gtk.Label(label=key, xalign=0, use_underline=True)
+-        l.set_size_request(88, -1)
+-        l.set_mnemonic_widget(widget if not isinstance(widget, Gtk.Label) else None)
+-        if isinstance(widget, Gtk.Label):
+-            widget.set_ellipsize(3)
+-        b.pack_start(l, False, False, 0)
+-        b.pack_start(widget, True, True, 0)
+-        b.set_margin_bottom(7)
+-        self.pack_start(b, False, False, 0)
+-        return widget
+-
+-    def _entry(self, dlg, key, text, edit):
+-        e = Gtk.Entry()
+-        e.set_text(text)
+-        e.set_width_chars(20)
+-        e.set_activates_default(True)
+-        e.set_sensitive(edit)
+-        e.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+-        return self._row(key, e)
+-
+-    def _values(self):
+-        return (self.target.get_text().strip(), self.start.get_text().strip(), self.comment.get_text(), self.key.accel,
+-                launching.RUN[self.run.get_active()], self.icon, self.other.get_active())
+-
+-    def apply(self):
+-        """True when there is nothing (more) to save"""
+-        new = self._values()
+-        if self.kf is None or new == self.orig:
+-            return True
+-        if new[0] != self.orig[0]:                           # an unchanged Target leaves the command alone
+-            link = self.kf.get_string('Desktop Entry', 'Type') == 'Link'
+-            real = [new[0]] if link and new[0] else None if link else self._real_command(new[0])
+-            if not real:
+-                from fileops import msgbox
+-                msgbox(self.get_toplevel(), self.name, "The name '%s' specified in the Target box is not valid. Make sure the path "
+-                       "and filename are correct." % (new[0] if link else (_words(new[0]) or [''])[0]), 'dialog-error')
+-                self.target.grab_focus()
+-                return False
+-            self.kf.set_string('Desktop Entry', 'URL' if link else 'Exec',
+-                               new[0] if link else ' '.join([_exec_word(w) for w in real] + ([self.codes] if self.codes else [])))
+-        if new[4] != self.orig[4] or new[6] != self.orig[6] or new[0] != self.orig[0] and (new[4] != 'normal' or new[6]):
+-            cmd = launching.split_as(launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1])[1]
+-            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], (launching.AS if new[6] else '') + cmd))
+-        for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2]), (launching.KEY, new[3], self.orig[3]),
+-                          ('Icon', new[5], None)):
+-            if key == 'Icon' and not a:
+-                continue
+-            if a != b:
+-                for k in list(self.kf.get_keys('Desktop Entry')[0]):       # its translations would still show the old text
+-                    if k == key or k.startswith(key + '['):
+-                        self.kf.remove_key('Desktop Entry', k)
+-                if a:
+-                    self.kf.set_string('Desktop Entry', key, a)
+-        trusted = _trusted(self.path)
+-        try:
+-            self.kf.save_to_file(self.path)
+-        except GLib.Error as e:
+-            from fileops import msgbox
+-            msgbox(self.get_toplevel(), 'Shortcut', 'Unable to save changes to this shortcut.\n\n%s' % e.message, 'dialog-error')
+-            return False
+-        if trusted:
+-            _trusted(self.path, True)
+-        if new[3] != self.orig[3]:
+-            launching.set_key(self.path, self.orig[3], new[3])
+-        self.icon = None
+-        self.orig = new[:5] + (None, new[6])
+-        return True
+-
+-
+ def _trusted(path, mark=False):
+     """the desktop starts a shortcut without asking when this checksum is right (see ment2k-trust-launchers)"""
+     import hashlib
+@@ -366,365 +140,18 @@
+     return bad[0] if bad else None
+ 
+ 
+-class PropertiesDialog(Gtk.Dialog):
+-    def __init__(self, parent, items, folder_uri=None, tab=None):
+-        self.items = items
+-        self.shortcut = None
+-        it = items[0]
+-        title = ('%s Properties' % it.name) if len(items) == 1 else '%s, ... Properties' % it.name
+-        in_bin = it.kind == 'trashitem' and len(items) == 1
+-        super().__init__(title=title, transient_for=parent)
+-        self.set_resizable(False)
+-        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+-        # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
+-        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+-        if ment2k_helpbtn:
+-            ment2k_helpbtn.enable(self)   # Win2K: "? X"
+-        self.set_default_size(363, -1)
+-        nb = Gtk.Notebook()
+-        nb.set_margin_start(6); nb.set_margin_end(6); nb.set_margin_top(6)
+-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+-        page.set_margin_start(12); page.set_margin_end(12); page.set_margin_top(12); page.set_margin_bottom(12)
+-        nb.append_page(page, Gtk.Label(label='General'))
+-        self.get_content_area().pack_start(nb, True, True, 0)
+-        for lbl, r in (('OK', Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL), ('_Apply', Gtk.ResponseType.APPLY)):
+-            b = self.add_button(lbl, r)
+-            b.set_size_request(75, 23)
+-        aa = self.get_action_area()
+-        aa.set_layout(Gtk.ButtonBoxStyle.END)
+-        aa.set_spacing(6)
+-        aa.set_margin_end(6); aa.set_margin_bottom(6); aa.set_margin_top(6)
+-        self.set_response_sensitive(Gtk.ResponseType.APPLY, False)
+-        self.set_default_response(Gtk.ResponseType.OK)
+-        self.connect('response', self._response)
+-
+-        # icon + name
+-        top = Gtk.Box(spacing=0)
+-        img = Gtk.Image.new_from_gicon(Gio.ThemedIcon.new('edit-copy') if len(items) > 1 else
+-                                       it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
+-        img.set_pixel_size(32)
+-        img.set_size_request(75 if len(items) == 1 else 75, -1)
+-        img.set_halign(Gtk.Align.START)
+-        top.pack_start(img, False, False, 0)
+-        self.name_e = Gtk.Entry()
+-        self.name_e.set_text(it.name if len(items) == 1 else '')
+-        self.name_e.set_activates_default(True)          # Enter is OK
+-        self.name_e.set_sensitive(len(items) == 1 and it.kind in ('file', 'launcher'))
+-        self.name_e.connect('changed', lambda *a: self.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+-        self.counts = Gtk.Label(xalign=0)
+-        top.pack_start(self.name_e if len(items) == 1 else self.counts, True, True, 0)
+-        page.pack_start(top, False, False, 0)
+-        page.pack_start(_sep(), False, False, 0)
+-
+-        self.grid = None
+-        rows = []
+-        path = it.path
+-        st = None
+-        try:
+-            st = os.lstat(path) if path else None
+-        except OSError:
+-            st = None
+-        if len(items) > 1:
+-            types = {i.tname for i in items}                              # shell32 dialog 1042, 8705-8711
+-            rows.append(('Type:', 'All of type ' + types.pop() if len(types) == 1 else 'Multiple Types'))
+-            homes = {i.gfile.get_parent().get_uri() for i in items if i.gfile is not None and i.gfile.get_parent()}
+-            rows.append(('Location:', 'All in ' + ns.win_path(homes.pop(), full=True) if len(homes) == 1 else 'Various Folders'))
+-            self.size_l = self._row_list(page, rows)
+-            sz = self._row_list(page, [('Size:', 'Calculating...'), ('Size on disk:', '')])
+-            self._count_async([i.path for i in items if i.path], sz + [self.counts])
+-            page.pack_start(_sep(), False, False, 0)
+-        elif in_bin:                                                      # shell32 dialog 1047
+-            self._row_list(page, [('Type:', it.tname), ('Origin:', ns.win_path(Gio.File.new_for_path(os.path.dirname(
+-                it.extra.get('orig') or '/')).get_uri(), full=True))])
+-            sz = self._row_list(page, [('Size:', 'Calculating...' if it.is_dir else '%s (%s)' % (
+-                ns.fmt_bytes(max(0, it.size)), ns.fmt_bytes_exact(max(0, it.size))))])
+-            files = os.path.join(GLib.get_user_data_dir(), 'Trash', 'files', it.gfile.get_basename())
+-            if it.is_dir:
+-                self._count_async([files], sz)
+-            page.pack_start(_sep(), False, False, 0)
+-            try:
+-                gone = GLib.DateTime.new_from_iso8601(it.extra.get('deleted', ''), GLib.TimeZone.new_local()).to_unix()
+-            except (GLib.Error, AttributeError, TypeError):
+-                gone = 0
+-            self._row_list(page, [('Deleted:', ns.fmt_date_long(gone)), ('Created:', ns.fmt_date_long(self._ctime(it)))])
+-            page.pack_start(_sep(), False, False, 0)
+-        elif it.is_dir and not it.link:
+-            rows = [('Type:', 'File Folder'),
+-                    ('Location:', ns.fs_location(it.uri) if path else ''),
+-                    ]
+-            self._row_list(page, rows)
+-            sz = self._row_list(page, [('Size:', 'Calculating...'), ('Size on disk:', ''), ('Contains:', '')])
+-            page.pack_start(_sep(), False, False, 0)
+-            self._count_async([path], sz)
+-            self._row_list(page, [('Created:', ns.fmt_date_long(self._ctime(it)))])
+-            page.pack_start(_sep(), False, False, 0)
+-        else:
+-            ct = it.info.get_content_type() if it.info else None
+-            rows = [('Type of file:', it.tname)]
+-            self._row_list(page, rows)
+-            self.shortcut = Shortcut(self, it) if len(items) == 1 and (it.kind == 'launcher' or it.link) and path else None
+-            app = Gio.AppInfo.get_default_for_type(ct, False) if ct else None
+-            ow = Gtk.Box(spacing=6)
+-            self.opens_i = None
+-            if app is not None:
+-                self.opens_i = ai = Gtk.Image.new_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
+-                                              Gtk.IconSize.MENU)
+-                ai.set_pixel_size(16)
+-                ow.pack_start(ai, False, False, 0)
+-            self.opens_l = Gtk.Label(label=app.get_display_name() if app else 'Unknown application', xalign=0)
+-            ow.pack_start(self.opens_l, True, True, 0)
+-            chg = Gtk.Button(label='_Change...', use_underline=True)
+-            chg.set_size_request(75, 23)
+-            chg.connect('clicked', lambda *a: self._change_app(ct))
+-            ow.pack_start(chg, False, False, 0)
+-            if self.shortcut is None:
+-                self._row_widget(page, 'Opens with:', ow)
+-            page.pack_start(_sep(), False, False, 0)
+-            size = st.st_size if st else max(0, it.size)
+-            disk = st.st_blocks * 512 if st else size
+-            self._row_list(page, [
+-                ('Location:', ns.fs_location(it.uri)),
+-                ('Size:', '%s (%s)' % (ns.fmt_bytes(size), ns.fmt_bytes_exact(size))),
+-                ('Size on disk:', '%s (%s)' % (ns.fmt_bytes(disk), ns.fmt_bytes_exact(disk))),
+-            ])
+-            page.pack_start(_sep(), False, False, 0)
+-            self._row_list(page, [
+-                ('Created:', ns.fmt_date_long(self._ctime(it))),
+-                ('Modified:', ns.fmt_date_long(st.st_mtime if st else it.mtime)),
+-                ('Accessed:', ns.fmt_date_long(st.st_atime if st else 0)),
+-            ])
+-            page.pack_start(_sep(), False, False, 0)
+-        # attributes
+-        ab = Gtk.Box(spacing=12)
+-        self.ro = Gtk.CheckButton.new_with_mnemonic('_Read-only')
+-        self.hid = Gtk.CheckButton.new_with_mnemonic('_Hidden')
+-        have = [self._attributes(i.path) for i in items if i.path and i.kind != 'trashitem']
+-        have = [h for h in have if h is not None]
+-        for n, c in enumerate((self.ro, self.hid)):
+-            vals = {h[n] for h in have}
+-            c.set_active(True in vals)
+-            c.set_inconsistent(len(vals) > 1)            # some have it, some have not: the grey tick; left alone unless clicked
+-            c.set_sensitive(len(have) == len(items) and not (n == 1 and any(os.path.basename(i.path).startswith('.') for i in items)))
+-            c.three = len(vals) > 1
+-            c.connect('toggled', self._attr_toggled)
+-            ab.pack_start(c, False, False, 0)
+-        self._orig = self._ticks()
+-        adv = Gtk.Button(label='A_dvanced...', use_underline=True)
+-        adv.set_size_request(75, 23)
+-        self.more = pages.state(path) if len(items) == 1 and path and it.kind != 'trashitem' and not it.link and have else None
+-        self.more_new = dict(self.more or {})
+-        adv.set_sensitive(self.more is not None and os.access(path, os.W_OK))
+-        adv.connect('clicked', self._advanced)
+-        ab.pack_end(adv, False, False, 0)
+-        self._row_widget(page, 'Attributes:', ab)
+-        if self.shortcut is not None:            # Win2K opens a shortcut's Properties on this tab
+-            nb.append_page(self.shortcut, Gtk.Label(label='Shortcut'))
+-        self.pages = pages.pages(it, lambda *_: self.set_response_sensitive(Gtk.ResponseType.APPLY, True)) if len(items) == 1 else []
+-        for p in self.pages:
+-            nb.append_page(p, Gtk.Label(label=p.title.strip()))
+-        self.show_all()
+-        for p in self.pages:
+-            if hasattr(p, 'show_share'):
+-                p.show_share()
+-        if self.shortcut is not None:
+-            nb.set_current_page(1)
+-            self.shortcut.target.grab_focus()
+-        for p in self.pages:
+-            if p.title.strip() == tab:
+-                nb.set_current_page(nb.page_num(p))
+-
+-    def _advanced(self, *_):
+-        new = pages.advanced(self, self.items[0], self.more_new)
+-        if new is not None and new != self.more_new:
+-            self.more_new = new
+-            self.set_response_sensitive(Gtk.ResponseType.APPLY, True)
+-
+-    @staticmethod
+-    def _attributes(path):
+-        """(read-only, hidden) of a file"""
+-        try:
+-            ro = ns.read_only(path)
+-        except OSError:
+-            return None
+-        name = os.path.basename(path)
+-        return ro, name.startswith('.') or name in _hidden_list(os.path.dirname(path))
+-
+-    def _attr_toggled(self, c):
+-        """three states where the files differ: on, grey (as it was), off"""
+-        if getattr(c, 'busy', False):
+-            return
+-        if c.three:
+-            c.busy = True
+-            if c.get_inconsistent():                     # grey -> on or off
+-                c.set_inconsistent(False)
+-                c.set_active(True)
+-            elif not c.get_active():
+-                pass
+-            else:                                        # off -> grey
+-                c.set_inconsistent(True)
+-            c.busy = False
+-        self.set_response_sensitive(Gtk.ResponseType.APPLY, True)
++def attributes(path):
++    """(read-only, hidden) of a file"""
++    try:
++        ro = ns.read_only(path)
++    except OSError:
++        return None
++    name = os.path.basename(path)
++    return ro, name.startswith('.') or name in _hidden_list(os.path.dirname(path))
+ 
+-    def _ticks(self):
+-        return tuple(None if c.get_inconsistent() else c.get_active() for c in (self.ro, self.hid))
+ 
+-    def _ctime(self, it):
+-        try:
+-            info = it.gfile.query_info('time::created,time::changed', 0, None)
+-            if info.has_attribute('time::created'):
+-                return info.get_attribute_uint64('time::created')
+-            return info.get_attribute_uint64('time::changed')
+-        except Exception:
+-            return 0
+-
+-    def _row_list(self, page, rows):
+-        out = []
+-        for k, v in rows:
+-            out.append(self._row_widget(page, k, Gtk.Label(label=v, xalign=0, selectable=False)))
+-        return out
+-
+-    def _row_widget(self, page, key, widget):
+-        b = Gtk.Box(spacing=0)
+-        l = Gtk.Label(label=key, xalign=0)
+-        l.set_size_request(75, -1)
+-        l.set_valign(Gtk.Align.START)
+-        b.pack_start(l, False, False, 0)
+-        if isinstance(widget, Gtk.Label):
+-            widget.set_line_wrap(True)
+-            widget.set_max_width_chars(36)
+-            widget.set_ellipsize(0)
+-        b.pack_start(widget, True, True, 0)
+-        b.set_margin_bottom(7)
+-        page.pack_start(b, False, False, 0)
+-        return widget
+-
+-    def _count_async(self, paths, labels):
+-        def work():
+-            tot = disk = nf = nd = 0
+-            stack = list(paths)
+-            first = True
+-            while stack:
+-                p = stack.pop()
+-                try:
+-                    st = os.lstat(p)
+-                except OSError:
+-                    continue
+-                if stat.S_ISDIR(st.st_mode):
+-                    if not first or len(paths) > 1:
+-                        nd += 1
+-                    try:
+-                        for e in os.scandir(p):
+-                            stack.append(e.path)
+-                    except OSError:
+-                        pass
+-                else:
+-                    nf += 1
+-                    tot += st.st_size
+-                    disk += st.st_blocks * 512
+-                first = False
+-            def ui():
+-                labels[0].set_text('%s (%s)' % (ns.fmt_bytes(tot), ns.fmt_bytes_exact(tot)))
+-                if len(labels) > 1:
+-                    labels[1].set_text('%s (%s)' % (ns.fmt_bytes(disk), ns.fmt_bytes_exact(disk)))
+-                if len(labels) > 2:
+-                    labels[2].set_text('%d Files, %d Folders' % (nf, nd))
+-                return False
+-            GLib.idle_add(ui)
+-        threading.Thread(target=work, daemon=True).start()
+-
+-    def _change_app(self, ct):
+-        if not ct:
+-            return
+-        # shell2/: the Win2K Open With box; --type makes the choice the default for this kind of file
+-        def done(p, res):
+-            p.wait_finish(res)
+-            app = Gio.AppInfo.get_default_for_type(ct, False)
+-            if app is not None and self.get_realized():
+-                self.opens_l.set_text(app.get_display_name())
+-                if self.opens_i is not None:
+-                    self.opens_i.set_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
+-                                                Gtk.IconSize.MENU)
+-        Gio.Subprocess.new(['ment2k-openwith', '--type', ct], Gio.SubprocessFlags.STDOUT_SILENCE).wait_async(None, done)
+-
+-    def _apply(self):
+-        it = self.items[0]
+-        path = it.path
+-        if self.shortcut is not None and not self.shortcut.apply():
+-            return False
+-        before = ns.shared_folders()
+-        for p in self.pages:                     # Sharing and Security: a page that could not do it keeps the window open
+-            if p.apply() is False:
+-                return False
+-        if ns.shared_folders() != before and hasattr(self.get_transient_for(), 'refresh'):
+-            self.get_transient_for().refresh(keep=True)          # the hand under the folder
+-        if self.more is not None and self.more_new != self.more:
+-            try:
+-                pages.store(path, {k: v for k, v in self.more_new.items() if v != self.more[k]})
+-                self.more = dict(self.more_new)
+-            except OSError as e:
+-                from fileops import msgbox, OK
+-                msgbox(self, 'Error Applying Attributes', 'An error occurred applying attributes to the file:\n\n%s\n\n%s' % (
+-                       ns.win_path(Gio.File.new_for_path(path).get_uri(), full=True), e.strerror or e), 'dialog-error', (OK,))
+-                return False
+-        now = self._ticks()
+-        change = [n if n is not None and n != o else None for n, o in zip(now, self._orig)]
+-        if change != [None, None]:
+-            paths = [i.path for i in self.items if i.path]
+-            dirs = [i for i in self.items if i.is_dir and not i.link and i.path]
+-            deep = self._ask_deep(change, len(self.items) == 1) if dirs else False
+-            if deep is None:
+-                return False
+-            bad = _set_attributes(paths, change, deep)
+-            if bad:
+-                from fileops import msgbox, OK
+-                msgbox(self, 'Error Applying Attributes', 'An error occurred applying attributes to the file:\n\n%s\n\nAccess is denied.' %
+-                       ns.win_path(Gio.File.new_for_path(bad).get_uri(), full=True), 'dialog-error', (OK,))
+-            self._orig = now
+-            win = self.get_transient_for()
+-            if hasattr(win, 'refresh'):
+-                win.refresh(keep=True)
+-        if path and len(self.items) == 1:
+-            new = self.name_e.get_text()
+-            if new and new != it.name and self.name_e.get_sensitive():
+-                win = self.get_transient_for()
+-                if hasattr(win, 'ops'):
+-                    win.ops.rename(self, it, new)
+-        self.set_response_sensitive(Gtk.ResponseType.APPLY, False)
+-
+-    def _ask_deep(self, change, one):
+-        """shell32 dialog 1056.  True: with everything inside; None: Cancel"""
+-        what = 'this folder' if one else 'the selected items'
+-        words = [w for v, on, off in zip(change, ('set read-only', 'hide'), ('unset read-only', 'unhide')) if v is not None for w in (on if v else off,)]
+-        d = Gtk.Dialog(title='Confirm Attribute Changes', transient_for=self, modal=True)
+-        d.set_resizable(False)
+-        d.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=11, spacing=0)
+-        put = lambda w, left=0, top=0: (w.set_margin_start(left), w.set_margin_top(top), box.pack_start(w, False, False, 0))
+-        put(Gtk.Label(label='You have chosen to make the following attribute change(s):', xalign=0))
+-        put(Gtk.Label(label=', '.join(words), xalign=0), 42, 9)
+-        put(Gtk.Label(label='Do you want to apply this change to %s only, or do you want to apply it to all subfolders and files as well?' % what,
+-                      xalign=0, wrap=True, max_width_chars=58), 0, 12)
+-        a = Gtk.RadioButton.new_with_label(None, 'Apply changes to %s only' % what)
+-        b = Gtk.RadioButton.new_with_label_from_widget(a, 'Apply changes to %s, subfolders and files' % what)
+-        put(a, 42, 9)
+-        put(b, 42, 6)
+-        d.get_content_area().add(box)
+-        for text, r in (('OK', Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL)):
+-            d.add_button(text, r).set_size_request(75, 23)
+-        aa = d.get_action_area()
+-        aa.set_layout(Gtk.ButtonBoxStyle.END)
+-        aa.set_spacing(6)
+-        aa.set_margin_end(11); aa.set_margin_bottom(11)
+-        d.set_default_response(Gtk.ResponseType.OK)
+-        d.show_all()
+-        r, deep = d.run(), b.get_active()
+-        d.destroy()
+-        return deep if r == Gtk.ResponseType.OK else None
+-
+-    def _response(self, d, r):
+-        if r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
+-            if self._apply() is False:          # the box stays open, as in Win2K
+-                self.stop_emission_by_name('response')
+-                return
+-        if r != Gtk.ResponseType.APPLY:
+-            self.destroy()
++def PropertiesDialog(parent, items, folder_uri=None, tab=None):
++    """the Properties window (fileprops.py); the Control Panel's page modules are loaded with the first one"""
++    pages.load()
++    from fileprops import FileProperties
++    return FileProperties(parent, items, folder_uri, tab)

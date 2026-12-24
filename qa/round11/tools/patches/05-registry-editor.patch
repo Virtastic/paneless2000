@@ -1,0 +1,114 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
+@@ -23,6 +23,7 @@
+ from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
+ 
+ import w2kicons  # noqa: E402
++import w2klist  # noqa: E402
+ import w2kui  # noqa: E402
+ 
+ NOT_SET = '(value not set)'
+@@ -708,20 +709,7 @@
+ 
+         self.tstore = Gtk.TreeStore(object, str, object)
+         self.tree = Gtk.TreeView(model=self.tstore)
+-        self.tree.set_headers_visible(False)
+-        self.tree.set_enable_tree_lines(True)
+-        self.tree.set_level_indentation(3)
+-        col = Gtk.TreeViewColumn()
+-        pr = Gtk.CellRendererPixbuf()
+-        pr.set_padding(1, 0)
+-        col.pack_start(pr, False)
+-        w2kui.surface_attr(col, pr, 0)
+-        tr = Gtk.CellRendererText()
+-        tr.set_padding(2, 0)
+-        col.pack_start(tr, False)
+-        col.add_attribute(tr, 'text', 1)
+-        w2kui.tree_text_highlight(self.tree, col, tr)
+-        self.tree.append_column(col)
++        w2klist.tree(self.tree)
+         self.tree.connect('test-expand-row', self._expand)
+         self.tree.get_selection().connect('changed', self._tree_sel)
+         self.tree.connect('button-press-event', self._tree_button)
+@@ -730,21 +718,20 @@
+ 
+         self.vstore = Gtk.ListStore(object, str, str, str, object)
+         self.vlist = Gtk.TreeView(model=self.vstore)
+-        for i, (t, w) in enumerate((('Name', 140), ('Type', 110), ('Data', 240))):
++        for i, (t, w) in enumerate((('Name', 100), ('Type', 98), ('Data', 300))):
+             c = Gtk.TreeViewColumn(t)
+             c.set_resizable(True)
+             c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+             c.set_fixed_width(w)
+-            if i == 0:
+-                p = Gtk.CellRendererPixbuf()
+-                c.pack_start(p, False)
+-                w2kui.surface_attr(c, p, 0)
+-            r = Gtk.CellRendererText()
+-            r.set_property('ellipsize', Pango.EllipsizeMode.END)
++            r = w2klist.Cell(first=i == 0)
+             c.pack_start(r, True)
+-            c.add_attribute(r, 'text', i + 1)
++            if i == 0:
++                c.set_cell_data_func(r, self._first, None)
++            else:
++                c.add_attribute(r, 'text', i + 1)
+             self.vlist.append_column(c)
+         self.vlist.append_column(Gtk.TreeViewColumn(''))
++        w2klist.dress(self.vlist, flat=True)
+         self.vlist.connect('row-activated', lambda *_: self.modify())
+         self.vlist.connect('button-press-event', self._val_button)
+ 
+@@ -753,13 +740,15 @@
+         lsw.set_shadow_type(Gtk.ShadowType.IN)
+         rsw = w2kui.white_scroller(self.vlist)
+         rsw.set_shadow_type(Gtk.ShadowType.IN)
++        w2klist.full_height(rsw)
+         paned.pack1(lsw, False, False)
+         paned.pack2(rsw, True, False)
+         paned.set_position(246)
+         paned.set_margin_top(2)
+         paned.get_style_context().add_class('w2k-console-body')
++        paned.get_style_context().add_class('w2k-split4')
+         vb.pack_start(paned, True, True, 0)
+-        self.status = w2kui.StatusBar((0,))
++        self.status = w2kui.StatusBar((0,), grip=True)
+         vb.pack_start(self.status, False, False, 0)
+ 
+         it = self._add(None, self.root)
+@@ -767,6 +756,11 @@
+         self.tree.get_selection().select_iter(it)
+         self.connect('key-press-event', self._key)
+ 
++    @staticmethod
++    def _first(_c, cell, model, it, _d):
++        cell.picture = model[it][0]
++        cell.set_property('text', model[it][1] or '')
++
+     # tree
+     def _add(self, parent, key):
+         it = self.tstore.append(parent, [self._key_icon(key, False), key.name, key])
+@@ -824,9 +818,10 @@
+ 
+     def _tree_button(self, tv, ev):
+         if ev.button == 3:
++            tv.grab_focus()
+             pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
+             if pi:
+-                tv.get_selection().select_path(pi[0])
++                tv.set_cursor(pi[0])
+             m = Gtk.Menu()
+             for label_, cb, sens in (('E_xpand', self._expand_sel, True),
+                                      ('_New', None, False), mmc_sep(),
+@@ -847,9 +842,10 @@
+ 
+     def _val_button(self, tv, ev):
+         if ev.button == 3:
++            tv.grab_focus()
+             pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
+             if pi:
+-                tv.get_selection().select_path(pi[0])
++                tv.set_cursor(pi[0])
+             v = self._sel_val()
+             w = self.key.writable and v is not None
+             m = Gtk.Menu()

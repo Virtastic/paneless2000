@@ -1,0 +1,14 @@
+window	reference (source)	size ours / real	px different, release 6	px different, now	verdict	what differs now	fixable?	picture
+Services (console)	Resource Kit cc960729-style picture (services.png)	as reference	60661	15989 (2475 without the colour scheme)	equal but for contents	services themselves, status texts; caption, underlines and 16-colour icons belong to the picture's Windows Classic scheme	no	compare/services-ref.png
+Service Properties	Resource Kit (serviceprops.png)	as reference	27456	14139 (5178)	equal but for contents	4655 of the rest = Start parameters is grey here because the service runs; service and path texts	no	compare/serviceprops-ref.png
+System Information	Resource Kit (msinfo32.png)	as reference	51200	15929 (2182)	equal but for contents	values of the machine; colour scheme of the picture	no	compare/msinfo32-ref.png
+Device Manager	Resource Kit (devmgmt.png)	as reference	18523	8611 (982)	equal but for contents	device classes; 16-colour icons of the picture	no	compare/devmgmt-ref.png
+Registry Editor	Resource Kit (regedit.png)	as reference	26454	16120 (3860)	equal but for contents	keys and values	no	compare/regedit-ref.png
+Network and Dial-up Connections	Resource Kit (ncpa.png)	as reference	21580	17507 (7153)	equal but for contents	connections, status texts, web pane title 2 px	no	compare/ncpa.png
+Folder Options, View	lwc-w2k-folderoptions-view.gif	as reference	7246	5112	differs in contents	other settings ticked, greyed options (nothing behind them), thumb of the scroll bar	no	compare/folderopt-2.png
+Backup Wizard, Items to Back Up	Resource Kit (ntbackupwiz.png)	as reference	110918	11104 (2694 without the colour scheme)	equal but for contents	ticks and selection; 16-colour icons, [+] of My Network Places, caption gradient of the picture	no	compare/ntbackupwiz.png
+Disk Management	Resource Kit (diskmgmt.png), German picture for the colours	640x480	not comparable (other disks)	not comparable (other disks)	same drawing, other contents	disks; frames, bars, labels, legend compared at 4x	no	-
+Certificate Import / Export Wizard	cryptui.dll templates 198-202, 210-215, bitmap 312; one small picture (Export File Format)	503x385	did not exist	laid out from the templates	no picture at full size exists	-	no	-
+Performance	Microsoft documentation, pre-release (sysmon-fneb00.gif)	640x456	not comparable (pre-release)	not comparable (pre-release)	same buttons, fields and columns	tree tab, colours; release 6 cannot be compared pixel by pixel. Toolbar buttons stand right at every width now	no	-
+Event Viewer	atmarkit.co.jp, Japanese (eventvwr_compmgmt_ja_atmarkit.gif)	640x480	not comparable (Japanese)	not comparable (Japanese)	same drawing, looked at side by side	language, events	no	-
+Paint, tool box	mspaint.exe of the CD, bitmap 859	16 tools of 16x16	not measured	0 of the drawn pixels of all 16 tools	pixel-equal (tool pictures)	no English picture of the whole window exists; canvas and frame not measured	no	-

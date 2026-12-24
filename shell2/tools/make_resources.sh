@@ -5,7 +5,7 @@
 set -e
 P=$(cd "$(dirname "$0")/.." && pwd); OUT=$P/rootfs/usr/share/ment2k/shell2; mkdir -p $OUT
 ICO=${ICO:-/var/tmp/ment2k-installer-work/icozip/WINNT/system32}
-PY=${PY:-/tmp/ment2k-scratch/venv/bin/python}
+PY=${PY:-python3}      # needs Pillow
 # name:shell32-id, or name:file:id
 MAP="fo-desktop-web:180 fo-desktop-classic:181 fo-webview-on:182 fo-webview-off:183 fo-browse-same:184
 fo-browse-new:185 fo-click-single:186 fo-click-double:187 fo-folderviews:37 search-files:134 search-computers:135
@@ -28,6 +28,6 @@ for m in sys.argv[3:]:
         i.save(os.path.join(out, name + suffix + '.png'))
         i.resize((px * 2, px * 2), Image.NEAREST).save(os.path.join(out, name + suffix + '@2.png'))
 PYEOF
-magick "$P/refs/gbg-search.png" -crop 130x50+263+102 +repage "$OUT/search-banner.png"
+magick "$P/refs/gbg-search.png" -crop 132x50+261+102 +repage "$OUT/search-banner.png"
 magick "$OUT/search-banner.png" -filter point -resize 200% "$OUT/search-banner@2.png"
 ls $OUT

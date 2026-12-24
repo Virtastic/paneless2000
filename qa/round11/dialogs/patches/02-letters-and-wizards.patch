@@ -1,0 +1,624 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmctaskpad.py	2026-12-24 08:11:32.081609805 -0500
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmctaskpad.py	2026-12-24 11:20:58.420840282 -0500
+@@ -568,7 +568,7 @@
+                 c._w2k_rect = (0, 0, 164, 314)
+         for cid in (4099, 4100):
+             if cid in p.w:
+-                p.w[cid].set_markup('<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(p.text(cid)))
++                p.w[cid].set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(p.text(cid)))
+         box.put(p, 0, 0)
+         self.stack.add_named(box, name)
+         self.p[name] = p
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/appsnew/tools/make-shelldlg-bold.py	2026-12-24 11:19:57.665144566 -0500
+@@ -0,0 +1,44 @@
++#!/usr/bin/env python3
++"""make-shelldlg-bold.py MENT2K-MSShellDlg8.ttf OUT.ttf: the bold letters of "MS Shell Dlg" 8 pt.
++
++Microsoft Sans Serif has no bold face: GDI writes every letter twice, the second time 1 px further right, and moves on by 1 px
++more (measured on the headings and options of the real Network Connection Wizard: no pixel different). Needs fontTools."""
++import sys
++from fontTools.fontBuilder import FontBuilder
++from fontTools.pens.ttGlyphPen import TTGlyphPen
++from fontTools.ttLib import TTFont
++
++U, ASC, DESC = 100, 11, 2
++src = TTFont(sys.argv[1])
++order, glyphs, metrics = src.getGlyphOrder(), {}, {}
++for n in order:
++    g, px = src['glyf'][n], set()
++    if g.numberOfContours > 0:                                # every contour is one run of pixels: a rectangle 1 px high
++        pts, ends = g.coordinates, g.endPtsOfContours
++        for a, b in zip([0] + [e + 1 for e in ends], ends):
++            xs, ys = [p[0] // U for p in pts[a:b + 1]], [p[1] // U for p in pts[a:b + 1]]
++            px |= {(x, min(ys)) for x in range(min(xs), max(xs))}
++    px |= {(x + 1, y) for x, y in px}
++    pen = TTGlyphPen(None)
++    for y in sorted({y for _, y in px}):
++        xs = sorted(x for x, yy in px if yy == y)
++        i = 0
++        while i < len(xs):
++            j = i
++            while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1:
++                j += 1
++            l, r = xs[i] * U, (xs[j] + 1) * U
++            pen.moveTo((l, y * U)); pen.lineTo((l, (y + 1) * U)); pen.lineTo((r, (y + 1) * U)); pen.lineTo((r, y * U)); pen.closePath()
++            i = j + 1
++    glyphs[n], metrics[n] = pen.glyph(), (src['hmtx'][n][0] + U, min([x for x, _ in px] or [0]) * U)
++fb = FontBuilder(1100, isTTF=True)
++fb.setupGlyphOrder(order); fb.setupCharacterMap(src.getBestCmap()); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics)
++fb.setupHorizontalHeader(ascent=ASC * U, descent=-DESC * U)
++fb.setupNameTable({'familyName': 'MENT2K MS Shell Dlg', 'styleName': 'Bold', 'uniqueFontIdentifier': 'MENT2K MS Shell Dlg Bold',
++                   'fullName': 'MENT2K MS Shell Dlg Bold', 'psName': 'ShellDlg-Bold', 'version': 'Version 1.0'})
++fb.setupOS2(sTypoAscender=ASC * U, sTypoDescender=-DESC * U, sTypoLineGap=0, usWinAscent=ASC * U, usWinDescent=DESC * U, fsSelection=0x20,
++            usWeightClass=700)
++fb.font['head'].macStyle = 1
++fb.setupPost()
++fb.save(sys.argv[2])
++print(len(order) - 1, 'characters')
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/appsnew/tools/make-verdana16.py	2026-12-24 11:44:55.367229969 -0500
+@@ -0,0 +1,55 @@
++#!/usr/bin/env python3
++"""make-verdana16.py verdanab.ttf OUT.ttf: the title letters of the Windows 2000 wizards, Verdana Bold 12 pt = 16 px.
++
++Drawn with the font's own hinting, black and white, whole pixels from letter to letter, as GDI does it ("Welcome to the Add Printer"
++of the real wizard: no pixel different); GTK leaves the hinting out. Every pixel becomes a square of 100 units, so 16 px and 32 px
++(2x) are exact; no outlines, hints or other data of the original are in the result.
++Run with FREETYPE_PROPERTIES=truetype:interpreter-version=35 python3 -I ...; needs Pillow and fontTools."""
++import sys
++from fontTools.fontBuilder import FontBuilder
++from fontTools.pens.ttGlyphPen import TTGlyphPen
++from PIL import Image, ImageDraw, ImageFont
++
++U, ASC, DESC = 100, 15, 3                                      # 18 px from line to line (measured)
++src = ImageFont.truetype(sys.argv[1], 16, layout_engine=ImageFont.Layout.BASIC)
++chars = [c for c in list(range(0x20, 0x7f)) + list(range(0xa0, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2026, 0x20ac, 0x2122]]
++order, cmap, glyphs, metrics = ['.notdef'], {}, {}, {}
++pen = TTGlyphPen(None); glyphs['.notdef'] = pen.glyph(); metrics['.notdef'] = (8 * U, 0)
++for c in chars:
++    im = Image.new('1', (120, 60))
++    d = ImageDraw.Draw(im); d.fontmode = '1'
++    d.text((15, 36), chr(c) + '      dg', font=src, fill=1, anchor='ls')      # alone some letters (A, i) come out one row too high
++    px = {(x - 15, 35 - y) for y in range(60) for x in range(15 + int(src.getlength(chr(c))) + 8) if im.getpixel((x, y))}
++    n = 'u%04X' % c
++    pen = TTGlyphPen(None)
++    runs = {}                                                 # one rectangle per run of pixels, as tall as the run repeats: FreeType
++    for y in sorted({y for _, y in px}):                      # draws the dot of the i one row too high when it is two flat ones
++        xs = sorted(x for x, yy in px if yy == y)
++        i = 0
++        while i < len(xs):
++            j = i
++            while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1:
++                j += 1
++            k = (xs[i], xs[j] + 1)
++            old = next((r for r in runs.get(k, []) if r[1] == y), None)
++            if old:
++                old[1] = y + 1
++            else:
++                runs.setdefault(k, []).append([y, y + 1])
++            i = j + 1
++    for (a, b), rows in sorted(runs.items()):
++        for lo, hi in rows:
++            pen.moveTo((a * U, lo * U)); pen.lineTo((a * U, hi * U)); pen.lineTo((b * U, hi * U)); pen.lineTo((b * U, lo * U)); pen.closePath()
++    order.append(n); cmap[c] = n; glyphs[n] = pen.glyph()
++    metrics[n] = (int(round(src.getlength(chr(c)))) * U, min([x for x, _ in px] or [0]) * U)
++fb = FontBuilder(1600, isTTF=True)
++fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics)
++fb.setupHorizontalHeader(ascent=ASC * U, descent=-DESC * U)
++fb.setupNameTable({'familyName': 'MENT2K Verdana 16', 'styleName': 'Bold', 'uniqueFontIdentifier': 'MENT2K Verdana 16 Bold',
++                   'fullName': 'MENT2K Verdana 16 Bold', 'psName': 'Verdana16-Bold', 'version': 'Version 1.0'})
++fb.setupOS2(sTypoAscender=ASC * U, sTypoDescender=-DESC * U, sTypoLineGap=0, usWinAscent=ASC * U, usWinDescent=DESC * U, fsSelection=0x20,
++            usWeightClass=700)
++fb.font['head'].macStyle = 1
++fb.setupPost()
++fb.save(sys.argv[2])
++print(len(chars), 'characters')
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/accwiz.py	2026-12-24 07:22:12.591898219 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/accwiz.py	2026-12-24 11:20:58.419368150 -0500
+@@ -468,7 +468,7 @@
+         self.d.dw, self.d.dh = 317, 193
+         self.put(self.d, 0, 0)
+         title = self.d.w[2092]
+-        title.set_markup('<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title.get_text()))
++        title.set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title.get_text()))
+ 
+ 
+ class Inside(Plain):
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 18:27:40.224770120 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-24 11:20:58.418893816 -0500
+@@ -189,7 +189,7 @@
+         area = d.get_content_area(); area.set_border_width(0)
+         page = DlgPage('sti_ci', '10000', custom={1001: lambda c: image('wizard-sti')})
+         title = Gtk.Label(xalign=0, yalign=0)
+-        title.set_markup('<span font_family="Verdana" weight="bold" size="12288">Welcome to the Scanner and\nCamera Installation Wizard</span>')
++        title.set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">Welcome to the Scanner and\nCamera Installation Wizard</span>')
+         page.put(title, w2kdlg.mx(115), w2kdlg.my(8))
+         st = Gtk.Stack(); st.add_named(page, 'welcome')
+         p2 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/addprinter.py	2026-12-24 08:19:04.890843101 -0500
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/addprinter.py	2026-12-24 11:34:50.242675107 -0500
+@@ -2,6 +2,9 @@
+ location, test page, finish. Layout: refs/digi-addprinter-*.jpg, epson-addprinter-*.gif. Nothing changes before Finish."""
+ import os
+ 
++import gi
++gi.require_version('PangoCairo', '1.0')
++from gi.repository import PangoCairo
+ from cplbase import Gtk, Gdk, GLib, Pango, icon, message, sunken, dry_spawn, log
+ import cupsinfo
+ import printadmin as pa
+@@ -171,13 +174,43 @@
+     tv.connect('key-press-event', key)
+ 
+ 
++class LabelCell(Gtk.CellRendererText):
++    """a row of a Windows list: only the name itself is lit (blue with the focus, else grey), 2 px lie above the first row"""
++    __gtype_name__ = 'Ment2kLabelCell'
++
++    def do_render(self, cr, tv, bg, cell, flags):
++        lay = tv.create_pango_layout(self.get_property('text') or '')
++        lay.set_width((cell.width - 6) * Pango.SCALE); lay.set_ellipsize(Pango.EllipsizeMode.END)
++        w, h = lay.get_pixel_size()
++        x, y = cell.x + 3, bg.y + bg.height - 14
++        col = (0, 0, 0)
++        if flags & Gtk.CellRendererState.SELECTED:
++            lit = tv.has_focus()
++            col = (1, 1, 1) if lit else col
++            cr.set_source_rgb(*((10 / 255, 36 / 255, 106 / 255) if lit else (212 / 255, 208 / 255, 200 / 255)))
++            cr.rectangle(x - 2, y, w + 6, 14); cr.fill()
++            if lit and tv.get_toplevel().get_focus_visible():    # every second pixel of the edge in the opposite colour
++                cr.set_source_rgb(245 / 255, 219 / 255, 149 / 255)
++                for i in range(w + 6):
++                    for j in (0, 13) if 0 < i < w + 5 else range(14):
++                        if (i + j) % 2 == 0:
++                            cr.rectangle(x - 2 + i, y + j, 1, 1)
++                cr.fill()
++        if not tv.is_sensitive():
++            col = (128 / 255,) * 3
++        cr.set_source_rgb(*col); cr.move_to(x, y); PangoCairo.show_layout(cr, lay)
++
++
+ def simple_list(cb=None, title=None):
+     """one text column; row = [text, data]"""
+     st = Gtk.ListStore(str, object)
+     tv = Gtk.TreeView(model=st, headers_visible=title is not None)
+-    tv.get_style_context().add_class('w2k-list')
+-    r = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0)
+-    tv.append_column(Gtk.TreeViewColumn(title or '', r, text=0))
++    tv.get_style_context().add_class('w2k-list'); tv.get_style_context().add_class('w2k-labels')
++    r = LabelCell(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0)
++    col = Gtk.TreeViewColumn(title or '', r, text=0)
++    first = 16 if title is None else 14
++    col.set_cell_data_func(r, lambda c, cell, m, it, *_: cell.set_property('height', 14 if m.iter_previous(it.copy()) else first))
++    tv.append_column(col)
+     typeahead(tv)
+     tv.connect('row-activated', lambda *_: tv.get_toplevel().activate_default())
+     if cb:
+@@ -200,9 +233,9 @@
+         self.tm, self.sm = simple_list(self._make); self.tp, self.sp = simple_list(self._pick)
+         l1.set_mnemonic_widget(self.tm); l2.set_mnemonic_widget(self.tp)
+         for tv, dx, w in ((self.tm, 0, 170), (self.tp, 176, 300)):
+-            s = px(fixed, sunken(tv), x + dx, y + 16, w, 97); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+-        px(fixed, sized('_Windows Update', lambda: dry_spawn(['ment2k-windowsupdate']), 99), x + 271, y + 119)
+-        px(fixed, sized('_Have Disk...', self.disk, 99), x + 377, y + 119)
++            s = px(fixed, sunken(tv), x + dx, y + 16, w, 98); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
++        px(fixed, sized('_Windows Update', lambda: dry_spawn(['ment2k-windowsupdate']), 99), x + 272, y + 120)
++        px(fixed, sized('_Have Disk...', self.disk, 99), x + 378, y + 120)
+ 
+     def fill(self, db, want=''):
+         self.db = db
+@@ -212,6 +245,7 @@
+         self.select(want) or (len(self.sm) and self.tm.set_cursor(Gtk.TreePath(0)))
+ 
+     def select(self, model):
++        model = pa.SAME.get(model, model)
+         for m, rows in self.db.items():
+             for k, (t, name) in enumerate(rows):
+                 if name == model:
+@@ -299,53 +333,52 @@
+ 
+     def pages(self):
+         p = self.exterior('welcome', 'Welcome to the Add Printer Wizard')
+-        p.at(text('This wizard helps you install a printer or make printer connections.'), 174, 65, 290)
+-        p.at(text('To continue, click Next.'), 174, 102)
++        p.at(text('This wizard helps you install a printer or make printer connections.'), 173, 65, 290)
++        p.at(text('To continue, click Next.'), 173, 102)
+ 
+         p = self.interior('where', 'Local or Network Printer', 'Is the printer attached to your computer?')
+         p.at(text('If the printer is directly attached to your computer, click Local printer.  If it is attached to another computer, or '
+-                  'directly to the network, click Network printer.'), 43, 72, 424)
+-        self.local = p.at(radio('_Local printer'), 44, 109)
+-        self.auto = p.at(Gtk.CheckButton.new_with_mnemonic('_Automatically detect and install my Plug and Play printer'), 62, 130)
++                  'directly to the network, click Network printer.'), 43, 71, 413)
++        self.local = p.choice(radio('_Local printer'), 43, 108)
++        self.auto = p.choice(Gtk.CheckButton.new_with_mnemonic('_Automatically detect and install my Plug and Play printer'), 62, 129)
+         self.auto.set_active(True)
+-        self.network = p.at(radio('N_etwork printer', self.local), 44, 151)
++        self.network = p.choice(radio('N_etwork printer', self.local), 43, 150)
+         self.local.connect('toggled', lambda *_: self.auto.set_sensitive(self.local.get_active()))
+ 
+         p = self.interior('detect', 'New Printer Detection', 'The wizard automatically detects and installs new Plug and Play printers.')
+-        self.dtext = p.at(text(''), 43, 72, 424)
++        self.dtext = p.at(text(''), 43, 71, 413)
+ 
+         p = self.interior('port', 'Select the Printer Port', 'Computers communicate with printers through ports.')
+-        p.at(text('Select the port you want your printer to use.  If the port is not listed, you can create a new port.'), 43, 72, 424)
+-        self.use = p.at(radio('_Use the following port:'), 44, 109)
++        p.at(text('Select the port you want your printer to use.  If the port is not listed, you can create a new port.'), 43, 71, 413)
++        self.use = p.choice(radio('_Use the following port:'), 43, 108)
+         self.ports = Gtk.ListStore(str, str, str, object)
+         tv = self.tports = Gtk.TreeView(model=self.ports)
+         tv.get_style_context().add_class('w2k-list'); typeahead(tv)
+-        for k, (t, w) in enumerate((('Port', 90), ('Description', 134), ('Printer', 130))):
+-            r = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0)
++        for k, (t, w) in enumerate((('Port', 64), ('Description', 124), ('Printer', 130))):
++            r = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END); r.set_property('ypad', 0); r.set_property('xpad', 5 if k else 3)
+             c = Gtk.TreeViewColumn(t, r, text=k); c.set_sizing(Gtk.TreeViewColumnSizing.FIXED); c.set_fixed_width(w); c.set_resizable(True)
+             tv.append_column(c)
+         tv.get_selection().connect('changed', self.update)
+-        tv.connect('button-press-event', lambda *_: self.use.set_active(True) or False)
+-        s = p.at(sunken(tv), 61, 129, 376, 100); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+-        p.at(text('Note: Most computers use the LPT1: port to communicate with a local printer.'), 61, 236)
+-        self.create = p.at(radio('_Create a new port:', self.use), 44, 256)
+-        p.at(text('Type:'), 61, 275)
++        s = p.at(sunken(tv), 61, 128, 377, 102); s.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
++        p.at(text('Note: Most computers use the LPT1: port to communicate with a local printer.'), 61, 235)
++        self.create = p.choice(radio('_Create a new port:', self.use), 43, 256)
++        p.at(text('Type:'), 61, 274)
+         self.kind = Gtk.ComboBoxText()
+         for t in LOCAL_TYPES:
+             self.kind.append_text(t)
+-        self.kind.set_active(2); p.at(self.kind, 161, 271, 275, 21)
++        self.kind.set_active(2); p.at(self.kind, 161, 271, 276, 21)
+         for r in (self.use, self.create):
+             r.connect('toggled', self.update)
+ 
+         p = self.interior('locate', 'Locate Your Printer', 'How do you want to locate your printer?')
+-        p.at(text("If you don't know the name of the printer, you can browse for one on the network."), 43, 72, 424)
+-        p.at(text('What do you want to do?'), 43, 95)
+-        self.byname = p.at(radio('_Type the printer name, or click Next to browse for a printer'), 44, 117)
+-        p.at(text('Name:'), 62, 141)
+-        self.name1 = p.at(Gtk.Entry(activates_default=True), 104, 137, 300, 21)
+-        self.byurl = p.at(radio('_Connect to a printer on the Internet or on your intranet', self.byname), 44, 174)
+-        p.at(text('URL:'), 62, 198)
+-        self.url = p.at(Gtk.Entry(activates_default=True), 104, 194, 300, 21)
++        p.at(text("If you don't know the name of the printer, you can browse for one on the network."), 43, 71, 413)
++        p.at(text('What do you want to do?'), 43, 108)
++        self.byname = p.choice(radio('_Type the printer name, or click Next to browse for a printer'), 43, 154)
++        p.at(text('Name:'), 62, 180)
++        self.name1 = p.at(Gtk.Entry(activates_default=True), 100, 175, 194, 23)
++        self.byurl = p.choice(radio('_Connect to a printer on the Internet or on your intranet', self.byname), 43, 204)
++        p.at(text('URL:'), 62, 233)
++        self.url = p.at(Gtk.Entry(activates_default=True), 100, 228, 194, 23)
+         for w in (self.byname, self.byurl):
+             w.connect('toggled', self.update)
+         self.url.connect('changed', self.update)
+@@ -360,52 +393,52 @@
+         self.ninfo.set_ellipsize(Pango.EllipsizeMode.END)
+ 
+         p = self.interior('driver', 'Add Printer Wizard', 'The manufacturer and model determine which printer to use.')
+-        p.at(icon('ment2k-printer', 32), 13, 70)
++        p.at(icon('ment2k-printer', 32), 11, 69)
+         p.at(text('Select the manufacturer and model of your printer. If your printer came with an installation disk, click Have Disk. '
+-                  'If your printer is not listed, consult your printer documentation for a compatible printer.'), 56, 70, 425)
++                  'If your printer is not listed, consult your printer documentation for a compatible printer.'), 56, 69, 425)
+         self.drv = DriverLists(p, 11, 141, self, self.update)
+         self.chosen_ppd = p.at(text(''), 11, 266, 260)
+ 
+         p = self.interior('name', 'Name Your Printer', 'You must assign a name for this printer.')
+         p.at(text('Supply a name for this printer. Some programs do not support server and printer name combinations of more than '
+-                  '31 characters.'), 43, 72, 424)
+-        l = Gtk.Label.new_with_mnemonic('_Printer name:'); p.at(l, 58, 109)
+-        self.pn = p.at(Gtk.Entry(activates_default=True, max_length=120), 58, 125, 260, 21); l.set_mnemonic_widget(self.pn)
++                  '31 characters.'), 43, 71, 413)
++        l = Gtk.Label.new_with_mnemonic('_Printer name:'); p.at(l, 58, 108)
++        self.pn = p.at(Gtk.Entry(activates_default=True, max_length=120), 58, 124, 261, 23); l.set_mnemonic_widget(self.pn)
+         self.pn.connect('changed', self.update)
+-        self.dq = p.at(text('Do you want your Windows-based programs to use this printer as the default printer?'), 43, 164, 424)
+-        self.dyes = p.at(radio('_Yes'), 60, 189); self.dno = p.at(radio('N_o', self.dyes), 60, 213)
++        self.dq = p.at(text('Do you want your Windows-based programs to use this printer as the default printer?'), 43, 163, 413)
++        self.dyes = p.choice(radio('_Yes'), 58, 188); self.dno = p.choice(radio('N_o', self.dyes), 58, 212)
+ 
+         p = self.interior('share', 'Printer Sharing', 'You can share this printer with other network users.')
+         p.at(text('Indicate whether you want this printer to be available to other users. If you share this printer, you must provide a '
+-                  'share name.'), 43, 72, 424)
+-        self.sno = p.at(radio('D_o not share this printer'), 44, 109); self.syes = p.at(radio('_Share as:', self.sno), 44, 131)
+-        self.sname = p.at(Gtk.Entry(editable=False), 123, 129, 311, 21)
++                  'share name.'), 43, 71, 413)
++        self.sno = p.choice(radio('D_o not share this printer'), 43, 109); self.syes = p.choice(radio('_Share as:', self.sno), 43, 131)
++        self.sname = p.at(Gtk.Entry(editable=False), 122, 128, 311, 23)
+         self.syes.connect('toggled', lambda *_: self.sname.set_sensitive(self.syes.get_active()))
+         self.sname.set_sensitive(False)
+ 
+         p = self.interior('location', 'Location and Comment', 'You have the option of supplying a location and description for this printer.')
+-        p.at(text('You can describe the location and capabilities of this printer. This information may be helpful to users.'), 43, 72, 424)
+-        l = Gtk.Label.new_with_mnemonic('_Location:'); p.at(l, 43, 116)
+-        self.loc = p.at(Gtk.Entry(activates_default=True), 117, 112, 317, 21); l.set_mnemonic_widget(self.loc)
+-        l = Gtk.Label.new_with_mnemonic('_Comment:'); p.at(l, 43, 144)
++        p.at(text('You can describe the location and capabilities of this printer. This information may be helpful to users.'), 43, 71, 413)
++        l = Gtk.Label.new_with_mnemonic('_Location:'); p.at(l, 43, 111)
++        self.loc = p.at(Gtk.Entry(activates_default=True), 97, 108, 275, 23); l.set_mnemonic_widget(self.loc)
++        l = Gtk.Label.new_with_mnemonic('_Comment:'); p.at(l, 43, 139)
+         self.com = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD, accepts_tab=False); l.set_mnemonic_widget(self.com)
+-        p.at(sunken(self.com), 117, 141, 317, 60)
++        p.at(sunken(self.com), 97, 137, 359, 33)
+ 
+         p = self.interior('test', 'Print Test Page', 'To confirm that the printer is installed properly, you can print a test page.')
+-        p.at(text('Do you want to print a test page?'), 43, 72)
+-        self.tyes = p.at(radio('_Yes'), 60, 96); self.tno = p.at(radio('N_o', self.tyes), 60, 120)
++        p.at(text('Do you want to print a test page?'), 43, 71)
++        self.tyes = p.choice(radio('_Yes'), 58, 95); self.tno = p.choice(radio('N_o', self.tyes), 58, 119)
+ 
+         p = self.exterior('finish', 'Completing the Add Printer Wizard')
+-        p.at(text('You have successfully completed the Add Printer wizard.'), 174, 58, 300)
+-        p.at(text('You specified the following printer settings:'), 174, 90, 300)
+-        p.at(text('Name:\nShare name:\nPort:\nModel:\nDefault:\nTest page:'), 174, 112)
++        p.at(text('You have successfully completed the Add Printer wizard.'), 173, 58, 300)
++        p.at(text('You specified the following printer settings:'), 173, 90, 300)
++        p.at(text('Name:\nShare name:\nPort:\nModel:\nDefault:\nTest page:'), 173, 112)
+         self.sum = p.at(text(''), 250, 112, 236); self.sum.set_line_wrap(False); self.sum.set_ellipsize(Pango.EllipsizeMode.END)
+-        p.at(text('To close this wizard, click Finish.'), 174, 289)
++        p.at(text('To close this wizard, click Finish.'), 173, 289)
+ 
+     # ---------------------------------------------------------------- state of the buttons
+     def ready(self, n):
+         if n == 'port':
+-            self.kind.set_sensitive(self.create.get_active())
++            self.kind.set_sensitive(self.create.get_active()); self.tports.set_sensitive(self.use.get_active())
+             return self.create.get_active() or chosen(self.tports) is not None
+         if n == 'locate':
+             self.name1.set_sensitive(self.byname.get_active()); self.url.set_sensitive(self.byurl.get_active())
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/hdwwiz.py	2026-12-24 08:11:07.929821716 -0500
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/hdwwiz.py	2026-12-24 11:20:58.420069548 -0500
+@@ -103,7 +103,7 @@
+         super().__init__()
+         self.put(_area(W, H, _white), 0, 0)
+         self.put(_area(164, H, _watermark), 0, 0)
+-        self.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288">%s</span>' % title), 116, 8)
++        self.at(text('', 300, markup='<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % title), 116, 8)
+ 
+ 
+ class Interior(Page):
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/netconwiz.py	2026-12-22 18:27:40.229165879 -0500
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/netconwiz.py	2026-12-24 11:25:29.170398633 -0500
+@@ -50,9 +50,9 @@
+ 
+     def pages(self):
+         p = self.exterior('welcome', 'Welcome to the Network Connection Wizard')
+-        p.at(text('Using this wizard you can create a connection to other computers and networks, enabling applications such as e-mail, '
+-                  'Web browsing, file sharing, and printing.'), 174, 58, 300)
+-        p.at(text('To continue, click Next.'), 174, 289)
++        p.at(text('Using this wizard you can create a connection to other computers and networks, enabling applications such as e-\u2060mail, '
++                  'Web browsing, file sharing, and printing.'), 173, 65, 284)
++        p.at(text('To continue, click Next.'), 173, 289)
+ 
+         p = self.interior('type', 'Network Connection Type', 'You can choose the type of network connection you want to create, based on your '
+                           'network configuration and your networking needs.')
+@@ -66,8 +66,8 @@
+                  'through the Internet.', vpn),
+                 ('incoming', 'Accept incoming connections', 'Let other computers connect to mine by phone line, the Internet, or direct cable.', False),
+                 ('direct', 'Connect directly to another computer', 'Connect using my network cable.', bool(self.eth)))):
+-            r = p.at(radio(title, first, True), 46, 83 + int(40.5 * k))
+-            t = p.at(text(sub), 64, 101 + int(40.5 * k))
++            r = p.at(radio(title, first, True), 46, 85 + int(40.5 * k))
++            t = p.at(text(sub), 64, 102 + int(40.5 * k))
+             first = first or r
+             r.set_sensitive(can); t.set_sensitive(can)
+             self.kinds[key] = r
+@@ -76,7 +76,7 @@
+             use.set_active(True)
+ 
+         p = self.interior('dest', 'Destination Address', 'What is the name or address of the destination?')
+-        p.at(text('Type the host name or IP address of the computer or network to which you are connecting.'), 43, 70, 400)
++        p.at(text('Type the host name or IP address of the computer or network to which you are connecting.'), 43, 71, 400)
+         l = Gtk.Label.new_with_mnemonic('_Host name or IP address (such as microsoft.com or 123.45.6.78):'); p.at(l, 43, 102)
+         self.host = p.at(Gtk.Entry(activates_default=True), 43, 117, 416, 21); l.set_mnemonic_widget(self.host)
+         l = Gtk.Label.new_with_mnemonic('_Type of VPN server I am calling:'); p.at(l, 43, 156)
+@@ -92,7 +92,7 @@
+             w.connect('changed', self.update)
+ 
+         p = self.interior('isp', 'Internet Account Information', 'What is the user name of your Internet account?')
+-        p.at(text('Type the user name that your Internet service provider (ISP) gave you. You type the password when you connect.'), 43, 70, 410)
++        p.at(text('Type the user name that your Internet service provider (ISP) gave you. You type the password when you connect.'), 43, 71, 410)
+         l = Gtk.Label.new_with_mnemonic('_User name:'); p.at(l, 43, 116)
+         self.user = p.at(Gtk.Entry(activates_default=True), 145, 112, 290, 21); l.set_mnemonic_widget(self.user)
+         l = Gtk.Label.new_with_mnemonic('_Service name:'); p.at(l, 43, 145)
+@@ -103,11 +103,11 @@
+         self.user.connect('changed', self.update)
+ 
+         p = self.interior('role', 'Host or Guest?', 'To connect two computers, your computer should be identified as either a host or a guest.')
+-        p.at(text('Choose the role you want for this computer:'), 43, 72, 410)
+-        self.rhost = p.at(radio('_Host'), 60, 100)
++        p.at(text('Choose the role you want for this computer:'), 43, 71, 410)
++        self.rhost = p.choice(radio('_Host'), 60, 100)
+         p.at(text('This computer has the information you want to access. It gives the other computer an address and lets it use the network '
+                   'connection of this computer.'), 78, 118, 360)
+-        self.rguest = p.at(radio('_Guest', self.rhost), 60, 160)
++        self.rguest = p.choice(radio('_Guest', self.rhost), 60, 160)
+         p.at(text('This computer will be used to access information on the host computer.'), 78, 178, 360)
+ 
+         p = self.interior('device', 'Select a Device', 'This is the device that will be used to make the connection.')
+@@ -116,17 +116,17 @@
+ 
+         p = self.interior('avail', 'Connection Availability', 'You may make the new connection available to all users, or just yourself.')
+         p.at(text('You may make this connection available to all users, or keep it only for your own use. A connection stored in your profile '
+-                  'will not be available unless you are logged on.'), 43, 72, 410)
++                  'will not be available unless you are logged on.'), 43, 71, 410)
+         p.at(text('Create this connection:'), 43, 112)
+-        self.everyone = p.at(radio('_For all users'), 60, 131); self.mine = p.at(radio('_Only for myself', self.everyone), 60, 151)
++        self.everyone = p.choice(radio('_For all users'), 60, 131); self.mine = p.choice(radio('_Only for myself', self.everyone), 60, 151)
+ 
+         p = self.exterior('finish', 'Completing the Network Connection Wizard')
+-        l = Gtk.Label.new_with_mnemonic('_Type the name you want to use for this connection:'); p.at(l, 174, 58)
+-        self.name = p.at(Gtk.Entry(activates_default=True, max_length=100), 174, 75, 242, 21); l.set_mnemonic_widget(self.name)
+-        p.at(text('To create this connection and save it in the Network and Dial-up Connections folder, click Finish.'), 174, 104, 250)
++        l = Gtk.Label.new_with_mnemonic('_Type the name you want to use for this connection:'); p.at(l, 173, 65)
++        self.name = p.at(Gtk.Entry(activates_default=True, max_length=100), 173, 85, 245, 23); l.set_mnemonic_widget(self.name)
++        p.at(text('To create this connection and save it in the Network and Dial-up Connections folder, click Finish.'), 173, 117, 246)
+         p.at(text('To edit this connection in the Network and Dial-up Connections folder, select it, click File, and then click Properties.'),
+-             174, 152, 250)
+-        self.desk = p.at(Gtk.CheckButton.new_with_mnemonic('Add a _shortcut to my desktop'), 172, 253)
++             173, 172, 284)
++        self.desk = p.choice(Gtk.CheckButton.new_with_mnemonic('Add a _shortcut to my desktop'), 173, 288)
+         self.name.connect('changed', self.update)
+ 
+     def devices(self):
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/printadmin.py	2026-12-24 08:11:07.979775388 -0500
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/printadmin.py	2026-12-24 11:33:14.004873244 -0500
+@@ -239,11 +239,19 @@
+          'samsung': 'Samsung', 'lexmark': 'Lexmark', 'ricoh': 'Ricoh', 'kyocera': 'Kyocera', 'oki': 'Oki', 'okidata': 'Okidata',
+          'konica minolta': 'Konica Minolta', 'konica': 'Konica', 'minolta': 'Minolta', 'dell': 'Dell', 'zebra': 'Zebra',
+          'dymo': 'Dymo', 'apple': 'Apple', 'panasonic': 'Panasonic', 'sharp': 'Sharp', 'toshiba': 'Toshiba', 'nec': 'NEC',
+-         'ibm': 'IBM', 'infotec': 'Infotec', 'gestetner': 'Gestetner', 'nrg': 'NRG', 'savin': 'Savin', 'lanier': 'Lanier'}
++         'ibm': 'IBM', 'infotec': 'Infotec', 'gestetner': 'Gestetner', 'nrg': 'NRG', 'savin': 'Savin', 'lanier': 'Lanier', 'kodak': 'Kodak', 'utax': 'UTAX',
++         'okipage': 'Oki'}
++SAME = {}                                                   # model id left out of the lists -> the one that stands for it
+ 
+ 
+-def split_make(mm):
+-    """'HP LaserJet 4000 Series' -> ('HP', 'HP LaserJet 4000 Series'), as in Win2K's two lists"""
++def split_make(mm, name=''):
++    """'HP LaserJet 4000 Series' -> ('HP', 'HP LaserJet 4000 Series'), as in Win2K's two lists; some makers leave their name out
++    ('2506ci (KPDL)'): there it is the folder of the description file"""
++    if re.match(r'\S*\d', mm):
++        m = re.search(r'/openprinting/([^/]+)/', name)
++        if m:
++            make = ALIAS.get(m.group(1).lower(), m.group(1))
++            return make, mm if mm.lower().startswith(make.lower()) else '%s %s' % (make, mm)
+     if mm.startswith(('IPP Everywhere', 'Raw Queue', 'Generic')) or mm.startswith('Local '):
+         return 'Generic', mm
+     for t in TWO_WORDS:
+@@ -270,9 +278,14 @@
+ def drivers():
+     """-> ({make: [(text, model id)]}, error)"""
+     out, err = admin(['lpinfo', '-m'], 120)
+-    res = {}
+-    for name, mm in parse_models(out):
+-        make, text = split_make(mm)
++    res, seen = {}, {}
++    # the same printer comes once for every language and region of its description file: one line each, the English one
++    for name, mm in sorted(parse_models(out), key=lambda t: 0 if '/English/' in t[0] or '/en/' in t[0] else 1):
++        make, text = split_make(mm, name)
++        if (make, text) in seen:
++            SAME[name] = seen[make, text]
++            continue
++        seen[make, text] = name
+         res.setdefault(make, []).append((text, name))
+     for v in res.values():
+         v.sort(key=lambda t: _natural(t[0]))
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/wizard97.py	2026-12-24 08:19:04.891145820 -0500
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/wizard97.py	2026-12-24 11:33:00.144936056 -0500
+@@ -1,12 +1,13 @@
+ """The Windows 2000 wizard frame (Wizard97) and small dialogs with fixed positions, shared by the Add Printer, TCP/IP port and
+ Network Connection wizards. Positions are pixels inside the window's client area, measured on real screenshots
+-(refs/digi-addprinter-*.jpg, snapgear-ncw-*.png). The line drawings are made here."""
++(refs/digi-addprinter-*.jpg, snapgear-ncw-*.png). The pictures of the Add Printer and the Network Connection wizard are the
++CD's own (printui.dll 426 and 427, netshell.dll 21201 and 21202); the other line drawings are made here."""
+ import math
+ import threading
+ 
+-from cplbase import Gtk, Gdk, GLib, message
++from cplbase import Gtk, Gdk, GLib, message, paint, pixbuf
+ from hdwwiz import text, _area, _white, NAVY, DARK, WHITE
+-from w2kdlg import Etched
++from w2kdlg import Etched, _box_css
+ 
+ W, H = 497, 313
+ 
+@@ -14,7 +15,15 @@
+ # the templates of these wizards say "MS Shell Dlg": Microsoft Sans Serif in Windows 2000
+ css.load_from_data(b'.w97-face, .w97-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; } '
+                    b'treeview.w2k-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 14; } '
+-                   b'textview.w2k-grey text { background-color: #d4d0c8; }')
++                   # the heading of a list on a wizard page: 17 px, its text 4 px below the edge, 1 px of the list's own colour under it (measured)
++                   b'.w97-page treeview.w2k-list header button { padding-top: 1px; padding-bottom: 4px; margin-bottom: 2px; min-height: 0; } '
++                   b'.w97-page treeview.w2k-list:disabled, .w97-page treeview.w2k-list:disabled header button, .w97-page treeview.w2k-list:disabled header button * { color: #000000; text-shadow: none; } .w97-page treeview.w2k-list:disabled, .w97-page treeview.w2k-list:disabled header { background-color: #d4d0c8; } '
++                   b'treeview.w2k-labels:selected, treeview.w2k-labels:selected:focus { background-color: transparent; background-image: none; } '
++                   b'textview.w2k-grey text { background-color: #d4d0c8; } '
++                   # as in w2kdlg: the button fills its 75 x 23 px, the 13 px box of a choice lies at the control's left edge
++                   b'.w97-face button.ment2k-cpl2-sized { margin-bottom: 0; padding-bottom: 1px; } '
++                   b'.w97-page checkbutton > check, .w97-page radiobutton > radio { min-width: 13px; min-height: 13px; margin: 0; padding: 0; } '
++                   + _box_css().replace(b'.ment2k-dlgpage', b'.w97-page'))
+ Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+ 
+ 
+@@ -86,6 +95,10 @@
+     def at(self, *a):
+         return px(self, *a)
+ 
++    def choice(self, w, x, y):
++        """a check box or radio button at its place in the template (16 px high)"""
++        return px(self, w, x, y, -1, 16)
++
+ 
+ class FixedPage(PPage):
+     """a property page of exactly this size, whatever its children would like"""
+@@ -101,11 +114,22 @@
+         return self.ph, self.ph
+ 
+ 
++# the CD's bitmaps of a wizard: the drawing they stand for -> (left side of the first page, corner of the others)
++PICTURES = {art_printer: 'wizard-printer', art_plug: 'wizard-network'}
++
++
+ class Exterior(PPage):
+     def __init__(self, title, art, big):
+         super().__init__()
++        self.get_style_context().add_class('w97-page')
++
++        cd = PICTURES.get(art)
++        cd = cd if cd and pixbuf(cd) else None
+ 
+         def mark(w, cr):
++            if cd:
++                paint(cr, cd, 0, 0)
++                return True
+             cr.set_source_rgb(*DARK); cr.paint()
+             cr.save(); cr.rectangle(0, 0, 164, H); cr.clip()
+             if big is art:
+@@ -119,14 +143,21 @@
+             return True
+         self.put(_area(W, H, _white), 0, 0)
+         self.put(_area(164, H, mark), 0, 0)
+-        self.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288" line_height="18432">%s</span>' % GLib.markup_escape_text(title)), 174, 13)
++        self.at(text('', 300, markup='<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288" line_height="18432">%s</span>' % GLib.markup_escape_text(title)), 173, 13)
+ 
+ 
+ class Interior(PPage):
+     def __init__(self, title, sub, art):
+         super().__init__()
++        self.get_style_context().add_class('w97-page')
++
++        cd = PICTURES.get(art, '') + '-head'
++        cd = cd if pixbuf(cd) else None
+ 
+         def head(w, cr):
++            if cd:
++                paint(cr, cd, 0, 0)
++                return True
+             cr.set_source_rgb(*DARK); cr.paint(); art(cr, WHITE)
+             return True
+         self.put(_area(W, 58, _white), 0, 0)
+--- a/shellnet/rootfs/usr/lib/ment2k/cpl2/foldercust.py	2026-12-24 00:20:37.356983120 -0500
++++ b/shellnet/rootfs/usr/lib/ment2k/cpl2/foldercust.py	2026-12-24 11:20:58.420296123 -0500
+@@ -49,7 +49,7 @@
+         p = PPage()
+         p.put(_area(W, H, _white), 0, 0)
+         p.put(picture(312, 164, 314), 0, 0)
+-        p.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title)), 174, 12)
++        p.at(text('', 300, markup='<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title)), 174, 12)
+         self.stack.add_named(p, name)
+         return p
+ 
+--- a/sweep/rootfs/usr/lib/ment2k/cpl2/netdrive.py	2026-12-24 00:56:14.723937551 -0500
++++ b/sweep/rootfs/usr/lib/ment2k/cpl2/netdrive.py	2026-12-24 11:20:58.420530709 -0500
+@@ -312,7 +312,7 @@
+         p.put(pic, 0, 0)
+         pic._w2k_rect = (0, 0, 132, 252)
+         if title_id:
+-            p.w[title_id].set_markup('<span font_family="Verdana" weight="bold" size="12288">%s</span>'
++            p.w[title_id].set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>'
+                                      % GLib.markup_escape_text(p.w[title_id].get_text()))
+         self.stack.add(p)
+         return p

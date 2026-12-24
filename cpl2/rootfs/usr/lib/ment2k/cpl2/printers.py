@@ -189,7 +189,7 @@ class ScannersAndCameras(Sheet):
         area = d.get_content_area(); area.set_border_width(0)
         page = DlgPage('sti_ci', '10000', custom={1001: lambda c: image('wizard-sti')})
         title = Gtk.Label(xalign=0, yalign=0)
-        title.set_markup('<span font_family="Verdana" weight="bold" size="12288">Welcome to the Scanner and\nCamera Installation Wizard</span>')
+        title.set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">Welcome to the Scanner and\nCamera Installation Wizard</span>')
         page.put(title, w2kdlg.mx(115), w2kdlg.my(8))
         st = Gtk.Stack(); st.add_named(page, 'welcome')
         p2 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)

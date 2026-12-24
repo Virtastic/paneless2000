@@ -5,6 +5,7 @@ import math
 import os
 import shutil
 import subprocess
+import sys
 
 import gi
 
@@ -17,6 +18,8 @@ import w2kui  # noqa: E402
 FS_NAMES = {'vfat': 'FAT32', 'msdos': 'FAT', 'fat': 'FAT', 'ntfs': 'NTFS', 'ntfs3': 'NTFS',
             'iso9660': 'CDFS', 'udf': 'UDF', 'exfat': 'exFAT'}
 
+EXTENDED = ('0x5', '0xf', '0x85')
+
 
 class Volume:
     def __init__(self, **kw):
@@ -26,7 +29,7 @@ class Volume:
 def _lsblk():
     out = subprocess.run(['lsblk', '-J', '-b', '-o',
                           'NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MOUNTPOINTS,FSAVAIL,FSUSED,PARTN,'
-                          'PTTYPE,RM,TRAN,MODEL,PARTTYPENAME,RO'],
+                          'PTTYPE,PARTTYPE,RM,TRAN,MODEL,PARTTYPENAME,RO'],
                          capture_output=True, text=True, timeout=20).stdout
     return json.loads(out or '{"blockdevices": []}')['blockdevices']
 
@@ -129,12 +132,17 @@ def scan():
             continue
         size = b.get('size') or 0
         children = sorted(b.get('children') or [], key=lambda c: _start(c['name']))
+        ext = next((c for c in children if b.get('pttype') == 'dos' and c.get('parttype') in EXTENDED), None)
+        if ext:                                  # the extended partition is only the frame around its logical drives
+            children.remove(ext)
+            e0 = _start(ext['name'])
+            e1 = e0 + _sectors(ext['name'])
         parts = []
         pos = 1024 * 1024 if children else 0
         for c in children or [b]:
             st = _start(c['name']) if children else 0
             if children and st - pos > 8 * 1024 * 1024:
-                parts.append(_unalloc(st - pos, b, pos))
+                parts += _gap(b, pos, st, (e0, e1) if ext else None)
             if not children and not c.get('fstype') and not _mount(c):
                 if size:                         # nothing on this disk yet, or an empty partition table
                     parts.append(_unalloc(size, b, 1024 * 1024, not c.get('pttype')))
@@ -146,17 +154,38 @@ def scan():
             if v.volname:
                 lines.append('%s %s' % (w2kui.fmt_size(v.size), v.fs_display))
             lines.append(v.status)
-            parts.append({'size': v.size, 'kind': 'primary', 'vol': v,
+            inside = bool(ext) and e0 <= st < e1
+            parts.append({'size': v.size, 'kind': 'logical' if inside else 'primary', 'ext': inside, 'vol': v,
                           'bold': bool(v.volname), 'lines': lines})
             pos = (st or 0) + (c.get('size') or 0)
-        if children and size - pos > 8 * 1024 * 1024:
-            parts.append(_unalloc(size - pos, b, pos))
+        if (children or ext) and size - pos > 8 * 1024 * 1024:
+            parts += _gap(b, pos, size, (e0, e1) if ext else None)
         disks.append({'title': 'Disk %d' % dn, 'cdrom': False, 'parts': parts,
                       'lines': ['Removable' if b.get('rm') else 'Basic', w2kui.fmt_size(size) if size else '',
                                 'Online' if size else 'No Media']})
         dn += 1
     vols.sort(key=lambda v: (v.letter or '~', v.path))
     return disks, vols
+
+
+def _sectors(name):
+    """Bytes of an extended partition: the kernel shows 1 KB for it, udev has read the real size"""
+    try:
+        with open('/sys/class/block/%s/dev' % name) as f, open('/run/udev/data/b' + f.read().strip()) as u:
+            return next(int(x.split('=')[1]) for x in u if x.startswith('E:ID_PART_ENTRY_SIZE=')) * 512
+    except (OSError, ValueError, StopIteration):
+        return 0
+
+
+def _gap(disk, a, b, ext):
+    """The room between a and b: Unallocated, and Free Space where it lies inside the extended partition (nothing can be made there from here)"""
+    cuts = [(a, b, False)] if not ext else [(a, min(b, ext[0]), False), (max(a, ext[0]), min(b, ext[1]), True), (max(a, ext[1]), b, False)]
+    out = []
+    for x, y, inside in cuts:
+        if y - x > 8 * 1024 * 1024:
+            out.append({'size': y - x, 'kind': 'free', 'ext': True, 'vol': None, 'bold': False, 'lines': [w2kui.fmt_size(y - x), 'Free Space']}
+                       if inside else _unalloc(y - x, disk, x))
+    return out
 
 
 def _unalloc(n, disk, offset, blank=False):
@@ -264,6 +293,21 @@ def _swatch(color):
     return d
 
 
+def properties(win, v):
+    """The shell's own Properties of the drive, as both consoles open it in Windows; a stick that is not in use yet is put to use first,
+    as Explorer does. What cannot be opened as a drive gets the short sheet below."""
+    if not v.mount and v.removable and v.fs:
+        import diskops
+        try:
+            v.mount = diskops.call(diskops.obj(v.path), 'Filesystem', 'Mount', '(a{sv})', ({},), '(s)')[0]
+        except (OSError, diskops.GLib.Error) as e:
+            print('mount:', e, file=sys.stderr)
+    if v.mount:
+        subprocess.Popen(['ment2k-cpl2', 'driveprops', v.mount])
+    else:
+        VolumeProperties(win, v)
+
+
 class VolumeProperties(w2kui.PropertySheet):
     def __init__(self, parent, v):
         kind = 'CD Drive' if v.rom else ('Removable Disk' if v.removable else 'Local Disk')
@@ -294,8 +338,7 @@ class VolumeProperties(w2kui.PropertySheet):
         row.pack_start(e, True, True, 0)
         p.pack_start(row, False, False, 0)
         p.pack_start(w2kui.hsep(), False, False, 0)
-        p.pack_start(w2kui.grid_rows([('Type:', kind), ('File system:', v.fs_display or 'RAW'),
-                                      ('Mounted at:', v.mount or '(not mounted)')], col0=90),
+        p.pack_start(w2kui.grid_rows([('Type:', kind), ('File system:', v.fs_display or 'RAW')], col0=90),
                      False, False, 0)
         p.pack_start(w2kui.hsep(), False, False, 0)
         used = v.used if v.used is not None else (v.size - v.free if v.free is not None else 0)

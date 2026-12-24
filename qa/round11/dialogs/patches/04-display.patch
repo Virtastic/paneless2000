@@ -1,0 +1,133 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py	2026-12-24 08:40:53.193789271 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py	2026-12-24 11:41:50.937924232 -0500
+@@ -88,7 +88,7 @@
+     # or that 4 becomes red = 1020 (pink Settings preview + ValueError in its mini desktop)
+     nums = re.findall(r'\d*\.\d+', rgba)
+     if len(nums) >= 3:
+-        return tuple(int(float(x) * 255) for x in nums[:3])
++        return tuple(int(round(float(x) * 255)) for x in nums[:3])
+     return DESK_BLUE
+ 
+ 
+@@ -140,6 +140,15 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- Appearance preview
++def standard_scheme():
++    """Windows Standard as delivered, also when the user has taken it off the list."""
++    try:
++        with open(os.path.join(SHARE, 'schemes.json'), encoding='utf-8') as f:
++            return next(s for s in json.load(f) if s['name'] == 'Windows Standard')
++    except (OSError, ValueError, StopIteration):
++        return {'name': '', 'colors': {}}
++
++
+ def load_schemes():
+     """Windows' own schemes and the saved ones; a saved one takes the place of Windows' own of that name."""
+     out = {}
+@@ -302,7 +311,7 @@
+         menufd = self.font(self.scheme['menu_font'])
+         at = self.parts = []                                        # (x, y, width, height, number in the Item list)
+         # inactive window
+-        x, y, ww, hh = 10, 10, 317, 152                      # places measured in the real Display Properties
++        x, y, ww, hh = 10, 10, 317, 151                      # places measured in the real Display Properties
+         o = self.frame(cr, x, y, ww, hh, False)
+         ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1451, 'Inactive Window'), False)
+         at += [(x, y, ww, hh, 1403), (x + o, y + o, ww - 2 * o, ch, 1402)]
+@@ -497,8 +506,13 @@
+         self.queue_draw()
+ 
+     def draw_face(self, w, cr):
+-        W, H = w.get_allocated_width() - 9, w.get_allocated_height() - 8
+-        cr.translate(5, 4)
++        # DrawEdge(EDGE_RAISED) as the owner draws it: the light grey line outside, the white one inside
++        W, H = w.get_allocated_width(), w.get_allocated_height()
++        down = bool(self.get_state_flags() & Gtk.StateFlags.ACTIVE)
++        fill(cr, 0, 0, W, H, FACE)
++        edge(cr, 0, 0, W, H, 'sunken' if down else 'raised')
++        W, H = W - 9, H - 8
++        cr.translate(5 + down, 4 + down)
+         if self.get_sensitive():
+             fill(cr, 0, 0, W - 11, H, TEXT)
+             fill(cr, 1, 1, W - 13, H - 2, self.color)
+@@ -539,7 +553,7 @@
+     d.set_rgba(rgba)
+     c = d.get_rgba() if d.run() == Gtk.ResponseType.OK else None
+     d.destroy()
+-    return None if c is None else (int(c.red * 255), int(c.green * 255), int(c.blue * 255))
++    return None if c is None else (int(round(c.red * 255)), int(round(c.green * 255)), int(round(c.blue * 255)))
+ 
+ 
+ ITEMS = [  # Appearance "Item" list: (string id, colour key, colour 2 key, size key, font key, font colour key)
+@@ -703,7 +717,7 @@
+             W, H = w.get_allocated_width(), w.get_allocated_height()
+             mw, mh = logical_size('colorbar-32')
+             cr.save(); cr.rectangle(1, 1, W - 2, H - 2); cr.clip()
+-            paint(cr, 'colorbar-32', -((mw - W + 1) // 2) + 1 - (mw - W + 1) % 2, -((mh - H) // 2)); cr.restore()
++            paint(cr, 'colorbar-32', -((mw - W + 1) // 2), -((mh - H) // 2)); cr.restore()
+             for c, r in (((.502,) * 3, ((0, 0, W, 1), (0, 0, 1, H))), ((1, 1, 1), ((0, H - 1, W, 1), (W - 1, 0, 1, H)))):
+                 cr.set_source_rgb(*c)
+                 for q in r:
+@@ -845,12 +859,11 @@
+         add_page(self, p)
+         x, y, pw, ph = p.outer[1470]._w2k_rect
+         p.move_ctrl(1470, x=x + 1, y=y + 1, w=pw - 2, h=ph - 2)
+-        for cid in (1412, 1600, 1413):
+-            x, y, pw, ph = p.outer[cid]._w2k_rect
+-            p.move_ctrl(cid, x=x + 1, y=y + 1, w=pw - 1, h=ph - 1)
++        for cid, tag in ((1409, 'b'), (1410, 'i')):                # the letters show what they do
++            p.w[cid].get_child().set_markup('<%s>%s</%s>' % (tag, p.w[cid].get_child().get_text(), tag))
+         now = ment2k_scheme.load()
+         # "scheme" is what the tab shows; its name is empty once something in it was changed, as in Windows
+-        self.look = json.loads(json.dumps(now or next((s for s in self.schemes if s['name'] == 'Windows Standard'), {'name': '', 'colors': {}})))
++        self.look = json.loads(json.dumps(now or standard_scheme()))
+         self.look0 = json.dumps(self.look, sort_keys=True)
+         self.filling = True
+         p.combo(1400, [(s['name'], s['name']) for s in self.schemes])
+@@ -884,7 +897,7 @@
+             p.w[1400].set_active(-1)
+             p.w[1400].get_child().set_text('')
+         self.filling = False
+-        p.sensitive(1402, bool(self.look.get('name')) and self.look['name'] not in ('Windows Standard',))
++        p.sensitive(1402, bool(self.look.get('name')))
+         self.on_item()
+ 
+     def on_scheme(self):
+@@ -1088,7 +1101,7 @@
+         cell = DesktopIconCell()
+         iv.pack_start(cell, False); iv.add_attribute(cell, 'pixbuf', 0); iv.add_attribute(cell, 'label', 1)
+         iv.set_item_orientation(Gtk.Orientation.VERTICAL)
+-        iv.set_columns(10); iv.set_item_width(75); iv.set_spacing(0); iv.set_row_spacing(0); iv.set_margin(0)
++        iv.set_columns(5); iv.set_item_width(75); iv.set_spacing(0); iv.set_row_spacing(0); iv.set_margin(0)
+         iv.set_column_spacing(0); iv.set_item_padding(0)
+         theme = Gtk.IconTheme.get_default()
+         for name, ic in (('My Computer', 'computer'), ('My Documents', 'folder-documents'),
+@@ -1151,15 +1164,20 @@
+         fill(cr, x, y, w, h, self.bgcolor)
+         s = getattr(self, '_mini', None)
+         if s is None or getattr(self, '_mini_col', None) != self.bgcolor:
+-            pb = pixbuf('monitor', sf=scale_factor())
++            pb, sf = pixbuf('monitor'), scale_factor()
+             data = bytearray(pb.get_pixels())
+-            n = pb.get_n_channels()
+-            r, g, b = self.bgcolor
+-            for i in range(0, len(data) - n + 1, n):
+-                if data[i] == 0 and data[i + 1] == 128 and data[i + 2] == 128:
+-                    data[i], data[i + 1], data[i + 2] = r, g, b
+-            pb2 = GdkPixbuf.Pixbuf.new_from_data(bytes(data), pb.get_colorspace(), pb.get_has_alpha(), 8,
+-                                                 pb.get_width(), pb.get_height(), pb.get_rowstride())
++            n, row, W, H = pb.get_n_channels(), pb.get_rowstride(), pb.get_width(), pb.get_height()
++            teal, todo = b'\0\x80\x80', [SCREEN[0] + 2 + (SCREEN[1] + 2) * W]
++            colour = bytes(int(v) for v in self.bgcolor)
++            while todo:                                     # filled from the corner: the teal of the small icons stays, as in the original
++                q = todo.pop()
++                i = q // W * row + q % W * n
++                if data[i:i + 3] == teal:
++                    data[i:i + 3] = colour
++                    todo += [q + d for d in (1, -1, W, -W) if 0 <= q + d < W * H]
++            pb2 = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(data)), pb.get_colorspace(), pb.get_has_alpha(), 8, W, H, row)
++            if sf > 1:
++                pb2 = pb2.scale_simple(W * sf, H * sf, GdkPixbuf.InterpType.NEAREST)
+             self._mini = s = Gdk.cairo_surface_create_from_pixbuf(pb2, scale_factor(), None)
+             self._mini_col = self.bgcolor
+         cr.set_source_surface(s, x - SCREEN[0], y - SCREEN[1])

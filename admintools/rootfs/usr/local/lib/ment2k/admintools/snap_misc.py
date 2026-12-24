@@ -28,7 +28,9 @@ def shares_node():
 class LogicalDrivesView(mmc.ListView):
     def __init__(self, win, node):
         super().__init__(win, node, [('Name', 150), ('Type', 120)])
-        self.vols = []
+        self.refresh()
+
+    def refresh(self):
         w2kui.bg(volumes.scan, self._done)
 
     def _done(self, res):
@@ -53,7 +55,7 @@ class LogicalDrivesView(mmc.ListView):
 
     def properties(self):
         if self.selected() is not None:
-            volumes.VolumeProperties(self.win, self.selected())
+            volumes.properties(self.win, self.selected())
 
 
 # ---------------------------------------------------------------- Disk Defragmenter

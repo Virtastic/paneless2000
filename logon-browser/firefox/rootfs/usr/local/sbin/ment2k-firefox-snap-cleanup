@@ -1,18 +1,37 @@
 #!/bin/sh
 # MENT2K: Firefox is the Mozilla .deb (restyled as IE5) and Outlook Express is Mozilla's Thunderbird in
-# /opt. The base image still brings both snaps (preinstalled in snapd's state, not only in the seed);
-# remove them once, on the first boot. Never again after that: a snap the owner installs later is
-# theirs, with a profile in it.
+# /opt. Computers installed from release 7 or older still got Ubuntu's snaps of both, and the store and
+# firmware snaps with 1.2 GB of support files that nothing here uses. Remove them once. Never again after
+# that: a snap the owner installs later is theirs, with a profile in it. Newer images have none of them
+# (slim/drop-snaps.py), then this only leaves its marks.
 MARK=/var/lib/ment2k/firefox-snap-cleanup.done
-[ -e "$MARK" ] && exit 0
-if command -v snap >/dev/null 2>&1; then
-  snap list >/dev/null 2>&1 || exit 0          # snapd not ready: next boot
+MARK2=/var/lib/ment2k/unused-snaps-cleanup.done
+[ -e "$MARK" ] && [ -e "$MARK2" ] && exit 0
+mkdir -p "${MARK%/*}"
+command -v snap >/dev/null 2>&1 || { : > "$MARK"; : > "$MARK2"; exit 0; }
+snap list >/dev/null 2>&1 || exit 0          # snapd not ready: next boot
+if [ ! -e "$MARK" ]; then
   if snap list firefox >/dev/null 2>&1; then
     snap remove firefox || exit 0
   fi
   if [ -x /opt/thunderbird/thunderbird ] && snap list thunderbird >/dev/null 2>&1; then
     snap remove thunderbird || exit 0
   fi
+  : > "$MARK"
 fi
-mkdir -p "${MARK%/*}" && : > "$MARK"
+# The store, the firmware program and what only they use. One snap of the owner's is enough to keep everything:
+# it may need the same support files.
+STOCK="snap-store firmware-updater snapd-desktop-integration gnome-46-2404 gtk-common-themes mesa-2404 bare"
+for s in $(snap list 2>/dev/null | awk 'NR > 1 { print $1 }'); do
+  case " $STOCK core24 snapd " in *" $s "*) ;; *) : > "$MARK2"; exit 0 ;; esac
+done
+for s in $STOCK; do
+  if snap list "$s" >/dev/null 2>&1; then
+    snap remove --purge "$s" || exit 0
+  fi
+done
+# the copies Setup kept for the very first start; the names go from the list too
+SEED=/var/lib/snapd/seed
+for s in $STOCK firefox thunderbird; do rm -f "$SEED/snaps/${s}"_[0-9]*.snap; done
+: > "$MARK2"
 exit 0

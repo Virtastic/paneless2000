@@ -1,0 +1,23 @@
+# Firmware that no PC can use: data centre network and storage cards, network switches, and chips for ARM phones and boards.
+# About 300 MB. dpkg leaves these files out of every later update of linux-firmware too. Drivers, Wi-Fi, Bluetooth, sound and
+# graphics of ordinary PCs are not touched. Remove this file and reinstall the linux-firmware packages to get them back.
+# servers and switches
+path-exclude=/usr/lib/firmware/mellanox/*
+path-exclude=/usr/lib/firmware/mrvl/prestera/*
+path-exclude=/usr/lib/firmware/netronome/*
+path-exclude=/usr/lib/firmware/dpaa2/*
+path-exclude=/usr/lib/firmware/qed/*
+path-exclude=/usr/lib/firmware/cxgb4/*
+path-exclude=/usr/lib/firmware/liquidio/*
+path-exclude=/usr/lib/firmware/bnx2x/*
+path-exclude=/usr/lib/firmware/phanfw.bin*
+path-exclude=/usr/lib/firmware/ctfw-*
+path-exclude=/usr/lib/firmware/ct2fw-*
+path-exclude=/usr/lib/firmware/cbfw-*
+# ARM phones, tablets and boards
+path-exclude=/usr/lib/firmware/qcom/*
+path-exclude=/usr/lib/firmware/amlogic/*
+path-exclude=/usr/lib/firmware/amphion/*
+path-exclude=/usr/lib/firmware/cnm/*
+path-exclude=/usr/lib/firmware/arm/*
+path-exclude=/usr/lib/firmware/s5p-mfc*

@@ -446,8 +446,7 @@ class SysmonControl(Gtk.Box):
     # ---------------------------------------------------------------- toolbar
     def _wrap_tools(self, w, a):
         x, y, rows = 18, 7, 1
-        if a.width < 420:
-            x = 18
+        moved = False
         for g in self.TOOLS:
             width = 23 * len(g)
             if x + width > a.width and x > 18:
@@ -456,10 +455,13 @@ class SysmonControl(Gtk.Box):
                 if self.btn[n].pos != (x + 23 * i, y) if hasattr(self.btn[n], 'pos') else True:
                     self.btn[n].pos = (x + 23 * i, y)
                     self.tools.move(self.btn[n], x + 23 * i, y)
+                    moved = True
             x += width + 16
         if rows != self.rows:
             self.rows = rows
             GLib.idle_add(lambda: (self.tools.set_size_request(60, 36 + 31 * (rows - 1)), False)[1])
+        if moved:                                        # GTK takes no new places while it hands out places
+            GLib.idle_add(lambda: (self.tools.queue_resize(), False)[1])
 
     def update_buttons(self):
         self.busy = True

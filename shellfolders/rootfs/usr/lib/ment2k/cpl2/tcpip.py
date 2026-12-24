@@ -15,7 +15,7 @@ import socket
 
 import gi
 
-from cplbase import Gtk, Gdk, GLib, DRY, cpl, edge, fill, log, message, sunken, WINDOW, FACE
+from cplbase import Gtk, Gdk, GLib, DRY, cpl, edge, fill, log, message, sunken, WINDOW, FACE, SHADOW, TEXT
 from w2kdlg import DlgPage, S, add_page, dialog, fit_sheet
 
 gi.require_version('NM', '1.0')
@@ -43,15 +43,14 @@ def bad(parent, n, *a):
 
 class IPAddress(Gtk.EventBox):
     """SysIPAddress32: four fields of 0-255 with dots between them in one sunken white box."""
+    _w2k_letter = True
 
     def __init__(self, lo=0, hi=255):
         super().__init__()
         self.first = (lo, hi)                       # allowed range of the first field
         self.busy = False
         self.get_style_context().add_class('ment2k-ipaddr')
-        box = Gtk.Box()
-        for side in ('start', 'end', 'top', 'bottom'):
-            getattr(box, 'set_margin_' + side)(2)
+        box = Gtk.Fixed()                           # the numbers' places: measured (network/refs/beatty-2000scr11-tcpip-props.gif)
         self.f = []
         for i in range(4):
             e = Gtk.Entry()
@@ -63,10 +62,9 @@ class IPAddress(Gtk.EventBox):
             e.connect('changed', self.changed, i)
             e.connect('focus-out-event', self.leave, i)
             e.connect('key-press-event', self.key, i)
-            box.pack_start(e, True, True, 0)
+            e.set_size_request(28 if i == 3 else 26, 17)
+            box.put(e, 5 + 30 * i, 2)
             self.f.append(e)
-            if i < 3:
-                box.pack_start(Gtk.Label(label='.'), False, False, 0)
         self.add(box)
         self.connect('draw', self.draw)
         self.connect('mnemonic-activate', lambda *_: self.f[0].grab_focus() or True)
@@ -93,6 +91,8 @@ class IPAddress(Gtk.EventBox):
         W, H = self.get_allocated_width(), self.get_allocated_height()
         fill(cr, 0, 0, W, H, WINDOW if self.is_sensitive() else FACE)
         edge(cr, 0, 0, W, H, 'sunken')
+        for i in range(3):
+            fill(cr, 33 + 30 * i, 13, 1, 1, TEXT if self.is_sensitive() else SHADOW)
         return False
 
     def insert(self, e, new, n, pos):

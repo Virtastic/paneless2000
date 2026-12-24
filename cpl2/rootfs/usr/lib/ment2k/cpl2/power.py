@@ -6,9 +6,10 @@ import shutil
 import sys
 
 from gi.repository import Gio
-from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn, surface, edge
+from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn, pixbuf, scale_factor, edge, fill,
+                     FACE, SHADOW, DKSHADOW, HILIGHT, TEXT)
 import w2kdlg
-from w2kdlg import DlgPage, add_page, fit_sheet, S
+from w2kdlg import DlgPage, add_page, dialog, fit_sheet, S
 sys.path.append('/usr/local/lib/ment2k/tray')
 import alarms  # noqa: E402
 import powerschemes  # noqa: E402
@@ -68,19 +69,60 @@ def nearest(m):
     return min(MINUTES, key=lambda v: (abs(v - m), v)) if m else 0
 
 
-class UpsPicture(Gtk.DrawingArea):
-    """powercfg.cpl's picture of a UPS (icon 204, 32 x 36) in a raised frame"""
+class UpsPicture(Gtk.Button):
+    """powercfg.cpl's picture of a UPS (icon 204) as a button of the picture's size, 32 x 36: with the focus it has the black frame of
+    a default button.  It opens "Detailed UPS Information"."""
+    __gtype_name__ = 'Ment2kUpsPicture'
+    _w2k_focus = True                               # the page's first control: Sheet._first_control
+    BACK = (0xd0, 0xd4, 0xcc)                       # what the original paints behind the picture (measured)
 
     def __init__(self):
         super().__init__()
-        self.connect('draw', self.draw)
+        self.set_can_default(True)
+        self.set_receives_default(True)
+        self.pic = None
 
-    def draw(self, w, cr):
-        s = surface('powercfg-204-32', 'ico')
-        if s is not None:
-            cr.set_source_surface(s, 0, 0)
+    def picture(self):
+        """The icon with its light grey (192) in the colour of the buttons, as the original loads it"""
+        sf = scale_factor()
+        pb = pixbuf('powercfg-204-32', 'ico', sf)
+        if pb is None:
+            return None
+        n, data = pb.get_n_channels(), bytearray(pb.get_pixels())
+        for y in range(pb.get_height()):
+            for i in range(y * pb.get_rowstride(), y * pb.get_rowstride() + pb.get_width() * n, n):
+                if tuple(data[i:i + 3]) == (192, 192, 192):
+                    data[i:i + 3] = bytes(int(v) for v in FACE)
+        pb = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(data)), pb.get_colorspace(), pb.get_has_alpha(), 8,
+                                             pb.get_width(), pb.get_height(), pb.get_rowstride())
+        return Gdk.cairo_surface_create_from_pixbuf(pb, sf, None)
+
+    def do_size_allocate(self, a):
+        Gtk.Button.do_size_allocate(self, a)
+        self.set_clip(a)                            # the theme's margin would cut the lowest line off
+
+    def do_draw(self, cr):
+        W, H = self.get_allocated_width(), self.get_allocated_height()
+        f = 1 if self.has_focus() else 0
+        down = self.get_state_flags() & Gtk.StateFlags.ACTIVE and self.get_state_flags() & Gtk.StateFlags.PRELIGHT
+        self.pic = self.pic or self.picture()
+        fill(cr, 0, 0, W, H, TEXT if f else FACE)
+        fill(cr, f, f, W - 2 * f, H - 2 * f, FACE)
+        cr.save()
+        cr.rectangle(2 + f, 2 + f, W - 4 - 2 * f, H - 4 - 2 * f)
+        cr.clip()
+        fill(cr, 0, 0, W, H, self.BACK)
+        if self.pic is not None:
+            cr.set_source_surface(self.pic, 1 if down else 0, 1 if down else 0)
             cr.paint()
-        edge(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), 'raised')
+        cr.restore()
+        x, y, w, h = f, f, W - 2 * f, H - 2 * f
+        if down:
+            edge(cr, x, y, w, h, 'pressed')
+        else:
+            for i, (tl, br) in enumerate(((HILIGHT, DKSHADOW), (FACE, SHADOW))):
+                fill(cr, x + i, y + i, w - 2 * i, 1, tl); fill(cr, x + i, y + i, 1, h - 2 * i, tl)
+                fill(cr, x + i, y + h - 1 - i, w - 2 * i, 1, br); fill(cr, x + w - 1 - i, y + i, 1, h - 2 * i, br)
         return True
 
 
@@ -347,14 +389,30 @@ class PowerProperties(Sheet):
         p.icon(1901, 'powercfg-200-32')
         for cid in (1901, 1931):                                     # 1 px further right than the template says
             p.move_ctrl(cid, x=p.outer[cid]._w2k_rect[0] + 1)
-        p.move_ctrl(1942, h=36)                                      # measured: the frame takes the size of the picture
+        p.move_ctrl(1942, w=32, h=36)                                # powercfg.cpl gives the button the size of the picture
+        p.click(1942, self.ups_details)
         for cid in (1902, 1904, 1906, 1908):
             p.sensitive(cid, False)
         p.text(1922, S('powercfg', 151, '(None)') if False else '(None)')
         p.sensitive(1944, False)
         p.sensitive(1943, False)
-        p.click(1940, lambda: message(self, 'Uninterruptible Power Supply\n\nTechnology developed by American Power Conversion',
-                                      title='About UPS'))
+        p.click(1940, self.ups_about)
+
+    def ups_details(self):
+        """A click on the picture. Nothing here talks to a UPS, so this is what Windows 2000 shows for one it knows nothing about."""
+        d = dialog(self, 'powercfg', '113')
+        for cid in (1921, 1922, 1923, 1924, 1886, 1887, 1888, 1889):
+            d.page.hide(cid)
+        d.show_all()
+        d.run()
+        d.destroy()
+
+    def ups_about(self):
+        d = dialog(self, 'powercfg', '112')
+        d.page.text(2000, S('powercfg', 300))
+        d.show_all()
+        d.run()
+        d.destroy()
 
     # ------------------------------------------------------------------ apply
     def save(self):

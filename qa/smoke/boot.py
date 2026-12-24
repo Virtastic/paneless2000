@@ -658,6 +658,26 @@ for _c, _t, _h, _p in RUN:
     step("run-" + _c, "Run (%s): %s" % ("from the Start menu" if _h == "startmenu" else "Windows key + R", _c))(run_step(_c, _t, _h, _p))
 
 
+@step("props", "Properties of a folder (with Sharing and Security) and of drive C: open")
+def props(t):
+    if not t.has_guest():
+        t.warn("not checked: no contact with the guest")
+        return
+    t.g.run("mkdir -p ~/smoke-folder; wc -c < ~/.xsession-errors > /tmp/smoke-xse", user=True)
+    for cmd, title in (("ment2k-explorer --properties ~/smoke-folder", r"smoke-folder Properties"), ("ment2k-drive-properties /", r".*Properties")):
+        before = t.look()
+        t.g.run("setsid %s >/tmp/smoke-props.txt 2>&1 </dev/null &" % cmd, user=True)
+        wid, got = t.opened(before, title, 30, "props-" + cmd.split()[0])
+        rc, out = t.g.run("cat /tmp/smoke-props.txt; tail -c +$(($(cat /tmp/smoke-xse) + 1)) ~/.xsession-errors", user=True)
+        bad = [l for l in out.splitlines() if "Traceback" in l or "Properties pages:" in l or "Error:" in l]
+        if bad:
+            t.fail("a page of '%s' did not come: %s" % (got or cmd, " / ".join(bad)[:300]))
+        if wid:
+            t.g.close(wid)
+            t.gone(wid, got, 10)
+    t.g.run("rmdir ~/smoke-folder", user=True)
+
+
 @step("cad", "Ctrl+Alt+Del opens Windows Security; Esc returns to the desktop")
 def cad(t):
     before = t.look()

@@ -204,36 +204,19 @@ class ChangeIcon(Gtk.Dialog):
         self.set_resizable(False)
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         self.set_skip_taskbar_hint(True)
-        f = Gtk.Fixed()
-        X, Y = 1.5, 1.625
-        f.set_size_request(int(211 * X), int(200 * Y))
-
-        def put(w, x, y, cx, cy):
-            w.set_size_request(int(cx * X), int(cy * Y))
-            f.put(w, int(x * X), int(y * Y))
-        self.name = Gtk.Entry(text=LIBRARY if not icon.startswith('/') else ns.win_path(Gio.File.new_for_path(icon).get_uri(), full=True))
+        import pages
+        pages.load()
+        import w2kdlg
+        f = w2kdlg.DlgPage('shell32', '1060', custom={12297: self._box})
+        f.move_ctrl(12297, h=205)                             # five rows: the program makes the template's box higher
+        self.name, iv = f.w[12290], self.iv
+        self.name.set_text(LIBRARY if not icon.startswith('/') else ns.win_path(Gio.File.new_for_path(icon).get_uri(), full=True))
         self.lib = self.name.get_text()
-        for text, w, x, y, cx in (('_File name:', self.name, 7, 7, 43), ('_Current icon:', None, 7, 36, 79)):
-            l = Gtk.Label(label=text, use_underline=True, xalign=0)
-            if w is not None:
-                l.set_mnemonic_widget(w)
-            put(l, x, y, cx, 10)
-        put(self.name, 7, 17, 197, 14)
-        self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
-        iv = self.iv = Gtk.IconView(model=self.store, pixbuf_column=0, item_orientation=Gtk.Orientation.VERTICAL, item_padding=2,
-                                    column_spacing=0, row_spacing=0, margin=0, spacing=0)
-        l.set_mnemonic_widget(iv)
-        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
-        sw.set_policy(Gtk.PolicyType.ALWAYS, Gtk.PolicyType.NEVER)
-        sw.add(iv)
-        put(sw, 7, 47, 197, 126)
-        for text, r, x in (('OK', Gtk.ResponseType.OK, 46), ('Cancel', Gtk.ResponseType.CANCEL, 100), ('_Browse...', 1, 154)):
-            b = Gtk.Button(label=text, use_underline=True)
-            b.connect('clicked', lambda _b, r=r: self.response(r) if r != 1 else self._browse())
-            put(b, x, 179, 50, 14)
-            if text == 'OK':
-                b.set_can_default(True)
-                self.set_default(b)
+        f.click(1, lambda: self.response(Gtk.ResponseType.OK))
+        f.click(2, lambda: self.response(Gtk.ResponseType.CANCEL))
+        f.click(12288, self._browse)
+        self.set_default(f.w[1])
+        self.connect('show', lambda w: w.get_action_area().hide())
         self.name.set_activates_default(True)
         iv.connect('item-activated', lambda *a: self.response(Gtk.ResponseType.OK))
         self.get_content_area().add(f)
@@ -241,6 +224,15 @@ class ChangeIcon(Gtk.Dialog):
         self._fill(icon)
         self.show_all()
         iv.grab_focus()
+
+    def _box(self, _ctrl):
+        self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
+        self.iv = Gtk.IconView(model=self.store, pixbuf_column=0, item_orientation=Gtk.Orientation.VERTICAL, item_padding=2,
+                               column_spacing=0, row_spacing=0, margin=0, spacing=0)
+        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
+        sw.set_policy(Gtk.PolicyType.ALWAYS, Gtk.PolicyType.NEVER)
+        sw.add(self.iv)
+        return sw
 
     def _fill(self, icon):
         self.store.clear()

@@ -1,0 +1,7 @@
+DIALOG 0,0 275x65 style=90c80acc title='Confirm Multiple File Delete' font=MS Shell Dlg 8
+  BUTTON             id=6      147,  43   58x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=7      210,  43   58x14   style=50010000 ex=00000000 '&No'
+  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#144'
+  STATIC             id=12291   41,  14  224x24   style=50020000 ex=00000000 'Are you sure you want to send these %1 items to the Recycle Bin?'
+  STATIC             id=12294   41,  14  224x24   style=50020000 ex=00000000 'Are you sure you want to delete all of the items in the Recycle Bin?'
+  STATIC             id=12295   41,  14  224x24   style=50020000 ex=00000000 'Are you sure you want to delete these %1 items?'

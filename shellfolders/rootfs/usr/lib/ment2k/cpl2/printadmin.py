@@ -239,11 +239,19 @@ ALIAS = {'hewlett-packard': 'HP', 'hp': 'HP', 'epson': 'Epson', 'canon': 'Canon'
          'samsung': 'Samsung', 'lexmark': 'Lexmark', 'ricoh': 'Ricoh', 'kyocera': 'Kyocera', 'oki': 'Oki', 'okidata': 'Okidata',
          'konica minolta': 'Konica Minolta', 'konica': 'Konica', 'minolta': 'Minolta', 'dell': 'Dell', 'zebra': 'Zebra',
          'dymo': 'Dymo', 'apple': 'Apple', 'panasonic': 'Panasonic', 'sharp': 'Sharp', 'toshiba': 'Toshiba', 'nec': 'NEC',
-         'ibm': 'IBM', 'infotec': 'Infotec', 'gestetner': 'Gestetner', 'nrg': 'NRG', 'savin': 'Savin', 'lanier': 'Lanier'}
+         'ibm': 'IBM', 'infotec': 'Infotec', 'gestetner': 'Gestetner', 'nrg': 'NRG', 'savin': 'Savin', 'lanier': 'Lanier', 'kodak': 'Kodak', 'utax': 'UTAX',
+         'okipage': 'Oki'}
+SAME = {}                                                   # model id left out of the lists -> the one that stands for it
 
 
-def split_make(mm):
-    """'HP LaserJet 4000 Series' -> ('HP', 'HP LaserJet 4000 Series'), as in Win2K's two lists"""
+def split_make(mm, name=''):
+    """'HP LaserJet 4000 Series' -> ('HP', 'HP LaserJet 4000 Series'), as in Win2K's two lists; some makers leave their name out
+    ('2506ci (KPDL)'): there it is the folder of the description file"""
+    if re.match(r'\S*\d', mm):
+        m = re.search(r'/openprinting/([^/]+)/', name)
+        if m:
+            make = ALIAS.get(m.group(1).lower(), m.group(1))
+            return make, mm if mm.lower().startswith(make.lower()) else '%s %s' % (make, mm)
     if mm.startswith(('IPP Everywhere', 'Raw Queue', 'Generic')) or mm.startswith('Local '):
         return 'Generic', mm
     for t in TWO_WORDS:
@@ -270,9 +278,14 @@ def _natural(s):
 def drivers():
     """-> ({make: [(text, model id)]}, error)"""
     out, err = admin(['lpinfo', '-m'], 120)
-    res = {}
-    for name, mm in parse_models(out):
-        make, text = split_make(mm)
+    res, seen = {}, {}
+    # the same printer comes once for every language and region of its description file: one line each, the English one
+    for name, mm in sorted(parse_models(out), key=lambda t: 0 if '/English/' in t[0] or '/en/' in t[0] else 1):
+        make, text = split_make(mm, name)
+        if (make, text) in seen:
+            SAME[name] = seen[make, text]
+            continue
+        seen[make, text] = name
         res.setdefault(make, []).append((text, name))
     for v in res.values():
         v.sort(key=lambda t: _natural(t[0]))

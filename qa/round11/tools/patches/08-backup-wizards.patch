@@ -1,0 +1,1027 @@
+--- /dev/null
++++ b/systools/rootfs/usr/lib/ment2k-systools/bkwizard.py
+@@ -0,0 +1,243 @@
++"""The frame of the Backup and Restore wizards, as ntbackup.exe draws them: pictures 5156 and 5159 of the program, titles in Verdana 12,
++and pages laid out in the dialog units of its templates (5018-5028, 5084, 5099, 5100, 5122, 5154, 5155)."""
++import importlib.util
++import os
++import sys
++
++import cairo
++from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
++
++import st_common as st
++import w2kui
++
++
++def _shared(name):
++    """a module of the consoles, by its file: both folders have a w2kui.py of their own, so the folder itself must not get into sys.path"""
++    if name in sys.modules:                         # inside a console
++        return sys.modules[name]
++    f = importlib.util.spec_from_file_location(name, '/usr/local/lib/ment2k/admintools/%s.py' % name)
++    m = importlib.util.module_from_spec(f)
++    f.loader.exec_module(m)
++    return m
++
++
++w2klist = _shared('w2klist')                       # lists and trees drawn as measured
++W, H = 497, 313                                    # the part above the line; the window is 497 x 360 inside its frame
++HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pictures')
++_pics = {}
++
++
++def surface(name):
++    if name not in _pics:
++        _pics[name] = cairo.ImageSurface.create_from_png(os.path.join(HERE, name + '.png'))
++    return _pics[name]
++
++
++def picture(name):
++    """a picture of the program, one screen pixel per pixel (doubled at 2x)"""
++    s = surface(name)
++    a = Gtk.DrawingArea()
++    a.set_size_request(s.get_width(), s.get_height())
++
++    def draw(_w, cr):
++        cr.set_source_surface(s, 0, 0)
++        cr.get_source().set_filter(cairo.FILTER_NEAREST)
++        cr.paint()
++        return True
++    a.connect('draw', draw)
++    return a
++
++
++def _white(w, h):
++    a = Gtk.DrawingArea()
++    a.set_size_request(w, h)
++    a.connect('draw', lambda _w, cr: (cr.set_source_rgb(1, 1, 1), cr.paint()) and True)
++    return a
++
++
++def bold(s):
++    """bold MS Shell Dlg: Windows has no bold strike of it and draws every letter twice, one pixel apart"""
++    a = Gtk.DrawingArea()
++    lo = a.create_pango_layout('')
++    lo.set_font_description(Pango.FontDescription('MENT2K MS Shell Dlg 8'))
++    lo.set_markup('<span letter_spacing="1024">%s</span>' % GLib.markup_escape_text(s), -1)
++    a.set_size_request(lo.get_pixel_size()[0] + 2, lo.get_pixel_size()[1])
++
++    def draw(_w, cr):
++        cr.set_source_rgb(0, 0, 0)
++        for x in (0, 1):
++            cr.move_to(x, 0)
++            PangoCairo.show_layout(cr, lo)
++        return True
++    a.connect('draw', draw)
++    return a
++
++
++def line(w):
++    a = Gtk.DrawingArea()
++    a.set_size_request(w, 2)
++
++    def draw(_w, cr):
++        for y, c in ((0, 128 / 255), (1, 1)):
++            cr.set_source_rgb(c, c, c)
++            cr.rectangle(0, y, w, 1)
++            cr.fill()
++        return True
++    a.connect('draw', draw)
++    return a
++
++
++def group(title, w, h):
++    """a group box of the template: its caption stands on the line, 9 px in"""
++    f = Gtk.Fixed()
++
++    def draw(a, cr):
++        for c, x, y in ((1, 1, 1), (128 / 255, 0, 0)):
++            cr.set_source_rgb(c, c, c)
++            cr.set_line_width(1)
++            cr.rectangle(x + .5, y + 6.5, w - 2, h - 8)
++            cr.stroke()
++        return True
++    a = Gtk.DrawingArea()
++    a.set_size_request(w, h)
++    a.connect('draw', draw)
++    f.put(a, 0, 0)
++    t = Gtk.Label(label=title)
++    t.connect('draw', lambda _w, cr: (cr.set_source_rgb(212 / 255, 208 / 255, 200 / 255), cr.paint()) and False)
++    f.put(t, 9, 0)
++    return f
++
++
++class Page(Gtk.Fixed):
++    """x, y, w, h in the dialog units of the template (MS Shell Dlg 8: 6/4 and 13/8 pixels)"""
++    OX, OY = 11, 70
++
++    def do_get_preferred_width(self):               # exactly the page: a text that wraps asks for far more than it needs
++        return W, W
++
++    def do_get_preferred_height(self):
++        return H, H
++
++    def at(self, w, x, y, cx=None, cy=None, dx=0, dy=0):
++        X, Y = int(x * 1.5 + 0.5) + self.OX, int(y * 1.625) + self.OY
++        self.put(w, X + dx, Y + dy)
++        if cx:
++            w.set_size_request(int(cx * 1.5 + 0.5), int(cy * 1.625 + 0.5) if cy else -1)
++        return w
++
++    def text(self, s, x, y, cx, cy=None, for_=None):
++        t = Gtk.Label(label=s, xalign=0, yalign=0, use_underline=for_ is not None)
++        t.set_line_wrap(True)
++        t.set_max_width_chars(1)
++        if for_ is not None:
++            t.set_mnemonic_widget(for_)
++        return self.at(t, x, y, cx, cy)
++
++
++class Whole(Page):
++    """a page whose template holds its own head (cryptui.dll)"""
++    OX, OY = 11, 11
++
++
++class Outside(Page):
++    """first and last page"""
++    OX, OY = 0, 0
++
++
++def wizard(parent, title, pages, finish, skip=lambda i: False, check=lambda i: True, shown=lambda i: None, look='backup'):
++    """pages: [(heading, subheading, Page)] -- first = welcome, last = completing.
++    skip(i): leave page i out; check(i): False keeps the user on page i; shown(i): page i appears"""
++    cert = look == 'cert'                   # cryptui.dll's wizards: no picture in the head, a picture as high as the page (145 x 290) at its corner
++    d = st.dialog(parent, title, None if cert else 'ntbackup')
++    d.get_style_context().add_class('w2k-dlgface')
++    root = Gtk.Fixed()
++    stack = Gtk.Stack()
++    stack.set_size_request(W, H)
++    for i, (h, sub, page) in enumerate(pages):
++        f = Gtk.Fixed()
++        if i in (0, len(pages) - 1):
++            if cert:
++                f.put(picture('certwiz-side'), 11, 11)
++            else:
++                f.put(_white(W, H), 0, 0)
++                f.put(picture('bkwiz-side'), 0, 0)
++            t = Gtk.Label(xalign=0, yalign=0)
++            t.set_markup('<span font_family="Verdana" weight="bold" size="12288" line_height="18432">%s</span>' % GLib.markup_escape_text(h))
++            t.set_line_wrap(True)
++            t.set_max_width_chars(1)
++            t.set_size_request(300, -1)
++            f.put(t, *((184, 12) if cert else (173, 13)))
++        else:
++            f.put(_white(W, 58), 0, 0)
++            f.put(bold(h), 22, 10)
++            f.put(Gtk.Label(label=sub, xalign=0), 44, 25)
++            if not cert:
++                f.put(picture('bkwiz-head'), W - 54, 5)
++            f.put(line(W), 0, 58)
++        f.put(page, 0, 0)
++        stack.add_named(f, str(i))
++    root.put(stack, 0, 0)
++    root.put(line(W), 0, H)
++    pos = [0]
++    b_back = w2kui.button('< _Back')
++    b_next = w2kui.button('_Next >')
++    b_cancel = w2kui.button('Cancel', d.destroy)
++    for b, x in ((b_back, 252), (b_next, 327), (b_cancel, 412)):
++        b.set_size_request(75, 24)
++        root.put(b, x, H + 14)
++    pad = Gtk.Box()
++    pad.set_size_request(W, 1)
++    root.put(pad, 0, H + 46)
++    b_next.set_can_default(True)
++
++    def key(_w, ev):                        # Enter is Next from every page, Esc is Cancel
++        f = d.get_focus()
++        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not (isinstance(f, Gtk.Button) and not isinstance(f, Gtk.ToggleButton)):
++            b_next.clicked()
++            return True
++        if ev.keyval == Gdk.KEY_Escape:
++            d.destroy()
++            return True
++        return False
++    d.connect('key-press-event', key)
++
++    def show():
++        stack.set_visible_child_name(str(pos[0]))
++        b_back.set_sensitive(pos[0] > 0)
++        b_next.set_label('Finish' if pos[0] == len(pages) - 1 else '_Next >')
++        b_next.set_use_underline(True)
++        b_next.grab_default()
++        shown(pos[0])
++        if pos[0] in (0, len(pages) - 1):
++            b_next.grab_focus()
++        else:
++            first = getattr(pages[pos[0]][2], 'first', None)
++            if isinstance(first, Gtk.RadioButton):               # the focus goes to the choice made, also on coming back
++                first = next((r for r in first.get_group() if r.get_active()), first)
++            (first or b_next).grab_focus()
++
++    def nxt(*_):
++        if not check(pos[0]):
++            return
++        if pos[0] == len(pages) - 1:
++            d.hide()
++            finish()                        # a closed window's fields are empty: read them first
++            d.destroy()
++            return
++        pos[0] += 1
++        while skip(pos[0]):
++            pos[0] += 1
++        show()
++
++    def back(*_):
++        pos[0] -= 1
++        while skip(pos[0]):
++            pos[0] -= 1
++        show()
++    b_back.connect('clicked', back)
++    b_next.connect('clicked', nxt)
++    d.add(root)
++    d.show_all()
++    show()
++    d.wizard_goto = lambda i: (pos.__setitem__(0, i), show())
++    return d
+--- a/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py
+@@ -21,6 +21,8 @@
+ 
+ import st_common as st  # noqa: E402
+ import sticons  # noqa: E402
++import bkwizard  # noqa: E402
++from bkwizard import w2klist  # noqa: E402
+ import w2kui  # noqa: E402
+ import ntbackup_engine as eng  # noqa: E402
+ import ntbackup_options as opts  # noqa: E402
+@@ -103,31 +105,15 @@
+ class CheckTree:
+     """Left tree + right list with Win2K check boxes (ntbackup Backup tab / Items to Back Up)."""
+ 
+-    def __init__(self, sel, on_change=None, show_files_in_tree=False):
++    def __init__(self, sel, on_change=None, collapsed=False):
++        self.collapsed = collapsed
+         self.sel = sel
+         self.on_change = on_change
+         # columns: state, surface, name, path, virtual-children(list|None), loaded
+         self.store = Gtk.TreeStore(int, object, str, str, object, bool)
+         self.tree = Gtk.TreeView(model=self.store)
+         self.tree.set_search_column(2)
+-        self.tree.set_headers_visible(False)
+-        self.tree.set_enable_tree_lines(True)
+-        self.tree.set_level_indentation(0)
+-        c = Gtk.TreeViewColumn()
+-        cb = Gtk.CellRendererPixbuf()
+-        c.pack_start(cb, False)
+-        c.set_cell_data_func(cb, self._box_cell)
+-        pr = Gtk.CellRendererPixbuf()
+-        pr.set_padding(2, 0)
+-        c.pack_start(pr, False)
+-        w2kui.surface_attr(c, pr, 1)
+-        tr = Gtk.CellRendererText()
+-        tr.set_padding(1, 0)
+-        c.pack_start(tr, False)
+-        c.add_attribute(tr, 'text', 2)
+-        self._tr = tr
+-        st.tree_text_highlight(self.tree, c, tr, 2)
+-        self.tree.append_column(c)
++        self.cell = w2klist.tree(self.tree, 1, 2, state=lambda r: self._box_surface(r[0], r[3]))
+         self.tree.connect('test-expand-row', self._expand)
+         self.tree.connect('button-press-event', self._click_tree)
+         self.tree.get_selection().connect('changed', self._tree_sel)
+@@ -135,46 +121,43 @@
+         self.lstore = Gtk.ListStore(int, object, str, str, str, object)
+         self.list = Gtk.TreeView(model=self.lstore)
+         self.list.set_search_column(2)
+-        lc = Gtk.TreeViewColumn('Name')
+-        lb = Gtk.CellRendererPixbuf()
+-        lc.pack_start(lb, False)
+-        lc.set_cell_data_func(lb, self._box_cell)
+-        lp = Gtk.CellRendererPixbuf()
+-        lp.set_padding(2, 0)
+-        lc.pack_start(lp, False)
+-        w2kui.surface_attr(lc, lp, 1)
+-        lt = Gtk.CellRendererText()
+-        lc.pack_start(lt, True)
+-        lc.add_attribute(lt, 'text', 2)
+-        lc.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+-        lc.set_fixed_width(140)
+-        lc.set_resizable(True)
+-        self.list.append_column(lc)
+-        cc = Gtk.TreeViewColumn('Comment', Gtk.CellRendererText(), text=4)
+-        cc.set_resizable(True)
+-        self.list.append_column(cc)
++        for n, (title, width, text) in enumerate((('Name', 140, 2), ('Comment', 80, 4), ('', 1, None))):
++            r = w2klist.Cell(first=n == 0)
++            c = Gtk.TreeViewColumn(title, r)
++            if text:
++                c.add_attribute(r, 'text', text)
++            if n == 0:
++                c.set_cell_data_func(r, self._list_cell)
++            c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++            c.set_fixed_width(width)
++            c.set_resizable(bool(title))
++            self.list.append_column(c)
++        w2klist.dress(self.list, gap=False, full=False)
+         self.list.connect('button-press-event', self._click_list)
+         self.list.connect('row-activated', self._list_activate)
+         self._boxes = {}
+         self._fill_roots()
+ 
+-    # ---- drawing the check box as a surface (crisp at 2x)
+-    def _box_surface(self, state):
++    def _list_cell(self, col, cell, model, it, data):
++        r = model[it]
++        cell.picture, cell.state = r[1], self._box_surface(r[0], r[3])
++        cell.set_property('text', r[2])
++
++    # ---- the check boxes are the program's own (bitmap 400: empty, ticked, partly, cannot be chosen)
++    def _box_surface(self, state, path=''):
+         import cairo
+-        sc = sticons._scale()
+-        key = (state, sc)
+-        if key not in self._boxes:
+-            s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 13 * sc, 13 * sc)
++        n = 4 if path in (DESKTOP, MYCOMP, NETPL) else {st.CHECK_ON: 2, st.CHECK_PARTIAL: 3}.get(state, 1)
++        if n not in self._boxes:
++            strip = bkwizard.surface('bkstates')
++            s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 32, 32)
+             cr = cairo.Context(s)
+-            cr.scale(sc, sc)
+-            st.draw_checkbox(cr, 0, 0, state)
+-            s.set_device_scale(sc, sc)
+-            self._boxes[key] = s
+-        return self._boxes[key]
+-
+-    def _box_cell(self, col, cell, model, it, data):
+-        cell.set_property('surface', self._box_surface(model[it][0]))
+-        cell.set_padding(1, 0)
++            cr.scale(2, 2)
++            cr.set_source_surface(strip, -16 * n, 0)
++            cr.get_source().set_filter(cairo.FILTER_NEAREST)
++            cr.paint()
++            s.set_device_scale(2, 2)
++            self._boxes[n] = s
++        return self._boxes[n]
+ 
+     # ---- nodes
+     def _node_state(self, path, vchildren):
+@@ -200,7 +183,8 @@
+         self.store.append(it, [0, None, '', '', None, False])
+         self.store.append(d, [0, sticons.surface('netplaces'), 'My Network Places', NETPL, [], True])
+         self.tree.expand_row(self.store.get_path(d), False)
+-        self.tree.expand_row(self.store.get_path(mc), False)
++        if not self.collapsed:                          # the wizard opens with My Computer closed
++            self.tree.expand_row(self.store.get_path(mc), False)
+         self.refresh_states()
+         self.tree.get_selection().select_iter(d)
+ 
+@@ -280,33 +264,15 @@
+             self.on_change()
+ 
+     def toggle(self, path, vchildren):
+-        if path == NETPL:
++        if path in (DESKTOP, MYCOMP, NETPL):            # greyed boxes, as in Windows 2000
+             return
+-        if path.startswith('::') and path != eng.STATE:
+-            on = self._node_state(path, vchildren) != st.CHECK_ON
+-            for c in vchildren or []:
+-                if c.startswith('::') and c != eng.STATE:
+-                    for cc in (self.vol_paths + [eng.STATE] if c == MYCOMP else []):
+-                        self.sel.set(cc, on)
+-                else:
+-                    self.sel.set(c, on)
+-        else:
+-            self.sel.toggle(path)
++        self.sel.toggle(path)
+         self.refresh_states()
+ 
+-    def _hit_box(self, tv, ev):
+-        pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
+-        if not pi:
+-            return None
+-        path, col, cx, cy = pi
+-        area = tv.get_cell_area(path, col)
+-        # the check box is the first renderer: 15 px from the cell start
+-        return path if 0 <= ev.x - area.x < 15 else None
+-
+     def _click_tree(self, tv, ev):
+         if ev.button != 1 or ev.type != Gdk.EventType.BUTTON_PRESS:
+             return False
+-        p = self._hit_box(tv, ev)
++        p = w2klist.box_at(tv, ev, self.cell if tv is self.tree else None)
+         if p is None:
+             return False
+         r = self.store[p]
+@@ -316,7 +282,7 @@
+     def _click_list(self, tv, ev):
+         if ev.button != 1 or ev.type != Gdk.EventType.BUTTON_PRESS:
+             return False
+-        p = self._hit_box(tv, ev)
++        p = w2klist.box_at(tv, ev, self.cell if tv is self.tree else None)
+         if p is None:
+             return False
+         r = self.lstore[p]
+@@ -338,11 +304,14 @@
+                 return
+             child = self.store.iter_next(child)
+ 
+-    def widget(self, tree_w=230):
++    def widget(self, tree_w=230, plain=False):
+         pan = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+-        pan.set_wide_handle(False)
++        if plain:
++            pan.get_style_context().add_class('w2k-plain-split')
+         pan.pack1(w2kui.white_scroller(self.tree, tree_w, -1), False, False)
+-        pan.pack2(w2kui.white_scroller(self.list), True, False)
++        right = w2kui.white_scroller(self.list)
++        w2klist.full_height(right)
++        pan.pack2(right, True, False)
+         pan.set_position(tree_w)
+         return pan
+ 
+@@ -1049,8 +1018,8 @@
+             out.setdefault(a, []).append(n)
+         return out
+ 
+-    def start_restore(self, selection=None, target=None):
+-        flat, how = False, eng.load_options()['restore']
++    def start_restore(self, selection=None, target=None, flat=False, how=None):
++        how = how or eng.load_options()['restore']
+         selection = selection or self.restore_selection()
+         if not selection:
+             st.msgbox(self, 'There is nothing selected to restore.\n\nSelect the check box for any drive, '
+@@ -1372,7 +1341,7 @@
+         b_ok.grab_default()
+         tm.grab_focus()
+ 
+-    def write_job(self, roots, excl, dest, oncal, o=None):
++    def write_job(self, roots, excl, dest, oncal, o=None, title=''):
+         o = o or eng.load_options()
+         cfg = os.path.join(GLib.get_user_config_dir(), 'systemd', 'user')
+         os.makedirs(cfg, exist_ok=True)
+@@ -1381,261 +1350,127 @@
+             n += 1
+         name = 'ment2k-backup-%d' % n
+         jobfile = os.path.join(eng.data_dir(), '%s.json' % name)
++        title = ' '.join(re.sub(r'[^\w .,()-]', ' ', title).split())[:60]         # it goes into a unit file: letters, digits and . , ( ) - only
+         with open(jobfile, 'w') as f:
+-            json.dump({'roots': roots, 'excludes': excl or [], 'dest': dest, 'options': o}, f, indent=1)
++            json.dump({'name': title, 'roots': roots, 'excludes': excl or [], 'dest': dest, 'options': o}, f, indent=1)
+         exe = '/usr/local/bin/ment2k-ntbackup'
+         with open(os.path.join(cfg, name + '.service'), 'w') as f:
+-            f.write('[Unit]\nDescription=Backup job %d\n\n[Service]\nType=oneshot\n'
+-                    'Nice=10\nIOSchedulingClass=idle\nExecStart=%s --run-job %s\n' % (n, exe, jobfile))
++            f.write('[Unit]\nDescription=%s\n\n[Service]\nType=oneshot\n'
++                    'Nice=10\nIOSchedulingClass=idle\nExecStart=%s --run-job %s\n' % (title or 'Backup job %d' % n, exe, jobfile))
+         with open(os.path.join(cfg, name + '.timer'), 'w') as f:
+-            f.write('[Unit]\nDescription=Schedule of backup job %d\n\n[Timer]\nOnCalendar=%s\n'
+-                    'Persistent=true\n\n[Install]\nWantedBy=timers.target\n' % (n, oncal))
++            f.write('[Unit]\nDescription=Schedule of %s\n\n[Timer]\nOnCalendar=%s\n'
++                    'Persistent=true\n\n[Install]\nWantedBy=timers.target\n' % (title or 'backup job %d' % n, oncal))
+         if not st.MOCK:
+             subprocess.run(['systemctl', '--user', 'daemon-reload'], capture_output=True)
+             subprocess.run(['systemctl', '--user', 'enable', '--now', name + '.timer'], capture_output=True)
+ 
+     # ---- wizards
+-    def _wizard(self, title, pages, finish, skip=lambda i: False, check=lambda i: True, shown=lambda i: None):
+-        """pages: [(heading, subheading, widget)] -- first = welcome (big), last = completing.
+-        skip(i): leave page i out; check(i): False keeps the user on page i; shown(i): page i appears"""
+-        d = st.dialog(self, title, 'ntbackup')
+-        d.set_default_size(497, 360)
+-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-        stack = Gtk.Stack()
+-        for i, (h, sub, wdg) in enumerate(pages):
+-            pg = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-            if i in (0, len(pages) - 1):
+-                row = Gtk.Box()
+-                ev = Gtk.EventBox()
+-                ev.get_style_context().add_class('st-white')
+-                side = Gtk.DrawingArea()
+-                side.set_size_request(164, -1)
+-                side.connect('draw', self._wiz_side)
+-                row.pack_start(side, False, False, 0)
+-                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+-                col.set_margin_start(14)
+-                col.set_margin_end(14)
+-                col.set_margin_top(14)
+-                hl = Gtk.Label(xalign=0)
+-                hl.set_markup('<span size="large" weight="bold">%s</span>' % GLib.markup_escape_text(h))
+-                hl.set_line_wrap(True)
+-                col.pack_start(hl, False, False, 0)
+-                col.pack_start(wdg, True, True, 0)
+-                row.pack_start(col, True, True, 0)
+-                ev.add(row)
+-                pg.pack_start(ev, True, True, 0)
+-            else:
+-                hdr = Gtk.EventBox()
+-                hdr.get_style_context().add_class('st-header')
+-                hb = Gtk.Box(spacing=8)
+-                hb.set_margin_start(20)
+-                hb.set_margin_end(8)
+-                hb.set_margin_top(8)
+-                hb.set_margin_bottom(8)
+-                tc = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+-                tc.pack_start(st.bold(h), False, False, 0)
+-                sl = Gtk.Label(label=sub, xalign=0)
+-                sl.set_margin_start(15)
+-                tc.pack_start(sl, False, False, 0)
+-                hb.pack_start(tc, True, True, 0)
+-                hb.pack_end(st.icon('ntbackup', 32), False, False, 0)
+-                hdr.add(hb)
+-                pg.pack_start(hdr, False, False, 0)
+-                pg.pack_start(Gtk.Separator(), False, False, 0)
+-                wdg.set_margin_start(30)
+-                wdg.set_margin_end(20)
+-                wdg.set_margin_top(12)
+-                pg.pack_start(wdg, True, True, 0)
+-            stack.add_named(pg, str(i))
+-        outer.pack_start(stack, True, True, 0)
+-        outer.pack_start(Gtk.Separator(), False, False, 0)
+-        pos = [0]
+-        b_back = st.button('< _Back')
+-        b_next = st.button('_Next >')
+-        b_cancel = st.button('Cancel', d.destroy)
+-        b_next.set_can_default(True)
+-
+-        def key(_w, ev):                        # Enter is Next from every page, Esc is Cancel
+-            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not (isinstance(d.get_focus(), Gtk.Button) and not isinstance(d.get_focus(), Gtk.ToggleButton)):
+-                b_next.clicked()
+-                return True
+-            if ev.keyval == Gdk.KEY_Escape:
+-                d.destroy()
+-                return True
+-            return False
+-        d.connect('key-press-event', key)
+-
+-        def show():
+-            stack.set_visible_child_name(str(pos[0]))
+-            b_back.set_sensitive(pos[0] > 0)
+-            b_next.set_label('Finish' if pos[0] == len(pages) - 1 else '_Next >')
+-            b_next.set_use_underline(True)
+-            b_next.grab_default()
+-            shown(pos[0])
+-            if pos[0] in (0, len(pages) - 1):
+-                b_next.grab_focus()
+-
+-        def nxt(*_):
+-            if not check(pos[0]):
+-                return
+-            if pos[0] == len(pages) - 1:
+-                d.hide()
+-                finish()                        # a closed window's fields are empty: read them first
+-                d.destroy()
+-                return
+-            pos[0] += 1
+-            while skip(pos[0]):
+-                pos[0] += 1
+-            show()
+-
+-        def back(*_):
+-            pos[0] -= 1
+-            while skip(pos[0]):
+-                pos[0] -= 1
+-            show()
+-        b_back.connect('clicked', back)
+-        b_next.connect('clicked', nxt)
+-        bb = Gtk.Box(spacing=0)
+-        bb.set_halign(Gtk.Align.END)
+-        bb.set_margin_top(8)
+-        bb.set_margin_bottom(8)
+-        bb.set_margin_end(8)
+-        bb.pack_start(b_back, False, False, 0)
+-        bb.pack_start(b_next, False, False, 0)
+-        b_cancel.set_margin_start(8)
+-        bb.pack_start(b_cancel, False, False, 0)
+-        outer.pack_start(bb, False, False, 0)
+-        d.add(outer)
+-        d.show_all()
+-        show()
+-        b_next.grab_focus()
+-        d.wizard_goto = lambda i: (pos.__setitem__(0, i), show())
+-        return d
+-
+-    def _wiz_side(self, w, cr):
+-        """Wizard 97 watermark area: Win2K Backup uses a navy-to-teal panel with the backup art."""
+-        W, H = w.get_allocated_width(), w.get_allocated_height()
+-        import cairo
+-        g = cairo.LinearGradient(0, 0, 0, H)
+-        g.add_color_stop_rgb(0, 0x00 / 255., 0x00 / 255., 0x80 / 255.)
+-        g.add_color_stop_rgb(1, 0x10 / 255., 0x84 / 255., 0xd0 / 255.)
+-        cr.set_source(g)
+-        cr.paint()
+-        surf = sticons.surface('ntbackup', 32)
+-        cr.save()
+-        cr.translate(W / 2 - 32, H / 2 - 60)
+-        cr.scale(2, 2)
+-        cr.set_source_surface(surf, 0, 0)
+-        cr.get_source().set_filter(cairo.FILTER_NEAREST)
+-        cr.paint()
+-        cr.restore()
+-        return False
+-
+     def backup_wizard(self):
+         wsel = Selection()
+-        what = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        what.pack_start(Gtk.Label(label='Select what you want to back up:', xalign=0), False, False, 0)
+-        r_all = Gtk.RadioButton.new_with_mnemonic(None, 'Back up _everything on my computer')       # all this user may read: his own folder
+-        r_sel = Gtk.RadioButton.new_with_mnemonic_from_widget(r_all, 'Back up selected _files, drives, or network data')
+-        r_ss = Gtk.RadioButton.new_with_mnemonic_from_widget(r_all, 'Only back up the System _State data')
++        P, radio, check_box = bkwizard.Page, Gtk.RadioButton.new_with_mnemonic_from_widget, Gtk.CheckButton.new_with_mnemonic
++        what = P()
++        what.text('Select what you want to back up:', 21, 1, 275)
++        r_all = what.first = what.at(Gtk.RadioButton.new_with_mnemonic(None, 'Back up _everything on my computer'), 21, 16)       # all this user may read: his own folder
++        r_sel = what.at(radio(r_all, 'Back up selected _files, drives, or network data'), 21, 31)
++        r_ss = what.at(radio(r_all, 'Only back up the System _State data'), 21, 46)
+         r_sel.set_active(True)
+-        for r in (r_all, r_sel, r_ss):
+-            what.pack_start(r, False, False, 0)
+-        items = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        items.pack_start(Gtk.Label(label='Click to select the check box next to any drive, folder, or file '
+-                                   'that you want to back up.', xalign=0), False, False, 0)
+-        ct = CheckTree(wsel)
+-        tw = ct.widget(200)
+-        tw.set_size_request(-1, 150)
+-        items.pack_start(tw, True, True, 0)
+-        where = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        where.pack_start(st.wrap_label('Choose a media type for your backup, and then enter the name of the media '
+-                                       'to receive the backup data.', 60), False, False, 0)
+-        where.pack_start(Gtk.Label(label='Backup media type:', xalign=0), False, False, 0)
++        what.first = r_sel
++        items = P()
++        items.at(bkwizard.picture('bkwiz-check'), 7, 1)
++        items.text('Click to select the check box next to any drive, folder, or file that you want to back up.', 34, 1, 276)
++        ct = CheckTree(wsel, collapsed=True)
++        items.text('_What to back up:', 7, 25, 90, for_=ct.tree)
++        items.at(ct.widget(184, True), 7, 35, 304.6, 102.3, dx=-1, dy=-1)
++        items.first = ct.tree
++        where = P()
++        where.text('Choose a media type for your backup, and then enter the name of the media to receive the backup data.', 21, 1, 275)
+         mt = Gtk.ComboBoxText()
+         mt.append_text('File')
+         mt.set_active(0)
+         mt.set_sensitive(False)
+-        where.pack_start(mt, False, False, 0)
+-        where.pack_start(Gtk.Label(label='Backup media or file name:', xalign=0), False, False, 0)
+-        wr = Gtk.Box(spacing=8)
+-        we = Gtk.Entry()
++        where.text('Backup media _type:', 21, 24, 162, for_=mt)
++        where.at(mt, 21, 34, 200)
++        we = where.first = Gtk.Entry()
+         we.set_text(self.dest.get_text())
+-        we.set_width_chars(34)
+-        wr.pack_start(we, False, False, 0)
+-        wr.pack_start(st.button('Br_owse...', lambda: self.browse_dest(we, d)), False, False, 0)
+-        where.pack_start(wr, False, False, 0)
++        we.set_width_chars(1)
++        where.text('Backup _media or file name:', 21, 53, 120, for_=we)
++        where.at(we, 21, 63, 200, 14)
++        where.at(st.button('Bro_wse...', lambda: self.browse_dest(we, d)), 225, 63)
+         # Advanced: type, verification, label and time
+         o = eng.load_options()
+-        kind = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        kl = Gtk.Label(label='Select the _type of backup operation to perform:', xalign=0, use_underline=True)
+-        kc = Gtk.ComboBoxText()
++        kind = P()
++        kc = kind.first = Gtk.ComboBoxText()
+         for t, _d in opts.TYPES:
+             kc.append(t, t)
+-        kd = st.wrap_label('', 54)
++        kind.at(bkwizard.group('Description', 300, 80), 21, 27)
++        kd = kind.text('', 28, 38, 186)
+         kc.connect('changed', lambda c: (o.update(type=c.get_active_id()), kd.set_text(dict(opts.TYPES)[c.get_active_id()])))
+         kc.set_active_id(o['type'])
+-        kl.set_mnemonic_widget(kc)
+-        kind.pack_start(kl, False, False, 0)
+-        kind.pack_start(kc, False, False, 0)
+-        kind.pack_start(w2kui.groupbox('Description', kd), False, False, 0)
+-        how = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        how.pack_start(Gtk.Label(label='Select the checkbox for any option you want to use.', xalign=0), False, False, 0)
+-        hv = Gtk.CheckButton.new_with_mnemonic('_Verify data after backup')
++        kind.text('Select the _type of backup operation to perform:', 21, 1, 179, for_=kc)
++        kind.at(kc, 21, 11, 200)
++        kind.text('Specify whether to back up contents of files which have migrated to Remote Storage.', 21, 88, 200)
++        kind.at(check_box('Backup migrated _Remote Storage data'), 21, 111).set_sensitive(False)
++        how = P()
++        how.text('Select the checkbox for any option you want to use.', 21, 1, 273)
++        hv = how.first = how.at(check_box('_Verify data after backup'), 21, 18)
+         hv.set_active(o['verify'])
+         hv.connect('toggled', lambda b: o.update(verify=b.get_active()))
+-        hh = Gtk.CheckButton.new_with_mnemonic('Use _hardware compression, if available')
+-        hh.set_sensitive(False)
+-        how.pack_start(hv, False, False, 0)
+-        how.pack_start(st.wrap_label('Verification reads the backed-up data to verify its integrity. This step increases the time it takes to perform a backup.', 54), False, False, 0)
+-        how.pack_start(hh, False, False, 0)
++        how.text('Verification reads the backed-up data to verify its integrity. This step takes extra time, but verification helps ensure that '
++                 'your backup is successful.', 33, 32, 201)
++        how.at(check_box('Use _hardware compression, if available'), 21, 68).set_sensitive(False)
++        how.text('Hardware compression increases the available storage space on the backup media, which reduces storage costs. However, compressed '
++                 'backups can only be restored with drives that support compression.', 33, 81, 201).set_sensitive(False)
+         adv = {'on': False, 'cal': None, 'text': ''}
+-        label = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        lw = Gtk.Label(label='_Backup label:', xalign=0, use_underline=True)
+-        le = Gtk.Entry()
++        label = P()
++        label.text('Accept the default labels shown, or type a different label.', 21, 1, 275)
++        le = label.first = Gtk.Entry()
++        le.set_width_chars(1)
+         le.set_text('Set created %s' % st.now_label())
+-        lw.set_mnemonic_widget(le)
+-        label.pack_start(lw, False, False, 0)
+-        label.pack_start(le, False, False, 0)
+-        when = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        when.pack_start(st.wrap_label('To run the backup immediately, click Now. To schedule the backup for a later time, click Later, and then '
+-                                      'complete the schedule information.', 60), False, False, 0)
+-        r_now = Gtk.RadioButton.new_with_mnemonic(None, 'No_w')
+-        r_later = Gtk.RadioButton.new_with_mnemonic_from_widget(r_now, '_Later')
+-        when.pack_start(r_now, False, False, 0)
+-        when.pack_start(r_later, False, False, 0)
+-        entry = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        plan = Gtk.Label(label='', xalign=0)
+-        entry.pack_start(plan, False, False, 0)
++        label.text('Backup _label:', 21, 16, 166, for_=le)
++        label.at(le, 21, 27, 200, 14)
++        when = P()
++        when.text('To run the backup immediately, click Now. To schedule the backup for a later time, click Later, and then complete the Schedule '
++                  'entry.', 21, 1, 200)
++        r_now = when.first = when.at(Gtk.RadioButton.new_with_mnemonic(None, 'No_w'), 21, 34)
++        r_later = when.at(radio(r_now, '_Later'), 21, 48)
++        when.at(bkwizard.group('Schedule entry', 300, 120), 21, 63)
++        plan, job = Gtk.Entry(), Gtk.Entry()
++        for e in (plan, job):
++            e.set_width_chars(1)
++        plan.set_editable(False)
++        plan.get_style_context().add_class('w2k-readonly-box')
++        entry = [when.text('_Job name:', 28, 80, 35, for_=job), when.at(job, 64, 77, 150, 14), when.text('Start date:', 28, 98, 35),
++                 when.at(plan, 64, 95, 150, 14)]
+ 
+         def chosen(cal, text):
+             adv.update(cal=cal, text=text)
+             plan.set_text(text)
+-        b_plan = st.button('_Set Schedule...', lambda: self.add_job(dest=st.unix(we.get_text()), parent=d, chosen=chosen), 100)
+-        b_plan.set_halign(Gtk.Align.END)
+-        entry.pack_start(b_plan, False, False, 0)
+-        gb = w2kui.groupbox('Schedule entry', entry)
+-        gb.set_sensitive(False)
+-        when.pack_start(gb, False, False, 0)
+-        r_later.connect('toggled', lambda b: gb.set_sensitive(b.get_active()))
+-
+-        done = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-        done.pack_start(st.wrap_label('You have successfully completed the Backup wizard. You specified the following settings:', 44), False, False, 0)
+-        facts = Gtk.Grid(column_spacing=12, row_spacing=3)
+-        values = {}
+-        for i, n in enumerate(('Description:', 'What:', 'Media type:', 'Media:', 'When:', 'How:')):
+-            facts.attach(Gtk.Label(label=n, xalign=0, yalign=0), 0, i, 1, 1)
+-            values[n] = v = Gtk.Label(xalign=0, wrap=True, max_width_chars=34)
+-            facts.attach(v, 1, i, 1, 1)
+-        done.pack_start(facts, False, False, 0)
+-        done.pack_start(st.wrap_label('To close this wizard and proceed with the backup, click Finish.', 44), False, False, 0)
+-        done.pack_start(st.wrap_label('To specify additional backup options, click Advanced.', 44), False, False, 0)
+-        b_adv = st.button('A_dvanced...', lambda: (adv.update(on=True), d.wizard_goto(KIND))[0], 80)
+-        b_adv.set_halign(Gtk.Align.START)
+-        done.pack_start(b_adv, False, False, 0)
++        entry.append(when.at(st.button('_Set Schedule...', lambda: self.add_job(dest=st.unix(we.get_text()), parent=d, chosen=chosen), 92), 153, 116))
++
++        def later(*_):
++            for w in entry:
++                w.set_sensitive(r_later.get_active())
++        r_later.connect('toggled', later)
++        later()
+ 
+-        welcome = st.wrap_label('This wizard helps you create a backup of your computer files and settings.\n\n'
+-                                'To continue, click Next.', 40)
++        done = bkwizard.Outside()
++        done.text('You have successfully completed the Backup wizard. You specified the following settings:', 115, 40, 189)
++        values = {}
++        for y, n in ((61, 'Description:'), (74, 'What:'), (87, 'Media type:'), (100, 'Media:'), (113, 'When:'), (126, 'How:')):
++            done.text(n, 115, y, 41)
++            values[n] = v = done.text('', 158, y, 146)
++            if n != 'How:':
++                v.set_line_wrap(False)
++                v.set_ellipsize(Pango.EllipsizeMode.END)
++        plain = done.text('To start the backup, click Finish.', 115, 152, 189)
++        extra = done.text('To close this wizard and proceed with the backup, click Finish.', 115, 164, 189)
++        more = done.text('To specify additional backup options, click Advanced.', 115, 167, 128)
++        b_adv = done.at(st.button('_Advanced...', lambda: (adv.update(on=True), d.wizard_goto(KIND))[0], 81), 250, 172)
++
++        welcome = bkwizard.Outside()
++        welcome.text('This wizard helps you create a backup copy of your data. In the event of a hardware failure or accidental erasure, you can use '
++                     'the backup copy to restore your data.', 115, 40, 189)
++        welcome.text('To continue, click Next.', 115, 80, 189)
+ 
+         ITEMS, WHERE, KIND, HOW, LABEL, WHEN, LAST = 2, 3, 4, 5, 6, 7, 8
+ 
+@@ -1664,23 +1499,24 @@
+             values['Media:'].set_text(os.path.basename(dest))
+             values['When:'].set_text(adv['text'] if r_later.get_active() else 'Now')
+             values['How:'].set_text('%s backup. %s ' % (o['type'], 'Verify on.' if o['verify'] else 'Verify off.') + ('Replace the file.' if os.path.exists(dest) else 'New file.'))
+-            b_adv.set_sensitive(not adv['on'])
++            for w in (plain, more, b_adv):
++                w.set_visible(not adv['on'])
++            extra.set_visible(adv['on'])
+ 
+         def finish():
+             roots, excl = chosen_items()
+             dest = st.unix(we.get_text())
+             if r_later.get_active():
+-                self.write_job(roots, excl, dest, adv['cal'], o)
++                self.write_job(roots, excl, dest, adv['cal'], o, job.get_text())
+                 self.cal.queue_draw()
+                 self.nb.set_current_page(3)
+             else:
+                 self.run_backup(roots, excl, dest, le.get_text(), o)
+-        d = self._wizard('Backup Wizard', [
+-            ('Welcome to the Backup Wizard', '', welcome),
++        d = bkwizard.wizard(self, 'Backup Wizard', [
++            ('Welcome to the Windows 2000 Backup and Recovery Tools', '', welcome),
+             ('What to Back Up', 'You can specify the items you want to back up.', what),
+             ('Items to Back Up', 'You can back up any combination of drives, folders, or files.', items),
+-            ('Where to Store the Backup', 'Your backed-up data is stored on the media in the destination you '
+-             'specify.', where),
++            ('Where to Store the Backup', 'Your backed-up data is stored on the media in the destination you specify.', where),
+             ('Type of Backup', 'You can perform various types of backups, depending on your needs.', kind),
+             ('How to Back Up', 'You can specify verification, and compression options.', how),
+             ('Backup Label', 'You need a label for the backup and the media you are using.', label),
+@@ -1692,41 +1528,139 @@
+     def restore_wizard(self):
+         self.load_restore()
+         cat = eng.load_catalog()
+-        what = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        what.pack_start(Gtk.Label(label='Select the backup to restore:', xalign=0), False, False, 0)
++        P, radio = bkwizard.Page, Gtk.RadioButton.new_with_mnemonic_from_widget
++        what = P()
++        what.at(bkwizard.picture('bkwiz-check'), 7, 1)
++        what.text('Click to select the check box next to any drive, folder, or file that you want to restore.', 33, 1, 218)
+         store = Gtk.ListStore(bool, str, str)
+         for c in cat:
+             store.append([len(cat) == 1, os.path.basename(c['file']) + ' created ' + time.strftime(
+                 '%-m/%-d/%Y at %-I:%M %p', time.localtime(c['created'])), c['file']])
+-        tv = Gtk.TreeView(model=store)
++        tv = what.first = Gtk.TreeView(model=store)
+         tv.set_search_column(1)
+-        tg = Gtk.CellRendererToggle()
+-        tg.connect('toggled', lambda r, p: store[p].__setitem__(0, not store[p][0]))
+-        tv.append_column(Gtk.TreeViewColumn('', tg, active=0))
+-        tv.append_column(Gtk.TreeViewColumn('Media', Gtk.CellRendererText(), text=1))
+-        sw = w2kui.white_scroller(tv, -1, 150)
+-        what.pack_start(sw, True, True, 0)
+-        done = st.wrap_label('Files are restored to their original location. ' + {
+-                             'older': 'Files that already exist are replaced if they are older.', 'always': 'Files that already exist are replaced.'}.get(
+-                             eng.load_options()['restore'], 'Files that already exist are not replaced.') + '\n\nTo close this wizard and start the restore, click Finish.', 40)
++        cell = w2klist.Cell(first=True)
++        boxes = CheckTree(Selection())
++
++        def draw(_c, r, m, it, _d):
++            r.state, r.picture = boxes._box_surface(st.CHECK_ON if m[it][0] else st.CHECK_OFF), sticons.surface('file')
++            r.set_property('text', m[it][1])
++        media = Gtk.TreeViewColumn('Media', cell)
++        media.set_cell_data_func(cell, draw)
++        media.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++        media.set_fixed_width(300)
++        media.set_resizable(True)
++        tv.append_column(media)
++        tv.append_column(Gtk.TreeViewColumn('', w2klist.Cell()))
++        w2klist.dress(tv, gap=False, full=False)
++
++        def turn(p):
++            store[p][0] = not store[p][0]
++            tv.queue_draw()
++
++        def box(_w, ev):
++            p = w2klist.box_at(tv, ev) if ev.button == 1 and ev.type == Gdk.EventType.BUTTON_PRESS else None
++            if p is not None:
++                turn(p)
++        tv.connect('button-press-event', box)
++
++        def blank(_w, ev):                              # the space bar ticks the line, as everywhere
++            p = tv.get_cursor()[0]
++            if ev.keyval == Gdk.KEY_space and p is not None:
++                turn(p)
++                return True
++            return False
++        tv.connect('key-press-event', blank)
++        what.text('_What to restore:', 7, 26, 190, for_=tv)
++        what.at(w2kui.white_scroller(tv), 7, 36, 303, 100)
++        adv = {'on': False}
++        to = P()
++        to.text('Select a destination for the restored files and folders.', 21, 1, 275)
++        tc = to.first = Gtk.ComboBoxText()
++        for t in ('Original location', 'Alternate location', 'Single folder'):
++            tc.append_text(t)
++        tc.set_active(0)
++        to.text('_Restore files to:', 21, 16, 168, for_=tc)
++        to.at(tc, 21, 26, 200)
++        te = Gtk.Entry()
++        te.set_width_chars(1)
++        te.set_text(self.r_alt.get_text())
++        alt = [to.text('_Alternate location:', 21, 45, 168, for_=te), to.at(te, 21, 55, 200, 14),
++               to.at(st.button('Bro_wse...', lambda: self.browse_alt(te, d), 77), 225, 55)]
++
++        def place(*_):
++            for w in alt:
++                w.set_visible(tc.get_active() > 0)
++        tc.connect('changed', place)
++        how = P()
++        how.text('When restoring files that already exist:', 21, 1, 228)
++        old = eng.load_options()['restore']
++        r_never = how.first = how.at(Gtk.RadioButton.new_with_mnemonic(None, '_Do not replace the file on my disk (recommended)'), 21, 16)
++        r_older = how.at(radio(r_never, '_Replace the file on disk only if it is older than the backup copy'), 21, 31)
++        r_always = how.at(radio(r_never, '_Always replace the file on disk'), 21, 46)
++        how.first = {'older': r_older, 'always': r_always}.get(old, r_never)
++        how.first.set_active(True)
++
++        def policy():
++            return 'older' if r_older.get_active() else 'always' if r_always.get_active() else 'never'
++        done = bkwizard.Outside()
++        done.text('You have successfully completed the Restore wizard. You specified the following settings:', 115, 40, 189)
++        values = {}
++        for y, n in ((73, 'Restore from:'), (89, 'Media:'), (105, 'Restore to:'), (121, 'Existing files:')):
++            done.text(n, 115, y, 47)
++            values[n] = v = done.text('', 162, y, 138)
++            v.set_line_wrap(False)
++            v.set_ellipsize(Pango.EllipsizeMode.END)
++        done.text('To close this wizard and start the restore, click Finish.', 115, 150, 185)
++        more = done.text('To specify additional options, click Advanced.', 115, 166, 130)
++        b_adv = done.at(st.button('_Advanced...', lambda: (adv.update(on=True), d.wizard_goto(TO))[0], 81), 250, 168)
++        welcome = bkwizard.Outside()
++        welcome.text('This wizard helps you restore data that you previously backed up to tape or disk.', 115, 40, 189)
++        welcome.text('To continue, click Next.', 115, 71, 181)
++        WHAT, TO, HOW, LAST = 1, 2, 3, 4
+ 
+         def check(i):
+-            if i == 1 and not any(r[0] for r in store):
++            if i == WHAT and not any(r[0] for r in store):
+                 st.msgbox(d, 'You have not selected any files to restore.', TITLE, 'warning')
+                 return False
++            if i == TO and tc.get_active() > 0 and not st.unix(te.get_text()).startswith('/'):
++                st.msgbox(d, 'The folder %s was not found. Type the full path of a folder on this computer.' % (te.get_text() or '(empty)'), TITLE, 'warning')
++                return False
+             return True
+ 
++        def shown(i):
++            if i == TO:
++                place()
++            if i != LAST:
++                return
++            picked = [r[2] for r in store if r[0]]
++            values['Restore from:'].set_text('File')
++            values['Media:'].set_text(', '.join(os.path.basename(f) for f in picked))
++            values['Restore to:'].set_text('Original locations.' if tc.get_active() == 0 else te.get_text())
++            values['Existing files:'].set_text({'older': 'Replace with newer.', 'always': 'Always replace.'}.get(policy(), 'Do not replace.'))
++            for w in (more, b_adv):
++                w.set_visible(not adv['on'])
++
+         def finish():
+             selection = {r[2]: [] for r in store if r[0]}
+             if selection:
+-                self.start_restore(selection, '/')
+-        d = self._wizard('Restore Wizard', [
+-            ('Welcome to the Restore Wizard', '', st.wrap_label('This wizard helps you restore data from a '
+-                                                                'previous backup.\n\nTo continue, click Next.', 40)),
++                self.start_restore(selection, '/' if tc.get_active() == 0 else st.unix(te.get_text()), tc.get_active() == 2, policy())
++        d = bkwizard.wizard(self, 'Restore Wizard', [
++            ('Welcome to the Restore Wizard', '', welcome),
+             ('What to Restore', 'You can restore any combination of drives, folders, or files.', what),
+-            ('Completing the Restore Wizard', '', done)], finish, check=check)
++            ('Where to Restore', 'The selected files and folders are restored to the destination you specify.', to),
++            ('How to Restore', 'You can choose how you want to restore files that are already on disk.', how),
++            ('Completing the Restore Wizard', '', done)], finish,
++            skip=lambda i: i in (TO, HOW) and not adv['on'], check=check, shown=shown)
+         return d
+ 
++    def browse_alt(self, entry, parent):
++        c = Gtk.FileChooserDialog(title='Restore Path', transient_for=parent, action=Gtk.FileChooserAction.SELECT_FOLDER)
++        c.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'OK', Gtk.ResponseType.OK)
++        c.set_current_folder(st.HOME)
++        if c.run() == Gtk.ResponseType.OK and c.get_filename():
++            entry.set_text(st.win(c.get_filename()))
++        c.destroy()
++
+     # ---- misc commands
+     def uncheck_all(self):
+         self.sel.marks.clear()
+--- a/systools/rootfs/usr/lib/ment2k-systools/st_common.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/st_common.py
+@@ -513,7 +513,7 @@
+             return
+         focused = tv.has_focus()
+         cell.set_property('markup', '<span background="%s" foreground="%s"> %s </span>' % (
+-            '#000080' if focused else '#d4d0c8', '#ffffff' if focused else '#000000',
++            '#0a246a' if focused else '#d4d0c8', '#ffffff' if focused else '#000000',
+             GLib.markup_escape_text(text)))
+     col.set_cell_data_func(text_renderer, func)
+     tv.connect('focus-in-event', lambda *_: tv.queue_draw())
+--- a/systools/rootfs/usr/lib/ment2k-systools/w2kui.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/w2kui.py
+@@ -33,6 +33,10 @@
+ .w2k-header { font-weight: bold; }
+ .w2k-tab-tree tab { padding: 1px 6px; }
+ .w2k-sheet notebook > stack { padding: 6px; }
++.w2k-dlgface, .w2k-dlgface * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
++.w2k-dlgface button { padding: 0 2px 2px 2px; }
++.w2k-dlgface combobox entry.combo + button.combo { padding: 2px 2px 2px 0; }
++.w2k-plain-split > separator { background-image: none; min-width: 3px; }
+ treeview.w2k-tree:selected, treeview.w2k-tree:selected:focus, treeview.w2k-tree:selected:backdrop, treeview.w2k-tree.view:selected, treeview.w2k-tree.view:selected:backdrop { background-color: #ffffff; color: #000000; }
+ treeview { -GtkTreeView-tree-line-pattern: "\\001\\001"; -GtkTreeView-tree-line-width: 1; }
+ .w2k-value-box { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }

@@ -410,7 +410,7 @@ class Notepad(Gtk.Window):
         enc = 'ansi' if self.encoding == 'cp1252' else self.encoding
         a = filetools.file_dialog(self, save, (('Text Documents (*.txt)', ['*.txt']), ('All Files', ['*'])),
                                   folder=self.path and os.path.dirname(self.path),
-                                  name=os.path.basename(self.path) if self.path else '*.txt',
+                                  name=os.path.basename(self.path) if save and self.path else '*.txt',
                                   choices=[('encoding', '_Encoding:', enc, filetools.ENCODINGS)] if save else ())
         if a is None:
             return None

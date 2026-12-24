@@ -1,0 +1,8 @@
+DIALOG 0,0 331x157 style=80c820c0 title='Select Computer' font=MS Shell Dlg 8
+  STATIC             id=970      7,   6  317x8    style=50020000 ex=00000000 'Select the computer you want this Snap-in to manage. '
+  BUTTON             id=971      7,  20  317x76   style=50000007 ex=00000000 'This snap-in will always manage:'
+  BUTTON             id=972     16,  34  297x10   style=50030009 ex=00000000 '&Local computer:  (the computer this console is running on)'
+  BUTTON             id=973     16,  51   83x10   style=50000009 ex=00000000 '&Another computer:'
+  EDIT               id=974    102,  50  154x13   style=50810080 ex=00000000 ''
+  BUTTON             id=975    262,  49   53x14   style=48010000 ex=00000000 'B&rowse...'
+  BUTTON             id=976     17,  71  296x20   style=40012403 ex=00000000 'Allo&w the selected computer to be changed when launching from the command line.  This only applies if you save the console.'

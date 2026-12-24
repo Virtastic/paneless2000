@@ -1,0 +1,9 @@
+DIALOG 0,0 201x175 style=80c820c8 title='Open With' font=MS Shell Dlg 8
+  STATIC             id=12297    7,   7   21x20   style=50000003 ex=00000000 '#134'
+  STATIC             id=12291   36,   7  158x27   style=50000000 ex=00000000 'Click the program you want to use to open \'%s\'.\nIf the program is not in the list, click Other.'
+  STATIC             id=65535   36,  39  158x8    style=50020000 ex=00000000 '&Choose the program you want to use:'
+  SysListView32      id=13829   36,  50  158x80   style=5001404d ex=00000000 ''
+  BUTTON             id=13577   36, 136  151x10   style=50010003 ex=00000000 '&Always use this program to open these files'
+  BUTTON             id=1       36, 154   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2       90, 154   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=13575  144, 154   50x14   style=50010000 ex=00000000 'O&ther...'

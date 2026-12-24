@@ -280,6 +280,7 @@ class FolderModel(GObject.Object):
 
     def cancel(self):
         self._token = None
+        ns.WATCHERS.discard(self)
         if self._virtual is not None:
             self._virtual.unsubscribe(self._schedule_refresh)
             self._virtual = None
@@ -324,6 +325,8 @@ class FolderModel(GObject.Object):
         self._cancel = Gio.Cancellable()
         cancel = self._cancel
         self._gf = gf
+        if gf.get_uri_scheme() in ns.SERVERS:         # a server tells nobody what changes there
+            ns.WATCHERS.add(self)
         try:
             self._monitor = gf.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
             self._monitor.set_rate_limit(500)

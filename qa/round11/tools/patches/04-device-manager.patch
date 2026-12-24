@@ -1,0 +1,42 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
+@@ -12,6 +12,7 @@
+ import mmc  # noqa: E402
+ import privileged  # noqa: E402
+ import w2kicons  # noqa: E402
++import w2klist  # noqa: E402
+ import w2kui  # noqa: E402
+ 
+ HELP = ('Device Manager\n\nShows the hardware installed on this computer. A yellow "!" '
+@@ -29,20 +30,7 @@
+         self.store = Gtk.TreeStore(object, str, object)
+         self.tv = Gtk.TreeView(model=self.store)
+         self.tv.set_search_column(1)
+-        self.tv.set_headers_visible(False)
+-        self.tv.set_enable_tree_lines(True)
+-        self.tv.set_level_indentation(3)
+-        col = Gtk.TreeViewColumn()
+-        pr = Gtk.CellRendererPixbuf()
+-        pr.set_padding(1, 0)
+-        tr = Gtk.CellRendererText()
+-        tr.set_padding(2, 0)
+-        col.pack_start(pr, False)
+-        col.pack_start(tr, False)
+-        w2kui.surface_attr(col, pr, 0)
+-        col.add_attribute(tr, 'text', 1)
+-        w2kui.tree_text_highlight(self.tv, col, tr)
+-        self.tv.append_column(col)
++        w2klist.tree(self.tv)
+         self.tv.connect('row-activated', self._activated)
+         self.tv.connect('button-press-event', self._button)
+         mmc.tree_keys(self.tv)
+@@ -170,7 +158,8 @@
+         if ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
+             pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
+             if pi:
+-                tv.get_selection().select_path(pi[0])
++                tv.set_cursor(pi[0])
++            tv.grab_focus()
+             self.win.popup_action_menu(ev)
+             return True
+         return False

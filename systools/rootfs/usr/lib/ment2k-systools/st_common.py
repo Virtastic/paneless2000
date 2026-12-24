@@ -513,7 +513,7 @@ def tree_text_highlight(tv, col, text_renderer, text_col):
             return
         focused = tv.has_focus()
         cell.set_property('markup', '<span background="%s" foreground="%s"> %s </span>' % (
-            '#000080' if focused else '#d4d0c8', '#ffffff' if focused else '#000000',
+            '#0a246a' if focused else '#d4d0c8', '#ffffff' if focused else '#000000',
             GLib.markup_escape_text(text)))
     col.set_cell_data_func(text_renderer, func)
     tv.connect('focus-in-event', lambda *_: tv.queue_draw())

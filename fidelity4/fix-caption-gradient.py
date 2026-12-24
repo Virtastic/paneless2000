@@ -28,6 +28,10 @@ frame style:
 In dialog styles the caption's first 18 px keep the old full-width ramp: there the two ramps
 differ by at most 1 colour level. Utility (tool window) styles are not changed.
 
+A second step draws the greyed Maximize of windows that have only Minimize (Calculator, Sound Recorder, Volume Control): the
+"unstick" button of every caption, which marco +ment2k11 (patch 1012) puts in Maximize's place. DrawFrameControl(DFCS_INACTIVE):
+the sign in the shadow colour with a white copy one pixel to the right and below.
+
 Edits metacity-1/metacity-theme-3.xml in place (marco prefers -3; -1 is unused when -3 exists).
 Idempotent (marker comment). Run it after helpbtn/make-theme3.py and wmpolish/fix-frames.py.
 """
@@ -40,6 +44,7 @@ import xml.etree.ElementTree as ET
 MARK = 'MENT2K fidelity4/fix-caption-gradient.py: Win2K caption gradient ends at the buttons'
 RIGHT_FUNCS = ('close', 'maximize', 'minimize', 'appmenu')
 ALL_FUNCS = RIGHT_FUNCS + ('menu',)
+MARK_GREY = 'MENT2K fidelity4/fix-caption-gradient.py: greyed Maximize in the unstick button'
 STATES = ('normal', 'pressed', 'prelight')
 SKIP_STYLES = ('utility_focused_style', 'utility_unfocused_style', 'border_style')
 # geometries whose buttons become caption-high cells: name -> (button_height, border top, bottom)
@@ -48,6 +53,83 @@ CELL = {'normal_geometry': (18, 3, 0), 'fixed_geometry': (18, 3, 0), 'borderless
 
 def die(msg):
     sys.exit('fix-caption-gradient: ' + msg)
+
+
+def write(path, head, root):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(head + ET.tostring(root, encoding='unicode') + '\n')
+    os.replace(tmp, path)
+
+
+def grey_maximize(theme_dir):
+    """Every style with a Maximize button of its own gets the greyed one, made from the same pixels, as its "unstick" button."""
+    path = os.path.join(theme_dir, 'metacity-1', 'metacity-theme-3.xml')
+    src = open(path, encoding='utf-8').read()
+    if MARK_GREY in src:
+        print('fix-caption-gradient: greyed Maximize already there')
+        return
+    head = src[:src.index('<metacity_theme')]
+    root = ET.fromstring(src, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
+    lists = {d.get('name'): d for d in root.findall('draw_ops')}
+    made = {}
+
+    def grey(name):
+        if name in made:
+            return made[name]
+        px = {}                                       # the button's picture, read back from its one-pixel-high rectangles
+        for r in lists[name].findall('rectangle'):
+            for x in range(int(r.get('width'))):
+                for y in range(int(r.get('height'))):
+                    px[int(r.get('x')) + x, int(r.get('y')) + y] = r.get('color').lower()
+        sign = [p for p, c in px.items() if c == '#000000']
+        if len(sign) < 20 or len(px) < 200:
+            die('no Maximize picture in ' + name)
+        px.update({p: '#d4d0c8' for p in sign})
+        px.update({(x + 1, y + 1): '#ffffff' for x, y in sign})
+        px.update({p: '#808080' for p in sign})
+        d = ET.Element('draw_ops', {'name': 'ment2k_grey_' + name})
+        d.text = '\n\t\t'
+        d.tail = '\n'
+        for y in sorted({p[1] for p in px}):
+            xs = sorted(x for x, yy in px if yy == y)
+            i = 0
+            while i < len(xs):
+                j = i
+                while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1 and px[xs[j + 1], y] == px[xs[i], y]:
+                    j += 1
+                ET.SubElement(d, 'rectangle', {'color': px[xs[i], y], 'x': str(xs[i]), 'y': str(y), 'width': str(j - i + 1),
+                                               'height': '1', 'filled': 'true'}).tail = '\n\t\t'
+                i = j + 1
+        made[name] = d
+        return d
+
+    n = 0
+    for s in root.findall('frame_style'):
+        if s.get('name') in SKIP_STYLES or 'maximized' in s.get('name'):      # a maximized window can be restored: never greyed
+            continue
+        b = next((b for b in s.findall('button') if b.get('function') == 'maximize' and b.get('state') == 'normal'), None)
+        inc = b.find('draw_ops/include') if b is not None else None
+        if inc is None:
+            continue
+        for old in [b2 for b2 in s.findall('button') if b2.get('function') == 'unstick']:
+            s.remove(old)
+        for state in ('normal', 'pressed'):
+            g = copy.deepcopy(b)
+            g.set('function', 'unstick')
+            g.set('state', state)
+            g.find('draw_ops/include').set('name', grey(inc.get('name')).get('name'))
+            s.append(g)
+        n += 1
+    if not n:
+        die('no style with a Maximize button')
+    first = list(root).index(root.find('frame_style'))
+    cm = ET.Comment(' ' + MARK_GREY + ' ')
+    cm.tail = '\n'
+    for i, d in enumerate([cm] + list(made.values())):
+        root.insert(first + i, d)
+    write(path, head, root)
+    print('fix-caption-gradient: greyed Maximize in %d styles, %d pictures' % (n, len(made)))
 
 
 def main(theme_dir):
@@ -293,11 +375,7 @@ def main(theme_dir):
     for i, d in enumerate([cm] + named):
         root.insert(first + i, d)
 
-    out = head + ET.tostring(root, encoding='unicode') + '\n'
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        f.write(out)
-    os.replace(tmp, path)
+    write(path, head, root)
     print('fix-caption-gradient: %d styles, %d buttons, %d named artwork lists' % (n_title, n_btn, len(named)))
 
 
@@ -305,3 +383,4 @@ if __name__ == '__main__':
     if len(sys.argv) != 2:
         die('usage: fix-caption-gradient.py THEME_DIR')
     main(sys.argv[1])
+    grey_maximize(sys.argv[1])

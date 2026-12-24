@@ -1,6 +1,6 @@
 """Add/Remove Programs (appwiz.cpl), laid out after the original Win2K HTA (default.hta / places.htc /
 arp.css): grey places bar (Change or Remove Programs, Add New Programs, Add/Remove Windows
-Components), expanding program list with Size / Used / Last Used On, Sort by, Close.
+Components, Set Program Access and Defaults: progdefaults.py), expanding program list with Size / Used / Last Used On, Sort by, Close.
 Backend: the program list comes from the Add/Remove Programs providers in /usr/lib/ment2k/arp.d/
 (pkginstall/: deb, flatpak, snap, appimage; wine/: Windows programs), each printing one JSON object per
 line {id, name, publisher, version, size_bytes, icon, install_date, uninstall, change[, last_used,
@@ -417,7 +417,8 @@ class AddRemovePrograms(Gtk.Window):
         bar.add(vb)
         self.places = [PlaceButton('appwiz-install-lg', 'Change or Remove Programs', lambda: self.show_pane('change')),
                        PlaceButton('appwiz-add-lg', 'Add New Programs', lambda: self.show_pane('add')),
-                       PlaceButton('appwiz-config-lg', 'Add/Remove Windows Components', self.components)]
+                       PlaceButton('appwiz-config-lg', 'Add/Remove Windows Components', self.components),
+                       PlaceButton('appwiz-defaults-lg', 'Set Program Access and Defaults', lambda: self.show_pane('defaults'))]
         for p in self.places:
             p.set_size_request(-1, 85)
             vb.pack_start(p, False, False, 0)
@@ -438,6 +439,15 @@ class AddRemovePrograms(Gtk.Window):
         close.set_valign(Gtk.Align.CENTER); close.set_margin_end(11)
         close.connect('clicked', lambda *_: self.destroy())
         foot.pack_end(close, False, False, 0)
+        self.close_b, self.okcancel = close, []
+        for name, cb in (('Cancel', self.destroy), ('OK', self.defaults_ok)):          # they stand in for Close on the last page
+            b = Gtk.Button.new_with_mnemonic(name)
+            b.get_style_context().add_class('ment2k-button'); b.get_style_context().add_class('ment2k-cpl2-sized')
+            b.set_size_request(75, 23); b.set_valign(Gtk.Align.CENTER); b.set_margin_end(11 if name == 'Cancel' else 6)
+            b.connect('clicked', lambda _b, cb=cb: cb())
+            b.set_no_show_all(True)
+            foot.pack_end(b, False, False, 0)
+            self.okcancel.append(b)
         outer.pack_start(foot, False, False, 0)
         self.show_all()
         self.show_pane('components' if pane == 'components' else pane or 'change')
@@ -451,9 +461,23 @@ class AddRemovePrograms(Gtk.Window):
         if name == 'components':
             name = 'change'
         self.cur = name
-        for p, n in zip(self.places, ('change', 'add', 'components')):
+        if name == 'defaults' and self.stack.get_child_by_name('defaults') is None:
+            import progdefaults
+            self.defaults = progdefaults.DefaultsPage()
+            self.stack.add_named(self.defaults, 'defaults')
+        for p, n in zip(self.places, ('change', 'add', 'components', 'defaults')):
             p.select(n == name)
+        self.close_b.set_visible(name != 'defaults')
+        for b in self.okcancel:
+            b.set_visible(name == 'defaults')
         self.stack.set_visible_child_name(name)
+
+    def defaults_ok(self):
+        self.busy(True)
+        done = self.defaults.apply()
+        self.busy(False)
+        if done:
+            self.destroy()
 
     # ------------------------------------------------------------------ change or remove
     def sort_key(self):

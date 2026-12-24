@@ -338,13 +338,30 @@ class FolderOptionsSheet(Sheet):
         def put(w, x, y, width=-1, height=-1):
             w.set_size_request(width, height)
             fixed.put(w, x - 16, y - 56)
-        put(group('Folder views', Gtk.Box()), 26, 56, 332, 92)
+        def etched(w, cr):
+            """The group box of the original page, line for line (lwc-w2k-folderoptions-view.gif)"""
+            a = w.get_allocation()
+            W, H = a.width, a.height
+            for c, x0, y0, x1, y1 in ((1, 0, 1, W, H), (0.5, 0, 0, W - 1, H - 1)):
+                cr.set_source_rgb(*((1, 1, 1) if c == 1 else (128 / 255,) * 3))
+                for r in ((x0, y0, x1 - x0, 1 if c != 1 else 0), (x0, y1 - 1, x1 - x0, 1), (x1 - 1, 0, 1, y1), (x0, 0, 1, y1) if c != 1 else (1, 1, 1, H - 3)):
+                    cr.rectangle(*r)
+                cr.fill()
+            cr.set_source_rgb(1, 1, 1)
+            cr.rectangle(1, 1, W - 3, 1)
+            cr.fill()
+        box = Gtk.DrawingArea()
+        box.connect('draw', etched)
+        put(box, 28, 65, 330, 83)
+        cap = label('Folder views')
+        cap.connect('draw', lambda w, cr: (cr.set_source_rgb(212 / 255, 208 / 255, 200 / 255), cr.paint()) and False)
+        put(cap, 37, 59)
         put(Bitmap('fo-folderviews', 32), 43, 84)
         put(label('You can set all of your folders to the same view.'), 103, 84)
         self.b_like = button('_Like Current Folder', self.like_current, sensitive=self.folder_view is not None)
-        put(self.b_like, 103, 108, 113, 24)
+        put(self.b_like, 103, 108, 113, 25)
         b_reset = button('_Reset All Folders', self.reset_all)
-        put(b_reset, 231, 108, 113, 24)
+        put(b_reset, 231, 108, 113, 25)
         for b in (self.b_like, b_reset):
             b.get_style_context().add_class('w2k-h24')
         lb = label('Advanced settings:')
@@ -545,7 +562,7 @@ class FolderOptionsSheet(Sheet):
         ext, tname, mime = self.ft_current()
         if not mime:
             return
-        d = openwith.OpenWithDialog(self, [Gio.File.new_for_path('/tmp/x.' + ext.lower())], mime, association=True)
+        d = openwith.OpenWithDialog(self, [], mime, association=True, name='.' + ext.lower())
         d.run()
         d.destroy()
         self.ft_sel()

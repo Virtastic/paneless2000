@@ -311,6 +311,7 @@ class EntryCombo(Gtk.Box):
         self.entry.set_margin_start(3)
         self.entry.set_margin_top(2)
         self.entry.set_margin_bottom(2)
+        self.entry.get_style_context().add_class('ment2k-filedlg-name')
         self.pack_start(self.entry, True, True, 0)
         self.drop = Gtk.DrawingArea()
         self.drop.set_size_request(16 + 2, -1)
@@ -563,6 +564,8 @@ def plain_label(text, xalign=0.0):
 CSS = b"""
 .ment2k-filedlg-entry, .ment2k-filedlg-entry:focus { border: none; box-shadow: none; background: #ffffff;
   padding: 0; margin: 0; min-height: 0; outline: none; }
+/* the text of an edit field stands 1 px below the middle (measured) */
+.ment2k-filedlg-name, .ment2k-filedlg-name:focus { padding-top: 2px; }
 .ment2k-filedlg-label { padding: 0; margin: 0; }
 button.ment2k-filedlg-button { margin: 0; padding: 1px 6px 3px 6px; min-width: 61px; min-height: 17px; }
 .ment2k-filedlg-face { background-color: #d4d0c8; }

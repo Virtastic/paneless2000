@@ -1,5 +1,5 @@
 # MENT2K Explorer - Windows 2000 drawing primitives (system colours, 3D edges, icons, text)
-import os, math
+import os, math, re
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
@@ -106,7 +106,7 @@ def checker(cr, x, y, w, h):
     fill(cr, x, y, w, h, FACE)
     cr.set_source_rgb(1, 1, 1)
     for j in range(h):
-        for i in range((j + x + y) % 2, w, 2):
+        for i in range((j + x + y + 1) % 2, w, 2):
             cr.rectangle(x + i, y + j, 1, 1)
     cr.fill()
     cr.restore()
@@ -285,36 +285,102 @@ def draw_layout(cr, lo, x, y, c=TEXT):
     cr.restore()
 
 
-TITLE_SX, TITLE_LINE = 1, 21
+def draw_centered(cr, lo, x, width, y, c=TEXT):
+    """The name under an icon: every line in the middle of the name's own box, half a pixel to the left (Pango rounds to the right)."""
+    cr.save()
+    cr.set_source_rgb(*c)
+    it = lo.get_iter()
+    while True:
+        ln = it.get_line_readonly()
+        cr.move_to(x + (width - ln.get_pixel_extents()[1].width) // 2, y + it.get_baseline() / Pango.SCALE)
+        PangoCairo.show_layout_line(cr, ln)
+        if not it.next_line():
+            break
+    cr.restore()
+
+
+TITLE_LINE = 21
+
+
+# widths of Tahoma Bold at 17 px, the letters from 32 to 255, from the font's own table for that size (hdmx): Windows takes these, FreeType
+# rounds the letter "o" down to 10 and every title with an "o" was too narrow
+TITLE_WIDTHS = '568>;D=588;>575:;;;;;;;;;;66>>>:@<<;=::==89<:?==;=<;:=;A<;;8:8>;9:;9;:7;;56:5@;;;;797;:?::9;;;>.................................56;;;;;;9@9<>7@;9>999;;6999<CCC:<<<<<<A;::::8888=======>=====;;;::::::@9::::5555;;;;;;;>;;;;;:;:'
+
+
+class Title:
+    """The big title of a web view, set letter by letter as Windows does"""
+
+    def __init__(self, widget, text, width):
+        fd = Pango.FontDescription()
+        fd.set_family('Tahoma')
+        fd.set_weight(Pango.Weight.BOLD)
+        fd.set_absolute_size(17 * Pango.SCALE)
+        self.lo = layout(widget, 'x', fd)
+        o = cairo.FontOptions()
+        o.set_antialias(cairo.ANTIALIAS_NONE)
+        o.set_hint_style(cairo.HINT_STYLE_FULL)
+        o.set_hint_metrics(cairo.HINT_METRICS_ON)
+        PangoCairo.context_set_font_options(self.lo.get_context(), o)
+        self.lo.context_changed()
+        self.base = (self.lo.get_baseline() + Pango.SCALE // 2) // Pango.SCALE
+        self.width = width
+        self.lines = ['']
+        for w in re.findall(r'[^ -]*-|[^ -]+ ?| ', text):          # a line ends after a blank or a hyphen
+            if width and self.lines[-1] and self.size(self.lines[-1] + w.rstrip()) > width:
+                self.lines.append('')
+            while width and len(w) > 1 and self.size(w.rstrip()) > width:       # a name longer than a line
+                n = 1
+                while self.size(w[:n + 1]) <= width:
+                    n += 1
+                self.lines[-1:] = [w[:n], '']
+                w = w[n:]
+            self.lines[-1] += w
+
+    def advance(self, c):
+        k = ord(c) - 32
+        if 0 <= k < len(TITLE_WIDTHS) and TITLE_WIDTHS[k] != '.':
+            return ord(TITLE_WIDTHS[k]) - 48
+        self.lo.set_text(c, -1)                                     # a letter of another alphabet
+        return self.lo.get_pixel_size()[0]
+
+    def size(self, s):
+        return sum(self.advance(c) for c in s)
+
+    def draw(self, cr):
+        for k, s in enumerate(self.lines):
+            x = 0
+            for c in s:
+                w = self.advance(c)
+                self.lo.set_text(c, -1)
+                cr.move_to(x, self.base + 17 * k)
+                PangoCairo.show_layout_line(cr, self.lo.get_line_readonly(0))
+                x += w
 
 
 def title_layout(widget, text, width=None):
     """The big title of a web view ("My Computer", "Search Results"): Tahoma Bold, 13 point = 17 px, with the CD
     file's own instructions, as in Win2K (the letters are pixel for pixel those of the real screenshots).
-    Returns (layout, height)."""
-    fd = Pango.FontDescription()
-    fd.set_family('Tahoma')
-    fd.set_weight(Pango.Weight.BOLD)
-    fd.set_absolute_size(17 * Pango.SCALE)
-    lo = layout(widget, text, fd, width=width and width / TITLE_SX, wrap=True)
-    o = cairo.FontOptions()
-    o.set_antialias(cairo.ANTIALIAS_NONE)
-    o.set_hint_style(cairo.HINT_STYLE_FULL)
-    o.set_hint_metrics(cairo.HINT_METRICS_ON)
-    PangoCairo.context_set_font_options(lo.get_context(), o)
-    lo.context_changed()
-    n = lo.get_line_count()
-    if n > 1:                                        # 13 point type on 13 point lines (folder.htt): the lines of a longer title stand 17 px apart
-        lo.set_spacing(17 * Pango.SCALE - lo.get_line_readonly(0).get_height())
-    return lo, TITLE_LINE + 17 * (n - 1)
+    13 point type on 13 point lines (folder.htt): the lines of a longer title stand 17 px apart. Returns (title, height)."""
+    t = Title(widget, text, width)
+    return t, TITLE_LINE + 17 * (len(t.lines) - 1)
 
 
-def draw_title(cr, lo, x, y):
+def draw_title(cr, title, x, y):
+    if cr.get_target().get_device_scale()[0] > 1:   # 2x: the same letters with every pixel doubled, as everywhere else
+        one = cairo.ImageSurface(cairo.FORMAT_A8, max(title.size(l) for l in title.lines) + 24, TITLE_LINE + 17 * len(title.lines))
+        draw_title(cairo.Context(one), title, 4, 4)
+        pat = cairo.SurfacePattern(one)
+        pat.set_filter(cairo.FILTER_NEAREST)
+        pat.set_matrix(cairo.Matrix(x0=4 - x, y0=4 - y))
+        cr.save()
+        cr.set_source_rgb(*TEXT)
+        cr.mask(pat)
+        cr.restore()
+        return
     cr.save()
     cr.set_source_rgb(*TEXT)
     cr.translate(x, y)
-    cr.scale(TITLE_SX, 1)
-    PangoCairo.show_layout(cr, lo)
+    title.draw(cr)
     cr.restore()
 
 
@@ -335,4 +401,4 @@ def win_ellipsize(widget, text, fd, width):
             lo_ = mid
         else:
             hi = mid - 1
-    return text[:lo_].rstrip() + '...'
+    return text[:lo_] + '...'                        # with the space before the dots ("Modem ...")

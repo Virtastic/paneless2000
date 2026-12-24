@@ -101,7 +101,7 @@ Logs are in `~/.local/share/ment2k-games/logs/`.
 | StarCraft | Wine | Wine | StarCraft/Brood War install (`StarDat.mpq`, `StarCraft.exe`), 1.16.1+ |
 | Warcraft III | Wine | Wine, `-opengl` | RoC/TFT classic CD install (`War3.mpq`), patched 1.26–1.29. Reforged is not supported |
 | Red Alert 2 | Wine | Wine | RA2/YR from Steam, EA or CD (`ra2.mix`; `gamemd.exe` for Yuri's Revenge) |
-| Warcraft II | native | Wargus 3.3.3 (AppImage, unpacked) | DOS CD (`DATA/REZDAT.WAR`), or BNE `INSTALL.MPQ`/GOG installer. Wargus extracts it once into `~/.local/share/stratagus` |
+| Warcraft II | native | Wargus 3.3.3 (AppImage, unpacked) | DOS CD (`DATA/REZDAT.WAR`), or BNE `INSTALL.MPQ`/GOG installer. The launcher unpacks it once into `~/.local/share/stratagus` with Wargus' `wartool` (its own start program would do it in a terminal window, and fails there) |
 | C&C Red Alert | native, no files needed | OpenRA (Flatpak) | Nothing: OpenRA downloads the 2008 freeware data itself |
 | SimCity 2000 | native (DOSBox) | `dosbox-x` (apt) | GOG SC2000 Special Edition or DOS CD (`SC2000.EXE`) |
 | SimCity 3000 Unlimited | Wine | Wine | Steam/EA/CD install (`Apps/SC3U.exe`) |
@@ -153,7 +153,7 @@ deliberately **not** installed; the Wine route is the default.
 
 ## Known limits / to check on the real machine
 
-- The scripts have not been run end-to-end on Xubuntu 26.04 yet. The launcher logic was tested with fake engines.
+- Tried on an installed release 6 (2026-12-24): all 29 entries installed, every shortcut answers, all 15 engines and Wine start. Not tried: real game files.
 - `innoextract` 1.9 supports Inno Setup up to 6.0.5. Newer GOG installers fall back to running under Wine.
 - Some flags come from upstream documentation and memory, and have not been tested:
   - OpenRA flatpak `Game.Mod=ra`

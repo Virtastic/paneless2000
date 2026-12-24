@@ -16,7 +16,7 @@ WS_VISIBLE, WS_DISABLED, WS_GROUP = 0x10000000, 0x08000000, 0x00020000
 WS_BORDER, WS_VSCROLL, WS_HSCROLL = 0x00800000, 0x00200000, 0x00100000
 COMBO_H = 21      # Win2K 8pt combo box selection field (font height 13 + 8)
 
-_LINE = re.compile(r"^\s+(\S+)\s+id=(\d+)\s+(-?\d+),\s*(-?\d+)\s+(\d+)x(\d+)\s+style=([0-9a-f]+) ex=([0-9a-f]+) '(.*)'\s*$")
+_LINE = re.compile(r"^\s+(Link Window|\S+)\s+id=(\d+)\s+(-?\d+),\s*(-?\d+)\s+(\d+)x(\d+)\s+style=([0-9a-f]+) ex=([0-9a-f]+) '(.*)'\s*$")
 _HEAD = re.compile(r"^DIALOG (-?\d+),(-?\d+) (\d+)x(\d+) style=([0-9a-f]+) title='(.*)' font=")
 
 
@@ -43,13 +43,17 @@ FONT_CSS = b"""
 .ment2k-dlgpage combobox entry.combo:not(.w2k-droplist) { min-height: 15px; padding: 2px 2px 4px 3px; }
 .ment2k-dlgpage entry:disabled { text-shadow: none; }
 /* a list whose headings cannot be clicked: flat, 17 px, a grey and a white line below and between them; 2 px white above the first row */
-.ment2k-dlgpage treeview.w2k-flathead header button { min-height: 12px; padding: 0 6px 2px 1px; margin: -1px 0 2px 0; border: none; border-image: none; background-image: none;
+.ment2k-dlgpage treeview.w2k-flathead header button { min-height: 15px; padding: 0 6px 2px 1px; margin: -1px 0 2px 0; border: none; border-image: none; background-image: none;
   background-color: #d4d0c8; box-shadow: inset 0 -2px #808080, inset -2px 0 #808080, inset 0 -1px #ffffff, inset -1px 0 #ffffff; }
 .ment2k-dlgpage treeview.w2k-flathead header button:last-child { box-shadow: inset 0 -2px #808080, inset 0 -1px #ffffff; }
 /* a drop-down list with the focus: blue field, white text, 1 px inside the frame */
 .ment2k-dlgpage combobox entry.combo.w2k-droplist.w2k-lit { background-color: #0a246a; color: #ffffff;
   box-shadow: inset 3px 3px #ffffff, inset -1px -3px #ffffff, inset 2px 2px #404040, inset 0 -2px #d4d0c8, inset 1px 1px #808080, inset 0 -1px #ffffff; }
 """ + b''.join(b'.ment2k-dlgpage entry.w2k-high%d { padding: 0 3px %dpx 1px; min-height: 0; }\n' % (n, n) for n in range(2, 13)) + b"""
+/* a read-only edit field without a border: plain text at the top left corner of its rectangle, which can be selected and copied */
+.ment2k-dlgpage entry.w2k-bare, .ment2k-dlgpage entry.w2k-bare:focus,
+.ment2k-dlgpage textview.w2k-bare, .ment2k-dlgpage textview.w2k-bare > text { border: none; border-image: none; background: none; box-shadow: none; min-height: 0; }
+""" + b''.join(b'.ment2k-dlgpage entry.w2k-bare%d { padding: 0 0 %dpx 0; }\n' % (n, n) for n in range(0, 21)) + b"""
 .ment2k-dlgpage entry.w2k-buddy { padding-right: 17px; }
 .ment2k-dlgpage checkbutton > check:disabled, .ment2k-dlgpage radiobutton > radio:disabled { -gtk-icon-shadow: none; }
 /* the theme leaves 1 px below every button; in a template the button fills its rectangle (75 x 23), the text stays where it was */
@@ -169,8 +173,9 @@ def S(module, sid, default=''):
 class UpDown(Gtk.DrawingArea):
     """msctls_updown32: two stacked Win2K scroll-arrow buttons."""
 
-    def __init__(self, cb):
+    def __init__(self, cb, picker=False):
         super().__init__()
+        self.picker = picker                        # the up-down of a time field: its lower arrow stands 1 px higher (measured)
         self.cb, self.pressed = cb, None
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
         self.connect('draw', self.draw)
@@ -181,12 +186,13 @@ class UpDown(Gtk.DrawingArea):
     def draw(self, w, cr):
         W, H = self.get_allocated_width(), self.get_allocated_height()
         h1 = H // 2
-        for i, (y, hh) in enumerate(((0, h1), (h1, H - h1))):
-            fill(cr, 0, y, W, hh, FACE)
+        fill(cr, 0, 0, W, H, FACE)
+        for i, (y, hh) in enumerate(((0, h1), (H - h1, h1))):         # an odd row stays empty between the two
             edge(cr, 0, y, W, hh, 'pressed' if self.pressed == i else 'raised')
             n = 2 if hh < 14 else 3                                  # rows of the arrow: 3 + 1 pixels in low buttons
             off = 1 if self.pressed == i else 0
             ax, ay = min((W - 3) // 2, 6) + 1 + off if n == 2 else W // 2 + off, y + ((hh - 1) // 2 if n == 2 else (hh - n) // 2) + off
+            ay -= i == 1 and self.picker
             for d, col in ((0, TEXT),) if self.get_sensitive() else ((1, HILIGHT), (0, SHADOW)):
                 for k in range(n):
                     half = k if i == 0 else n - 1 - k
@@ -361,7 +367,7 @@ class Trackbar(Gtk.DrawingArea):
             fill(cr, x + 9 - i, y + 16 + i, 1, 1, Dk)
             fill(cr, x + 8 - i, y + 16 + i, 1, 1, Sh)
         fill(cr, x + 5, y + 20, 1, 1, Dk)
-        if self.has_focus():
+        if self.has_visible_focus():
             cr.set_source_rgb(0, 0, 0); cr.set_line_width(1); cr.set_dash([1, 1])
             cr.rectangle(0.5, 0.5, W - 1, H - 1); cr.stroke()
         return True
@@ -464,14 +470,54 @@ def list_key(ent, ev, cb):
     return True
 
 
+def list_click(ent, ev, cb):
+    """A click anywhere on the field opens the list, as on its arrow. Not before the button comes up: that would close it again."""
+    if ev.button != 1:
+        return False
+    if ev.type == Gdk.EventType.BUTTON_PRESS:
+        ent.grab_focus()
+        ent.select_region(0, -1)
+        ent._w2k_down = not cb.props.popup_shown
+    elif ev.type == Gdk.EventType.BUTTON_RELEASE and getattr(ent, '_w2k_down', False):
+        ent._w2k_down = False
+        GLib.idle_add(lambda: cb.popup() and False)
+    return True
+
+
+def list_pointer(ent, ev=None, *_):
+    """An arrow over the field, not GTK's text pointer, which it sets again with every change of state"""
+    if isinstance(ev, Gdk.Event):
+        ent._w2k_win = ev.window
+    if getattr(ent, '_w2k_win', None) is not None:
+        ent._w2k_win.set_cursor(None)
+    return False
+
+
 def list_only(cb):
-    """Make a combo box with a field a drop-down list: nothing to type, but reached and used by keyboard (list_key)"""
+    """Make a combo box with a field a drop-down list: nothing to type, but reached and used by keyboard (list_key) and mouse"""
     ent = cb.get_child()
     ent.set_editable(False)
+    ent.connect('button-press-event', list_click, cb)
+    ent.connect('button-release-event', list_click, cb)
+    ent.connect_after('enter-notify-event', list_pointer)
+    ent.connect('motion-notify-event', list_pointer)
+    ent.connect_after('state-flags-changed', list_pointer)
+    cb.connect('notify::popup-shown', lambda c, _p: (ent.select_region(0, 0 if c.props.popup_shown else -1),     # no blue in the field while the list is open
+                                                     GLib.idle_add(list_pointer, ent)))
+    ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(list_pointer, e) and False)
     ent.connect('key-press-event', list_key, cb)
     ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(lambda: e.select_region(0, -1) and False) and False)
     ent.set_activates_default(True)
     cb._w2k_list = True
+
+
+def only_text(w):
+    """A text that can be copied, but has no place in the order of the Tab key"""
+    if getattr(w, '_w2k_text', False):
+        return True
+    if isinstance(w, Gtk.Entry):                                 # a read-only edit field without a frame
+        return not w.get_editable() and not w.get_has_frame()
+    return isinstance(w, Gtk.Label) and w.get_selectable() and '<a' not in (w.get_label() or '')
 
 
 class DlgPage(Gtk.Fixed):
@@ -534,7 +580,7 @@ class DlgPage(Gtk.Fixed):
                 self.w[c.id], self.outer[c.id], self.ctrl[c.id] = widget, outer, c
             # mnemonic labels point at the next focusable control
             if last_label is not None and widget is not None and not isinstance(widget, Gtk.Label) \
-                    and focus_of(widget).get_can_focus():
+                    and (focus_of(widget).get_can_focus() or getattr(widget, '_w2k_letter', False)):    # _w2k_letter: hands the focus on itself
                 last_label.set_mnemonic_widget(focus_of(widget))
                 last_label = None
             if isinstance(widget, Gtk.Label) and '_' in (widget.get_label() or ''):
@@ -546,7 +592,7 @@ class DlgPage(Gtk.Fixed):
                 uw = min(w, 16)
                 if c.style & 0x4:                                # inside the edit's sunken edge: the edit keeps its width (measured)
                     uw = min(uw, 15)
-                    self.remove(outer); self.put(outer, x, y)       # above the edit
+                    Gtk.Fixed.remove(self, outer); self.put(outer, x, y)       # above the edit; a page may have a remove() of its own (Sharing lost its page that way)
                     self.move_ctrl(c.id, bx + bw - uw - 2, by + 2, uw, bh - 4)
                     self.outer[prev.id].set_margin_end(0)
                     self.outer[prev.id].get_style_context().add_class('w2k-buddy')
@@ -562,7 +608,8 @@ class DlgPage(Gtk.Fixed):
             kids = self.get_children()
             at = lambda w: (self.child_get_property(w, 'y'), self.child_get_property(w, 'x'))
             chain = [self.outer[c.id] for c in self.ctrls if c.id in self.outer and self.outer[c.id] in kids]
-            for w in sorted((k for k in kids if k not in chain), key=at):
+            chain = [w for w in chain if not only_text(w)]
+            for w in sorted((k for k in kids if k not in chain and not only_text(k)), key=at):
                 before = [i for i, o in enumerate(chain) if at(o) <= at(w)]
                 chain.insert(before[-1] + 1 if before else 0, w)
             self.set_focus_chain(chain)
@@ -574,7 +621,7 @@ class DlgPage(Gtk.Fixed):
         return w, w
 
     def do_get_preferred_height(self):
-        h = my(self.dh)
+        h = my(self.dh) - self.less
         return h, h
 
     def do_size_allocate(self, alloc):
@@ -591,6 +638,13 @@ class DlgPage(Gtk.Fixed):
             a = Gdk.Rectangle()
             a.x, a.y, a.width, a.height = alloc.x + r[0], alloc.y + r[1], r[2], r[3]
             child.size_allocate(a)
+
+    less = 0
+
+    def make_lower(self, n):
+        """a box that is n px lower than its template"""
+        self.less = n
+        self.set_size_request(mx(self.dw), my(self.dh) - n)
 
     def move_ctrl(self, cid, x=None, y=None, w=None, h=None):
         o = self.outer[cid]
@@ -624,6 +678,7 @@ class DlgPage(Gtk.Fixed):
                 return b, b
             b = Gtk.Button.new_with_mnemonic(mnemonic(c.text))
             b.get_style_context().add_class('ment2k-button')
+            b.set_can_default(True)                                # the button with the focus gets the black frame, as in Windows
             b.set_sensitive(False)                                 # until an applet connects it
             b._w2k_inert = True
             return b, b
@@ -646,8 +701,8 @@ class DlgPage(Gtk.Fixed):
                     l.set_max_width_chars(1)
                 else:
                     l.set_ellipsize(Pango.EllipsizeMode.NONE)
-                if c.ex & 0x1000 or c.style & 0x1000:                # SS_SUNKEN / WS_EX_RIGHT? -> sunken
-                    pass
+                if 12 < h < 22:                                      # one line: the shadow of a greyed text ends with the control, as in Windows
+                    l.connect('draw', lambda _l, cr, h=h: cr.rectangle(-9, 0, 9999, h) or cr.clip())
                 return l, l
             if ss == 0x10:
                 e = Etched('horz' if h <= w else 'vert')
@@ -679,6 +734,14 @@ class DlgPage(Gtk.Fixed):
                 tv = Gtk.TextView()
                 tv.set_wrap_mode(Gtk.WrapMode.WORD)
                 tv.set_editable(not (c.style & 0x800))
+                if c.style & 0x800 and not (c.style & (WS_BORDER | WS_VSCROLL) or c.ex & 0x20200):       # no edge: plain text that can be copied
+                    tv.set_cursor_visible(False)
+                    tv.get_style_context().add_class('w2k-bare')
+                    sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.NONE)
+                    sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
+                    sw.add(tv)
+                    sw._w2k_text = True
+                    return tv, sw
                 sw = sunken(tv)
                 sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC if c.style & WS_VSCROLL else Gtk.PolicyType.NEVER)
                 return tv, sw
@@ -692,7 +755,10 @@ class DlgPage(Gtk.Fixed):
             if c.style & 0x2000:                                     # ES_NUMBER
                 e.set_input_purpose(Gtk.InputPurpose.DIGITS)
             e.set_alignment(1.0 if c.style & 0x2 else 0.5 if c.style & 0x1 else 0.0)
-            if 2 <= h - 19 <= 12:                                    # a higher edit keeps its text at the top
+            if not e.get_has_frame() and c.style & 0x800:
+                e.get_style_context().add_class('w2k-bare')
+                e.get_style_context().add_class('w2k-bare%d' % min(20, max(0, h - 13)))
+            elif 2 <= h - 19 <= 12:                                  # a higher edit keeps its text at the top
                 e.get_style_context().add_class('w2k-high%d' % (h - 19))
             return e, e
         if cls == 'COMBOBOX':
@@ -896,13 +962,14 @@ def light_up(cb, ent):
 
 def add_page(sheet, page, title=None):
     """Add a DlgPage to a framework Sheet with Win2K page metrics (no extra GTK border)."""
-    if sheet.notebook.get_n_pages() == 0:
-        sheet.get_style_context().add_class(page.font_class)
-        sheet._w2k_font = page.font_class
-    elif getattr(sheet, '_w2k_font', '') == 'w2k-mssans' and page.font_class != 'w2k-mssans':
-        page.get_style_context().remove_class(page.font_class)      # every page takes the font of the first (real Display Properties)
-        page.font_class = 'w2k-mssans'
-        page.get_style_context().add_class(page.font_class)
+    pages = sheet.__dict__.setdefault('_w2k_pages', [])
+    pages.append(page)
+    font = min(p.font_class for p in pages)                  # one page without DS_SHELLFONT: the whole sheet in MS Sans Serif (System, Display)
+    for w in [sheet] + pages:
+        for old in ('w2k-tahoma', 'w2k-mssans'):
+            w.get_style_context().remove_class(old)
+        w.get_style_context().add_class(font)
+        w.font_class = font
     box = sheet.page(title or page.title.strip(), page)
     lab = sheet.notebook.get_tab_label(box)
     if isinstance(lab, Gtk.Label):
@@ -935,6 +1002,12 @@ def dialog(parent, module, dlg_id, title=None, buttons=(('OK', Gtk.ResponseType.
     d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
     if ment2k_helpbtn and has_context_help(module, dlg_id):
         ment2k_helpbtn.enable(d)   # Win2K: "? X"
+    buttons = [w for c, w in page.w.items() if isinstance(w, Gtk.Button) and page.ctrl[c].kind in (0, 1)]
+    if buttons and not any(page.ctrl[c].kind == 1 for c in page.w if isinstance(page.w[c], Gtk.Button)) and len(buttons) == 1:
+        buttons[0].set_can_default(True)                     # the only button has the focus and with it the black ring
+        buttons[0].grab_default()
+    if not getattr(parent, '_keys', True):                   # opened with the mouse: no dotted rectangle before a key is pressed
+        d.connect('map', lambda w: w.set_focus_visible(False))
     d.page = page
     return d
 
@@ -945,10 +1018,15 @@ def fit_sheet(sheet, page_w=None):
     A 252 x 218 page gives the real 404 x 448 window."""
     if page_w is None:
         page_w = max((p.get_size_request()[0] for p in sheet.notebook.get_children()), default=378)
+    pages = getattr(sheet, '_w2k_pages', [])
+    for p in pages:                                          # every page is as large as the largest: what lies below a small one's edge is seen
+        p.set_size_request(max(q.get_size_request()[0] for q in pages), max(q.get_size_request()[1] for q in pages))
     sheet.notebook.set_size_request(page_w + 8, -1)
     box = sheet.get_child()
     box.set_border_width(5)
     box.set_margin_start(1); box.set_margin_end(1); box.set_margin_top(2); box.set_margin_bottom(1)
+    if sheet.notebook.get_n_pages() == 1:                    # the lower tabs give the row its height: a single tab made it 1 px too low
+        sheet.notebook.get_tab_label(sheet.notebook.get_nth_page(0)).set_margin_bottom(1)
     for b in (sheet.ok, sheet.cancel, sheet.apply):          # 50 x 14 DLU
         b.set_size_request(75, 24)                           # draws 23 rows, like Win2K's
         b.get_style_context().add_class('ment2k-cpl2-sized')

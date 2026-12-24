@@ -1,0 +1,10 @@
+DIALOG 0,0 252x175 style=90c821cc title='Display Troubleshooter' font=MS Shell Dlg 8
+  STATIC             id=100      7,   7   18x20   style=50020003 ex=00000000 '#100'
+  STATIC             id=204     36,   6  210x26   style=50020000 ex=00000000 ' Are you having problems with your graphics hardware? These settings control how Windows uses your graphics hardware. They can help you to troubleshoot display-related problems.'
+  BUTTON             id=65535    7,  40  242x102  style=50000007 ex=00000000 'Hardware acceleration'
+  STATIC             id=65535   18,  52  230x28   style=50020000 ex=00000000 ' Manually control the level of acceleration and performance supplied by your graphics hardware. Use the Display Troubleshooter to assist you in making the change.'
+  STATIC             id=65535   18,  88   90x9    style=50020000 ex=00000000 '&Hardware acceleration:'
+  STATIC             id=65535  110,  88   19x9    style=50020002 ex=00000000 'None'
+  STATIC             id=65535  218,  88   19x9    style=50020000 ex=00000000 'Full'
+  msctls_trackbar32  id=201    134,  86   79x18   style=50030001 ex=00000000 ''
+  STATIC             id=202     18, 112  218x28   style=50020000 ex=00000000 ''

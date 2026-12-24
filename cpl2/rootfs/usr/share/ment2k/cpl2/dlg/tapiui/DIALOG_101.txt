@@ -1,0 +1,10 @@
+DIALOG 0,0 252x218 style=80c800c0 title='Dialing Rules' font=MS Shell Dlg 8
+  STATIC             id=2000     7,   7   21x20   style=50000003 ex=00000000 '#201'
+  STATIC             id=65535    7,  35  210x8    style=50020000 ex=00000000 '&Locations:'
+  STATIC             id=65535   35,  12  210x16   style=50020000 ex=00000000 'The list below displays the locations you have specified. Select the location from which you are dialing.'
+  SysListView32      id=1033     7,  46  238x105  style=5081011d ex=00000200 ''
+  BUTTON             id=1030    87, 155   50x14   style=50010000 ex=00000000 '&New...'
+  BUTTON             id=1031   141, 155   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=1032   195, 155   50x14   style=50010000 ex=00000000 '&Delete'
+  STATIC             id=1052     7, 181  100x8    style=50020000 ex=00000000 'Phone number will be dialed as:'
+  STATIC             id=1053    14, 195  224x16   style=50020000 ex=00000000 ''

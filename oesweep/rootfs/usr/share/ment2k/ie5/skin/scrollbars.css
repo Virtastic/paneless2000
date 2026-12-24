@@ -2,6 +2,8 @@
  * as narrow as the bar and keep their arrow in the middle. A bar of the normal width looks the same as without this. */
 @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
 @namespace h url("http://www.w3.org/1999/xhtml");
+/* the track's checks begin with a grey one beside the page, as in the real screenshot of Internet Explorer */
+scrollbar[vertical] > slider { background-position: 1px 0 !important; }
 scrollbar > scrollbarbutton[type] { background-position: 50% 50% !important; }
 scrollbar > scrollbarbutton[type]:hover:active { background-position: calc(50% + 1px) calc(50% + 1px) !important; }
 scrollbar[vertical] > scrollbarbutton[type] { width: auto !important; min-width: 0 !important; }

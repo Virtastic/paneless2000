@@ -455,6 +455,9 @@ class Engine:
         if hit(r'^/etc/dconf/'): run('dconf', 'update')
         if hit(r'systemd/', r'^/etc/systemd'): run('systemctl', 'daemon-reload')
         if hit('^/usr/share/themes/MENT2K/', '^/etc/fonts/', '^/usr/share/wine/fonts/', '/ment2k-win2k/tahomabd'): S(78); run('/usr/local/lib/ment2k/futureapps/flatpak-share')
+        if hit('^/usr/share/ment2k-games/'):      # install-games works with copies of these two; without the games there are none
+            for n in ('ment2k-game', 'ment2k-games-folders'):
+                if os.path.isfile('/usr/local/bin/' + n): run('install', '-m755', '/usr/share/ment2k-games/' + n, '/usr/local/bin/' + n)
         if hit('/applications/', '/startmenu/', '/panelmenus/', 'stock-apps'): S(79); run('/usr/local/lib/ment2k/panelmenus/allusers')
         if plan['eve_rerun']: run('/usr/local/sbin/pixelbook-setup')
         elif plan['eve_ucm']: run('/usr/local/sbin/pixelbook-setup', '--ucm-only')

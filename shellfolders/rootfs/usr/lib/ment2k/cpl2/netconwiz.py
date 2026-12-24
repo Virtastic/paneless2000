@@ -50,9 +50,9 @@ class NetworkConnectionWizard(Wizard):
 
     def pages(self):
         p = self.exterior('welcome', 'Welcome to the Network Connection Wizard')
-        p.at(text('Using this wizard you can create a connection to other computers and networks, enabling applications such as e-mail, '
-                  'Web browsing, file sharing, and printing.'), 174, 58, 300)
-        p.at(text('To continue, click Next.'), 174, 289)
+        p.at(text('Using this wizard you can create a connection to other computers and networks, enabling applications such as e-\u2060mail, '
+                  'Web browsing, file sharing, and printing.'), 173, 65, 284)
+        p.at(text('To continue, click Next.'), 173, 289)
 
         p = self.interior('type', 'Network Connection Type', 'You can choose the type of network connection you want to create, based on your '
                           'network configuration and your networking needs.')
@@ -66,8 +66,8 @@ class NetworkConnectionWizard(Wizard):
                  'through the Internet.', vpn),
                 ('incoming', 'Accept incoming connections', 'Let other computers connect to mine by phone line, the Internet, or direct cable.', False),
                 ('direct', 'Connect directly to another computer', 'Connect using my network cable.', bool(self.eth)))):
-            r = p.at(radio(title, first, True), 46, 83 + int(40.5 * k))
-            t = p.at(text(sub), 64, 101 + int(40.5 * k))
+            r = p.at(radio(title, first, True), 46, 85 + int(40.5 * k))
+            t = p.at(text(sub), 64, 102 + int(40.5 * k))
             first = first or r
             r.set_sensitive(can); t.set_sensitive(can)
             self.kinds[key] = r
@@ -76,7 +76,7 @@ class NetworkConnectionWizard(Wizard):
             use.set_active(True)
 
         p = self.interior('dest', 'Destination Address', 'What is the name or address of the destination?')
-        p.at(text('Type the host name or IP address of the computer or network to which you are connecting.'), 43, 70, 400)
+        p.at(text('Type the host name or IP address of the computer or network to which you are connecting.'), 43, 71, 400)
         l = Gtk.Label.new_with_mnemonic('_Host name or IP address (such as microsoft.com or 123.45.6.78):'); p.at(l, 43, 102)
         self.host = p.at(Gtk.Entry(activates_default=True), 43, 117, 416, 21); l.set_mnemonic_widget(self.host)
         l = Gtk.Label.new_with_mnemonic('_Type of VPN server I am calling:'); p.at(l, 43, 156)
@@ -92,7 +92,7 @@ class NetworkConnectionWizard(Wizard):
             w.connect('changed', self.update)
 
         p = self.interior('isp', 'Internet Account Information', 'What is the user name of your Internet account?')
-        p.at(text('Type the user name that your Internet service provider (ISP) gave you. You type the password when you connect.'), 43, 70, 410)
+        p.at(text('Type the user name that your Internet service provider (ISP) gave you. You type the password when you connect.'), 43, 71, 410)
         l = Gtk.Label.new_with_mnemonic('_User name:'); p.at(l, 43, 116)
         self.user = p.at(Gtk.Entry(activates_default=True), 145, 112, 290, 21); l.set_mnemonic_widget(self.user)
         l = Gtk.Label.new_with_mnemonic('_Service name:'); p.at(l, 43, 145)
@@ -103,11 +103,11 @@ class NetworkConnectionWizard(Wizard):
         self.user.connect('changed', self.update)
 
         p = self.interior('role', 'Host or Guest?', 'To connect two computers, your computer should be identified as either a host or a guest.')
-        p.at(text('Choose the role you want for this computer:'), 43, 72, 410)
-        self.rhost = p.at(radio('_Host'), 60, 100)
+        p.at(text('Choose the role you want for this computer:'), 43, 71, 410)
+        self.rhost = p.choice(radio('_Host'), 60, 100)
         p.at(text('This computer has the information you want to access. It gives the other computer an address and lets it use the network '
                   'connection of this computer.'), 78, 118, 360)
-        self.rguest = p.at(radio('_Guest', self.rhost), 60, 160)
+        self.rguest = p.choice(radio('_Guest', self.rhost), 60, 160)
         p.at(text('This computer will be used to access information on the host computer.'), 78, 178, 360)
 
         p = self.interior('device', 'Select a Device', 'This is the device that will be used to make the connection.')
@@ -116,17 +116,17 @@ class NetworkConnectionWizard(Wizard):
 
         p = self.interior('avail', 'Connection Availability', 'You may make the new connection available to all users, or just yourself.')
         p.at(text('You may make this connection available to all users, or keep it only for your own use. A connection stored in your profile '
-                  'will not be available unless you are logged on.'), 43, 72, 410)
+                  'will not be available unless you are logged on.'), 43, 71, 410)
         p.at(text('Create this connection:'), 43, 112)
-        self.everyone = p.at(radio('_For all users'), 60, 131); self.mine = p.at(radio('_Only for myself', self.everyone), 60, 151)
+        self.everyone = p.choice(radio('_For all users'), 60, 131); self.mine = p.choice(radio('_Only for myself', self.everyone), 60, 151)
 
         p = self.exterior('finish', 'Completing the Network Connection Wizard')
-        l = Gtk.Label.new_with_mnemonic('_Type the name you want to use for this connection:'); p.at(l, 174, 58)
-        self.name = p.at(Gtk.Entry(activates_default=True, max_length=100), 174, 75, 242, 21); l.set_mnemonic_widget(self.name)
-        p.at(text('To create this connection and save it in the Network and Dial-up Connections folder, click Finish.'), 174, 104, 250)
+        l = Gtk.Label.new_with_mnemonic('_Type the name you want to use for this connection:'); p.at(l, 173, 65)
+        self.name = p.at(Gtk.Entry(activates_default=True, max_length=100), 173, 85, 245, 23); l.set_mnemonic_widget(self.name)
+        p.at(text('To create this connection and save it in the Network and Dial-up Connections folder, click Finish.'), 173, 117, 246)
         p.at(text('To edit this connection in the Network and Dial-up Connections folder, select it, click File, and then click Properties.'),
-             174, 152, 250)
-        self.desk = p.at(Gtk.CheckButton.new_with_mnemonic('Add a _shortcut to my desktop'), 172, 253)
+             173, 172, 284)
+        self.desk = p.choice(Gtk.CheckButton.new_with_mnemonic('Add a _shortcut to my desktop'), 173, 288)
         self.name.connect('changed', self.update)
 
     def devices(self):

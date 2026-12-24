@@ -16,6 +16,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 import w2kicons  # noqa: E402
+import w2klist  # noqa: E402
 import w2kui  # noqa: E402
 
 SEP = None   # menu separator marker
@@ -67,6 +68,7 @@ class ResultView:
     """Right-pane content of a node. Subclasses set self.widget."""
     can_refresh = False
     can_export = False
+    can_print = False           # Print is a button too, not only a command of the menu
     view_types = False          # offer Large Icons / Small Icons / List / Detail
 
     def __init__(self, win, node):
@@ -152,20 +154,12 @@ class ListView(ResultView):
             c.set_resizable(True)
             c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
             c.set_fixed_width(width)
-            if i == 0:
-                pr = Gtk.CellRendererPixbuf()
-                pr.set_padding(1, 0)
-                pr.set_fixed_size(18, -1)      # rows without an icon keep the indent
-                pr.set_property('yalign', 1.0)
-                c.pack_start(pr, False)
-                w2kui.surface_attr(c, pr, 0)
-            tr = Gtk.CellRendererText()
-            tr.set_property('ellipsize', Pango.EllipsizeMode.END)
-            tr.set_padding(2, 0)
-            tr.set_property('height', 17)          # rows of the original's lists are 17 px high
-            tr.set_property('yalign', 1.0)
+            tr = w2klist.Cell(first=i == 0)
             c.pack_start(tr, True)
-            c.add_attribute(tr, 'text', i + 1)
+            if i == 0:
+                c.set_cell_data_func(tr, self._first, None)
+            else:
+                c.add_attribute(tr, 'text', i + 1)
             if sortable:
                 c.set_sort_column_id(i + 1)
                 self.store.set_sort_func(i + 1, self._cmp, i + 1)
@@ -178,11 +172,18 @@ class ListView(ResultView):
                 tr.connect('editing-canceled', lambda r: r.set_property('editable', False))
         filler = Gtk.TreeViewColumn('')
         self.tv.append_column(filler)
+        w2klist.dress(self.tv)
         self.tv.connect('row-activated', self._activated)
         self.tv.connect('button-press-event', self._button)
         self.tv.get_selection().connect('changed', lambda *_: self.selection_changed())
         self.widget = w2kui.white_scroller(self.tv)
         self.widget.set_shadow_type(Gtk.ShadowType.IN)
+        w2klist.full_height(self.widget)
+
+    @staticmethod
+    def _first(_c, cell, model, it, _d):
+        cell.picture = model[it][0]
+        cell.set_property('text', model[it][1] or '')
 
     def _cmp(self, model, a, b, col):
         ka = model[a][-1]
@@ -263,9 +264,10 @@ class ListView(ResultView):
         if ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
             pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
             if pi:
-                tv.get_selection().select_path(pi[0])
+                tv.set_cursor(pi[0])
             else:
                 tv.get_selection().unselect_all()
+            tv.grab_focus()                      # as in Windows: the list has the keyboard now
             self.win.popup_action_menu(ev)
             return True
         return False
@@ -501,6 +503,12 @@ class ChildrenView(ListView):
         if isinstance(payload, Node):
             self.win.select_node(payload)
 
+    def actions(self):
+        c = self.selected()
+        if self.win.on_line() and isinstance(c, Node):
+            return [('_Open', lambda: self.win.select_node(c), True)]
+        return super().actions()
+
 
 class MessageView(ResultView):
     """A white result pane with a message (used by stub snap-ins)."""
@@ -609,6 +617,28 @@ class ToggleBtn(Gtk.ToggleToolButton):
         self.set_icon_widget(w2kicons.image(icon))
         self.set_tooltip_text(tip)
         self.connect('toggled', lambda *_: cb(self.get_active()))
+        self.get_child().connect('draw', self._draw)
+
+    @staticmethod
+    def _draw(b, cr):
+        """A button that is down has a hatched face, and its picture lies one pixel lower"""
+        if not b.get_active():
+            return False
+        w, h = b.get_allocated_width(), b.get_allocated_height()
+        w2klist.edge(cr, 0, 0, w, h, w2klist.SHADOW, w2klist.WHITE)
+        cr.set_source_rgb(1, 1, 1)
+        for y in range(2, h - 2):
+            for x in range(2 + y % 2, w - 2, 2):
+                cr.rectangle(x, y, 1, 1)
+        cr.fill()
+        img = b.get_child()
+        while isinstance(img, Gtk.Container):
+            img = img.get_children()[0]
+        a = img.get_allocation()
+        o = b.get_allocation()
+        cr.translate(a.x - o.x + 1, a.y - o.y + 1)
+        img.draw(cr)
+        return True
 
 
 class Console:
@@ -663,7 +693,19 @@ class Console:
         self.toolbar.set_style(Gtk.ToolbarStyle.ICONS)
         self.toolbar.set_icon_size(Gtk.IconSize.SMALL_TOOLBAR)
         self.toolbar.set_show_arrow(False)
-        self.rebar.pack_start(self.toolbar, True, True, 0)
+        self.toolbar.set_margin_end(1)
+        self.rebar.pack_start(self.toolbar, False, False, 0)
+        # the buttons of the snap-in are a band of their own
+        self.snapband = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        self.snapband.pack_start(w2kui.BandSep(), False, False, 0)
+        self.snapband.pack_start(w2kui.Gripper(), False, False, 0)
+        self.snapbar = Gtk.Toolbar()
+        self.snapbar.set_style(Gtk.ToolbarStyle.ICONS)
+        self.snapbar.set_icon_size(Gtk.IconSize.SMALL_TOOLBAR)
+        self.snapbar.set_show_arrow(False)
+        self.snapband.pack_start(self.snapbar, False, False, 0)
+        self.snapband.set_no_show_all(True)
+        self.rebar.pack_start(self.snapband, False, False, 0)
         vb.pack_start(self.rebar, False, False, 0)
 
         self.b_back = ToolBtn('tb-back', 'Back', self.go_back)
@@ -672,6 +714,7 @@ class Console:
         self.b_tree = ToggleBtn('tb-showtree', 'Show/Hide Console Tree/Favorites',
                                 self.set_tree_visible)
         self.b_props = ToolBtn('tb-properties', 'Properties', self.do_properties)
+        self.b_print = ToolBtn('tb-print', 'Print', lambda: self.view.print_())
         self.b_refresh = ToolBtn('tb-refresh', 'Refresh', self.do_refresh)
         self.b_export = ToolBtn('tb-export', 'Export List', self.do_export)
         self.b_help = ToolBtn('tb-help', 'Help', self.do_help)
@@ -680,7 +723,7 @@ class Console:
         for it in self.std_items:
             self.toolbar.insert(it, -1)
         self.verb_sep = Gtk.SeparatorToolItem()
-        for it in (self.b_props, self.b_refresh, self.b_export, self.verb_sep, self.b_help):
+        for it in (self.b_props, self.b_print, self.b_refresh, self.b_export, self.verb_sep, self.b_help):
             self.toolbar.insert(it, -1)
         self.snap_items = []
 
@@ -691,21 +734,9 @@ class Console:
         self.treestore = Gtk.TreeStore(object, str, object)
         self.tree = Gtk.TreeView(model=self.treestore)
         self.tree.set_search_column(1)
-        self.tree.set_headers_visible(False)
-        self.tree.set_enable_tree_lines(True)
-        self.tree.set_show_expanders(True)
-        self.tree.set_level_indentation(3)              # 19 px a level, as in the original
-        col = Gtk.TreeViewColumn()
-        pr = Gtk.CellRendererPixbuf()
-        pr.set_padding(1, 0)
-        tr = Gtk.CellRendererText()
-        tr.set_padding(2, 0)
-        col.pack_start(pr, False)
-        col.pack_start(tr, False)
-        w2kui.surface_attr(col, pr, 0)
-        col.add_attribute(tr, 'text', 1)
-        w2kui.tree_text_highlight(self.tree, col, tr)
-        self.tree.append_column(col)
+        # the first item of a console has no [+]; an open folder shows the open picture
+        w2klist.tree(self.tree, root_lines=False,
+                     opened=lambda r: w2kicons.surface('folder-open') if r[2] is not None and r[2].icon == 'folder' else None)
         self.tree.connect('test-expand-row', self._expand)
         self.tree.get_selection().connect('changed', self._tree_sel)
         self.tree.connect('button-press-event', self._tree_button)
@@ -716,7 +747,7 @@ class Console:
         self.treenb = Gtk.Notebook()
         self.treenb.get_style_context().add_class('w2k-tab-tree')
         self.treenb.append_page(self.treesw, Gtk.Label(label='Tree'))
-        self.treenb.set_size_request(150, -1)
+        self.treenb.set_size_request(60, -1)
         self.paned.pack1(self.treenb, False, False)
         self.right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         # MMC description bar: sunken strip above the result pane (off unless asked for)
@@ -732,7 +763,7 @@ class Console:
         self.descbar.set_visible(show_desc)
         self.right.pack_start(self.descbar, False, False, 0)
         self.paned.pack2(self.right, True, False)
-        self.paned.set_position(int(size[0] * 0.36))
+        self.paned.set_position(178)              # as wide as mmc makes it at first
         vb.pack_start(self.paned, True, True, 0)
 
         self.statusbar = w2kui.StatusBar((0, 133, 85))
@@ -935,6 +966,12 @@ class Console:
                 self.tree.get_selection().select_iter(it)
 
     # ---- verbs ------------------------------------------------------------------------
+    for_tree = False                                # the menu being filled was opened on the item in the tree
+
+    def on_line(self):
+        """The command is about the marked line of the list: then the menu leaves out what belongs to the item in the tree"""
+        return not self.for_tree and isinstance(self.view, ListView) and self.view.selected() is not None and not (self.tree_visible and self.tree.has_focus())
+
     def scoped(self):
         """The command is about the item in the tree, not about a line of the list"""
         return self.tree_visible and self.tree.has_focus() and hasattr(self.view, 'scope_properties')
@@ -1001,14 +1038,16 @@ class Console:
 
     def action_items(self, scope=False):
         v = self.view
+        self.for_tree = scope
         items = []
         if v is not None:
             items += [i for i in v.actions()]
         if items and items[-1] is not SEP:
             items.append(SEP)
-        if v is not None and v.can_refresh:
+        own = self.popped and getattr(v, 'own_popup', False)     # the menu of one volume holds only its own commands
+        if v is not None and v.can_refresh and not own:
             items.append(('Re_fresh', self.do_refresh, True))
-        if v is not None and v.can_export:
+        if v is not None and v.can_export and not own and not self.on_line():
             items.append(('E_xport List...', self.do_export, True))
         if items and items[-1] is not SEP:
             items.append(SEP)
@@ -1041,8 +1080,12 @@ class Console:
         items.append(('C_ustomize...', self.customize, True))
         return items
 
+    popped = False                                  # the menu being filled is the one of the right mouse button in the list
+
     def popup_action_menu(self, ev, scope=False):
+        self.popped = not scope
         m = build_menu(self.action_items(scope))
+        self.popped = False
         m.attach_to_widget(self.top, None)
         m.popup_at_pointer(ev)
 
@@ -1091,18 +1134,18 @@ class Console:
     # ---- UI state ---------------------------------------------------------------------
     def _rebuild_snap_toolbar(self):
         for it in self.snap_items:
-            self.toolbar.remove(it)
+            self.snapbar.remove(it)
         self.snap_items = []
         tb = self.view.toolbar() if self.view and self.snap_tools else []
         if tb:
-            sep = Gtk.SeparatorToolItem()
-            self.toolbar.insert(sep, -1)
-            self.snap_items.append(sep)
             for icon, tip, cb, sens in tb:
                 b = ToolBtn(icon, tip, cb)
                 b.sens_fn = sens
-                self.toolbar.insert(b, -1)
+                self.snapbar.insert(b, -1)
                 self.snap_items.append(b)
+            for w in self.snapband.get_children():
+                w.show_all()
+        self.snapband.set_visible(bool(tb))
         self.toolbar.show_all()
 
     def node_tools(self):
@@ -1123,6 +1166,7 @@ class Console:
         self.b_props.set_visible(bool(v and v.has_properties()))
         self.b_props.set_sensitive(bool(v and v.can_properties()))
         self.b_refresh.set_visible(bool(v and v.can_refresh))
+        self.b_print.set_visible(bool(v and v.can_print))
         self.b_export.set_visible(bool(v and v.can_export))
         self.verb_sep.set_visible(bool(v and (v.has_properties() or v.can_refresh or v.can_export)))
         for b in self.snap_items:

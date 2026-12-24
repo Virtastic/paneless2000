@@ -58,7 +58,7 @@ entry.ment2k-rename { border: 1px solid #000000; border-radius: 0; padding: 0 1p
 .ment2k-explorer label.ment2k-plain { padding: 0; }
 .ment2k-paneheader { background: #d4d0c8; }
 paned.ment2k-split { padding: 0; margin: 0; }
-paned.ment2k-split > separator { min-width: 4px; background-image: none; background-color: #d4d0c8; }
+paned.ment2k-split > separator { min-width: 4px; background-image: none; -gtk-icon-source: none; background-color: #d4d0c8; }
 """
 
 
@@ -229,7 +229,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         rebar.pack_start(Etched(), False, False, 0)
         self.band_tb = FaceBox()
         self.band_tb.pack_start(Grip(), False, False, 0)
-        self.band_tb.pack_start(Spacer(2), False, False, 0)
+        self.band_tb.pack_start(Spacer(1), False, False, 0)
         self._build_toolbar(self.band_tb)
         self.sep_tb = Etched()
         rebar.pack_start(self.band_tb, False, False, 0)
@@ -324,7 +324,18 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     def _draw_rebar_edge(self, w, cr):
         # the rebar sits in an etched rectangle: grey/white columns on the right (the grips draw the left)
         a = w.get_allocation()
-        D.etched_v(cr, a.width - 2, 0, a.height)
+        D.etched_v(cr, a.width - 2, 0, a.height - 1)
+        # each band's own etched frame laps over the lines above and below it by one pixel
+        for band in (self.band_menu, self.band_tb, self.band_addr):
+            if not band.get_visible():
+                continue
+            b = band.get_allocation()
+            y = b.y - a.y
+            D.fill(cr, 0, y - 1, 1, 1, D.SHADOW)
+            if y + b.height + 2 < a.height:
+                D.fill(cr, 1, y + b.height, 1, 1, D.HILIGHT)
+                if band is self.band_menu:
+                    D.fill(cr, self.throbber.get_allocation().x - a.x - 1, y + b.height, 1, 1, D.HILIGHT)
         return False
 
     # ------------------------------------------------------------------------------ menus
@@ -766,12 +777,12 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self._update_tb()
         self._update_webview_visibility()
 
-    def _pack_bar(self, bar):
+    def _pack_bar(self, bar, width=0):
         self.paned.pack1(bar, False, False)
         # measured on wh-win2000_03.png: Folders bar 196 of a 672 px client (0.29)
         ww = self.get_allocated_width() if self.get_allocated_width() > 100 else self.get_default_size()[0]
-        self.paned.set_position(max(150, int(ww * 0.29)))
-        self._tree_auto = True
+        self.paned.set_position(width or max(150, int(ww * 0.29)))      # the Search bar has a width of its own
+        self._tree_auto = not width
 
     def set_history(self, on):
         if on == self.hist_on:
@@ -1014,6 +1025,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self._pending_select = child
 
     def _on_go_text(self, ab, text):
+        if self.uri and text == ns.win_path(self.uri):       # Enter on the address as it stands
+            self.refresh()
+            return
         u = ns.vfolder_named(text) or ns.parse_address(text)
         if u is None:
             m = _re.match(r'^\s*([A-Za-z]):\\?\s*$', text)      # a stick that has not been opened yet
@@ -1183,7 +1197,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------------------ status bar + pane
     def _is_fs(self):
-        return bool(self.uri) and (self.uri.startswith('file:') or self.uri in (ns.DESKTOP,)) and \
+        return bool(self.uri) and (self.uri.startswith('file:') or self.uri == ns.DESKTOP or self.uri.split(':', 1)[0] in ns.SERVERS) and \
             self.uri not in (ns.CONTROLPANEL,)
 
     def _has_files(self):
@@ -1227,7 +1241,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 except OSError:
                     pass
             fsize = sum(it.size for it in items if not it.is_dir and it.size > 0)
-            if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK, ns.FOUND) or (uri == ns.DESKTOP):
+            if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK, ns.DESKTOP) or uri == ns.FOUND and not items:
                 stext = ''
             else:
                 stext = ns.fmt_bytes(fsize)
@@ -1237,7 +1251,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self.status.set_fixed_simple('%d object(s)' % len(items))
             return
         self.status.set_fixed_simple(None)
-        self.status.set(text, stext, '' if uri.startswith('trash:') else 'My Computer')
+        # Search Results: one part until something is found, then three (shell2/refs/sams-search-results.jpg)
+        self.status.set(text, stext, None if uri == ns.FOUND and not items else '' if uri.startswith('trash:') else 'My Computer')
 
     def _on_selection(self):
         self._update_status()

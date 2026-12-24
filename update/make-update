@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(HERE, 'target'))
 import debfile                                                                          # noqa: E402
 PROJECT = os.path.dirname(HERE)
 RELEASES = os.environ.get('W2K_RELEASES', HERE + '/releases')      # tests keep their made-up releases out of the project
+STAY = {'xubuntu-docs'}          # left out of newer images only to save room: stays on a machine that has it (taking an update off again could not bring it back)
 LAYER, LOWER = 'minimal.standard.ment2k', ('minimal.standard', 'minimal')
 RELFILE = '/usr/share/ment2k/release'
 RULES = {k: [re.compile(x) for x in v] for k, v in json.load(open(HERE + '/rules.json')).items() if k != '_'}
@@ -240,7 +241,9 @@ def main():
     dirs = o.debs + sorted(glob.glob(PROJECT + '/*/debs') + glob.glob(PROJECT + '/*/*/debs'))
     for pk in allp:
         n, was = new['pkgs'].get(pk), {str(r['release']): r['pkgs'][pk][0] if pk in r['pkgs'] else '-' for r in olds}
-        if n is None: drop.append(pk); continue
+        if n is None:
+            if pk not in STAY: drop.append(pk)
+            continue
         if all(pk in r['pkgs'] and (r['pkgs'][pk][0], r['pkgs'][pk][3]) == (n[0], n[3]) for r in olds): continue
         if n[0] in was.values() and any(pk in r['pkgs'] and r['pkgs'][pk][0] == n[0] and r['pkgs'][pk][3] != n[3] for r in olds): say('  %s %s was built again under the same version: goes in by its contents' % (pk, n[0]))
         md5s = {}

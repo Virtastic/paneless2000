@@ -394,10 +394,51 @@ static gboolean button_draw(gpointer w, gpointer cr)
         if (g_type_check_instance_is_a(child, gtk_label_get_type())) {      /* round the text, not the whole width */
             gtk_label_get_layout_offsets(child, &r.x, &r.y);
             pango_layout_get_pixel_size(gtk_label_get_layout(child), &r.width, &r.height);
-            r.x--; r.y--; r.width += 2; r.height += 2;
+            r.x--; r.y--; r.width += 2; r.height += 3;      /* 16 px for one line: room for the underlined letter (4 real pictures) */
         }
         dotted_rect(cr, r.x - a.x, r.y - a.y, r.width, r.height);
     }
+    return ret;
+}
+
+extern gboolean gtk_label_get_use_underline(gpointer label), gtk_widget_is_sensitive(gpointer w), gtk_window_get_mnemonics_visible(gpointer window);
+extern const gchar *gtk_label_get_label(gpointer label);
+extern gpointer gtk_widget_get_toplevel(gpointer w);
+extern void pango_layout_index_to_pos(gpointer layout, int index, Rect *pos);
+extern int pango_layout_get_baseline(gpointer layout);
+
+/* The underlined letter of a greyed text: GTK leaves it out, Windows draws it like the text, grey with a white shadow */
+static gboolean label_draw(gpointer w, gpointer cr)
+{
+    gboolean ret = 0;
+    if (!gtk_widget_is_sensitive(w) && gtk_label_get_use_underline(w) && !gtk_label_get_use_markup(w)) {
+        gpointer top = gtk_widget_get_toplevel(w), lay;
+        const gchar *t = gtk_label_get_label(w);
+        int i, n = 0, x, y, k;
+        for (i = 0; t && t[i]; i++, n++) {
+            if (t[i] == '_' && t[++i] != '_')
+                break;
+        }
+        if (t && t[i] && i && top && g_type_check_instance_is_a(top, gtk_window_get_type()) && gtk_window_get_mnemonics_visible(top)) {
+            Rect a, p;
+            lay = gtk_label_get_layout(w);
+            gtk_widget_get_allocation(w, &a);
+            gtk_label_get_layout_offsets(w, &x, &y);
+            pango_layout_index_to_pos(lay, n, &p);
+            if (p.y / 1024 == 0) {                                      /* a letter in the first line */
+                x += (p.x + 512) / 1024 - a.x;
+                y += (pango_layout_get_baseline(lay) + 512) / 1024 + 1 - a.y;
+                cairo_save(cr);
+                for (k = 1; k >= 0; k--) {
+                    cairo_set_source_rgb(cr, k ? 1 : 128 / 255., k ? 1 : 128 / 255., k ? 1 : 128 / 255.);
+                    cairo_rectangle(cr, x + k, y + k, (p.width + 512) / 1024, 1);
+                    cairo_fill(cr);
+                }
+                cairo_restore(cr);
+            }
+        }
+    }
+    g_signal_chain_from_overridden_handler(w, cr, &ret);
     return ret;
 }
 
@@ -602,6 +643,7 @@ void gtk_module_init(gint *argc, gchar ***argv)
     g_type_class_ref(gtk_accel_label_get_type());
     g_signal_override_class_handler("draw", gtk_button_get_type(), (GCallback)button_draw);
     g_signal_override_class_handler("draw", gtk_scrollbar_get_type(), (GCallback)scrollbar_draw);
+    g_signal_override_class_handler("draw", gtk_label_get_type(), (GCallback)label_draw);
     g_signal_override_class_handler("draw", gtk_accel_label_get_type(), (GCallback)accel_draw);
     g_type_class_ref(gtk_menu_get_type());
     g_signal_override_class_handler("show", gtk_menu_get_type(), (GCallback)menu_show);

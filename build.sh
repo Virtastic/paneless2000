@@ -40,6 +40,7 @@ cleanup() {
   set +e
   for p in run dev/pts dev sys proc; do mountpoint -q "$ROOT/$p" && umount -l "$ROOT/$p"; done
   mountpoint -q "$ROOT" && um "$ROOT"
+  for p in a b std min; do mountpoint -q "$WORK/cmp/$p" && um "$WORK/cmp/$p"; done
   for p in std min iso; do mountpoint -q "$M/$p" && um "$M/$p"; done
 }
 trap cleanup EXIT
@@ -96,13 +97,13 @@ cp -a "$HERE/sounds" "$STAGE/sounds"
 mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
 mkdir -p "$STAGE/fidelity4" && cp -a "$HERE/fidelity4/fix-caption-gradient.py" "$STAGE/fidelity4/"   # Win2K caption gradient
 
-mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+ment2k10_*.deb "$STAGE/hidpi2/marco/debs/" \
-  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k10 only, older ones may lie next to it (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k5 (taskbar2's +ment2k3, 2007 flashing buttons, 2008, 2009 Quick Launch takes, moves and loses icons)
+mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+ment2k11_*.deb "$STAGE/hidpi2/marco/debs/" \
+  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k11 only, older ones may lie next to it (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k5 (taskbar2's +ment2k3, 2007 flashing buttons, 2008, 2009 Quick Launch takes, moves and loses icons)
 mkdir -p "$STAGE/syserr" && cp -a "$HERE/syserr/rootfs" "$STAGE/syserr/"
 mkdir -p "$STAGE/panelmenus" && rsync -a --exclude __pycache__ "$HERE/panelmenus/rootfs" "$STAGE/panelmenus/"
 mkdir -p "$STAGE/taskbar3" && rsync -a --exclude __pycache__ "$HERE/taskbar3/rootfs" "$STAGE/taskbar3/"
 mkdir -p "$STAGE/animations" && rsync -a --exclude __pycache__ "$HERE/animations/rootfs" "$STAGE/animations/"
-mkdir -p "$STAGE/dragicons" && cp -a "$HERE/dragicons/rootfs" "$HERE/dragicons/xfdesktop/debs" "$STAGE/dragicons/"   # dragging icons; xfdesktop4 +ment2k1
+mkdir -p "$STAGE/dragicons" && cp -a "$HERE/dragicons/rootfs" "$HERE/dragicons/xfdesktop/debs" "$STAGE/dragicons/"   # dragging icons; xfdesktop4 +ment2k2 (3001, 3002 centred names)
 mkdir -p "$STAGE/tray" && cp -a "$HERE/tray/rootfs" "$STAGE/tray/"
 mkdir -p "$STAGE/appsnew" && rsync -a --exclude __pycache__ "$HERE/appsnew/rootfs" "$STAGE/appsnew/"
 mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
@@ -123,7 +124,6 @@ mkdir -p "$STAGE/shellnet" && rsync -a --exclude __pycache__ "$HERE/shellnet/roo
 mkdir -p "$STAGE/winupdate" && rsync -a --exclude __pycache__ "$HERE/winupdate/rootfs" "$STAGE/winupdate/"
 mkdir -p "$STAGE/futureapps" && cp -a "$HERE/futureapps/rootfs" "$STAGE/futureapps/"
 mkdir -p "$STAGE/shellfolders" && cp -a "$HERE/shellfolders/rootfs" "$STAGE/shellfolders/"
-mkdir -p "$STAGE/discordwin" && rsync -a --exclude __pycache__ "$HERE/discordwin/rootfs" "$STAGE/discordwin/"
 rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/cpl2/" "$STAGE/cpl2/"
 rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/screensavers/" "$STAGE/screensavers/"
 rsync -a --exclude screenshots --exclude refs --exclude games-overlay "$HERE/apps2/" "$STAGE/apps2/"
@@ -143,6 +143,7 @@ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/security/" 
 rsync -a --exclude screenshots --exclude research "$HERE/fonts/" "$STAGE/fonts/"
 rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/startmenu/" "$STAGE/startmenu/"
 rsync -a "$HERE/installer/rootfs" "$STAGE/installer/"
+mkdir -p "$STAGE/slim" && cp -a "$HERE/slim/drop-snaps.py" "$STAGE/slim/"
 mkdir -p "$STAGE/perf" && cp -a "$HERE/perf/rootfs" "$STAGE/perf/"
 cp -a "$HERE/gtk4/theme/gtk-4.0" "$STAGE/gtk-4.0"
 rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
@@ -197,12 +198,32 @@ echo "== packing $LAYER.squashfs"
 rm -f "$OUT/$LAYER.squashfs"
 mksquashfs "$UPPER" "$OUT/$LAYER.squashfs" -comp xz -b 1M -noappend -xattrs -quiet -mem 3G -processors 16
 du -sb "$UPPER" | cut -f1 > "$OUT/$LAYER.size.layer"
-echo $(( $(cat "$M/iso/casper/minimal.standard.size") + $(cat "$OUT/$LAYER.size.layer") )) > "$OUT/$LAYER.size"
+
+echo "== stock layers without the files our layer hides"      # see slim/strip-hidden.py
+SLIM="${WORK:?}/slimtree"; rm -rf "${WORK:?}/cmp"; mkdir -p "$WORK/cmp/a" "$WORK/cmp/b" "$WORK/cmp/std" "$WORK/cmp/min"
+for l in minimal minimal.standard; do
+  rm -rf "$SLIM" "$OUT/$l.squashfs"
+  unsquashfs -q -n -d "$SLIM" "$M/iso/casper/$l.squashfs"
+  freed="$(python3 -I "$HERE/slim/strip-hidden.py" "$SLIM" "$UPPER")"
+  [ $l = minimal.standard ] || freed=$(( freed + $(python3 -I "$HERE/slim/strip-hidden.py" "$SLIM" "$M/std") ))
+  mksquashfs "$SLIM" "$OUT/$l.squashfs" -comp xz -b 1M -noappend -xattrs -quiet -mem 3G -processors 16
+  echo $(( $(cat "$M/iso/casper/$l.size") - freed )) > "$OUT/$l.size"
+  if [ $l = minimal ]; then d=min; else d=std; fi
+  mount -o loop,ro "$OUT/$l.squashfs" "$WORK/cmp/$d"
+done
+rm -rf "$SLIM"
+mount -t overlay overlay -o "ro,lowerdir=$UPPER:$M/std:$M/min" "$WORK/cmp/a"
+mount -t overlay overlay -o "ro,lowerdir=$UPPER:$WORK/cmp/std:$WORK/cmp/min" "$WORK/cmp/b"
+same=0; python3 -I "$HERE/slim/same-tree.py" "$WORK/cmp/a" "$WORK/cmp/b" || same=1
+um "$WORK/cmp/a"; um "$WORK/cmp/b"; um "$WORK/cmp/std"; um "$WORK/cmp/min"; rm -rf "${WORK:?}/cmp"
+[ $same = 0 ] || exit 1
+echo $(( $(cat "$OUT/minimal.standard.size") + $(cat "$OUT/$LAYER.size.layer") )) > "$OUT/$LAYER.size"
 
 echo "== live layer: package database and caches of our layer"      # see live/merge-dpkg.py
 LIVE="${WORK:?}/live"; rm -rf "$LIVE" "${WORK:?}/liveovl"; mkdir -p "$WORK/liveovl"
 unsquashfs -q -n -d "$LIVE" "$M/iso/casper/minimal.standard.live.squashfs"
 python3 -I "$HERE/live/merge-dpkg.py" "$M/std" "$UPPER" "$LIVE"
+python3 -I "$HERE/slim/drop-snaps.py" "$LIVE" bare firefox firmware-updater gnome-46-2404 gtk-common-themes mesa-2404 snap-store snapd-desktop-integration thunderbird
 mount -t overlay overlay \
   -o "lowerdir=$UPPER:$M/std:$M/min,upperdir=$LIVE,workdir=$WORK/liveovl,redirect_dir=off,metacopy=off,index=off,xino=off" "$ROOT"
 mount -t tmpfs tmpfs "$ROOT/run"
@@ -257,6 +278,10 @@ grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "grub.cfg 
 "$HERE/grub/iso/apply-iso.sh" "$OUT"     # NTLDR menu; kernel lines kept verbatim
 grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "NTLDR rewrite lost layerfs-path"; exit 1; }
 
+python3 -I "$HERE/slim/pool-dups.py" "$M/iso" "$UPPER/var/lib/dpkg/status" > "$OUT/pool-drop"      # install packages that are in the system already
+while read -r f; do [ -f "$M/iso$f" ] || { echo "not on the disc: $f"; exit 1; }; done < "$OUT/pool-drop"
+mapfile -t DROP < "$OUT/pool-drop"
+
 # The live session checks the medium against /md5sum.txt (casper-md5check): list what is really on this ISO
 python3 -I - "$M/iso/md5sum.txt" "$OUT" "$LAYER" "$HERE/grub/theme/ntldr" > "$OUT/md5sum.txt" <<'EOF'
 import hashlib, os, sys
@@ -272,11 +297,13 @@ for line in open(src):
     h, _, p = line.rstrip("\n").partition("  ")
     sums[p] = h
 sums.pop("./casper/minimal.standard.live.squashfs", None)            # replaced by ours
+for p in open(f"{out}/pool-drop").read().split("\n"):
+    sums.pop("." + p, None)
 for e in ("size", "manifest", "manifest.full"):          # the -move lines below
     old = f"./casper/minimal.standard.live.{e}"
     if old in sums:
         sums[f"./casper/{layer}.live.{e}"] = sums.pop(old)
-new = {f"./casper/{n}": f"{out}/{n}" for n in (f"{layer}.squashfs", f"{layer}.live.squashfs", f"{layer}.size", "install-sources.yaml", "initrd")}
+new = {f"./casper/{n}": f"{out}/{n}" for n in ("minimal.squashfs", "minimal.size", "minimal.standard.squashfs", "minimal.standard.size", f"{layer}.squashfs", f"{layer}.live.squashfs", f"{layer}.size", "install-sources.yaml", "initrd")}
 new.update({f"./boot/grub/{n}": f"{out}/{n}" for n in ("grub.cfg", "loopback.cfg") if os.path.exists(f"{out}/{n}")})
 for root, _, files in os.walk(theme):
     for n in files:
@@ -295,7 +322,11 @@ xorriso -indev "$SRC_ISO" -outdev "$OUT_ISO" \
   -volid "$VOLID" \
   -map "$OUT/$LAYER.squashfs" "$C/$LAYER.squashfs" \
   -map "$OUT/$LAYER.size" "$C/$LAYER.size" \
-  -rm "$C/minimal.standard.live.squashfs" -- \
+  -map "$OUT/minimal.standard.squashfs" "$C/minimal.standard.squashfs" \
+  -map "$OUT/minimal.standard.size" "$C/minimal.standard.size" \
+  -map "$OUT/minimal.squashfs" "$C/minimal.squashfs" \
+  -map "$OUT/minimal.size" "$C/minimal.size" \
+  -rm "$C/minimal.standard.live.squashfs" "${DROP[@]}" -- \
   -map "$OUT/$LAYER.live.squashfs" "$C/$LAYER.live.squashfs" \
   -move "$C/minimal.standard.live.size" "$C/$LAYER.live.size" \
   -move "$C/minimal.standard.live.manifest" "$C/$LAYER.live.manifest" \

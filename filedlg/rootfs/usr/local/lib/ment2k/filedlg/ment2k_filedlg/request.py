@@ -29,7 +29,7 @@ class Filter:
         m = re.search(r'\((\.[\w.]+(?:[;,] ?\.[\w.]+)*)\)$', self.name)     # LibreOffice: "Word Document (.doc)"
         if m:
             return self.name[:m.start(1)] + '; '.join('*' + e for e in re.split('[;,] ?', m[1])) + ')'
-        if globs and '(' not in self.name and len(globs) <= 4:
+        if globs and globs != ['*'] and '(' not in self.name and len(globs) <= 4:      # "All Files" stands alone, as Notepad's does
             return '%s (%s)' % (self.name, ';'.join(globs))
         return self.name
 

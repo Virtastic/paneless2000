@@ -1,0 +1,352 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-help
++++ b/everyday/rootfs/usr/local/bin/ment2k-help
+@@ -26,7 +26,7 @@
+ 
+ gi.require_version("Gtk", "3.0")
+ gi.require_version("Gdk", "3.0")
+-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
++from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+ 
+ try:
+     gi.require_version("WebKit2", "4.1")
+@@ -63,6 +63,29 @@
+         return None
+ 
+ 
++def greyed(pb):
++    """a toolbar picture that cannot be used, as Windows draws it: black becomes grey with a white edge below right, the rest goes"""
++    w, h, n, rs, px = pb.get_width(), pb.get_height(), pb.get_n_channels(), pb.get_rowstride(), pb.get_pixels()
++    out = bytearray(w * h * 4)
++
++    def black(x, y):
++        o = y * rs + x * n
++        return 0 <= x < w and 0 <= y < h and px[o:o + 3] == b"\0\0\0" and (n < 4 or px[o + 3])
++    for y in range(h):
++        for x in range(w):
++            c = b"\x80\x80\x80\xff" if black(x, y) else b"\xff\xff\xff\xff" if black(x - 1, y - 1) else None
++            if c:
++                out[(y * w + x) * 4:(y * w + x) * 4 + 4] = c
++    return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(out)), GdkPixbuf.Colorspace.RGB, True, 8, w, h, w * 4)
++
++
++def mnemonic(text):
++    """hh.exe always underlines its letters, also before Alt is pressed"""
++    lab = Gtk.Label()
++    lab.set_markup_with_mnemonic(re.sub(r"_(.)", r"<u>_\1</u>", html.escape(text)))
++    return lab
++
++
+ # ---------------------------------------------------------------------------- topics
+ def load_contents():
+     """contents.txt: indentation (2 spaces) = level; 'Title|file.htm' = topic, 'Title' = book."""
+@@ -311,18 +334,49 @@
+             self._insert(data)
+ 
+ 
++class TitleCell(Gtk.CellRendererText):
++    """a title in the Contents tree: only the words are highlighted, with Windows' dotted frame while the tree has the keyboard"""
++
++    def do_render(self, cr, widget, _background, cell, flags):
++        lay = widget.create_pango_layout(self.get_property("text") or "")
++        w, h = lay.get_pixel_size()
++        x, y = cell.x, cell.y
++        cr.set_source_rgb(0, 0, 0)
++        if flags & Gtk.CellRendererState.SELECTED:
++            w += 4
++            cr.set_source_rgb(10 / 255, 36 / 255, 106 / 255)
++            cr.rectangle(x, y, w, cell.height)
++            cr.fill()
++            if widget.has_focus():
++                for on, c in ((0, (0, 0, 0)), (1, (245 / 255, 219 / 255, 149 / 255))):
++                    cr.set_source_rgb(*c)
++                    for k in range(w):
++                        for r in (0, cell.height - 1):
++                            if (k + r) % 2 == on:
++                                cr.rectangle(x + k, y + r, 1, 1)
++                    for r in range(cell.height):
++                        for k in (0, w - 1):
++                            if (k + r) % 2 == on:
++                                cr.rectangle(x + k, y + r, 1, 1)
++                    cr.fill()
++            cr.set_source_rgb(1, 1, 1)
++        cr.move_to(x + 2, y + (cell.height - h) // 2)
++        PangoCairo.show_layout(cr, lay)
++
++
+ # ------------------------------------------------------------------------ the window
+ class HelpWindow(Gtk.Window):
+     def __init__(self, start="start.htm"):
+         super().__init__(title="Windows 2000")
+-        self.set_default_size(544, 425)     # 550x450 with the frame
++        self.set_default_size(542, 423)     # 550x450 with the frame
+         self.set_wmclass("hh", "HH")
+-        self.set_icon_name("help-browser")
++        self.set_icon_name("ment2k-hh")          # hh.exe's own; the book stays Help's picture on the Start menu
+         self.topics = scan_topics()
+         self.history, self.hpos = [], -1
+         self.current = None
+ 
+         vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
++        vb.get_style_context().add_class("ment2k-hh")
+         self.add(vb)
+         vb.pack_start(self.build_toolbar(), False, False, 0)
+         self.paned = Gtk.Paned()
+@@ -330,16 +384,16 @@
+         vb.pack_start(self.paned, True, True, 0)
+         self.nav = self.build_nav()
+         self.paned.pack1(self.nav, False, False)
+-        self.paned.set_position(248)
++        self.paned.set_position(250)
+ 
+         frame = Gtk.Frame()
+         frame.set_shadow_type(Gtk.ShadowType.IN)
+-        frame.set_margin_top(1)
+-        frame.set_margin_end(0)
+-        frame.set_margin_bottom(0)
++        frame.get_style_context().add_class("ment2k-hh-pane")
+         if WebKit2:
+             self.web = WebKit2.WebView()
+             self.web.connect("decide-policy", self.on_policy)
++            # drawn by GTK like the rest: on the graphics card a closed menu left a grey hole in the page
++            self.web.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
+             frame.add(self.web)
+         else:
+             self.web = None
+@@ -359,13 +413,16 @@
+         img = Gtk.Image()
+         cold, hot = icon(name), icon(name, True)
+         set_img(img, cold)
++        box.set_margin_top(1)
+         box.pack_start(img, False, False, 0)
+-        lab = Gtk.Label.new_with_mnemonic(label)
++        lab = mnemonic(label)
+         box.pack_start(lab, False, False, 0)
+         b.add(box)
+-        b.set_size_request(52, 35)
++        b.set_size_request(55, 39)
++        b.set_can_focus(False)
+         b.connect("enter-notify-event", lambda *_: set_img(img, hot or cold))
+         b.connect("leave-notify-event", lambda *_: set_img(img, cold))
++        b.connect("notify::sensitive", lambda *_: set_img(img, cold if b.get_sensitive() else greyed(cold)))
+         b.connect("clicked", cb)
+         b.img, b.lab, b.icons = img, lab, (cold, hot)
+         return b
+@@ -373,7 +430,7 @@
+     def build_toolbar(self):
+         bar = Gtk.Box(spacing=0)
+         bar.get_style_context().add_class("ment2k-hh-toolbar")
+-        self.b_hide = self.tool("hide", "Hide", self.on_hide)
++        self.b_hide = self.tool("show", "Hide", self.on_hide)
+         self.b_back = self.tool("back", "Back", lambda *_: self.go(-1))
+         self.b_fwd = self.tool("forward", "Forward", lambda *_: self.go(1))
+         self.b_opt = self.tool("options", "_Options", self.on_options)
+@@ -381,17 +438,13 @@
+             self, WEB_HELP, Gdk.CURRENT_TIME))
+         for b in (self.b_hide, self.b_back, self.b_fwd, self.b_opt, self.b_web):
+             bar.pack_start(b, False, False, 0)
+-        bar.set_margin_start(6)
+-        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-        box.pack_start(bar, False, False, 0)
+-        box.pack_start(sep, False, False, 0)
+-        return box
++        bar.set_size_request(-1, 40)
++        return bar
+ 
+     def on_hide(self, *_):
+         hidden = self.nav.get_visible()
+         self.nav.set_visible(not hidden)
+-        name = "show" if hidden else "hide"
++        name = "hide" if hidden else "show"      # the arrow into the page hides, the one out of it shows
+         b = self.b_hide
+         b.icons = (icon(name), icon(name, True))
+         set_img(b.img, b.icons[0])
+@@ -421,26 +474,32 @@
+     def build_nav(self):
+         nb = Gtk.Notebook()
+         nb.get_style_context().add_class("ment2k-help-tabs")
+-        nb.set_margin_start(4)
+-        nb.set_margin_top(5)
+-        nb.set_margin_bottom(4)
+-        nb.set_margin_end(2)
+-        nb.append_page(self.build_contents(), Gtk.Label.new_with_mnemonic("Co_ntents"))
+-        nb.append_page(self.build_index(), Gtk.Label.new_with_mnemonic("_Index"))
+-        nb.append_page(self.build_search(), Gtk.Label.new_with_mnemonic("_Search"))
+-        nb.append_page(self.build_favorites(), Gtk.Label.new_with_mnemonic("Favor_ites"))
++        nb.set_margin_top(6)
++        nb.set_margin_end(4)
++        for page, text in ((self.build_contents(), "_Contents"), (self.build_index(), "I_ndex"),
++                           (self.build_search(), "_Search"), (self.build_favorites(), "Favor_ites")):
++            lab = mnemonic(text)
++            lab.set_halign(Gtk.Align.START)
++            nb.append_page(page, lab)
+         self.notebook = nb
+-        return nb
++        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
++        line = Gtk.Box()
++        line.get_style_context().add_class("ment2k-hh-line")
++        line.set_size_request(-1, 2)
++        box.pack_start(line, False, False, 0)
++        box.pack_start(nb, True, True, 0)
++        return box
+ 
+     def build_contents(self):
+         self.tree_store = Gtk.TreeStore(GdkPixbuf.Pixbuf, str, str)
+         self.book, self.book_open, self.page = icon("book", sub="tree"), icon("book-open", sub="tree"), \
+             icon("topic", sub="tree")
++        self.home = icon("home", sub="tree")
+ 
+         def add(parent, nodes):
+             for n in nodes:
+-                # Win2K: a topic at the top level ("Start Here") has the open book
+-                img = self.book if not n["file"] else self.page if parent else self.book_open
++                # Win2K: a topic at the top level ("Start Here") has the white open book
++                img = self.book if not n["file"] else self.page if parent else self.home
+                 it = self.tree_store.append(parent, [img,
+                                                      n["title"], n["file"] or ""])
+                 add(it, n["kids"])
+@@ -453,18 +512,15 @@
+         tv.get_style_context().add_class("ment2k-help-tree")
+         col = Gtk.TreeViewColumn()
+         r1 = Gtk.CellRendererPixbuf()
+-        r2 = Gtk.CellRendererText()
++        r2 = TitleCell()
++        r1.set_property("xalign", 0)
+         for r in (r1, r2):                    # hh.exe: rows of 16 px, only the text is highlighted
+             r.set_property("ypad", 0)
+-            r.set_fixed_size(-1, 16)
++            r.set_fixed_size(19 if r is r1 else -1, 16)
+ 
+-        def text_cell(_c, r, model, it, _d):
+-            sel = tv.get_selection().iter_is_selected(it)
+-            t = html.escape(model[it][1])
+-            r.set_property("markup", '<span background="#0a246a" foreground="#ffffff">%s</span>' % t if sel else t)
+-        col.set_cell_data_func(r2, text_cell)
+         col.pack_start(r1, False)
+         col.pack_start(r2, True)
++        col.add_attribute(r2, "text", 1)
+         if ment2k_crisp is not None:
+             ment2k_crisp.pixbuf_cells(col, r1, 0)
+         else:
+@@ -479,7 +535,7 @@
+             def width(it, depth, w=0):
+                 while it:
+                     rows[0].set_text(st[it][1], -1)
+-                    w = max(w, 18 * depth + 22 + rows[0].get_pixel_size()[0])
++                    w = max(w, 18 * depth + 23 + rows[0].get_pixel_size()[0])
+                     if tv.row_expanded(st.get_path(it)):
+                         w = max(w, width(st.iter_children(it), depth + 1))
+                     it = st.iter_next(it)
+@@ -496,8 +552,13 @@
+         sw = Gtk.ScrolledWindow()
+         sw.set_shadow_type(Gtk.ShadowType.IN)
+         sw.add(tv)
+-        sw.set_border_width(6)
+-        return sw
++        sw.set_margin_start(5)
++        sw.set_margin_end(5)
++        sw.set_margin_top(3)
++        sw.set_margin_bottom(5)
++        box = Gtk.Box()
++        box.pack_start(sw, True, True, 0)
++        return box
+ 
+     def on_select(self, sel):
+         model, it = sel.get_selected()
+@@ -758,11 +819,24 @@
+ 
+ 
+ CSS = b"""
+-.ment2k-hh-tool { padding: 1px 2px; border: 1px solid transparent; border-image: none;
++.ment2k-hh, .ment2k-hh * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
++.ment2k-hh-line { background-image: linear-gradient(to bottom, #808080 1px, #ffffff 1px); }
++notebook.ment2k-help-tabs > stack { margin: 0; padding: 4px; border: none; border-image: none; background-image: none;
++    box-shadow: inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #404040; }
++paned.ment2k-help-paned { padding: 0; border: none; }
++paned.ment2k-help-paned > separator { min-width: 4px; min-height: 0; margin: 0; padding: 0; border-image: none; background-color: #d4d0c8;
++    background-image: none; background-size: auto; border: none;
++    -gtk-icon-source: none;
++    box-shadow: inset 2px 2px #ffffff, inset 1px -2px #808080, inset 0 -1px #ffffff, inset 0 1px #808080; }   /* the last one lies on top */
++.ment2k-hh-pane, .ment2k-hh-pane > border { padding: 0; border: none; border-image: none; box-shadow: none; }
++.ment2k-hh-pane > border { padding: 2px; box-shadow: inset 2px 2px #404040, inset -2px -2px #d4d0c8, inset 1px 1px #808080, inset -1px -1px #ffffff; }
++.ment2k-hh-tool { margin: 0; padding: 1px 2px; border: 1px solid transparent; border-image: none;
+                  background-image: none; background-color: transparent; box-shadow: none; }
+ .ment2k-hh-tool:hover { border-color: #ffffff #808080 #808080 #ffffff; }
+ .ment2k-hh-tool:active { border-color: #808080 #ffffff #ffffff #808080; }
++.ment2k-hh-tool:disabled image { -gtk-icon-effect: none; -gtk-icon-shadow: none; opacity: 1; }
+ .ment2k-hh-tool:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
++treeview.view.ment2k-help-tree { padding: 0; -GtkTreeView-horizontal-separator: 0; }
+ treeview.view.ment2k-help-tree:selected, treeview.view.ment2k-help-tree:selected:focus {
+     background-color: #ffffff; color: #000000; }
+ .ment2k-help-topic, .ment2k-help-topic text { background-color: #ffffff; color: #000000; }
+@@ -804,6 +878,7 @@
+         w.set_title(w.topics[start]["title"])
+     w.connect("destroy", Gtk.main_quit)
+     w.show_all()
++    w.tree.grab_focus()
+     if index is not None:
+         w.notebook.set_current_page(1)
+         w.idx_entry.set_text(index)
+--- a/everyday/rootfs/usr/share/ment2k/help/topics/start.htm
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/start.htm
+@@ -1,6 +1,7 @@
+ <html><head><meta charset="utf-8"><title>Start Here</title><meta name="keywords" content="Start Here;home page;Windows Help"><link rel="stylesheet" href="w2khelp.css"></head>
+-<body class="start"><div class="redbar"></div><div class="startline"></div>
+-<p class="startlogo"><img src="images/w2klogo.png" alt="Windows 2000 Professional"></p>
++<body class="start"><div class="redbar"></div>
++<p class="startlogo"><img src="images/start-logo.png" alt="Microsoft Windows 2000 Professional"></p>
++<div class="startpeople"></div><div class="startline"></div>
+ <div class="starthere">Start Here</div>
+ <ul class="startlinks">
+ <li><a href="startmenu.htm">Find it fast</a></li>
+--- a/everyday/rootfs/usr/share/ment2k/help/topics/w2khelp.css
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/w2khelp.css
+@@ -9,29 +9,33 @@
+ .note { margin-left: 16px; }
+ .related { margin-top: 14px; }
+ table.keys td { font-size: 8pt; vertical-align: top; padding: 1px 12px 2px 0; }
+-/* Start Here page, positions measured on the real one (its three photographs are left out) */
+-body.start { margin: 0; position: relative; }
+-.redbar { background: #ff3300; height: 13px; }
+-.startlogo { margin: 7px 0 0 16px; height: 179px; }
+-.startlogo img { width: 216px; }
+-.startline { position: absolute; left: 66px; top: 74px; width: 56px; height: 160px; background: url(images/start-arrow.png) no-repeat; image-rendering: pixelated; }
+-.starthere { color: #ff3300; font: bold 19px/20px Arial, sans-serif; margin: 0 0 4px 127px; }
+-.startlinks { list-style: none; margin: 0 8px 0 126px; padding: 0; font-size: 11px; line-height: 13px; letter-spacing: .2px; }
+-.startlinks li { font-weight: bold; margin-bottom: 4px; padding-left: 16px; background: linear-gradient(#ff3300, #ff3300) 0 3px / 8px 9px no-repeat; }
++/* Start Here page: positions, sizes and pictures of the CD's own (ntdef_w.chm, default.htm), letters as pixel fonts of the CD's Arial and Verdana */
++body.start { margin: 0; }
++body.start > * { position: absolute; margin: 0; }
++body.start img, .startpeople, .startline { image-rendering: pixelated; }
++.redbar { left: 0; top: 0; width: 100%; height: 13px; background: #ff3300; }
++.startlogo { left: 10px; top: 20px; }
++.startlogo img { display: block; width: 227px; height: 66px; }
++.startpeople { left: 26px; top: 80px; width: 37px; height: 105px; background: url(images/start-people.png); }
++.startline { left: 63px; top: 72px; width: 62px; height: 163px; background: url(images/start-line.png); }
++.starthere { left: 128px; top: 198px; white-space: nowrap; color: #ff3300; font: bold 19px/22px "MENT2K Help Heading", Arial, sans-serif; }
++.startlinks { left: 128px; top: 223px; width: 52.5%; list-style: none; padding: 0; font: bold 11px/13px "MENT2K Help Links", Verdana, sans-serif; }
++.startlinks li { margin-bottom: 4px; padding-left: 15px; background: linear-gradient(#ff3300, #ff3300) 0 3px / 8px 9px no-repeat; }
+ .startlinks a:link, .startlinks a:visited { color: #003366; text-decoration: none; }
+-.copyright { text-align: center; margin: 18px 30px 0 0; font-size: 10px; line-height: 12px; letter-spacing: .3px; }
++.startlinks a:hover { color: #ff3300; text-decoration: underline; }
++.copyright { left: 25px; top: 352px; white-space: nowrap; text-align: center; font: 9px/12px "MENT2K Help Small", Verdana, sans-serif; }
+ /* Win2K scroll bar (WebKitGTK draws a modern one by itself); hh.exe always shows it */
+ html { overflow-y: scroll; }
+ ::-webkit-scrollbar { width: 16px; height: 16px; }
+-::-webkit-scrollbar-track { background: url(images/sb-track.png); image-rendering: pixelated; }
++::-webkit-scrollbar-track { background: url(images/sb-track.png) 0 1px; image-rendering: pixelated; }
+ ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button {
+-  background-color: #d4d0c8; border: 1px solid; border-color: #d4d0c8 #404040 #404040 #d4d0c8;
+-  box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080; }
++  background-color: #d4d0c8; border: none;
++  box-shadow: inset -1px -1px #404040, inset 1px 1px #d4d0c8, inset -2px -2px #808080, inset 2px 2px #ffffff; }
+ ::-webkit-scrollbar-thumb { min-height: 8px; }
+ ::-webkit-scrollbar-button:single-button { display: block; width: 16px; height: 16px; image-rendering: pixelated;
+-  background-repeat: no-repeat; background-position: -1px -1px; }
++  background-repeat: no-repeat; background-position: 0 0; }
+ ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url(images/sb-up.png); }
+ ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url(images/sb-down.png); }
+ ::-webkit-scrollbar-button:single-button:vertical:decrement:disabled { background-image: url(images/sb-up-off.png); }
+ ::-webkit-scrollbar-button:single-button:vertical:increment:disabled { background-image: url(images/sb-down-off.png); }
+-::-webkit-scrollbar-button:single-button:active { border-color: #808080; box-shadow: none; background-position: 0 0; }
++::-webkit-scrollbar-button:single-button:active { box-shadow: inset 0 0 0 1px #808080; background-position: 1px 1px; }

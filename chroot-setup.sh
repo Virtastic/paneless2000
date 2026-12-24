@@ -38,10 +38,11 @@ apt-get "${APT[@]}" install -y -qq --no-install-recommends "${avail[@]}" >/dev/n
 # Not Windows 2000 programs, and the owner does not want them (2026-12-22). Their own libraries go with the autoremove at the end.
 NOTWIN=()
 for p in hexchat hexchat-common hexchat-lua hexchat-perl hexchat-plugins hexchat-python3 gimp gimp-data libgimp-3.0-0 gir1.2-gimp-3.0 \
-         transmission-gtk transmission-common rhythmbox rhythmbox-data rhythmbox-plugins rhythmbox-plugin-alternative-toolbar librhythmbox-core10; do
+         transmission-gtk transmission-common rhythmbox rhythmbox-data rhythmbox-plugins rhythmbox-plugin-alternative-toolbar librhythmbox-core10 \
+         xubuntu-docs; do
   [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | cut -c1-2)" = ii ] && NOTWIN+=("$p")
 done
-[ ${#NOTWIN[@]} = 0 ] || apt-get "${APT[@]}" purge -y -qq "${NOTWIN[@]}" >/dev/null || echo "  !! HexChat, GIMP, Transmission or Rhythmbox could not be removed"
+[ ${#NOTWIN[@]} = 0 ] || apt-get "${APT[@]}" purge -y -qq "${NOTWIN[@]}" >/dev/null || echo "  !! HexChat, GIMP, Transmission, Rhythmbox or the Xubuntu help could not be removed"
 
 log "MENT2K theme files"
 install -d /usr/share/themes /usr/share/icons /usr/share/ment2k
@@ -187,7 +188,7 @@ chmod 755 /usr/local/lib/ment2k/theme-fixes/*.py /usr/local/lib/ment2k/theme-fix
 bash "$S/theme-fixes/apply.sh"
 
 log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
-# animations/ (staged as hidpi2/marco): +ment2k10 = 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
+# animations/ (staged as hidpi2/marco): +ment2k11 = 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
 # Flatpak windows) plus patch 1004 (caption icon at 2x = 16 px mini icon pixel-doubled)
 if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/marco/debs/*.deb >/dev/null; then
   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
@@ -663,7 +664,7 @@ cp -a "$S/sweep/rootfs/." /               # Map Network Drive, Add Network Place
 apt-get "${APT[@]}" install -y -qq --no-install-recommends samba smbclient >/dev/null || echo "  !! samba missing (no folder sharing)"
 systemctl disable smbd.service nmbd.service samba-ad-dc.service >/dev/null 2>&1 || true
 cp -a "$S/shellnet/rootfs/." /
-chmod 755 /usr/local/libexec/ment2k-share-helper
+chmod 755 /usr/local/libexec/ment2k-*-helper              # all of them: `patch` drops the mark on new files
 chown root:root /usr/local/libexec/ment2k-share-helper /usr/share/polkit-1/actions/org.ment2k.sharing.policy /etc/samba/smb.conf
 
 log "popups: windows and notices that open by themselves (low battery, unplugged drives, End Program, passwords, keyboard)"
@@ -747,9 +748,6 @@ application/x-ms-pif=ment2k-wine.desktop
 MIME
 update-desktop-database -q /usr/share/applications || true
 
-log "discordwin: Discord's own web app, unchanged, in a program window of its own (nothing is downloaded)"
-cp -a "$S/discordwin/rootfs/." /         # after logon-browser/ and inetcpl/ (ment2k.cfg), pkginstall/ (arp.d) and tray/ (trayconf.py)
-chmod 755 /usr/local/bin/ment2k-discord /usr/lib/ment2k/discord/discord_dialogs.py /usr/lib/ment2k/arp.d/discord
 gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor || true
 update-desktop-database -q /usr/share/applications || true
 
@@ -788,6 +786,19 @@ if [ -n "$WL" ] && dpkg-deb -f "$WL" Depends | grep -qF "libwine (= $WLV)"; then
 else
   echo "  !! wine-ment2k-look not installed (no package, or built for another libwine than '$WLV')"
 fi
+
+log "slim: Ubuntu's snaps that nothing here uses (1.7 GB; build.sh takes their files out of the stock layer)"
+python3 -I "$S/slim/drop-snaps.py" / bare firefox firmware-updater gnome-46-2404 gtk-common-themes mesa-2404 snap-store snapd-desktop-integration thunderbird \
+  || echo "  !! slim: the unused snaps are still in"
+log "slim: firmware for servers, network switches and ARM chips (list: /etc/dpkg/dpkg.cfg.d/50-ment2k-firmware)"
+n=0
+while IFS= read -r p; do
+  case "$p" in /usr/lib/firmware/?*) ;; *) echo "  !! slim: not a firmware path: $p"; continue ;; esac
+  for f in ${p%/\*}; do                      # a folder, or the files a pattern stands for
+    if [ -e "$f" ]; then rm -rf -- "$f"; n=$((n+1)); fi
+  done
+done < <(sed -n 's/^path-exclude=//p' /etc/dpkg/dpkg.cfg.d/50-ment2k-firmware)
+[ "$n" -ge 17 ] || echo "  !! slim: only $n firmware folders found, linux-firmware changed its layout"
 
 log "cleanup"
 apt-mark manual libinih1 >/dev/null || echo "  !! libinih1 missing"      # xfsprogs in the live layer (installer) needs it; it came with GIMP. build.sh prints "!! live:" when more is missing

@@ -1,0 +1,8 @@
+DIALOG 0,0 275x65 style=90c80acc title='Confirm File Move' font=MS Shell Dlg 8
+  BUTTON             id=6       41,  43   53x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=12807   99,  43   53x14   style=50010000 ex=00000000 'Yes to &All'
+  BUTTON             id=7      157,  43   53x14   style=50010000 ex=00000000 '&No'
+  BUTTON             id=2      215,  43   53x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#148'
+  STATIC             id=12292   41,  14  222x24   style=50020080 ex=00000000 'Are you sure you want to move the read-only file \'%2\'?'
+  STATIC             id=12293   41,  14  222x22   style=50020080 ex=00000000 'Are you sure you want to move the system file \'%2\'?'

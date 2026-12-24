@@ -13,6 +13,7 @@ import ment2k_region as region
 from cplbase import Gtk, Sheet, DRY, fill, act, xset, xfq, run, read, message, log, pick_tab
 from gi.repository import PangoCairo
 import w2kdlg
+from checklist import CheckList
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 sys.path.append('/usr/local/lib/ment2k/tray')
 import trayconf  # noqa: E402
@@ -160,17 +161,8 @@ class RegionalOptions(Sheet):
         items = sorted(self.names.items(), key=lambda kv: kv[1].lower())
         cur = self.fmt0 if self.fmt0 in self.names else 'en_US.UTF-8'
         p.combo(1030, items, cur)
-        tv = p.w[1035]
-        store = Gtk.ListStore(bool, str)
-        tv.set_model(store)
-        for c in tv.get_columns():
-            tv.remove_column(c)
-        tr = Gtk.CellRendererToggle(); tr.set_activatable(False)
-        col = Gtk.TreeViewColumn(); col.pack_start(tr, False); col.add_attribute(tr, 'active', 0)
-        tx = Gtk.CellRendererText(); col.pack_start(tx, True); col.add_attribute(tx, 'text', 1)
-        tv.append_column(col); tv.set_headers_visible(False)
-        for g in sorted(LANG_GROUPS):                        # all scripts render out of the box (UTF-8 + Noto)
-            store.append([True, g])
+        # all scripts are there from the start (UTF-8 and the fonts): every group is ticked and stays so
+        CheckList([(True, g, None) for g in sorted(LANG_GROUPS)], flat=True, view=p.w[1035], top=2)
         p.click(1037, lambda: message(self, 'All language groups are installed on this computer.', title='Advanced Regional Options'))
         p.w[1030].connect('changed', lambda *_: (self.new_locale(), self.changed()))
 
@@ -198,9 +190,9 @@ class RegionalOptions(Sheet):
         for cid in (1009, 1010, 1011, 1012, 1082, 1083, 1084, 1085):
             n.hide(cid)
         t.hide(1009)
-        for cid in (1105, 1108, 1011, 1012, 1009, 1010):
+        for cid in (1100, 1101, 1105, 1108, 1011, 1012, 1009, 1010):
             d.hide(cid)
-        for page, cids in ((n, (1072, 1076, 1078, 1080, 1079, 1081)), (m, (1071, 1077, 1078, 1070, 1072, 1073, 1074)), (d, (1101, 1102))):
+        for page, cids in ((n, (1072, 1076, 1078, 1080, 1079, 1081)), (m, (1071, 1077, 1078, 1070, 1072, 1073, 1074)), (d, (1102,))):
             for cid in cids:                                            # nothing reads these
                 page.sensitive(cid, False)
         # key: (page, control, the field's name in the messages)
@@ -211,6 +203,9 @@ class RegionalOptions(Sheet):
             page.w[cid].connect('changed', lambda w, k=key: self.edited(k))
         n.w[1074].connect('changed', lambda *_: self.edited('grp'))
         d.updown(1104, 1103, 99, 9999)
+        css = Gtk.CssProvider(); css.load_from_data(b'entry { padding-left: 1px; }')      # measured: the years stand 1 px further left than other texts
+        for cid in (1102, 1103):
+            d.w[cid].get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
         d.w[1103].connect('changed', lambda *_: self.edited('year2'))
         self.show_formats(dict(region.get()) if self.fmt() == self.fmt0 else region.chosen(self.fmt()))
 
@@ -241,7 +236,6 @@ class RegionalOptions(Sheet):
         for cid, v in ((1071, money), (1077, money_in(pos, one)), (1078, money_in(neg, one)), (1070, r['mdec']), (1072, r['cdig']), (1073, r['mtho']),
                        (1074, region.group('123456789', dict(r, grp=r['mgrp'], tho=r['mtho'])))):
             m.combo(cid, [v], v)
-        d.combo(1101, ['Gregorian Calendar'], 'Gregorian Calendar')
         d.text(1103, r['year2'])
         self.filling = False
         self.samples()

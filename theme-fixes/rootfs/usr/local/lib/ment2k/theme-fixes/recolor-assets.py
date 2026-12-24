@@ -15,18 +15,20 @@ theme = sys.argv[1]
 mark = os.path.join(theme, ".ment2k-theme-fixes-assets")
 G, K, D, F, W = (128,128,128,255), (0,0,0,255), (64,64,64,255), (212,208,200,255), (255,255,255,255)
 MAP = {(192,192,192): (212,208,200), (223,223,223): (212,208,200), (148,145,140): (128,128,128), (0,0,128): (10,36,106)}
+SCROLL = {**MAP, (208,208,208): (212,208,200)}                   # the scroll boxes' own light grey (every GTK 3 scroll bar had a wrong outer line)
 SKIP = ("branding", "status_badge", "hglass", "Wait", "folders", "test.png", "Untitled", "thumbnail", "expander",
         "arrow-", "combobox-arrow", "vcl-combobox-arrow", "icon-", "ment2k-btn", "ment2k-tab")   # the last two are finished: measured on real pictures
 
 def fix(path):
     im = Image.open(path).convert("RGBA"); px = im.load(); w, h = im.size
     o = im.copy(); po = o.load(); changed = False
+    table = SCROLL if os.path.basename(os.path.dirname(path)) == "scrollbar" else MAP
     for y in range(h):
         for x in range(w):
             p = px[x, y]
             if p[3] == 0: continue
-            if p[:3] in MAP:
-                po[x, y] = MAP[p[:3]] + (p[3],); changed = True
+            if p[:3] in table:
+                po[x, y] = table[p[:3]] + (p[3],); changed = True
             elif p == K:
                 nb = [px[x-1, y] if x > 0 else None, px[x, y-1] if y > 0 else None]
                 outer_br = x == w-1 or y == h-1 or (x+1 < w and px[x+1, y][3] == 0) or (y+1 < h and px[x, y+1][3] == 0)

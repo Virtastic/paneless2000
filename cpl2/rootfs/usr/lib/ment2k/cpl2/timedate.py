@@ -154,8 +154,8 @@ for _i, _v in ((5, (3999, -6928)), (25, (3999, 6928)), (40, (-6928, 3999)), (55,
 
 
 class Clock(Gtk.DrawingArea):
-    """ClockWndMain, measured against a real screenshot: hour marks and minute dots are pixel-identical, the hands within single
-    pixels of their edges. The hands stand on whole positions of the table; the second hand turns the colours below it round."""
+    """ClockWndMain, measured against a real screenshot: pixel-identical. The hands stand on whole
+    positions of the table; the second hand turns the colours below it round."""
 
     TEAL, CYAN, DARK, WHITE, GREY = (0, 128, 128), (0, 255, 255), (0, 0, 0), (255, 255, 255), (128, 128, 128)
 
@@ -183,26 +183,44 @@ class Clock(Gtk.DrawingArea):
                 fill(cr, x + 1, y, 1, 1, self.WHITE)
                 fill(cr, x, y + 1, 2, 1, self.WHITE)
         t = self.get_time()
-        cr.set_line_width(1)
-        self.hand(cr, cx, cy, R, t.minute, .70, .18, .04)
-        self.hand(cr, cx, cy, R, t.hour % 12 * 5 + t.minute // 12, .61, .13, .06)
-        a, b = CIRCLE[t.second % 60]
+        self.hand(cr, cx, cy, R, t.minute, 5, 80, 20)
+        self.hand(cr, cx, cy, R, t.hour % 12 * 5 + t.minute // 12, 7, 65, 15)
+        a, b = self.at(t.second, R, 80)
+        n, across = max(abs(a), abs(b)), abs(a) > abs(b)
         cr.save()
         cr.set_operator(cairo.OPERATOR_DIFFERENCE)
         rgb(cr, self.WHITE)
-        cr.move_to(cx + .5, cy + .5); cr.line_to(cx + a * R * .8 / 8000 + .5, cy + b * R * .8 / 8000 + .5); cr.stroke()
+        for i in range(n):                              # the pen inverts what is below it and leaves the end out
+            j = (2 * i * min(abs(a), abs(b)) + n - 1) // (2 * n)
+            x, y = (i, j) if across else (j, i)
+            cr.rectangle(cx + (x if a >= 0 else -x), cy + (y if b >= 0 else -y), 1, 1)
+        cr.fill()
         cr.restore()
         return True
 
-    def hand(self, cr, cx, cy, R, pos, tip, tail, side):
-        """a four-cornered hand three times: its shadow 2 px down right, its light 2 px up left, then itself"""
-        (a, b), (c, d) = CIRCLE[pos % 60], CIRCLE[(pos + 15) % 60]
-        pts = [(q * k * R / 8000, r * k * R / 8000) for (q, r), k in (((a, b), tip), ((c, d), side), ((a, b), -tail), ((c, d), -side))]
-        for o, colour in ((2, self.GREY), (-2, self.WHITE), (0, self.TEAL)):
+    @staticmethod
+    def at(pos, R, percent):
+        """MulDiv twice, as timedate.cpl works it out: a point of the circle at PERCENT of the radius"""
+        r = (R * percent + 50) // 100
+        return [(abs(v) * r + 4000) // 8000 * (1 if v >= 0 else -1) for v in CIRCLE[pos % 60]]
+
+    def hand(self, cr, cx, cy, R, pos, side, tip, tail):
+        """DrawFatHand of timedate.cpl: a four-cornered hand three times, its light 2 px up left, its shadow 2 px down right, then
+        itself.  Without a pen, so each line of pixels goes from the left edge up to, not into, the right one."""
+        (a, b), (c, d), (e, f) = self.at(pos + 15, R, side), self.at(pos, R, tip), self.at(pos + 30, R, tail)
+        pts = ((a, b), (c, d), (-a, -b), (e, f))
+        for o, colour in ((-2, self.WHITE), (2, self.GREY), (0, self.TEAL)):
             rgb(cr, colour)
-            for x, y in pts:
-                cr.line_to(cx + x + o + .5, cy + y + o + .5)
-            cr.close_path(); cr.fill_preserve(); cr.stroke()
+            for y in range(min(p[1] for p in pts), max(p[1] for p in pts)):
+                xs = []
+                for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+                    if min(y0, y1) <= y < max(y0, y1):
+                        n, m = x0 * (y1 - y0) + (x1 - x0) * (y - y0), y1 - y0
+                        xs.append(-(-n // m) if m > 0 else -(n // -m))
+                xs.sort()
+                for l, r in zip(xs[::2], xs[1::2]):
+                    cr.rectangle(cx + l + o, cy + y + o, r - l, 1)
+            cr.fill()
 
 
 class WorldMap(Gtk.DrawingArea):
@@ -257,7 +275,7 @@ class TimeEdit(Gtk.Entry):
         """Hour, minutes and seconds are fields of their own in the real control: the hour in the middle of two digits, 1 px more
         round the colons (measured)."""
         t = self.get_text(); c1 = t.find(':'); c2 = t.find(':', c1 + 1); at = Pango.AttrList()
-        for i, px in (((c1 - 1, 5 if c1 == 1 else -1), (c1 + 1, 1), (c2, 2)) if 1 <= c1 <= 2 and c2 == c1 + 3 else ()):
+        for i, px in (((c1 - 1, 5 if c1 == 1 else -1), (c1 + 1, 1), (c2, 2), (c2 + 3, -1)) if 1 <= c1 <= 2 and c2 == c1 + 3 else ()):
             a = Pango.attr_letter_spacing_new(px * Pango.SCALE); a.start_index, a.end_index = i, i + 1; at.insert(a)
         ctx = self.get_style_context(); (ctx.add_class if c1 == 1 else ctx.remove_class)('one')
         self.set_attributes(at)
@@ -315,7 +333,7 @@ class DateTimeProperties(Sheet):
         p.w[706].get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
         p.w[713].connect('changed', lambda *_: self.on_date())
         p.w[706].connect('changed', lambda *_: self.on_date())
-        p.w[709].cb = self.spin_time
+        p.w[709].cb, p.w[709].picker = self.spin_time, True
         self.tedit.connect('changed', lambda *_: self.editing and self.mark_time())
         self.tedit.connect('key-press-event', lambda *_: setattr(self, 'editing', True) or False)
 

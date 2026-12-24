@@ -1,5 +1,5 @@
-"""Display Properties > Settings > Advanced: the Adapter (deskadp.dll) and Monitor (deskmon.dll) pages with this
-computer's real hardware, List All Modes and the refresh frequency (xrandr). Also keeps a changed screen mode:
+"""Display Properties > Settings > Advanced: the Adapter (deskadp.dll), Monitor (deskmon.dll), Troubleshooting (accel.py) and Color
+Management (colourprof.py) pages with this computer's real hardware, List All Modes and the refresh frequency (xrandr). Also keeps a changed screen mode:
 xrandr alone lasts until the log off, so it goes to xfconf's display settings, which xfsettingsd applies at logon."""
 import glob
 import os
@@ -64,10 +64,24 @@ def keep_mode(output):
 def confirm(parent):
     """"Your desktop has been reconfigured. Do you want to keep these settings?": No after 15 seconds."""
     d = w2kdlg.dialog(parent, 'desk', '158')
-    d.page.text(-1, '')
-    timer = GLib.timeout_add_seconds(15, lambda: d.response(Gtk.ResponseType.CANCEL) and False)
+    p, left = d.page, [15]
+    p.w[1002].set_from_icon_name('dialog-question', Gtk.IconSize.DND)
+    p.w[1002].set_pixel_size(32)
+    p.move_ctrl(1002, w=32, h=32)
+
+    def tick():
+        p.text(1217, S('desk', 3056, 'Reverting in %d seconds') % left[0])
+        if not left[0]:
+            d.response(Gtk.ResponseType.CANCEL)
+        left[0] -= 1
+        return left[0] >= 0
+    tick()
+    timer = GLib.timeout_add_seconds(1, tick)
     for cid, r in ((6, Gtk.ResponseType.OK), (7, Gtk.ResponseType.CANCEL)):
-        d.page.on(cid, 'clicked', lambda b, r=r: d.response(r))
+        p.on(cid, 'clicked', lambda b, r=r: d.response(r))
+    p.w[7].set_can_default(True)                             # No, as in the original: nothing readable on the screen, Enter brings it back
+    p.w[7].grab_default()
+    p.w[7].grab_focus()
     d.show_all()
     ok = d.run() == Gtk.ResponseType.OK
     if GLib.MainContext.default().find_source_by_id(timer):
@@ -107,6 +121,11 @@ class Advanced(Sheet):
         self.want = self.cur
         self.build_adapter()
         self.build_monitor()
+        import accel
+        import colourprof
+        self.accel, self.colour = accel.Page(self), colourprof.Page(self, output, self.monitor)
+        add_page(self, self.accel.page, S('deskperf', 1, 'Troubleshooting'))
+        add_page(self, self.colour.page)
         self.build_turn()
         fit_sheet(self)
         self.show_all()
@@ -236,9 +255,23 @@ class Advanced(Sheet):
         if self.cur:
             self.told(self.cur[:2])
 
+    def on_ok(self):                                             # no default colour profile chosen: the window stays
+        if self.apply.get_sensitive():
+            self.on_apply()
+        if not self.apply.get_sensitive():
+            self.destroy()
+
+    def on_apply(self):
+        self.apply.set_sensitive(not self.save())
+
     def save(self):
         self.save_mode()
         self.turned()
+        if not self.colour.save():
+            self.notebook.set_current_page(self.notebook.page_num(self.colour.page))
+            return False
+        self.accel.save()
+        return True
 
     def save_mode(self):
         if not self.cur or self.want == self.cur:

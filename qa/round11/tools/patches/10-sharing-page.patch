@@ -1,0 +1,20 @@
+--- a/shellnet/rootfs/usr/lib/ment2k/cpl2/sharing.py
++++ b/shellnet/rootfs/usr/lib/ment2k/cpl2/sharing.py
+@@ -263,7 +263,7 @@
+         self.w[1014].connect('toggled', self.switch)
+         self.click(1008, self.permissions)
+         self.click(1019, self.caching)
+-        self.click(1012, self.remove)
++        self.click(1012, self.remove_share)
+         self.click(1017, self.new)
+         self.names.connect('changed', self.choose)
+         self.reload()
+@@ -349,7 +349,7 @@
+         if caching(self.get_toplevel(), self.current()):
+             self.changed()
+ 
+-    def remove(self):
++    def remove_share(self):
+         self.now.pop(self.at)
+         self.at = 0
+         self.show_share()

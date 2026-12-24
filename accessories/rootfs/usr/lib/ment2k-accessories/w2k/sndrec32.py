@@ -141,11 +141,13 @@ class SoundRecorder:
         for x, title, val in ((9, "Position:", self.pos), (201, "Length:", self.length)):
             thin_sunken(cr, x, 8, 60, 37)
             vline(cr, x, 8, 44, SHADOW)
+            fill(cr, x + 59, 8, 1, 1, SHADOW)            # the real window's boxes: the top line has the corner
             draw_text(cr, w, title, x, 12, BLACK, DLG_FONT, align="center", w=60)
             draw_text(cr, w, self.secs(val), x, 29, BLACK, DLG_FONT, align="center", w=60)
         # wave display: thin sunken, black, green trace
         thin_sunken(cr, 78, 8, 114, 37, BLACK)
         vline(cr, 78, 8, 44, SHADOW)
+        fill(cr, 191, 8, 1, 1, SHADOW)
         self.draw_wave(cr, 79, 9, 112, 35)
         self.draw_track(cr)
         for i in range(5):

@@ -136,29 +136,46 @@ def menu(view, ev):
     m.popup_at_pointer(ev)
 
 
-class ColumnSettings(Gtk.Dialog):
+class ColumnSettings:
     """shell32 dialog 1096"""
 
     def __init__(self, view):
-        top = view.get_toplevel()
-        super().__init__(title='Column Settings', transient_for=top, modal=True)
+        import pages
+        pages.load()
+        import w2kdlg
         self.view = view
-        self.set_resizable(False)
-        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-        self.set_skip_taskbar_hint(True)
-        X, Y = 1.5, 1.625                        # dialog units of the 8 pt font at 96 dpi
-        f = Gtk.Fixed()
-        f.set_size_request(int(216 * X), int(177 * Y))
-        put = lambda w, x, y, cx, cy: (w.set_size_request(int(cx * X), int(cy * Y)), f.put(w, int(x * X), int(y * Y)))
-        l = Gtk.Label(label='Check the columns that you would like to make visible in this folder.  Use the Move Up and Move Down '
-                      'buttons to reorder the columns.', xalign=0, yalign=0, wrap=True)
-        l.set_max_width_chars(50)
-        put(l, 7, 7, 202, 28)
         self.store = Gtk.ListStore(bool, str, str, int, int)            # shown, key, title, width, right
         for c in view.columns:
             self.store.append([True, c[0], c[1], c[2], c[3]])
         for c in view.spare:
             self.store.append([False, c[0], c[1], c[2], c[3]])
+        d = self.dlg = w2kdlg.dialog(view.get_toplevel(), 'shell32', '1096', custom={1001: self._list})
+        p = d.page
+        d.set_skip_taskbar_hint(True)
+        self.b = {'Move _Up': p.w[1003], 'Move _Down': p.w[1004], '_Show': p.w[1006], '_Hide': p.w[1007]}
+        p.click(1003, lambda: self._move(-1))
+        p.click(1004, lambda: self._move(1))
+        p.click(1006, lambda: self._show(None, True))
+        p.click(1007, lambda: self._show(None, False))
+        self.w = p.w[1005]
+        self.w.set_alignment(1)
+        self.w.set_max_length(4)
+        self.w.set_activates_default(True)
+        p.click(1, self._ok)
+        p.click(2, d.destroy)
+        d.connect('response', lambda _d, r: r == Gtk.ResponseType.DELETE_EVENT and _d.destroy())
+        tv = self.tv
+        tv.get_selection().connect('changed', lambda *a: self._sel())
+        self.w.connect('changed', lambda *a: self._width())
+        tv.connect('key-press-event', lambda _w, e: e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (self._ok() or True))
+        tv.connect('row-activated', lambda _t, path, _c: self._show(path, None))
+        tv.get_selection().select_path(0)
+        p.w[1].set_can_default(True)
+        d.set_default(p.w[1])
+        d.show_all()
+        tv.grab_focus()
+
+    def _list(self, _ctrl):
         self.tv = tv = Gtk.TreeView(model=self.store, headers_visible=False)
         tg = Gtk.CellRendererToggle(ypad=0)
         tg.connect('toggled', lambda _r, p: self._show(Gtk.TreePath.new_from_string(p), None))
@@ -167,39 +184,7 @@ class ColumnSettings(Gtk.Dialog):
         sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         sw.add(tv)
-        put(sw, 7, 39, 145, 82)
-        self.b = {}
-        css = Gtk.CssProvider()
-        css.load_from_data(b'button { padding: 0 2px; min-width: 0; }')
-        for name, y, cb in (('Move _Up', 39, lambda: self._move(-1)), ('Move _Down', 56, lambda: self._move(1)),
-                            ('_Show', 73, lambda: self._show(None, True)), ('_Hide', 90, lambda: self._show(None, False))):
-            b = self.b[name] = Gtk.Button(label=name, use_underline=True)
-            b.connect('clicked', lambda _b, cb=cb: cb())
-            b.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
-            put(b, 159, y, 50, 14)
-        put(Gtk.Label(label='The selected column should be ', xalign=0), 7, 131, 102, 8)
-        self.w = Gtk.Entry(xalign=1, max_length=4, width_chars=3, activates_default=True)
-        put(self.w, 110, 129, 20, 13)
-        l = Gtk.Label(label='pixels _wide.', use_underline=True, xalign=0)
-        l.set_mnemonic_widget(self.w)
-        put(l, 133, 131, 37, 8)
-        put(Gtk.Separator(), 7, 149, 202, 1)
-        ok, no = Gtk.Button(label='OK', can_default=True), Gtk.Button(label='Cancel')
-        ok.connect('clicked', lambda *a: self._ok())
-        no.connect('clicked', lambda *a: self.destroy())
-        put(ok, 102, 156, 50, 14)
-        put(no, 159, 156, 50, 14)
-        self.get_content_area().add(f)
-        self.get_content_area().set_border_width(0)
-        self.set_border_width(0)
-        tv.get_selection().connect('changed', lambda *a: self._sel())
-        self.w.connect('changed', lambda *a: self._width())
-        tv.connect('key-press-event', lambda _w, e: e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (self._ok() or True))
-        tv.connect('row-activated', lambda _t, p, _c: self._show(p, None))
-        tv.get_selection().select_path(0)
-        self.set_default(ok)
-        self.show_all()
-        tv.grab_focus()
+        return sw
 
     def _row(self):
         m, it = self.tv.get_selection().get_selected()
@@ -240,4 +225,4 @@ class ColumnSettings(Gtk.Dialog):
         self.view.spare = [r[:4] for r in rows if not r[4]]
         self.view._relayout()
         self.view.emit('columns-changed')
-        self.destroy()
+        self.dlg.destroy()

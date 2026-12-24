@@ -1,0 +1,6 @@
+# Sourced by /etc/X11/Xsession (sh). Display Properties > Settings > Advanced > Troubleshooting: from the third step on, programs draw 3-D without the graphics card.
+if [ -r /etc/ment2k/acceleration ]; then
+  read -r m2k_accel < /etc/ment2k/acceleration || :
+  case "$m2k_accel" in 0|1|2) LIBGL_ALWAYS_SOFTWARE=1; export LIBGL_ALWAYS_SOFTWARE ;; esac
+  unset m2k_accel
+fi

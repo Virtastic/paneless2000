@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "276daa9e"           # first 8 characters of the checksum of the build described here
+BUILD = "e16e6ce3"           # first 8 characters of the checksum of the build described here
 UPDATED = "24 December 2026"
 
 
@@ -662,6 +662,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.",
         "**Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000. Check boxes, sliders and date fields still have a modern look.",
         "**Drive C:** shows EXT4 as its file system, because that is what it is.",
+        "**Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.",
         "**Network:** Wi-Fi networks that need a user name and password (802.1X), and the certificates of an OpenVPN connection, open a modern settings window.",
         "**Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. "
         "Copy-protected DVDs do not play.",
@@ -691,7 +692,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "Disk encryption, installing next to another system, and Secure Boot. Leave Secure Boot off.",
         "Real game files, and playing the Wine and Steam games.",
         "A real Windows installer. Our tests of `.exe` and `.msi` used small programs that we made ourselves.",
-        "Signing in to Gmail, Discord or Steam: that needs your own accounts. Printing on a real printer, and network folders on a real Windows PC.",
+        "Signing in to Gmail or Steam: that needs your own accounts. Printing on a real printer, and network folders on a real Windows PC.",
     ]),
 ])
 
@@ -714,7 +715,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-6.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-7.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     STEPS("rollup", [
         "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",

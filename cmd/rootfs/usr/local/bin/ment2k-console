@@ -7,7 +7,7 @@
 #    measured from a real Win2K screenshot (cmd/refs/win2k-advserver-cmd-window.png).
 #  * Sunken client edge, black 80x25 text area, 300-line screen buffer, classic 16 px
 #    scrollbar on the right (dithered track, 3D thumb and arrow buttons).
-#  * System menu (title icon, right-click on caption, Alt+Space when the WM lets it through):
+#  * System menu (title icon, right-click on caption, Alt+Space, taskbar button: marco asks us for it, see WmMenu):
 #    Restore Move Size Minimize Maximize | Close | Edit > (Mark Copy Paste Select All Scroll
 #    Find...) Defaults Properties.
 #  * QuickEdit (on, as with Win2K's Start-menu shortcut): drag selects, Enter or right-click
@@ -24,6 +24,7 @@
 # Usage: ment2k-console [--title TITLE] [--working-directory DIR] [--min|--max] [-x|-e CMD [ARGS...]]
 #   With no command it runs the command interpreter (/usr/local/lib/ment2k/cmd/cmd-shell).
 import configparser
+import ctypes
 import os
 import shlex
 import subprocess
@@ -73,8 +74,8 @@ GLYPH_MAX = ["", "  #########", "  #########", "  #       #", "  #       #", "  
              "  #       #", "  #       #", "  #       #", "  #########"]
 GLYPH_RESTORE = ["", "    ######", "    ######", "    #    #", "  ######  #", "  ######  #",
                  "  #    ###", "  #    #", "  #    #", "  ######"]
-GLYPH_CLOSE = ["", "", "  ##    ##", "   ##  ##", "    ####", "     ##", "    ####",
-               "   ##  ##", "  ##    ##"]
+GLYPH_CLOSE = ["", "", "   ##    ##", "    ##  ##", "     ####", "      ##", "     ####",
+               "    ##  ##", "   ##    ##"]
 ARROW_UP = ["      #", "     ###", "    #####", "   #######"]
 ARROW_DN = ["   #######", "    #####", "     ###", "      #"]
 
@@ -398,6 +399,48 @@ class Win2kScrollbar(Gtk.DrawingArea):
         return True
 
 
+class WmMenu:
+    """Alt+Space and the taskbar's right click belong to the window manager. marco (patch 1013) leaves the system menu to a
+    window with _MENT2K_OWN_SYSTEM_MENU and says so in _MENT2K_SYSTEM_MENU: time, x, y, button. Both are plain X properties,
+    set and read with GDK's own functions, which Python does not get to see otherwise."""
+    OWN, ASK = b"_MENT2K_OWN_SYSTEM_MENU", "_MENT2K_SYSTEM_MENU"
+
+    def __init__(self, window, opened):
+        try:
+            self.lib = lib = ctypes.CDLL("libgdk-3.so.0")
+            lib.gdk_atom_intern.restype = ctypes.c_void_p
+            lib.gdk_atom_intern.argtypes = [ctypes.c_char_p, ctypes.c_int]
+            lib.gdk_property_change.restype = None
+            lib.gdk_property_change.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+            lib.gdk_property_get.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_ulong, ctypes.c_ulong, ctypes.c_int] + [ctypes.c_void_p] * 4
+            lib.g_free.argtypes = [ctypes.c_void_p]
+        except (OSError, AttributeError):
+            return                          # then marco shows its own menu, as before
+        self.opened = opened
+        window.add_events(Gdk.EventMask.PROPERTY_CHANGE_MASK)
+        window.connect("realize", self.announce)
+        window.connect("property-notify-event", self.notify)
+
+    def atom(self, name):
+        return self.lib.gdk_atom_intern(name, 0)
+
+    def announce(self, window):
+        one = (ctypes.c_ulong * 1)(1)
+        self.lib.gdk_property_change(hash(window.get_window()), self.atom(self.OWN), self.atom(b"CARDINAL"), 32, 0, one, 1)
+
+    def notify(self, window, e):
+        if e.atom.name() != self.ASK or e.state != Gdk.PropertyState.NEW_VALUE:
+            return False
+        data, size = ctypes.c_void_p(), ctypes.c_int()
+        if self.lib.gdk_property_get(hash(e.window), self.atom(self.ASK.encode()), self.atom(b"CARDINAL"), 0, 16, 0, None, None,
+                                     ctypes.byref(size), ctypes.byref(data)) and data.value:
+            v = list((ctypes.c_ulong * 4).from_address(data.value)) if size.value >= 4 * ctypes.sizeof(ctypes.c_ulong) else None
+            self.lib.g_free(data)
+            if v:
+                self.opened(e, *v[1:])
+        return True
+
+
 # ---- the console window ---------------------------------------------------------------------
 class Console(Gtk.Window):
     def __init__(self, title, cwd, argv):
@@ -484,6 +527,8 @@ class Console(Gtk.Window):
         self._fs = False
         self._popups = 0
         self.connect("window-state-event", self.on_window_state)
+
+        self.wm_menu = WmMenu(self, self.wm_asks_for_menu)
 
         self.apply_settings(first=True)
 
@@ -836,7 +881,21 @@ class Console(Gtk.Window):
             self.maximize()
 
     # -- system menu
-    def popup_system_menu(self, event=None, at_icon=False):
+    def wm_asks_for_menu(self, event, x, y, button):
+        """marco: Alt+Space (button 0) or a right click on the taskbar button (x, y in the screen's pixels)."""
+        kbd = self.get_display().get_default_seat().get_keyboard()       # a property change names no keyboard; GTK wants one
+        when, event = event.time, Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        event.window, event.send_event, event.time = self.get_window(), True, when
+        event.set_device(kbd)
+        s = self.get_scale_factor()
+        at = {"at_icon": True} if button == 0 else {"at_screen": (x // s, y // s)}
+        if getattr(self, "_menu", None) and self._menu.get_visible():
+            self._menu.popdown()
+        self.popup_system_menu(event, **at)
+        if not self._menu.get_visible():     # the keyboard or the mouse still belonged to somebody else: once more
+            GLib.timeout_add(120, lambda: self._menu.get_visible() or self.popup_system_menu(event, **at) and False)
+
+    def popup_system_menu(self, event=None, at_icon=False, at_screen=None):
         m = Gtk.Menu()
         m.get_style_context().add_class("m2k-sysmenu")
         m.set_reserve_toggle_size(False)
@@ -872,7 +931,16 @@ class Console(Gtk.Window):
         m.show_all()
         m.get_toplevel().get_style_context().add_class("m2k-sysmenu-top")
         m.attach_to_widget(self, None)
-        if at_icon or event is None:
+        if at_screen:                        # its corner at the pointer, upwards where there is no room below: over the taskbar
+            m.set_property("anchor-hints", Gdk.AnchorHints.FLIP | Gdk.AnchorHints.SLIDE)
+            rect = Gdk.Rectangle()
+            rect.x, rect.y, rect.width, rect.height = at_screen[0], at_screen[1], 1, 1
+            up = at_screen[1] + m.get_preferred_height()[1] > self.get_screen().get_root_window().get_height()
+            m.popup_at_rect(self.get_screen().get_root_window(), rect, Gdk.Gravity.NORTH_WEST,
+                            Gdk.Gravity.SOUTH_WEST if up else Gdk.Gravity.NORTH_WEST, event)
+            if m.get_visible():              # GTK keeps menus off the taskbar; Windows 2000 does not
+                m.get_toplevel().get_window().move(at_screen[0], at_screen[1] - (m.get_toplevel().get_allocated_height() if up else 0))
+        elif at_icon or event is None:
             gw = self.get_window()
             rect = Gdk.Rectangle()
             rect.x, rect.y, rect.width, rect.height = BORDER, BORDER, 1, CAPTION

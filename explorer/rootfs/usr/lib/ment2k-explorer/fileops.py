@@ -58,21 +58,74 @@ def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=No
     return r if r in BTN_LABEL else (NO if NO in buttons and CANCEL not in buttons else CANCEL)     # Esc, Close button
 
 
-def file_desc_box(gfile):
-    """icon + size + 'modified on ...' block used by Confirm File Replace."""
-    b = Gtk.Box(spacing=12)
-    b.set_margin_start(24); b.set_margin_top(6); b.set_margin_bottom(6)
+BUTTON = {YES: 6, YESALL: 12807, NO: 7, CANCEL: 2}                             # their numbers in shell32's boxes
+
+
+def confirm(parent, number, text, values=(), buttons=(YES, NO), icon=None, more=None):
+    """One of shell32's questions (dialogs 1011-1026).  text: the control that has the sentence, values: what stands for %1, %2, %3.
+    icon: another picture than the template's; more(page) fills in the rest."""
+    import pages
+    pages.load()
+    import w2kdlg
+    d = w2kdlg.dialog(parent, 'shell32', str(number))
+    p = d.page
+    d.set_skip_taskbar_hint(True)
+    for n in [c.id for c in p.ctrls if 12291 <= c.id <= 12296 and c.id != text]:
+        p.hide(n)
+    lab, say = p.w[text], p.ctrl[text].text
+    for i, v in enumerate(values, 1):
+        say = say.replace('%%%d' % i, str(v))
+    lab.set_text(say)
+    lab.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)                       # a long name without spaces
+    if icon:
+        img = p.w[12304]
+        img.set_from_icon_name(icon, Gtk.IconSize.DND)
+        img.set_pixel_size(32)
+        img.set_halign(Gtk.Align.START); img.set_valign(Gtk.Align.START)
+    if len(buttons) == 2 and 12807 in p.w:                                 # Yes and No move to the places of No and Cancel
+        for b, at in ((YES, 7), (NO, 2)):
+            p.move_ctrl(BUTTON[b], x=p.ctrl[at].px()[0])
+        for b in (YESALL, CANCEL):
+            p.hide(BUTTON[b])
+    if number in (1011, 1012, 1026):                                       # measured: the box is as high as its sentence needs
+        x, y, w, h = p.outer[text]._w2k_rect
+        now = p.ctrl[7].px()[1]
+        less = max(0, now - max(74, y + lab.get_preferred_height_for_width(w)[1] + 23))
+        for n in BUTTON.values():
+            p.move_ctrl(n, y=now - less)
+        p.make_lower(less)
+    for b, n in BUTTON.items():
+        if n in p.w:
+            p.click(n, lambda b=b: d.response(b))
+    if more:
+        more(p)
+    p.w[6].set_can_default(True)
+    p.w[6].grab_default()
+    p.w[6].grab_focus()
+    d.show_all()
+    r = d.run()
+    d.destroy()
+    return r if r in buttons else NO if CANCEL not in buttons else CANCEL       # Esc, Close button
+
+
+def file_details(page, picture, line, gfile):
+    """the picture of a file, its size and date in Confirm File Replace"""
     try:
         info = gfile.query_info('standard::icon,standard::size,time::modified', 0, None)
-        img = Gtk.Image.new_from_gicon(info.get_icon(), Gtk.IconSize.DIALOG)
-        img.set_pixel_size(32)
-        b.pack_start(img, False, False, 0)
-        t = '%s\nmodified on %s' % (ns.fmt_bytes(info.get_size()),
-                                     ns.fmt_date_long(info.get_attribute_uint64('time::modified')))
     except GLib.Error:
-        t = ''
-    b.pack_start(Gtk.Label(label=t, xalign=0), False, False, 0)
-    return b
+        return
+    img = page.w[picture]
+    img.set_from_gicon(info.get_icon(), Gtk.IconSize.DND)
+    img.set_pixel_size(32)
+    img.set_halign(Gtk.Align.START); img.set_valign(Gtk.Align.START)
+    page.text(line, '%s\nmodified: %s' % (ns.fmt_bytes(info.get_size()),                 # shell32 64
+                                          ns.fmt_date_long(info.get_attribute_uint64('time::modified'))))
+
+
+# shell32 65-68: how a question ends
+DELETE, ALL = 'Are you sure you want to delete it?', 'all its contents?'
+TO_BIN, ALL_TO_BIN = 'Are you sure you want to move it to the Recycle Bin?', 'move all its contents to the Recycle Bin?'
+BIN = 'user-trash-full'
 
 
 def _quote(name):
@@ -200,7 +253,9 @@ def bin_setting(key, default):
 
 
 def no_bin(files):
-    """these files are removed at once: set for all drives, or for the drive they are on"""
+    """these files are removed at once: set for all drives, or for the drive they are on; a server has no Recycle Bin"""
+    if any(f is not None and f.get_uri_scheme() in ns.SERVERS for f in files):
+        return True
     try:
         with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
             d = json.load(f)
@@ -396,6 +451,7 @@ class Ops(GObject.Object):
 
         def end():
             self.jobs -= 1
+            ns.touched()
             return False
 
         def run():
@@ -514,7 +570,7 @@ class Ops(GObject.Object):
 
     def _transfer_worker(self, parent, dlg, srcs, dest, action, undoable=True):
         cancel = dlg.cancel
-        state = {'done': 0, 'total': 0, 'yesall': False}
+        state = {'done': 0, 'total': 0, 'yesall': False, 'single': len(srcs) == 1}
         moved = []
         created = []
         # fast path for moves on the same filesystem: rename, no byte counting
@@ -535,8 +591,8 @@ class Ops(GObject.Object):
                         continue
                 if action == 'move' and undoable and not state.get('roall') and _read_only(s):          # shell32 1016, 1017
                     kind = 'folder' if os.path.isdir(s.get_path()) else 'file'
-                    r = self._ask(msgbox, parent, 'Confirm %s Move' % kind.capitalize(), 'Are you sure you want to move the read-only %s %s?'
-                                  % (kind, _quote(s.get_basename())), 'dialog-warning', (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
+                    r = self._ask(confirm, parent, 1017 if kind == 'folder' else 1016, 12292, ('', s.get_basename()),
+                                  (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
                     if r == YESALL:
                         state['roall'] = True
                     elif r == NO:
@@ -595,14 +651,9 @@ class Ops(GObject.Object):
         if target.query_exists(cancel):
             if not state['yesall']:
                 if isdir:
-                    txt = ('This folder already contains a folder named %s.\n\nIf the files in the existing '
-                           'folder have the same name as files in the folder you are moving or copying, they '
-                           'will be replaced. Do you still want to move or copy the folder?' % _quote(target.get_basename()))
-                    r = self._ask(msgbox, parent, 'Confirm Folder Replace', txt, 'dialog-warning',
-                                  (YES, YESALL, NO, CANCEL))
+                    r = self._ask(confirm, parent, 1015, 12291, ('', target.get_basename()), (YES, YESALL, NO, CANCEL))
                 else:
-                    ex = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-                    r = self._ask(self._replace_box, parent, target, s)
+                    r = self._ask(self._replace_box, parent, target, s, state['single'])
                 if r == CANCEL:
                     cancel.cancel()
                     return CANCEL
@@ -632,17 +683,12 @@ class Ops(GObject.Object):
             return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir, True)
         return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir)
 
-    def _replace_box(self, parent, target, src):
-        ex = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        ex.pack_start(Gtk.Label(label='Would you like to replace the existing file', xalign=0), False, False, 8)
-        ex.pack_start(file_desc_box(target), False, False, 0)
-        ex.pack_start(Gtk.Label(label='with this one?', xalign=0), False, False, 4)
-        ex.pack_start(file_desc_box(src), False, False, 0)
-        ex.show_all()
-        return msgbox(parent, 'Confirm File Replace',
-                      'This folder already contains a %sfile named %s.' % ('read-only ' if _read_only(target) else '',
-                                                                           _quote(target.get_basename())),
-                      'dialog-warning', (YES, YESALL, NO, CANCEL), extra=ex)
+    def _replace_box(self, parent, target, src, single=False):
+        def more(p):
+            file_details(p, 12300, 12302, target)
+            file_details(p, 12301, 12303, src)
+        return confirm(parent, 1014, 12292 if _read_only(target) else 12291, ('', target.get_basename()),
+                       (YES, NO) if single else (YES, YESALL, NO, CANCEL), more=more)
 
     def _copy_tree(self, parent, dlg, s, target, state, dest_disp, isdir, moving=False):
         """True: all of s was copied (moving: and removed from its old place). None: something was skipped
@@ -757,11 +803,8 @@ class Ops(GObject.Object):
     def confirm_delete(self, parent, items, permanent):
         """the items to delete; [] when the user said No. Read-only files and programs are asked about one by one."""
         def ask(it, buttons):                                        # shell32 dialog 1011
-            return msgbox(parent, 'Confirm File Delete', ('The file %s is a read-only file. Are you sure you want to %s?' if why[it] == 'ro' else
-                          'The file %s is a program.\n\nIf you remove it, you will no longer be able to run this program or edit some '
-                          'documents. Are you sure you want to %s?')
-                          % (_quote(it.name), 'delete it' if permanent else 'move it to the Recycle Bin'),
-                          'edit-delete' if permanent else 'user-trash-full', buttons)
+            return confirm(parent, 1011, 12292 if why[it] == 'ro' else 12294, (it.name, '', DELETE if permanent else TO_BIN), buttons,
+                           None if permanent else BIN)
 
         quiet = not bin_setting('confirm', True)
 
@@ -791,48 +834,37 @@ class Ops(GObject.Object):
 
     def _confirm_shortcut(self, parent, it, permanent):
         """shell32 dialog 1025"""
-        ex = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_top=8)
-        ex.set_markup('To uninstall %s, use <a href="appwiz">Add/Remove Programs</a> in Control Panel.' % GLib.markup_escape_text(it.name))
+        def more(p):
+            x, y, w, h = p.outer[12325]._w2k_rect
+            ex = Gtk.Label(xalign=0, yalign=0, wrap=True, max_width_chars=1)
+            ex.set_markup('To uninstall %s, use <a href="appwiz">Add/Remove Programs</a> in Control Panel.' % GLib.markup_escape_text(it.name))
+            ex.connect('activate-link', go)
+            p.hide(12325)
+            ex.set_size_request(w, h)
+            ex._w2k_rect = (x, y, w, h)
+            p.put(ex, x, y)
+            p.icon(12326, 'appwiz-1500-32')
 
-        def go(*a):
+        def go(ex, *a):
             if parent is not None and hasattr(parent, 'app'):
                 parent.app.launch_cpl('appwiz')
             ex.get_toplevel().response(Gtk.ResponseType.DELETE_EVENT)
             return True
-        ex.connect('activate-link', go)
-        ex.show()
-        return msgbox(parent, 'Confirm Shortcut Delete', 'Are you sure you want to delete the shortcut to %s? This will not uninstall the '
-                      'program.' % it.name, 'edit-delete' if permanent else 'user-trash-full', (YES, NO), extra=ex) == YES
+        return confirm(parent, 1025, 12296, (it.name,), icon=None if permanent else BIN, more=more) == YES
 
     def _confirm_delete(self, parent, items, permanent):
         n = len(items)
         if n == 0:
             return False
-        if permanent:
-            if n == 1:
-                it = items[0]
-                if it.is_dir and not it.link:
-                    return msgbox(parent, 'Confirm Folder Delete',
-                                  'Are you sure you want to remove the folder %s and all its contents?' % _quote(it.name),
-                                  'edit-delete', (YES, NO)) == YES
-                return msgbox(parent, 'Confirm File Delete', 'Are you sure you want to delete %s?' % _quote(it.name),
-                              'edit-delete', (YES, NO)) == YES
-            return msgbox(parent, 'Confirm Multiple File Delete',
-                          'Are you sure you want to delete these %d items?' % n, 'edit-delete', (YES, NO)) == YES
-        if not bin_setting('confirm', True):
+        if not permanent and not bin_setting('confirm', True):
             return True
-        if n == 1:
-            it = items[0]
-            if it.is_dir and not it.link:
-                return msgbox(parent, 'Confirm Folder Delete',
-                              'Are you sure you want to remove the folder %s and move all its contents to the '
-                              'Recycle Bin?' % _quote(it.name), 'user-trash-full', (YES, NO)) == YES
-            return msgbox(parent, 'Confirm File Delete',
-                          'Are you sure you want to send %s to the Recycle Bin?' % _quote(it.name),
-                          'user-trash-full', (YES, NO)) == YES
-        return msgbox(parent, 'Confirm Multiple File Delete',
-                      'Are you sure you want to send these %d items to the Recycle Bin?' % n,
-                      'user-trash-full', (YES, NO)) == YES
+        icon = None if permanent else BIN
+        it = items[0]
+        if n > 1:
+            return confirm(parent, 1013, 12295 if permanent else 12291, (n,), icon=icon) == YES
+        if it.is_dir and not it.link:
+            return confirm(parent, 1012, 12291, (it.name, '', ALL if permanent else ALL_TO_BIN), icon=icon) == YES
+        return confirm(parent, 1011, 12295 if permanent else 12291, (it.name,), icon=icon) == YES
 
     def trash(self, parent, files, undoable=True):
         dlg = ProgressDialog(parent, 'Deleting...', 'recycle')
@@ -933,11 +965,9 @@ class Ops(GObject.Object):
         if n == 1:
             items = self._trash_items()
             nm = os.path.basename(items[0][1]) if items and items[0][1] else 'this item'
-            ok = msgbox(parent, 'Confirm File Delete', 'Are you sure you want to delete %s?' % _quote(nm),
-                        'edit-delete', (YES, NO)) == YES
+            ok = confirm(parent, 1011, 12295, (nm,)) == YES
         else:
-            ok = msgbox(parent, 'Confirm Multiple File Delete',
-                        'Are you sure you want to delete all of the items in the Recycle Bin?', 'edit-delete', (YES, NO)) == YES
+            ok = confirm(parent, 1013, 12294) == YES
         if not ok:
             return
         files = [f for f, o, d in self._trash_items()]
@@ -984,8 +1014,7 @@ class Ops(GObject.Object):
                 return False
         p = item.path
         if p and not os.path.islink(p) and not item.is_dir and not os.access(p, os.W_OK) and os.access(os.path.dirname(p), os.W_OK) and \
-                msgbox(parent, 'Confirm File Rename', "Are you sure you want to rename the read-only file '%s' to '%s'?" % (old, new),
-                       'dialog-warning', (YES, NO)) != YES:           # shell32 dialog 1018
+                confirm(parent, 1018, 12292, (old, new)) != YES:
             return False
         try:
             nf = item.gfile.set_display_name(new, None)
@@ -1002,6 +1031,7 @@ class Ops(GObject.Object):
                 msgbox(parent, 'Error Renaming File or Folder', 'Cannot rename %s: %s' % (item.name, _win_reason(e)),
                        'dialog-error')
             return False
+        ns.touched()
         self._set_undo('Undo Rename', lambda: nf.set_display_name(old, None), "Rename of '%s' to '%s'" % (old, nf.get_basename()))
         return nf
 

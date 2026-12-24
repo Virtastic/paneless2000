@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `276daa9e`. Your
+   It was written for the build whose checksum starts with `e16e6ce3`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1022,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 276daa9e
+Known faults in build e16e6ce3
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1047,6 +1047,8 @@ Known faults in build 276daa9e
   like Windows 2000. Check boxes, sliders and date fields still have a
   modern look.
 - Drive C: shows EXT4 as its file system, because that is what it is.
+- Second monitor: the page for several monitors and the choice of sound
+  output were checked in test computers only, not with a real monitor.
 - Network: Wi-Fi networks that need a user name and password (802.1X), and
   the certificates of an OpenVPN connection, open a modern settings window.
 - Discs: Windows Media Player shows the films on a home-made DVD as single
@@ -1089,8 +1091,8 @@ Not tested anywhere
 - Real game files, and playing the Wine and Steam games.
 - A real Windows installer. Our tests of `.exe` and `.msi` used small
   programs that we made ourselves.
-- Signing in to Gmail, Discord or Steam: that needs your own accounts.
-  Printing on a real printer, and network folders on a real Windows PC.
+- Signing in to Gmail or Steam: that needs your own accounts. Printing on a
+  real printer, and network folders on a real Windows PC.
 
 
 ============================================================================
@@ -1136,7 +1138,7 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one small file, for example `Windows2000-Update-6.deb`.
+Improvements come as one small file, for example `Windows2000-Update-7.deb`.
 It works on every older version. Your documents, programs, accounts,
 passwords and settings stay, and you don't need the USB stick.
 

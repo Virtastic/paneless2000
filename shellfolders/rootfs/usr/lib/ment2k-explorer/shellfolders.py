@@ -205,7 +205,7 @@ class Provider:
                 B += [('text', it.name) for it in sel]
         else:
             for t in wv.get('intro', []):
-                B += [('markup', t), ('gap', 13)]
+                B += [('markup', t), ('gap', 12)]
             if wv.get('hint'):
                 B.append(('text', wv['hint']))
         return B

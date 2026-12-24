@@ -54,6 +54,10 @@ combobox:disabled arrow, combobox arrow:disabled {
 
 /* the base theme laid a second, scaled arrow over a disabled one */
 combobox:disabled arrow:disabled { -gtk-icon-source: none; margin-bottom: 0; min-height: 17px; }
+/* ... and an even stronger rule of it put its own 16 px picture, a softened arrow, into a button 1 px too high */
+combobox:disabled > box > button.combo > box > arrow:disabled {
+  background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png"));
+  background-size: 14px 15px; background-position: 1px 1px; margin-bottom: 0; min-height: 17px; }
 combobox:disabled entry.combo:disabled { text-shadow: none; }
 
 /* ---------- editable combo (GtkComboBoxText with entry): entry + arrow share ONE sunken frame.

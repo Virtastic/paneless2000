@@ -103,7 +103,7 @@ class Exterior(Page):
         super().__init__()
         self.put(_area(W, H, _white), 0, 0)
         self.put(_area(164, H, _watermark), 0, 0)
-        self.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288">%s</span>' % title), 116, 8)
+        self.at(text('', 300, markup='<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % title), 116, 8)
 
 
 class Interior(Page):

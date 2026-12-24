@@ -1,0 +1,73 @@
+Description: Maximize is greyed when a window has only Minimize
+ Windows draws the two always as a pair (Calculator, Sound Recorder, Volume Control). The slot is laid out for windows that may be
+ minimized but not maximized; the theme draws it as its "unstick" button (fidelity4/fix-caption-gradient.py). It answers nothing.
+Author: MENT2K
+
+--- a/src/include/common.h
++++ b/src/include/common.h
+@@ -51,7 +51,8 @@
+   META_FRAME_IS_FLASHING              = 1 << 14,
+   META_FRAME_ABOVE                    = 1 << 15,
+   META_FRAME_TILED_LEFT               = 1 << 16,
+-  META_FRAME_TILED_RIGHT              = 1 << 17
++  META_FRAME_TILED_RIGHT              = 1 << 17,
++  META_FRAME_GREYED_MAXIMIZE          = 1 << 18   /* MENT2K: Minimize without Maximize */
+ } MetaFrameFlags;
+ 
+ typedef enum
+--- a/src/core/frame.c
++++ b/src/core/frame.c
+@@ -256,6 +256,15 @@
+       if (frame->window->has_minimize_func)
+         flags |= META_FRAME_ALLOWS_MINIMIZE;
+ 
++      /* MENT2K: Windows draws Minimize and Maximize always as a pair: a window that has only Minimize (Calculator) shows a
++       * greyed Maximize that answers nothing */
++      if (frame->window->has_minimize_func &&
++          !frame->window->has_maximize_func &&
++          !frame->window->fullscreen &&
++          (frame->window->type == META_WINDOW_NORMAL ||
++           frame->window->type == META_WINDOW_DIALOG))
++        flags |= META_FRAME_GREYED_MAXIMIZE;
++
+       if (frame->window->has_shade_func)
+         flags |= META_FRAME_ALLOWS_SHADE;
+ 
+--- a/src/ui/theme.c
++++ b/src/ui/theme.c
+@@ -663,6 +663,10 @@
+     case META_BUTTON_FUNCTION_MAXIMIZE:
+       if (flags & META_FRAME_ALLOWS_MAXIMIZE)
+         return &fgeom->max_rect;
++      /* MENT2K: the greyed Maximize takes the place of Maximize; the theme draws it as its "unstick" button, which no
++       * Windows 2000 caption has. get_control() in frames.c answers "nothing" there */
++      else if (flags & META_FRAME_GREYED_MAXIMIZE)
++        return &fgeom->unstick_rect;
+       else
+         return NULL;
+     case META_BUTTON_FUNCTION_CLOSE:
+@@ -935,6 +939,12 @@
+                              &n_right, &fgeom->min_rect))
+         continue;
+       else if (strip_button (left_func_rects, left_bg_rects,
++                             &n_left, &fgeom->unstick_rect))
++        continue; /* MENT2K: the greyed Maximize */
++      else if (strip_button (right_func_rects, right_bg_rects,
++                             &n_right, &fgeom->unstick_rect))
++        continue;
++      else if (strip_button (left_func_rects, left_bg_rects,
+                              &n_left, &fgeom->max_rect))
+         continue;
+       else if (strip_button (right_func_rects, right_bg_rects,
+--- a/src/ui/frames.c
++++ b/src/ui/frames.c
+@@ -2907,6 +2907,9 @@
+ 
+   if (POINT_IN_RECT (x, y, fgeom.unstick_rect.clickable))
+     {
++      /* MENT2K: a greyed Maximize: not pressed, not a place to drag the window by, no double click */
++      if (flags & META_FRAME_GREYED_MAXIMIZE)
++        return META_FRAME_CONTROL_NONE;
+       return META_FRAME_CONTROL_UNSTICK;
+     }
+ 

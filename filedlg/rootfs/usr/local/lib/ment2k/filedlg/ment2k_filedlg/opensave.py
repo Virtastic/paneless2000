@@ -510,7 +510,7 @@ class FileDialog(FileCommands, Gtk.Window):
         self.fidx = i
         self.temp_filter = None
         self._update_mru()
-        if self.save:
+        if self.save or '*' in self.name.entry.get_text():
             self._fix_extension()
         self.refresh()
 
@@ -518,6 +518,9 @@ class FileDialog(FileCommands, Gtk.Window):
         """Save as type changed: swap the extension of the typed name (comdlg does this)."""
         f = self.filters[self.fidx]
         globs = [v for k, v in f.rules if k == 0]
+        if '*' in self.name.entry.get_text() and globs:                 # a pattern in the field follows the type
+            self.name.entry.set_text(';'.join('*.*' if g == '*' else g for g in globs))
+            return
         if len(globs) != 1 or not re.match(r'^\*\.[^*?.]+$', globs[0]):
             return
         t = self.name.entry.get_text()

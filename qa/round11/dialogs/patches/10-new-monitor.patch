@@ -1,0 +1,120 @@
+--- /dev/null	2026-12-24 11:37:59.887942187 -0500
++++ b/popups/rootfs/usr/local/lib/ment2k/popups/monitorpaper.py	2026-12-24 12:33:59.291789599 -0500
+@@ -0,0 +1,51 @@
++"""A monitor that is plugged in for the first time gets the background of the others: xfdesktop keeps one for each connector and shows
++its own picture on one it does not know (a dock's connector, for example). Runs inside ment2k-tray, only when a monitor comes or goes."""
++import re
++import subprocess
++
++from gi.repository import Gdk, GLib
++
++BASE = '/backdrop/screen0/'
++TYPES = {'last-image': 'string', 'image-style': 'int', 'color-style': 'int', 'rgba1': 'double'}
++
++
++def query():
++    out = subprocess.run(['xfconf-query', '-c', 'xfce4-desktop', '-lv'], capture_output=True, text=True, timeout=10).stdout
++    have = {}
++    for line in out.splitlines():
++        m = re.match(re.escape(BASE) + r'monitor(\S+?)/workspace0/(\S+)\s+(.*)', line)
++        if m and m.group(2) in TYPES:
++            have.setdefault(m.group(1), {})[m.group(2)] = m.group(3).strip()
++    return have
++
++
++class Monitors:
++    def __init__(self):
++        self.timer = 0
++        Gdk.Screen.get_default().connect('monitors-changed', self.changed)
++        self.changed()
++
++    def changed(self, *_):
++        if self.timer:
++            GLib.source_remove(self.timer)
++        self.timer = GLib.timeout_add(700, self.look)            # several signals come for one change
++
++    def look(self):
++        self.timer = 0
++        d = Gdk.Display.get_default()
++        names = [d.get_monitor(i).get_model() for i in range(d.get_n_monitors())]
++        try:
++            have = query()
++            new = [n for n in names if n and 'last-image' not in have.get(n, {})]
++            old = next((have[n] for n in names if n and n not in new), None) or next((v for v in have.values() if 'last-image' in v), None)
++            for n in new if old else ():
++                for prop, value in old.items():
++                    args = ['xfconf-query', '-c', 'xfce4-desktop', '-p', '%smonitor%s/workspace0/%s' % (BASE, n, prop), '--create']
++                    if prop == 'rgba1':
++                        args.append('--force-array')
++                    for v in value.strip('[]').split(',') if prop == 'rgba1' else [value]:
++                        args += ['-t', TYPES[prop], '-s', v]
++                    subprocess.run(args, timeout=10)
++        except (OSError, subprocess.SubprocessError) as e:
++            print('monitorpaper: %r' % e)
++        return False
+--- a/popups/rootfs/usr/local/lib/ment2k/popups/newmonitor.py	2026-12-23 01:56:34.059032724 -0500
++++ b/popups/rootfs/usr/local/lib/ment2k/popups/newmonitor.py	2026-12-24 12:45:33.022908786 -0500
+@@ -3,6 +3,8 @@
+ Windows 2000 left this to Display Properties > Settings ("Extend my Windows desktop onto this monitor"); without a question
+ here the new monitor would stay dark.  The change is made with xrandr, taken back after 15 seconds without a Yes (Display
+ Properties' own box) and then stored where Xfce keeps it.  Exit code 0 = handled, anything else = let Xfce ask."""
++import fcntl
++import os
+ import re
+ import subprocess
+ import sys
+@@ -63,13 +65,25 @@
+ def main():
+     outs = outputs(xrandr(['--query']).stdout)
+     old = next((o for o in outs if o['geo'] and o['primary']), None) or next((o for o in outs if o['geo']), None)
+-    new = next((o for o in outs if o is not old and not o['geo']), None)
+     if not old:
+         return 1
++    # Xfce's settings program has turned the new monitor on itself a moment before it asks here: with its own size on top of the old picture,
++    # and the desktop then has only that size (seen with two monitors).  So: the dark one, else the one that lies on the old one.
++    new = next((o for o in outs if o is not old and not o['geo']), None) or \
++        next((o for o in outs if o is not old and o['geo'][2:] == old['geo'][2:]), None)
+     if not new:
+-        return 0                                          # unplugged again, or it already shows something
++        return 0                                          # unplugged again, or it already shows something of its own
++    if new['geo']:
++        xrandr(['--output', new['name'], '--off'])
++        new['geo'] = None                                 # dark is also what Cancel, "Do not use" and no answer bring back
++    lock = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR') or os.path.expanduser('~'), 'ment2k-newmonitor.lock'), 'w')
++    try:
++        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++    except OSError:
++        return 0                                          # plugged in again (loose cable): the question is on the screen already
+     import popdlg
+     from popdlg import Gtk
++    from gi.repository import GLib
+     got = []
+     d = popdlg.Dialog('Display Properties', 240, 116, lambda w: (got.append(w), Gtk.main_quit()), icon='preferences-desktop-display')
+     d.icon('preferences-desktop-display', 7, 7)
+@@ -88,6 +102,14 @@
+     state = {}
+     for r, key in radios:
+         r.connect('toggled', lambda b, k=key: b.get_active() and state.update(k=k))
++
++    def still_there():
++        if any(o['name'] == new['name'] for o in outputs(xrandr(['--current']).stdout)):
++            return True
++        got.append('gone')
++        Gtk.main_quit()
++        return False
++    GLib.timeout_add_seconds(2, still_there)              # pulled out again: nothing left to ask
+     Gtk.main()
+     args = command(state.get('k', 'extend'), old, new) if got == ['ok'] else None
+     if not args:
+--- a/popups/rootfs/usr/local/lib/ment2k/popups/traywatch.py	2026-12-24 03:15:13.247425152 -0500
++++ b/popups/rootfs/usr/local/lib/ment2k/popups/traywatch.py	2026-12-24 12:33:59.290615205 -0500
+@@ -452,4 +452,9 @@
+         w.keeper = shellkeep.Keeper()
+     except Exception as e:                                # noqa: BLE001
+         print('traywatch: shellkeep: %r' % e, file=sys.stderr)
++    try:
++        import monitorpaper                               # a monitor used for the first time gets the background of the others
++        w.monitors = monitorpaper.Monitors()
++    except Exception as e:                                # noqa: BLE001
++        print('traywatch: monitorpaper: %r' % e, file=sys.stderr)
+     return w

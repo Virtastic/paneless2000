@@ -2,6 +2,8 @@
 """MENT2K Control Panel, part 2: native Windows 2000 applets laid out from the original
 Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Linux backends.
 
+  ment2k-cpl2 system [TAB]    System Properties (General, Network Identification, Hardware, User Profiles, Advanced)
+  ment2k-cpl2 telephon [TAB]  Phone and Modem Options (Dialing Rules, Modems, Advanced)
   ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
   ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
   ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
@@ -14,7 +16,7 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
   ment2k-cpl2 sounds [TAB]    Sounds and Multimedia (a sound per event, schemes; Audio and Hardware from apps/)
   ment2k-cpl2 joy [TAB]       Game Controllers, with the live Test page
   ment2k-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
-  ment2k-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
+  ment2k-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components | defaults
   ment2k-cpl2 hdwwiz          Add/Remove Hardware Wizard (ends in Device Manager)
   ment2k-cpl2 taskwizard | taskprops user|system UNIT
                               Scheduled Task Wizard / properties of a task (systemd timers)
@@ -90,6 +92,8 @@ iconview.ment2k-white text:selected, iconview.ment2k-white:selected text { backg
 """
 
 APPLETS = {
+    'system': ('sysdm', 'SystemProperties'),
+    'telephon': ('telephon', 'PhoneModem'),
     'display': ('display', 'DisplayProperties'),
     'desk': ('display', 'DisplayProperties'),
     'connection': ('connprops', 'ConnectionProperties'),

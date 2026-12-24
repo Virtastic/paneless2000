@@ -52,7 +52,7 @@ def to_rgb(h, s, lum):
 
 
 class _Grid(Gtk.DrawingArea):
-    """8 columns of colour boxes with the dotted focus frame around the chosen one."""
+    """8 columns of colour boxes, 20 x 17, 25 and 22 px apart; the chosen one has a black frame and, as the last one used, dots round it."""
 
     def __init__(self, colours, rows, pick):
         super().__init__()
@@ -67,16 +67,18 @@ class _Grid(Gtk.DrawingArea):
     def draw(self, w, cr):
         for i, c in enumerate(self.colours):
             x, y, cw, ch = self.cell(i)
-            sunken(cr, x + 3, y + 3, cw - 6, ch - 6, tuple(v / 255 for v in c))
-            if i == self.sel:
-                cr.set_source_rgb(*BLACK)
-                for k in range(0, cw, 2):
-                    cr.rectangle(x + k, y, 1, 1)
-                    cr.rectangle(x + k, y + ch - 1, 1, 1)
-                for k in range(0, ch, 2):
-                    cr.rectangle(x, y + k, 1, 1)
-                    cr.rectangle(x + cw - 1, y + k, 1, 1)
-                cr.fill()
+            sunken(cr, x + 3, y + 3, 20, 17, tuple(v / 255 for v in c))
+        if self.sel is not None:
+            x, y, cw, ch = self.cell(self.sel)
+            cr.set_source_rgb(*BLACK)
+            for px, py, pw, ph in ((2, 2, 22, 1), (2, 20, 22, 1), (2, 2, 1, 19), (23, 2, 1, 19)):
+                cr.rectangle(x + px, y + py, pw, ph)
+            cr.fill()
+            cr.set_source_rgb(*(1 - v for v in FACE))                    # DrawFocusRect turns the grey round
+            for px, py in [(i, j) for i in range(cw + 1) for j in (0, ch)] + [(i, j) for j in range(1, ch) for i in (0, cw)]:
+                if (px + py) % 2 == 0:
+                    cr.rectangle(x + px, y + py, 1, 1)
+            cr.fill()
         return True
 
     def press(self, w, ev):
@@ -110,8 +112,11 @@ class ColorDialog:
         x, y, w, h = p.outer[702]._w2k_rect
         p.move_ctrl(702, x=x, y=y - 4, w=w + 14, h=h + 8)
         self.full = p.dw
-        if self.rgb in self.basic.colours:
-            self.basic.sel = self.basic.colours.index(self.rgb)
+        self.basic.sel = self.basic.colours.index(self.rgb) if self.rgb in self.basic.colours else 0
+        css = Gtk.CssProvider()
+        css.load_from_data(b"entry { padding-left: 1px; }")         # so narrow a field has no margin (measured)
+        for cid in (703, 704, 705, 706, 707, 708):
+            p.w[cid].get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
         p.click(719, self.expand)
         p.click(712, self.add_custom)
         for k, cid in enumerate((703, 704, 705, 706, 707, 708)):
@@ -186,53 +191,56 @@ class ColorDialog:
         self.cust.queue_draw()
 
     # hue/saturation field, luminosity bar, current colour
+    # The arithmetic is comdlg32's own (read out of its code): 60 columns of 4, 30 rows of 8, a bar of 31 steps.
     def on_map(self, w, ev):
         W, H = w.get_allocated_width() - 2, w.get_allocated_height() - 2
-        h = min(MAX - 1, max(0, int(ev.x * MAX / W)))
-        s = min(MAX, max(0, int((H - ev.y) * MAX / H)))
-        self.hls = (h, s, self.hls[2])
+        x, y = min(W - 1, max(0, int(ev.x) - 1)), min(H - 1, max(0, int(ev.y) - 1))
+        self.hls = (x * (MAX - 1) // (W - 1), MAX - y * MAX // (H - 1), self.hls[2])
         self.rgb = to_rgb(*self.hls)
         self.show()
         return True
 
     def on_lum(self, w, ev):
-        H = w.get_allocated_height() - 8
-        self.hls = self.hls[:2] + (min(MAX, max(0, int((H - ev.y + 4) * MAX / H))),)
+        H = w.get_allocated_height() - 10
+        self.hls = self.hls[:2] + (MAX - min(H - 1, max(0, int(ev.y) - 5)) * MAX // (H - 1),)
         self.rgb = to_rgb(*self.hls)
         self.show()
         return True
 
     def draw_map(self, w, cr):
-        W, H = w.get_allocated_width(), w.get_allocated_height()
+        W, H = w.get_allocated_width() - 2, w.get_allocated_height() - 2
         if self._map is None:
-            s = cairo.ImageSurface(cairo.FORMAT_RGB24, 60, 48)
+            s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
             c = cairo.Context(s)
-            for j in range(48):
+            for j in range(30):
+                y0, y1 = 8 * H * j // MAX, 8 * H * (j + 1) // MAX
                 for i in range(60):
-                    fill(c, i, j, 1, 1, tuple(v / 255 for v in to_rgb(i * 4, MAX - j * 5, 120)))
+                    x0, x1 = 4 * W * i // MAX, 4 * W * (i + 1) // MAX
+                    fill(c, x0, y0, x1 - x0, y1 - y0, tuple(v / 255 for v in to_rgb(i * 4, MAX - j * 8, 120)))
             self._map = s
-        cr.save()
-        cr.scale(W / 60, H / 48)
-        cr.set_source_surface(self._map, 0, 0)
+        cr.set_source_surface(self._map, 1, 1)
         cr.get_source().set_filter(cairo.FILTER_NEAREST)
         cr.paint()
-        cr.restore()
-        thin_sunken(cr, 0, 0, W, H)
-        x, y = int(self.hls[0] * (W - 2) / MAX) + 1, H - 1 - int(self.hls[1] * (H - 2) / MAX)
-        for dx, dy, ww, hh in ((-10, -1, 6, 3), (5, -1, 6, 3), (-1, -10, 3, 6), (-1, 5, 3, 6)):
+        thin_sunken(cr, 0, 0, W + 2, H + 2)
+        x, y = self.hls[0] * W // (MAX - 1) + 1, (MAX - self.hls[1]) * (H - 1) // MAX + 1
+        cr.rectangle(1, 1, W, H)
+        cr.clip()
+        for dx, dy, ww, hh in ((-9, -1, 5, 3), (5, -1, 5, 3), (-1, -9, 3, 5), (-1, 5, 3, 5)):
             fill(cr, x + dx, y + dy, ww, hh, BLACK)
         return True
 
     def draw_lum(self, w, cr):
-        H, bw = w.get_allocated_height() - 8, w.get_allocated_width() - 14
-        fill(cr, 0, 0, bw + 14, H + 8, FACE)
-        for j in range(H):
-            q = MAX - j * MAX // max(1, H - 1)
-            fill(cr, 0, 4 + j, bw, 1, tuple(v / 255 for v in to_rgb(self.hls[0], self.hls[1], q)))
-        thin_sunken(cr, 0, 4, bw, H)
-        y = 4 + H - 1 - int(self.hls[2] * (H - 1) / MAX)
+        H, bw = w.get_allocated_height() - 10, w.get_allocated_width() - 14
+        fill(cr, 0, 0, bw + 14, H + 10, FACE)
+        low = H                                         # from the bottom up: black 4 px, then steps of 8, white fills the rest
+        for q in range(0, MAX + 1, 8):
+            top = 0 if q == MAX else ((H + 4) * MAX - H * (q + 8)) // MAX if q else H - 4
+            fill(cr, 1, 5 + top, bw - 2, low - top, tuple(v / 255 for v in to_rgb(self.hls[0], self.hls[1], q)))
+            low = top
+        thin_sunken(cr, 0, 4, bw, H + 2)
+        y = 5 + (MAX - self.hls[2]) * (H - 1) // MAX
         for k in range(5):
-            fill(cr, bw + 2 + k, y - k, 1, 2 * k + 1, BLACK)
+            fill(cr, bw + 1 + k, y - k, 1, 2 * k + 1, BLACK)
         return True
 
     def draw_cur(self, w, cr):

@@ -1,0 +1,450 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-24 08:45:15.410378672 -0500
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-24 12:17:15.298358264 -0500
+@@ -188,6 +188,14 @@
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+         self.set_position(Gtk.WindowPosition.CENTER)
+         self.set_resizable(False)
++        ev = Gtk.get_current_event()
++        self._by_key = ev is not None and ev.type in (Gdk.EventType.KEY_PRESS, Gdk.EventType.KEY_RELEASE)   # opened with the keyboard
++        self._by_key = self._by_key or getattr(parent, '_keys', False)      # a letter with Alt: GTK presses the button a moment later
++        self._keys = self._by_key
++        self.connect('key-press-event', lambda *_: setattr(self, "_keys", True) or False)
++        self.connect('button-press-event', lambda *_: setattr(self, "_keys", False) or False)
++        if self._by_key:
++            self.connect('map', lambda w: w.set_mnemonics_visible(True))
+         # Win2K property sheets have only Close (and "?") in the caption: drop minimize/maximize
+         self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+         if ment2k_helpbtn:
+@@ -230,17 +238,18 @@
+ 
+     def _first_control(self):
+         """As in the original, a page that opens gives the focus to its first control: a drop-down list is blue then, the text of
+-        an edit field selected.  Windows 2000 shows no dotted rectangle before a key is pressed; GTK would, so a page that begins
+-        with a check box, an option button or a slider keeps the focus where it was."""
++        an edit field selected.  The dotted rectangle comes with the first key, as in Windows 2000; a window opened with a key
++        shows it and the underlined letters from the start, there and here."""
+         page = self.notebook.get_nth_page(self.notebook.get_current_page())
+         if page is not None and self.get_mapped() and not isinstance(page, Gtk.Socket):
+             old = self.get_focus()
+             if (old is None or not old.is_ancestor(page)) and page.child_focus(Gtk.DirectionType.TAB_FORWARD):
+                 w = self.get_focus()
+-                if not (isinstance(w, (Gtk.Entry, Gtk.TreeView)) or w is not None and w.get_ancestor(Gtk.ComboBox)):
++                if not self._keys:
++                    self.set_focus_visible(False)               # no dots before a key is pressed
++                if isinstance(w, Gtk.Label):
+                     self.set_focus(old)
+-                    if isinstance(w, Gtk.Label):
+-                        w.select_region(0, 0)
++                    w.select_region(0, 0)
+                 elif isinstance(w, Gtk.Entry):
+                     w.select_region(0, -1)
+         return False
+@@ -342,6 +351,7 @@
+         if len(tabs) == 1:                       # one applet: no extra tab strip
+             self.notebook.set_show_tabs(False)
+             self.notebook.set_show_border(False)
++            self.notebook.get_style_context().remove_class('ment2k-sheet')
+         for t, cmd in tabs:
+             et = EmbedTab(self, t, cmd)
+             self.tabs.append(et)
+@@ -441,6 +451,20 @@
+ SHARE_HELPER = '/usr/local/libexec/ment2k-share-helper'
+ 
+ 
++NETID_STAMP = '/run/ment2k-identification'                    # written with a new name, gone after the next start
++
++
++def identification():
++    """(computer name, primary DNS suffix) as they are from the next start on; ment2k-netid-helper writes them"""
++    name = (read('/etc/hostname').split() or [socket.gethostname()])[0].split('.')[0]
++    m = re.search(r'^127\.0\.1\.1[ \t]+%s\.(\S+)' % re.escape(name), read('/etc/hosts'), re.M | re.I)
++    return name, m.group(1) if m else ''
++
++
++def full_name_of(name, suffix):
++    return '%s.%s' % (name, suffix)
++
++
+ def workgroup():
+     m = re.search(r'^\s*workgroup\s*=\s*(\S.*?)\s*$', read('/etc/samba/smb.conf'), re.M | re.I)
+     return m.group(1).upper() if m else 'WORKGROUP'
+@@ -524,13 +548,12 @@
+         p.pack_start(top, False, False, 4)
+         g = Gtk.Grid(column_spacing=16, row_spacing=10)
+         g.set_margin_top(14)
+-        fqdn = socket.getfqdn()
+-        host = socket.gethostname()
+-        full = (fqdn if '.' in fqdn and fqdn.startswith(host) else host) + '.'
++        self.known, self.restart = identification(), False
+         g.attach(label('Full computer name:'), 0, 0, 1, 1)
+-        g.attach(label(full, selectable=True), 1, 0, 1, 1)
++        self.full_l = label('', selectable=True)
++        g.attach(self.full_l, 1, 0, 1, 1)
+         g.attach(label('Workgroup:'), 0, 1, 1, 1)
+-        self.group_l = label(workgroup(), selectable=True)
++        self.group_l = label('', selectable=True)
+         g.attach(self.group_l, 1, 1, 1, 1)
+         p.pack_start(g, False, False, 0)
+         sp = Gtk.Box(); sp.set_size_request(-1, 28)
+@@ -544,56 +567,34 @@
+             btn.set_valign(Gtk.Align.START)
+             r.pack_start(btn, False, False, 0)
+             p.pack_start(r, False, False, 6)
++        self.note = Gtk.Box(spacing=8)
++        self.note.pack_start(icon('dialog-warning', 16), False, False, 0)
++        self.note.pack_start(label('Changes will take effect after you restart this computer.'), False, False, 0)
++        p.pack_end(self.note, False, False, 6)
++        self.show_netid()
++        self.connect('destroy', self.ask_restart)
++
++    def show_netid(self):
++        self.full_l.set_text(full_name_of(*identification()))
++        self.group_l.set_text(workgroup())
++        self.note.set_opacity(1 if os.path.exists(NETID_STAMP) else 0)
+ 
+     def rename(self):
+-        d = Gtk.Dialog(title='Identification Changes', transient_for=self, modal=True)
+-        d.add_button('OK', Gtk.ResponseType.OK)
+-        d.add_button('Cancel', Gtk.ResponseType.CANCEL)
+-        d.set_default_response(Gtk.ResponseType.OK)
+-        b = d.get_content_area()
+-        b.set_border_width(10); b.set_spacing(8)
+-        b.pack_start(label('You can change the name and the membership of this computer. Changes may '
+-                           'affect access to network resources.', wrap=True, width=44), False, False, 0)
+-        b.pack_start(label('Computer name:'), False, False, 0)
+-        e = Gtk.Entry(text=socket.gethostname(), activates_default=True)
+-        b.pack_start(e, False, False, 0)
+-        full = label('Full computer name:\n' + socket.gethostname() + '.')
+-        e.connect('changed', lambda *_: full.set_text('Full computer name:\n' + e.get_text() + '.'))
+-        b.pack_start(full, False, False, 0)
+-        mem = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+-        r1 = Gtk.RadioButton.new_with_mnemonic(None, '_Domain:'); r1.set_sensitive(False)
+-        r2 = Gtk.RadioButton.new_with_mnemonic_from_widget(r1, '_Workgroup:'); r2.set_active(True)
+-        wg = Gtk.Entry(text=workgroup(), max_length=15, activates_default=True)
+-        wg.set_sensitive(os.path.exists(SHARE_HELPER) and os.path.exists('/usr/sbin/smbd'))     # Samba's; without it there is none
+-        for w in (r1, Gtk.Entry(sensitive=False), r2, wg):
+-            mem.pack_start(w, False, False, 0)
+-        b.pack_start(group('Member of', mem), False, False, 0)
+-        d.show_all()
+-        if d.run() == Gtk.ResponseType.OK:
+-            new = e.get_text().strip()
+-            group_ = wg.get_text().strip().upper()
+-            if group_ != workgroup():
+-                if not re.fullmatch(r'[A-Z0-9][A-Z0-9 !@#$^&()_.{}~-]{0,14}', group_) or group_ == new.upper():
+-                    message(d, 'The new computer name may not be the same as the Workgroup name.' if group_ == new.upper() else
+-                            'The workgroup name "%s" is not valid.' % group_, Gtk.MessageType.ERROR, 'Network Identification')
+-                else:
+-                    r = subprocess.run(['pkexec', SHARE_HELPER], input=json.dumps({'do': 'workgroup', 'name': group_}), text=True, capture_output=True)
+-                    if r.returncode == 0:
+-                        message(d, 'Welcome to the %s workgroup.' % group_, Gtk.MessageType.INFO, 'Network Identification')
+-                    elif r.returncode != 126:              # 126: Cancel in the password question
+-                        message(d, 'The following error occurred attempting to join the workgroup "%s":\n\n%s' % (
+-                                group_, r.stderr.strip() or 'Access is denied.'), Gtk.MessageType.ERROR, 'Network Identification')
+-                    if hasattr(self, 'group_l'):
+-                        self.group_l.set_text(workgroup())
+-            if new and new != socket.gethostname():
+-                if not re.fullmatch(r'[A-Za-z0-9]([A-Za-z0-9-]{0,62})', new):
+-                    message(d, 'The new computer name "%s" contains characters that are not allowed.' % new,
+-                            Gtk.MessageType.ERROR, 'Computer Name Changes')
+-                else:
+-                    r = subprocess.run(['pkexec', 'hostnamectl', 'set-hostname', new])
+-                    if r.returncode == 0:
+-                        message(d, 'You must restart this computer for the changes to take effect.',
+-                                Gtk.MessageType.INFO, 'Network Identification')
++        self.sysdlg('computername', self.renamed)
++
++    def renamed(self):
++        self.show_netid()
++        if identification() != self.known:                   # asked when the window closes, as in the original
++            self.known, self.restart = identification(), True
++
++    def ask_restart(self, *_):
++        if not self.restart:
++            return
++        d = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO, text=(
++            'You must restart your computer before the new settings will take effect.\n\nDo you want to restart your computer now?'))
++        d.set_title('System Settings Change')
++        if d.run() == Gtk.ResponseType.YES:
++            spawn(['ment2k-shutdown', '--reboot'])
+         d.destroy()
+ 
+     def build_hardware(self):
+@@ -730,7 +731,7 @@
+         grab.grab_add()
+         GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
+ 
+-    def sysdlg(self, which):
++    def sysdlg(self, which, done=None):
+         """One of cpl2's System dialogs, modal: a grab keeps input from this window until it closes."""
+         grab = Gtk.Invisible()
+         try:
+@@ -740,7 +741,7 @@
+             return
+         grab.show()
+         grab.grab_add()
+-        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
++        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present(), done and done()))
+ 
+ 
+ def volume(kind):
+@@ -970,6 +971,7 @@
+         p = self.page('Hardware')
+         p.pack_start(label('Devices:'), False, False, 0)
+         tv, store = list_view([('Name', 260), ('Type', 110)], icon_col=True)
++        self.hw_view = tv
+         for line in read('/proc/asound/cards').splitlines():
+             m = re.match(r'\s*\d+\s+\[[^\]]*\]:\s*(.*?)\s+-\s+(.*)', line)
+             if m:
+@@ -982,9 +984,12 @@
+         p.pack_start(group('Device Properties', props), False, False, 4)
+         br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+         br.pack_start(button('_Troubleshoot...', None), False, False, 0)
+-        br.pack_start(button('P_roperties', lambda: spawn(['ment2k-cpl', 'devmgr'])), False, False, 0)
++        br.pack_start(button('P_roperties', self.hw_properties), False, False, 0)
+         p.pack_start(br, False, False, 0)
+ 
++    def hw_properties(self):
++        spawn(['ment2k-cpl', 'devmgr'])
++
+     def save(self):
+         trayconf().put('volume', self.vol_icon.get_active())
+         tid = self.scheme.get_active_id() or ''
+--- a/combos/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-combos.css	2026-12-24 08:19:04.872375559 -0500
++++ b/combos/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-combos.css	2026-12-24 11:07:57.195890321 -0500
+@@ -54,6 +54,10 @@
+ 
+ /* the base theme laid a second, scaled arrow over a disabled one */
+ combobox:disabled arrow:disabled { -gtk-icon-source: none; margin-bottom: 0; min-height: 17px; }
++/* ... and an even stronger rule of it put its own 16 px picture, a softened arrow, into a button 1 px too high */
++combobox:disabled > box > button.combo > box > arrow:disabled {
++  background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png"));
++  background-size: 14px 15px; background-position: 1px 1px; margin-bottom: 0; min-height: 17px; }
+ combobox:disabled entry.combo:disabled { text-shadow: none; }
+ 
+ /* ---------- editable combo (GtkComboBoxText with entry): entry + arrow share ONE sunken frame.
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	2026-12-24 08:19:04.871013768 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	2026-12-24 12:30:43.013603191 -0500
+@@ -169,8 +169,9 @@
+ class UpDown(Gtk.DrawingArea):
+     """msctls_updown32: two stacked Win2K scroll-arrow buttons."""
+ 
+-    def __init__(self, cb):
++    def __init__(self, cb, picker=False):
+         super().__init__()
++        self.picker = picker                        # the up-down of a time field: its lower arrow stands 1 px higher (measured)
+         self.cb, self.pressed = cb, None
+         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
+         self.connect('draw', self.draw)
+@@ -181,12 +182,13 @@
+     def draw(self, w, cr):
+         W, H = self.get_allocated_width(), self.get_allocated_height()
+         h1 = H // 2
+-        for i, (y, hh) in enumerate(((0, h1), (h1, H - h1))):
+-            fill(cr, 0, y, W, hh, FACE)
++        fill(cr, 0, 0, W, H, FACE)
++        for i, (y, hh) in enumerate(((0, h1), (H - h1, h1))):         # an odd row stays empty between the two
+             edge(cr, 0, y, W, hh, 'pressed' if self.pressed == i else 'raised')
+             n = 2 if hh < 14 else 3                                  # rows of the arrow: 3 + 1 pixels in low buttons
+             off = 1 if self.pressed == i else 0
+             ax, ay = min((W - 3) // 2, 6) + 1 + off if n == 2 else W // 2 + off, y + ((hh - 1) // 2 if n == 2 else (hh - n) // 2) + off
++            ay -= i == 1 and self.picker
+             for d, col in ((0, TEXT),) if self.get_sensitive() else ((1, HILIGHT), (0, SHADOW)):
+                 for k in range(n):
+                     half = k if i == 0 else n - 1 - k
+@@ -361,7 +363,7 @@
+             fill(cr, x + 9 - i, y + 16 + i, 1, 1, Dk)
+             fill(cr, x + 8 - i, y + 16 + i, 1, 1, Sh)
+         fill(cr, x + 5, y + 20, 1, 1, Dk)
+-        if self.has_focus():
++        if self.has_visible_focus():
+             cr.set_source_rgb(0, 0, 0); cr.set_line_width(1); cr.set_dash([1, 1])
+             cr.rectangle(0.5, 0.5, W - 1, H - 1); cr.stroke()
+         return True
+@@ -464,10 +466,41 @@
+     return True
+ 
+ 
++def list_click(ent, ev, cb):
++    """A click anywhere on the field opens the list, as on its arrow. Not before the button comes up: that would close it again."""
++    if ev.button != 1:
++        return False
++    if ev.type == Gdk.EventType.BUTTON_PRESS:
++        ent.grab_focus()
++        ent.select_region(0, -1)
++        ent._w2k_down = not cb.props.popup_shown
++    elif ev.type == Gdk.EventType.BUTTON_RELEASE and getattr(ent, '_w2k_down', False):
++        ent._w2k_down = False
++        GLib.idle_add(lambda: cb.popup() and False)
++    return True
++
++
++def list_pointer(ent, ev=None, *_):
++    """An arrow over the field, not GTK's text pointer, which it sets again with every change of state"""
++    if isinstance(ev, Gdk.Event):
++        ent._w2k_win = ev.window
++    if getattr(ent, '_w2k_win', None) is not None:
++        ent._w2k_win.set_cursor(None)
++    return False
++
++
+ def list_only(cb):
+-    """Make a combo box with a field a drop-down list: nothing to type, but reached and used by keyboard (list_key)"""
++    """Make a combo box with a field a drop-down list: nothing to type, but reached and used by keyboard (list_key) and mouse"""
+     ent = cb.get_child()
+     ent.set_editable(False)
++    ent.connect('button-press-event', list_click, cb)
++    ent.connect('button-release-event', list_click, cb)
++    ent.connect_after('enter-notify-event', list_pointer)
++    ent.connect('motion-notify-event', list_pointer)
++    ent.connect_after('state-flags-changed', list_pointer)
++    cb.connect('notify::popup-shown', lambda c, _p: (ent.select_region(0, 0 if c.props.popup_shown else -1),     # no blue in the field while the list is open
++                                                     GLib.idle_add(list_pointer, ent)))
++    ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(list_pointer, e) and False)
+     ent.connect('key-press-event', list_key, cb)
+     ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(lambda: e.select_region(0, -1) and False) and False)
+     ent.set_activates_default(True)
+@@ -534,7 +567,7 @@
+                 self.w[c.id], self.outer[c.id], self.ctrl[c.id] = widget, outer, c
+             # mnemonic labels point at the next focusable control
+             if last_label is not None and widget is not None and not isinstance(widget, Gtk.Label) \
+-                    and focus_of(widget).get_can_focus():
++                    and (focus_of(widget).get_can_focus() or getattr(widget, '_w2k_letter', False)):    # _w2k_letter: hands the focus on itself
+                 last_label.set_mnemonic_widget(focus_of(widget))
+                 last_label = None
+             if isinstance(widget, Gtk.Label) and '_' in (widget.get_label() or ''):
+@@ -646,8 +679,8 @@
+                     l.set_max_width_chars(1)
+                 else:
+                     l.set_ellipsize(Pango.EllipsizeMode.NONE)
+-                if c.ex & 0x1000 or c.style & 0x1000:                # SS_SUNKEN / WS_EX_RIGHT? -> sunken
+-                    pass
++                if 12 < h < 22:                                      # one line: the shadow of a greyed text ends with the control, as in Windows
++                    l.connect('draw', lambda _l, cr, h=h: cr.rectangle(-9, 0, 9999, h) or cr.clip())
+                 return l, l
+             if ss == 0x10:
+                 e = Etched('horz' if h <= w else 'vert')
+@@ -935,6 +968,12 @@
+     d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+     if ment2k_helpbtn and has_context_help(module, dlg_id):
+         ment2k_helpbtn.enable(d)   # Win2K: "? X"
++    buttons = [w for c, w in page.w.items() if isinstance(w, Gtk.Button) and page.ctrl[c].kind in (0, 1)]
++    if buttons and not any(page.ctrl[c].kind == 1 for c in page.w if isinstance(page.w[c], Gtk.Button)) and len(buttons) == 1:
++        buttons[0].set_can_default(True)                     # the only button has the focus and with it the black ring
++        buttons[0].grab_default()
++    if not getattr(parent, '_keys', True):                   # opened with the mouse: no dotted rectangle before a key is pressed
++        d.connect('map', lambda w: w.set_focus_visible(False))
+     d.page = page
+     return d
+ 
+@@ -949,6 +988,8 @@
+     box = sheet.get_child()
+     box.set_border_width(5)
+     box.set_margin_start(1); box.set_margin_end(1); box.set_margin_top(2); box.set_margin_bottom(1)
++    if sheet.notebook.get_n_pages() == 1:                    # the lower tabs give the row its height: a single tab made it 1 px too low
++        sheet.notebook.get_tab_label(sheet.notebook.get_nth_page(0)).set_margin_bottom(1)
+     for b in (sheet.ok, sheet.cancel, sheet.apply):          # 50 x 14 DLU
+         b.set_size_request(75, 24)                           # draws 23 rows, like Win2K's
+         b.get_style_context().add_class('ment2k-cpl2-sized')
+--- a/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c	2026-12-22 12:38:23.909521302 -0500
++++ b/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c	2026-12-24 11:40:11.659513240 -0500
+@@ -394,13 +394,54 @@
+         if (g_type_check_instance_is_a(child, gtk_label_get_type())) {      /* round the text, not the whole width */
+             gtk_label_get_layout_offsets(child, &r.x, &r.y);
+             pango_layout_get_pixel_size(gtk_label_get_layout(child), &r.width, &r.height);
+-            r.x--; r.y--; r.width += 2; r.height += 2;
++            r.x--; r.y--; r.width += 2; r.height += 3;      /* 16 px for one line: room for the underlined letter (4 real pictures) */
+         }
+         dotted_rect(cr, r.x - a.x, r.y - a.y, r.width, r.height);
+     }
+     return ret;
+ }
+ 
++extern gboolean gtk_label_get_use_underline(gpointer label), gtk_widget_is_sensitive(gpointer w), gtk_window_get_mnemonics_visible(gpointer window);
++extern const gchar *gtk_label_get_label(gpointer label);
++extern gpointer gtk_widget_get_toplevel(gpointer w);
++extern void pango_layout_index_to_pos(gpointer layout, int index, Rect *pos);
++extern int pango_layout_get_baseline(gpointer layout);
++
++/* The underlined letter of a greyed text: GTK leaves it out, Windows draws it like the text, grey with a white shadow */
++static gboolean label_draw(gpointer w, gpointer cr)
++{
++    gboolean ret = 0;
++    if (!gtk_widget_is_sensitive(w) && gtk_label_get_use_underline(w) && !gtk_label_get_use_markup(w)) {
++        gpointer top = gtk_widget_get_toplevel(w), lay;
++        const gchar *t = gtk_label_get_label(w);
++        int i, n = 0, x, y, k;
++        for (i = 0; t && t[i]; i++, n++) {
++            if (t[i] == '_' && t[++i] != '_')
++                break;
++        }
++        if (t && t[i] && i && top && g_type_check_instance_is_a(top, gtk_window_get_type()) && gtk_window_get_mnemonics_visible(top)) {
++            Rect a, p;
++            lay = gtk_label_get_layout(w);
++            gtk_widget_get_allocation(w, &a);
++            gtk_label_get_layout_offsets(w, &x, &y);
++            pango_layout_index_to_pos(lay, n, &p);
++            if (p.y / 1024 == 0) {                                      /* a letter in the first line */
++                x += (p.x + 512) / 1024 - a.x;
++                y += (pango_layout_get_baseline(lay) + 512) / 1024 + 1 - a.y;
++                cairo_save(cr);
++                for (k = 1; k >= 0; k--) {
++                    cairo_set_source_rgb(cr, k ? 1 : 128 / 255., k ? 1 : 128 / 255., k ? 1 : 128 / 255.);
++                    cairo_rectangle(cr, x + k, y + k, (p.width + 512) / 1024, 1);
++                    cairo_fill(cr);
++                }
++                cairo_restore(cr);
++            }
++        }
++    }
++    g_signal_chain_from_overridden_handler(w, cr, &ret);
++    return ret;
++}
++
+ extern GType gtk_accel_label_get_type(void), gtk_menu_get_type(void), gtk_menu_item_get_type(void), gtk_menu_shell_get_type(void), gtk_box_get_type(void);
+ extern guint gtk_accel_label_get_accel_width(gpointer label);
+ extern void gtk_widget_get_preferred_width(gpointer w, gint *min, gint *nat);
+@@ -602,6 +643,7 @@
+     g_type_class_ref(gtk_accel_label_get_type());
+     g_signal_override_class_handler("draw", gtk_button_get_type(), (GCallback)button_draw);
+     g_signal_override_class_handler("draw", gtk_scrollbar_get_type(), (GCallback)scrollbar_draw);
++    g_signal_override_class_handler("draw", gtk_label_get_type(), (GCallback)label_draw);
+     g_signal_override_class_handler("draw", gtk_accel_label_get_type(), (GCallback)accel_draw);
+     g_type_class_ref(gtk_menu_get_type());
+     g_signal_override_class_handler("show", gtk_menu_get_type(), (GCallback)menu_show);
+--- a/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/recolor-assets.py	2026-12-24 08:34:42.816610554 -0500
++++ b/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/recolor-assets.py	2026-12-24 11:11:48.626906112 -0500
+@@ -15,18 +15,20 @@
+ mark = os.path.join(theme, ".ment2k-theme-fixes-assets")
+ G, K, D, F, W = (128,128,128,255), (0,0,0,255), (64,64,64,255), (212,208,200,255), (255,255,255,255)
+ MAP = {(192,192,192): (212,208,200), (223,223,223): (212,208,200), (148,145,140): (128,128,128), (0,0,128): (10,36,106)}
++SCROLL = {**MAP, (208,208,208): (212,208,200)}                   # the scroll boxes' own light grey (every GTK 3 scroll bar had a wrong outer line)
+ SKIP = ("branding", "status_badge", "hglass", "Wait", "folders", "test.png", "Untitled", "thumbnail", "expander",
+         "arrow-", "combobox-arrow", "vcl-combobox-arrow", "icon-", "ment2k-btn", "ment2k-tab")   # the last two are finished: measured on real pictures
+ 
+ def fix(path):
+     im = Image.open(path).convert("RGBA"); px = im.load(); w, h = im.size
+     o = im.copy(); po = o.load(); changed = False
++    table = SCROLL if os.path.basename(os.path.dirname(path)) == "scrollbar" else MAP
+     for y in range(h):
+         for x in range(w):
+             p = px[x, y]
+             if p[3] == 0: continue
+-            if p[:3] in MAP:
+-                po[x, y] = MAP[p[:3]] + (p[3],); changed = True
++            if p[:3] in table:
++                po[x, y] = table[p[:3]] + (p[3],); changed = True
+             elif p == K:
+                 nb = [px[x-1, y] if x > 0 else None, px[x, y-1] if y > 0 else None]
+                 outer_br = x == w-1 or y == h-1 or (x+1 < w and px[x+1, y][3] == 0) or (y+1 < h and px[x, y+1][3] == 0)
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-24 08:19:04.872620443 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-24 10:59:40.521042334 -0500
+@@ -342,6 +342,9 @@
+   border-width: 2px 5px 2px 5px;
+   border-image: -gtk-scaled(url("assets/ment2k-tab.png"), url("assets/ment2k-tab@2.png")) 2 5 2 5; }
+ /* the page's edge: the corners top right and bottom left are dark */
++notebook.ment2k-sheet > stack {            /* :only-child loses a race about once in six openings: the page then had no edge at all */
++  border: 1px solid @border_dark; }
++notebook.ment2k-sheet > stack,
+ notebook > stack:not(:only-child) {
+   border-image: -gtk-scaled(url("assets/ment2k-btn.png"), url("assets/ment2k-btn@2.png")) 2 / 2px; }
+ .ment2k-sunken { border-image: -gtk-scaled(url("assets/ment2k-sunken.png"), url("assets/ment2k-sunken@2.png")) 2 / 2px; }

@@ -87,7 +87,7 @@ class SimpleCombo(Gtk.Box):
         if icon:                                                # comdlg32 bitmap 38 (its 2 empty columns left out), another one in the selected row
             pic = Gtk.CellRendererPixbuf()
             pic.set_padding(0, 0)
-            pic.set_fixed_size(18, 13)
+            pic.set_fixed_size(17, 13)
             pic.set_alignment(0, 0)
 
             def data(_col, r, model, it, _d):

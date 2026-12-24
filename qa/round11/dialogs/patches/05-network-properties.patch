@@ -1,0 +1,129 @@
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/tcpip.py	2026-12-23 02:35:39.340254057 -0500
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/tcpip.py	2026-12-24 11:38:54.598198371 -0500
+@@ -15,7 +15,7 @@
+ 
+ import gi
+ 
+-from cplbase import Gtk, Gdk, GLib, DRY, cpl, edge, fill, log, message, sunken, WINDOW, FACE
++from cplbase import Gtk, Gdk, GLib, DRY, cpl, edge, fill, log, message, sunken, WINDOW, FACE, SHADOW, TEXT
+ from w2kdlg import DlgPage, S, add_page, dialog, fit_sheet
+ 
+ gi.require_version('NM', '1.0')
+@@ -43,15 +43,14 @@
+ 
+ class IPAddress(Gtk.EventBox):
+     """SysIPAddress32: four fields of 0-255 with dots between them in one sunken white box."""
++    _w2k_letter = True
+ 
+     def __init__(self, lo=0, hi=255):
+         super().__init__()
+         self.first = (lo, hi)                       # allowed range of the first field
+         self.busy = False
+         self.get_style_context().add_class('ment2k-ipaddr')
+-        box = Gtk.Box()
+-        for side in ('start', 'end', 'top', 'bottom'):
+-            getattr(box, 'set_margin_' + side)(2)
++        box = Gtk.Fixed()                           # the numbers' places: measured (network/refs/beatty-2000scr11-tcpip-props.gif)
+         self.f = []
+         for i in range(4):
+             e = Gtk.Entry()
+@@ -63,10 +62,9 @@
+             e.connect('changed', self.changed, i)
+             e.connect('focus-out-event', self.leave, i)
+             e.connect('key-press-event', self.key, i)
+-            box.pack_start(e, True, True, 0)
++            e.set_size_request(28 if i == 3 else 26, 17)
++            box.put(e, 5 + 30 * i, 2)
+             self.f.append(e)
+-            if i < 3:
+-                box.pack_start(Gtk.Label(label='.'), False, False, 0)
+         self.add(box)
+         self.connect('draw', self.draw)
+         self.connect('mnemonic-activate', lambda *_: self.f[0].grab_focus() or True)
+@@ -93,6 +91,8 @@
+         W, H = self.get_allocated_width(), self.get_allocated_height()
+         fill(cr, 0, 0, W, H, WINDOW if self.is_sensitive() else FACE)
+         edge(cr, 0, 0, W, H, 'sunken')
++        for i in range(3):
++            fill(cr, 33 + 30 * i, 13, 1, 1, TEXT if self.is_sensitive() else SHADOW)
+         return False
+ 
+     def insert(self, e, new, n, pos):
+--- a/tray/rootfs/usr/lib/ment2k/cpl2/connprops.py	2026-12-24 00:56:14.730547945 -0500
++++ b/tray/rootfs/usr/lib/ment2k/cpl2/connprops.py	2026-12-24 10:55:41.924031545 -0500
+@@ -12,18 +12,19 @@
+ import os
+ import sys
+ 
+-from cplbase import Gtk, DRY, cpl, dry_spawn, log, sunken
++from checklist import CheckList
++from cplbase import Gtk, DRY, cpl, dry_spawn, log, sunken, surface
+ from w2kdlg import DlgPage, add_page, fit_sheet
+ import sharing
+ 
+ sys.path.append('/usr/local/lib/ment2k/tray')
+ import trayconf  # noqa: E402
+ 
+-CLIENT = ('Client for Microsoft Networks', 'network-workgroup',
++CLIENT = ('Client for Microsoft Networks', 'netcomp-client-16',
+           'Allows your computer to access resources on a Microsoft network.')
+-SERVER = ('File and Printer Sharing for Microsoft Networks', 'network-server',
++SERVER = ('File and Printer Sharing for Microsoft Networks', 'netcomp-service-16',
+           'Allows other computers to access resources on your computer using a Microsoft network.')
+-TCPIP = ('Internet Protocol (TCP/IP)', 'network-wired',
++TCPIP = ('Internet Protocol (TCP/IP)', 'netcomp-protocol-16',
+          'Transmission Control Protocol/Internet Protocol. The default wide area network protocol that provides '
+          'communication across diverse interconnected networks.')
+ 
+@@ -40,8 +41,9 @@
+         p.w[15021].get_style_context().add_class('ment2k-cpl2-readonly')
+         p.text(15003, device or 'Network adapter')
+         p.w[15003].set_ellipsize(3)
+-        p.w[16006].set_from_icon_name('network-card', Gtk.IconSize.MENU)
++        p.w[16006].set_from_surface(surface('netcomp-adapter-16', 'ico'))
+         p.w[16006].set_halign(Gtk.Align.START); p.w[16006].set_valign(Gtk.Align.START)
++        p.move_ctrl(16006, 13, 28)                  # where the original has it (measured)
+         p.click(15031, lambda: dry_spawn(['ment2k-cpl', 'devmgr']))
+         p.click(15011, self.protocol)
+         p.check(15001, trayconf.get('net.' + key))
+@@ -58,30 +60,23 @@
+         if self.ics is not None:
+             add_page(self, self.ics)
+         fit_sheet(self)
++        self.apply.set_no_show_all(True)            # as in the original: OK and Cancel only
++        p.w[15031]._w2k_focus = True                # the first control, and the button with the ring, also while the list has the keyboard
++        p.w[15031].set_can_default(True)
++        p.w[15031].grab_default()
+         self.show_all()
+ 
+     def build_list(self, _c):
+-        st = Gtk.ListStore(bool, str, str)
+-        for n, ic, _d in self.comps:
+-            st.append([self.server if n == SERVER[0] else True, ic, n])
+-        self.view = tv = Gtk.TreeView(model=st, headers_visible=False, enable_search=False)
+-        col = Gtk.TreeViewColumn()
+-        for r, attr, i in ((Gtk.CellRendererToggle(), 'active', 0), (Gtk.CellRendererPixbuf(), 'icon-name', 1),
+-                           (Gtk.CellRendererText(), 'text', 2)):
+-            col.pack_start(r, i == 2)
+-            col.add_attribute(r, attr, i)
+-            if i == 0:
+-                r.connect('toggled', self.tick)
+-        tv.append_column(col)
+-        sw = sunken(tv)
++        self.list = CheckList([(self.server if c is SERVER else True, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
++        self.view = self.list.view
++        sw = sunken(self.view)
+         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+         return sw
+ 
+-    def tick(self, _r, path):
++    def tick(self, row, on):
+         """Only sharing can be switched off: without the other two this computer would have no network at all"""
+-        st = self.view.get_model()
+-        if self.comps[int(path)] is SERVER:
+-            st[path][0] = self.server = not st[path][0]
++        if self.comps[row] is SERVER:
++            self.list.store[row][0] = self.server = on
+             self.changed()
+ 
+     def current(self):

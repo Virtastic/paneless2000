@@ -513,11 +513,13 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
             if not full:
                 lo.set_ellipsize(Pango.EllipsizeMode.END)
                 lo.set_height(-2)
-                if self.mode == LARGE and lo.is_ellipsized():               # a cut second line is 6 px shorter ("Dial-up Co...")
+                if self.mode == LARGE and lo.is_ellipsized():   # comctl32 cuts it at the width of the longest line of the whole name:
+                    whole = D.layout(self, it.name, width=lw, wrap=True)                # "Dial-up Co..." but "Modem ..."
+                    cut = max(whole.get_line_readonly(k).get_pixel_extents()[1].width for k in range(whole.get_line_count()))
                     a = lo.get_line_readonly(0).length
                     raw = it.name.encode()
                     one, two = raw[:a].decode('utf-8', 'ignore').rstrip(), raw[a:].decode('utf-8', 'ignore').lstrip()
-                    lo = D.layout(self, one + '\n' + D.win_ellipsize(self, two, None, CELL_W - 9), width=lw, wrap=True,
+                    lo = D.layout(self, one + '\n' + D.win_ellipsize(self, two, None, cut), width=lw, wrap=True,
                                   align=Pango.Alignment.CENTER)
             return lo
         if self.mode == DETAILS:
@@ -678,9 +680,7 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
         elif lo.get_attributes() is not None:
             lo.set_attributes(None)
         if self.mode in (LARGE, THUMBS):
-            ink, log = lo.get_pixel_extents()
-            D.draw_layout(cr, lo, lx + 2 - log.x - (self.rects[i][2] - log.width) // 2 +
-                          (self.rects[i][2] - log.width) // 2, ly + (0 if self.mode == LARGE else 1), tc)
+            D.draw_centered(cr, lo, lx + 2, lw - 4, ly + (0 if self.mode == LARGE else 1), tc)
         else:
             D.draw_layout(cr, lo, lx + 2, ly + 1, tc)
         if drag:
@@ -1227,12 +1227,15 @@ def _focus_rect(cr, x, y, w, h, sel):
     # DrawFocusRect is an XOR: on the blue label it shows as a light dotted line
     cr.save()
     cr.set_source_rgb(*((0.96, 0.85, 0.5) if sel else (0, 0, 0)))
+    # a chequered pattern that starts at the frame's first corner (real My Computer and Control Panel)
     for i in range(0, w, 2):
         cr.rectangle(x + i, y, 1, 1)
-        cr.rectangle(x + i + ((w + 1) % 2), y + h - 1, 1, 1)
+    for i in range((h + 1) % 2, w, 2):
+        cr.rectangle(x + i, y + h - 1, 1, 1)
     for j in range(0, h, 2):
         cr.rectangle(x, y + j, 1, 1)
-        cr.rectangle(x + w - 1, y + j + ((h + 1) % 2), 1, 1)
+    for j in range((w + 1) % 2, h, 2):
+        cr.rectangle(x + w - 1, y + j, 1, 1)
     cr.fill()
     cr.restore()
 
@@ -1270,7 +1273,7 @@ class DetailsHeader(Gtk.DrawingArea):
         else:
             D.edge(cr, x, 0, cw, self.H, D.HILIGHT, D.DKSHADOW); D.edge(cr, x + 1, 1, cw - 2, self.H - 2, D.FACE, D.SHADOW)
         dx = 1 if down else 0
-        arrow = self.view.sort[0] == key and cw >= 34 and (self._clicked or self.view.folder_uri != ns.TRASH)
+        arrow = self.view.sort[0] == key and cw >= 34 and (self._clicked or self.view.folder_uri not in (ns.TRASH, ns.FOUND))
         lo = D.layout(self, D.win_ellipsize(self, title, None, cw - (28 if arrow else 12)))
         tw = D.text_size(lo)[0]
         tx = x + cw - 6 - tw - (16 if arrow else 0) if right else x + 6

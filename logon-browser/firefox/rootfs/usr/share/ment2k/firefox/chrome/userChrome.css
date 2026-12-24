@@ -62,7 +62,7 @@
   background: var(--ie-face) !important;
   appearance: none !important;
   /* the IE5 rebar: an etched frame (outer shadow/hilite here, inner hilite/shadow on each band),
-     one face-coloured row above it and three below it, as on Win2K */
+     no row above it (it belongs to the title bar since marco +ment2k8) and three below it, as on Win2K */
   /* 1 px edges drawn as background strips, not borders, so each corner pixel is the colour
      Win2K's DrawEdge leaves there (CSS borders blend at the corners) */
   border: none !important;
@@ -73,7 +73,7 @@
     linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
     linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 1px 100%,
     var(--ie-face) !important;
-  margin: 1px 0 3px !important;
+  margin: 0 0 3px !important;
 }
 /* every band: 22 px of content inside its own etched edges (bands are separated by shadow+hilite) */
 #toolbar-menubar, #ment2k-buttons-bar, #nav-bar {

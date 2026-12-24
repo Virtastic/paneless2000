@@ -191,6 +191,16 @@ busy() { # busy "Title" "Text" cmd...   (pulsing progress window while cmd runs;
   return $rc
 }
 
+wargus_unpack() { # wargus_unpack <unpacked AppImage> <folder with the original files> <destination>
+  local share="$1/usr/share/games/stratagus/wargus" d ld=/lib64/ld-linux-x86-64.so.2
+  mkdir -p "$3/graphics/ui" "$LOG" || return 1
+  for d in campaigns maps shaders scripts; do cp -r "$share/$d" "$3/" || return 1; done
+  cp -r "$share/contrib/." "$3/graphics/ui/" || return 1
+  # no screen for it: its messages would come as Linux boxes; ours tells what is wrong
+  env -u DISPLAY -u WAYLAND_DISPLAY "$ld" "$1/usr/bin/wartool" -v "$2" "$3" </dev/null >"$LOG/warcraft2-unpack.log" 2>&1 || return 1
+  [ -e "$3/extracted" ]
+}
+
 # ---- case-insensitive file lookup
 glob_escape() { printf '%s' "$1" | sed 's/[][*?\\]/\\&/g'; }
 ci_path() { # ci_path <base> <rel/path> -> real path (case-insensitive per component)
@@ -659,13 +669,18 @@ EOF
         [ -e "$f" ] || continue; local lc; lc=$(basename "$f" | tr '[:upper:]' '[:lower:]')
         [ -e "$DATA/$lc" ] || ln -s "$(basename "$f")" "$DATA/$lc"
       done ;;
-    warcraft2) # Wargus extracts the original data once into ~/.local/share/stratagus; point it at REZDAT.WAR/INSTALL.MPQ
-      local x
-      for x in "${XDG_DATA_HOME:-$HOME/.local/share}/stratagus/data.Wargus/extracted" "$HOME/.stratagus/data.Wargus/extracted"; do
-        [ -e "$x" ] && return 0
-      done
+    warcraft2) # Wargus needs the original data unpacked once into ~/.local/share/stratagus. Its own start program does that in a Linux
+               # terminal, where its unpacker (an AppImage's program) does not even start: so it happens here, behind a Setup window.
+      local x tree="$(dirname "$(readlink -f "$BIN/run")")" out="${XDG_DATA_HOME:-$HOME/.local/share}/stratagus/data.Wargus"
+      [ -e "$out/extracted" ] && return 0
       x=$(find "$DATA" -maxdepth 3 \( -iname rezdat.war -o -iname install.mpq -o -iname install.exe -o -iname 'setup_warcraft*.exe' \) -print -quit 2>/dev/null)
-      [ -n "$x" ] && RUN_ARGS+=("$x") ;;
+      [ -n "$x" ] || return 0
+      dry && { say "[dry-run] unpack $x into $out"; return 0; }
+      if ! busy "$NAME Setup" "Setup is preparing the files of $NAME. This may take several minutes." wargus_unpack "$tree" "$(dirname "$x")" "$out"; then
+        rm -f -- "$out/extracted"
+        msg error "$NAME Setup" "Setup could not read the $NAME files in\n$(wp "$(dirname "$x")").\n\nThey may be damaged, or they may belong to a version that is not supported."
+        exit 1
+      fi ;;
     homm3|morrowind)
       if [ ! -e "$STATE/firstrun-$ID" ]; then
         local how="VCMI's launcher (Data > Import / install files)"
@@ -775,6 +790,10 @@ GENRE_DIR="$GAMES_DIR/${GENRE_NAME[$GENRE]:-Other}"
 GICON=ment2k-game-$ID
 DATA="$GENRE_DIR/$(folder_name "$NAME")"
 BIN="$BIN_ROOT/$ID"
+# an unpacked AppImage: its start program aborts unless it is told where it lies (Wargus: "basic_string ... null not valid")
+if [[ "$(readlink -f "$BIN/run" 2>/dev/null)" == */AppRun ]]; then
+  APPDIR=$(dirname "$(readlink -f "$BIN/run")"); APPIMAGE="$APPDIR/AppRun"; export APPDIR APPIMAGE
+fi
 RUN_ARGS=() FREE_RUN=0
 dry || mkdir -p "$DATA" "$STATE" "$LOG"
 screen_size

@@ -49,7 +49,7 @@ class FolderWizard(Wizard):
         p = PPage()
         p.put(_area(W, H, _white), 0, 0)
         p.put(picture(312, 164, 314), 0, 0)
-        p.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title)), 174, 12)
+        p.at(text('', 300, markup='<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title)), 174, 12)
         self.stack.add_named(p, name)
         return p
 

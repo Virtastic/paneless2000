@@ -2,12 +2,13 @@
 """dxdiag: DirectX Diagnostic Tool (dxdiag.exe, dialogs 101 to 109).
 
 Everything it shows is asked from the system: the display from glxinfo and xrandr, the sound from PipeWire, the input devices from the
-kernel, and the files behind DirectDraw, Direct3D and DirectSound from the disk.  "Test DirectSound" plays a sound.  Switching the
-acceleration off and overriding the refresh rate have no counterpart that is safe to change: greyed.
+kernel, and the files behind DirectDraw, Direct3D and DirectSound from the disk.  "Test DirectSound" plays a sound, "Test
+DirectDraw" and "Test Direct3D" draw (dxtest.py).  Switching the acceleration off and overriding the refresh rate have no counterpart that is safe to change: greyed.
 """
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -19,6 +20,7 @@ import gi  # noqa: E402
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk  # noqa: E402
 
+import dxtest  # noqa: E402
 import snap_sysinfo  # noqa: E402
 import tpl  # noqa: E402
 import w2kicons  # noqa: E402
@@ -30,6 +32,7 @@ LIB = '/usr/lib/x86_64-linux-gnu/'
 FILES = (('ddraw.dll', 'libdrm.so.2'), ('d3dim.dll', 'libGL.so.1'), ('d3dim700.dll', 'libGLX_mesa.so.0'), ('d3dramp.dll', 'libEGL.so.1'),
          ('d3drm.dll', 'libvulkan.so.1'), ('dsound.dll', 'libpipewire-0.3.so.0'), ('dmusic.dll', 'libasound.so.2'), ('dinput.dll', 'libinput.so.10'),
          ('dplayx.dll', 'libSDL2-2.0.so.0'))
+BANK = '/usr/share/sounds/sf2/default-GM.sf2'              # the sounds of the General MIDI instruments
 OPTIONAL = {'dplayx.dll', 'd3drm.dll'}
 
 
@@ -155,6 +158,24 @@ def system():
             1035: '%dMB used, %dMB available' % ((total - free) // 1024, free // 1024), 1037: VERSION}
 
 
+def melody():
+    """a short standard MIDI file: chords on the piano and a line above them"""
+    ev = [(0, 0xC0, 0), (0, 0xC1, 73)]
+    for bar, (root, third) in enumerate(((60, 4), (57, 3), (65, 4), (67, 4)) * 4):
+        at = bar * 384
+        for n in (root - 12, root, root + third, root + 7):
+            ev += [(at, 0x90, n, 70), (at + 370, 0x80, n, 0)]
+        for i, n in enumerate((12, 12 + third, 19, 12 + third)):
+            ev += [(at + 96 * i, 0x91, root + n, 80), (at + 96 * i + 90, 0x81, root + n, 0)]
+    ev.sort(key=lambda e: (e[0], e[1] & 0xF0 != 0x80))
+    data, t = b'', 0
+    for e in ev:
+        d, t = e[0] - t, e[0]
+        data += (bytes([0x80 | d >> 7, d & 127]) if d > 127 else bytes([d])) + bytes(e[1:])
+    data += b'\0\xff\x2f\0'
+    return b'MThd\0\0\0\6\0\0\0\1\0\x60MTrk' + len(data).to_bytes(4, 'big') + data
+
+
 class Dx(Gtk.Window):
     def __init__(self):
         super().__init__(title='DirectX Diagnostic Tool')
@@ -175,6 +196,7 @@ class Dx(Gtk.Window):
         self.display_page()
         for i, s in enumerate(sound() or [None]):
             self.sound_page(s, i)
+        self.music_page()
         self.input_page()
         self.help_page()
         self.nb.connect('switch-page', lambda _n, _p, i: main.sensitive(1000, i < self.nb.get_n_pages() - 1))
@@ -243,12 +265,30 @@ class Dx(Gtk.Window):
 
     def display_page(self):
         d = display()
-        note = d['note']
+        note = d['note'] + ''.join('To test %s functionality, click the "Test %s" button above.\n' % (t, t) for t in ('DirectDraw', 'Direct3D'))
         p = self.page(106, 'Display', {1008: self.notes(note)})
         self.fill(p, {1015: d['name'], 1016: d['maker'], 1017: d['chip'], 1018: d['dac'], 1019: d['memory'], 1022: d['mode'], 1092: d['monitor'],
                       1042: d['driver'], 1041: d['version'], 1060: 'n/a', 1040: 'n/a', 1039: 'n/a', 1024: d['accel'], 1025: d['accel'], 1121: 'Not Available'})
         for cid in (1029, 1037, 1120):
             p.w[cid].set_label('Disable')
+        lines = note.splitlines()
+
+        def test(i, fn, *args):
+            if p.w[1011].busy:
+                return
+            p.w[1011].busy = True                  # one test at a time
+            res = fn(self, *args)
+            p.w[1011].busy = False
+            if res is None:
+                return
+            lines[i] = '%s test results: %s' % (('DirectDraw', 'Direct3D')[i + 2], res)
+            p.w[1008].get_child().get_buffer().set_text('\n'.join(lines) + '\n')
+            self.report[:] = [x.replace(before[i], lines[i]) for x in self.report]
+            before[i] = lines[i]
+        before = list(lines)
+        p.w[1011].busy = False
+        p.click(1011, lambda: test(-2, dxtest.directdraw))
+        p.click(1038, lambda: test(-1, dxtest.direct3d, d['accel'] == 'Enabled'))
 
     def sound_page(self, s, i):
         s = s or dict.fromkeys(('name', 'id', 'vendor', 'product', 'type', 'driver', 'provider', 'node'), 'n/a')
@@ -288,6 +328,53 @@ class Dx(Gtk.Window):
                 result = 'Failure: the sound was not heard.'
                 break
         p.w[1008].get_child().get_buffer().set_text('DirectSound test results: ' + result + '\n')
+
+    def music_page(self):
+        """The synthesizer that Media Player plays .mid files with; it runs only while it plays"""
+        bank = os.path.realpath(BANK)
+        have = os.path.exists(bank) and shutil.which('fluidsynth')
+        name = 'Microsoft Synthesizer'
+        cols = [('Description', 200), ('Type', 80), ('Supports DLS', 80), ('External', 60), ('In/Out', 60), ('Default Port', 80)]
+        rows = [[name, 'Software', 'Yes', 'No', 'Output', 'Yes']] if have else []
+        note = 'To test DirectMusic functionality, click the "Test DirectMusic" button above.\n' if have else 'No DirectMusic ports were found.\n'
+        p = self.page(117, 'Music', {1003: self.table(cols, rows), 1008: self.notes(note)})
+        for r in rows:
+            p.w[1091].append_text(r[0])
+        p.w[1091].set_active(0)
+        p.text(1087, 'C:\\WINNT\\System32\\drivers\\GM.DLS' if have else '')
+        p.w[1087].set_editable(False)
+        p.text(1123, 'Not Available')
+        p.w[1122].set_label('_Disable')
+        p.sensitive(1122, False)
+        self.lines(cols, rows)
+        if have:
+            p.click(1088, lambda *_: self.test_music(p, name, bank))
+        else:
+            p.sensitive(1088, False)
+            p.sensitive(1091, False)
+
+    def test_music(self, p, name, bank):
+        if w2kui.msgbox(self, "This will test DirectMusic using the '%s' music port.  Okay to proceed?" % name, 'DirectX Diagnostic Tool', 'question',
+                        ('Yes', 'No'), 0) != 0:
+            return
+        import tempfile
+        with tempfile.NamedTemporaryFile(suffix='.mid') as f:
+            f.write(melody())
+            f.flush()
+            try:
+                player = subprocess.Popen(['fluidsynth', '-q', '-i', '-n', '-a', 'pulseaudio', bank, f.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                player = None
+            w2kui.msgbox(self, 'You should hear some music playing.  Click OK to continue.', 'DirectX Diagnostic Tool', 'info')
+            bad = player is None or player.poll() not in (None, 0)
+            if player and player.poll() is None:
+                player.terminate()
+                player.wait()
+        text = 'DirectMusic test results: ' + ('Failure at step 10 (Playing the segment): HRESULT = 0x80004005 (Unspecified error)' if bad else 'All tests were successful.')
+        self.report[:] = [x.replace(p.said, text) for x in self.report] if hasattr(p, 'said') else [
+            x.replace('To test DirectMusic functionality, click the "Test DirectMusic" button above.', text) for x in self.report]
+        p.said = text
+        p.w[1008].get_child().get_buffer().set_text(text + '\n')
 
     def input_page(self):
         devs, drivers = inputs()

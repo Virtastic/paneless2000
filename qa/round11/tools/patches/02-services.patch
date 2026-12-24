@@ -1,0 +1,54 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
+@@ -22,8 +22,8 @@
+         'service can start it. Disabled: it cannot be started. Changes ask for the password of '
+         'an administrator.')
+ 
+-COLUMNS = [('Name', 232), ('Description', 180), ('Status', 52), ('Startup Type', 75),
+-           ('Log On As', 80)]
++COLUMNS = [('Name', 232), ('Description', 180), ('Status', 49), ('Startup Type', 75),
++           ('Log On As', 71)]
+ 
+ 
+ # Stopping one of these ends the session or the computer's own control of it: Stop is grey, as for RPC in Windows
+@@ -320,8 +320,8 @@
+         # laid out as filemgmt.dll does it (places measured on the Resource Kit's picture of this page)
+         g = self.page('General', border=0)
+         f = Gtk.Fixed()
+-        f.set_margin_start(9)
+-        f.set_margin_top(7)
++        f.set_margin_start(11)
++        f.set_margin_top(8)
+         g.pack_start(f, True, True, 0)
+ 
+         def at(w, x, y, cx=-1, cy=-1):
+@@ -350,7 +350,8 @@
+             self.startup.append_text(t)
+         self.startup.set_active(('Automatic', 'Manual', 'Disabled').index(svc.startup))
+         self.startup.connect('changed', self.changed)
+-        for w in (disp, desc, path, e):
++        path.get_style_context().add_class('w2k-static')
++        for w in (disp, desc, e):
+             w.get_style_context().add_class('w2k-tall')
+         text('Service name:', 4, 9)
+         name = text('', 94, 9)
+@@ -362,16 +363,16 @@
+         text('_Description:', 4, 69, desc)
+         at(desc, 94, 64, 267, 23)
+         text('Pat_h to executable:', 4, 98, path)
+-        at(path, 4, 114, 357, 21)
++        at(path, 4, 114, 357, 20)
+         text('Startup typ_e:', 4, 152, self.startup)
+         at(self.startup, 94, 148, 267, 21)
+-        at(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), 4, 188, 357, 2)
++        at(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), 4, 192, 354, 2)
+         text('Service status:', 4, 204)
+         self.status = text('', 94, 204)
+         self.status.set_text(systemd.status_of(p))
+         self.btn = {}
+         for x, key, t in ((4, 'start', '_Start'), (94, 'stop', 'S_top'), (184, 'pause', '_Pause'), (277, 'resume', '_Resume')):
+-            self.btn[key] = b = w2kui.button(t, lambda k=key: self._control(k), width=85)
++            self.btn[key] = b = w2kui.button(t, lambda k=key: self._control(k), width=86 if key == 'pause' else 84)
+             f.put(b, x, 228)
+         at(w2kui.label('You can specify the start parameters that apply when you start the service\nfrom here.'), 4, 262)
+         text('Start para_meters:', 4, 304, e)

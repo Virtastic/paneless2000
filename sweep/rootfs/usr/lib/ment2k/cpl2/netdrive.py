@@ -312,7 +312,7 @@ class Wizard(Gtk.Window):
         p.put(pic, 0, 0)
         pic._w2k_rect = (0, 0, 132, 252)
         if title_id:
-            p.w[title_id].set_markup('<span font_family="Verdana" weight="bold" size="12288">%s</span>'
+            p.w[title_id].set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="12288">%s</span>'
                                      % GLib.markup_escape_text(p.w[title_id].get_text()))
         self.stack.add(p)
         return p

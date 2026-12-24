@@ -9,7 +9,7 @@ Exec=ment2k-explorer %U
 Terminal=false
 StartupNotify=true
 Categories=System;FileTools;FileManager;
-MimeType=inode/directory;x-scheme-handler/trash;x-scheme-handler/computer;x-scheme-handler/network;
+MimeType=inode/directory;x-scheme-handler/trash;x-scheme-handler/computer;x-scheme-handler/network;x-scheme-handler/ftp;x-scheme-handler/ftps;x-scheme-handler/sftp;x-scheme-handler/nfs;x-scheme-handler/smb;
 DBusActivatable=false
 Actions=MyComputer;MyDocuments;RecycleBin;
 

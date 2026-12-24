@@ -1,0 +1,11 @@
+01-dialog-kit	cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	theme-fixes/.*	combos/.*	apps/rootfs/usr/local/bin/ment2k-cpl
+02-letters-and-wizards	appsnew/.*	shellfolders/.*wizard.*	shellfolders/.*(addprinter|printadmin|printerprops).py	shellfolders/.*hdwwiz.py	shellfolders/.*netconwiz.py	shellnet/.*	sweep/.*	admintools/.*mmctaskpad.py	cpl2/.*accwiz.py	cpl2/.*/printers.py
+03-regional-power-date	cpl2/.*(intl|power|timedate|checklist).py	cpl2/.*DIALOG_11[0-9].*
+04-display	cpl2/.*display.*
+05-network-properties	tray/.*	shellfolders/.*tcpip.py	network/.*
+06-common-dialogs	accessories2/.*	filedlg/.*	appsreal/.*filetools.py	apps/.*ment2k-notepad
+07-welcome	everyday/.*
+08-display-advanced	cplreal/.*(adapter|accel|colourprof).*	cplreal/.*(icmui|deskperf|accel).*
+11-network-identification	cplreal/.*(netid|identification).*	shell3/.*sysdlg.py
+09-sound	cplreal/.*
+10-new-monitor	popups/.*
