@@ -1,0 +1,37 @@
+cd
+echo %TEMP%
+cd %TEMP%
+cd ..
+cd ..
+cd D:\docs
+cd D:
+D:
+cd \
+C:
+cd /d D:\docs
+cd C:\WINNT\system32
+cd
+C:
+dir ..\win.ini
+dir /b ..
+cd \WINNT
+copy D:\docs\a.txt %USERPROFILE%\x1.txt
+cd %USERPROFILE%
+md sub
+cd sub
+copy ..\x1.txt
+copy ..\x*.txt b.txt
+dir /b
+type ..\x1.txt
+find "a" ..\x*.txt
+move b.txt ..\b2.txt
+dir /b ..\*.txt
+del ..\b2.txt
+cd nowhere
+cd D:\nowhere
+cd Z:\x
+cd Z:
+cd ..
+dir /b "Application Data" 
+cd "Local Settings"
+cd C:\Docume~1\user\Locals~1\Temp

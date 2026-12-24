@@ -1,0 +1,7 @@
+DIALOG 0,0 272x79 style=80c800c0 title='Windows Media Player' font=MS Shell Dlg 8
+  BUTTON             id=1           207,   7   58x14   style=50010001 ex=00000000 '&Upgrade Now'
+  BUTTON             id=2           207,  24   58x14   style=50010000 ex=00000000 '&Don\'t Upgrade'
+  STATIC             id=5104          8,   8  190x24   style=50020000 ex=00000000 'A new version of the Windows Media Player is available. Your version is 0.00.00.0000, the new version is 0.00.00.0000.'
+  SysAnimate32       id=5102         51,  33   76x22   style=50000003 ex=00000000 'Animate1'
+  STATIC             id=5105        187,  64   48x8    style=50020000 ex=00000000 ''
+  BUTTON             id=5106          8,  64  121x10   style=50010003 ex=00000000 '&Notify me of any player upgrades'

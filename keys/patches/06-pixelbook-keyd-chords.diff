@@ -1,0 +1,18 @@
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/keyd-eve.conf
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/keyd-eve.conf
+@@ -63,6 +63,15 @@
+ [control]
+ f5 = print
+ 
++[meta+alt]
++# Windows shortcuts whose second key this keyboard lacks, or [meta] turns into a plain F-key. Alt, not Shift, because
++# Search+Shift+Back must stay Shift+F1 (What's This?) and Windows 2000 uses neither Alt+F1 nor Alt+F7.
++# Search+Alt+Back = Win+F1 (Windows Help), Search+Alt+Play/Pause = Win+Break (System Properties)
++f1 = M-f1
++f7 = M-pause
++
+ [control+alt]
++# Ctrl+Alt+Brightness down = Alt+Print Screen (copies the active window; Ctrl+Brightness down copies the screen)
++f5 = A-print
+ # Ctrl+Alt+Backspace = Ctrl+Alt+Del (Windows Security / Task Manager in MENT2K)
+ backspace = C-A-delete

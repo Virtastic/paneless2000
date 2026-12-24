@@ -1,0 +1,19 @@
+--- a/everyday/rootfs/usr/share/ment2k/help/contents.txt	2026-12-22 10:21:33.942256171 -0500
++++ b/everyday/rootfs/usr/share/ment2k/help/contents.txt	2026-12-22 10:15:11.081422569 -0500
+@@ -12,6 +12,16 @@
+ Working with Programs
+   Using the Start menu|startmenu.htm
+   Installing and playing games|games.htm
++  Accessories
++    Calculator|calc.htm
++    Character Map|charmap.htm
++    Paint|mspaint.htm
++    Sound Recorder|sndrec32.htm
++    Windows Media Player|mplayer2.htm
++  Card games and Minesweeper
++    FreeCell|freecell.htm
++    Minesweeper|winmine.htm
++    Solitaire|sol.htm
+ Personalizing Your Computer
+   Control Panel|controlpanel.htm
+   Desktop background|display.htm

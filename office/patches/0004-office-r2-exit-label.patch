@@ -1,0 +1,45 @@
+diff --git a/rootfs/usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sfx.mo b/rootfs/usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sfx.mo
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf5f294182c8c667fe2ecf6ae7be59f04d176ce6
+GIT binary patch
+literal 167
+zcmca7#4?qEfq{XEfq_AWfq_AXfq{XUfq}sWB*?(P;K9JaAjiPK;K{(iV8Ot^kio#f
+zz{<eDu#ka)ff1?(q?aK$Bq%;G)HB2}Ab`cSt|GHUK{X)A-zC&J#Lv;!mBBebuOv0E
+zL^q_eAk|8tB(<VMzaS?uGtXKfIU}*CIJLw!G{jBUg3Bi{FTFG|J=IDfH7`Cin2P~y
+G76Sm{St5`C
+
+literal 0
+HcmV?d00001
+
+diff --git a/tools/make-mo.sh b/tools/make-mo.sh
+new file mode 100755
+index 0000000..7be7fd5
+--- /dev/null
++++ b/tools/make-mo.sh
+@@ -0,0 +1,8 @@
++#!/bin/sh
++# compile office/tools/*-en_US.po into the en_US message catalogs LibreOffice loads
++set -e
++D=$(dirname "$0")
++O="$D/../rootfs/usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES"
++mkdir -p "$O"
++msgfmt -o "$O/sfx.mo" "$D/sfx-en_US.po"
++echo "$O/sfx.mo"
+diff --git a/tools/sfx-en_US.po b/tools/sfx-en_US.po
+new file mode 100644
+index 0000000..53b6cdf
+--- /dev/null
++++ b/tools/sfx-en_US.po
+@@ -0,0 +1,12 @@
++# MENT2K office/: en-US overrides for LibreOffice's sfx2 strings (compiled to
++# /usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sfx.mo by make-mo.sh).
++# sfx2 sets the File menu's Quit text itself ("E~xit %PRODUCTNAME" = "Exit Microsoft Office"),
++# ignoring the menubar label; Word, Excel and PowerPoint 2000 say just "Exit".
++msgid ""
++msgstr ""
++"Content-Type: text/plain; charset=UTF-8\n"
++"Language: en_US\n"
++
++msgctxt "STR_QUITAPP"
++msgid "E~xit %PRODUCTNAME"
++msgstr "E~xit"

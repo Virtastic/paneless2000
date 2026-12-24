@@ -1,0 +1,1405 @@
+{
+ "binary": "devmgr.dll",
+ "dialogs": {
+  "102": {
+   "controls": {
+    "201": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_manage_local",
+     "help_id": 102130,
+     "hlp": "devmgr.hlp",
+     "label": "&Local computer:  (the computer this console is running on)",
+     "style": 1342373897,
+     "text": "Specifies that you want to manage devices on the computer you are currently using.\nYou must be a member of the Administrators group to change device properties and settings. If you are not a member of the Administrators group, you will have a read-only view of the devices on your computer."
+    },
+    "202": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_manage_remote",
+     "help_id": 102140,
+     "hlp": "devmgr.hlp",
+     "label": "&Another computer:",
+     "style": 1342177289,
+     "text": "Specifies that you want to manage devices on a remote computer. A remote computer is any computer currently connected to the network except the one you are currently logged on to.\nYou will have a read-only view of devices on the remote computer; you cannot change device properties and settings."
+    },
+    "203": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_manage_remote_name",
+     "help_id": 102150,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "style": 1350631560,
+     "text": "Provides a space for you to type the name of the computer you want to manage. For example, \\\\hansgruber1.\nYou will have a read-only view of devices on the remote computer; you cannot change device properties and settings."
+    },
+    "205": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_manage_remote_browse",
+     "help_id": 102160,
+     "hlp": "devmgr.hlp",
+     "label": "&Browse...",
+     "style": 1476460544,
+     "text": "Click to browse the network for the remote computer you want to manage.\nYou will have a read-only view of devices on the remote computer; you cannot change device properties and settings."
+    },
+    "208": {
+     "cls": "BUTTON",
+     "help_id": 102170,
+     "label": "Allo&w the selected computer to be changed when launching from the command line.  This only applies if you save the console.",
+     "style": 1342252035,
+     "text": null,
+     "unresolved": true
+    },
+    "353": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Select the computer you want this Snap-in to manage. ",
+     "style": 1342308352,
+     "text": null
+    },
+    "354": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "This snap-in will always manage:",
+     "style": 1342177287,
+     "text": null
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0x30c8"
+   ],
+   "title": "Device Manager"
+  },
+  "103": {
+   "controls": {
+    "218": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "219": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308480,
+     "text": null
+    },
+    "220": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_general_devicetype",
+     "help_id": 103100,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Device type:",
+     "prev_labels": [
+      "Device type:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the type of device you have selected."
+    },
+    "221": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_general_manufacturer",
+     "help_id": 103110,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Manufacturer:",
+     "prev_labels": [
+      "Manufacturer:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the manufacturer of the device you have selected."
+    },
+    "223": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_general_device_status",
+     "help_id": 103130,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Device status",
+     "prev_labels": [
+      "Device status"
+     ],
+     "style": 1352665156,
+     "text": "Displays the status of the device you have selected. If the device has a problem, the type of problem and a suggested solution are displayed here.\nYou may also see a problem code and a number (for example, Code 10). If you call a support line, this number will be helpful in determining the problem.\nYou may also see a command button labeled Reinstall Driver, Restart Computer, or Troubleshooter. Reinstall Driver starts the Update Device Driver wizard, Restart Computer closes all open programs and restarts your computer, and Troubleshooter starts the Hardware troubleshooter."
+    },
+    "225": {
+     "cls": "COMBOBOX",
+     "context": "idh_devmgr_general_device_usage",
+     "help_id": 103140,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "&Device usage:",
+     "prev_labels": [
+      "&Device usage:"
+     ],
+     "style": 1344339971,
+     "text": "Displays the hardware configurations that are available on your computer. You can disable a device in a hardware configuration by clearing the check box next to the hardware configuration."
+    },
+    "246": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "&Device usage:",
+     "style": 1342308352,
+     "text": null
+    },
+    "309": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_trouble",
+     "help_id": 103150,
+     "hlp": "devmgr.hlp",
+     "images": [
+      "devmgr-bm0.bmp",
+      "devmgr-bm0.bmp",
+      "devmgr-bm0.bmp"
+     ],
+     "label": "Open &troubleshooter...",
+     "style": 1342242816,
+     "text": "Click to do one of the following:\n￼\tRestart your computer if Restart is displayed. You will need to do this if you have changed any hardware settings and you want those changes to take effect immediately.\n￼\tUpgrade the device drivers for this device if Reinstall Driver is displayed. This will start the Update Device Driver wizard, which steps you through the upgrade process.\n￼\tStart the Hardware troubleshooter if Troubleshooter is displayed. You should do this if there is a hardware conflict or a problem listed under Device status on the General tab."
+    },
+    "349": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_general_devicetype",
+     "help_id": 103100,
+     "hlp": "devmgr.hlp",
+     "label": "Device type:",
+     "style": 1342308480,
+     "text": "Displays the type of device you have selected."
+    },
+    "350": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_general_manufacturer",
+     "help_id": 103110,
+     "hlp": "devmgr.hlp",
+     "label": "Manufacturer:",
+     "style": 1342308480,
+     "text": "Displays the manufacturer of the device you have selected."
+    },
+    "352": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Device status",
+     "style": 1342177287,
+     "text": null
+    },
+    "356": {
+     "cls": "STATIC",
+     "context": "IDH_DEVMGR_GENERAL_LOCATION",
+     "help_id": 103160,
+     "hlp": "devmgr.hlp",
+     "label": "Location:",
+     "style": 1342308480,
+     "text": "Displays the physical location of the device you have selected. The physical location can include things such as the bus number or the SCSI ID."
+    },
+    "357": {
+     "cls": "EDIT",
+     "context": "IDH_DEVMGR_GENERAL_LOCATION",
+     "help_id": 103160,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Location:",
+     "prev_labels": [
+      "Location:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the physical location of the device you have selected. The physical location can include things such as the bus number or the SCSI ID."
+    }
+   },
+   "style": 1220542528,
+   "tables": [
+    "0x31b0"
+   ],
+   "title": "General"
+  },
+  "1042": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Click Next to start troubleshooting."
+     ],
+     "text": null
+    },
+    "1044": {
+     "cls": "STATIC",
+     "label": "Welcome to the",
+     "style": 1342308352
+    },
+    "1045": {
+     "cls": "STATIC",
+     "label": "Device Troubleshooting Wizard",
+     "style": 1342308352
+    },
+    "1046": {
+     "cls": "STATIC",
+     "label": "You use this wizard to troubleshoot device problems.",
+     "style": 1342308352
+    },
+    "1047": {
+     "cls": "BUTTON",
+     "label": "Troubleshooters",
+     "style": 1342177287
+    },
+    "1048": {
+     "cls": "STATIC",
+     "label": "Troubleshooters are listed in the order on how well it can fix the problem.The first one is the best choice and is recommended.\n\nDouble click a troubleshooter to learn more abou7t it.",
+     "style": 1342308352
+    },
+    "1049": {
+     "cls": "LISTBOX",
+     "label": "",
+     "prev_label": "Troubleshooters are listed in the order on how well it can fix the problem.The first one is the best choice and is recommended.\n\nDouble click a troubleshooter to learn more abou7t it.",
+     "prev_labels": [
+      "Welcome to the",
+      "Device Troubleshooting Wizard",
+      "You use this wizard to troubleshoot device problems.",
+      "Click Next to start troubleshooting.",
+      "Troubleshooters",
+      "Troubleshooters are listed in the order on how well it can fix the problem.The first one is the best choice and is recommended.\n\nDouble click a troubleshooter to learn more abou7t it."
+     ],
+     "style": 1352728835
+    }
+   },
+   "style": 2160591552,
+   "tables": [],
+   "title": ""
+  },
+  "106": {
+   "controls": {
+    "226": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "227": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308480,
+     "text": null
+    },
+    "232": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_driver_change_driver",
+     "help_id": 106140,
+     "hlp": "devmgr.hlp",
+     "label": "U&pdate Driver...",
+     "style": 1342373888,
+     "text": "Click to change or update the device driver for the device you have selected. This will start the Update Device Driver wizard."
+    },
+    "233": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_devdrv_uninstall",
+     "help_id": 400500,
+     "hlp": "devmgr.hlp",
+     "label": "&Uninstall",
+     "style": 1342373888,
+     "text": "Click to uninstall the drivers associated with the selected device."
+    },
+    "234": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_provider_main",
+     "help_id": 106122,
+     "hlp": "devmgr.hlp",
+     "label": "Driver Provider:",
+     "style": 1342308480,
+     "text": "Displays the name of the company that provided the default device drivers for this device."
+    },
+    "235": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_driver_provider_main",
+     "help_id": 106122,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Driver Provider:",
+     "prev_labels": [
+      "Driver Provider:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the name of the company that provided the default device drivers for this device."
+    },
+    "236": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_DRIVER_DATE_MAIN",
+     "help_id": 106124,
+     "hlp": "devmgr.hlp",
+     "label": "Driver Date:",
+     "style": 1342308480,
+     "text": "Displays the date of the device drivers for this device."
+    },
+    "237": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_DRIVER_DATE_MAIN",
+     "help_id": 106124,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Driver Date:",
+     "prev_labels": [
+      "Driver Date:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the date of the device drivers for this device."
+    },
+    "238": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_version_main",
+     "help_id": 106126,
+     "hlp": "devmgr.hlp",
+     "label": "Driver Version:",
+     "style": 1342308480,
+     "text": "Displays the version for the default device drivers for this device."
+    },
+    "239": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_driver_version_main",
+     "help_id": 106126,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Driver Version:",
+     "prev_labels": [
+      "Driver Version:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the version for the default device drivers for this device."
+    },
+    "240": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_devdrv_details",
+     "help_id": 400400,
+     "hlp": "devmgr.hlp",
+     "label": "&Driver Details...",
+     "style": 1342373888,
+     "text": "Click to view details about a particular device driver."
+    },
+    "241": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_digital_signer",
+     "help_id": 106127,
+     "hlp": "devmgr.hlp",
+     "label": "Digital Signer:",
+     "style": 1342308480,
+     "text": "Displays the name of the company that digitally signed the device driver. The digital signature assures that this driver has met a certain level of testing and that the file has not been altered or overwritten by another installation program since it was signed."
+    },
+    "242": {
+     "cls": "EDIT",
+     "context": "idh_devmgr_digital_signer",
+     "help_id": 106127,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "Digital Signer:",
+     "prev_labels": [
+      "Digital Signer:"
+     ],
+     "style": 1342179456,
+     "text": "Displays the name of the company that digitally signed the device driver. The digital signature assures that this driver has met a certain level of testing and that the file has not been altered or overwritten by another installation program since it was signed."
+    },
+    "302": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 1220542528,
+   "tables": [
+    "0x3370"
+   ],
+   "title": "Driver"
+  },
+  "108": {
+   "controls": {
+    "243": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "244": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308480
+    },
+    "245": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308480
+    }
+   },
+   "style": 1220542528,
+   "tables": [],
+   "title": "General"
+  },
+  "110": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "228": {
+     "cls": "LISTBOX",
+     "context": "idh_devmgr_driver_driver_files",
+     "help_id": 106100,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "&Driver files:",
+     "prev_labels": [
+      "&Driver files:"
+     ],
+     "style": 1352728835,
+     "text": "Displays the device driver files that have been installed for the selected device. Click a device driver (if there is more than one listed) to see information about a specific device driver. You can also click Update Driver to start the Upgrade Device Driver wizard, which will upgrade the device drivers for the selected device."
+    },
+    "229": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_provider",
+     "help_id": 106110,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the name of the company that provided the device driver you have selected."
+    },
+    "230": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_file_version",
+     "help_id": 106120,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the file version for the device driver you have selected."
+    },
+    "231": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_copyright",
+     "help_id": 106130,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays copyright information for the device driver you have selected."
+    },
+    "303": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "304": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308480,
+     "text": null
+    },
+    "305": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "&Driver files:",
+     "style": 1342308352,
+     "text": null
+    },
+    "306": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_provider",
+     "help_id": 106110,
+     "hlp": "devmgr.hlp",
+     "label": "Provider:",
+     "style": 1342308352,
+     "text": "Displays the name of the company that provided the device driver you have selected."
+    },
+    "307": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_file_version",
+     "help_id": 106120,
+     "hlp": "devmgr.hlp",
+     "label": "File version:",
+     "style": 1342308352,
+     "text": "Displays the file version for the device driver you have selected."
+    },
+    "308": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_driver_copyright",
+     "help_id": 106130,
+     "hlp": "devmgr.hlp",
+     "label": "Copyright:",
+     "style": 1342308352,
+     "text": "Displays copyright information for the device driver you have selected."
+    }
+   },
+   "style": 2429034692,
+   "tables": [
+    "0x33e8"
+   ],
+   "title": "Driver File Details"
+  },
+  "1410": {
+   "controls": {
+    "1411": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_hardware_listview",
+     "help_id": 400300,
+     "hlp": "devmgr.hlp",
+     "label": "&Devices:",
+     "style": 1342308352,
+     "text": "Displays a list of devices, which includes the manufacturer’s name and type of device."
+    },
+    "1412": {
+     "cls": "SysListView32",
+     "context": "idh_devmgr_hardware_listview",
+     "help_id": 400300,
+     "hlp": "devmgr.hlp",
+     "label": "",
+     "prev_label": "&Devices:",
+     "prev_labels": [
+      "&Devices:"
+     ],
+     "style": 1350664269,
+     "text": "Displays a list of devices, which includes the manufacturer’s name and type of device."
+    },
+    "1413": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Device Properties",
+     "style": 1342177287,
+     "text": null
+    },
+    "1414": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_general_device_status",
+     "help_id": 103130,
+     "hlp": "devmgr.hlp",
+     "label": "Device Status:",
+     "style": 1342308352,
+     "text": "Displays the status of the device you have selected. If the device has a problem, the type of problem and a suggested solution are displayed here.\nYou may also see a problem code and a number (for example, Code 10). If you call a support line, this number will be helpful in determining the problem.\nYou may also see a command button labeled Reinstall Driver, Restart Computer, or Troubleshooter. Reinstall Driver starts the Update Device Driver wizard, Restart Computer closes all open programs and restarts your computer, and Troubleshooter starts the Hardware troubleshooter."
+    },
+    "1415": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_general_manufacturer",
+     "help_id": 103110,
+     "hlp": "devmgr.hlp",
+     "label": "Manufacturer:",
+     "style": 1342324736,
+     "text": "Displays the manufacturer of the device you have selected."
+    },
+    "1416": {
+     "cls": "STATIC",
+     "context": "idh_devmgr_general_hardware_revision",
+     "help_id": 103120,
+     "hlp": "devmgr.hlp",
+     "label": "Hardware Revision:",
+     "style": 1342324736,
+     "text": "Displays the hardware revision number (if known) for the device you have selected. This information is provided by the device manufacturer and may not be available or relevant."
+    },
+    "1417": {
+     "cls": "STATIC",
+     "context": "IDH_DEVMGR_GENERAL_LOCATION",
+     "help_id": 103160,
+     "hlp": "devmgr.hlp",
+     "label": "Location:",
+     "style": 1342324736,
+     "text": "Displays the physical location of the device you have selected. The physical location can include things such as the bus number or the SCSI ID."
+    },
+    "1418": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_hardware_trblsht",
+     "help_id": 400100,
+     "hlp": "devmgr.hlp",
+     "label": "&Troubleshoot...",
+     "style": 1208025088,
+     "text": "Click to start the Hardware troubleshooter."
+    },
+    "1419": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_hardware_properties",
+     "help_id": 400200,
+     "hlp": "devmgr.hlp",
+     "label": "P&roperties",
+     "style": 1342242816,
+     "text": "Click to display or change information about the device."
+    }
+   },
+   "style": 1354761292,
+   "tables": [
+    "0x3578"
+   ],
+   "title": ""
+  },
+  "1500": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "The following device is disabled:",
+      "Devices are normally disabled if they are not working properly or causing a resource conflict. You cannot use a device when it is disabled.",
+      "If you would like to use this device again then you will need to enable it. Click next to enable this device, or click Cancel to leave this device disabled."
+     ],
+     "text": null
+    },
+    "1504": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "1505": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308352
+    }
+   },
+   "style": 2160591552,
+   "tables": [],
+   "title": ""
+  },
+  "1501": {
+   "controls": {
+    "1503": {
+     "cls": "BUTTON",
+     "label": "&Restart the computer when I click Finish.",
+     "style": 1342242819
+    },
+    "1504": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "1505": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308352
+    },
+    "1506": {
+     "cls": "STATIC",
+     "label": "Windows successfully enabled this device.",
+     "style": 1342308352
+    }
+   },
+   "style": 2160591552,
+   "tables": [],
+   "title": ""
+  },
+  "1502": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "In order for this device to work properly you will need to restart the computer."
+     ],
+     "text": null
+    },
+    "1503": {
+     "cls": "BUTTON",
+     "label": "&Restart the computer when I click Finish.",
+     "style": 1342242819
+    },
+    "1504": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "1505": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308352
+    }
+   },
+   "style": 2160591552,
+   "tables": [],
+   "title": ""
+  },
+  "1538": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1025": {
+     "cls": "BUTTON",
+     "label": "&Properties...",
+     "style": 1342373888
+    },
+    "1038": {
+     "cls": "BUTTON",
+     "label": "&Help",
+     "style": 1342242816
+    },
+    "1040": {
+     "cls": "BUTTON",
+     "label": "Print to fi&le",
+     "style": 1342373891
+    },
+    "1041": {
+     "cls": "BUTTON",
+     "label": "C&ollate",
+     "style": 1342373891
+    },
+    "1056": {
+     "cls": "BUTTON",
+     "label": "&All",
+     "style": 1342308356
+    },
+    "1057": {
+     "cls": "BUTTON",
+     "label": "&Selection",
+     "style": 1342177284
+    },
+    "1058": {
+     "cls": "BUTTON",
+     "label": "Pa&ges",
+     "style": 1342177284
+    },
+    "1072": {
+     "cls": "BUTTON",
+     "label": "Print range",
+     "style": 1342308359
+    },
+    "1073": {
+     "cls": "BUTTON",
+     "label": "Copies",
+     "style": 1342308359
+    },
+    "1075": {
+     "cls": "BUTTON",
+     "label": "Printer",
+     "style": 1342308359
+    },
+    "1086": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308867
+    },
+    "1089": {
+     "cls": "STATIC",
+     "label": "&from:",
+     "style": 1342308354
+    },
+    "1090": {
+     "cls": "STATIC",
+     "label": "&to:",
+     "style": 1342308354
+    },
+    "1092": {
+     "cls": "STATIC",
+     "label": "Number of &copies:",
+     "style": 1342308352
+    },
+    "1093": {
+     "cls": "STATIC",
+     "label": "&Name:",
+     "style": 1342308352
+    },
+    "1094": {
+     "cls": "STATIC",
+     "label": "Type:",
+     "style": 1342308480
+    },
+    "1095": {
+     "cls": "STATIC",
+     "label": "Status:",
+     "style": 1342308480
+    },
+    "1096": {
+     "cls": "STATIC",
+     "label": "Comment:",
+     "style": 1342308480
+    },
+    "1097": {
+     "cls": "STATIC",
+     "label": "Where:",
+     "style": 1342308480
+    },
+    "1098": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1099": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1100": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1101": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1139": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Name:",
+     "prev_labels": [
+      "Printer",
+      "&Name:"
+     ],
+     "style": 1344471299
+    },
+    "1152": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "&from:",
+     "prev_labels": [
+      "&from:"
+     ],
+     "style": 1350770688
+    },
+    "1153": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "&to:",
+     "prev_labels": [
+      "&to:"
+     ],
+     "style": 1350770688
+    },
+    "1154": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "Number of &copies:",
+     "prev_labels": [
+      "Copies",
+      "Number of &copies:"
+     ],
+     "style": 1350770688
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034692,
+   "tables": [],
+   "title": "Print"
+  },
+  "1539": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1025": {
+     "cls": "BUTTON",
+     "label": "&Properties...",
+     "style": 1342373888
+    },
+    "1038": {
+     "cls": "BUTTON",
+     "label": "&Help",
+     "style": 1342242816
+    },
+    "1056": {
+     "cls": "BUTTON",
+     "label": "P&ortrait",
+     "style": 1342373892
+    },
+    "1057": {
+     "cls": "BUTTON",
+     "label": "L&andscape",
+     "style": 1342177284
+    },
+    "1072": {
+     "cls": "BUTTON",
+     "label": "Orientation",
+     "style": 1342308359
+    },
+    "1073": {
+     "cls": "BUTTON",
+     "label": "Paper",
+     "style": 1342308359
+    },
+    "1075": {
+     "cls": "BUTTON",
+     "label": "Printer",
+     "style": 1342308359
+    },
+    "1084": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308355
+    },
+    "1089": {
+     "cls": "STATIC",
+     "label": "Si&ze:",
+     "style": 1342308352
+    },
+    "1090": {
+     "cls": "STATIC",
+     "label": "&Source:",
+     "style": 1342308352
+    },
+    "1093": {
+     "cls": "STATIC",
+     "label": "&Name:",
+     "style": 1342308352
+    },
+    "1094": {
+     "cls": "STATIC",
+     "label": "Type:",
+     "style": 1342308480
+    },
+    "1095": {
+     "cls": "STATIC",
+     "label": "Status:",
+     "style": 1342308480
+    },
+    "1096": {
+     "cls": "STATIC",
+     "label": "Comment:",
+     "style": 1342308480
+    },
+    "1097": {
+     "cls": "STATIC",
+     "label": "Where:",
+     "style": 1342308480
+    },
+    "1098": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1099": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1100": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1101": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308492
+    },
+    "1136": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Name:",
+     "prev_labels": [
+      "Printer",
+      "&Name:"
+     ],
+     "style": 1344471299
+    },
+    "1137": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "Si&ze:",
+     "prev_labels": [
+      "Status:",
+      "Type:",
+      "Where:",
+      "Comment:",
+      "Paper",
+      "Si&ze:"
+     ],
+     "style": 1344471299
+    },
+    "1138": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Source:",
+     "prev_labels": [
+      "&Source:"
+     ],
+     "style": 1344471299
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034692,
+   "tables": [],
+   "title": "Print Setup"
+  },
+  "1546": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1026": {
+     "cls": "BUTTON",
+     "label": "&Printer...",
+     "style": 1342242816
+    },
+    "1038": {
+     "cls": "BUTTON",
+     "label": "&Help",
+     "style": 1342242816
+    },
+    "1056": {
+     "cls": "BUTTON",
+     "label": "P&ortrait",
+     "style": 1342373892
+    },
+    "1057": {
+     "cls": "BUTTON",
+     "label": "L&andscape",
+     "style": 1342177284
+    },
+    "1072": {
+     "cls": "BUTTON",
+     "label": "Orientation",
+     "style": 1342308359
+    },
+    "1073": {
+     "cls": "BUTTON",
+     "label": "Paper",
+     "style": 1342308359
+    },
+    "1075": {
+     "cls": "BUTTON",
+     "label": "Margins",
+     "style": 1342308359
+    },
+    "1080": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308358
+    },
+    "1081": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308357
+    },
+    "1082": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308357
+    },
+    "1089": {
+     "cls": "STATIC",
+     "label": "Si&ze:",
+     "style": 1342308352
+    },
+    "1090": {
+     "cls": "STATIC",
+     "label": "&Source:",
+     "style": 1342308352
+    },
+    "1102": {
+     "cls": "STATIC",
+     "label": "&Left:",
+     "style": 1342308352
+    },
+    "1103": {
+     "cls": "STATIC",
+     "label": "&Right:",
+     "style": 1342308352
+    },
+    "1104": {
+     "cls": "STATIC",
+     "label": "&Top:",
+     "style": 1342308352
+    },
+    "1105": {
+     "cls": "STATIC",
+     "label": "&Bottom:",
+     "style": 1342308352
+    },
+    "1137": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "Si&ze:",
+     "prev_labels": [
+      "Paper",
+      "Si&ze:"
+     ],
+     "style": 1344471299
+    },
+    "1138": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Source:",
+     "prev_labels": [
+      "&Source:"
+     ],
+     "style": 1344471299
+    },
+    "1155": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "&Left:",
+     "prev_labels": [
+      "Margins",
+      "&Left:"
+     ],
+     "style": 1350762496
+    },
+    "1156": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "&Top:",
+     "prev_labels": [
+      "&Top:"
+     ],
+     "style": 1350762496
+    },
+    "1157": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "&Right:",
+     "prev_labels": [
+      "&Right:"
+     ],
+     "style": 1350762496
+    },
+    "1158": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "&Bottom:",
+     "prev_labels": [
+      "&Bottom:"
+     ],
+     "style": 1350762496
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034692,
+   "tables": [],
+   "title": "Page Setup"
+  },
+  "1549": {
+   "controls": {
+    "1040": {
+     "cls": "BUTTON",
+     "label": "C&ollate",
+     "style": 1342373891
+    },
+    "1056": {
+     "cls": "BUTTON",
+     "label": "A&ll",
+     "style": 1342308356
+    },
+    "1057": {
+     "cls": "BUTTON",
+     "label": "Selec&tion",
+     "style": 1342177284
+    },
+    "1058": {
+     "cls": "BUTTON",
+     "label": "C&urrent Page",
+     "style": 1342177284
+    },
+    "1059": {
+     "cls": "BUTTON",
+     "label": "Pa&ges:",
+     "style": 1342177284
+    },
+    "1072": {
+     "cls": "BUTTON",
+     "label": "Page Range",
+     "style": 1342308359
+    },
+    "1073": {
+     "cls": "BUTTON",
+     "label": "",
+     "prev_label": "Enter either a single page number or a single page range.  For example, 5-12",
+     "prev_labels": [
+      "Enter page numbers and/or page ranges separated by commas.  For example, 1,5-12",
+      "Enter either a single page number or a single page range.  For example, 5-12"
+     ],
+     "style": 1342308359
+    },
+    "1084": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308867
+    },
+    "1088": {
+     "cls": "STATIC",
+     "label": "Enter page numbers and/or page ranges separated by commas.  For example, 1,5-12",
+     "style": 1208090624
+    },
+    "1089": {
+     "cls": "STATIC",
+     "label": "Enter either a single page number or a single page range.  For example, 5-12",
+     "style": 1208090624
+    },
+    "1090": {
+     "cls": "STATIC",
+     "label": "Number of &copies:",
+     "style": 1342308352
+    },
+    "1152": {
+     "cls": "EDIT",
+     "label": "",
+     "style": 1350762624
+    },
+    "1153": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "Number of &copies:",
+     "prev_labels": [
+      "Number of &copies:"
+     ],
+     "style": 1350770688
+    }
+   },
+   "style": 1073742916,
+   "tables": [],
+   "title": ""
+  },
+  "207": {
+   "controls": {
+    "265": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_print_both",
+     "help_id": 207265,
+     "hlp": "devmgr.hlp",
+     "label": "All d&evices and system summary",
+     "style": 1342177289,
+     "text": "Prints a report for each device or hardware type that is installed on your computer or the remote computer you are managing. Also prints a summary report of the devices that are installed on your computer or the remote computer you are managing."
+    },
+    "324": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_print_report",
+     "help_id": 207324,
+     "hlp": "devmgr.hlp",
+     "label": "Report type",
+     "style": 1342308359,
+     "text": "Contains options for specifying the type of hardware report you want. Hardware reports contain information about the devices that are installed on your computer or the remote computer you are managing."
+    },
+    "325": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_print_system",
+     "help_id": 207325,
+     "hlp": "devmgr.hlp",
+     "label": "System su&mmary",
+     "style": 1342308361,
+     "text": "Prints a summary of the devices that are installed on your computer or the remote computer you are managing."
+    },
+    "326": {
+     "cls": "BUTTON",
+     "context": "idh_devmgr_print_device",
+     "help_id": 207326,
+     "hlp": "devmgr.hlp",
+     "label": "Selected &class or device",
+     "style": 1342177289,
+     "text": "Prints a report for the device or the hardware type you have selected."
+    }
+   },
+   "style": 1342178368,
+   "tables": [
+    "0x1328"
+   ],
+   "title": ""
+  },
+  "210": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "115": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "116": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308480
+    },
+    "117": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308352
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429036740,
+   "tables": [],
+   "title": "Confirm Device Removal"
+  },
+  "327": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Windows is now printing your device summary.\nTo stop printing, click Cancel."
+     ],
+     "text": null
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242817
+    }
+   },
+   "style": 2429026500,
+   "tables": [],
+   "title": "Device Manager"
+  },
+  "330": {
+   "controls": {
+    "331": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "332": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Device description",
+     "style": 1342308480,
+     "text": null
+    },
+    "333": {
+     "cls": "BUTTON",
+     "context": "IDH_DEVMGR_PWRMGR_WAKEENABLE",
+     "help_id": 2003170,
+     "hlp": "devmgr.hlp",
+     "label": "Allow this device to bring the computer out of standby.",
+     "style": 1342242819,
+     "text": "Specifies Windows 2000 to come out of hibernation to service the event that occurs. For example, an incoming modem call will alert Windows 2000 to service the call even if the system is in hibernation."
+    },
+    "338": {
+     "cls": "BUTTON",
+     "context": "IDH_DEVMGR_PWRMGR_SHUTDOWNENABLE",
+     "help_id": 2003180,
+     "hlp": "devmgr.hlp",
+     "label": "Allow the computer to turn off this device to save power.",
+     "style": 1342242819,
+     "text": "Specifies whether Windows 2000  turns off the selected device if that device is able to be turned off. However, if the device is busy doing something (servicing a call, for example), Windows 2000 will not shut down the device. The operating system will try to shut down every possible device only when Windows 2000 is hibernating. Some devices must stay on at all times. If you need the device to stay on at all times, do not check this box."
+    },
+    "343": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 1220542528,
+   "tables": [
+    "0x1030"
+   ],
+   "title": "Power Management"
+  }
+ },
+ "module": "devmgr"
+}

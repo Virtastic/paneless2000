@@ -1,0 +1,4 @@
+DIALOG 0,0 236x14 style=40000040 title='' font=MS Shell Dlg 8
+  COMBOBOX           id=104           0,   1  110x130  style=50210313 ex=00000000 ''
+  COMBOBOX           id=103         116,   1   35x130  style=50210102 ex=00000000 ''
+  COMBOBOX           id=140         157,   1   80x130  style=50210103 ex=00000000 ''

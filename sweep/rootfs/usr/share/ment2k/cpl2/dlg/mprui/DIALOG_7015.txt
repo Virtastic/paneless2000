@@ -1,0 +1,4 @@
+DIALOG 160,100 246x50 style=80c802c0 title='Restoring Network Connections' font=MS Shell Dlg 8
+  STATIC             id=101    10,  10   94x8    style=50020000 ex=00000000 'Restoring the connection to'
+  STATIC             id=7016  105,  10  120x8    style=50020000 ex=00000000 ''
+  BUTTON             id=2     103,  30   40x14   style=50010001 ex=00000000 'Cancel'

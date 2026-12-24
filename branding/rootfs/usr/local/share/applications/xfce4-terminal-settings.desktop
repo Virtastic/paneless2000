@@ -1,0 +1,13 @@
+# MENT2K branding override of /usr/share/applications/xfce4-terminal-settings.desktop (owner: cmd). Presentation only.
+[Desktop Entry]
+Version=1.0
+Name=Command Prompt Properties
+Comment=Changes Command Prompt options
+Exec=xfce4-terminal --preferences
+Icon=org.xfce.terminal-settings
+Terminal=false
+Type=Application
+Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+StartupNotify=true
+NoDisplay=true
+NotShowIn=GNOME;

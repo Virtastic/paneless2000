@@ -1,0 +1,15 @@
+  100 Automatic Updates
+  101 Configures Automatic Updates
+  102 Every day
+  103 Every Sunday
+  104 Every Monday
+  105 Every Tuesday
+  106 Every Wednesday
+  107 Every Thursday
+  108 Every Friday
+  109 Every Saturday
+  112 Connecting to the Windows Update Service.  Please wait.
+  113 The Windows Update Service is unavailable.
+  114 Windows can find the updates you need and deliver them directly to your computer.
+  207 automatic updating
+  208 scheduled installing

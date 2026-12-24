@@ -1,0 +1,1837 @@
+{
+ "binary": "sysdm.cpl",
+ "dialogs": {
+  "100": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Profiles stored on this computer:"
+     ],
+     "text": null
+    },
+    "1000": {
+     "cls": "SysListView32",
+     "context": "IDH_UP_LISTVIEW",
+     "help_id": 10000,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "&Profiles stored on this computer:",
+     "prev_labels": [
+      "User profiles contain desktop settings and other information related to your logon.  A different profile can be created on each computer you use, or you can select a roaming profile that is the same on every computer you use.",
+      "&Profiles stored on this computer:"
+     ],
+     "style": 1350664221,
+     "text": "Lists the user profiles set up on your computer.\nUser profiles instruct Windows 2000 to make the correct preferences and desktop settings when you log on."
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_UP_DELETE",
+     "help_id": 10001,
+     "hlp": "sysdm.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Deletes the selected user profile."
+    },
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_UP_TYPE",
+     "help_id": 10002,
+     "hlp": "sysdm.hlp",
+     "label": "&Change Type...",
+     "style": 1342242816,
+     "text": "If you have a roaming user profile, click to specify whether to use the local user profile or the roaming user profile when you log on from this computer. A roaming user profile enables you to log on to other computers under a saved profile."
+    },
+    "1003": {
+     "cls": "BUTTON",
+     "context": "IDH_UP_COPY",
+     "help_id": 10003,
+     "hlp": "sysdm.hlp",
+     "label": "Copy &To...",
+     "style": 1342242816,
+     "text": "Click to copy the selected user profile to a new user profile."
+    },
+    "1004": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "1005": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "User profiles contain desktop settings and other information related to your logon.  A different profile can be created on each computer you use, or you can select a roaming profile that is the same on every computer you use.",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2428502216,
+   "tables": [
+    "0x10a78"
+   ],
+   "title": "User Profiles"
+  },
+  "101": {
+   "controls": {
+    "10": {
+     "cls": "STATIC",
+     "context": "IDH_TEXT_1",
+     "help_id": 5000,
+     "hlp": "sysdm.hlp",
+     "label": "System:",
+     "style": 1342308352,
+     "text": "Displays which version of Windows 2000 is installed on your computer."
+    },
+    "11": {
+     "cls": "STATIC",
+     "context": "IDH_TEXT_2",
+     "help_id": 5001,
+     "hlp": "sysdm.hlp",
+     "label": "Microsoft Windows 2000",
+     "style": 1342308352,
+     "text": "Displays which version of Windows 2000 is installed on your computer."
+    },
+    "12": {
+     "cls": "STATIC",
+     "context": "IDH_TEXT_3",
+     "help_id": 5003,
+     "hlp": "sysdm.hlp",
+     "label": "Registered to:",
+     "style": 1342308352,
+     "text": "Specifies registration information for this copy of Windows 2000. This information was entered during Windows 2000 Setup."
+    },
+    "51": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177806,
+     "text": null
+    },
+    "52": {
+     "cls": "STATIC",
+     "context": "IDH_TEXT_2",
+     "help_id": 5001,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays which version of Windows 2000 is installed on your computer."
+    },
+    "53": {
+     "cls": "STATIC",
+     "context": "IDH_TEXT_2",
+     "help_id": 5001,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays which version of Windows 2000 is installed on your computer."
+    },
+    "54": {
+     "cls": "EDIT",
+     "context": "IDH_TEXT_3",
+     "help_id": 5003,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Registered to:",
+     "prev_labels": [
+      "System:",
+      "Microsoft Windows 2000",
+      "Registered to:"
+     ],
+     "style": 1342179456,
+     "text": "Specifies registration information for this copy of Windows 2000. This information was entered during Windows 2000 Setup."
+    },
+    "55": {
+     "cls": "EDIT",
+     "context": "IDH_TEXT_3",
+     "help_id": 5003,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342179456,
+     "text": "Specifies registration information for this copy of Windows 2000. This information was entered during Windows 2000 Setup."
+    },
+    "56": {
+     "cls": "EDIT",
+     "context": "IDH_TEXT_3",
+     "help_id": 5003,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342179456,
+     "text": "Specifies registration information for this copy of Windows 2000. This information was entered during Windows 2000 Setup."
+    },
+    "57": {
+     "cls": "EDIT",
+     "context": "IDH_TEXT_3",
+     "help_id": 5003,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342179456,
+     "text": "Specifies registration information for this copy of Windows 2000. This information was entered during Windows 2000 Setup."
+    },
+    "58": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Manufactured and supported by:",
+     "style": 1073872897,
+     "text": null
+    },
+    "59": {
+     "cls": "STATIC",
+     "context": "IDH_GEN_MACHINE_0",
+     "help_id": 5007,
+     "hlp": "sysdm.hlp",
+     "label": "Computer:",
+     "style": 1342308352,
+     "text": "Specifies the type of processor and the total physical memory of your computer."
+    },
+    "60": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177806,
+     "text": null
+    },
+    "61": {
+     "cls": "STATIC",
+     "context": "IDH_GEN_MACHINE_0",
+     "help_id": 5007,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308480,
+     "text": "Specifies the type of processor and the total physical memory of your computer."
+    },
+    "62": {
+     "cls": "STATIC",
+     "context": "IDH_GEN_MACHINE_1",
+     "help_id": 5008,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308480,
+     "text": "Specifies the type of processor and the total physical memory of your computer."
+    },
+    "63": {
+     "cls": "STATIC",
+     "context": "IDH_GEN_MACHINE_2",
+     "help_id": 5009,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308480,
+     "text": "Specifies the type of processor and the total physical memory of your computer."
+    },
+    "64": {
+     "cls": "STATIC",
+     "context": "IDH_GEN_MACHINE_3",
+     "help_id": 5010,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308480,
+     "text": "Specifies the type of processor and the total physical memory of your computer."
+    },
+    "65": {
+     "cls": "STATIC",
+     "context": "IDH_GEN_MACHINE_4",
+     "help_id": 5011,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308480,
+     "text": "Specifies the type of processor and the total physical memory of your computer."
+    },
+    "66": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308480,
+     "text": null
+    },
+    "67": {
+     "cls": "BUTTON",
+     "context": "IDH_GEN_OEM_SUPPORT",
+     "help_id": 5012,
+     "hlp": "sysdm.hlp",
+     "label": "&Support Information...",
+     "style": 1208025088,
+     "text": "Click to display information about the company that manufactured your computer."
+    }
+   },
+   "style": 2428502216,
+   "tables": [
+    "0xfa10"
+   ],
+   "title": "General"
+  },
+  "102": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242816
+    },
+    "70": {
+     "cls": "EDIT",
+     "label": "",
+     "style": 1353713668
+    }
+   },
+   "style": 2429026504,
+   "tables": [],
+   "title": "Phone Support"
+  },
+  "103": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "201": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+7",
+     "help_id": 6007,
+     "hlp": "sysdm.hlp",
+     "label": "&Change...",
+     "style": 1342242816,
+     "text": "Click to change the paging file size for each drive."
+    },
+    "202": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+1",
+     "help_id": 6001,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Specifies virtual memory paging file information for all drives on the computer. Click Change to specify the size of the paging files."
+    },
+    "203": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Application response",
+     "style": 1342177287,
+     "text": null
+    },
+    "204": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+4",
+     "help_id": 6004,
+     "hlp": "sysdm.hlp",
+     "label": "&Applications",
+     "style": 1342242825,
+     "text": "Specifies that more processor resources are given to the foreground program than the background program."
+    },
+    "205": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+5",
+     "help_id": 6005,
+     "hlp": "sysdm.hlp",
+     "label": "Background &services",
+     "style": 1342242825,
+     "text": "Specifies that all programs receive equal amounts of processor resources."
+    },
+    "206": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Virtual memory",
+     "style": 1342177287,
+     "text": null
+    },
+    "207": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+1",
+     "help_id": 6001,
+     "hlp": "sysdm.hlp",
+     "label": "Total paging file size for all drives:",
+     "style": 1342308352,
+     "text": "Specifies virtual memory paging file information for all drives on the computer. Click Change to specify the size of the paging files."
+    },
+    "208": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+3",
+     "help_id": 6003,
+     "hlp": "sysdm.hlp",
+     "label": "Optimize performance for:",
+     "style": 1342308352,
+     "text": "Specifies the distribution of processor resources between running programs."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10090"
+   ],
+   "title": "Performance Options"
+  },
+  "104": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Default operating &system:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "300": {
+     "cls": "COMBOBOX",
+     "context": "IDH_STARTUP_SYS_OS",
+     "help_id": 8000,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Default operating &system:",
+     "prev_labels": [
+      "System startup",
+      "Default operating &system:"
+     ],
+     "style": 1344339971,
+     "text": "Lists the available operating systems installed on your computer. To change the default operating system, click one of the systems in the list."
+    },
+    "301": {
+     "cls": "EDIT",
+     "context": "IDH_STARTUP_SYS_SECONDS",
+     "help_id": 8002,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "seconds.",
+     "prev_labels": [
+      "seconds."
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the number of seconds or click the arrows to select the time that will elapse at startup before the default operating system starts automatically."
+    },
+    "302": {
+     "cls": "msctls_updown32",
+     "context": "IDH_STARTUP_SYS_SECSCROLL",
+     "help_id": 8011,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177463,
+     "text": "Provides a space for you to type the number of seconds or click the arrows to select the time that will elapse at startup before the default operating system starts automatically."
+    },
+    "303": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_SYS_ENABLECOUNTDOWN",
+     "help_id": 8001,
+     "hlp": "sysdm.hlp",
+     "label": "&Display list of operating systems for",
+     "style": 1342242818,
+     "text": "Specifies how much time will elapse at startup before the default operating system starts automatically. Type the number of seconds in the list, or click the arrows to select the time."
+    },
+    "304": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_SYSTEM_GRP",
+     "help_id": 8010,
+     "hlp": "sysdm.hlp",
+     "label": "System startup",
+     "style": 1342177287,
+     "text": "Specifies the default operating system at startup and the amount of time allowed before it starts automatically.\nWhen you start your computer, the default operating system starts automatically if you do not select a different system from the list."
+    },
+    "305": {
+     "cls": "STATIC",
+     "context": "IDH_STARTUP_SYS_SECONDS",
+     "help_id": 8002,
+     "hlp": "sysdm.hlp",
+     "label": "seconds.",
+     "style": 1342308352,
+     "text": "Provides a space for you to type the number of seconds or click the arrows to select the time that will elapse at startup before the default operating system starts automatically."
+    },
+    "601": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_CDMP_TXT1",
+     "help_id": 8012,
+     "hlp": "sysdm.hlp",
+     "label": "System Failure",
+     "style": 1342177287,
+     "text": "Specifies what recovery actions Windows 2000 performs when the system stops unexpectedly.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "603": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_CDMP_LOG",
+     "help_id": 8004,
+     "hlp": "sysdm.hlp",
+     "label": "Write an event to the system &log",
+     "style": 1342242819,
+     "text": "Specifies whether Windows 2000 will write event information to the system log when the system stops unexpectedly.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "604": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_CDMP_SEND",
+     "help_id": 8005,
+     "hlp": "sysdm.hlp",
+     "label": "S&end an administrative alert",
+     "style": 1342242819,
+     "text": "Specifies whether Windows 2000 will send an alert to administrators when the system stops unexpectedly.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "606": {
+     "cls": "EDIT",
+     "context": "IDH_STARTUP_CDMP_FILENAME",
+     "help_id": 8007,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Dump &File:",
+     "prev_labels": [
+      "Dump &File:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the name of a log file that Windows 2000 can use to write the contents of system memory when the system stops unexpectedly.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "607": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_+13",
+     "help_id": 8013,
+     "hlp": "sysdm.hlp",
+     "label": "&Overwrite any existing file",
+     "style": 1342242819,
+     "text": "Specifies whether to overwrite any existing log file with the file specified in the Write debugging information box.\nIf this check box is cleared, Windows 2000 will not overwrite the current log file name. To create a new log file, type a new file name.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "608": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_CDMP_AUTOREBOOT",
+     "help_id": 8009,
+     "hlp": "sysdm.hlp",
+     "label": "Automatically &reboot",
+     "style": 1342242819,
+     "text": "Specifies whether Windows 2000 will automatically reboot whenever the system stops unexpectedly.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "610": {
+     "cls": "COMBOBOX",
+     "context": "IDH_STARTUP_WRITE_DEBUG_LISTBOX",
+     "help_id": 8008,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Write Debugging Information",
+     "prev_labels": [
+      "Write Debugging Information"
+     ],
+     "style": 1344340227,
+     "text": "Specifies what type of information Windows 2000 should write to the specified dump file.\nSmall Memory Dump records the smallest set of useful information that will help identify why the system stopped unexpectedly. This option requires a paging file of at least 2MB on the boot volume of your computer and specifies that Windows 2000 will create a new file each time the system stops unexpectedly.  A history of these files is stored in the directory listed under Small Dump Directory.\nKernel Memory Dump records only kernel memory, which speeds up the process of recording information in a log when the system stops unexpectedly. Depending on the amount of RAM in your computer, you must have from 50MB to 800MB available for the paging file on the boot volume.\nComplete Memory Dump records the entire contents of system memory when the system stops unexpectedly. If you choose this option you must have a paging file on the boot volume large enough to hold all of the physical RAM plus one megabyte (MB).\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "611": {
+     "cls": "STATIC",
+     "context": "IDH_STARTUP_CDMP_FILENAME",
+     "help_id": 8007,
+     "hlp": "sysdm.hlp",
+     "label": "Dump &File:",
+     "style": 1342308352,
+     "text": "Provides a space for you to type the name of a log file that Windows 2000 can use to write the contents of system memory when the system stops unexpectedly.\nYou must be logged on as a member of the Administrators group to set recovery options."
+    },
+    "612": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTUP_WRITE_DEBUG_LABEL",
+     "help_id": 8014,
+     "hlp": "sysdm.hlp",
+     "label": "Write Debugging Information",
+     "style": 1342177287,
+     "text": "Specifies what type of information Windows 2000 should record when the system stops unexpectedly, and the name of the file that holds this information."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10528"
+   ],
+   "title": "Startup and Recovery"
+  },
+  "105": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&System variables"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "help_id": 0,
+     "label": "OK",
+     "style": 1342373889,
+     "text": null,
+     "unresolved": true
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "400": {
+     "cls": "SysListView32",
+     "context": "IDH_ENVVAR_SYS_LB_SYSVARS",
+     "help_id": 7000,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "&System variables",
+     "prev_labels": [
+      "&System variables"
+     ],
+     "style": 1345421341,
+     "text": "Lists system environment variables defined by Windows 2000, which are the same no matter who is logged on at the computer.\nYou must be logged on as a member of the Administrators group to change values or add new variables."
+    },
+    "402": {
+     "cls": "SysListView32",
+     "context": "IDH_ENVVAR_SYS_LB_USERVARS",
+     "help_id": 7002,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1345421341,
+     "text": "Lists user environment variables (such as a path where files are located) that are defined by you or by programs."
+    },
+    "407": {
+     "cls": "BUTTON",
+     "context": "IDH_ENV+10",
+     "help_id": 7010,
+     "hlp": "sysdm.hlp",
+     "label": "Ne&w...",
+     "style": 1342242816,
+     "text": "Click to add a new system variable and specify its value.\nYou must be logged on as a member of the Administrators group to change values or add new variables."
+    },
+    "408": {
+     "cls": "BUTTON",
+     "context": "IDH_ENV+11",
+     "help_id": 7011,
+     "hlp": "sysdm.hlp",
+     "label": "Ed&it...",
+     "style": 1342242816,
+     "text": "Click to change a system variable and its value.\nYou must be logged on as a member of the Administrators group to change values or add new variables."
+    },
+    "409": {
+     "cls": "BUTTON",
+     "context": "IDH_ENV+12",
+     "help_id": 7012,
+     "hlp": "sysdm.hlp",
+     "label": "De&lete",
+     "style": 1342242816,
+     "text": "Deletes the selected system variable.\nYou must be logged on as a member of the Administrators group to change values or add new variables.\nImportant:  When you click Delete, the selected system variable is deleted immediately. Click Cancel to restore settings."
+    },
+    "411": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177287,
+     "text": null
+    },
+    "412": {
+     "cls": "BUTTON",
+     "context": "IDH_ENV+7",
+     "help_id": 7007,
+     "hlp": "sysdm.hlp",
+     "label": "&New...",
+     "style": 1342242816,
+     "text": "Click to add a new user variable and specify its value."
+    },
+    "413": {
+     "cls": "BUTTON",
+     "context": "IDH_ENV+8",
+     "help_id": 7008,
+     "hlp": "sysdm.hlp",
+     "label": "&Edit...",
+     "style": 1342242816,
+     "text": "Click to change a user variable and its value."
+    },
+    "414": {
+     "cls": "BUTTON",
+     "context": "IDH_ENV+9",
+     "help_id": 7009,
+     "hlp": "sysdm.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Deletes the selected user variable.\nYou must be logged on as a member of the Administrators group to delete user variables.\nImportant:  When you click Delete, the selected user variable is deleted immediately. Click Cancel to restore settings."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10400"
+   ],
+   "title": "Environment Variables"
+  },
+  "106": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Available hardware profiles:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "300": {
+     "cls": "LISTBOX",
+     "context": "IDH_HWP_PROFILES",
+     "help_id": 9300,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "&Available hardware profiles:",
+     "prev_labels": [
+      "You can set up hardware profiles for different hardware configurations.  At startup, you can choose the profile you want to use.",
+      "&Available hardware profiles:"
+     ],
+     "style": 1352859649,
+     "text": "Lists the hardware profiles set up on your computer.\nHardware profiles tell which drivers to load when the available hardware changes. For example, a portable computer may have different hardware available depending on whether it is docked."
+    },
+    "301": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_PROPERTIES",
+     "help_id": 9301,
+     "hlp": "sysdm.hlp",
+     "label": "&Properties",
+     "style": 1342242816,
+     "text": "Click to display properties for the selected hardware profile, and, if the computer is portable, indicate if it is docked.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "302": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_COPY",
+     "help_id": 9302,
+     "hlp": "sysdm.hlp",
+     "label": "&Copy...",
+     "style": 1342242816,
+     "text": "Click to copy the selected hardware profile to a new hardware profile. You can use Device Manager to customize device settings for hardware profiles. This is useful if, for example, you don’t want device drivers loaded when you select not to use the network.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "303": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_RENAME",
+     "help_id": 9303,
+     "hlp": "sysdm.hlp",
+     "label": "&Rename...",
+     "style": 1342242816,
+     "text": "Click to rename the selected hardware profile. This is useful when, for example, you want to use the same device settings for another hardware configuration.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "304": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_DELETE",
+     "help_id": 9304,
+     "hlp": "sysdm.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Click to delete the selected hardware profile from the list. You cannot delete the current profile.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "305": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_ST_MULTIPLE",
+     "help_id": 9305,
+     "hlp": "sysdm.hlp",
+     "label": "Hardware profiles selection",
+     "style": 1342177287,
+     "text": "Provides hardware profile options that specify how Windows 2000 should load a profile during startup."
+    },
+    "307": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_WAITFOREVER",
+     "help_id": 9307,
+     "hlp": "sysdm.hlp",
+     "label": "&Wait until I select a hardware profile",
+     "style": 1342242825,
+     "text": "Specifies whether Windows 2000 will wait until the user selects a profile.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "308": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_WAITUSER",
+     "help_id": 9308,
+     "hlp": "sysdm.hlp",
+     "label": "&Select the first profile listed if I don't select a profile in",
+     "style": 1342242825,
+     "text": "Specifies whether Windows 2000 will automatically select the first profile in the Available Hardware Profiles list within the specified number of seconds at startup.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "309": {
+     "cls": "EDIT",
+     "context": "IDH_HWP_SECONDS",
+     "help_id": 9309,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "seconds",
+     "prev_labels": [
+      "seconds"
+     ],
+     "style": 1350631424,
+     "text": "Provides a space for you to type the number of seconds. You can also click the arrows to set the number of seconds.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "310": {
+     "cls": "msctls_updown32",
+     "context": "IDH_HWP_SECSCROLL",
+     "help_id": 9310,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177462,
+     "text": "Provides a space for you to type the number of seconds. You can also click the arrows to set the number of seconds.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "323": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_ORDERUP",
+     "help_id": 9323,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342377792,
+     "text": "Use to move the selected profile up one position in the Available hardware profiles list.\nThe preference of the hardware profiles is based on their ordering in the list, from top to bottom. The first profile in the list is loaded during startup, unless you select the Wait until I select a hardware profile check box under Hardware profiles selection.\nYou must be logged on as a member of the Administrators group to change the preference of hardware profiles."
+    },
+    "324": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_ORDERDOWN",
+     "help_id": 9324,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342377792,
+     "text": "Use to move the selected profile down one position in the Available hardware profiles list.\nThe preference of the hardware profiles is based on their ordering in the list, from top to bottom. The first profile in the list is loaded as the default hardware during startup.\nYou must be logged on as a member of the Administrators group to change the preference of hardware profiles."
+    },
+    "327": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_WAITUSER",
+     "help_id": 9308,
+     "hlp": "sysdm.hlp",
+     "label": "seconds",
+     "style": 1342308352,
+     "text": "Specifies whether Windows 2000 will automatically select the first profile in the Available Hardware Profiles list within the specified number of seconds at startup.\nYou must be logged on as a member of the Administrators group to make changes to hardware profiles."
+    },
+    "340": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "341": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "You can set up hardware profiles for different hardware configurations.  At startup, you can choose the profile you want to use.",
+     "style": 1342308352,
+     "text": null
+    },
+    "342": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "When Windows starts:",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0xfe98"
+   ],
+   "title": "Hardware Profiles"
+  },
+  "107": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "325": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_RENAMEFROM",
+     "help_id": 9325,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the name of the profile you are renaming."
+    },
+    "326": {
+     "cls": "EDIT",
+     "context": "IDH_HWP_RENAMETO",
+     "help_id": 9326,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "To:",
+     "prev_labels": [
+      "From:",
+      "To:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type a new name for the hardware profile."
+    },
+    "340": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "From:",
+     "style": 1342308352,
+     "text": null
+    },
+    "341": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "To:",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0xfe98"
+   ],
+   "title": "Rename Profile"
+  },
+  "108": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "311": {
+     "cls": "EDIT",
+     "context": "IDH_HWP_COPYTO",
+     "help_id": 9311,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "To:",
+     "prev_labels": [
+      "From:",
+      "To:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type a new name for the hardware profile you are copying."
+    },
+    "312": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_COPYFROM",
+     "help_id": 9312,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the name of the profile you are copying."
+    },
+    "340": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "From:",
+     "style": 1342308352,
+     "text": null
+    },
+    "341": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "To:",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0xfe98"
+   ],
+   "title": "Copy Profile"
+  },
+  "109": {
+   "controls": {
+    "305": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_ST_MULTIPLE",
+     "help_id": 9305,
+     "hlp": "sysdm.hlp",
+     "label": "Hardware profiles selection",
+     "style": 1342177287,
+     "text": "Provides hardware profile options that specify how Windows 2000 should load a profile during startup."
+    },
+    "313": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_ST_DOCKID",
+     "help_id": 9313,
+     "hlp": "sysdm.hlp",
+     "label": "Dock ID:",
+     "style": 1342308352,
+     "text": "Displays the computer manufacturer’s Dock ID, if available."
+    },
+    "314": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_ST_SERIALNUM",
+     "help_id": 9314,
+     "hlp": "sysdm.hlp",
+     "label": "Serial Number:",
+     "style": 1342308352,
+     "text": "Displays the computer manufacturer’s serial number, if available."
+    },
+    "315": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_DOCKID",
+     "help_id": 9315,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the computer manufacturer’s Dock ID for this computer, if available."
+    },
+    "316": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_SERIALNUM",
+     "help_id": 9316,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the computer manufacturer’s serial number for this computer, if available."
+    },
+    "317": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_PORTABLE",
+     "help_id": 9317,
+     "hlp": "sysdm.hlp",
+     "label": "This is a &portable computer",
+     "style": 1342373891,
+     "text": "Specifies whether your computer is a portable computer."
+    },
+    "318": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_PROPERTIES_SELECTION_CHECKBOX",
+     "help_id": 9327,
+     "hlp": "sysdm.hlp",
+     "label": "Always &include this profile as an option when Windows starts",
+     "style": 1342382083,
+     "text": "Specifies whether this profile will always be displayed in the Available Hardware Profiles list during startup. If this option is not checked, Windows may still include the profile in the list if it cannot automatically determine that it should not be used."
+    },
+    "319": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_UNKNOWN",
+     "help_id": 9319,
+     "hlp": "sysdm.hlp",
+     "label": "The docking &state is unknown",
+     "style": 1342373897,
+     "text": "Specifies that Windows 2000 is not able to identify the docking state of your computer for this hardware profile."
+    },
+    "320": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_DOCKED",
+     "help_id": 9320,
+     "hlp": "sysdm.hlp",
+     "label": "The computer is &docked",
+     "style": 1342177289,
+     "text": "Specifies that your computer is docked when you use this hardware profile. If Windows 2000 recognizes that the computer is docked, you will not be able to change this setting."
+    },
+    "321": {
+     "cls": "BUTTON",
+     "context": "IDH_HWP_UNDOCKED",
+     "help_id": 9321,
+     "hlp": "sysdm.hlp",
+     "label": "The computer is &undocked",
+     "style": 1342177289,
+     "text": "Specifies that your computer is not docked when you use this hardware profile. If Windows 2000 recognizes that the computer is not docked, you will not be able to change this setting."
+    },
+    "322": {
+     "cls": "STATIC",
+     "context": "IDH_HWP_ST_PROFILE",
+     "help_id": 9322,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the currently selected hardware profile on your computer."
+    },
+    "340": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "341": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "    ",
+     "style": 1342177287,
+     "text": null
+    }
+   },
+   "style": 2429026504,
+   "tables": [
+    "0xfe98"
+   ],
+   "title": "General"
+  },
+  "110": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1020": {
+     "cls": "BUTTON",
+     "context": "IDH_UPTYPE_LOCAL",
+     "help_id": 10004,
+     "hlp": "sysdm.hlp",
+     "label": "&Local profile",
+     "style": 1342242825,
+     "text": "Specifies that the selected user profile is a Local profile. You may use and change the local user profile for this computer."
+    },
+    "1021": {
+     "cls": "BUTTON",
+     "context": "IDH_UPTYPE_FLOAT",
+     "help_id": 10005,
+     "hlp": "sysdm.hlp",
+     "label": "&Roaming profile",
+     "style": 1342242825,
+     "text": "Specifies that the selected user profile is designated as a Roaming profile. You may use and change the profile and save any changes to it when you log off. If this is unavailable, you don’t have a roaming profile."
+    },
+    "1024": {
+     "cls": "STATIC",
+     "context": "IDH_UPTYPE_GROUP",
+     "help_id": 10012,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "If your Windows 2000 account includes a roaming user profile, you can click Local profile to use and change only a local user profile for this computer. Click Roaming profile to use the roaming user profile when you log on to Windows 2000 and save any changes to it when you log off.\nIf Roaming profile is unavailable, your account doesn’t have a roaming user profile. If you need a user profile for more than one computer or installation of Windows 2000, you should have your Windows 2000 system administrator create a roaming user profile for you."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CACHE",
+     "help_id": 1,
+     "hlp": "cscui.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10a78"
+   ],
+   "title": "Change Profile Type"
+  },
+  "111": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1030": {
+     "cls": "EDIT",
+     "context": "IDH_COPY_PATH",
+     "help_id": 10007,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Copy &profile to",
+     "prev_labels": [
+      "Copy &profile to"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the path to the folder for the copied user profile, such as \\\\Ntserver\\Profiles\\Msuser for the MSUser profile. You can also click Browse to select the path."
+    },
+    "1031": {
+     "cls": "BUTTON",
+     "context": "IDH_COPY_BROWSE",
+     "help_id": 10008,
+     "hlp": "sysdm.hlp",
+     "label": "&Browse...",
+     "style": 1342242816,
+     "text": "Click to select the path for the copied user profile."
+    },
+    "1032": {
+     "cls": "STATIC",
+     "context": "IDH_COPY_USER",
+     "help_id": 10009,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the user or group permitted to use the copied user profile. To select a different user or group, click Change."
+    },
+    "1033": {
+     "cls": "BUTTON",
+     "context": "IDH_COPY_CHANGE",
+     "help_id": 10010,
+     "hlp": "sysdm.hlp",
+     "label": "&Change...",
+     "style": 1342242816,
+     "text": "Click to select a different user or group that is permitted to use the copied user profile."
+    },
+    "1034": {
+     "cls": "BUTTON",
+     "context": "IDH_COPY_USER",
+     "help_id": 10009,
+     "hlp": "sysdm.hlp",
+     "label": "Permitted to use",
+     "style": 1342177287,
+     "text": "Displays the user or group permitted to use the copied user profile. To select a different user or group, click Change."
+    },
+    "1035": {
+     "cls": "BUTTON",
+     "context": "IDH_COPY_PATH",
+     "help_id": 10007,
+     "hlp": "sysdm.hlp",
+     "label": "Copy &profile to",
+     "style": 1342177287,
+     "text": "Provides a space for you to type the path to the folder for the copied user profile, such as \\\\Ntserver\\Profiles\\Msuser for the MSUser profile. You can also click Browse to select the path."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CACHE",
+     "help_id": 1,
+     "hlp": "cscui.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10a78"
+   ],
+   "title": "Copy To"
+  },
+  "115": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Performance",
+      "Environment Variables",
+      "Startup and Recovery"
+     ],
+     "text": null
+    },
+    "100": {
+     "cls": "STATIC",
+     "context": "IDH_ADVANCED+0",
+     "help_id": 12000,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use to change how your computer assigns processor resources to foreground and background programs. You can also set the size of your computer’s paging file and registry."
+    },
+    "101": {
+     "cls": "STATIC",
+     "context": "IDH_ADVANCED+0",
+     "help_id": 12000,
+     "hlp": "sysdm.hlp",
+     "label": "Performance options control how applications use memory, which affects the speed of your computer.",
+     "style": 1342308352,
+     "text": "Use to change how your computer assigns processor resources to foreground and background programs. You can also set the size of your computer’s paging file and registry."
+    },
+    "110": {
+     "cls": "BUTTON",
+     "context": "IDH_ADVANCED+1",
+     "help_id": 12001,
+     "hlp": "sysdm.hlp",
+     "label": "&Performance Options...",
+     "style": 1342242816,
+     "text": "Click to change settings for program resources, paging file, and the computer’s registry."
+    },
+    "120": {
+     "cls": "STATIC",
+     "context": "IDH_ADVANCED+2",
+     "help_id": 12002,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use to change environment variables such as drives, paths, or file names to associate them with symbolic names that can be used by Windows 2000."
+    },
+    "121": {
+     "cls": "STATIC",
+     "context": "IDH_ADVANCED+2",
+     "help_id": 12002,
+     "hlp": "sysdm.hlp",
+     "label": "Environment variables tell your computer where to find certain types of information.",
+     "style": 1342308352,
+     "text": "Use to change environment variables such as drives, paths, or file names to associate them with symbolic names that can be used by Windows 2000."
+    },
+    "130": {
+     "cls": "BUTTON",
+     "context": "IDH_ADVANCED+3",
+     "help_id": 12003,
+     "hlp": "sysdm.hlp",
+     "label": "&Environment Variables...",
+     "style": 1342242816,
+     "text": "Click to change environment variables for user and system."
+    },
+    "140": {
+     "cls": "STATIC",
+     "context": "IDH_ADVANCED+4",
+     "help_id": 12004,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use to change the default operating system that starts when you turn on your computer. You can also select what action Windows 2000 should take when the system stops unexpectedly."
+    },
+    "141": {
+     "cls": "STATIC",
+     "context": "IDH_ADVANCED+4",
+     "help_id": 12004,
+     "hlp": "sysdm.hlp",
+     "label": "Startup and recovery options tell your computer how to start and what to do if an error causes your computer to stop.",
+     "style": 1342308352,
+     "text": "Use to change the default operating system that starts when you turn on your computer. You can also select what action Windows 2000 should take when the system stops unexpectedly."
+    },
+    "150": {
+     "cls": "BUTTON",
+     "context": "IDH_ADVANCED+5",
+     "help_id": 12005,
+     "hlp": "sysdm.hlp",
+     "label": "&Startup and Recovery...",
+     "style": 1342242816,
+     "text": "Click to change the default operating system for your computer and to change the recovery action you want Windows 2000 to take when the system stops unexpectedly."
+    }
+   },
+   "style": 1220542528,
+   "tables": [
+    "0xffa8"
+   ],
+   "title": "Advanced"
+  },
+  "116": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "201": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+7",
+     "help_id": 6007,
+     "hlp": "sysdm.hlp",
+     "label": "&Change...",
+     "style": 1342242816,
+     "text": "Click to change the paging file size for each drive."
+    },
+    "202": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+1",
+     "help_id": 6001,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Specifies virtual memory paging file information for all drives on the computer. Click Change to specify the size of the paging files."
+    },
+    "203": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Application response",
+     "style": 1342177287,
+     "text": null
+    },
+    "204": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+4",
+     "help_id": 6004,
+     "hlp": "sysdm.hlp",
+     "label": "&Applications",
+     "style": 1342242825,
+     "text": "Specifies that more processor resources are given to the foreground program than the background program."
+    },
+    "205": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+5",
+     "help_id": 6005,
+     "hlp": "sysdm.hlp",
+     "label": "Background &services",
+     "style": 1342242825,
+     "text": "Specifies that all programs receive equal amounts of processor resources."
+    },
+    "206": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Virtual memory",
+     "style": 1342177287,
+     "text": null
+    },
+    "207": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+1",
+     "help_id": 6001,
+     "hlp": "sysdm.hlp",
+     "label": "Total paging file size for all drives:",
+     "style": 1342308352,
+     "text": "Specifies virtual memory paging file information for all drives on the computer. Click Change to specify the size of the paging files."
+    },
+    "208": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+3",
+     "help_id": 6003,
+     "hlp": "sysdm.hlp",
+     "label": "Optimize performance for:",
+     "style": 1342308352,
+     "text": "Specifies the distribution of processor resources between running programs."
+    },
+    "250": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "x86 Program Optimization",
+     "style": 1342177287,
+     "text": null
+    },
+    "251": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+8",
+     "help_id": 6008,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use the x86 Programs utility to manage the optimization of an Intel-based program. An Intel-based program will run significantly faster after it has been optimized."
+    },
+    "252": {
+     "cls": "STATIC",
+     "context": "IDH_PERF+8",
+     "help_id": 6008,
+     "hlp": "sysdm.hlp",
+     "label": "Use x86 Programs to schedule and monitor performance optimization for x86-based programs.",
+     "style": 1342308352,
+     "text": "Use the x86 Programs utility to manage the optimization of an Intel-based program. An Intel-based program will run significantly faster after it has been optimized."
+    },
+    "253": {
+     "cls": "BUTTON",
+     "context": "IDH_PERF+9",
+     "help_id": 6009,
+     "hlp": "sysdm.hlp",
+     "label": "&x86 Programs...",
+     "style": 1342242816,
+     "text": "Click to start the x86 Programs utility."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10090"
+   ],
+   "title": "Performance Options"
+  },
+  "2000": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Hardware Wizard",
+      "Device Manager",
+      "Hardware Profiles"
+     ],
+     "text": null
+    },
+    "2001": {
+     "cls": "STATIC",
+     "context": "IDH_HARDWARE+0",
+     "help_id": 11000,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use the Hardware wizard to detect new hardware, view and change device properties, or repair a device that is not working."
+    },
+    "2002": {
+     "cls": "STATIC",
+     "context": "IDH_HARDWARE+0",
+     "help_id": 11000,
+     "hlp": "sysdm.hlp",
+     "label": "The Hardware wizard helps you install, uninstall, repair, unplug, eject, and configure your hardware.",
+     "style": 1342308352,
+     "text": "Use the Hardware wizard to detect new hardware, view and change device properties, or repair a device that is not working."
+    },
+    "2003": {
+     "cls": "BUTTON",
+     "context": "IDH_HARDWARE+1",
+     "help_id": 11001,
+     "hlp": "sysdm.hlp",
+     "label": "&Hardware Wizard...",
+     "style": 1342242816,
+     "text": "Click to start the Hardware wizard."
+    },
+    "2004": {
+     "cls": "STATIC",
+     "context": "IDH_HARDWARE+2",
+     "help_id": 11002,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use Device Manager to change the properties and resource settings of hardware devices on your computer."
+    },
+    "2005": {
+     "cls": "STATIC",
+     "context": "IDH_HARDWARE+2",
+     "help_id": 11002,
+     "hlp": "sysdm.hlp",
+     "label": "The Device Manager lists all the hardware devices installed on your computer. Use the Device Manager to change the properties of any device.",
+     "style": 1342308352,
+     "text": "Use Device Manager to change the properties and resource settings of hardware devices on your computer."
+    },
+    "2006": {
+     "cls": "BUTTON",
+     "context": "IDH_HARDWARE+3",
+     "help_id": 11003,
+     "hlp": "sysdm.hlp",
+     "label": "&Device Manager...",
+     "style": 1342242816,
+     "text": "Click to start Device Manager."
+    },
+    "2007": {
+     "cls": "BUTTON",
+     "context": "IDH_HARDWARE+5",
+     "help_id": 11005,
+     "hlp": "sysdm.hlp",
+     "label": "Hardware &Profiles...",
+     "style": 1342242816,
+     "text": "Click to change your computer’s hardware profiles."
+    },
+    "2008": {
+     "cls": "STATIC",
+     "context": "IDH_HARDWARE+4",
+     "help_id": 11004,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Use Hardware Profiles to copy or rename a hardware profile and specify how long Windows 2000 should wait for a user to select a profile at startup."
+    },
+    "2009": {
+     "cls": "STATIC",
+     "context": "IDH_HARDWARE+4",
+     "help_id": 11004,
+     "hlp": "sysdm.hlp",
+     "label": "Hardware profiles provide a way for you to set up and store different hardware configurations.",
+     "style": 1342308352,
+     "text": "Use Hardware Profiles to copy or rename a hardware profile and specify how long Windows 2000 should wait for a user to select a profile at startup."
+    },
+    "2010": {
+     "cls": "BUTTON",
+     "context": "IDH_HARDWARE+6",
+     "help_id": 11006,
+     "hlp": "sysdm.hlp",
+     "label": "Driver &Signing...",
+     "style": 1342242816,
+     "text": "Click to set the signed file protection level to use when installing software."
+    }
+   },
+   "style": 1220542528,
+   "tables": [
+    "0xfad8"
+   ],
+   "title": "Hardware"
+  },
+  "41": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Paging file size for selected drive",
+      "Total paging file size for all drives",
+      "Registry size"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1140": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+0",
+     "help_id": 8041,
+     "hlp": "sysdm.hlp",
+     "label": "&Drive  [Volume Label]",
+     "style": 1342308352,
+     "text": "Lists the available drives and displays information about the paging file size on that drive."
+    },
+    "1142": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+1",
+     "help_id": 8042,
+     "hlp": "sysdm.hlp",
+     "label": "Paging File Size (MB)",
+     "style": 1342308352,
+     "text": "Displays the current initial and maximum sizes for the paging file on a drive in megabytes (MB)."
+    },
+    "1144": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+2",
+     "help_id": 8043,
+     "hlp": "sysdm.hlp",
+     "label": "Drive:",
+     "style": 1342308352,
+     "text": "Displays the drive selected in Drive [Volume Label]."
+    },
+    "1146": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+3",
+     "help_id": 8044,
+     "hlp": "sysdm.hlp",
+     "label": "Space available:",
+     "style": 1342308352,
+     "text": "Displays the amount of free space available on the selected drive."
+    },
+    "1148": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+7",
+     "help_id": 8048,
+     "hlp": "sysdm.hlp",
+     "label": "Minimum allowed:",
+     "style": 1342308352,
+     "text": "Specifies the minimum required paging file size. The minimum required size is 2 MB."
+    },
+    "1150": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+8",
+     "help_id": 8049,
+     "hlp": "sysdm.hlp",
+     "label": "Recommended:",
+     "style": 1342308352,
+     "text": "Displays the recommended size for virtual-memory paging files, which Windows 2000 identifies as the size that ensures the best performance. It is equivalent to 1.5 times the amount of RAM available on your system. However, the size of the file also depends on the amount of free space available on your hard disk when the paging file is created."
+    },
+    "1152": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+9",
+     "help_id": 8050,
+     "hlp": "sysdm.hlp",
+     "label": "Currently allocated:",
+     "style": 1342308352,
+     "text": "Displays the current size of the virtual-memory paging file for all drives."
+    },
+    "1154": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+10",
+     "help_id": 8051,
+     "hlp": "sysdm.hlp",
+     "label": "Current registry size:",
+     "style": 1342308352,
+     "text": "Displays the current size of the registry on your computer."
+    },
+    "1156": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+11",
+     "help_id": 8052,
+     "hlp": "sysdm.hlp",
+     "label": "Maximum &registry size (MB):",
+     "style": 1342308352,
+     "text": "Provides a space for you to type the maximum size for the registry on your computer. Setting the registry size doesn’t guarantee that the space will be available for the registry, it only sets the maximum size that can be used when it is needed.\nWhen you set a registry size limit, it limits both the page pool size and the amount of disk space that can be used by the registry.\nYou must be logged on as a member of the Administrators group to set the registry size."
+    },
+    "1160": {
+     "cls": "LISTBOX",
+     "help_id": 4294967295,
+     "label": "",
+     "prev_label": "Paging File Size (MB)",
+     "prev_labels": [
+      "&Drive  [Volume Label]",
+      "Paging File Size (MB)"
+     ],
+     "style": 1353777283,
+     "text": null
+    },
+    "1161": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+2",
+     "help_id": 8043,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the drive selected in Drive [Volume Label]."
+    },
+    "1162": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+3",
+     "help_id": 8044,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the amount of free space available on the selected drive."
+    },
+    "1163": {
+     "cls": "EDIT",
+     "context": "IDH_DLG_VIRTUALMEM+4",
+     "help_id": 8045,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "&Initial size (MB):",
+     "prev_labels": [
+      "Paging file size for selected drive",
+      "Drive:",
+      "Space available:",
+      "&Initial size (MB):"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the initial size in megabytes (MB) for the virtual-memory paging file on the selected drive, and then click Set.\nFor best performance, set the initial size to be equal to or greater than the Recommended size under Total paging file size for all drives.\nYou must be logged on as a member of the Administrators group to specify paging file sizes."
+    },
+    "1164": {
+     "cls": "EDIT",
+     "context": "IDH_DLG_VIRTUALMEM+5",
+     "help_id": 8046,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Ma&ximum size (MB):",
+     "prev_labels": [
+      "Ma&ximum size (MB):"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the maximum size in megabytes (MB) for the virtual-memory paging file on the selected drive, and then click Set.\nYou must be logged on as a member of the Administrators group to specify paging file sizes."
+    },
+    "1165": {
+     "cls": "BUTTON",
+     "context": "IDH_DLG_VIRTUALMEM+6",
+     "help_id": 8047,
+     "hlp": "sysdm.hlp",
+     "label": "&Set",
+     "style": 1342242816,
+     "text": "Applies the initial and maximum size settings you specified for the paging file on the selected drive.\nYou must be logged on as a member of the Administrators group to set paging file sizes."
+    },
+    "1166": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+7",
+     "help_id": 8048,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Specifies the minimum required paging file size. The minimum required size is 2 MB."
+    },
+    "1167": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+8",
+     "help_id": 8049,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the recommended size for virtual-memory paging files, which Windows 2000 identifies as the size that ensures the best performance. It is equivalent to 1.5 times the amount of RAM available on your system. However, the size of the file also depends on the amount of free space available on your hard disk when the paging file is created."
+    },
+    "1168": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+9",
+     "help_id": 8050,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the current size of the virtual-memory paging file for all drives."
+    },
+    "1169": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+4",
+     "help_id": 8045,
+     "hlp": "sysdm.hlp",
+     "label": "&Initial size (MB):",
+     "style": 1342308352,
+     "text": "Provides a space for you to type the initial size in megabytes (MB) for the virtual-memory paging file on the selected drive, and then click Set.\nFor best performance, set the initial size to be equal to or greater than the Recommended size under Total paging file size for all drives.\nYou must be logged on as a member of the Administrators group to specify paging file sizes."
+    },
+    "1170": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+5",
+     "help_id": 8046,
+     "hlp": "sysdm.hlp",
+     "label": "Ma&ximum size (MB):",
+     "style": 1342308352,
+     "text": "Provides a space for you to type the maximum size in megabytes (MB) for the virtual-memory paging file on the selected drive, and then click Set.\nYou must be logged on as a member of the Administrators group to specify paging file sizes."
+    },
+    "1173": {
+     "cls": "EDIT",
+     "context": "IDH_DLG_VIRTUALMEM+11",
+     "help_id": 8052,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Maximum &registry size (MB):",
+     "prev_labels": [
+      "Total paging file size for all drives",
+      "Minimum allowed:",
+      "Recommended:",
+      "Currently allocated:",
+      "Registry size",
+      "Current registry size:",
+      "Maximum &registry size (MB):"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the maximum size for the registry on your computer. Setting the registry size doesn’t guarantee that the space will be available for the registry, it only sets the maximum size that can be used when it is needed.\nWhen you set a registry size limit, it limits both the page pool size and the amount of disk space that can be used by the registry.\nYou must be logged on as a member of the Administrators group to set the registry size."
+    },
+    "1175": {
+     "cls": "STATIC",
+     "context": "IDH_DLG_VIRTUALMEM+10",
+     "help_id": 8051,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the current size of the registry on your computer."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x10328"
+   ],
+   "title": "Virtual Memory"
+  },
+  "42": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "100": {
+     "cls": "STATIC",
+     "context": "IDH_ENV_EDIT+0",
+     "help_id": 7500,
+     "hlp": "sysdm.hlp",
+     "label": "Variable &Name:",
+     "style": 1342308352,
+     "text": "Specifies the variable name you are adding or changing."
+    },
+    "101": {
+     "cls": "EDIT",
+     "context": "IDH_ENV_EDIT+0",
+     "help_id": 7500,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Variable &Name:",
+     "prev_labels": [
+      "Variable &Name:"
+     ],
+     "style": 1350631552,
+     "text": "Specifies the variable name you are adding or changing."
+    },
+    "102": {
+     "cls": "STATIC",
+     "context": "IDH_ENV_EDIT+1",
+     "help_id": 7501,
+     "hlp": "sysdm.hlp",
+     "label": "Variable &Value:",
+     "style": 1342308352,
+     "text": "Specifies the value for the variable shown in the Variable Name box."
+    },
+    "103": {
+     "cls": "EDIT",
+     "context": "IDH_ENV_EDIT+1",
+     "help_id": 7501,
+     "hlp": "sysdm.hlp",
+     "label": "",
+     "prev_label": "Variable &Value:",
+     "prev_labels": [
+      "Variable &Value:"
+     ],
+     "style": 1350631552,
+     "text": "Specifies the value for the variable shown in the Variable Name box."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x104f8"
+   ],
+   "title": ""
+  }
+ },
+ "module": "sysdm"
+}

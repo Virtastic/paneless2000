@@ -1,0 +1,15 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 09:11:28.267814188 -0500
++++ b/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 10:15:45.154090578 -0500
+@@ -669,6 +669,12 @@
+             return
+         self.icons_made = True
+         self.hold()
++        try:                                    # desktop Recycle Bin icon, empty <-> full (shellfolders/)
++            sys.path.append("/usr/lib/ment2k")
++            import recyclebin
++            recyclebin.watch()
++        except ImportError:
++            pass
+         if vol:
+             self.vol_icon = Gtk.StatusIcon()
+             self.vol_icon.set_title("Volume")

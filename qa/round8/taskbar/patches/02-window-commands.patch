@@ -1,0 +1,101 @@
+--- a/tray/rootfs/usr/local/bin/ment2k-taskbar
++++ b/tray/rootfs/usr/local/bin/ment2k-taskbar
+@@ -1,13 +1,16 @@
+ #!/bin/sh
+ # MENT2K: actions of the Windows 2000 taskbar menu (xfce4-panel patch 2004) and of a double click on the clock.
+ #   ment2k-taskbar datetime|cascade|tileh|tilev|minimize|undo|taskmgr|properties|quicklaunch
++#   ment2k-taskbar cascade|tileh|tilev|restore|minimizethese|closethese WINDOW-ID...   (several taskbar buttons)
++#   ment2k-taskbar toolbar add|remove address|links|desktop|N | toolbar new
+ L=${MENT2K_TRAY_LIB:-/usr/local/lib/ment2k/tray}
+ case "$1" in
+ datetime)    exec ment2k-cpl2 timedate;;
+ taskmgr)     exec ment2k-taskmgr;;
+ properties)  exec ment2k-taskbar-props;;
+ minimize)    exec wmctrl -k on;;
+-cascade|tileh|tilev|undo|quicklaunch)
+-    exec python3 "$L/arrange.py" "$1";;
+-*) sed -n '2,3s/^# //p' "$0"; exit 2;;
++cascade|tileh|tilev|undo|quicklaunch|restore|minimizethese|closethese)
++    exec python3 "$L/arrange.py" "$@";;
++toolbar)     shift; exec python3 /usr/local/lib/ment2k/taskbar/toolbars.py "$@";;
++*) sed -n '2,5s/^# //p' "$0"; exit 2;;
+ esac
+--- a/tray/rootfs/usr/local/lib/ment2k/tray/arrange.py
++++ b/tray/rootfs/usr/local/lib/ment2k/tray/arrange.py
+@@ -28,7 +28,7 @@
+     here = scr.get_active_workspace()
+     out = [w for w in scr.get_windows_stacked()           # bottom to top: the active window ends in front
+            if w.get_window_type() in (Wnck.WindowType.NORMAL, Wnck.WindowType.DIALOG, Wnck.WindowType.UTILITY)
+-           and not w.is_skip_tasklist() and (here is None or w.is_visible_on_workspace(here))]
++           and not w.is_skip_tasklist() and (here is None or w.is_visible_on_workspace(here) or w.is_minimized() and w.is_on_workspace(here))]
+     disp = Gdk.Display.get_default()
+     mon = disp.get_primary_monitor() or disp.get_monitor(0)
+     a, s = mon.get_workarea(), mon.get_scale_factor()
+@@ -70,8 +70,46 @@
+             yield x0, y0, x1 - x0, y1 - y0
+ 
+ 
+-def arrange(how):
++def stamp():
++    import gi
++    gi.require_version("GdkX11", "3.0")
++    from gi.repository import Gdk, GdkX11
++    return GdkX11.x11_get_server_time(Gdk.get_default_root_window())
++
++
++def chosen(ids):
++    """The windows of several taskbar buttons picked with Ctrl, in the order of the screen."""
+     Wnck, disp, scr, wins, area, scale = windows()
++    return [w for w in wins if w.get_xid() in ids]
++
++
++def some(how, ids):
++    """Restore, Minimize, Close in the menu of several taskbar buttons."""
++    wins = chosen(ids)
++    from gi.repository import Gdk
++    for w in wins:
++        now = stamp()
++        if how == "minimizethese":
++            w.minimize()
++        elif how == "closethese":
++            w.close(now)                    # asks the program, which may ask about unsaved work
++        else:
++            if w.is_minimized():
++                w.unminimize(now)
++            elif w.is_maximized():
++                w.unmaximize()
++    Gdk.Display.get_default().sync()
++
++
++def arrange(how, ids=None):
++    Wnck, disp, scr, wins, area, scale = windows()
++    if ids:
++        wins = [w for w in wins if w.get_xid() in ids]
++        small = [w for w in wins if w.is_minimized()]
++        for w in small:
++            w.unminimize(stamp())
++        if small:
++            settle(lambda: not any(w.is_minimized() for w in small))
+     wins = [w for w in wins if not w.is_minimized()]
+     if not wins:
+         return
+@@ -94,6 +132,9 @@
+         # the window in front gets the first tile
+         for w, t in zip(reversed(wins), tiles(len(wins), area, how == "tilev")):
+             place(Wnck, w, *t, can(w))
++    if ids:                                     # in front of the windows that were not chosen
++        for w in wins:
++            w.activate(stamp())
+     disp.sync()
+     with open(UNDO + ".tmp", "w") as f:
+         f.write(("Cascade" if how == "cascade" else "Tile") + "\n" + json.dumps(save) + "\n")
+@@ -161,4 +202,8 @@
+ 
+ if __name__ == "__main__":
+     verb = sys.argv[1] if len(sys.argv) > 1 else ""
+-    {"undo": undo, "quicklaunch": quicklaunch}.get(verb, lambda: arrange(verb))()
++    ids = {int(a, 0) for a in sys.argv[2:]}
++    if verb in ("restore", "minimizethese", "closethese"):
++        some(verb, ids)
++    else:
++        {"undo": undo, "quicklaunch": quicklaunch}.get(verb, lambda: arrange(verb, ids))()

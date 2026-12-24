@@ -1,0 +1,20 @@
+--- a/build.sh
++++ b/build.sh
+@@ -24,6 +24,7 @@
+ 
+ [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
+ [ -f "$SRC_ISO" ] || { echo "missing $SRC_ISO"; exit 1; }
++[ ! "$SRC_ISO" -ef "$OUT_ISO" ] || { echo "output would overwrite the source ISO"; exit 1; }
+ for t in unsquashfs mksquashfs xorriso git cpio rsync; do command -v $t >/dev/null || { echo "need $t"; exit 1; }; done
+ 
+ M="$WORK/mnt"; ROOT="$WORK/root"; UPPER="$WORK/upper"; OVLW="$WORK/ovlwork"; OUT="$WORK/out"
+@@ -201,7 +202,8 @@
+   -map "$HERE/grub/theme/ntldr" /boot/grub/themes/ntldr \
+   -map "$OUT/grub.cfg" /boot/grub/grub.cfg \
+   $( [ -f "$OUT/loopback.cfg" ] && echo -map "$OUT/loopback.cfg" /boot/grub/loopback.cfg ) \
+-  -compliance no_emul_toc -padding included 2>&1 | grep -vE "^xorriso : UPDATE" || true
++  -compliance no_emul_toc -padding included 2>&1 | { grep -vE "^xorriso : UPDATE" || true; } \
++  || { echo "xorriso reported a failure: $OUT_ISO is not usable"; rm -f "$OUT_ISO"; exit 1; }
+ 
+ [ -s "$OUT_ISO" ] || { echo "ISO not written"; exit 1; }
+ [ -n "${SUDO_USER:-}" ] && chown "$SUDO_USER:" "$OUT_ISO"

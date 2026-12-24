@@ -1,0 +1,11 @@
+#!/bin/sh
+# MENT2K shell2: Win2K "right-click the desktop > Properties" opens Display Properties.
+# xfdesktop's background menu item ("Desktop Settings", shown as "Display Properties" by
+# branding/) runs `xfdesktop-settings` from PATH; /usr/local/bin comes first.  Embedding
+# (--socket-id, used by the Display Properties Background tab) and any other arguments go
+# to the real program, and so does a call made from inside Display Properties itself.
+REAL=/usr/bin/xfdesktop-settings
+if [ $# -gt 0 ] || [ -n "$MENT2K_XFDS_REAL" ] || ! command -v ment2k-cpl >/dev/null 2>&1; then
+    exec "$REAL" "$@"
+fi
+MENT2K_XFDS_REAL=1 exec ment2k-cpl display

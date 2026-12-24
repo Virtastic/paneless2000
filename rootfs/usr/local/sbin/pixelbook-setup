@@ -1,0 +1,202 @@
+#!/bin/bash
+# One-time hardware setup for the Google Pixelbook (2017, board "EVE").
+# Runs early on first boot (before udev loads drivers), so audio and keyboard
+# work on that same boot. On any other machine (including VMs) it changes
+# nothing and just records that it ran.
+#
+# Offline equivalent of WeirdTreeThing's chromebook-linux-audio (platform "kbl")
+# and cros-keyboard-map (Pixelbook branch); both are bundled in /usr/share/pixelbook-kit.
+set -u
+# --ucm-only: re-apply the ChromeOS UCM profiles (called after apt upgrades
+# alsa-ucm-conf, which would otherwise overwrite them and silence the speakers).
+UCM_ONLY=0; [ "${1:-}" = "--ucm-only" ] && UCM_ONLY=1
+# --ucm-check: change nothing; exit 1 and say why if the speaker profile is not the reviewed one
+UCM_CHECK=0; [ "${1:-}" = "--ucm-check" ] && UCM_CHECK=1
+KIT=/usr/share/pixelbook-kit
+STATE=/var/lib/pixelbook-kit
+LOG=$STATE/setup.log
+if [ $UCM_CHECK = 0 ]; then
+  mkdir -p "$STATE"
+  exec >>"$LOG" 2>&1
+  echo "== $(date -Is) pixelbook-setup"
+fi
+
+product=$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)
+family=$(cat /sys/class/dmi/id/product_family 2>/dev/null || true)
+vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null || true)
+[ $UCM_CHECK = 1 ] || echo "vendor='$vendor' product='$product' family='$family'"
+
+case "${product,,}" in
+  eve) ;;
+  *)
+    [ $UCM_CHECK = 1 ] && exit 0
+    echo "not a Pixelbook (EVE): nothing to do"
+    touch "$STATE/done"; exit 0 ;;
+esac
+
+UCM=/usr/share/alsa/ucm2
+EVE_UCM="avs_max98927 avs_rt5514 avs_rt5663"
+
+# --- Speaker amplifier (max98927): the profile alsa-lib uses is a reviewed copy of Intel's, and
+# dpkg-divert keeps package updates away from every file name alsa-lib can pick for it, whatever
+# program installs them (apt, plain dpkg, ...). A changed package version lands in *.distrib.
+SAFE=$KIT/ucm-eve-safe
+SPK_DIR=$UCM/Intel/avs/avs_max98927
+SPK_CONF=$UCM/conf.d/avs_max98927
+# true if every amp gain in the given profiles is explicit and within pixelbook-amp-guard's limits
+ucm_gains_safe() {
+  awk '/cset/ && /(Left|Right) (Speaker Volume|Digital Volume|Current Limit|Boost Output Voltage)/ {
+         v = $0; sub(/^.*\047[ \t]*/, "", v); sub(/".*$/, "", v); gsub(/[ \t]/, "", v)
+         max = /Speaker Volume/ ? 3 : /Digital Volume/ ? 60 : /Current Limit/ ? 7 : 0
+         if (v !~ /^[0-9]+$/ || v + 0 > max) bad = 1
+         if (/Speaker Volume/) s++
+         if (/Current Limit/) c++
+       } END { exit !(s >= 2 && c >= 2 && !bad) }' "$@" 2>/dev/null
+}
+pin_speaker_ucm() {
+  local f n
+  [ -e "$SAFE/Google-Eve-1.0.conf" ] && ucm_gains_safe "$SAFE"/*.conf || { echo "WARNING: no reviewed speaker profile in $SAFE"; return 1; }
+  mkdir -p "$SPK_DIR" "$SPK_CONF"
+  for f in "$SPK_DIR/Google-Eve-1.0.conf" "$SPK_DIR/Google-Eve-1.0-HiFi.conf" \
+           "$SPK_CONF/Google-Eve-1.0.conf" "$SPK_CONF/avs_max98927.conf" "$SPK_CONF/HiFi.conf"; do
+    grep -qxF "$f" /var/lib/dpkg/diversions 2>/dev/null && continue
+    command -v dpkg-divert >/dev/null && dpkg-divert --local --no-rename --divert "$f.distrib" --add "$f"
+  done
+  for n in Google-Eve-1.0.conf Google-Eve-1.0-HiFi.conf; do
+    cmp -s "$SAFE/$n" "$SPK_DIR/$n" && [ ! -L "$SPK_DIR/$n" ] && continue
+    [ -e "$SPK_DIR/$n" ] && echo "UCM: $SPK_DIR/$n was not the reviewed speaker profile: replaced"
+    cp --remove-destination "$SAFE/$n" "$SPK_DIR/$n"
+  done
+  rm -f "$SPK_CONF/HiFi.conf"
+  for n in Google-Eve-1.0.conf avs_max98927.conf; do
+    ln -sfn "../../Intel/avs/avs_max98927/Google-Eve-1.0.conf" "$SPK_CONF/$n"
+  done
+}
+check_speaker_ucm() {   # prints the reason and fails if alsa-lib could load anything else
+  local n
+  for n in Google-Eve-1.0.conf avs_max98927.conf; do
+    [ "$(readlink -f "$SPK_CONF/$n")" = "$(readlink -f "$SPK_DIR/Google-Eve-1.0.conf")" ] \
+      || { echo "speaker profile $SPK_CONF/$n does not lead to the reviewed one"; return 1; }
+  done
+  for n in Google-Eve-1.0.conf Google-Eve-1.0-HiFi.conf; do
+    cmp -s "$SAFE/$n" "$SPK_DIR/$n" || { echo "speaker profile $SPK_DIR/$n is not the reviewed one"; return 1; }
+  done
+}
+if [ $UCM_CHECK = 1 ]; then check_speaker_ucm; exit; fi
+
+install_ucm() {
+  # EVE speaker safety: alsa-ucm-conf (1.2.15+) ships Intel's own EVE profiles
+  # (Intel/avs/avs_*/Google-Eve-1.0.conf). The generic cros overlay for avs_max98927 is
+  # hotter (Speaker Volume 5 = +18 dB, 3.00 A, DSP Volume forced up, boost voltage untouched)
+  # than Intel's EVE profile (+12 dB, 1.70 A, lowest boost voltage). alsa-lib only picks the
+  # per-model file when the card long name is "Google-Eve-1.0" (snd-soc-avs
+  # obsolete_card_names=1); with the new AVS card names it falls back to <driver>.conf. So:
+  #  * never install the cros overlay for the EVE codecs when Intel's profile exists, and
+  #  * point the <driver>.conf fallback at Intel's profile.
+  # cp --remove-destination: never write THROUGH an existing symlink. Plain "cp -r" on the
+  # second run (apt Post-Invoke -> --ucm-only) followed our conf.d fallback symlink and
+  # overwrote Intel's Google-Eve-1.0.conf with the hot cros avs_max98927.conf.
+  local o d u
+  pin_speaker_ucm
+  cp -r --remove-destination "$KIT/ucm/ucm2/." "$UCM/"
+  mkdir -p "$UCM/conf.d"
+  for o in "$KIT"/ucm/overrides/*/; do
+    [ -d "$o" ] || continue
+    d=$(basename "$o")
+    case " $EVE_UCM " in
+      *" $d "*) [ -e "$UCM/Intel/avs/$d/Google-Eve-1.0.conf" ] && continue ;;
+    esac
+    mkdir -p "$UCM/conf.d/$d"
+    cp -r --remove-destination "$o." "$UCM/conf.d/$d/"
+  done
+  for d in $EVE_UCM; do
+    u=$UCM/Intel/avs/$d/Google-Eve-1.0.conf
+    if [ ! -e "$u" ]; then
+      echo "WARNING: $u missing (old alsa-ucm-conf?): $d uses the cros overlay; pixelbook-amp-guard clamps the amp"
+      continue
+    fi
+    mkdir -p "$UCM/conf.d/$d"
+    rm -f "$UCM/conf.d/$d/HiFi.conf"
+    ln -sfn "../../Intel/avs/$d/Google-Eve-1.0.conf" "$UCM/conf.d/$d/$d.conf"
+    echo "UCM: $d fallback -> Intel EVE profile"
+  done
+  # Self-check: whatever alsa-lib can load for the speakers must carry the safe gains
+  # (pixelbook-check reports the marker).
+  if ucm_gains_safe "$SPK_CONF/avs_max98927.conf" && ucm_gains_safe "$SPK_CONF/Google-Eve-1.0.conf" \
+     && check_speaker_ucm; then
+    rm -f "$STATE/ucm-suspect"
+  else
+    echo "WARNING: the speaker profile is not the safe EVE one"
+    touch "$STATE/ucm-suspect"
+  fi
+}
+if [ $UCM_ONLY = 1 ]; then install_ucm; echo "UCM re-applied"; exit 0; fi
+
+# --- Keyboard: Chromebook top row -> back/refresh/fullscreen/brightness/media via keyd,
+#     Search key -> Super (opens the Start menu), as cros-keyboard-map does on EVE.
+# MENT2K layout = cros-pixel.conf + Search+arrows/Backspace/-/= for Home/End/PgUp/PgDn/Del/F11/F12
+if [ -f "$KIT/ment2k/keyd-eve.conf" ]; then
+  install -Dm644 "$KIT/ment2k/keyd-eve.conf" /etc/keyd/cros.conf
+else
+  install -Dm644 "$KIT/keyboard/cros-pixel.conf" /etc/keyd/cros.conf
+fi
+install -Dm644 "$KIT/keyboard/61-pixel-keyboard.hwdb" /etc/udev/hwdb.d/61-pixel-keyboard.hwdb
+# Pin the top row to F1-F10 for keyd. systemd >= v263 ships an Eve entry in 60-keyboard.hwdb
+# that turns the top row into back/refresh/zoom/... at the kernel level; keyd's layout (and
+# Search+top row = F1-F10, Alt+F4) would then never see F-keys. 62-* sorts after 60-/61-.
+[ -f "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" ] && \
+  install -Dm644 "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
+mkdir -p /etc/libinput
+if ! grep -qs "keyd virtual keyboard" /etc/libinput/local-overrides.quirks; then
+  cat "$KIT/keyboard/local-overrides.quirks" >> /etc/libinput/local-overrides.quirks
+fi
+systemd-hwdb update || true
+systemctl --no-reload enable keyd.service || true   # no daemon-reload this early in boot
+# keyd is started by multi-user.target on this boot because we're still early.
+systemctl start --no-block keyd.service || true
+
+# --- Audio: Intel AVS driver + ChromeOS UCM profiles (Kaby Lake, max98927 + rt5514 + rt5663)
+mkdir -p /etc/modprobe.d
+install -m644 "$KIT/audio/conf/avs/snd-avs.conf" /etc/modprobe.d/snd-avs.conf
+if [ -d /sys/bus/acpi/devices/MX98357A:00 ]; then
+  # Upstream safety rule: no volume limiter for this amp -> keep speakers off.
+  echo "max98357a amp present: disabling speakers for safety (headphones/HDMI still work)"
+  install -m644 "$KIT/audio/conf/avs/avs-max98357a.conf" /etc/modprobe.d/avs-max98357a.conf
+fi
+install_ucm
+mkdir -p /etc/wireplumber/wireplumber.conf.d
+install -m644 "$KIT"/audio/conf/common/51-*.conf /etc/wireplumber/wireplumber.conf.d/
+# No software over-amplification (>100 %) on the internal speakers
+install -m644 "$KIT/ment2k/52-pixelbook-speaker-cap.conf" /etc/wireplumber/wireplumber.conf.d/
+
+# --- Power: EVE-specific TLP overrides (turbo kept on battery with balance_power EPP,
+#     USB autosuspend for webcam/Bluetooth). Read after 90-ment2k-pixelbook.conf.
+install -Dm644 "$KIT/ment2k/tlp-91-pixelbook-eve.conf" /etc/tlp.d/91-pixelbook-eve.conf
+#     Lid, idle and dim defaults, Firefox without AV1. Undo: pixelbook-power-defaults --revert
+[ -x /usr/local/sbin/pixelbook-power-defaults ] && /usr/local/sbin/pixelbook-power-defaults
+
+# --- Tablet: "Screen Rotation Lock" launcher (Start menu > Settings)
+install -Dm644 "$KIT/ment2k/pixelbook-rotation-lock.desktop" /usr/local/share/applications/pixelbook-rotation-lock.desktop
+
+# --- Services this laptop never uses (only touched on EVE; re-enable with systemctl enable)
+#     ModemManager: EVE has no WWAN modem. gpu-manager: single Intel GPU, nothing to switch.
+#     fwupd-refresh.timer: no LVFS firmware for EVE (MrChromebox firmware updates via its own script).
+for u in ModemManager.service gpu-manager.service fwupd-refresh.timer; do
+  systemctl --no-reload disable "$u" >/dev/null 2>&1 && echo "disabled $u"
+done
+#     snapd: only if no snap is installed or seeded. snapd.socket stays enabled, so the
+#     first `snap install` still socket-activates snapd.
+if ! ls /var/lib/snapd/snaps/*.snap /var/lib/snapd/seed/snaps/*.snap >/dev/null 2>&1; then
+  for u in snapd.service snapd.seeded.service snapd.apparmor.service; do
+    systemctl --no-reload disable "$u" >/dev/null 2>&1 && echo "disabled $u (no snaps)"
+  done
+fi
+
+# Apply the hwdb/udev rules installed above to devices that already exist (keyboard map,
+# tablet switch, audio). Harmless if systemd-udev-trigger has not run yet.
+systemd-hwdb update >/dev/null 2>&1 || true
+udevadm control --reload >/dev/null 2>&1 || true
+udevadm trigger --action=change --subsystem-match=input --subsystem-match=sound >/dev/null 2>&1 || true
+
+touch "$STATE/done"
+echo "Pixelbook setup complete"

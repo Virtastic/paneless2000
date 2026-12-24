@@ -1,0 +1,85 @@
+0 +/-
+1 C
+2 CE
+3 Backspace
+4 Sta
+5 .
+6 And
+7 Or
+8 Xor
+9 Lsh
+10 /
+11 *
+12 +
+13 -
+14 Mod
+15 x^y
+16 Int
+17 Not
+18 sin
+19 cos
+20 tan
+21 ln
+22 log
+23 sqrt
+24 x^2
+25 x^3
+26 n!
+27 1/x
+28 dms
+29 %
+30 F-E
+31 pi
+32 =
+33 MC
+34 MR
+35 MS
+36 M+
+37 Exp
+38 Ave
+39 Sum
+40 s
+41 Dat
+42 (
+43 )
+44 0
+45 1
+46 2
+47 3
+48 4
+49 5
+50 6
+51 7
+52 8
+53 9
+54 A
+55 B
+56 C
+57 D
+58 E
+59 F
+60 Hex
+61 Dec
+62 Oct
+63 Bin
+64 Qword
+65 Dword
+66 Word
+67 Byte
+68 Degrees
+69 Radians
+70 Grads
+71 Cannot divide by zero.
+72 Invalid input for function.
+73 Result of function is undefined.
+74 Error: Positive Infinity.
+75 Error: Negative Infinity.
+76 Operation was canceled.
+77 Calc does not have enough memory to continue.
+78 The requested function may take a very long time to complete.\nDo you want to abort the operation now?
+79 calc.hlp
+80 Cannot open Clipboard.
+81 There is not enough memory for data.\nClose one or more programs, and then try again.
+82 calc.chm
+83 Calculator
+84 Not Enough Memory

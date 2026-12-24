@@ -1,0 +1,5 @@
+DIALOG 40,40 120x75 style=00c820c0 title='Game Number' font=MS Shell Dlg 8
+  STATIC             id=65535         0,   7  121x8    style=50000001 ex=00000000 'Select a game number'
+  STATIC             id=65535         0,  17  121x8    style=50000001 ex=00000000 'from 1 to 32000'
+  EDIT               id=203          45,  32   30x12   style=50810000 ex=00000000 ''
+  BUTTON             id=1            40,  54   40x14   style=50010001 ex=00000000 'OK'

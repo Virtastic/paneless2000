@@ -1,0 +1,11 @@
+--- a/keys/rootfs/usr/local/bin/ment2k-utilman	2026-12-22 09:19:08.234849468 -0500
++++ b/keys/rootfs/usr/local/bin/ment2k-utilman	2026-12-22 10:11:13.394962888 -0500
+@@ -33,7 +33,7 @@
+             if os.stat('/proc/' + p).st_uid != os.getuid():
+                 continue
+             with open('/proc/%s/cmdline' % p, 'rb') as f:
+-                argv = f.read().split(b'\0')[:2]
++                argv = f.read().split(b'\0')[:5]   # python3 -I /usr/lib/ment2k/pyrun [-I] SCRIPT
+         except OSError:
+             continue
+         if any(os.path.basename(a.decode('utf-8', 'replace')) in words for a in argv if a):

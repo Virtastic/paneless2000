@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Folder Options
+Comment=Customizes the display of files and folders, changes file associations, and makes network files available offline.
+Icon=ment2k-folder-options
+Exec=ment2k-folderoptions
+Terminal=false
+StartupNotify=true

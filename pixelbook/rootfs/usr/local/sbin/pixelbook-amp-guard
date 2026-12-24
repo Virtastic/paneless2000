@@ -1,0 +1,81 @@
+#!/bin/bash
+# pixelbook-amp-guard: clamp the Pixelbook (EVE) max98927 speaker amplifier controls to
+# the conservative values of the upstream alsa-ucm-conf "Google-Eve-1.0" profile.
+#
+# Why: mainline Linux has no Maxim DSM speaker protection (ChromeOS runs it in the DSP).
+# The UCM BootSequence only sets safe gains when there is no saved ALSA state; if a user
+# ever raised "Left Speaker Volume" in alsamixer, alsactl would save and restore it at
+# every boot. This script only ever LOWERS a value; it never raises anything.
+#
+#   pixelbook-amp-guard           clamp once (92-pixelbook-amp-guard.rules, on card add)
+#   pixelbook-amp-guard --watch   clamp, then keep clamping whenever an amp control changes
+#                                 (pixelbook-amp-guard.service). Catches alsamixer/amixer and
+#                                 any UCM EnableSequence that raises the gains while running.
+# Does nothing on machines other than EVE.
+#
+# Limits (max98927 driver: Speaker Volume 0..6 = +3..+21 dB in 3 dB steps;
+# Digital Volume 0..127 = -16..+15.75 dB in 0.25 dB steps):
+#   Speaker Volume        <= 3   (+12 dB)
+#   Digital Volume        <= 60  (-1 dB)
+#   Boost Output Voltage  =  index 0 (6.5 V, lowest)
+#   Current Limit         <= index 7 (1.70 A)
+set -u
+product=$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)
+[ "${product,,}" = "eve" ] || exit 0
+command -v amixer >/dev/null || exit 0
+
+MAX_SPK=3; MAX_DIG=60; MAX_BOOST=0; MAX_ILIM=7
+AMP_CTLS='Speaker Volume|Digital Volume|Boost Output Voltage|Current Limit'
+
+log() { logger -t pixelbook-amp-guard -- "$*" 2>/dev/null || echo "pixelbook-amp-guard: $*"; }
+
+# Current integer value(s) of a control, e.g. "3" or "3,3"
+getval() { amixer -c "$1" cget "name=$2" 2>/dev/null | sed -n 's/^ *: values=//p' | head -n1; }
+
+clamp() {   # card control max
+  local card=$1 ctl=$2 max=$3 v hi=0 x
+  v=$(getval "$card" "$ctl"); [ -n "$v" ] || return 0
+  for x in ${v//,/ }; do [ "$x" -gt "$hi" ] 2>/dev/null && hi=$x; done
+  if [ "$hi" -gt "$max" ]; then
+    amixer -q -c "$card" cset "name=$ctl" "$max" && log "card $card: '$ctl' $v -> $max"
+  fi
+}
+
+clamp_all() {   # prints 1 if a max98927 card was found
+  local c n found=0 ctls
+  for c in /proc/asound/card[0-9]*; do
+    [ -d "$c" ] || continue
+    n=${c##*card}
+    ctls=$(amixer -c "$n" controls 2>/dev/null)
+    case $ctls in *"name='Left Speaker Volume'"*) ;; *) continue ;; esac
+    case $ctls in *"name='Left Current Limit'"*) ;; *) continue ;; esac
+    found=1
+    for side in Left Right; do
+      clamp "$n" "$side Speaker Volume" $MAX_SPK
+      clamp "$n" "$side Digital Volume" $MAX_DIG
+      clamp "$n" "$side Boost Output Voltage" $MAX_BOOST
+      clamp "$n" "$side Current Limit" $MAX_ILIM
+    done
+  done
+  echo $found
+}
+
+if [ "${1:-}" != "--watch" ]; then
+  clamp_all >/dev/null
+  exit 0
+fi
+
+# --watch: "alsactl monitor" (all cards) prints one line per control event, e.g.
+#   node hw:0, #3 (2,0,0,Left Speaker Volume,0) VALUE
+# It blocks in poll(), so the idle cost is zero. Cards that appear later (AVS probes its
+# machine boards after the DSP firmware loads) are picked up because the udev rule
+# try-restarts this service, and because the loop re-enumerates when alsactl exits.
+# systemd (KillMode=control-group) stops alsactl together with this script.
+command -v alsactl >/dev/null || { clamp_all >/dev/null; exit 0; }
+while :; do
+  clamp_all >/dev/null
+  stdbuf -oL alsactl monitor 2>/dev/null | while IFS= read -r line; do
+    if [[ $line =~ $AMP_CTLS ]]; then clamp_all >/dev/null; fi
+  done
+  sleep 5 & wait $!
+done

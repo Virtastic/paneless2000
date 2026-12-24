@@ -1,0 +1,14 @@
+--- a/branding/rootfs/usr/local/bin/winver
++++ b/branding/rootfs/usr/local/bin/winver
+@@ -124,6 +124,11 @@
+     win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+     # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
+     win.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
++    if not is_windows:                          # ShellAbout: the box belongs to the program's window, no taskbar button of its own
++        win.set_skip_taskbar_hint(True)
++        owner = Gdk.Screen.get_default().get_active_window()
++        if owner is not None and owner.get_type_hint() != Gdk.WindowTypeHint.DESKTOP:
++            win.connect("realize", lambda w: w.get_window().set_transient_for(owner))
+     win.set_position(Gtk.WindowPosition.CENTER)
+     prov = Gtk.CssProvider()
+     prov.load_from_data(CSS)

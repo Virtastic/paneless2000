@@ -1,0 +1,32 @@
+--- a/build.sh
++++ b/build.sh
+@@ -177,7 +177,7 @@
+ for cfg in grub.cfg loopback.cfg; do
+   [ -f "$M/iso/boot/grub/$cfg" ] || continue
+   sed -e "s|Try or Install Xubuntu|Try or Install Xubuntu MENT2K|" \
+-      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt|" \
++      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt systemd.wants=ment2k-installer-strings.service|" \
+       "$M/iso/boot/grub/$cfg" > "$OUT/$cfg"
+ done
+ grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "grub.cfg edit failed"; exit 1; }
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -370,7 +370,8 @@
+ # installer2/: "Windows 2000" names inside the live installer (checksum-guarded, /run bind mounts)
+ chmod 755 /usr/local/lib/ment2k/installer/installer-strings /usr/local/bin/subiquity.os-prober
+ chmod 644 /etc/systemd/system/ment2k-installer-strings.service /usr/share/ment2k/installer/storage-windows.svg
+-systemctl enable ment2k-installer-strings.service >/dev/null    # live-only (ConditionPath*), inert when installed
++# not enabled: its After=snapd.seeded + Before=display-manager would make every login screen of the
++# installed system wait for snapd, condition or not. The ISO's kernel line starts it (build.sh).
+ gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
+ python3 -m py_compile /usr/local/lib/ment2k/installer/setup-welcome.py || true
+ 
+--- a/installer/rootfs/etc/systemd/system/ment2k-installer-strings.service
++++ b/installer/rootfs/etc/systemd/system/ment2k-installer-strings.service
+@@ -18,5 +18,4 @@
+ ExecStart=-/usr/bin/python3 /usr/local/lib/ment2k/installer/installer-strings
+ ExecStop=-/bin/sh -c 'S=/snap/ubuntu-desktop-bootstrap/current/bin; umount /cdrom/.disk/info $$S/lib/libapp.so $$S/data/flutter_assets/assets/storage/windows.svg; true'
+ 
+-[Install]
+-WantedBy=multi-user.target
++# No [Install]: started by systemd.wants= on the ISO's kernel command line only

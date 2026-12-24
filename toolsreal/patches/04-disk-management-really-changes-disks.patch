@@ -1,0 +1,228 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py
+@@ -114,7 +114,11 @@
+         for c in children or [b]:
+             st = _start(c['name']) if children else 0
+             if children and st - pos > 8 * 1024 * 1024:
+-                parts.append(_unalloc(st - pos))
++                parts.append(_unalloc(st - pos, b, pos))
++            if not children and not c.get('fstype') and not _mount(c):
++                if size:                         # nothing on this disk yet, or an empty partition table
++                    parts.append(_unalloc(size, b, 1024 * 1024, not c.get('pttype')))
++                continue
+             v = _vol(c, letters.get(c['path']), efi)
+             vols.append(v)
+             first = v.volname if v.volname else '%s %s' % (w2kui.fmt_size(v.size), v.fs_display)
+@@ -126,7 +130,7 @@
+                           'bold': bool(v.volname), 'lines': lines})
+             pos = (st or 0) + (c.get('size') or 0)
+         if children and size - pos > 8 * 1024 * 1024:
+-            parts.append(_unalloc(size - pos))
++            parts.append(_unalloc(size - pos, b, pos))
+         disks.append({'title': 'Disk %d' % dn, 'cdrom': False, 'parts': parts,
+                       'lines': ['Removable' if b.get('rm') else 'Basic', w2kui.fmt_size(size),
+                                 'Online']})
+@@ -135,8 +139,11 @@
+     return disks, vols
+ 
+ 
+-def _unalloc(n):
++def _unalloc(n, disk, offset, blank=False):
++    """Free space; 'free' is what Create Partition needs."""
+     return {'size': n, 'kind': 'unalloc', 'vol': None, 'bold': False,
++            'free': Volume(path=disk['path'], size=disk.get('size') or 0, offset=offset, free_size=n, blank=blank, rom=False,
++                           volname='', fs_display='', status='Unallocated'),
+             'lines': [w2kui.fmt_size(n), 'Unallocated']}
+ 
+ 
+@@ -163,7 +170,7 @@
+                   size=size, free=int(free) if free is not None and mount else None,
+                   used=int(used) if used is not None and mount else None, mount=mount,
+                   status=status, removable=bool(c.get('rm')), rom=c.get('type') == 'rom',
+-                  parttype=c.get('parttypename') or '')
++                  parttype=c.get('parttypename') or '', pttype=c.get('pttype') or '')
+ 
+ 
+ def drive_letters():
+@@ -249,7 +256,21 @@
+                        False, False, 0)
+         e = Gtk.Entry()
+         e.set_text(v.label)
+-        e.set_editable(False)
++        import diskops
++        can = v.fs in diskops.LABEL_MAX and diskops.allowed(v)
++        e.set_editable(can)
++        if can:
++            e.set_max_length(diskops.LABEL_MAX[v.fs])
++            e.connect('changed', self.changed)
++
++            def rename():
++                try:
++                    diskops.do_label(v, e.get_text().strip())
++                except (OSError, diskops.GLib.Error) as x:
++                    if diskops.error(x):
++                        w2kui.msgbox(self, diskops.error(x), 'Disk Management', 'error')
++                    return False
++            self.on_apply = rename
+         row.pack_start(e, True, True, 0)
+         p.pack_start(row, False, False, 0)
+         p.pack_start(w2kui.hsep(), False, False, 0)
+@@ -302,7 +323,7 @@
+         t = self.page('Tools')
+         for title, text, btn, cmd in (
+                 ('Error-checking', 'This option will check the volume for errors.',
+-                 'Check _Now...', None),
++                 'Check _Now...', lambda: diskops.check_now(self, v)),
+                 ('Backup', 'This option will back up files on the volume.', '_Backup Now...',
+                  ['ment2k-ntbackup', '--tab', 'backup']),
+                 ('Defragmentation', 'This option will defragment files on the volume.',
+@@ -311,8 +332,11 @@
+             bx.pack_start(w2kui.label(text), False, False, 0)
+             b = w2kui.button(btn, width=100)
+             b.set_halign(Gtk.Align.END)
+-            b.set_sensitive(bool(cmd and shutil.which(cmd[0])))
+-            if cmd:
++            b.set_sensitive(callable(cmd) or bool(cmd and shutil.which(cmd[0])))
++            if callable(cmd):
++                b.set_sensitive(v.fs in diskops.LABEL_MAX)
++                b.connect('clicked', lambda _b, cmd=cmd: cmd())
++            elif cmd:
+                 b.connect('clicked', lambda _b, cmd=cmd: subprocess.Popen(cmd))
+             bx.pack_start(b, False, False, 0)
+             t.pack_start(w2kui.groupbox(title, bx), False, False, 2)
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_disk.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_disk.py
+@@ -1,4 +1,4 @@
+-"""Disk Management snap-in (diskmgmt.msc), read-only, from `lsblk -J -b`.
++"""Disk Management snap-in (diskmgmt.msc): shows `lsblk -J -b`, changes disks through diskops.py (UDisks).
+ 
+ Drive letters are presentation only: the root file system is C:, other mounted file
+ systems get D:, E:, ... in disk order, then CD-ROM drives.  (Same rule as
+@@ -13,14 +13,16 @@
+ gi.require_version('PangoCairo', '1.0')
+ from gi.repository import Gdk, Gtk, Pango, PangoCairo  # noqa: E402
+ 
++import diskops  # noqa: E402
+ import mmc  # noqa: E402
+ import volumes  # noqa: E402
+ import w2kicons  # noqa: E402
+ import w2kui  # noqa: E402
+ 
+ HELP = ('Disk Management\n\nShows the disks and partitions of this computer (from lsblk). '
+-        'Drive letters are assigned for display only: C: is the root file system. This '
+-        'view is read-only; use the Ubuntu disk tools to change partitions.')
++        'Drive letters are assigned for display only: C: is the root file system. '
++        'Right-click a partition or free space of another disk to format, delete or create a partition. The '
++        'disk that Windows is installed on cannot be changed here.')
+ 
+ COLS = [('Volume', 110), ('Layout', 70), ('Type', 50), ('File System', 75), ('Status', 120),
+         ('Capacity', 80), ('Free Space', 80), ('% Free', 50), ('Fault Tolerance', 90),
+@@ -122,7 +124,7 @@
+                 if p['kind'] == 'unalloc':
+                     cr.set_source_rgb(0, 0, 0)
+                 ty = by + 13
+-                if p.get('vol') is not None and p['vol'] is sel:
++                if (p.get('vol') or p.get('free')) is (sel or self.view.sel_free) is not None:
+                     # Win2K marks the selected region with grey diagonal hatching
+                     cr.save()
+                     cr.rectangle(bx + 1, by + 10, bw - 2, bh - 11)
+@@ -137,16 +139,16 @@
+                 for i, line in enumerate(p['lines']):
+                     cr.set_source_rgb(0, 0, 0)
+                     ty += self._text(cr, bx + 4, ty, bw - 8, line, bold=(i == 0 and p['bold']))
+-                self.hits.append((bx, by, bw, bh, p.get('vol')))
++                self.hits.append((bx, by, bw, bh, p.get('vol'), p.get('free')))
+                 x += pw
+             y += ROW_H + 4
+         return False
+ 
+     def _press(self, w, ev):
+         self.grab_focus()
+-        for (x, y, ww, hh, vol) in self.hits:
++        for (x, y, ww, hh, vol, free) in self.hits:
+             if x <= ev.x <= x + ww and y <= ev.y <= y + hh:
+-                self.view.select_volume(vol)
++                self.view.select_volume(vol, free)
+                 if ev.type == Gdk.EventType._2BUTTON_PRESS and vol:
+                     self.view.properties()
+                 elif ev.button == 3:
+@@ -161,7 +163,8 @@
+ 
+     def __init__(self, win, node):
+         super().__init__(win, node)
+-        self.sel_volume = None
++        self.sel_volume = self.sel_free = None
++        self.busy = False
+         self.list = mmc.ListView(win, node, COLS)
+         self.list.selection_changed = self._list_sel
+         self.list.activate = lambda payload: self.properties()
+@@ -211,7 +214,9 @@
+             w2kui.msgbox(self.win, str(res), 'Disk Management', 'error')
+             return
+         disks, vols = res
+-        self.vols = vols
++        self.vols, self.disks = vols, disks
++        self.sel_volume = self.sel_free = None
++        self.busy = False
+         rows = []
+         for v in vols:
+             rows.append(('volume', [v.volname, 'Partition', 'Basic', v.fs_display, v.status,
+@@ -224,16 +229,31 @@
+         self.graph.set_disks(disks)
+         self.win.update_ui()
+ 
++    def show_status(self, v):
++        """While a change runs: its name in the Status column and in the graph; no second change at the same time."""
++        self.busy = True
++        for row in self.list.store:
++            if row[len(COLS) + 1] is v:
++                row[5] = v.status
++        for d in self.disks:
++            for p in d['parts']:
++                if v in (p.get('vol'), p.get('free')):
++                    p['lines'][-1] = v.status
++        self.graph.queue_draw()
++        self.win.update_ui()
++
+     def _list_sel(self):
+         self.sel_volume = self.list.selected()
++        if self.sel_volume is not None:
++            self.sel_free = None
+         self.graph.queue_draw()
+         self.win.update_ui()
+ 
+     def _list_button(self, tv, ev):
+         return False
+ 
+-    def select_volume(self, vol):
+-        self.sel_volume = vol
++    def select_volume(self, vol, free=None):
++        self.sel_volume, self.sel_free = vol, None if vol else free
+         if vol is None:
+             self.list.tv.get_selection().unselect_all()
+         else:
+@@ -254,16 +274,20 @@
+             volumes.VolumeProperties(self.win, self.sel_volume)
+ 
+     def actions(self):
+-        v = self.sel_volume
++        v, f = self.sel_volume, self.sel_free
+         mounted = bool(v and v.mount)
++        part = v is not None and os.path.exists('/sys/class/block/%s/partition' % v.name)
++        can, new = not self.busy and diskops.allowed(v), not self.busy and diskops.allowed(f)
++        if f is not None:
++            return [('_Create Partition...', lambda: diskops.create_partition(self, f), new), mmc.SEP, ('Rescan Dis_ks', self.refresh, True)]
+         return [('_Open', lambda: volumes.open_mount(v), mounted),
+                 ('E_xplore', lambda: volumes.open_mount(v), mounted),
+                 mmc.SEP,
+-                ('_Mark Partition Active', None, False),
++                ('_Mark Partition Active', lambda: diskops.mark_active(self, v), can and part and v.pttype == 'dos'),
+                 ('Change Drive _Letter and Path...', None, False),
+-                ('_Format...', None, False),
++                ('_Format...', lambda: diskops.format_volume(self, v), can),
+                 mmc.SEP,
+-                ('_Delete Partition...', None, False),
++                ('_Delete Partition...', lambda: diskops.delete_partition(self, v), can and part),
+                 mmc.SEP,
+                 ('Rescan Dis_ks', self.refresh, True)]
+ 

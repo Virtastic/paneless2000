@@ -1,0 +1,8 @@
+[Xfce Panel]
+Type=X-XFCE-PanelPlugin
+Name=Toolbar
+Comment=A folder or the Address bar on the taskbar
+Icon=folder
+X-XFCE-Module=ment2k-toolbar
+X-XFCE-Internal=true
+X-XFCE-API=2.0

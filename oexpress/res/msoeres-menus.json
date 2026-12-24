@@ -1,0 +1,3154 @@
+{
+ "101": [
+  {
+   "id": 40001,
+   "text": "&File",
+   "items": [
+    {
+     "id": 40017,
+     "text": "&New",
+     "items": [
+      {
+       "id": 40465,
+       "text": "&Mail Message"
+      },
+      {
+       "id": 40466,
+       "text": "&News Message"
+      },
+      {
+       "id": 40268,
+       "text": "&Instant Message"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40366,
+       "text": "&Folder...\tCtrl+Shift+E"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40270,
+       "text": "&Contact..."
+      }
+     ]
+    },
+    {
+     "id": 40100,
+     "text": "&Open\tCtrl+O"
+    },
+    {
+     "id": 40101,
+     "text": "Save &As..."
+    },
+    {
+     "id": 40102,
+     "text": "Sa&ve Attachments..."
+    },
+    {
+     "id": 40103,
+     "text": "Save as S&tationery..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40002,
+     "text": "&Folder",
+     "items": [
+      {
+       "id": 40288,
+       "text": "&New...\tCtrl+Shift+E"
+      },
+      {
+       "id": 40283,
+       "text": "&Move..."
+      },
+      {
+       "id": 40287,
+       "text": "&Rename..."
+      },
+      {
+       "id": 40433,
+       "text": "&Delete"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40108,
+       "text": "&Compact"
+      },
+      {
+       "id": 40109,
+       "text": "Compact All &Folders"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40003,
+     "text": "&Import",
+     "items": [
+      {
+       "id": 40364,
+       "text": "&Address Book..."
+      },
+      {
+       "id": 40110,
+       "text": "Other Address &Book..."
+      },
+      {
+       "id": 40111,
+       "text": "M&essages..."
+      },
+      {
+       "id": 40112,
+       "text": "&Mail Account Settings..."
+      },
+      {
+       "id": 40113,
+       "text": "&News Account Settings..."
+      }
+     ]
+    },
+    {
+     "id": 40004,
+     "text": "&Export",
+     "items": [
+      {
+       "id": 40114,
+       "text": "&Address Book..."
+      },
+      {
+       "id": 40115,
+       "text": "&Messages..."
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40116,
+     "text": "&Print...\tCtrl+P"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40117,
+     "text": "&Switch Identity..."
+    },
+    {
+     "id": 40361,
+     "text": "I&dentities",
+     "items": [
+      {
+       "id": 40120,
+       "text": "&Add New Identity..."
+      },
+      {
+       "id": 40362,
+       "text": "&Manage Identities..."
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties\tAlt+Enter"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40121,
+     "text": "&Work Offline"
+    },
+    {
+     "id": 40491,
+     "text": "Exit and &Log Off Identity"
+    },
+    {
+     "id": 40123,
+     "text": "E&xit"
+    }
+   ]
+  },
+  {
+   "id": 40007,
+   "text": "&Edit",
+   "items": [
+    {
+     "id": 40124,
+     "text": "&Copy\tCtrl+C"
+    },
+    {
+     "id": 40125,
+     "text": "Select &All\tCtrl+A"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40008,
+     "text": "&Find",
+     "items": [
+      {
+       "id": 40132,
+       "text": "&Message...\tCtrl+Shift+F"
+      },
+      {
+       "id": 40489,
+       "text": "Message in this &Folder...\tShift+F3"
+      },
+      {
+       "id": 40133,
+       "text": "Find &Next...\tF3"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40134,
+       "text": "&People...\tCtrl+E"
+      },
+      {
+       "id": 40135,
+       "text": "&Text in this Message..."
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "&Move to Folder...\tCtrl+Shift+V"
+    },
+    {
+     "id": 40126,
+     "text": "Co&py to Folder..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40128,
+     "text": "&Delete\tCtrl+D"
+    },
+    {
+     "id": 40129,
+     "text": "&Undelete"
+    },
+    {
+     "id": 40130,
+     "text": "Empt&y 'Deleted Items' Folder"
+    },
+    {
+     "id": 40131,
+     "text": "Pu&rge Deleted Messages"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read\tCtrl+Q"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "id": 40188,
+     "text": "Mark Conversa&tion as Read\tCtrl+T"
+    },
+    {
+     "id": 40189,
+     "text": "Mark All R&ead\tCtrl+Shift+A"
+    },
+    {
+     "id": 40190,
+     "text": "Catc&h Up"
+    }
+   ]
+  },
+  {
+   "id": 40009,
+   "text": "&View",
+   "items": [
+    {
+     "id": 40010,
+     "text": "Current &View",
+     "items": [
+      {
+       "sep": true,
+       "id": 4294967295
+      }
+     ]
+    },
+    {
+     "id": 40011,
+     "text": "Sort &By",
+     "items": [
+      {
+       "id": 40141,
+       "text": "&Color"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40142,
+       "text": "Sort &Ascending"
+      },
+      {
+       "id": 40143,
+       "text": "Sort &Descending"
+      }
+     ]
+    },
+    {
+     "id": 40144,
+     "text": "&Columns..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40455,
+     "text": "&Layout..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40013,
+     "text": "T&ext Size",
+     "items": [
+      {
+       "id": 40156,
+       "text": "Lar&gest"
+      },
+      {
+       "id": 40155,
+       "text": "&Larger"
+      },
+      {
+       "id": 40154,
+       "text": "&Medium"
+      },
+      {
+       "id": 40153,
+       "text": "&Smaller"
+      },
+      {
+       "id": 40152,
+       "text": "Sm&allest"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40475,
+       "text": "&Fixed"
+      }
+     ]
+    },
+    {
+     "id": 40032,
+     "text": "Enco&ding",
+     "items": [
+      {
+       "sep": true,
+       "id": 4294967295
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40145,
+     "text": "&Previous Message\tCtrl+<"
+    },
+    {
+     "id": 40012,
+     "text": "&Next",
+     "items": [
+      {
+       "id": 40146,
+       "text": "&Next Message\tCtrl+>"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40147,
+       "text": "Next Unread &Message\tCtrl+U"
+      },
+      {
+       "id": 40148,
+       "text": "Next Unread Conversa&tion\tCtrl+Shift+U"
+      },
+      {
+       "id": 40149,
+       "text": "Next Unread Fol&der\tCtrl+J"
+      }
+     ]
+    },
+    {
+     "id": 40160,
+     "text": "&Go to Folder...\tCtrl+Y"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40150,
+     "text": "E&xpand"
+    },
+    {
+     "id": 40151,
+     "text": "Coll&apse"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40157,
+     "text": "St&op\tEsc"
+    },
+    {
+     "id": 40158,
+     "text": "&Refresh\tF5"
+    }
+   ]
+  },
+  {
+   "id": 40019,
+   "text": "&Tools",
+   "items": [
+    {
+     "id": 40020,
+     "text": "&Send and Receive",
+     "items": [
+      {
+       "id": 40193,
+       "text": "Send and Receive &All\tCtrl+M"
+      },
+      {
+       "id": 40194,
+       "text": "&Receive All"
+      },
+      {
+       "id": 40195,
+       "text": "&Send All"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40197,
+     "text": "Synchroni&ze All"
+    },
+    {
+     "id": 40196,
+     "text": "Synchro&nize Folder"
+    },
+    {
+     "id": 40018,
+     "text": "Mar&k for Offline",
+     "items": [
+      {
+       "id": 40183,
+       "text": "Download &Message Later"
+      },
+      {
+       "id": 40184,
+       "text": "Download Conversa&tion Later"
+      },
+      {
+       "id": 40185,
+       "text": "Download &All Messages Later"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40181,
+       "text": "Do &Not Download Message"
+      }
+     ]
+    },
+    {
+     "id": 40198,
+     "text": "Get Ne&xt 300 Headers"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40199,
+     "text": "Address &Book...\tCtrl+Shift+B"
+    },
+    {
+     "id": 40200,
+     "text": "A&dd Sender to Address Book"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40029,
+     "text": "Message &Rules",
+     "items": [
+      {
+       "id": 40442,
+       "text": "&Mail..."
+      },
+      {
+       "id": 40443,
+       "text": "&News..."
+      },
+      {
+       "id": 40444,
+       "text": "&Junk Mail..."
+      },
+      {
+       "id": 40445,
+       "text": "Blocked &Senders List..."
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 30004
+    },
+    {
+     "id": 42644,
+     "text": "%s",
+     "items": [
+      {
+       "id": 40268,
+       "text": "&Send Instant Message"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 42646,
+       "text": "&Log on..."
+      },
+      {
+       "id": 42655,
+       "text": "Log o&ff"
+      },
+      {
+       "id": 42654,
+       "text": "&Options..."
+      },
+      {
+       "id": 40456,
+       "text": "&Add Online Contact..."
+      }
+     ]
+    },
+    {
+     "id": 42645,
+     "text": "M&y Online Status",
+     "items": [
+      {
+       "id": 42647,
+       "text": "&Online"
+      },
+      {
+       "id": 42648,
+       "text": "&Invisible"
+      },
+      {
+       "id": 42649,
+       "text": "&Busy"
+      },
+      {
+       "id": 42650,
+       "text": "Be Right Ba&ck"
+      },
+      {
+       "id": 42651,
+       "text": "&Away From Computer"
+      },
+      {
+       "id": 42652,
+       "text": "On the &Phone"
+      },
+      {
+       "id": 42653,
+       "text": "Out to &Lunch"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 30002
+    },
+    {
+     "id": 40313,
+     "text": "Ne&wsgroups...\tCtrl+W"
+    },
+    {
+     "id": 40316,
+     "text": "IMAP &Folders..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40203,
+     "text": "&Accounts..."
+    },
+    {
+     "id": 40043,
+     "text": "N&ew Account Signup"
+    },
+    {
+     "id": 40204,
+     "text": "&Options..."
+    }
+   ]
+  },
+  {
+   "id": 40015,
+   "text": "&Message",
+   "items": [
+    {
+     "id": 40170,
+     "text": "&New Message\tCtrl+N"
+    },
+    {
+     "id": 40016,
+     "text": "New Message &Using"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40176,
+     "text": "&Reply to Sender\tCtrl+R"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to A&ll\tCtrl+Shft+R"
+    },
+    {
+     "id": 40178,
+     "text": "Reply to Gr&oup\tCtrl+G"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward\tCtrl+F"
+    },
+    {
+     "id": 40490,
+     "text": "Forwar&d As Attachment"
+    },
+    {
+     "id": 40292,
+     "text": "&Cancel Message"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40318,
+     "text": "Cr&eate Rule From Message..."
+    },
+    {
+     "id": 40294,
+     "text": "Block &Sender..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40182,
+     "text": "Fl&ag Message"
+    },
+    {
+     "id": 40349,
+     "text": "Wa&tch Conversation"
+    },
+    {
+     "id": 40350,
+     "text": "&Ignore Conversation"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40191,
+     "text": "Unscramble (ROT1&3)"
+    },
+    {
+     "id": 40192,
+     "text": "Com&bine and Decode..."
+    }
+   ]
+  },
+  {
+   "id": 40022,
+   "text": "&Help"
+  }
+ ],
+ "102": [
+  {
+   "id": 40001,
+   "text": "&File",
+   "items": [
+    {
+     "id": 40017,
+     "text": "&New",
+     "items": [
+      {
+       "id": 40465,
+       "text": "&Mail Message"
+      },
+      {
+       "id": 40466,
+       "text": "&News Message"
+      }
+     ]
+    },
+    {
+     "id": 40411,
+     "text": "S&end Message\tAlt+S"
+    },
+    {
+     "id": 40225,
+     "text": "Send &Later"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40227,
+     "text": "&Save\tCtrl+S"
+    },
+    {
+     "id": 40477,
+     "text": "Save &As..."
+    },
+    {
+     "id": 40478,
+     "text": "Sa&ve Attachments..."
+    },
+    {
+     "id": 40479,
+     "text": "Save as S&tationery..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40480,
+     "text": "&Move to Folder..."
+    },
+    {
+     "id": 40481,
+     "text": "C&opy to Folder..."
+    },
+    {
+     "id": 40482,
+     "text": "&Delete Message\tCtrl+D"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40116,
+     "text": "&Print...\tCtrl+P"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40483,
+     "text": "P&roperties\tAlt+Enter"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40121,
+     "text": "&Work Offline"
+    },
+    {
+     "id": 40228,
+     "text": "&Close"
+    }
+   ]
+  },
+  {
+   "id": 40007,
+   "text": "&Edit",
+   "items": [
+    {
+     "id": 40229,
+     "text": "&Undo\tCtrl+Z"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40230,
+     "text": "Cu&t\tCtrl+X"
+    },
+    {
+     "id": 40484,
+     "text": "&Copy\tCtrl+C"
+    },
+    {
+     "id": 40231,
+     "text": "&Paste\tCtrl+V"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40125,
+     "text": "Select &All\tCtrl+A"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40008,
+     "text": "F&ind",
+     "items": [
+      {
+       "id": 40132,
+       "text": "&Message..."
+      },
+      {
+       "id": 40134,
+       "text": "Pe&ople...\tCtrl+E"
+      },
+      {
+       "id": 40135,
+       "text": "&Text in this message...\tCtrl+Shift+F"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40416,
+     "text": "&Remove Hyperlink"
+    }
+   ]
+  },
+  {
+   "id": 40009,
+   "text": "&View",
+   "items": [
+    {
+     "id": 40232,
+     "text": "&All Headers"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40039,
+     "text": "&Toolbars",
+     "items": [
+      {
+       "id": 40468,
+       "text": "&Standard Buttons"
+      },
+      {
+       "id": 40234,
+       "text": "&Formatting Bar"
+      },
+      {
+       "id": 0,
+       "text": ""
+      },
+      {
+       "id": 40274,
+       "text": "&Customize..."
+      }
+     ]
+    },
+    {
+     "id": 40233,
+     "text": "&Status Bar"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40179,
+     "text": "Source &Edit"
+    }
+   ]
+  },
+  {
+   "id": 40024,
+   "text": "&Insert",
+   "items": [
+    {
+     "id": 40237,
+     "text": "File &Attachment..."
+    },
+    {
+     "id": 40238,
+     "text": "&Text from File..."
+    },
+    {
+     "id": 40239,
+     "text": "&Picture..."
+    },
+    {
+     "id": 40241,
+     "text": "Horizontal &Line"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40240,
+     "text": "My Business &Card"
+    },
+    {
+     "id": 40242,
+     "text": "&Signature"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40415,
+     "text": "&Hyperlink..."
+    }
+   ]
+  },
+  {
+   "id": 40025,
+   "text": "F&ormat",
+   "items": [
+    {
+     "id": 40027,
+     "text": "St&yle"
+    },
+    {
+     "id": 40235,
+     "text": "&Font..."
+    },
+    {
+     "id": 40454,
+     "text": "Para&graph..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40253,
+     "text": "&Increase Indent"
+    },
+    {
+     "id": 40254,
+     "text": "&Decrease Indent"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40036,
+     "text": "&Background",
+     "items": [
+      {
+       "id": 40255,
+       "text": "&Picture..."
+      },
+      {
+       "id": 40035,
+       "text": "&Color"
+      },
+      {
+       "id": 40256,
+       "text": "&Sound..."
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40032,
+     "text": "E&ncoding",
+     "items": [
+      {
+       "sep": true,
+       "id": 4294967295
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40258,
+     "text": "&Rich Text (HTML)"
+    },
+    {
+     "id": 40259,
+     "text": "Plain Te&xt"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40034,
+     "text": "Apply &Stationery",
+     "items": [
+      {
+       "id": 40427,
+       "text": "&More Stationery..."
+      },
+      {
+       "id": 40428,
+       "text": "&No Stationery"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40262,
+     "text": "Send &Pictures with Message"
+    }
+   ]
+  },
+  {
+   "id": 40019,
+   "text": "&Tools",
+   "items": [
+    {
+     "id": 40263,
+     "text": "&Spelling...\tF7"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40367,
+     "text": "Select &Newsgroups..."
+    },
+    {
+     "id": 40368,
+     "text": "Reques&t Read Receipt"
+    },
+    {
+     "id": 40264,
+     "text": "Chec&k Names\tCtrl+K"
+    },
+    {
+     "id": 40265,
+     "text": "Select &Recipients..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40199,
+     "text": "Address &Book...\tCtrl+Shift+B"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40260,
+     "text": "&Encrypt"
+    },
+    {
+     "id": 40299,
+     "text": "&Digitally Sign"
+    },
+    {
+     "id": 40371,
+     "text": "Re&quest Secure Receipt"
+    },
+    {
+     "id": 40369,
+     "text": "Include Security &Label"
+    },
+    {
+     "id": 40370,
+     "text": "Securit&y Label Settings..."
+    }
+   ]
+  },
+  {
+   "id": 40015,
+   "text": "&Message",
+   "items": [
+    {
+     "id": 40170,
+     "text": "&New\tCtrl+N"
+    },
+    {
+     "id": 40016,
+     "text": "New &Using"
+    },
+    {
+     "id": 0,
+     "text": ""
+    },
+    {
+     "id": 40026,
+     "text": "Set &Priority",
+     "items": [
+      {
+       "id": 40244,
+       "text": "&High"
+      },
+      {
+       "id": 40245,
+       "text": "&Normal"
+      },
+      {
+       "id": 40246,
+       "text": "&Low"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 40022,
+   "text": "&Help"
+  }
+ ],
+ "103": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40266,
+     "text": "Save &All Addresses"
+    },
+    {
+     "id": 40227,
+     "text": "&Save"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40267,
+     "text": "&Cancel"
+    }
+   ]
+  }
+ ],
+ "104": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40268,
+     "text": "Send Instant &Message"
+    },
+    {
+     "id": 40171,
+     "text": "Send &E-Mail"
+    },
+    {
+     "id": 40476,
+     "text": "&Set as Online Contact"
+    },
+    {
+     "id": 40435,
+     "text": "&Delete"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40456,
+     "text": "New &Online Contact..."
+    },
+    {
+     "id": 40270,
+     "text": "New &Contact..."
+    },
+    {
+     "id": 40134,
+     "text": "&Find People..."
+    },
+    {
+     "id": 40199,
+     "text": "&Address Book..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "105": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 42001,
+     "text": "A&dd to Address Book"
+    },
+    {
+     "id": 42002,
+     "text": "&Find..."
+    },
+    {
+     "id": 42003,
+     "text": "&Block Sender..."
+    },
+    {
+     "sep": true,
+     "id": 40324
+    },
+    {
+     "id": 40230,
+     "text": "Cu&t"
+    },
+    {
+     "id": 40124,
+     "text": "&Copy"
+    },
+    {
+     "id": 40231,
+     "text": "&Paste"
+    },
+    {
+     "sep": true,
+     "id": 40325
+    },
+    {
+     "id": 40125,
+     "text": "Select &All"
+    },
+    {
+     "sep": true,
+     "id": 40326
+    },
+    {
+     "id": 42000,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "106": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40100,
+     "text": "&Open"
+    },
+    {
+     "id": 40116,
+     "text": "&Print"
+    },
+    {
+     "id": 40104,
+     "text": "Save &As..."
+    },
+    {
+     "id": 40102,
+     "text": "Save A&ll..."
+    },
+    {
+     "id": 40272,
+     "text": "&Quick View"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40322,
+     "text": "A&dd..."
+    },
+    {
+     "id": 40323,
+     "text": "Re&move"
+    }
+   ]
+  }
+ ],
+ "107": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40142,
+     "text": "Sort &Ascending"
+    },
+    {
+     "id": 40143,
+     "text": "Sort &Descending"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40144,
+     "text": "&Columns..."
+    }
+   ]
+  }
+ ],
+ "108": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40274,
+     "text": "&Customize..."
+    }
+   ]
+  }
+ ],
+ "109": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40279,
+     "text": "View Security P&roperties..."
+    },
+    {
+     "id": 40280,
+     "text": "View Signing &Digital ID..."
+    },
+    {
+     "sep": true,
+     "id": 40324
+    },
+    {
+     "id": 40281,
+     "text": "&Edit Trust..."
+    },
+    {
+     "sep": true,
+     "id": 40325
+    },
+    {
+     "id": 40282,
+     "text": "&Help About Secure Messages..."
+    }
+   ]
+  }
+ ],
+ "110": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40283,
+     "text": "&Move Here"
+    },
+    {
+     "id": 40124,
+     "text": "&Copy Here"
+    },
+    {
+     "id": 40284,
+     "text": "Create &Shortcut(s) Here"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40267,
+     "text": "Cancel"
+    }
+   ]
+  }
+ ],
+ "111": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40436,
+     "text": "&Open"
+    },
+    {
+     "id": 40169,
+     "text": "F&ind..."
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40285,
+     "text": "Re&move Account"
+    },
+    {
+     "id": 40286,
+     "text": "&Set as Default Account"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40288,
+     "text": "&New Folder..."
+    },
+    {
+     "id": 40313,
+     "text": "Ne&wsgroups..."
+    },
+    {
+     "id": 40316,
+     "text": "IMAP &Folders..."
+    },
+    {
+     "id": 40105,
+     "text": "Reset &List"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40452,
+     "text": "Add to Outloo&k Bar"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "112": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40436,
+     "text": "&Open"
+    },
+    {
+     "id": 40130,
+     "text": "&Empty 'Deleted Items' Folder"
+    },
+    {
+     "id": 40365,
+     "text": "&Empty 'Junk Mail' Folder"
+    },
+    {
+     "id": 40169,
+     "text": "F&ind..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40190,
+     "text": "&Catch Up"
+    },
+    {
+     "sep": true,
+     "id": 30005
+    },
+    {
+     "id": 40288,
+     "text": "&New Folder..."
+    },
+    {
+     "id": 40287,
+     "text": "Rena&me..."
+    },
+    {
+     "id": 40433,
+     "text": "&Delete"
+    },
+    {
+     "sep": true,
+     "id": 30001
+    },
+    {
+     "id": 40106,
+     "text": "&Subscribe"
+    },
+    {
+     "id": 40107,
+     "text": "&Unsubscribe"
+    },
+    {
+     "sep": true,
+     "id": 30002
+    },
+    {
+     "id": 40037,
+     "text": "Synchroni&zation Settings",
+     "items": [
+      {
+       "id": 40335,
+       "text": "&Don't Synchronize"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40332,
+       "text": "&All Messages"
+      },
+      {
+       "id": 40334,
+       "text": "New &Messages Only"
+      },
+      {
+       "id": 40333,
+       "text": "&Headers Only"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 30003
+    },
+    {
+     "id": 40452,
+     "text": "Add to Outloo&k Bar"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "114": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40244,
+     "text": "&High Priority"
+    },
+    {
+     "id": 40245,
+     "text": "&Normal Priority"
+    },
+    {
+     "id": 40246,
+     "text": "&Low Priority"
+    }
+   ]
+  }
+ ],
+ "115": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40295,
+     "text": "Show &Preview Pane"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40296,
+     "text": "&Below Messages"
+    },
+    {
+     "id": 40297,
+     "text": "Be&side Messages"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40298,
+     "text": "Show &Header"
+    }
+   ]
+  }
+ ],
+ "117": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40439,
+     "text": "&Open"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40440,
+     "text": "&Delete"
+    }
+   ]
+  }
+ ],
+ "118": [
+  {
+   "id": 40022,
+   "text": "",
+   "items": [
+    {
+     "id": 40206,
+     "text": "&Contents and Index\tF1"
+    },
+    {
+     "id": 40207,
+     "text": "&Read Me"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40023,
+     "text": "Microsoft on the &Web",
+     "items": [
+      {
+       "id": 40209,
+       "text": "Windows &Update"
+      },
+      {
+       "id": 40210,
+       "text": "&Product News"
+      },
+      {
+       "id": 40211,
+       "text": "Frequently Asked &Questions"
+      },
+      {
+       "id": 40212,
+       "text": "Online &Support"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40213,
+       "text": "Send Fee&dback"
+      },
+      {
+       "id": 40214,
+       "text": "&Best of the Web"
+      },
+      {
+       "id": 40215,
+       "text": "Search the &Web"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40221,
+       "text": "H&otmail"
+      },
+      {
+       "id": 40216,
+       "text": "&MSN Home"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40226,
+     "text": "&About Microsoft Outlook Express"
+    }
+   ]
+  }
+ ],
+ "120": [
+  {
+   "id": 40001,
+   "text": "&File",
+   "items": [
+    {
+     "id": 40017,
+     "text": "&New",
+     "items": [
+      {
+       "id": 40465,
+       "text": "&Mail Message"
+      },
+      {
+       "id": 40466,
+       "text": "&News Message"
+      },
+      {
+       "id": 40268,
+       "text": "&Instant Message"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40288,
+       "text": "&Folder...\tCtrl+Shift+E"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40270,
+       "text": "&Contact..."
+      }
+     ]
+    },
+    {
+     "id": 40100,
+     "text": "&Open\tCtrl+O"
+    },
+    {
+     "id": 40409,
+     "text": "O&pen Containing Folder"
+    },
+    {
+     "id": 40101,
+     "text": "Save &As..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties\tAlt+Enter"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40228,
+     "text": "&Close\tAlt+F4"
+    }
+   ]
+  },
+  {
+   "id": 40007,
+   "text": "&Edit",
+   "items": [
+    {
+     "id": 40124,
+     "text": "&Copy\tCtrl+C"
+    },
+    {
+     "id": 40125,
+     "text": "Select &All\tCtrl+A"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "&Move to Folder...\tCtrl+Shift+V"
+    },
+    {
+     "id": 40126,
+     "text": "Co&py to Folder..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40128,
+     "text": "&Delete\tCtrl+D"
+    },
+    {
+     "id": 40129,
+     "text": "&Undelete"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read\tCtrl+Q"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "id": 40188,
+     "text": "Mark Conversa&tion as Read\tCtrl+T"
+    },
+    {
+     "id": 40189,
+     "text": "Mark All R&ead\tCtrl+Shift+A"
+    }
+   ]
+  },
+  {
+   "id": 40009,
+   "text": "&View",
+   "items": [
+    {
+     "id": 40010,
+     "text": "Current &View",
+     "items": [
+      {
+       "sep": true,
+       "id": 4294967295
+      }
+     ]
+    },
+    {
+     "id": 40011,
+     "text": "Sort &By",
+     "items": [
+      {
+       "id": 40141,
+       "text": "&Color"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40142,
+       "text": "Sort &Ascending"
+      },
+      {
+       "id": 40143,
+       "text": "Sort &Descending"
+      }
+     ]
+    },
+    {
+     "id": 40144,
+     "text": "&Columns..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40145,
+     "text": "&Previous Message\tCtrl+<"
+    },
+    {
+     "id": 40012,
+     "text": "&Next",
+     "items": [
+      {
+       "id": 40146,
+       "text": "&Next Message\tCtrl+>"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40147,
+       "text": "Next Unread &Message\tCtrl+U"
+      },
+      {
+       "id": 40148,
+       "text": "Next Unread Conversa&tion\tCtrl+Shift+U"
+      },
+      {
+       "id": 40149,
+       "text": "Next Unread Fol&der\tCtrl+J"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40150,
+     "text": "E&xpand"
+    },
+    {
+     "id": 40151,
+     "text": "Coll&apse"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40157,
+     "text": "St&op\tEsc"
+    },
+    {
+     "id": 40158,
+     "text": "&Refresh\tF5"
+    }
+   ]
+  },
+  {
+   "id": 40015,
+   "text": "&Message",
+   "items": [
+    {
+     "id": 40170,
+     "text": "&New Message\tCtrl+N"
+    },
+    {
+     "id": 40016,
+     "text": "New Message &Using"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40176,
+     "text": "&Reply to Sender\tCtrl+R"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to A&ll\tCtrl+Shft+R"
+    },
+    {
+     "id": 40178,
+     "text": "Reply to Gr&oup\tCtrl+G"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward\tCtrl+F"
+    },
+    {
+     "id": 40490,
+     "text": "Forwar&d As Attachment"
+    },
+    {
+     "id": 40292,
+     "text": "&Cancel Message"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40318,
+     "text": "Cr&eate Rule From Message..."
+    },
+    {
+     "id": 40294,
+     "text": "Block &Sender..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40182,
+     "text": "Fl&ag Message"
+    },
+    {
+     "id": 40349,
+     "text": "Wa&tch Conversation"
+    },
+    {
+     "id": 40350,
+     "text": "&Ignore Conversation"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40191,
+     "text": "Unscramble (ROT1&3)"
+    },
+    {
+     "id": 40192,
+     "text": "Com&bine and Decode..."
+    }
+   ]
+  }
+ ],
+ "121": [
+  {
+   "id": 40001,
+   "text": "&File",
+   "items": [
+    {
+     "id": 40017,
+     "text": "&New",
+     "items": [
+      {
+       "id": 40465,
+       "text": "&Mail Message"
+      },
+      {
+       "id": 40466,
+       "text": "&News Message"
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40477,
+     "text": "Save &As..."
+    },
+    {
+     "id": 40478,
+     "text": "Sa&ve Attachments..."
+    },
+    {
+     "id": 40479,
+     "text": "Save as S&tationery..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40480,
+     "text": "&Move to Folder..."
+    },
+    {
+     "id": 40481,
+     "text": "C&opy to Folder..."
+    },
+    {
+     "id": 40482,
+     "text": "&Delete Message\tCtrl+D"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40116,
+     "text": "&Print...\tCtrl+P"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40483,
+     "text": "P&roperties\tAlt+Enter"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40121,
+     "text": "&Work Offline"
+    },
+    {
+     "id": 40228,
+     "text": "&Close"
+    }
+   ]
+  },
+  {
+   "id": 40007,
+   "text": "&Edit",
+   "items": [
+    {
+     "id": 40230,
+     "text": "Cu&t\tCtrl+X"
+    },
+    {
+     "id": 40484,
+     "text": "&Copy\tCtrl+C"
+    },
+    {
+     "id": 40231,
+     "text": "&Paste\tCtrl+V"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40125,
+     "text": "Select &All\tCtrl+A"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40008,
+     "text": "F&ind",
+     "items": [
+      {
+       "id": 40132,
+       "text": "&Message..."
+      },
+      {
+       "id": 40134,
+       "text": "Pe&ople...\tCtrl+E"
+      },
+      {
+       "id": 40135,
+       "text": "&Text in this message...\tCtrl+Shift+F"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 40009,
+   "text": "&View",
+   "items": [
+    {
+     "id": 40145,
+     "text": "&Previous Message\tCtrl+<"
+    },
+    {
+     "id": 40012,
+     "text": "&Next",
+     "items": [
+      {
+       "id": 40146,
+       "text": "&Next Message\tCtrl+>"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40147,
+       "text": "Next Unread &Message\tCtrl+U"
+      },
+      {
+       "id": 40148,
+       "text": "Next Unread Conversa&tion\tCtrl+Shift+U"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "text": ""
+    },
+    {
+     "id": 40013,
+     "text": "Te&xt Size",
+     "items": [
+      {
+       "id": 40156,
+       "text": "Lar&gest"
+      },
+      {
+       "id": 40155,
+       "text": "&Larger"
+      },
+      {
+       "id": 40154,
+       "text": "&Medium"
+      },
+      {
+       "id": 40153,
+       "text": "&Smaller"
+      },
+      {
+       "id": 40152,
+       "text": "Sm&allest"
+      },
+      {
+       "sep": true,
+       "id": 4294967295
+      },
+      {
+       "id": 40475,
+       "text": "&Fixed"
+      }
+     ]
+    },
+    {
+     "id": 40032,
+     "text": "Enco&ding",
+     "items": [
+      {
+       "sep": true,
+       "id": 4294967295
+      }
+     ]
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40232,
+     "text": "&All Headers"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40039,
+     "text": "&Toolbar",
+     "items": [
+      {
+       "id": 40468,
+       "text": "&Standard Buttons"
+      },
+      {
+       "id": 0,
+       "text": ""
+      },
+      {
+       "id": 40274,
+       "text": "&Customize..."
+      }
+     ]
+    },
+    {
+     "id": 40233,
+     "text": "&Status Bar"
+    }
+   ]
+  },
+  {
+   "id": 40019,
+   "text": "&Tools",
+   "items": [
+    {
+     "id": 40199,
+     "text": "Address &Book...\tCtrl+Shift+B"
+    },
+    {
+     "id": 40021,
+     "text": "A&dd to Address Book",
+     "items": [
+      {
+       "id": 40200,
+       "text": "&Sender"
+      },
+      {
+       "id": 40201,
+       "text": "&Everyone on To List"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 40015,
+   "text": "&Message",
+   "items": [
+    {
+     "id": 40170,
+     "text": "&New\tCtrl+N"
+    },
+    {
+     "id": 40016,
+     "text": "New &Using"
+    },
+    {
+     "id": 0,
+     "text": ""
+    },
+    {
+     "id": 40176,
+     "text": "&Reply to Sender\tCtrl+R"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to A&ll\tCtrl+Shft+R"
+    },
+    {
+     "id": 40178,
+     "text": "Reply to Gr&oup\tCtrl+G"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward\tCtrl+F"
+    },
+    {
+     "id": 40490,
+     "text": "Forwar&d As Attachment"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40318,
+     "text": "Cr&eate Rule From Message..."
+    },
+    {
+     "id": 40294,
+     "text": "Block &Sender..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40182,
+     "text": "Fl&ag Message"
+    },
+    {
+     "id": 40349,
+     "text": "Wa&tch Conversation"
+    },
+    {
+     "id": 40350,
+     "text": "&Ignore Conversation"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40191,
+     "text": "Unscramble (ROT1&3)"
+    }
+   ]
+  },
+  {
+   "id": 40022,
+   "text": "&Help"
+  }
+ ],
+ "122": [
+  {
+   "id": 40016,
+   "text": "",
+   "items": [
+    {
+     "id": 40347,
+     "text": "&Select Stationery..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40329,
+     "text": "&No Stationery"
+    },
+    {
+     "id": 40464,
+     "text": "&Web Page..."
+    }
+   ]
+  }
+ ],
+ "123": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40468,
+     "text": "&Toolbar"
+    },
+    {
+     "id": 40485,
+     "text": "&Views Bar"
+    }
+   ]
+  }
+ ],
+ "124": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40436,
+     "text": "&Open Folder"
+    },
+    {
+     "id": 40130,
+     "text": "&Empty 'Deleted Items' Folder"
+    },
+    {
+     "id": 40132,
+     "text": "&Find Message..."
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40446,
+     "text": "Re&move from Outlook Bar"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "125": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40448,
+     "text": "&Large Icons"
+    },
+    {
+     "id": 40449,
+     "text": "S&mall Icons"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40450,
+     "text": "&New Outlook Bar Shortcut"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40451,
+     "text": "&Hide Outlook Bar"
+    }
+   ]
+  }
+ ],
+ "126": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40270,
+     "text": "&New Contact..."
+    },
+    {
+     "id": 40456,
+     "text": "New &Online Contact..."
+    },
+    {
+     "id": 40476,
+     "text": "Set &as Online Contact"
+    },
+    {
+     "sep": true,
+     "id": 30004
+    },
+    {
+     "id": 40457,
+     "text": "&Sort by Name"
+    },
+    {
+     "id": 40458,
+     "text": "So&rt by Status"
+    }
+   ]
+  }
+ ],
+ "127": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40335,
+     "text": "&Don't Synchronize"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40332,
+     "text": "&All Messages"
+    },
+    {
+     "id": 40334,
+     "text": "New &Messages Only"
+    },
+    {
+     "id": 40333,
+     "text": "&Headers Only"
+    }
+   ]
+  }
+ ],
+ "128": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40193,
+     "text": "Send and Receive All\tCtrl+M"
+    },
+    {
+     "id": 40194,
+     "text": "&Receive All"
+    },
+    {
+     "id": 40195,
+     "text": "&Send All"
+    },
+    {
+     "id": 0,
+     "sep": true
+    }
+   ]
+  }
+ ],
+ "129": [
+  {
+   "id": 129,
+   "text": "",
+   "items": [
+    {
+     "sep": true,
+     "id": 0
+    },
+    {
+     "id": 40274,
+     "text": "&Customize..."
+    }
+   ]
+  }
+ ],
+ "130": [
+  {
+   "id": 40010,
+   "text": "",
+   "items": [
+    {
+     "id": 42585,
+     "text": "&Customize Current View..."
+    },
+    {
+     "id": 42586,
+     "text": "Define &Views..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 42589,
+     "text": "&Group Messages by Conversation"
+    }
+   ]
+  }
+ ],
+ "131": [
+  {
+   "text": "",
+   "items": [
+    {
+     "id": 40132,
+     "text": "&Message...\tCtrl+Shift+F"
+    },
+    {
+     "id": 40489,
+     "text": "Message in this &Folder...\tShift+F3"
+    },
+    {
+     "id": 40133,
+     "text": "Find &Next...\tF3"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40134,
+     "text": "&People...\tCtrl+E"
+    },
+    {
+     "id": 40135,
+     "text": "&Text in this Message..."
+    }
+   ]
+  }
+ ],
+ "132": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40100,
+     "text": "&Open"
+    },
+    {
+     "id": 40116,
+     "text": "&Print"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40176,
+     "text": "Reply to &Sender"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to &All"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward"
+    },
+    {
+     "id": 40490,
+     "text": "For&ward As Attachment"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "Mo&ve to Folder..."
+    },
+    {
+     "id": 40126,
+     "text": "&Copy to Folder..."
+    },
+    {
+     "id": 40128,
+     "text": "&Delete"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40200,
+     "text": "Add Sender to Address &Book"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "133": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40100,
+     "text": "&Open"
+    },
+    {
+     "id": 40116,
+     "text": "&Print"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40176,
+     "text": "Reply to &Sender"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to &All"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward"
+    },
+    {
+     "id": 40490,
+     "text": "For&ward As Attachment"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "Mo&ve to Folder..."
+    },
+    {
+     "id": 40126,
+     "text": "&Copy to Folder..."
+    },
+    {
+     "id": 40128,
+     "text": "&Delete"
+    },
+    {
+     "id": 40129,
+     "text": "&Undelete"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40200,
+     "text": "Add Sender to Address &Book"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40183,
+     "text": "Download &Message Later"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "134": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40100,
+     "text": "&Open"
+    },
+    {
+     "id": 40116,
+     "text": "&Print"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40176,
+     "text": "Reply to &Sender"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to &All"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward"
+    },
+    {
+     "id": 40490,
+     "text": "For&ward As Attachment"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "Mo&ve to Folder..."
+    },
+    {
+     "id": 40126,
+     "text": "&Copy to Folder..."
+    },
+    {
+     "id": 40128,
+     "text": "&Delete"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40200,
+     "text": "Add Sender to Address &Book"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40183,
+     "text": "Download &Message Later"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "135": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40100,
+     "text": "&Open"
+    },
+    {
+     "id": 40116,
+     "text": "&Print"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40178,
+     "text": "Reply to &Group"
+    },
+    {
+     "id": 40176,
+     "text": "Reply to &Sender"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward"
+    },
+    {
+     "id": 40490,
+     "text": "For&ward As Attachment"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40192,
+     "text": "Comb&ine and Decode..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read"
+    },
+    {
+     "id": 40188,
+     "text": "Mark Conversa&tion as Read"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "Mo&ve to Folder..."
+    },
+    {
+     "id": 40126,
+     "text": "&Copy to Folder..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40200,
+     "text": "Add Sender to Address &Book"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40183,
+     "text": "Download &Message Later"
+    },
+    {
+     "id": 40184,
+     "text": "Download Conversation &Later"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "136": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 40100,
+     "text": "&Open"
+    },
+    {
+     "id": 40116,
+     "text": "&Print"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40176,
+     "text": "Reply to &Sender"
+    },
+    {
+     "id": 40178,
+     "text": "Reply to &Group"
+    },
+    {
+     "id": 40177,
+     "text": "Reply to &All"
+    },
+    {
+     "id": 40180,
+     "text": "&Forward"
+    },
+    {
+     "id": 40490,
+     "text": "For&ward As Attachment"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40186,
+     "text": "Mar&k as Read"
+    },
+    {
+     "id": 40187,
+     "text": "Mark as U&nread"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40127,
+     "text": "Mo&ve to Folder..."
+    },
+    {
+     "id": 40126,
+     "text": "&Copy to Folder..."
+    },
+    {
+     "id": 40128,
+     "text": "&Delete"
+    },
+    {
+     "id": 40129,
+     "text": "&Undelete"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40200,
+     "text": "Add Sender to Address &Book"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40183,
+     "text": "Download &Message Later"
+    },
+    {
+     "id": 40184,
+     "text": "Download Conversation &Later"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 40122,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ]
+}

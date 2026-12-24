@@ -1,0 +1,30 @@
+--- a/installer/rootfs/usr/local/bin/ment2k-setup
++++ b/installer/rootfs/usr/local/bin/ment2k-setup
+@@ -1,6 +1,6 @@
+ #!/bin/sh
+ # MENT2K "Windows 2000 Setup": the Win2K Setup Welcome page, then the real installer
+-# (ubuntu-desktop-bootstrap snap), maximized. Safe by construction: if the welcome page
++# (ubuntu-desktop-bootstrap snap), raised and focused. Safe by construction: if the welcome page
+ # can't run or fails for any reason, the installer is started directly.
+ #   MENT2K_SETUP_NO_WELCOME=1   skip the welcome page
+ #   any argument                passed to the installer as-is (welcome page skipped)
+@@ -20,7 +20,10 @@
+   [ "$rc" = 10 ] && exit 0          # Close box / Esc on the welcome page = cancel Setup
+ fi                                  # 0 = Next; anything else = welcome failed -> installer anyway
+ 
+-# Maximize the installer window once it maps (best effort, gives up after 90 s)
++# Raise/focus the installer window once it maps (best effort, gives up after 90 s).
++# It can't be maximized: the Flutter app maps a fixed-size dialog (WM_NORMAL_HINTS min = max =
++# 970x690, _NET_WM_WINDOW_TYPE_DIALOG, no maximize action), centred - like Win2K's fixed-size
++# Setup wizard. Asking marco to maximize it is a no-op, so we only activate it.
+ if command -v wmctrl >/dev/null; then
+   (
+     i=0
+@@ -28,7 +31,6 @@
+       id=$(wmctrl -lx 2>/dev/null | awk 'tolower($3) ~ /bootstrap/ {print $1; exit}')
+       if [ -n "$id" ]; then
+         sleep 0.5
+-        wmctrl -i -r "$id" -b add,maximized_vert,maximized_horz 2>/dev/null
+         wmctrl -i -a "$id" 2>/dev/null
+         exit 0
+       fi

@@ -1,0 +1,6 @@
+#!/bin/bash
+# push: put winupdate/rootfs (and the fonts and polkit agent of the sister folders) into the running test VM
+H=$(cd "$(dirname "$0")" && pwd); P=$(cd "$H/../../.." && pwd); S=/var/tmp/ment2k-winupdate/share
+tar -C "$P/winupdate/rootfs" --owner=0 --group=0 --exclude=__pycache__ -cf $S/wu.tar .
+[ "$1" = all ] && { tar -C "$P/iefonts/rootfs" --owner=0 --group=0 -cf $S/ief.tar usr/share/fonts 2>/dev/null; tar -C "$P/pkginstall/rootfs" --owner=0 --group=0 -cf $S/pki.tar .; tar -C "$P/updatesafe/rootfs" --owner=0 --group=0 -cf $S/us.tar etc/apt usr/local/sbin/ment2k-oe-update; }
+"$H/g" -r "D=\$(findmnt -t 9p -n -o TARGET | head -1); for t in ief pki us wu; do [ -f \$D/\$t.tar ] && tar -C / -xf \$D/\$t.tar && rm -f \$D/\$t.tar; done; [ \"$1\" = all ] && fc-cache -f; chmod 755 /usr/lib/ment2k/winupdate/{app.py,aptinfo,sources,helper} /usr/local/bin/ment2k-windowsupdate; ls -l /usr/lib/ment2k/winupdate | head -4"

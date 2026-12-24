@@ -1,0 +1,520 @@
+{
+ "binary": "batmeter.dll",
+ "dialogs": {
+  "100": {
+   "controls": {
+    "1001": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_CURPOWERSOURCE",
+     "help_id": 86999997,
+     "hlp": "pwrmn.hlp",
+     "label": "AC Power",
+     "style": 1073872896,
+     "text": "Displays the type of power your computer is currently using."
+    },
+    "1002": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_TOTALBATPOWER",
+     "help_id": 86999996,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1073872896,
+     "text": "Displays the amount of power remaining in your batteries."
+    },
+    "1003": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "1004": {
+     "cls": "msctls_progress32",
+     "context": "IDH_BATMETER_TOTALBATPOWER",
+     "help_id": 86999996,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Total battery power remaining:",
+     "prev_labels": [
+      "Current power source:",
+      "Total battery power remaining:"
+     ],
+     "style": 1342177280,
+     "text": "Displays the amount of power remaining in your batteries."
+    },
+    "1005": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_TOTALBATPOWER",
+     "help_id": 86999996,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1073872896,
+     "text": "Displays the amount of power remaining in your batteries."
+    },
+    "1006": {
+     "cls": "STATIC",
+     "label": "(charging)",
+     "style": 1073872896
+    },
+    "1007": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Click an individual battery icon for more information  ",
+     "style": 1073872896,
+     "text": null
+    },
+    "1010": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Unknown",
+     "prev_labels": [
+      "Unknown",
+      "AC Power",
+      "(charging)",
+      "Unknown"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1011": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1012": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1013": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1014": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1015": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1016": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1017": {
+     "cls": "BUTTON",
+     "context": "IDH_BATMETER_CHARGING_ICON",
+     "help_id": 86999994,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "100%",
+     "prev_labels": [
+      "Not present",
+      "100%"
+     ],
+     "style": 1073840192,
+     "text": "Displays the charging status of your battery. Click the icon to see detailed information."
+    },
+    "1020": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1021": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1022": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1023": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1024": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1025": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1026": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1027": {
+     "cls": "STATIC",
+     "label": "100%",
+     "style": 1073872896
+    },
+    "1030": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1031": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1032": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1033": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1034": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1035": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1036": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1037": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Not present",
+     "style": 1073872897,
+     "text": null
+    },
+    "1040": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#1",
+     "style": 1073872896,
+     "text": null
+    },
+    "1041": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#2",
+     "style": 1073872896,
+     "text": null
+    },
+    "1042": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#3",
+     "style": 1073872896,
+     "text": null
+    },
+    "1043": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#4",
+     "style": 1073872896,
+     "text": null
+    },
+    "1044": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#5",
+     "style": 1073872896,
+     "text": null
+    },
+    "1045": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#6",
+     "style": 1073872896,
+     "text": null
+    },
+    "1046": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#7",
+     "style": 1073872896,
+     "text": null
+    },
+    "1047": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "#8",
+     "style": 1073872896,
+     "text": null
+    },
+    "1067": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_TOTALTIME",
+     "help_id": 86999995,
+     "hlp": "pwrmn.hlp",
+     "label": "Total time remaining:",
+     "style": 1073872896,
+     "text": "Displays the amount of battery time remaining."
+    },
+    "1068": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_TOTALTIME",
+     "help_id": 86999995,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown      ",
+     "style": 1073872896,
+     "text": "Displays the amount of battery time remaining."
+    },
+    "1069": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_CURPOWERSOURCE",
+     "help_id": 86999997,
+     "hlp": "pwrmn.hlp",
+     "label": "Current power source:",
+     "style": 1342308352,
+     "text": "Displays the type of power your computer is currently using."
+    },
+    "1070": {
+     "cls": "STATIC",
+     "context": "IDH_BATMETER_TOTALBATPOWER",
+     "help_id": 86999996,
+     "hlp": "pwrmn.hlp",
+     "label": "Total battery power remaining:",
+     "style": 1342308352,
+     "text": "Displays the amount of power remaining in your batteries."
+    }
+   },
+   "style": 1073742912,
+   "tables": [
+    "0x508"
+   ],
+   "title": ""
+  },
+  "126": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "&OK",
+     "style": 1342242817
+    },
+    "1101": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1102": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1103": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1104": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1105": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1106": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1107": {
+     "cls": "BUTTON",
+     "context": "IDH_DETAILED_BATINFO_REFRESH",
+     "help_id": 86999998,
+     "hlp": "pwrmn.hlp",
+     "label": "&Refresh",
+     "style": 1342242816,
+     "text": "Click to display updated information about your battery power status."
+    },
+    "1108": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Battery status",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1110": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Battery name:",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1111": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Unique ID:",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1112": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Manufacturer:",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1113": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Date manufactured:",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1114": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Chemistry:",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    },
+    "1115": {
+     "cls": "STATIC",
+     "context": "IDH_DETAILED_BATINFO_LABELS",
+     "help_id": 86999999,
+     "hlp": "pwrmn.hlp",
+     "label": "Power state:",
+     "style": 1342308352,
+     "text": "Displays available information about your battery and its current power status."
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0x508"
+   ],
+   "title": "Detailed Battery Information"
+  }
+ },
+ "module": "batmeter"
+}

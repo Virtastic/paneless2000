@@ -1,0 +1,21 @@
+--- a/gtk4/theme/gtk-4.0/gtk-ment2k.css
++++ b/gtk4/theme/gtk-4.0/gtk-ment2k.css
+@@ -293,6 +293,18 @@
+ headerbar button:backdrop > label {
+   color: @button_text_color;
+   -gtk-icon-size: 16px; }
++headerbar menubutton > button label,
++headerbar menubutton.flat > button label,
++headerbar splitbutton > button label,
++headerbar splitbutton.flat > button label,
++headerbar button:not(.titlebutton) box label {
++  color: @button_text_color; }
++headerbar button:disabled label,
++headerbar menubutton > button:disabled label,
++headerbar menubutton.flat > button:disabled label,
++headerbar splitbutton > button:disabled label,
++headerbar splitbutton.flat > button:disabled label,
++headerbar button:not(.titlebutton):disabled box label,
+ headerbar button:disabled > label,
+ headerbar button:disabled > image {
+   color: @disabled_font; }

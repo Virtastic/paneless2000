@@ -1,0 +1,3 @@
+#!/bin/sh
+# The shell inside the Command Prompt window: bash in MENT2K "cmd mode" (see cmdrc).
+exec /bin/bash --rcfile /usr/share/ment2k/cmd/cmdrc -i "$@"

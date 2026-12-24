@@ -1,0 +1,2 @@
+#!/bin/bash
+/path/to/paneless2000/qa/round3/g "p=\$(cat /tmp/app-$1.pid); pkill -TERM -s \$p 2>/dev/null; kill -- -\$p 2>/dev/null; true"

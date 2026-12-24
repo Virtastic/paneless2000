@@ -1,0 +1,127 @@
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\User>copy D:\docs\a.txt "%USERPROFILE%\x1.txt"
+        1 file(s) copied.
+
+C:\Documents and Settings\User>copy D:\docs\a.txt %TEMP%\t1.txt
+        1 file(s) copied.
+
+C:\Documents and Settings\User>dir /b %TEMP%
+t1.txt
+
+C:\Documents and Settings\User>del %TEMP%\t1.txt
+
+C:\Documents and Settings\User>md sub
+
+C:\Documents and Settings\User>cd sub
+
+C:\Documents and Settings\User\sub>copy ..\x1.txt
+        1 file(s) copied.
+
+C:\Documents and Settings\User\sub>copy ..\x*.txt b.txt
+        1 file(s) copied.
+
+C:\Documents and Settings\User\sub>dir /b
+b.txt
+x1.txt
+
+C:\Documents and Settings\User\sub>type ..\x1.txt b.txt
+
+..\x1.txt
+
+a file on D
+
+b.txt
+
+a file on D
+
+C:\Documents and Settings\User\sub>find "file" ..\x*.txt
+
+---------- ..\X1.TXT
+a file on D
+
+C:\Documents and Settings\User\sub>move b.txt ..\b2.txt
+
+C:\Documents and Settings\User\sub>dir /b ..\*.txt
+b2.txt
+x1.txt
+
+C:\Documents and Settings\User\sub>xcopy ..\b2.txt c\
+Does c\ specify a file name
+or directory name on the target
+(F = file, D = directory)? Y
+Does c\ specify a file name
+or directory name on the target
+(F = file, D = directory)? del ..\b2.txt
+b2.txt
+1 File(s) copied
+
+C:\Documents and Settings\User\sub>dir /b ..\*.txt
+b2.txt
+x1.txt
+
+C:\Documents and Settings\User\sub>copy x1.txt+x1.txt y.txt
+x1.txt
+x1.txt
+        1 file(s) copied.
+
+C:\Documents and Settings\User\sub>move x1.txt y.txt nofolder
+Cannot move multiple files to a single file.
+
+C:\Documents and Settings\User\sub>del *.*
+C:\Documents and Settings\User\sub\*.*, Are you sure (Y/N)? N
+
+C:\Documents and Settings\User\sub>dir /b
+c
+x1.txt
+y.txt
+
+C:\Documents and Settings\User\sub>echo D:\$AVG
+D:\$AVG
+
+C:\Documents and Settings\User\sub>rd /s /q ..\sub\c
+
+C:\Documents and Settings\User\sub>cd ..
+
+C:\Documents and Settings\User>rd /s /q sub
+
+C:\Documents and Settings\User>dir /b sub
+File Not Found
+
+C:\Documents and Settings\User>cd C:\WINNT\system32
+
+C:\WINNT\system32>dir ..\Fonts\..\Media
+ Volume in drive C has no label.
+ Volume Serial Number is C1E3-5DC6
+
+ Directory of C:\WINNT\Media
+
+12/22/2026  04:25a      <DIR>          .
+12/22/2026  04:22p      <DIR>          ..
+06/25/1998  02:17a              55,776 chimes.wav
+06/25/1998  02:17a              97,016 chord.wav
+06/25/1998  02:17a              80,856 ding.wav
+11/16/1998  12:25a              15,906 ir_begin.wav
+11/16/1998  12:25a              42,728 ir_end.wav
+11/16/1998  12:25a              75,508 ir_inter.wav
+06/25/1998  02:17a             119,384 notify.wav
+06/25/1998  02:17a              25,434 recycle.wav
+12/15/1993  09:36p              10,026 ringin.wav
+12/15/1993  09:36p               5,212 ringout.wav
+10/29/1998  04:51a               1,192 start.wav
+06/25/1998  02:17a             171,100 tada.wav
+02/09/1996  12:37a             135,876 The Microsoft Sound.wav
+12/22/2026  04:25a      <DIR>          utopia
+03/26/1999  04:52a             344,108 Windows Logoff Sound.wav
+03/26/1999  04:52a             486,188 Windows Logon Sound.wav
+              15 File(s)      1,666,310 bytes
+               3 Dir(s)  16,711,634,944 bytes free
+
+C:\WINNT\system32>cd C:\Program Files
+
+C:\Program Files>cd ..
+
+C:\>exit
+
+== done

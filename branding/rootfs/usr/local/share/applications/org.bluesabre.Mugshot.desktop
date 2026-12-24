@@ -1,0 +1,10 @@
+# MENT2K branding override of /usr/share/applications/org.bluesabre.Mugshot.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Name=About Me
+Comment=Configure your profile image and contact details
+Categories=GNOME;GTK;Settings;X-GNOME-Settings-Panel;X-GNOME-PersonalSettings;DesktopSettings;X-XFCE;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+Exec=/usr/bin/mugshot
+Icon=mugshot
+Terminal=false
+Type=Application
+NoDisplay=true

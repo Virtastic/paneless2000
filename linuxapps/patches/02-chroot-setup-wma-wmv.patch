@@ -1,0 +1,11 @@
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -124,7 +124,7 @@
+ log "Win2K accessories: Calculator, Paint, Minesweeper, Solitaire, FreeCell, Sound Recorder, Media Player, Character Map"
+ apt-get "${APT[@]}" install -y -qq --no-install-recommends python3-gi-cairo python3-cairo gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
+   gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-gtk3 \
+-  gstreamer1.0-pipewire gstreamer1.0-libav abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
++  gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
+ cp -a "$S/accessories/rootfs/." /
+ chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bin/ment2k-sol \
+   /usr/local/bin/ment2k-freecell /usr/local/bin/ment2k-mspaint /usr/local/bin/ment2k-sndrec32 \

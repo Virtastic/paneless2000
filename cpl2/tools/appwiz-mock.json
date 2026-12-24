@@ -1,0 +1,3 @@
+[{"name": "GNU Image Manipulation Program", "pkg": "gimp", "icon": "gimp", "kb": 20019, "last": 0},
+ {"name": "LibreOffice Writer", "pkg": "libreoffice-writer", "icon": "libreoffice-writer", "kb": 39120, "last": 1766300000},
+ {"name": "VLC media player", "pkg": "vlc-bin", "icon": "vlc", "kb": 16794, "last": 1760000000}]

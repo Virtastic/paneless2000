@@ -1,0 +1,13 @@
+DIALOG 0,0 227x215 style=80c800c4 title='Settings for StickyKeys' font=MS Shell Dlg 8
+  BUTTON             id=1098     7,   7  213x56   style=50000007 ex=00000000 'Keyboard shortcut'
+  STATIC             id=4294967295   14,  20   18x20   style=50000003 ex=00000000 '#221'
+  STATIC             id=4294967295   40,  20  110x18   style=50020000 ex=00000000 'The shortcut for StickyKeys is:  Press the <Shift> key five times.'
+  BUTTON             id=1043    40,  43   70x10   style=50010003 ex=00000000 '&Use shortcut'
+  BUTTON             id=1099     7,  66  213x44   style=50000007 ex=00000000 'Options'
+  BUTTON             id=1044    14,  79  149x10   style=50012003 ex=00000000 '&Press modifier key twice to lock'
+  BUTTON             id=1045    14,  92  184x10   style=50012003 ex=00000000 '&Turn StickyKeys off if two keys are pressed at once'
+  BUTTON             id=1100     7, 113  213x45   style=50000007 ex=00000000 'Notification'
+  BUTTON             id=1007    14, 126  157x10   style=50010003 ex=00000000 '&Make sounds when modifier key is pressed'
+  BUTTON             id=1011    14, 139  130x10   style=50010003 ex=00000000 '&Show StickyKeys status on screen'
+  BUTTON             id=1      116, 193   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      170, 193   50x14   style=50010000 ex=00000000 'Cancel'

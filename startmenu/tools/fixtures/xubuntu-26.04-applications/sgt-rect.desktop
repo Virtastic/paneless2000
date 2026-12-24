@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Rectangles
+Comment=Rectangles puzzle
+Exec=sgt-rect
+Icon=sgt-rect
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=My Documents
+Exec=sh -c 'thunar "$(xdg-user-dir DOCUMENTS)"'
+Icon=folder-documents

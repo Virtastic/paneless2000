@@ -1,0 +1,18 @@
+diff -ruN a/games/ment2k-games-install b/games/ment2k-games-install
+--- a/games/ment2k-games-install	2026-12-22 03:33:15.110749869 -0500
++++ b/games/ment2k-games-install	2026-12-22 03:33:15.119711177 -0500
+@@ -334,7 +334,13 @@
+   eu.vcmi.VCMI.desktop org.diasurgical.DevilutionX.desktop org.gemrb.gemrb.desktop org.openmw.OpenMW.desktop
+   org.openmw.OpenMW.cs.desktop chocolate-doom.desktop chocolate-heretic.desktop chocolate-hexen.desktop
+   chocolate-strife.desktop chocolate-setup.desktop ioquake3.desktop quake3.desktop quake3-team-arena.desktop
+-  quake3-threewave.desktop dosbox-x.desktop com.dosbox_x.DOSBox-X.desktop)
++  quake3-threewave.desktop dosbox-x.desktop com.dosbox_x.DOSBox-X.desktop
++  # desktop ids actually shipped on 26.04 / Flathub (checked on an installed system, 2026-12-22)
++  org.chocolate_doom.Doom.desktop org.chocolate_doom.Heretic.desktop org.chocolate_doom.Hexen.desktop
++  org.chocolate_doom.Strife.desktop org.chocolate_doom.Setup.desktop io.github.freedoom.Phase1.desktop
++  io.github.freedoom.Phase2.desktop openarena.desktop steam.desktop net.openra.OpenRA-cnc.desktop
++  net.openra.OpenRA-d2k.desktop eu.vcmi.VCMI.editor.desktop org.diasurgical.DevilutionX-hellfire.desktop
++  org.openmw.OpenMW.OpenCS.desktop net.debian.game_data_packager.doom2_masterlevels.desktop)
+ {
+   echo '<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"'
+   echo '  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">'

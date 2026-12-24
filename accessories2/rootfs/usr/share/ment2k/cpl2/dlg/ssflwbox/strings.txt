@@ -1,0 +1,38 @@
+1 3D FlowerBox (OpenGL)
+1000 Smooth
+1001 Slanted
+1002 Cycle
+1003 Spin
+1004 Bloom
+1005 Subdiv
+1006 ColorPick
+1007 ImageSize
+1008 Geom
+1009 TwoSided
+1025 Cube
+1026 Tetrahedron
+1027 Pyramids
+1028 Cylinder
+1029 Spring
+1051 Screen Saver.3DFlowerBox
+9001 Copyright (c) 1994 Microsoft Corporation
+9003 ScreenSaver
+9006 control.ini
+9014 Warning
+9015 Error
+9016 The texture must not be larger than %ld by %ld pixels.
+9017 The texture you selected is not valid.
+9018 Please select another texture for the screen saver.  %s is not valid.
+9019 Screen saver failed to start.
+9021 Texture files (*.bmp)
+9022 Choose Texture File
+9023 BMP
+9024 .BMP
+9025 *.BMP
+9030 RGB
+9031 .RGB
+9032 *.RGB
+9126 Texture
+9127 TextureFileOffset
+9129 Size
+9130 Tesselation

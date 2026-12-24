@@ -1,0 +1,33 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 09:05:34.097550382 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 09:05:34.111835031 -0500
+@@ -4,6 +4,7 @@
+ import os
+ import re
+ import shutil
++import threading
+ 
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, run, message, dry_spawn, pixbuf, image, log, pick_tab)
+ import w2kdlg
+@@ -167,12 +168,19 @@
+         add_page(self, p)
+         tv = p.w[1000]
+         store = tv.get_model()
+-        for d in sane_devices():
+-            store.append(['scanner', d, d])
+         p.click(1001, self.wizard)
+         p.click(1002, lambda: dry_spawn(['simple-scan']))
+         p.sensitive(1003, False); p.sensitive(1015, False); p.hide(1042)
+-        p.sensitive(1002, len(store) > 0)
++        p.sensitive(1002, False)
++
++        # `scanimage -L` probes every SANE backend (8-15 s): show the sheet at once, like sticpl.cpl,
++        # and fill the list when the probe returns.
++        def fill(devs):
++            for d in devs:
++                store.append(['scanner', d, d])
++            p.sensitive(1002, len(store) > 0)
++            return False
++        threading.Thread(target=lambda: GLib.idle_add(fill, sane_devices()), daemon=True).start()
+         tv.connect('row-activated', lambda *_: dry_spawn(['simple-scan']))
+         fit_sheet(self)
+         self.show_all()

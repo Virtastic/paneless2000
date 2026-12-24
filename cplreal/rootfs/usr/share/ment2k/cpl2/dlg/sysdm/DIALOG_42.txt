@@ -1,0 +1,7 @@
+DIALOG 0,0 227x71 style=90c800c8 title='' font=MS Shell Dlg 8
+  STATIC             id=100     7,  14   50x8    style=50020000 ex=00000000 'Variable &Name:'
+  EDIT               id=101    75,  12  145x12   style=50810080 ex=00000000 ''
+  STATIC             id=102     7,  32   50x8    style=50020000 ex=00000000 'Variable &Value:'
+  EDIT               id=103    75,  30  145x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1     116,  50   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2     170,  50   50x14   style=50010000 ex=00000000 'Cancel'

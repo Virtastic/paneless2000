@@ -1,0 +1,13 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -223,6 +223,10 @@
+   background-image: -gtk-scaled(url("assets/ment2k-dither.png"), url("assets/ment2k-dither@2.png"));
+   background-repeat: repeat; background-size: 2px 2px; }
+ .tasklist .toggle box label { margin-bottom: 2px; }
++/* A window that wants attention (FlashWindow): the button in the colours of an active title bar, without the gradient
++   (explorer.exe: DrawCaptionTemp with DC_ACTIVE, not DC_INBUTTON). The panel sets and removes the class. */
++.tasklist .toggle.suggested-action:not(:checked) box { background-image: none; background-color: #0a246a; }
++.tasklist .toggle.suggested-action:not(:checked) box label { color: #ffffff; }
+ 
+ /* Quick Launch (plugin-9 Show Desktop, 14 IE, 17 Outlook Express from xfce4-panel.xml):
+    Win2K draws an etched separator + raised toolbar handle after Start, then 23 px icon cells.

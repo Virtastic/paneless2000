@@ -1,0 +1,5 @@
+#!/bin/bash
+# g [-r] 'shell line': run in the guest as the desktop user (or root with -r) through the 9p agent
+S=/var/tmp/ment2k-winupdate/share; k=cmd; [ "$1" = -r ] && { k=rcmd; shift; }; n=c$(date +%s%N); T=${T:-120}
+printf 'export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus XDG_RUNTIME_DIR=/run/user/$(id -u)\n%s\n' "$*" > $S/$k/.$n; mv $S/$k/.$n $S/$k/$n.sh
+for ((i=0;i<T*5;i++)); do [ -e $S/out/$n.out ] && { cat $S/out/$n.out; rm -f $S/out/$n.out; exit 0; }; sleep 0.2; done; echo "[timeout]"

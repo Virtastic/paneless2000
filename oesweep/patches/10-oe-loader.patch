@@ -1,0 +1,27 @@
+--- a/apps2/rootfs/usr/share/ment2k/oe/install/ment2k.cfg
++++ b/apps2/rootfs/usr/share/ment2k/oe/install/ment2k.cfg
+@@ -120,6 +120,8 @@
+   P("mail.compose.show_attachment_pane", false);
+   P("mail.warn_on_send_accel_key", false);
+   P("mail.compose.warn_public_recipients.threshold", 1000);
++  // no "Troubleshoot Mode" question after crashes: the start guard above goes back to the plain look by itself
++  P("toolkit.startup.max_resumed_crashes", -1);
+   // OE behaviour
+   P("mail.openMessageBehavior", 0);             // double-click opens a new window
+   P("mail.threadpane.listview", 1);             // table rows, not cards
+@@ -161,6 +163,15 @@
+     const comp = file(SHARE + "/locale/composeMsgs.properties");
+     if (comp.exists())
+       list.push(["override", "chrome://messenger/locale/messengercompose/composeMsgs.properties", Svc.io.newFileURI(comp).spec]);
++    // the program's name and pictures in its own windows (modules/80-nomodern; licence pages name the makers)
++    for (const n of ["brand.properties", "brand.dtd"]) if (file(SHARE + "/l10n/" + n).exists())
++      list.push(["override", "chrome://branding/locale/" + n, Svc.io.newFileURI(file(SHARE + "/l10n/" + n)).spec]);
++    for (const [n, i] of [["icon16", 16], ["icon32", 32], ["icon48", 48], ["icon64", 48], ["icon128", 48], ["icon256", 48], ["about-logo", 48], ["about-logo@2x", 48], ["about", 48]]) {
++      const f = file(SHARE + "/install/chrome/icons/default/oemain" + i + ".png");
++      if (f.exists()) list.push(["override", "chrome://branding/content/" + n + ".png", Svc.io.newFileURI(f).spec]);
++    }
++    if (file(SHARE + "/install/chrome/icons/default/oemain48.png").exists())
++      list.push(["override", "chrome://branding/content/about-logo.svg", Svc.io.newFileURI(file(SHARE + "/install/chrome/icons/default/oemain48.png")).spec]);
+     // the returned handle must stay referenced: when it is garbage-collected the package is unregistered again
+     const handle = Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup)
+       .registerChrome(Svc.io.newFileURI(file(SHARE + "/chrome.manifest")), list);

@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MENT2K xfce4-settings\n"
+"Language: en_US\n"
+"PO-Revision-Date: 2026-12-22 00:00+0000\n"
+"Last-Translator: MENT2K\n"
+"Language-Team: MENT2K\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: MENT2K branding/tools/build_l10n.py\n"
+
+msgid "%d Xfce Panel"
+msgid_plural "%d Xfce Panels"
+msgstr[0] "%d Windows Panel"
+msgstr[1] "%d Windows Panels"
+
+msgid "%s (Xfce %s)\n\nCopyright (c) 2003-2006\n        os-cillation e.K. All rights reserved.\n\nWritten by Benedikt Meurer <benny@xfce.org>.\n\nBuilt with Gtk+-%d.%d.%d, running Gtk+-%d.%d.%d.\n\nPlease report bugs to <%s>.\n"
+msgstr "%s (Windows %s)\n\nCopyright (c) 2003-2006\n        os-cillation e.K. All rights reserved.\n\nWritten by Benedikt Meurer <benny@xfce.org>.\n\nBuilt with Gtk+-%d.%d.%d, running Gtk+-%d.%d.%d.\n\nPlease report bugs to <%s>.\n"
+
+msgid "Accessibility"
+msgstr "Accessibility Options"
+
+msgid "Default Applications"
+msgstr "Programs"
+
+msgid "Graphical Settings Manager for Xfce"
+msgstr "Graphical Control Panel for Windows"
+
+msgid "Mouse and Touchpad"
+msgstr "Mouse"
+
+msgid "Settings"
+msgstr "Control Panel"
+
+msgid "Settings Manager"
+msgstr "Control Panel"
+
+msgid "Specify the application you want to use\nas default File Manager for Xfce:"
+msgstr "Specify the application you want to use\nas default File Manager for Windows:"
+
+msgid "Specify the application you want to use\nas default Mail Reader for Xfce:"
+msgstr "Specify the application you want to use\nas default Mail Reader for Windows:"
+
+msgid "Specify the application you want to use\nas default Terminal Emulator for Xfce:"
+msgstr "Specify the application you want to use\nas default Terminal Emulator for Windows:"
+
+msgid "Specify the application you want to use\nas default Web Browser for Xfce:"
+msgstr "Specify the application you want to use\nas default Web Browser for Windows:"
+
+msgid "The Xfce Settings Daemon"
+msgstr "The Windows Settings Daemon"
+
+msgid "The Xfce development team. All rights reserved."
+msgstr "The Windows development team. All rights reserved."
+
+msgid "Unable to start the Xfce Display Settings"
+msgstr "Unable to start the Windows Display Settings"
+
+msgid "Xfce Panel"
+msgstr "Windows Panel"
+
+msgid "Xfce Settings Daemon"
+msgstr "Windows Settings Daemon"
+
+msgid "Xfce Terminal"
+msgstr "Windows Terminal"

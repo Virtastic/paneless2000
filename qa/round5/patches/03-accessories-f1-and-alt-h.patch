@@ -1,0 +1,39 @@
+diff --color -ru a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py	2026-12-22 13:48:22.667553874 -0500
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py	2026-12-22 13:48:22.742620487 -0500
+@@ -359,6 +359,11 @@
+     def on_key(self, w, ev):
+         name = Gdk.keyval_name(ev.keyval) or ""
+         ctrl = ev.state & Gdk.ModifierType.CONTROL_MASK
++        if ev.state & Gdk.ModifierType.MOD1_MASK:       # Alt+H is the Help menu, not Hyp
++            return False
++        if name == "F1":
++            help_topics(self.win, "calc")
++            return True
+         if ctrl:
+             m = {"l": "MC", "r": "MR", "m": "MS", "p": "M+", "s": "Sta", "a": "Ave", "t": "Sum", "d": "s"}
+             lbl = m.get(name.lower())
+diff --color -ru a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py	2026-12-22 13:48:22.667553874 -0500
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py	2026-12-22 13:48:29.400554040 -0500
+@@ -119,6 +119,7 @@
+     def __init__(self):
+         self.win = app_window("Character Map", ICON)
+         self.win.connect("destroy", self.quit)
++        self.win.connect("key-press-event", lambda _w, ev: ev.keyval == Gdk.KEY_F1 and (help_topics(self.win, "charmap") or True))
+         self.ini = load_ini("charmap")
+         sec = self.ini["charmap"]
+         self.chars, self.view = [], []
+diff --color -ru a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py	2026-12-22 13:48:22.667553874 -0500
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py	2026-12-22 13:48:22.745665091 -0500
+@@ -2011,6 +2011,9 @@
+     # ------------------------------------------------------------ misc
+     def on_key(self, w, ev):
+         name = Gdk.keyval_name(ev.keyval) or ""
++        if name == "F1":
++            help_topics(self.win, "mspaint")
++            return True
+         if self.textbox and name in ("Delete", "Return") or self.textbox and ev.state & Gdk.ModifierType.CONTROL_MASK \
+                 and name in ("a", "c", "v", "x", "z"):
+             return self.textbox["tv"].event(ev)      # editing keys belong to the text, not to the picture

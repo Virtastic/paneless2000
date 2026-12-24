@@ -1,0 +1,5 @@
+DIALOG 0,0 215x202 style=80c820d0 title='Browse For Folder' font=MS Shell Dlg 8
+  STATIC             id=4294967295    7,   7  161x18   style=50020000 ex=00000000 'Click the folder that you want to move the selected files to.'
+  SysTreeView32      id=4064          7,  28  201x132  style=50810037 ex=00000200 'Tree1'
+  BUTTON             id=1           102, 181   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           158, 181   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Win2K "Run" dialog (Start > Run..., Win+R)
+exec ment2k-startmenu-toggle --run

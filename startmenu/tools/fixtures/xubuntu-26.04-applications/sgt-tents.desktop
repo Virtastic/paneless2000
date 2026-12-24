@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Tents
+Comment=Tent-placing puzzle
+Exec=sgt-tents
+Icon=sgt-tents
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

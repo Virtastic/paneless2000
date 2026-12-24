@@ -1,0 +1,8 @@
+# Windows 2000's see-through drag picture in every GTK3 program (MENT2K_NO_DRAG=1 turns it off for one program)
+if [ -r /usr/local/lib/ment2k/dragicons/libment2k-drag.so ]; then
+  case ":${GTK3_MODULES:-}:" in
+    *:/usr/local/lib/ment2k/dragicons/libment2k-drag.so:*) ;;
+    *) GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/ment2k/dragicons/libment2k-drag.so
+       export GTK3_MODULES ;;
+  esac
+fi

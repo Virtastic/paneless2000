@@ -1,0 +1,4 @@
+{
+  "_about": "Lines in the guest's logs that boot.py must not report. Each entry: match (regular expression), why. Failed units are matched by their name.",
+  "accepted": []
+}

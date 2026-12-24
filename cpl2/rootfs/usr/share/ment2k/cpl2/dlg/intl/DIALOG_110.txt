@@ -1,0 +1,7 @@
+DIALOG 20,20 227x90 style=90c821c4 title='Add Input Locale' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   61x10   style=50020000 ex=00000000 '&Input locale:'
+  COMBOBOX           id=1219     7,  17  212x60   style=50210103 ex=00000000 ''
+  STATIC             id=65535    7,  36  110x10   style=50020000 ex=00000000 '&Keyboard layout/IME:'
+  COMBOBOX           id=1220     7,  47  212x60   style=50210103 ex=00000000 ''
+  BUTTON             id=1      116,  68   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      169,  68   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,76 @@
+diff --color -ru a/combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c b/combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c
+--- a/combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c	2026-12-22 07:24:06.548437361 -0500
++++ b/combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c	2026-12-22 07:24:31.090195116 -0500
+@@ -6,6 +6,10 @@
+  *   1. 13 px item pitch (Tahoma 8 line height): ypad 0 / xpad 1 on the combo's text cells
+  *      (text 1 px into the focus highlight of the closed field; the list adds 1 px via CSS).
+  *   2. at most 8 visible items, a vertical scrollbar for the rest (Win2K default drop height).
++ *   3. the dialog's default push button keeps its black ring (and Enter presses it) while a
++ *      drop-down list, check box or radio button has the focus: GTK3 makes every GtkButton
++ *      receives-default, so focusing the combo's internal toggle button or a check box moved
++ *      the "default" state off the OK button. In Win2K only push buttons take the default.
+  * Loaded via GTK3_MODULES (/etc/X11/Xsession.d/65ment2k-combos). MENT2K_REAL_COMBOS=1 disables it.
+  * Build: gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-combos.so \
+  *        ment2k-combos-module.c $(pkg-config --libs gtk+-3.0)
+@@ -170,6 +174,8 @@
+ static void
+ combo_key_connect (GtkWidget *child, gpointer combo)
+ {
++  if (GTK_IS_BUTTON (child))
++    gtk_widget_set_receives_default (child, FALSE);   /* the list is not a push button (3.) */
+   if (GTK_IS_BUTTON (child) && !g_object_get_data (G_OBJECT (child), "ment2k-combo-key"))
+     {
+       g_object_set_data (G_OBJECT (child), "ment2k-combo-key", GINT_TO_POINTER (1));
+@@ -194,6 +200,8 @@
+           g_object_weak_ref (obj, combo_gone, NULL);
+         }
+     }
++  else if (GTK_IS_CHECK_BUTTON (obj))   /* check boxes + radio buttons (3.) */
++    gtk_widget_set_receives_default (GTK_WIDGET (obj), FALSE);
+   return TRUE;
+ }
+ 
+@@ -206,6 +214,7 @@
+     return;
+   g_type_class_unref (g_type_class_ref (GTK_TYPE_WINDOW));
+   g_type_class_unref (g_type_class_ref (GTK_TYPE_COMBO_BOX));
++  g_type_class_unref (g_type_class_ref (GTK_TYPE_CHECK_BUTTON));
+   g_signal_add_emission_hook (g_signal_lookup ("show", GTK_TYPE_WIDGET), 0, show_hook, NULL, NULL);
+   g_signal_add_emission_hook (g_signal_lookup ("realize", GTK_TYPE_WIDGET), 0, realize_hook, NULL, NULL);
+ }
+diff --color -ru a/gtk4/theme/gtk-4.0/gtk-ment2k.css b/gtk4/theme/gtk-4.0/gtk-ment2k.css
+--- a/gtk4/theme/gtk-4.0/gtk-ment2k.css	2026-12-22 07:24:06.573437860 -0500
++++ b/gtk4/theme/gtk-4.0/gtk-ment2k.css	2026-12-22 07:26:43.916866166 -0500
+@@ -107,7 +107,7 @@
+ .response-area button.suggested-action,
+ window.dialog .response-area button.suggested-action {
+   border: 1px solid @w2k_frame;
+-  box-shadow: inset 1px 1px @border_bright, inset -1px -1px @border_dark, inset -2px -2px @border_shade;
++  box-shadow: inset -2px -2px @border_shade, inset 1px 1px @border_bright, inset -1px -1px @border_dark;   /* last paints on top: dark corners */
+   background-color: @button_bg_color;
+   background-image: none;
+   color: @button_text_color; }
+@@ -863,7 +863,7 @@
+ dialog.alert .response-area > button.suggested-action,
+ dialog.alert .response-area > button.default {
+   border: 1px solid @w2k_frame;
+-  box-shadow: inset 1px 1px @border_bright, inset -1px -1px @border_dark, inset -2px -2px @border_shade;
++  box-shadow: inset -2px -2px @border_shade, inset 1px 1px @border_bright, inset -1px -1px @border_dark;   /* last paints on top: dark corners */
+   background-color: @button_bg_color;
+   color: @button_text_color; }
+ window.messagedialog .response-area > button.destructive-action,
+diff --color -ru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 07:24:06.562437640 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 07:26:43.919025222 -0500
+@@ -40,9 +40,9 @@
+ button:active, button:checked {
+   border-color: #404040 #ffffff #ffffff #404040;
+   box-shadow: inset 1px 1px #808080, inset -1px -1px #d4d0c8; }
+-button.default {
++button.default {   /* GTK paints inset shadows in list order (last on top): Win2K's dark edge wins the corners */
+   border: 1px solid #000000;
+-  box-shadow: inset 1px 1px #ffffff, inset -1px -1px #404040, inset -2px -2px #808080; }
++  box-shadow: inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #404040; }
+ button.default:active {
+   border: 1px solid #000000; box-shadow: inset 1px 1px #808080, inset -1px -1px #808080; }
+ .dialog-action-area button, buttonbox > button.text-button, messagedialog .dialog-action-area button {

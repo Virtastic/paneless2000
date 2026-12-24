@@ -1,0 +1,27 @@
+    1 Effects
+    3 DISPLAY.HLP
+    4 The specified file does not contain any icons.
+    5 The specified file does not contain any icons.
+    6 The path %s is invalid.\n\nPlease type a valid path name.    \n
+    8 \n\nTo use font smoothing, your display's color palette must be set to either High Color or True Color.\n (You can change your color palette by using the settings tab.)
+    9 \n\nTo use high-color icons, your display's color palette must be set to either High Color or True Color.\nTo change your color palette, click the Settings tab.
+   10  (full)
+   11  (empty)
+   12 My Computer
+   13 My Network Places
+   14 Recycle Bin (full)
+   16 Recycle Bin (empty)
+   18 Recycle Bin
+   19 Use &large icons
+   20 Your display is currently configured for 256 colors or fewer.
+   21 Icon Files*.ico;*.exe;*.dllPrograms (*.exe)*.exeLibraries (*.dll)*.dllIcons (*.ico)*.icoAll Files (*.*)*.*
+   22  - Invalid Path
+   23 PLUS!.HLP
+   24 My Documents
+   25 Internet Explorer
+   26 Directory
+   27 Effects
+   28 Fade effect
+   29 Scroll effect
+   30 ClearType
+   31 Standard

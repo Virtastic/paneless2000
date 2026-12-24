@@ -1,0 +1,1309 @@
+{
+ "binary": "access.cpl",
+ "dialogs": {
+  "201": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "Use StickyKeys if you want to use Shift, Ctrl, or Alt key by pressing one key at a time.",
+      "",
+      "Use FilterKeys if you want Windows to ignore brief or repeated keystrokes, or slow the repeat rate.",
+      "",
+      "Use ToggleKeys if you want to hear tones when pressing Caps Lock, Num Lock, and Scroll Lock."
+     ],
+     "text": null
+    },
+    "1000": {
+     "cls": "BUTTON",
+     "context": "IDH_SHOW_KEYBOARD_HELP",
+     "help_id": 2009,
+     "hlp": "access.hlp",
+     "label": "Sho&w extra keyboard help in programs",
+     "style": 1342242819,
+     "text": "Specifies that programs display extra Help about using the keyboard if it is available."
+    },
+    "1031": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_ENABLE",
+     "help_id": 1225,
+     "hlp": "access.hlp",
+     "label": "&Use StickyKeys",
+     "style": 1342242819,
+     "text": "Turns on StickyKeys, which allows you to press the CTRL, ALT, SHIFT,  or Windows logo keys and have them remain active until the next time you press a key other than CTRL, ALT,  SHIFT,  or Windows logo keys. This is useful for people who have difficulty pressing two keys simultaneously."
+    },
+    "1032": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_SETTINGS",
+     "help_id": 1240,
+     "hlp": "access.hlp",
+     "label": "&Settings...",
+     "style": 1342242816,
+     "text": "Click to change StickyKeys settings."
+    },
+    "1033": {
+     "cls": "BUTTON",
+     "context": "IDH_TOGGLEKEYS_SETTINGS",
+     "help_id": 1265,
+     "hlp": "access.hlp",
+     "label": "Setti&ngs...",
+     "style": 1342242816,
+     "text": "Click to change ToggleKeys settings."
+    },
+    "1042": {
+     "cls": "BUTTON",
+     "context": "IDH_TOGGLEKEYS_ENABLE",
+     "help_id": 1255,
+     "hlp": "access.hlp",
+     "label": "Use &ToggleKeys",
+     "style": 1342242819,
+     "text": "Turns on ToggleKeys, which instructs your computer to play a high-pitched sound when the CAPS LOCK, SCROLL LOCK, or NUM LOCK keys are switched on and a low-pitched sound when any of those keys are switched off."
+    },
+    "1050": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_SETTINGS",
+     "help_id": 1070,
+     "hlp": "access.hlp",
+     "label": "S&ettings...",
+     "style": 1342242816,
+     "text": "Click to change FilterKeys settings."
+    },
+    "1055": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_ENABLE",
+     "help_id": 1035,
+     "hlp": "access.hlp",
+     "label": "Use &FilterKeys",
+     "style": 1342242819,
+     "text": "Turns on FilterKeys, which instructs your keyboard to ignore brief or repeated keystrokes. You can also adjust the keyboard repeat rate, which is the rate at which a key repeats when you hold it down."
+    },
+    "1083": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_ENABLE",
+     "help_id": 1225,
+     "hlp": "access.hlp",
+     "label": "StickyKeys",
+     "style": 1342177287,
+     "text": "Turns on StickyKeys, which allows you to press the CTRL, ALT, SHIFT,  or Windows logo keys and have them remain active until the next time you press a key other than CTRL, ALT,  SHIFT,  or Windows logo keys. This is useful for people who have difficulty pressing two keys simultaneously."
+    },
+    "1084": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_ENABLE",
+     "help_id": 1035,
+     "hlp": "access.hlp",
+     "label": "FilterKeys",
+     "style": 1342177287,
+     "text": "Turns on FilterKeys, which instructs your keyboard to ignore brief or repeated keystrokes. You can also adjust the keyboard repeat rate, which is the rate at which a key repeats when you hold it down."
+    },
+    "1085": {
+     "cls": "BUTTON",
+     "context": "IDH_TOGGLEKEYS_ENABLE",
+     "help_id": 1255,
+     "hlp": "access.hlp",
+     "label": "ToggleKeys",
+     "style": 1342177287,
+     "text": "Turns on ToggleKeys, which instructs your computer to play a high-pitched sound when the CAPS LOCK, SCROLL LOCK, or NUM LOCK keys are switched on and a low-pitched sound when any of those keys are switched off."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Keyboard"
+  },
+  "202": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "Use SoundSentry if you want Windows to generate visual warnings when your system makes a sound.",
+      "",
+      "Use ShowSounds to tell your programs to display captions for the speech and sounds they make."
+     ],
+     "text": null
+    },
+    "1077": {
+     "cls": "BUTTON",
+     "context": "IDH_SOUNDSENTRY_ENABLE",
+     "help_id": 1195,
+     "hlp": "access.hlp",
+     "label": "Use &SoundSentry",
+     "style": 1342242819,
+     "text": "Turns on SoundSentry, which instructs your computer to flash part of your screen every time the system's built-in speaker plays a sound. You can specify which part of the screen flashes by clicking Settings."
+    },
+    "1078": {
+     "cls": "BUTTON",
+     "context": "IDH_SOUNDSENTRY_SETTINGS",
+     "help_id": 1205,
+     "hlp": "access.hlp",
+     "label": "S&ettings...",
+     "style": 1342242816,
+     "text": "Click to change SoundSentry settings."
+    },
+    "1079": {
+     "cls": "BUTTON",
+     "context": "IDH_SHOWSOUNDS_ENABLE",
+     "help_id": 1190,
+     "hlp": "access.hlp",
+     "label": "Use S&howSounds",
+     "style": 1342242819,
+     "text": "Turns on ShowSounds, which instructs programs that usually convey information only by sound also to provide all information visually, such as by displaying text captions or informative icons."
+    },
+    "1089": {
+     "cls": "BUTTON",
+     "context": "IDH_SOUNDSENTRY_ENABLE",
+     "help_id": 1195,
+     "hlp": "access.hlp",
+     "label": "SoundSentry",
+     "style": 1342177287,
+     "text": "Turns on SoundSentry, which instructs your computer to flash part of your screen every time the system's built-in speaker plays a sound. You can specify which part of the screen flashes by clicking Settings."
+    },
+    "1090": {
+     "cls": "BUTTON",
+     "context": "IDH_SHOWSOUNDS_ENABLE",
+     "help_id": 1190,
+     "hlp": "access.hlp",
+     "label": "ShowSounds",
+     "style": 1342177287,
+     "text": "Turns on ShowSounds, which instructs programs that usually convey information only by sound also to provide all information visually, such as by displaying text captions or informative icons."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Sound"
+  },
+  "203": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Automatic reset",
+      "&minutes",
+      "Notification",
+      "SerialKey devices",
+      "",
+      "SerialKey devices allow alternative access to keyboard and mouse features.",
+      "Administrative options"
+     ],
+     "text": null
+    },
+    "1010": {
+     "cls": "BUTTON",
+     "context": "IDH_SERIALKEYS_ENABLE",
+     "help_id": 1175,
+     "hlp": "access.hlp",
+     "label": "S&upport SerialKey devices",
+     "style": 1342242819,
+     "text": "Turns on SerialKeys support so you can attach an alternative input device (also called an augmentative communication device) to your computer's serial port. This feature is designed for people who are unable to use the computer's standard keyboard and mouse."
+    },
+    "1036": {
+     "cls": "BUTTON",
+     "label": "App&ly changes to this Windows session only",
+     "style": 1073807363
+    },
+    "1037": {
+     "cls": "BUTTON",
+     "context": "IDH_ACCESS_TIMEOUT",
+     "help_id": 1015,
+     "hlp": "access.hlp",
+     "label": "&Turn off accessibility features after idle for:",
+     "style": 1342242819,
+     "text": "Turns off StickyKeys, SoundSentry, MouseKeys, FilterKeys, ToggleKeys, and High Contrast after your computer has been idle for a specified period of time. The SerialKeys devices feature is not turned off.\nThis setting is useful if more than one person uses the same computer."
+    },
+    "1038": {
+     "cls": "COMBOBOX",
+     "context": "IDH_ACCESS_TIMEOUT",
+     "help_id": 1015,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "&minutes",
+     "prev_labels": [
+      "&minutes"
+     ],
+     "style": 1344339971,
+     "text": "Turns off StickyKeys, SoundSentry, MouseKeys, FilterKeys, ToggleKeys, and High Contrast after your computer has been idle for a specified period of time. The SerialKeys devices feature is not turned off.\nThis setting is useful if more than one person uses the same computer."
+    },
+    "1039": {
+     "cls": "BUTTON",
+     "context": "IDH_ACCESS_CONFIRMHOTKEY",
+     "help_id": 1000,
+     "hlp": "access.hlp",
+     "label": "&Give warning message when turning a feature on",
+     "style": 1342242819,
+     "text": "Displays a confirmation message every time you use a shortcut key to turn an accessibility feature on or off. This is useful for alerting people who might turn on a feature accidentally."
+    },
+    "1040": {
+     "cls": "BUTTON",
+     "context": "IDH_ACCESS_SOUNDONHOTKEY",
+     "help_id": 1010,
+     "hlp": "access.hlp",
+     "label": "Make a &sound when turning a feature on or off",
+     "style": 1342242819,
+     "text": "Plays a confirmation sound every time you use a shortcut key to turn an accessibility feature on or off. This is useful for alerting people who might turn on a feature accidentally."
+    },
+    "1041": {
+     "cls": "BUTTON",
+     "context": "IDH_SERIALKEYS_SETTINGS",
+     "help_id": 1185,
+     "hlp": "access.hlp",
+     "label": "S&ettings...",
+     "style": 1342242816,
+     "text": "Click to change SerialKeys settings. These settings define how Windows will connect to and communicate with your alternative input device."
+    },
+    "1118": {
+     "cls": "BUTTON",
+     "context": "IDH_APPLY_LOGON",
+     "help_id": 2010,
+     "hlp": "access.hlp",
+     "label": "Apply all settings to l&ogon desktop",
+     "style": 1342242819,
+     "text": "Applies the Accessibility Options selected at login for this user."
+    },
+    "1119": {
+     "cls": "BUTTON",
+     "context": "IDH_APPLY_NEWUSER",
+     "help_id": 2011,
+     "hlp": "access.hlp",
+     "label": "Apply all settings to &defaults for new users",
+     "style": 1342242819,
+     "text": "Applies the Accessibility Options selected as defaults for new users."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "General"
+  },
+  "204": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Use this option if you want Windows to use colors and fonts designed for easy reading."
+     ],
+     "text": null
+    },
+    "1030": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "1034": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_ENABLE",
+     "help_id": 1115,
+     "hlp": "access.hlp",
+     "label": "&Use High Contrast",
+     "style": 1342242819,
+     "text": "Instructs programs to change the color scheme to the one specified in the Settings dialog box instead of using program-specific colors and to increase legibility whenever possible."
+    },
+    "1035": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_SETTINGS",
+     "help_id": 1125,
+     "hlp": "access.hlp",
+     "label": "&Settings...",
+     "style": 1342242816,
+     "text": "Click to change High Contrast settings."
+    },
+    "1094": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_ENABLE",
+     "help_id": 1115,
+     "hlp": "access.hlp",
+     "label": "High Contrast",
+     "style": 1342177287,
+     "text": "Instructs programs to change the color scheme to the one specified in the Settings dialog box instead of using program-specific colors and to increase legibility whenever possible."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Display"
+  },
+  "205": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "Use MouseKeys if you want to control the pointer with the numeric keypad on your keyboard."
+     ],
+     "text": null
+    },
+    "1003": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_SETTINGS",
+     "help_id": 1155,
+     "hlp": "access.hlp",
+     "label": "&Settings...",
+     "style": 1342242816,
+     "text": "Click to change MouseKeys settings."
+    },
+    "1081": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_ENABLE",
+     "help_id": 1135,
+     "hlp": "access.hlp",
+     "label": "Use &MouseKeys",
+     "style": 1342242819,
+     "text": "Turns on MouseKeys, which enables you to use the numeric keypad to move the mouse pointer and to click, double-click, and drag."
+    },
+    "1095": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_ENABLE",
+     "help_id": 1135,
+     "hlp": "access.hlp",
+     "label": "MouseKeys",
+     "style": 1342177287,
+     "text": "Turns on MouseKeys, which enables you to use the numeric keypad to move the mouse pointer and to click, double-click, and drag."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Mouse"
+  },
+  "206": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "The shortcut for StickyKeys is:  Press the <Shift> key five times."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1007": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_SOUND",
+     "help_id": 1245,
+     "hlp": "access.hlp",
+     "label": "&Make sounds when modifier key is pressed",
+     "style": 1342242819,
+     "text": "Plays unique tones that indicate when a modifier key (CTRL, ALT, SHIFT, or Windows logo key) is pressed, locked, or released."
+    },
+    "1011": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_STATUS",
+     "help_id": 1250,
+     "hlp": "access.hlp",
+     "label": "&Show StickyKeys status on screen",
+     "style": 1342242819,
+     "text": "Displays a status indicator for StickyKeys on the taskbar when StickyKeys is active."
+    },
+    "1043": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_HOTKEY",
+     "help_id": 1230,
+     "hlp": "access.hlp",
+     "label": "&Use shortcut",
+     "style": 1342242819,
+     "text": "Specifies that you can switch StickyKeys on or off by pressing the SHIFT key five times."
+    },
+    "1044": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_LOCK",
+     "help_id": 1235,
+     "hlp": "access.hlp",
+     "label": "&Press modifier key twice to lock",
+     "style": 1342251011,
+     "text": "Specifies that when you press the CTRL, ALT, SHIFT, or Windows logo key twice in a row, the key remains active until you press the same key again."
+    },
+    "1045": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_2KEYS",
+     "help_id": 1220,
+     "hlp": "access.hlp",
+     "label": "&Turn StickyKeys off if two keys are pressed at once",
+     "style": 1342251011,
+     "text": "Turns off StickyKeys if you press a modifier key (CTRL, ALT, SHIFT, or Windows logo key) and a nonmodifier key simultaneously. This is useful if more than one person uses the same computer."
+    },
+    "1098": {
+     "cls": "BUTTON",
+     "context": "IDH_STICKYKEYS_HOTKEY",
+     "help_id": 1230,
+     "hlp": "access.hlp",
+     "label": "Keyboard shortcut",
+     "style": 1342177287,
+     "text": "Specifies that you can switch StickyKeys on or off by pressing the SHIFT key five times."
+    },
+    "1099": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "Options",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "1100": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "Notification",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Settings for StickyKeys"
+  },
+  "207": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "The shortcut for FilterKeys is:  \nHold down <Right Shift> for eight seconds.",
+      "&Click and type here to test FilterKey settings:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1046": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_HOTKEY",
+     "help_id": 1040,
+     "hlp": "access.hlp",
+     "label": "&Use shortcut",
+     "style": 1342242819,
+     "text": "Specifies that you can switch FilterKeys on or off by holding down the right SHIFT key for 8 to 16 seconds."
+    },
+    "1047": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_BOUNCEKEYS",
+     "help_id": 1075,
+     "hlp": "access.hlp",
+     "label": "Ign&ore repeated keystrokes",
+     "style": 1342373897,
+     "text": "Specifies whether to ignore a repeated keystroke.  Click Settings to adjust the time a key must be held down before it registers as a keystroke.\nThis feature, also called BounceKeys, is useful for people who might unintentionally cause a key to bounce when pressed or released due to involuntary hand movements."
+    },
+    "1048": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_REPEATKEYS",
+     "help_id": 1065,
+     "hlp": "access.hlp",
+     "label": "Ig&nore quick keystrokes and slow down the repeat rate",
+     "style": 1342186505,
+     "text": "Instructs your computer to ignore a key that is pressed only briefly.  To adjust how long a key must be pressed before the keystroke is accepted, click Settings.\n\nThese features, sometimes referred to as RepeatKeys or SlowKeys, are useful for people who might press a key unintentionally because of involuntary hand movements."
+    },
+    "1049": {
+     "cls": "EDIT",
+     "context": "IDH_FILTERKEYS_TESTBOX",
+     "help_id": 1105,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "&Click and type here to test FilterKey settings:",
+     "prev_labels": [
+      "&Click and type here to test FilterKey settings:"
+     ],
+     "style": 1350762624,
+     "text": "Provides an area for you to test the keyboard settings."
+    },
+    "1059": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_SETTINGS",
+     "help_id": 1070,
+     "hlp": "access.hlp",
+     "label": "&Settings...",
+     "style": 1342373888,
+     "text": "Click to change FilterKeys settings."
+    },
+    "1066": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_SETTINGS",
+     "help_id": 1025,
+     "hlp": "access.hlp",
+     "label": "S&ettings...",
+     "style": 1342373888,
+     "text": "Click to change FilterKeys settings."
+    },
+    "1069": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_BEEPONKEYPRESS",
+     "help_id": 1020,
+     "hlp": "access.hlp",
+     "label": "&Beep when keys pressed or accepted",
+     "style": 1342242819,
+     "text": "Sounds a beep when you press a key and another beep when the keystroke is accepted."
+    },
+    "1070": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_SPAWNSTATUSAPP",
+     "help_id": 1090,
+     "hlp": "access.hlp",
+     "label": "S&how FilterKey status on screen",
+     "style": 1342242819,
+     "text": "Displays a status indicator for FilterKeys on the taskbar when FilterKeys is turned on."
+    },
+    "1106": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_HOTKEY",
+     "help_id": 1040,
+     "hlp": "access.hlp",
+     "label": "Keyboard shortcut",
+     "style": 1342177287,
+     "text": "Specifies that you can switch FilterKeys on or off by holding down the right SHIFT key for 8 to 16 seconds."
+    },
+    "1107": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "Filter options",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "1108": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "Notification ",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Settings for FilterKeys"
+  },
+  "208": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "The shortcut for ToggleKeys is:  \nHold down <Num Lock> for five seconds."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1076": {
+     "cls": "BUTTON",
+     "label": "Use &shortcut",
+     "style": 1342242819
+    },
+    "1101": {
+     "cls": "BUTTON",
+     "label": "Keyboard shortcut",
+     "style": 1342177287
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [],
+   "title": "Settings for ToggleKeys"
+  },
+  "209": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Short",
+      "Long",
+      "Short",
+      "Long",
+      "Short",
+      "Long",
+      "&Test area:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1021": {
+     "cls": "EDIT",
+     "context": "IDH_FILTERKEYS_TEST1",
+     "help_id": 1095,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "&Test area:",
+     "prev_labels": [
+      "&Test area:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a place for you to test RepeatKeys and SlowKeys settings."
+    },
+    "1060": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_NO_REPEAT",
+     "help_id": 1055,
+     "hlp": "access.hlp",
+     "label": "&No keyboard repeat",
+     "style": 1342308361,
+     "text": "Specifies not to repeat keystrokes when a key is held down. When FilterKeys is turned on, this option overrides the settings in the Keyboard Properties dialog box."
+    },
+    "1061": {
+     "cls": "BUTTON",
+     "context": "IDH_FILTERKEYS_SLOW",
+     "help_id": 1085,
+     "hlp": "access.hlp",
+     "label": "&Slow down keyboard repeat rates",
+     "style": 1342177289,
+     "text": "Specifies to repeat keystrokes when a key is held down. When FilterKeys is turned on, the repeat delay and repeat rate you select here override the settings in the Keyboard Properties dialog box."
+    },
+    "1062": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_FILTERKEYS_DELAY",
+     "help_id": 1030,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "Long",
+     "prev_labels": [
+      "seconds",
+      "Repeat &delay:",
+      "Short",
+      "Long"
+     ],
+     "style": 1342242817,
+     "text": "Adjusts the time that elapses before a character begins repeating when you hold down a key. When FilterKeys is turned on, this option overrides the settings in the Keyboard Properties dialog box."
+    },
+    "1063": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_FILTERKEYS_RATE",
+     "help_id": 1060,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "Long",
+     "prev_labels": [
+      "seconds",
+      "Repeat &rate:",
+      "Short",
+      "Long"
+     ],
+     "style": 1342242817,
+     "text": "Adjusts the speed at which a character repeats when you hold down a key. When FilterKeys is turned on, this option overrides the settings in the Keyboard Properties dialog box."
+    },
+    "1064": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_FILTERKEYS_KEYSPEED",
+     "help_id": 1050,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "Long",
+     "prev_labels": [
+      "seconds",
+      "&Keys must be held down for:",
+      "Short",
+      "Long"
+     ],
+     "style": 1342242817,
+     "text": "Adjusts the amount of time you have to hold down a key before it is accepted as a valid keystroke. If a key is pressed for a shorter time, it is ignored."
+    },
+    "1065": {
+     "cls": "EDIT",
+     "context": "IDH_REPEAT_DELAY",
+     "help_id": 1031,
+     "hlp": "access.hlp",
+     "label": "",
+     "style": 1350633600,
+     "text": "Displays the amount of time that elapses before a character begins repeating when you hold down a key."
+    },
+    "1067": {
+     "cls": "EDIT",
+     "context": "IDH_REPEAT_RATE",
+     "help_id": 1067,
+     "hlp": "access.hlp",
+     "label": "",
+     "style": 1350633600,
+     "text": "Displays the speed at which a character repeats when you hold down a key."
+    },
+    "1068": {
+     "cls": "EDIT",
+     "context": "IDH_VALID_KEY_TIME",
+     "help_id": 1068,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "SlowKeys",
+     "prev_labels": [
+      "SlowKeys"
+     ],
+     "style": 1350633600,
+     "text": "Displays the amount of time you have to hold down a key before it is accepted as a valid keystroke. If a key is pressed for a shorter time, it is ignored."
+    },
+    "1086": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Override settings on the Keyboard control panel:",
+     "style": 1342308352,
+     "text": null
+    },
+    "1104": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "RepeatKeys",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "1105": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "SlowKeys",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "1109": {
+     "cls": "STATIC",
+     "context": "IDH_REPEAT_DELAY",
+     "help_id": 1031,
+     "hlp": "access.hlp",
+     "label": "seconds",
+     "style": 1342308352,
+     "text": "Displays the amount of time that elapses before a character begins repeating when you hold down a key."
+    },
+    "1110": {
+     "cls": "STATIC",
+     "context": "IDH_REPEAT_RATE",
+     "help_id": 1067,
+     "hlp": "access.hlp",
+     "label": "seconds",
+     "style": 1342308352,
+     "text": "Displays the speed at which a character repeats when you hold down a key."
+    },
+    "1111": {
+     "cls": "STATIC",
+     "context": "IDH_REPEAT_DELAY",
+     "help_id": 1031,
+     "hlp": "access.hlp",
+     "label": "Repeat &delay:",
+     "style": 1342308352,
+     "text": "Displays the amount of time that elapses before a character begins repeating when you hold down a key."
+    },
+    "1112": {
+     "cls": "STATIC",
+     "context": "IDH_REPEAT_RATE",
+     "help_id": 1067,
+     "hlp": "access.hlp",
+     "label": "Repeat &rate:",
+     "style": 1342308352,
+     "text": "Displays the speed at which a character repeats when you hold down a key."
+    },
+    "1113": {
+     "cls": "STATIC",
+     "context": "IDH_VALID_KEY_TIME",
+     "help_id": 1068,
+     "hlp": "access.hlp",
+     "label": "&Keys must be held down for:",
+     "style": 1342308352,
+     "text": "Displays the amount of time you have to hold down a key before it is accepted as a valid keystroke. If a key is pressed for a shorter time, it is ignored."
+    },
+    "1114": {
+     "cls": "STATIC",
+     "context": "IDH_VALID_KEY_TIME",
+     "help_id": 1068,
+     "hlp": "access.hlp",
+     "label": "seconds",
+     "style": 1342308352,
+     "text": "Displays the amount of time you have to hold down a key before it is accepted as a valid keystroke. If a key is pressed for a shorter time, it is ignored."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Advanced Settings for FilterKeys"
+  },
+  "210": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "The shortcut for MouseKeys is:  \nPress <Left Alt+Left Shift+Num Lock>",
+      "",
+      "&Top speed:",
+      "Low",
+      "High",
+      "&Acceleration:",
+      "Slow",
+      "Fast",
+      "Use MouseKeys when NumLock is:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_HOTKEY",
+     "help_id": 1140,
+     "hlp": "access.hlp",
+     "label": "&Use shortcut",
+     "style": 1342242819,
+     "text": "Specifies that you can switch MouseKeys on or off by pressing left ALT+left SHIFT+NUM LOCK."
+    },
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_USEMODIFIERKEYS",
+     "help_id": 1165,
+     "hlp": "access.hlp",
+     "label": "&Hold down Ctrl to speed up and Shift to slow down",
+     "style": 1342242819,
+     "text": "Specifies that you can use the SHIFT and CTRL keys to temporarily slow down or speed up mouse pointer movement when you are using MouseKeys. To move the pointer slowly, hold down the SHIFT key while you press the MouseKeys direction keys. To move the pointer quickly, hold down the CTRL key while you press the MouseKeys direction keys."
+    },
+    "1004": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_SPAWNSTATUSAPP",
+     "help_id": 1160,
+     "hlp": "access.hlp",
+     "label": "&Show MouseKey status on screen",
+     "style": 1342242819,
+     "text": "Displays a status indicator for MouseKeys on the taskbar."
+    },
+    "1018": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_NUMLOCKMODE",
+     "help_id": 1150,
+     "hlp": "access.hlp",
+     "label": "O&n",
+     "style": 1342177289,
+     "text": "Specifies whether the NUM LOCK setting must be on or off for the numeric keypad to function as MouseKeys. This enables you to switch between MouseKeys and standard keypad operation by pressing NUM LOCK.\nIf you also use the numeric keypad for data entry, click Off. If you use the numeric keypad for navigation and for the INSERT and DELETE keys, click On."
+    },
+    "1019": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_NUMLOCKMODE",
+     "help_id": 1150,
+     "hlp": "access.hlp",
+     "label": "Of&f",
+     "style": 1342177289,
+     "text": "Specifies whether the NUM LOCK setting must be on or off for the numeric keypad to function as MouseKeys. This enables you to switch between MouseKeys and standard keypad operation by pressing NUM LOCK.\nIf you also use the numeric keypad for data entry, click Off. If you use the numeric keypad for navigation and for the INSERT and DELETE keys, click On."
+    },
+    "1096": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSEKEYS_HOTKEY",
+     "help_id": 1140,
+     "hlp": "access.hlp",
+     "label": "Keyboard shortcut",
+     "style": 1342177287,
+     "text": "Specifies that you can switch MouseKeys on or off by pressing left ALT+left SHIFT+NUM LOCK."
+    },
+    "1097": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 1270,
+     "hlp": "access.hlp",
+     "images": [
+      "access-bm0.bmp"
+     ],
+     "label": "Pointer speed",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the specific item you want information about."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "603": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_MOUSEKEYS_MAXSPEED",
+     "help_id": 1145,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "High",
+     "prev_labels": [
+      "Pointer speed",
+      "&Top speed:",
+      "Low",
+      "High"
+     ],
+     "style": 1342242817,
+     "text": "Specifies the maximum speed at which the mouse pointer moves when you hold down a MouseKeys direction key."
+    },
+    "604": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_MOUSEKEYS_ACCELERATION",
+     "help_id": 1130,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "Fast",
+     "prev_labels": [
+      "&Acceleration:",
+      "Slow",
+      "Fast"
+     ],
+     "style": 1342242817,
+     "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed when you hold down a MouseKeys direction key."
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Settings for MouseKeys"
+  },
+  "211": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Warning for &windowed programs",
+      "Warning for &full screen text programs"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1016": {
+     "cls": "COMBOBOX",
+     "context": "users_userlist_userlist",
+     "help_id": 1210,
+     "hlp": "users.hlp",
+     "label": "",
+     "prev_label": "Warning for &full screen text programs",
+     "prev_labels": [
+      "Warning for &full screen text programs"
+     ],
+     "style": 1344339971,
+     "text": "Lists all the user accounts on this computer, and the domain and group to which each user account belongs."
+    },
+    "1080": {
+     "cls": "COMBOBOX",
+     "context": "IDH_SOUNDSENTRY_WINDOWED",
+     "help_id": 1215,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "Warning for &windowed programs",
+     "prev_labels": [
+      "Choose the visual warning for sounds made by the following types of programs:",
+      "Warning for &windowed programs"
+     ],
+     "style": 1344339971,
+     "text": "Specifies which part of the screen will flash when a program in a window plays a sound on the system's built-in speaker."
+    },
+    "1086": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Choose the visual warning for sounds made by the following types of programs:",
+     "style": 1342308352,
+     "text": null
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Settings for SoundSentry"
+  },
+  "212": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "The shortcut for High Contrast is:  \nPress <Left Alt+Left Shift+Print Screen>.",
+      "Select an appearance scheme for High Contrast use:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1071": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_HOTKEY",
+     "help_id": 1120,
+     "hlp": "access.hlp",
+     "label": "&Use shortcut",
+     "style": 1342242819,
+     "text": "Specifies that you can switch between the High Contrast color scheme and the original color scheme."
+    },
+    "1072": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_DEFAULTSCHEME",
+     "help_id": 1110,
+     "hlp": "access.hlp",
+     "label": "&White on black",
+     "style": 1342177289,
+     "text": "Specifies which color scheme you want to use when you turn on High Contrast. If you created a custom high-contrast color scheme in the Display Properties dialog box, you can click it in the list of custom color schemes."
+    },
+    "1073": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_DEFAULTSCHEME",
+     "help_id": 1110,
+     "hlp": "access.hlp",
+     "label": "&Black on white",
+     "style": 1342177289,
+     "text": "Specifies which color scheme you want to use when you turn on High Contrast. If you created a custom high-contrast color scheme in the Display Properties dialog box, you can click it in the list of custom color schemes."
+    },
+    "1074": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_DEFAULTSCHEME",
+     "help_id": 1110,
+     "hlp": "access.hlp",
+     "label": "&Custom",
+     "style": 1342177289,
+     "text": "Specifies which color scheme you want to use when you turn on High Contrast. If you created a custom high-contrast color scheme in the Display Properties dialog box, you can click it in the list of custom color schemes."
+    },
+    "1075": {
+     "cls": "COMBOBOX",
+     "context": "IDH_HIGHCONTRAST_DEFAULTSCHEME",
+     "help_id": 1110,
+     "hlp": "access.hlp",
+     "label": "",
+     "style": 1344340227,
+     "text": "Specifies which color scheme you want to use when you turn on High Contrast. If you created a custom high-contrast color scheme in the Display Properties dialog box, you can click it in the list of custom color schemes."
+    },
+    "1102": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_HOTKEY",
+     "help_id": 1120,
+     "hlp": "access.hlp",
+     "label": "Keyboard shortcut",
+     "style": 1342177287,
+     "text": "Specifies that you can switch between the High Contrast color scheme and the original color scheme."
+    },
+    "1103": {
+     "cls": "BUTTON",
+     "context": "IDH_HIGHCONTRAST_DEFAULTSCHEME",
+     "help_id": 1110,
+     "hlp": "access.hlp",
+     "label": "High Contrast color scheme",
+     "style": 1342177287,
+     "text": "Specifies which color scheme you want to use when you turn on High Contrast. If you created a custom high-contrast color scheme in the Display Properties dialog box, you can click it in the list of custom color schemes."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Settings for High Contrast"
+  },
+  "214": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Serial port:",
+      "&Baud rate:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1013": {
+     "cls": "COMBOBOX",
+     "context": "IDH_SERIALKEYS_SERIAL",
+     "help_id": 1180,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "&Serial port:",
+     "prev_labels": [
+      "Choose the port where you connect an alternative input device.",
+      "&Serial port:"
+     ],
+     "style": 1344339971,
+     "text": "Shows the port you are attaching the alternative input device to."
+    },
+    "1082": {
+     "cls": "COMBOBOX",
+     "context": "IDH_SERIALKEYS_BAUD",
+     "help_id": 1170,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "&Baud rate:",
+     "prev_labels": [
+      "&Baud rate:"
+     ],
+     "style": 1344339971,
+     "text": "Shows the baud rate for your alternative input device."
+    },
+    "1086": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Choose the port where you connect an alternative input device.",
+     "style": 1342308352,
+     "text": null
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Settings for SerialKeys"
+  },
+  "217": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Short",
+      "Long",
+      "&Test area:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1056": {
+     "cls": "EDIT",
+     "help_id": 1056,
+     "label": "",
+     "prev_label": "&Ignore keystrokes repeated faster than:",
+     "prev_labels": [
+      "&Ignore keystrokes repeated faster than:"
+     ],
+     "style": 1350633600,
+     "text": null,
+     "unresolved": true
+    },
+    "1057": {
+     "cls": "msctls_trackbar32",
+     "help_id": 1045,
+     "label": "",
+     "prev_label": "Short",
+     "prev_labels": [
+      "seconds",
+      "Short"
+     ],
+     "style": 1342242817,
+     "text": null,
+     "unresolved": true
+    },
+    "1058": {
+     "cls": "EDIT",
+     "context": "IDH_FILTERKEYS_TESTBOX",
+     "help_id": 1100,
+     "hlp": "access.hlp",
+     "label": "",
+     "prev_label": "&Test area:",
+     "prev_labels": [
+      "Long",
+      "&Test area:"
+     ],
+     "style": 1350631552,
+     "text": "Provides an area for you to test the keyboard settings."
+    },
+    "1087": {
+     "cls": "STATIC",
+     "help_id": 1056,
+     "label": "&Ignore keystrokes repeated faster than:",
+     "style": 1342308352,
+     "text": null,
+     "unresolved": true
+    },
+    "1088": {
+     "cls": "STATIC",
+     "help_id": 1056,
+     "label": "seconds",
+     "style": 1342308352,
+     "text": null,
+     "unresolved": true
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xbc0"
+   ],
+   "title": "Advanced Settings for FilterKeys"
+  }
+ },
+ "module": "access"
+}

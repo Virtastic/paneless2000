@@ -1,0 +1,52 @@
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/bluetooth.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/bluetooth.py
+@@ -241,9 +241,6 @@
+         for w in (self.disc, self.pairable, self.powered):
+             w.connect('toggled', self._dirty)
+         self.alias.connect('changed', self._dirty)
+-        adv = Gtk.Box()
+-        adv.pack_end(button('Ad_vanced...', self.on_advanced), False, False, 0)
+-        o.pack_end(adv, False, False, 0)
+ 
+         # ---- Hardware tab
+         h = self.page('Hardware')
+@@ -327,6 +324,7 @@
+                 d = self.selected()
+                 m = common.popup_menu([
+                     ('Dis_connect' if d.connected else '_Connect', lambda: self.toggle_conn(d)),
++                    ('_Send a File...', lambda: self.on_send(d)),
+                     None, ('_Remove', self.on_remove), None,
+                     ('P_roperties', self.on_props, True, True)])
+                 m.attach_to_widget(self)
+@@ -388,16 +386,25 @@
+         if not self.buttons['Apply'].get_sensitive() or self.on_apply():
+             self.destroy()
+ 
+-    def on_advanced(self):
+-        advanced_manager(self)
++    def on_send(self, d):
++        send_file(self, d)
+ 
+ 
+-def advanced_manager(parent=None):
+-    """Blueman's manager as the 'Advanced' fallback (it needs blueman-applet running)."""
++def send_file(parent, d):
++    """Pick files with the common Open box and hand them to blueman's sender (it needs blueman-applet running)."""
++    c = Gtk.FileChooserDialog(title='Send a File to %s' % d.name, transient_for=parent, modal=True,
++                              action=Gtk.FileChooserAction.OPEN, select_multiple=True)
++    c.add_buttons('_Open', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
++    c.set_default_response(Gtk.ResponseType.OK)
++    files = c.get_filenames() if c.run() == Gtk.ResponseType.OK else []
++    c.destroy()
++    if not files:
++        return
+     if common.MOCK:
+-        return common.message(parent, 'blueman-manager would open here (mock mode).')
++        return common.message(parent, 'Send %s to %s' % (files, d.address))
+     common.spawn(['sh', '-c', 'pgrep -u "$(id -u)" -f blueman-applet >/dev/null || '
+-                              '(blueman-applet >/dev/null 2>&1 &); exec blueman-manager'])
++                              '(blueman-applet >/dev/null 2>&1 &); exec blueman-sendto "$@"',
++                  'sh', '--device=' + d.address] + files)
+ 
+ 
+ # ============================================================================ wizard

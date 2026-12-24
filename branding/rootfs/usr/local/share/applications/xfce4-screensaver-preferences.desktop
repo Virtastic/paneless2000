@@ -1,0 +1,13 @@
+# MENT2K branding override of /usr/share/applications/xfce4-screensaver-preferences.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Name=Screen Saver
+Comment=Changes the screen saver
+Icon=org.xfce.ScreenSaver
+Exec=xfce4-screensaver-preferences
+Terminal=false
+Type=Application
+Categories=GTK;Settings;DesktopSettings;X-XFCE-PersonalSettings;X-XFCE-SettingsDialog;
+OnlyShowIn=XFCE;
+StartupNotify=true
+X-XfcePluggable=true
+X-XfceHelpPage=screensaver

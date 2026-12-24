@@ -1,0 +1,50 @@
+{
+ "items": [
+  {
+   "title": "^Folder Options$",
+   "tab": "View",
+   "list": "Advanced settings",
+   "items": {
+    "display compressed files and folders with alternate color": "Specifies that compressed files and folders are displayed in a different color than files and folders that are not compressed.",
+    "display the full path in the address bar": "Specifies that the complete path of the open file or folder is displayed in the address bar of the window.",
+    "display the full path in title bar": "Specifies that the complete path of the open file or folder is displayed in the title bar of the window.",
+    "do not show hidden files and folders": "Specifies that hidden files do not appear in the list of files in this folder. Generally, hidden files are program or system files that should not be changed or deleted. To find out whether a file is designated as hidden, right-click the file, and then click Properties. Selecting this check box also reduces clutter in your folder windows.",
+    "files and folders": "Specifies various display options for file, folder, and desktop content.",
+    "hidden files and folders": "Specifies whether to hide or display files and folders that have the Hidden attribute.",
+    "hide file extensions for known file types": "Hides the three-letter file-name extensions for certain files, reducing clutter in folder windows.",
+    "hide protected operating system files (recommended)": "Specifies that operating system files do not appear in the list of files in this folder in order to protect them from being deleted or changed accidentally.",
+    "launch folder windows in a separate process": "Specifies that each folder is opened in a separate part of memory. When you open each folder in a separate part of memory, the stability of Windows 2000 can be increased. However, your computer's performance might decrease slightly.",
+    "remember each folder's view settings": "Specifies that the individual folder settings are retained whenever you close and then reopen the folder. When this box is not selected, all folder settings return to the default.",
+    "show my documents on the desktop": "Specifies that the My Documents folder is displayed on the desktop. My Documents is the default storage location for most documents that you create. My Documents also contains the My Pictures folder, which is the default storage location for your pictures and scanned images.",
+    "show hidden files and folders": "Specifies that hidden and system files appear in the list of files in Windows Explorer.",
+    "show pop-up description for folder and desktop items": "Specifies that a description of a selected folder or desktop item is displayed in a pop-up window. When you select this check box, the pop-up description appears even if Web content is not enabled on your desktop or in folders. If Web content is displayed in the folder, selecting this check box has no effect because the same information already appears in the left pane of the folder."
+   }
+  },
+  {
+   "title": "^Taskbar and Start Menu Properties$",
+   "tab": "Advanced",
+   "list": "Start Menu Settings",
+   "items": {
+    "display administrative tools": "Specifies whether to add the Administrative Tools menu to the Programs menu",
+    "display favorites": "Specifies whether to add the Favorites menu to the Start menu.",
+    "display logoff": "Specifies whether to add the Logoff command to the Start menu.",
+    "expand control panel": "Specifies whether to display the contents of Control Panel in a menu instead of a window.",
+    "expand my documents": "Specifies whether to display the contents of the My Documents folder in a menu instead of a window.",
+    "expand network and dial-up connections": "Specifies whether to display the contents of the Network & Dial-up Connections folder in a menu instead of a window.",
+    "expand printers": "Specifies whether to display the contents of the Printers folder in a menu instead of a window.",
+    "scroll the programs menu": "Specifies whether to display the contents of the Programs menu in a scrolling menu instead of columns.",
+    "start menu settings": "Displays a list of optional settings for the Start menu."
+   }
+  }
+ ],
+ "assoc": {
+  "devmgr:1410": {
+   "all disk drives": 1412
+  }
+ },
+ "first_entry": {
+  "shell32:1080": "shell32:1080:14401",
+  "shell32:1041": "shell32:1041:13156",
+  "shell32:1044": "shell32:1041:13156"
+ }
+}

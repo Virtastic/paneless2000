@@ -1,0 +1,95 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
+@@ -587,9 +587,11 @@
+             self.view.refresh()
+ 
+     def do_export(self):
++        """True when the list was written to a file."""
++        saved = False
+         rows = self.view.export_rows() if self.view else None
+         if not rows:
+-            return
++            return saved
+         head, data = rows
+         d = Gtk.FileChooserDialog(title='Export List', transient_for=self,
+                                   action=Gtk.FileChooserAction.SAVE)
+@@ -612,9 +614,11 @@
+                     w = csv.writer(fh, delimiter=delim, lineterminator='\r\n')
+                     w.writerow(head)
+                     w.writerows(data)
++                saved = True
+             except OSError as e:
+                 w2kui.msgbox(self, str(e), self.app_title, 'error')
+         d.destroy()
++        return saved
+ 
+     def do_help(self):
+         text = (self.node.help_text if self.node and self.node.help_text else self.help_text)
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_events.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_events.py
+@@ -290,12 +290,11 @@
+ 
+     def clear_all(self):
+         name = LOGS[self.log][0]
+-        r = w2kui.msgbox(self.win, 'Do you want to save "%s" before clearing it?' % name,
++        r = w2kui.msgbox(self.win, 'Do you want to save "%s" before clearing it?\n\nThe Application, Security and System logs are '
++                         'kept in one file: all three are cleared.' % name,
+                          'Event Viewer', 'question', ('_Yes', '_No', 'Cancel'), 0)
+-        if r == 2 or r < 0:
+-            return
+-        if r == 0:
+-            self.win.do_export()
++        if r not in (0, 1) or r == 0 and not self.win.do_export():
++            return                               # not saved: nothing is cleared
+         ok, err = privileged.run('journal-clear')
+         if not ok and err:
+             w2kui.msgbox(self.win, err, 'Event Viewer', 'error')
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_devmgr.py
+@@ -5,7 +5,7 @@
+ import gi
+ 
+ gi.require_version('Gtk', '3.0')
+-from gi.repository import Gdk, Gtk  # noqa: E402
++from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+ 
+ import devices  # noqa: E402
+ import mmc  # noqa: E402
+@@ -298,7 +298,7 @@
+                     ('To uninstall the driver files for this device, click Uninstall.',
+                      '_Uninstall', None),
+                     ('To update the driver files for this device, click Update Driver.',
+-                     'Up_date Driver...', None)):
++                     'U_pdate Driver...', self._update_driver)):
+                 row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                 l = w2kui.label(txt, wrap=True)
+                 l.set_max_width_chars(36)
+@@ -364,6 +364,17 @@
+             view.set_enabled(self.d, True)
+         self.destroy()
+ 
++    def _update_driver(self):
++        """Drivers are part of the kernel and firmware packages: Windows Update brings the new ones."""
++        if w2kui.msgbox(self, 'The drivers for this device are part of Windows and are updated by Windows Update.\n\nDo you want to '
++                        'start Windows Update now?', 'Update Driver', 'question', ('_Yes', '_No'), 0) == 0:
++            ctx = self.get_display().get_app_launch_context()
++            ctx.set_timestamp(Gtk.get_current_event_time())
++            try:
++                Gio.AppInfo.create_from_commandline('ment2k-windowsupdate', None, 0).launch([], ctx)
++            except GLib.Error as e:
++                w2kui.msgbox(self, e.message, 'Update Driver', 'error')
++
+     def _details(self, mi):
+         d = w2kui.PropertySheet(self, 'Driver File Details', width=380, apply_button=False,
+                                 buttons=[('OK', lambda: d.destroy())])
+--- a/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
++++ b/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
+@@ -71,6 +71,8 @@
+         if holds_mounted_disk(p):
+             die('This device cannot be disabled: a disk that Windows is using is connected to it.')
+         dname = os.path.basename(os.path.realpath(drv))
++        if re.match(r'max98|snd_soc', dname):       # Pixelbook speaker amplifiers: their volume limits must stay in force
++            die('This device cannot be disabled: it protects the speakers. Mute the sound instead.')
+         bus = os.path.basename(os.path.realpath(os.path.join(p, 'subsystem')))
+         os.makedirs(STATE, mode=0o755, exist_ok=True)
+         with open(state_file(p), 'w') as f:

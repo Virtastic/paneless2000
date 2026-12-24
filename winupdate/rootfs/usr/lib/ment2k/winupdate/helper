@@ -1,0 +1,142 @@
+#!/usr/bin/python3 -I
+"""MENT2K Windows Update root helper. Run only through pkexec (one polkit action per verb).
+It takes no package names, files or addresses from the caller: what it installs comes from the configured sources.
+
+  helper repair                      finish an interrupted installation: dpkg --configure -a, then apt-get -f install.
+                                     When that would remove packages: prints them and goes on only after "yes" on stdin
+  helper oe-update                   install the Outlook Express update (updatesafe's ment2k-oe-update)
+  helper set-auto notify|download|install|off DAY HOUR
+                                     Automatic Updates: DAY 0 = every day, 1-7 = Sunday-Saturday; HOUR 0-23, -1 = Ubuntu's times
+
+Progress: lines "P <0-100|-1> <text>" and "REMOVE <json>", at the end "OK" or "FAIL <reason>". Closing the window that
+started it does not stop it: dpkg is never interrupted."""
+import json, os, re, signal, subprocess, sys, time
+
+LOG = '/var/log/windows-update.log'      # on Windows 2000: C:\\WINNT\\Windows Update.log
+ENV = dict(PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', LANG='C.UTF-8', DEBIAN_FRONTEND='noninteractive', APT_LISTCHANGES_FRONTEND='none', NEEDRESTART_MODE='a', HOME='/root')
+CONF = ['--force-confdef', '--force-confold']
+APTCONF = ['-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold']
+
+
+def out(t):
+    try:
+        print(t, flush=True)
+    except OSError:         # the window is gone: keep going
+        pass
+
+
+def plain(t):
+    """no internal names in a file people may open"""
+    return re.sub(r'(?i)ment2k', 'windows', re.sub(r'(?i)\+ment2k[\w.]*', '', t))
+
+
+def log(t):
+    with open(LOG, 'a', encoding='utf-8') as f:
+        f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + plain(t) + '\n')
+
+
+def end(why=None, rc=None):
+    log('result: ' + (why or 'ok')); out('FAIL ' + ' '.join(why.split()) if why else 'OK'); sys.exit(rc if rc is not None else 1 if why else 0)
+
+
+def run(argv, each=None, fds=()):
+    log('run: ' + ' '.join(argv)); last = ''
+    p = subprocess.Popen(['systemd-inhibit', '--what=shutdown:sleep', '--who=Windows Update', '--why=Installing updates', '--mode=block'] + argv if os.path.exists('/usr/bin/systemd-inhibit') else argv,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors='replace', env=ENV, start_new_session=True, pass_fds=fds)
+    with open(LOG, 'a', encoding='utf-8') as f:
+        for l in p.stdout:
+            f.write(plain(l)); f.flush(); l = l.strip()
+            if l:
+                last = l if not l.startswith('E: Sub-process') else last
+                if each: each(l)
+    return p.wait(), last
+
+
+def repair():
+    n = [0]
+    def step(l):
+        m = re.match(r'(Setting up|Processing triggers for|Unpacking|Removing) (\S+)', l)
+        if m:
+            n[0] += 1; out('P %d %s %s...' % (min(90, 5 + n[0] * 3), {'Setting up': 'Installing', 'Unpacking': 'Copying', 'Removing': 'Removing'}.get(m.group(1), 'Finishing'), m.group(2)))
+    out('P -1 Finishing the interrupted installation...')
+    rc1, last1 = run(['dpkg', '--configure', '-a'] + CONF, step)
+    if 'lock' in last1 and rc1:
+        end('Another program is installing or removing software. Wait until it has finished, and then try again.')
+    s = subprocess.run(['apt-get', '-s', '-f', 'install'], capture_output=True, text=True, env=ENV)
+    gone = re.findall(r'^Remv (\S+) \[([^\]]*)\]', s.stdout, re.M)
+    if gone:
+        log('would remove: ' + ', '.join(g[0] for g in gone)); out('REMOVE ' + json.dumps([{'name': a, 'ver': b} for a, b in gone]))
+        if sys.stdin.readline().strip() != 'yes':
+            end('refused')
+    if s.returncode:
+        end('Windows could not work out how to repair the installation. ' + (s.stderr.strip().splitlines() or [''])[-1])
+    out('P -1 Checking for missing components...')
+    rc, last = run(['apt-get', '-y', '-q', '-f', 'install', '-o', 'Dpkg::Use-Pty=0'] + APTCONF, step)
+    if rc == 0:
+        rc1, last1 = run(['dpkg', '--configure', '-a'] + CONF, step)
+    st = subprocess.run(['dpkg-query', '-W', '-f', '${Package} ${db:Status-Status} ${db:Status-Eflag}\n'], capture_output=True, text=True, env=ENV).stdout
+    bad = [l for l in st.splitlines() if l.split()[1] in ('unpacked', 'half-configured', 'half-installed', 'triggers-awaited', 'triggers-pending') or l.split()[-1] == 'reinstreq']
+    if rc or rc1 or bad:
+        end((last if rc else last1) or 'Some components are still not completely installed.')
+    end()
+
+
+def write(path, text):
+    tmp = path + '.ment2k-new'
+    with open(tmp, 'w') as f:
+        f.write(text)
+    os.chmod(tmp, 0o644); os.replace(tmp, path)
+
+
+def unit(name, cal):
+    d = '/etc/systemd/system/%s.d' % name; f = d + '/ment2k-schedule.conf'
+    if cal:
+        os.makedirs(d, exist_ok=True); write(f, '# Written by Automatic Updates in Control Panel\n[Timer]\nOnCalendar=\nOnCalendar=%s\nRandomizedDelaySec=5m\nPersistent=true\n' % cal)
+    elif os.path.exists(f):
+        os.remove(f)
+        if not os.listdir(d): os.rmdir(d)
+
+
+def set_auto(mode, day, hour):
+    """what Ubuntu's own services do; every file written here is named ment2k and can simply be deleted"""
+    f = '/etc/apt/apt.conf.d/21ment2k-automatic-updates'
+    lists, down, inst = {'notify': (1, 0, 0), 'download': (1, 1, 0), 'install': (1, 1, 1), 'off': (0, 0, 0)}[mode]
+    if mode == 'install' and day == 0 and hour < 0:         # exactly what Ubuntu ships
+        if os.path.exists(f):
+            os.remove(f)
+        unit('apt-daily-upgrade.timer', None)
+    else:
+        write(f, '// Written by Automatic Updates in Control Panel. Delete this file to return to Ubuntu\'s settings.\n// mode: %s day: %d hour: %d\n'
+                 'APT::Periodic::Update-Package-Lists "%d";\nAPT::Periodic::Download-Upgradeable-Packages "%d";\nAPT::Periodic::Unattended-Upgrade "%d";\n' % (mode, day, hour, lists, down, inst))
+        unit('apt-daily-upgrade.timer', '%s*-*-* %02d:00' % (('', 'Sun ', 'Mon ', 'Tue ', 'Wed ', 'Thu ', 'Fri ', 'Sat ')[day], hour) if mode == 'install' and hour >= 0 else None)
+    # the two updaters that do not listen to apt's settings follow the same choice
+    mark = '/var/lib/ment2k/winupdate-snaps-held'
+    if os.path.exists('/etc/systemd/system/ment2k-oe-update.timer'):
+        subprocess.run(['systemctl', 'enable' if mode == 'install' else 'disable', '--now', 'ment2k-oe-update.timer'], env=ENV, capture_output=True)
+    if os.path.exists('/usr/bin/snap') and (mode != 'install' or os.path.exists(mark)):
+        ok = subprocess.run(['snap', 'refresh', '--hold' if mode != 'install' else '--unhold'], env=ENV, capture_output=True).returncode == 0
+        if ok and mode != 'install':
+            os.makedirs('/var/lib/ment2k', exist_ok=True); open(mark, 'w').close()
+        elif ok:
+            os.remove(mark)
+    subprocess.run(['systemctl', 'daemon-reload'], env=ENV); subprocess.run(['systemctl', 'try-restart', 'apt-daily-upgrade.timer'], env=ENV)
+    end()
+
+
+def main(a):
+    if os.geteuid() != 0:
+        sys.exit('run through pkexec')
+    os.umask(0o022); [signal.signal(s, signal.SIG_IGN) for s in (signal.SIGHUP, signal.SIGPIPE, signal.SIGTERM, signal.SIGINT)]; os.chdir('/')
+    if a == ['repair']:
+        repair()
+    elif a == ['oe-update'] and os.access('/usr/local/sbin/ment2k-oe-update', os.X_OK):
+        out('P -1 Downloading and installing Outlook Express...'); said = []
+        rc, last = run(['/usr/local/sbin/ment2k-oe-update'], said.append); t = ' '.join(said)
+        end(None if rc == 0 and ('updated to' in t or 'is current' in t) else 'Outlook Express is open. Close it, and then install this update again.' if 'Outlook Express' in t else 'There is not enough free space on drive C:.' if 'less than' in t else last.split(': ', 1)[-1] or 'The update could not be downloaded.')
+    elif a[:1] == ['set-auto'] and len(a) == 4 and a[1] in ('notify', 'download', 'install', 'off') and re.fullmatch('[0-7]', a[2]) and re.fullmatch(r'-1|1?\d|2[0-3]', a[3]):
+        set_auto(a[1], int(a[2]), int(a[3]))
+    else:
+        sys.exit('usage: see the top of this file')
+
+
+main(sys.argv[1:])

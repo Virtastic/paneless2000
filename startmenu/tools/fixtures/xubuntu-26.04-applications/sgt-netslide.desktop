@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Netslide
+Comment=Toroidal sliding network puzzle
+Exec=sgt-netslide
+Icon=sgt-netslide
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

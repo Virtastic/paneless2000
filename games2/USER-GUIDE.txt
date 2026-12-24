@@ -1,0 +1,65 @@
+MENT2K GAMES - WHAT TO IMPORT FOR EACH GAME
+===========================================
+
+Install the game engines once:  sudo ment2k-games-install
+Then open a game from Start > Programs > Games, or from the Games folder on the desktop.
+The first time, a Setup window asks for your own copy of the game. You can give it:
+  - a GOG.com installer (setup_*.exe with its .bin parts, or the Linux gog_*.sh)
+  - a CD image (.iso, .img, .cue + .bin) or a .zip/.7z archive
+  - the game CD itself, an installed game folder, or a Steam library
+Setup copies the game to  C:\Documents and Settings\<you>\Games\<Genre>\<Game>
+(that is ~/Games/<Genre>/<Game> under the hood). You can also copy the files there yourself.
+After the import the game's own icon from its .exe replaces the stock icon.
+
+"Must contain" lists the file Setup looks for (upper/lower case does not matter).
+
+REAL-TIME STRATEGY
+  Age of Empires II        CD install, GOG or Steam (HD files work)   must contain empires2.exe (+ age2_x1\age2_x1.exe for The Conquerors)   Engine: Wine
+  StarCraft                CD install or Blizzard's free 1.18 install   StarDat.mpq + StarCraft.exe                                         Engine: Wine
+  Warcraft III             RoC/TFT CD install, patched 1.26-1.29        War3.mpq (Reforged does not work)                                   Engine: Wine
+  Red Alert 2              CD, Steam or EA install                     ra2.mix (gamemd.exe for Yuri's Revenge)                             Engine: Wine
+  Warcraft II              DOS CD, or Battle.net Edition / GOG         DATA\REZDAT.WAR or INSTALL.MPQ; or choose "let the game find the files"  Engine: Wargus
+  C&C Red Alert            nothing to import                           OpenRA downloads the free 2008 data itself                          Engine: OpenRA
+
+CITY BUILDERS, SIMS & TYCOONS
+  SimCity 2000             GOG Special Edition or DOS CD               SC2000.EXE                                                          Engine: DOSBox-X
+  SimCity 3000 Unlimited   CD, Steam or EA install                     Apps\SC3U.exe                                                       Engine: Wine
+  SimCity 4                Deluxe from CD, Steam or EA                 Apps\SimCity 4.exe                                                  Engine: Wine
+  RollerCoaster Tycoon 2   GOG, Steam or CD                            Data\g1.dat                                                         Engine: OpenRCT2
+  Caesar III               GOG, Steam or CD (patch 1.0.1.0)            c3.eng                                                              Engine: Augustus
+  The Sims                 Complete Collection CD install              Sims.exe                                                            Engine: Wine
+  Dungeon Keeper 2         GOG, EA or CD                               DKII-DX.exe or DKII.exe                                             Engine: Wine
+
+TURN-BASED & 4X STRATEGY
+  Heroes of Might and Magic III   SoD/Complete GOG installer or CD     VCMI's own launcher imports it (Data > Import)                      Engine: VCMI
+  Alpha Centauri           GOG or Steam Planetary Pack                 terranx.exe                                                         Engine: Wine
+  Civilization II          MGE or Test of Time CD (not sold online)    civ2.exe                                                            Engine: Wine
+  Civilization III         Complete from GOG or Steam                  Conquests\Civ3Conquests.exe or Civilization3.exe                    Engine: Wine
+  X-COM: UFO Defense       GOG, Steam or CD                            GEODATA\WORLD.DAT                                                   Engine: OpenXcom Extended
+
+RPGS & DUNGEON CRAWLERS
+  Diablo                   GOG installer or CD                         DIABDAT.MPQ (the free demo plays without it)                        Engine: DevilutionX
+  Diablo II                D2 + Lord of Destruction, patched to 1.14d  d2data.mpq                                                          Engine: Wine
+  Baldur's Gate II         classic GOG or CD install (not Enhanced)    chitin.key                                                          Engine: GemRB
+  Fallout 2                GOG, Steam or CD                            master.dat + critter.dat                                            Engine: fallout2-ce
+  Morrowind                GOG, Steam or CD                            the OpenMW wizard imports Data Files\Morrowind.esm                  Engine: OpenMW
+
+SHOOTERS & IMMERSIVE SIMS
+  Half-Life                buy and install it in Steam                 nothing to import                                                   Engine: Steam
+  Counter-Strike 1.6       buy and install it in Steam                 nothing to import                                                   Engine: Steam
+  Deus Ex                  GOTY from GOG or Steam                      System\DeusEx.exe                                                   Engine: Wine
+  Quake III Arena          CD, Steam or GOG                            baseq3\pak0.pk3 (OpenArena plays without it)                        Engine: ioquake3
+  Doom                     GOG or Steam                                DOOM.WAD (shareware Doom and Freedoom play without it)              Engine: Chocolate Doom
+
+WINDOWS GAMES (Start > Programs > Accessories > Games)
+  Pinball                  your Windows 2000 or XP CD (I386 folder), or a Program Files\Windows NT\Pinball folder
+                           PINBALL.DAT and friends                                                                                         Engine: SpaceCadetPinball
+
+TIPS
+  - Wrong folder? Setup tells you which file it is looking for. Select the folder that holds that file,
+    the CD, or the folder that holds the installer.
+  - Steam library: select the library folder (the one with "steamapps"); the Windows version of the game
+    must be installed in it.
+  - A CD that only has a SETUP.EXE (Wine games): choose "Run Setup from the game CD".
+  - Re-import at any time:  ment2k-game <id> --import      List of games and their state:  ment2k-game --list
+  - Logs: ~/.local/share/ment2k-games/logs/

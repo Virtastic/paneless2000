@@ -1,0 +1,15 @@
+# MENT2K branding override of /usr/share/applications/xfce4-mime-settings.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Version=1.0
+Name=Default Applications
+Comment=Associate preferred applications with MIME types
+Exec=xfce4-mime-settings
+Icon=org.xfce.settings.default-applications
+Terminal=false
+Type=Application
+Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-SystemSettings;
+StartupNotify=true
+OnlyShowIn=XFCE;
+X-XfcePluggable=true
+X-XfceHelpPage=mime
+NoDisplay=true

@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry"><dependency file="fcfg_langpack_en-US" optional="true"/><oor:component-data oor:package="org.openoffice.TypeDetection" oor:name="Filter"><node oor:name="Filters">
+<node oor:name="MS Word 97"><prop oor:name="UIName"><value xml:lang="en-US">Word Document</value></prop></node>
+<node oor:name="MS Word 97 Vorlage"><prop oor:name="UIName"><value xml:lang="en-US">Document Template</value></prop></node>
+<node oor:name="HTML (StarWriter)"><prop oor:name="UIName"><value xml:lang="en-US">Web Page</value></prop></node>
+<node oor:name="Rich Text Format"><prop oor:name="UIName"><value xml:lang="en-US">Rich Text Format</value></prop></node>
+<node oor:name="Text"><prop oor:name="UIName"><value xml:lang="en-US">Text Only</value></prop></node>
+<node oor:name="Text (encoded)"><prop oor:name="UIName"><value xml:lang="en-US">Encoded Text</value></prop></node>
+<node oor:name="writer8"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Text</value></prop></node>
+<node oor:name="writer8_template"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Text Template</value></prop></node>
+<node oor:name="OpenDocument Text Flat XML"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Text (Flat XML)</value></prop></node>
+<node oor:name="MS Excel 97"><prop oor:name="UIName"><value xml:lang="en-US">Microsoft Excel Workbook</value></prop></node>
+<node oor:name="MS Excel 97 Vorlage/Template"><prop oor:name="UIName"><value xml:lang="en-US">Template</value></prop></node>
+<node oor:name="HTML (StarCalc)"><prop oor:name="UIName"><value xml:lang="en-US">Web Page (Excel)</value></prop></node>
+<node oor:name="Text - txt - csv (StarCalc)"><prop oor:name="UIName"><value xml:lang="en-US">CSV (Comma delimited)</value></prop></node>
+<node oor:name="Rich Text Format (StarCalc)"><prop oor:name="UIName"><value xml:lang="en-US">Rich Text Format (Excel)</value></prop></node>
+<node oor:name="calc8"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Spreadsheet</value></prop></node>
+<node oor:name="calc8_template"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Spreadsheet Template</value></prop></node>
+<node oor:name="OpenDocument Spreadsheet Flat XML"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Spreadsheet (Flat XML)</value></prop></node>
+<node oor:name="Orcus JSON"><prop oor:name="UIName"><value xml:lang="en-US">JSON Document (Excel)</value></prop></node>
+<node oor:name="Orcus XML"><prop oor:name="UIName"><value xml:lang="en-US">XML Document (Excel)</value></prop></node>
+<node oor:name="calc_HTML_WebQuery"><prop oor:name="UIName"><value xml:lang="en-US">Web Query</value></prop></node>
+<node oor:name="MS PowerPoint 97"><prop oor:name="UIName"><value xml:lang="en-US">Presentation</value></prop></node>
+<node oor:name="MS PowerPoint 97 Vorlage"><prop oor:name="UIName"><value xml:lang="en-US">Design Template</value></prop></node>
+<node oor:name="MS PowerPoint 97 AutoPlay"><prop oor:name="UIName"><value xml:lang="en-US">PowerPoint Show</value></prop></node>
+<node oor:name="impress8"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Presentation</value></prop></node>
+<node oor:name="impress8_template"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Presentation Template</value></prop></node>
+<node oor:name="OpenDocument Presentation Flat XML"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Presentation (Flat XML)</value></prop></node>
+<node oor:name="impress_html_Export"><prop oor:name="UIName"><value xml:lang="en-US">Web Page (PowerPoint)</value></prop></node>
+<node oor:name="impress8_draw"><prop oor:name="UIName"><value xml:lang="en-US">OpenDocument Drawing (PowerPoint)</value></prop></node>
+</node></oor:component-data></oor:data>

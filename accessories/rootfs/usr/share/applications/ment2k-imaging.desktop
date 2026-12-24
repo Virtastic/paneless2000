@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Imaging
+Comment=Views image files.
+Exec=ristretto %F
+TryExec=ristretto
+Icon=kodakimg
+Categories=Graphics;Viewer;
+MimeType=image/tiff;image/png;image/jpeg;image/gif;image/bmp;
+X-MENT2K-StartMenu=Programs/Accessories

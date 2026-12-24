@@ -1,0 +1,276 @@
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/w2kui.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/w2kui.py
+@@ -12,6 +12,7 @@
+ import importlib.util
+ import subprocess
+ 
++import cairo
+ import gi
+ gi.require_version('Gtk', '3.0')
+ gi.require_version('Gdk', '3.0')
+@@ -39,8 +40,9 @@
+ 
+ EXTRA_CSS = b"""
+ /* Win2K check list (Folder Options > Advanced settings, Start Menu Settings) */
+-treeview.ment2k-checklist { padding: 0; }
+-treeview.ment2k-checklist:selected, treeview.ment2k-checklist:selected:focus { background-color: #0a246a; color: #ffffff; }
++treeview.view.ment2k-checklist { padding: 0; }
++treeview.view.ment2k-checklist:selected { background-color: transparent; color: #000000; }
++treeview.view.ment2k-checklist:selected:focus { background-color: transparent; color: #ffffff; }
+ .ment2k-link { color: #0000ff; }
+ .ment2k-link-disabled { color: #808080; }
+ .ment2k-pad0 { padding: 0; }
+@@ -49,6 +51,10 @@
+ 
+ class W2KSheet(cpl.Sheet):
+     """apps/' Sheet with Win2K page insets: content ~13 px inside the tab page, as measured on Win2K Folder Options."""
++    def __init__(self, *a, **kw):
++        super().__init__(*a, **kw)
++        self.notebook.set_margin_top(1)       # Win2K: 6 px left and right of the tabs, 7 px above them
++
+     def page(self, title, child=None):
+         box = super().page(title, child)
+         box.set_border_width(int(os.environ.get('MENT2K_PAGE_INSET', '7')))
+@@ -183,6 +189,66 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- check list
++# The shell draws this list with its own 16x16 bitmaps, not with the 3-D controls: heavy black
++# boxes and circles and a grey folder.  Copied pixel by pixel from a real Folder Options > View
++# (shell2/refs/lwc-w2k-folderoptions-view.gif; the Sams book's screenshot shows the same ones).
++_E, _W = '................', '..#############.'
++_BOX = [_E] * 2 + [_W] * 2 + ['..##.........##.'] * 9 + [_W] * 2 + [_E]
++_TICK = ['..##.........##.', '..##.......#.##.', '..##......##.##.', '..##.#...###.##.', '..##.##.###..##.',
++         '..##.#####...##.', '..##..###....##.', '..##...#.....##.', '..##.........##.']
++_RING = [_E] * 2 + ['......####......', '....########....', '...###....###...', '...##......##...',
++                    '..##........##..', '..##........##..', '..##........##..', '..##........##..',
++                    '...##......##...', '...###....###...', '....########....', '......####......', _E, _E]
++_DOT = {6: '..##...##...##..', 7: '..##..####..##..', 8: '..##..####..##..', 9: '..##...##...##..'}
++LIST_ART = {
++    ('check', False): _BOX,
++    ('check', True): _BOX[:4] + _TICK + _BOX[13:],
++    ('radio', False): _RING,
++    ('radio', True): [_DOT.get(y, row) for y, row in enumerate(_RING)],
++    ('group', False): [_E, '..yyyyy#........', '.y...ggy#.......', 'ygggggggyyyyyy..', 'y...........gg#.'] +
++                      ['y.gggggggggggg#.'] * 7 + ['yggggggggggggg#.', '.##############.', _E, _E],
++}
++LIST_INK = {'#': (0, 0, 0), 'g': (0.753, 0.753, 0.753), 'y': (0.502, 0.502, 0)}
++
++
++def list_image(kind, active, sensitive, scale):
++    """cairo surface (16x16 logical, every pixel doubled at 2x) of one of the bitmaps above."""
++    key = (kind, active, sensitive, scale)
++    if key not in list_image.cache:
++        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 16 * scale, 16 * scale)
++        cr = cairo.Context(surf)
++        cr.scale(scale, scale)
++        for y, row in enumerate(LIST_ART[(kind, active and kind != 'group')]):
++            for x, c in enumerate(row):
++                if c == '.' and kind != 'group':
++                    continue
++                if c == '.':                       # the folder's white parts; outside it the list is white too
++                    cr.set_source_rgb(1, 1, 1)
++                else:
++                    cr.set_source_rgb(*(LIST_INK[c] if sensitive else (0.502, 0.502, 0.502)))
++                cr.rectangle(x, y, 1, 1)
++                cr.fill()
++        surf.set_device_scale(scale, scale)
++        list_image.cache[key] = surf
++    return list_image.cache[key]
++
++
++list_image.cache = {}
++
++
++class LabelRenderer(Gtk.CellRendererText):
++    """Win2K tree-view label: the selection colours only the label, not the whole row."""
++
++    def do_render(self, cr, tv, bg, area, flags):
++        if flags & Gtk.CellRendererState.SELECTED:
++            lay = tv.create_pango_layout(self.get_property('text') or '')
++            x = area.x + self.get_padding()[0]
++            cr.set_source_rgb(*((0.039, 0.141, 0.416) if tv.has_focus() else (0.831, 0.816, 0.784)))
++            cr.rectangle(x - 3, bg.y, lay.get_pixel_size()[0] + 5, bg.height)
++            cr.fill()
++        Gtk.CellRendererText.do_render(self, cr, tv, bg, area, flags)
++
++
+ class CheckList(Gtk.TreeView):
+     """The Win2K 'Advanced settings' list: folder-icon groups, check boxes and radio buttons, on white.
+ 
+@@ -198,41 +264,46 @@
+         self.set_headers_visible(False)
+         self.set_enable_tree_lines(False)
+         self.set_show_expanders(False)
+-        self.set_level_indentation(16)
++        self.set_level_indentation(19)             # Win2K tree view: image width + 3
+         self.get_style_context().add_class('ment2k-checklist')
+         col = Gtk.TreeViewColumn()
+-        pix = Gtk.CellRendererPixbuf()
+-        pix.set_property('stock-size', Gtk.IconSize.MENU)
+-        tog = Gtk.CellRendererToggle()
+-        tog.set_property('indicator-size', 13)
+-        tog.set_padding(1, 0)
+-        txt = Gtk.CellRendererText()
+-        txt.set_padding(2, 0)
+-        col.pack_start(pix, False)
+-        col.pack_start(tog, False)
++        self.image = Gtk.CellRendererPixbuf()
++        self.image.set_fixed_size(16, 16)
++        txt = LabelRenderer()
++        txt.set_padding(6, 0)
++        txt.set_fixed_size(16, 16)                # as narrow as the box; it gets the rest of the row
++        col.pack_start(self.image, False)
+         col.pack_start(txt, True)
+-        col.set_cell_data_func(pix, self._pix_data)
+-        col.set_cell_data_func(tog, self._tog_data)
++        col.set_cell_data_func(self.image, self._image_data)
+         col.add_attribute(txt, 'text', self.COL_TEXT)
+         col.add_attribute(txt, 'sensitive', self.COL_SENS)
+         self.append_column(col)
+-        tog.connect('toggled', self._toggled)
+-        self.connect('row-activated', lambda tv, path, c: self._toggled(None, path.to_string()))
++        self.connect('button-press-event', self._click)
+         self.connect('key-press-event', self._key)
+ 
+-    def _pix_data(self, col, cell, model, it, _):
+-        k = model[it][self.COL_KIND]
+-        cell.set_visible(k == 'group')
+-        if k == 'group':
+-            cell.set_property('icon-name', model[it][self.COL_ICON] or 'folder')
+-
+-    def _tog_data(self, col, cell, model, it, _):
+-        k = model[it][self.COL_KIND]
+-        cell.set_visible(k != 'group')
+-        cell.set_property('radio', k == 'radio')
+-        cell.set_property('active', model[it][self.COL_ACTIVE])
+-        cell.set_property('sensitive', model[it][self.COL_SENS])
+-        cell.set_property('activatable', model[it][self.COL_SENS])
++    def _image_data(self, col, cell, model, it, _):
++        r = model[it]
++        cell.set_property('surface', list_image(r[self.COL_KIND], r[self.COL_ACTIVE], r[self.COL_SENS],
++                                                self.get_scale_factor()))
++
++    def _click(self, w, ev):
++        """A click on the image or the label changes the item (a double click: twice)."""
++        if ev.button != 1 or ev.window != self.get_bin_window() or ev.type == Gdk.EventType._3BUTTON_PRESS:
++            return False
++        hit = self.get_path_at_pos(int(ev.x), int(ev.y))
++        if not hit or not hit[0]:
++            return False
++        path = hit[0]
++        left = self.level_x(path)
++        right = left + 22 + self.create_pango_layout(self.store[path][self.COL_TEXT]).get_pixel_size()[0]
++        if left <= ev.x < right and ev.type == Gdk.EventType.BUTTON_PRESS:
++            self._toggled(None, path.to_string())
++        elif left <= ev.x < right and ev.type == Gdk.EventType._2BUTTON_PRESS:
++            return True                            # its two presses were handled one by one
++        return False
++
++    def level_x(self, path):
++        return self.get_level_indentation() * (path.get_depth() - 1)
+ 
+     def add(self, parent, kind, text, key=None, active=False, grp=None, icon_name=None, sensitive=True):
+         it = self.store.append(parent, [kind, text, active, key or '', grp or '', icon_name or '', sensitive])
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+@@ -192,6 +192,7 @@
+         self.build_view()
+         self.build_filetypes()
+         self.build_offline()
++        self.notebook.set_size_request(DIALOG_W - 12, 400)     # 386x468 with frame, as Win2K
+         self.show_all()
+         self.notebook.set_current_page(tab)
+         self.notebook.connect('switch-page', self.on_switch)
+@@ -278,44 +279,32 @@
+ 
+     # ---------------------------------------------------------------- View
+     def build_view(self):
++        # Controls placed as on the real page (386x468 with frame, shell2/refs/lwc-w2k-folderoptions-view.gif);
++        # x, y below are screenshot pixels, (16, 56) is the page box's corner there
+         p = self.page('View')
+-        p.set_spacing(6)
+-        h = Gtk.Box(spacing=14)
+-        bmp = Bitmap('fo-folderviews', 32)
+-        bmp.set_valign(Gtk.Align.START)
+-        bmp.set_margin_top(6)
+-        bmp.set_margin_start(6)
+-        h.pack_start(bmp, False, False, 0)
+-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+-        v.set_margin_top(6)
+-        v.set_margin_bottom(4)
+-        v.pack_start(label('You can set all of your folders to the same view.'), False, False, 0)
+-        bb = Gtk.Box(spacing=14)
++        p.set_border_width(0)
++        fixed = Gtk.Fixed()
++        p.pack_start(fixed, True, True, 0)
++
++        def put(w, x, y, width=-1, height=-1):
++            w.set_size_request(width, height)
++            fixed.put(w, x - 16, y - 56)
++        put(group('Folder views', Gtk.Box()), 28, 59, 330, 89)
++        put(Bitmap('fo-folderviews', 32), 43, 84)
++        put(label('You can set all of your folders to the same view.'), 103, 84)
+         self.b_like = button('_Like Current Folder', self.like_current, sensitive=self.folder_view is not None)
+-        self.b_like.set_size_request(113, -1)
+-        b_reset = button('_Reset All Folders', self.reset_all)
+-        b_reset.set_size_request(113, -1)
+-        bb.pack_start(self.b_like, False, False, 0)
+-        bb.pack_start(b_reset, False, False, 0)
+-        v.pack_start(bb, False, False, 0)
+-        h.pack_start(v, True, True, 0)
+-        p.pack_start(group('Folder views', h), False, False, 0)
++        put(self.b_like, 103, 108, 113, 24)
++        put(button('_Reset All Folders', self.reset_all), 231, 108, 113, 24)
+         lb = label('Advanced settings:')
+-        lb.set_margin_top(6)
+-        p.pack_start(lb, False, False, 0)
++        put(lb, 28, 165)
+         self.adv = CheckList(on_change=self.changed)
+         self._fill_adv(None, ADVANCED)
+         self.adv.finish()
+         self.adv_values_from(self.fo)
+         sw = sunken(self.adv)
+-        sw.set_size_request(-1, 194)
+-        # Win2K list: no horizontal scroll bar; the rows fit the 327 px box
+-        sw.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.ALWAYS)
+-        p.pack_start(sw, True, True, 0)
+-        row = Gtk.Box()
+-        row.pack_end(button('Restore _Defaults', self.view_defaults), False, False, 0)
+-        row.set_margin_top(4)
+-        p.pack_start(row, False, False, 0)
++        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
++        put(sw, 28, 181, 330, 195)     # with its 2 px client edge
++        put(button('Restore _Defaults', self.view_defaults), 253, 392, 105, 23)
+ 
+     def _fill_adv(self, parent, items):
+         for it in items:
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -48,15 +48,14 @@
+ CSS = b"""
+ /* Win2K 3D client edge (WS_EX_CLIENTEDGE): grey/white outer, dark/face inner */
+ .ment2k-sunken {
+-  margin: 0; padding: 0;
++  margin: 0; padding: 1px;
+   border-style: solid; border-width: 1px; border-image: none; border-radius: 0;
+   border-color: #808080 #ffffff #ffffff #808080;
+   box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8;
+   background-color: #ffffff; }
+-.ment2k-sunken > * { margin: 2px; }
+ .ment2k-white, .ment2k-white text, .ment2k-white viewport { background-color: #ffffff; }
+ treeview.ment2k-white:selected, treeview.ment2k-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
+-.ment2k-button { min-width: 69px; min-height: 17px; padding: 2px 3px; }
++.ment2k-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
+ .ment2k-sheet > stack { padding: 6px; }
+ /* Win2K group box: etched line (shadow grey + highlight white) */
+ frame.ment2k-group > border {
+@@ -144,7 +143,7 @@
+ def sunken(child, white=True):
+     """Wrap a list/text widget in a scrolled window with the Win2K client edge."""
+     sw = Gtk.ScrolledWindow()
+-    sw.set_shadow_type(Gtk.ShadowType.NONE)
++    sw.set_shadow_type(Gtk.ShadowType.IN)     # GTK keeps the CSS border + padding free only with a shadow
+     sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+     sw.get_style_context().add_class('ment2k-sunken')
+     if white:

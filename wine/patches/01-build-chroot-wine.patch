@@ -1,0 +1,52 @@
+--- a/build.sh
++++ b/build.sh
+@@ -106,7 +106,7 @@
+ rsync -a "$HERE/installer/rootfs" "$STAGE/installer/"
+ cp -a "$HERE/gtk4/theme/gtk-4.0" "$STAGE/gtk-4.0"
+ rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
+-for d in iefonts winelook office office-excel office-ppt office-word; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
++for d in iefonts winelook office office-excel office-ppt office-word wine; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
+ rsync -a --exclude screenshots --exclude tools "$HERE/grub/" "$STAGE/grub/"
+ rsync -a --exclude README.md "$HERE/games/" "$STAGE/games/"
+ cp -a "$HERE/games/README.md" "$STAGE/games/" 2>/dev/null || true
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -527,6 +527,38 @@
+ log "HiDPI: pixel-exact @2 copies of every GTK theme bitmap (crisp check boxes, tabs, handles at 2x)"
+ python3 /usr/local/lib/ment2k/gtk-theme-add-2x.py /usr/share/themes/MENT2K   # after all theme edits above
+ 
++log "Windows programs (wine/): Wine from the Ubuntu archive; .exe/.msi/.bat open by double-click"
++# amd64 Wine 10 runs 32-bit programs through WoW64 (libwine ships the i386-windows DLLs), so no i386
++# multiarch is needed. Wine Mono/Gecko are not in the archive: ment2k-wine disables mscoree/mshtml
++# while they are absent, so their download prompts never appear. The listed libraries are libwine's
++# Recommends that matter for real programs (TLS, OpenGL/Vulkan, sound, printing, joysticks); most are
++# already in the desktop layers. Only the missing ones are named, so installed ones are not upgraded
++# (an upgraded Mesa alone would pull in a new libllvm).
++WINE_RECS="libgnutls30t64 libgl1 libegl1 libgl1-mesa-dri libvulkan1 libsdl2-2.0-0 libcups2t64 libasound2-plugins
++  libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 libxxf86vm1 libdbus-1-3
++  libgssapi-krb5-2 libkrb5-3 libodbc2 gstreamer1.0-plugins-good fonts-liberation"
++WINE_MISSING=$(for p in $WINE_RECS; do
++  dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null | grep -q 'ok installed' || echo "$p"; done)
++# shellcheck disable=SC2086
++apt-get "${APT[@]}" install -y -qq --no-install-recommends wine wine64 $WINE_MISSING >/dev/null \
++  || echo "  !! wine missing"
++cp -a "$S/wine/rootfs/." /
++chmod 755 /usr/lib/ment2k/wine/ment2k-wine /usr/lib/ment2k/wine/wine-shortcuts.py /usr/lib/ment2k/arp.d/wine
++update-mime-database /usr/share/mime
++cat >> /etc/xdg/mimeapps.list <<'MIME'
++[Default Applications]
++application/x-msdownload=ment2k-wine.desktop
++application/x-ms-dos-executable=ment2k-wine.desktop
++application/vnd.microsoft.portable-executable=ment2k-wine.desktop
++application/x-dosexec=ment2k-wine.desktop
++application/x-ms-ne-executable=ment2k-wine.desktop
++application/x-msi=ment2k-wine.desktop
++application/x-bat=ment2k-wine.desktop
++application/x-ms-shortcut=ment2k-wine.desktop
++application/x-ms-pif=ment2k-wine.desktop
++MIME
++update-desktop-database -q /usr/share/applications || true
++
+ log "cleanup"
+ apt-get "${APT[@]}" autoremove -y -qq >/dev/null
+ apt-get clean

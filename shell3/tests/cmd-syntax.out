@@ -1,0 +1,119 @@
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\User>echo a;b
+a;b
+
+C:\Documents and Settings\User>set FOO=C:\a;C:\b
+
+C:\Documents and Settings\User>echo %FOO%
+C:\a;C:\b
+
+C:\Documents and Settings\User>echo [%FOO%] "quoted & kept"   3  spaces *
+[C:\a;C:\b] "quoted & kept"   3  spaces *
+
+C:\Documents and Settings\User>echo one & echo two && echo three
+one 
+two 
+three
+
+C:\Documents and Settings\User>echo one&echo two
+one
+two
+
+C:\Documents and Settings\User>set FOO=x&& echo %FOO%
+x
+
+C:\Documents and Settings\User>rem a comment > z.txt
+
+C:\Documents and Settings\User>echo done & rem x
+done 
+
+C:\Documents and Settings\User>echo ^& ^> x ^| ^^
+& > x | ^
+
+C:\Documents and Settings\User>echo.
+
+C:\Documents and Settings\User>echo. & echo y
+
+y
+
+C:\Documents and Settings\User>ver|find "2000"
+Microsoft Windows 2000 [Version 5.00.2195]
+
+C:\Documents and Settings\User>echo a | find "a"
+a 
+
+C:\Documents and Settings\User>echo err 2>nul
+err 
+
+C:\Documents and Settings\User>echo 5 > 4.txt
+
+C:\Documents and Settings\User>type 4.txt & del 4.txt
+5 
+
+C:\Documents and Settings\User>echo a & sleep 1 & echo b
+a 
+b
+
+C:\Documents and Settings\User>echo -n linux
+linux
+C:\Documents and Settings\User>echo off
+
+C:\Documents and Settings\User>echo
+ECHO is off.
+
+C:\Documents and Settings\User>echo on
+
+C:\Documents and Settings\User>for i in 1 2; do echo $i; done
+1
+2
+
+C:\Documents and Settings\User>x=5; echo $x
+5
+
+C:\Documents and Settings\User>echo it's 100% sure
+it's 100% sure
+
+C:\Documents and Settings\User>echo C:\new\table \$AVG $HOME
+C:\new\table \$AVG /home/User
+
+C:\Documents and Settings\User>sleep 1 &
+[1] 1629
+
+C:\Documents and Settings\User>md t1 & cd t1 & echo z>z.txt & dir /b & cd .. & rd t1
+z.txt
+The directory is not empty.
+
+C:\Documents and Settings\User>del t1\z.txt & rd t1
+
+[1]+  Done                       sleep 1
+C:\Documents and Settings\User>cd nowhere || echo failed
+The system cannot find the path specified.
+failed
+
+C:\Documents and Settings\User>echo ok 2>&1
+ok 
+
+C:\Documents and Settings\User>(echo grouped)
+grouped
+
+C:\Documents and Settings\User>echo err 2>nul
+err 
+
+C:\Documents and Settings\User>echo to file 1>f1.txt 2>&1
+
+C:\Documents and Settings\User>type f1.txt
+to file 
+
+C:\Documents and Settings\User>dir /b f1.txt nosuch 2>&1 | find "f1"
+f1.txt
+
+C:\Documents and Settings\User>del f1.txt
+
+C:\Documents and Settings\User>echo 7
+7
+
+C:\Documents and Settings\User>exit
+
+== done

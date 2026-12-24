@@ -1,0 +1,18 @@
+// identities; start the harness with TBARGS="-P default-esr". args: steps of one run
+const o = [], ok = (n, c, x) => o.push((c ? "pass " : "FAIL ") + n + (c ? "" : ": " + JSON.stringify(x))), I = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/ident.sys.mjs"), step = args[0], top = () => dlgs().at(-1);
+const wait = async (f, n = 60) => { for (let i = 0; i < n && !f(); i++) await sleep(100); await sleep(300); return !!f(); }, names = () => I.list().map(I.name), later = f => win.setTimeout(f, 0);
+await closeAll(); await sleep(600); await closeAll();
+ok("current is Main Identity", I.name(I.current()) == "Main Identity", [I.current()?.name, names()]);
+later(() => OE.run("identity.manage", win)); await wait(() => dlgs().length == 1); let m = top(); if (step == "manage") return o;
+ok("Remove greyed for the current one", page(m).$(1012).el.disabled); press(m, "New"); await wait(() => dlgs().length == 2); if (step == "new") return o;
+press(top(), "OK"); await wait(() => boxes().length); ok("no name", /must enter an identity name/.test(boxText(boxes().at(-1))), boxes().map(boxText)); press(boxes().at(-1), "OK"); await sleep(400);
+for (const [n, r] of [["main identity", /already in use/], ["a/b", /cannot contain/], ["Bob (Default)", /cannot include/]]) { page(top()).set(1008, n); press(top(), "OK"); await wait(() => boxes().length); ok("refused: " + n, r.test(boxText(boxes().at(-1))), boxes().map(boxText)); press(boxes().at(-1), "OK"); await wait(() => !boxes().length); }
+page(top()).set(1008, "John"); press(top(), "OK"); await wait(() => boxes().length); ok("asks to switch", boxText(boxes().at(-1)) == "Do you want to switch to John now?", boxes().map(boxText)); if (step == "added") return o;
+press(boxes().at(-1), "No"); await wait(() => !boxes().length); ok("John is listed", names().join() == "John,Main Identity", names()); m = top();
+const ini = async () => IOUtils.readUTF8(PathUtils.join(Services.dirsvc.get("UAppData", Ci.nsIFile).path, "profiles.ini")); ok("saved in profiles.ini", /Name=John/.test(await ini()), await ini());
+const L = () => page(m).$(1014).list, sel = n => L().select(L().rows.find(r => r.cells[0] == n)); sel("John"); press(m, "Properties"); await wait(() => dlgs().length == 2); page(top()).set(1008, "John Smith"); press(top(), "OK"); await wait(() => dlgs().length == 1); ok("renamed", names().includes("John Smith") && !names().includes("John"), names());
+const C = page(m).$(1011).combo, js = I.list().find(p => I.name(p) == "John Smith"); await C.on(js.rootDir.path); ok("start identity changed", I.start() == js, I.start()?.name); await C.on(I.current().rootDir.path); ok("and back", I.start() == I.current());
+await sleep(300); sel("John Smith"); await sleep(200); press(m, "Remove"); await wait(() => boxes().length); o.push(boxText(boxes().at(-1))); if (step == "remove") return o; press(boxes().at(-1), "Cancel"); await wait(() => !boxes().length); ok("Cancel keeps it", names().includes("John Smith"));
+const dir = js.rootDir.path; press(m, "Remove"); await wait(() => boxes().length); press(boxes().at(-1), "Delete"); await wait(() => !boxes().length); ok("removed from the list", names().join() == "Main Identity", names()); ok("its folder is still there", await IOUtils.exists(dir));
+press(m, "New"); await wait(() => dlgs().length == 2); page(top()).set(1008, "John"); press(top(), "OK"); await wait(() => boxes().length); press(boxes().at(-1), "No"); await wait(() => !boxes().length); press(m, "Close"); await wait(() => !dlgs().length);
+later(() => OE.run("identity.switch", win)); await wait(() => dlgs().length == 1); return o;

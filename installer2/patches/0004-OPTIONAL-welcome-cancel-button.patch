@@ -1,0 +1,56 @@
+--- a/installer/rootfs/usr/local/lib/ment2k/installer/setup-welcome.py
++++ b/installer/rootfs/usr/local/lib/ment2k/installer/setup-welcome.py
+@@ -11,7 +11,7 @@
+ Windows 2000 Setup Wizard" and "Installing Components" captures (installer/refs/).
+ 
+ Exit codes (read by ment2k-setup): 0 = Next (start the installer), 10 = cancelled
+-(close box / Esc), anything else = failure (the caller starts the installer anyway).
++(Cancel / close box / Esc), anything else = failure (the caller starts the installer anyway).
+ Test hooks: MENT2K_SETUP_SCREENSHOT=<png> renders one frame to a file and exits;
+ MENT2K_SETUP_SIZE=WxH and MENT2K_SETUP_SCALE=N fake the screen for that render.
+ """
+@@ -46,6 +46,7 @@
+ SEP_Y = 335                        # grey line; white at 336
+ BTN_BACK = (254, 349, 75, 23)
+ BTN_NEXT = (329, 349, 75, 23)
++BTN_CANCEL = (415, 349, 75, 23)    # Wizard97 slot: 11 px after Next, 11 px from the client edge
+ CLOSE_BTN = (483, 5, 16, 14)
+ 
+ TITLE_TEXT = "Windows 2000 Professional Setup"
+@@ -273,6 +274,8 @@
+     draw_button(cr, wx + BTN_BACK[0], wy + BTN_BACK[1], BTN_BACK[2], BTN_BACK[3], "< &Back", disabled=True)
+     draw_button(cr, wx + BTN_NEXT[0], wy + BTN_NEXT[1], BTN_NEXT[2], BTN_NEXT[3], "&Next >",
+                 default=True, pressed=state.get("next"))
++    draw_button(cr, wx + BTN_CANCEL[0], wy + BTN_CANCEL[1], BTN_CANCEL[2], BTN_CANCEL[3], "Cancel",
++                pressed=state.get("cancel"))
+ 
+ 
+ def layout(sw, sh):
+@@ -338,7 +341,7 @@
+     def on_press(self, w, ev):
+         if ev.button != 1:
+             return
+-        for key, box in (("next", BTN_NEXT), ("close", CLOSE_BTN)):
++        for key, box in (("next", BTN_NEXT), ("cancel", BTN_CANCEL), ("close", CLOSE_BTN)):
+             if self.hit(ev, box):
+                 self.state[key] = True
+                 self.da.queue_draw()
+@@ -350,6 +353,8 @@
+             return self.finish(0)
+         if self.state.pop("close", False) and self.hit(ev, CLOSE_BTN):
+             return self.finish(10)
++        if self.state.pop("cancel", False) and self.hit(ev, BTN_CANCEL):
++            return self.finish(10)
+         self.da.queue_draw()
+ 
+     def on_key(self, w, ev):
+@@ -381,7 +386,8 @@
+     cr = cairo.Context(surf)
+     # emulate a toolkit at scale s: logical size w/s x h/s drawn at s device px per unit
+     cr.scale(s, s)
+-    st = {"next": os.environ.get("MENT2K_SETUP_PRESSED") == "1"}
++    pressed = os.environ.get("MENT2K_SETUP_PRESSED", "")
++    st = {"next": pressed == "1", "cancel": pressed == "cancel"}
+     render(cr, w / s, h / s, s, Art(), st)
+     surf.write_to_png(path)
+ 

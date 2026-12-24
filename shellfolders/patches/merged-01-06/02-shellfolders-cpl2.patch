@@ -1,0 +1,220 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/fonts.py	2026-12-22 02:07:47.642748001 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/fonts.py	2026-12-22 10:15:45.153157330 -0500
+@@ -8,38 +8,12 @@
+ from cplbase import Gtk, Gdk, GLib, Pango, DRY, act, run, log, message, pixbuf
+ from gi.repository import PangoCairo
+ from printers import FolderWindow
++from fontinfo import USER_FONTS, font_list, icon_for
+ 
+-USER_FONTS = os.path.expanduser('~/.local/share/fonts')
+ SIZES = (12, 18, 24, 36, 48, 60, 72)
+ 
+ 
+-def font_list():
+-    """[(display name, file, family, style)] from fontconfig."""
+-    out = run(['fc-list', '--format', '%{family[0]}\t%{style[0]}\t%{file}\n'], 20)
+-    seen, res = set(), []
+-    for line in out.splitlines():
+-        p = line.split('\t')
+-        if len(p) != 3 or p[2] in seen:
+-            continue
+-        seen.add(p[2])
+-        fam, sty, f = p
+-        name = fam if sty in ('Regular', 'Book', 'Normal', 'Roman', '') else '%s %s' % (fam, sty)
+-        kind = ' (TrueType)' if f.lower().endswith('.ttf') else ' (OpenType)' if f.lower().endswith(('.otf', '.ttc')) else ''
+-        res.append((name + kind, f, fam, sty))
+-    return sorted(res, key=lambda r: r[0].lower())
+-
+-
+-def icon_for(path):
+-    l = path.lower()
+-    if l.endswith('.ttf') or l.endswith('.ttc'):
+-        return 'fontext-2-32'
+-    if l.endswith('.otf'):
+-        return 'fontext-6-32'
+-    if l.endswith(('.pfb', '.pfa', '.t1')):
+-        return 'fontext-5-32'
+-    return 'fontext-3-32'
+-
+-
++# The Fonts folder is an Explorer folder now (shellfolders/); this window is its fallback.
+ class FontsFolder(FolderWindow):
+     def __init__(self, *_):
+         super().__init__('Fonts', 'fontext-1-32', [
+@@ -69,34 +43,54 @@
+             FontViewer(f, modal_parent=self).print_sample()
+ 
+     def install(self):
+-        d = Gtk.FileChooserDialog(title='Add Fonts', transient_for=self, action=Gtk.FileChooserAction.OPEN)
+-        d.add_buttons('Close', Gtk.ResponseType.CANCEL, 'OK', Gtk.ResponseType.ACCEPT)
+-        d.set_select_multiple(True)
+-        flt = Gtk.FileFilter(); flt.set_name('Font files')
+-        for pat in ('*.ttf', '*.TTF', '*.otf', '*.OTF', '*.ttc', '*.pfb', '*.fon'):
+-            flt.add_pattern(pat)
+-        d.add_filter(flt)
+-        files = d.get_filenames() if d.run() == Gtk.ResponseType.ACCEPT else []
+-        d.destroy()
+-        if not files:
+-            return
+-        for f in files:
+-            dst = os.path.join(USER_FONTS, os.path.basename(f))
+-            if os.path.exists(dst):
+-                message(self, 'The %s font is already installed.\n\nTo install a new version, first remove the old version.'
+-                        % os.path.basename(f), title='Windows Fonts Folder')
+-                continue
+-            if DRY:
+-                log('would copy', f, '->', dst)
+-            else:
+-                os.makedirs(USER_FONTS, exist_ok=True)
+-                shutil.copy2(f, dst)
+-        act(['fc-cache', '-f', USER_FONTS])
++        add_fonts(self)
+         self.reload()
+ 
+ 
++def add_fonts(parent=None):
++    d = Gtk.FileChooserDialog(title='Add Fonts', transient_for=parent, action=Gtk.FileChooserAction.OPEN)
++    d.add_buttons('Close', Gtk.ResponseType.CANCEL, 'OK', Gtk.ResponseType.ACCEPT)
++    d.set_select_multiple(True)
++    flt = Gtk.FileFilter(); flt.set_name('Font files')
++    for pat in ('*.ttf', '*.TTF', '*.otf', '*.OTF', '*.ttc', '*.pfb', '*.fon'):
++        flt.add_pattern(pat)
++    d.add_filter(flt)
++    files = d.get_filenames() if d.run() == Gtk.ResponseType.ACCEPT else []
++    d.destroy()
++    if not files:
++        return
++    for f in files:
++        dst = os.path.join(USER_FONTS, os.path.basename(f))
++        if os.path.exists(dst):
++            message(parent, 'The %s font is already installed.\n\nTo install a new version, first remove the old version.'
++                    % os.path.basename(f), title='Windows Fonts Folder')
++            continue
++        if DRY:
++            log('would copy', f, '->', dst)
++        else:
++            os.makedirs(USER_FONTS, exist_ok=True)
++            shutil.copy2(f, dst)
++    act(['fc-cache', '-f', USER_FONTS])
++
++
++def add_fonts_cmd(*_):
++    """ment2k-cpl2 addfonts: File > Install New Font of the Explorer folder"""
++    add_fonts()
++
++
++def font_view(path, name='', family='', *opts):
++    """ment2k-cpl2 fontview FILE [NAME FAMILY] [--print]; NAME is the Windows name of a font that
++    fontconfig supplies from another file (Arial -> Liberation Sans)"""
++    if name.startswith('--'):
++        name, opts = '', (name,)
++    w = FontViewer(path, name=name, family=family)
++    if '--print' in opts:
++        GLib.idle_add(lambda: [w.print_sample(), w.destroy()] and False)
++    return w
++
++
+ class FontViewer(Gtk.Window):
+-    def __init__(self, path, modal_parent=None):
++    def __init__(self, path, modal_parent=None, name='', family=''):
+         super().__init__()
+         self.path = path
+         q = run(['fc-scan', '--format', '%{family[0]}\t%{style[0]}\t%{fontversion}\n', path], 10).splitlines()
+@@ -108,6 +102,8 @@
+             ver = 0
+         self.version = 'Version %.2f' % ver if ver else 'Version information not available.'
+         kind = ' (TrueType)' if path.lower().endswith('.ttf') else ' (OpenType)' if path.lower().endswith('.otf') else ''
++        if name and family:
++            self.family, self.style = family, name[len(family):].strip() if name.startswith(family) else ''
+         self.title_text = (self.family + ('' if self.style in ('Regular', '') else ' ' + self.style) + kind)
+         self.set_title(self.title_text)
+         pb = pixbuf(icon_for(path), 'ico')
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 09:11:28.256748499 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 10:15:45.153400400 -0500
+@@ -8,6 +8,7 @@
+ 
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, run, message, dry_spawn, pixbuf, image, log, pick_tab)
+ import w2kdlg
++from cupsinfo import cups_printers, default_printer
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ 
+ 
+@@ -89,22 +90,7 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- Printers
+-def cups_printers():
+-    mock = os.environ.get('MENT2K_PRINTERS_MOCK')
+-    if mock is not None:
+-        return [p for p in mock.split(',') if p]
+-    out = run(['lpstat', '-e'], 5) if shutil.which('lpstat') else ''
+-    return [l.strip() for l in out.splitlines() if l.strip()]
+-
+-
+-def default_printer():
+-    mock = os.environ.get('MENT2K_PRINTERS_MOCK')
+-    if mock is not None:
+-        return (mock.split(',') + [''])[0]
+-    m = re.search(r':\s*(\S+)', run(['lpstat', '-d'], 5) if shutil.which('lpstat') else '')
+-    return m.group(1) if m else ''
+-
+-
++# The Printers folder is an Explorer folder now (shellfolders/); this window is its fallback.
+ class PrintersFolder(FolderWindow):
+     def __init__(self, *_):
+         super().__init__('Printers', 'printui-420-32', [
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2	2026-12-22 02:06:22.795753290 -0500
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2	2026-12-22 10:15:45.190058248 -0500
+@@ -9,7 +9,12 @@
+   ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
+   ment2k-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
+   ment2k-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
+-  ment2k-cpl2 fonts | fontview FILE   Fonts folder / Win2K font viewer
++  ment2k-cpl2 hdwwiz          Add/Remove Hardware Wizard (ends in Device Manager)
++  ment2k-cpl2 taskwizard | taskprops user|system UNIT
++                              Scheduled Task Wizard / properties of a task (systemd timers)
++  ment2k-cpl2 fonts | addfonts | fontview FILE [NAME FAMILY] [--print]
++                              Fonts folder / its Add Fonts dialog / Win2K font viewer. fonts and printers open in
++                              Explorer (shellfolders/); with --window, or without Explorer, as a small window
+   ment2k-cpl2 printers        Printers folder (CUPS; Properties -> system-config-printer)
+   ment2k-cpl2 scanners        Scanners and Cameras
+   ment2k-cpl2 mouse           Mouse Properties (apps/ sheet with the original Buttons bitmaps)
+@@ -20,6 +25,14 @@
+ import sys
+ 
+ ARGV = list(sys.argv)
++# Printers and Fonts are Explorer folders (shellfolders/)
++if len(ARGV) == 2 and ARGV[1] in ('printers', 'fonts'):
++    exe = '/usr/local/bin/ment2k-explorer'
++    if os.access(exe, os.X_OK) and os.path.isfile(os.path.join(os.environ.get('MENT2K_SHARE', '/usr/share/ment2k'),
++                                                               'Shell Folders', ARGV[1].title(), '.ment2k-folder.json')):
++        os.execv(exe, [exe, 'shell:' + ARGV[1]])
++if '--window' in ARGV:
++    ARGV.remove('--window')
+ sys.path.insert(0, os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2'))
+ 
+ import cplbase  # noqa: E402  (loads the apps/ framework and GTK)
+@@ -55,7 +68,11 @@
+     'users': ('users', 'UsersAndPasswords'),
+     'appwiz': ('appwiz', 'AddRemovePrograms'),
+     'fonts': ('fonts', 'FontsFolder'),
+-    'fontview': ('fonts', 'FontViewer'),
++    'fontview': ('fonts', 'font_view'),
++    'addfonts': ('fonts', 'add_fonts_cmd'),
++    'hdwwiz': ('hdwwiz', 'HardwareWizard'),
++    'taskwizard': ('taskui', 'TaskWizard'),
++    'taskprops': ('taskui', 'TaskSheet'),
+     'printers': ('printers', 'PrintersFolder'),
+     'scanners': ('printers', 'ScannersAndCameras'),
+     'sticpl': ('printers', 'ScannersAndCameras'),
+--- "a/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json"	2026-12-22 02:08:03.153756363 -0500
++++ "b/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json"	2026-12-22 10:15:45.153782274 -0500
+@@ -38,7 +38,7 @@
+       "name": "Add/Remove Hardware",
+       "description": "Installs, removes, and troubleshoots hardware.",
+       "icon": "ment2k-hdwwiz",
+-      "exec": "ment2k-cpl devmgr"
++      "exec": "ment2k-cpl hdwwiz"
+     },
+     {
+       "file": "appwiz.desktop",

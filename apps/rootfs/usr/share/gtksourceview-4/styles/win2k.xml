@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MENT2K: Windows 2000 Notepad look for Mousepad (GtkSourceView 4).
+  Notepad's EDIT control: black text on window white (#ffffff), selection in the
+  highlight colours (#0a246a navy / white, standard Win2K scheme), no syntax colouring,
+  no current-line, line-number or margin decorations.
+-->
+<style-scheme id="win2k" name="Windows 2000 (Notepad)" version="1.0">
+  <author>Windows 2000</author>
+  <description>Black on white, Windows 2000 highlight colours, no syntax highlighting</description>
+
+  <color name="window"        value="#ffffff"/>
+  <color name="windowtext"    value="#000000"/>
+  <color name="highlight"     value="#0a246a"/>
+  <color name="highlighttext" value="#ffffff"/>
+  <color name="buttonface"    value="#d4d0c8"/>
+
+  <style name="text"                 foreground="windowtext" background="window"/>
+  <style name="selection"            foreground="highlighttext" background="highlight"/>
+  <style name="selection-unfocused"  foreground="highlighttext" background="highlight"/>
+  <style name="cursor"               foreground="windowtext"/>
+  <style name="secondary-cursor"     foreground="windowtext"/>
+  <style name="current-line"         background="window"/>
+  <style name="line-numbers"         foreground="windowtext" background="buttonface"/>
+  <style name="current-line-number"  foreground="windowtext" background="buttonface"/>
+  <style name="right-margin"         foreground="window" background="window"/>
+  <style name="background-pattern"   background="window"/>
+  <style name="draw-spaces"          foreground="#808080"/>
+  <style name="bracket-match"        foreground="windowtext" background="window"/>
+  <style name="bracket-mismatch"     foreground="windowtext" background="window"/>
+  <style name="search-match"         foreground="highlighttext" background="highlight"/>
+
+  <!-- Notepad has no syntax highlighting: every language style falls back to these -->
+  <style name="def:comment" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:shebang" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:doc-comment" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:doc-comment-element" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:constant" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:character" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:string" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:special-char" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:number" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:floating-point" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:decimal" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:base-n-integer" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:complex" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:special-constant" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:boolean" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:identifier" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:function" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:builtin" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:statement" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:operator" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:keyword" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:type" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:emphasis" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:strong-emphasis" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:inline-code" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:insertion" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:deletion" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:link-text" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:link-symbol" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:link-destination" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:thematic-break" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:preformatted-section" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:list-marker" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:preprocessor" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:error" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:warning" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:reserved" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:note" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:net-address" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:underlined" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading0" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading1" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading2" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading3" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading4" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading5" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+  <style name="def:heading6" foreground="windowtext" bold="false" italic="false" underline="false" strikethrough="false"/>
+</style-scheme>

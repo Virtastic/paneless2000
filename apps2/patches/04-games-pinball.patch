@@ -1,0 +1,235 @@
+--- a/games/games.tsv
++++ b/games/games.tsv
+@@ -1,6 +1,6 @@
+ # MENT2K games manifest. Tab-separated. Lines starting with # are ignored.
+ # id	name	genre	route	package	run	data_files	icon_exe	opts
+-#  genre:   rts | city | strategy | rpg | shooter
++#  genre:   rts | city | strategy | rpg | shooter | accessory (Windows 2000's own games: Programs > Accessories > Games)
+ #  route + package:
+ #           flatpak <flathub-app-id>          (IDs verified against flathub.org/api/v2/appstream, 2026-12-22)
+ #           apt     <pkg,pkg,...>
+@@ -8,7 +8,9 @@
+ #           steam   <appid>
+ #           github  <owner/repo[@tag]:asset-regex>   newest release (or the given tag) from api.github.com
+ #           web     <index-url>|<file-regex>          newest matching file in an HTTP directory listing
+-#           github/web downloads land in /opt/ment2k-games/<id>/; AppImages are unpacked with unsquashfs
++#           source  <owner/repo@tag>          git clone of that tag from github.com, built with CMake at install time
++#                                             (build deps from opts builddeps=, program name from opts bin=)
++#           github/web/source results land in /opt/ment2k-games/<id>/; AppImages are unpacked with unsquashfs
+ #           (no FUSE needed) and {BIN}/run points at the entry program.
+ #  run:     command, run from inside the game's data folder. Placeholders: {DATA} data folder, {BIN} engine dir,
+ #           {DATA_LINK} space-free symlink to {DATA} (for DOSBox), {SCREEN_W}/{SCREEN_H} panel size, {FILE:a|b} case-insensitive path of a file under {DATA}.
+@@ -23,6 +25,9 @@
+ #           winetricks=  verbs installed once into the prefix (e.g. msxml3)
+ #           importer=1   the engine has its own importer; offer "let the game find the files itself"
+ #           free=<cmd>   a free/demo version that can be played without your files
++#           builddeps=   (source route) comma list of extra -dev packages;  bin= built program name
++#           cdimport=1   offer "Copy from a Windows 2000 / XP CD": expands the compressed (*.??_) files of
++#                        the data_files' basenames + the extra cdfiles= list from the CD's I386 folder (cabextract)
+ aoe2	Age of Empires II	rts	wine	-	wine:age2_x1/age2_x1.exe|empires2.exe	empires2.exe	empires2.exe	res=1024x768;winver=winxp
+ starcraft	StarCraft	rts	wine	-	wine:StarCraft.exe	StarDat.mpq	StarCraft.exe	res=640x480;winver=winxp
+ warcraft3	Warcraft III	rts	wine	-	wine:Frozen Throne.exe|Warcraft III.exe	War3.mpq	Warcraft III.exe|Frozen Throne.exe	res=1200x800;winver=winxp;args=-opengl
+@@ -51,3 +56,4 @@
+ quake3	Quake III Arena	shooter	apt	ioquake3,quake3,openarena	/usr/lib/ioquake3/ioquake3 +set fs_basepath {DATA} +set r_mode -1 +set r_customwidth {SCREEN_W} +set r_customheight {SCREEN_H} +set com_maxfps 60	baseq3/pak0.pk3	quake3.exe	free=openarena
+ cs16	Counter-Strike 1.6	shooter	steam	10	steam:10	-	-	-
+ doom	Doom	shooter	apt	chocolate-doom,freedoom,doom-wad-shareware	chocolate-doom -iwad {FILE:DOOM.WAD}	DOOM.WAD	DOOM.EXE|doom.exe	free=chocolate-doom -iwad doom1.wad
++pinball	Pinball	accessory	source	k4zmu2a/SpaceCadetPinball@Release_2.1.0	{BIN}/run	PINBALL.DAT	PINBALL.EXE	builddeps=libsdl2-dev,libsdl2-mixer-dev;bin=SpaceCadetPinball;cdimport=1;cdfiles=PINBALL.EXE,PINBALL.MID,PINBALL2.MID,FONT.DAT,WAVEMIX.INI,TABLE.BMP,SOUND*.WAV
+--- a/games/ment2k-games-install
++++ b/games/ment2k-games-install
+@@ -64,7 +64,10 @@
+   [strategy]="Turn-Based & 4X Strategy"
+   [rpg]="RPGs & Dungeon Crawlers"
+   [shooter]="Shooters & Immersive Sims"
++  [accessory]="Windows Games"
+ )
++# genres with a folder under Programs > Games. "accessory" games (Pinball) live in Programs > Accessories > Games,
++# placed there by the Start menu (ment2k-startmenu role "pinball"), like Windows 2000.
+ GENRES=(rts city strategy rpg shooter)
+ 
+ # validate requested ids
+@@ -72,13 +75,14 @@
+   awk -F'\t' -v id="$w" '!/^#/ && $1==id {f=1} END{exit !f}' "$MANIFEST" || { echo "unknown game id: $w (see --list)" >&2; exit 2; }
+ done
+ 
+-need_wine=0 need_steam=0 need_flatpak=0 apt_pkgs=()
++need_wine=0 need_steam=0 need_flatpak=0 need_build=0 apt_pkgs=()
+ while IFS=$'\t' read -r id name genre route pkg _; do
+   [[ -z "$id" || "$id" == \#* ]] && continue; want "$id" || continue
+   case "$route" in
+     wine) need_wine=1 ;;
+     steam) need_steam=1 ;;
+     flatpak) need_flatpak=1 ;;
++    source) need_build=1 ;;
+     apt) IFS=, read -r -a p <<<"$pkg"; apt_pkgs+=("${p[@]}") ;;
+   esac
+ done <"$MANIFEST"
+@@ -105,6 +109,8 @@
+ BASE=(yad zenity icoutils innoextract unshield cabextract p7zip-full squashfs-tools curl jq imagemagick
+       desktop-file-utils libgtk-3-bin xdg-user-dirs x11-xserver-utils)
+ [ $need_flatpak = 1 ] && BASE+=(flatpak)
++# source route (Pinball): compiler + CMake + git; the per-game -dev packages come from opts builddeps=
++[ $need_build = 1 ] && BASE+=(build-essential cmake git pkgconf)
+ if quiet run apt-get install -y -q "${BASE[@]}"; then info "ok: ${BASE[*]}"
+ else
+   info "!! some base packages failed; retrying one by one"
+@@ -162,6 +168,43 @@
+   done
+   return 1
+ }
++build_source() { # build_source id owner/repo@tag opts  -> CMake build of a github tag into $BIN_ROOT/<id>/
++  local id=$1 repo=${2%@*} tag=${2#*@} opts=$3 d="$BIN_ROOT/$1" deps="" bin="" kv src exe
++  [ "$tag" = "$2" ] && tag=HEAD
++  IFS=';' read -r -a _kv <<<"$opts"
++  for kv in "${_kv[@]}"; do
++    case "$kv" in builddeps=*) deps=${kv#builddeps=} ;; bin=*) bin=${kv#bin=} ;; esac
++  done
++  if [ -f "$d/VERSION" ] && [ "$(cat "$d/VERSION")" = "$repo@$tag" ] && [ -x "$d/run" ]; then
++    info "already built: $repo@$tag"; return 0
++  fi
++  if [ -n "$deps" ]; then
++    IFS=, read -r -a dp <<<"$deps"
++    quiet run apt-get install -y -q "${dp[@]}" || { info "!! build dependencies unavailable: ${dp[*]}"; return 1; }
++  fi
++  info "building https://github.com/$repo ($tag) with CMake"
++  [ $DRY = 1 ] && { info "[dry-run] git clone --depth 1 --branch $tag; cmake -B build; cmake --build build; install $bin into $d"; return 0; }
++  src=$(mktemp -d /var/tmp/ment2k-build-"$id".XXXXXX) || return 1
++  local log="$src/build.log"
++  if [ "$tag" = HEAD ]; then git clone -q --depth 1 "https://github.com/$repo.git" "$src/src" >"$log" 2>&1
++  else git clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$src/src" >"$log" 2>&1; fi \
++    || { tail -5 "$log" | sed 's/^/   | /'; rm -rf -- "$src"; return 1; }
++  # CMake 4 (Ubuntu 26.04) refuses projects declaring support below 3.5 unless told otherwise
++  if ! cmake -S "$src/src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >>"$log" 2>&1 \
++     || ! cmake --build "$src/build" -j"$(nproc)" >>"$log" 2>&1; then
++    tail -8 "$log" | sed 's/^/   | /'
++    install -d "$STATE_DIR"; cp -f "$log" "$STATE_DIR/build-$id.log" 2>/dev/null
++    info "!! build failed (full log: $STATE_DIR/build-$id.log)"; rm -rf -- "$src"; return 1
++  fi
++  exe=$(find "$src/src/bin" "$src/build" -type f -name "${bin:-*}" -perm -u+x 2>/dev/null | head -1)
++  [ -n "$exe" ] || { info "!! built program ${bin:-?} not found"; rm -rf -- "$src"; return 1; }
++  install -d "$d"
++  install -m755 "$exe" "$d/$(basename "$exe")"
++  ln -sfn "$d/$(basename "$exe")" "$d/run"
++  echo "$repo@$tag" >"$d/VERSION"
++  rm -rf -- "$src"
++  info "installed $(basename "$exe") -> $d"
++}
+ install_download() { # install_download id "name<TAB>url"
+   local id=$1 name=${2%%$'\t'*} url=${2#*$'\t'} d="$BIN_ROOT/$1" f img entry
+   if [ -f "$d/VERSION" ] && [ "$(cat "$d/VERSION")" = "$name" ] && [ -x "$d/run" ]; then
+@@ -221,6 +264,7 @@
+              elif [ $DRY = 0 ] && ! command -v wine >/dev/null; then ok=0; fi ;;
+     steam)   if [ $NO_STEAM = 1 ]; then ok=0; info "skipped (--no-steam)"
+              elif [ $DRY = 0 ] && ! command -v steam >/dev/null; then ok=0; fi ;;
++    source)  build_source "$id" "$pkg" "$opts" || ok=0 ;;
+     github|web)
+       if [ "$route" = github ]; then asset=$(gh_asset "${pkg%%:*}" "${pkg#*:}")
+       else asset=$(web_asset "${pkg%%|*}" "${pkg#*|}"); fi
+@@ -231,6 +275,8 @@
+   if [ $ok = 1 ]; then OK_IDS+=("$id"); else FAILED+=("$id"); info "!! engine install failed (re-run: sudo ment2k-games-install $id)"; fi
+ 
+   # Start menu entry -> ment2k-game (imports your files, extracts the real icon, starts the game)
++  menu_cats="Game;X-MENT2K;X-MENT2K-$genre;" menu_place="Programs/Games/${GENRE_NAME[$genre]:-Other}"
++  [ "$genre" = accessory ] && menu_place="Programs/Accessories/Games"
+   if [ $ok = 1 ] || [ -n "${WAS_INSTALLED[$id]:-}" ]; then
+     write_file "$APPS/ment2k-game-$id.desktop" 644 <<EOF
+ [Desktop Entry]
+@@ -242,7 +288,8 @@
+ Icon=ment2k-game-$id
+ Terminal=false
+ StartupNotify=true
+-Categories=Game;X-MENT2K;X-MENT2K-$genre;
++Categories=$menu_cats
++X-MENT2K-StartMenu=$menu_place
+ EOF
+   fi
+   # Pre-import icon (the game's own icon, see icons/SOURCES.md); generic program icon as fallback.
+@@ -364,4 +411,5 @@
+ fi
+ echo "Open Start > Programs > Games, or the Games folder on your desktop."
+ echo "Each game asks for your own game files (GOG installer, CD or install folder) the first time."
++want pinball && echo "Pinball is in Start > Programs > Accessories > Games; it asks for PINBALL.DAT etc. from your Windows 2000/XP CD."
+ [ ${#FAILED[@]} = 0 ]
+--- a/games/ment2k-game
++++ b/games/ment2k-game
+@@ -37,6 +37,7 @@
+   [strategy]="Turn-Based & 4X Strategy"
+   [rpg]="RPGs & Dungeon Crawlers"
+   [shooter]="Shooters & Immersive Sims"
++  [accessory]="Windows Games"
+ )
+ 
+ # ---------------------------------------------------------------- helpers
+@@ -257,13 +258,46 @@
+   fi
+ }
+ 
++import_wincd() { # Windows 2000/XP CD: expand the game's compressed files (PINBALL.DA_ ...) from I386 with cabextract
++  local dir src f base pat got=0
++  dir=$(pick_dir "$NAME Setup - Select your Windows 2000 or Windows XP CD") || return 1
++  [ -d "$dir" ] || return 1
++  src=$(ci_path "$dir" I386 2>/dev/null) || src=$dir
++  command -v cabextract >/dev/null 2>&1 || { msg error "$NAME Setup" "cabextract is not installed.\n\nRun:  sudo ment2k-games-install $ID"; return 1; }
++  local -a pats=()
++  local -; set -f          # SOUND*.WAV must reach find, not the shell
++  local IFS=,
++  for f in $DATA_FILES ${OPT[cdfiles]:-}; do pats+=("${f%%|*}"); done
++  unset IFS
++  dry && { say "[dry-run] would expand ${pats[*]} (and their *.??_ forms) from '$src' into '$DATA'"; return 0; }
++  mkdir -p "$DATA"
++  for pat in "${pats[@]}"; do
++    base=${pat##*/}
++    # uncompressed copy on the CD (or an installed Windows folder)
++    while IFS= read -r f; do cp -f -- "$f" "$DATA/" && got=1; done < <(find "$src" -maxdepth 1 -iname "$base" 2>/dev/null)
++    # compressed: same name with the last character replaced by "_"
++    while IFS= read -r f; do cabextract -q -d "$DATA" "$f" >/dev/null 2>&1 && got=1; done \
++      < <(find "$src" -maxdepth 1 -iname "${base%?}_" 2>/dev/null)
++  done
++  chmod -R u+rwX "$DATA" 2>/dev/null
++  [ $got = 1 ] || msg error "$NAME Setup" "Setup could not find the $NAME files in\n$src\n\nSelect the root of a Windows 2000 or Windows XP Professional CD."
++  return 0
++}
++
+ import_dialog() { # loops until data is present or the user cancels; returns 0 = go ahead and launch
+   local text choice opts
+   while :; do
+     text="Setup cannot find the files needed to run <b>$NAME</b>.\n\nTo continue, Setup needs your own copy of the game.\nSelect where Setup should copy the files from, and then click OK.\n\nThe files will be copied to:\n<tt>$DATA</tt>"
+     [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
++    if [ "${OPT[cdimport]:-}" = 1 ]; then
++      text="Setup cannot find the files needed to run <b>$NAME</b>.\n\n$NAME is part of Windows 2000. To continue, Setup needs the files from your own\nWindows 2000 or Windows XP CD (or a Pinball folder from an installed Windows).\n\nThe files will be copied to:\n<tt>$DATA</tt>"
++      [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
++      opts=(wincd "Copy from a Windows 2000 or Windows XP CD..."
++            folder "Copy from an installed Pinball folder (Program Files\\Windows NT\\Pinball)...")
++    else
+     opts=(gog "Install from a GOG.com offline installer (setup_*.exe)..."
+           folder "Copy from an installed game folder or a game CD...")
++    fi
+     [ "$ROUTE" = wine ] && opts+=(setup "Run Setup from the game CD (installs into this game's Wine prefix)...")
+     [ "${OPT[importer]:-}" = 1 ] && opts+=(importer "Start $NAME and let it find the files itself")
+     [ -n "${OPT[free]:-}" ] && opts+=(free "Play the free version instead")
+@@ -271,6 +305,7 @@
+     choice=$(choose "$NAME Setup" "$text" "${opts[@]}") || return 1
+     case "$choice" in
+       gog) import_gog ;;
++      wincd) import_wincd ;;
+       folder) import_folder ;;
+       setup) import_cd_setup ;;
+       importer) dry || : >"$STATE/own-importer-$ID"; return 0 ;;
+@@ -540,7 +575,7 @@
+   apt) first=${RUN%% *}
+        if ! dry && ! command -v "$first" >/dev/null 2>&1; then
+          msg error "$NAME" "The game engine ($first, from: ${PKG//,/ }) is not installed.\n\nRun:  sudo ment2k-games-install $ID"; exit 1; fi ;;
+-  github|web) if ! dry && [ ! -x "$BIN/run" ]; then
++  github|web|source) if ! dry && [ ! -x "$BIN/run" ]; then
+              msg error "$NAME" "The game engine is not installed in $BIN.\n\nRun:  sudo ment2k-games-install $ID"; exit 1; fi ;;
+ esac
+ 
+--- a/games/ment2k-games-folders
++++ b/games/ment2k-games-folders
+@@ -32,6 +32,7 @@
+   [strategy]="Turn-Based & 4X Strategy"
+   [rpg]="RPGs & Dungeon Crawlers"
+   [shooter]="Shooters & Immersive Sims"
++  [accessory]="Windows Games"
+ )
+ folder_name() { local n=${1//:/ -}; printf '%s' "${n//\//-}"; }
+ do_() { if [ $DRY = 1 ]; then printf '[dry-run]'; printf ' %q' "$@"; echo; else "$@"; fi; }

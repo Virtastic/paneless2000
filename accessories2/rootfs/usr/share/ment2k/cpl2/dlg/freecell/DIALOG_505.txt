@@ -1,0 +1,6 @@
+DIALOG 58,68 203x63 style=00c820c4 title='FreeCell Options' font=MS Shell Dlg 8
+  BUTTON             id=1           148,   9   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           148,  26   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=209           6,   9  136x10   style=50010003 ex=00000000 'Display &messages on illegal moves'
+  BUTTON             id=210           6,  26  136x10   style=50010003 ex=00000000 '&Quick play (no animation)'
+  BUTTON             id=211           6,  43  136x10   style=50010003 ex=00000000 '&Double click moves card to free cell'

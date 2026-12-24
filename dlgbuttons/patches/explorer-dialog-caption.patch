@@ -1,0 +1,12 @@
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 01:14:36.972762325 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 03:05:00.450382930 -0500
+@@ -43,6 +43,8 @@
+         super().__init__(title=title, transient_for=parent)
+         self.set_resizable(False)
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++        # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
++        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+         self.set_default_size(363, -1)
+         nb = Gtk.Notebook()
+         nb.set_margin_start(6); nb.set_margin_end(6); nb.set_margin_top(6)

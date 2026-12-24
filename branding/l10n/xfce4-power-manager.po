@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MENT2K xfce4-power-manager\n"
+"Language: en_US\n"
+"PO-Revision-Date: 2026-12-22 00:00+0000\n"
+"Last-Translator: MENT2K\n"
+"Language-Team: MENT2K\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: MENT2K branding/tools/build_l10n.py\n"
+
+msgid "In addition, Xfce power manager provides a set of freedesktop-compliant DBus interfaces to inform other applications about current power level so that they can adjust their power consumption, and it provides the inhibit interface which allows applications to prevent automatic sleep actions via the power manager; as an example, the operating system’s package manager should make use of this interface while it is performing update operations."
+msgstr "In addition, Windows power manager provides a set of freedesktop-compliant DBus interfaces to inform other applications about current power level so that they can adjust their power consumption, and it provides the inhibit interface which allows applications to prevent automatic sleep actions via the power manager; as an example, the operating system’s package manager should make use of this interface while it is performing update operations."
+
+msgid "Power Manager"
+msgstr "Power Options"
+
+msgid "Power Manager Plugin"
+msgstr "Power Options Plugin"
+
+msgid "Power Manager Plugin Settings"
+msgstr "Power Options Plugin Settings"
+
+msgid "Power management for the Xfce desktop"
+msgstr "Power management for the Windows desktop"
+
+msgid "Restart the running instance of Xfce power manager"
+msgstr "Restart the running instance of Windows power manager"
+
+msgid "Screenshot of the Xfce Power Manager User Interface"
+msgstr "Screenshot of the Power Options User Interface"
+
+msgid "Settings for the Xfce Power Manager"
+msgstr "Settings for the Power Options"
+
+msgid "This is %s version %s, running on Xfce %s.\n"
+msgstr "This is %s version %s, running on Windows %s.\n"
+
+msgid "Xfce Power Manager"
+msgstr "Power Options"
+
+msgid "Xfce power manager"
+msgstr "Windows power manager"
+
+msgid "Xfce power manager also provides a plugin for the Xfce and LXDE panels to control LCD brightness levels and to monitor battery and device charge levels."
+msgstr "Windows power manager also provides a plugin for the Windows and LXDE panels to control LCD brightness levels and to monitor battery and device charge levels."
+
+msgid "Xfce power manager is already running"
+msgstr "Windows power manager is already running"
+
+msgid "Xfce power manager is not running"
+msgstr "Windows power manager is not running"
+
+msgid "Xfce power manager manages the power sources on the computer and the devices that can be controlled to reduce their power consumption (such as LCD brightness level, monitor sleep, CPU frequency scaling)."
+msgstr "Windows power manager manages the power sources on the computer and the devices that can be controlled to reduce their power consumption (such as LCD brightness level, monitor sleep, CPU frequency scaling)."
+
+msgid "Xfce4 Power Manager is not running, do you want to launch it now?"
+msgstr "Xfce4 Power Options is not running, do you want to launch it now?"

@@ -1,0 +1,17 @@
+#!/usr/bin/python3 -I
+# MENT2K network/Bluetooth tools (Network and Dial-up Connections folder). Code: /usr/lib/ment2k/network/ment2knet
+import os, sys
+# the folder is an Explorer window (shellfolders/); with --window, or without Explorer, its own window
+exe = '/usr/local/bin/ment2k-explorer'
+if '--window' in sys.argv:
+    sys.argv.remove('--window')
+elif os.access(exe, os.X_OK) and os.path.isfile(os.path.join(os.environ.get('MENT2K_SHARE', '/usr/share/ment2k'), 'Shell Folders',
+                                                'Network and Dial-up Connections', '.ment2k-folder.json')):
+    os.execv(exe, [exe, 'shell:ncpa'])
+here = os.path.dirname(os.path.realpath(__file__))
+for p in (os.environ.get('MENT2K_NET_LIB'), os.path.join(here, '../../lib/ment2k/network'), '/usr/lib/ment2k/network'):
+    if p and os.path.isdir(os.path.join(p, 'ment2knet')):
+        sys.path.insert(0, os.path.abspath(p))
+        break
+from ment2knet import app
+sys.exit(app.main_tool('ncpa'))

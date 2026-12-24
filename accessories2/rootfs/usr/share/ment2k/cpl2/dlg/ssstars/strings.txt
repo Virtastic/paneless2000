@@ -1,0 +1,8 @@
+1 Starfield Simulation
+100 Stars
+1001 control.ini
+1002 ScreenSaver
+1007 Screen Saver.Stars
+1008 Your computer does not have enough available memory to display Help. To increase available memory, quit one or more programs.
+1009 display.hlp
+1010 Screen Saver

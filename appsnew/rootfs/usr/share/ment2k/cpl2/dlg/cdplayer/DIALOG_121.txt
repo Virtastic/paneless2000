@@ -1,0 +1,13 @@
+DIALOG 0,0 227x198 style=40c00040 title='Album Options' font=MS Shell Dlg 8
+  BUTTON             id=1056          7,   6  214x85   style=50000007 ex=00000000 'Internet album information'
+  STATIC             id=1055         13,  19  198x18   style=50020000 ex=00000000 'Information such as artist, title, and track names can be downloaded from one of the Internet data providers.'
+  BUTTON             id=1012         13,  41  170x10   style=50010003 ex=00000000 'E&nable Internet album information download.'
+  BUTTON             id=1011         13,  53  170x10   style=50010003 ex=00000000 '&Prompt me before attempting Internet download.'
+  STATIC             id=1053         13,  72   54x8    style=50020000 ex=00000000 'P&rimary provider:'
+  COMBOBOX           id=1021         74,  70  142x55   style=50210003 ex=00000000 ''
+  BUTTON             id=1054          7,  94  214x75   style=50000007 ex=00000000 'Album download batching'
+  STATIC             id=1057         13, 108  201x17   style=50020000 ex=00000000 'When album information is not found, or Internet downloading is disabled, the request can be saved for downloading later.'
+  BUTTON             id=1024         13, 131  193x10   style=50010003 ex=00000000 'Enable album download &batching.'
+  STATIC             id=1033         13, 149  117x13   style=50021201 ex=00000000 'Number of batched requests: '
+  BUTTON             id=1034        136, 149   78x14   style=50010000 ex=00000000 '&Download Now...'
+  BUTTON             id=1014          7, 177   73x14   style=50010000 ex=00000000 'Use D&efaults'

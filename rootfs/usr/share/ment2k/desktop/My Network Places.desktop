@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=My Network Places
+Exec=ment2k-explorer network
+Icon=network-workgroup

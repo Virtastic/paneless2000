@@ -1,0 +1,13 @@
+--- a/build.sh
++++ b/build.sh
+@@ -80,2 +80,3 @@
+ mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
++mkdir -p "$STAGE/fidelity4" && cp -a "$HERE/fidelity4/fix-caption-gradient.py" "$STAGE/fidelity4/"   # Win2K caption gradient
+ 
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -193,2 +193,4 @@
+ python3 "$S/wmpolish/fix-frames.py" "/usr/share/themes/Redmond97 Millennium"   # Win2K 3 px dialog frames, 18 px captions
++python3 "$S/fidelity4/fix-caption-gradient.py" "/usr/share/themes/Redmond97 Millennium" \
++  || echo "  !! fix-caption-gradient failed; captions keep the full-width gradient"   # Win2K: gradient ends at the buttons
+ cp -a "$S/whatsthis/rootfs/." /    # authentic Win2K What's This? texts (whatsthis/)

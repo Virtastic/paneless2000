@@ -1,0 +1,8 @@
+#!/bin/sh
+# Windows 2000 message boxes for programs that call zenity, and the fix for marco's "not responding" question
+# (zenity 4 refuses its --display option). Everything it does not know goes to /usr/bin/zenity unchanged.
+for a in "$@"; do
+  case "$a" in --info|--warning|--error|--question|--display|--display=*)
+    [ -n "$DISPLAY" ] && exec /usr/local/lib/ment2k/popups/zenity-w2k "$@";; esac
+done
+exec /usr/bin/zenity "$@"

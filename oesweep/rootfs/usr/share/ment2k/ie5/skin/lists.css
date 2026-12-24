@@ -1,0 +1,8 @@
+/* MENT2K: the drop-down lists of web pages as in Internet Explorer 5. Registered as an author sheet: Gecko leaves its own drawing of the box away
+ * only for a page's rules. :where() weighs nothing, so every rule of the page itself still wins. */
+@namespace url("http://www.w3.org/1999/xhtml");
+@-moz-document url-prefix("http://"), url-prefix("https://"), url-prefix("file://"), url-prefix("data:") {
+:where(select:not(:-moz-select-list-box)) { border-radius: 0; border: 2px inset #d4d0c8; border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23808080' d='M0 0h8v1h-8zM0 0h1v8h-1z'/><path fill='%23ffffff' d='M0 7h8v1h-8zM7 0h1v8h-1z'/><path fill='%23404040' d='M1 1h6v1h-6zM1 1h1v6h-1z'/><path fill='%23d4d0c8' d='M1 6h6v1h-6zM6 1h1v6h-1z'/></svg>") 2 stretch; background-color: #fff; color: #000; padding-block: 0; padding-inline: 3px 0; }
+:where(select:not(:-moz-select-list-box):disabled) { color: #808080; background-color: #d4d0c8; }
+:where(select:not(:-moz-select-list-box):focus-visible) { outline: 0; }
+}

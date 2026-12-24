@@ -1,0 +1,12 @@
+[Unit]
+Description=MENT2K: remove the Firefox snap (Firefox is the Mozilla .deb)
+After=snapd.seeded.service
+Wants=snapd.seeded.service
+ConditionPathExists=!/var/lib/ment2k/firefox-snap-cleanup.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ment2k-firefox-snap-cleanup
+
+[Install]
+WantedBy=multi-user.target

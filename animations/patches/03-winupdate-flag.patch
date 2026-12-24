@@ -1,0 +1,54 @@
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/ieframe.py
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/ieframe.py
+@@ -1,9 +1,11 @@
+ # MENT2K Windows Update - the Internet Explorer 5 window drawn around the page (GTK3, no web engine).
+ # Geometry measured on refs/gbg-ie5-win2000pro.png (1x pixels, client area starts at 0,0).
+-import os, shutil, subprocess
++import os, shutil, subprocess, sys
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
++sys.path.append('/usr/lib/ment2k')          # w2kthrobber, shared with Explorer
++import w2kthrobber
+ from page import SHARE, FACE, WHITE, BLACK, fill, rgb, image, paint, themed, Text
+ 
+ GREY = rgb('808080'); DARK = rgb('404040')
+@@ -217,7 +219,7 @@
+         pk(hold, self.client, True); pk(root, hold, True)
+         pk(root, Area(lambda s, cr: fill(cr, 0, 0, s.get_allocation().width, 1, FACE), h=1))
+         self.status = StatusBar(); pk(root, self.status)
+-        self._busy = 0; self._ph = 0; self._menus()
++        self.flag = w2kthrobber.Throbber(self.throb, SHARE + '/ie'); self._menus()
+ 
+     def _client_edge(self, w, cr):
+         a = w.get_allocation(); edge(cr, 0, 0, a.width, a.height, GREY, WHITE); edge(cr, 1, 1, a.width - 2, a.height - 2, DARK, FACE)
+@@ -225,24 +227,13 @@
+ 
+     # ---- throbber
+     def _throb(self, s, cr):
+-        import math
+-        fill(cr, 0, 0, 38, 22, BLACK); im = image('ie/throbber-idle', s.get_scale_factor())[0]
+-        if not self._busy:
+-            paint(cr, im, 0, 0)
+-            return
+-        for x in range(38):
+-            cr.save(); cr.rectangle(x, 0, 1, 22); cr.clip(); paint(cr, im, 0, round(1.6 * math.sin(self._ph + x * .35))); cr.restore()
++        fill(cr, 0, 0, 38, 22, BLACK)
++        if not self.flag.draw(cr):
++            paint(cr, image('ie/throbber-idle', s.get_scale_factor())[0], 0, 0)
+ 
+     def busy(self, on):
+-        if on and not self._busy:
+-            self._busy = GLib.timeout_add(80, self._tick)
+-        elif not on and self._busy:
+-            GLib.source_remove(self._busy); self._busy = 0
+-        self.tb.enable('stop', on); self.throb.queue_draw()
+-
+-    def _tick(self):
+-        self._ph += .5; self.throb.queue_draw()
+-        return True
++        (self.flag.start if on else self.flag.stop)()
++        self.tb.enable('stop', on)
+ 
+     # ---- Address bar
+     def _address(self):

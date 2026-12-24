@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MENT2K office-excel: LibreOffice Calc defaults that match Microsoft Excel 2000.
+     Calc-only keys; global look (VCL, icons, toolbar size, menu icons, title) belongs to office/. -->
+<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry">
+ <dependency file="main"/>
+ <dependency file="calc"/>
+
+ <!-- New workbook: Sheet1 Sheet2 Sheet3, gridlines silver (Excel "Automatic" = #C0C0C0),
+      status bar AutoCalculate = Sum only. -->
+ <oor:component-data oor:package="org.openoffice.Office" oor:name="Calc">
+  <node oor:name="Defaults">
+   <node oor:name="Sheet">
+    <prop oor:name="SheetCount"><value>3</value></prop>
+    <prop oor:name="SheetPrefix"><value>Sheet</value></prop>
+   </node>
+  </node>
+  <node oor:name="Layout">
+   <node oor:name="Line">
+    <prop oor:name="GridLineColor"><value>12632256</value></prop>
+   </node>
+   <node oor:name="Other">
+    <prop oor:name="StatusbarFunction"><value>9</value></prop>
+    <prop oor:name="StatusbarMultiFunction"><value>512</value></prop>
+   </node>
+  </node>
+ </oor:component-data>
+
+ <!-- Standard + Formatting share one docked row at the top (Excel 2000 default). -->
+ <oor:component-data oor:package="org.openoffice.Office.UI" oor:name="CalcWindowState">
+  <node oor:name="UIElements">
+   <node oor:name="States">
+    <node oor:name="private:resource/toolbar/standardbar" oor:op="replace">
+     <prop oor:name="DockPos" oor:type="xs:string"><value>0,0</value></prop>
+     <prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop>
+     <prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop>
+     <prop oor:name="Visible" oor:type="xs:boolean"><value>true</value></prop>
+     <prop oor:name="Locked" oor:type="xs:boolean"><value>false</value></prop>
+     <prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Standard</value></prop>
+     <prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>true</value></prop>
+    </node>
+    <node oor:name="private:resource/toolbar/formatobjectbar" oor:op="replace">
+     <prop oor:name="DockPos" oor:type="xs:string"><value>1000,0</value></prop>
+     <prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop>
+     <prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop>
+     <prop oor:name="Visible" oor:type="xs:boolean"><value>true</value></prop>
+     <prop oor:name="Locked" oor:type="xs:boolean"><value>false</value></prop>
+     <prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Formatting</value></prop>
+     <prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>true</value></prop>
+    </node>
+    <node oor:name="private:resource/toolbar/drawbar" oor:op="replace">
+     <prop oor:name="DockPos" oor:type="xs:string"><value>0,0</value></prop>
+     <prop oor:name="DockingArea" oor:type="xs:int"><value>1</value></prop>
+     <prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop>
+     <prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop>
+     <prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Drawing</value></prop>
+    </node>
+    <node oor:name="private:resource/toolbar/findbar" oor:op="replace">
+     <prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop>
+     <prop oor:name="DockPos" oor:type="xs:string"><value>0,3</value></prop>
+     <prop oor:name="DockingArea" oor:type="xs:int"><value>1</value></prop>
+     <prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Find</value></prop>
+    </node>
+   </node>
+  </node>
+ </oor:component-data>
+
+ <!-- Cell cursor: Excel 2000 draws the active cell with a thick black frame. -->
+ <oor:component-data oor:package="org.openoffice.Office" oor:name="UI">
+  <node oor:name="ColorScheme">
+   <node oor:name="ColorSchemes">
+    <node oor:name="COLOR_SCHEME_LIBREOFFICE_AUTOMATIC" oor:op="fuse">
+     <node oor:name="CalcCellFocus">
+      <prop oor:name="Color"><value>0</value></prop>
+     </node>
+     <node oor:name="CalcGrid">
+      <prop oor:name="Color"><value>12632256</value></prop>
+     </node>
+    </node>
+   </node>
+  </node>
+ </oor:component-data>
+ <!-- New workbook template "Book" (Excel 2000 Book.xlt equivalent): Normal style Arial 10,
+      Sheet1-3, Excel 2000 page setup. Only the TemplateFile key of the Calc factory is touched;
+      UI name / default filter of the factory stay with office/. -->
+ <oor:component-data oor:package="org.openoffice" oor:name="Setup">
+  <node oor:name="Office">
+   <node oor:name="Factories">
+    <node oor:name="com.sun.star.sheet.SpreadsheetDocument">
+     <prop oor:name="ooSetupFactoryTemplateFile"><value>file:///usr/share/ment2k/excel/Book.ots</value></prop>
+    </node>
+   </node>
+  </node>
+ </oor:component-data>
+
+</oor:data>

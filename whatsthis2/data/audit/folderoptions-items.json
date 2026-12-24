@@ -1,0 +1,442 @@
+[
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Enable _Web content on my desktop",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether you want to use the Active Desktop. When this option is selected, your computer’s desktop looks and works like a Web page, and you can add Web content to it."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Use Windows c_lassic desktop",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that you want your desktop to look and work like a classic Windows desktop instead of like a Web page."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "_Enable Web content in folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that folder contents are displayed as Web pages. You can then customize the appearance of folders by modifying or creating Web pages in HTML.\nThe contents of My Computer and Control Panel are always displayed as Web pages even if this option is not selected."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Use Windows classic _folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that you want your folders to look and work like classic Windows folders, which means that folder contents do not look and work like Web pages."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Open each folder in the sa_me window",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the contents of each folder open in the same window. To switch back to the previous folder, click the Back button on the toolbar, or press BACKSPACE."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Open each folder in its o_wn window",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the contents of each folder open in a new window. The previous folder is still displayed in a different window, so you can switch between the folders."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "_Single-click to open an item (point to select)",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that you want to open items in folders and on the desktop by single-clicking them, just as you would click a link on a Web page. To select an item without opening it, rest your pointer on it."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Underl_ine icon titles consistent with my browser",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that icon titles in your folders and on the desktop appear underlined, just like links on a Web page. For this to apply, verify that the Underline links setting in the browser is set to Always or Hover, but not Never.\nTo check the Underline links setting in the browser, open Internet Explorer, click Tools, click Internet Options, and then click the Advanced tab. Under Browsing, find Underline links."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Underline icon titles only when I _point at them",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that icon titles in your folders and on the desktop appear underlined only when you rest your pointer on the title."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "_Double-click to open an item (single-click to select)",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that you want to single-click an item to select it and double-click an item to open it."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "General",
+  "control": "Restore _Defaults",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to restore the settings in this dialog box to the settings that originally came with this version of the operating system."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "_Like Current Folder",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to use the current folder settings for all folders on your computer. This does not apply to toolbar settings.",
+  "xy": [
+   456,
+   269
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "_Reset All Folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to restore the folder settings that were in effect when Windows 2000 was installed. This does not apply to toolbar settings.",
+  "xy": [
+   583,
+   269
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[CheckList] Advanced settings:",
+  "template": "",
+  "src": "none",
+  "text": "",
+  "xy": [
+   494,
+   427
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Files and Folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies various display options for file, folder, and desktop content.",
+  "xy": [
+   503,
+   339
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Display compressed files and folders with alternate color",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that compressed files and folders are displayed in a different color than files and folders that are not compressed.",
+  "xy": [
+   511,
+   355
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Display the full path in the address bar",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the complete path of the open file or folder is displayed in the address bar of the window.",
+  "xy": [
+   511,
+   371
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Display the full path in title bar",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the complete path of the open file or folder is displayed in the title bar of the window.",
+  "xy": [
+   511,
+   387
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Hidden files and folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether to hide or display files and folders that have the Hidden attribute.",
+  "xy": [
+   511,
+   403
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Do not show hidden files and folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that hidden files do not appear in the list of files in this folder. Generally, hidden files are program or system files that should not be changed or deleted. To find out whether a file is designated as hidden, right-click the file, and then click Properties. Selecting this check box also reduces clutter in your folder windows.",
+  "xy": [
+   519,
+   419
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Show hidden files and folders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that hidden and system files appear in the list of files in Windows Explorer.",
+  "xy": [
+   519,
+   435
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Hide file extensions for known file types",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Hides the three-letter file-name extensions for certain files, reducing clutter in folder windows.",
+  "xy": [
+   511,
+   451
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Hide protected operating system files (Recommended)",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that operating system files do not appear in the list of files in this folder in order to protect them from being deleted or changed accidentally.",
+  "xy": [
+   511,
+   467
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Launch folder windows in a separate process",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that each folder is opened in a separate part of memory. When you open each folder in a separate part of memory, the stability of Windows 2000 can be increased. However, your computer's performance might decrease slightly.",
+  "xy": [
+   511,
+   483
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Remember each folder's view settings",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the individual folder settings are retained whenever you close and then reopen the folder. When this box is not selected, all folder settings return to the default.",
+  "xy": [
+   511,
+   499
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Show My Documents on the Desktop",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the My Documents folder is displayed on the desktop. My Documents is the default storage location for most documents that you create. My Documents also contains the My Pictures folder, which is the default storage location for your pictures and scanned images.",
+  "xy": [
+   511,
+   515
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "[item] Show pop-up description for folder and desktop items",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that a description of a selected folder or desktop item is displayed in a pop-up window. When you select this check box, the pop-up description appears even if Web content is not enabled on your desktop or in folders. If Web content is displayed in the folder, selecting this check box has no effect because the same information already appears in the left pane of the folder.",
+  "xy": [
+   511,
+   531
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "View",
+  "control": "Restore _Defaults",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to restore the settings in this dialog box to the settings that originally came with this version of the operating system.",
+  "xy": [
+   629,
+   546
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": "File Types",
+  "control": "[TreeView] Registered file types:",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Lists the file name extensions and associated file types that are currently registered with Windows 2000. When a file type is registered, information including what program should be used to open files of that type is also registered.\nExtensions are the characters, usually three or four letters such as .doc, .txt, or .html, that follow the period at the end of a file name. Extensions are associated with a particular type of file. The file type identifies the program, such as Word, that is used to open the file.\nWhen you click one of the types in the list, a summary of what program is used to open the file and what file name extension the type has is displayed under Details."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "File Types",
+  "control": "_New",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to create a new association between a file name extension and a file type, or to create and register a new file type with Windows 2000."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "File Types",
+  "control": "_Delete",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to remove the association between the selected extension and file type. This also deletes the extension from the list, but does not delete the extension nor the file type from the computer.\nRemoving the association between an extension and file type means files with that extension are not automatically opened by the program linked to that file type.\nFor example, if you double-click a file with a .txt extension in Windows Explorer, the file opens in Notepad because the .txt extension is associated with the file type Text Document. If you delete the association between the .txt extension and Text Document, you are prompted to select a program to open the file when you double-click the file in Windows Explorer.\nTo recreate the association, or to create a new association, see the procedure \"To associate a file extension with a file type\" in Help."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "File Types",
+  "control": "_Change...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to change the program that opens files of this type."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "File Types",
+  "control": "Ad_vanced",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to modify the settings of the selected file type."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "_Enable Offline Files",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether network files will be available to you while working offline. Use My Computer or My Network Places to select the specific files."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "_Synchronize all offline files before logging off",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that all of the network files available to you offline be synchronized when you log off. This ensures that your offline files are the latest versions. If you do not select this check box, synchronization ensures that your offline files are complete, but not necessarily the latest versions. You must have Synchronization Manager scheduled to automatically synchronize Offline Files when you log off."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "Enable reminders",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that reminder balloons appear over the system tray when computers go offline."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "[SpinButton] Display reminder balloon every",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Allows you to set the interval, in minutes, between the appearance of reminder balloons when computers go offline."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "Place shortcut to Offline Files folder on the _desktop",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that a shortcut to the Offline Files folder is placed on your desktop. You can view the contents of this folder by clicking View Files."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "[Scale] Amount of disk space to use for temporary offline files:",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Adjusts the maximum amount of disk space on your computer that is used for network files that you did not choose to make available offline. Disk space is always reserved for those files that you make available offline, but some files are automatically made available to you by your administrator."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "De_lete Files...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "_View Files...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to view a list of files that are available offline."
+ },
+ {
+  "window": "Folder Options",
+  "tab": "Offline Files",
+  "control": "Ad_vanced...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to change how computers are handled when they become unavailable. If you lose your connection to a computer, you can choose to continue working with the files from that computer or to stop."
+ },
+ {
+  "window": "Folder Options",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made.",
+  "xy": [
+   483,
+   590
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made.",
+  "xy": [
+   566,
+   590
+  ]
+ },
+ {
+  "window": "Folder Options",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box.",
+  "xy": [
+   649,
+   590
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+DIALOG 0,10 229x98 style=90c82040 title='Send File' font=MS Shell Dlg 8
+  STATIC             id=106           7,   7   33x8    style=50020000 ex=00000000 'Folder:'
+  STATIC             id=107          32,   7  188x8    style=50020080 ex=00000000 ''
+  BUTTON             id=108          70,  79   50x14   style=50010001 ex=00000000 '&Send'
+  BUTTON             id=1           122,  79   49x14   style=50010000 ex=00000000 '&Close'
+  BUTTON             id=2           173,  79   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=100           7,  19   32x8    style=50020000 ex=00000000 '&Filename:'
+  EDIT               id=101           7,  28  162x12   style=50810080 ex=00000000 ''
+  BUTTON             id=102         172,  27   50x14   style=50010000 ex=00000000 '&Browse...'
+  STATIC             id=103           7,  46   31x8    style=50020000 ex=00000000 '&Protocol:'
+  COMBOBOX           id=104           7,  55  215x73   style=50210103 ex=00000000 ''

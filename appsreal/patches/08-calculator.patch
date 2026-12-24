@@ -1,0 +1,73 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py
+@@ -1,4 +1,5 @@
+ """Calculator - a pixel-faithful replica of Windows 2000 calc.exe (GTK3)."""
++import re
+ import sys
+ from decimal import Decimal, InvalidOperation
+ 
+@@ -322,6 +323,8 @@
+         elif lbl == "Exp":
+             e.exp()
+         elif lbl == "F-E":
++            e.value, e.entry, e.exp_entry = e.current(), None, None      # the number being typed is shown in the new way too
++            e.just_evaluated = True
+             e.fe = not e.fe
+         elif lbl == "Sta":
+             self.toggle_stats()
+@@ -410,11 +413,12 @@
+     def copy(self):
+         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+         cb.set_text(self.eng.copy_text(), -1)
++        cb.set_can_store(None)                   # else store() does nothing and the number is gone with this window
+         cb.store()
+ 
+     def paste(self):
+         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+-        text = cb.wait_for_text() or ""
++        text = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", cb.wait_for_text() or "")      # 1,234.50: the comma only groups digits
+         # calc.exe treats pasted text as keystrokes
+         seq = {":c": "MC", ":r": "MR", ":m": "MS", ":p": "M+", ":q": "Clear"}
+         i = 0
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py
+@@ -7,6 +7,7 @@
+ * Hex/Oct/Bin with Qword/Dword/Word/Byte two's-complement word sizes.
+ """
+ import math
++from fractions import Fraction
+ from decimal import Decimal, Context, localcontext, InvalidOperation, DivisionByZero, Overflow
+ 
+ DIGITS = 32
+@@ -127,10 +128,28 @@
+             raise CalcError(ERR_OVERFLOW)
+         with localcontext(CTX):
+             return Decimal(math.factorial(n))
+-    try:
+-        return Decimal(repr(math.gamma(float(x) + 1)))
+-    except (OverflowError, ValueError):
++    if x > 3248:
+         raise CalcError(ERR_OVERFLOW)
++    return d_gamma(x + 1)
++
++
++def d_gamma(x):
++    """Gamma function to 32 digits: Stirling's series, after moving x up to where it converges fast enough."""
++    with localcontext(Context(prec=60)):
++        div = Decimal(1)
++        while x < 60:
++            div *= x
++            x += 1
++        n = 40                                   # Bernoulli numbers B2..B80
++        a = [Fraction(0)] * (2 * n + 1)
++        s = (x - Decimal("0.5")) * x.ln() - x + (2 * PI).ln() / 2
++        for m in range(2 * n + 1):
++            a[m] = Fraction(1, m + 1)
++            for j in range(m, 0, -1):
++                a[j - 1] = j * (a[j - 1] - a[j])
++            if m >= 2 and m % 2 == 0:
++                s += Decimal(a[0].numerator) / Decimal(a[0].denominator) / (m * (m - 1) * x ** (m - 1))
++        return s.exp() / div
+ 
+ 
+ def clean(x):

@@ -1,0 +1,39 @@
+#!/bin/sh
+# LibreOffice must still start after an update. Our settings (share/registry/ment2k-*.xcd) are read at every
+# start, and one value the new version does not accept stops all of LibreOffice ("Unspecified Application
+# Error"). So after each LibreOffice update: convert a tiny file with an empty profile. If that fails and
+# works without our settings, turn off the one(s) to blame (renamed to *.xcd.off, tried again next update).
+# ment2k-watch: /var/lib/dpkg/info/libreoffice-*.list
+# ment2k-watch: /usr/lib/libreoffice/share/registry/ment2k-*
+# ment2k-build: yes
+R=/usr/lib/libreoffice/share/registry
+command -v soffice >/dev/null 2>&1 && ls "$R"/ment2k-*.xcd* >/dev/null 2>&1 || exit 0
+# half way through an apt run: ask again at the next hook or boot
+dpkg-query -W -f '${db:Status-Abbrev}\n' 'libreoffice-*' 2>/dev/null | grep -qE '^.[UFHWt]' && exit 75
+T=$(mktemp -d) || exit 75
+trap 'rm -rf "$T"' EXIT
+as=
+[ "$(id -u)" = 0 ] && { chown 65534:65534 "$T"; as="setpriv --reuid=65534 --regid=65534 --clear-groups"; }
+starts() {
+  rm -rf "$T/p" "$T/o"; echo "a,b" > "$T/t.csv"
+  (cd "$T" && $as env -i PATH="$PATH" HOME="$T" LC_ALL=C.UTF-8 timeout -k 2 40 soffice -env:UserInstallation="file://$T/p" \
+     --headless --norestore --convert-to pdf --outdir "$T/o" "$T/t.csv") >/dev/null 2>&1
+  [ -s "$T/o/t.pdf" ]
+}
+if [ "$1" != apply ]; then
+  starts && exit 0
+  echo "LibreOffice does not start"; exit 10
+fi
+for f in "$R"/ment2k-*.xcd.off; do [ -e "$f" ] && mv "$f" "${f%.off}"; done
+starts && exit 0
+for f in "$R"/ment2k-*.xcd; do mv "$f" "$f.off"; done
+if ! starts; then                      # not our doing (or it cannot run here): leave everything as it was
+  for f in "$R"/ment2k-*.xcd.off; do mv "$f" "${f%.off}"; done
+  echo "LibreOffice does not start, with or without the MENT2K settings"; exit 1
+fi
+bad=0
+for f in "$R"/ment2k-*.xcd.off; do
+  mv "$f" "${f%.off}"
+  starts || { mv "${f%.off}" "$f"; echo "LibreOffice did not start with ${f%.off}: turned off"; bad=10; }
+done
+exit $bad                              # 0: it was only slow the first time

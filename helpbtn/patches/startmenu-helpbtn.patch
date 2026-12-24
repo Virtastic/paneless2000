@@ -1,0 +1,23 @@
+diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 04:07:58.076435016 -0500
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 04:10:38.959647370 -0500
+@@ -34,6 +34,10 @@
+ gi.require_version("GdkPixbuf", "2.0")
+ gi.require_version("PangoCairo", "1.0")
+ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
++try:
++    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
++except ImportError:
++    ment2k_helpbtn = None
+ 
+ try:                                    # GLib >= 2.86 moved it to GioUnix
+     gi.require_version("GioUnix", "2.0")
+@@ -1296,6 +1300,8 @@
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+         # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
+         self.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
++        if ment2k_helpbtn:
++            ment2k_helpbtn.enable(self)   # Win2K: "? X"
+         self.set_skip_taskbar_hint(False)
+         self.set_icon_name("system-run")
+         self.set_keep_above(True)

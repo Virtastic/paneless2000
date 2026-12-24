@@ -1,0 +1,282 @@
+100 Msdxm
+111 Show
+113 Show properties
+116 Advanced
+117 Back
+118 Advanced options
+119 Forward
+120 Forward to 
+121 Custom Views
+123 Customize player views
+124 http://www.microsoft.com/isapi/redir.dll?prd=Windows&sbp=MediaPlayer&pver=6.2&ar=Media&sba=WebEvents
+126 Advanced
+128 Advanced view options
+131 Player
+133 Player options
+151 http://www.microsoft.com/isapi/redir.dll?prd=mediaplayer&pver=5.2&ar=home
+200 Network
+203 Playback
+213 Options
+214 Close
+215 Properties
+250 GraphSite Class
+251 RendSite Class
+252 TBarSite Class
+254 Site Class
+290 http://www.microsoft.com/windows/windowsmedia/support/mperr.asp
+291 &Help...
+292 Click on "Help" to explore Windows Media Player help resources.
+293 Click on "More Help" to launch your browser and get help on this problem from the Microsoft web site.
+300 Standard
+301 Compact
+302 Minimal
+303 Clip
+305 Clip properties
+308 Details
+310 Detailed properties
+316 Station
+317 Station properties
+332 Associate files with Windows Media Player
+333 Formats
+338 File association missing, please reinstall.
+918 Back to 
+921 Media Guide
+923 Radio
+924 Music
+925 http://www.microsoft.com/isapi/redir.dll?prd=Windows&sbp=MediaPlayer&pver=6.2&ar=Media&sba=RadioButton
+926 http://www.microsoft.com/isapi/redir.dll?prd=Windows&sbp=MediaPlayer&pver=6.1&ar=Media&sba=Music
+2000 Buffering (%1!d!%%)
+2001 Paused
+2005 Waiting
+2007  
+2009 Opening...
+2010 Aborting, Please wait
+2012 &Zoom
+2013 &Navigate
+2014 More &Information
+2015 50%
+2016 100%
+2017 200%
+2018 FullScreen
+2019 SsUuZzAaOo
+2020 1,5
+2021 Time
+2022 Description
+2023 Language %d
+2024 <None>
+2025 Statistics
+2050 &Zoom
+2051 &Language
+2052 Language %d
+2053 More &Information
+2054 %s - %s
+2058 MPlayer2.hlp
+2064 None
+2065 Clip is part of a show
+2066 Not known
+2069 %s x %s
+2070 No video
+2071 %s (%s bytes)
+2072 %lu bytes
+2073 %sKB
+2074 %sMB
+2075 &Advanced >>
+2076 << &Advanced
+2077 MPlayer2.hlp
+2088 Buffering...
+2089 Not known
+2090 Custom
+2091 Yes
+2092 No
+2093 4
+2095 %s File
+2096 Live
+2490 %s (Error=%8.8X)
+2491 An invalid pointer was given to this method.
+2496 Illegal value for the display mode
+2497 Selection Start can be -1.0 or greater than or equal to 0.0
+2498 Selection end value must be greater than selection start
+2499 An unknown error has occurred.
+2500 Cannot open.  Please verify that the path and filename are correct and try again.
+2504 Illegal value for appearance
+2510 Rate cannot be 0.0
+2511 Closed
+2513 Loading multicast
+2514 Locating server
+2515 Connecting to server
+2516 Opening
+2518 An error has occurred
+2519 Software\debug\msdxm.ocx
+2520 Failed to set the property on this stream.
+2521 Failed to Initialize the filter graph.
+2522 CurrentPosition must be -1.0 or greater than or equal to 0.0
+2523 PlayCount must >= 0
+2524 Failed to get the property on this stream.
+2525 The connection to the server has been lost.
+2526 Filter
+2527 Installed
+2528 Codec
+2529 More information
+2530 This property cannot be set at runtime.
+2531 It is not permitted to set this property.
+2532 Illegal value for ControlType.
+2533 Could not Cancel the Open because File is already Open or no file has been specified
+2534 You left the name of a view blank.\n\nPlease type in a name to continue.
+2535 The underlined character (specified by a preceding & symbol) is already in use.\n\nPlease choose a different character to underline.
+2536 The name of a view cannot end with a single & symbol.\nThis symbol precedes the character you wish to underline.\n\nPlease choose a character to underline.
+2537 G
+2538 PG
+2548 PG13
+2549 R
+2550 NC-17
+2551 The rating of this title exceeds your permission level.\nChange your permission level to view this title.
+2552 This is not a valid cursor type identifier
+2553 CurrentMarker cannot be less than 0
+2554 A decompressor was downloaded for this file, but it didn\'t work.  You may need to restart your player or browser.
+2555 Unable to download an appropriate decompressor.
+2556 None
+2567 Standard
+2568 Invalid value set for MovieWindowSize
+2569 Your security settings do not allow the new decompressor to be installed. To fix, set your browser\'s security settings for the Internet zone to Medium or lower.
+2570 Failed to open or play a playlist item.
+2571 An error occurred while playing the file.
+2572 Data received with unknown stream format %1!d!.
+2573 Windows Media Player cannot open.  You may need to reboot to complete installation of a downloaded component.  Please verify that the path and filename are correct and try again.
+2574 Unable to set this property on this system
+2575 Windows Media Player could not determine the default web browser for your system.  Please register a default browser and try playing the file again.
+3067 Open DVD
+3100 Unknown
+3101 Multicast
+3102 Multicast with connection
+3103 Unicast UDP
+3104 Unicast TCP
+3105 Unicast using distribution
+3106 Unicast HTTP
+3107 Networked file playback
+3150 Audio hardware is missing or disabled.
+3300 Windows Media Player
+3401 Finding site: %1!ls!
+3402 Connecting to: %1!ls!
+3403 Redirecting to: %1!ls!
+3404 Connecting to: %1!ls!
+3405 Downloading codec %2!d! of %3!d! bytes
+3406 Downloading from: %1!ls!
+3407 Starting to install %1!ls!
+3408 Installing %1!ls!
+3409 Done installing %1!ls!
+3410 Getting data from cache %1!ls!
+3411 Web site found. Waiting for reply...
+3412 Attempting codec download...
+3420 Downloading image %1!d! of %2!d!...
+3450 nsNone
+3451 nsSimple
+3452 nsFull
+3460 nsDefault
+3461 nsHalfSize
+3462 nsDoubleSize
+3463 http://www.microsoft.com/isapi/redir.dll?Prd=WMT4&Sbp=DRM&Plcid=0x0409&Pver=4.0&Ar=MoreInfo
+3464 Secure Content
+4047 &Add to Favorites...
+4048 &Organize Favorites...
+4049 3
+4065 Media
+4066 Organize Favorites
+4069 Add To Favorites
+4070 A filename cannot contain any of the following characters:\n\n           \  /  :  *  ?  <  >  |  "
+5000 Would you like to add the current show?
+5001 Would you like to add the current clip?
+5002 Untitled
+5003 The name you have entered for the shortcut already exists on your Favorites menu. Would you like to overwrite it?
+5101 Playing
+5102 Stopped
+5103 Fast Forwarding
+5104 Rewinding
+5115 Show:
+5116 Clip:
+5117 Author:
+5118 Copyright:
+5119 Play
+5120 Stop
+5121 Pause
+5122 Fast Forward
+5123 Rewind
+5124 Skip Forward
+5125 Skip Back
+5126 Preview each clip in a playlist
+5127 Mute
+5130 Volume Control
+5131 Seek Bar
+5132 Software\Microsoft\MediaPlayer\Control\PlayBar
+5133 Software\Microsoft\MediaPlayer\Control\GotoBar
+5134 Software\Microsoft\MediaPlayer\Control\StatusBar
+5135 Software\Microsoft\MediaPlayer\Control\DisplayPanel
+5136 Display DVD Menu
+5137 Software\Microsoft\MediaPlayer\Control
+5138 All files (*.*)
+5150 Checking with an upgrade server for a new version of the Windows Media Player.
+5151 Please wait ...
+5152 A new version of the Windows Media Player is available. Your version is %s, the new version is %s.
+5153 Your version of the Windows Media Player is %s. There is no upgrade available at this time.
+5154 &Upgrade Now
+5155 &Don\'t Upgrade
+5156 OK
+5157 Cancel
+5158 Canceling the check for a new version of the Windows Media Player.
+5159 There was a problem checking for an upgrade:\n\n%s (0x%lX)
+5160 There was a problem checking for an upgrade:\n\nResponse from server: %s (0x%lX)
+5161 Unknown error
+5162 <Unknown>
+5163 There was a problem checking for an upgrade:\n\nThe computer is disconnected from the Internet
+5170 Exiting... (Canceling upgrade check)
+5180 &Upgrade
+5181 Upgrade &Now
+5182 To upgrade the Windows Media Player, you must have Administrator privileges.\nPlease inform your Adminstrator that this player may need updating.
+5183 S&ettings
+5224 %d.%02d Mbps / %d fps
+5225 %d kbps / %d fps
+5226 Elapsed Time / Total Time
+5227 Elapsed Frames / Total Frames
+5228 This clip has been Closed Captioned
+5229 No Audio
+5230 Mono
+5231 Stereo
+5233 No Reception\r\n
+5234 Excessive Network Dropout - 
+5235 Poor Reception - 
+5236 Decent Reception - 
+5237 Perfect Reception - 
+5238 Buffering - 
+5239 Opening File - 
+5240 Connecting to Server - 
+5241 Error - 
+5242 Receiving Audio Only - 
+5280 Elapsed Time
+5281 Elapsed Frames
+5291 Software\Debug\Msdxm.ocx
+5292 Go To Bar
+5293 %1!d!.%2!02d!%% of %3!d!K
+6000 Play
+6001 Stop
+6002 Mute
+6003 Volume Control
+6004 Radio Stations
+6005 Broadcast Information
+7000 &Radio Station Guide
+7001 Radio ready
+7002 Initializing Radio
+7003 Radio:
+7004 &Add Station to Favorites...
+7005 Play
+7006 Stop
+7007 Radio Stations
+7008 Radio
+7009 http://www.microsoft.com/isapi/redir.dll?prd=windows&sbp=mediaplayer&plcid=&pver=6.1&os=&over=&olcid=&clcid=&ar=Media&sba=RadioBar&o1=&o2=&o3=
+7010 Playing 
+7011 There is no additional information for this station
+7012 &Radio
+7013 @msdxmLC.dll,-1@1033,&Radio
+7501 Windows Media Player
+7502 radio
+9000 Windows Media Player
+9020 Media files (all types)
+9021 All files (*.*)

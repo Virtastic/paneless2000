@@ -1,0 +1,40 @@
+--- a/chroot-setup.sh	2026-12-22 07:08:07.474394180 -0500
++++ b/chroot-setup.sh	2026-12-22 07:08:07.486032571 -0500
+@@ -253,6 +253,37 @@
+ assert s2 != s, "Client0_Command not found"
+ open(p, "w").write(s2)
+ EOF
++# No "Thunar --daemon" session client: it owns org.xfce.FileManager on the session bus, so folders
++# opened from the desktop (e.g. the Games shortcut) came up in Thunar with /home/... paths instead of
++# Explorer (whose D-Bus service file is activated when nobody owns the name).
++python3 - "$X/xfce4-session.xml" <<'EOF'
++import sys
++import xml.etree.ElementTree as ET
++p = sys.argv[1]; t = ET.parse(p); n = 0
++for sess in t.getroot().iter("property"):
++    count = sess.find("property[@name='Count']")
++    if count is None:
++        continue
++    props = {c.get("name"): c for c in sess.findall("property")}
++    total = int(count.get("value")); keep = []
++    for i in range(total):
++        cmd = props.get("Client%d_Command" % i)
++        group = [c for k, c in props.items() if k.startswith("Client%d_" % i)]
++        for c in group:
++            sess.remove(c)
++        if cmd is not None and cmd.find("value").get("value") in ("Thunar", "thunar"):
++            n += 1
++            continue
++        keep.append(group)
++    for j, group in enumerate(keep):
++        for c in group:
++            c.set("name", "Client%d_%s" % (j, c.get("name").split("_", 1)[1]))
++            sess.append(c)
++    count.set("value", str(len(keep)))
++assert n, "Thunar --daemon session client not found"
++ET.indent(t, space="  ")
++t.write(p, encoding="UTF-8", xml_declaration=True)
++EOF
+ 
+ log "Plymouth: MENT2K boot + shutdown screens"
+ T=/usr/share/plymouth/themes/ment2k

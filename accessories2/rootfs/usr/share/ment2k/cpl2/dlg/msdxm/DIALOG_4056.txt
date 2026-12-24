@@ -1,0 +1,6 @@
+DIALOG 0,0 262x87 style=80c800d0 title='Create New Folder' font=MS Shell Dlg 8
+  BUTTON             id=1           151,  66   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           205,  66   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=4294967295    7,   7  248x24   style=50020000 ex=00000000 'The player will create the following folder for you.  You can use this folder to organize shortcuts on your Favorites menu.'
+  STATIC             id=4294967295    7,  38   48x9    style=50020000 ex=00000000 '&Folder name:'
+  EDIT               id=4057         55,  36  200x14   style=50810080 ex=00000000 ''

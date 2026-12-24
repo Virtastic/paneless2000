@@ -1,0 +1,5 @@
+#!/bin/bash
+# app NAME WAIT CMD... : launch CMD in guest, wait, screenshot shots/NAME.png, log to share/out/NAME.log, keep running (kill with: app-kill NAME)
+n=$1; w=$2; shift 2
+/path/to/paneless2000/qa/install/g "cd ~; setsid bash -c '$*' > /mnt/s/out/$n.log 2>&1 & echo \$! > /tmp/app-$n.pid"
+sleep $w; /path/to/paneless2000/qa/install/s $n

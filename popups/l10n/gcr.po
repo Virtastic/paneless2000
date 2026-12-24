@@ -1,0 +1,21 @@
+# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "_Cancel"
+msgstr "Cancel"
+
+msgid "Continue"
+msgstr "OK"
+
+msgid "_Continue"
+msgstr "OK"
+
+msgid "_Unlock"
+msgstr "OK"
+
+msgid "Passwords do not match."
+msgstr "The passwords do not match. Please retype them."
+
+msgid "Confirm:"
+msgstr "Confirm password:"

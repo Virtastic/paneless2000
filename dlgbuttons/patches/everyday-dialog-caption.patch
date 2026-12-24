@@ -1,0 +1,12 @@
+diff -ruN a/everyday/rootfs/usr/local/bin/ment2k-welcome b/everyday/rootfs/usr/local/bin/ment2k-welcome
+--- a/everyday/rootfs/usr/local/bin/ment2k-welcome	2026-12-22 00:17:06.678082238 -0500
++++ b/everyday/rootfs/usr/local/bin/ment2k-welcome	2026-12-22 03:05:00.450053607 -0500
+@@ -136,6 +136,8 @@
+         self.set_resizable(False)
+         self.set_position(Gtk.WindowPosition.CENTER)
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++        # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
++        self.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+         self.set_wmclass("welcome", "Welcome")
+         self.set_icon_name("help-browser")
+         self.hover = -1

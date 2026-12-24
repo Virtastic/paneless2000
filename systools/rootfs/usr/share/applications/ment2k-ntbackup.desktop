@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Comment=Archives data to protect it from accidental loss.
+Exec=ment2k-ntbackup
+Icon=ment2k-ntbackup
+Terminal=false
+Categories=System;Utility;Archiving;
+StartupNotify=true
+X-MENT2K-Owner=systools

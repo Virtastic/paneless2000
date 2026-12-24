@@ -1,0 +1,23 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 09:11:45.633009600 -0500
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 09:11:45.645685937 -0500
+@@ -204,6 +204,20 @@
+         self.ok.set_can_default(True)
+         self.ok.grab_default()
+         self.connect('key-press-event', self.on_key)
++        self.connect('show', self._tight_focus)
++
++    def _tight_focus(self, *_):
++        """Win2K draws the dotted focus rectangle round a check box's / radio button's text, not across the
++        whole control: single-line labels keep their natural width (the theme puts the dotted border on the
++        label)."""
++        def walk(w):
++            if isinstance(w, Gtk.CheckButton):
++                lab = w.get_child()
++                if isinstance(lab, Gtk.Label) and not lab.get_line_wrap():
++                    lab.set_halign(Gtk.Align.START)
++            elif isinstance(w, Gtk.Container):
++                w.forall(walk)
++        walk(self)
+ 
+     def on_key(self, w, ev):
+         if ev.keyval == Gdk.KEY_Escape:

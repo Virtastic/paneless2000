@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Control Panel
+Comment=Use the settings in Control Panel to personalize your computer.
+Keywords=control;panel;settings;
+Exec=ment2k-control-panel
+Icon=preferences-system
+Terminal=false
+StartupNotify=true
+Categories=X-XFCE;Settings;DesktopSettings;
+OnlyShowIn=XFCE;
+X-XfceSettingsManagerHidden=true

@@ -1,0 +1,154 @@
+{
+ "1": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 101,
+     "text": "Cu&t"
+    },
+    {
+     "id": 102,
+     "text": "&Copy"
+    },
+    {
+     "id": 103,
+     "text": "&Paste"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 105,
+     "text": "Select &All"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 130,
+     "text": "&Font..."
+    },
+    {
+     "id": 142,
+     "text": "Para&graph..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 137,
+     "text": "&Increase Indent"
+    },
+    {
+     "id": 138,
+     "text": "&Decrease Indent"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 120,
+     "text": "Pr&operties"
+    }
+   ]
+  }
+ ],
+ "2": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 102,
+     "text": "&Copy"
+    },
+    {
+     "id": 223,
+     "text": "Copy Shortc&ut"
+    },
+    {
+     "id": 224,
+     "text": "Save &Target As..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 121,
+     "text": "&Save Picture As..."
+    },
+    {
+     "id": 122,
+     "text": "Save &Background As..."
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 105,
+     "text": "Select &All"
+    }
+   ]
+  }
+ ],
+ "3": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 220,
+     "text": "&Ignore"
+    },
+    {
+     "id": 221,
+     "text": "Ignore &All"
+    },
+    {
+     "id": 222,
+     "text": "A&dd"
+    }
+   ]
+  }
+ ],
+ "4": [
+  {
+   "id": 0,
+   "text": "",
+   "items": [
+    {
+     "id": 101,
+     "text": "Cu&t"
+    },
+    {
+     "id": 102,
+     "text": "&Copy"
+    },
+    {
+     "id": 103,
+     "text": "&Paste"
+    },
+    {
+     "sep": true,
+     "id": 4294967295
+    },
+    {
+     "id": 105,
+     "text": "Select &All"
+    }
+   ]
+  }
+ ]
+}

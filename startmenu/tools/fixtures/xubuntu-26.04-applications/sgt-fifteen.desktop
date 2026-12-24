@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Fifteen
+Comment=Sliding block puzzle
+Exec=sgt-fifteen
+Icon=sgt-fifteen
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

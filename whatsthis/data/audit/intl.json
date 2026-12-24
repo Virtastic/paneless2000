@@ -1,0 +1,474 @@
+[
+ {
+  "window": "Regional Options",
+  "tab": "General",
+  "control": "[ComboBoxText] Your locale (location):",
+  "template": "intl:102:1030",
+  "src": "whatsthis",
+  "text": "Lists the available user locales. Clicking a user locale automatically changes settings on the Number, Currency, Time, and Date tabs to match those of the locale. These settings affect the way some programs display and sort dates, times, currency, and numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "General",
+  "control": "[TreeView] Menus and dialogs:",
+  "template": "intl:102:1035",
+  "src": "whatsthis",
+  "text": "Specifies which language groups are currently installed or available on your computer. The selected check boxes indicate which language groups are installed. To install an additional language group, click to select the check box next to the language group. To remove a language group, clear its check box.\nOnly members of the Administrators group can install language groups."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "General",
+  "control": "_Set default...",
+  "template": "intl:102:1036",
+  "src": "whatsthis",
+  "text": "Click to set the system locale, which enables programs to display menus and dialogs in their native language.\nOnly members of the Administrators group can set the system locale."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "General",
+  "control": "Ad_vanced...",
+  "template": "intl:102:1037",
+  "src": "whatsthis",
+  "text": "Adds or removes code page conversion tables.\nOnly members of the Administrators group can install or remove code page conversion tables."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[Entry] Positive:",
+  "template": "intl:103:1004",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the selected settings will affect the appearance of positive numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[Entry] Negative:",
+  "template": "intl:103:1005",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the selected settings will affect the appearance of negative numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[Entry] Positive:",
+  "template": "intl:103:1009",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the selected settings will affect the appearance of positive Arabic numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[Entry] Negative:",
+  "template": "intl:103:1010",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the selected settings will affect the appearance of negative Arabic numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Decimal symbol:",
+  "template": "intl:103:1070",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that indicates decimal values."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] No. of digits after decimal:",
+  "template": "intl:103:1072",
+  "src": "whatsthis",
+  "text": "Specifies how many digits appear to the right of the decimal symbol."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Digit grouping symbol:",
+  "template": "intl:103:1073",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that groups the digits in large numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Digit grouping:",
+  "template": "intl:103:1074",
+  "src": "whatsthis",
+  "text": "Specifies how digits are grouped."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Negative sign symbol:",
+  "template": "intl:103:1076",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that indicates a number is negative."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Negative number format:",
+  "template": "intl:103:1078",
+  "src": "whatsthis",
+  "text": "Specifies how Windows 2000 displays negative numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Display leading zeros:",
+  "template": "intl:103:1080",
+  "src": "whatsthis",
+  "text": "Specifies whether a zero appears before the decimal symbol in decimal values."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] List separator:",
+  "template": "intl:103:1079",
+  "src": "whatsthis",
+  "text": "Specifies the character that separates the items in a list."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Measurement system:",
+  "template": "intl:103:1081",
+  "src": "whatsthis",
+  "text": "Specifies the system of measurement your computer uses."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Standard digits:",
+  "template": "intl:103:1083",
+  "src": "whatsthis",
+  "text": "Specifies which digit form should be used to represent numbers."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Numbers",
+  "control": "[ComboBoxText] Digit substitution:",
+  "template": "intl:103:1085",
+  "src": "whatsthis",
+  "text": "Specifies whether and how to replace European digits displayed by programs. European digits include those commonly used in Europe and the United States."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[Entry] Positive:",
+  "template": "intl:104:1004",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the selected settings will affect the appearance of positive currency values."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[Entry] Negative:",
+  "template": "intl:104:1005",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the selected settings will affect the appearance of negative currency values."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] Currency symbol:",
+  "template": "intl:104:1071",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that identifies the currency of a particular region."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] Positive currency format:",
+  "template": "intl:104:1077",
+  "src": "whatsthis",
+  "text": "Specifies how Windows 2000 displays positive currency values. The placeholder symbol represents the setting that is specified in Currency symbol."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] Negative currency format:",
+  "template": "intl:104:1078",
+  "src": "whatsthis",
+  "text": "Specifies how Windows 2000 displays negative currency values. The placeholder symbol represents the setting that is specified in Currency symbol."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] Decimal symbol:",
+  "template": "intl:104:1070",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that separates units of currency."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] No. of digits after decimal:",
+  "template": "intl:104:1072",
+  "src": "whatsthis",
+  "text": "Specifies how many digits appear after the decimal symbol in a currency value."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] Digit grouping symbol:",
+  "template": "intl:104:1073",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that groups the digits in large currency values."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Currency",
+  "control": "[ComboBoxText] Digit grouping:",
+  "template": "intl:104:1074",
+  "src": "whatsthis",
+  "text": "Specifies how many digits appear between digit-grouping symbols."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Time",
+  "control": "[Entry] Time sample:",
+  "template": "intl:105:1004",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the Time settings you selected will appear."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Time",
+  "control": "[Entry] Currency",
+  "template": "intl:105:1009",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the Time settings you selected will appear in Arabic."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Time",
+  "control": "[ComboBoxText] Time format:",
+  "template": "intl:105:1090",
+  "src": "whatsthis",
+  "text": "Changes the way Windows 2000 displays the time."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Time",
+  "control": "[ComboBoxText] Time separator:",
+  "template": "intl:105:1079",
+  "src": "whatsthis",
+  "text": "Specifies the symbol that separates hours, minutes, and seconds."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Time",
+  "control": "[ComboBoxText] AM symbol:",
+  "template": "intl:105:1091",
+  "src": "whatsthis",
+  "text": "Specifies the indicator for the hours before noon when you use a 12-hour time format."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Time",
+  "control": "[ComboBoxText] PM symbol:",
+  "template": "intl:105:1092",
+  "src": "whatsthis",
+  "text": "Specifies the indicator for the hours after noon when you use a 12-hour time format."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[Entry] When a two-digit year is entered, interpret as a year between:",
+  "template": "intl:106:1102",
+  "src": "whatsthis",
+  "text": "Specifies how some programs interpret two-digit years. The default time span is 1930 to 2029. For example, using the default, your beginning date is January 1, 1930 and your ending date is December 31, 2029. This means that a program that uses this option to interpret two-digit years will consider the years between (and including) 30 and 99 to be preceded by 19, and years between (and including) 00 and 29 to be preceded by 20. For example, 99 will be interpreted as 1999 and 01 will be interpreted as 2001. To change the time span, type the ending year. Four-digit years are not affected by this option.\nNot all programs use this option. If the program you are using does not correctly interpret two-digit years, consult the documentation or manufacturer of that program."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[Entry] and",
+  "template": "intl:106:1103",
+  "src": "whatsthis",
+  "text": "Specifies how some programs interpret two-digit years. The default time span is 1930 to 2029. For example, using the default, your beginning date is January 1, 1930 and your ending date is December 31, 2029. This means that a program that uses this option to interpret two-digit years will consider the years between (and including) 30 and 99 to be preceded by 19, and years between (and including) 00 and 29 to be preceded by 20. For example, 99 will be interpreted as 1999 and 01 will be interpreted as 2001. To change the time span, type the ending year. Four-digit years are not affected by this option.\nNot all programs use this option. If the program you are using does not correctly interpret two-digit years, consult the documentation or manufacturer of that program."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "UpDown",
+  "template": "intl:106:1104",
+  "src": "whatsthis",
+  "text": "Specifies how some programs interpret two-digit years. The default time span is 1930 to 2029. For example, using the default, your beginning date is January 1, 1930 and your ending date is December 31, 2029. This means that a program that uses this option to interpret two-digit years will consider the years between (and including) 30 and 99 to be preceded by 19, and years between (and including) 00 and 29 to be preceded by 20. For example, 99 will be interpreted as 1999 and 01 will be interpreted as 2001. To change the time span, type the ending year. Four-digit years are not affected by this option.\nNot all programs use this option. If the program you are using does not correctly interpret two-digit years, consult the documentation or manufacturer of that program."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[ComboBoxText] Calendar type:",
+  "template": "intl:106:1101",
+  "src": "whatsthis",
+  "text": "Shows which calendar your computer uses. The options listed in this box are determined by your user locale. Switching calendars changes the names of months and days. It also affects the number of days in weeks and months, the number of months in a year, and when months and years begin."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[ComboBoxText] Adjust Hijri Date to:",
+  "template": "intl:106:1105",
+  "src": "whatsthis",
+  "text": "Specifies the number of days to extend or reduce the current month. Use this option when the Hijri date shown by Windows 2000 is not the same as the published date."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[Entry] Calendar type:",
+  "template": "intl:106:1004",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the Short date format and Date separator settings will appear."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[Entry] Right to left sample:",
+  "template": "intl:106:1009",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the Short date format and Date separator settings will appear in Arabic."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[ComboBoxText] Short date format:",
+  "template": "intl:106:1106",
+  "src": "whatsthis",
+  "text": "Changes how Windows 2000 displays the short version of the date."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[ComboBoxText] Date separator:",
+  "template": "intl:106:1079",
+  "src": "whatsthis",
+  "text": "Specifies the character that separates the day, month, and year."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[Entry] Date separator:",
+  "template": "intl:106:1005",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the Long date format setting will appear."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[Entry] Right to left sample:",
+  "template": "intl:106:1010",
+  "src": "whatsthis",
+  "text": "After you click Apply, shows how the Long date format setting will appear in Arabic."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Date",
+  "control": "[ComboBoxText] Long date format:",
+  "template": "intl:106:1107",
+  "src": "whatsthis",
+  "text": "Changes how Windows 2000 displays the long version of the date."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "[TreeView] Keyboard layout/IME",
+  "template": "intl:107:1203",
+  "src": "whatsthis",
+  "text": "Lists the input languages and keyboard layouts that are loaded into memory every time you start your computer."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "A_dd...",
+  "template": "intl:107:1204",
+  "src": "whatsthis",
+  "text": "Click to add an input locale to the list. When you start your computer, the listed keyboard layouts and Input Method Editors are loaded into memory."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "_Remove",
+  "template": "intl:107:1206",
+  "src": "whatsthis",
+  "text": "Deletes the selected input locale from the list. The keyboard layout or Input Method Editor associated with that locale will no longer be loaded into memory when you start your computer."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "_Properties...",
+  "template": "intl:107:1205",
+  "src": "whatsthis",
+  "text": "Click to select a different keyboard layout or Input Method Editor for the selected input language."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "_Set as Default",
+  "template": "intl:107:1213",
+  "src": "whatsthis",
+  "text": "Sets the selected input locale as the default. This setting will be used every time you start your computer and start programs."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "Press CAPS _LOCK key",
+  "template": "intl:107:1210",
+  "src": "whatsthis",
+  "text": "Specifies how to turn off the CAPS LOCK key. You turn on the CAPS LOCK key by pressing it, but there are two ways you can turn it off. Select Press CAPS LOCK key to turn off the CAPS LOCK key by pressing it again. Select Press SHIFT key to turn off the CAPS LOCK key by pressing the SHIFT key. The method you select will apply to all input locales you add or use."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "Press SHI_FT key",
+  "template": "intl:107:1211",
+  "src": "whatsthis",
+  "text": "Specifies how to turn off the CAPS LOCK key. You turn on the CAPS LOCK key by pressing it, but there are two ways you can turn it off. Select Press CAPS LOCK key to turn off the CAPS LOCK key by pressing it again. Select Press SHIFT key to turn off the CAPS LOCK key by pressing the SHIFT key. The method you select will apply to all input locales you add or use."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "[TreeView] Key sequence",
+  "template": "intl:107:1231",
+  "src": "whatsthis",
+  "text": "Specifies which keys (if any) you can use to switch between installed input locales. You can customize the key sequence for each input locale by clicking Change Key Sequence."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "_Change Key Sequence...",
+  "template": "intl:107:1235",
+  "src": "whatsthis",
+  "text": "Click to create or change a key sequence you can use to switch to the selected input locale."
+ },
+ {
+  "window": "Regional Options",
+  "tab": "Input Locales",
+  "control": "_Enable indicator on taskbar",
+  "template": "intl:107:1218",
+  "src": "whatsthis",
+  "text": "Displays an indicator on the taskbar. You can easily switch between input locales by clicking this indicator."
+ },
+ {
+  "window": "Regional Options",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Regional Options",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Regional Options",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

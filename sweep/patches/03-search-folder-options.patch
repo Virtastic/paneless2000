@@ -1,0 +1,64 @@
+diff -ruN a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+@@ -186,6 +186,12 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- the sheet
++def mlabel(text):
++    lb = label('')
++    lb.set_text_with_mnemonic(text)          # label() shows the underscore
++    return lb
++
++
+ class FolderOptionsSheet(Sheet):
+     def __init__(self, tab=0, folder_view=None, parent=None):
+         super().__init__('Folder Options', 'ment2k-folder-options', DIALOG_W, apply_cb=self.save, parent=parent)
+@@ -376,7 +382,7 @@
+     def build_filetypes(self):
+         p = self.page('File Types')
+         p.set_spacing(4)
+-        p.pack_start(label('Registered file _types:'), False, False, 0)
++        p.pack_start(mlabel('Registered file _types:'), False, False, 0)
+         p.get_children()[-1].set_use_underline(True)
+         self.ft_store = Gtk.ListStore(object, str, str, str)     # gicon, EXT, type name, mime
+         self.ft = Gtk.TreeView(model=self.ft_store)
+@@ -511,7 +517,7 @@
+         box.set_border_width(11)
+         box.set_spacing(6)
+         h = Gtk.Box(spacing=8)
+-        h.pack_start(label('File _Extension:'), False, False, 0)
++        h.pack_start(mlabel('File _Extension:'), False, False, 0)
+         h.get_children()[0].set_use_underline(True)
+         e = Gtk.Entry()
+         e.set_width_chars(18)
+@@ -640,7 +646,7 @@
+         h.pack_start(e, True, True, 0)
+         h.pack_start(button('Change _Icon...', None), False, False, 0)
+         box.pack_start(h, False, False, 0)
+-        box.pack_start(label('_Actions:'), False, False, 0)
++        box.pack_start(mlabel('_Actions:'), False, False, 0)
+         self.store = Gtk.ListStore(str, int, object)
+         tv = Gtk.TreeView(model=self.store)
+         tv.set_headers_visible(False)
+diff -ruN a/shell2/rootfs/usr/lib/ment2k-shell2/search.py b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+@@ -535,13 +535,12 @@
+ 
+     def fill_fav(self, m):
+         self._mi(m, '_Add to Favorites...', None, sensitive=False)
+-        self._mi(m, '_Organize Favorites...', None, sensitive=False)
++        self._mi(m, '_Organize Favorites...', lambda: spawn(['ment2k-cpl2', 'organizefavorites']))
+ 
+     def fill_tools(self, m):
+-        self._mi(m, 'Map _Network Drive...', lambda: spawn(['gigolo']) if have('gigolo') else None,
+-                 sensitive=have('gigolo'))
+-        self._mi(m, '_Disconnect Network Drive...', None, sensitive=False)
+-        self._mi(m, '_Synchronize...', None, sensitive=False)
++        self._mi(m, 'Map _Network Drive...', lambda: spawn(['ment2k-cpl2', 'mapdrive']))
++        self._mi(m, '_Disconnect Network Drive...', lambda: spawn(['ment2k-cpl2', 'disconnectdrive']))
++        self._mi(m, '_Synchronize...', lambda: spawn(['ment2k-cpl2', 'sync']))
+         m.append(Gtk.SeparatorMenuItem())
+         self._mi(m, 'Folder _Options...', lambda: spawn(['ment2k-folderoptions']),
+                  help='Enables you to change settings.')

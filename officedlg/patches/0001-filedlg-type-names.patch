@@ -1,0 +1,19 @@
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/request.py	2026-12-22 14:13:15.312553556 -0500
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/request.py	2026-12-22 14:13:15.321440724 -0500
+@@ -1,5 +1,6 @@
+ # A file dialog request (what the portal or the GTK module asks for) and the answer.
+ import fnmatch
++import re
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gio, GLib
+@@ -25,6 +26,9 @@
+         # Win2K shows the patterns in the name ("Text Documents (*.txt)"); GTK names usually omit
+         # them, so add the glob list when the name has none and the list is short.
+         globs = [v for k, v in self.rules if k == 0]
++        m = re.search(r'\((\.[\w.]+(?:[;,] ?\.[\w.]+)*)\)$', self.name)     # LibreOffice: "Word Document (.doc)"
++        if m:
++            return self.name[:m.start(1)] + '; '.join('*' + e for e in re.split('[;,] ?', m[1])) + ')'
+         if globs and '(' not in self.name and len(globs) <= 4:
+             return '%s (%s)' % (self.name, ';'.join(globs))
+         return self.name

@@ -1,0 +1,2612 @@
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-23 19:04:49.919956403 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-23 19:56:49.712146138 -0500
+@@ -16,7 +16,13 @@
+ from views import ShellView, DetailsHeader, FolderTree, LARGE, SMALL, LIST, DETAILS, THUMBS, default_columns
+ from chrome import (Etched, Grip, Spacer, TbButton, TbSeparator, Throbber, AddressBar, StatusBar,
+                     WebViewPane)
++import dropping
++import columns
++import docprops
+ import fileops
++import shortcuts
++import launching
++import sendto
+ import model as M
+ import views as V
+ from fileops import msgbox, YES, NO, OK
+@@ -248,6 +254,10 @@
+         self.tree = FolderTree()
+         self.tree.connect('node-selected', lambda t, u: self.navigate(u, from_tree=True))
+         self.tree.connect('context-menu', lambda t, ev, u: self._tree_menu(ev, u))
++        self.tree.connect('drop-files', lambda t, uris, dest, act: self._drop(uris, dest, act))
++        self.tree.connect('rename-node', lambda t, u, new: self._tree_rename(u, new))
++        self.tree.connect('focus-in-event', lambda *a: self.menus_dirty() or False)      # File and Edit then mean its folder
++        self.tree.connect('focus-out-event', lambda *a: self.menus_dirty() or False)
+         tsw = Gtk.ScrolledWindow()
+         tsw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+         tsw.add(self.tree)
+@@ -266,6 +276,7 @@
+         lbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         self.view = ShellView()
+         self.header = DetailsHeader(self.view)
++        self.view.connect('columns-changed', lambda *a: self._save_view_state())
+         lbox.pack_start(self.header, False, False, 0)
+         self.view_sw = Gtk.ScrolledWindow()
+         self.view_sw.add(self.view)
+@@ -281,7 +292,8 @@
+         self.view.connect('drop-files', lambda v, uris, dest, act: self._drop(uris, dest, act))
+         self.view.connect('back-forward', lambda v, d: self.go_back() if d < 0 else self.go_forward())
+         self.view.connect('key-press-event', self._view_key)
+-        self.ops.connect('undo-changed', lambda o: self._update_tb())
++        self._undo_sig = self.ops.connect('undo-changed', lambda o: self._ops_done())
++        self.connect('destroy', lambda *a: self.ops.disconnect(self._undo_sig))
+ 
+         gap2 = FaceBox()
+         gap2.set_size_request(-1, 2)
+@@ -309,13 +321,15 @@
+ 
+     # ------------------------------------------------------------------------------ menus
+     def _mi(self, menu, label, cb=None, accel=None, help='', check=None, radio_group=None, sensitive=True,
+-            bold=False):
++            bold=False, icon=None):
+         if check is not None:
+             mi = Gtk.CheckMenuItem.new_with_mnemonic(label)
+             mi.set_active(check)
+         elif radio_group is not None:
+             mi = Gtk.RadioMenuItem.new_with_mnemonic_from_widget(radio_group[0] if radio_group else None, label)
+             radio_group.append(mi)
++        elif icon is not None:
++            mi = sendto.with_icon(label, icon)
+         else:
+             mi = Gtk.MenuItem.new_with_mnemonic(label)
+         if bold:
+@@ -402,14 +416,15 @@
+             self.vf.fill_advanced(self, m)
+ 
+     def _fill_file(self, m):
+-        sel = self.view.selected()
++        sel = self._acting()
+         if self.vf is not None:
+             self.vf.fill_file(self, m, sel)
+             self._sep(m)
+             self._fill_file_tail(m)
+             return
+         if sel:
+-            self._mi(m, '_Open', lambda: self.activate_items(sel), help='Opens the selected items.', bold=True)
++            self._mi(m, '_Open', lambda: self.activate_items(sel) if sel != [getattr(self, '_tree_it', None)] else
++                     self.app.open_window(sel[0].location), help='Opens the selected items.', bold=True)
+             if any(it.is_dir for it in sel):
+                 self._mi(m, '_Explore', lambda: self.app.open_window(sel[0].location, explore=True),
+                          help='Explores the selected items.')
+@@ -422,7 +437,7 @@
+             self._sep(m)
+         can = self._can_modify(sel)
+         self._mi(m, 'Create _Shortcut', self.create_shortcut, help='Creates shortcuts to the selected items.',
+-                 sensitive=bool(sel) and self._is_fs())
++                 sensitive=bool(sel) and not self.uri.startswith('trash:') and sel[0].kind != 'virtual')
+         self._mi(m, '_Delete', self.delete_selected, help='Deletes the selected items.', sensitive=can)
+         self._mi(m, 'Rena_me', self.rename_selected, help='Renames the selected item.', sensitive=can and len(sel) == 1)
+         self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.')
+@@ -449,25 +464,26 @@
+         self._mi(m, '_Close', self.close, help='Closes the window.')
+ 
+     def _fill_new(self, m):
+-        self._mi(m, '_Folder', self.new_folder, help='Creates a new, empty folder.')
+-        self._mi(m, '_Shortcut', self.new_shortcut, help='Creates a new, empty shortcut.')
++        ic = lambda n: Gio.ThemedIcon.new(n)
++        self._mi(m, '_Folder', self.new_folder, help='Creates a new, empty folder.', icon=ic('folder'))
++        self._mi(m, '_Shortcut', self.new_shortcut, help='Creates a new, empty shortcut.', icon='shortcut')
+         self._sep(m)
+         self._mi(m, 'Bitmap Image', lambda: self._new_file('New Bitmap Image', '.bmp', _empty_bmp()),
+-                 help='Creates a new, empty Bitmap Image.')
++                 help='Creates a new, empty Bitmap Image.', icon=ic('image-bmp'))
+         self._mi(m, 'WordPad Document', lambda: self._new_file('New WordPad Document', '.rtf',
+                                                                b'{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Times New Roman;}}\\f0\\fs20 \\par}'),
+-                 help='Creates a new, empty WordPad Document.')
++                 help='Creates a new, empty WordPad Document.', icon=ic('application-rtf'))
+         self._mi(m, 'Text Document', lambda: self._new_file('New Text Document', '.txt', b''),
+-                 help='Creates a new, empty Text Document.')
++                 help='Creates a new, empty Text Document.', icon=ic('text-x-generic'))
+         self._mi(m, 'Wave Sound', lambda: self._new_file('New Wave Sound', '.wav', _empty_wav()),
+-                 help='Creates a new, empty Wave Sound.')
++                 help='Creates a new, empty Wave Sound.', icon=ic('audio-x-wav'))
+         self._mi(m, 'Briefcase', None, help='Creates a new, empty Briefcase.', sensitive=False)
+ 
+     def _fill_edit(self, m):
+-        sel = self.view.selected()
++        sel = self._acting()
+         undo = self.ops.undo
+-        self._mi(m, undo[0] if undo else '_Undo', lambda: self.ops.do_undo(self), 'Ctrl+z' if False else '<Control>z',
+-                 help='Undoes the last action.', sensitive=bool(undo))
++        self._mi(m, '_' + undo[0] if undo else '_Undo', lambda: self.ops.do_undo(self), '<Control>z',
++                 help=undo[2] if undo else 'Undoes the previous file operation.', sensitive=bool(undo))
+         self._sep(m)
+         can = self._can_modify(sel)
+         self._mi(m, 'Cu_t', self.cut, '<Control>x', help='Removes the selected items and copies them onto the Clipboard.',
+@@ -484,7 +500,7 @@
+         self._mi(m, 'Mo_ve To Folder...', self.move_to, help='Moves the selected items to another location.',
+                  sensitive=can)
+         self._sep(m)
+-        self._mi(m, 'Select _All', self.view.select_all, '<Control>a', help='Selects all items in the window.')
++        self._mi(m, 'Select _All', self.select_all, '<Control>a', help='Selects all items in the window.')
+         self._mi(m, '_Invert Selection', self.view.invert_selection,
+                  help='Reverses which items are selected and which are not.')
+ 
+@@ -528,7 +544,8 @@
+         if self.vf is not None and self.vf.has_view:
+             self.vf.fill_view(self, m)
+             self._sep(m)
+-        self._mi(m, 'Choose _Columns...', None, sensitive=False, help='Selects the columns to show in Details view.')
++        self._mi(m, 'Choose _Columns...', lambda: columns.ColumnSettings(self.view), sensitive=self.view.mode == DETAILS,
++                 help='Configures the columns displayed in the list.')
+         self._mi(m, 'Customize This _Folder...', None, sensitive=False, help='Customizes the selected folder.')
+         gt = self._sub(m, 'G_o To', 'Contains commands for going to different pages and folders.')
+         self._mi(gt, '_Back', self.go_back, '<Alt>Left', help='Goes to the previous page.', sensitive=bool(self.back))
+@@ -540,10 +557,14 @@
+         self._sep(m)
+         self._mi(m, '_Refresh', lambda: self.refresh(keep=True), 'F5', help='Refreshes the contents of the current page.')
+ 
++    def _arrange(self, key):
++        self.view.resort(key, True)
++        self._save_view_state()
++
+     def _fill_arrange(self, m):
+         for label, key in self.vf.arrange if self.vf is not None else (
+                 ('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')):
+-            self._mi(m, label, lambda k=key: self.view.resort(k, True), help='Sorts items %s.' % label.replace('_', ''))
++            self._mi(m, label, lambda k=key: self._arrange(k), help='Sorts items %s.' % label.replace('_', ''))
+         self._sep(m)
+         self._mi(m, '_Auto Arrange', None, check=True, sensitive=False, help='Arranges the icons automatically.')
+ 
+@@ -818,16 +839,24 @@
+         self.set_icon_name(ns.location_icon(uri))    # Win2K: the caption icon is the folder's icon
+         self.address.full = self.app.opt_full_path_address
+         self.view.single_click = self.app.opt_single_click
++        self.view.show_infotips = self.app.opt_infotips
+         self.view.underline_always = self.app.opt_underline_always
+         self.address.set_location(uri)
+         mode = self.app.mode_for(uri)
+         kind = 'trash' if uri.startswith('trash:') else (
+             uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or uri in ns.VFOLDERS else None)
+         self._adv_top.set_visible(self.vf is not None and bool(self.vf.advanced))
+-        self.view.columns = default_columns(kind)
+-        self.view.sort = ('name', True)
++        self.view.set_columns(default_columns(kind))
++        st = self.conf.get(uri) if self.app.opt_remember_views else None
++        st = st if isinstance(st, dict) else {}
++        columns.restore(self.view, st.get('cols'))
++        sort = st.get('sort')
++        ok = isinstance(sort, list) and len(sort) == 2 and sort[0] in self.view.column_order
++        self.view.sort = (sort[0], bool(sort[1])) if ok else ('name', True)
+         self.view.mode = mode
+         self.header.set_visible(mode == DETAILS)
++        self.view.set_cut(self.app.clip.cut_uris)
++        self.tree.cut = self.app.clip.cut_uris
+         self.view.set_items([])
+         self._replace = False
+         self._refresh_keep = None
+@@ -851,6 +880,7 @@
+         self.address.full = self.app.opt_full_path_address
+         self.address.set_location(self.uri)
+         self.view.single_click = self.app.opt_single_click
++        self.view.show_infotips = self.app.opt_infotips
+         self.view.underline_always = self.app.opt_underline_always
+         mode = self.app.mode_for(self.uri)
+         if mode != self.view.mode:
+@@ -939,6 +969,12 @@
+                 if self.view.select_uri(ns.norm_uri(self._pending_select)):
+                     pass
+                 self._pending_select = None
++            if getattr(self, '_pending_rename', None):        # a new folder or file: its name is asked for at once
++                u, self._pending_rename = self._pending_rename, None
++                it = next((x for x in self.view.items if x.uri == u), None)
++                if it is not None:
++                    self.view.select_uri(u)
++                    self.view.begin_edit(it)
+             self._update_status()
+             self._update_pane()
+ 
+@@ -962,8 +998,21 @@
+             pass
+         self._update_status()
+ 
++    def _gone(self):
++        """the open folder was deleted or moved: show the nearest one that is left"""
++        p = ns.path_of(self.uri) if self.uri else None
++        if not p or os.path.exists(ns.wine_redirect(p)):
++            return False
++        self._replace = False
++        while not os.path.isdir(p):
++            p = os.path.dirname(p)
++        self.navigate(Gio.File.new_for_path(p).get_uri(), record=False)
++        return True
++
+     def _on_error(self, m, msg):
+         self.throbber.stop()
++        if getattr(self, '_replace', False) and self._gone():
++            return
+         loc = ns.win_path(self.uri)
+         if 'ermission' in msg or 'denied' in msg:
+             msg = 'Access is denied.'
+@@ -1087,14 +1136,7 @@
+                 B.append(('text', it.extra.get('comment', '')))
+             elif it.kind == 'special':
+                 B.append(('text', 'System Folder'))
+-                info = {ns.MYCOMPUTER: 'Displays the files and folders on your computer',
+-                        ns.NETWORK: 'Displays computers and files on your network',
+-                        ns.ENTIRENET: 'Displays all computers and resources on your network',
+-                        ns.CONTROLPANEL: 'Use the settings in Control Panel to personalize your computer.'}.get(it.uri)
+-                if it.uri.startswith('trash:'):
+-                    info = 'Contains files and folders that you have deleted.'
+-                elif ns.path_of(it.uri) == ns.DOCS:
+-                    info = 'Stores and manages documents'
++                info = V.special_info(it)
+                 if info:
+                     B += [('gap', 12), ('text', info)]
+             elif it.kind == 'trashitem':
+@@ -1107,9 +1149,14 @@
+                 if it.is_dir:
+                     B += [('gap', 12), ('text', 'Modified: ' + ns.fmt_date(it.mtime))]
+                 else:
+-                    B += [('gap', 12), ('text', 'Modified: ' + ns.fmt_date(it.mtime)), ('gap', 12),
+-                          ('text', 'Size: ' + ns.fmt_bytes(max(0, it.size))), ('gap', 12),
+-                          ('text', 'Attributes: ' + _attrs(it))]
++                    # folder.htt: HandleDate, HandleSize (bytes below 1000, then what the Size column says), details
++                    B += [('gap', 12), ('text', 'Modified: ' + ns.fmt_date(it.mtime))]
++                    if it.size > 0:
++                        B += [('gap', 12), ('text', 'Size: ' + ('%d bytes' % it.size if it.size < 1000 else ns.fmt_kb(it.size)))]
++                    B += [('gap', 12), ('text', 'Attributes: ' + _attrs(it))]
++                    doc = docprops.get(it.path)
++                    B += [b for k in ('comment', 'author') if doc.get(k)
++                          for b in (('gap', 12), ('text', '%s: %s' % (k.capitalize(), doc[k])))]
+                     ct = it.info.get_content_type() if it.info else ''
+                     if ct and ct.startswith('image/'):
+                         th = self._preview(it)
+@@ -1117,9 +1164,12 @@
+                             B += [('gap', 12), ('image',) + th]
+         elif len(sel) > 1:
+             B.append(('text', '%d items selected.' % len(sel)))
+-            files = [i for i in sel if not i.is_dir and i.size >= 0]
+-            if files:
+-                B += [('gap', 12), ('text', 'Total File Size: ' + ns.fmt_bytes(sum(i.size for i in files)))]
++            total = sum(i.size for i in sel if not i.is_dir and i.size > 0)
++            if total and len(sel) <= 100:                            # folder.htt: ManySelected
++                B += [('gap', 12), ('text', 'Total File Size: {:,} bytes'.format(total))]
++            if len(sel) <= 16:
++                B.append(('gap', 12))
++                B += [('text', i.name) for i in sel]
+         else:
+             if uri == ns.MYCOMPUTER:
+                 B += [('text', 'Select an item to view its description.'), ('gap', 12),
+@@ -1228,9 +1278,19 @@
+     def _save_view_state(self):
+         if self.uri and self.app.opt_remember_views:
+             st = self.conf.setdefault(self.uri, {})
+-            if st.get('mode') != self.view.mode:
+-                st['mode'] = self.view.mode
+-                self.app.conf_dirty()
++            kind = 'trash' if self.uri.startswith('trash:') else (
++                self.uri if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or self.uri in ns.VFOLDERS else None)
++            cols, sort = columns.state(self.view), list(self.view.sort)
++            new = {'mode': self.view.mode,
++                   'cols': cols if cols != [[c[0], c[2]] for c in default_columns(kind)] else None,
++                   'sort': sort if sort != ['name', True] else None}
++            for k, v in new.items():
++                if st.get(k) != v:
++                    if v is None:
++                        del st[k]
++                    else:
++                        st[k] = v
++                    self.app.conf_dirty()
+ 
+     # ------------------------------------------------------------------------------ activation
+     def activate_items(self, items):
+@@ -1270,65 +1330,68 @@
+         self.app.launch_file(it.gfile, self)
+ 
+     def _mount_and_open(self, it):
+-        obj = it.extra.get('obj')
+-        if isinstance(obj, Gio.Drive):          # empty: a disc, card or disk can still come
+-            letter = it.uri[-1]
+-            if obj.has_media() and not obj.has_volumes():
+-                dev = ns._dev(obj)
+-                if ns.unformatted(dev):                       # shell32 4097, 4114; Format asks again before it erases anything
+-                    if msgbox(self, 'Disk is not formatted', 'The disk in drive %s is not formatted.\n\nDo you want to format it now?'
+-                              % letter, 'dialog-warning', (fileops.YES, fileops.NO), fileops.NO) == fileops.YES:
+-                        self.app.run_cmd(['ment2k-cpl2', 'format', letter, '/dev/' + dev])
+-                    return
+-                msgbox(self, letter + ':\\', letter + ':\\ is not accessible.\n\nThe volume does not contain a recognized file '
+-                       'system. Please make sure that all required file system drivers are loaded and that the volume is '
+-                       'not corrupted.', 'dialog-error')
+-                return
+-            if not fileops.insert_disk(self, letter, it.gicon.get_names()[0], obj):
+-                return
+-            obj = next(iter(obj.get_volumes()), None)
+-            m = obj.get_mount() if obj else None
+-            if m:
+-                self.navigate(m.get_root().get_uri())
+-                return
+-        if isinstance(obj, Gio.Volume):
+-            op = Gtk.MountOperation.new(self)
+-
+-            def done(v, res):
+-                try:
+-                    v.mount_finish(res)
+-                    m = v.get_mount()
+-                    if m:
+-                        self.navigate(m.get_root().get_uri())
+-                except GLib.Error as e:
+-                    if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED):
+-                        root = '%s:\\' % it.uri[-1] if it.uri.startswith('drive:') else it.name
+-                        msgbox(self, root, '%s is not accessible.\n\n%s' % (root, 'The password is incorrect or the device is not ready.'
+-                                                                            if asked else 'The device is not ready.'), 'dialog-error')
+-            asked = []                                    # a protected disk: the user typed a password
+-            op.connect('ask-password', lambda *_a: asked.append(1))
+-            obj.mount(Gio.MountMountFlags.NONE, op, None, done)
++        fileops.ready_drive(self, it.uri, it.name, it.gicon.get_names()[0], it.extra.get('obj'), self.navigate)
+ 
+     # ------------------------------------------------------------------------------ commands
++    def _item_at(self, uri):
++        """the Item of a folder of the tree, as the file list would have it"""
++        p = ns.path_of(uri)
++        gf = Gio.File.new_for_path(p) if p else None
++        if gf is None or uri == ns.DESKTOP or p in (ns.DOCS, ns.DESKDIR) or dropping.is_root(uri):
++            return Item(uri, ns.display_name(uri), gf, is_dir=True, tname='System Folder', kind='special')
++        try:
++            return M.item_from_info(gf.get_parent() or gf, gf.query_info(M.ATTRS, 0, None))
++        except GLib.Error:
++            return None
++
++    def _acting(self):
++        """what the File and Edit commands and their keys are for: the selected files, or the folder of the tree when that has
++        the keyboard"""
++        self._tree_it = None
++        if self.folders_on and self.get_focus() is self.tree and self.tree.selected is not None:
++            self._tree_it = self._item_at(ns.norm_uri(self.tree.selected.uri))
++            return [self._tree_it] if self._tree_it else []
++        return self.view.selected()
++
+     def _targets(self):
+-        return [it for it in self.view.selected() if it.gfile is not None]
++        return [it for it in self._acting() if it.gfile is not None]
++
++    def _ops_done(self):
++        self._gone()
++        self._update_tb()
++        self.menus_dirty()
++        if self.folders_on and self.vf is None:           # a folder may have come or gone somewhere in the tree
++            self.tree.refresh()
++
++    def select_all(self):
++        n = self.model.hidden_count
++        if n and not self.app.show_hidden and self._is_fs():         # shell32 4170
++            msgbox(self, 'Select All', 'This folder contains %d hidden file(s).\nIf you want to select these files as well,\nenable viewing of '
++                   'hidden files in the Folder Options control panel.' % n, 'dialog-information')
++        self.view.select_all()
++
++    def _tree_rename(self, uri, new):
++        it = self._item_at(uri)
++        if it is None:
++            return
++        nf = self.ops.rename(self, it, new)
++        if nf and nf is not True:
++            old, now = it.gfile.get_uri(), nf.get_uri()
++            for w in self.app.windows():
++                if w.uri == old or (w.uri or '').startswith(old + '/'):
++                    w.navigate(now + w.uri[len(old):], record=False)
++        self.tree.refresh()
+ 
+     def cut(self):
+         sel = self._targets()
+         if sel and self._can_modify(sel):
+             uris = [it.gfile.get_uri() for it in sel]
+             self.app.clip.set(uris, True)
+-            for w in self.app.windows():
+-                w.view.set_cut(uris)
+-                w.menus_dirty()
+ 
+     def copy(self):
+         sel = self._targets()
+         if sel:
+             self.app.clip.set([it.gfile.get_uri() for it in sel], False)
+-            for w in self.app.windows():
+-                w.view.set_cut([])
+-                w.menus_dirty()
+ 
+     def paste(self, dest=None):
+         uris, cut = self.app.clip.get()
+@@ -1340,18 +1403,28 @@
+         self.ops.transfer(self, uris, dest, 'move' if cut else 'copy', paste=True)
+         if cut:
+             self.app.clip.set([], False)
+-            for w in self.app.windows():
+-                w.view.set_cut([])
+ 
+     def paste_shortcut(self):
+         uris, cut = self.app.clip.get()
+         if uris:
+             self.ops.transfer(self, uris, self.uri, 'link')
+ 
+-    def create_shortcut(self):
+-        sel = self._targets()
+-        if sel and self._is_fs():
+-            self.ops.transfer(self, [it.gfile.get_uri() for it in sel], self.uri, 'link')
++    def create_shortcut(self, sel=None):
++        sel = sel or self._acting()
++        uris = [it.gfile.get_uri() if it.gfile is not None and it.kind != 'special' else it.uri for it in sel
++                if not it.uri.startswith('drive:')]
++        if not uris:
++            return
++        dest = self.uri
++        if self._tree_it is not None:
++            dest = ns.parent_of(self._tree_it.uri) or ns.DESKTOP
++        p = ns.path_of(dest) if dest != ns.CONTROLPANEL else None
++        if p is None or not os.access(p, os.W_OK):         # shell32 8725, 8726
++            if msgbox(self, 'Shortcut', 'Windows cannot create a shortcut here.\nDo you want the shortcut to be placed on the desktop '
++                      'instead?', 'dialog-question', (YES, NO)) != YES:
++                return
++            dest = ns.DESKTOP
++        self.ops.transfer(self, uris, dest, 'link')
+ 
+     def delete_selected(self, permanent=False):
+         if self.vf is not None:
+@@ -1360,9 +1433,11 @@
+                 self.vf.delete(self, sel)
+             return
+         sel = self._targets()
+-        if not sel or not self._can_modify(sel):
+-            return
+-        if self.uri.startswith('trash:') or fileops.bin_setting('nuke', False):
++        if sel and self._can_modify(sel):
++            self._delete_items(sel, permanent)
++
++    def _delete_items(self, sel, permanent=False):
++        if self.uri.startswith('trash:') and sel[0].kind == 'trashitem' or fileops.bin_setting('nuke', False):
+             permanent = True
+         sel = self.ops.confirm_delete(self, sel, permanent)
+         if not sel:
+@@ -1374,7 +1449,11 @@
+             self.ops.trash(self, files)
+ 
+     def rename_selected(self):
+-        sel = self.view.selected()
++        sel = self._acting()
++        if self._tree_it is not None:
++            if self._can_modify(sel):
++                self.tree.begin_edit(self.tree.selected)
++            return
+         if len(sel) == 1 and (self.vf.can_rename(sel[0]) if self.vf is not None else self._can_modify(sel)):
+             self.view.begin_edit()
+ 
+@@ -1383,14 +1462,20 @@
+             self.vf.rename(self, it, new)
+             return
+         ext = it.extra.get('ext')        # extension hidden by Folder Options: keep it
+-        if ext and not new.lower().endswith(ext.lower()):
++        typed = new
++        if ext and new.strip(' .') and not new.lower().endswith(ext.lower()):
+             new += ext
+         nf = self.ops.rename(self, it, new)
+         if nf and nf is not True:
+             self._pending_select = nf.get_uri()
++        elif nf is False and it in self.view.items:           # as in Windows: correct it, or leave with Esc
++            self.view.begin_edit(it, typed if typed.strip() else None)
+ 
+     def properties(self, items=None):
+-        items = items if items is not None else self.view.selected()
++        items = items if items is not None else self._acting()
++        if items and items[0] is getattr(self, '_tree_it', None):
++            self._folder_properties(items[0].uri)
++            return
+         if not items:
+             self._folder_properties(self.uri)
+             return
+@@ -1461,52 +1546,15 @@
+             self._select_then_rename(t.get_uri())
+ 
+     def new_shortcut(self):
+-        """Win2K Create Shortcut wizard -> a .desktop launcher (Type=Link or Application)."""
+-        dlg = Gtk.Dialog(title='Create Shortcut', transient_for=self, modal=True)
+-        box = dlg.get_content_area()
+-        box.set_spacing(8)
+-        box.set_margin_start(12); box.set_margin_end(12); box.set_margin_top(12)
+-        box.pack_start(Gtk.Label(label='Type the location of the item:', xalign=0), False, False, 0)
+-        e = Gtk.Entry()
+-        box.pack_start(e, False, False, 0)
+-        box.pack_start(Gtk.Label(label='Type a name for this shortcut:', xalign=0), False, False, 0)
+-        n = Gtk.Entry()
+-        n.set_text('New Shortcut')
+-        box.pack_start(n, False, False, 0)
+-        for lbl, r in (('Finish', Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL)):
+-            dlg.add_button(lbl, r).set_size_request(75, 23)
+-        dlg.show_all()
+-        r = dlg.run()
+-        target, name = e.get_text().strip(), n.get_text().strip() or 'New Shortcut'
+-        dlg.destroy()
+-        if r != Gtk.ResponseType.OK or not target:
+-            return
+-        u = ns.parse_address(target)
+-        dest = ns.path_of(self.uri) or ns.DESKDIR
+-        path = os.path.join(dest, name + '.desktop')
+-        if u:
+-            body = '[Desktop Entry]\nType=Link\nName=%s\nURL=%s\nIcon=%s\n' % (name, u, 'folder' if u else 'text-x-generic')
+-        else:
+-            body = '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=application-x-executable\n' % (name, target)
+-        try:
+-            with open(path, 'w') as f:
+-                f.write(body)
+-            os.chmod(path, 0o755)
+-        except OSError as ex:
+-            msgbox(self, 'Create Shortcut', str(ex), 'dialog-error')
++        import newlink
++        f = newlink.run(self, ns.path_of(self.uri) or ns.DESKDIR)
++        if f:
++            self._pending_select = f.get_uri()
++            self.refresh(keep=True)
+ 
+     def _select_then_rename(self, uri):
+-        def go():
+-            for it in self.view.items:
+-                if it.uri == uri:
+-                    self.view.select_uri(uri)
+-                    self.view.begin_edit(it)
+-                    return False
+-            # not loaded yet: wait for the monitor refresh
+-            self._pending_rename = uri
+-            return False
++        self._pending_rename = uri
+         self.refresh(keep=True)
+-        GLib.timeout_add(350, go)
+ 
+     def copy_to(self):
+         self._pick_folder('Select the place where you want to copy these items:', 'copy')
+@@ -1540,15 +1588,22 @@
+             import shellfolders
+             shellfolders.get(dest).drop(self, uris)
+             return
++        if dest.startswith('open:'):
++            self.app.open_files_with(dest[5:], uris, self)
++            return
++        if dest.startswith('drive:') and act != int(A.ASK):         # a stick or disc nobody has opened yet
++            fileops.at_drive(self, dest, lambda u: self._drop(uris, u, act))
++            return
+         if act == int(A.ASK):
+             m = Gtk.Menu()
+-            for label, a, bold in (('_Move Here', 'move', True), ('_Copy Here', 'copy', False),
+-                                   ('Create _Shortcut(s) Here', 'link', False)):
+-                mi = self._mi(m, label, lambda a=a: self.ops.transfer(self, uris, dest, a), bold=bold)
++            usual = dropping.default_action(dest, uris)             # in bold: what the left button would have done
++            for label, a in (('_Move Here', A.MOVE), ('_Copy Here', A.COPY), ('Create _Shortcut(s) Here', A.LINK)):
++                self._mi(m, label, lambda a=a: self._drop(uris, dest, int(a)), bold=a == usual)
+             self._sep(m)
+             self._mi(m, 'Cancel', None)
+             m.show_all()
+             m.attach_to_widget(self, None)
++            m.connect('deactivate', lambda *a: self.tree.set_hot(None))
+             m.popup_at_pointer(None)
+             return
+         action = 'copy' if act == int(A.COPY) else ('link' if act == int(A.LINK) else 'move')
+@@ -1589,9 +1644,7 @@
+                 self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['ment2k-cpl2', 'format', item.extra['letter']] +
+                                                                    (['/dev/' + ns._dev(obj)] if obj is not None and ns._dev(obj) else [])))
+             self._sep(m)
+-            self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
+-                                                                    Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link')
+-                     if item.gfile else None)
++            self._mi(m, 'Create _Shortcut', self.create_shortcut, sensitive=item.gfile is not None)
+             self._mi(m, 'Rena_me', None, sensitive=False)
+             self._sep(m)
+             self._mi(m, 'P_roperties', lambda: self.properties([item]))
+@@ -1610,7 +1663,7 @@
+                 self._sep(m)
+                 self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
+             self._sep(m)
+-            self._mi(m, 'Create _Shortcut', None, sensitive=False)
++            self._mi(m, 'Create _Shortcut', self.create_shortcut)
+             self._sep(m)
+             self._mi(m, 'P_roperties', lambda: self.properties([item]))
+         elif item.kind == 'launcher' and self.uri == ns.CONTROLPANEL:
+@@ -1619,8 +1672,7 @@
+             if loc:
+                 self._mi(m, '_Explore', lambda: self.app.open_window(loc, explore=True))
+             self._sep(m)
+-            self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
+-                                                                    Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link'))
++            self._mi(m, 'Create _Shortcut', self.create_shortcut)
+         else:
+             # files and folders
+             self._mi(m, '_Open', lambda: self.activate_items(sel), bold=True)
+@@ -1688,7 +1740,7 @@
+             self._mi(m, 'Paste _Shortcut', self.paste_shortcut, sensitive=has)
+             undo = self.ops.undo
+             if undo:
+-                self._mi(m, undo[0], lambda: self.ops.do_undo(self))
++                self._mi(m, '_' + undo[0], lambda: self.ops.do_undo(self))
+             self._sep(m)
+             self._fill_new(self._sub(m, 'Ne_w'))
+         self._sep(m)
+@@ -1696,21 +1748,35 @@
+ 
+     def _tree_menu(self, ev, uri):
+         m = Gtk.Menu()
+-        self._mi(m, 'Collapse' if False else '_Explore', lambda: self.navigate(uri), bold=True)
++        it = self._item_at(uri)
++        can = it is not None and self._can_modify([it]) and uri != ns.CONTROLPANEL
++        real = uri.startswith('file:') and it is not None
++        self._mi(m, '_Explore', lambda: self.navigate(uri), bold=True)
+         self._mi(m, '_Open', lambda: self.app.open_window(uri))
+         if uri not in ns.VFOLDERS:
+             self._mi(m, 'S_earch...', lambda: self._search(uri))
+         self._sep(m)
+-        if uri.startswith('file:'):
+-            self._mi(m, 'Cu_t', lambda: self.app.clip.set([uri], True))
+-            self._mi(m, '_Copy', lambda: self.app.clip.set([uri], False))
++        if real:
++            self._mi(m, 'S_haring...', None, sensitive=False)
++            self._sep(m)
++            if can:
++                self._fill_sendto(self._sub(m, 'Se_nd To'), [it])
++                self._sep(m)
++                self._mi(m, 'Cu_t', lambda: self.app.clip.set([it.gfile.get_uri()], True))
++            self._mi(m, '_Copy', lambda: self.app.clip.set([it.gfile.get_uri()], False))
+             self._mi(m, '_Paste', lambda: self.paste(uri), sensitive=self.app.clip.has())
+             self._sep(m)
+         if uri.startswith('trash:'):
+-            self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self))
++            self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
++            self._sep(m)
++        if can:
++            node = self.tree.hot or self.tree.selected
++            self._mi(m, '_Delete', lambda: self._delete_items([it]))
++            self._mi(m, 'Rena_me', lambda: GLib.idle_add(self.tree.begin_edit, node) and None)
+             self._sep(m)
+         self._mi(m, 'P_roperties', lambda: self._folder_properties(uri))
+         m.show_all()
++        m.connect('deactivate', lambda *a: self.tree.set_hot(None))
+         m.attach_to_widget(self.tree, None)
+         if ev is not None:
+             m.popup_at_pointer(ev)
+@@ -1721,14 +1787,8 @@
+ 
+     def _fill_sendto(self, m, sel):
+         uris = [it.gfile.get_uri() for it in sel if it.gfile is not None and it.kind in ('file', 'launcher')]
+-        self._mi(m, 'Desktop (create shortcut)', lambda: self.ops.transfer(
+-            self, uris, Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link'), sensitive=bool(uris))
+-        self._mi(m, 'Mail Recipient', lambda: self.app.mail_files(uris), sensitive=bool(uris))
+-        self._mi(m, 'My Documents', lambda: self.ops.transfer(
+-            self, uris, Gio.File.new_for_path(ns.DOCS).get_uri(), 'copy'), sensitive=bool(uris))
+-        for letter, name, root, icon, kind, obj in ns.DRIVES.list():
+-            if letter != 'C' and kind in ('Removable Disk',) and root is not None:
+-                self._mi(m, name, lambda r=root: self.ops.transfer(self, uris, r.get_uri(), 'copy'), sensitive=bool(uris))
++        for name, icon, entry in sendto.entries():
++            self._mi(m, name.replace('_', '__'), lambda e=entry: sendto.send(self.app, self, e, uris), sensitive=bool(uris), icon=icon)
+ 
+     def _eject(self, obj):
+         op = Gtk.MountOperation.new(self)
+@@ -1893,6 +1953,8 @@
+             return ((ctrl and k in (Gdk.KEY_x, Gdk.KEY_X, Gdk.KEY_c, Gdk.KEY_C, Gdk.KEY_v, Gdk.KEY_V, Gdk.KEY_a, Gdk.KEY_A,
+                                     Gdk.KEY_z, Gdk.KEY_Z, Gdk.KEY_Insert)) or
+                     (k in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete, Gdk.KEY_Insert) and (not st or shift)))
++        if k == Gdk.KEY_Escape and not st and self.app.clip.cut_uris:
++            self.app.clip.set([], False); return True             # what was cut is not cut any more
+         if k == Gdk.KEY_BackSpace and not st:
+             self.go_up(); return True
+         if k == Gdk.KEY_F2 and not st:
+@@ -1925,7 +1987,7 @@
+         if ctrl and k in (Gdk.KEY_z, Gdk.KEY_Z):
+             self.ops.do_undo(self); return True
+         if ctrl and k in (Gdk.KEY_a, Gdk.KEY_A):
+-            self.view.select_all(); return True
++            self.select_all(); return True
+         if ctrl and k in (Gdk.KEY_e, Gdk.KEY_E, Gdk.KEY_f, Gdk.KEY_F):
+             self._search(); return True
+         return False
+@@ -2026,6 +2088,9 @@
+     def __init__(self):
+         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+         self.add_main_option('select', ord('s'), GLib.OptionFlags.NONE, GLib.OptionArg.STRING, 'Select FILE', 'FILE')
++        self.add_main_option('start', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Run a command minimized or maximized', 'HOW')
++        self.add_main_option('send', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Send files', 'WHERE')
++        self.add_main_option('shortcut', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Start a shortcut', 'FILE')
+         self.add_main_option('properties', ord('p'), GLib.OptionFlags.NONE, GLib.OptionArg.STRING, 'Properties of FILE', 'FILE')
+         self.add_main_option('explore', ord('e'), GLib.OptionFlags.NONE, GLib.OptionArg.NONE, 'Show the Folders tree', None)
+         self.add_main_option('daemon', 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE, 'Run in the background', None)
+@@ -2053,12 +2118,19 @@
+         act = Gio.SimpleAction.new('undo', None)
+         act.connect('activate', lambda *a: self.ops.do_undo(None))
+         self.add_action(act)
++        self._undo_hold = False                  # Undo outlives the window it was done in: stay while there is something to undo
+         act = Gio.SimpleAction.new('renamed', GLib.VariantType.new('(ss)'))
+         act.connect('activate', lambda _a, v: self._desktop_renamed(*v.unpack()))
+         self.add_action(act)
+         self._reg_ids = []
+         self._names = []
+ 
++    def _keep_undo(self):
++        want = bool(self.ops.undo or self.clip._uris)        # nor what was cut or copied
++        if want != self._undo_hold:
++            self._undo_hold = want
++            self.hold() if want else self.release()
++
+     # ---- Folder Options (shell2/ ment2k-folderoptions, ~/.config/ment2k/folder-options.ini)
+     def load_options(self):
+         o = load_folder_options()
+@@ -2073,6 +2145,7 @@
+         self.opt_single_click = b('single_click', False)
+         self.opt_underline_always = b('underline_always', True)
+         self.opt_browse_new_window = b('browse_new_window', False)
++        self.opt_infotips = b('show_infotips', True)
+         self.opt_remember_views = b('remember_views', True)
+         self.opt_like_view = o.get('like_current_folder', '') or ''
+         if self.opt_like_view not in (LARGE, SMALL, LIST, DETAILS, THUMBS):
+@@ -2135,6 +2208,10 @@
+         return [w for w in self.get_windows() if isinstance(w, ExplorerWindow)]
+ 
+     # ---- lifecycle
++    def do_dbus_register(self, conn, path):
++        sendto.register(self, conn)             # before the name is taken: the desktop's call may be what starts this process
++        return Gtk.Application.do_dbus_register(self, conn, path)
++
+     def do_startup(self):
+         Gtk.Application.do_startup(self)
+         prov = Gtk.CssProvider()
+@@ -2142,7 +2219,9 @@
+         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+         self.ops = fileops.Ops()
++        self.ops.connect('undo-changed', lambda o: self._keep_undo())
+         self.clip = fileops.Clip()
++        self.clip.changed = self._clip_changed
+         Gtk.IconTheme.get_default().connect('changed', lambda *a: D.clear_icon_cache())
+         self._own_names()
+         # Recycle Bin empty <-> full: an event, no polling
+@@ -2154,6 +2233,14 @@
+         for sig in ns.DRIVES.SIGNALS:
+             ns.DRIVES.monitor.connect(sig, self._drives_event)
+ 
++    def _clip_changed(self):
++        for w in self.windows():                # what is cut is pale in every window
++            w.view.set_cut(self.clip.cut_uris)
++            w.tree.cut = self.clip.cut_uris
++            w.tree.queue_draw()
++            w.menus_dirty()
++        self._keep_undo()
++
+     def _trash_event(self, *a):
+         if not self._trash_timer:       # deleting many files gives many events
+             self._trash_timer = GLib.timeout_add(200, self._trash_changed)
+@@ -2203,6 +2290,21 @@
+         if opts.get('folder-options'):
+             self.folder_options()
+             return 0
++        if opts.get('start'):                           # --start=min|max -- command: a shortcut with Run: Minimized or Maximized
++            try:
++                launching.start(self, [a for a in args if a != '--'], opts['start'], cwd)
++            except (GLib.Error, IndexError) as e:
++                msgbox(None, (args or [''])[-1], "Cannot find the file '%s' (or one of its components). Make sure the path and filename are "
++                       "correct and that all required libraries are available." % (args or [''])[-1], 'dialog-error')
++            return 0
++        if opts.get('send'):                            # files dropped on one of our entries in the SendTo folder
++            sendto.special(self, None, opts['send'], [_to_uri(a, cwd) for a in args])
++            return 0
++        if opts.get('shortcut'):                        # the shortcut key of a shortcut was pressed
++            p = launching.find_shortcut(opts['shortcut'])
++            if p:
++                self.launch_desktop(p, None)
++            return 0
+         if opts.get('properties'):
+             f = cmdline.create_file_for_arg(opts['properties'])
+             self.show_properties([f.get_uri()])
+@@ -2399,15 +2501,26 @@
+         except (TypeError, GLib.Error):
+             return False
+ 
++    def open_files_with(self, uri, uris, parent):
++        """files dropped on a program or on a shortcut to one"""
++        p = ns.path_of(uri)
++        try:
++            if p.endswith('.desktop'):
++                Gio.DesktopAppInfo.new_from_filename(p).launch_uris(uris, self.launch_context())
++            elif os.path.exists(WINE_RUN):
++                self.run_cmd([WINE_RUN, 'open', os.path.realpath(p)] + [ns.path_of(u) or u for u in uris])
++        except (TypeError, GLib.Error) as e:
++            msgbox(parent, ns.shortcut_name(Gio.File.new_for_uri(uri)), getattr(e, 'message', str(e)), 'dialog-error')
++
+     def launch_desktop(self, path, parent):
+         de = ns.read_desktop(path)
+         if de.get('Type') == 'Link' and de.get('URL'):
+             u = de['URL']
+-            if u.startswith(('file:', 'shell:', 'trash:')) and parent is not None:
++            if u.startswith(('file:', 'shell:', 'trash:')):
+                 g = ns.gfile_for(ns.norm_uri(u))
+                 try:
+                     if g is None or g.query_file_type(0, None) == Gio.FileType.DIRECTORY:
+-                        parent.navigate(u)
++                        parent.navigate(u) if parent is not None else self.open_window(u)
+                         return
+                 except Exception:
+                     pass
+@@ -2544,7 +2657,8 @@
+ 
+     def _desktop_renamed(self, old, new):
+         o, n = Gio.File.new_for_uri(old), Gio.File.new_for_uri(new)
+-        self.ops._set_undo('Undo Rename', lambda: n.move(o, Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE, None, None, None))
++        self.ops._set_undo('Undo Rename', lambda: n.move(o, Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE, None, None, None),
++                           "Rename of '%s' to '%s'" % (o.get_basename(), n.get_basename()))
+ 
+     def _focus_new_windows(self):
+         """The desktop's commands run in this process. A window opened for one carries this process's last input time, older
+@@ -2624,14 +2738,18 @@
+                 w = win or self.open_window(ns.MYCOMPUTER)
+                 w._folder_options()
+             elif method == 'CopyTo':
++                jobs = {}                           # one job for all of them: one progress box, one Undo
+                 for s, t in zip(a[1], a[2]):
+                     su, tu = _to_uri(s, a[0]), _to_uri(t, a[0])
+                     par = Gio.File.new_for_uri(tu).get_parent()
+                     if par:
+-                        self.ops.transfer(win, [su], par.get_uri(), 'move' if V.dropped_plain(su, par.get_uri()) else 'copy')
++                        jobs.setdefault((par.get_uri(), V.dropped_how(su, par.get_uri()) or 'copy'), []).append(su)
++                for (to, how), some in jobs.items():
++                    self.ops.transfer(win, some, to, how)
+             elif method in ('CopyInto', 'MoveInto', 'LinkInto'):
+                 act = {'CopyInto': 'copy', 'MoveInto': 'move', 'LinkInto': 'link'}[method]
+-                self.ops.transfer(win, [_to_uri(s, a[0]) for s in a[1]], _to_uri(a[2], a[0]), act)
++                uris, to = [_to_uri(s, a[0]) for s in a[1]], _to_uri(a[2], a[0])
++                self.ops.transfer(win, uris, to, uris and V.dropped_how(uris[0], to) or act)
+             elif method == 'UnlinkFiles':
+                 files = [Gio.File.new_for_uri(_to_uri(s, a[0])) for s in a[1]]
+                 items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+@@ -2643,6 +2761,9 @@
+                 files = [Gio.File.new_for_uri(_to_uri(s)) for s in a[0]]
+                 items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                          for f in files]
++                for it, f in zip(items, files):
++                    it.link = ns.own_link(f.get_path())
++                    it.kind = 'launcher' if (f.get_path() or '').endswith('.desktop') else it.kind
+                 gone = fileops.bin_setting('nuke', False)
+                 files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+                 if files:
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-23 01:56:34.041273989 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-23 19:54:46.286935091 -0500
+@@ -134,6 +134,60 @@
+     return r == OK
+ 
+ 
++def at_drive(win, uri, then):
++    """then(address of its top folder) for 'drive:G', which may have to be made ready first"""
++    for letter, name, root, icon, _kind, obj in ns.DRIVES.list():
++        if 'drive:' + letter == uri:
++            if root is not None:
++                then(root.get_uri())
++            else:
++                ready_drive(win, uri, name, icon, obj, then)
++
++
++def ready_drive(win, uri, name, icon, obj, then):
++    """a drive that is not in use yet: asks for a disc or a password if need be"""
++    if isinstance(obj, Gio.Drive):              # empty: a disc, card or disk can still come
++        letter = uri[-1]
++        if obj.has_media() and not obj.has_volumes():
++            dev = ns._dev(obj)
++            if ns.unformatted(dev):                       # shell32 4097, 4114; Format asks again before it erases anything
++                if msgbox(win, 'Disk is not formatted', 'The disk in drive %s is not formatted.\n\nDo you want to format it now?'
++                          % letter, 'dialog-warning', (YES, NO), NO) == YES:
++                    try:
++                        GLib.spawn_async(['ment2k-cpl2', 'format', letter, '/dev/' + dev], flags=GLib.SpawnFlags.SEARCH_PATH)
++                    except GLib.Error:
++                        pass
++                return
++            msgbox(win, letter + ':\\', letter + ':\\ is not accessible.\n\nThe volume does not contain a recognized file '
++                   'system. Please make sure that all required file system drivers are loaded and that the volume is '
++                   'not corrupted.', 'dialog-error')
++            return
++        if not insert_disk(win, letter, icon, obj):
++            return
++        obj = next(iter(obj.get_volumes()), None)
++        m = obj.get_mount() if obj else None
++        if m:
++            then(m.get_root().get_uri())
++            return
++    if isinstance(obj, Gio.Volume):
++        op = Gtk.MountOperation.new(win)
++
++        def done(v, res):
++            try:
++                v.mount_finish(res)
++                m = v.get_mount()
++                if m:
++                    then(m.get_root().get_uri())
++            except GLib.Error as e:
++                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED):
++                    root = '%s:\\' % uri[-1] if uri.startswith('drive:') else name
++                    msgbox(win, root, '%s is not accessible.\n\n%s' % (root, 'The password is incorrect or the device is not ready.'
++                                                                       if asked else 'The device is not ready.'), 'dialog-error')
++        asked = []                                    # a protected disk: the user typed a password
++        op.connect('ask-password', lambda *_a: asked.append(1))
++        obj.mount(Gio.MountMountFlags.NONE, op, None, done)
++
++
+ def bin_setting(key, default):
+     """Recycle Bin Properties (deskmenu/ writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
+     try:
+@@ -297,6 +351,7 @@
+         super().__init__()
+         self.undo = None      # (label, callable): the newest entry, what Edit > Undo shows
+         self._undo_stack = []  # Win2K Explorer keeps the last 10 file operations
++        self.jobs = 0          # running: an Open window waits for them before it leaves
+ 
+     # ---- helpers that ask the user from the worker thread
+     def _ask(self, fn, *args):
+@@ -321,11 +376,26 @@
+         ev.wait()
+         return box['r']
+ 
+-    def _set_undo(self, label, fn):
+-        """Push an undoable operation (Win2K: up to 10; each Undo steps one further back, there is no Redo).
++    def _job(self, fn, *args):
++        self.jobs += 1
++
++        def end():
++            self.jobs -= 1
++            return False
++
++        def run():
++            try:
++                fn(*args)
++            finally:
++                GLib.idle_add(end)
++        threading.Thread(target=run, daemon=True).start()
++
++    def _set_undo(self, label, fn, what=''):
++        """what: the status bar's words for it, 'Rename of 'a' to 'b'' (shell32 4192-4195).
++        Push an undoable operation (Win2K: up to 10; each Undo steps one further back, there is no Redo).
+         fn None forgets the history (permanent delete)."""
+         if fn:
+-            self._undo_stack.append((label, fn))
++            self._undo_stack.append((label, fn, "Undo %s" % what if what else 'Undoes the previous file operation.'))
+             del self._undo_stack[:-10]
+         else:
+             del self._undo_stack[:]
+@@ -335,7 +405,7 @@
+     def do_undo(self, parent):
+         if not self._undo_stack:
+             return
+-        label, fn = self._undo_stack.pop()
++        label, fn = self._undo_stack.pop()[:2]
+         self.undo = self._undo_stack[-1] if self._undo_stack else None
+         self.emit('undo-changed')
+         threading.Thread(target=fn, daemon=True).start()
+@@ -388,23 +458,16 @@
+         if not srcs:
+             return
+         if action == 'link':
+-            done = []
+-            for s in srcs:
+-                base = s.get_basename()
+-                name = 'Shortcut to %s' % base
+-                t = dest.get_child(name)
+-                n = 2
+-                while t.query_exists(None):
+-                    t = dest.get_child('Shortcut (%d) to %s' % (n, base))
+-                    n += 1
++            import shortcuts
++            made = []
++            for u in uris:
+                 try:
+-                    t.make_symbolic_link(s.get_path() or s.get_uri(), None)
+-                    done.append(t)
+-                except GLib.Error as e:
+-                    self._error(parent, 'Error Creating Shortcut', 'Cannot create shortcut: %s' % e.message)
+-            if done and undoable:
+-                self._set_undo('Undo Create Shortcut', lambda: [d.delete(None) for d in done])
+-            return
++                    made.append(shortcuts.make(dest.get_path(), u))
++                except (GLib.Error, OSError, TypeError) as e:
++                    self._error(parent, 'Shortcut', 'Unable to create the file \'%s\'\n\n%s' % (          # shell32 8728
++                        ns.display_name(u) if ns.path_of(u) or '://' not in u else u, _win_reason(e)))
++                    break
++            return made
+         title = 'Copying...' if action == 'copy' else 'Moving...'
+         dlg = ProgressDialog(parent, title, action)
+         dlg_shown = [False]
+@@ -415,7 +478,7 @@
+                 dlg_shown[0] = True
+             return False
+         GLib.timeout_add(400, show_later)     # Win2K shows the dialog only for operations that take a while
+-        threading.Thread(target=self._transfer_worker, args=(parent, dlg, srcs, dest, action, undoable), daemon=True).start()
++        self._job(self._transfer_worker, parent, dlg, srcs, dest, action, undoable)
+ 
+     def _walk(self, f, cancel):
+         """total bytes, count of a file tree"""
+@@ -448,13 +511,23 @@
+             for s in srcs:
+                 if cancel.is_cancelled():
+                     break
+-                target = dest.get_child(s.get_basename())
++                target = dest.get_child(_old_name(s))
+                 if target.equal(s) or self._same(s.get_parent(), dest):
+                     # copy onto itself: Win2K makes "Copy of X"
+                     if action == 'copy':
+                         target = self._copy_of(dest, s.get_basename())
+                     else:
+                         continue
++                if action == 'move' and undoable and not state.get('roall') and _read_only(s):          # shell32 1016, 1017
++                    kind = 'folder' if os.path.isdir(s.get_path()) else 'file'
++                    r = self._ask(msgbox, parent, 'Confirm %s Move' % kind.capitalize(), 'Are you sure you want to move the read-only %s %s?'
++                                  % (kind, _quote(s.get_basename())), 'dialog-warning', (YES, YESALL, NO, CANCEL) if len(srcs) > 1 else (YES, NO))
++                    if r == YESALL:
++                        state['roall'] = True
++                    elif r == NO:
++                        continue
++                    elif r != YES:
++                        break
+                 existed = target.query_exists(None)
+                 merged = existed and target.query_file_type(0, None) == Gio.FileType.DIRECTORY
+                 r = self._one(parent, dlg, s, target, action, state, dest_disp)
+@@ -472,10 +545,11 @@
+         if not undoable:
+             pass
+         elif action == 'move' and moved:
+-            self._set_undo('Undo Move', lambda: GLib.idle_add(self._undo_move, moved))
++            self._set_undo('Undo Move', lambda: GLib.idle_add(self._undo_move, moved), _undo_words('Move', [s for s, t in moved]))
+         elif action == 'copy' and created:
+             # to the Recycle Bin: the copies may have been changed since
+-            self._set_undo('Undo Copy', lambda: GLib.idle_add(self.trash, None, [t for s, t in created], False))
++            self._set_undo('Undo Copy', lambda: GLib.idle_add(self.trash, None, [t for s, t in created], False),
++                           _undo_words('Copy', [s for s, t in created]))
+ 
+     def _undo_move(self, moved):
+         back = {}
+@@ -551,7 +625,8 @@
+         ex.pack_start(file_desc_box(src), False, False, 0)
+         ex.show_all()
+         return msgbox(parent, 'Confirm File Replace',
+-                      'This folder already contains a file named %s.' % _quote(target.get_basename()),
++                      'This folder already contains a %sfile named %s.' % ('read-only ' if _read_only(target) else '',
++                                                                           _quote(target.get_basename())),
+                       'dialog-warning', (YES, YESALL, NO, CANCEL), extra=ex)
+ 
+     def _copy_tree(self, parent, dlg, s, target, state, dest_disp, isdir, moving=False):
+@@ -665,16 +740,25 @@
+ 
+     # ---- delete
+     def confirm_delete(self, parent, items, permanent):
+-        """the items to delete; [] when the user said No. Read-only files are asked about one by one."""
+-        def ask(it, buttons):
+-            return msgbox(parent, 'Confirm File Delete', 'The file %s is a read-only file. Are you sure you want to %s?'
++        """the items to delete; [] when the user said No. Read-only files and programs are asked about one by one."""
++        def ask(it, buttons):                                        # shell32 dialog 1011
++            return msgbox(parent, 'Confirm File Delete', ('The file %s is a read-only file. Are you sure you want to %s?' if why[it] == 'ro' else
++                          'The file %s is a program.\n\nIf you remove it, you will no longer be able to run this program or edit some '
++                          'documents. Are you sure you want to %s?')
+                           % (_quote(it.name), 'delete it' if permanent else 'move it to the Recycle Bin'),
+                           'edit-delete' if permanent else 'user-trash-full', buttons)
+ 
+-        def readonly(it):
++        quiet = not bin_setting('confirm', True)
++
++        def special(it):
+             p = it.gfile.get_path() if it.gfile is not None and not it.is_dir and it.kind != 'trashitem' else None
+-            return bool(p) and not os.path.islink(p) and os.path.exists(p) and not os.access(p, os.W_OK)
+-        ro = [it for it in items if readonly(it)]
++            if not p or os.path.islink(p) or not os.path.exists(p):
++                return None
++            return 'ro' if not os.access(p, os.W_OK) else 'exe' if (permanent or quiet is False) and p.lower().endswith(('.exe', '.com', '.bat', '.cmd', '.pif')) else None
++        why = {it: special(it) for it in items}
++        ro = [it for it in items if why[it]]
++        if len(items) == 1 and items[0].kind == 'launcher' and (permanent or not quiet) and _program_of(items[0].path):
++            return list(items) if self._confirm_shortcut(parent, items[0], permanent) else []
+         if len(items) == 1 and ro:
+             return list(items) if ask(items[0], (YES, NO)) == YES else []
+         if not self._confirm_delete(parent, items, permanent):
+@@ -690,6 +774,21 @@
+                 return []
+         return [it for it in items if it not in skip]
+ 
++    def _confirm_shortcut(self, parent, it, permanent):
++        """shell32 dialog 1025"""
++        ex = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_top=8)
++        ex.set_markup('To uninstall %s, use <a href="appwiz">Add/Remove Programs</a> in Control Panel.' % GLib.markup_escape_text(it.name))
++
++        def go(*a):
++            if parent is not None and hasattr(parent, 'app'):
++                parent.app.launch_cpl('appwiz')
++            ex.get_toplevel().response(Gtk.ResponseType.DELETE_EVENT)
++            return True
++        ex.connect('activate-link', go)
++        ex.show()
++        return msgbox(parent, 'Confirm Shortcut Delete', 'Are you sure you want to delete the shortcut to %s? This will not uninstall the '
++                      'program.' % it.name, 'edit-delete' if permanent else 'user-trash-full', (YES, NO), extra=ex) == YES
++
+     def _confirm_delete(self, parent, items, permanent):
+         n = len(items)
+         if n == 0:
+@@ -697,7 +796,7 @@
+         if permanent:
+             if n == 1:
+                 it = items[0]
+-                if it.is_dir:
++                if it.is_dir and not it.link:
+                     return msgbox(parent, 'Confirm Folder Delete',
+                                   'Are you sure you want to remove the folder %s and all its contents?' % _quote(it.name),
+                                   'edit-delete', (YES, NO)) == YES
+@@ -709,7 +808,7 @@
+             return True
+         if n == 1:
+             it = items[0]
+-            if it.is_dir:
++            if it.is_dir and not it.link:
+                 return msgbox(parent, 'Confirm Folder Delete',
+                               'Are you sure you want to remove the folder %s and move all its contents to the '
+                               'Recycle Bin?' % _quote(it.name), 'user-trash-full', (YES, NO)) == YES
+@@ -723,7 +822,7 @@
+     def trash(self, parent, files, undoable=True):
+         dlg = ProgressDialog(parent, 'Deleting...', 'recycle')
+         GLib.timeout_add(500, lambda: (not getattr(dlg, '_done', False)) and dlg.show_all() and False)
+-        threading.Thread(target=self._trash_worker, args=(parent, dlg, files, undoable), daemon=True).start()
++        self._job(self._trash_worker, parent, dlg, files, undoable)
+ 
+     def _trash_worker(self, parent, dlg, files, undoable=True):
+         done = []
+@@ -753,7 +852,8 @@
+                 return False
+             GLib.idle_add(fin)
+         if done and undoable:
+-            self._set_undo('Undo Delete', lambda: self._restore_paths(done))
++            self._set_undo('Undo Delete', lambda: self._restore_paths(done),
++                           _undo_words('Delete', [Gio.File.new_for_path(p) for p in done if p]))
+ 
+     def delete(self, parent, files, kind='delete'):
+         dlg = ProgressDialog(parent, 'Deleting...', kind)
+@@ -770,7 +870,7 @@
+             dlg._done = True
+             GLib.idle_add(lambda: dlg.finish() or False)
+             self._set_undo(None, None)
+-        threading.Thread(target=work, daemon=True).start()
++        self._job(work)
+ 
+     # ---- recycle bin
+     def _trash_items(self):
+@@ -822,7 +922,7 @@
+                         'edit-delete', (YES, NO)) == YES
+         else:
+             ok = msgbox(parent, 'Confirm Multiple File Delete',
+-                        'Are you sure you want to delete these %d items?' % n, 'edit-delete', (YES, NO)) == YES
++                        'Are you sure you want to delete all of the items in the Recycle Bin?', 'edit-delete', (YES, NO)) == YES
+         if not ok:
+             return
+         files = [f for f, o, d in self._trash_items()]
+@@ -830,6 +930,10 @@
+ 
+     # ---- rename / new
+     def rename(self, parent, item, new):
++        """the new file; True: a shortcut got its name; False: not renamed, and the user has seen why"""
++        if not new.strip(' .'):
++            msgbox(parent, 'Rename', 'You must type a filename.', 'dialog-error', (OK,))          # shell32 4123
++            return False
+         bad = set('\\/:*?"<>|')
+         if any(c in bad for c in new):
+             msgbox(parent, 'Rename', 'A filename cannot contain any of the following characters:\n'
+@@ -843,8 +947,15 @@
+             try:
+                 kf = GLib.KeyFile()
+                 kf.load_from_file(item.path, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
++                for k in kf.get_keys('Desktop Entry')[0]:          # a translated name would still show the old one
++                    if k.startswith('Name['):
++                        kf.remove_key('Desktop Entry', k)
+                 kf.set_string('Desktop Entry', 'Name', new)
++                from props import _trusted
++                known = _trusted(item.path)
+                 kf.save_to_file(item.path)
++                if known:
++                    _trusted(item.path, True)
+                 return True
+             except GLib.Error as e:
+                 msgbox(parent, 'Error Renaming File or Folder', 'Cannot rename %s: %s' % (item.name, _win_reason(e)),
+@@ -856,18 +967,27 @@
+             if msgbox(parent, 'Rename', 'If you change a filename extension, the file may become unusable.\n\n'
+                       'Are you sure you want to change it?', 'dialog-warning', (YES, NO)) != YES:
+                 return False
++        p = item.path
++        if p and not os.path.islink(p) and not item.is_dir and not os.access(p, os.W_OK) and os.access(os.path.dirname(p), os.W_OK) and \
++                msgbox(parent, 'Confirm File Rename', "Are you sure you want to rename the read-only file '%s' to '%s'?" % (old, new),
++                       'dialog-warning', (YES, NO)) != YES:           # shell32 dialog 1018
++            return False
+         try:
+             nf = item.gfile.set_display_name(new, None)
+         except GLib.Error as e:
+             if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.EXISTS):
+-                msgbox(parent, 'Error Renaming File or Folder',
+-                       'Cannot rename %s: A file with the name you specified already exists. Specify a different '
+-                       'filename.' % item.name, 'dialog-error')
++                isdir = os.path.isdir(os.path.join(os.path.dirname(p or ''), new))
++                msgbox(parent, 'Error Renaming File or Folder', 'Cannot rename %s: %s' % (item.name, (        # shell32 6270, 6272
++                       'There is already a file with the same name as the folder name you specified. Specify a different name.'
++                       if item.is_dir and not isdir else
++                       'There is already a folder with the same name as the file name you specified. Specify a different name.'
++                       if isdir and not item.is_dir else
++                       'A file with the name you specified already exists. Specify a different filename.')), 'dialog-error')
+             else:
+                 msgbox(parent, 'Error Renaming File or Folder', 'Cannot rename %s: %s' % (item.name, _win_reason(e)),
+                        'dialog-error')
+             return False
+-        self._set_undo('Undo Rename', lambda: nf.set_display_name(old, None))
++        self._set_undo('Undo Rename', lambda: nf.set_display_name(old, None), "Rename of '%s' to '%s'" % (old, nf.get_basename()))
+         return nf
+ 
+     def new_folder(self, dest):
+@@ -883,8 +1003,6 @@
+             msgbox(None, 'Error Creating Folder', 'Unable to create the folder \'New Folder\': %s' % _win_reason(e),
+                    'dialog-error')
+             return None
+-        # to the Recycle Bin: something may have been put into it since
+-        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t], False))
+         return t
+ 
+     def new_file(self, dest, base, ext, content=b''):
+@@ -902,13 +1020,47 @@
+         except GLib.Error as e:
+             msgbox(None, 'Error Creating File', 'Unable to create the file: %s' % _win_reason(e), 'dialog-error')
+             return None
+-        # to the Recycle Bin: something may have been put into it since
+-        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t], False))
+         return t
+ 
+ 
++def _program_of(p):
++    """the launcher p starts a program (not a place or a web page)"""
++    try:
++        kf = GLib.KeyFile()
++        kf.load_from_file(p, GLib.KeyFileFlags.NONE)
++        return kf.get_string('Desktop Entry', 'Type') == 'Application'
++    except (GLib.Error, TypeError):
++        return False
++
++
++def _read_only(f):
++    p = f.get_path()
++    return bool(p) and not f.has_uri_scheme('trash') and not os.path.islink(p) and os.path.exists(p) and \
++        (ns.read_only(p) or not os.access(p, os.W_OK))
++
++
++def _old_name(f):
++    """the name a file gets when it is put somewhere: one from the Recycle Bin has a made-up name there"""
++    if f.has_uri_scheme('trash'):
++        try:
++            o = f.query_info('trash::orig-path', 0, None).get_attribute_byte_string('trash::orig-path')
++            if o:
++                return os.path.basename(o)
++        except GLib.Error:
++            pass
++    return f.get_basename()
++
++
++def _undo_words(verb, files):
++    return '%s of %s' % (verb, ', '.join("'%s'" % ns.shortcut_name(f) for f in files[:8]) + (', ...' if len(files) > 8 else ''))
++
++
+ def _win_reason(e):
++    if isinstance(e, OSError):
++        e = GLib.Error.new_literal(Gio.io_error_quark(), os.strerror(e.errno or 5), Gio.io_error_from_errno(e.errno or 5))
+     q = Gio.io_error_quark()
++    if not isinstance(e, GLib.Error):
++        return str(e)
+     if e.matches(q, Gio.IOErrorEnum.PERMISSION_DENIED):
+         return 'Access is denied.\n\nMake sure the disk is not full or write-protected and that the file is not currently in use.'
+     if e.matches(q, Gio.IOErrorEnum.NO_SPACE):
+@@ -936,6 +1088,7 @@
+     def __init__(self):
+         self.cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+         self.cut_uris = set()
++        self.changed = lambda: None        # called when it takes something or loses it: the windows show what is cut
+         self._uris, self._cut = [], False
+         self._w = Gtk.Invisible()
+         self._w.realize()
+@@ -955,6 +1108,7 @@
+ 
+     def _lost(self, w, ev):
+         self._uris, self._cut, self.cut_uris = [], False, set()
++        self.changed()
+         return False
+ 
+     def set(self, uris, cut):
+@@ -962,6 +1116,7 @@
+         self.cut_uris = set(uris) if cut else set()
+         # an empty list (after a Cut has been pasted) gives the clipboard up
+         Gtk.selection_owner_set(self._w if uris else None, Gdk.SELECTION_CLIPBOARD, Gtk.get_current_event_time())
++        self.changed()
+ 
+     def get(self):
+         """-> (uris, cut) or ([], False)"""
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/launching.py b/explorer/rootfs/usr/lib/ment2k-explorer/launching.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/launching.py	1969-12-31 19:00:00.000000000 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/launching.py	2026-12-23 19:30:09.725092989 -0500
+@@ -0,0 +1,308 @@
++# MENT2K Explorer - what a shortcut's Properties can ask for beside its command: how the window comes up (Run:), a key that
++# starts it (Shortcut key:) and another icon
++import os, re, shlex, subprocess
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
++import shellns as ns
++
++# ---- Run: Normal window / Minimized / Maximized.  Everything that starts shortcuts reads Exec=, so it is kept there.
++START = 'ment2k-explorer --start='
++RUN = ('normal', 'min', 'max')                       # shell32 4148-4150
++
++
++def split_run(text):
++    """an Exec= line -> (how the window comes up, the command itself)"""
++    m = re.match(re.escape(START) + r'(min|max) -- (.*)', text, re.S)
++    return (m.group(1), m.group(2)) if m else ('normal', text)
++
++
++def join_run(mode, text):
++    return text if mode == 'normal' else '%s%s -- %s' % (START, mode, text)
++
++
++def start(app, argv, mode, cwd=None):
++    """run argv and minimize or maximize the first window it opens"""
++    gi.require_version('Wnck', '3.0')
++    from gi.repository import Wnck
++    ctx = app.launch_context()
++    info = Gio.AppInfo.create_from_commandline(shlex.quote(argv[0]), None, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION)
++    sid = ctx.get_startup_notify_id(info, [])
++    env = [e for e in GLib.get_environ() if not e.startswith('DESKTOP_STARTUP_ID=')] + (['DESKTOP_STARTUP_ID=' + sid] if sid else [])
++    pid = GLib.spawn_async(argv, envp=env, working_directory=cwd or GLib.get_home_dir(), flags=GLib.SpawnFlags.SEARCH_PATH)[0]
++    scr = Wnck.Screen.get_default()
++    scr.force_update()
++
++    def ours(w):
++        if w.get_window_type() not in (Wnck.WindowType.NORMAL, Wnck.WindowType.DIALOG):
++            return False
++        a = w.get_application()
++        if sid and a is not None and a.get_startup_id() == sid:
++            return True
++        p = w.get_pid()
++        for _ in range(12):
++            if p == pid:
++                return True
++            try:
++                with open('/proc/%d/stat' % p) as f:
++                    p = int(f.read().rsplit(')', 1)[1].split()[1])
++            except (OSError, ValueError, IndexError):
++                break
++        return (w.get_class_group_name() or '').lower() == os.path.basename(argv[0]).lower()      # handed to a running copy
++
++    def opened(_s, w):
++        if ours(w):
++            stop()
++            (w.minimize if mode == 'min' else w.maximize)()
++    state = {'sig': scr.connect('window-opened', opened)}
++
++    def stop():
++        if state['sig']:
++            scr.disconnect(state['sig'])
++            state['sig'] = 0
++        return False
++    GLib.timeout_add_seconds(20, stop)
++
++
++# ---- Shortcut key: kept in the shortcut, and in the keyboard settings as a command
++KEY = 'X-Shortcut-Key'
++CHANNEL = 'xfce4-keyboard-shortcuts'
++COMMAND = 'ment2k-explorer --shortcut '
++
++
++def key_text(accel):
++    """'<Primary><Alt>k' -> 'Ctrl + Alt + K'"""
++    if not accel:
++        return 'None'
++    mods = [t for m, t in (('<Primary>', 'Ctrl'), ('<Shift>', 'Shift'), ('<Alt>', 'Alt')) if m in accel]
++    k = re.sub(r'<[^>]*>', '', accel)
++    k = {'Prior': 'Page Up', 'Next': 'Page Down', 'Insert': 'Insert'}.get(k, k.replace('KP_', 'Num '))
++    return ' + '.join(mods + [k.upper() if len(k) == 1 else k])
++
++
++def accel_of(ev):
++    """the shortcut key that a key press stands for: a letter alone becomes Ctrl + Alt + letter; '' = None; None: not a key"""
++    k = Gdk.keyval_to_lower(ev.keyval)
++    name = Gdk.keyval_name(k) or ''
++    if name in ('BackSpace', 'Delete', 'space', 'Escape', 'Return', 'Tab', 'ISO_Left_Tab', 'KP_Enter') or not name or \
++            re.match(r'(Control|Alt|Shift|Super|Meta|Hyper|Caps|Num|ISO)_', name):
++        return '' if name in ('BackSpace', 'Delete', 'space') else None
++    ctrl, shift, alt = (bool(ev.state & m) for m in (Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK))
++    fkey = re.fullmatch(r'F\d+|KP_\w+', name)
++    if not fkey and ctrl + shift + alt < 2:
++        ctrl = alt = True
++    return ('<Primary>' if ctrl else '') + ('<Shift>' if shift else '') + ('<Alt>' if alt else '') + name
++
++
++def _xfconf(*args):
++    try:
++        r = subprocess.run(['xfconf-query', '-c', CHANNEL] + list(args), capture_output=True, text=True, timeout=5)
++        return r.stdout.strip() if r.returncode == 0 else None
++    except (OSError, subprocess.SubprocessError):
++        return None
++
++
++def key_free(accel, path):
++    """no other command has this key"""
++    cur = _xfconf('-p', '/commands/custom/' + accel)
++    if not cur:
++        return True
++    if not cur.startswith(COMMAND):
++        return False
++    other = shlex.split(cur)[-1]
++    return other == path or not os.path.exists(other)
++
++
++def set_key(path, old, new):
++    if old and (_xfconf('-p', '/commands/custom/' + old) or '').startswith(COMMAND):
++        _xfconf('-p', '/commands/custom/' + old, '-r')
++    if new:
++        _xfconf('-p', '/commands/custom/' + new, '-n', '-t', 'string', '-s', COMMAND + shlex.quote(path))
++
++
++def find_shortcut(path):
++    """the shortcut a key belongs to: it may have been moved on the desktop or in the Start menu; when it is gone, so is the key"""
++    if os.path.exists(path):
++        return path
++    for line in (_xfconf('-lv') or '').splitlines():
++        prop, _, cmd = line.partition(' ')
++        if cmd.strip() == COMMAND + shlex.quote(path):
++            accel = prop.rsplit('/', 1)[1]
++            for top in (ns.DESKDIR, os.path.join(GLib.get_home_dir(), 'Start Menu')):
++                for d, _dirs, files in os.walk(top):
++                    for f in files:
++                        p = os.path.join(d, f)
++                        if f.endswith('.desktop') and ns.read_desktop(p).get(KEY) == accel:
++                            set_key(p, accel, accel)
++                            return p
++            _xfconf('-p', prop, '-r')
++    return None
++
++
++class KeyBox(Gtk.Entry):
++    """msctls_hotkey32"""
++
++    def __init__(self, accel, path):
++        super().__init__()
++        self.accel, self.path = accel, path
++        self.set_text(key_text(accel))
++        self.connect('key-press-event', self._key)
++
++    def _key(self, w, ev):
++        a = accel_of(ev)
++        if a is None:
++            return False
++        if not a or key_free(a, self.path):
++            self.accel = a
++            self.set_text(key_text(a))
++            self.set_position(-1)
++        else:
++            Gdk.beep()                          # in use by Windows or another shortcut
++        return True
++
++
++# ---- Change Icon (shell32 dialog 1060)
++THEME = '/usr/share/icons/Win2K'
++LIBRARY = '%SystemRoot%\\system32\\shell32.dll'
++
++
++def _library():
++    """every picture of our icon theme once: (name, picture)"""
++    seen, out = set(), []
++    top = os.path.join(THEME, '32x32')
++    for d in ('places', 'devices', 'status', 'apps', 'categories', 'actions', 'mimetypes', 'emblems'):
++        try:
++            names = sorted(os.listdir(os.path.join(top, d)))
++        except OSError:
++            continue
++        for n in names:
++            p = os.path.join(top, d, n)
++            if os.path.islink(p) or not n.endswith('.png'):
++                continue
++            try:
++                pb = GdkPixbuf.Pixbuf.new_from_file(p)
++            except GLib.Error:
++                continue
++            key = hash(pb.get_pixels())
++            if key not in seen:
++                seen.add(key)
++                out.append((n[:-4], pb))
++    return out
++
++
++class ChangeIcon(Gtk.Dialog):
++    def __init__(self, parent, icon):
++        super().__init__(title='Change Icon', transient_for=parent, modal=True)
++        self.set_resizable(False)
++        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++        self.set_skip_taskbar_hint(True)
++        f = Gtk.Fixed()
++        X, Y = 1.5, 1.625
++        f.set_size_request(int(211 * X), int(200 * Y))
++
++        def put(w, x, y, cx, cy):
++            w.set_size_request(int(cx * X), int(cy * Y))
++            f.put(w, int(x * X), int(y * Y))
++        self.name = Gtk.Entry(text=LIBRARY if not icon.startswith('/') else ns.win_path(Gio.File.new_for_path(icon).get_uri(), full=True))
++        self.lib = self.name.get_text()
++        for text, w, x, y, cx in (('_File name:', self.name, 7, 7, 43), ('_Current icon:', None, 7, 36, 79)):
++            l = Gtk.Label(label=text, use_underline=True, xalign=0)
++            if w is not None:
++                l.set_mnemonic_widget(w)
++            put(l, x, y, cx, 10)
++        put(self.name, 7, 17, 197, 14)
++        self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
++        iv = self.iv = Gtk.IconView(model=self.store, pixbuf_column=0, item_orientation=Gtk.Orientation.VERTICAL, item_padding=2,
++                                    column_spacing=0, row_spacing=0, margin=0, spacing=0)
++        l.set_mnemonic_widget(iv)
++        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
++        sw.set_policy(Gtk.PolicyType.ALWAYS, Gtk.PolicyType.NEVER)
++        sw.add(iv)
++        put(sw, 7, 47, 197, 126)
++        for text, r, x in (('OK', Gtk.ResponseType.OK, 46), ('Cancel', Gtk.ResponseType.CANCEL, 100), ('_Browse...', 1, 154)):
++            b = Gtk.Button(label=text, use_underline=True)
++            b.connect('clicked', lambda _b, r=r: self.response(r) if r != 1 else self._browse())
++            put(b, x, 179, 50, 14)
++            if text == 'OK':
++                b.set_can_default(True)
++                self.set_default(b)
++        self.name.set_activates_default(True)
++        iv.connect('item-activated', lambda *a: self.response(Gtk.ResponseType.OK))
++        self.get_content_area().add(f)
++        self.get_content_area().set_border_width(0)
++        self._fill(icon)
++        self.show_all()
++        iv.grab_focus()
++
++    def _fill(self, icon):
++        self.store.clear()
++        rows = _library() if self.lib == LIBRARY else self._file_icons(ns.path_of(ns.parse_address(self.lib) or '') or '')
++        self.iv.set_columns(max(1, -(-len(rows) // 5)))
++        real = lambda n: os.path.realpath(self._png(n) or n)
++        at = 0
++        for i, (n, pb) in enumerate(rows):
++            self.store.append([pb, n])
++            if n == icon or self.lib == LIBRARY and real(n) == real(icon):
++                at = i
++        if rows:
++            p = Gtk.TreePath(at)
++            self.iv.select_path(p)
++            self.iv.set_cursor(p, None, False)
++            GLib.idle_add(self.iv.scroll_to_path, p, False, 0, 0)
++        return bool(rows)
++
++    @staticmethod
++    def _png(name):
++        i = Gtk.IconTheme.get_default().lookup_icon(name, 32, 0)
++        return i.get_filename() if i else None
++
++    @staticmethod
++    def _file_icons(p):
++        """a picture or .ico file"""
++        try:
++            return [(p, GdkPixbuf.Pixbuf.new_from_file_at_size(p, 32, 32))]
++        except (GLib.Error, TypeError):
++            return []
++
++    def _browse(self):
++        d = Gtk.FileChooserNative.new('Change Icon', self, Gtk.FileChooserAction.OPEN, None, None)
++        for text, pats in (('Icon Files', ('*.ico', '*.png', '*.svg', '*.xpm', '*.bmp')), ('All Files', ('*',))):
++            ff = Gtk.FileFilter()
++            ff.set_name(text)
++            for q in pats:
++                ff.add_pattern(q)
++            d.add_filter(ff)
++        if d.run() == Gtk.ResponseType.ACCEPT:
++            self.name.set_text(ns.win_path(d.get_file().get_uri(), full=True))
++            self._load()
++        d.destroy()
++
++    def _load(self):
++        """the file of the File name box was changed: show its icons.  False: it has none"""
++        t = self.name.get_text().strip()
++        if t.lower() in (self.lib.lower(), ''):
++            return True
++        old, self.lib = self.lib, LIBRARY if t.lower().endswith('shell32.dll') else t
++        if self._fill(''):
++            return True
++        from fileops import msgbox, OK
++        msgbox(self, 'Change Icon', 'The file %s contains no icons.\n\nChoose an icon from the list or specify a different file.' % t,
++               'dialog-warning', (OK,))                       # shell32 8721
++        self.lib = LIBRARY
++        self.name.set_text(LIBRARY)
++        self._fill('')
++        return False
++
++    def pick(self):
++        """the chosen icon (a theme name or a path), or None"""
++        got = None
++        while self.run() == Gtk.ResponseType.OK:
++            before = self.lib
++            if not self._load() or self.lib != before:
++                continue                                      # Enter in the File name box only looks into the file
++            sel = self.iv.get_selected_items()
++            if sel:
++                got = self.store[sel[0]][1]
++            break
++        self.destroy()
++        return got
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/newlink.py b/explorer/rootfs/usr/lib/ment2k-explorer/newlink.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/newlink.py	1969-12-31 19:00:00.000000000 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/newlink.py	2026-12-23 19:37:03.132628994 -0500
+@@ -0,0 +1,279 @@
++# MENT2K Explorer - New > Shortcut: the Create Shortcut wizard (appwiz.cpl NewLinkHere, dialogs 200 and 202), for Explorer and the desktop
++import os, re
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
++import shellns as ns
++import shortcuts
++
++PICTURE = '/usr/share/ment2k/explorer/newlink.png'          # bitmap 5001
++X, Y = 1.5, 1.625                                           # dialog units
++
++
++class Browse(Gtk.Dialog):
++    """SHBrowseForFolder with the files in the tree"""
++
++    def __init__(self, parent):
++        super().__init__(title='Browse for Folder', transient_for=parent, modal=True)
++        self.set_resizable(False)
++        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=11, spacing=8)
++        self.get_content_area().add(box)
++        box.pack_start(Gtk.Label(label='Select the target of the shortcut below:', xalign=0), False, False, 0)        # 2072
++        self.store = Gtk.TreeStore(Gio.Icon, str, str, bool)        # icon, name, address, already read
++        tv = self.tv = Gtk.TreeView(model=self.store, headers_visible=False, enable_tree_lines=True)
++        col = Gtk.TreeViewColumn()
++        r = Gtk.CellRendererPixbuf()
++        col.pack_start(r, False)
++        col.add_attribute(r, 'gicon', 0)
++        r = Gtk.CellRendererText(xpad=3)
++        col.pack_start(r, True)
++        col.add_attribute(r, 'text', 1)
++        tv.append_column(col)
++        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
++        sw.set_size_request(295, 200)
++        sw.add(tv)
++        box.pack_start(sw, True, True, 0)
++        for text, resp in (('OK', Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL)):
++            self.add_button(text, resp).set_size_request(75, 23)
++        aa = self.get_action_area()
++        aa.set_layout(Gtk.ButtonBoxStyle.END)
++        aa.set_spacing(6)
++        aa.set_margin_end(11); aa.set_margin_bottom(11)
++        self.set_default_response(Gtk.ResponseType.OK)
++        themed = Gio.ThemedIcon.new
++        top = self._add(None, themed('user-desktop'), 'Desktop', ns.DESKTOP, False)
++        self._add(top, themed('folder-documents'), 'My Documents', Gio.File.new_for_path(ns.DOCS).get_uri(), True)
++        comp = self._add(top, themed('computer'), 'My Computer', ns.MYCOMPUTER, False)
++        for letter, name, root, icon, kind, _o in ns.DRIVES.list():
++            if root is not None:
++                self._add(comp, icon if isinstance(icon, Gio.Icon) else themed(icon or 'drive-harddisk'), name, root.get_uri(), True)
++        self._fill(top, Gio.File.new_for_path(ns.DESKDIR), skip_system=True)
++        tv.connect('row-expanded', self._expanded)
++        tv.connect('row-activated', lambda t, p, c: t.collapse_row(p) if t.row_expanded(p) else t.expand_row(p, False)
++                   if self.store.iter_has_child(self.store.get_iter(p)) else self.response(Gtk.ResponseType.OK))
++        tv.get_selection().connect('changed', lambda s: self.set_response_sensitive(
++            Gtk.ResponseType.OK, bool(s.get_selected()[1]) and self.store[s.get_selected()[1]][2] not in (ns.DESKTOP, ns.MYCOMPUTER)))
++        tv.connect('key-press-event', self._key)
++        self.show_all()
++        tv.expand_row(Gtk.TreePath(0), False)
++        tv.get_selection().select_path(Gtk.TreePath(0))
++        tv.grab_focus()
++
++    def _key(self, tv, ev):
++        _m, it = tv.get_selection().get_selected()
++        if it is None:
++            return False
++        p = self.store.get_path(it)
++        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
++            self.activate_default()
++        elif ev.keyval == Gdk.KEY_Right:
++            if not tv.expand_row(p, False) and self.store.iter_has_child(it):
++                tv.set_cursor(self.store.get_path(self.store.iter_children(it)), None, False)
++        elif ev.keyval == Gdk.KEY_Left:
++            if not tv.collapse_row(p) and p.up() and p.get_depth():
++                tv.set_cursor(p, None, False)
++        else:
++            return False
++        return True
++
++    def _add(self, parent, icon, name, uri, more):
++        it = self.store.append(parent, [icon, name, uri, not more])
++        if more:
++            self.store.append(it, [None, '', '', True])
++        return it
++
++    def _fill(self, node, folder, skip_system=False):
++        from model import item_from_info
++        items = []
++        try:
++            for info in folder.enumerate_children('standard::*,time::*,access::*', 0, None):
++                i = item_from_info(folder, info)
++                if not i.hidden and not (skip_system and i.kind == 'launcher'):
++                    items.append(i)
++        except GLib.Error:
++            pass
++        for i in sorted(items, key=lambda i: (not i.is_dir, i.sortname)):
++            self._add(node, i.gicon, i.name, i.gfile.get_uri(), i.is_dir)
++
++    def _expanded(self, _tv, it, path):
++        if not self.store[it][3]:
++            self.store[it][3] = True
++            ghost = self.store.iter_children(it)
++            self._fill(it, Gio.File.new_for_uri(self.store[it][2]))
++            self.store.remove(ghost)
++            self.tv.expand_row(path, False)
++
++    def pick(self):
++        r = self.run()
++        _m, it = self.tv.get_selection().get_selected()
++        uri = self.store[it][2] if it is not None and r == Gtk.ResponseType.OK else None
++        self.destroy()
++        return uri
++
++
++class NewLink(Gtk.Dialog):
++    def __init__(self, parent, folder):
++        super().__init__(title='Create Shortcut', transient_for=parent, modal=True)
++        self.folder, self.what, self.done = folder, None, None
++        self.set_resizable(False)
++        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++        if parent is None:
++            self.set_position(Gtk.WindowPosition.CENTER)
++        area = self.get_content_area()
++        area.set_border_width(0)
++        self.stack = Gtk.Stack(margin=11)
++        area.pack_start(self.stack, True, True, 0)
++        one, two = self._page('one'), self._page('two')
++        self._put(one, Gtk.Label(label='This wizard helps you to create shortcuts to local or network programs, files, folders, '
++                                 'computers, or Internet addresses.', wrap=True, xalign=0, yalign=0, max_width_chars=1), 100, 7, 187, 28)
++        self.where, self.name = Gtk.Entry(), Gtk.Entry()
++        self._put(one, Gtk.Label(label='_Type the location of the item:', use_underline=True, xalign=0, mnemonic_widget=self.where), 100, 37, 187, 8)
++        self._put(one, self.where, 100, 47, 133, 14)
++        b = Gtk.Button(label='B_rowse...', use_underline=True)
++        b.connect('clicked', self._browse)
++        self._put(one, b, 237, 47, 50, 14)
++        self._put(one, Gtk.Label(label='Click Next to continue.', xalign=0), 100, 77, 133, 8)
++        self._put(two, Gtk.Label(label='_Type a name for this shortcut:', use_underline=True, xalign=0, mnemonic_widget=self.name), 100, 7, 187, 10)
++        self._put(two, self.name, 100, 17, 187, 14)
++        self._put(two, Gtk.Label(label='Click Finish to create the shortcut.', xalign=0), 100, 48, 187, 8)
++        area.pack_start(Gtk.Separator(), False, False, 0)
++        bar = Gtk.Box(margin=11)
++        self.back = Gtk.Button(label='< _Back', use_underline=True)
++        self.next = Gtk.Button(label='_Next >', use_underline=True)
++        cancel = Gtk.Button(label='Cancel')
++        cancel.connect('clicked', lambda *a: self.response(Gtk.ResponseType.CANCEL))
++        self.back.connect('clicked', lambda *a: self._show('one'))
++        self.next.connect('clicked', lambda *a: self._next())
++        cancel.set_margin_start(10)
++        for w in (cancel, self.next, self.back):
++            w.set_size_request(75, 23)
++            w.get_style_context().add_class('ment2k-wizard-button')
++            bar.pack_end(w, False, False, 0)
++        area.pack_start(bar, False, False, 0)
++        self.next.set_can_default(True)
++        for e in (self.where, self.name):
++            e.set_activates_default(True)
++            e.connect('changed', lambda *a: self._buttons())
++        area.show_all()
++        self._show('one')
++
++    def _page(self, name):
++        f = Gtk.Fixed()
++        f.set_size_request(int(287 * X), 252)
++        try:
++            s = self.get_scale_factor()
++            pb = GdkPixbuf.Pixbuf.new_from_file(PICTURE)
++            pb = pb.scale_simple(pb.get_width() * s, pb.get_height() * s, GdkPixbuf.InterpType.NEAREST)
++            f.put(Gtk.Image.new_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, s, None)), 0, 0)
++        except GLib.Error:
++            pass
++        self.stack.add_named(f, name)
++        return f
++
++    @staticmethod
++    def _put(f, w, x, y, cx, cy):
++        w.set_size_request(int(cx * X), int(cy * Y))
++        f.put(w, int(x * X), int(y * Y))
++
++    def _show(self, page):
++        self.stack.set_visible_child_name(page)
++        self.set_title('Create Shortcut' if page == 'one' else 'Select a Title for the Program')
++        self.next.set_label('_Next >' if page == 'one' else 'Finish')
++        self.back.set_sensitive(page == 'two')
++        self._buttons()
++        self.next.grab_default()
++        e = self.where if page == 'one' else self.name
++        e.grab_focus()
++
++    def _buttons(self):
++        e = self.where if self.stack.get_visible_child_name() == 'one' else self.name
++        self.next.set_sensitive(bool(e.get_text().strip()))
++
++    def _browse(self, _b):
++        u = Browse(self).pick()
++        if u:
++            self.where.set_text(ns.win_path(u, full=True))
++            self.where.set_position(-1)
++
++    def _say(self, text, kind='dialog-error', buttons=None):
++        from fileops import msgbox, OK
++        return msgbox(self, 'Create Shortcut', text, kind, buttons or (OK,))
++
++    def _look(self, text):
++        """what was typed -> (suggested name, make(folder, name)) or None"""
++        import props
++        if re.match(r'(?i)(www|ftp)\.\S+$', text):
++            text = ('http://' if text[0] in 'wW' else 'ftp://') + text
++        if re.match(r'(?i)(https?|ftp|mailto):', text):
++            return 'New Internet Shortcut', lambda d, n: shortcuts.write(d, n, {'Type': 'Link', 'URL': text, 'Icon': 'text-html'})
++        u = ns.parse_address(text)
++        g = ns.gfile_for(u) if u else None
++        if u and (g is None or not u.startswith('file:') or g.query_exists(None)):
++            p = ns.path_of(u) if u.startswith('file:') else None
++            title = ns.display_name(u)
++            if p and os.path.isfile(p):
++                title = os.path.basename(p)
++
++            def make(d, n):
++                if p and p.endswith('.desktop') and os.path.isfile(p):          # the shortcut of a shortcut is a copy of it
++                    return shortcuts.write(d, n, {k: v for k, v in ns.read_desktop(p).items() if not re.match(r'(Name|Version)\b', k)})
++                if p is None or p == ns.DRIVES.for_path(p)[1]:
++                    return shortcuts.write(d, n, {'Type': 'Link', 'URL': u, 'Icon': ns.location_icon(u)})
++                return shortcuts.make(d, u).set_display_name(n, None)
++            return re.sub('[%s]' % re.escape(shortcuts.BAD), '', title), make
++        real = props.real_command(props._words(text))
++        if real:
++            cmd = ' '.join(props._exec_word(w) for w in real)
++            icon = 'application-x-executable'
++            for a in Gio.AppInfo.get_all():
++                if a.get_commandline() and re.sub(r' %\w', '', a.get_commandline()) == cmd and a.get_icon():
++                    icon = a.get_icon().to_string()
++                    break
++            word = re.split(r'[\\/]', props._words(text)[0])[-1]
++            return word, lambda d, n: shortcuts.write(d, n, {'Type': 'Application', 'Exec': cmd, 'Icon': icon})
++        return None
++
++    def _next(self):
++        if self.stack.get_visible_child_name() == 'one':
++            text = self.where.get_text().strip()
++            got = self._look(text)
++            if got is None:
++                self._say('The file %s cannot be found.' % text)                              # 2003
++                self.where.grab_focus()
++                return
++            if got[0] != (self.what or ('',))[0]:
++                self.name.set_text(got[0])
++            self.what = got
++            self._show('two')
++            return
++        name = self.name.get_text().strip()
++        if re.search('[%s]' % re.escape(shortcuts.BAD), name) or len(name) > 200:
++            self._say('The shortcut name you entered either contained characters that are invalid for file names or was too long.')     # 2060
++            return
++        old = [p for p in (os.path.join(self.folder, name), os.path.join(self.folder, name + '.desktop')) if os.path.lexists(p)]
++        ours = [p for p in old if p.endswith('.desktop') or os.path.islink(p)]
++        if ours:
++            from fileops import YES, NO
++            if self._say('A shortcut named %s already exists in this folder. Do you want to replace it?' % name, 'dialog-question',   # 2012
++                         (YES, NO)) != YES:
++                return
++        try:
++            for p in ours:
++                os.remove(p)
++            if len(old) > len(ours):                  # a real file has this name: the shortcut's own name ends in .lnk on Windows
++                name = shortcuts.free_name(self.folder, name)
++            self.done = self.what[1](self.folder, name)
++        except (OSError, GLib.Error):
++            self._say('Unable to create shortcut.')                                          # 2027
++            return
++        self.response(Gtk.ResponseType.OK)
++
++
++def run(parent, folder):
++    """the new shortcut (Gio.File), or None"""
++    d = NewLink(parent, folder)
++    d.run()
++    f = d.done
++    d.destroy()
++    return f
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 13:02:30.612168089 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-23 19:35:44.401262404 -0500
+@@ -9,6 +9,7 @@
+     ment2k_helpbtn = None
+ import w2kdraw as D
+ import shellns as ns
++import launching
+ 
+ 
+ def _sep():
+@@ -96,6 +97,21 @@
+     return [m.group(1) if m.group(1) is not None else m.group(2) for m in re.finditer(r'"([^"]*)"|(\S+)', text)]
+ 
+ 
++def real_command(words):
++    """a Windows command line -> the words to run, or None when there is no such program"""
++    name = re.sub(r'\.exe$', '', re.split(r'[\\/]', words[0])[-1].lower()) if words else ''
++    for full, n in ((name + ' ' + words[1].lower(), 2) if len(words) > 1 else ('', 1), (name, 1)):
++        for row, real, need in _programs():
++            if full and row == full and (need is None or os.path.exists(need)) and GLib.find_program_in_path(real[0]):
++                return real + words[n:]
++    if words and GLib.find_program_in_path(words[0]):
++        return words
++    p = ns.path_of(ns.parse_address(words[0]) or ns.MYCOMPUTER) if words and re.match(r'(?i)[a-z]:\\', words[0]) else None
++    if p and os.path.exists(p):
++        return ([p] if os.path.isfile(p) and os.access(p, os.X_OK) else ['exo-open', p]) + words[1:]
++    return None
++
++
+ def _exec_word(w):
+     w = w.replace('%%', '%').replace('%', '%%')
+     return w if re.fullmatch(r'[\w@%+=:,./~-]+', w) else '"' + re.sub(r'(["`$\\])', r'\\\1', w) + '"'
+@@ -109,6 +125,7 @@
+         self.set_margin_start(12); self.set_margin_end(12); self.set_margin_top(12); self.set_margin_bottom(12)
+         self.path = it.path
+         self.kf = None
++        self.run0, self.icon = 'normal', None
+         self.codes, self.real, self.head, self.place, self.name = '', [], '', None, it.name
+         top = Gtk.Box(spacing=0)
+         img = Gtk.Image.new_from_gicon(it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
+@@ -132,7 +149,8 @@
+             if link:
+                 target = it.extra.get('url') or ''
+             else:
+-                target = self._command(self._get('Exec') or it.extra.get('exec', ''))
++                self.run0, cmd = launching.split_run(self._get('Exec') or it.extra.get('exec', ''))
++                target = self._command(cmd)
+         else:
+             self.file = os.path.realpath(self.path)
+             kind = 'File Folder' if os.path.isdir(self.file) else ns.type_name(
+@@ -157,25 +175,40 @@
+         self.pack_start(opts, False, False, 0)
+         self.pack_start(_sep(), False, False, 0)
+         self.start = self._entry(dlg, '_Start in:', start, edit and it.extra.get('type') != 'Link')
+-        self._entry(dlg, 'Shortcut _key:', 'None', False)
+-        run = Gtk.ComboBoxText()
+-        run.append_text('Normal window')
+-        run.set_active(0)
+-        run.set_sensitive(False)
+-        self._row('_Run:', run)
++        prog = edit and it.extra.get('type') != 'Link'
++        self.key = launching.KeyBox(self._get(launching.KEY) if self.kf is not None else '', self.path)
++        self.key.set_sensitive(edit)
++        self.key.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
++        self._row('Shortcut _key:', self.key)
++        self.run = Gtk.ComboBoxText()
++        for text in ('Normal window', 'Minimized', 'Maximized'):
++            self.run.append_text(text)
++        self.run.set_active(launching.RUN.index(self.run0))
++        self.run.set_sensitive(prog)
++        self.run.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
++        self._row('_Run:', self.run)
+         self.comment = self._entry(dlg, 'C_omment:', comment, edit)
+         bb = Gtk.Box(spacing=6)
+         find = Gtk.Button(label='_Find Target...', use_underline=True)
+         find.set_sensitive(self._can_find())
+         find.connect('clicked', lambda *a: Gio.Subprocess.new(['ment2k-explorer', '--select', self.file], 0))
+         icon = Gtk.Button(label='_Change Icon...', use_underline=True)
+-        icon.set_sensitive(False)
++        icon.set_sensitive(edit)
++        icon.connect('clicked', lambda *a: self._change_icon(dlg, img))
+         for b in (icon, find):
+             b.set_size_request(90, 23)
+             bb.pack_end(b, False, False, 0)
+         self.pack_start(bb, False, False, 0)
+         self.orig = self._values()
+ 
++    def _change_icon(self, dlg, img):
++        new = launching.ChangeIcon(dlg, self.icon or self._get('Icon')).pick()
++        if new:
++            self.icon = new
++            img.set_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(new)) if new.startswith('/') else Gio.ThemedIcon.new(new),
++                               Gtk.IconSize.DIALOG)
++            dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True)
++
+     def _command(self, text):
+         """an Exec= line as Windows shows it: our programs by their Windows name, field codes left out"""
+         try:
+@@ -200,21 +233,10 @@
+ 
+     def _real_command(self, text):
+         """the other way round: the words to run, or None when there is no such program"""
+-        words = _words(text)
+-        head = _words(self.head)
++        words, head = _words(text), _words(self.head)
+         if [w.lower() for w in words[:len(head)]] == [w.lower() for w in head]:
+             return self.real + words[len(head):]
+-        name = re.sub(r'\.exe$', '', re.split(r'[\\/]', words[0])[-1].lower()) if words else ''
+-        for full, n in ((name + ' ' + words[1].lower(), 2) if len(words) > 1 else ('', 1), (name, 1)):
+-            for row, real, need in _programs():
+-                if full and row == full and (need is None or os.path.exists(need)) and GLib.find_program_in_path(real[0]):
+-                    return real + words[n:]
+-        if words and GLib.find_program_in_path(words[0]):
+-            return words
+-        p = ns.path_of(ns.parse_address(words[0]) or ns.MYCOMPUTER) if words and re.match(r'(?i)[a-z]:\\', words[0]) else None
+-        if p and os.path.exists(p):
+-            return ([p] if os.path.isfile(p) and os.access(p, os.X_OK) else ['exo-open', p]) + words[1:]
+-        return None
++        return real_command(words)
+ 
+     def _can_find(self):
+         """Find Target shows the folder of the program; not one where our programs lie under their file names"""
+@@ -254,7 +276,8 @@
+         return self._row(key, e)
+ 
+     def _values(self):
+-        return self.target.get_text().strip(), self.start.get_text().strip(), self.comment.get_text()
++        return (self.target.get_text().strip(), self.start.get_text().strip(), self.comment.get_text(), self.key.accel,
++                launching.RUN[self.run.get_active()], self.icon)
+ 
+     def apply(self):
+         """True when there is nothing (more) to save"""
+@@ -272,7 +295,12 @@
+                 return False
+             self.kf.set_string('Desktop Entry', 'URL' if link else 'Exec',
+                                new[0] if link else ' '.join([_exec_word(w) for w in real] + ([self.codes] if self.codes else [])))
+-        for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2])):
++        if new[4] != self.orig[4] or new[0] != self.orig[0] and new[4] != 'normal':
++            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1]))
++        for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2]), (launching.KEY, new[3], self.orig[3]),
++                          ('Icon', new[5], None)):
++            if key == 'Icon' and not a:
++                continue
+             if a != b:
+                 for k in list(self.kf.get_keys('Desktop Entry')[0]):       # its translations would still show the old text
+                     if k == key or k.startswith(key + '['):
+@@ -288,7 +316,10 @@
+             return False
+         if trusted:
+             _trusted(self.path, True)
+-        self.orig = new
++        if new[3] != self.orig[3]:
++            launching.set_key(self.path, self.orig[3], new[3])
++        self.icon = None
++        self.orig = new[:5] + (None,)
+         return True
+ 
+ 
+@@ -307,12 +338,35 @@
+         return False
+ 
+ 
++def _set_attributes(paths, change, deep):
++    """change = [read-only, hidden], None leaves it alone.  The first file that refused, or None.  Links inside are not followed."""
++    bad = []
++
++    def one(p, link_ok):
++        try:
++            if change[0] is not None and (link_ok or not os.path.islink(p)):
++                ns.set_read_only(p, change[0])
++            if change[1] is not None and not os.path.basename(p).startswith('.'):
++                _set_hidden(p, change[1])
++        except OSError:
++            bad.append(p)
++    for p in paths:
++        if deep and os.path.isdir(p) and not os.path.islink(p):
++            for d, dirs, files in os.walk(p, topdown=False):
++                for n in files + dirs:
++                    if n != '.hidden':
++                        one(os.path.join(d, n), False)
++        one(p, True)
++    return bad[0] if bad else None
++
++
+ class PropertiesDialog(Gtk.Dialog):
+     def __init__(self, parent, items, folder_uri=None):
+         self.items = items
+         self.shortcut = None
+         it = items[0]
+         title = ('%s Properties' % it.name) if len(items) == 1 else '%s, ... Properties' % it.name
++        in_bin = it.kind == 'trashitem' and len(items) == 1
+         super().__init__(title=title, transient_for=parent)
+         self.set_resizable(False)
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+@@ -340,7 +394,8 @@
+ 
+         # icon + name
+         top = Gtk.Box(spacing=0)
+-        img = Gtk.Image.new_from_gicon(it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
++        img = Gtk.Image.new_from_gicon(Gio.ThemedIcon.new('edit-copy') if len(items) > 1 else
++                                       it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
+         img.set_pixel_size(32)
+         img.set_size_request(75 if len(items) == 1 else 75, -1)
+         img.set_halign(Gtk.Align.START)
+@@ -350,7 +405,8 @@
+         self.name_e.set_activates_default(True)          # Enter is OK
+         self.name_e.set_sensitive(len(items) == 1 and it.kind in ('file', 'launcher'))
+         self.name_e.connect('changed', lambda *a: self.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+-        top.pack_start(self.name_e, True, True, 0)
++        self.counts = Gtk.Label(xalign=0)
++        top.pack_start(self.name_e if len(items) == 1 else self.counts, True, True, 0)
+         page.pack_start(top, False, False, 0)
+         page.pack_start(_sep(), False, False, 0)
+ 
+@@ -363,17 +419,30 @@
+         except OSError:
+             st = None
+         if len(items) > 1:
+-            nd = sum(1 for i in items if i.is_dir)
+-            nf = len(items) - nd
+-            rows.append(('Contains:', '%d Files, %d Folders' % (nf, nd)))
+-            types = {i.tname for i in items}
+-            rows.append(('Type:', types.pop() if len(types) == 1 else 'Multiple Types'))
+-            rows.append(('Location:', 'All in ' + ns.win_path(folder_uri, full=True) if folder_uri else ''))
++            types = {i.tname for i in items}                              # shell32 dialog 1042, 8705-8711
++            rows.append(('Type:', 'All of type ' + types.pop() if len(types) == 1 else 'Multiple Types'))
++            homes = {i.gfile.get_parent().get_uri() for i in items if i.gfile is not None and i.gfile.get_parent()}
++            rows.append(('Location:', 'All in ' + ns.win_path(homes.pop(), full=True) if len(homes) == 1 else 'Various Folders'))
+             self.size_l = self._row_list(page, rows)
+             sz = self._row_list(page, [('Size:', 'Calculating...'), ('Size on disk:', '')])
+-            self._count_async([i.path for i in items if i.path], sz)
++            self._count_async([i.path for i in items if i.path], sz + [self.counts])
++            page.pack_start(_sep(), False, False, 0)
++        elif in_bin:                                                      # shell32 dialog 1047
++            self._row_list(page, [('Type:', it.tname), ('Origin:', ns.win_path(Gio.File.new_for_path(os.path.dirname(
++                it.extra.get('orig') or '/')).get_uri(), full=True))])
++            sz = self._row_list(page, [('Size:', 'Calculating...' if it.is_dir else '%s (%s)' % (
++                ns.fmt_bytes(max(0, it.size)), ns.fmt_bytes_exact(max(0, it.size))))])
++            files = os.path.join(GLib.get_user_data_dir(), 'Trash', 'files', it.gfile.get_basename())
++            if it.is_dir:
++                self._count_async([files], sz)
+             page.pack_start(_sep(), False, False, 0)
+-        elif it.is_dir:
++            try:
++                gone = GLib.DateTime.new_from_iso8601(it.extra.get('deleted', ''), GLib.TimeZone.new_local()).to_unix()
++            except (GLib.Error, AttributeError, TypeError):
++                gone = 0
++            self._row_list(page, [('Deleted:', ns.fmt_date_long(gone)), ('Created:', ns.fmt_date_long(self._ctime(it)))])
++            page.pack_start(_sep(), False, False, 0)
++        elif it.is_dir and not it.link:
+             rows = [('Type:', 'File Folder'),
+                     ('Location:', ns.fs_location(it.uri) if path else ''),
+                     ]
+@@ -423,17 +492,17 @@
+         ab = Gtk.Box(spacing=12)
+         self.ro = Gtk.CheckButton.new_with_mnemonic('_Read-only')
+         self.hid = Gtk.CheckButton.new_with_mnemonic('_Hidden')
+-        if path and st:
+-            self.ro.set_active(not (st.st_mode & stat.S_IWUSR))
+-            self.hid.set_active(os.path.basename(path).startswith('.') or
+-                                os.path.basename(path) in _hidden_list(os.path.dirname(path)))
+-        else:
+-            self.ro.set_sensitive(False)
+-            self.hid.set_sensitive(False)
+-        self._orig = (self.ro.get_active(), self.hid.get_active())
+-        for c in (self.ro, self.hid):
+-            c.connect('toggled', lambda *a: self.set_response_sensitive(Gtk.ResponseType.APPLY, True))
++        have = [self._attributes(i.path) for i in items if i.path and i.kind != 'trashitem']
++        have = [h for h in have if h is not None]
++        for n, c in enumerate((self.ro, self.hid)):
++            vals = {h[n] for h in have}
++            c.set_active(True in vals)
++            c.set_inconsistent(len(vals) > 1)            # some have it, some have not: the grey tick; left alone unless clicked
++            c.set_sensitive(len(have) == len(items) and not (n == 1 and any(os.path.basename(i.path).startswith('.') for i in items)))
++            c.three = len(vals) > 1
++            c.connect('toggled', self._attr_toggled)
+             ab.pack_start(c, False, False, 0)
++        self._orig = self._ticks()
+         adv = Gtk.Button(label='A_dvanced...', use_underline=True)
+         adv.set_size_request(75, 23)
+         adv.set_sensitive(False)
+@@ -446,6 +515,35 @@
+             nb.set_current_page(1)
+             self.shortcut.target.grab_focus()
+ 
++    @staticmethod
++    def _attributes(path):
++        """(read-only, hidden) of a file"""
++        try:
++            ro = ns.read_only(path)
++        except OSError:
++            return None
++        name = os.path.basename(path)
++        return ro, name.startswith('.') or name in _hidden_list(os.path.dirname(path))
++
++    def _attr_toggled(self, c):
++        """three states where the files differ: on, grey (as it was), off"""
++        if getattr(c, 'busy', False):
++            return
++        if c.three:
++            c.busy = True
++            if c.get_inconsistent():                     # grey -> on or off
++                c.set_inconsistent(False)
++                c.set_active(True)
++            elif not c.get_active():
++                pass
++            else:                                        # off -> grey
++                c.set_inconsistent(True)
++            c.busy = False
++        self.set_response_sensitive(Gtk.ResponseType.APPLY, True)
++
++    def _ticks(self):
++        return tuple(None if c.get_inconsistent() else c.get_active() for c in (self.ro, self.hid))
++
+     def _ctime(self, it):
+         try:
+             info = it.gfile.query_info('time::created,time::changed', 0, None)
+@@ -502,7 +600,8 @@
+                 first = False
+             def ui():
+                 labels[0].set_text('%s (%s)' % (ns.fmt_bytes(tot), ns.fmt_bytes_exact(tot)))
+-                labels[1].set_text('%s (%s)' % (ns.fmt_bytes(disk), ns.fmt_bytes_exact(disk)))
++                if len(labels) > 1:
++                    labels[1].set_text('%s (%s)' % (ns.fmt_bytes(disk), ns.fmt_bytes_exact(disk)))
+                 if len(labels) > 2:
+                     labels[2].set_text('%d Files, %d Folders' % (nf, nd))
+                 return False
+@@ -528,17 +627,24 @@
+         path = it.path
+         if self.shortcut is not None and not self.shortcut.apply():
+             return False
++        now = self._ticks()
++        change = [n if n is not None and n != o else None for n, o in zip(now, self._orig)]
++        if change != [None, None]:
++            paths = [i.path for i in self.items if i.path]
++            dirs = [i for i in self.items if i.is_dir and not i.link and i.path]
++            deep = self._ask_deep(change, len(self.items) == 1) if dirs else False
++            if deep is None:
++                return False
++            bad = _set_attributes(paths, change, deep)
++            if bad:
++                from fileops import msgbox, OK
++                msgbox(self, 'Error Applying Attributes', 'An error occurred applying attributes to the file:\n\n%s\n\nAccess is denied.' %
++                       ns.win_path(Gio.File.new_for_path(bad).get_uri(), full=True), 'dialog-error', (OK,))
++            self._orig = now
++            win = self.get_transient_for()
++            if hasattr(win, 'refresh'):
++                win.refresh(keep=True)
+         if path and len(self.items) == 1:
+-            ro, hid = self.ro.get_active(), self.hid.get_active()
+-            try:
+-                if ro != self._orig[0]:
+-                    m = os.stat(path).st_mode
+-                    os.chmod(path, (m & ~0o222) if ro else (m | stat.S_IWUSR))
+-                if hid != self._orig[1] and not os.path.basename(path).startswith('.'):
+-                    _set_hidden(path, hid)
+-                self._orig = (ro, hid)
+-            except OSError:
+-                pass
+             new = self.name_e.get_text()
+             if new and new != it.name and self.name_e.get_sensitive():
+                 win = self.get_transient_for()
+@@ -546,6 +652,36 @@
+                     win.ops.rename(self, it, new)
+         self.set_response_sensitive(Gtk.ResponseType.APPLY, False)
+ 
++    def _ask_deep(self, change, one):
++        """shell32 dialog 1056.  True: with everything inside; None: Cancel"""
++        what = 'this folder' if one else 'the selected items'
++        words = [w for v, on, off in zip(change, ('set read-only', 'hide'), ('unset read-only', 'unhide')) if v is not None for w in (on if v else off,)]
++        d = Gtk.Dialog(title='Confirm Attribute Changes', transient_for=self, modal=True)
++        d.set_resizable(False)
++        d.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=11, spacing=0)
++        put = lambda w, left=0, top=0: (w.set_margin_start(left), w.set_margin_top(top), box.pack_start(w, False, False, 0))
++        put(Gtk.Label(label='You have chosen to make the following attribute change(s):', xalign=0))
++        put(Gtk.Label(label=', '.join(words), xalign=0), 42, 9)
++        put(Gtk.Label(label='Do you want to apply this change to %s only, or do you want to apply it to all subfolders and files as well?' % what,
++                      xalign=0, wrap=True, max_width_chars=58), 0, 12)
++        a = Gtk.RadioButton.new_with_label(None, 'Apply changes to %s only' % what)
++        b = Gtk.RadioButton.new_with_label_from_widget(a, 'Apply changes to %s, subfolders and files' % what)
++        put(a, 42, 9)
++        put(b, 42, 6)
++        d.get_content_area().add(box)
++        for text, r in (('OK', Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL)):
++            d.add_button(text, r).set_size_request(75, 23)
++        aa = d.get_action_area()
++        aa.set_layout(Gtk.ButtonBoxStyle.END)
++        aa.set_spacing(6)
++        aa.set_margin_end(11); aa.set_margin_bottom(11)
++        d.set_default_response(Gtk.ResponseType.OK)
++        d.show_all()
++        r, deep = d.run(), b.get_active()
++        d.destroy()
++        return deep if r == Gtk.ResponseType.OK else None
++
+     def _response(self, d, r):
+         if r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
+             if self._apply() is False:          # the box stays open, as in Win2K
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/sendto.py b/explorer/rootfs/usr/lib/ment2k-explorer/sendto.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/sendto.py	1969-12-31 19:00:00.000000000 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/sendto.py	2026-12-23 19:54:46.287772933 -0500
+@@ -0,0 +1,142 @@
++# MENT2K Explorer - the Send To menu: what lies in the user's SendTo folder, then the removable drives.  Put a shortcut to a
++# folder or a program there and it is in the menu.  The desktop's own menu asks for the same list over D-Bus.
++import os
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk, Gdk, Gio, GLib
++import shellns as ns
++import dropping
++
++DIR = os.path.join(ns.HOME, 'SendTo')
++KEY = 'X-Send-To'
++OURS = (('Desktop (create shortcut)', 'desktop', 'user-desktop'), ('Mail Recipient', 'mail', 'internet-mail'),
++        ('My Documents', 'documents', 'folder-documents'))
++
++XML = """
++<node>
++  <interface name="org.ment2k.Shell">
++    <method name="DesktopMenu"><arg type="s" name="undo" direction="out"/><arg type="a(sss)" name="send_to" direction="out"/></method>
++    <method name="Clipboard"><arg type="as" name="files" direction="in"/><arg type="b" name="cut" direction="in"/></method>
++    <method name="SendTo"><arg type="s" name="entry" direction="in"/><arg type="as" name="files" direction="in"/></method>
++  </interface>
++</node>
++"""
++
++
++def make_folder():
++    """as Setup makes it: hidden, with these three"""
++    if os.path.isdir(DIR):
++        return
++    import shortcuts
++    from props import _set_hidden
++    try:
++        os.mkdir(DIR)
++        _set_hidden(DIR, True)
++        for name, what, icon in OURS:
++            shortcuts.write(DIR, name, {'Type': 'Application', 'Exec': 'ment2k-explorer --send=%s %%F' % what, 'Icon': icon, KEY: what})
++    except (OSError, GLib.Error):
++        pass
++
++
++def entries():
++    """[(name, icon, entry)]; entry is a path, or the address of a drive"""
++    from model import item_from_info
++    make_folder()
++    out = []
++    top = Gio.File.new_for_path(DIR)
++    try:
++        for info in top.enumerate_children('standard::*,time::*,access::*', 0, None):
++            it = item_from_info(top, info)
++            if not it.hidden:
++                out.append((it.name, it.gicon, it.path))
++    except GLib.Error:
++        pass
++    out.sort(key=lambda e: e[0].casefold())
++    for letter, name, root, icon, kind, _obj in ns.DRIVES.list():
++        if kind in ('Removable Disk', '3½-Inch Floppy Disk'):
++            out.append((name, icon if isinstance(icon, Gio.Icon) else Gio.ThemedIcon.new(icon or 'drive-removable-media'), root.get_uri() if root else 'drive:' + letter))
++    return out
++
++
++def send(app, win, entry, uris):
++    """what choosing an entry does: the same as dropping the files on it"""
++    from model import item_from_info
++    what = None
++    if entry.startswith('drive:'):
++        import fileops
++        return fileops.at_drive(win, entry, lambda u: send(app, win, u, uris))
++    if '://' in entry:
++        what, dest = 'copy', entry
++    else:
++        gf = Gio.File.new_for_path(entry)
++        if entry.endswith('.desktop'):
++            what = ns.read_desktop(entry).get(KEY)
++        if what in ('desktop', 'mail', 'documents'):
++            return special(app, win, what, uris)
++        try:
++            it = item_from_info(gf.get_parent(), gf.query_info('standard::*,time::*,access::*', 0, None))
++        except GLib.Error:
++            return
++        _, dest = dropping.item_dest(it)
++        what = None
++    if not dest:
++        from fileops import msgbox
++        msgbox(win, ns.shortcut_name(Gio.File.new_for_path(entry)), 'This program cannot open files that are sent to it.', 'dialog-error')
++    elif dest.startswith('open:'):
++        app.open_files_with(dest[5:], uris, win)
++    else:
++        A = Gdk.DragAction
++        act = dropping.default_action(dest, uris)
++        app.ops.transfer(win, uris, dest, what or ('link' if act == A.LINK else 'move' if act == A.MOVE else 'copy'))
++
++
++def special(app, win, what, uris):
++    if what == 'mail':
++        app.mail_files(uris)
++    elif what == 'desktop':
++        app.ops.transfer(win, uris, Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link')
++    elif what == 'documents':
++        app.ops.transfer(win, uris, Gio.File.new_for_path(ns.DOCS).get_uri(), 'copy')
++
++
++_css = Gtk.CssProvider()            # the theme hides pictures in menus, as most menus of Windows 2000 have none; these two have them
++_css.load_from_data(b'image { opacity: 1; margin: 0; min-width: 16px; min-height: 16px; }')
++
++
++def with_icon(mi, gicon):
++    """the same menu item with a small picture at its left"""
++    new = Gtk.ImageMenuItem.new_with_mnemonic(mi)
++    if gicon == 'shortcut':
++        import w2kdraw as D
++        import cairo
++        scale = new.get_scale_factor()
++        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 16 * scale, 16 * scale)
++        s.set_device_scale(scale, scale)
++        cr = cairo.Context(s)
++        page = D.icon_surface('application-octet-stream', 16, scale)
++        if page is not None:
++            D.paint_surface(cr, page, 0, 0)
++        D.overlay_link(cr, 0, 0, 16, scale)
++        new.set_image(Gtk.Image.new_from_surface(s))
++    else:
++        new.set_image(Gtk.Image.new_from_gicon(gicon, Gtk.IconSize.MENU))
++    new.get_image().get_style_context().add_provider(_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
++    new.set_always_show_image(True)
++    return new
++
++
++def register(app, conn):
++    def call(_c, _s, _p, _i, method, params, inv):
++        if method == 'DesktopMenu':
++            u = app.ops.undo
++            inv.return_value(GLib.Variant('(sa(sss))', (u[0] if u else '', [(n, g.to_string() if g else '', e) for n, g, e in entries()])))
++        elif method == 'Clipboard':             # an Open window leaves: what was cut or copied there stays
++            app.clip.set(*params.unpack())
++            inv.return_value(None)
++        else:
++            inv.return_value(None)              # answer first: it may ask the user something
++            entry, files = params.unpack()
++            app.hold()                          # no window of its own: do not leave in the middle
++            GLib.timeout_add_seconds(600, lambda: app.release() or False)
++            send(app, None, entry, files)
++    return conn.register_object('/org/ment2k/Shell', Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-23 01:56:34.040664185 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-23 19:28:29.246750498 -0500
+@@ -818,6 +818,49 @@
+         return {}
+ 
+ 
++def own_link(p):
++    """a symbolic link of the user, which stands for a Windows shortcut (not /WINNT and the like)"""
++    try:
++        return bool(p) and os.path.islink(p) and os.lstat(p).st_uid == os.getuid() and '/Start Menu/' not in p
++    except OSError:
++        return False
++
++
++DOS = 'user.DOSATTRIB'           # what Wine and Samba keep a file's Windows attributes in
++
++
++def read_only(p):
++    """the Read-only attribute.  A folder only carries the mark, as on Windows: files can still be put into it."""
++    if os.path.isdir(p):
++        try:
++            if int(os.getxattr(p, DOS).split(b'\0')[0], 16) & 1:
++                return True
++        except (OSError, ValueError):
++            pass
++    return not os.stat(p).st_mode & 0o200
++
++
++def set_read_only(p, on):
++    m = os.stat(p).st_mode
++    if not os.path.isdir(p):
++        os.chmod(p, m & ~0o222 if on else m | 0o200)
++        return
++    try:
++        v = int(os.getxattr(p, DOS).split(b'\0')[0], 16)
++    except (OSError, ValueError):
++        v = 0x10
++    v = v | 1 if on else v & ~1
++    if on or v != 0x10:
++        os.setxattr(p, DOS, b'0x%x' % v)
++    else:
++        try:
++            os.removexattr(p, DOS)
++        except OSError:
++            pass
++    if not on and not m & 0o200:
++        os.chmod(p, m | 0o200)
++
++
+ def shortcut_name(gf):
+     """What a message calls this file: a shortcut by its name, not by the name of its .desktop file."""
+     b = gf.get_basename()
+diff --color -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shortcuts.py b/explorer/rootfs/usr/lib/ment2k-explorer/shortcuts.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shortcuts.py	1969-12-31 19:00:00.000000000 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shortcuts.py	2026-12-23 19:02:55.762983367 -0500
+@@ -0,0 +1,91 @@
++# MENT2K Explorer - making shortcuts: a link to a file or folder is a symbolic link, one to a program, a drive or a Web page
++# is a .desktop file
++import hashlib, os, re
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gio, GLib
++import shellns as ns
++
++BAD = '\\/:*?"<>|'
++
++
++def trust(path):
++    """the desktop starts a shortcut without asking when this checksum is right"""
++    try:
++        with open(path, 'rb') as f:
++            h = hashlib.sha256(f.read()).hexdigest()
++        Gio.File.new_for_path(path).set_attribute_string('metadata::xfce-exe-checksum', h, 0, None)
++    except (OSError, GLib.Error):
++        pass
++
++
++def _taken(folder):
++    """names in use, as the user sees them"""
++    out = set()
++    try:
++        for e in os.listdir(folder):
++            out.add(e.casefold())
++            if e.endswith('.desktop'):
++                out.add(e[:-8].casefold())
++                out.add((ns.read_desktop(os.path.join(folder, e)).get('Name') or '').casefold())
++    except OSError:
++        pass
++    return out
++
++
++def free_name(folder, what):
++    """shell32 4152: 'Shortcut () to %s.lnk', the number comes into the brackets from the second one on"""
++    what = re.sub('[%s]' % re.escape(BAD), '', what).strip() or 'Item'
++    used = _taken(folder)
++    name, n = 'Shortcut to ' + what, 2
++    while name.casefold() in used:
++        name, n = 'Shortcut (%d) to %s' % (n, what), n + 1
++    return name
++
++
++def write(folder, name, keys):
++    """a .desktop shortcut; keys: Type, Exec or URL, Icon, Path, Comment ..."""
++    kf = GLib.KeyFile()
++    for k, v in [('Version', '1.0'), ('Name', name)] + list(keys.items()):
++        if v:
++            kf.set_string('Desktop Entry', k, v)
++    path = os.path.join(folder, name + '.desktop')
++    kf.save_to_file(path)
++    os.chmod(path, 0o755)
++    trust(path)
++    return Gio.File.new_for_path(path)
++
++
++def make(folder, uri, title=None):
++    """Create Shortcut for what lies at uri, in folder (a path).  Returns the new file; GLib.Error or OSError when it fails."""
++    if re.match(r'(https?|ftp|mailto):', uri):
++        name = re.sub('[%s]' % re.escape(BAD), ' ', title or re.sub(r'^[a-z]+:(//)?(www\.)?', '', uri).strip('/')).strip()[:120]
++        used, base, n = _taken(folder), name or 'New Internet Shortcut', 2
++        name = base
++        while name.casefold() in used:
++            name, n = '%s (%d)' % (base, n), n + 1
++        return write(folder, name, {'Type': 'Link', 'URL': uri, 'Icon': 'text-html'})
++    p = ns.path_of(uri)
++    if p is None:                                          # My Computer, Control Panel, a printer folder ...
++        name = free_name(folder, title or ns.display_name(uri))
++        return write(folder, name, {'Type': 'Link', 'URL': uri, 'Icon': ns.location_icon(uri)})
++    letter, root, dname = ns.DRIVES.for_path(p)
++    if p == root:
++        name = free_name(folder, title or dname)
++        return write(folder, name, {'Type': 'Link', 'URL': Gio.File.new_for_path(p).get_uri(), 'Icon': ns.location_icon(uri)})
++    if p.endswith('.desktop') and os.path.isfile(p):       # the shortcut of a shortcut is a copy of it
++        name = free_name(folder, ns.read_desktop(p).get('Name') or os.path.basename(p)[:-8])
++        kf = GLib.KeyFile()
++        kf.load_from_file(p, GLib.KeyFileFlags.KEEP_COMMENTS)
++        for k in kf.get_keys('Desktop Entry')[0]:
++            if k.startswith('Name['):
++                kf.remove_key('Desktop Entry', k)
++        kf.set_string('Desktop Entry', 'Name', name)
++        t = os.path.join(folder, name + '.desktop')
++        kf.save_to_file(t)
++        os.chmod(t, 0o755)
++        trust(t)
++        return Gio.File.new_for_path(t)
++    t = Gio.File.new_for_path(os.path.join(folder, free_name(folder, ns.SPECIAL[p][0] if p in ns.SPECIAL else os.path.basename(p))))
++    t.make_symbolic_link(os.path.realpath(p) if os.path.islink(p) else p, None)
++    return t

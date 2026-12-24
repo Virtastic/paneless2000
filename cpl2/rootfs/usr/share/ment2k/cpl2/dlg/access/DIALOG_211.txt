@@ -1,0 +1,8 @@
+DIALOG 0,0 227x215 style=80c800c4 title='Settings for SoundSentry' font=MS Shell Dlg 8
+  STATIC             id=1086     7,  11  203x18   style=50020000 ex=00000000 'Choose the visual warning for sounds made by the following types of programs:'
+  STATIC             id=4294967295    7,  36  113x9    style=50020000 ex=00000000 'Warning for &windowed programs'
+  COMBOBOX           id=1080     7,  47  213x100  style=50210003 ex=00000000 ''
+  STATIC             id=4294967295    7,  67  133x9    style=50020000 ex=00000000 'Warning for &full screen text programs'
+  COMBOBOX           id=1016     7,  78  213x100  style=50210003 ex=00000000 ''
+  BUTTON             id=1      116, 193   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      170, 193   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Filling
+Comment=Polyomino puzzle
+Exec=sgt-filling
+Icon=sgt-filling
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

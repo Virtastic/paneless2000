@@ -1,0 +1,40 @@
+1 3D Maze (OpenGL)
+1002 Screen Saver.3DMaze
+1100 TextureEnable
+1101 DefaultTextureEnable
+1110 WallTextureFile
+1111 FloorTextureFile
+1112 CeilingTextureFile
+1120 WallTextureOffset
+1121 FloorTextureOffset
+1122 CeilingTextureOffset
+1130 DefWallTexture
+1131 DefFloorTexture
+1132 DefCeilingTexture
+1200 Overlay
+1250 TurboMode
+1300 ImageQuality
+1301 Default
+1302 High
+1400 RatCount
+9001 Copyright (c) 1994 Microsoft Corporation
+9003 ScreenSaver
+9006 control.ini
+9014 Warning
+9015 Error
+9016 The texture must not be larger than %ld by %ld pixels.
+9017 The texture you selected is not valid.
+9018 Please select another texture for the screen saver.  %s is not valid.
+9019 Screen saver failed to start.
+9021 Texture files (*.bmp)
+9022 Choose Texture File
+9023 BMP
+9024 .BMP
+9025 *.BMP
+9030 RGB
+9031 .RGB
+9032 *.RGB
+9126 Texture
+9127 TextureFileOffset
+9129 Size
+9130 Tesselation

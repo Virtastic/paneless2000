@@ -1,0 +1,4 @@
+DIALOG 0,0 216x169 style=80c820d0 title='Go to' font=MS Shell Dlg 8
+  BUTTON             id=1           106, 152   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           162, 152   50x14   style=50010000 ex=00000000 'Cancel'
+  SysListView32      id=266           4,   4  208x144  style=5081800d ex=00000000 'List1'

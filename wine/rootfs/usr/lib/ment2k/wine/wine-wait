@@ -1,0 +1,163 @@
+#!/usr/bin/python3 -I
+"""wine-wait - the two Windows boxes ment2k-wine shows around a Windows program.
+
+  wine-wait wait PRODUCT CANCEL_FILE   "Please wait while Windows configures PRODUCT" (Windows Installer's
+                                       wording), a filling progress bar and an hourglass pointer, until it
+                                       is killed. Cancel (or the close box) creates CANCEL_FILE and exits.
+  wine-wait error TITLE TEXT           a Windows 2000 hard-error box: red X, TEXT, OK.
+
+No "Wine" anywhere: these stand in for Windows' own messages.
+"""
+import math
+import os
+import signal
+import sys
+import time
+
+# the launcher's startup notification belongs to the Windows program (the WM keeps the "starting"
+# pointer up until it appears), not to the wait box: GTK must not read it. An error box is the end
+# of that start, as on Windows, so it ends the "starting" pointer by id once it is up (the id is not
+# put on the box itself: marco would then not give it the focus).
+STARTUP_ID = os.environ.pop('DESKTOP_STARTUP_ID', None)
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+from gi.repository import GLib, Gdk, Gtk  # noqa: E402
+
+SETUP_ICON = 'ment2k-setup'          # installer/: the Windows Installer / Setup icon (computer and box)
+
+
+def icon_image(names, size=32):
+    theme = Gtk.IconTheme.get_default()
+    for n in names:
+        if theme.has_icon(n):
+            img = Gtk.Image.new_from_icon_name(n, Gtk.IconSize.DIALOG)
+            img.set_pixel_size(size)
+            return img
+    return Gtk.Image.new_from_icon_name('dialog-information', Gtk.IconSize.DIALOG)
+
+
+def close_only(w):
+    """Windows 2000 dialogs and message boxes: a close box only, no Minimize/Maximize."""
+    gw = w.get_window()
+    if gw:
+        gw.set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE)
+
+
+def wait_box(product, cancel_file):
+    win = Gtk.Dialog(title=product)
+    win.set_icon_name(SETUP_ICON)
+    win.set_resizable(False)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    win.set_keep_above(True)
+    win.set_skip_taskbar_hint(False)
+    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+    area = win.get_content_area()
+    area.set_border_width(10)
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+    img = icon_image([SETUP_ICON, 'system-software-install', 'system-installer'])
+    img.set_valign(Gtk.Align.START)
+    row.pack_start(img, False, False, 0)
+    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    msg = Gtk.Label(label='Please wait while Windows configures %s' % product, xalign=0)
+    msg.set_line_wrap(True)
+    msg.set_max_width_chars(48)
+    col.pack_start(msg, False, False, 0)
+    status = Gtk.Label(label='Gathering required information...', xalign=0)
+    col.pack_start(status, False, False, 6)
+    bar = Gtk.ProgressBar()
+    bar.set_size_request(300, -1)
+    col.pack_start(bar, False, False, 0)
+    row.pack_start(col, True, True, 0)
+    area.pack_start(row, True, True, 0)
+    cancel = win.add_button('Cancel', Gtk.ResponseType.CANCEL)
+    cancel.set_can_default(True)
+
+    def on_cancel(*_):
+        try:
+            open(cancel_file, 'w').close()
+        except OSError:
+            pass
+        Gtk.main_quit()
+        return True
+    win.connect('response', on_cancel)
+    win.connect('delete-event', on_cancel)
+
+    t0 = time.monotonic()
+
+    def tick():
+        # Windows Installer fills its bar as it goes; the real duration is unknown (30-100 s), so it
+        # approaches the end and never quite gets there before the box is closed
+        bar.set_fraction(min(0.97, 1 - math.exp(-(time.monotonic() - t0) / 35.0)))
+        return True
+    GLib.timeout_add(250, tick)
+
+    def busy_cursor(w):
+        gw = w.get_window()
+        if gw:
+            gw.set_cursor(Gdk.Cursor.new_from_name(gw.get_display(), 'wait'))
+            close_only(w)
+    win.connect('realize', busy_cursor)
+    win.show_all()
+    cancel.grab_default()
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *a: (Gtk.main_quit(), False)[1])
+    Gtk.main()
+
+
+def error_box(title, text):
+    """Windows 2000 MessageBox(MB_ICONERROR | MB_OK) metrics: 11 px margins, 32 px icon, text to its
+    right, one 75 x 23 OK button centred below; the box widens before the text wraps."""
+    win = Gtk.Window(title=title)
+    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+    win.set_resizable(False)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    win.set_keep_above(True)
+    win.set_icon_name('dialog-error')
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    outer.set_border_width(11)
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+    img = Gtk.Image.new_from_icon_name('dialog-error', Gtk.IconSize.DIALOG)
+    img.set_pixel_size(32)
+    img.set_valign(Gtk.Align.START)
+    row.pack_start(img, False, False, 0)
+    lab = Gtk.Label(label=text, xalign=0, yalign=0)
+    lab.set_line_wrap(True)
+    lab.set_line_wrap_mode(2)            # Pango.WrapMode.WORD_CHAR: long paths break anywhere
+    lab.set_max_width_chars(100)
+    lab.set_margin_start(19)            # text 65 px from the frame, as in Win2K (refs)
+    lab.set_margin_top(1)
+    lab.set_selectable(False)
+    row.pack_start(lab, True, True, 0)
+    outer.pack_start(row, True, True, 0)
+    ok = Gtk.Button(label='OK')
+    ok.set_size_request(75, 23)
+    ok.set_halign(Gtk.Align.CENTER)
+    ok.set_margin_top(14)
+    ok.set_can_default(True)
+    ok.connect('clicked', lambda *a: Gtk.main_quit())
+    outer.pack_start(ok, False, False, 0)
+    win.add(outer)
+    win.connect('realize', close_only)
+    win.connect('delete-event', lambda *a: (Gtk.main_quit(), False)[1])
+    win.connect('key-press-event', lambda w, e: (Gtk.main_quit(), True)[1]
+                if e.keyval in (Gdk.KEY_Escape, Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space) else False)
+    win.show_all()
+    if STARTUP_ID:
+        Gdk.notify_startup_complete_with_id(STARTUP_ID)
+    ok.grab_default()
+    ok.grab_focus()
+    Gtk.main()
+
+
+def main():
+    if len(sys.argv) >= 4 and sys.argv[1] == 'wait':
+        wait_box(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) >= 4 and sys.argv[1] == 'error':
+        error_box(sys.argv[2], sys.argv[3])
+    else:
+        sys.stderr.write(__doc__)
+        sys.exit(2)
+
+
+if __name__ == '__main__':
+    main()

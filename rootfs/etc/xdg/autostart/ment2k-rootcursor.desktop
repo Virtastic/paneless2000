@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Windows 2000 root cursor
+Exec=xsetroot -cursor_name left_ptr
+NoDisplay=true
+X-XFCE-Autostart-Override=true

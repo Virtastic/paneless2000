@@ -1,0 +1,6 @@
+DIALOG 0,0 252x218 style=90c800c0 title='APM' font=MS Shell Dlg 8
+  STATIC             id=202      7,   7   21x20   style=50000003 ex=00000000 '#202'
+  STATIC             id=65535   39,   7  206x33   style=50020000 ex=00000000 'Your computer reports that it can support Advanced Power Management (APM).  Using APM, you can reduce the power consumption of your system.  If you have battery power on your computer, APM also provides battery status information.'
+  STATIC             id=65535   39,  45  206x20   style=50020000 ex=00000000 'For more information about APM, see the Windows 2000 Release Notes on the Windows 2000 CD.'
+  BUTTON             id=65535    7,  72  238x27   style=50000007 ex=00000000 'Advanced Power Management'
+  BUTTON             id=1500    20,  84  224x10   style=50010003 ex=00000000 'Enable Advanced Power &Management support.'

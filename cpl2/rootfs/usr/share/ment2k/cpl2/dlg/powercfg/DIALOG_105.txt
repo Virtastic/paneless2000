@@ -1,0 +1,11 @@
+DIALOG 0,0 252x218 style=90c800c0 title='Hibernate' font=MS Shell Dlg 8
+  STATIC             id=203      7,   7   21x20   style=50000003 ex=00000000 '#203'
+  STATIC             id=1408    39,   7  206x33   style=50020000 ex=00000000 'When your computer hibernates, it stores whatever it has in memory on your hard disk and then shuts down. When your computer comes out of hibernation, it returns to its previous state. '
+  BUTTON             id=1404     7,  79  238x58   style=50000007 ex=00000000 'Disk space for hibernation'
+  STATIC             id=1403    14, 114  224x18   style=50020000 ex=00000000 'You must free some disk space before your computer can hibernate. '
+  STATIC             id=1405    14,  91   64x8    style=50020000 ex=00000000 'Free disk space:'
+  STATIC             id=1401    85,  91  153x10   style=50020000 ex=00000000 'Unknown'
+  STATIC             id=1406    14, 103  118x8    style=50020000 ex=00000000 'Disk space required to hibernate:'
+  STATIC             id=1402   139, 103   99x9    style=50020000 ex=00000000 'Unknown'
+  BUTTON             id=1407     7,  47  238x27   style=50000007 ex=00000000 'Hibernate'
+  BUTTON             id=1400    14,  58  224x10   style=50010003 ex=00000000 'Enable &hibernate support.'

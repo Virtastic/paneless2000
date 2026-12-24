@@ -1,0 +1,216 @@
+--- a/security/rootfs/usr/local/lib/ment2k/security/w2k.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/w2k.py
+@@ -467,9 +467,10 @@
+              "info": ["dialog-information"], "question": ["dialog-question"], None: None}
+     probe = Gtk.Label()
+     tw_max = text_width or 400
+-    tw, th = text_size(probe, msg, width=tw_max)
+-    if tw < tw_max and "\n" not in msg:
+-        tw, th = text_size(probe, msg)
++    tw, th = text_size(probe, msg)
++    wrap = tw > tw_max                           # a wrapped text can be a little narrower than tw_max
++    if wrap:
++        tw, th = text_size(probe, msg, width=tw_max)
+     tx = 62 if icon else 11
+     nb = len(buttons)
+     bw = nb * 75 + (nb - 1) * 6
+@@ -498,7 +499,7 @@
+     ty = 11 if (not icon or th >= 26) else 11 + (32 - th) // 2 - 2
+     if icon and th < 32:
+         ty = 11 + max(0, (32 - th) // 2) - 1
+-    d.label(msg, tx, ty, width=tw_max if tw >= tw_max - 1 else None)
++    d.label(msg, tx, ty, width=tw_max if wrap else None)
+     result = {"i": len(buttons) - 1 if nb > 1 else 0}
+ 
+     def finish(i):
+--- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+@@ -469,7 +469,7 @@
+         else:
+             self.set_icon_name("utilities-system-monitor")
+         self.opt = {"ontop": True, "minuse": True, "hidemin": True, "speed": "normal",
+-                    "percpu": False, "kernel": False, "tab": 0}
++                    "percpu": False, "kernel": False, "tab": 0, "view": "details"}
+         self.load_conf()
+         self.set_default_size(396, 420)
+         self.set_size_request(300, 280)
+@@ -506,6 +506,7 @@
+         self.connect("delete-event", self.on_delete)
+         self.connect("key-press-event", self.on_key)
+         self.show_all()
++        self.set_view(self.opt["view"])
+         self.nb.set_current_page(self.opt.get("tab", 0))
+         self.build_menus(self.nb.get_current_page())
+         self.setup_tray()
+@@ -522,6 +523,8 @@
+                         self.opt[k] = val == "1"
+                     elif k == "speed" and val in SPEEDS:
+                         self.opt[k] = val
++                    elif k == "view" and val in ("large", "small", "details"):
++                        self.opt[k] = val
+                     elif k == "tab" and val.isdigit():
+                         self.opt[k] = min(2, int(val))
+         except OSError:
+@@ -578,18 +581,28 @@
+         col.set_sort_indicator(False)
+ 
+     def build_apps(self):
+-        # icon, task, status, xid
+-        self.app_store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, GObject.TYPE_ULONG)
++        # icon, task, status, xid, large icon
++        self.app_store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, GObject.TYPE_ULONG, GdkPixbuf.Pixbuf)
+         sw, self.app_tv = self._list([("Task", 250, 0.0, 1), ("Status", 97, 0.0, 2)],
+                                      self.app_store, 17, icon=True)
+         self.app_tv.connect("row-activated", lambda *_: self.switch_to())
+         self.app_tv.connect("button-press-event", self.app_menu)
++        # View > Large Icons and Small Icons: the same list; what is selected there is selected here
++        self.app_iv = Gtk.IconView(model=self.app_store, text_column=1, pixbuf_column=0)
++        self.app_iv.set_selection_mode(Gtk.SelectionMode.BROWSE)
++        self.app_iv.connect("item-activated", lambda *_: self.switch_to())
++        self.app_iv.connect("selection-changed", self._icon_selected)
++        self.app_iv.connect("button-press-event", self.app_menu)
++        self.app_icons = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
++        self.app_icons.add(self.app_iv)
++        self.app_list = sw
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         box.set_margin_start(14)
+         box.set_margin_end(12)
+         box.set_margin_top(14)
+         box.set_margin_bottom(11)
+         box.pack_start(sw, True, True, 0)
++        box.pack_start(self.app_icons, True, True, 0)
+         bb = Gtk.Box(spacing=4)
+         bb.set_margin_top(6)
+         for lbl, cb in (("_End Task", self.end_task), ("_Switch To", self.switch_to),
+@@ -616,6 +629,23 @@
+                     self.screen.connect(sig, lambda *_: GLib.idle_add(self.refresh_apps))
+         return box
+ 
++    def _icon_selected(self, iv):
++        p = iv.get_selected_items()
++        if p:
++            self.app_tv.get_selection().select_path(p[0])
++
++    def set_view(self, how):
++        self.opt["view"] = how
++        self.save_conf()
++        self.app_list.set_visible(how == "details")
++        self.app_icons.set_visible(how != "details")
++        large = how == "large"
++        self.app_iv.set_pixbuf_column(4 if large else 0)
++        self.app_iv.set_item_orientation(Gtk.Orientation.VERTICAL if large else Gtk.Orientation.HORIZONTAL)
++        self.app_iv.set_item_width(75 if large else 160)
++        self.app_iv.set_item_padding(6 if large else 1)
++        self.app_iv.set_row_spacing(6 if large else 0)
++
+     def build_procs(self):
+         # pid, name, pidstr, cpu, cputime, mem, mem_num, cpu_num
+         self.proc_store = Gtk.ListStore(int, str, str, str, str, str, GObject.TYPE_INT64, float, float)
+@@ -697,8 +727,8 @@
+         vmenu.append(Gtk.SeparatorMenuItem())
+         if tab == 0:
+             grp = []
+-            for lbl, act in (("Lar_ge Icons", False), ("S_mall Icons", False), ("_Details", True)):
+-                self._item(vmenu, lbl, None, check=act, radio_group=grp)
++            for lbl, how in (("Lar_ge Icons", "large"), ("S_mall Icons", "small"), ("_Details", "details")):
++                self._item(vmenu, lbl, lambda how=how: self.set_view(how), check=self.opt["view"] == how, radio_group=grp)
+         elif tab == 1:
+             self._item(vmenu, "_Select Columns...", self.select_columns)
+         else:
+@@ -833,10 +863,11 @@
+         if cur != new:
+             store.clear()
+             for w, (name, st, xid) in zip(wins, new):
+-                store.append([w.get_mini_icon(), name, st, xid])
++                store.append([w.get_mini_icon(), name, st, xid, w.get_icon()])
+             for r in store:
+                 if r[3] == sel:
+                     self.app_tv.get_selection().select_iter(r.iter)
++                    self.app_iv.select_path(r.path)
+         return False
+ 
+     # ------------------------------------------------------------ tray
+@@ -905,13 +936,25 @@
+         w.close(self.ts())
+ 
+         def check():
+-            if any(x.get_xid() == xid for x in self._app_windows()):
+-                self.end_program_dialog(name, pid)
++            wins = self._app_windows()
++            if not any(x.get_xid() == xid for x in wins):
++                return False
++            # a hung program gets its End Program box from the window manager: show that one, not a second one from here
++            for x in wins:
++                if x.get_name() == "End Program - " + name:
++                    x.make_above()               # Task Manager is Always On Top and would cover it
++                    x.activate(self.ts())
++                    return False
++            tries.append(1)
++            if len(tries) < 9:
++                return True
++            self.end_program_dialog(name, pid)
+             return False
+-        GLib.timeout_add(5000, check)
++        tries = []
++        GLib.timeout_add(1000, check)
+ 
+     def end_program_dialog(self, name, pid):
+-        msg = ("This program is not responding.\n\nTo return to Windows and check the status of the "
++        msg = ("Windows cannot end this program. It may need more time to complete an operation.\n\nTo return to Windows and check the status of the "
+                "program, click Cancel.\n\nIf you choose to end the program immediately, you will lose "
+                "any unsaved data. To end the program now, click End Now.")
+ 
+@@ -919,7 +962,7 @@
+             if i == 0 and pid:
+                 self.kill(pid)
+         w2k.message_box(self, f"End Program - {name}", msg, icon=None, buttons=("_End Now", "Cancel"),
+-                        default=0, on_done=done, text_width=320)
++                        default=1, on_done=done, text_width=320)
+ 
+     def kill(self, pid, sig=signal.SIGKILL):
+         try:
+@@ -973,14 +1016,31 @@
+ 
+     def set_priority(self, nice):
+         pid, _ = self.selected_pid()
+-        if pid is None:
++        if not pid:
+             return
+-        try:
+-            os.setpriority(os.PRIO_PROCESS, pid, nice)
+-        except (PermissionError, OSError):
++
++        def failed():
+             w2k.message_box(self, "Unable to Change Priority",
+                             "The operation could not be completed.\n\nAccess is denied.", icon="warning")
+ 
++        def done(i):
++            if i != 0:
++                return
++            try:
++                if os.stat("/proc/%d" % pid).st_uid != os.getuid():
++                    return failed()
++                os.setpriority(os.PRIO_PROCESS, pid, nice)
++            except PermissionError:              # Linux lets only an administrator raise a priority: ask for the password
++                p = subprocess.Popen(["pkexec", "/usr/bin/renice", "-n", str(nice), "-p", str(pid)],
++                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++                GLib.child_watch_add(GLib.PRIORITY_DEFAULT, p.pid,
++                                     lambda _p, st: failed() if os.waitstatus_to_exitcode(st) not in (0, 126) else None)
++            except OSError:
++                failed()
++        w2k.message_box(self, "Task Manager Warning", "WARNING: Changing the priority class of this process may cause "
++                        "undesired results including system instability. Are you sure you want to change the priority "
++                        "class?", icon="warning", buttons=("_Yes", "_No"), default=1, on_done=done, text_width=330)
++
+     def proc_menu(self, tv, ev):
+         if ev.button != 3:
+             return False
+@@ -1013,7 +1073,7 @@
+             return False
+         p = tv.get_path_at_pos(int(ev.x), int(ev.y))
+         if p:
+-            tv.get_selection().select_path(p[0])
++            (tv.select_path if tv is self.app_iv else tv.get_selection().select_path)(p if tv is self.app_iv else p[0])
+         m = Gtk.Menu()
+         self._item(m, "_Switch To", self.switch_to)
+         self._item(m, "_Bring To Front", lambda: self.arrange("front"))

@@ -1,0 +1,93 @@
+/* Paneless 2000 Internet Explorer: parts of the browser window that Firefox draws in its own look (menus: menus.css of Outlook Express) */
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+[ment2k-orig], :is(#menu_FilePopup, #menu_EditPopup, #menu_viewPopup, #menu_HelpPopup) > :not([ment2k-ie5]), #menu_ToolsPopup > :not([ment2k-ie5], #ment2k-internet-options) { display: none !important; }
+/* Favorites, Back and Forward lists: a 16px picture in front of the text, as in Internet Explorer */
+:is(#bookmarksMenuPopup, #bookmarksMenuPopup menupopup, #PlacesChevronPopup, #PlacesChevronPopup menupopup) > :is(xul|menuitem, xul|menu) > :is(.menu-text, .menu-highlightable-text) { margin-left: 24px !important; }
+:is(#bookmarksMenuPopup, #PlacesChevronPopup) :is(xul|menuitem, xul|menu).bookmark-item > .menu-icon, #bookmarksMenuPopup > xul|menu > .menu-icon { display: block !important; left: 4px !important; top: 0 !important; width: 16px !important; height: 16px !important; content: image-set(url("url.png") 1x, url("url@2.png") 2x) !important; }
+:is(#bookmarksMenuPopup, #PlacesChevronPopup) xul|menu.bookmark-item:not(#w2k) > .menu-icon { content: image-set(url("folder.png") 1x, url("folder@2.png") 2x) !important; }
+
+/* padlock in the status bar (second small pane, as in IE 5): shows Firefox's own verdict, a click opens Firefox's own site information */
+#ment2k-padlock { position: fixed !important; right: 156px !important; bottom: 1px !important; width: 20px !important; height: 18px !important; z-index: 2147483647 !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: 2px 1px !important; background-size: 16px 16px !important; appearance: none !important; border: 0 !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; }
+#ment2k-padlock > * { display: none !important; }
+#ment2k-padlock:not([state="secure"], [state="broken"]) { background-image: none !important; }
+#ment2k-padlock[state="secure"] { background-image: image-set(url("lock.png") 1x, url("lock@2.png") 2x) !important; }
+#ment2k-padlock[state="broken"] { background-image: image-set(url("lockbad.png") 1x, url("lockbad@2.png") 2x) !important; }
+:root:is([inFullscreen], [chromehidden~="status"]) #ment2k-padlock { display: none; }
+
+/* questions of a page (location, notifications, camera, saved passwords...) and Firefox's small panels: a Windows 2000 window. Words and buttons are Firefox's. */
+panel:is(#notification-popup, #editBookmarkPanel, #identity-popup, #permission-popup, #protections-popup, #trustpanel-popup, #downloadsPanel, #confirmation-hint, #PanelUI-popup, .cui-widget-panel) {
+  --panel-background: #d4d0c8 !important; --panel-background-color: #d4d0c8 !important; --panel-color: #000 !important; --panel-text-color: #000 !important; --panel-border-color: #404040 !important; --panel-border-radius: 0 !important; --panel-padding: 2px !important; --panel-shadow: inset 1px 1px 0 #fff !important; --panel-box-shadow: none !important;
+  --button-background-color: #d4d0c8 !important; --button-text-color: #000 !important; --button-border-radius: 0 !important; --button-background-color-primary: #d4d0c8 !important; --button-text-color-primary: #000 !important; --link-color: #00f !important; --border-radius-small: 0 !important; --border-radius-medium: 0 !important; --border-radius-large: 0 !important; --color-accent-primary: #0a246a !important; --focus-outline-color: #000 !important;
+  font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; color: #000 !important; }
+panel:is(#notification-popup, #editBookmarkPanel)::before { content: "Internet Explorer"; display: block; height: 18px; line-height: 18px; padding: 0 4px; margin: 2px 2px 0; color: #fff; font: bold 11px/18px "MENT2K Tahoma 11", Tahoma, sans-serif; background: linear-gradient(90deg, #0a246a, #a6caf0); }
+#editBookmarkPanel::before { content: "Add Favorite"; }
+panel:not(#PopupAutoComplete, #ctrlTab-panel) *:is(description, label, div, span, p, h1, h2, h3, strong, button, input, a) { font-family: "MENT2K Tahoma 11", Tahoma, sans-serif !important; font-size: 11px !important; border-radius: 0 !important; text-shadow: none; }
+.popup-notification-body-container { padding: 10px 11px !important; } .popup-notification-icon { width: 32px !important; height: 32px !important; }
+.panel-footer, .popup-notification-button-container { background: #d4d0c8 !important; padding: 0 11px 11px !important; gap: 6px !important; border: 0 !important; justify-content: flex-end !important; }
+panel :is(.footer-button, .popup-notification-button, .panel-footer > button, .panel-button, button.footer-button), panel button.panel-subview-footer-button {
+  appearance: none !important; box-sizing: border-box !important; flex: 0 0 auto !important; min-width: 75px !important; min-height: 23px !important; height: 23px !important; padding: 0 9px !important; margin: 0 !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; border-radius: 0 !important; background: #d4d0c8 !important; color: #000 !important; outline: none !important; box-shadow: inset -1px -1px 0 #808080 !important; font-weight: normal !important; }
+panel :is(.footer-button, .popup-notification-button)[default], panel .popup-notification-primary-button { border-color: #000 !important; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040, inset -2px -2px 0 #808080 !important; }
+panel :is(.footer-button, .popup-notification-button):hover:active { box-shadow: inset 0 0 0 1px #808080 !important; }
+panel :is(.footer-button, .popup-notification-button):focus-visible::after { content: ""; position: absolute; inset: 3px; border: 1px dotted #000; } panel :is(.footer-button, .popup-notification-button) { position: relative; }
+panel :is(.footer-button, .popup-notification-button)[disabled] { color: #808080 !important; text-shadow: 1px 1px 0 #fff !important; opacity: 1 !important; }
+panel input:is([type="text"], [type="password"], :not([type])) { appearance: none !important; height: 21px !important; min-height: 0 !important; padding: 2px 3px !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; background: #fff !important; color: #000 !important; outline: 0 !important; }
+panel :is(menulist, select) { appearance: none !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; height: 21px !important; min-height: 0 !important; background: #fff url("chrome://ment2k-oe/content/skin/ctl/combo.svg") no-repeat right 1px top 1px / 16px 17px !important; color: #000 !important; padding: 2px 19px 2px 4px !important; }
+#editBookmarkPanel :is(#editBookmarkPanelImage, #editBookmarkPanelInfoArea, #editBookmarkPanelFaviconContainer, #editBookmarkPanel_thumbnail, .panel-header) { display: none !important; }
+#editBookmarkPanel, #notification-popup { margin: 0 !important; }
+
+/* bars above the page (pop-up blocked, slow script, missing plug-in...) */
+:is(notification, notification-message, .notificationbox-stack notification-message), .notificationbox-stack { font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; }
+notification-message, moz-message-bar { --message-bar-background-color: #ffffe1 !important; --message-bar-text-color: #000 !important; --message-bar-border-radius: 0 !important; --message-bar-border-color: #808080 !important; --message-bar-icon-color: #000 !important; background: #ffffe1 !important; color: #000 !important; border: 0 !important; border-bottom: 1px solid #808080 !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+notification-message .container { border-radius: 0 !important; background: #ffffe1 !important; border: 0 !important; } notification-message .icon { fill: #000 !important; }
+.notification-button-container > button, .notification-button { appearance: none !important; min-width: 75px !important; height: 21px !important; min-height: 21px !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; box-shadow: inset -1px -1px 0 #808080 !important; background: #d4d0c8 !important; color: #000 !important; border-radius: 0 !important; font: inherit !important; font-weight: normal !important; padding: 0 8px !important; margin: 0 4px !important; }
+
+/* boxes that Firefox lays over the page (Hello / OK, sign-in, "leave page?"): caption, frame and grey face of a Windows 2000 dialog */
+.dialogStack > .dialogOverlay, .dialogOverlay { background: none !important; }
+.dialogBox { display: flex !important; flex-direction: column !important; align-items: stretch !important; border: 1px solid !important; border-color: #d4d0c8 #404040 #404040 #d4d0c8 !important; border-radius: 0 !important; background: #d4d0c8 !important; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080 !important; padding: 3px !important; margin-top: 60px !important; }
+.dialogBox::before { content: "Microsoft Internet Explorer"; display: block; height: 18px; padding: 0 4px; flex: none; color: #fff; font: bold 11px/18px "MENT2K Tahoma 11", Tahoma, sans-serif; background: linear-gradient(90deg, #0a246a, #a6caf0); }
+.dialogFrame { flex: 0 0 auto !important; overflow: hidden !important; border-radius: 0 !important; }
+
+/* list under the Address bar: white, thin black frame, one line for each address */
+.urlbarView { border-radius: 0 !important; background: #fff !important; border: 1px solid #000 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; inset-inline: 0 !important; width: 100% !important; }
+.urlbarView-results, .urlbarView-body-inner, .urlbarView-body-outer { padding: 0 !important; margin: 0 !important; border: 0 !important; } .urlbarView-row { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+.urlbarView-row-inner { padding: 1px 3px !important; min-height: 16px !important; border-radius: 0 !important; } .urlbarView-row[label]::before, .urlbarView-row::before { display: none !important; } .urlbarView-row[label] { margin-block-start: 0 !important; }
+.urlbarView-favicon { width: 16px !important; height: 16px !important; margin: 0 5px 0 0 !important; content: image-set(url("url.png") 1x, url("url@2.png") 2x) !important; } .urlbarView :is(.urlbarView-title, .urlbarView-url, .urlbarView-action, strong) { font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; }
+.urlbarView-row:is([selected], :hover) > .urlbarView-row-inner, .urlbarView-row-inner[selected] { background: #0a246a !important; color: #fff !important; } .urlbarView-row:is([selected], :hover) * { color: #fff !important; } .urlbarView-url { color: #000 !important; }
+
+/* Favorites and History bars: the caption line of an Explorer bar */
+#sidebar-header { height: 21px !important; min-height: 21px !important; padding: 0 2px 0 5px !important; margin: 0 !important; background: #d4d0c8 !important; border: 0 !important; border-bottom: 1px solid #808080 !important; box-shadow: 0 1px 0 #fff !important; box-sizing: border-box !important; }
+#sidebar-switcher-target { appearance: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; pointer-events: none !important; min-height: 0 !important; } :is(#sidebar-icon, #sidebar-switcher-arrow) { display: none !important; } #sidebar-title { font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; margin: 0 !important; padding: 0 !important; }
+#sidebar-close, #sidebar-header .close-icon { appearance: none !important; width: 15px !important; height: 14px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 1px !important; border: 0 !important; background: url("chrome://ment2k-oe/content/skin/ctl/close.svg") no-repeat center !important; list-style-image: none !important; outline: 0 !important; } #sidebar-close > * { display: none !important; }
+#sidebar-close:hover { box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080 !important; } #sidebar { background: #fff !important; }
+
+/* A page that asked for something keeps its picture in the Address bar, so the question can be opened again. Internet Explorer 5 had no such place, but without
+ * it a question that was put off could not be answered, and the question would cover the toolbar. Shown only while there is one. */
+#urlbar #identity-box:has(> #notification-popup-box:not([hidden]) > [showing]) { display: flex !important; background: none !important; margin: 0 2px 0 0 !important; padding: 0 !important; order: -1 !important; }
+#urlbar #identity-box > #notification-popup-box:not([hidden]):has(> [showing]) { display: flex !important; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; height: 16px !important; min-height: 0 !important; }
+#urlbar #identity-box > :not(#notification-popup-box) { display: none !important; }
+#urlbar #notification-popup-box > .notification-anchor-icon { width: 16px !important; height: 16px !important; padding: 0 !important; margin: 0 !important; fill: #000 !important; fill-opacity: 1 !important; border-radius: 0 !important; background: none !important; }
+#notification-popup .panel-footer { background: #d4d0c8 !important; display: flex !important; flex-direction: row !important; }
+#main-button { appearance: none !important; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: 23px !important; outline: 0 !important; }
+.button-background { box-sizing: border-box !important; min-width: 75px !important; min-height: 23px !important; height: 23px !important; padding: 0 9px !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; border-radius: 0 !important; box-shadow: inset -1px -1px 0 #808080 !important; background: #d4d0c8 !important; color: #000 !important; outline: none !important; justify-content: center !important; }
+.button-background * { font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; font-weight: normal !important; color: #000 !important; }
+#main-button[disabled] .button-background * { color: #808080 !important; text-shadow: 1px 1px 0 #fff !important; }
+#main-button:active .button-background { box-shadow: inset 1px 1px 0 #808080 !important; }
+#main-button:focus-visible .button-background { outline: 1px dotted #000 !important; outline-offset: -4px !important; }
+#notification-popup moz-button { height: 23px !important; box-sizing: content-box !important; border: 1px solid transparent !important; } #notification-popup moz-button.popup-notification-primary-button { border-color: #000 !important; }
+#notification-popup .checkbox-check, .popup-notification-checkbox > .checkbox-check { appearance: none !important; width: 13px !important; height: 13px !important; min-width: 13px !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; border-radius: 0 !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; background: #fff none no-repeat center !important; margin: 0 4px 0 0 !important; }
+.popup-notification-checkbox[checked] > .checkbox-check { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v3h-1zM1 3h1v3h-1zM2 4h1v3h-1zM3 3h1v3h-1zM4 2h1v3h-1zM5 1h1v3h-1zM6 0h1v3h-1z'/%3E%3C/svg%3E") !important; }
+#editBookmarkPanel, #identity-popup, #trustpanel-popup { appearance: none !important; }
+.urlbarView-type-icon, .urlbarView-button, .urlbarView-row-buttons { display: none !important; }
+.dialogBox[sizeto="limitheight"] { height: auto !important; max-height: none !important; }
+#notification-popup .panel-footer { padding-bottom: 11px !important; }
+/* the row was as high as Firefox's own box; ours has a caption */
+.dialogOverlay:has(> .dialogBox[sizeto="limitheight"]) { grid-template-rows: auto !important; align-content: start !important; } .dialogBox[sizeto="limitheight"] { overflow: hidden !important; }
+
+/* the list a drop-down list of a page opens: a white list with a 1px black frame, not a menu. Always black on white: menus.css takes the page's
+ * colours off the items, so the page's own background may not stay behind them either */
+#ContentSelectDropdown > xul|menupopup { max-height: 180px !important; font: 13.333px Arial, "Liberation Sans", sans-serif !important; --panel-background-color: #fff !important; --panel-box-shadow: inset 0 0 0 1px #000 !important; --panel-padding: 1px !important; --panel-padding-block: 1px !important; --content-select-background-image: none !important; }
+#ContentSelectDropdown > xul|menupopup > :is(xul|menuitem, xul|menucaption) { height: auto !important; min-height: 16px !important; line-height: normal !important; }
+#ContentSelectDropdown > xul|menupopup > :is(xul|menuitem, xul|menucaption) > :is(.menu-text, .menu-highlightable-text, label) { margin: 0 4px 0 2px !important; padding: 0 !important; line-height: normal !important; }
+#ContentSelectDropdown > xul|menupopup > xul|menuitem[indented] > :is(.menu-text, .menu-highlightable-text) { margin-inline-start: 18px !important; }
+#ContentSelectDropdown > xul|menupopup > xul|menucaption { appearance: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; color: #000 !important; font: italic bold 13.333px Arial, "Liberation Sans", sans-serif !important; }
+#ContentSelectDropdown > xul|menupopup > :is(xul|menuitem, xul|menucaption) > .menu-icon, #ContentSelectDropdown > xul|menupopup > xul|menuitem::before { display: none !important; }

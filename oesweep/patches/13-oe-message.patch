@@ -1,0 +1,16 @@
+--- a/rootfs/usr/share/ment2k/oe/skin/message.css
++++ b/rootfs/usr/share/ment2k/oe/skin/message.css
+@@ -31,3 +31,13 @@
+ .oe-notice > i { flex: none; width: 16px; height: 16px; margin-right: 6px; background: image-set(url("art/list.png") 1x, url("art/list@2.png") 2x) calc(var(--n, 39) * -16px) 0 no-repeat; } .oe-notice[data-value="draftMsgContent"] > i { --n: 27; }
+ .oe-notice.warn > i { background: image-set(url("art/misc.png") 1x, url("art/misc@2.png") 2x) -112px 0 no-repeat; }
+ #findToolbar { background: var(--face) !important; border-top: 1px solid var(--hilite) !important; }
++/* signed and encrypted: ribbon and padlock of msoeres.dll, "Security:" line, details (modules/82-security.sys.mjs) */
++.oe-secbtn { appearance: none !important; position: absolute !important; top: 3px !important; width: 30px !important; height: 30px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
++  background: image-set(url("art/hdr-cold.png") 1x, url("art/hdr-cold@2.png") 2x) calc(var(--n) * -30px) 0 no-repeat !important; }
++.oe-secbtn:is(:hover, [open]) { background-image: image-set(url("art/hdr-hot.png") 1x, url("art/hdr-hot@2.png") 2x) !important; }
++#messageSecurityPanel { appearance: none !important; --panel-border-radius: 0px !important; --panel-background: #d4d0c8 !important; --panel-color: #000 !important; --panel-shadow: none !important; margin: 0 !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; color: #000 !important; }
++[part="content"] { border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; border-radius: 0 !important; box-shadow: inset -1px -1px 0 #808080 !important; background: #d4d0c8 !important; margin: 0 !important; padding: 4px !important; }
++#messageSecurityPanel * { font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; color: #000 !important; border-radius: 0 !important; background-color: transparent !important; text-shadow: none !important; letter-spacing: normal !important; } #messageSecurityPanel :is(h3, h3 *, #signatureLabel, #encryptionLabel, .message-security-label) { font-weight: bold !important; }
++#messageSecurityPanel, .security-panel-body, .message-security-body { max-height: none !important; overflow: visible !important; }
++#messageSecurityPanel :is(.message-security-header) { border: 0 !important; padding: 4px 6px !important; } #messageSecurityPanel .message-security-body { padding: 2px 6px 6px !important; }
++#messageSecurityPanel :is(button, .button) { appearance: none !important; min-width: 75px !important; min-height: 23px !important; padding: 2px 8px !important; margin: 3px !important; background: #d4d0c8 !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; box-shadow: inset -1px -1px 0 #808080 !important; }

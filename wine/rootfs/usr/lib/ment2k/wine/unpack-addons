@@ -1,0 +1,50 @@
+#!/bin/bash
+# unpack-addons - turn the Wine Mono / Wine Gecko .msi files in /usr/share/wine into Wine's "shared
+# install" folders (run once, as root, at image build time from chroot-setup.sh):
+#   /usr/share/wine/mono/wine-mono-<ver>/            (Wine loads the runtime from here)
+#   /usr/share/wine/gecko/wine-gecko-<ver>-x86[_64]/ (mshtml loads Gecko from here)
+# Every user's prefix then needs no copy of them: ~/.wine stays about 1.2 GB instead of 1.9 GB, and
+# setup is quicker. The folders are made by Wine itself from these same files: a throw-away prefix
+# installs each .msi silently (msiexec /qn, no display), and the installed tree is copied out. An
+# .msi whose folder could not be made is kept, so prefixes still get that add-on the old way.
+# The throw-away prefix needs about 2 GB in $TMPDIR (default /var/tmp: on disk, unlike a tmpfs /tmp).
+#   ADDONS_DIR=/usr/share/wine (default)
+set -u
+D=${ADDONS_DIR:-/usr/share/wine}
+shopt -s nullglob
+msis=("$D"/mono/wine-mono-*-x86.msi "$D"/gecko/wine-gecko-*-x86_64.msi "$D"/gecko/wine-gecko-*-x86.msi)
+[ ${#msis[@]} -gt 0 ] || exit 0
+command -v wine >/dev/null || { echo "unpack-addons: wine missing" >&2; exit 1; }
+WS=$(command -v wineserver || echo /usr/lib/x86_64-linux-gnu/wine/wineserver)
+
+T=$(mktemp -d "${TMPDIR:-/var/tmp}/unpack-addons.XXXXXX") || exit 1
+unset TMPDIR    # Wine 10 run as root aborts at once ("free(): invalid pointer") when TMPDIR is set
+trap '"$WS" -k >/dev/null 2>&1; rm -rf "$T"' EXIT
+export HOME=$T WINEPREFIX=$T/pfx WINEARCH=win64 WINEDEBUG=-all
+# wineboot must not install the add-ons itself (it would look for them right here)
+export WINEDLLOVERRIDES="mscoree=;mshtml=;winemenubuilder.exe=d"
+env -u DISPLAY -u WAYLAND_DISPLAY wineboot -i >/dev/null 2>&1
+"$WS" -w
+[ -d "$WINEPREFIX/drive_c/windows/system32" ] || { echo "unpack-addons: no prefix" >&2; exit 1; }
+C=$WINEPREFIX/drive_c/windows
+rc=0
+for m in "${msis[@]}"; do
+  b=$(basename "$m" .msi)
+  env -u DISPLAY -u WAYLAND_DISPLAY wine msiexec /i "$(winepath -w "$m")" /qn >/dev/null 2>&1; ok=$?
+  "$WS" -w
+  case $b in
+    wine-mono-*)          src=$C/mono/mono-2.0;  dst=$D/mono/${b%-x86} ;;
+    wine-gecko-*-x86_64)  v=${b#wine-gecko-}; v=${v%-x86_64}; src=$C/system32/gecko/$v/wine_gecko; dst=$D/gecko/$b ;;
+    wine-gecko-*-x86)     v=${b#wine-gecko-}; v=${v%-x86};    src=$C/syswow64/gecko/$v/wine_gecko; dst=$D/gecko/$b ;;
+    *) continue ;;
+  esac
+  # msiexec must have succeeded (a full disk leaves a half-installed tree behind); the copy is
+  # made beside the target and renamed, so a half copy never looks like a shared install
+  if [ "$ok" = 0 ] && [ -d "$src" ] && [ -n "$(ls -A "$src")" ] && rm -rf "$dst.new" && mkdir -p "$dst.new" \
+     && cp -a "$src/." "$dst.new/" && chmod -R u+rwX,go+rX,go-w "$dst.new" && rm -rf "$dst" && mv "$dst.new" "$dst"; then
+    rm -f "$m"; echo "unpack-addons: $dst"
+  else
+    rm -rf "$dst.new"; echo "unpack-addons: kept $m (msiexec rc=$ok, tree $src)" >&2; rc=1
+  fi
+done
+exit $rc

@@ -1,0 +1,14 @@
+[Unit]
+Description=Windows 2000: security updates for Outlook Express (Thunderbird from Mozilla)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/opt/thunderbird/application.ini
+ConditionPathExists=!/cdrom/casper
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ment2k-oe-update
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=1h

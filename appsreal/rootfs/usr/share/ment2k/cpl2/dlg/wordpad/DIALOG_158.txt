@@ -1,0 +1,7 @@
+DIALOG 0,0 280x86 style=58c00040 title='Options' font=MS Shell Dlg 8
+  BUTTON             id=1022          7,   7  264x53   style=50000007 ex=00000000 'Measurement units'
+  BUTTON             id=1024         13,  21   54x10   style=50020009 ex=00000000 '&Inches'
+  BUTTON             id=1025         74,  21   68x10   style=50000009 ex=00000000 '&Centimeters'
+  BUTTON             id=1026         13,  39   54x10   style=50000009 ex=00000000 '&Points'
+  BUTTON             id=1027         74,  39   68x10   style=50000009 ex=00000000 'Pica&s'
+  BUTTON             id=1029          7,  66  106x10   style=50010003 ex=00000000 'Automatic &word selection'

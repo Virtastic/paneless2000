@@ -1,0 +1,166 @@
+ 4450 Network Identification Wizard
+ 4451 Workgroup
+ 4456 Access Level
+ 4457 You can decide the user's level of access to this computer.
+ 4458 Connecting to the Network
+ 4459 What kind of network do you use?
+ 4460 A workgroup is a group of computers that share files and resources.
+ 4461 Network Information
+ 4462 Gather domain and account information before you proceed.
+ 4463 Computer Domain
+ 4464 Your computer must also belong to a domain.
+ 4465 User Account and Domain Information
+ 4466 A user account gives you access to files and resources on a network.
+ 4467 bla
+ 4468 bla
+ 4470 bla
+ 4471 An account for this computer has been found in the domain "%1". \n\n Would you like to use this?
+ 4475 Users of This Computer
+ 4476 Who can log on to this computer?
+ 4477 Connecting to the Network
+ 4478 How do you use this computer?
+ 4479 Windows cannot find an account for your computer on the %1 domain.\n\nType your computer name and computer domain. (The computer domain might not be the same as the user account domain to which you log on.)
+ 4480 You have successfully completed the Network Identification Wizard.\n\nYour computer must be restarted in order for these changes to take effect.\n\nTo close this wizard and restart your computer, click Finish.
+ 4481 You have successfully completed the Network Identification Wizard.\n\nTo close this wizard, click Finish.
+ 4482 The changes made require the computer to be restarted.
+12001 An error occurred in network provider %1.  Error %2: %3
+12002 There are no network connections to disconnect.
+12003 Cannot change your save connections setting.
+12004 An error occurred while reconnecting %1 to %2\n\n%3 %4: %5\n\nThis connection has not been restored.
+12005 An error occurred while reconnecting %1 to %2
+12006 %3 %4: %5
+12007 Cannot change your expand logon domain setting.
+12008 Invalid Name
+12009 The user account %1 cannot be added to the local group %2.
+12010 The user account '%1' (in domain '%2') does not exist.\n\nPlease check the name and domain and try again.
+12011 Failed to join the workgroup '%1'. 
+12012 The system could not find a computer in your domain that matches the name you specified.\n\nYou can change or correct the name of the computer or domain.
+12013 The system could not log you on.  Make sure your user name and domain are correct, then type your password again.  Letters in passwords must be typed using the correct case.  \n\nMake sure that Caps Lock is not accidentally on.
+12014 The passwords you typed do not match.  Type the password for this account in both text boxes.
+12015 The domain name "%1" is either invalid or does not exist.
+12051 Browse Network
+12052 Browse Network Printer
+12053 Map Network Drive
+12054 Connect Network Printer
+12055 Disconnect Network Drive
+12056 Disconnect Network Printer
+12057 &Drive:
+12058 Pri&nter:
+12059 &Shared Directories:
+12060 &Shared Printers:
+12061 (none)
+12062 There are currently files open on this device. If you do not close the files before disconnecting from the network device, data may be lost.  Do you want to disconnect the device anyway?
+12063 The device %1 is already connected to %2. Do you wish to replace the current connection with %3?
+12064 There are currently files open on %1 (connected to %2). If you do not close the files before disconnecting from the network device, data may be lost.  Do you want to disconnect the device anyway?
+12065 The device %1 is already connected to %2, and is set to reconnect at logon. Do you want to overwrite this connection with %3?
+12066 The device %1 is already connected to %2.
+12067 network.hlp
+12068 You last connected to this computer as
+12069 No password supplied.
+12070 Working...
+12100 Map Network Drive
+12101 Welcome
+12102 Select Folder
+12103 No Folders Listed
+12104 Completion
+12108 These are the shared folders on %1.  Select the one you want, and then click Next.
+12109 No shared folders are currently available for %1.  To look elsewhere, click OK.
+12110 You are ready to connect to %1.
+12111 Close
+12120 Windows
+12121 There are currently open files on this device.  If you do not close the files before disconnecting from the network device, data may be lost.  Do you want to disconnect the device anyway?
+12122 The device %1 is already connected to %2.  Do you wish to replace the current connection with %3?
+12123 The device %1 has a remembered connection to %2.  Do you wish to replace the current connection with %3?
+12124 The network path %1 could not be found.
+12125 The network provider is currently busy.  Please try again later.
+12126 The drive could not be mapped because no network was found.
+12127 An unexpected error has occurred.
+12140 Folder
+12141 Comment
+12150 Windows cannot access %1 as %2 due to the following error:
+12151 %1 on %2
+12152 Verdana Bold
+12153 12
+12154 Cannot Find Folder
+12155 The folder you entered does not appear to be valid. Please choose another.
+12156 By default, you will connect to the network folder as %1. To connect as another user, enter their user name and password below.
+12157 An unexpected error has occurred and the specified network place could not be added.
+12158 (none)
+12159 The name you entered for this network place is not valid.
+12161 Server Name
+12162 Comment
+12163 %1 on %2
+12164 The open files or folders on this device could not be closed automatically. Close these files or folders and try again.
+12165 Adds, removes, or changes properties for users including user passwords.
+12166 Add User Wizard
+12167 Verdana Bold
+12168 12
+12169 User Name
+12170 Domain
+12171 Group
+12174 %1
+12175 %1
+12176 Full Name: %1,\nComment: %2
+12177 The password and the confirmation you typed do not match. You need to retype this information.
+12178 You must enter a user name to continue.
+12179 Administrators
+12180 The network user name you entered does not appear to be valid. Please type a valid user name or click browse... to search for a network user.
+12181 You have chosen to remove %1 from this computer's user list. %1 will no longer be allowed to use this computer.\n\nAre you sure you want to remove %1?
+12182 Users and Passwords
+12183 The user %1 could not be removed.\n
+12184 The specified user could not be found.
+12185 Password for %1
+12186 To change the password for %1, click Set Password.
+12187 An unexpected error has occurred while trying to add the user.
+12188 The user %1 could not be added because this user already has permission to use this computer.
+12189 The user name and domain name you entered may be wrong or the password may be incorrect for the specified user. Do you want to try again?
+12190 Error accessing user properties.
+12191 The user %1 could not be added because a group exists with the same name.
+12195 To change your password, press Ctrl-Alt-Del and select Change Password.
+12196 You cannot change the password for %1.
+12197 You must be a member of the Administrators group on this computer to open the Users and Passwords control panel.  You are logged in as %1, which is not a member of the Administrators group.
+12198 User Options could not be started with the supplied user information.\nEnsure that the supplied user information identifies an Administrator on this computer.
+12199 The supplied password does not meet the requirements for passwords on this computer.\nIt may be too short, too long, or too simple.
+12200 The full name for %1 could not be updated.
+12201 The group membership for %1 could not be updated.
+12202 The password for %1 could not be set.
+12203 The user name for %1 could not be changed.
+12204 The description for %1 could not be changed.
+12205 The user %1 could not be added because the supplied password does not meet the requirements for passwords on this computer.\nIt may be too short, too long, or too simple.
+12206 Administrator
+12207 <A>Click here</A> to create a shortcut to a FTP or HTTP folder.
+12208 <A>Hide</A> advanced connection options.
+12209 <A>Show</A> advanced connection options.
+12210 Select a shared network folder
+12211 <A>Find</A> a shared folder in the Active Directory.
+12212 The Add Network Place wizard could not be launched due to an unexpected error.
+12213 Attempting to connect to %1...
+12214 The network folder specified is currently mapped using a different user name and password.\nTo connect using a different user name and password, first disconnect any existing mappings to this network share.
+12215 Power Users
+12216 Users
+12217 Guests
+12218 User Account
+12219 You can add a user to this computer.
+12220 What level of access do you want to grant %1?
+12221 Add Network Place Wizard
+12222 The user %1 could not be added to the %2 group because %1 does not exist.
+12223 \\server\share   (shared folder)\nhttp://webserver/share   (Web folder)\nftp://ftp.microsoft.com   (FTP site)
+12224 Examples:
+12225 The friendly name you entered is invalid. Friendly names can not contain any of the following characters:\n  * + , / : ; < = > ? [ \ ] | "
+12226 The network place was created successfully but its friendly name could not be set. The network place was instead created with a default name.
+12227 The network place could not be added because the following error has occurred:\n\n%1
+12228 The mapped network drive could not be created because the following error has occurred:\n\n%1
+12229 Your computer could not be joined to the domain because the following error has occurred:\n\n%1
+12230 Your computer was joined to the domain using your computer's old name because the following error has occurred:\n\n%1
+12231 Another computer in the domain is already using the specified new computer name.
+12232 The user could not be added because the following error has occurred:\n\n%1
+12233 You have made changes to your user account. You must log off and log back on for these changes to take effect.\n\nDo you want to log off now?
+12234 Users and Passwords
+12235 The user could not be created because the following error has occurred:\n\n%1
+12236 The user %1 could not be granted Standard user access because %1 does not exist.
+12237 The user %1 could not be granted Restricted user access because %1 does not exist.
+12238 The computer name you entered can not be used because:\n\n%1
+12239 The name "%1" can not be used because a network place named "%1" already exists.\n\nType another name for this network place.
+12240 The user name you entered is invalid. User names can not contain any of the following characters:\n  * + , / : ; < = > ? [ \ ] |
+12241 The workgroup name "%1" is invalid.
+12242 Windows cannot access %1 due to the following error:

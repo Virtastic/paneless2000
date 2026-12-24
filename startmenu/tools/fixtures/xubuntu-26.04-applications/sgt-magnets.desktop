@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Magnets
+Comment=Magnet-placing puzzle
+Exec=sgt-magnets
+Icon=sgt-magnets
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Guess
+Comment=Combination-guessing puzzle
+Exec=sgt-guess
+Icon=sgt-guess
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,4 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Add Network Place Wizard' font=MS Shell Dlg 8
+  STATIC             id=4211  100,   7  187x20   style=50020000 ex=00000000 'Static'
+  SysListView32      id=4213  100,  33  187x64   style=50818055 ex=00000000 'Folder List'
+  STATIC             id=65535   0,   0   82x157  style=5000000e ex=00000000 ''

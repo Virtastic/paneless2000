@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Volume and Power Meter (notification area)
+Exec=ment2k-tray
+OnlyShowIn=XFCE;
+NoDisplay=true

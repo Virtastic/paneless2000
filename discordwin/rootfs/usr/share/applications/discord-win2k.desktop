@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Discord
+Comment=Talks with your friends and servers by text, voice and video.
+Exec=/usr/local/bin/ment2k-discord
+TryExec=/usr/local/bin/ment2k-discord
+Icon=ment2k-discord
+Terminal=false
+StartupNotify=true
+StartupWMClass=Discord
+Categories=Network;InstantMessaging;
+X-MENT2K-StartMenu=Programs

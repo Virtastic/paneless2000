@@ -1,0 +1,31 @@
+--- a/fonts/rootfs/usr/local/bin/ment2k-hidpi
++++ b/fonts/rootfs/usr/local/bin/ment2k-hidpi
+@@ -89,10 +89,13 @@
+ xs /Xft/DPI int 96                       # logical DPI; GTK multiplies by the window scale
+ xs /Gtk/CursorThemeName string Chicago95_Standard_Cursors
+ xs /Gtk/CursorThemeSize int $((32 * S))  # Win2K 32x32 cursors, nearest-doubled at 2x
+-# Font policy lives in fontconfig (per size). The xsettings must *allow* smoothing,
+-# otherwise cairo forces it off even where Win2K smoothed (>= 17 px, gasp); fontconfig
+-# turns it off for every UI size. Sub-pixel (ClearType) never existed in Win2K.
+-xs /Xft/Antialias int 1
++# Font policy lives in fontconfig (per size). Antialias -1 = "not set": GTK then leaves
++# the cairo antialias mode at DEFAULT, so fontconfig alone decides (no smoothing at UI
++# sizes, grey smoothing >= 17 px as Win2K's gasp). 0 would force it off everywhere; 1 makes
++# Firefox/Thunderbird (Gecko) smooth everything: Gecko applies the GTK screen font options
++# over fontconfig's per-size answer (iefonts/). GTK/Pango output is identical for 1 and -1.
++# Sub-pixel (ClearType) never existed in Win2K.
++xs /Xft/Antialias int -1
+ xs /Xft/Hinting int 1
+ xs /Xft/HintStyle string hintfull
+ xs /Xft/RGBA string none
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -222,7 +222,7 @@
+        -e 's|name="IconThemeName" type="string" value="[^"]*"|name="IconThemeName" type="string" value="Win2K"|' \
+        -e 's|name="CursorThemeName" type="string" value="[^"]*"|name="CursorThemeName" type="string" value="Chicago95_Standard_Cursors"|' \
+        -e 's|name="FontName" type="string" value="[^"]*"|name="FontName" type="string" value="Tahoma 8"|' \
+-       -e 's|name="Antialias" type="int" value="[^"]*"|name="Antialias" type="int" value="1"|' \
++       -e 's|name="Antialias" type="int" value="[^"]*"|name="Antialias" type="int" value="-1"|' \
+        -e 's|name="RGBA" type="string" value="[^"]*"|name="RGBA" type="string" value="none"|' \
+        -e 's|name="Lcdfilter" type="string" value="[^"]*"|name="Lcdfilter" type="string" value="lcdnone"|' \
+        -e 's|name="CursorThemeSize" type="int" value="[^"]*"|name="CursorThemeSize" type="int" value="32"|' \

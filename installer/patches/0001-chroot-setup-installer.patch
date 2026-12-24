@@ -1,0 +1,19 @@
+--- a/chroot-setup.sh	2026-12-22 01:40:07.172747228 -0500
++++ b/chroot-setup.sh	2026-12-22 01:40:07.185727272 -0500
+@@ -296,6 +296,16 @@
+ apt-get "${APT[@]}" purge -y apport apport-gtk apport-core-dump-handler whoopsie >/dev/null 2>&1 || true
+ [ -f /etc/default/apport ] && sed -i 's/^enabled=.*/enabled=0/' /etc/default/apport
+ 
++log "Windows 2000 Setup: installer launcher, Win2K welcome page, installer whitelabel (installer/)"
++# Runs BEFORE branding: branding's ubuntu-desktop-bootstrap .desktop is copied with cp -n, so ours wins.
++cp -a "$S/installer/rootfs/." /
++chmod 755 /usr/local/bin/ment2k-setup /usr/local/lib/ment2k/installer/setup-welcome.py \
++          /usr/local/lib/ment2k/installer/setup-launcher-user
++chmod 644 /etc/systemd/system/ment2k-installer-branding.service
++systemctl enable ment2k-installer-branding.service >/dev/null   # live-only (ConditionPath*), inert when installed
++gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
++python3 -m py_compile /usr/local/lib/ment2k/installer/setup-welcome.py || true
++
+ # Branding runs LAST: its .desktop fallbacks use cp -n so every other workstream's files win.
+ log "Branding: Windows 2000 names, folders, drive letters, winver (presentation only)"
+ BR="$S/branding/rootfs"

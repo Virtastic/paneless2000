@@ -1,0 +1,69 @@
+--- a/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py	2026-12-22 01:43:06.652330692 -0500
++++ b/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py	2026-12-22 01:43:36.717597084 -0500
+@@ -15,9 +15,30 @@
+ import gi
+ 
+ gi.require_version("Gtk", "3.0")
+-from gi.repository import Gtk  # noqa: E402
++gi.require_version("Gdk", "3.0")
++from gi.repository import Gdk, GdkPixbuf, Gtk  # noqa: E402
+ 
+ LAST = os.path.join(os.path.expanduser("~"), ".config", "ment2k", "shutdown-last")
++HELP = 99                              # after Cancel, like Win2K (RESPONSE_HELP goes left)
++ART = "/usr/share/ment2k/security"     # msgina banner + stripe (security/), 411 px wide
++
++
++def banner(widget):
++    """Win2K's Shut Down Windows opens with the msgina "Windows 2000 Professional" banner
++    (411x72) and its 5 px stripe, flush with the frame. Native 2x art on HiDPI."""
++    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
++    scale = max(1, widget.get_scale_factor())
++    for name in ("banner-small", "stripe"):
++        path = "%s/%s-%dx.png" % (ART, name, 2 if scale >= 2 else 1)
++        try:
++            pb = GdkPixbuf.Pixbuf.new_from_file(path)
++        except Exception:
++            continue
++        surf = Gdk.cairo_surface_create_from_pixbuf(pb, 2 if scale >= 2 else 1, None)
++        img = Gtk.Image.new_from_surface(surf)
++        img.set_halign(Gtk.Align.START)
++        box.pack_start(img, False, False, 0)
++    return box
+ 
+ 
+ def login1_can(method):
+@@ -87,8 +108,13 @@
+     keys = [o[0] for o in opts]
+     d = base_dialog("Shut Down Windows")
+     d.set_icon_name("system-shutdown")
++    d.set_border_width(0)
++    css = Gtk.CssProvider()            # banner flush with the frame
++    css.load_from_data(b"dialog { -GtkDialog-content-area-border: 0; }")
++    d.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+     area = d.get_content_area()
+     area.set_spacing(8)
++    area.pack_start(banner(d), False, False, 0)
+ 
+     row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+     row.set_border_width(8)
+@@ -121,10 +147,19 @@
+     area.pack_start(row, True, True, 0)
+     d.add_button("OK", Gtk.ResponseType.OK)
+     d.add_button("Cancel", Gtk.ResponseType.CANCEL)
++    d.add_button("Help", HELP)
++    d.get_action_area().set_border_width(8)
+     d.set_default_response(Gtk.ResponseType.OK)
+     d.show_all()
+     combo.grab_focus()
+-    resp = d.run()
++    while True:
++        resp = d.run()
++        if resp != HELP:
++            break
++        try:    # Win2K: Help opens the "Shutting down your computer" topic; dialog stays
++            subprocess.Popen(["ment2k-help"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++        except OSError:
++            pass
+     k = combo.get_active_id()
+     d.destroy()
+     if resp != Gtk.ResponseType.OK or not k:

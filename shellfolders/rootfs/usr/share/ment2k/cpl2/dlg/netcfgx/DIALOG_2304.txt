@@ -1,0 +1,5 @@
+DIALOG 0,0 212x63 style=90c800c0 title='TCP/IP DNS Server' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   7   84x8    style=50020000 ex=00000000 '&DNS server:'
+  SysIPAddress32     id=1055    7,  18   83x12   style=50010080 ex=00000000 ''
+  BUTTON             id=1     101,  42   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     155,  42   50x14   style=50010000 ex=00000000 'Cancel'

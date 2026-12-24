@@ -1,0 +1,5 @@
+DIALOG 0,0 190x62 style=80c800c0 title='Save Scheme' font=MS Shell Dlg 8
+  STATIC             id=1701     7,   7   90x8    style=50020000 ex=00000000 'Save this power scheme as:'
+  EDIT               id=1700     7,  18  176x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1       79,  40   50x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2      133,  40   50x14   style=50010000 ex=00000000 'Cancel'

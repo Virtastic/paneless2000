@@ -1,0 +1,3 @@
+#!/bin/sh
+# MENT2K pkginstall shim: Software Updater -> Windows Update (everyday/).
+exec /usr/local/bin/ment2k-windowsupdate --updates

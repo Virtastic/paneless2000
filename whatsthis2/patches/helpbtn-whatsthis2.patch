@@ -1,0 +1,149 @@
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
+@@ -99,9 +99,10 @@
+     widget._ment2k_help = text
+ 
+ 
+-def _help_for(widget):
++def _help_for(widget, pos=None):
+     """set_help() text, else the original Win2K text, else a tooltip. May return
+-    ment2k_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...]."""
++    ment2k_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...].
++    pos: click point in widget coordinates (list/tree items have their own Win2K text)."""
+     w = widget
+     while w is not None:
+         t = getattr(w, "_ment2k_help", None)
+@@ -111,7 +112,10 @@
+             break
+         w = w.get_parent()
+     if ment2k_whatsthis:
+-        t = ment2k_whatsthis.lookup(widget)
++        try:
++            t = ment2k_whatsthis.lookup(widget, pos)
++        except TypeError:                # older ment2k_whatsthis without item support
++            t = ment2k_whatsthis.lookup(widget)
+         if t is not None:
+             return t
+     w = widget
+@@ -153,11 +157,15 @@
+     """Win2K WinHelp context popup (measured on Microsoft's Win2K Mouse Properties capture):
+     #ffffe1 box, 1px black border + 1px #c0c0c0 inner line, text inset 18/8/9/8 px, and a 6px
+     50% checkerboard shadow right and bottom, offset 6px: drawn as real holes via the window
+-    shape, so the desktop shows through exactly like Win2K's dithered shadow."""
++    shape, so the desktop shows through exactly like Win2K's dithered shadow.
++    Colour: #ffffe1 (COLOR_INFOBK) is right, not white: the MS Win2K capture is a 23-level greyscale GIF
++    (#ffffe1 and white both quantize to 255), while the Sams Win2K book scan (whatsthis2/refs) shows the popup
++    at 241 next to a white field at 254, which is #ffffe1 run through the same greyscale conversion."""
+     SH = 6                               # shadow size and offset
+     PAD = (18, 5, 9, 7)                  # left, top, right, bottom inside the 2px border (top/bottom
+                                          # re-measured with 15 px lines on the 2-line Mouse capture: box 44 px)
+     WRAP = 245                           # max text width: Win2K wraps "...moves on | your screen." (refs: 232 <= w < 256)
++    PARA = 5                             # WinHelp popup paragraphs are \\sb75 (75 twips = 5 px) apart
+ 
+     def __init__(self, parent, text):
+         super().__init__(type=Gtk.WindowType.POPUP)
+@@ -166,20 +174,23 @@
+         images = []
+         if isinstance(text, (list, tuple)):          # [text, bitmap...]: WinHelp {bmc} inline bitmaps
+             text, images = text[0], list(text[1:])
+-        self.layout = self.create_pango_layout(text)
+-        self.layout.set_font_description(Pango.FontDescription("Tahoma 8"))
+-        self.layout.set_wrap(Pango.WrapMode.WORD)
+-        self.layout.set_width(self.WRAP * Pango.SCALE)
+-        self.inline = []                             # (byte index, pixbuf)
+-        attrs = Pango.AttrList()
+-        # WinHelp popup topics use exact line spacing \\sl-235; Win2K's capture shows a 15 px line pitch
+-        lh = Pango.attr_line_height_new_absolute(15 * Pango.SCALE)
+-        attrs.insert(lh)
+-        if images and ment2k_whatsthis:
+-            b = text.encode()
+-            idx = [i for i in range(len(b)) if b[i:i + 3] == "\ufffc".encode()]
+-            for i, name in zip(idx, images):
+-                pb = ment2k_whatsthis.image(name)
++        # one Pango layout per WinHelp paragraph (\\par), stacked PARA px apart (Pango has no space-before)
++        self.paras = []                              # (layout, [(byte index, pixbuf)], y)
++        images = list(images)
++        y = 0
++        for para in text.split("\n"):
++            lay = self.create_pango_layout(para)
++            lay.set_font_description(Pango.FontDescription("Tahoma 8"))
++            lay.set_wrap(Pango.WrapMode.WORD)
++            lay.set_width(self.WRAP * Pango.SCALE)
++            inline = []
++            attrs = Pango.AttrList()
++            # WinHelp popup topics use exact line spacing \\sl-235; Win2K's capture shows a 15 px line pitch
++            attrs.insert(Pango.attr_line_height_new_absolute(15 * Pango.SCALE))
++            b = para.encode()
++            for i in [i for i in range(len(b)) if b[i:i + 3] == "\ufffc".encode()]:
++                name = images.pop(0) if images else None
++                pb = ment2k_whatsthis.image(name) if (name and ment2k_whatsthis) else None
+                 if pb is None:
+                     continue
+                 r = Pango.Rectangle()
+@@ -188,9 +199,13 @@
+                 a = Pango.attr_shape_new(r, r)
+                 a.start_index, a.end_index = i, i + 3
+                 attrs.insert(a)
+-                self.inline.append((i, pb))
+-        self.layout.set_attributes(attrs)
+-        tw, th = self.layout.get_pixel_size()
++                inline.append((i, pb))
++            lay.set_attributes(attrs)
++            self.paras.append((lay, inline, y))
++            y += lay.get_pixel_size()[1] + self.PARA
++        self.layout = self.paras[0][0]
++        tw = max(lay.get_pixel_size()[0] for lay, _, _ in self.paras)
++        th = y - self.PARA
+         l, t, r, b = self.PAD
+         self.bw, self.bh = 2 + l + tw + r + 2, 2 + t + th + b + 2
+         self.set_size_request(self.bw + self.SH, self.bh + self.SH)
+@@ -226,22 +241,23 @@
+         cr.set_source_rgb(1, 1, 0xe1 / 255)
+         cr.fill()
+         cr.set_source_rgb(0, 0, 0)
+-        cr.move_to(2 + self.PAD[0], 2 + self.PAD[1])
+-        PangoCairo.show_layout(cr, self.layout)
+-        for i, pb in self.inline:                   # bitmaps at 1:1, pixel-doubled (crisp) at 2x
+-            import cairo
+-            pos = self.layout.index_to_pos(i)
+-            base = self.layout.get_iter()
+-            for _ in range(self.layout.index_to_line_x(i, False)[0]):
+-                base.next_line()
+-            x = 2 + self.PAD[0] + pos.x // Pango.SCALE
+-            y = 2 + self.PAD[1] + base.get_baseline() // Pango.SCALE - pb.get_height()
+-            cr.save()
+-            Gdk.cairo_set_source_pixbuf(cr, pb, x, y)
+-            cr.get_source().set_filter(cairo.FILTER_NEAREST)
+-            cr.rectangle(x, y, pb.get_width(), pb.get_height())
+-            cr.fill()
+-            cr.restore()
++        for lay, inline, py in self.paras:
++            cr.move_to(2 + self.PAD[0], 2 + self.PAD[1] + py)
++            PangoCairo.show_layout(cr, lay)
++            for i, pb in inline:                    # bitmaps at 1:1, pixel-doubled (crisp) at 2x
++                import cairo
++                pos = lay.index_to_pos(i)
++                base = lay.get_iter()
++                for _ in range(lay.index_to_line_x(i, False)[0]):
++                    base.next_line()
++                x = 2 + self.PAD[0] + pos.x // Pango.SCALE
++                y = 2 + self.PAD[1] + py + base.get_baseline() // Pango.SCALE - pb.get_height()
++                cr.save()
++                Gdk.cairo_set_source_pixbuf(cr, pb, x, y)
++                cr.get_source().set_filter(cairo.FILTER_NEAREST)
++                cr.rectangle(x, y, pb.get_width(), pb.get_height())
++                cr.fill()
++                cr.restore()
+         return True
+ 
+ 
+@@ -307,7 +323,8 @@
+         if not (0 <= x < a.width and 0 <= y < a.height):
+             return True                  # click outside: just leave the mode (Win2K)
+         target = _widget_at(self.win, x, y)
+-        text = _help_for(target)
++        r = self.win.translate_coordinates(target, x, y)
++        text = _help_for(target, (r[0], r[1]) if r else None)
+         if ment2k_whatsthis and text is ment2k_whatsthis.NO_HELP:
+             _dbg("no help for", target)
+             return True                  # Win2K: control mapped to NO_HELP -> no popup at all

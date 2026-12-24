@@ -1,0 +1,87 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -558,7 +557,7 @@
+             ('Device Manager', 'ment2k-devmgr',
+              'The Device Manager lists all the hardware devices installed on your computer. Use the '
+              'Device Manager to change the properties of any device.',
+-             [button('_Driver Signing...', lambda: spawn(['software-properties-gtk', '--open-tab=4'])),
++             [button('_Driver Signing...', lambda: self.sysdlg('signing')),
+               button('_Device Manager...', lambda: spawn(['ment2k-cpl', 'devmgr']))]),
+             ('Hardware Profiles', 'ment2k-hwprofiles',
+              'Hardware profiles provide a way for you to set up and store different hardware '
+@@ -599,7 +598,7 @@
+         link = Gtk.Label(xalign=0, wrap=True, max_width_chars=50)
+         link.set_markup('To create new user accounts, open <a href="cpl">Users and Passwords</a> '
+                         'in Control Panel.')
+-        link.connect('activate-link', lambda *_: spawn(['users-admin']) or True)
++        link.connect('activate-link', lambda *_: spawn(['ment2k-cpl2', 'users']) or True)
+         p.pack_start(link, False, False, 4)
+         host = socket.gethostname().upper()
+         users = []
+@@ -623,18 +622,30 @@
+                      False, False, 4)
+         for title, text, btn in (
+             ('Performance', 'Performance options control how applications use memory, which affects '
+-             'the speed of your computer.', button('_Performance Options...', lambda: spawn(['xfce4-taskmanager']))),
++             'the speed of your computer.', button('_Performance Options...', lambda: self.sysdlg('performance'))),
+             ('Environment Variables', 'Environment variables tell your computer where to find certain '
+              'types of information.', button('_Environment Variables...', self.envvars)),
+             ('Startup and Recovery', 'Startup and recovery options tell your computer how to start '
+              'and what to do if an error causes your computer to stop.',
+-             button('_Startup and Recovery...', lambda: spawn(['xfce4-session-settings'])))):
++             button('_Startup and Recovery...', lambda: self.sysdlg('startup')))):
+             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+             v.pack_start(label(text, wrap=True, width=52), False, False, 0)
+             btn.set_halign(Gtk.Align.END)
+             v.pack_start(btn, False, False, 0)
+             p.pack_start(group(title, v), False, False, 2)
+ 
++    def sysdlg(self, which):
++        """One of cpl2's System dialogs, modal: a grab keeps input from this window until it closes."""
++        grab = Gtk.Invisible()
++        try:
++            pid = GLib.spawn_async(['ment2k-cpl2', 'sysdlg', which, str(self.get_window().get_xid())],
++                                   flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)[0]
++        except GLib.Error:
++            return
++        grab.show()
++        grab.grab_add()
++        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
++
+     def envvars(self):
+         d = Gtk.Dialog(title='Environment Variables', transient_for=self, modal=True)
+         d.add_button('OK', Gtk.ResponseType.OK)
+@@ -661,6 +672,12 @@
+         d.destroy()
+ 
+ 
++def volume(kind):
++    """Win2K's Volume Control for playback; there is no recording mixer of our own, so pavucontrol's page."""
++    spawn(['ment2k-tray', '--mixer'] if kind == 'sinks' and GLib.find_program_in_path('ment2k-tray') else
++          ['pavucontrol', '-t', '3' if kind == 'sinks' else '4'])
++
++
+ # ----------------------------------------------------------------------------- Sounds
+ # (Control Panel event name, freedesktop sound id) - see sounds/SCHEME.md
+ SOUND_EVENTS = [
+@@ -861,9 +878,9 @@
+             v.pack_start(h, False, False, 0)
+             br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+             br.pack_start(button('_Volume...' if kind == 'sinks' else 'V_olume...',
+-                                 lambda t=tab: spawn(['pavucontrol', '-t', t])), False, False, 0)
++                                 lambda t=kind: volume(t)), False, False, 0)
+             br.pack_start(button('Ad_vanced...' if kind == 'sinks' else 'Adva_nced...',
+-                                 lambda: spawn(['pavucontrol'])), False, False, 0)
++                                 lambda t=kind: volume(t)), False, False, 0)
+             v.pack_start(br, False, False, 0)
+             p.pack_start(group(title, v), False, False, 2)
+         self.pref_only = Gtk.CheckButton.new_with_mnemonic('_Use only preferred devices')
+@@ -2043,7 +2060,7 @@
+ # built-in viewer (devmgr/eventvwr/services) or the listed Xubuntu program is used.
+ # admintools/ ships devmgmt, eventvwr, services, compmgmt (1:1 MMC consoles).
+ DELEGATE = {'devmgr': ['devmgmt'], 'eventvwr': ['eventvwr'], 'services': ['services'],
+-            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['xfce4-taskmanager']}
++            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['ment2k-taskmgr']}
+ 
+ 
+ def delegate(what):

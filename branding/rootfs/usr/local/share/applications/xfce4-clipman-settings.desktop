@@ -1,0 +1,15 @@
+# MENT2K branding override of /usr/share/applications/xfce4-clipman-settings.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Version=1.0
+Name=Clipboard Manager Settings
+Comment=Customize your clipboard
+Exec=xfce4-clipman-settings
+Icon=xfce4-clipman-plugin
+Terminal=false
+StartupNotify=true
+Type=Application
+OnlyShowIn=XFCE;
+Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+X-XfceHelpComponent=clipman
+X-XfceHelpPage=start
+NoDisplay=true

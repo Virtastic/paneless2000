@@ -1,0 +1,35 @@
+diff --color -ru a/admintools/rootfs/usr/local/lib/ment2k/admintools/systemd.py b/admintools/rootfs/usr/local/lib/ment2k/admintools/systemd.py
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/systemd.py	2026-12-22 15:55:06.741881781 -0500
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/systemd.py	2026-12-22 15:55:06.771161042 -0500
+@@ -79,6 +79,12 @@
+     return res
+ 
+ 
++# Steps of the start-up itself, which nobody can use from the Services window: left out while they do not run
++BOOT_STEPS = ('breakpoint-', 'initrd-', 'systemd-', 'rc-local', 'emergency', 'rescue', 'debug-shell', 'casper-md5check')
++# The program a unit starts says nothing about the service itself when it is one of these
++NO_WHATIS = {'bash', 'sh', 'dash', 'true', 'false', 'env', 'systemctl', 'python3', 'perl', 'test', 'echo'}
++
++
+ class Service:
+     __slots__ = ('unit', 'name', 'display', 'description', 'status', 'startup', 'logon',
+                  'path', 'file_state', 'active', 'sub', 'exec', 'load')
+@@ -116,6 +122,9 @@
+         s = svcs.setdefault(name, Service(name))
+         s.path = path
+         s.file_state = state
++    for n in [n for n, s in svcs.items() if n.startswith(BOOT_STEPS) and s.active == 'inactive'
++              and s.file_state not in ('enabled', 'masked')]:
++        del svcs[n]
+     for s in svcs.values():
+         if not s.file_state and '@' in s.unit:
+             tmpl = re.sub(r'@[^.]*\.service$', '@.service', s.unit)
+@@ -140,7 +149,7 @@
+         for s in svcs.values():
+             if s.exec:
+                 b = os.path.basename(s.exec.split()[0])
+-                if re.match(r'^[\w.+-]+$', b):
++                if re.match(r'^[\w.+-]+$', b) and b not in NO_WHATIS:
+                     bins.setdefault(b, []).append(s)
+         if bins:
+             try:

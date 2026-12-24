@@ -1,0 +1,8 @@
+DIALOG 0,0 227x215 style=80c000c0 title='General' font=MS Shell Dlg 8
+  STATIC             id=1430    7,   7  214x18   style=50020000 ex=00000000 '&Host name or IP address of destination (such as microsoft.com or 123.45.6.78):'
+  EDIT               id=1427    7,  28  213x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1431    7,  50  213x78   style=50000007 ex=00000000 'First connect'
+  STATIC             id=1432   17,  63  193x24   style=50020000 ex=00000000 'Windows can first connect the public network, such as the Internet, before trying to establish this virtual connection.'
+  BUTTON             id=1428   17,  94  183x10   style=50010003 ex=00000000 '&Dial another connection first:'
+  COMBOBOX           id=1429   29, 106  182x87   style=50210103 ex=00000000 ''
+  BUTTON             id=1120    7, 200  213x8    style=50010003 ex=00000000 'Sho&w icon in taskbar when connected'

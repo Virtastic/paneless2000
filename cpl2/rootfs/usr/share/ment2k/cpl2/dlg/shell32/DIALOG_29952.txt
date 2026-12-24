@@ -1,0 +1,8 @@
+DIALOG 0,0 252x218 style=80c001c4 title='Background' font=MS Shell Dlg 8
+  STATIC             id=30056    7, 131  238x8    style=50020000 ex=00000000 '&Select a background picture or HTML document as Wallpaper:'
+  SysListView32      id=30048    7, 141  181x70   style=5083c00d ex=00000000 'List1'
+  BUTTON             id=30049  195, 142   50x14   style=50030000 ex=00000000 '&Browse...'
+  STATIC             id=30055  195, 164   50x8    style=50020000 ex=00000000 'Picture &Display:'
+  COMBOBOX           id=30051  195, 174   50x40   style=50210003 ex=00000000 ''
+  BUTTON             id=30050  195, 195   50x14   style=50030000 ex=00000000 '&Pattern...'
+  BackgroundPreview2 id=30053   63,   7  125x107  style=50020000 ex=00000000 ''

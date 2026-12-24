@@ -1,0 +1,533 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+@@ -163,7 +163,7 @@
+ 
+ class GroupBox(Gtk.DrawingArea):
+     """BS_GROUPBOX as Win2K draws it: etched frame whose top edge runs through the middle of the
+-    caption (font height / 2), caption at x+8 with the face colour behind it."""
++    caption (font height / 2), caption at x+10 with the face colour behind it."""
+ 
+     def __init__(self, text):
+         super().__init__()
+@@ -182,11 +182,11 @@
+         top = 6 if self.text else 0
+         edge(cr, 0, top, W, H - top, 'etched')
+         if self.text:
+-            fill(cr, 6, 0, tw + 4, th, FACE)
++            fill(cr, 7, 0, tw + 4, th, FACE)
+             st = self.get_style_context()
+             col = st.get_color(st.get_state())
+             cr.set_source_rgba(col.red, col.green, col.blue, col.alpha)
+-            cr.move_to(8, 0)
++            cr.move_to(10, 0)
+             from gi.repository import PangoCairo
+             PangoCairo.show_layout(cr, lay)
+         return False
+@@ -310,9 +310,10 @@
+         return True
+ 
+     def key(self, w, ev):
+-        d = {Gdk.KEY_Left: -1, Gdk.KEY_Down: -1, Gdk.KEY_Right: 1, Gdk.KEY_Up: 1}.get(ev.keyval)
+-        if d:
+-            self.set_value(self.adj.get_value() + d * self.adj.get_step_increment())
++        d = {Gdk.KEY_Left: -1, Gdk.KEY_Up: -1, Gdk.KEY_Right: 1, Gdk.KEY_Down: 1}.get(ev.keyval)      # as TB_LINEUP/DOWN
++        page = {Gdk.KEY_Page_Up: -1, Gdk.KEY_Page_Down: 1}.get(ev.keyval)
++        if d or page:
++            self.set_value(self.adj.get_value() + (d * self.adj.get_step_increment() if d else page * self.adj.get_page_increment()))
+             return True
+         if ev.keyval in (Gdk.KEY_Home, Gdk.KEY_End):
+             self.set_value(self.adj.get_lower() if ev.keyval == Gdk.KEY_Home else self.adj.get_upper())
+@@ -731,7 +732,7 @@
+     """Add a DlgPage to a framework Sheet with Win2K page metrics (no extra GTK border)."""
+     box = sheet.page(title or page.title.strip(), page)
+     box.set_border_width(0)
+-    page.set_margin_start(2); page.set_margin_end(2)       # page sits 4 px inside the tab control
++    page.set_margin_start(3); page.set_margin_end(1)       # page sits 4 px inside the tab control
+     page.set_margin_top(1); page.set_margin_bottom(3)
+     page.set_valign(Gtk.Align.START); page.set_halign(Gtk.Align.START)
+     return page
+@@ -750,6 +751,9 @@
+     for cid, resp in ((1, Gtk.ResponseType.OK), (2, Gtk.ResponseType.CANCEL)):
+         if cid in page.w and isinstance(page.w[cid], Gtk.Button):
+             page.on(cid, 'clicked', lambda b, r=resp: d.response(r))
++            if page.ctrl[cid].kind == 1:                     # BS_DEFPUSHBUTTON: black ring, Enter
++                page.w[cid].set_can_default(True)
++                page.w[cid].grab_default()
+     d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+     if ment2k_helpbtn and has_context_help(module, dlg_id):
+         ment2k_helpbtn.enable(d)   # Win2K: "? X"
+@@ -759,13 +763,16 @@
+ 
+ def fit_sheet(sheet, page_w=None):
+     """Win2K property-sheet metrics around template pages: tab control = page + 4 px each side,
+-    5 px from the window border (marco's frame adds the rest), no minimum width."""
++    6 px from the window border (7 above; marco's frame adds the rest), no minimum width.
++    A 252 x 218 page gives the real 404 x 448 window."""
+     if page_w is None:
+         page_w = max((p.get_size_request()[0] for p in sheet.notebook.get_children()), default=378)
+     sheet.notebook.set_size_request(page_w + 8, -1)
+-    sheet.get_child().set_border_width(5)
++    box = sheet.get_child()
++    box.set_border_width(5)
++    box.set_margin_start(1); box.set_margin_end(1); box.set_margin_top(2); box.set_margin_bottom(1)
+     for b in (sheet.ok, sheet.cancel, sheet.apply):          # 50 x 14 DLU
+-        b.set_size_request(75, 23)
++        b.set_size_request(75, 24)                           # draws 23 rows, like Win2K's
+         b.get_style_context().add_class('ment2k-cpl2-sized')
+ 
+ 
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+@@ -1,7 +1,10 @@
+-"""Mouse Properties: the apps/ sheet (cpl.MouseProperties) with main.cpl's original Buttons artwork:
++"""Mouse Properties: the apps/ sheet (cpl.MouseProperties) on main.cpl's original pages and artwork:
+ the Win2K mouse picture (left/right-handed variants) and the jack-in-the-box test area (AVI_100,
+ 32 frames 48x64: first double-click opens the box and holds, second closes it)."""
+-from cplbase import Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, fill, FACE
++from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
++                     sunken, spawn)
++import w2kdlg
++from w2kdlg import DlgPage, add_page, fit_sheet
+ 
+ 
+ class MousePicture(Gtk.DrawingArea):
+@@ -37,6 +40,8 @@
+         if s is not None:
+             cr.rectangle(x, y, self.FW, self.FH); cr.clip()
+             cr.set_source_surface(s, x - self.frame * self.FW, y); cr.paint()
++            cr.reset_clip()
++        edge(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height())
+         return True
+ 
+     def press(self, w, ev):
+@@ -60,41 +65,203 @@
+         return False
+ 
+ 
+-def _find(widget, pred, out):
+-    if pred(widget):
+-        out.append(widget)
+-    if isinstance(widget, Gtk.Container):
+-        for c in widget.get_children():
+-            _find(c, pred, out)
+-    return out
+-
+-
+-def _replace(old, new):
+-    parent = old.get_parent()
+-    if isinstance(parent, Gtk.Box):
+-        expand, fill_, pad, pack = parent.query_child_packing(old)
+-        pos = parent.get_children().index(old)
+-        parent.remove(old)
+-        parent.pack_start(new, expand, fill_, pad)
+-        parent.reorder_child(new, pos)
+-    else:
+-        parent.remove(old)
+-        parent.add(new)
+-    new.show_all()
++class Slider:
++    """A template trackbar standing in for the apps/ sheet's scale: get_value() is the setting it
++    was given until the thumb moves, then value(position)."""
++
++    def __init__(self, bar, steps, position, value, current, changed, ticks=1):
++        self.bar, self.value, self.current = bar, value, current
++        bar.set_range(0, steps)
++        bar.tick_freq = ticks
++        bar.set_increments(1, max(1, steps // 5))
++        bar.set_value(position(current))
++        self.connect('value-changed', self.moved)
++        self.connect('value-changed', changed)
++
++    def moved(self, *_):
++        self.current = self.value(self.bar.get_value())
++
++    def get_value(self):
++        return self.current
++
++    def connect(self, sig, cb):
++        return self.bar.connect(sig, cb)
++
++
++def take(w):
++    """An apps/ widget out of its old page, for a template position."""
++    if w.get_parent() is not None:
++        w.get_parent().remove(w)
++    return w
++
++
++def radio(c, w):
++    """Keep the apps/ radio button (its state and handlers), with the template's text."""
++    w.set_label(w2kdlg.mnemonic(c.text.strip()))
++    return take(w)
++
++
++def picture(name):
++    return lambda c: icon(name, 32)
++
++
++def clear_pages(sheet):
++    while sheet.notebook.get_n_pages():
++        sheet.notebook.remove_page(-1)
++
++
++def hardware_page(sheet, devices, kind, icon_name, maker):
++    """devmgr.dll's Hardware page (Mouse, Keyboard)."""
++    def devlist(c):
++        tv, st = list_view([('Name', 252), ('Type', 84)], icon_col=True)
++        for d in devices:
++            st.append([icon_name, d, kind, None])
++        sheet.dev_view = tv
++        return sunken(tv)
++    p = add_page(sheet, DlgPage('devmgr', '1410', custom={1412: devlist}))
++    p.w[1411].set_mnemonic_widget(sheet.dev_view)
++    for cid, t in ((1415, maker), (1416, 'Not available'), (1417, 'Unknown'), (1414, 'This device is working properly.')):
++        p.text(cid, p.ctrl[cid].text + ' ' + t)
++    p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
++    p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
++    sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
++    return p
++
++
++# cursor themes on the image -> Win2K's scheme names ('' = not offered: duplicates and X11's own sets)
++SCHEMES = {'Chicago95_Standard_Cursors': '(None)', 'DMZ-Black': 'Windows Black', 'DMZ-White': '3D-White',
++           'default': '', 'Adwaita': '', 'handhelds': '', 'redglass': '', 'whiteglass': ''}
++
++
++class CursorPreview(Gtk.DrawingArea):
++    """The Pointers page's picture of the selected pointer: its hot spot at a fixed point."""
++
++    def __init__(self):
++        super().__init__()
++        self.cursor = None
++        self.connect('draw', self.draw)
++
++    def draw(self, w, cr):
++        W, H = w.get_allocated_width(), w.get_allocated_height()
++        edge(cr, 0, 0, W, H, 'thin')
++        paint_cursor(cr, self.cursor, 34, 33)
++        return True
++
++
++def paint_cursor(cr, cursor, x, y):
++    """Paint a Gdk.Cursor with its hot spot at x, y (device-resolution picture at 2x)."""
++    try:
++        surf, xh, yh = cursor.get_surface()
++    except (AttributeError, TypeError):
++        return
++    if surf is not None:
++        cr.set_source_surface(surf, x - xh, y - yh)
++        cr.paint()
++
++
++class CursorCell(Gtk.CellRenderer):
++    """The picture part of the owner-drawn pointer list: hot spot 28 px from the right, 11 px down."""
++    __gtype_name__ = 'Ment2kCursorCell'
++    cursor = None
++
++    def do_get_preferred_width(self, w):
++        return 48, 48
++
++    def do_get_preferred_height(self, w):
++        return 34, 34
++
++    def do_render(self, cr, widget, bg, cell, flags):
++        paint_cursor(cr, self.cursor, bg.x + bg.width - 28, bg.y + 11)
++
++
++CURSORS = {'Normal Select': 'left_ptr', 'Help Select': 'question_arrow', 'Working In Background': 'left_ptr_watch',
++           'Busy': 'watch', 'Precision Select': 'crosshair', 'Text Select': 'xterm', 'Handwriting': 'pencil',
++           'Unavailable': 'circle', 'Vertical Resize': 'sb_v_double_arrow', 'Horizontal Resize': 'sb_h_double_arrow',
++           'Diagonal Resize 1': 'bottom_right_corner', 'Diagonal Resize 2': 'bottom_left_corner', 'Move': 'fleur',
++           'Alternate Select': 'center_ptr'}
+ 
+ 
+ class MouseProperties2(cpl.MouseProperties):
++    """The apps/ sheet's settings code on main.cpl's own pages."""
++    btn = None
++
+     def __init__(self, tab=None):
+         super().__init__()
+-        mice = _find(self, lambda w: isinstance(w, Gtk.Image) and w.get_storage_type() == Gtk.ImageType.ICON_NAME
+-                     and w.get_icon_name()[0] == 'input-mouse', [])
+-        if mice:
+-            self.mouse_pic = MousePicture(self)
+-            _replace(mice[0], self.mouse_pic)
+-            self.rh.connect('toggled', lambda *_: self.mouse_pic.queue_draw())
+-        ev = self.test_img.get_parent()                 # EventBox inside the sunken test frame
+-        if isinstance(ev, Gtk.EventBox):
+-            ev.remove(self.test_img)
+-            ev.add(JackInTheBox())
+-            ev.show_all()
++        old_pages = [self.notebook.get_nth_page(i) for i in range(self.notebook.get_n_pages())]
++        accel, dct = self.speed.get_value(), self.dcs.get_value()
++        scheme = self.scheme.get_active_id()
++        themes = [(r[1], SCHEMES.get(r[1], r[1])) for r in self.scheme.get_model()
++                  if SCHEMES.get(r[1], r[1]) or r[1] == scheme]
++        clear_pages(self)
++
++        p = self.btn = add_page(self, DlgPage('main', '100', custom={
++            101: lambda c: radio(c, self.rh), 100: lambda c: radio(c, self.lh), 103: lambda c: MousePicture(self),
++            113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
++            111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
++        p.move_ctrl(111, w=32, h=32)
++        self.rh.connect('toggled', lambda *_: p.w[103].queue_draw())
++        self.dcs = Slider(p.w[105], 14, lambda v: (v - 200) / 50, lambda n: 200 + 50 * n, dct, self.changed, ticks=14)
++        self.update_buttons()
++
++        self.preview = CursorPreview()
++        p = self.ptr = add_page(self, DlgPage('main', '101', custom={
++            101: lambda c: self.pointer_list(old_pages[1]), 110: lambda c: self.preview}))
++        self.scheme = p.combo(113, themes, scheme)
++        self.scheme.connect('changed', self.changed)
++        p.sensitive(114, False)                          # the cursor themes have their shadow drawn in
++
++        p = self.mot = add_page(self, DlgPage('main', '103', custom={
++            i: (lambda c, r=r: radio(c, r)) for i, (r, _) in zip((112, 113, 114, 115), self.acc)}))
++        for cid, name in ((106, 'speed'), (111, 'speed'), (110, 'snap')):
++            p.w[cid].set_from_icon_name('ment2k-mouse-' + name, Gtk.IconSize.DND)
++            p.w[cid].set_pixel_size(32)
++            p.move_ctrl(cid, w=32, h=32)
++        p.sensitive(109, False)
++        self.speed = Slider(p.w[101], 10, lambda v: v, lambda n: max(0.1, float(n)), accel, self.changed)
++
++        hardware_page(self, self.devs or ['PS/2 Compatible Mouse'], 'Mice and other pointing devices', 'input-mouse',
++                      '(Standard mouse types)')
++        fit_sheet(self)
++        self.apply.set_sensitive(False)
++        self.show_all()
+         pick_tab(self, tab)
++
++    def pointer_list(self, page):
++        """The apps/ list of pointers as the owner-drawn list box: 34 px rows, picture at the right."""
++        tv = next(c for sw in page.get_children() if isinstance(sw, Gtk.ScrolledWindow)
++                  for c in [sw.get_child()] if isinstance(c, Gtk.TreeView))
++        names = [r[0] for r in tv.get_model()]
++        disp = Gdk.Display.get_default()
++        cursors = [Gdk.Cursor.new_from_name(disp, CURSORS[n]) for n in names]
++        take(tv)
++        store = Gtk.ListStore(str, int)
++        for i, n in enumerate(names):
++            store.append([n, i])
++        tv = Gtk.TreeView(model=store)
++        tv.set_headers_visible(False)
++        tv.set_enable_search(False)
++        col, text, pix = Gtk.TreeViewColumn(), Gtk.CellRendererText(xpad=5), CursorCell()
++        col.pack_start(text, True); col.pack_end(pix, False)
++        col.add_attribute(text, 'text', 0)
++        col.set_cell_data_func(pix, lambda c, r, m, it, d: setattr(r, 'cursor', cursors[m[it][1]]))
++        tv.append_column(col)
++        sel = tv.get_selection()
++
++        def picked(s):
++            m, it = s.get_selected()
++            self.preview.cursor = cursors[m[it][1]] if it else None
++            self.preview.queue_draw()
++        sel.connect('changed', picked)
++        sel.select_path(Gtk.TreePath.new_first())
++        picked(sel)
++        sw = sunken(tv)
++        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
++        return sw
++
++    def update_buttons(self, *_):
++        if self.btn is None:
++            return super().update_buttons()
++        a, b = self.btn.ctrl[109].text, self.btn.ctrl[110].text
++        r = self.rh.get_active()
++        self.btn.text(109, a if r else b)
++        self.btn.text(110, b if r else a)
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+@@ -7,7 +7,8 @@
+ import os
+ import re
+ 
+-from cplbase import Gtk, Sheet, DRY, act, xset, xfq, run, read, message, log, pick_tab
++from cplbase import Gtk, Sheet, DRY, fill, act, xset, xfq, run, read, message, log, pick_tab
++from gi.repository import PangoCairo
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ 
+@@ -64,6 +65,41 @@
+     return lay, var
+ 
+ 
++COUNTRY = {'us': 'English (United States)', 'gb': 'English (United Kingdom)', 'ca': 'English (Canada)',
++           'de': 'German (Germany)', 'at': 'German (Austria)', 'ch': 'German (Switzerland)', 'fr': 'French (France)',
++           'es': 'Spanish (Traditional Sort)', 'latam': 'Spanish (Mexico)', 'it': 'Italian (Italy)',
++           'pt': 'Portuguese (Portugal)', 'br': 'Portuguese (Brazil)', 'nl': 'Dutch (Netherlands)'}
++
++
++def lang_code(layout):
++    """The two letters of the taskbar's language box (the language's, not the country's)."""
++    return {'us': 'EN', 'gb': 'EN', 'ca': 'EN', 'au': 'EN', 'za': 'EN', 'at': 'DE', 'ch': 'DE', 'be': 'FR', 'latam': 'ES',
++            'br': 'PT', 'jp': 'JA', 'cn': 'ZH', 'kr': 'KO', 'cz': 'CS', 'dk': 'DA', 'gr': 'EL', 'se': 'SV', 'ua': 'UK',
++            'il': 'HE', 'in': 'HI', 'rs': 'SR', 'si': 'SL', 'ee': 'ET', 'ir': 'FA', 'vn': 'VI', 'by': 'BE',
++            'al': 'SQ', 'ba': 'BS', 'ara': 'AR'}.get(layout, layout.upper()[:2])
++
++
++class LangBox(Gtk.CellRenderer):
++    """The white 16 x 16 box with the language's letters."""
++    __gtype_name__ = 'Ment2kLangBox'
++    code = ''
++
++    def do_get_preferred_width(self, w):
++        return 22, 22
++
++    def do_get_preferred_height(self, w):
++        return 20, 20
++
++    def do_render(self, cr, widget, bg, cell, flags):
++        lay = widget.create_pango_layout(self.code)
++        x, y = bg.x + 6, bg.y + (bg.height - 16) // 2
++        fill(cr, x, y, 16, 16, (255, 255, 255))
++        w, h = lay.get_pixel_size()
++        cr.set_source_rgb(0, 0, 0)
++        cr.move_to(x + (16 - w) // 2, y + (16 - h) // 2)
++        PangoCairo.show_layout(cr, lay)
++
++
+ class RegionalOptions(Sheet):
+     def __init__(self, tab=None):
+         super().__init__('Regional Options', 'preferences-desktop-locale', apply_cb=self.save)
+@@ -195,7 +231,21 @@
+         var = [x.strip() for x in xfq(KB, '/Default/XkbVariant', '').split(',')]
+         self.inputs = [(l, var[i] if i < len(var) else '') for i, l in enumerate(lay)]
+         self.inputs0 = list(self.inputs)
+-        self.fill_inputs()
++        for cid, h in ((1203, 20), (1231, 20)):             # text left, layout / key sequence right-aligned
++            col = p.w[cid].get_column(0)
++            old, text = col.get_cells()[:2]
++            text.set_property('height', h)
++            col.clear()
++            if cid == 1203:
++                box = LangBox()
++                col.pack_start(box, False)
++                col.set_cell_data_func(box, lambda c, r, m, it, d: setattr(r, 'code', lang_code(m[it][2][0])))
++            right = Gtk.CellRendererText(xalign=1.0, height=h)
++            col.pack_start(text, True); col.pack_end(right, False)
++            col.add_attribute(text, 'text', 1)
++            col.set_cell_data_func(right, self.right_text)
++            p.move_ctrl(cid, h=(p.outer[cid]._w2k_rect[3] - 4) // 20 * 20 + 4)      # a list box shows whole rows
++        p.w[1203].get_selection().connect('changed', lambda *_: self.input_buttons())
+         p.click(1204, self.add_input)
+         p.click(1206, self.remove_input)
+         p.click(1213, self.set_default)
+@@ -206,31 +256,46 @@
+         self.hk_on = self.hotkey0
+         p.click(1235, self.hotkey)
+         p.check(1218, True); p.sensitive(1218, False)
+-        self.render_hotkey()
++        self.fill_inputs()
++
++    def right_text(self, col, cell, model, it, data):
++        v = model[it][2]
++        cell.set_property('text', v if isinstance(v, str) else self.layout(*v))
++
++    def input_buttons(self):
++        """Nothing to remove, and nothing to make the default, when there is one locale / it is the default."""
++        self.inp.sensitive(1206, len(self.inputs) > 1)
++        self.inp.sensitive(1213, self.sel_input() != self.inputs[0])
+ 
+     def desc(self, l, v=''):
+         if v:
+             for vv, d in self.variants.get(l, []):
+                 if vv == v:
+                     return d
+-        return self.laydesc.get(l, l)
++        return COUNTRY.get(l) or self.laydesc.get(l, l)
++
++    def layout(self, l, v=''):
++        """The keyboard layout's name, as Win2K writes it."""
++        return self.desc(l, v) if v else {'us': 'US', 'gb': 'United Kingdom'}.get(l) or self.laydesc.get(l, l)
+ 
+     def fill_inputs(self):
+         st = self.inp.w[1203].get_model()
+         st.clear()
+         for i, (l, v) in enumerate(self.inputs):
+-            st.append(['input-keyboard' if i == 0 else '', '%-4s %s' % (l.upper()[:2], self.desc(l, v)), (l, v)])
++            st.append(['', self.desc(l), (l, v)])
+         sel = self.inp.w[1203].get_selection()
+         if len(st):
+             sel.select_path(Gtk.TreePath.new_first())
+-        self.inp.sensitive(1206, len(self.inputs) > 1)
++        self.input_buttons()
++        self.render_hotkey()
+ 
+     def render_hotkey(self):
+         st = self.inp.w[1231].get_model()
+         st.clear()
+-        st.append(['', 'Switch between input locales          %s' % ('Left Alt+Shift' if self.hk_on else '(None)'), None])
++        st.append(['', 'Switch between input locales', 'Left Alt+Shift' if self.hk_on else '(None)'])
+         for l, v in self.inputs:
+-            st.append(['', 'Switch to %s - %s          (None)' % (self.desc(l, v), l.upper()), None])
++            st.append(['', 'Switch to %s - %s' % (self.desc(l), self.layout(l, v)), '(None)'])
++        self.inp.w[1231].get_selection().select_path(Gtk.TreePath.new_first())
+ 
+     def sel_input(self):
+         m, it = self.inp.w[1203].get_selection().get_selected()
+@@ -238,11 +303,11 @@
+ 
+     def add_input(self):
+         d = w2kdlg.dialog(self, 'intl', '110')
+-        langs = sorted(self.layouts, key=lambda x: x[1].lower())
++        langs = sorted(((l, self.desc(l)) for l, _ in self.layouts), key=lambda x: x[1].lower())
+         d.page.combo(1219, [(l, desc) for l, desc in langs], 'de')
+         def upd(*_):
+             l = d.page.w[1219].get_active_id() or 'us'
+-            d.page.combo(1220, [('', self.laydesc.get(l, l))] + self.variants.get(l, []), '')
++            d.page.combo(1220, [('', self.layout(l))] + self.variants.get(l, []), '')
+         d.page.w[1219].connect('changed', upd); upd()
+         d.show_all()
+         if d.run() == Gtk.ResponseType.OK:
+@@ -286,6 +351,9 @@
+                     fh.write(body)
+             self.fmt0 = f
+             message(self, 'The new regional settings take effect the next time you log on.', title='Regional Options')
++        self.save_input()
++
++    def save_input(self):                                   # also Keyboard Properties' page
+         if self.inputs != self.inputs0:
+             xset(KB, '/Default/XkbDisable', 'bool', False)
+             xset(KB, '/Default/XkbLayout', 'string', ','.join(l for l, v in self.inputs))
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -19,7 +19,9 @@
+                               Explorer (shellfolders/); with --window, or without Explorer, as a small window
+   ment2k-cpl2 printers        Printers folder (CUPS; Properties -> system-config-printer)
+   ment2k-cpl2 scanners        Scanners and Cameras
+-  ment2k-cpl2 mouse           Mouse Properties (apps/ sheet with the original Buttons bitmaps)
++  ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
++  ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
++  ment2k-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
+ 
+ TAB is a 0-based page index or the tab title. MENT2K_CPL_DRYRUN=1 never changes the system.
+ """
+@@ -45,6 +47,7 @@
+ /* cpl2: Win2K dialog-template pages (Gtk.Fixed at dialog-unit positions) */
+ .ment2k-sheet > stack { padding: 0; }
+ .ment2k-dlgpage .ment2k-button, .ment2k-cpl2-sized { min-width: 0; min-height: 0; padding: 0 2px; }
++.ment2k-cpl2-sized { padding-bottom: 2px; }
+ .ment2k-cpl2-flat { background-color: #ffffff; }
+ entry.ment2k-cpl2-readonly { background-color: #d4d0c8; }
+ treeview.ment2k-cpl2-disabled-list, treeview.ment2k-cpl2-disabled-list:selected { background-color: #d4d0c8; color: #000000; }
+@@ -81,6 +84,8 @@
+     'scanners': ('printers', 'ScannersAndCameras'),
+     'sticpl': ('printers', 'ScannersAndCameras'),
+     'mouse': ('mouse', 'MouseProperties2'),
++    'keyboard': ('keyboard', 'KeyboardProperties2'),
++    'sysdlg': ('sysdlg', 'show'),
+ }
+ 
+ 
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -2100,6 +2117,8 @@
+         os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'mouse'] + list(args))     # cpl2: original Buttons artwork
+     elif what == 'mouse':
+         MouseProperties()
++    elif what == 'keyboard' and GLib.find_program_in_path('ment2k-cpl2'):
++        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'keyboard'] + list(args))
+     elif what == 'keyboard':
+         KeyboardProperties()
+     elif what == 'joy':

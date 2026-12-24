@@ -1,0 +1,8 @@
+DIALOG 6,18 237x121 style=90c800c0 title='Windows Fonts Folder' font=MS Shell Dlg 8
+  STATIC             id=101      9,  22  224x19   style=50020000 ex=00000000 'This Type1 font can be installed but you may not have the right to convert it to TrueType.  Check your license agreement with'
+  BUTTON             id=7      126, 101   40x14   style=50010001 ex=00000000 '&No'
+  BUTTON             id=6       70, 101   40x14   style=50010000 ex=00000000 '&Yes'
+  STATIC             id=131     10,   9  224x8    style=50020001 ex=00000000 '< FONT NAME >'
+  STATIC             id=106      9,  59  216x10   style=50020000 ex=00000000 'and, if necessary, contact them for permission to convert this font.'
+  STATIC             id=132     10,  45  224x8    style=50020001 ex=00000000 '< FONT VENDOR >'
+  STATIC             id=112      9,  76  224x8    style=50020000 ex=00000000 'Do you want to convert this font to TrueType during installation?'

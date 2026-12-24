@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pixelbook tablet mode
+Comment=Auto-rotation, on-screen keyboard and pen/touch mapping for the Google Pixelbook
+# Only starts the daemon on a Pixelbook (DMI product name EVE); a no-op elsewhere.
+Exec=sh -c 'grep -qix eve /sys/class/dmi/id/product_name 2>/dev/null && exec /usr/local/bin/pixelbook-tablet'
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Delay=2

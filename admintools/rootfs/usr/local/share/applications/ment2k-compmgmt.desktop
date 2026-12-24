@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Computer Management
+Comment=Manages disks and provides access to other tools to manage local and remote computers.
+Icon=ment2k-admin-compmgmt
+Exec=compmgmt
+TryExec=/usr/local/bin/compmgmt
+Terminal=false
+StartupNotify=true
+StartupWMClass=ment2k-compmgmt
+Categories=System;X-MENT2K-AdministrativeTools;
+Keywords=compmgmt.msc;mmc;

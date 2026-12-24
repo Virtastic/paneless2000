@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Solo
+Comment=Number placement puzzle
+Exec=sgt-solo
+Icon=sgt-solo
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

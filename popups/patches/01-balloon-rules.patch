@@ -1,0 +1,62 @@
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon
+@@ -52,6 +52,12 @@
+ import dbus.service  # noqa: E402
+ from dbus.mainloop.glib import DBusGMainLoop  # noqa: E402
+ 
++sys.path.insert(0, '/usr/local/lib/ment2k/popups')
++try:
++    import balloon_rules               # popups/: Win2K wording for the system's own notices
++except ImportError:
++    balloon_rules = None
++
+ BUS_NAME = 'org.freedesktop.Notifications'
+ IDLE_EXIT = int(os.environ.get('MENT2K_BALLOON_IDLE', '300'))     # seconds
+ OBJ_PATH = '/org/freedesktop/Notifications'
+@@ -417,7 +423,7 @@
+         self.idle = GLib.timeout_add_seconds(IDLE_EXIT, self._leave)
+ 
+     def _leave(self):
+-        if self.current or self.queue:
++        if self.current or self.queue or (balloon_rules and balloon_rules.open_boxes()):
+             return True                 # a balloon waits for the user: look again later
+         Gtk.main_quit()
+         return False
+@@ -438,6 +444,27 @@
+         n = {'app_name': str(app_name), 'app_icon': str(app_icon), 'summary': str(summary),
+              'body': str(body), 'actions': [str(a) for a in actions],
+              'hints': {str(k): v for k, v in hints.items()}, 'timeout': int(expire_timeout)}
++        if balloon_rules:
++            try:
++                r = balloon_rules.rewrite(n)
++            except Exception as e:                             # never lose a notice over its wording
++                print('ment2k-balloon: rules:', e, file=sys.stderr)
++                r = n
++            if r is None or 'box' in r:                        # noise, or a message box instead of a balloon
++                nid = rid or self.next_id
++                self.next_id += 0 if rid else 1
++                if rid:
++                    self.close(rid, 3)
++
++                def closed():
++                    self.NotificationClosed(dbus.UInt32(nid), dbus.UInt32(2))
++                    return False
++                if r is None:
++                    GLib.idle_add(closed)
++                else:
++                    balloon_rules.show_box(r, nid, closed)
++                return dbus.UInt32(nid)
++            n = r
+         if rid and self.current and self.current[0]['id'] == rid:
+             n['id'] = rid
+             self._show(n, replace=True)
+@@ -515,6 +542,9 @@
+         return False
+ 
+     def close(self, nid, reason):
++        if balloon_rules and balloon_rules.close_box(nid):     # its sender withdrew it (charger plugged in)
++            self.NotificationClosed(dbus.UInt32(nid), dbus.UInt32(reason))
++            return
+         if self.current and self.current[0]['id'] == nid:
+             if self.timer:
+                 GLib.source_remove(self.timer)

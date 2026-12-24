@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=80c001c8 title='Effects' font=MS Shell Dlg 8
+  BUTTON             id=2000     7,   5  237x94   style=50000007 ex=00000000 '&Desktop icons'
+  SysListView32      id=1005    15,  17  221x56   style=5081c804 ex=00000000 'Generic1'
+  BUTTON             id=1004   111,  77   60x15   style=50010000 ex=00000000 '&Change Icon...'
+  BUTTON             id=1009   176,  77   60x15   style=50010000 ex=00000000 'D&efault Icon'
+  BUTTON             id=2001     7, 106  237x99   style=50000007 ex=00000000 'Visual effects'
+  BUTTON             id=1006    15, 118  154x10   style=50010005 ex=00000000 'Use &transition effects for menus and tooltips'
+  COMBOBOX           id=1012   173, 116   64x42   style=50210003 ex=00000000 ''
+  BUTTON             id=1007    15, 132  108x10   style=50010003 ex=00000000 '&Smooth edges of screen fonts'
+  BUTTON             id=1010    15, 146  210x10   style=50010003 ex=00000000 'Use &large icons'
+  BUTTON             id=1002    15, 160  210x10   style=50010003 ex=00000000 'Show &icons using all possible colors'
+  BUTTON             id=1008    15, 174  153x10   style=50010003 ex=00000000 'Show &window contents while dragging'
+  BUTTON             id=1011    15, 188  210x10   style=50010003 ex=00000000 '&Hide keyboard navigation indicators until I use the Alt key'

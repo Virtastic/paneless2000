@@ -1,0 +1,3 @@
+/* Imaging: Windows 2000 toolbar and page area */
+@import url("gtk3-common.css");
+scrolledwindow { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 1px; background-color: #404040; }

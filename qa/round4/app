@@ -1,0 +1,5 @@
+#!/bin/bash
+# app NAME WAIT CMD... : launch CMD in guest, wait, screenshot
+n=$1; w=$2; shift 2
+/path/to/paneless2000/qa/round4/g "cd ~; setsid bash -c '$*' > /mnt/s/out/$n.log 2>&1 & echo \$! > /tmp/app-$n.pid"
+sleep $w; /path/to/paneless2000/qa/round4/s $n

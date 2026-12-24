@@ -1,0 +1,133 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
+@@ -274,8 +274,8 @@
+         self.widget = fr
+ 
+ 
+-def build_menu(items, accel=None):
+-    menu = Gtk.Menu()
++def build_menu(items, accel=None, menu=None):
++    menu = menu or Gtk.Menu()
+     group = None
+     for it in items:
+         if it is SEP:
+@@ -370,8 +370,9 @@
+         self.mi_view = Gtk.MenuItem.new_with_mnemonic('_View')
+         for mi, fn in ((self.mi_action, self.action_items), (self.mi_view, self.view_items)):
+             mi.set_submenu(Gtk.Menu())
+-            mi.connect('select', lambda m, fn=fn: m.set_submenu(build_menu(fn())))
++            mi.fill = fn
+             self.menubar.append(mi)
++        self.menubar.connect('button-press-event', self._fill_menus)
+         self.menuband.pack_start(self.menubar, False, False, 6)
+         self.rebar.pack_start(self.menuband, False, False, 0)
+         self.rebar.pack_start(w2kui.BandSep(), False, False, 0)
+@@ -425,6 +426,8 @@
+         self.tree.connect('test-expand-row', self._expand)
+         self.tree.get_selection().connect('changed', self._tree_sel)
+         self.tree.connect('button-press-event', self._tree_button)
++        import treekeys
++        treekeys.attach(self.tree)
+         self.treesw = w2kui.white_scroller(self.tree)
+         self.treenb = Gtk.Notebook()
+         self.treenb.get_style_context().add_class('w2k-tab-tree')
+@@ -459,7 +462,15 @@
+         self.show_all()
+         self.set_tree_visible(show_tree)
+         first = select or roots[0]
+-        GLib.idle_add(lambda: (self.select_node(first), False)[1])
++
++        def start():
++            self.select_node(first)
++            if len(roots) == 1:                  # Windows 2000 opens a console with its first level showing
++                self.tree.expand_row(Gtk.TreePath.new_first(), False)
++            if self.tree.get_mapped():
++                self.tree.grab_focus()           # the arrow keys work at once
++            return False
++        GLib.idle_add(start)
+ 
+     # ---- tree -------------------------------------------------------------------------
+     def _add_tree_node(self, parent_iter, node):
+@@ -625,6 +636,17 @@
+         w2kui.msgbox(self, text or self.app_title, self.app_title, 'info')
+ 
+     # ---- menus ------------------------------------------------------------------------
++    def _fill_menus(self, *_):
++        """Fill Action and View just before one of them opens. A menu is never replaced: the open one holds the mouse and
++        the keyboard, and a window whose open menu goes away reacts to nothing any more."""
++        for mi in self.menubar.get_children():
++            m = mi.get_submenu()
++            if not m.get_visible():
++                for c in m.get_children():
++                    c.destroy()
++                build_menu(mi.fill(), menu=m)
++        return False
++
+     def action_items(self, scope=False):
+         v = self.view
+         items = []
+@@ -731,6 +753,13 @@
+         self.desclabel.set_text((v.description() if v else '') or '')
+ 
+     def _key(self, w, ev):
++        if ev.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_F10) or ev.state & Gdk.ModifierType.MOD1_MASK:
++            self._fill_menus()
++        if ev.keyval == Gdk.KEY_Delete and not isinstance(self.get_focus(), Gtk.Entry) and self.view:
++            for a in self.view.actions() or []:  # the Delete entry of the Action menu, if there is one
++                if a is not SEP and len(a) > 2 and a[0].replace('_', '').startswith('Delete') and a[2] and callable(a[1]):
++                    a[1]()
++                    return True
+         if ev.keyval == Gdk.KEY_F5:
+             self.do_refresh()
+             return True
+--- a/systools/rootfs/usr/lib/ment2k-systools/mmc.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/mmc.py
+@@ -274,8 +274,8 @@
+         self.widget = fr
+ 
+ 
+-def build_menu(items, accel=None):
+-    menu = Gtk.Menu()
++def build_menu(items, accel=None, menu=None):
++    menu = menu or Gtk.Menu()
+     group = None
+     for it in items:
+         if it is SEP:
+@@ -370,8 +370,9 @@
+         self.mi_view = Gtk.MenuItem.new_with_mnemonic('_View')
+         for mi, fn in ((self.mi_action, self.action_items), (self.mi_view, self.view_items)):
+             mi.set_submenu(Gtk.Menu())
+-            mi.connect('select', lambda m, fn=fn: m.set_submenu(build_menu(fn())))
++            mi.fill = fn
+             self.menubar.append(mi)
++        self.menubar.connect('button-press-event', self._fill_menus)
+         self.menuband.pack_start(self.menubar, False, False, 6)
+         self.rebar.pack_start(self.menuband, False, False, 0)
+         self.rebar.pack_start(w2kui.BandSep(), False, False, 0)
+@@ -621,6 +622,17 @@
+         w2kui.msgbox(self, text or self.app_title, self.app_title, 'info')
+ 
+     # ---- menus ------------------------------------------------------------------------
++    def _fill_menus(self, *_):
++        """Fill Action and View just before one of them opens. A menu is never replaced: the open one holds the mouse and
++        the keyboard, and a window whose open menu goes away reacts to nothing any more."""
++        for mi in self.menubar.get_children():
++            m = mi.get_submenu()
++            if not m.get_visible():
++                for c in m.get_children():
++                    c.destroy()
++                build_menu(mi.fill(), menu=m)
++        return False
++
+     def action_items(self, scope=False):
+         v = self.view
+         items = []
+@@ -727,6 +739,8 @@
+         self.desclabel.set_text((v.description() if v else '') or '')
+ 
+     def _key(self, w, ev):
++        if ev.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_F10) or ev.state & Gdk.ModifierType.MOD1_MASK:
++            self._fill_menus()
+         if ev.keyval == Gdk.KEY_F5:
+             self.do_refresh()
+             return True

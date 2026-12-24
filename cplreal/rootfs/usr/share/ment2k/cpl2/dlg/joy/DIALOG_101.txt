@@ -1,0 +1,10 @@
+DIALOG 0,0 252x215 style=80c000c0 title='General' font=MS Shell Dlg 8
+  STATIC             id=1164   40,  12  200x17   style=50000000 ex=00000000 'Use this application to configure and test game controllers.'
+  STATIC             id=1166    8,  12   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1058    8,  38   54x8    style=50020000 ex=00000000 '&Game Controllers'
+  SysListView32      id=1020    8,  48  234x92   style=5083028d ex=00000000 'List1'
+  BUTTON             id=1009   80, 158   50x14   style=50030000 ex=00000000 'Re&fresh'
+  BUTTON             id=1010  136, 158   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=1028  192, 158   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1007  136, 176   50x14   style=50010000 ex=00000000 '&Troubleshoot'
+  BUTTON             id=1002  192, 176   50x14   style=50010000 ex=00000000 '&Properties'

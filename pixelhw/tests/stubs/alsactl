@@ -1,0 +1,10 @@
+#!/bin/bash
+# Fake "alsactl monitor": after 0.5 s something raises the amp gains (as alsamixer would),
+# the event is printed, then the monitor stays quiet for 2 s and exits.
+echo "alsactl $*" >> "${FAKE_LOG:-/dev/null}"
+[ "$1" = monitor ] || exit 0
+sleep 0.5
+sed -i 's|^Left Speaker Volume=.*|Left Speaker Volume=6|; s|^Right Current Limit=.*|Right Current Limit=31|' "$FAKE_AMIXER_STATE"
+echo "node hw:0, #3 (2,0,0,Left Speaker Volume,0) VALUE"
+echo "node hw:0, #9 (2,0,0,Right Current Limit,0) VALUE"
+sleep 2

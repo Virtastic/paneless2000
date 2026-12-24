@@ -1,0 +1,5 @@
+DIALOG 6,18 225x135 style=90c820c8 title='List All Modes' font=MS Shell Dlg 8
+  BUTTON             id=1     112, 115   50x15   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     167, 115   50x15   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=801     6,   7  212x98   style=50020007 ex=00000000 '&List of valid modes'
+  LISTBOX            id=802    10,  20  204x87   style=50a30001 ex=00000000 ''

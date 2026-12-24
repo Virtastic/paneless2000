@@ -1,0 +1,10 @@
+[Desktop Entry]
+# MENT2K: keep the picom package installed but never autostart it. Its own
+# /etc/xdg/autostart/picom.desktop has no OnlyShowIn, so xfce4-session ran it with the
+# built-in defaults (no picom.conf -> GLX backend, vsync). Without a GPU (QEMU -vga std)
+# it stops presenting after the first frames: black desktop, stale stock top panel,
+# frozen clock, blank windows. Win2K had no compositor; marco runs --no-composite.
+# XDG_CONFIG_DIRS=/etc/xdg/xdg-xubuntu:/etc/xdg, so this file wins over the package's.
+Type=Application
+Name=picom
+Hidden=true

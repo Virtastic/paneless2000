@@ -1,0 +1,55 @@
+--- a/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
++++ b/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
+@@ -247,20 +247,40 @@
+ 
+ 
+ def logoff_dialog():
++    # Placed as on the real dialog (guidebookgallery.org, 288x123 with frame, client area 282x98):
++    # key at (21,18), question at (74,24), Yes / No 65x23 at x 74 / 149, y 62
+     d = base_dialog("Log Off Windows")
+     d.set_icon_name("system-log-out")
+-    area = d.get_content_area()
+-    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+-    row.set_border_width(10)
+-    lo_icon = Gtk.Image.new_from_icon_name("system-log-out", Gtk.IconSize.DIALOG)
+-    lo_icon.set_pixel_size(32)  # Win2K: 32 px, pixel-doubled at 2x (theme 32x32@2)
+-    row.pack_start(lo_icon, False, False, 0)
+-    row.pack_start(Gtk.Label(label="Are you sure you want to log off?", xalign=0),
+-                   True, True, 0)
+-    area.pack_start(row, True, True, 0)
+-    d.add_button("_Yes", Gtk.ResponseType.OK)
+-    d.add_button("_No", Gtk.ResponseType.CANCEL)
+-    d.set_default_response(Gtk.ResponseType.OK)
++    d.set_border_width(0)
++    d.set_name("ment2k-logoff")
++    css = Gtk.CssProvider()
++    css.load_from_data(b"#ment2k-logoff { -GtkDialog-content-area-border: 0; }"
++                       b"#ment2k-logoff button { margin: 0; padding: 2px 0 4px 0; min-width: 0; }")
++    Gtk.StyleContext.add_provider_for_screen(d.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
++    fixed = Gtk.Fixed()
++    fixed.set_size_request(282, 98)
++    # the 48x48 image of shell32.dll's Log Off icon, whose key is 31x32 at (9,8); pixel-doubled at 2x
++    # (theme 48x48@2)
++    icon = Gtk.Image.new_from_icon_name("system-log-out", Gtk.IconSize.DIALOG)
++    icon.set_pixel_size(48)
++    fixed.put(icon, 12, 10)
++    fixed.put(Gtk.Label(label="Are you sure you want to log off?", xalign=0), 74, 24)
++    for i, (text, resp) in enumerate((("_Yes", Gtk.ResponseType.OK), ("_No", Gtk.ResponseType.CANCEL))):
++        b = Gtk.Button(label=text, use_underline=True)
++        b.set_size_request(65, 23)
++        b.connect("clicked", lambda _b, r=resp: d.response(r))
++        fixed.put(b, 74 + 75 * i, 62)
++        if i == 0:
++            b.set_can_default(True)
++            yes = b
++    d.get_content_area().set_spacing(0)
++    d.get_content_area().pack_start(fixed, False, False, 0)
++    action_box = d.get_action_area().get_parent()   # GtkDialog's (empty) button row: not used
++    action_box.set_no_show_all(True)
++    action_box.hide()
++    fixed.show_all()
++    yes.grab_default()
++    yes.grab_focus()
+     d.show_all()
+     resp = d.run()
+     d.destroy()

@@ -1,0 +1,7 @@
+DIALOG 0,0 252x218 style=80c001c4 title='Web' font=MS Shell Dlg 8
+  BUTTON             id=30071    7, 130  238x9    style=50030003 ex=00000000 'Show &Web content on my Active Desktop'
+  SysListView32      id=30064    7, 141  181x70   style=5083c00d ex=00000000 'Show Web content on my Active Desktop'
+  BUTTON             id=30065  195, 142   50x14   style=50030000 ex=00000000 '&New...'
+  BUTTON             id=30066  195, 160   50x14   style=50010000 ex=00000000 '&Delete'
+  BUTTON             id=30067  195, 178   50x14   style=50010000 ex=00000000 '&Properties'
+  ComponentPreview   id=30069   63,   7  125x107  style=50020000 ex=00000000 ''

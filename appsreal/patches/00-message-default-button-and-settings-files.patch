@@ -1,0 +1,54 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/common.py
+@@ -404,8 +404,8 @@
+     d.destroy()
+ 
+ 
+-def message(parent, title, text, kind="info", buttons=("OK",)):
+-    """MessageBox look-alike. Returns the label of the clicked button."""
++def message(parent, title, text, kind="info", buttons=("OK",), default=None):
++    """MessageBox look-alike. Returns the label of the clicked button. "default" is the one that Enter presses (else the first)."""
+     icon = {"info": "dialog-information", "warning": "dialog-warning",
+             "error": "dialog-error", "question": "dialog-question"}[kind]
+     d = Gtk.Dialog(title=title, transient_for=parent, modal=True)
+@@ -424,7 +424,7 @@
+     box.pack_start(row, True, True, 0)
+     for i, b in enumerate(buttons):
+         d.add_button(b, i)
+-    d.set_default_response(0)
++    d.set_default_response(buttons.index(default) if default in buttons else 0)
+     d.show_all()
+     r = d.run()
+     d.destroy()
+@@ -450,21 +450,26 @@
+ 
+ def load_ini(app):
+     import configparser
+-    c = configparser.ConfigParser()
+-    c.read(os.path.join(config_dir(app), app + ".ini"))
++    c = configparser.ConfigParser(interpolation=None, strict=False)      # a "%" in a name or path is just a character
++    try:
++        c.read(os.path.join(config_dir(app), app + ".ini"), encoding="utf-8")
++    except (OSError, UnicodeError, configparser.Error):
++        c = configparser.ConfigParser(interpolation=None)               # a damaged file: start with the defaults
+     if not c.has_section(app):
+         c.add_section(app)
+     return c
+ 
+ 
+ def save_ini(app, c):
+-    with open(os.path.join(config_dir(app), app + ".ini"), "w") as f:
++    path = os.path.join(config_dir(app), app + ".ini")
++    with open(path + ".new", "w", encoding="utf-8") as f:
+         c.write(f)
++    os.replace(path + ".new", path)
+ 
+ 
+ APP_CSS = b"""
+-/* Windows 2000: menu bar is SM_CYMENU = 19px (MENT2K's menubar items are 20px) */
+-menubar > menuitem { min-height: 19px; }
++/* Windows 2000: menu bar is SM_CYMENU = 19px: 17 + 1px padding above and below (theme-fixes) */
++menubar > menuitem { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
+ /* GDI never kerns or forms ligatures */
+ * { font-feature-settings: "liga=0, clig=0, dlig=0, rlig=0, kern=0"; }
+ """

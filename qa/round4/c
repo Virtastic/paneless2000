@@ -1,0 +1,5 @@
+#!/bin/sh
+# c NAME ours.png box ref.png box [scale] -> compare/compare-NAME.png
+D=$(dirname "$0"); n=$1; shift
+a=$1; [ -e "$a" ] || a=$D/shots/$1.png; b=$3; [ -e "$b" ] || b=$D/refs/$3
+exec /tmp/ment2k-scratch/venv/bin/python -I $D/../cmp.py $D/compare/compare-$n.png "$a" "$2" "$b" "$4" ${5:-1}

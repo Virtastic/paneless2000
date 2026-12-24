@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -I
+"""Mark MENT2K launcher folders as trusted for the current user.
+
+Thunar 4.20 shows a .desktop file by its Name=/Icon= (and runs it without the
+"Untrusted application launcher" dialog) only when gvfs metadata
+metadata::xfce-exe-checksum equals the file's SHA-256 (xfce_g_file_is_trusted()).
+gvfs metadata is per user, so this runs at login (ment2k-session-setup) and every
+time the Control Panel is opened (cheap: one process, no-op when up to date).
+
+usage: ment2k-trust-launchers [DIR...]   (default: the Control Panel + Administrative Tools)
+"""
+import hashlib, os, sys
+from gi.repository import Gio, GLib
+
+KEY = 'metadata::xfce-exe-checksum'
+dirs = sys.argv[1:] or ['/usr/share/ment2k/Control Panel', '/usr/share/ment2k/Administrative Tools']
+for d in dirs:
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:
+        continue
+    for n in names:
+        if not n.endswith('.desktop'):
+            continue
+        path = os.path.join(d, n)
+        with open(path, 'rb') as fh:
+            want = hashlib.sha256(fh.read()).hexdigest()
+        f = Gio.File.new_for_path(path)
+        try:
+            have = f.query_info(KEY, Gio.FileQueryInfoFlags.NONE, None).get_attribute_string(KEY)
+            if have != want:
+                f.set_attribute_string(KEY, want, Gio.FileQueryInfoFlags.NONE, None)
+        except GLib.Error as e:
+            print('ment2k-trust-launchers: %s: %s' % (path, e.message), file=sys.stderr)

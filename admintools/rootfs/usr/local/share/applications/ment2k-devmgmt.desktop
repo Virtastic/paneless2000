@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Device Manager
+Comment=Displays a list of the hardware devices installed on your computer and sets their properties.
+Icon=ment2k-admin-devmgmt
+Exec=devmgmt
+TryExec=/usr/local/bin/devmgmt
+Terminal=false
+StartupNotify=true
+StartupWMClass=ment2k-devmgmt
+Categories=System;X-MENT2K-AdministrativeTools;
+Keywords=devmgmt.msc;hardware;drivers;

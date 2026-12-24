@@ -1,0 +1,12 @@
+DIALOG 0,0 221x169 style=90c800c4 title='About' font=MS Shell Dlg 8
+  BUTTON             id=1      164, 148   50x14   style=50010000 ex=00000000 '&OK'
+  STATIC             id=65535   50,  13  120x8    style=50020000 ex=00000000 'Developed for Microsoft by:'
+  STATIC             id=65535    7,  66  207x1    style=50000010 ex=00000000 ''
+  EDIT               id=2000    50, 113  120x12   style=50800881 ex=00000000 ''
+  STATIC             id=65535    7, 136  207x1    style=50000010 ex=00000000 ''
+  STATIC             id=65535   50,  75  120x37   style=50020000 ex=00000000 'For information on enhancing the manageability of your American Power Conversion UPS and upgrade information, please see:'
+  STATIC             id=65535    7, 150  149x8    style=40020000 ex=00000000 '© Copyright 1999  American Power Conversion'
+  STATIC             id=65535   50,  50   36x8    style=50020000 ex=00000000 'Version 1.0'
+  STATIC             id=65535   50,  24  120x8    style=50020000 ex=00000000 'American Power Conversion'
+  STATIC             id=65535    7,  13   20x20   style=50000003 ex=00000000 '#204'
+  STATIC             id=65535   50,  33  120x8    style=50020000 ex=00000000 'www.apcc.com'

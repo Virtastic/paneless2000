@@ -1,0 +1,106 @@
+[
+ {
+  "window": "Local Disk Properties",
+  "tab": "General",
+  "control": "Allow Indexing Service to index this disk for fast file searching",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that the contents of the drive be indexed, which improves the speed of your searches. Indexing enables you to search for information such as text in the document, or properties, such as creation date, of the document.\nThe entire contents of the drive are not indexed unless you elect to index files and subfolders when prompted."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "General",
+  "control": "Compress drive to save disk space",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that this NTFS drive be compressed. By default, only files in the root directory are compressed automatically. To have Windows 2000 compress all folders on this drive, select the Also compress subfolders check box in the message that appears."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "General",
+  "control": "Disk Cleanup",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to specify disk cleanup options on the selected drive. You can use Disk Cleanup to free disk space by deleting temporary files and uninstalling programs."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "General",
+  "control": "[Entry] Type:",
+  "template": "",
+  "src": "none",
+  "text": ""
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "Tools",
+  "control": "Check Now...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to open the Check Disk tool, which scans the selected drive for damage. The disk is not available for use when it is being scanned.\nThe disk-checking process can take a long time for a drive that contains an extremely large number of files."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "Tools",
+  "control": "Backup Now...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to select wizards that help you back up and restore files and folders or prepare for automated system recovery. You can also create an Emergency Repair Disk (ERD) and schedule backup and restore jobs."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "Tools",
+  "control": "Defragment Now...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to open Disk Defragmenter, which locates fragmented files and folders on local volumes and puts the pieces in one place.\nDisk Defragmenter also can be used to analyze local volumes for fragmented files and folders."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "Hardware",
+  "control": "[TreeView] All disk drives:",
+  "template": "",
+  "src": "none",
+  "text": ""
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "Sharing",
+  "control": "Do not share this folder",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Stops sharing this folder."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": "Sharing",
+  "control": "Share this folder",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Shares this folder so other users can access it over the network. When you share a folder, you can limit the number of users who can access the folder and set up shared folder permissions that restrict the folder's availability over the network to only certain users."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Local Disk Properties",
+  "tab": null,
+  "control": "Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

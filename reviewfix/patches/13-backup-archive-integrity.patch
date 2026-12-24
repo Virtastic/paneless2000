@@ -1,0 +1,87 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/ntbackup_engine.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/ntbackup_engine.py
+@@ -119,6 +119,28 @@
+     return tarfile.open(fileobj=p.stdin, mode='w|'), p
+ 
+ 
++class _Exact:
++    """Reads exactly `size` bytes of f. A file that shrinks (or cannot be read to its end) while it is
++    backed up is filled up with zeros: left short, it would make the rest of the archive unreadable."""
++
++    def __init__(self, f, size):
++        self.f, self.left, self.error = f, size, None
++
++    def read(self, n):
++        n = min(n, self.left)
++        data = b''
++        if not self.error:
++            try:
++                data = self.f.read(n)
++            except OSError as e:
++                self.error = e.strerror
++        if len(data) < n:
++            self.error = self.error or 'it changed while it was being read'
++            data += bytes(n - len(data))
++        self.left -= n
++        return data
++
++
+ def backup(dest, roots, excludes, label, progress=None, cancel=None):
+     """progress(files_done, bytes_done, current_path)."""
+     dest = expand(dest)
+@@ -128,26 +150,50 @@
+            'skipped': [], 'cancelled': False}
+     tmp = dest + '.part'
+     tf, proc = _open_write(tmp)
++    done = False
+     try:
+         for p, ls in walk(roots, excludes):
+             if cancel is not None and cancel.is_set():
+                 rep['cancelled'] = True
+                 break
++            f = None
+             try:
+-                tf.add(p, arcname=p.lstrip('/') or '.', recursive=False)
++                ti = tf.gettarinfo(p, p.lstrip('/') or '.')
++                if ti is None:
++                    continue
++                if ti.isreg():
++                    f = open(p, 'rb')
+             except (OSError, tarfile.TarError) as e:
+                 rep['skipped'].append('%s (%s)' % (p, getattr(e, 'strerror', None) or e))
+                 continue
++            # an error from here on is the backup file's (disk full): it ends the backup
++            if f is None:
++                tf.addfile(ti)
++            else:
++                with f:
++                    src = _Exact(f, ti.size)
++                    tf.addfile(ti, src)
++                if src.error:
++                    rep['skipped'].append('%s (%s)' % (p, src.error))
+             rep['files'] += 1
+             if stat.S_ISREG(ls.st_mode):
+                 rep['bytes'] += ls.st_size
+             if progress:
+                 progress(rep['files'], rep['bytes'], p)
++        done = True
+     finally:
+-        tf.close()
+-        if proc is not None:
+-            proc.stdin.close()
+-            proc.wait()
++        try:
++            tf.close()
++            if proc is not None:
++                proc.stdin.close()
++                if proc.wait() != 0:
++                    raise OSError('zstd could not write %s' % tmp)
++        except OSError:
++            done = False
++            raise
++        finally:
++            if not done:                # the previous backup in dest stays as it was
++                os.unlink(tmp)
+     if rep['cancelled']:
+         os.unlink(tmp)
+     else:

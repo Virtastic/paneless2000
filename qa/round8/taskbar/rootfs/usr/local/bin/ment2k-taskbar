@@ -1,0 +1,16 @@
+#!/bin/sh
+# MENT2K: actions of the Windows 2000 taskbar menu (xfce4-panel patch 2004) and of a double click on the clock.
+#   ment2k-taskbar datetime|cascade|tileh|tilev|minimize|undo|taskmgr|properties|quicklaunch
+#   ment2k-taskbar cascade|tileh|tilev|restore|minimizethese|closethese WINDOW-ID...   (several taskbar buttons)
+#   ment2k-taskbar toolbar add|remove address|links|desktop|N | toolbar new
+L=${MENT2K_TRAY_LIB:-/usr/local/lib/ment2k/tray}
+case "$1" in
+datetime)    exec ment2k-cpl2 timedate;;
+taskmgr)     exec ment2k-taskmgr;;
+properties)  exec ment2k-taskbar-props;;
+minimize)    exec wmctrl -k on;;
+cascade|tileh|tilev|undo|quicklaunch|restore|minimizethese|closethese)
+    exec python3 "$L/arrange.py" "$@";;
+toolbar)     shift; exec python3 /usr/local/lib/ment2k/taskbar/toolbars.py "$@";;
+*) sed -n '2,5s/^# //p' "$0"; exit 2;;
+esac

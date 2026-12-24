@@ -1,0 +1,368 @@
+diff --color -ru a/officedlg/rootfs/usr/local/lib/ment2k/officedlg/ment2k-officedlg.c b/officedlg/rootfs/usr/local/lib/ment2k/officedlg/ment2k-officedlg.c
+--- a/officedlg/rootfs/usr/local/lib/ment2k/officedlg/ment2k-officedlg.c	2026-12-22 18:29:41.508124935 -0500
++++ b/officedlg/rootfs/usr/local/lib/ment2k/officedlg/ment2k-officedlg.c	2026-12-22 18:29:41.518125108 -0500
+@@ -6,6 +6,8 @@
+  *   - Find and Replace: the result line is plain text, without the blue bar, the blue "i" and the red cross
+  *   - message boxes with one text have no empty second line
+  *   - Y and N answer that question
++ *   - Print box: laid out as Word 2000's (refs/word2000-print-csun.gif); LibreOffice's own controls are only moved
++ *   - group boxes with an etched frame and plain captions, OK before Cancel, no search field in the Options box
+  * It never changes a button or what it does.
+  * MENT2K_OFFICEDLG=0 turns it off. Build (needs GTK 3 headers, a built copy is shipped):
+  *   gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-officedlg.so ment2k-officedlg.c
+@@ -209,6 +211,299 @@
+     gtk_entry_set_icon_from_icon_name (GTK_ENTRY (entry), GTK_ENTRY_ICON_SECONDARY, NULL);
+ }
+ 
++/* ---- Office 2000 layout: only places, frames and captions change; every control stays LibreOffice's own object ---- */
++static void
++group_look (GtkWidget *f, GtkWidget *c)
++{
++  gtk_frame_set_shadow_type (GTK_FRAME (f), GTK_SHADOW_ETCHED_IN);
++  gtk_frame_set_label_align (GTK_FRAME (f), 0, 0.5);
++  gtk_style_context_add_class (gtk_widget_get_style_context (f), "ment2k-group");
++  gtk_widget_set_margin_start (c, MAX (8, gtk_widget_get_margin_start (c)));
++  gtk_widget_set_margin_end (c, 8);
++  gtk_widget_set_margin_bottom (c, 8);
++}
++
++static void
++group_box (GtkWidget *f)
++{
++  GtkWidget *l = gtk_frame_get_label_widget (GTK_FRAME (f)), *c = gtk_bin_get_child (GTK_BIN (f));
++  if (!GTK_IS_LABEL (l) || !gtk_label_get_attributes (GTK_LABEL (l)) || !c || !GTK_IS_DIALOG (gtk_widget_get_toplevel (f)))
++    return;                     /* LibreOffice's group captions are the labels with bold attributes */
++  gtk_label_set_attributes (GTK_LABEL (l), NULL);
++  group_look (f, c);
++}
++
++static void
++group_boxes (GtkWidget *w, gpointer d)
++{
++  if (GTK_IS_FRAME (w))
++    group_box (w);
++  else if (GTK_IS_LABEL (w) && gtk_label_get_attributes (GTK_LABEL (w))) {      /* "Find:" and other bold captions */
++    PangoAttrIterator *i = pango_attr_list_get_iterator (gtk_label_get_attributes (GTK_LABEL (w)));
++    PangoAttribute *a = pango_attr_iterator_get (i, PANGO_ATTR_WEIGHT);
++    gboolean bold = a && ((PangoAttrInt *) a)->value > PANGO_WEIGHT_NORMAL;
++    pango_attr_iterator_destroy (i);
++    if (bold && !GTK_IS_FRAME (gtk_widget_get_parent (w)))
++      gtk_label_set_attributes (GTK_LABEL (w), NULL);
++  }
++  if (GTK_IS_CONTAINER (w))
++    gtk_container_forall (GTK_CONTAINER (w), group_boxes, NULL);
++}
++
++static gboolean
++fit (gpointer w)
++{
++  gtk_window_resize (GTK_WINDOW (w), 1, 1);           /* as small as its content */
++  g_object_unref (w);
++  return G_SOURCE_REMOVE;
++}
++
++/* "Cancel, OK" -> "OK, Cancel" (and Apply, Reset behind them) */
++static void
++ok_first (GtkWidget *box)
++{
++  static const char *const order[] = { "ok", "cancel", "apply", "reset" };
++  GList *l, *all = gtk_container_get_children (GTK_CONTAINER (box));
++  gboolean ok = FALSE, cancel = FALSE;
++  for (l = all; l; l = l->next) {
++    ok |= g_str_equal (id_of (l->data), "ok");
++    cancel |= g_str_equal (id_of (l->data), "cancel");
++  }
++  if (ok && cancel)
++    for (guint i = 0; i < G_N_ELEMENTS (order); i++)
++      for (l = all; l; l = l->next)
++        if (g_str_equal (id_of (l->data), order[i]))
++          gtk_box_reorder_child (GTK_BOX (box), l->data, -1);
++  g_list_free (all);
++}
++
++static void
++collect (GtkWidget *w, gpointer ids)
++{
++  if (g_str_equal (id_of (w), "customcontents"))
++    return;                     /* the program's own page uses some of the same names */
++  if (*id_of (w) && !g_hash_table_contains (ids, id_of (w)))
++    g_hash_table_insert (ids, g_strdup (id_of (w)), w);
++  if (GTK_IS_CONTAINER (w))
++    gtk_container_forall (GTK_CONTAINER (w), collect, ids);
++}
++
++static void
++put (GtkWidget *grid, GtkWidget *w, int x, int y, int wide)
++{
++  GtkWidget *old = gtk_widget_get_parent (w);
++  g_object_ref (w);
++  if (old)
++    gtk_container_remove (GTK_CONTAINER (old), w);
++  gtk_grid_attach (GTK_GRID (grid), w, x, y, wide, 1);
++  g_object_unref (w);
++}
++
++/* LibreOffice draws its own box in place of each combo box and keeps the hidden original inside it: move the whole box */
++static GtkWidget *
++combo (GtkWidget *w)
++{
++  GtkWidget *up = gtk_widget_get_parent (w);
++  return up && GTK_IS_COMBO_BOX (w) && !gtk_widget_get_visible (w) && GTK_IS_BOX (up) && g_str_equal (id_of (up), "box") ? up : w;
++}
++
++static GtkWidget *
++new_grid (void)
++{
++  GtkWidget *g = gtk_grid_new ();
++  gtk_grid_set_row_spacing (GTK_GRID (g), 5);
++  gtk_grid_set_column_spacing (GTK_GRID (g), 8);
++  gtk_widget_show (g);
++  return g;
++}
++
++static GtkWidget *
++new_label (const char *t)
++{
++  GtkWidget *l = gtk_label_new (t);
++  gtk_label_set_xalign (GTK_LABEL (l), 0);
++  gtk_widget_show (l);
++  return l;
++}
++
++static void
++fill (GtkWidget *frame, GtkWidget *child, const char *caption)     /* the old content must be empty by now */
++{
++  GtkWidget *old = gtk_bin_get_child (GTK_BIN (frame)), *l = gtk_frame_get_label_widget (GTK_FRAME (frame));
++  if (old)
++    gtk_widget_hide (old), g_object_ref (old), gtk_container_remove (GTK_CONTAINER (frame), old),
++    g_object_set_data_full (G_OBJECT (frame), "ment2k-old", old, g_object_unref);     /* LibreOffice may still point at it */
++  gtk_container_add (GTK_CONTAINER (frame), child);
++  if (GTK_IS_LABEL (l)) {
++    gtk_label_set_text (GTK_LABEL (l), caption);
++    gtk_label_set_attributes (GTK_LABEL (l), NULL);
++  }
++  group_look (frame, child);
++}
++
++static void
++preview_switched (GtkToggleButton *b, GtkWidget *side)
++{
++  GtkWidget *top = gtk_widget_get_toplevel (side);
++  gtk_widget_set_visible (side, gtk_toggle_button_get_active (b));
++  if (GTK_IS_WINDOW (top))
++    g_idle_add (fit, g_object_ref (top));
++}
++
++/* the box is as high as its page (also with an arrow opened), but never higher than fits on the screen */
++static void
++page_height (GObject *expander, GParamSpec *p, GtkWidget *sw)
++{
++  GtkWidget *view = gtk_bin_get_child (GTK_BIN (sw)), *top = gtk_widget_get_toplevel (sw);
++  gint h = 0;
++  gtk_widget_get_preferred_height (GTK_IS_VIEWPORT (view) ? gtk_bin_get_child (GTK_BIN (view)) : view, NULL, &h);
++  gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (sw), CLAMP (h, 100, 520));
++  if (expander && GTK_IS_WINDOW (top))
++    g_idle_add (fit, g_object_ref (top));
++}
++
++static gboolean
++page_opened (gpointer sw)
++{
++  page_height (sw, NULL, sw);
++  g_object_unref (sw);
++  return G_SOURCE_REMOVE;
++}
++
++static void
++arrow_clicked (GObject *expander, GParamSpec *p, GtkWidget *sw)
++{
++  g_idle_add (page_opened, g_object_ref (sw));
++}
++
++static void
++print_layout (GtkWidget *dlg)
++{
++  static const char *const need[] = { "box11", "box2", "box10", "previewbox", "scrolledwindow", "frPrinterName", "printersbox", "labelstatus",
++    "status", "setup", "frPrintRange", "rangegrid", "rbAllPages", "rbRangePages", "pagerange", "rbRangeSelection", "labelcopies", "copycount",
++    "exRangeExpander", "gdCopiesExtra", "fromwhich", "printextrabox", "singlejobs", "collate", "collateimage", "includeevenodd", "evenoddbox",
++    "layoutframe", "labelorientation", "labelsize", "pageorientationbox", "papersizebox", "exLayoutExpander", "expandpagegrid", "box12",
++    "pagespersheetbox", "help", "ok", "cancel" };
++  GHashTable *ids = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
++  collect (dlg, ids);
++  for (guint i = 0; i < G_N_ELEMENTS (need); i++)
++    if (!g_hash_table_lookup (ids, need[i])) {        /* another LibreOffice: leave its box as it is */
++      g_message ("ment2k-officedlg: Print box has no %s, layout left alone", need[i]);
++      g_hash_table_destroy (ids);
++      return;
++    }
++#define W(id) ((GtkWidget *) g_hash_table_lookup (ids, id))
++  GtkWidget *page = W ("box11"), *g, *row, *copies, *left;
++
++  /* Printer */
++  g = new_grid ();
++  put (g, new_label ("Name:"), 0, 0, 1);
++  put (g, combo (W ("printersbox")), 1, 0, 1);
++  put (g, W ("setup"), 2, 0, 1);
++  put (g, W ("labelstatus"), 0, 1, 1);
++  put (g, W ("status"), 1, 1, 2);
++  gtk_widget_set_hexpand (combo (W ("printersbox")), TRUE);
++  gtk_label_set_xalign (GTK_LABEL (W ("status")), 0);
++  gtk_label_set_xalign (GTK_LABEL (W ("labelstatus")), 0);
++  fill (W ("frPrinterName"), g, "Printer");
++
++  /* Page range | Copies */
++  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
++  g = new_grid ();
++  put (g, W ("rbAllPages"), 0, 0, 1);
++  put (g, W ("rbRangeSelection"), 1, 0, 1);
++  put (g, W ("rbRangePages"), 0, 1, 1);
++  put (g, W ("pagerange"), 1, 1, 1);
++  put (g, new_label ("Enter page numbers and/or page ranges\nseparated by commas.  For example, 1,3,5-12"), 0, 2, 2);
++  gtk_widget_set_hexpand (W ("pagerange"), TRUE);
++  copies = gtk_frame_new ("Copies");
++  left = new_grid ();
++  group_look (copies, left);
++  put (left, W ("labelcopies"), 0, 0, 1);
++  put (left, W ("copycount"), 1, 0, 1);
++  put (left, W ("collateimage"), 0, 1, 1);
++  put (left, W ("collate"), 1, 1, 1);
++  gtk_container_add (GTK_CONTAINER (copies), left);
++
++  GtkWidget *range_more = W ("exRangeExpander"), *layout_more = W ("exLayoutExpander"), *range = W ("frPrintRange"), *zoom = W ("layoutframe");
++  g_object_ref (range_more); gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (range_more)), range_more);
++  g_object_ref (layout_more); gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (layout_more)), layout_more);
++  g_object_ref (range); gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (range)), range);
++  g_object_ref (zoom); gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (zoom)), zoom);
++  fill (range, g, "Page range");
++  gtk_box_pack_start (GTK_BOX (row), range, TRUE, TRUE, 0);
++  gtk_box_pack_start (GTK_BOX (row), copies, FALSE, FALSE, 0);
++  gtk_widget_show (copies);
++  gtk_widget_show (row);
++  gtk_box_pack_start (GTK_BOX (page), row, FALSE, FALSE, 0);
++
++  /* Print what, Print, Orientation | Zoom */
++  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
++  left = new_grid ();
++  gtk_widget_set_margin_top (left, 14);
++  put (left, W ("fromwhich"), 0, 0, 1);
++  put (left, combo (W ("printextrabox")), 1, 0, 1);
++  put (left, W ("includeevenodd"), 0, 1, 1);
++  put (left, combo (W ("evenoddbox")), 1, 1, 1);
++  put (left, W ("labelorientation"), 0, 2, 1);
++  put (left, combo (W ("pageorientationbox")), 1, 2, 1);
++  gtk_widget_set_hexpand (combo (W ("evenoddbox")), TRUE);
++  gtk_label_set_xalign (GTK_LABEL (W ("includeevenodd")), 0);
++  gtk_label_set_xalign (GTK_LABEL (W ("labelorientation")), 0);
++  gtk_label_set_text_with_mnemonic (GTK_LABEL (W ("includeevenodd")), "P_rint:");
++  g = new_grid ();
++  put (g, W ("box12"), 0, 0, 1);
++  put (g, combo (W ("pagespersheetbox")), 1, 0, 1);
++  put (g, W ("labelsize"), 0, 1, 1);
++  put (g, combo (W ("papersizebox")), 1, 1, 1);
++  gtk_label_set_xalign (GTK_LABEL (W ("labelsize")), 0);
++  fill (zoom, g, "Zoom");
++  gtk_box_pack_start (GTK_BOX (row), left, TRUE, TRUE, 0);
++  gtk_box_pack_start (GTK_BOX (row), zoom, FALSE, FALSE, 0);
++  gtk_widget_show (row);
++  gtk_box_pack_start (GTK_BOX (page), row, FALSE, FALSE, 0);
++
++  /* what Word has behind its Options... and Properties buttons stays behind LibreOffice's two arrows */
++  put (W ("gdCopiesExtra"), W ("singlejobs"), 1, 3, 1);
++  gtk_box_pack_start (GTK_BOX (page), range_more, FALSE, FALSE, 0);
++  gtk_box_pack_start (GTK_BOX (page), layout_more, FALSE, FALSE, 0);
++  g_object_unref (range_more); g_object_unref (layout_more); g_object_unref (range); g_object_unref (zoom);
++
++  GtkWidget *sw = W ("scrolledwindow"), *l;
++  if (GTK_IS_VIEWPORT (gtk_bin_get_child (GTK_BIN (sw))))
++    gtk_viewport_set_shadow_type (GTK_VIEWPORT (gtk_bin_get_child (GTK_BIN (sw))), GTK_SHADOW_NONE);
++  if (GTK_IS_LABEL (l = W ("lbRangeExpander")))
++    gtk_label_set_text (GTK_LABEL (l), "Paper sides and order");
++  if (GTK_IS_LABEL (l = W ("lbLayoutExpander")))
++    gtk_label_set_text (GTK_LABEL (l), "Margins, borders and brochure");
++  gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (sw), GTK_SHADOW_NONE);
++  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
++  gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (sw), TRUE);
++  gtk_style_context_add_class (gtk_widget_get_style_context (sw), "ment2k-flat");
++  page_height (NULL, NULL, sw);
++  g_signal_connect (range_more, "notify::expanded", G_CALLBACK (arrow_clicked), sw);
++  g_signal_connect (layout_more, "notify::expanded", G_CALLBACK (arrow_clicked), sw);
++  g_idle_add (page_opened, g_object_ref (sw));
++  for (GtkWidget *u = page; u && u != dlg; u = gtk_widget_get_parent (u))
++    gtk_widget_set_size_request (u, -1, -1);          /* LibreOffice asks for room for its longer page */
++
++  /* Word had no preview in this box: its check box stands beside Help and brings the picture back */
++  GtkWidget *check = W ("box10"), *help = W ("help"), *buttons = gtk_widget_get_parent (help);
++  g_object_ref (check);
++  gtk_container_remove (GTK_CONTAINER (gtk_widget_get_parent (check)), check);
++  gtk_box_pack_start (GTK_BOX (buttons), check, FALSE, FALSE, 0);
++  if (GTK_IS_BUTTON_BOX (buttons)) {
++    gtk_button_box_set_child_secondary (GTK_BUTTON_BOX (buttons), check, TRUE);
++    gtk_button_box_set_child_non_homogeneous (GTK_BUTTON_BOX (buttons), check, TRUE);
++  }
++  g_object_unref (check);
++  gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (W ("previewbox")), FALSE);
++  g_signal_connect (W ("previewbox"), "toggled", G_CALLBACK (preview_switched), W ("box2"));
++  gtk_widget_hide (W ("box2"));
++#undef W
++  g_hash_table_destroy (ids);
++}
++
+ /* the buttons of the question arrive in the box while it is being built */
+ static gboolean
+ on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
+@@ -243,6 +538,12 @@
+       g_signal_connect (w, "notify::title", G_CALLBACK (options_title), NULL);
+       options_title (w, NULL, NULL);
+     }
++    if (g_str_equal (id, "PrintDialog") && !g_object_get_data (w, "ment2k-layout")) {
++      g_object_set_data (w, "ment2k-layout", w);
++      print_layout (w);
++    }
++    if (GTK_IS_DIALOG (w))
++      group_boxes (w, NULL);
+   }
+   return TRUE;
+ }
+@@ -255,6 +556,12 @@
+     size_list (w);
+   else if (GTK_IS_BOX (w) && g_str_equal (id_of (w), "searchbox"))
+     plain (w, NULL);
++  else if (GTK_IS_FRAME (w))
++    group_box (w);
++  else if (GTK_IS_BUTTON_BOX (w) && GTK_IS_DIALOG (gtk_widget_get_toplevel (w)))
++    ok_first (w);
++  else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (w), "searchEntry") && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "OptionsDialog"))
++    gtk_widget_hide (w);        /* Office 2000 had none; the tree below shows every page */
+   else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "FindReplaceDialog") && !g_object_get_data (w, "ment2k-cross")) {
+     g_object_set_data (w, "ment2k-cross", w);
+     g_signal_connect (w, "notify::secondary-icon-storage-type", G_CALLBACK (no_cross), NULL);
+diff --color -ru a/office/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css b/office/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
+--- a/office/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css	2026-12-22 18:29:41.516125073 -0500
++++ b/office/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css	2026-12-22 18:29:41.520125142 -0500
+@@ -34,6 +34,26 @@
+ box.linked > entry.combo + button.combo:checked image {
+   background-image: -gtk-scaled(url("assets/office-combo-button-pressed.png"), url("assets/office-combo-button-pressed@2.png")); }
+ 
++/* the same boxes in dialogs without a text field (Print, Options...): one sunken white field with the arrow button at its
++   right end, as in every Windows 2000 combo box */
++box.linked > button.combo:only-child, box.linked > button.combo:only-child:hover, box.linked > button.combo:only-child:active,
++box.linked > button.combo:only-child:checked, box.linked > button.combo:only-child:focus, box.linked > button.combo:only-child:disabled {
++  margin: 0; padding: 2px 2px 2px 4px; min-width: 0; min-height: 17px; border: none; border-image: none; border-radius: 0;
++  box-shadow: inset 2px 2px #404040, inset -2px -2px #d4d0c8, inset 1px 1px #808080, inset -1px -1px #ffffff;
++  background-color: #ffffff; background-image: none; color: #000000; outline: none; text-shadow: none; }
++box.linked > button.combo:only-child:disabled { background-color: #d4d0c8; color: #808080; }
++box.linked > button.combo:only-child > box { padding: 0; margin: 0; }
++box.linked > button.combo:only-child image {
++  min-width: 13px; min-height: 17px; padding: 0; margin: 0; color: transparent; -gtk-icon-transform: scale(0); box-shadow: none;
++  background-color: #d4d0c8; background-repeat: no-repeat; background-size: 13px 17px; background-position: 0 0;
++  background-image: -gtk-scaled(url("assets/office-combo-button.png"), url("assets/office-combo-button@2.png")); }
++box.linked > button.combo:only-child:active image {
++  background-image: -gtk-scaled(url("assets/office-combo-button-pressed.png"), url("assets/office-combo-button-pressed@2.png")); }
++
++/* Print: no second frame inside the tab page */
++scrolledwindow.ment2k-flat, scrolledwindow.ment2k-flat.frame, scrolledwindow.ment2k-flat > viewport, scrolledwindow.ment2k-flat > viewport.frame {
++  border: none; border-image: none; box-shadow: none; padding: 0; background-color: transparent; }
++
+ /* Office 2000 menus show pictures (New, Open, Save, Print, Cut, Copy, Paste...): undo MENT2K's
+    "no menu icons" rule for LibreOffice. The picture sits in the column left of the text (net
+    width 0), so items with and without one keep the Win2K text position. */

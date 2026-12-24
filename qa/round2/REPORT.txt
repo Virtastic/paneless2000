@@ -1,0 +1,22 @@
+QA round 2 - rc1. Full write-up is in the agent hand-back. Summary:
+VM: QEMU/KVM q35 4 vCPU 4 GB OVMF -vga std 1280x800, VNC :7, QMP /var/tmp/ment2k-qa2/qmp.sock (the path under
+qa/round2 is too long for a unix socket), 9p share /var/tmp/ment2k-qa2/share (guest scripts c*.sh, logs in out/).
+rc1 rootfs unpacked at /var/tmp/ment2k-qa2/iso/m.
+
+1+2 Black desktop / top panel / no "Start" / wrong clock / black Getting Started = PICOM.
+  The picom package's /etc/xdg/autostart/picom.desktop is autostarted, with no config (glx, "Failed to enable vsync").
+  On a GPU-less VM it stops presenting, so the screen shows a stale first frame.
+  session-setup did NOT fail: setup.log is clean, xfconf values are right, the panel was restarted.
+  pkill picom -> correct Win2K desktop at once (shots/05-vt7.png).
+  Getting Started is cairo, not WebKit. theme-fixes does NOT cover this.
+  Fix: patches/01-picom-no-autostart.diff (Hidden=true override in /etc/xdg/xdg-xubuntu/autostart). Verified after re-login.
+3 200% CPU = ment2k-tray loop: each pactl call creates a pulse client; "new/remove on client" events re-trigger
+  the refresh (~500 events/s).
+  Fix: patches/02-ment2k-tray-pactl-feedback-loop.diff (ignore client events, coalesce). Verified: guest idle.
+4 Ctrl+Alt+Del on Computer Locked WORKS via QMP. Real bugs:
+  - light-locker uses SwitchToGreeter (no lock hint) -> Log On instead of Computer Locked
+  - the lock user shows as "lightdm"
+  Fix: patches/03-lockaware-greeter-light-locker.diff (loginctl owner of a live seat0 session => locked + hint user).
+  Verified.
+Extra: patches/04-shutdown-dialog-banner-help.diff (msgina banner + Help button). Verified.
+Comparisons: compare/compare-01..09 (+05b). Ranked gaps: see hand-back.

@@ -1,0 +1,54 @@
+--- a/animations/rootfs/usr/local/lib/ment2k/effects/ment2k-effects-module.c
++++ b/animations/rootfs/usr/local/lib/ment2k/effects/ment2k-effects-module.c
+@@ -470,7 +470,7 @@
+ 
+ /* ---- selection fade --------------------------------------------------------------------------------------------- */
+ typedef struct {
+-  char *display;
++  Display *display;             /* the thread's own connection */
+   Window win;
+   Pixmap item, below;
+   int x, y, w, h;
+@@ -502,9 +502,8 @@
+ select_thread (void *data)
+ {
+   Select *s = data;
+-  Display *d = XOpenDisplay (s->display);
++  Display *d = s->display;
+ 
+-  if (d)
+     {
+       Window root = DefaultRootWindow (d);
+       Visual *vis = DefaultVisual (d, DefaultScreen (d));
+@@ -560,7 +559,6 @@
+       XFreePixmap (d, s->below);
+       XCloseDisplay (d);
+     }
+-  g_free (s->display);
+   g_free (s);
+   return NULL;
+ }
+@@ -610,7 +608,13 @@
+     return;
+ 
+   s = g_new0 (Select, 1);
+-  s->display = g_strdup (DisplayString (d));
++  /* Opened here, never in the thread: Xlib keeps its lock while it connects, and GDK grabs the server when it looks for the
++   * window under the pointer. If both met, each waited for the other and the program stood still for good. */
++  if (!(s->display = XOpenDisplay (DisplayString (d))))
++    {
++      g_free (s);
++      return;
++    }
+   gdk_window_get_position (gw, &s->x, &s->y);
+   s->x = (s->x + x) * sc;
+   s->y = (s->y + y) * sc;
+@@ -649,7 +653,7 @@
+       XDestroyWindow (d, s->win);
+       XFreePixmap (d, s->item);
+       XFreePixmap (d, s->below);
+-      g_free (s->display);
++      XCloseDisplay (s->display);
+       g_free (s);
+     }
+   pthread_attr_destroy (&attr);

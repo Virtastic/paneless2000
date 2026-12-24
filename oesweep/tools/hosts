@@ -1,0 +1,5 @@
+127.0.0.1 localhost
+127.0.0.1 imap.example.com smtp.example.com pop.example.com news.example.com autoconfig.example.com example.com mail.example.com
+127.0.0.1 oauth.test.test test.test imap.test.test smtp.test.test external.test imap.external.test smtp.external.test
+127.0.0.1 mail.badcert.example
+127.0.0.2 mail.plain.example news.plain.example

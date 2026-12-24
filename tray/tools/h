@@ -1,0 +1,19 @@
+#!/bin/bash
+# h start [WxH] [scale] | shot out.png | x CMD... | stop      (one harness, own Xvfb, stopped by PID)
+# KEEPHOME=1 h start keeps the test user's settings from the last run
+D="$(dirname "${BASH_SOURCE[0]}")"; . "$D/env.sh"
+desc() { local c; for c in $(pgrep -P $1); do desc $c; echo $c; done; }
+case "$1" in
+start) "$0" stop; mkdir -p $B/w; [ -z "$KEEPHOME" ] && rm -rf /var/tmp/ment2k-tray/home/xubuntu; mkdir -p $B/home/xubuntu
+  rm -f $B/w/dispno; Xvfb -displayfd 5 -screen 0 ${2:-800x600}x24 -nolisten tcp -noreset 5>$B/w/dispno >/dev/null 2>&1 & echo $! > $B/w/xvfb.pid
+  for i in $(seq 50); do [ -s $B/w/dispno ] && break; sleep 0.1; done; echo :$(cat $B/w/dispno) > $B/w/display
+  RES=${2:-800x600}; export TENV="$TENV --setenv RES $RES"
+  SC=${3:-1} "$D/run" bash /p/tray/tools/session.sh > $B/w/sess.log 2>&1 & echo $! > $B/w/bw.pid
+  sleep ${WAIT:-9}; echo "display $(cat $B/w/display)";;
+shot) DISPLAY=$(cat $B/w/display) import -window root "$2";;
+x) shift; DISPLAY=$(cat $B/w/display) "$@";;
+stop) [ -f $B/w/bw.pid ] && { kill $(desc $(cat $B/w/bw.pid)) $(cat $B/w/bw.pid) 2>/dev/null; sleep 0.5; kill -9 $(desc $(cat $B/w/bw.pid)) 2>/dev/null; }
+  # daemons that forked away (buses, gvfs, portal): only those that have this harness' own /w mounted
+  M=$("$D/mine.sh" | cut -d' ' -f1); [ -n "$M" ] && { kill $M 2>/dev/null; sleep 0.5; M=$("$D/mine.sh" | cut -d' ' -f1); [ -n "$M" ] && kill -9 $M 2>/dev/null; }
+  [ -f $B/w/xvfb.pid ] && kill $(cat $B/w/xvfb.pid) 2>/dev/null; rm -f $B/w/bw.pid $B/w/xvfb.pid; true;;
+esac

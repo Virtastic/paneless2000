@@ -1,0 +1,6 @@
+DIALOG 0,0 294x154 style=90c800cc title='Run Installation Program' font=MS Shell Dlg 8
+  STATIC             id=1019     0,   0   80x154  style=5000080e ex=00000000 ''
+  STATIC             id=1012   100,   7  187x28   style=50020000 ex=00000000 ''
+  STATIC             id=1002   100,  50  187x8    style=50020000 ex=00000000 '&Open:'
+  EDIT               id=1003   100,  60  133x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1004   237,  60   50x14   style=50010000 ex=00000000 'B&rowse...'

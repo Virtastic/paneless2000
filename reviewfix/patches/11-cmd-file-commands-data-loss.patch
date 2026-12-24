@@ -1,0 +1,134 @@
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+@@ -631,6 +631,9 @@
+     else:
+         concat = False
+     dstp = userpath(dst)
++    if dstp is None:
++        err("The system cannot find the drive specified.")
++        return 1
+     files = []
+     for shown, p in expand(srcs):
+         if p is None or not os.path.exists(p):
+@@ -643,10 +646,24 @@
+             files.append(p)
+     n = 0
+     allyes = yes
+-    if concat:
++    if len(files) > 1 and not os.path.isdir(dstp):
++        concat = True                   # several files into one file: joined, as in cmd
++    if concat and files:
+         target = os.path.join(dstp, os.path.basename(files[0])) if os.path.isdir(dstp) else dstp
+-        with open(target, "wb") as o:
+-            for f in files:
++        there = os.path.exists(target)
++        same = [there and os.path.samefile(f, target) for f in files]
++        if any(same[1:]):               # it would be emptied before it is read
++            err("The file cannot be copied onto itself.")
++            out("        0 file(s) copied.")
++            return 1
++        if there and not same[0] and not yes and \
++                ask("Overwrite %s? (Yes/No/All): " % winpath(target), "YNA") not in ("Y", "A"):
++            out("        0 file(s) copied.")
++            return 0
++        if same[0]:                     # COPY a+b [a]: append b to a
++            out(os.path.basename(files[0]))
++        with open(target, "ab" if same[0] else "wb") as o:
++            for f in files[1:] if same[0] else files:
+                 out(os.path.basename(f))
+                 with open(f, "rb") as i:
+                     shutil.copyfileobj(i, o)
+@@ -694,7 +711,19 @@
+     if not rest:
+         err("The syntax of the command is incorrect.")
+         return 1
+-    for shown, p in expand(rest):
++    todo = []
++    for a in rest:
++        hits = expand([a])
++        pat = os.path.basename(a.replace("\\", "/"))
++        if ("*" in pat or "?" in pat) and hits[0][1] is not None:
++            # a wildcard means files, never what is inside the folders that match it
++            hits = [h for h in hits if not os.path.isdir(h[1])] or [(a, None)]
++            if pat in ("*", "*.*") and hits[0][1] is not None and not quiet:
++                d = os.path.dirname(os.path.abspath(hits[0][1]))
++                if ask("%s\\%s, Are you sure (Y/N)? " % (winpath(d).rstrip("\\"), pat), "YN") != "Y":
++                    continue
++        todo += hits
++    for shown, p in todo:
+         if p is None or not os.path.lexists(p):
+             err("Could Not Find %s" % winpath(unixpath(shown) or shown))
+             continue
+@@ -705,17 +734,12 @@
+                     continue
+             for n in os.listdir(p):
+                 f = os.path.join(p, n)
+-                if os.path.isfile(f) and (force or os.access(f, os.W_OK)):
++                if os.path.isfile(f) and not is_hidden(n) and (force or os.access(f, os.W_OK)):
+                     try:
+                         os.remove(f)
+                     except OSError as e:
+                         err(win_error(e))
+             continue
+-        if any(c in shown for c in "*?") and shown.replace("?", "*") in ("*", "*.*") and not quiet:
+-            a = ask("%s\\*, Are you sure (Y/N)? " % winpath(os.path.dirname(os.path.abspath(p))), "YN")
+-            if a != "Y":
+-                return 0
+-            quiet = True
+         if not force and not os.access(p, os.W_OK) and not os.path.islink(p):
+             err("Access is denied.")
+             continue
+@@ -758,7 +782,14 @@
+     srcs = rest[:-1] if len(rest) > 1 else rest
+     dst = userpath(rest[-1]) if len(rest) > 1 else "."
+     allyes = yes
+-    for shown, p in expand(srcs):
++    if dst is None:
++        err("The system cannot find the drive specified.")
++        return 1
++    items = expand(srcs)
++    if len(items) > 1 and not os.path.isdir(dst):       # each would replace the one before
++        err("Cannot move multiple files to a single file.")
++        return 1
++    for shown, p in items:
+         if p is None or not os.path.lexists(p):
+             err("The system cannot find the file specified.")
+             return 1
+--- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+@@ -168,7 +168,10 @@
+ #   * cd\ and chdir\ work without a space;
+ #   * %VAR% expands (case-insensitively), undefined %FOO% stays literal;
+ #   * PROMPT gets its $P$G codes verbatim;
+-#   * a lone apostrophe is just a character (echo it's), balanced '...' still quote.
++#   * a lone apostrophe is just a character (echo it's), balanced '...' still quote;
++#   * DEL gets its wildcards unexpanded, so that it can ask before "del *.*";
++#   * \$NAME stays literal unless NAME is a variable (D:\$AVG is a folder; an empty expansion
++#     would turn "rd /s D:\$AVG" into "rd /s D:\").
+ # The line goes into the history as typed.
+ _m2k_varname() {   # case-insensitive variable lookup -> REPLY
+   local v lc=${1,,}
+@@ -189,6 +192,8 @@
+     _m2k_new_line=$READLINE_LINE
+     return
+   fi
++  local del=0
++  [[ ${s,,} =~ ^[[:space:]]*(del|erase)([[:space:]/]|$) ]] && del=1
+   # unbalanced apostrophes are literal
+   local tmp=${s//[^\']/}
+   (( ${#tmp} % 2 )) && sq=1
+@@ -216,8 +221,14 @@
+       fi
+       continue
+     fi
++    if [[ $c == '$' && $i -gt 0 && ${s:i-1:1} == '\' && ${s:i+1} =~ ^([A-Za-z_][A-Za-z0-9_]*|[0-9]) ]]; then
++      name=${BASH_REMATCH[1]}
++      [[ -z ${!name+x} ]] && { out+='\$'; continue; }
++    fi
+     case $c in
+       '\') out+='\\' ;;
++      '*' | '?') if ((del)); then out+="\\$c"; else out+=$c; fi ;;
++      ';' | '&' | '|') del=0; out+=$c ;;
+       "'") if ((sq)); then out+="\\'"; else out+=$c; q="'"; fi ;;
+       '"') out+=$c; q='"' ;;
+       *) out+=$c ;;

@@ -1,0 +1,5 @@
+DIALOG 0,0 244x108 style=80c800c8 title='Disconnect Network Drive' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   8  230x8    style=50020000 ex=00000000 'Select the drive(s) you want to disconnect:'
+  LISTBOX            id=7006    7,  20  230x60   style=50a10000 ex=00000000 ''
+  BUTTON             id=1     133,  88   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     187,  88   50x14   style=50010000 ex=00000000 'Cancel'

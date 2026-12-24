@@ -1,0 +1,49 @@
+{
+  "policies": {
+    "DisableAppUpdate": true,
+    "SkipTermsOfUse": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DisableProfileImport": false,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "NoDefaultBookmarks": true,
+    "DisplayMenuBar": "always",
+    "DisplayBookmarksToolbar": "never",
+    "ShowHomeButton": true,
+    "Homepage": {
+      "URL": "file:///WINNT/Web/home.htm",
+      "Locked": false,
+      "StartPage": "homepage"
+    },
+    "NewTabPage": false,
+    "FirefoxHome": {
+      "Search": false, "TopSites": false, "SponsoredTopSites": false, "Highlights": false,
+      "Pocket": false, "SponsoredPocket": false, "Snippets": false, "Locked": false
+    },
+    "FirefoxSuggest": { "WebSuggestions": false, "SponsoredSuggestions": false, "ImproveSuggest": false, "Locked": false },
+    "UserMessaging": {
+      "ExtensionRecommendations": false, "FeatureRecommendations": false, "UrlbarInterventions": false,
+      "SkipOnboarding": true, "MoreFromMozilla": false, "FirefoxLabs": false, "Locked": false
+    },
+    "GenerativeAI": { "Enabled": false, "Chatbot": false, "LinkPreviews": false, "TabGroups": false, "Locked": false },
+    "Bookmarks": [
+      { "Title": "Free Hotmail", "URL": "https://outlook.live.com/", "Placement": "toolbar" },
+      { "Title": "Windows Update", "URL": "https://www.catalog.update.microsoft.com/", "Placement": "toolbar" },
+      { "Title": "Windows", "URL": "https://www.microsoft.com/windows/", "Placement": "toolbar" },
+      { "Title": "Customize Links", "URL": "about:preferences#home", "Placement": "toolbar" },
+      { "Title": "MSN", "URL": "https://www.msn.com/", "Placement": "menu" },
+      { "Title": "Radio Station Guide", "URL": "https://www.radio-browser.info/", "Placement": "menu" },
+      { "Title": "Web Events", "URL": "https://web.archive.org/web/2000/http://www.microsoft.com/", "Placement": "menu" }
+    ],
+    "Preferences": {
+      "toolkit.legacyUserProfileCustomizations.stylesheets": { "Value": true, "Status": "default" },
+      "browser.tabs.inTitlebar": { "Value": 0, "Status": "default" },
+      "browser.uidensity": { "Value": 1, "Status": "default" },
+      "browser.link.open_newwindow": { "Value": 2, "Status": "default" },
+      "browser.compactmode.show": { "Value": true, "Status": "default" }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# s NAME : screendump to office-ppt/shots/NAME.png
+/path/to/paneless2000/office-ppt/tools/q shot /var/tmp/ment2k-office-ppt/$1.png >/dev/null && cp /var/tmp/ment2k-office-ppt/$1.png /path/to/paneless2000/office-ppt/shots/$1.png && echo /path/to/paneless2000/office-ppt/shots/$1.png

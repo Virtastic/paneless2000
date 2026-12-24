@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Run as Setup Program
+Comment=Runs a shell-script installer with the Setup Wizard
+Exec=ment2k-pkgsetup %f
+Icon=system-software-install
+Terminal=false
+NoDisplay=true
+MimeType=application/x-shellscript;

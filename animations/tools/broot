@@ -1,0 +1,7 @@
+#!/bin/bash
+# broot CMD...: run a command as (fake) root in the Ubuntu 26.04 build root; /w = scratch, /p = project (read-only). Private copy of tray/'s.
+W=${W:-/var/tmp/ment2k-anim}; R=$W/broot; P="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+exec unshare --map-root-user --map-auto --mount --pid --fork --kill-child sh -c "
+mount --rbind /dev $R/dev; mount -t proc proc $R/proc; mount --bind /etc/resolv.conf $R/etc/resolv.conf
+mkdir -p $R/w $R/p; mount --bind $W $R/w; mount --bind $P $R/p; mount -o remount,bind,ro $R/p || exit 1; mount -t tmpfs tmpfs $R/tmp
+exec chroot $R env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive \"\$@\"" sh "$@"

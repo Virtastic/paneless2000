@@ -1,0 +1,9 @@
+DIALOG 0,10 229x87 style=90c82040 title='Receive File' font=MS Shell Dlg 8
+  BUTTON             id=106          69,  67   50x14   style=50010001 ex=00000000 '&Receive'
+  BUTTON             id=105         121,  67   49x14   style=50010000 ex=00000000 '&Close'
+  BUTTON             id=2           173,  67   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=100           7,   7  182x8    style=50020000 ex=00000000 '&Place received file in the following folder:'
+  EDIT               id=101           7,  16  162x12   style=50810080 ex=00000000 ''
+  BUTTON             id=102         172,  15   50x14   style=50010000 ex=00000000 '&Browse...'
+  STATIC             id=103           7,  34  164x8    style=50020000 ex=00000000 '&Use receiving protocol:'
+  COMBOBOX           id=104           7,  43  215x73   style=50210103 ex=00000000 ''

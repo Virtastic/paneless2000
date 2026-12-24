@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MENT2K (theme-fixes): only used if xfwm4 ever runs instead of marco (fallback) -->
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="theme" type="string" value="MENT2K"/>
+    <property name="title_font" type="string" value="Tahoma Bold 8"/>
+    <property name="title_alignment" type="string" value="left"/>
+    <property name="button_layout" type="string" value="O|HMC"/>
+    <property name="show_app_icon" type="bool" value="true"/>
+    <property name="use_compositing" type="bool" value="false"/>
+    <property name="show_frame_shadow" type="bool" value="false"/>
+    <property name="show_popup_shadow" type="bool" value="false"/>
+    <property name="workspace_count" type="int" value="1"/>
+    <property name="placement_mode" type="string" value="center"/>
+    <property name="click_to_focus" type="bool" value="true"/>
+    <property name="raise_on_click" type="bool" value="true"/>
+  </property>
+</channel>

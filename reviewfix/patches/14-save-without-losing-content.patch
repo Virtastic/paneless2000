@@ -1,0 +1,102 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
+@@ -1153,6 +1153,10 @@
+             return False
+         if not os.path.splitext(fn)[1]:
+             fn += ".bmp"
++            # the dialog asked about the name without the extension
++            if os.path.exists(fn) and message(self.win, "Paint", "%s already exists.\nDo you want to replace it?"
++                                              % fn, "warning", ("Yes", "No")) != "Yes":
++                return False
+         self.path = fn
+         self.title()
+         return self.save()
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
+@@ -471,6 +471,10 @@
+             return False
+         if not fn.lower().endswith(".wav"):
+             fn += ".wav"
++            # the dialog asked about the name without the extension
++            if os.path.exists(fn) and message(self.win, "Sound Recorder", "%s already exists.\nDo you want to replace it?"
++                                              % fn, "warning", ("Yes", "No")) != "Yes":
++                return False
+         self.path = fn
+         self.set_title()
+         return self.save()
+--- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
++++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
+@@ -10,6 +10,7 @@
+ via `soffice --headless --convert-to rtf` when LibreOffice is installed.
+ """
+ import os
++import re
+ import shutil
+ import subprocess
+ import sys
+@@ -1135,6 +1136,7 @@
+ 
+     def load(self, fn):
+         ext = os.path.splitext(fn)[1].lower()
++        converted = lossy = False
+         try:
+             with open(fn, "rb") as fh:
+                 data = fh.read()
+@@ -1145,6 +1147,8 @@
+             if data[:5] == b"{\\rtf":
+                 doc = rtf.parse(data)
+                 kind = "rtf"
++                # rtf.py reads past these; a plain Save would delete them from the file
++                lossy = re.search(rb"\\(pict|object|trowd|footnote|header[lrf]?|footer[lrf]?)(?![a-z])", data) is not None
+             elif ext in CONVERT_EXT or data[:4] in (b"\xd0\xcf\x11\xe0", b"PK\x03\x04") or data[:2] in (b"\x31\xbe", b"\x32\xbe"):
+                 conv = self._convert(fn)
+                 if conv is None:
+@@ -1153,7 +1157,7 @@
+                     return False
+                 doc = rtf.parse(conv)
+                 kind = "rtf"
+-                fn_save = None
++                converted = True
+             else:
+                 text, kind = self._decode_text(data)
+                 doc = rtf.Document()
+@@ -1177,7 +1181,8 @@
+             self.cur = doc.paras[0].runs[0][1]
+         self.path = os.path.abspath(fn)
+         self.kind = kind
+-        self.word_source = ext in (".doc", ".docx", ".wri", ".odt")
++        self.word_source = converted        # any converted format (.htm too): never written back as RTF
++        self.lossy = lossy
+         self.dirty = False
+         self.undo_stack.clear()
+         self.redo_stack.clear()
+@@ -1231,6 +1236,15 @@
+                 if r != "Yes":
+                     return False
+             return self.save_as()
++        if getattr(self, "lossy", False):
++            r = message(self.win, APP, "This document contains pictures, tables or other items that WordPad cannot "
++                        "save.  They will be lost.\n\nWould you like to save it under a different name?", "warning",
++                        ("Yes", "No", "Cancel"))
++            if r == "Yes":
++                return self.save_as()
++            if r != "No":
++                return False
++            self.lossy = False
+         return self._write(self.path, self.kind)
+ 
+     def save_as(self):
+@@ -1263,8 +1277,12 @@
+                 return False
+         if not os.path.splitext(fn)[1]:
+             fn += ".rtf" if kind == "rtf" else ".txt"
++            # the dialog asked about the name without the extension
++            if os.path.exists(fn) and message(self.win, APP, "%s already exists.\nDo you want to replace it?"
++                                              % fn, "warning", ("Yes", "No")) != "Yes":
++                return False
+         if self._write(fn, kind):
+-            self.path, self.kind, self.word_source = fn, kind, False
++            self.path, self.kind, self.word_source, self.lossy = fn, kind, False, False
+             self.update_title()
+             return True
+         return False

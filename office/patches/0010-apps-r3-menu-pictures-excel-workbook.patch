@@ -1,0 +1,192 @@
+diff --git a/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml b/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml
+index 7ad08b6..2481d58 100644
+--- a/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml
++++ b/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml
+@@ -26,7 +26,7 @@
+    <menu:menuseparator/>
+    <menu:menu menu:id=".uno:SendTo" menu:label="Sen~d To">
+     <menu:menupopup>
+-     <menu:menuitem menu:id=".uno:SendMailDocAsMS" menu:label="~Mail Recipient (as Attachment)..." menu:style="text"/>
++     <menu:menuitem menu:id=".uno:SendMailDocAsMS" menu:label="~Mail Recipient (as Attachment)..."/>
+      <menu:menuitem menu:id=".uno:SendMail" menu:label="Mail ~Recipient..." menu:style="text"/>
+     </menu:menupopup>
+    </menu:menu>
+@@ -192,7 +192,7 @@
+    <menu:menuseparator/>
+    <menu:menu menu:id=".uno:MacrosMenu" menu:label="~Macro">
+     <menu:menupopup>
+-     <menu:menuitem menu:id=".uno:MacroDialog" menu:label="~Macros..." menu:style="text"/>
++     <menu:menuitem menu:id=".uno:MacroDialog" menu:label="~Macros..."/>
+      <menu:menuitem menu:id=".uno:MacroRecorder" menu:label="~Record New Macro..."/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor"/>
+diff --git a/office-excel/rootfs/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots b/office-excel/rootfs/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots
+new file mode 120000
+index 0000000..d0310eb
+--- /dev/null
++++ b/office-excel/rootfs/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots
+@@ -0,0 +1 @@
++/usr/share/ment2k/excel/Book.ots
+\ No newline at end of file
+diff --git a/office-ppt/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/simpress/menubar/menubar.xml b/office-ppt/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/simpress/menubar/menubar.xml
+index 1797151..19440f5 100644
+--- a/office-ppt/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/simpress/menubar/menubar.xml
++++ b/office-ppt/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/simpress/menubar/menubar.xml
+@@ -10,7 +10,7 @@
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:Save" menu:label="~Save"/>
+       <menu:menuitem menu:id=".uno:SaveAs" menu:label="Save ~As..." menu:style="text"/>
+-      <menu:menuitem menu:id=".uno:ExportTo" menu:label="Save as Web Pa~ge..." menu:style="text"/>
++      <menu:menuitem menu:id=".uno:ExportTo" menu:label="Save as Web Pa~ge..."/>
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:WebHtml" menu:label="We~b Page Preview" menu:style="text"/>
+       <menu:menuseparator/>
+@@ -96,7 +96,7 @@
+         <menu:menupopup>
+           <menu:menuitem menu:id=".uno:Gallery" menu:label="~Clip Art..."/>
+           <menu:menuitem menu:id=".uno:InsertGraphic" menu:label="~From File..."/>
+-          <menu:menuitem menu:id=".uno:BasicShapes" menu:label="~AutoShapes" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:BasicShapes" menu:label="~AutoShapes"/>
+           <menu:menuitem menu:id=".uno:FontworkGalleryFloater" menu:label="~WordArt..."/>
+           <menu:menuitem menu:id=".uno:TwainTransfer" menu:label="From ~Scanner..." menu:style="text"/>
+           <menu:menuitem menu:id=".uno:InsertObjectChart" menu:label="C~hart"/>
+@@ -119,7 +119,7 @@
+   <menu:menu menu:id=".uno:FormatMenu" menu:label="F~ormat">
+     <menu:menupopup>
+       <menu:menuitem menu:id=".uno:FontDialog" menu:label="~Font..."/>
+-      <menu:menuitem menu:id=".uno:OutlineBullet" menu:label="~Bullets and Numbering..." menu:style="text"/>
++      <menu:menuitem menu:id=".uno:OutlineBullet" menu:label="~Bullets and Numbering..."/>
+       <menu:menu menu:id=".uno:TextAlign" menu:label="~Alignment">
+         <menu:menupopup>
+           <menu:menuitem menu:id=".uno:LeftPara" menu:label="Align ~Left" menu:style="text"/>
+@@ -174,10 +174,10 @@
+       <menu:menuseparator/>
+       <menu:menu menu:id=".uno:MacrosMenu" menu:label="~Macro">
+         <menu:menupopup>
+-          <menu:menuitem menu:id=".uno:RunMacro" menu:label="~Macros..." menu:style="text"/>
++          <menu:menuitem menu:id=".uno:RunMacro" menu:label="~Macros..."/>
+           <menu:menuitem menu:id=".uno:MacroSignature" menu:label="~Security..." menu:style="text"/>
+           <menu:menuseparator/>
+-          <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor"/>
+         </menu:menupopup>
+       </menu:menu>
+       <menu:menuitem menu:id=".uno:ExtensionManager" menu:label="Add-~Ins..." menu:style="text"/>
+@@ -189,7 +189,7 @@
+   <menu:menu menu:id=".uno:SlideShowMenu" menu:label="Sli~de Show">
+     <menu:menupopup>
+       <menu:menuitem menu:id=".uno:Presentation" menu:label="~View Show" menu:style="text"/>
+-      <menu:menuitem menu:id=".uno:RehearseTimings" menu:label="~Rehearse Timings" menu:style="text"/>
++      <menu:menuitem menu:id=".uno:RehearseTimings" menu:label="~Rehearse Timings"/>
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:PresentationDialog" menu:label="~Set Up Show..." menu:style="text"/>
+       <menu:menuseparator/>
+@@ -197,7 +197,7 @@
+       <menu:menuitem menu:id=".uno:CustomAnimation" menu:label="Custo~m Animation..." menu:style="text"/>
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:SlideChangeWindow" menu:label="Slide ~Transition..." menu:style="text"/>
+-      <menu:menuitem menu:id=".uno:HideSlide" menu:label="~Hide Slide" menu:style="text"/>
++      <menu:menuitem menu:id=".uno:HideSlide" menu:label="~Hide Slide"/>
+       <menu:menuitem menu:id=".uno:CustomShowDialog" menu:label="Custom Sho~ws..." menu:style="text"/>
+     </menu:menupopup>
+   </menu:menu>
+diff --git a/office-word/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/menubar/menubar.xml b/office-word/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/menubar/menubar.xml
+index cd93c88..0fc8281 100644
+--- a/office-word/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/menubar/menubar.xml
++++ b/office-word/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/menubar/menubar.xml
+@@ -17,7 +17,7 @@
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:Save" menu:label="~Save"/>
+       <menu:menuitem menu:id=".uno:SaveAs" menu:label="Save ~As..." menu:style="text"/>
+-      <menu:menuitem menu:id=".uno:ExportTo" menu:label="Save as Web Pa~ge..." menu:style="text"/>
++      <menu:menuitem menu:id=".uno:ExportTo" menu:label="Save as Web Pa~ge..."/>
+       <menu:menuitem menu:id=".uno:VersionDialog" menu:label="V~ersions..." menu:style="text"/>
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:WebHtml" menu:label="We~b Page Preview" menu:style="text"/>
+@@ -28,7 +28,7 @@
+       <menu:menuseparator/>
+       <menu:menu menu:id=".uno:SendToMenu" menu:label="Sen~d To">
+         <menu:menupopup>
+-          <menu:menuitem menu:id=".uno:SendMailDocAsMS" menu:label="~Mail Recipient" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:SendMailDocAsMS" menu:label="~Mail Recipient"/>
+           <menu:menuitem menu:id=".uno:SendFax" menu:label="~Fax Recipient..." menu:style="text"/>
+           <menu:menuitem menu:id=".uno:SendOutlineToStarImpress" menu:label="Microsoft ~PowerPoint" menu:style="text"/>
+         </menu:menupopup>
+@@ -43,7 +43,7 @@
+   <menu:menu menu:id=".uno:EditMenu" menu:label="~Edit">
+     <menu:menupopup>
+       <menu:menuitem menu:id=".uno:Undo"/>
+-      <menu:menuitem menu:id=".uno:Repeat" menu:style="text"/>
++      <menu:menuitem menu:id=".uno:Repeat"/>
+       <menu:menuseparator/>
+       <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+       <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+@@ -98,7 +98,7 @@
+         <menu:menupopup>
+           <menu:menuitem menu:id=".uno:Gallery" menu:label="~Clip Art..."/>
+           <menu:menuitem menu:id=".uno:InsertGraphic" menu:label="~From File..."/>
+-          <menu:menuitem menu:id=".uno:BasicShapes" menu:label="~AutoShapes" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:BasicShapes" menu:label="~AutoShapes"/>
+           <menu:menuitem menu:id=".uno:FontworkGalleryFloater" menu:label="~WordArt..."/>
+           <menu:menuitem menu:id=".uno:TwainTransfer" menu:label="From ~Scanner or Camera..." menu:style="text"/>
+           <menu:menuitem menu:id=".uno:InsertObjectChart" menu:label="C~hart"/>
+@@ -114,8 +114,8 @@
+   <menu:menu menu:id=".uno:FormatMenu" menu:label="F~ormat">
+     <menu:menupopup>
+       <menu:menuitem menu:id=".uno:FontDialog" menu:label="~Font..."/>
+-      <menu:menuitem menu:id=".uno:ParagraphDialog" menu:label="~Paragraph..." menu:style="text"/>
+-      <menu:menuitem menu:id=".uno:BulletsAndNumberingDialog" menu:label="Bullets and ~Numbering..." menu:style="text"/>
++      <menu:menuitem menu:id=".uno:ParagraphDialog" menu:label="~Paragraph..."/>
++      <menu:menuitem menu:id=".uno:BulletsAndNumberingDialog" menu:label="Bullets and ~Numbering..."/>
+       <menu:menuitem menu:id=".uno:BorderDialog" menu:label="~Borders and Shading..." menu:style="text"/>
+       <menu:menuitem menu:id=".uno:FormatColumns" menu:label="~Columns..."/>
+       <menu:menuitem menu:id=".uno:FormatDropcap" menu:label="~Drop Cap..." menu:style="text"/>
+@@ -165,9 +165,9 @@
+       <menu:menuseparator/>
+       <menu:menu menu:id=".uno:MacrosMenu" menu:label="~Macro">
+         <menu:menupopup>
+-          <menu:menuitem menu:id=".uno:MacroDialog" menu:label="~Macros..." menu:style="text"/>
++          <menu:menuitem menu:id=".uno:MacroDialog" menu:label="~Macros..."/>
+           <menu:menuseparator/>
+-          <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor"/>
+         </menu:menupopup>
+       </menu:menu>
+       <menu:menuitem menu:id=".uno:ExtensionManager" menu:label="Templates and Add-~Ins..." menu:style="text"/>
+@@ -180,10 +180,10 @@
+       <menu:menu menu:id=".uno:TableInsertMenu" menu:label="~Insert">
+         <menu:menupopup>
+           <menu:menuitem menu:id=".uno:InsertTable" menu:label="~Table..."/>
+-          <menu:menuitem menu:id=".uno:InsertColumnsBefore" menu:label="Columns to the ~Left" menu:style="text"/>
+-          <menu:menuitem menu:id=".uno:InsertColumnsAfter" menu:label="Columns to the ~Right" menu:style="text"/>
+-          <menu:menuitem menu:id=".uno:InsertRowsBefore" menu:label="Rows ~Above" menu:style="text"/>
+-          <menu:menuitem menu:id=".uno:InsertRowsAfter" menu:label="Rows ~Below" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:InsertColumnsBefore" menu:label="Columns to the ~Left"/>
++          <menu:menuitem menu:id=".uno:InsertColumnsAfter" menu:label="Columns to the ~Right"/>
++          <menu:menuitem menu:id=".uno:InsertRowsBefore" menu:label="Rows ~Above"/>
++          <menu:menuitem menu:id=".uno:InsertRowsAfter" menu:label="Rows ~Below"/>
+         </menu:menupopup>
+       </menu:menu>
+       <menu:menu menu:id=".uno:TableDeleteMenu" menu:label="~Delete">
+@@ -202,17 +202,17 @@
+         </menu:menupopup>
+       </menu:menu>
+       <menu:menuitem menu:id=".uno:MergeCells" menu:label="~Merge Cells"/>
+-      <menu:menuitem menu:id=".uno:SplitCell" menu:label="S~plit Cells..." menu:style="text"/>
++      <menu:menuitem menu:id=".uno:SplitCell" menu:label="S~plit Cells..."/>
+       <menu:menuitem menu:id=".uno:SplitTable" menu:label="Split ~Table" menu:style="text"/>
+       <menu:menuseparator/>
+-      <menu:menuitem menu:id=".uno:AutoFormat" menu:label="Table Auto~Format..." menu:style="text"/>
++      <menu:menuitem menu:id=".uno:AutoFormat" menu:label="Table Auto~Format..."/>
+       <menu:menu menu:id=".uno:TableAutoFitMenu" menu:label="~AutoFit">
+         <menu:menupopup>
+           <menu:menuitem menu:id=".uno:SetOptimalColumnWidth" menu:label="AutoFit to ~Contents" menu:style="text"/>
+           <menu:menuitem menu:id=".uno:SetColumnWidth" menu:label="~Fixed Column Width" menu:style="text"/>
+           <menu:menuseparator/>
+-          <menu:menuitem menu:id=".uno:DistributeRows" menu:label="Distribute Rows Eve~nly" menu:style="text"/>
+-          <menu:menuitem menu:id=".uno:DistributeColumns" menu:label="Distribute Columns Evenl~y" menu:style="text"/>
++          <menu:menuitem menu:id=".uno:DistributeRows" menu:label="Distribute Rows Eve~nly"/>
++          <menu:menuitem menu:id=".uno:DistributeColumns" menu:label="Distribute Columns Evenl~y"/>
+         </menu:menupopup>
+       </menu:menu>
+       <menu:menuitem menu:id=".uno:HeadingRowsRepeat" menu:label="~Heading Rows Repeat" menu:style="text"/>

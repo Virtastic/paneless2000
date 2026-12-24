@@ -1,0 +1,14 @@
+# group<TAB>name<TAB>what it is for: how Local Users and Groups, Users and Passwords and NET LOCALGROUP call the groups of this computer
+sudo	Administrators	Administrators have complete and unrestricted access to the computer
+adm	Event Log Readers	Members can read the event logs of the system
+lpadmin	Print Operators	Members can administer printers
+users	Users	Users are prevented from making accidental or intentional system-wide changes
+sambashare	Share Operators	Members can share folders on the network
+plugdev	Removable Disk Users	Members can use removable disks
+netdev	Network Configuration Operators	Members can change network connections
+audio	Sound Users	Members can always use sound devices
+video	Video Users	Members can always use display and camera devices
+dialout	Modem Users	Members can use serial ports and modems
+cdrom	CD-ROM Users	Members can use CD drives
+dip	Dial-up Users	Members can use dial-up connections
+backup	Backup Operators	Members can read and write every file to back it up

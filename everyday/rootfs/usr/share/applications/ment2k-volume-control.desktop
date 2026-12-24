@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Control
+Comment=Adjusts the volume
+Exec=ment2k-tray --mixer
+Icon=/usr/share/ment2k/tray/sndvol32.png
+Categories=AudioVideo;Audio;Mixer;
+Terminal=false

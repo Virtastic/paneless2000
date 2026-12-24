@@ -1,0 +1,3 @@
+#!/bin/sh
+# Windows 2000 devmgmt for MENT2K (see /usr/local/lib/ment2k/admintools)
+exec /usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py devmgmt "$@"

@@ -1,0 +1,228 @@
+--- a/pixelbook/rootfs/usr/local/bin/pixelbook-tablet
++++ b/pixelbook/rootfs/usr/local/bin/pixelbook-tablet
+@@ -11,6 +11,8 @@
+ * Always: keeps the touchscreen and the Pixelbook Pen mapped to the internal panel (also
+   with external monitors, after rotation and after hotplug), and maps the pen barrel button
+   to right click.
++* Keyboard light: off after 30 seconds without input and while folded, back on at the next key or
++  touch (ChromeOS does the same). The X server tells us when that time is up, nothing is polled.
+ * Optional (off by default): automatic backlight from the ambient light sensor via logind.
+ 
+ Usage: pixelbook-tablet [--debug] | --status | --toggle-lock
+@@ -18,6 +20,7 @@
+ Does nothing (exits 0) unless DMI product_name is EVE.
+ """
+ import configparser
++import ctypes
+ import fcntl
+ import glob
+ import math
+@@ -62,7 +65,7 @@
+     "disable_touchpad": "true", "pen_button": "3",
+     "tablet_angle_enter": "200", "tablet_angle_leave": "160",
+     "map_left_up": "left", "map_right_up": "right", "map_bottom_up": "inverted",
+-    "auto_brightness": "false",
++    "auto_brightness": "false", "keyboard_light_timeout": "30",
+ }
+ 
+ 
+@@ -200,6 +203,113 @@
+     return devs
+ 
+ 
++# ---------------------------------------------------------------- keyboard light
++class XSyncValue(ctypes.Structure):
++    _fields_ = [("hi", ctypes.c_int), ("lo", ctypes.c_uint)]
++
++
++class XSyncSystemCounter(ctypes.Structure):
++    _fields_ = [("name", ctypes.c_char_p), ("counter", ctypes.c_ulong), ("resolution", XSyncValue)]
++
++
++class XSyncTrigger(ctypes.Structure):
++    _fields_ = [("counter", ctypes.c_ulong), ("value_type", ctypes.c_int), ("wait_value", XSyncValue), ("test_type", ctypes.c_int)]
++
++
++class XSyncAlarmAttributes(ctypes.Structure):
++    _fields_ = [("trigger", XSyncTrigger), ("delta", XSyncValue), ("events", ctypes.c_int), ("state", ctypes.c_int)]
++
++
++class XSyncAlarmNotifyEvent(ctypes.Structure):
++    _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int), ("display", ctypes.c_void_p),
++                ("alarm", ctypes.c_ulong), ("counter_value", XSyncValue), ("alarm_value", XSyncValue), ("time", ctypes.c_ulong), ("state", ctypes.c_int)]
++
++
++class XEvent(ctypes.Union):
++    _fields_ = [("type", ctypes.c_int), ("alarm", XSyncAlarmNotifyEvent), ("pad", ctypes.c_long * 24)]
++
++
++class IdleAlarm:
++    """Calls callback(True) after `seconds` without input and callback(False) at the next input, using two
++    alarms on the X server's IDLETIME counter over an own X connection."""
++
++    def __init__(self, GLib, seconds, callback):
++        self.callback = callback
++        x, e = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXext.so.6")
++        self.x, P, I, UL = x, ctypes.c_void_p, ctypes.c_int, ctypes.c_ulong
++        x.XOpenDisplay.restype = P
++        x.XOpenDisplay.argtypes = [ctypes.c_char_p]
++        for n in ("XPending", "XFlush", "XConnectionNumber", "XCloseDisplay"):
++            getattr(x, n).argtypes = [P]
++        x.XNextEvent.argtypes = [P, P]
++        e.XSyncQueryExtension.argtypes = [P, ctypes.POINTER(I), ctypes.POINTER(I)]
++        e.XSyncInitialize.argtypes = [P, ctypes.POINTER(I), ctypes.POINTER(I)]
++        e.XSyncListSystemCounters.argtypes = [P, ctypes.POINTER(I)]
++        e.XSyncListSystemCounters.restype = ctypes.POINTER(XSyncSystemCounter)
++        e.XSyncFreeSystemCounterList.argtypes = [ctypes.POINTER(XSyncSystemCounter)]
++        e.XSyncCreateAlarm.argtypes = [P, UL, ctypes.POINTER(XSyncAlarmAttributes)]
++        e.XSyncCreateAlarm.restype = UL
++        self.d = x.XOpenDisplay(None)
++        if not self.d:
++            raise OSError("no X display")
++        a, b, n = I(), I(), I()
++        if not e.XSyncQueryExtension(self.d, a, b) or not e.XSyncInitialize(self.d, I(), I()):
++            raise OSError("no SYNC extension")
++        self.event = a.value + 1                    # XSyncAlarmNotify
++        lst = e.XSyncListSystemCounters(self.d, n)
++        idle = next((lst[i].counter for i in range(n.value) if lst[i].name == b"IDLETIME"), None)
++        e.XSyncFreeSystemCounterList(lst)
++        if not idle:
++            raise OSError("no IDLETIME counter")
++        ms = int(seconds * 1000)
++        at = XSyncAlarmAttributes(XSyncTrigger(idle, 0, XSyncValue(0, ms), 0), XSyncValue(0, 0), 1, 0)
++        flags = 0x3f & ~0x20                        # everything but the state
++        self.gone = e.XSyncCreateAlarm(self.d, flags, at)       # positive transition: time is up
++        at.trigger.test_type = 1                                # negative transition: somebody is back
++        at.trigger.wait_value.lo = ms - 1
++        self.back = e.XSyncCreateAlarm(self.d, flags, at)
++        x.XFlush(self.d)
++        GLib.io_add_watch(x.XConnectionNumber(self.d), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, self.on_x)
++
++    def on_x(self, _fd, cond):
++        if cond & 16:                               # HUP: the X server is gone
++            return False
++        ev = XEvent()
++        while self.x.XPending(self.d):
++            self.x.XNextEvent(self.d, ctypes.byref(ev))
++            if ev.type == self.event and ev.alarm.alarm in (self.gone, self.back):
++                self.callback(ev.alarm.alarm == self.gone)
++        return True
++
++
++class KeyboardLight:
++    LED = "/sys/class/leds/chromeos::kbd_backlight"
++
++    def __init__(self, write):
++        self.write = write                          # write(value) -> True if it worked
++        self.reasons = set()                        # why it is off: "idle", "folded"
++        self.saved = 0
++
++    def now(self):
++        try:
++            with open(self.LED + "/brightness") as f:
++                return int(f.read())
++        except (OSError, ValueError):
++            return 0
++
++    def off(self, why, on):
++        """on=True: `why` is a reason to be dark; False: it no longer is."""
++        (self.reasons.add if on else self.reasons.discard)(why)
++        cur = self.now()
++        if self.reasons and cur:
++            if self.write(0):
++                self.saved = cur
++        elif not self.reasons and self.saved:
++            if not cur:                             # still dark, so nobody chose another level meanwhile
++                self.write(self.saved)
++            self.saved = 0
++
++
+ # ---------------------------------------------------------------- daemon
+ class Daemon:
+     def __init__(self, cfg):
+@@ -243,6 +353,17 @@
+         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, self.on_toggle_lock)
+         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, self.quit)
+         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, self.quit)
++        self.light = None
++        try:
++            secs = self.cfg.getfloat("keyboard_light_timeout", 30)
++        except ValueError:
++            secs = 30
++        if secs >= 1 and os.path.exists(KeyboardLight.LED):
++            self.light = KeyboardLight(lambda v: self.set_brightness("leds", os.path.basename(KeyboardLight.LED), v))
++            try:
++                self.idle = IdleAlarm(GLib, secs, lambda gone: self.light.off("idle", gone))
++            except (OSError, AttributeError) as e:
++                log("no idle timeout for the keyboard light:", e)
+         self.first_run_onboard_settings()
+         self.apply_mode(initial=True)
+         self.schedule_remap(500)
+@@ -364,6 +485,8 @@
+             self.tablet or self.cfg.getboolean("rotate_in_laptop_mode", False))
+         self.claim("Accelerometer", want_accel)
+         self.claim("Light", self.cfg.getboolean("auto_brightness", False))
++        if self.light:
++            self.light.off("folded", self.tablet)
+         if self.rotation_allowed():
+             o = self.sensor_prop("AccelerometerOrientation")
+             if o and o != "undefined":
+@@ -456,6 +579,20 @@
+         else:
+             self.onboard_call("Hide")
+ 
++    def set_brightness(self, subsystem, name, value):
++        """Through logind, which lets the user of the active session do it without root."""
++        try:
++            bus = self.Gio.bus_get_sync(self.Gio.BusType.SYSTEM, None)
++            bus.call_sync("org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
++                          "org.freedesktop.login1.Session", "SetBrightness",
++                          self.GLib.Variant("(ssu)", (subsystem, name, value)),
++                          None, self.Gio.DBusCallFlags.NONE, 2000, None)
++            log(name, "->", value)
++            return True
++        except Exception as e:
++            log("SetBrightness failed:", e)
++            return False
++
+     # ---- optional auto brightness (logind, no root)
+     def on_light(self, lux):
+         if not self.cfg.getboolean("auto_brightness", False) or lux is None:
+@@ -479,16 +616,8 @@
+         val = int(mx * pct / 100)
+         if abs(val - cur) < mx * 0.05:
+             return
+-        try:
+-            bus = self.Gio.bus_get_sync(self.Gio.BusType.SYSTEM, None)
+-            bus.call_sync("org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
+-                          "org.freedesktop.login1.Session", "SetBrightness",
+-                          self.GLib.Variant("(ssu)", ("backlight", os.path.basename(bl), val)),
+-                          None, self.Gio.DBusCallFlags.NONE, 2000, None)
++        if self.set_brightness("backlight", os.path.basename(bl), val):
+             self.last_bl = now
+-            log("backlight", cur, "->", val, "(lux %.0f)" % lux)
+-        except Exception as e:
+-            log("SetBrightness failed:", e)
+ 
+     # ---- misc
+     def on_toggle_lock(self):
+@@ -514,6 +643,9 @@
+                     run("xinput", "enable", d["id"])
+             self.claim("Accelerometer", False)
+             self.claim("Light", False)
++            if self.light:
++                for why in ("idle", "folded"):
++                    self.light.off(why, False)
+         finally:
+             self.loop.quit()
+         return False
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example
+@@ -20,5 +20,7 @@
+ map_left_up = left
+ map_right_up = right
+ map_bottom_up = inverted
++# Seconds without input until the keyboard light goes off (it returns at the next key or touch). 0 = stays on
++keyboard_light_timeout = 30
+ # Automatic backlight from the ambient light sensor (via logind, no root needed). Off by default.
+ auto_brightness = false

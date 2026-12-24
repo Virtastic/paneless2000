@@ -1,0 +1,11 @@
+diff -ruN a/rootfs/usr/share/glib-2.0/schemas/90_ment2k.gschema.override b/rootfs/usr/share/glib-2.0/schemas/90_ment2k.gschema.override
+--- a/rootfs/usr/share/glib-2.0/schemas/90_ment2k.gschema.override	2026-12-21 23:34:50.949207454 -0500
++++ b/rootfs/usr/share/glib-2.0/schemas/90_ment2k.gschema.override	2026-12-22 04:10:38.960573086 -0500
+@@ -15,6 +15,7 @@
+ font-name='Tahoma 8'
+ 
+ [org.mate.Marco.general]
++button-layout='menu:appmenu,minimize,maximize,close'
+ theme='Redmond97 Millennium'
+ titlebar-font='Tahoma Bold 8'
+ compositing-manager=false

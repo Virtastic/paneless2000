@@ -1,0 +1,9 @@
+DIALOG 0,0 255x235 style=50c00048 title='Details' font=MS Shell Dlg 8
+  NativeFontCtl      id=65535   0,   0    0x0    style=50000003 ex=00000000 ''
+  STATIC             id=65535   5,  10   19x8    style=50020000 ex=00000000 'Show:'
+  COMBOBOX           id=100    31,   8  130x68   style=50210003 ex=00000000 ''
+  SysListView32      id=101     6,  29  242x97   style=5081800d ex=00000000 'Certificate properties'
+  STATIC             id=65535   0,   0    0x0    style=40020000 ex=00000000 'Property value'
+  RICHEDIT           id=102     6, 135  242x75   style=50214804 ex=00000000 'Property value'
+  BUTTON             id=105   107, 216   68x14   style=50010000 ex=00000000 '&Edit Properties...'
+  BUTTON             id=103   180, 216   68x14   style=50010000 ex=00000000 '&Copy to File...'

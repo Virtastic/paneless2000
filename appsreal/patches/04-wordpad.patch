@@ -1,0 +1,1929 @@
+--- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
++++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/wordpad.py
+@@ -6,8 +6,9 @@
+   | Ruler (25 px; white 1/8-inch scale, first-line/left-indent hourglass + box)
+   | text (client edge, 14 px inset) | status bar "For Help, press F1" + 2 indicator panes.
+ Toolbar glyphs, ruler markers and strings are the original wordpad.exe resources.
+-Files: .rtf (own reader/writer, rtf.py), .txt (cp1252 / UTF-8 / UTF-16 with BOM), .doc/.docx/.wri/.odt
+-via `soffice --headless --convert-to rtf` when LibreOffice is installed.
++Files: .rtf (own reader/writer, rtf.py; pictures and the Clipboard: rich.py), .txt (encoding and line ends stay
++as they are, w2k/filetools.py), .doc/.docx/.wri/.odt via `soffice --headless --convert-to rtf` when LibreOffice is
++installed.
+ """
+ import os
+ import re
+@@ -26,7 +27,8 @@
+ from w2k.common import (Gtk, Gdk, GLib, PangoCairo, MenuBuilder, about, help_topics, app_window, message,
+                         FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, raised, pushed, edge,
+                         hline, vline, thin_sunken, draw_text, install_css, load_ini, save_ini)
+-from . import rtf
++from w2k import filetools
++from . import rich, rtf
+ from .dlu import DluDialog, selected_row
+ 
+ APP = "WordPad"
+@@ -34,6 +36,13 @@
+ WIN_ICON = "wordpad-document"  # wordpad.exe icon 154: the title-bar icon
+ SHARE = os.environ.get("MENT2K_WORDPAD_SHARE", "/usr/share/ment2k-wordpad")
+ DPI = 96.0
++TWPX = DPI / 1440
++BULLET = 720             # MFC's bullet indent, 1/2 inch
++PF0 = ("left", False, 0, 0, 0, ())      # alignment, bullet, left, first line, right, tab stops (twips)
++# units of Options: name, twips per unit, ruler small / medium / large division, units per number, dragging step, sign
++UNITS = [("Inches", 1440, 180, 720, 1440, 1, 90, '"'), ("Centimeters", 568, 142, 284, 568, 1, 142, " cm"),
++         ("Points", 20, 120, 720, 720, 36, 100, " pt"), ("Picas", 240, 240, 1440, 1440, 6, 120, " pi")]
++FORMATS = ("Text", "Rich Text", "Word", "Write", "Embedded")
+ TEXT_INSET = 14          # RichEdit left inset = ruler 0
+ READY = "For Help, press F1"
+ SIZES = ["8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "26", "28", "36", "48", "72"]
+@@ -249,6 +258,10 @@
+         self.box = strip_pixbuf("ruler-box.png")
+         self.connect("draw", self._draw)
+         self.digit_font = Pango.FontDescription.from_string("Tahoma 8")
++        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK)
++        self.connect("button-press-event", self._press)
++        self.connect("motion-notify-event", self._motion)
++        self.connect("button-release-event", self._release)
+ 
+     def _draw(self, w, cr):
+         W = self.get_allocated_width()
+@@ -265,44 +278,115 @@
+         vline(cr, x0 - 1, y0, y0 + 16, BLACK)
+         hline(cr, x0 - 1, right, y0 + 15, FACE)
+         hline(cr, x0 - 1, right, y0 + 16, WHITE)
+-        # ticks: 1/8" dots (2 px), 1/2" lines (5 px), inch numbers
+-        eighth = DPI / 8
+-        i = 1
++        # ticks: small divisions dots (2 px), medium ones lines (5 px), large ones numbers
++        _n, tpu, small, medium, large, label, _step, _sign = self.app.unit()
+         cr.set_source_rgb(*BLACK)
+-        while True:
+-            x = x0 + int(round(i * eighth))
++        for i in range(1, int((right - x0) / (small * TWPX)) + 1):
++            tw = i * small
++            x = x0 + int(round(tw * TWPX))
+             if x >= right:
+                 break
+-            if i % 8 == 0:
++            if tw % large == 0:
+                 lay = PangoCairo.create_layout(cr)
+                 lay.set_font_description(self.digit_font)
+-                lay.set_text(str(i // 8), -1)
+-                tw, th = lay.get_pixel_size()
+-                cr.move_to(x - tw // 2, y0 + 3 + (11 - th) // 2 + 1)
++                lay.set_text(str(tw // tpu), -1)
++                tw_, th = lay.get_pixel_size()
++                cr.move_to(x - tw_ // 2, y0 + 3 + (11 - th) // 2 + 1)
+                 PangoCairo.show_layout(cr, lay)
+-            elif i % 4 == 0:
++            elif tw % medium == 0:
+                 cr.rectangle(x, y0 + 8, 1, 5)
+             else:
+                 cr.rectangle(x, y0 + 9, 1, 2)
+             cr.fill()
+-            i += 1
+-        # default tab stops every 1/2 inch: grey marks below the scale
++        tabs = self.app.current_pf()[5]
++        # default tab stops every 1/2 inch, after the paragraph's own ones: grey marks below the scale
+         cr.set_source_rgb(*SHADOW)
+-        i = 1
+-        while True:
+-            x = x0 + int(round(i * DPI / 2))
+-            if x >= right:
+-                break
+-            cr.rectangle(x, y0 + 16, 1, 2)
+-            i += 1
++        for i in range(1, int((right - x0) / (DPI / 2)) + 1):
++            if not tabs or i * 720 > tabs[-1]:
++                cr.rectangle(x0 + int(round(i * DPI / 2)), y0 + 16, 1, 2)
++        cr.fill()
++        cr.set_source_rgb(*BLACK)
++        for t in tabs:
++            x = x0 + int(round(t * TWPX))
++            cr.rectangle(x, y0 + 7, 2, 6)
++            cr.rectangle(x, y0 + 11, 6, 2)
+         cr.fill()
+         # indent markers for the current paragraph
+         li, fi = self.app.current_indent_px()
+         fx = x0 + li + fi - 4
+         lx = x0 + li - 4
++        rx = x0 + int((self.app.text_width() - self.app.current_pf()[4]) * TWPX) - 4
++        if rx < right:
++            blit(cr, self.left, 0, 0, 9, 8, rx, 11)
+         blit(cr, self.first, 0, 0, 9, 8, fx, 1)
+         blit(cr, self.left, 0, 0, 9, 8, lx, 11)
+         blit(cr, self.box, 0, 0, 9, 6, lx, 19)
++        return True
++
++    # Dragging: the upper marker is the first line, the lower one the left indent, the box both, the right one the right
++    # indent. A click on the scale sets a tab stop; one dragged off the ruler is gone.
++    drag = None
++
++    def _press(self, _w, ev):
++        if ev.button != 1:
++            return True
++        x0 = self.app.text_origin_x()
++        _a, _b, li, fi, ri, tabs = self.app.current_pf()
++        x, y = ev.x - x0, ev.y
++
++        def near(tw):
++            return abs(x - tw * TWPX) <= 5
++        if near(li + fi) and y < 10:
++            what = ("first", None)
++        elif near(li) and y >= 10:
++            what = ("both" if y >= 19 else "left", None)
++        elif near(self.app.text_width() - ri) and y >= 10:
++            what = ("right", None)
++        else:
++            t = next((t for t in tabs if near(t)), None)
++            if t is None:
++                t = self._snap(x)
++                if t <= 0 or y > 19:
++                    return True
++                self.app.format_paras(tabs=tuple(sorted(set(tabs + (t,)))))
++                self.drag = ("tab", t)
++                return True
++            what = ("tab", t)
++        self.app.snapshot_paras()
++        self.drag = what
++        return True
++
++    def _snap(self, x):
++        step = self.app.unit()[6]
++        return int(round(x / TWPX / step)) * step
++
++    def _motion(self, _w, ev):
++        if not self.drag:
++            return True
++        what, old = self.drag
++        tw = self._snap(ev.x - self.app.text_origin_x())
++        _a, _b, li, fi, ri, tabs = self.app.current_pf()
++        if what == "tab":
++            off = not -12 < ev.y < self.H + 12
++            rest = tuple(t for t in tabs if t != old)
++            if off or tw > 0:
++                self.app.format_paras(False, tabs=rest if off else tuple(sorted(set(rest + (tw,)))))
++                self.drag = ("tab", None if off else tw)
++            return True
++        tw = max(0, min(self.app.text_width() - 720, tw)) if what != "right" else tw
++        if what == "first":
++            self.app.format_paras(False, fi=tw - li)
++        elif what == "both":
++            self.app.format_paras(False, li=max(tw, -fi))
++        elif what == "left":
++            self.app.format_paras(False, li=tw, fi=li + fi - tw)
++        else:
++            self.app.format_paras(False, ri=max(0, min(self.app.text_width() - max(li, li + fi) - 720, self.app.text_width() - tw)))
++        return True
++
++    def _release(self, *_):
++        self.drag = None
++        self.app.tv.grab_focus()
+         return True
+ 
+ 
+@@ -353,6 +437,10 @@
+         self.find_text, self.find_case, self.find_word = "", False, False
+         self.cur = rtf.DEFAULT_FMT      # typing format
+         self.ini = load_ini("wordpad")
++        self.sec = self.ini["wordpad"]
++        self.enc, self.eol = "ansi", "\r\n"
++        self.pics, self.clip, self.view = rich.Pictures(), rich.Clip(), None
++        self.recent = [p for p in (self.sec.get("file%d" % i) for i in range(1, 5)) if p]
+ 
+         install_css((u"""
+         .w2k-wordpad-text { font-family: Arial; font-size: 10pt; }
+@@ -364,6 +452,7 @@
+             border-image: -gtk-scaled(url("file://%(share)s/client-edge.png"), url("file://%(share)s/client-edge@2.png")) 2 2 2 2 stretch; }
+         /* Win2K drop-down combo: one sunken white field (2px client edge) holding the text and the
+            raised 16x17 arrow button; the theme's own rule styles the non-editable "Western" combo */
++        button.w2k-dlu { min-width: 0; padding: 0 2px; }
+         combobox.w2k-fmtcombo > box > entry {
+             border: 2px solid; border-right-width: 0; border-radius: 0;
+             border-color: #808080 #ffffff #ffffff #808080;
+@@ -378,11 +467,11 @@
+         """ % {"share": SHARE}).encode())
+         self.win = app_window("Document - WordPad", ICON, resizable=True)
+         self.win.set_icon_name(WIN_ICON)
+-        self.win.set_default_size(int(self.ini.get("wordpad", "width", fallback="592")),
+-                                  int(self.ini.get("wordpad", "height", fallback="384")))
++        filetools.restore_place(self.win, self.sec, 592, 384)
+         self.win.connect("delete-event", self.on_close)
+         vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         self.win.add(vb)
++        self.vb = vb
+ 
+         self.std = strip_pixbuf("tb-standard.png")
+         self.fmt = strip_pixbuf("tb-format.png")
+@@ -404,11 +493,11 @@
+                        ("_Find...", "<Control>f", self.find), ("Find _Next", "F3", self.find_next),
+                        ("R_eplace...", "<Control>h", self.replace), "-",
+                        ("Lin_ks...", None, None), ("Object P_roperties", "<Alt>Return", None),
+-                       ("_Object", None, None)]),
+-            ("_View", [("check", "_Toolbar", None, lambda on: self.show_band(self.tb_band, on), True),
+-                       ("check", "_Format Bar", None, lambda on: self.show_band(self.fmt_band, on), True),
+-                       ("check", "_Ruler", None, lambda on: self.show_band(self.ruler, on), True),
+-                       ("check", "_Status Bar", None, lambda on: self.show_band(self.status, on), True), "-",
++                       ("_Object", None, self.edit_picture)]),
++            ("_View", [("check", "_Toolbar", None, lambda on: self.show_band(self.tb_band, on, "toolbar"), True),
++                       ("check", "_Format Bar", None, lambda on: self.show_band(self.fmt_band, on, "formatbar"), True),
++                       ("check", "_Ruler", None, lambda on: self.show_band(self.ruler, on, "ruler"), True),
++                       ("check", "_Status Bar", None, lambda on: self.show_band(self.status, on, "statusbar"), True), "-",
+                        ("_Options...", None, self.options)]),
+             ("_Insert", [("_Date and Time...", None, self.date_time), ("_Object...", None, self.insert_object)]),
+             ("F_ormat", [("_Font...", None, self.font_dialog), ("check", "_Bullet Style", None,
+@@ -419,6 +508,10 @@
+         ])
+         bar.get_style_context().add_class("w2k-wp-menubar")
+         self._menu_prompts(bar)
++        self.menubar, self.object_item = bar, self.mb.items["Edit"].get_submenu().get_children()[-1]
++        self._menus_ready = True
++        self.mb.items["Edit"].get_submenu().connect("show", self._edit_menu)
++        self.recent_menu()
+         vb.pack_start(bar, False, False, 0)
+ 
+         # ---- Toolbar band
+@@ -486,6 +579,13 @@
+         self.tv.set_top_margin(1)
+         self.tv.set_accepts_tab(True)
+         self.tv.connect_after("draw", self._draw_bullets)
++        self.tv.set_tabs(self._tab_array(0, ()))
++        self.tv.connect("button-press-event", self._button)
++        self.tv.connect("popup-menu", lambda *_: self.context_menu(None) or True)
++        self.tv.connect("event-after", self._word_select)
++        self.tv.connect("size-allocate", lambda *_: self.wrap_changed())
++        self.tv.connect("drag-drop", self._drop_own)
++        filetools.accept_files(self.tv, self._dropped)
+         sw = Gtk.ScrolledWindow()
+         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+         sw.set_shadow_type(Gtk.ShadowType.NONE)
+@@ -506,6 +606,7 @@
+         self._pending_insert = None
+ 
+         self.win.show_all()
++        self.format_options()
+         self._sync_ui()
+         if path:
+             self.load(path)
+@@ -545,7 +646,70 @@
+             if sub:
+                 sub.connect("deactivate", lambda *a: self.status.set_text(READY))
+ 
+-    def show_band(self, w, on):
++    # what Options keeps for each kind of document
++    def section(self):
++        ext = os.path.splitext(self.path or "")[1].lower()
++        return "Text" if self.kind != "rtf" else "Word" if ext in (".doc", ".docx") else "Write" if ext == ".wri" else "Rich Text"
++
++    def opt(self, fmt, key):
++        return self.sec.getint(fmt.replace(" ", "").lower() + key, fallback=1)
++
++    def set_opt(self, fmt, key, v):
++        self.sec[fmt.replace(" ", "").lower() + key] = str(int(v))
++
++    def _edit_menu(self, m):
++        m.connect("hide", lambda *_: self.mb.items["Paste"].set_sensitive(True)) if not self._edit_hook else None      # for Ctrl+V
++        self._edit_hook = True
++        has = rich.offers(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD))
++        self.mb.items["Paste"].set_sensitive(bool(has))
++        self.mb.items["Paste Special..."].set_sensitive(bool(has))
++
++    def format_options(self):
++        """Show the bars and the word wrap this kind of document is set to."""
++        fmt = self.section()
++        for key, label in (("toolbar", "Toolbar"), ("formatbar", "Format Bar"), ("ruler", "Ruler"), ("statusbar", "Status Bar")):
++            on = bool(self.opt(fmt, key))
++            self.mb.items[label].set_active(on)
++            self.show_band({"toolbar": self.tb_band, "formatbar": self.fmt_band, "ruler": self.ruler, "statusbar": self.status}[key], on)
++        self.wrap = self.opt(fmt, "wrap")
++        self.tv.set_wrap_mode(Gtk.WrapMode.NONE if self.wrap == 0 else Gtk.WrapMode.WORD_CHAR)
++        self.sw.set_policy(Gtk.PolicyType.AUTOMATIC if self.wrap == 0 else Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
++        self.wrap_changed()
++
++    wrap, right_edge, _edit_hook = 1, 4, False
++
++    def wrap_changed(self):
++        """Wrap to ruler: the text is as wide as on paper (or as the window, when that is narrower)."""
++        edge_ = 4
++        if self.wrap == 2:
++            edge_ = max(4, self.tv.get_allocated_width() - TEXT_INSET - int(self.text_width() * TWPX))
++        if edge_ != self.right_edge:
++            self.right_edge = edge_
++            self.tv.set_right_margin(edge_)
++            for n, t in self.tags.items():
++                if n.startswith("ind:"):
++                    t.set_property("right-margin", edge_ + int(int(n.split(":")[3]) * TWPX))
++
++    def unit(self):
++        return UNITS[max(0, min(3, self.sec.getint("units", fallback=0)))]
++
++    def text_width(self):
++        """Width between the margins of the page, in twips."""
++        ps = self.page()
++        return int(round(ps.get_page_width(Gtk.Unit.POINTS) * 20))
++
++    page_setup_obj = None
++
++    def page(self):
++        if self.page_setup_obj is None:
++            ps = self.page_setup_obj = Gtk.PageSetup()
++            for k, d in (("left", 1800), ("right", 1800), ("top", 1440), ("bottom", 1440)):
++                getattr(ps, "set_%s_margin" % k)(self.sec.getint("margin" + k, fallback=d) / 20, Gtk.Unit.POINTS)
++        return self.page_setup_obj
++
++    def show_band(self, w, on, key=None):
++        if key:
++            self.set_opt(self.section(), key, on)
+         w.set_visible(on)
+         if w in (self.tb_band, self.fmt_band):
+             self.rebar_bottom.set_visible(self.tb_band.get_visible() or self.fmt_band.get_visible())
+@@ -559,17 +723,24 @@
+         except Exception:
+             return 2 + TEXT_INSET
+ 
++    def current_pf(self):
++        return self.para_fmt(self.buf.get_iter_at_mark(self.buf.get_insert()))
++
+     def current_indent_px(self):
+-        it = self.buf.get_iter_at_mark(self.buf.get_insert())
+-        li = fi = 0
+-        for t in it.get_tags():
+-            n = t.get_property("name") or ""
+-            if n.startswith("indent:"):
+-                _, a, b, _c = n.split(":")
+-                li, fi = int(a) * DPI / 1440, int(b) * DPI / 1440
+-            elif n == "bullet":
+-                li, fi = DPI / 4, -DPI / 4
+-        return int(li), int(fi)
++        pf = self.current_pf()
++        return int(pf[2] * TWPX), int(pf[3] * TWPX)
++
++    @staticmethod
++    def _tab_array(start, tabs):
++        """Tab stops in pixels from where the paragraph starts: its own ones, then one every 1/2 inch."""
++        stops = [t - start for t in tabs if t > start]
++        last = max(tabs, default=start)
++        n = max(last, start) // 720 + 1
++        stops += [(n + k) * 720 - start for k in range(max(2, 44 - n))]
++        ta = Pango.TabArray.new(len(stops), True)
++        for k, t in enumerate(stops):
++            ta.set_tab(k, Pango.TabAlign.LEFT, int(round(t * TWPX)))
++        return ta
+ 
+     # ------------------------------------------------------------ tags
+     def tag(self, name):
+@@ -597,13 +768,20 @@
+         elif kind == "align":
+             props["justification"] = {"center": Gtk.Justification.CENTER, "right": Gtk.Justification.RIGHT,
+                                       "justify": Gtk.Justification.FILL}[val]
+-        elif kind == "bullet":
+-            props["left-margin"] = TEXT_INSET + int(DPI / 4)
+-        elif kind == "indent":
+-            li, fi, ri = (int(v) for v in val.split(":"))
+-            props["left-margin"] = TEXT_INSET + int(li * DPI / 1440)
+-            props["indent"] = int(fi * DPI / 1440)
+-            props["right-margin"] = 4 + int(ri * DPI / 1440)
++        elif kind == "ind":
++            li, fi, ri, tabs, hang = val.split(":")
++            li, fi, ri = int(li), int(fi), int(ri)
++            tabs = tuple(int(t) for t in tabs.split(",") if t)
++            if hang == "b" and fi < 0:                     # after a bullet the first line starts at the left indent, too
++                start, fi = li, 0
++            else:
++                start = li + min(fi, 0)
++                if fi < 0:
++                    tabs = tuple(sorted(set(tabs + (li,))))
++            props["left-margin"] = max(0, TEXT_INSET + int(start * TWPX))
++            props["indent"] = int(fi * TWPX)
++            props["right-margin"] = self.right_edge + int(ri * TWPX)
++            props["tabs"] = self._tab_array(start, tabs)
+         t = self.buf.create_tag(name, **props)
+         self.tags[name] = t
+         return t
+@@ -653,7 +831,7 @@
+     _tail_pf = None
+ 
+     def para_fmt(self, it):
+-        align, bullet, li, fi, ri = "left", False, 0, 0, 0
++        align, bullet, li, fi, ri, tabs = PF0
+         i = it.copy()
+         i.set_line_offset(0)
+         if i.is_end() and self._tail_pf:
+@@ -665,44 +843,51 @@
+                 align = n[6:]
+             elif n == "bullet":
+                 bullet = True
+-            elif n.startswith("indent:"):
+-                li, fi, ri = (int(v) for v in n[7:].split(":"))
+-        return align, bullet, li, fi, ri
+-
+-    def set_para_fmt(self, start_line, end_line, align=None, bullet=None, indent=None):
++            elif n.startswith("ind:"):
++                a, b, c, d = n[4:].split(":")[:4]
++                li, fi, ri, tabs = int(a), int(b), int(c), tuple(int(t) for t in d.split(",") if t)
++        return align, bullet, li, fi, ri, tabs
++
++    def set_para_fmt(self, start_line, end_line, **ch):
++        """ch: any of align, bullet, li, fi, ri, tabs; the rest stays as each paragraph has it."""
+         for ln in range(start_line, end_line + 1):
+             s = self.buf.get_iter_at_line(ln)
+             e = s.copy()
+             if not e.ends_line():
+                 e.forward_to_line_end()
+             e.forward_char()            # include the paragraph mark
++            old = dict(zip(("align", "bullet", "li", "fi", "ri", "tabs"), self.para_fmt(s)))
++            align, bullet, li, fi, ri, tabs = pf = tuple({**old, **ch}.values())
+             if s.equal(e):
+-                old = self._tail_pf or ("left", False, 0, 0, 0)
+-                ind = indent if indent is not None else old[2:]
+-                self._tail_pf = (align if align is not None else old[0],
+-                                 bullet if bullet is not None else old[1], ind[0], ind[1], ind[2])
++                self._tail_pf = pf
+                 continue
+-            if align is not None:
+-                for a in ("center", "right", "justify"):
+-                    self.buf.remove_tag(self.tag("align:" + a), s, e)
+-                if align != "left":
+-                    self.buf.apply_tag(self.tag("align:" + align), s, e)
+-            if bullet is not None:
+-                self.buf.remove_tag(self.tag("bullet"), s, e)
+-                if bullet:
+-                    self.buf.apply_tag(self.tag("bullet"), s, e)
+-            if indent is not None:
+-                for n in list(self.tags):
+-                    if n.startswith("indent:"):
+-                        self.buf.remove_tag(self.tags[n], s, e)
+-                if any(indent):
+-                    self.buf.apply_tag(self.tag("indent:%d:%d:%d" % indent), s, e)
++            for n, t in self.tags.items():
++                if n == "bullet" or n.startswith(("align:", "ind:")):
++                    self.buf.remove_tag(t, s, e)
++            if align != "left":
++                self.buf.apply_tag(self.tag("align:" + align), s, e)
++            if bullet:
++                self.buf.apply_tag(self.tag("bullet"), s, e)
++            if li or fi or ri or tabs:
++                self.buf.apply_tag(self.tag("ind:%d:%d:%d:%s:%s" % (li, fi, ri, ",".join(map(str, tabs)), "b" if bullet else "")), s, e)
++
++    def format_paras(self, snap=True, **ch):
++        a, b = self._sel_lines()
++        if snap:
++            self._snapshot("format", a, b)
++        self.set_para_fmt(a, b, **ch)
++        self.dirty = True
++        self.tv.queue_draw()
++        self._sync_ui()
++
++    def snapshot_paras(self):
++        self._snapshot("format", *self._sel_lines())
+ 
+     # ------------------------------------------------------------ editing hooks
+     def _before_insert(self, buf, it, text, n):
+         if self._loading:
+             return
+-        self._snapshot("typing" if n == 1 else "insert")
++        self._snapshot("typing" if len(text) == 1 else "insert", it.get_line(), it.get_line())
+         self._pending_insert = (it.get_offset(), self.para_fmt(it))
+ 
+     def _after_insert(self, buf, it, text, n):
+@@ -717,16 +902,12 @@
+         for t in self.char_tags(self.cur):
+             buf.apply_tag(t, s, e)
+         # new paragraphs inherit the paragraph format of the one they were split from
+-        if "\n" in text:
+-            align, bullet, li, fi, ri = pf
+-            self.set_para_fmt(s.get_line(), e.get_line(), align=align, bullet=bullet, indent=(li, fi, ri))
+-        else:
+-            align, bullet, li, fi, ri = pf
+-            self.set_para_fmt(s.get_line(), s.get_line(), align=align, bullet=bullet, indent=(li, fi, ri))
++        if pf != PF0 or self._tail_pf:
++            self.set_para_fmt(s.get_line(), e.get_line(), **dict(zip(("align", "bullet", "li", "fi", "ri", "tabs"), pf)))
+ 
+     def _before_delete(self, buf, s, e):
+         if not self._loading:
+-            self._snapshot("delete")
++            self._snapshot("delete", s.get_line(), e.get_line())
+ 
+     def _changed(self, buf):
+         if not self._loading and not self.dirty:
+@@ -758,60 +939,93 @@
+                 return True
+         return False
+ 
+-    # ------------------------------------------------------------ undo (snapshot based, like RichEdit 2's stack)
+-    def _serialize(self):
+-        return (rtf.write(self.to_doc()), self.buf.get_iter_at_mark(self.buf.get_insert()).get_offset())
+-
+-    def _snapshot(self, kind):
++    # ------------------------------------------------------------ undo
++    # One step is the paragraphs a change was about to touch, as they were: (first line, paragraphs, lines in the document,
++    # cursor, kind). So a step costs as much as the change, not as much as the document.
++    def _step(self, a, b, kind):
++        n = self.buf.get_line_count()
++        a, b = max(0, min(a, n - 1)), max(0, min(b, n - 1))
++        return a, self.to_doc(a, b).paras, n, self.buf.get_iter_at_mark(self.buf.get_insert()).get_offset(), kind
++
++    _hold = False
++
++    def _snapshot(self, kind, a=0, b=1 << 30):
++        if self._hold:
++            return
+         now = time.monotonic()
+-        if kind == "typing" and self.undo_stack and self.undo_stack[-1][2] == "typing" and now - self._last_snap < 1.5:
+-            self._last_snap = now
+-            return
++        if kind in ("typing", "delete") and self.undo_stack and now - self._last_snap < 1.5:
++            first, paras, total, _c, k = self.undo_stack[-1]
++            if k == kind and first <= a and b < first + len(paras) + self.buf.get_line_count() - total:
++                self._last_snap = now
++                self.redo_stack.clear()
++                return
+         self._last_snap = now
+-        self.undo_stack.append(self._serialize() + (kind,))
++        self.undo_stack.append(self._step(a, b, kind))
+         del self.undo_stack[:-100]
+         self.redo_stack.clear()
+ 
++    def _swap(self, src, dst):
++        if not src:
++            return
++        first, paras, total, cur, kind = src.pop()
++        last = first + len(paras) + self.buf.get_line_count() - total - 1
++        dst.append(self._step(first, last, kind))
++        self._loading = True
++        try:
++            s = self.buf.get_iter_at_line(first)
++            e = self.buf.get_iter_at_line(last)
++            if not e.ends_line():
++                e.forward_to_line_end()
++            at_end = e.is_end()
++            self.buf.delete(s, e)
++            self._put_paras(self.buf.get_iter_at_line(first).get_offset(), paras)
++            if at_end and not paras[-1].runs:
++                p = paras[-1]
++                self._tail_pf = (p.align, p.bullet, p.li, p.fi, p.ri, p.tabs)
++        finally:
++            self._loading = False
++        self.buf.place_cursor(self.buf.get_iter_at_offset(min(cur, self.buf.get_char_count())))
++        self.tv.scroll_mark_onscreen(self.buf.get_insert())
++        self.dirty, self._last_snap = True, 0
++        self._sync_ui()
++
+     def undo(self):
+-        if not self.undo_stack:
+-            return
+-        self.redo_stack.append(self._serialize() + ("redo",))
+-        data, cur, _ = self.undo_stack.pop()
+-        self._restore(data, cur)
++        self._swap(self.undo_stack, self.redo_stack)
+ 
+     def redo(self):
+-        if not self.redo_stack:
+-            return
+-        self.undo_stack.append(self._serialize() + ("undo",))
+-        data, cur, _ = self.redo_stack.pop()
+-        self._restore(data, cur)
+-
+-    def _restore(self, data, cur):
+-        self.from_doc(rtf.parse(data))
+-        self.buf.place_cursor(self.buf.get_iter_at_offset(min(cur, self.buf.get_char_count())))
+-        self.dirty = True
+-        self._sync_edit_buttons()
++        self._swap(self.redo_stack, self.undo_stack)
+ 
+     # ------------------------------------------------------------ document <-> buffer
+-    def to_doc(self):
++    def to_doc(self, a=0, b=1 << 30, start=None, end=None):
++        """The paragraphs a..b, or the text between two iters."""
+         doc = rtf.Document()
+         doc.paras = []
+-        it = self.buf.get_start_iter()
+-        nlines = self.buf.get_line_count()
+-        for ln in range(nlines):
++        if start is not None:
++            a, b = start.get_line(), end.get_line()
++        for ln in range(a, min(b, self.buf.get_line_count() - 1) + 1):
+             s = self.buf.get_iter_at_line(ln)
+             e = s.copy()
+             if not e.ends_line():
+                 e.forward_to_line_end()
+-            align, bullet, li, fi, ri = self.para_fmt(s)
+-            p = rtf.Para(align, bullet, li, fi, ri)
++            p = rtf.Para(*self.para_fmt(s))
++            if start is not None:
++                s, e = (start if ln == a else s), (end if ln == b else e)
+             i = s.copy()
+             while i.compare(e) < 0:
+                 j = i.copy()
+                 if not j.forward_to_tag_toggle(None) or j.compare(e) > 0:
+                     j = e.copy()
+                 f = self._fmt_of(i)
+-                p.add(self.buf.get_text(i, j, True), f)
++                text = self.buf.get_slice(i, j, True)
++                at = i.get_offset()
++                for k, part in enumerate(re.split("(\ufffc)", text)):
++                    if k % 2:
++                        pb = self.buf.get_iter_at_offset(at).get_pixbuf()
++                        if pb is not None:
++                            p.add(self.pics.pic(pb), f)
++                    else:
++                        p.add(part, f)
++                    at += len(part)
+                 i = j
+             doc.paras.append(p)
+         if not doc.paras:
+@@ -839,28 +1053,69 @@
+                 col = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+         return rtf.Fmt(font, size, b, ital, u, s, col)
+ 
++    def _put(self, off, text, f):
++        """Insert one run; returns the offset after it."""
++        it = self.buf.get_iter_at_offset(off)
++        if isinstance(text, rtf.Pic):
++            self.buf.insert_pixbuf(it, self.pics.pixbuf(text))
++            a, b = self.buf.get_iter_at_offset(off), self.buf.get_iter_at_offset(off + 1)
++            for t in self.char_tags(f):
++                self.buf.apply_tag(t, a, b)
++        else:
++            self.buf.insert_with_tags(it, text, *self.char_tags(f))
++        return off + len(text)
++
++    def _put_paras(self, off, paras, keep=None):
++        """Insert paragraphs at off (the last one gets no paragraph mark). keep: paragraph format for the first one."""
++        for idx, p in enumerate(paras):
++            ln = self.buf.get_iter_at_offset(off).get_line()
++            for text, f in p.runs:
++                off = self._put(off, text, f)
++            if idx < len(paras) - 1:
++                off = self._put(off, "\n", p.runs[-1][1] if p.runs else self.cur)
++            pf = keep if keep and idx == 0 else (p.align, p.bullet, p.li, p.fi, p.ri, p.tabs)
++            if pf != PF0 or keep:
++                self.set_para_fmt(ln, ln, **dict(zip(("align", "bullet", "li", "fi", "ri", "tabs"), pf)))
++        return off
++
+     def from_doc(self, doc):
+         self._loading = True
+         try:
+             self.buf.set_text("")
+             self._tail_pf = None
+-            for idx, p in enumerate(doc.paras):
+-                line_start = self.buf.get_end_iter().get_offset()
+-                for text, f in p.runs:
+-                    end = self.buf.get_end_iter()
+-                    self.buf.insert_with_tags(end, text, *self.char_tags(f))
+-                if idx < len(doc.paras) - 1:
+-                    f = p.runs[-1][1] if p.runs else self.cur
+-                    self.buf.insert_with_tags(self.buf.get_end_iter(), "\n", *self.char_tags(f))
+-                ln = self.buf.get_iter_at_offset(line_start).get_line()
+-                indent = (p.li, p.fi, p.ri) if not p.bullet else (0, 0, p.ri)
+-                self.set_para_fmt(ln, ln, align=p.align, bullet=p.bullet, indent=indent)
++            self._put_paras(0, doc.paras)
+             if doc.paras and doc.paras[0].runs:
+                 self.cur = doc.paras[0].runs[0][1]
+             self.buf.place_cursor(self.buf.get_start_iter())
+         finally:
+             self._loading = False
+ 
++    def insert_doc(self, doc):
++        """Put a piece of formatted text in place of the selection."""
++        sel = self.buf.get_selection_bounds()
++        it = self.buf.get_iter_at_mark(self.buf.get_insert())
++        s, e = sel or (it, it)
++        self._snapshot("insert", s.get_line(), e.get_line())
++        self._loading = True
++        try:
++            if sel:
++                self.buf.delete(s, e)
++            it = self.buf.get_iter_at_mark(self.buf.get_insert())
++            here = self.para_fmt(it)
++            rest = here if not it.ends_line() or it.starts_line() else None
++            fresh = it.starts_line() and it.ends_line() and here == PF0
++            off = self._put_paras(it.get_offset(), doc.paras, None if fresh else here)
++            if rest and len(doc.paras) > 1:                # what followed the cursor keeps its own paragraph format
++                ln = self.buf.get_iter_at_offset(off).get_line()
++                if doc.paras[-1].runs == [] or not self.buf.get_iter_at_offset(off).ends_line():
++                    self.set_para_fmt(ln, ln, **dict(zip(("align", "bullet", "li", "fi", "ri", "tabs"), rest)))
++        finally:
++            self._loading = False
++        self.buf.place_cursor(self.buf.get_iter_at_offset(off))
++        self.tv.scroll_mark_onscreen(self.buf.get_insert())
++        self.dirty = True
++        self._sync_ui()
++
+     # ------------------------------------------------------------ format actions
+     def _selection_or_none(self):
+         b = self.buf.get_selection_bounds()
+@@ -872,8 +1127,8 @@
+             self.cur = self.cur._replace(**changes)
+             self._sync_ui()
+             return
+-        self._snapshot("format")
+         s, e = sel
++        self._snapshot("format", s.get_line(), e.get_line())
+         so, eo = s.get_offset(), e.get_offset()
+         i = so
+         # walk runs so each keeps its other attributes
+@@ -945,11 +1200,7 @@
+         elif key == "color":
+             self.color_menu(w)
+         elif key in ("left", "center", "right"):
+-            self._snapshot("format")
+-            a, b = self._sel_lines()
+-            self.set_para_fmt(a, b, align=key)
+-            self.dirty = True
+-            self._sync_ui()
++            self.format_paras(align=key)
+         elif key == "bullets":
+             self.set_bullet(w.checked)
+         self.tv.grab_focus()
+@@ -957,12 +1208,10 @@
+     def set_bullet(self, on):
+         if self._syncing:
+             return
+-        self._snapshot("format")
+-        a, b = self._sel_lines()
+-        self.set_para_fmt(a, b, bullet=on, indent=(0, 0, 0) if on else None)
+-        self.dirty = True
+-        self.tv.queue_draw()
+-        self._sync_ui()
++        _a, was, li, fi, _r, _t = self.current_pf()
++        if on != was:
++            start = li + fi
++            self.format_paras(bullet=on, li=start + BULLET if on else start, fi=-BULLET if on else 0)
+ 
+     def color_menu(self, w):
+         m = Gtk.Menu()
+@@ -999,7 +1248,7 @@
+             it = self.buf.get_iter_at_mark(self.buf.get_insert()) if hasattr(self, "buf") else None
+             align, bullet = ("left", False)
+             if it is not None:
+-                align, bullet, _, _, _ = self.para_fmt(it)
++                align, bullet = self.para_fmt(it)[:2]
+             for k in ("left", "center", "right"):
+                 self.btn[k].set_checked(align == k)
+             self.btn["bullets"].set_checked(bullet)
+@@ -1031,6 +1280,12 @@
+                 self.mb.items[k].set_sensitive(has_sel)
+         if "Undo" in self.mb.items:
+             self.mb.items["Undo"].set_sensitive(bool(self.undo_stack))
++        ob = self.mb.items.get("Object")
++        if ob is not None and getattr(self, "_menus_ready", False):
++            pic = self.selected_picture()
++            ob = self.object_item
++            ob.set_sensitive(pic is not None)
++            ob.set_label("Bitmap Image _Object" if pic is not None else "_Object")
+ 
+     def _draw_bullets(self, tv, cr):
+         win = tv.get_window(Gtk.TextWindowType.TEXT)
+@@ -1046,7 +1301,8 @@
+             if it.has_tag(bt):
+                 r = tv.get_iter_location(it)
+                 f = self._fmt_of(it) if not it.ends_line() else self.cur
+-                x, y = tv.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, TEXT_INSET, r.y)
++                pf = self.para_fmt(it)
++                x, y = tv.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, TEXT_INSET + int((pf[2] + pf[3]) * TWPX), r.y)
+                 lay = tv.create_pango_layout("•")
+                 fd = Pango.FontDescription.from_string("Arial")
+                 fd.set_size(int(f.size * Pango.SCALE))
+@@ -1094,45 +1350,76 @@
+         self._loading = False
+         self.path = None
+         self.kind = {0: "rtf", 1: "rtf", 2: "txt", 3: "utxt"}.get(row, "rtf")
++        self.enc, self.eol, self._tail_pf = "utf-16-le" if self.kind == "utxt" else "ansi", "\r\n", None
++        self.word_source = self.lossy = False
+         self.cur = rtf.DEFAULT_FMT if self.kind == "rtf" else rtf.DEFAULT_FMT._replace(font="Courier New")
+         self.undo_stack.clear()
+         self.redo_stack.clear()
+         self.dirty = False
+         self.update_title()
++        self.format_options()
+         self._sync_ui()
+ 
+-    def _filters(self, dlg, save=False):
+-        specs = [("Word for Windows 6.0 (*.doc)", ["*.doc"]), ("Rich Text Format (*.rtf)", ["*.rtf"]),
+-                 ("Text Documents (*.txt)", ["*.txt"]), ("Unicode Text Documents (*.txt)", ["*.txt"])]
+-        if not save:
+-            specs = [("Word for Windows (*.doc)", ["*.doc", "*.docx"]), ("Windows Write (*.wri)", ["*.wri"]),
+-                     ("Rich Text Format (*.rtf)", ["*.rtf"]), ("Text Documents (*.txt)", ["*.txt"]),
+-                     ("All Documents (*.*)", ["*"])]
+-        out = []
+-        for name, pats in specs:
+-            f = Gtk.FileFilter()
+-            f.set_name(name)
+-            for p in pats:
+-                f.add_pattern(p)
+-                f.add_pattern(p.upper())
+-            dlg.add_filter(f)
+-            out.append((name, f))
+-        return out
++    SAVE_TYPES = [("Word for Windows 6.0 (*.doc)", ["*.doc"]), ("Rich Text Format (*.rtf)", ["*.rtf"]),
++                  ("Text Documents (*.txt)", ["*.txt"]), ("Text Documents - MS-DOS Format (*.txt)", ["*.txt"]),
++                  ("Unicode Text Documents (*.txt)", ["*.txt"])]
++    OPEN_TYPES = [("Word for Windows (*.doc)", ["*.doc", "*.docx"]), ("Windows Write (*.wri)", ["*.wri"]),
++                  ("Rich Text Format (*.rtf)", ["*.rtf"]), ("Text Documents (*.txt)", ["*.txt"]), ("All Documents (*.*)", ["*"])]
+ 
+     def open(self):
+         if not self.maybe_save():
+             return
+-        d = Gtk.FileChooserDialog(title="Open", transient_for=self.win, action=Gtk.FileChooserAction.OPEN)
+-        d.add_buttons("_Open", Gtk.ResponseType.OK, "Cancel", Gtk.ResponseType.CANCEL)
+-        fl = self._filters(d)
+-        d.set_filter(fl[0][1])
+-        if self.path:
+-            d.set_current_folder(os.path.dirname(self.path))
+-        r = d.run()
+-        fn = d.get_filename()
+-        d.destroy()
+-        if r == Gtk.ResponseType.OK and fn:
+-            self.load(fn)
++        ext = os.path.splitext(self.path or "")[1].lower()
++        a = filetools.file_dialog(self.win, False, self.OPEN_TYPES, folder=self.path and os.path.dirname(self.path),
++                                  current={".rtf": 2, ".txt": 3, ".wri": 1}.get(ext, 0))
++        if a:
++            self.load(a.path)
++
++    # ---- recently used files (File menu, the last four)
++    def recent_menu(self):
++        m = self.mb.items["File"].get_submenu()
++        for w in getattr(self, "recent_items", ()):
++            w.destroy()
++        ph = self.mb.items["Recent File"]
++        ph.set_visible(not self.recent)
++        ph.set_no_show_all(bool(self.recent))
++        at, self.recent_items = m.get_children().index(ph), []
++        here = os.path.dirname(self.path or "") or os.getcwd()
++        for k, p in enumerate(self.recent):
++            name = os.path.basename(p) if os.path.dirname(p) == here else p.replace(GLib.get_home_dir() + "/", "", 1)
++            if len(name) > 40:
++                name = name[:12] + "..." + name[-25:]
++            it = Gtk.MenuItem.new_with_mnemonic("_%d %s" % (k + 1, name.replace("_", "__")))
++            it.connect("activate", lambda _i, p=p: self.open_recent(p))
++            it.connect("select", lambda *_: self.status.set_text("Opens this document"))
++            it.connect("deselect", lambda *_: self.status.set_text(READY))
++            m.insert(it, at + k)
++            it.show()
++            self.recent_items.append(it)
++
++    def open_recent(self, p):
++        if self.maybe_save() and not self.load(p):
++            self.recent.remove(p)
++            self.recent_menu()
++
++    def used(self, p):
++        ini = load_ini("wordpad")                          # another WordPad may have written it meanwhile
++        old = [q for q in (ini["wordpad"].get("file%d" % i) for i in range(1, 5)) if q]
++        self.recent = ([p] + [q for q in old if q != p])[:4]
++        for i, q in enumerate(self.recent):
++            ini["wordpad"]["file%d" % (i + 1)] = q
++        try:
++            save_ini("wordpad", ini)
++        except OSError:
++            pass
++        self.recent_menu()
++
++    def _dropped(self, path):
++        """A picture dropped on the text goes into it, any other file is opened."""
++        if self.kind == "rtf" and GdkPixbuf.Pixbuf.get_file_info(path)[0] is not None:
++            self.insert_picture_file(path)
++        elif self.maybe_save():
++            self.load(path)
+ 
+     def load(self, fn):
+         ext = os.path.splitext(fn)[1].lower()
+@@ -1148,7 +1435,7 @@
+                 doc = rtf.parse(data)
+                 kind = "rtf"
+                 # rtf.py reads past these; a plain Save would delete them from the file
+-                lossy = re.search(rb"\\(pict|object|trowd|footnote|header[lrf]?|footer[lrf]?)(?![a-z])", data) is not None
++                lossy = re.search(rb"\\(shp|trowd|footnote|header[lrf]?|footer[lrf]?)(?![a-z])", data) is not None
+             elif ext in CONVERT_EXT or data[:4] in (b"\xd0\xcf\x11\xe0", b"PK\x03\x04") or data[:2] in (b"\x31\xbe", b"\x32\xbe"):
+                 conv = self._convert(fn)
+                 if conv is None:
+@@ -1159,25 +1446,25 @@
+                 kind = "rtf"
+                 converted = True
+             else:
+-                text, kind = self._decode_text(data)
+-                doc = rtf.Document()
+-                doc.paras = []
+-                f = rtf.DEFAULT_FMT._replace(font="Courier New")
+-                for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+-                    p = rtf.Para()
+-                    p.add(line, f)
+-                    doc.paras.append(p)
+-                if doc.paras and len(doc.paras) > 1 and not doc.paras[-1].runs:
+-                    doc.paras.pop()
+-                if not doc.paras:
+-                    doc.paras.append(rtf.Para())
+-                self.cur = f
++                doc, kind = None, None
+         except Exception as e:  # noqa: BLE001
+             message(self.win, APP, "An unexpected error occurred while loading the document.  It may appear "
+                     "truncated.\n\n%s" % e, "warning")
+             return False
+-        self.from_doc(doc)
+-        if kind == "rtf" and doc.paras and doc.paras[0].runs:
++        self.enc, self.eol, self._tail_pf = "ansi", "\r\n", None
++        if doc is None:
++            text, self.enc, self.eol = filetools.decode_text(data)
++            kind = "utxt" if self.enc.startswith("utf-16") else "txt"
++            text = text.replace("\0", " ").replace("\ufffc", " ")
++            self.cur = rtf.DEFAULT_FMT._replace(font="Courier New")
++            self._loading = True
++            self.buf.set_text("")
++            self.buf.insert_with_tags(self.buf.get_start_iter(), text, *self.char_tags(self.cur))
++            self.buf.place_cursor(self.buf.get_start_iter())
++            self._loading = False
++        else:
++            self.from_doc(doc)
++        if doc is not None and doc.paras and doc.paras[0].runs:
+             self.cur = doc.paras[0].runs[0][1]
+         self.path = os.path.abspath(fn)
+         self.kind = kind
+@@ -1187,22 +1474,14 @@
+         self.undo_stack.clear()
+         self.redo_stack.clear()
+         self.update_title()
++        self.format_options()
+         self._sync_ui()
++        self.used(self.path)
+         try:
+             Gtk.RecentManager.get_default().add_item(GLib.filename_to_uri(self.path, None))
+         except Exception:  # noqa: BLE001
+             pass
+         return True
+-
+-    def _decode_text(self, data):
+-        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+-            return data.decode("utf-16"), "utxt"
+-        if data[:3] == b"\xef\xbb\xbf":
+-            return data[3:].decode("utf-8", "replace"), "txt"
+-        try:
+-            return data.decode("utf-8"), "txt"
+-        except UnicodeDecodeError:
+-            return data.decode("cp1252", "replace"), "txt"
+ 
+     def _convert(self, fn):
+         soffice = shutil.which("soffice") or shutil.which("libreoffice")
+@@ -1237,8 +1516,8 @@
+                     return False
+             return self.save_as()
+         if getattr(self, "lossy", False):
+-            r = message(self.win, APP, "This document contains pictures, tables or other items that WordPad cannot "
+-                        "save.  They will be lost.\n\nWould you like to save it under a different name?", "warning",
++            r = message(self.win, APP, "This document contains tables, page headers or other items that WordPad "
++                        "cannot save.  They will be lost.\n\nWould you like to save it under a different name?", "warning",
+                         ("Yes", "No", "Cancel"))
+             if r == "Yes":
+                 return self.save_as()
+@@ -1248,68 +1527,61 @@
+         return self._write(self.path, self.kind)
+ 
+     def save_as(self):
+-        d = Gtk.FileChooserDialog(title="Save As", transient_for=self.win, action=Gtk.FileChooserAction.SAVE)
+-        d.add_buttons("_Save", Gtk.ResponseType.OK, "Cancel", Gtk.ResponseType.CANCEL)
+-        d.set_do_overwrite_confirmation(True)
+-        fl = self._filters(d, save=True)
+-        kind_idx = {"rtf": 1, "txt": 2, "utxt": 3}.get(self.kind, 1)
+-        d.set_filter(fl[kind_idx][1])
++        kind_idx = {"rtf": 1, "txt": 2, "dos": 3, "utxt": 4}.get(self.kind, 1)
++        if self.section() == "Word" and not getattr(self, "word_source", False):
++            kind_idx = 0
+         base = os.path.splitext(os.path.basename(self.path))[0] if self.path else "Document"
+-        d.set_current_name(base + (".rtf" if kind_idx == 1 else ".txt"))
+-        if self.path:
+-            d.set_current_folder(os.path.dirname(self.path))
+-        else:
+-            docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+-            if docs and os.path.isdir(docs):
+-                d.set_current_folder(docs)
+-        r = d.run()
+-        fn = d.get_filename()
+-        flt = d.get_filter()
+-        d.destroy()
+-        if r != Gtk.ResponseType.OK or not fn:
++        a = filetools.file_dialog(self.win, True, self.SAVE_TYPES, folder=self.path and os.path.dirname(self.path),
++                                  name=base + (".doc", ".rtf", ".txt", ".txt", ".txt")[kind_idx], current=kind_idx)
++        if a is None:
+             return False
+-        idx = [f for _, f in fl].index(flt) if flt in [f for _, f in fl] else 1
+-        kind = {0: "rtf", 1: "rtf", 2: "txt", 3: "utxt"}[idx]
++        fn, kind = a.path, ("rtf", "rtf", "txt", "dos", "utxt")[a.index]
+         if kind != "rtf" and self.kind == "rtf" and self._has_formatting():
+             r = message(self.win, APP, "You are about to save the document in a Text-Only format, which will "
+                         "remove all formatting. Are you sure you want to do this?", "warning", ("Yes", "No"))
+             if r != "Yes":
+                 return False
+         if not os.path.splitext(fn)[1]:
+-            fn += ".rtf" if kind == "rtf" else ".txt"
++            fn += ".doc" if a.index == 0 else ".rtf" if kind == "rtf" else ".txt"
+             # the dialog asked about the name without the extension
+             if os.path.exists(fn) and message(self.win, APP, "%s already exists.\nDo you want to replace it?"
+-                                              % fn, "warning", ("Yes", "No")) != "Yes":
++                                              % fn, "warning", ("Yes", "No"), "No") != "Yes":
+                 return False
+         if self._write(fn, kind):
+             self.path, self.kind, self.word_source, self.lossy = fn, kind, False, False
+             self.update_title()
++            self.format_options()
++            self.used(fn)
+             return True
+         return False
+ 
+     def _has_formatting(self):
+         doc = self.to_doc()
+         for p in doc.paras:
+-            if p.align != "left" or p.bullet:
++            if (p.align, p.bullet, p.li, p.fi, p.ri, p.tabs) != PF0:
+                 return True
+-            for _, f in p.runs:
+-                if f.bold or f.italic or f.underline or f.color:
++            for t, f in p.runs:
++                if isinstance(t, rtf.Pic) or f.bold or f.italic or f.underline or f.color:
+                     return True
+         return False
+ 
+     def _write(self, fn, kind):
+-        doc = self.to_doc()
+         try:
+             if kind == "rtf":
+-                data = rtf.write(doc).encode("latin-1", "replace")
+-            elif kind == "utxt":
+-                data = b"\xff\xfe" + doc.plain_text().replace("\n", "\r\n").encode("utf-16-le")
++                data = rtf.write(self.to_doc()).encode("latin-1", "replace")
+             else:
+-                data = doc.plain_text().encode("utf-8")
+-            tmp = fn + ".~wp"
+-            with open(tmp, "wb") as fh:
+-                fh.write(data)
+-            os.replace(tmp, fn)
++                text = self.buf.get_text(self.buf.get_start_iter(), self.buf.get_end_iter(), True)
++                if kind != self.kind:
++                    self.enc, self.eol = {"utxt": "utf-16-le"}.get(kind, "ansi"), "\r\n"
++                if kind == "dos":
++                    data = text.replace("\n", "\r\n").encode("cp437", "replace")
++                else:
++                    data = filetools.encode_text(text, self.enc, self.eol)
++            filetools.write_file(fn, data)
++        except PermissionError:
++            message(self.win, APP, "Unable to write to %s.\nThe file is read-only or in use, or you do not have permission to "
++                    "change it." % fn, "warning")
++            return False
+         except OSError as e:
+             message(self.win, APP, "Unable to write to %s.\n%s" % (fn, e.strerror), "warning")
+             return False
+@@ -1317,69 +1589,128 @@
+         return True
+ 
+     # ------------------------------------------------------------ printing
+-    def _markup_paras(self):
+-        out = []
++    def _pages(self, new_layout):
++        """Lay the document out for paper, in points. new_layout() makes a Pango layout at 72 dpi. Returns one list per page of
++        (kind, x, y, thing): a layout line at its base line, a picture, or a bullet's layout."""
++        ps = self.page()
++        PT = Gtk.Unit.POINTS
++        W, H = ps.get_page_width(PT), ps.get_page_height(PT)
++        x0, y0 = ps.get_left_margin(PT), ps.get_top_margin(PT)
++        pages, y = [[]], 0.0
++        plain = self.kind != "rtf"
+         for p in self.to_doc().paras:
+-            parts = []
+-            for text, f in p.runs:
+-                attrs = 'font_family="%s" size="%d"' % (GLib.markup_escape_text(f.font), int(f.size * 1024))
+-                if f.bold:
+-                    attrs += ' weight="bold"'
+-                if f.italic:
+-                    attrs += ' style="italic"'
++            lay = new_layout()
++            at, text, pics = Pango.AttrList(), b"", {}
++
++            def add(a, i, j):
++                a.start_index, a.end_index = i, j
++                at.insert(a)
++            for t, f in p.runs:
++                i, text = len(text), text + (t.encode("utf-8", "replace"))
++                j = len(text)
++                if isinstance(t, rtf.Pic):
++                    pb = self.pics.pixbuf(t)
++                    w, h = pb.get_width() * .75, pb.get_height() * .75
++                    k = min(1, W / w, H / h)
++                    r = Pango.Rectangle()
++                    r.x, r.y, r.width, r.height = 0, int(-h * k * Pango.SCALE), int(w * k * Pango.SCALE), int(h * k * Pango.SCALE)
++                    add(Pango.attr_shape_new(r, r), i, j)
++                    pics[i] = (self.pics.image(t) or pb, w * k, h * k)
++                    continue
++                fd = Pango.FontDescription()
++                fd.set_family(f.font)
++                fd.set_size(int(f.size * Pango.SCALE))
++                fd.set_weight(Pango.Weight.BOLD if f.bold else Pango.Weight.NORMAL)
++                fd.set_style(Pango.Style.ITALIC if f.italic else Pango.Style.NORMAL)
++                add(Pango.attr_font_desc_new(fd), i, j)
+                 if f.underline:
+-                    attrs += ' underline="single"'
++                    add(Pango.attr_underline_new(Pango.Underline.SINGLE), i, j)
+                 if f.strike:
+-                    attrs += ' strikethrough="true"'
++                    add(Pango.attr_strikethrough_new(True), i, j)
+                 if f.color:
+-                    attrs += ' foreground="#%02x%02x%02x"' % f.color
+-                parts.append("<span %s>%s</span>" % (attrs, GLib.markup_escape_text(text)))
+-            body = "".join(parts) or " "
+-            if p.bullet:
+-                body = "•\t" + body
+-            out.append((p, body))
+-        return out
++                    add(Pango.attr_foreground_new(*(c * 257 for c in f.color)), i, j)
++            f = p.runs[0][1] if p.runs else self.cur
++            fd = Pango.FontDescription()
++            fd.set_family(f.font)
++            fd.set_size(int(f.size * Pango.SCALE))
++            lay.set_font_description(fd)
++            li, fi, ri, tabs = p.li / 20, p.fi / 20, p.ri / 20, p.tabs
++            if p.bullet and fi < 0:
++                start, ind = li, 0
++            else:
++                start, ind = li + min(fi, 0), fi
++                if fi < 0:
++                    tabs = tuple(sorted(set(tabs + (p.li,))))
++            ta = self._tab_array(int(start * 20), tabs)
++            tp = Pango.TabArray.new(ta.get_size(), False)
++            for k in range(ta.get_size()):
++                tp.set_tab(k, Pango.TabAlign.LEFT, int(ta.get_tab(k)[1] * .75 * Pango.SCALE))
++            lay.set_tabs(tp)
++            lay.set_width(int(max(36, W - start - ri) * Pango.SCALE))
++            lay.set_indent(int(ind * Pango.SCALE))
++            lay.set_wrap(Pango.WrapMode.WORD_CHAR)
++            lay.set_alignment({"center": Pango.Alignment.CENTER, "right": Pango.Alignment.RIGHT}.get(p.align, Pango.Alignment.LEFT))
++            lay.set_justify(p.align == "justify")
++            lay.set_text(text.decode("utf-8", "replace"), -1)
++            lay.set_attributes(at)
++            it, first = lay.get_iter(), True
++            while True:
++                line = it.get_line_readonly()
++                _ink, log = it.get_line_extents()
++                h, base = log.height / Pango.SCALE, (it.get_baseline() - log.y) / Pango.SCALE
++                if y + h > H + .01 and pages[-1]:
++                    pages.append([])
++                    y = 0.0
++                if first and p.bullet:
++                    b = new_layout()
++                    bd = fd.copy()
++                    bd.set_family("Arial")
++                    b.set_font_description(bd)
++                    b.set_text("\u2022", -1)
++                    pages[-1].append(("text", x0 + li + min(fi, 0), y0 + y + base - b.get_baseline() / Pango.SCALE, b))
++                pages[-1].append(("line", x0 + start + log.x / Pango.SCALE, y0 + y + base, (line, lay)))
++                for i, (pb, w, ph) in pics.items():
++                    if line.start_index <= i < line.start_index + line.length:
++                        px = lay.index_to_pos(i).x / Pango.SCALE
++                        pages[-1].append(("pic", x0 + start + px, y0 + y + base - ph, (pb, w, ph)))
++                y, first = y + h, False
++                if not it.next_line():
++                    break
++            if plain:
++                continue
++        return pages
++
++    @staticmethod
++    def _draw_page(cr, items):
++        for kind, x, y, th in items:
++            cr.save()
++            cr.set_source_rgb(0, 0, 0)
++            cr.move_to(x, y)
++            if kind == "line":
++                PangoCairo.show_layout_line(cr, th[0])
++            elif kind == "text":
++                PangoCairo.show_layout(cr, th)
++            else:
++                pb, w, h = th
++                cr.translate(x, y)
++                cr.scale(w / pb.get_width(), h / pb.get_height())
++                Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
++                cr.paint()
++            cr.restore()
+ 
+     def _print_op(self):
+         op = Gtk.PrintOperation()
+         op.set_job_name(self.win.get_title())
+-        if getattr(self, "page_setup_obj", None):
+-            op.set_default_page_setup(self.page_setup_obj)
+-        state = {}
++        op.set_default_page_setup(self.page())
++        op.set_use_full_page(True)
++        op.set_unit(Gtk.Unit.POINTS)
++        st = {}
+ 
+         def begin(op, ctx):
+-            w = ctx.get_width()
+-            h = ctx.get_height()
+-            layouts = []
+-            for p, body in self._markup_paras():
+-                lay = ctx.create_pango_layout()
+-                lay.set_width(int(w * Pango.SCALE))
+-                lay.set_wrap(Pango.WrapMode.WORD_CHAR)
+-                lay.set_markup(body, -1)
+-                lay.set_alignment({"center": Pango.Alignment.CENTER, "right": Pango.Alignment.RIGHT}.get(
+-                    p.align, Pango.Alignment.LEFT))
+-                layouts.append(lay)
+-            pages, cur, y = [], [], 0
+-            for lay in layouts:
+-                lh = lay.get_extents()[1].height / Pango.SCALE
+-                if cur and y + lh > h:
+-                    pages.append(cur)
+-                    cur, y = [], 0
+-                cur.append((lay, y))
+-                y += lh
+-            pages.append(cur)
+-            state["pages"] = pages
+-            op.set_n_pages(len(pages))
+-
+-        def draw(op, ctx, n):
+-            cr = ctx.get_cairo_context()
+-            cr.set_source_rgb(0, 0, 0)
+-            for lay, y in state["pages"][n]:
+-                cr.move_to(0, y)
+-                PangoCairo.show_layout(cr, lay)
+-
++            st["pages"] = self._pages(ctx.create_pango_layout)
++            op.set_n_pages(len(st["pages"]))
+         op.connect("begin-print", begin)
+-        op.connect("draw-page", draw)
++        op.connect("draw-page", lambda op, ctx, n: self._draw_page(ctx.get_cairo_context(), st["pages"][n]))
+         return op
+ 
+     def print_(self):
+@@ -1389,15 +1720,37 @@
+             message(self.win, APP, str(e), "warning")
+ 
+     def preview(self):
+-        try:
+-            self._print_op().run(Gtk.PrintOperationAction.PREVIEW, self.win)
+-        except GLib.Error as e:
+-            message(self.win, APP, str(e), "warning")
++        from w2k.preview import Preview
++        if self.view:
++            return
++        cr = cairo.Context(cairo.PDFSurface(None, 10, 10))
++        pc = PangoCairo.create_context(cr)
++        PangoCairo.context_set_resolution(pc, 72)
++        fo = cairo.FontOptions()
++        fo.set_hint_metrics(cairo.HINT_METRICS_OFF)
++        fo.set_hint_style(cairo.HINT_STYLE_NONE)
++        PangoCairo.context_set_font_options(pc, fo)
++        pages = self._pages(lambda: Pango.Layout.new(pc))
++
++        def closed():
++            self.view = None
++            self.format_options()
++            self.tv.grab_focus()
++
++        def go():
++            self.view.close()
++            self.print_()
++        self.view = Preview(self.win, self.vb, [lambda cr, p=p: self._draw_page(cr, p) for p in pages], self.page(), go,
++                            keep=(self.status,), show=self.status.set_text, closed=closed)
+ 
+     def page_setup(self):
+-        ps = Gtk.print_run_page_setup_dialog(self.win, getattr(self, "page_setup_obj", None), Gtk.PrintSettings())
++        ps = Gtk.print_run_page_setup_dialog(self.win, self.page(), Gtk.PrintSettings())
+         if ps:
+             self.page_setup_obj = ps
++            for k in ("left", "right", "top", "bottom"):
++                self.sec["margin" + k] = str(int(round(getattr(ps, "get_%s_margin" % k)(Gtk.Unit.POINTS) * 20)))
++            self.wrap_changed()
++            self.ruler.queue_draw()
+ 
+     def send(self):
+         if not self.path or self.dirty:
+@@ -1410,28 +1763,277 @@
+ 
+     # ------------------------------------------------------------ edit
+     def cut(self):
+-        self.buf.cut_clipboard(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD), True)
++        if self.buf.get_has_selection():
++            self.copy()
++            self.buf.delete_selection(True, True)
+ 
+     def copy(self):
+-        self.buf.copy_clipboard(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD))
+-
+-    def paste(self):
+-        self.buf.paste_clipboard(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD), None, True)
++        sel = self.buf.get_selection_bounds()
++        if not sel:
++            return
++        doc = self.to_doc(start=sel[0], end=sel[1])
++        pic = self.selected_picture()
++        self.clip.put(rtf.write(doc, True), doc.plain_text(), self.pics.image(pic) or self.pics.pixbuf(pic) if pic is not None else None)
++
++    def paste(self, how=None):
++        """how: "rtf", "image" or "text"; else the best the Clipboard has."""
++        cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
++        has = rich.offers(cb)
++        for k in ([how] if how else ["rtf", "text", "image"]):
++            if k not in has or (k == "image" and self.kind != "rtf"):
++                continue
++            if k == "text" or self.kind != "rtf":
++                text = cb.wait_for_text()
++                if text:
++                    self.buf.begin_user_action()
++                    self.buf.delete_selection(True, True)
++                    self.buf.insert_at_cursor(text.replace("\r\n", "\n").replace("\ufffc", ""))
++                    self.buf.end_user_action()
++                    self.tv.scroll_mark_onscreen(self.buf.get_insert())
++                    return
++            elif k == "rtf":
++                doc = rich.read_rtf(cb)
++                if doc is not None:
++                    self.insert_doc(doc)
++                    return
++            else:
++                pb = cb.wait_for_image()
++                if pb is not None:
++                    self.insert_picture(pb)
++                    return
+ 
+     def paste_special(self):
+-        d = DluDialog(self.win, "Paste Special", 260, 100)
+-        d.label("Source: Unknown", 7, 7, 200, 8)
+-        d.label("As:", 7, 24, 30, 8)
+-        tv = d.listbox(["Unformatted Text"], 40, 22, 140, 50)
+-        d.button("OK", 203, 6, 50, 14, Gtk.ResponseType.OK, default=True)
+-        d.button("Cancel", 203, 23, 50, 14, Gtk.ResponseType.CANCEL)
+-        r = d.run_modal()
++        has = rich.offers(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD))
++        kinds = [(k, t) for k, t in (("rtf", "Rich Text (RTF)"), ("text", "Unformatted Text"), ("image", "Device Independent Bitmap"))
++                 if k in has and (self.kind == "rtf" or k == "text")]
++        if not kinds:
++            self.win.get_display().beep()
++            return
++        from w2k.res import dialog
++        what = {"rtf": "formatted text", "text": "text without any formatting", "image": "a picture"}
++        d = dialog(self.win, "oledlg", 1003)
++        p = d.page
++        for cid in (506, 507, 508, 501, 509, 99):          # linking and icons need an OLE server; the program hides them
++            p.hide(cid)
++        p.text(502, "Unknown Source" if "image" not in has else "Bitmap Image")
++        lst = Gtk.ListStore(str)
++        for _k, t in kinds:
++            lst.append([t])
++        tv = Gtk.TreeView(model=lst)
++        tv.set_headers_visible(False)
++        tv.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
++        box = p.w[505]
++        for c in (box.get_children() if isinstance(box, Gtk.Container) else ()):
++            box.remove(c)
++        if isinstance(box, Gtk.ScrolledWindow):
++            box.add(tv)
++        else:
++            c = p.ctrl[505]
++            sw = Gtk.ScrolledWindow()
++            sw.set_shadow_type(Gtk.ShadowType.IN)
++            sw.add(tv)
++            x, y, w, h = c.px()
++            p.hide(505)
++            sw.set_size_request(w, h)
++            p.put(sw, x, y)
++        sel = tv.get_selection()
++
++        def show(*_):
++            i = selected_row(tv)
++            if i is not None:
++                p.text(510, "Inserts the contents of the Clipboard into your document as %s." % what[kinds[i][0]])
++        sel.connect("changed", show)
++        sel.select_path(Gtk.TreePath(0))
++        tv.connect("row-activated", lambda *_: d.response(Gtk.ResponseType.OK))
++        d.show_all()
++        show()
++        r, i = d.run(), selected_row(tv)
+         d.destroy()
+-        if r == Gtk.ResponseType.OK:
+-            text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+-            if text:
+-                self.buf.delete_selection(True, True)
+-                self.buf.insert_at_cursor(text)
++        if r == Gtk.ResponseType.OK and i is not None:
++            self.paste(kinds[i][0])
++
++    # ------------------------------------------------------------ pictures
++    def selected_picture(self):
++        sel = self.buf.get_selection_bounds()
++        if sel and sel[1].get_offset() - sel[0].get_offset() == 1:
++            pb = sel[0].get_pixbuf()
++            if pb is not None:
++                return self.pics.pic(pb)
++        return None
++
++    def insert_picture(self, pb):
++        doc = rtf.Document()
++        doc.paras[0].add(rtf.Pic(rich.encode(pb)), self.cur)
++        self.insert_doc(doc)
++
++    def insert_picture_file(self, path):
++        try:
++            self.insert_picture(GdkPixbuf.Pixbuf.new_from_file(path).apply_embedded_orientation())
++            return True
++        except GLib.Error as e:
++            message(self.win, APP, "Unable to open %s.\n%s" % (path, e.message), "warning")
++            return False
++
++    def edit_picture(self):
++        """Open the selected picture in Paint; what is saved there appears here."""
++        pic = self.selected_picture()
++        img = self.pics.image(pic) if pic is not None else None
++        if img is None:
++            return
++        sel = self.buf.get_selection_bounds()
++        self.paint(img, self.buf.create_mark(None, sel[0], True))
++
++    def paint(self, img, mark):
++        folder = tempfile.mkdtemp(prefix="ment2k-wordpad-")
++        path = os.path.join(folder, "Bitmap Image in WordPad.bmp")
++        img.savev(path, "bmp", [], [])
++        stamp = [os.stat(path).st_mtime_ns]
++        try:
++            proc = subprocess.Popen(["ment2k-mspaint", path])
++        except OSError:
++            shutil.rmtree(folder, ignore_errors=True)
++            message(self.win, APP, "Failed to launch server application.", "warning")
++            return
++
++        def look():
++            try:
++                now = os.stat(path).st_mtime_ns
++            except OSError:
++                now = stamp[0]
++            if now != stamp[0]:
++                stamp[0] = now
++                try:
++                    pb = GdkPixbuf.Pixbuf.new_from_file(path)
++                except GLib.Error:
++                    stamp[0] = 0                           # still being written: look again
++                    pb = None
++                it = self.buf.get_iter_at_mark(mark)
++                if pb is not None and it.get_pixbuf() is not None:
++                    e = it.copy()
++                    e.forward_char()
++                    self.buf.select_range(it, e)
++                    self.insert_picture(pb)
++            if proc.poll() is None:
++                return True
++            if not mark.get_deleted():
++                self.buf.delete_mark(mark)
++            shutil.rmtree(folder, ignore_errors=True)
++            return False
++        GLib.timeout_add(500, look)
++
++    # ------------------------------------------------------------ mouse
++    def context_menu(self, ev):
++        """WordPad's own right-click menu (menu 152)."""
++        m, has = Gtk.Menu(), self.buf.get_has_selection()
++        pic = self.selected_picture() is not None
++        for e in ((("Cu_t", self.cut, has), ("_Copy", self.copy, has), ("_Paste", self.paste, True), None,
++                   ("_Font...", self.font_dialog, True), ("_Bullet Style", None, True), ("P_aragraph...", self.paragraph, True))
++                  + ((None, ("_Edit Bitmap Image Object", self.edit_picture, True)) if pic else ())):
++            if e is None:
++                m.append(Gtk.SeparatorMenuItem())
++                continue
++            if e[1] is None:
++                it = Gtk.CheckMenuItem.new_with_mnemonic(e[0])
++                it.set_active(self.current_pf()[1])
++                it.connect("toggled", lambda w: self.set_bullet(w.get_active()))
++            else:
++                it = Gtk.MenuItem.new_with_mnemonic(e[0])
++                it.connect("activate", lambda _i, cb=e[1]: cb())
++            it.set_sensitive(e[2])
++            m.append(it)
++        m.attach_to_widget(self.vb, None)            # not to the text: its font would come along
++        m.show_all()
++        if ev is not None:
++            m.popup_at_pointer(ev)
++        else:
++            m.popup_at_widget(self.tv, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
++
++    anchor = None
++
++    def _button(self, _w, ev):
++        if ev.window != self.tv.get_window(Gtk.TextWindowType.TEXT):
++            return False
++        x, y = self.tv.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(ev.x), int(ev.y))
++        it = self.tv.get_iter_at_location(x, y)
++        it = it[1] if isinstance(it, tuple) else it
++        self.anchor = None
++        if ev.button == 3:
++            sel = self.buf.get_selection_bounds()
++            if it.get_pixbuf() is not None:
++                e = it.copy()
++                e.forward_char()
++                self.buf.select_range(it, e)
++            elif not sel or not it.in_range(*sel):
++                self.buf.place_cursor(it)
++            self.context_menu(ev)
++            return True
++        if ev.button == 1 and it.get_pixbuf() is not None and not self.buf.get_has_selection():
++            r = self.tv.get_iter_location(it)
++            if r.x <= x < r.x + r.width and ev.type == Gdk.EventType.BUTTON_PRESS:
++                e = it.copy()
++                e.forward_char()
++                self.buf.select_range(it, e)               # a click on a picture selects it
++                self.tv.grab_focus()
++                return True
++        if ev.button == 1 and ev.type == Gdk.EventType.DOUBLE_BUTTON_PRESS and self.selected_picture() is not None:
++            self.edit_picture()
++            return True
++        if ev.button == 1 and ev.type == Gdk.EventType.BUTTON_PRESS and not ev.state & Gdk.ModifierType.SHIFT_MASK:
++            self.anchor = it.get_offset()
++        return False
++
++    def _word_select(self, _w, ev):
++        """Options > Automatic word selection: a selection drawn over more than one word grows by whole words."""
++        if ev.type != Gdk.EventType.MOTION_NOTIFY or self.anchor is None or not self.sec.getint("wordsel", fallback=1):
++            return
++        st = ev.get_state()
++        st = st[1] if isinstance(st, tuple) else st
++        sel = self.buf.get_selection_bounds()
++        if not st & Gdk.ModifierType.BUTTON1_MASK or not sel:
++            return
++        a = self.buf.get_iter_at_offset(self.anchor)
++        i = self.buf.get_iter_at_mark(self.buf.get_insert())
++        lo, hi = (a, i) if a.compare(i) <= 0 else (i, a)
++        if not re.search(r"\S\s+\S", self.buf.get_slice(lo, hi, True)):
++            if self.buf.get_iter_at_mark(self.buf.get_selection_bound()).get_offset() != self.anchor:
++                self.buf.move_mark(self.buf.get_selection_bound(), a)
++            return
++        if lo.inside_word() and not lo.starts_word():
++            lo.backward_word_start()
++        if hi.inside_word() and not hi.starts_word():
++            hi.forward_word_end()
++            while hi.get_char() == " " and hi.forward_char():
++                pass
++        if a.compare(i) <= 0:
++            self.buf.select_range(hi, lo)
++        else:
++            self.buf.select_range(lo, hi)
++
++    def _drop_own(self, w, ctx, x, y, t):
++        """Text dragged inside the document keeps its formats and pictures."""
++        if Gtk.drag_get_source_widget(ctx) is not w:
++            return False
++        w.stop_emission_by_name("drag-drop")
++        sel = self.buf.get_selection_bounds()
++        bx, by = w.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, x, y)
++        it = w.get_iter_at_location(bx, by)
++        it = it[1] if isinstance(it, tuple) else it
++        if sel and not (it.compare(sel[0]) >= 0 and it.compare(sel[1]) <= 0):
++            doc = self.to_doc(start=sel[0], end=sel[1])
++            a, b, to = sel[0].get_offset(), sel[1].get_offset(), it.get_offset()
++            self._snapshot("insert", min(sel[0].get_line(), it.get_line()), max(sel[1].get_line(), it.get_line()))
++            self._hold = True
++            try:
++                if ctx.get_selected_action() != Gdk.DragAction.COPY:
++                    self.buf.delete(sel[0], sel[1])
++                    if to > a:
++                        to -= b - a
++                self.buf.place_cursor(self.buf.get_iter_at_offset(to))
++                self.insert_doc(doc)
++            finally:
++                self._hold = False
++        Gtk.drag_finish(ctx, True, False, t)
++        return True
+ 
+     def clear(self):
+         self.buf.delete_selection(True, True)
+@@ -1514,6 +2116,10 @@
+ 
+         def rep_all():
+             sync()
++            if not self.find_text:
++                return
++            self._snapshot("format")
++            self._hold = True
+             it = self.buf.get_start_iter()
+             n = 0
+             while True:
+@@ -1526,6 +2132,7 @@
+                 it = self.buf.get_iter_at_mark(m)
+                 self.buf.delete_mark(m)
+                 n += 1
++            self._hold = False
+             message(self.win, APP, "WordPad has finished searching the document.", "info")
+ 
+         d.button("_Find Next", 174, 4, 50, 14, default=True, cb=nxt)
+@@ -1561,38 +2168,95 @@
+             self.buf.insert_at_cursor(items[row])
+ 
+     def insert_object(self):
+-        message(self.win, APP, "Failed to create object.  Make sure the object is entered in the system "
+-                "registry.", "warning")
++        if self.kind != "rtf":
++            self.win.get_display().beep()
++            return
++        from w2k.res import dialog
++        d = dialog(self.win, "oledlg", 1000)
++        p = d.page
++        for cid in (2114, 2116, 2115, 2104, 2110, 2105, 2102, 2113, 99):
++            p.hide(cid)                                    # controls, links and icons need OLE
++        lst = Gtk.ListStore(str)
++        lst.append(["Bitmap Image"])
++        tv = Gtk.TreeView(model=lst)
++        tv.set_headers_visible(False)
++        tv.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
++        tv.get_selection().select_path(Gtk.TreePath(0))
++        sw = Gtk.ScrolledWindow()
++        sw.set_shadow_type(Gtk.ShadowType.IN)
++        sw.add(tv)
++        x, y, w, h = p.ctrl[2103].px()
++        p.hide(2103)
++        sw.set_size_request(w, h)
++        p.put(sw, x, y)
++        tv.connect("row-activated", lambda *_: d.response(Gtk.ResponseType.OK))
++
++        def mode(*_):
++            new = p.check(2100)
++            sw.set_visible(new)
++            for cid, on in ((2111, new), (2112, not new), (2107, not new), (2106, not new)):
++                p.outer[cid].set_visible(on)
++            p.text(2109, "Inserts a new Bitmap Image object into your document." if new else
++                   "Inserts the picture in the file into your document.")
++
++        def browse():
++            a = filetools.file_dialog(d, False, [("All Picture Files", ["*.bmp", "*.gif", "*.jpg", "*.jpeg", "*.png", "*.tif", "*.tiff",
++                                                                         "*.ico", "*.xpm"]), ("All Files (*.*)", ["*"])], title="Browse")
++            if a:
++                p.text(2107, a.path)
++        p.click(2106, browse)
++        p.check(2100, True)
++        for cid in (2100, 2101):
++            p.w[cid].connect("toggled", mode)
++        d.show_all()
++        mode()
++        while d.run() == Gtk.ResponseType.OK:
++            if p.check(2100):
++                d.destroy()
++                pb = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 320, 240)
++                pb.fill(0xffffffff)
++                at = self.buf.get_selection_bounds() or (self.buf.get_iter_at_mark(self.buf.get_insert()),)
++                off = at[0].get_offset()
++                self.insert_picture(pb)
++                self.paint(pb, self.buf.create_mark(None, self.buf.get_iter_at_offset(off), True))
++                return
++            path = os.path.expanduser(p.text(2107).strip())
++            if GdkPixbuf.Pixbuf.get_file_info(path)[0] is None:
++                message(d, "Insert Object", "WordPad can only insert pictures." if os.path.exists(path) else
++                        "File not found.\nPlease check that the correct path and filename are given.", "warning")
++            elif self.insert_picture_file(path):
++                break
++        d.destroy()
+ 
+     def font_dialog(self):
+-        d = Gtk.FontChooserDialog(title="Font", transient_for=self.win)
+-        fd = Pango.FontDescription()
+-        fd.set_family(self.cur.font)
+-        fd.set_size(int(self.cur.size * Pango.SCALE))
+-        if self.cur.bold:
+-            fd.set_weight(Pango.Weight.BOLD)
+-        if self.cur.italic:
+-            fd.set_style(Pango.Style.ITALIC)
+-        d.set_font_desc(fd)
+-        if d.run() == Gtk.ResponseType.OK:
+-            nd = d.get_font_desc()
+-            self.apply_char(font=nd.get_family() or self.cur.font, size=nd.get_size() / Pango.SCALE or self.cur.size,
+-                            bold=nd.get_weight() >= Pango.Weight.BOLD, italic=nd.get_style() != Pango.Style.NORMAL)
+-        d.destroy()
++        from w2k import fontdlg
++        c = self.cur
++        f = fontdlg.choose(self.win, {"Font": c.font, "Size": int(c.size) if c.size == int(c.size) else c.size, "Bold": c.bold,
++                                      "Italic": c.italic, "Underline": c.underline, "Strikeout": c.strike,
++                                      "TextColor": c.color or (0, 0, 0)})
++        if f:
++            col = tuple(f["TextColor"])
++            self.apply_char(font=f["Font"], size=float(f["Size"]), bold=f["Bold"], italic=f["Italic"], underline=f["Underline"],
++                            strike=f["Strikeout"], color=c.color if col == (c.color or (0, 0, 0)) else col)
+ 
+     def _inch(self, tw):
+-        return ('%.2f"' % (tw / 1440)).replace('.00"', '"')
++        """A measurement in the unit set in Options."""
++        u = self.unit()
++        return ("%.2f" % (tw / u[1])).rstrip("0").rstrip(".") + u[7]
+ 
+     def _parse_inch(self, s):
+-        s = s.strip().lower().replace('"', "").replace("inches", "").replace("inch", "").replace("in", "").strip()
++        m = re.fullmatch(r"\s*(-?\d*[.,]?\d*)\s*(\"|in|inch|inches|cm|pt|pi)?\s*", s.lower())
++        if not m:
++            return None
++        tpu = {None: self.unit()[1], "cm": 568, "pt": 20, "pi": 240}.get(m.group(2), 1440)
+         try:
+-            return int(round(float(s or 0) * 1440))
++            return int(round(float(m.group(1).replace(",", ".") or 0) * tpu))
+         except ValueError:
+             return None
+ 
+     def paragraph(self):
+         it = self.buf.get_iter_at_mark(self.buf.get_insert())
+-        align, bullet, li, fi, ri = self.para_fmt(it)
++        align, bullet, li, fi, ri, _t = self.para_fmt(it)
+         d = DluDialog(self.win, "Paragraph", 185, 112)
+         d.group("Indentation", 7, 7, 114, 75)
+         e1 = d.entry(52, 19, 60, 14, self._inch(li))
+@@ -1615,82 +2279,133 @@
+         if None in vals:
+             message(self.win, APP, "This is not a valid measurement.", "warning")
+             return
+-        self._snapshot("format")
+-        s, e = self._sel_lines()
+-        self.set_para_fmt(s, e, align=a, indent=(vals[0], vals[2], vals[1]))
+-        self.dirty = True
+-        self._sync_ui()
++        if vals[0] + min(vals[2], 0) < 0 or vals[0] + max(vals[2], 0) + vals[1] >= self.text_width():
++            message(self.win, APP, "This is not a valid measurement.", "warning")
++            return
++        self.format_paras(align=a, li=vals[0], fi=vals[2], ri=vals[1])
+ 
+     def tabs(self):
+         d = DluDialog(self.win, "Tabs", 186, 119)
+         d.group("_Tab stop position", 7, 7, 114, 103)
+         e = d.entry(13, 18, 101, 12)
+-        d.listbox([], 13, 32, 101, 50)
+-        d.button("_Set", 13, 87, 48, 14)
+-        d.button("Cl_ear", 66, 87, 48, 14)
++        tv = d.listbox([], 13, 32, 101, 50)
++        stops, busy = set(self.current_pf()[5]), []
++
++        def fill_list(pick=None):
++            busy.append(1)
++            m = tv.get_model()
++            m.clear()
++            for t in sorted(stops):
++                m.append([self._inch(t)])
++            if pick in stops:
++                tv.get_selection().select_path(Gtk.TreePath(sorted(stops).index(pick)))
++            busy.pop()
++
++        def add():
++            t = self._parse_inch(e.get_text()) if e.get_text().strip() else 0
++            if t is None or t < 0 or t > 31680:
++                message(d, APP, "This is not a valid measurement.", "warning")
++                return False
++            if t and t not in stops and len(stops) >= 32:
++                message(d, APP, "Cannot set more than 32 tabs.", "warning")
++                return False
++            if t:
++                stops.add(t)
++                fill_list(t)
++            return True
++
++        def drop():
++            t = self._parse_inch(e.get_text())
++            near = next((s for s in stops if t is not None and abs(s - t) < 8), None)
++            if near is not None:
++                stops.discard(near)
++                e.set_text("")
++                fill_list()
++
++        def clear_all():
++            stops.clear()
++            e.set_text("")
++            fill_list()
++
++        def picked(*_):
++            i = selected_row(tv)
++            if i is not None and not busy:
++                e.set_text(self._inch(sorted(stops)[i]))
++        tv.get_selection().connect("changed", picked)
++        d.button("_Set", 13, 87, 48, 14, cb=add)
++        d.button("Cl_ear", 66, 87, 48, 14, cb=drop)
+         d.button("OK", 128, 10, 50, 14, Gtk.ResponseType.OK, default=True)
+         d.button("Cancel", 128, 27, 50, 14, Gtk.ResponseType.CANCEL)
+-        d.button("Clear A_ll", 128, 44, 50, 14)
+-        d.run_modal()
++        d.button("Clear A_ll", 128, 44, 50, 14, cb=clear_all)
++        fill_list()
++        e.grab_focus()
++        ok = d.run_modal()
++        while ok == Gtk.ResponseType.OK and not add():     # OK also sets what is typed in the box
++            ok = d.run()
+         d.destroy()
++        if ok == Gtk.ResponseType.OK:
++            self.format_paras(tabs=tuple(sorted(stops)))
+ 
+     def options(self):
+-        d = DluDialog(self.win, "Options", 280, 86)
++        """Property sheet of wordpad.exe's pages 158 (Options) and 159 (one for each kind of document)."""
++        from w2k.res import fix_page, w2kdlg
++        m = w2kdlg()
++        d = Gtk.Dialog(title="Options", transient_for=self.win, modal=True)
++        d.set_resizable(False)
+         nb = Gtk.Notebook()
+-        for tab in ("Options", "Text", "Rich Text", "Word", "Write", "Embedded"):
+-            page = Gtk.Fixed()
+-            if tab == "Options":
+-                fr = Gtk.Frame(label="Measurement units")
+-                fr.set_size_request(int(264 * 1.5), int(53 * 1.625))
+-                page.put(fr, int(7 * 1.5), int(7 * 1.625))
+-                g = None
+-                for i, (lab, x, y) in enumerate((("_Inches", 13, 21), ("_Centimeters", 74, 21),
+-                                                 ("_Points", 13, 39), ("Pica_s", 74, 39))):
+-                    rb = Gtk.RadioButton.new_with_mnemonic_from_widget(g, lab)
+-                    g = g or rb
+-                    page.put(rb, int(x * 1.5), int(y * 1.625))
+-                cb = Gtk.CheckButton.new_with_mnemonic("Automatic _word selection")
+-                page.put(cb, int(7 * 1.5), int(66 * 1.625))
+-            else:
+-                fr = Gtk.Frame(label="Word wrap")
+-                fr.set_size_request(int(128 * 1.5), int(72 * 1.625))
+-                page.put(fr, int(7 * 1.5), int(7 * 1.625))
+-                g = None
+-                for lab, y in (("_No wrap", 21), ("_Wrap to window", 39), ("Wrap to r_uler", 57)):
+-                    rb = Gtk.RadioButton.new_with_mnemonic_from_widget(g, lab)
+-                    if lab.startswith("_Wrap"):
+-                        rb.set_active(True)
+-                    g = g or rb
+-                    page.put(rb, int(13 * 1.5), int(y * 1.625))
+-                fr2 = Gtk.Frame(label="Toolbars")
+-                fr2.set_size_request(int(128 * 1.5), int(72 * 1.625))
+-                page.put(fr2, int(144 * 1.5), int(7 * 1.625))
+-                for lab, y in (("_Toolbar", 21), ("_Format bar", 35), ("_Ruler", 49), ("_Status bar", 63)):
+-                    cb = Gtk.CheckButton.new_with_mnemonic(lab)
+-                    cb.set_active(True)
+-                    page.put(cb, int(153 * 1.5), int(y * 1.625))
+-            nb.append_page(page, Gtk.Label(label=tab))
+-        d.fixed.set_size_request(int(292 * 1.5), int(150 * 1.625))
+-        d.fixed.put(nb, 9, 9)
+-        nb.set_size_request(int(292 * 1.5) - 18, int(124 * 1.625))
+-        d.button("OK", 180, 134, 50, 14, Gtk.ResponseType.OK, default=True)
+-        d.button("Cancel", 236, 134, 50, 14, Gtk.ResponseType.CANCEL)
+-        d.run_modal()
++        nb.set_border_width(5)
++        first = m.DlgPage("wordpad", 158)
++        first.check((1024, 1025, 1026, 1027)[UNITS.index(self.unit())], True)
++        first.check(1029, bool(self.sec.getint("wordsel", fallback=1)))
++        pages = [("Options", first)]
++        bars = ((1028, "toolbar"), (1029, "formatbar"), (1030, "ruler"), (1031, "statusbar"))
++        for f in FORMATS:
++            p = m.DlgPage("wordpad", 159)
++            p.check((1027, 1026, 1025)[self.opt(f, "wrap")], True)
++            for cid, key in bars:
++                p.check(cid, bool(self.opt(f, key)))
++            pages.append((f, p))
++        for t, p in pages:
++            fix_page(p)
++            p.set_margin_start(2)
++            p.set_margin_end(2)
++            nb.append_page(p, Gtk.Label(label=t))
++        d.get_content_area().pack_start(nb, True, True, 0)
++        for t, resp in (("OK", Gtk.ResponseType.OK), ("Cancel", Gtk.ResponseType.CANCEL)):
++            b = d.add_button(t, resp)
++            b.set_size_request(75, 23)
++        d.set_default_response(Gtk.ResponseType.OK)
++        d.show_all()
++        nb.set_current_page(1 + FORMATS.index(self.section()))
++        if d.run() == Gtk.ResponseType.OK:
++            self.sec["units"] = str(next(i for i, c in enumerate((1024, 1025, 1026, 1027)) if first.check(c)))
++            self.sec["wordsel"] = str(int(first.check(1029)))
++            for f, p in pages[1:]:
++                self.set_opt(f, "wrap", next(i for i, c in enumerate((1027, 1026, 1025)) if p.check(c)))
++                for cid, key in bars:
++                    self.set_opt(f, key, p.check(cid))
++            self.save_settings()
++            self.format_options()
++            self.ruler.queue_draw()
+         d.destroy()
+ 
+     # ------------------------------------------------------------ close
+     def on_close(self, *a):
+         if not self.maybe_save():
+             return True
+-        try:
+-            w, h = self.win.get_size()
+-            self.ini.set("wordpad", "width", str(w))
+-            self.ini.set("wordpad", "height", str(h))
+-            save_ini("wordpad", self.ini)
+-        except Exception:  # noqa: BLE001
+-            pass
++        self.save_settings()
++        self.clip.keep()
+         Gtk.main_quit()
+         return False
++
++    def save_settings(self):
++        try:
++            filetools.remember_place(self.win, self.sec)
++            for i in range(4):
++                self.sec["file%d" % (i + 1)] = (self.recent[i] if i < len(self.recent) else "")
++            save_ini("wordpad", self.ini)
++        except (OSError, ValueError):
++            pass
+ 
+     def quit(self):
+         if not self.on_close():
+--- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/dlu.py
++++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/dlu.py
+@@ -80,6 +80,7 @@
+ 
+     def button(self, text, x, y, w, h, response=None, default=False, cb=None):
+         b = Gtk.Button.new_with_mnemonic(text)
++        b.get_style_context().add_class("w2k-dlu")
+         if cb is not None:
+             b.connect("clicked", lambda *_: cb())
+         elif response is not None:

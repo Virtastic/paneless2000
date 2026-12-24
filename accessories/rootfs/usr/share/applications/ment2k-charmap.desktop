@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Character Map
+Comment=Selects special characters and copies them to your document.
+Exec=ment2k-charmap
+Icon=charmap
+Categories=Utility;
+X-MENT2K-StartMenu=Programs/Accessories/System Tools

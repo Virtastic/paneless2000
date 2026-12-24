@@ -1,0 +1,147 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 09:44:25.404340546 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 09:44:25.420340934 -0500
+@@ -209,7 +209,8 @@
+ 
+     def __init__(self):
+         super().__init__()
+-        self.undo = None      # (label, callable)
++        self.undo = None      # (label, callable): the newest entry, what Edit > Undo shows
++        self._undo_stack = []  # Win2K Explorer keeps the last 10 file operations
+ 
+     # ---- helpers that ask the user from the worker thread
+     def _ask(self, fn, *args):
+@@ -225,14 +226,21 @@
+         return box['r']
+ 
+     def _set_undo(self, label, fn):
+-        self.undo = (label, fn) if fn else None
++        """Push an undoable operation (Win2K: up to 10; each Undo steps one further back, there is no Redo).
++        fn None forgets the history (permanent delete)."""
++        if fn:
++            self._undo_stack.append((label, fn))
++            del self._undo_stack[:-10]
++        else:
++            del self._undo_stack[:]
++        self.undo = self._undo_stack[-1] if self._undo_stack else None
+         GLib.idle_add(lambda: self.emit('undo-changed') or False)
+ 
+     def do_undo(self, parent):
+-        if not self.undo:
++        if not self._undo_stack:
+             return
+-        label, fn = self.undo
+-        self.undo = None
++        label, fn = self._undo_stack.pop()
++        self.undo = self._undo_stack[-1] if self._undo_stack else None
+         self.emit('undo-changed')
+         threading.Thread(target=fn, daemon=True).start()
+ 
+@@ -267,11 +275,11 @@
+         rs, rd = os.path.realpath(ps), os.path.realpath(pd)
+         return rd == rs or rd.startswith(rs.rstrip('/') + '/')
+ 
+-    def transfer(self, parent, uris, dest_uri, action):
+-        """action: 'copy' | 'move' | 'link'"""
++    def transfer(self, parent, uris, dest_uri, action, undoable=True):
++        """action: 'copy' | 'move' | 'link'.  undoable=False for the jobs Undo itself starts."""
+         dest = ns.gfile_for(dest_uri) if not dest_uri.startswith('file:') else Gio.File.new_for_uri(dest_uri)
+         if dest_uri.startswith('trash:'):
+-            return self.trash(parent, [Gio.File.new_for_uri(u) for u in uris])
++            return self.trash(parent, [Gio.File.new_for_uri(u) for u in uris], undoable)
+         srcs = [Gio.File.new_for_uri(u) for u in uris]
+         srcs = [s for s in srcs if not self._inside(dest, s)]
+         if not srcs:
+@@ -291,7 +299,7 @@
+                     done.append(t)
+                 except GLib.Error as e:
+                     self._error(parent, 'Error Creating Shortcut', 'Cannot create shortcut: %s' % e.message)
+-            if done:
++            if done and undoable:
+                 self._set_undo('Undo Create Shortcut', lambda: [d.delete(None) for d in done])
+             return
+         title = 'Copying...' if action == 'copy' else 'Moving...'
+@@ -304,7 +312,7 @@
+                 dlg_shown[0] = True
+             return False
+         GLib.timeout_add(400, show_later)     # Win2K shows the dialog only for operations that take a while
+-        threading.Thread(target=self._transfer_worker, args=(parent, dlg, srcs, dest, action), daemon=True).start()
++        threading.Thread(target=self._transfer_worker, args=(parent, dlg, srcs, dest, action, undoable), daemon=True).start()
+ 
+     def _walk(self, f, cancel):
+         """total bytes, count of a file tree"""
+@@ -323,7 +331,7 @@
+             return tot, cnt
+         return info.get_size(), 1
+ 
+-    def _transfer_worker(self, parent, dlg, srcs, dest, action):
++    def _transfer_worker(self, parent, dlg, srcs, dest, action, undoable=True):
+         cancel = dlg.cancel
+         state = {'done': 0, 'total': 0, 'yesall': False}
+         moved = []
+@@ -358,18 +366,20 @@
+                 dlg.finish()
+                 return False
+             GLib.idle_add(fin)
+-        if action == 'move' and moved:
++        if not undoable:
++            pass
++        elif action == 'move' and moved:
+             self._set_undo('Undo Move', lambda: GLib.idle_add(self._undo_move, moved))
+         elif action == 'copy' and created:
+             # to the Recycle Bin: the copies may have been changed since
+-            self._set_undo('Undo Copy', lambda: GLib.idle_add(self.trash, None, [t for s, t in created]))
++            self._set_undo('Undo Copy', lambda: GLib.idle_add(self.trash, None, [t for s, t in created], False))
+ 
+     def _undo_move(self, moved):
+         back = {}
+         for s, t in moved:
+             back.setdefault(s.get_parent().get_uri(), []).append(t.get_uri())
+         for uri, uris in back.items():
+-            self.transfer(None, uris, uri, 'move')
++            self.transfer(None, uris, uri, 'move', False)
+         return False
+ 
+     def _copy_of(self, dest, base):
+@@ -578,12 +588,12 @@
+                       'Are you sure you want to send these %d items to the Recycle Bin?' % n,
+                       'user-trash-full', (YES, NO)) == YES
+ 
+-    def trash(self, parent, files):
++    def trash(self, parent, files, undoable=True):
+         dlg = ProgressDialog(parent, 'Deleting...', 'delete')
+         GLib.timeout_add(500, lambda: (not getattr(dlg, '_done', False)) and dlg.show_all() and False)
+-        threading.Thread(target=self._trash_worker, args=(parent, dlg, files), daemon=True).start()
++        threading.Thread(target=self._trash_worker, args=(parent, dlg, files, undoable), daemon=True).start()
+ 
+-    def _trash_worker(self, parent, dlg, files):
++    def _trash_worker(self, parent, dlg, files, undoable=True):
+         done = []
+         try:
+             for i, f in enumerate(files):
+@@ -610,7 +620,7 @@
+                 dlg.finish()
+                 return False
+             GLib.idle_add(fin)
+-        if done:
++        if done and undoable:
+             self._set_undo('Undo Delete', lambda: self._restore_paths(done))
+ 
+     def delete(self, parent, files):
+@@ -742,7 +752,7 @@
+                    'dialog-error')
+             return None
+         # to the Recycle Bin: something may have been put into it since
+-        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t]))
++        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t], False))
+         return t
+ 
+     def new_file(self, dest, base, ext, content=b''):
+@@ -761,7 +771,7 @@
+             msgbox(None, 'Error Creating File', 'Unable to create the file: %s' % _win_reason(e), 'dialog-error')
+             return None
+         # to the Recycle Bin: something may have been put into it since
+-        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t]))
++        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t], False))
+         return t
+ 
+ 

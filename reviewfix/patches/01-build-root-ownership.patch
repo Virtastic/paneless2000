@@ -1,0 +1,23 @@
+--- a/build.sh
++++ b/build.sh
+@@ -114,6 +114,10 @@
+ cp -a "$WORK/src/Redmond97/Theme/no-csd/Redmond97 Millennium" "$STAGE/Redmond97/"
+ cp -a "$WORK/src/Redmond97/LICENSE"* "$STAGE/Redmond97/" 2>/dev/null || true
+ 
++# cp -a / rsync -a keep the builder's uid (1000): on the installed system that is the first user, who
++# would then own /, /etc, /usr/local/sbin, the systemd units and polkit files, i.e. be root.
++chown -hR 0:0 "$STAGE"
++
+ echo "== running chroot setup"
+ chroot "$ROOT" /usr/bin/env -i HOME=/root TERM=xterm PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+   DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 bash /tmp/ment2k-stage/chroot-setup.sh
+@@ -138,6 +142,9 @@
+ rm -rf "$UPPER/tmp/"* "$UPPER/var/tmp/"* "$UPPER/var/cache/apt/archives/"*.deb "$UPPER/root/.bash_history" 2>/dev/null || true
+ rmdir "$UPPER/run" 2>/dev/null || true
+ 
++bad="$(find "$UPPER" -xdev \( -uid +999 -o -gid +999 \) ! -uid 65534 ! -gid 65534 -print | head -n 5)"
++[ -z "$bad" ] || { printf 'files owned by a normal user in the layer, e.g.:\n%s\n' "$bad"; exit 1; }
++
+ echo "== packing $LAYER.squashfs"
+ rm -f "$OUT/$LAYER.squashfs"
+ mksquashfs "$UPPER" "$OUT/$LAYER.squashfs" -comp xz -b 1M -noappend -xattrs -quiet

@@ -1,0 +1,134 @@
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/netprops.py
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/netprops.py
+@@ -1,4 +1,4 @@
+-"""'<Connection> Properties' of a VPN or broadband connection (rasdlg.dll dialogs 1425, 1436, 1426, 162, 165, 105, 502).
++"""'<Connection> Properties' of a VPN, broadband or direct cable connection (rasdlg.dll dialogs 1425, 1436, 1426, 162, 165, 105, 502).
+ 
+   ment2k-cpl2 netprops UUID
+ 
+@@ -7,7 +7,7 @@
+ profile and keeps the ones it has when a profile comes back without any. What NetworkManager has no setting for is grey.
+ 
+ NetworkManager's own editor opens instead (exception -> FALLBACK in ment2k-cpl2) for other kinds of connections and for profiles
+-with settings that would be invisible here; for OpenVPN it is behind Security > Settings, where its certificates are.
++with settings that would be invisible here (a cable with 802.1X, for example); for OpenVPN it is behind Security > Settings, where its certificates are.
+ """
+ import os
+ import re
+@@ -91,6 +91,8 @@
+     """can this window stand for the whole profile?"""
+     if c.kind == 'vpn' and c.service == nc.OPENVPN:
+         return True
++    if c.kind == 'direct':                                   # only a cable: no logon, no dialling, no encryption
++        return '802-1x' not in c.settings
+     if c.kind == 'vpn' and c.service == nc.PPTP:
+         keys = set(c.data) <= PPTP_KEYS
+     elif c.kind == 'pppoe':
+@@ -164,7 +166,7 @@
+     def __init__(self, nm, c):
+         super().__init__('%s Properties' % c.name, 'ment2k-conn-dial')
+         self.nm, self.c, self.uuid = nm, c, c.uuid
+-        self.ovpn = c.service == nc.OPENVPN
++        self.ovpn, self.cable = c.service == nc.OPENVPN, c.kind == 'direct'
+         self.vals = Values(c.settings, c.kind)
+         self.sec = self.sec0 = self.vals.security()
+         self.comp = self.comp0 = self.vals.compression()
+@@ -208,7 +210,7 @@
+     def options(self):
+         p = self.o = DlgPage('rasdlg', '1426')
+         p.check(1284, True)                                  # the Connect window always does both
+-        p.check(1554, True)
++        p.check(1554, not self.cable)
+         for i in (1284, 1554, 1555, 1287, 1292, 1291):
+             p.sensitive(i, False)
+         p.text(1287, '0')
+@@ -224,6 +226,14 @@
+         p = self.s = DlgPage('rasdlg', '162')
+         for i in (1174, 1173, 1172, 1179, 1182, 1181):
+             p.sensitive(i, False)
++        if self.cable:
++            p.check(1540, True)
++            p.combo(1178, [('unsecured', T(1559, 'Allow unsecured password'))])
++            p.w[1178].set_active(0)
++            for i in (1540, 1541, 1537, 1178, 1169, 1180):
++                p.sensitive(i, False)
++            add_page(self, p, 'Security')
++            return
+         self.table = typical(self.c.kind)
+         items = [('unsecured', T(1559, 'Allow unsecured password'))] * (self.c.kind == 'pppoe') + [('secured', T(1560, 'Require secured password'))]
+         p.click(1180, self.editor if self.ovpn else self.advanced)
+@@ -286,10 +296,11 @@
+     # ---- Networking
+     def networking(self):
+         p = self.n = DlgPage('rasdlg', '165', custom={1251: lambda c: ConnectionProperties.build_list(self, c)})
+-        p.combo(1418, ['OpenVPN' if self.ovpn else T(524, 'Point to Point Tunneling Protocol (PPTP)') if self.c.kind == 'vpn'
++        p.combo(1418, ['OpenVPN' if self.ovpn else self.c.device_text if self.cable else T(524, 'Point to Point Tunneling Protocol (PPTP)') if self.c.kind == 'vpn'
+                        else T(417, 'PPP: Windows 95/98/NT4/2000, Internet')], None)
+         p.w[1418].set_active(0)
+-        if not self.ovpn:
++        p.sensitive(1418, not self.cable)
++        if not self.ovpn and not self.cable:
+             p.click(1419, self.ppp)
+         p.click(1253, self.protocol)
+         sel = self.view.get_selection()
+@@ -375,7 +386,7 @@
+         self.vals = Values(c.settings, c.kind)
+         self.sec0, self.comp0 = self.vals.security(), self.vals.compression()
+         self.redial = self.o.check(1286)
+-        if c.kind == 'pppoe':
++        if c.kind != 'vpn':
+             self.dev = self.g.w[1437].get_active_id() or self.dev
+         return ''
+ 
+@@ -397,7 +408,7 @@
+         except GLib.Error:
+             pass
+         else:
+-            raise ValueError('not a VPN or broadband connection')
++            raise ValueError('not a VPN, broadband or direct connection')
+         message(None, 'The connection no longer exists.', Gtk.MessageType.ERROR, title='Network and Dial-up Connections')
+         return None
+     if not shows_all(c):
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/netconns.py
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/netconns.py
+@@ -15,6 +15,8 @@
+ PROPS = 'org.freedesktop.DBus.Properties'
+ PPTP, OPENVPN = NMI + '.pptp', NMI + '.openvpn'
+ VPN_DIRS = ('/usr/lib/NetworkManager/VPN', '/etc/NetworkManager/VPN')
++# marks a direct cable connection. Not user.data: Ubuntu's NetworkManager keeps profiles as netplan files, which lose it.
++DIRECT = 'ment2k-direct-'
+ SYSTEM, NOT_SAVED = 0, 2                    # NMSettingSecretFlags
+ V = GLib.Variant
+ 
+@@ -90,7 +92,8 @@
+         elif self.type == 'pppoe':
+             self.kind, self.user, self.host = 'pppoe', g('pppoe', 'username'), g('pppoe', 'service')
+             self.flags = g('pppoe', 'password-flags', 0)
+-        elif self.type == '802-3-ethernet' and g('user', 'data', {}).get('ment2k.kind') == 'direct':
++        elif self.type == '802-3-ethernet' and (g('connection', 'stable-id').startswith(DIRECT) or
++                                                g('user', 'data', {}).get('ment2k.kind') == 'direct'):
+             self.kind = 'direct'
+         self.owner = 'System' if not g('connection', 'permissions', []) else GLib.get_user_name()
+         self.active, self.state = '', 'disconnected'          # connecting | connected | disconnected
+@@ -309,8 +312,8 @@
+ def direct_profile(name, uuid, iface, host, everyone):
+     """host: gives the other computer its address (NetworkManager's shared mode); guest: asks for one"""
+     c = _base(name, uuid, '802-3-ethernet', everyone)
+-    c['interface-name'] = V('s', iface)
+-    return {'connection': c, '802-3-ethernet': {}, 'user': {'data': V('a{ss}', {'ment2k.kind': 'direct'})},
++    c['interface-name'], c['stable-id'] = V('s', iface), V('s', DIRECT + uuid)
++    return {'connection': c, '802-3-ethernet': {},
+             'ipv4': {'method': V('s', 'shared' if host else 'auto')}, 'ipv6': {'method': V('s', 'ignore' if host else 'auto')}}
+ 
+ 
+--- a/shellfolders/rootfs/usr/lib/ment2k-explorer/shellfolders.py
++++ b/shellfolders/rootfs/usr/lib/ment2k-explorer/shellfolders.py
+@@ -625,7 +625,7 @@
+             self.st.open_properties(a, win)
+         elif items and 'c' in items[0].extra:
+             c = items[0].extra['c']
+-            ours = c.kind != 'direct' and os.path.exists(os.path.join(os.path.dirname(self.nc.__file__), 'netprops.py'))
++            ours = os.path.exists(os.path.join(os.path.dirname(self.nc.__file__), 'netprops.py'))
+             self.spawn(win, ['ment2k-cpl2', 'netprops', c.uuid] if ours else ['nm-connection-editor', '--edit=' + c.uuid])
+ 
+     def can_rename(self, it):

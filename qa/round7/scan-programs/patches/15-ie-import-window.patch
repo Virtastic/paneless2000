@@ -1,0 +1,100 @@
+--- a/oesweep/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
++++ b/oesweep/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
+@@ -13,14 +13,24 @@
+ const DIALOG = /^chrome:\/\/(global|mozapps|browser|pippki)\/content\/(?!browser\.xhtml|hiddenWindow|places\/(bookmarksSidebar|historySidebar)|sidebar\/|syncedtabs|webext-panels|aboutDialog|megalist).*\.xhtml/;
+ const PAGE = /^about:(preferences|settings|addons|support|config|policies|license|rights|buildconfig|certificate|profiles|downloads|processes|telemetry|networking|memory|logins|robots|sessionrestore|tabcrashed|unloads|webrtc|studies|protections|cache|compat|crashes|logging|third-party|windows-messages|serviceworkers|url-classifier|about)(?=[?#]|$)/;
+ const ERRORS = /^about:(neterror|certerror|httpsonlyerror|blocked)(?=[?#]|$)/;
++const IMPORT = /^chrome:\/\/browser\/content\/migration\/migration-dialog-window\.html/;
+ const SHEETS = [[/^chrome:\/\//, OES + "menus.css"], [DIALOG, OES + "tbdialog.css"], [DIALOG, BASE + "skin/dialog.css"], [/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/, BASE + "skin/download.css"], [PAGE, OES + "tbpage.css"], [PAGE, BASE + "skin/pages.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/window.css"],
+-  [/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/, BASE + "skin/bar.css"]];
++  [/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/, BASE + "skin/bar.css"],
++  ...["tbdialog.css", "tbpage.css"].map(f => [IMPORT, OES + f]), [IMPORT, BASE + "skin/pages.css"], [IMPORT, BASE + "skin/import.css"]];
+ function dress(doc) {
+   const win = doc?.defaultView, uri = doc?.documentURI; if (!win || !uri) return;
+   for (const [re, url] of SHEETS) if (re.test(uri)) try { win.windowUtils.loadSheetUsingURIString(url, win.windowUtils.USER_SHEET); } catch (e) { err("sheet " + url, e); }
+ }
+ 
+ /* ---- 2. menus */
++/** Import and Export: Firefox's own import window by itself. Its menu command would open the whole settings page behind it. */
++const importWizard = w => {
++  try {
++    const url = "chrome://browser/content/migration/migration-dialog-window.html", o = [...Services.wm.getEnumerator(null)].find(x => x.location?.href == url); if (o) return o.focus();
++    const d = w.openDialog(url, "_blank", "chrome,titlebar,dialog=yes,dependent,centerscreen,resizable=no,width=440,height=200", { options: { entrypoint: "file_menu" } });
++    d.addEventListener("load", () => { d.document.title = "Import/Export Wizard"; }, { once: true });
++  } catch (e) { err("import", e); RUN(w, "menu_importFromAnotherBrowser"); }
++};
+ const RUN = (win, id) => { const c = win.document.getElementById(id); c && c.doCommand(); };
+ const start = (paths, args) => { for (const p of paths) try { const f = file(p); if (!f.exists()) continue; const q = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess); q.init(f); q.runAsync(args, args.length); return true; } catch (e) { err(p, e); } return false; };
+ const OE = ["/usr/local/bin/ment2k-outlook-express", "/usr/local/bin/thunderbird"];
+@@ -42,7 +52,7 @@
+     ["&Open...", "Ctrl+O", w => dlg(w, "open", 341, 145)], ["&Save", "Ctrl+S", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], ["Save &As...", "", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], S,
+     ["&Print...", "Ctrl+P", w => RUN(w, "cmd_print"), { off: cmdOff("cmd_print") }], S,
+     ["S&end", [["&Page By E-mail...", "", w => RUN(w, "menu_sendLink")], ["&Link By E-mail...", "", w => RUN(w, "menu_sendLink")]]], S,
+-    ["&Import and Export...", "", w => RUN(w, "menu_importFromAnotherBrowser")], S,
++    ["&Import and Export...", "", importWizard], S,
+     ["P&roperties", "", w => RUN(w, "View:PageInfo")], ["&Work Offline", "", w => w.BrowserOffline.toggleOfflineStatus(), { check: () => Services.io.offline }], ["&Close", "", w => RUN(w, "cmd_closeWindow")]],
+   "menu_EditPopup": [["Cu&t", "Ctrl+X", w => w.goDoCommand("cmd_cut"), { off: cmdOff("cmd_cut") }], ["&Copy", "Ctrl+C", w => w.goDoCommand("cmd_copy"), { off: cmdOff("cmd_copy") }], ["&Paste", "Ctrl+V", w => w.goDoCommand("cmd_paste"), { off: cmdOff("cmd_paste") }], S,
+     ["Select &All", "Ctrl+A", w => w.goDoCommand("cmd_selectAll")], S, ["&Find (on This Page)...", "Ctrl+F", find]],
+--- a/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
++++ b/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
+@@ -13,14 +13,24 @@
+ const DIALOG = /^chrome:\/\/(global|mozapps|browser|pippki)\/content\/(?!browser\.xhtml|hiddenWindow|places\/(bookmarksSidebar|historySidebar)|sidebar\/|syncedtabs|webext-panels|aboutDialog|megalist).*\.xhtml/;
+ const PAGE = /^about:(preferences|settings|addons|support|config|policies|license|rights|buildconfig|certificate|profiles|downloads|processes|telemetry|networking|memory|logins|robots|sessionrestore|tabcrashed|unloads|webrtc|studies|protections|cache|compat|crashes|logging|third-party|windows-messages|serviceworkers|url-classifier|about)(?=[?#]|$)/;
+ const ERRORS = /^about:(neterror|certerror|httpsonlyerror|blocked)(?=[?#]|$)/;
++const IMPORT = /^chrome:\/\/browser\/content\/migration\/migration-dialog-window\.html/;
+ const SHEETS = [[/^chrome:\/\//, OES + "menus.css"], [DIALOG, OES + "tbdialog.css"], [DIALOG, BASE + "skin/dialog.css"], [/^chrome:\/\/mozapps\/content\/downloads\/unknownContentType\.xhtml/, BASE + "skin/download.css"], [PAGE, OES + "tbpage.css"], [PAGE, BASE + "skin/pages.css"], [/^chrome:\/\/browser\/content\/browser\.xhtml/, BASE + "skin/window.css"],
+-  [/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/, BASE + "skin/bar.css"]];
++  [/^chrome:\/\/browser\/content\/places\/(bookmarksSidebar|historySidebar)\.xhtml/, BASE + "skin/bar.css"],
++  ...["tbdialog.css", "tbpage.css"].map(f => [IMPORT, OES + f]), [IMPORT, BASE + "skin/pages.css"], [IMPORT, BASE + "skin/import.css"]];
+ function dress(doc) {
+   const win = doc?.defaultView, uri = doc?.documentURI; if (!win || !uri) return;
+   for (const [re, url] of SHEETS) if (re.test(uri)) try { win.windowUtils.loadSheetUsingURIString(url, win.windowUtils.USER_SHEET); } catch (e) { err("sheet " + url, e); }
+ }
+ 
+ /* ---- 2. menus */
++/** Import and Export: Firefox's own import window by itself. Its menu command would open the whole settings page behind it. */
++const importWizard = w => {
++  try {
++    const url = "chrome://browser/content/migration/migration-dialog-window.html", o = [...Services.wm.getEnumerator(null)].find(x => x.location?.href == url); if (o) return o.focus();
++    const d = w.openDialog(url, "_blank", "chrome,titlebar,dialog=yes,dependent,centerscreen,resizable=no,width=440,height=200", { options: { entrypoint: "file_menu" } });
++    d.addEventListener("load", () => { d.document.title = "Import/Export Wizard"; }, { once: true });
++  } catch (e) { err("import", e); RUN(w, "menu_importFromAnotherBrowser"); }
++};
+ const RUN = (win, id) => { const c = win.document.getElementById(id); c && c.doCommand(); };
+ const start = (paths, args) => { for (const p of paths) try { const f = file(p); if (!f.exists()) continue; const q = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess); q.init(f); q.runAsync(args, args.length); return true; } catch (e) { err(p, e); } return false; };
+ const OE = ["/usr/local/bin/ment2k-outlook-express", "/usr/local/bin/thunderbird"];
+@@ -42,7 +52,7 @@
+     ["&Open...", "Ctrl+O", w => dlg(w, "open", 341, 145)], ["&Save", "Ctrl+S", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], ["Save &As...", "", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], S,
+     ["&Print...", "Ctrl+P", w => RUN(w, "cmd_print"), { off: cmdOff("cmd_print") }], S,
+     ["S&end", [["&Page By E-mail...", "", w => RUN(w, "menu_sendLink")], ["&Link By E-mail...", "", w => RUN(w, "menu_sendLink")]]], S,
+-    ["&Import and Export...", "", w => RUN(w, "menu_importFromAnotherBrowser")], S,
++    ["&Import and Export...", "", importWizard], S,
+     ["P&roperties", "", w => RUN(w, "View:PageInfo")], ["&Work Offline", "", w => w.BrowserOffline.toggleOfflineStatus(), { check: () => Services.io.offline }], ["&Close", "", w => RUN(w, "cmd_closeWindow")]],
+   "menu_EditPopup": [["Cu&t", "Ctrl+X", w => w.goDoCommand("cmd_cut"), { off: cmdOff("cmd_cut") }], ["&Copy", "Ctrl+C", w => w.goDoCommand("cmd_copy"), { off: cmdOff("cmd_copy") }], ["&Paste", "Ctrl+V", w => w.goDoCommand("cmd_paste"), { off: cmdOff("cmd_paste") }], S,
+     ["Select &All", "Ctrl+A", w => w.goDoCommand("cmd_selectAll")], S, ["&Find (on This Page)...", "Ctrl+F", find]],
+--- /dev/null
++++ b/oesweep/rootfs/usr/share/ment2k/ie5/skin/import.css
+@@ -0,0 +1,10 @@
++/* Import/Export Wizard: Firefox's import window (migration-dialog-window.html) as a plain dialog. Only the look: words, order and buttons stay Firefox's. */
++:root, body { background: #d4d0c8 !important; color: #000 !important; }
++body { padding: 11px !important; margin: 0 !important; }
++.migrator-icon { display: none !important; }
++#browser-profile-selector { appearance: none !important; box-sizing: border-box !important; height: 21px !important; min-height: 21px !important; padding: 2px 2px 2px 5px !important; background: #fff !important; color: #000 !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; outline: 0 !important; }
++#browser-profile-selector .dropdown-icon { box-sizing: border-box !important; width: 16px !important; height: 17px !important; margin: 0 !important; padding: 3px 2px !important; background: #d4d0c8 !important; border: 1px solid !important; border-color: #d4d0c8 #404040 #404040 #d4d0c8 !important; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080 !important; }
++panel-list { background: #fff !important; border: 1px solid #000 !important; padding: 0 !important; }
++panel-item { padding: 0 !important; margin: 0 !important; background: none !important; }
++button:is([role^="menuitem"], [role="option"], [part="button"]) { appearance: none !important; width: 100% !important; min-width: 0 !important; height: 15px !important; min-height: 15px !important; margin: 0 !important; padding: 0 4px !important; background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; text-align: left !important; justify-content: flex-start !important; }
++button:is([role^="menuitem"], [role="option"], [part="button"]):is(:hover, :focus) { background: #0a246a !important; color: #fff !important; }
+--- /dev/null
++++ b/rootfs/usr/share/ment2k/ie5/skin/import.css
+@@ -0,0 +1,10 @@
++/* Import/Export Wizard: Firefox's import window (migration-dialog-window.html) as a plain dialog. Only the look: words, order and buttons stay Firefox's. */
++:root, body { background: #d4d0c8 !important; color: #000 !important; }
++body { padding: 11px !important; margin: 0 !important; }
++.migrator-icon { display: none !important; }
++#browser-profile-selector { appearance: none !important; box-sizing: border-box !important; height: 21px !important; min-height: 21px !important; padding: 2px 2px 2px 5px !important; background: #fff !important; color: #000 !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8 !important; outline: 0 !important; }
++#browser-profile-selector .dropdown-icon { box-sizing: border-box !important; width: 16px !important; height: 17px !important; margin: 0 !important; padding: 3px 2px !important; background: #d4d0c8 !important; border: 1px solid !important; border-color: #d4d0c8 #404040 #404040 #d4d0c8 !important; box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080 !important; }
++panel-list { background: #fff !important; border: 1px solid #000 !important; padding: 0 !important; }
++panel-item { padding: 0 !important; margin: 0 !important; background: none !important; }
++button:is([role^="menuitem"], [role="option"], [part="button"]) { appearance: none !important; width: 100% !important; min-width: 0 !important; height: 15px !important; min-height: 15px !important; margin: 0 !important; padding: 0 4px !important; background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; text-align: left !important; justify-content: flex-start !important; }
++button:is([role^="menuitem"], [role="option"], [part="button"]):is(:hover, :focus) { background: #0a246a !important; color: #fff !important; }

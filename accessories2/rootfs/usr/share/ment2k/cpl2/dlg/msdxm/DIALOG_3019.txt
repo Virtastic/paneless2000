@@ -1,0 +1,8 @@
+DIALOG 0,0 227x94 style=80c820d0 title='Open' font=MS Shell Dlg 8
+  STATIC             id=4100          8,   8   20x20   style=50000003 ex=00000000 '#112'
+  STATIC             id=4110         35,  10  180x31   style=50020000 ex=00000000 'Type the address of a movie or audio file (on the Internet or your computer) and the player will open it for you.'
+  STATIC             id=4294967295    6,  48   20x8    style=50020000 ex=00000000 '&Open:'
+  COMBOBOX           id=3018         35,  46  183x84   style=50210042 ex=00000000 ''
+  BUTTON             id=1            61,  73   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           115,  73   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1000        170,  73   50x14   style=50010000 ex=00000000 '&Browse...'

@@ -1,0 +1,44 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
+@@ -630,10 +630,13 @@
+         self.get_action_area().hide()
+ 
+     def finish_layout(self):
+-        self.bb.pack_start(w2kui.button('OK', self._ok), False, False, 0)
++        ok = w2kui.button('OK', self._ok)
++        self.bb.pack_start(ok, False, False, 0)
+         self.bb.pack_start(w2kui.button('Cancel', lambda: self.response(Gtk.ResponseType.CANCEL)),
+                            False, False, 0)
+         self.body.pack_start(self.bb, False, False, 0)
++        ok.set_can_default(True)                 # Enter = OK
++        self.set_default(ok)
+         self.show_all()
+ 
+     def _ok(self):
+@@ -756,6 +759,8 @@
+         self.tree.connect('test-expand-row', self._expand)
+         self.tree.get_selection().connect('changed', self._tree_sel)
+         self.tree.connect('button-press-event', self._tree_button)
++        import treekeys
++        treekeys.attach(self.tree)
+ 
+         self.vstore = Gtk.ListStore(object, str, str, str, object)
+         self.vlist = Gtk.TreeView(model=self.vstore)
+@@ -1110,13 +1115,14 @@
+         row.pack_start(left, True, True, 0)
+         btns = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+         res = []
+-        btns.pack_start(w2kui.button('_Find Next', lambda: (res.append(1),
+-                                                            d.response(Gtk.ResponseType.OK))),
+-                        False, False, 0)
++        nxt = w2kui.button('_Find Next', lambda: (res.append(1), d.response(Gtk.ResponseType.OK)))
++        btns.pack_start(nxt, False, False, 0)
+         btns.pack_start(w2kui.button('Cancel', lambda: d.response(Gtk.ResponseType.CANCEL)),
+                         False, False, 0)
+         row.pack_start(btns, False, False, 0)
+         box.pack_start(row, True, True, 0)
++        nxt.set_can_default(True)                # Enter = Find Next
++        d.set_default(nxt)
+         d.get_action_area().hide()
+         d.show_all()
+         d.run()

@@ -1,0 +1,46 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/main.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/main.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/python3
+ """Entry point of the MENT2K Administrative Tools.
+ 
+-usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32 [args]
++usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon [args]
+ """
+ import os
+ import sys
+@@ -21,6 +21,7 @@
+     'eventvwr': ('snap_events', 'Event Viewer'),
+     'regedit': ('regedit', 'Registry Editor'),
+     'msinfo32': ('snap_sysinfo', 'System Information'),
++    'perfmon': ('snap_perf', 'Performance'),
+ }
+ ALIASES = {'compmgmt.msc': 'compmgmt', 'devmgmt.msc': 'devmgmt', 'diskmgmt.msc': 'diskmgmt',
+            'services.msc': 'services', 'eventvwr.msc': 'eventvwr', 'regedt32': 'regedit',
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
+@@ -288,11 +288,8 @@
+ 
+ 
+ def perflogs_node():
+-    t = ('Performance logging is not available on this computer. Use Task Manager '
+-         '(Ctrl+Shift+Esc) to watch processor and memory usage.')
+-    return mmc.Node('Performance Logs and Alerts', 'perflogs', children=[
+-        stub('Counter Logs', 'folder', t), stub('Trace Logs', 'folder', t),
+-        stub('Alerts', 'folder', t)])
++    import snap_perflogs
++    return snap_perflogs.make_node()
+ 
+ 
+ def removable_node():
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -2102,7 +2102,7 @@
+ # built-in viewer (devmgr/eventvwr/services) or the listed Xubuntu program is used.
+ # admintools/ ships devmgmt, eventvwr, services, compmgmt (1:1 MMC consoles).
+ DELEGATE = {'devmgr': ['devmgmt'], 'eventvwr': ['eventvwr'], 'services': ['services'],
+-            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['ment2k-taskmgr']}
++            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['perfmon', 'ment2k-taskmgr']}
+ 
+ 
+ def delegate(what):

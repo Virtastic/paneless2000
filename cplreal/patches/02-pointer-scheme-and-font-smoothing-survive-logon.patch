@@ -1,0 +1,59 @@
+--- a/fonts/rootfs/usr/local/bin/ment2k-hidpi
++++ b/fonts/rootfs/usr/local/bin/ment2k-hidpi
+@@ -53,6 +53,12 @@
+ 
+ S=$(detect_scale)
+ 
++# The pointer scheme chosen in Mouse Properties. Read from the file: --env runs before the session's services.
++CURSORS=$(sed -n 's/.*name="CursorThemeName" type="string" value="\([A-Za-z0-9._ -]*\)".*/\1/p' \
++  "${XDG_CONFIG_HOME:-$HOME/.config}/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml" 2>/dev/null | head -n 1)
++[ -n "$CURSORS" ] && { [ -d "/usr/share/icons/$CURSORS/cursors" ] || [ -d "$HOME/.icons/$CURSORS/cursors" ] ||
++  [ -d "$HOME/.local/share/icons/$CURSORS/cursors" ]; } || CURSORS=Chicago95_Standard_Cursors
++
+ print_env() {
+   # Qt: deterministic integer scaling, font DPI pinned to 96 so Xft.dpi=192 does not
+   # scale text a second time; Qt's built-in "Windows" style is the Win95/2000 look.
+@@ -62,7 +68,7 @@
+   echo "export QT_SCALE_FACTOR=$S"
+   echo "export QT_FONT_DPI=96"
+   echo "export QT_STYLE_OVERRIDE=Windows"
+-  echo "export XCURSOR_THEME=Chicago95_Standard_Cursors"
++  echo "export XCURSOR_THEME='$CURSORS'"
+   echo "export XCURSOR_SIZE=$((32 * S))"
+   # Java/Swing: integer UI scale, Win2K had no font smoothing at UI sizes
+   echo "export _JAVA_OPTIONS='-Dsun.java2d.uiScale=$S -Dawt.useSystemAAFontSettings=off'"
+@@ -89,7 +95,7 @@
+ }
+ xs /Gdk/WindowScalingFactor int "$S"
+ xs /Xft/DPI int 96                       # logical DPI; GTK multiplies by the window scale
+-xs /Gtk/CursorThemeName string Chicago95_Standard_Cursors
++xs /Gtk/CursorThemeName string "$CURSORS"
+ xs /Gtk/CursorThemeSize int $((32 * S))  # Win2K 32x32 cursors, nearest-doubled at 2x
+ # Font policy lives in fontconfig (per size). Antialias -1 = "not set": GTK then leaves
+ # the cairo antialias mode at DEFAULT, so fontconfig alone decides (no smoothing at UI
+@@ -97,7 +103,9 @@
+ # Firefox/Thunderbird (Gecko) smooth everything: Gecko applies the GTK screen font options
+ # over fontconfig's per-size answer (iefonts/). GTK/Pango output is identical for 1 and -1.
+ # Sub-pixel (ClearType) never existed in Win2K.
+-xs /Xft/Antialias int -1
++# 0 stays: it is "Smooth edges of screen fonts" switched off in Display Properties.
++AA=-1; [ "${XS[/Xft/Antialias]:-}" = 0 ] && AA=0
++xs /Xft/Antialias int "$AA"
+ xs /Xft/Hinting int 1
+ xs /Xft/HintStyle string hintfull
+ xs /Xft/RGBA string none
+@@ -141,12 +149,12 @@
+ sleep 1
+ xrdb -merge <<EOF
+ Xft.dpi: $((96 * S))
+-Xft.antialias: -1
++Xft.antialias: $AA
+ Xft.hinting: 1
+ Xft.hintstyle: hintfull
+ Xft.rgba: none
+ Xft.lcdfilter: lcdnone
+-Xcursor.theme: Chicago95_Standard_Cursors
++Xcursor.theme: $CURSORS
+ Xcursor.size: $((32 * S))
+ EOF
+ # root-window pointer (desktop background) with the new size

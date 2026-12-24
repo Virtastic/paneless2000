@@ -1,0 +1,30 @@
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+@@ -81,7 +81,9 @@
+ # ----------------------------------------------------------------------------- panel (xfconf)
+ def panel_plugin_ids():
+     out = run_quiet(['xfconf-query', '-c', 'xfce4-panel', '-p', PANEL + '/plugin-ids'])
+-    return [int(x) for x in out.split() if x.strip().isdigit()]
++    # one id per line, after "Value is an array with 8 items:": that 8 is not a plugin. Written back as one, it
++    # made the panel ask at the next logon whether to quit ("Plugin loading failure"), with no taskbar until then
++    return [int(x) for x in out.splitlines() if x.strip().isdigit()]
+ 
+ 
+ def set_plugin_ids(ids):
+@@ -149,12 +151,14 @@
+         return
+     ids = panel_plugin_ids()
+     if show_clock:
+-        pos = tb_state().getint('taskbar', 'clock_index', fallback=len(ids))
+-        ids.insert(min(pos, len(ids)), cid)
++        # next to the notification area, not at the old index: Quick Launch may have come or gone meanwhile
++        tray = [n for n, i in enumerate(ids) if plugin_type(i) == 'systray']
++        ids.insert(tray[-1] + 1 if tray else len(ids), cid)
+     else:
+         tb_state_save(clock_id=cid, clock_index=ids.index(cid))
+         ids.remove(cid)
+     set_plugin_ids(ids)
++    run_quiet(['xfce4-panel', '-r'])        # the panel reads its plugin list only when it starts
+ 
+ 
+ # ----------------------------------------------------------------------------- preview picture

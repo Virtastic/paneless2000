@@ -1,0 +1,9 @@
+DIALOG 0,0 130x85 style=80c82040 title='Custom Field' font=MS Shell Dlg 8
+  BUTTON             id=1            80,  20   40x16   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2            80,  46   40x16   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=112          10,  22   25x10   style=50000000 ex=00000000 '&Height:'
+  EDIT               id=141          40,  20   25x12   style=50810000 ex=00000000 ''
+  STATIC             id=113          10,  37   25x10   style=50000000 ex=00000000 '&Width:'
+  EDIT               id=142          40,  35   25x12   style=50810000 ex=00000000 ''
+  STATIC             id=111          10,  52   25x10   style=50000000 ex=00000000 '&Mines:'
+  EDIT               id=143          40,  50   25x12   style=50810000 ex=00000000 ''

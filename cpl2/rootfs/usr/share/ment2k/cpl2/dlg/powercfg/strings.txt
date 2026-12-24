@@ -1,0 +1,89 @@
+   90 Power Options
+   91 Configures energy-saving settings for your computer
+   94 Low Battery Alarm
+   95 Critical Battery Alarm
+   96 %1 Alarm Actions
+   97 %1!u!%%
+   98 Sound
+   99 Text
+  102 Critical Battery
+  103 Low Battery
+  104 Settings for %1 power scheme
+  105 Advanced settings for %1
+  106 Type a name for the scheme you want to save.
+  107 Delete Scheme
+  108 Are you sure you want to delete the power scheme: "%1"?
+  109 Save Scheme
+  110 %1 bytes
+  111 %1 MB
+  112 Powered by UPS
+  113 No action
+  114 Browsing for run program
+  150 Unknown
+  151 None
+  153 Standby
+  154 Hibernate
+  155 Shutdown
+  156 Power Off
+  160 Never
+  161 After 1 min
+  162 After 2 mins
+  163 After 3 mins
+  164 After 5 mins
+  165 After 10 mins
+  166 After 15 mins
+  167 After 20 mins
+  168 After 25 mins
+  169 After 30 mins
+  170 After 45 mins
+  171 After 1 hour
+  172 After 2 hours
+  173 After 3 hours
+  174 After 4 hours
+  175 After 5 hours
+  176 After 6 hours
+  177 Unknown Error
+  178 Power Policy Manager unable to reserve hibernate file
+  179 Power Policy Manager unable to set policy
+  180 Power Policy Manager unable to set global policy
+  181 Power Policy Manager unable to set active policy
+  182 Unable to set alarm event run program
+  220 Your hardware settings have changed. You must restart your computer for these changes to take effect.\n\nDo you want to restart your computer now?
+  221 System Settings Change
+  300 http://winupgrade.apcc.com
+  301 Time between power failure and initial warning \nmessage is out of the valid range. (0-120 sec)
+  302 Delay between warning message is out \nof the valid range. (5-300 sec)
+  303 Notification
+  304 Shutdown delay is out of \nthe valid range. (2-720 min)
+  305 Shutdown
+  306 UPS System Shutdown Program
+  310 The operating system will shutdown when the UPS reaches a Low Battery state. 
+  311 The operating system will shutdown after the UPS has been on battery for %1!lu! minutes.
+  312 The operating system will not shutdown automatically in response to a UPS power event.
+  313 The UPS will turn off immediately after the operating system shuts down.
+  314 The UPS will turn off %1!lu! minutes after the operating system shuts down.
+  315 The UPS will not turn off after the operating system shuts down.
+  316 %1!lu!
+  317 %1
+  318 %1!lu! minutes remaining
+  319 %1!lu!%%
+  320 %1!lu!%%   (charging)
+  321 Unknown
+  322 AC Power
+  323 On Battery
+  324 Unknown
+  325 Good
+  326 Needs Replacing
+  327 %1
+  328 (None)
+  329 Generic
+  330 Custom
+  331 COM
+  332 UPS Interface Configuration On: 
+  334 No UPS is currently selected.
+  335 The UPS service is currently stopped.
+  336 Attempting to start the UPS service...
+  337 Attempting to stop the UPS service...
+  338 To commit the new settings, choose OK or Apply.
+  339 The UPS service has lost communication with the UPS.
+  400 Power Options

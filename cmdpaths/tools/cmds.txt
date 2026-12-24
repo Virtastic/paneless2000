@@ -1,0 +1,22 @@
+cd /usr/bin
+cd ..
+cd C:\WINNT\system32
+cd
+cd c:\winnt\SYSTEM32
+cd ..
+cd %SystemRoot%\system32
+dir C:\WINNT\system32\bash
+cd "C:\Program Files"
+dir /ad
+cd /var/tmp
+cd %SystemRoot%\Temp
+cd %USERPROFILE%
+cd Application Data
+cd ..\My Documents
+cd ..\Application Data
+cd ..\..\..\WINNT\Fonts
+cd nosuchdir
+cd C:\Documents and Settings\%USERNAME%\Application Data
+echo %SystemRoot% %USERPROFILE% %ProgramFiles%
+cd \
+cd ..

@@ -1,0 +1,32 @@
+    1 Scanners and Cameras
+    2 Configures installed scanners and cameras
+    3 Scanners and Cameras Control Panel
+    5 Devices
+    7 Failed to start the Scanner and Camera Installation Wizard. \n\nPlease use the Add Hardware Control Panel applet to install your device.
+    8 Device Ready
+    9 Device Pending
+   10 User Intervention Required\nDevice Error
+   11 Device Paused
+   12 User Intervention Required\nPaper Jam
+   13 User Intervention Required\nPaper Error
+   14 Device Offline
+   15 I/O Active
+   16 Busy
+   17 Transferring
+   18 Initializing
+   19 Warming Up
+   20 User Intervention Required
+   21 Power Saver Mode
+   22 Unavailable
+   26 Test Failed
+   27 Test Successful
+   28 Your scanner or camera successfully completed the diagnostic test.
+   29 Your scanner or camera failed to successfully complete the diagnostic test.
+   30 Camera &events
+   31 Scanner &events
+   32 STI client application
+   33 hh.exe mk@msitstore:tshoot.chm::/hdw_scanner.htm
+   40 Confirm Device Removal
+   41 Are you sure want to remove this device?
+   42 You must be logged on as an administrator to install or remove device
+ 1045 Scanner and Camera Installation Wizard

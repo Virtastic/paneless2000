@@ -1,0 +1,119 @@
+--- a/pixelbook/rootfs/usr/local/sbin/pixelbook-amp-guard
++++ b/pixelbook/rootfs/usr/local/sbin/pixelbook-amp-guard
+@@ -7,8 +7,11 @@
+ # ever raised "Left Speaker Volume" in alsamixer, alsactl would save and restore it at
+ # every boot. This script only ever LOWERS a value; it never raises anything.
+ #
+-# Called by 92-pixelbook-amp-guard.rules (sound card added) and pixelbook-amp-guard.service
+-# (after alsa-restore). Does nothing on machines other than EVE.
++#   pixelbook-amp-guard           clamp once (92-pixelbook-amp-guard.rules, on card add)
++#   pixelbook-amp-guard --watch   clamp, then keep clamping whenever an amp control changes
++#                                 (pixelbook-amp-guard.service). Catches alsamixer/amixer and
++#                                 any UCM EnableSequence that raises the gains while running.
++# Does nothing on machines other than EVE.
+ #
+ # Limits (max98927 driver: Speaker Volume 0..6 = +3..+21 dB in 3 dB steps;
+ # Digital Volume 0..127 = -16..+15.75 dB in 0.25 dB steps):
+@@ -22,6 +25,7 @@
+ command -v amixer >/dev/null || exit 0
+ 
+ MAX_SPK=3; MAX_DIG=60; MAX_BOOST=0; MAX_ILIM=7
++AMP_CTLS='Speaker Volume|Digital Volume|Boost Output Voltage|Current Limit'
+ 
+ log() { logger -t pixelbook-amp-guard -- "$*" 2>/dev/null || echo "pixelbook-amp-guard: $*"; }
+ 
+@@ -37,19 +41,41 @@
+   fi
+ }
+ 
+-found=0
+-for c in /proc/asound/card[0-9]*; do
+-  [ -d "$c" ] || continue
+-  n=${c##*card}
+-  amixer -c "$n" controls 2>/dev/null | grep -q "name='Left Speaker Volume'" || continue
+-  amixer -c "$n" controls 2>/dev/null | grep -q "name='Left Current Limit'" || continue
+-  found=1
+-  for side in Left Right; do
+-    clamp "$n" "$side Speaker Volume" $MAX_SPK
+-    clamp "$n" "$side Digital Volume" $MAX_DIG
+-    clamp "$n" "$side Boost Output Voltage" $MAX_BOOST
+-    clamp "$n" "$side Current Limit" $MAX_ILIM
++clamp_all() {   # prints 1 if a max98927 card was found
++  local c n found=0 ctls
++  for c in /proc/asound/card[0-9]*; do
++    [ -d "$c" ] || continue
++    n=${c##*card}
++    ctls=$(amixer -c "$n" controls 2>/dev/null)
++    case $ctls in *"name='Left Speaker Volume'"*) ;; *) continue ;; esac
++    case $ctls in *"name='Left Current Limit'"*) ;; *) continue ;; esac
++    found=1
++    for side in Left Right; do
++      clamp "$n" "$side Speaker Volume" $MAX_SPK
++      clamp "$n" "$side Digital Volume" $MAX_DIG
++      clamp "$n" "$side Boost Output Voltage" $MAX_BOOST
++      clamp "$n" "$side Current Limit" $MAX_ILIM
++    done
+   done
++  echo $found
++}
++
++if [ "${1:-}" != "--watch" ]; then
++  clamp_all >/dev/null
++  exit 0
++fi
++
++# --watch: "alsactl monitor" (all cards) prints one line per control event, e.g.
++#   node hw:0, #3 (2,0,0,Left Speaker Volume,0) VALUE
++# It blocks in poll(), so the idle cost is zero. Cards that appear later (AVS probes its
++# machine boards after the DSP firmware loads) are picked up because the udev rule
++# try-restarts this service, and because the loop re-enumerates when alsactl exits.
++# systemd (KillMode=control-group) stops alsactl together with this script.
++command -v alsactl >/dev/null || { clamp_all >/dev/null; exit 0; }
++while :; do
++  clamp_all >/dev/null
++  stdbuf -oL alsactl monitor 2>/dev/null | while IFS= read -r line; do
++    if [[ $line =~ $AMP_CTLS ]]; then clamp_all >/dev/null; fi
++  done
++  sleep 5 & wait $!
+ done
+-[ $found = 1 ] || exit 0
+-exit 0
+--- a/pixelbook/rootfs/etc/systemd/system/pixelbook-amp-guard.service
++++ b/pixelbook/rootfs/etc/systemd/system/pixelbook-amp-guard.service
+@@ -6,8 +6,12 @@
+ Wants=sound.target
+ 
+ [Service]
+-Type=oneshot
+-ExecStart=/usr/local/sbin/pixelbook-amp-guard
++# Clamps once at start, then watches the mixer and clamps again whenever an amp control is
++# raised (alsamixer, amixer, a UCM sequence). Idle cost: one process blocked in poll().
++Type=simple
++ExecStart=/usr/local/sbin/pixelbook-amp-guard --watch
++Restart=on-failure
++RestartSec=5
+ 
+ [Install]
+ WantedBy=multi-user.target
+--- a/pixelbook/rootfs/etc/udev/rules.d/92-pixelbook-amp-guard.rules
++++ b/pixelbook/rootfs/etc/udev/rules.d/92-pixelbook-amp-guard.rules
+@@ -1,3 +1,4 @@
+ # MENT2K: Pixelbook (EVE) only. Runs after 90-alsa-restore.rules has restored saved mixer
+-# state for a new sound card and clamps the max98927 speaker amp to safe gains.
+-ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTR{[dmi/id]product_name}=="Eve|EVE|eve", RUN+="/usr/local/sbin/pixelbook-amp-guard"
++# state for a new sound card and clamps the max98927 speaker amp to safe gains, then
++# restarts the watcher (if it is already running) so it also monitors the new card.
++ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTR{[dmi/id]product_name}=="Eve|EVE|eve", RUN+="/usr/local/sbin/pixelbook-amp-guard", RUN+="/usr/bin/systemctl --no-block try-restart pixelbook-amp-guard.service"
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/52-pixelbook-speaker-cap.conf
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/52-pixelbook-speaker-cap.conf
+@@ -11,8 +11,8 @@
+   {
+     matches = [
+       { node.name = "~alsa_output.*max98927.*" }
+-      { alsa.card_name = "~.*max98927.*" }
+-      { alsa.long_card_name = "~.*max98927.*" }
++      { alsa.card_name = "~.*(max98927|MAX98927).*" }
++      { alsa.long_card_name = "~.*(max98927|MAX98927).*" }
+     ]
+     actions = {
+       update-props = {

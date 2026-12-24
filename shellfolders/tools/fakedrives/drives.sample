@@ -1,0 +1,2 @@
+[{"dev": "fd0", "name": "", "root": "", "media": false}, {"dev": "sr0", "name": "", "root": "", "media": false},
+ {"dev": "sdb1", "name": "KINGSTON", "root": "/tmp/t/usb", "media": true}, {"dev": "mmcblk0", "name": "", "root": "", "media": false}]

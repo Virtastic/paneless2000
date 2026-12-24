@@ -1,0 +1,20 @@
+--- a/build.sh	2026-12-22 10:27:39.566601134 -0500
++++ b/build.sh	2026-12-22 10:28:16.072439428 -0500
+@@ -105,6 +105,7 @@
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude icon-sources "$HERE/apps/" "$STAGE/apps/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/everyday/" "$STAGE/everyday/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/accessories/" "$STAGE/accessories/"
++mkdir -p "$STAGE/accessories2" && cp -a "$HERE/accessories2/rootfs" "$STAGE/accessories2/"   # original cards, icons and dialog layouts
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude l10n "$HERE/branding/" "$STAGE/branding/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/security/" "$STAGE/security/"
+ rsync -a --exclude screenshots --exclude research "$HERE/fonts/" "$STAGE/fonts/"
+--- a/chroot-setup.sh	2026-12-22 10:27:39.585926262 -0500
++++ b/chroot-setup.sh	2026-12-22 10:28:16.073013277 -0500
+@@ -126,6 +126,7 @@
+   gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-gtk3 \
+   gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly abiword ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
+ cp -a "$S/accessories/rootfs/." /
++cp -a "$S/accessories2/rootfs/." /      # original cards, icons and dialog layouts, saver textures, help topics
+ chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bin/ment2k-sol \
+   /usr/local/bin/ment2k-freecell /usr/local/bin/ment2k-mspaint /usr/local/bin/ment2k-sndrec32 \
+   /usr/local/bin/ment2k-mplayer2 /usr/local/bin/ment2k-charmap /usr/local/bin/ment2k-import-cards

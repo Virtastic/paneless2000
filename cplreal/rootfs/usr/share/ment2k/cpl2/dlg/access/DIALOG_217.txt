@@ -1,0 +1,11 @@
+DIALOG 0,0 227x108 style=80c800c4 title='Advanced Settings for FilterKeys' font=MS Shell Dlg 8
+  STATIC             id=1087    7,  11  137x10   style=50020000 ex=00000000 '&Ignore keystrokes repeated faster than:'
+  EDIT               id=1056    7,  26   20x14   style=50810880 ex=00000000 ''
+  STATIC             id=1088   30,  29   31x10   style=50020000 ex=00000000 'seconds'
+  STATIC             id=65535  71,  29   17x10   style=50020000 ex=00000000 'Short'
+  msctls_trackbar32  id=1057   93,  26   99x18   style=50010001 ex=00000000 ''
+  STATIC             id=65535 196,  29   18x10   style=50020000 ex=00000000 'Long'
+  STATIC             id=65535   7,  58   35x10   style=50020000 ex=00000000 '&Test area:'
+  EDIT               id=1058   42,  55  178x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1     116,  86   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     170,  86   50x14   style=50010000 ex=00000000 'Cancel'

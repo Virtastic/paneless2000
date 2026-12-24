@@ -1,0 +1,3 @@
+#!/bin/sh
+# Windows Update (Ubuntu updates in the look of the Windows 2000 site). --updates: straight to the list
+exec python3 -I "${MENT2K_WU_LIB:-/usr/lib/ment2k/winupdate}/app.py" "$@"

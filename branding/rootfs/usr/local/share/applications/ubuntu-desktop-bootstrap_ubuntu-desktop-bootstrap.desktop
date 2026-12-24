@@ -1,0 +1,12 @@
+# MENT2K branding override of /var/lib/snapd/desktop/applications/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+X-SnapInstanceName=ubuntu-desktop-bootstrap
+Type=Application
+Version=1.0
+Name=Windows 2000 Setup
+Comment=Installs Windows 2000 Professional on this computer
+X-SnapAppName=ubuntu-desktop-bootstrap
+Exec=/snap/bin/ubuntu-desktop-bootstrap
+Icon=ubiquity
+Terminal=false
+Categories=GTK;System;Settings;

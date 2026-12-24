@@ -1,0 +1,40 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 08:15:40.470940541 -0500
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 08:15:40.481354080 -0500
+@@ -306,6 +306,7 @@
+     "minesweeper": [["ment2k-winmine"]],
+     "mediaplayer": [["ment2k-mplayer2"]],
+     "sndrec": [["ment2k-sndrec32"]],
++    "welcome": [["ment2k-welcome"]],
+     "schedtasks": [["ment2k-cpl", "schedtasks"]],
+     "admintools": [["ment2k-control-panel", "/usr/share/ment2k/Administrative Tools"]],
+     # systools/: Accessories > System Tools + Accessibility > Magnifier
+@@ -373,6 +374,7 @@
+     "cleanup": (["org.bleachbit.BleachBit.desktop", "bleachbit.desktop"], None),
+     "defrag": ([], None),
+     "schedtasks": ([], None),
++    "welcome": (["ment2k-welcome.desktop"], None),
+     "sysinfo": (["hardinfo2.desktop", "hardinfo.desktop"], None),
+     "admintools": ([], None),
+ }
+@@ -673,16 +675,17 @@
+     w(AE, "mediaplayer", "Windows Media Player", ["mplayer2", "applications-multimedia",
+                                                    "multimedia-player"])
+     # Games
+-    w(AG, "freecell", "FreeCell", ["applications-games"])
+-    w(AG, "minesweeper", "Minesweeper", ["applications-games"])
++    w(AG, "freecell", "FreeCell", ["aisleriot", "gnome-freecell", "applications-games"])
++    w(AG, "minesweeper", "Minesweeper", ["gnome-mines", "applications-games"])
+     w(AG, "pinball", "Pinball", ["pinball", "applications-games"])
+-    w(AG, "solitaire", "Solitaire", ["applications-games"])
++    w(AG, "solitaire", "Solitaire", ["sgt-solo", "applications-games"])
+     # System Tools
+     w(AS, "backup", "Backup", ["ment2k-ntbackup", "drive-harddisk", "document-save"])
+     w(AS, "charmap", "Character Map", ["charmap", "accessories-character-map"])
+     w(AS, "cleanup", "Disk Cleanup", ["ment2k-cleanmgr", "user-trash-full", "drive-harddisk"])
+     w(AS, "defrag", "Disk Defragmenter", ["ment2k-dfrg", "drive-harddisk"])
+-    w(AS, "schedtasks", "Scheduled Tasks", ["x-office-calendar", "folder"])
++    w(AS, "welcome", "Getting Started", ["ment2k-welcome", "help-browser"])
++    w(AS, "schedtasks", "Scheduled Tasks", ["ment2k-schedtasks", "x-office-calendar", "folder"])
+     w(AS, "sysinfo", "System Information", ["ment2k-admin-msinfo32", "computer", "dialog-information"])
+     if CONF.getboolean("show_admin_tools", False):
+         t, _ = resolve("admintools")

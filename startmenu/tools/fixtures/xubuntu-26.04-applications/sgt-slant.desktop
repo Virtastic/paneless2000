@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Slant
+Comment=Maze-drawing puzzle
+Exec=sgt-slant
+Icon=sgt-slant
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

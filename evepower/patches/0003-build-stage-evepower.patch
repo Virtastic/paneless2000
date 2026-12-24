@@ -1,0 +1,22 @@
+--- a/build.sh
++++ b/build.sh
+@@ -74,6 +74,7 @@
+ rm -rf "$STAGE"; mkdir -p "$STAGE"
+ cp -a "$HERE/rootfs" "$STAGE/rootfs"
+ cp -a "$HERE/pixelbook/rootfs" "$STAGE/pixelbook-rootfs"
++cp -a "$HERE/evepower/rootfs" "$STAGE/evepower-rootfs"
+ cp -a "$HERE/chroot-setup.sh" "$STAGE/"
+ cp -a "$HERE/plymouth" "$STAGE/plymouth"
+ cp -a "$HERE/sounds" "$STAGE/sounds"
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -325,6 +325,9 @@
+ cp -a "$S/pixelbook-rootfs/." /
+ chmod 755 /usr/local/bin/pixelbook-check /usr/local/bin/pixelbook-tablet \
+           /usr/local/sbin/pixelbook-amp-guard /usr/local/sbin/pixelbook-tune /usr/local/sbin/pixelbook-charge-limit
++# evepower: battery defaults (applied by pixelbook-setup on EVE only) and the measuring tool
++cp -a "$S/evepower-rootfs/." /
++chmod 755 /usr/local/bin/pixelbook-power-report /usr/local/sbin/pixelbook-power-defaults
+ ls /usr/lib/firmware/intel/avs >/dev/null 2>&1 && log "AVS DSP firmware present" || echo "  !! no /usr/lib/firmware/intel/avs (Pixelbook audio may need linux-firmware update)"
+ 
+ log "services"

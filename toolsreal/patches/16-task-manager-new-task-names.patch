@@ -1,0 +1,43 @@
+--- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+@@ -1184,6 +1184,32 @@
+         self.app.quit()
+ 
+ 
++def windows_program(cmd):
++    """calc, notepad C:/x.txt, control mouse...: the same table of names as Start > Run and cmd.  None: not a name of it."""
++    import shlex
++    words = cmd.replace('"', '').lower().split()
++    rows = {}
++    try:
++        with open("/usr/share/ment2k/startmenu/programs.txt", encoding="utf-8") as f:
++            for line in f:
++                col = line.rstrip("\n").split("\t")
++                if len(col) > 1 and not line.startswith("#"):
++                    rows.setdefault(col[0], []).append(col[1:])
++    except OSError:
++        return None
++    for n in (2, 1):                             # "control mouse" before "control"
++        name = " ".join(words[:n])
++        name = name[:-4] if name.endswith(".exe") else name
++        for col in rows.get(name, []) if len(words) >= n else []:
++            argv = shlex.split(col[0])
++            if shutil.which(argv[0]) and (len(col) < 2 or os.path.exists(col[1])):
++                try:
++                    return argv + shlex.split(cmd, posix=True)[n:]
++                except ValueError:
++                    return argv
++    return None
++
++
+ class NewTaskDialog:
+     """Win2K "Create New Task" (Run dialog layout, client 347x116)."""
+ 
+@@ -1238,6 +1264,7 @@
+             argv = GLib.shell_parse_argv(os.path.expanduser(cmd))[1]
+         except GLib.Error:
+             argv = [cmd]
++        argv = windows_program(cmd) or argv
+         target = os.path.expanduser(argv[0])
+         try:
+             if len(argv) == 1 and (os.path.isdir(target) or (os.path.exists(target) and not os.access(target, os.X_OK))

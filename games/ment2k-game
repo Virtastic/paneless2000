@@ -1,0 +1,846 @@
+#!/bin/bash
+# ment2k-game: MENT2K per-game launcher (installed as /usr/local/bin/ment2k-game).
+#
+#   ment2k-game <id>             start the game (asks for your game files the first time)
+#   ment2k-game <id> --import    show the "copy your game files" dialog even if files are present
+#   ment2k-game <id> --icon      (re)extract the game's own icon from its executable
+#   ment2k-game <id> --dry-run   show what would happen; never starts the game
+#   ment2k-game --list           list games and whether their files are in place
+#
+# Game files live in visible folders: ~/Games/<Genre>/<Game Name>/  (the genre folder also holds
+# the game's shortcut, made by ment2k-games-folders). Wine prefixes: ~/.local/share/ment2k-games/wine/<id>.
+# Nothing proprietary is shipped: each game imports YOUR copy (GOG installer, CD, or install folder).
+#
+# Environment (mostly for testing):
+#   MENT2K_MANIFEST     manifest path (default /usr/share/ment2k-games/games.tsv, else next to this script)
+#   MENT2K_GAMES_DIR    games root (default ~/Games)
+#   MENT2K_BIN_ROOT     engine dir root (default /opt/ment2k-games)
+#   MENT2K_DRY_RUN=1    same as --dry-run
+#   MENT2K_TEST_ANSWERS answers for dialogs in a non-interactive test, "|"-separated, consumed in order
+#   MENT2K_GAMESCOPE=0  never use gamescope for Wine games;  MENT2K_WINE_DESKTOP=0  no virtual desktop either
+set -uo pipefail
+shopt -u patsub_replacement 2>/dev/null || true   # bash 5.2: "&" in ${x//a/b} must stay literal
+
+SELF_DIR=$(dirname "$(readlink -f "$0")")
+MANIFEST=${MENT2K_MANIFEST:-/usr/share/ment2k-games/games.tsv}
+[ -f "$MANIFEST" ] || MANIFEST="$SELF_DIR/games.tsv"
+GAMES_DIR=${MENT2K_GAMES_DIR:-$HOME/Games}
+BIN_ROOT=${MENT2K_BIN_ROOT:-/opt/ment2k-games}
+STATE=${XDG_DATA_HOME:-$HOME/.local/share}/ment2k-games
+ICON_HOME=${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor
+DRY=${MENT2K_DRY_RUN:-0}
+LOG="$STATE/logs"
+
+declare -A GENRE_NAME=(
+  [rts]="Real-Time Strategy"
+  [city]="City Builders, Sims & Tycoons"
+  [strategy]="Turn-Based & 4X Strategy"
+  [rpg]="RPGs & Dungeon Crawlers"
+  [shooter]="Shooters & Immersive Sims"
+  [accessory]="Windows Games"
+)
+
+# ---------------------------------------------------------------- helpers
+say()  { printf 'ment2k-game: %s\n' "$*" >&2; }
+# Ubuntu keeps wineserver outside $PATH
+command -v wineserver >/dev/null 2>&1 || wineserver() { /usr/lib/x86_64-linux-gnu/wine/wineserver "$@"; }
+dry()  { [ "$DRY" = 1 ]; }
+# folder-safe game name: no ':' (breaks flatpak --filesystem) or '/'
+folder_name() { local n=${1//:/ -}; printf '%s' "${n//\//-}"; }
+
+# Dialogs: yad (GTK3, follows the MENT2K Windows 2000 theme) with zenity as a fallback.
+DLG=""
+command -v yad >/dev/null 2>&1 && DLG=yad
+[ -z "$DLG" ] && command -v zenity >/dev/null 2>&1 && DLG=zenity
+TEST_QUEUE=""
+if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then   # canned answers live in a file: dialogs run in $(subshells)
+  TEST_QUEUE=$(mktemp); trap 'rm -f "$TEST_QUEUE"' EXIT
+  [ -n "$MENT2K_TEST_ANSWERS" ] && tr '|' '\n' <<<"$MENT2K_TEST_ANSWERS" >"$TEST_QUEUE"
+fi
+test_answer() { # pops the next canned answer (test mode); returns 1 (= Cancel) when there are none
+  [ -n "$TEST_QUEUE" ] || return 1
+  local a; a=$(head -n1 "$TEST_QUEUE"); sed -i '1d' "$TEST_QUEUE"
+  printf '%s' "$a"; say "[test] dialog answer: ${a:-<cancel>}"
+  [ -n "$a" ]
+}
+wp() { # POSIX path -> the Windows 2000 path shown in dialogs (presentation only): same mapping
+  # as the Command Prompt (cmd/'s wincmd: ~ = C:\Documents and Settings\<user>, removable media =
+  # D:, E:, ..., anything else C:\ + the path). Backslashes are doubled because yad/zenity --text
+  # treat "\n", "\t" ... as escapes ("...\User\nethack" would break the line).
+  local p=$1 r="" w=${MENT2K_WINCMD:-/usr/local/lib/ment2k/cmd/wincmd}
+  [ -x "$w" ] && r=$("$w" winpath "$p" 2>/dev/null)
+  if [ -z "$r" ]; then
+    local h=${HOME%/}
+    if [[ $p == "$h" || $p == "$h"/* ]]; then r="C:/Documents and Settings/$USER${p#"$h"}"
+    elif [[ $p == /home || $p == /home/* ]]; then r="C:/Documents and Settings${p#/home}"
+    else r="C:$p"; fi
+    r=${r//\//\\}; [ "$r" = 'C:' ] && r='C:\'
+  fi
+  printf '%s' "${r//\\/\\\\}"
+}
+mk_esc() { # escape text for yad/zenity --text (Pango markup): "Shooters & Immersive Sims" otherwise blanks the text
+  local s=${1//&/&amp;}; s=${s//</&lt;}; printf '%s' "${s//>/&gt;}"
+}
+no_min() { # no_min <pid> <title>: Win2K message boxes and Setup dialogs have only "X" (yad windows are NORMAL
+  # windows, so marco would add Minimize). Sets _MOTIF_WM_HINTS functions = MOVE|CLOSE on the pid's window;
+  # re-setting the title makes marco redraw the caption buttons (it does not on a hints change alone).
+  command -v xprop >/dev/null 2>&1 || return 0
+  local pid=$1 title=$2 i w
+  for ((i = 0; i < 30; i++)); do
+    for w in $(xprop -root _NET_CLIENT_LIST 2>/dev/null | grep -o '0x[0-9a-f]*'); do
+      [ "$(xprop -id "$w" _NET_WM_PID 2>/dev/null | awk '{print $NF}')" = "$pid" ] || continue
+      xprop -id "$w" -f _MOTIF_WM_HINTS 32c -set _MOTIF_WM_HINTS "1, 36, 0, 0, 0" 2>/dev/null
+      xprop -id "$w" -f _NET_WM_NAME 8u -set _NET_WM_NAME "$title" 2>/dev/null
+      return 0
+    done
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.1
+  done
+}
+yad_dlg() { # yad_dlg yad-args... : run yad as a Win2K dialog (no Minimize); keeps yad's stdout and exit code
+  local a title=""
+  for a in "$@"; do [[ $a == --title=* ]] && title=${a#--title=}; done
+  yad "$@" & local p=$!
+  no_min "$p" "$title" >/dev/null 2>&1 </dev/null &
+  wait "$p"
+}
+GICON=""   # the game's own icon (set in main), used as the caption icon of its Setup dialogs
+msg() { # msg info|warning|error "Title" "Text"
+  local kind=$1 title=$2 text=$3
+  say "$title: ${text//$'\n'/ }"
+  if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then return 0; fi
+  text=$(mk_esc "$text")
+  case "$DLG" in
+    yad) yad_dlg --title="$title" --image="dialog-$kind" --text="$text" --button="OK:0" \
+             --fixed --center --window-icon="${GICON:-dialog-$kind}" --borders=10 >/dev/null 2>&1 ;;
+    zenity) zenity "--$kind" --title="$title" --text="$text" --no-wrap >/dev/null 2>&1 ;;
+  esac
+  return 0
+}
+ask_yes() { # ask_yes "Title" "Text" -> 0 for Yes
+  if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then local a; a=$(test_answer) || return 1; [ "$a" = yes ]; return; fi
+  case "$DLG" in
+    yad) yad_dlg --title="$1" --image=dialog-question --text="$(mk_esc "$2")" --button="Yes:0" --button="No:1" --fixed --center \
+             --window-icon="${GICON:-dialog-question}" --borders=10 >/dev/null 2>&1 ;;
+    zenity) zenity --question --title="$1" --text="$(mk_esc "$2")" --ok-label=Yes --cancel-label=No >/dev/null 2>&1 ;;
+    *) return 1 ;;
+  esac
+}
+choose() { # choose "Title" "Text" key "label" key "label" ... -> prints chosen key
+  local title=$1 text=$2; shift 2
+  if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then test_answer; return; fi
+  case "$DLG" in
+    yad) yad_dlg --list --title="$title" --text="$text" --image="${GICON:-dialog-information}" --window-icon="${GICON:-system-software-install}" \
+             --no-headers --column=key:HD --column=Option --print-column=1 --separator="" \
+             --button="OK:0" --button="Cancel:1" --width=560 --height=330 --center --borders=10 "$@" 2>/dev/null ;;
+    zenity) zenity --list --title="$title" --text="$text" --hide-header --column=key --column=Option \
+             --hide-column=1 --print-column=1 --ok-label=OK --cancel-label=Cancel --width=560 --height=360 "$@" 2>/dev/null ;;
+    *) say "no dialog program (install yad)"; return 1 ;;
+  esac
+}
+W2K_FILEDLG=${MENT2K_FILEDLG:-/usr/local/lib/ment2k/filedlg/ment2k-filedlg}
+w2k_filedlg() { # w2k_filedlg args... -> prints the chosen path; 1 = Cancel; 2 = dialog not available
+  [ -x "$W2K_FILEDLG" ] && [ -n "${DISPLAY:-}" ] || return 2
+  local out rc; out=$("$W2K_FILEDLG" "$@" 2>/dev/null); rc=$?
+  [ $rc = 0 ] || [ -n "$out" ] || return 2   # it crashed: use the fallback dialog
+  [ "$(head -n1 <<<"$out")" = OK ] || return 1
+  out=$(sed -n 's/^PATH //p' <<<"$out" | head -n1)
+  [ -n "$out" ] && printf '%s' "$out"
+}
+pick_file() { # pick_file "Title" "filter label" "pattern ..." [start dir]
+  if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then test_answer; return; fi
+  local start=${4:-$HOME/Downloads}; [ -d "$start" ] || start=$HOME
+  local pat fv="" rc
+  for pat in $3; do fv+="${fv:+, }(0, '$pat')"; done
+  w2k_filedlg --mode open --title "$1" --folder "$start" --filter-variant "('$2', [$fv])" \
+              --filter-variant "('All Files (*.*)', [(0, '*')])" --current-filter 0; rc=$?
+  [ $rc = 2 ] || return $rc
+  case "$DLG" in
+    yad) yad --file --title="$1" --filename="$start/" --file-filter="$2 | $3" --file-filter="All Files | *" \
+             --button="Open:0" --button="Cancel:1" --width=760 --height=520 --center 2>/dev/null ;;
+    zenity) zenity --file-selection --title="$1" --filename="$start/" --file-filter="$2 | $3" --file-filter="All Files | *" 2>/dev/null ;;
+    *) return 1 ;;
+  esac
+}
+pick_dir() {
+  if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then test_answer; return; fi
+  local start=/media/$USER rc; [ -d "$start" ] || start=$HOME
+  w2k_filedlg --mode folder --title "$1" --folder "$start"; rc=$?
+  [ $rc = 2 ] || return $rc
+  case "$DLG" in
+    yad) yad --file --directory --title="$1" --filename="$start/" --button="OK:0" --button="Cancel:1" \
+             --width=760 --height=520 --center 2>/dev/null ;;
+    zenity) zenity --file-selection --directory --title="$1" --filename="$start/" 2>/dev/null ;;
+    *) return 1 ;;
+  esac
+}
+busy() { # busy "Title" "Text" cmd...   (pulsing progress window while cmd runs; returns cmd status)
+  local title=$1 text=$2; shift 2
+  if [ -n "${MENT2K_TEST_ANSWERS+x}" ] || [ -z "$DLG" ]; then "$@"; return; fi
+  text=$(mk_esc "$text")
+  local fifo; fifo=$(mktemp -u); mkfifo "$fifo"
+  case "$DLG" in
+    yad) yad --progress --pulsate --auto-close --no-buttons --title="$title" --text="$text" \
+             --width=420 --center --borders=10 <"$fifo" >/dev/null 2>&1 & ;;
+    zenity) zenity --progress --pulsate --auto-close --no-cancel --title="$title" --text="$text" <"$fifo" >/dev/null 2>&1 & ;;
+  esac
+  exec 9>"$fifo"
+  ( while :; do echo "#$text"; sleep 1; done ) >&9 & local ticker=$!
+  "$@"; local rc=$?
+  kill "$ticker" 2>/dev/null; echo 100 >&9; exec 9>&-; rm -f "$fifo"; wait 2>/dev/null
+  return $rc
+}
+
+# ---- case-insensitive file lookup
+glob_escape() { printf '%s' "$1" | sed 's/[][*?\\]/\\&/g'; }
+ci_path() { # ci_path <base> <rel/path> -> real path (case-insensitive per component)
+  local cur=$1 comp IFS=/ found
+  for comp in $2; do
+    [ -n "$comp" ] || continue
+    found=$(find "$cur" -mindepth 1 -maxdepth 1 -iname "$(glob_escape "$comp")" -print -quit 2>/dev/null)
+    [ -n "$found" ] || return 1
+    cur=$found
+  done
+  printf '%s' "$cur"
+}
+ci_alt() { # ci_alt <base> "a|b|c" -> first alternative that exists
+  local alt IFS='|'
+  for alt in $2; do ci_path "$1" "$alt" && return 0; done
+  return 1
+}
+missing_files() { # prints the data_files entries that are missing from $DATA
+  [ "$DATA_FILES" = - ] && return 0
+  local item IFS=,
+  for item in $DATA_FILES; do ci_alt "$DATA" "$item" >/dev/null || printf '%s\n' "${item//|/ or }"; done
+}
+have_data() {
+  [ -z "$(missing_files)" ] && return 0
+  # the user chose to let the engine import the files itself (VCMI, OpenMW, OpenRCT2, Wargus)
+  [ -e "$STATE/own-importer-$ID" ] && return 0
+  return 1
+}
+
+# Locate the game's root inside an extracted/copied tree, using the first required file
+# (handles GOG's app/ folders, "XCOM/" subfolders, CD sub-directories, ...). Prints the root.
+find_root() { # find_root <tree>
+  local tree=$1 item alt hit n i root
+  if [ "$DATA_FILES" = - ]; then
+    root=$tree
+    # GOG layouts: game files inside app/ (older installers) next to tmp/, __support/ ...
+    [ -d "$tree/app" ] && root=$tree/app
+    printf '%s' "$root"; return 0
+  fi
+  item=${DATA_FILES%%,*}
+  local IFS='|'
+  for alt in $item; do
+    hit=$(find "$tree" -ipath "*/$(glob_escape "$alt")" -not -path '*/__redist/*' -not -path '*/windows/*' -print 2>/dev/null |
+          awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+    [ -n "$hit" ] || continue
+    n=$(awk -F/ '{print NF}' <<<"$alt"); root=$hit
+    for ((i = 0; i < n; i++)); do root=$(dirname "$root"); done
+    printf '%s' "$root"; return 0
+  done
+  return 1
+}
+
+data_is_empty() { [ -z "$(find "$DATA" -mindepth 1 -maxdepth 1 -not -name '.ment2k*' -print -quit 2>/dev/null)" ]; }
+
+copy_tree_into_data() { # copy_tree_into_data <root> [move]
+  local root=$1 mode=${2:-copy}
+  dry && { say "[dry-run] would $mode '$root/.' -> '$DATA/'"; return 0; }
+  mkdir -p "$DATA"
+  if [ "$mode" = move ]; then
+    (shopt -s dotglob nullglob; for f in "$root"/*; do
+       if [ -e "$DATA/$(basename "$f")" ]; then cp -a --remove-destination "$f" "$DATA/" && rm -rf -- "$f"
+       else mv -- "$f" "$DATA/"; fi
+     done)
+  else
+    cp -a --no-preserve=ownership "$root/." "$DATA/"
+  fi
+  chmod -R u+rwX "$DATA" 2>/dev/null   # CD copies are read-only
+  return 0
+}
+
+# ---------------------------------------------------------------- importers
+# Every route ends in import_path, which accepts what people really have: an installed game folder,
+# a mounted CD, a Steam library, a GOG offline installer (setup_*.exe + *-1.bin, or the Linux .sh),
+# a CD image (.iso/.img, .cue/.bin), an InstallShield CD (data1.cab) or an archive (.zip/.7z/.rar).
+IMPORT_TMP=""
+tmp_new() { IMPORT_TMP="$STATE/import-$ID.$$"; rm -rf -- "$IMPORT_TMP"; mkdir -p "$IMPORT_TMP" "$LOG"; }
+tmp_done() { [ -n "$IMPORT_TMP" ] && rm -rf -- "$IMPORT_TMP"; IMPORT_TMP=""; }
+trap 'tmp_done; [ -n "${TEST_QUEUE:-}" ] && rm -f "$TEST_QUEUE"' EXIT
+lc_ext() { local b=${1##*/}; b=${b,,}; [[ $b == *.* ]] && printf '%s' "${b##*.}"; }
+need_tool() { # need_tool <program> <package>: Win2K-style message when an extraction tool is missing
+  command -v "$1" >/dev/null 2>&1 && return 0
+  msg error "$NAME Setup" "Setup cannot continue because a required component ($1) is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"
+  return 1
+}
+enough_space() { # enough_space <folder or file to copy>: Win2K's "not enough disk space" check
+  local need have
+  need=$(du -sk "$1" 2>/dev/null | cut -f1); mkdir -p "$DATA"
+  have=$(df -Pk "$DATA" 2>/dev/null | awk 'NR==2 {print $4}')
+  [ -n "$need" ] && [ -n "$have" ] || return 0
+  [ "$need" -lt "$have" ] && return 0
+  msg error "$NAME Setup" "There is not enough free disk space on drive C: to copy $NAME.\n\nSetup needs $(( need / 1024 + 1 )) MB, but only $(( have / 1024 )) MB is free.\nDelete some files, and then try again."
+  return 1
+}
+looking_for() { printf '%s' "${DATA_FILES//|/ or }" | sed 's/,/, /g'; }
+not_found() { # not_found <where>: the "wrong folder" message
+  local where=$1 hint="Select the folder where $NAME is installed, the game CD, or the folder that contains the game's installer or CD image."
+  [ -d "$where/steamapps" ] || [ "$(basename "$where")" = steamapps ] && \
+    hint="This Steam library does not contain $NAME. Install the game in Steam first, and then select the library again."
+  msg error "$NAME Setup" "Setup cannot find $NAME in\n$(wp "$where")\n\n$hint\n\nSetup is looking for: $(looking_for)"
+}
+copy_found() { # copy_found <tree> [move]: find the game's root in <tree> and put it into $DATA; 1 = not there
+  local root
+  root=$(find_root "$1") || return 1
+  dry && { say "[dry-run] would ${2:-copy} '$root' -> '$DATA'"; return 0; }
+  [ "${2:-copy}" = move ] || enough_space "$root" || return 3
+  busy "$NAME Setup" "Please wait while Setup copies $NAME to\n$(wp "$DATA")..." copy_tree_into_data "$root" "${2:-copy}"
+}
+find_installer() { # find_installer <folder>: an installer or CD image inside a folder (Downloads, a CD...)
+  find "$1" -maxdepth 2 -type f \( -iname 'setup_*.exe' -o -iname 'gog_*.sh' -o -iname '*.iso' -o -iname '*.cue' \
+    -o -iname 'data1.hdr' \) -print 2>/dev/null | sort | head -1
+}
+unpack_inno() { # GOG offline installer for Windows -> $IMPORT_TMP
+  local exe=$1
+  need_tool innoextract innoextract || return 1
+  busy "$NAME Setup" "Please wait while Setup extracts files from\n$(basename "$exe")..." \
+    innoextract --gog --exclude-temp --silent --progress=0 -d "$IMPORT_TMP" "$exe" >>"$LOG/$ID-import.log" 2>&1 && return 0
+  # not an Inno Setup installer at all (a CD's SETUP.EXE, a patch, a launcher...)
+  grep -qa 'Inno Setup' "$exe" 2>/dev/null || return 2
+  # innoextract can lag behind new GOG installers; fall back to running the installer in Wine.
+  command -v wine >/dev/null 2>&1 || {
+    msg error "$NAME Setup" "Setup cannot read the installer\n$(basename "$exe")\n\nIt may be damaged, or it is newer than this version of Setup.\nDetails: $(wp "$LOG/$ID-import.log")"; return 1; }
+  say "innoextract failed, running the GOG installer under Wine instead"
+  rm -rf -- "$IMPORT_TMP"; mkdir -p "$IMPORT_TMP"
+  local wtmp; wtmp=$(WINEPREFIX="$STATE/wine/_gogsetup" winepath -w "$IMPORT_TMP" 2>/dev/null)
+  WINEPREFIX="$STATE/wine/_gogsetup" WINEDLLOVERRIDES="winemenubuilder.exe=d" \
+    busy "$NAME Setup" "Please wait while Setup installs $NAME from\n$(basename "$exe")..." \
+    wine "$exe" /DIR="$wtmp" /SILENT /SUPPRESSMSGBOXES /NOICONS >>"$LOG/$ID-import.log" 2>&1
+  WINEPREFIX="$STATE/wine/_gogsetup" wineserver -w 2>/dev/null
+  return 0
+}
+unpack_cue() { # .cue/.bin CD image -> data track(s) -> $IMPORT_TMP/cd
+  local cue=$1 bin t
+  if [ "$(lc_ext "$cue")" = bin ]; then
+    bin=$cue; cue=""
+    for t in "${bin%.*}.cue" "${bin%.*}.CUE"; do [ -f "$t" ] && cue=$t && break; done
+    if [ -z "$cue" ]; then   # no .cue: many .bin images are plain ISO9660 that 7z reads directly
+      need_tool 7z p7zip-full || return 1
+      busy "$NAME Setup" "Please wait while Setup reads the CD image\n$(basename "$bin")..." \
+        7z x -y -o"$IMPORT_TMP/cd" "$bin" >>"$LOG/$ID-import.log" 2>&1 && return 0
+      msg error "$NAME Setup" "Setup cannot read the CD image\n$(wp "$bin")\n\nSelect the .cue file that belongs to it, and then try again."; return 1
+    fi
+  else
+    bin=$(sed -n 's/^[[:space:]]*FILE[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]\{1,\}BINARY.*/\1/Ip' "$cue" | head -1 | tr -d '\r')
+    bin=$(ci_path "$(dirname "$cue")" "${bin##*[\\/]}") || {
+      msg error "$NAME Setup" "Setup cannot find the .bin file that belongs to\n$(wp "$cue")\n\nKeep the .cue and .bin files in the same folder, and then try again."; return 1; }
+  fi
+  need_tool 7z p7zip-full || return 1
+  # MODE1/2048 images are plain ISO9660: 7z reads them directly; raw 2352-byte sectors need bchunk first
+  busy "$NAME Setup" "Please wait while Setup reads the CD image\n$(basename "$bin")..." \
+    7z x -y -o"$IMPORT_TMP/cd" "$bin" >>"$LOG/$ID-import.log" 2>&1 && return 0
+  rm -rf -- "$IMPORT_TMP/cd"
+  need_tool bchunk bchunk || return 1
+  busy "$NAME Setup" "Please wait while Setup reads the CD image\n$(basename "$bin")..." \
+    bchunk "$bin" "$cue" "$IMPORT_TMP/track" >>"$LOG/$ID-import.log" 2>&1 || { msg error "$NAME Setup" "Setup cannot read the CD image\n$(wp "$bin")"; return 1; }
+  for t in "$IMPORT_TMP"/track*.iso; do
+    [ -f "$t" ] && 7z x -y -o"$IMPORT_TMP/cd" "$t" >>"$LOG/$ID-import.log" 2>&1; rm -f -- "$t"
+  done
+  rm -f -- "$IMPORT_TMP"/track*.cdr "$IMPORT_TMP"/track*.wav   # audio tracks (CD music) are not needed by the engines
+  [ -d "$IMPORT_TMP/cd" ]
+}
+unpack_file() { # unpack_file <file>: unpack an installer/image/archive into $IMPORT_TMP. 2 = not something we can unpack
+  local f=$1 rc
+  case "$(lc_ext "$f")" in
+    exe) unpack_inno "$f"; return ;;
+    sh)  # GOG Linux installer: a shell header + a zip with data/noarch/game/
+         if command -v unzip >/dev/null 2>&1; then
+           busy "$NAME Setup" "Please wait while Setup extracts files from\n$(basename "$f")..." \
+             unzip -qq -o "$f" -d "$IMPORT_TMP" >>"$LOG/$ID-import.log" 2>&1; rc=$?
+           [ $rc -le 1 ] && return 0   # 1 = "extra bytes at the beginning" (the shell header): expected
+         fi
+         need_tool 7z p7zip-full || return 1
+         busy "$NAME Setup" "Please wait while Setup extracts files from\n$(basename "$f")..." \
+           7z x -y -tzip -o"$IMPORT_TMP" "$f" >>"$LOG/$ID-import.log" 2>&1 ;;
+    iso|img|mdf|nrg|zip|7z|rar)
+         need_tool 7z p7zip-full || return 1
+         busy "$NAME Setup" "Please wait while Setup reads\n$(basename "$f")..." \
+           7z x -y -o"$IMPORT_TMP" "$f" >>"$LOG/$ID-import.log" 2>&1 \
+           || { msg error "$NAME Setup" "Setup cannot read\n$(wp "$f")\n\nThe file may be damaged or incomplete."; return 1; } ;;
+    cue) unpack_cue "$f" ;;
+    bin) if [[ ${f##*/} == [Ss][Ee][Tt][Uu][Pp]_*-[0-9]*.[Bb][Ii][Nn] ]]; then   # GOG part 2+: use its setup_*.exe
+           local exe; exe=$(ci_path "$(dirname "$f")" "$(basename "${f%-[0-9]*}").exe") && { unpack_inno "$exe"; return; }
+           msg error "$NAME Setup" "$(basename "$f") is part of a GOG installer.\n\nSelect the setup_*.exe file next to it (keep all parts in the same folder)."; return 1
+         fi
+         unpack_cue "$f" ;;
+    *) return 2 ;;
+  esac
+}
+unpack_installshield() { # InstallShield CD/installer (data1.hdr + data1.cab ...) -> $IMPORT_TMP
+  local hdr=$1
+  need_tool unshield unshield || return 3   # 3 = need_tool has already explained
+  busy "$NAME Setup" "Please wait while Setup extracts files from\n$(wp "$(dirname "$hdr")")..." \
+    unshield -d "$IMPORT_TMP" x "$hdr" >>"$LOG/$ID-import.log" 2>&1
+}
+import_path() { # import_path <file or folder>: put the game into $DATA from whatever the user selected
+  local p=$1 rc f
+  if [ -d "$p" ]; then
+    copy_found "$p"; rc=$?
+    [ $rc = 0 ] && return 0; [ $rc = 3 ] && return 1
+    # not the game itself: an InstallShield CD, or a folder holding the installer / CD image?
+    f=$(find_installer "$p")
+    if [ -n "$f" ] && ! dry; then
+      say "no game files in '$p'; trying $f"
+      if [ "$(lc_ext "$f")" = hdr ]; then
+        tmp_new
+        unpack_installshield "$f"; rc=$?
+        if [ $rc = 0 ]; then copy_found "$IMPORT_TMP" move; rc=$?; [ $rc = 1 ] && not_found "$p"
+        elif [ $rc != 3 ]; then rc=1; msg error "$NAME Setup" "Setup cannot extract the files from\n$(wp "$(dirname "$f")")\n\nDetails: $(wp "$LOG/$ID-import.log")"; fi
+        tmp_done; [ $rc = 0 ]; return
+      fi
+      import_path "$f"; return
+    fi
+    not_found "$p"; return 1
+  fi
+  [ -f "$p" ] || { msg error "$NAME Setup" "Setup cannot find\n$(wp "$p")"; return 1; }
+  case "$(lc_ext "$p")" in   # one of the game's own files (DIABDAT.MPQ, DOOM.WAD, ...): use its folder
+    exe|sh|iso|img|mdf|nrg|zip|7z|rar|cue|bin) ;;
+    *) import_path "$(dirname "$p")"; return ;;
+  esac
+  dry && { say "[dry-run] would unpack '$p' and copy $NAME into '$DATA'"; return 0; }
+  enough_space "$p" || return 1
+  tmp_new
+  unpack_file "$p"; rc=$?
+  if [ $rc = 2 ]; then
+    tmp_done
+    if [ "$ROUTE" = wine ] && [ "$(lc_ext "$p")" = exe ]; then   # a CD's own SETUP.EXE: run it in the game's prefix
+      ask_yes "$NAME Setup" "$(basename "$p") is not a GOG.com installer.\n\nDo you want to run it as the game's own Setup program?" && { import_cd_setup "$p"; return; }
+      return 1
+    fi
+    msg error "$NAME Setup" "Setup cannot install $NAME from\n$(wp "$p")\n\nThis is not a GOG.com installer or a CD image that Setup can read.\nSelect a GOG.com installer (setup_*.exe or .sh), a CD image (.iso, .cue), or the game CD."
+    return 1
+  fi
+  if [ $rc != 0 ]; then tmp_done; return 1; fi
+  # a CD image can itself hold an InstallShield setup instead of plain game files
+  if ! find_root "$IMPORT_TMP" >/dev/null && f=$(find "$IMPORT_TMP" -maxdepth 3 -iname 'data1.hdr' -print -quit 2>/dev/null) && [ -n "$f" ]; then
+    mv "$IMPORT_TMP" "$IMPORT_TMP.cd"; mkdir -p "$IMPORT_TMP"
+    unpack_installshield "${f/#"$IMPORT_TMP"/"$IMPORT_TMP.cd"}"; rm -rf -- "$IMPORT_TMP.cd"
+  fi
+  copy_found "$IMPORT_TMP" move; rc=$?
+  if [ $rc = 1 ]; then
+    if [ "$ROUTE" = wine ] && f=$(find "$IMPORT_TMP" -maxdepth 2 -iname 'setup.exe' -print -quit 2>/dev/null) && [ -n "$f" ]; then
+      msg info "$NAME Setup" "This CD image holds the game's own Setup program, not the game files.\n\nTo install from it, mount the image (double-click it), and then choose \"Run Setup from the game CD\"."
+    else
+      msg error "$NAME Setup" "$(basename "$p") does not seem to contain $NAME.\n\nSetup is looking for: $(looking_for)"
+    fi
+  fi
+  tmp_done
+  [ $rc = 0 ]
+}
+
+import_gog() {
+  local f
+  f=$(pick_file "Open" "Installers and CD images (*.exe;*.sh;*.iso;*.cue;*.bin;*.zip)" "*.exe *.sh *.iso *.img *.cue *.bin *.zip *.7z *.rar" "$HOME/Downloads") || return 1
+  [ -n "$f" ] || return 1
+  import_path "$f"
+}
+
+import_folder() {
+  local dir
+  dir=$(pick_dir "Browse for Folder") || return 1
+  [ -d "$dir" ] || return 1
+  import_path "$dir"
+}
+
+import_cd_setup() { # run the CD's own Windows setup inside this game's prefix, then move the result to $DATA
+  local setup=${1:-} root
+  [ -n "$setup" ] || setup=$(pick_file "Open" "Setup programs (setup.exe;autorun.exe;install.exe)" "setup.exe autorun.exe install.exe" "/media/$USER") || return 1
+  [ -f "$setup" ] || return 1
+  dry && { say "[dry-run] would run '$setup' in prefix ${WINEPREFIX:-$STATE/wine/$ID} and move the installed game into '$DATA'"; return 0; }
+  wine_prefix_init || return 1
+  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, MENT2K moves the game into\n$(wp "$DATA")"
+  wine_dpi 192   # readable installer dialogs at 2x
+  (cd "$(dirname "$setup")" && wine "$(basename "$setup")" >>"$LOG/$ID-import.log" 2>&1)
+  wineserver -w 2>/dev/null
+  if root=$(find_root "$WINEPREFIX/drive_c"); then
+    if [ -L "$root" ]; then return 0; fi
+    data_is_empty || { msg warning "$NAME Setup" "The folder\n$(wp "$DATA")\nis not empty, so the installed game was left in:\n$(wp "$root")"; return 1; }
+    rmdir "$DATA" 2>/dev/null; mkdir -p "$(dirname "$DATA")"
+    mv -- "$root" "$DATA" && ln -s "$DATA" "$root"   # registry paths keep working via the link
+  else
+    msg error "$NAME Setup" "Setup did not install the files MENT2K expected\n(${DATA_FILES//|/ or })."
+    return 1
+  fi
+}
+
+import_wincd() { # Windows 2000/XP CD: expand the game's compressed files (PINBALL.DA_ ...) from I386 with cabextract
+  local dir src f base pat got=0
+  dir=$(pick_dir "Browse for Folder") || return 1
+  [ -d "$dir" ] || return 1
+  src=$(ci_path "$dir" I386 2>/dev/null) || src=$dir
+  command -v cabextract >/dev/null 2>&1 || { msg error "$NAME Setup" "cabextract is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"; return 1; }
+  local -a pats=()
+  local -; set -f          # SOUND*.WAV must reach find, not the shell
+  local IFS=,
+  for f in $DATA_FILES ${OPT[cdfiles]:-}; do pats+=("${f%%|*}"); done
+  unset IFS
+  dry && { say "[dry-run] would expand ${pats[*]} (and their *.??_ forms) from '$src' into '$DATA'"; return 0; }
+  mkdir -p "$DATA"
+  for pat in "${pats[@]}"; do
+    base=${pat##*/}
+    # uncompressed copy on the CD (or an installed Windows folder)
+    while IFS= read -r f; do cp -f -- "$f" "$DATA/" && got=1; done < <(find "$src" -maxdepth 1 -iname "$base" 2>/dev/null)
+    # compressed: same name with the last character replaced by "_"
+    while IFS= read -r f; do cabextract -q -d "$DATA" "$f" >/dev/null 2>&1 && got=1; done \
+      < <(find "$src" -maxdepth 1 -iname "${base%?}_" 2>/dev/null)
+  done
+  chmod -R u+rwX "$DATA" 2>/dev/null
+  [ $got = 1 ] || { msg error "$NAME Setup" "Setup could not find the $NAME files in\n$(wp "$src")\n\nSelect the root of a Windows 2000 or Windows XP Professional CD."; return 1; }
+  return 0
+}
+
+import_dialog() { # loops until data is present or the user cancels; returns 0 = go ahead and launch
+  local text choice opts ename edata
+  ename=$(mk_esc "$NAME") edata=$(mk_esc "$(wp "$DATA")")
+  while :; do
+    text="Setup cannot find the files needed to run <b>$ename</b>.\n\nTo continue, Setup needs your own copy of the game.\nSelect where Setup should copy the files from, and then click OK.\n\nThe files will be copied to:\n<tt>$edata</tt>"
+    [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
+    if [ "${OPT[cdimport]:-}" = 1 ]; then
+      text="Setup cannot find the files needed to run <b>$ename</b>.\n\n$ename is part of Windows 2000. To continue, Setup needs the files from your own\nWindows 2000 or Windows XP CD (or a Pinball folder from an installed Windows).\n\nThe files will be copied to:\n<tt>$edata</tt>"
+      [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
+      opts=(wincd "Copy from a Windows 2000 or Windows XP CD..."
+            folder "Copy from an installed Pinball folder (Program Files\\Windows NT\\Pinball)...")
+    else
+    opts=(gog "Install from a GOG.com installer or a CD image (.exe, .sh, .iso, .cue)..."
+          folder "Copy from an installed game folder, a game CD or a Steam library...")
+    fi
+    [ "$ROUTE" = wine ] && opts+=(setup "Run Setup from the game CD...")
+    [ "${OPT[importer]:-}" = 1 ] && opts+=(importer "Start $NAME and let it find the files itself")
+    [ -n "${OPT[free]:-}" ] && opts+=(free "Play the free version instead")
+    opts+=(open "Open the game folder (copy the files there yourself)")
+    choice=$(choose "$NAME Setup" "$text" "${opts[@]}") || return 1
+    local irc=0
+    case "$choice" in
+      gog) import_gog; irc=$? ;;
+      wincd) import_wincd; irc=$? ;;
+      folder) import_folder; irc=$? ;;
+      setup) import_cd_setup; irc=$? ;;
+      importer) dry || : >"$STATE/own-importer-$ID"; return 0 ;;
+      free) FREE_RUN=1; return 0 ;;
+      open) dry || { mkdir -p "$DATA"; xdg-open "$DATA" >/dev/null 2>&1 & }; return 1 ;;
+      "") return 1 ;;
+      *) say "unknown choice '$choice'"; return 1 ;;
+    esac
+    dry && return 0
+    have_data && return 0
+    [ $irc = 0 ] || continue   # cancelled, or the importer already said what went wrong
+    msg warning "$NAME Setup" "Setup still cannot find these files in\n$(wp "$DATA"):\n\n$(missing_files)\n\nSelect another location, or click Cancel."
+  done
+}
+
+# ---------------------------------------------------------------- icons
+extract_icon() { # extract the exact icon from the game's own .exe -> ~/.local/share/icons/hicolor
+  [ "$ICON_EXE" = - ] && return 0
+  local exe tmp ico listing s best depth
+  exe=$(ci_alt "$DATA" "$ICON_EXE") || return 0
+  if ! command -v wrestool >/dev/null 2>&1 || ! command -v icotool >/dev/null 2>&1; then
+    say "icoutils (wrestool/icotool) not installed; keeping the stock icon"; return 0
+  fi
+  dry && { say "[dry-run] would extract icon from '$exe' into $ICON_HOME/{32x32,48x48,64x64}/apps/ment2k-game-$ID.png"; return 0; }
+  tmp=$(mktemp -d)
+  # group-icon resources (type 14); the first group is the program's main icon
+  wrestool -x -t 14 -o "$tmp" "$exe" 2>/dev/null
+  ico=$(find "$tmp" -name '*.ico' | sort | head -1)
+  if [ -z "$ico" ]; then say "no icon resource in $exe"; rm -rf -- "$tmp"; return 0; fi
+  listing=$(icotool -l "$ico" 2>/dev/null)
+  for s in 32 48; do
+    # pick the deepest colour frame of exactly this size
+    best=$(awk -v s="$s" '{w=h=d=0; for(i=1;i<=NF;i++){if($i~/^--width=/){split($i,a,"=");w=a[2]} if($i~/^--height=/){split($i,a,"=");h=a[2]} if($i~/^--bit-depth=/){split($i,a,"=");d=a[2]}} if(w==s&&h==s) print d, NR}' <<<"$listing" | sort -n | tail -1)
+    [ -n "$best" ] || continue
+    depth=${best% *}
+    icotool -x -w "$s" -h "$s" -b "$depth" -o "$tmp/f$s.png" "$ico" 2>/dev/null
+  done
+  # missing 48: scale the 32 frame; 64 (HiDPI): crisp 2x of the 32 frame, as Windows does
+  if [ -f "$tmp/f32.png" ] && command -v magick >/dev/null 2>&1; then
+    [ -f "$tmp/f48.png" ] || magick "$tmp/f32.png" -filter Lanczos -resize 48x48 PNG32:"$tmp/f48.png"
+    magick "$tmp/f32.png" -filter point -resize 64x64 PNG32:"$tmp/f64.png"
+  elif [ -f "$tmp/f32.png" ] && command -v convert >/dev/null 2>&1; then
+    [ -f "$tmp/f48.png" ] || convert "$tmp/f32.png" -filter Lanczos -resize 48x48 PNG32:"$tmp/f48.png"
+    convert "$tmp/f32.png" -filter point -resize 64x64 PNG32:"$tmp/f64.png"
+  fi
+  local got=0
+  for s in 32 48 64; do
+    [ -f "$tmp/f$s.png" ] || continue
+    install -Dm644 "$tmp/f$s.png" "$ICON_HOME/${s}x${s}/apps/ment2k-game-$ID.png" && got=1
+  done
+  rm -rf -- "$tmp"
+  if [ $got = 1 ]; then
+    touch "$ICON_HOME"
+    gtk-update-icon-cache -q -t -f "$ICON_HOME" 2>/dev/null || true
+    mkdir -p "$STATE/icons"; : >"$STATE/icons/$ID.done"
+    say "installed the game's own icon from $(basename "$exe")"
+  fi
+}
+
+# ---------------------------------------------------------------- per-engine setup
+screen_size() {
+  local s=""
+  command -v xrandr >/dev/null 2>&1 && s=$(xrandr --current 2>/dev/null | awk '/\*/{print $1; exit}')
+  [[ "$s" =~ ^[0-9]+x[0-9]+$ ]] || s=2400x1600
+  SCREEN_W=${s%x*}; SCREEN_H=${s#*x}
+}
+
+ini_set() { # ini_set <file> <section> <key> <value>   (creates file/section/key as needed)
+  local f=$1 sec=$2 key=$3 val=$4 tmp
+  dry && { say "[dry-run] would set [$sec] $key = $val in $f"; return 0; }
+  mkdir -p "$(dirname "$f")"; [ -f "$f" ] || : >"$f"
+  tmp=$(mktemp)
+  awk -v sec="[$sec]" -v key="$key" -v val="$val" '
+    BEGIN{insec=0; done=0}
+    /^\[/ { if (insec && !done) { print key " = " val; done=1 } insec = ($0 == sec) }
+    insec && $0 ~ "^[ \t]*" key "[ \t]*=" { if (!done) { print key " = " val; done=1 }; next }
+    { print }
+    END{ if (!done) { if (!insec) print sec; print key " = " val } }' "$f" >"$tmp" && cat "$tmp" >"$f"
+  rm -f "$tmp"
+}
+
+pre_launch() {
+  case "$ID" in
+    rct2)   # OpenRCT2 reads the RCT2 location from config.ini [general] game_path
+      [ -n "$(missing_files)" ] && return 0
+      local cfg
+      for cfg in "$HOME/.var/app/io.openrct2.OpenRCT2/config/OpenRCT2/config.ini" "${XDG_CONFIG_HOME:-$HOME/.config}/OpenRCT2/config.ini"; do
+        case "$cfg" in */.var/app/*) [ "$ROUTE" = flatpak ] || continue ;; *) [ "$ROUTE" = flatpak ] && continue ;; esac
+        local fresh=0; [ -f "$cfg" ] || fresh=1
+        ini_set "$cfg" general game_path "\"$DATA\""
+        [ $fresh = 1 ] && ini_set "$cfg" general window_scale 2.000000
+      done ;;
+    bg2)    # GemRB: per-game config next to the game files
+      [ -n "$(missing_files)" ] && return 0
+      if [ ! -f "$DATA/GemRB.cfg" ]; then
+        dry && { say "[dry-run] would write $DATA/GemRB.cfg"; return 0; }
+        cat >"$DATA/GemRB.cfg" <<EOF
+# Written by ment2k-game. GemRB settings: https://gemrb.org/Manpage.html
+GameType=bg2
+GamePath=$DATA
+CD1=$DATA
+CD2=$DATA
+CD3=$DATA
+CD4=$DATA
+CD5=$DATA
+# 1200x800 is exactly half of the Pixelbook panel; switch to full screen in the video options (or Alt+Enter)
+Width=1200
+Height=800
+Bpp=32
+EOF
+      fi ;;
+    fallout2)  # fallout2-ce runs from the game folder and reads fallout2.cfg / f2_res.ini there
+      [ -n "$(missing_files)" ] && return 0
+      dry && { say "[dry-run] would check fallout2.cfg, f2_res.ini and data/ in $DATA"; return 0; }
+      [ -e "$DATA/data" ] || { local d; d=$(ci_path "$DATA" data) && ln -s "$(basename "$d")" "$DATA/data"; }
+      if [ ! -f "$DATA/fallout2.cfg" ] && ! ci_path "$DATA" fallout2.cfg >/dev/null; then
+        printf '[system]\nmaster_dat=%s\nmaster_patches=data\ncritter_dat=%s\ncritter_patches=data\n' \
+          "$(basename "$(ci_path "$DATA" master.dat)")" "$(basename "$(ci_path "$DATA" critter.dat)")" >"$DATA/fallout2.cfg"
+      fi
+      ci_path "$DATA" f2_res.ini >/dev/null || \
+        printf '[MAIN]\nSCR_WIDTH=1200\nSCR_HEIGHT=800\nWINDOWED=0\n' >"$DATA/f2_res.ini" ;;
+    xcom)   # OXCE looks for the original files in <user data>/UFO
+      [ -n "$(missing_files)" ] && return 0
+      local u="${XDG_DATA_HOME:-$HOME/.local/share}/openxcom/UFO"
+      dry && { say "[dry-run] would link $u -> $DATA"; return 0; }
+      mkdir -p "$(dirname "$u")"
+      if [ -L "$u" ] || [ ! -e "$u" ]; then ln -sfn "$DATA" "$u"
+      else say "$u already exists as a real folder; leaving it alone"; fi ;;
+    diablo) # DevilutionX expects lower-case MPQ names on Linux
+      dry && return 0
+      local f; for f in "$DATA"/*.MPQ "$DATA"/*.Mpq; do
+        [ -e "$f" ] || continue; local lc; lc=$(basename "$f" | tr '[:upper:]' '[:lower:]')
+        [ -e "$DATA/$lc" ] || ln -s "$(basename "$f")" "$DATA/$lc"
+      done ;;
+    warcraft2) # Wargus extracts the original data once into ~/.local/share/stratagus; point it at REZDAT.WAR/INSTALL.MPQ
+      local x
+      for x in "${XDG_DATA_HOME:-$HOME/.local/share}/stratagus/data.Wargus/extracted" "$HOME/.stratagus/data.Wargus/extracted"; do
+        [ -e "$x" ] && return 0
+      done
+      x=$(find "$DATA" -maxdepth 3 \( -iname rezdat.war -o -iname install.mpq -o -iname install.exe -o -iname 'setup_warcraft*.exe' \) -print -quit 2>/dev/null)
+      [ -n "$x" ] && RUN_ARGS+=("$x") ;;
+    homm3|morrowind)
+      if [ ! -e "$STATE/firstrun-$ID" ]; then
+        local how="VCMI's launcher (Data > Import / install files)"
+        [ "$ID" = morrowind ] && how="the OpenMW installation wizard (choose 'Existing installation')"
+        msg info "$NAME" "$NAME uses $how to import your game files.\n\nIf you copied your files to\n$(wp "$DATA")\nselect that folder when asked."
+        dry || { mkdir -p "$STATE"; : >"$STATE/firstrun-$ID"; }
+      fi ;;
+  esac
+}
+
+# ---------------------------------------------------------------- Wine
+wine_prefix_init() {
+  export WINEPREFIX="$STATE/wine/$ID" WINEDEBUG=${WINEDEBUG:--all} WINEDLLOVERRIDES="winemenubuilder.exe=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+  command -v wine >/dev/null 2>&1 || { msg error "$NAME" "Wine is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"; return 1; }
+  dry && { say "[dry-run] prefix $WINEPREFIX (winver ${OPT[winver]:-winxp})"; return 0; }
+  mkdir -p "$LOG" "$WINEPREFIX"
+  if [ ! -f "$WINEPREFIX/system.reg" ]; then
+    # 32-bit prefix when the i386 Wine loader exists (needed for win2k/winxp); otherwise a WoW64 prefix
+    if [ -e /usr/lib/i386-linux-gnu/wine ] || [ -x /usr/lib/wine/wine ] || command -v wine32 >/dev/null 2>&1; then
+      export WINEARCH=win32
+    fi
+    busy "$NAME" "Preparing Windows compatibility for $NAME..." wineboot -i >>"$LOG/$ID-wine.log" 2>&1
+    wineserver -w 2>/dev/null
+  fi
+  local ver=${OPT[winver]:-winxp}
+  grep -q '^#arch=win64' "$WINEPREFIX/system.reg" 2>/dev/null && [[ "$ver" =~ ^(winxp|win2k|win98|win95)$ ]] && ver=winxp64
+  local want="$ver"
+  if [ "$(cat "$WINEPREFIX/.ment2k-winver" 2>/dev/null)" != "$want" ]; then
+    wine reg add 'HKCU\Software\Wine' /v Version /d "$ver" /f >>"$LOG/$ID-wine.log" 2>&1 && echo "$want" >"$WINEPREFIX/.ment2k-winver"
+  fi
+  local verb
+  local tricks=${OPT[winetricks]:-}
+  for verb in ${tricks//,/ }; do
+    [ -e "$WINEPREFIX/.ment2k-winetricks-$verb" ] && continue
+    command -v winetricks >/dev/null 2>&1 || { say "winetricks missing; skipping $verb"; continue; }
+    busy "$NAME" "Installing $verb for $NAME..." winetricks -q "$verb" >>"$LOG/$ID-wine.log" 2>&1 && : >"$WINEPREFIX/.ment2k-winetricks-$verb"
+  done
+}
+wine_dpi() { # wine_dpi 96|192 : old games want 96 (they are scaled as a whole); installers are readable at 192
+  dry && return 0
+  wine reg add 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d "$1" /f >/dev/null 2>&1
+  wine reg add 'HKLM\System\CurrentControlSet\Hardware Profiles\Current\Software\Fonts' /v LogPixels /t REG_DWORD /d "$1" /f >/dev/null 2>&1
+}
+
+run_wine() {
+  local spec=${RUN#wine:} exe dir res w h
+  exe=$(ci_alt "$DATA" "$spec") || { msg error "${spec%%|*}" "Windows cannot find '$(wp "$DATA/${spec%%|*}")'. Make sure you typed the name correctly, and then try again. To search for a file, click the Start button, and then click Search."; return 1; }
+  wine_prefix_init || return 1
+  wine_dpi 96
+  dir=$(dirname "$exe")
+  local -a args=()
+  [ -n "${OPT[args]:-}" ] && read -r -a args <<<"${OPT[args]}"
+  args+=("${RUN_ARGS[@]}")
+  res=${OPT[res]:-}
+  local -a cmd
+  if [ -n "$res" ] && [ "${MENT2K_GAMESCOPE:-1}" != 0 ] && command -v gamescope >/dev/null 2>&1; then
+    # integer-scaled, letterboxed full screen: 640x480 -> x3, 800x600/1024x768/1200x800 -> x2
+    w=${res%x*}; h=${res#*x}
+    cmd=(gamescope -w "$w" -h "$h" -W "$SCREEN_W" -H "$SCREEN_H" -S integer -f -- wine "./$(basename "$exe")" "${args[@]}")
+  elif [ -n "$res" ] && [ "${MENT2K_WINE_DESKTOP:-1}" != 0 ]; then
+    # no gamescope: contain the game in a Wine virtual desktop so it cannot change the panel's mode
+    cmd=(wine explorer "/desktop=ment2k-$ID,$res" "./$(basename "$exe")" "${args[@]}")
+  else
+    cmd=(wine "./$(basename "$exe")" "${args[@]}")
+  fi
+  if dry; then say "[dry-run] would run in '$dir' (WINEPREFIX=$WINEPREFIX):$(printf ' %q' "${cmd[@]}")"; return 0; fi
+  cd "$dir" || return 1
+  "${cmd[@]}" >>"$LOG/$ID-wine.log" 2>&1
+}
+
+# ---------------------------------------------------------------- main
+list_games() {
+  while IFS=$'\t' read -r id name genre route pkg run data icon opts; do
+    [[ -z "$id" || "$id" == \#* ]] && continue
+    local d; d="$GAMES_DIR/${GENRE_NAME[$genre]}/$(folder_name "$name")"
+    DATA=$d DATA_FILES=$data ID=$id
+    local st=ready; have_data || st="needs files"
+    [ "$data" = - ] && st="no files needed"
+    printf '%-12s %-8s %-16s %s\n' "$id" "$route" "$st" "$name"
+  done <"$MANIFEST"
+}
+
+ACTION=run ID=""
+for a in "$@"; do
+  case "$a" in
+    --dry-run) DRY=1 ;;
+    --import) ACTION=import ;;
+    --icon) ACTION=icon ;;
+    --list) list_games; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -*) say "unknown option $a"; exit 2 ;;
+    *) ID=$a ;;
+  esac
+done
+[ -n "$ID" ] || { sed -n '2,8p' "$0"; exit 2; }
+[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($(wp "$MANIFEST")) is missing.\n\nType this at the Command Prompt:\n\ninstall-games"; exit 1; }
+
+LINE=$(awk -F'\t' -v id="$ID" '!/^#/ && $1 == id' "$MANIFEST")
+[ -n "$LINE" ] || { msg error "Games" "Unknown game: $ID"; exit 1; }
+IFS=$'\t' read -r _ NAME GENRE ROUTE PKG RUN DATA_FILES ICON_EXE OPTS <<<"$LINE"
+declare -A OPT=()
+if [ -n "${OPTS:-}" ] && [ "$OPTS" != - ]; then
+  IFS=';' read -r -a _kv <<<"$OPTS"
+  for kv in "${_kv[@]}"; do OPT[${kv%%=*}]=${kv#*=}; done
+fi
+GENRE_DIR="$GAMES_DIR/${GENRE_NAME[$GENRE]:-Other}"
+GICON=ment2k-game-$ID
+DATA="$GENRE_DIR/$(folder_name "$NAME")"
+BIN="$BIN_ROOT/$ID"
+RUN_ARGS=() FREE_RUN=0
+dry || mkdir -p "$DATA" "$STATE" "$LOG"
+screen_size
+say "$NAME [$ROUTE] data: $DATA"
+
+# Steam games: Steam owns the files; nothing to import.
+if [ "$ROUTE" = steam ]; then
+  if ! command -v steam >/dev/null 2>&1; then
+    msg error "$NAME" "$NAME runs through Steam, which is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"; exit 1
+  fi
+  if dry; then say "[dry-run] would run: steam steam://rungameid/${RUN#steam:}"; exit 0; fi
+  exec steam "steam://rungameid/${RUN#steam:}"
+fi
+
+# Engine present?
+case "$ROUTE" in
+  flatpak) if ! dry && ! flatpak info "$PKG" >/dev/null 2>&1; then
+             msg error "$NAME" "The game engine is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"; exit 1; fi ;;
+  apt) first=${RUN%% *}
+       if ! dry && ! command -v "$first" >/dev/null 2>&1; then
+         msg error "$NAME" "The game engine is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"; exit 1; fi ;;
+  github|web|source) if ! dry && [ ! -x "$BIN/run" ]; then
+             msg error "$NAME" "The game engine is not installed.\n\nTo install it, type this at the Command Prompt:\n\ninstall-games $ID"; exit 1; fi ;;
+esac
+
+case "$ACTION" in
+  icon) extract_icon; exit 0 ;;
+  import) import_dialog || exit 0; extract_icon; exit 0 ;;
+esac
+
+if ! have_data; then
+  say "missing: $(missing_files | paste -sd, -)"
+  import_dialog || { say "cancelled"; exit 0; }
+  if dry && [ "$FREE_RUN" = 0 ] && ! have_data; then say "[dry-run] files are not actually imported in a dry run; stopping here"; exit 0; fi
+fi
+
+if [ "$FREE_RUN" = 1 ]; then
+  if dry; then say "[dry-run] would run free version: ${OPT[free]}"; exit 0; fi
+  cd "$HOME" && eval "exec ${OPT[free]}"
+fi
+
+[ -e "$STATE/icons/$ID.done" ] || extract_icon
+
+pre_launch
+
+if [[ "$RUN" == wine:* ]]; then
+  run_wine; exit $?
+fi
+
+# Native/Flatpak engine: expand placeholders (values are shell-quoted) and run from the data folder.
+q() { printf '%q' "$1"; }
+LINK="$STATE/links/$ID"
+dry || { mkdir -p "$STATE/links"; ln -sfn "$DATA" "$LINK"; }
+CMD=$RUN
+v=$(q "$LINK"); CMD=${CMD//"{DATA_LINK}"/"$v"}
+v=$(q "$DATA"); CMD=${CMD//"{DATA}"/"$v"}
+v=$(q "$BIN");  CMD=${CMD//"{BIN}"/"$v"}
+CMD=${CMD//"{SCREEN_W}"/"$SCREEN_W"}
+CMD=${CMD//"{SCREEN_H}"/"$SCREEN_H"}
+while [[ "$CMD" =~ \{FILE:([^}]*)\} ]]; do
+  spec=${BASH_REMATCH[1]}
+  f=$(ci_alt "$DATA" "$spec") || f="$DATA/${spec%%|*}"
+  v=$(q "$f"); CMD=${CMD//"{FILE:$spec}"/"$v"}
+done
+for a in "${RUN_ARGS[@]}"; do CMD+=" $(q "$a")"; done
+
+if dry; then say "[dry-run] would run in '$DATA': $CMD"; exit 0; fi
+cd "$DATA" || exit 1
+eval "exec $CMD"

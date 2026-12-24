@@ -1,0 +1,2 @@
+#!/bin/sh
+/path/to/paneless2000/office-excel/tools/q shot /var/tmp/ment2k-office-excel/$1.png >/dev/null && cp /var/tmp/ment2k-office-excel/$1.png /path/to/paneless2000/office-excel/shots/$1.png && echo /path/to/paneless2000/office-excel/shots/$1.png

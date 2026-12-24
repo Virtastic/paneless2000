@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Cube
+Comment=Rolling cube puzzle
+Exec=sgt-cube
+Icon=sgt-cube
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

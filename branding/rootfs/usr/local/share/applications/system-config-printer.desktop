@@ -1,0 +1,16 @@
+# MENT2K branding override of /usr/share/applications/system-config-printer.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Name=Printers
+X-GNOME-FullName=Printers
+Comment=Adds, removes, and changes settings for printers
+Exec=system-config-printer
+Terminal=false
+Type=Application
+Icon=printer
+StartupNotify=true
+NotShowIn=KDE;
+X-Ubuntu-Gettext-Domain=system-config-printer
+Categories=GNOME;GTK;Settings;HardwareSettings;X-GNOME-Settings-Panel;X-Unity-Settings-Panel;System;Printing;
+X-GNOME-Settings-Panel=printing
+X-Unity-Settings-Panel=printing
+X-Desktop-File-Install-Version=0.28

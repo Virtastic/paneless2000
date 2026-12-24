@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pearl
+Comment=Loop-drawing puzzle
+Exec=sgt-pearl
+Icon=sgt-pearl
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

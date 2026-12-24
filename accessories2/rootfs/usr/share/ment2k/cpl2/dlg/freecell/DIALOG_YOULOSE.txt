@@ -1,0 +1,5 @@
+DIALOG 60,60 135x90 style=00c000c0 title='Game Over' font=MS Shell Dlg 8
+  STATIC             id=65535        15,   6  120x40   style=50000000 ex=00000000 'Sorry, you lose.There are no more legal moves.\nDo you want to play again?'
+  BUTTON             id=6            15,  70   40x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=7            80,  70   40x14   style=50010000 ex=00000000 '&No'
+  BUTTON             id=205          15,  55   62x12   style=50010003 ex=00000000 '&Same game'

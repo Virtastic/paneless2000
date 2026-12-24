@@ -1,0 +1,4 @@
+#!/bin/bash
+# m [-s SCALE] shot.png...: measure.py inside the test root (it has Pillow)
+D="$(dirname "${BASH_SOURCE[0]}")"; S=1; [ "$1" = -s ] && { S=$2; shift 2; }
+for f; do f=$(realpath "$f"); f=${f/#\/var\/tmp\/ment2k-tray\/w/\/w}; f=${f/#$(cd "$D/../.."; pwd)/\/p}; "$D/run" python3 /p/tray/tools/measure.py "$f" $S; done

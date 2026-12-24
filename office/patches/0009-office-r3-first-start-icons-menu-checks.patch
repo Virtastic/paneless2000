@@ -1,0 +1,58 @@
+diff --git a/rootfs/usr/local/bin/ment2k-office b/rootfs/usr/local/bin/ment2k-office
+index 00d4b43..7121ef9 100755
+--- a/rootfs/usr/local/bin/ment2k-office
++++ b/rootfs/usr/local/bin/ment2k-office
+@@ -22,23 +22,30 @@ export SAL_USE_VCLPLUGIN=gtk3
+ [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office
+ # Icon theme by scale: office2000_svg (system default, pixel-exact at 2x) / office2000 (PNG,
+ # pixel-exact at 1x; LibreOffice blurs the SVG at 1x). Only while LibreOffice is not running,
+-# and only if the user has not picked an icon style himself.
++# and only if the user has not picked an icon style himself. Xubuntu's /etc/skel ships a profile
++# with SymbolStyle=elementary: that one is replaced on the first start (marker file); a style
++# the user picks later is kept.
+ scale=${GDK_SCALE:-}
+ [ -z "$scale" ] && command -v ment2k-hidpi >/dev/null 2>&1 && scale=$(ment2k-hidpi --scale 2>/dev/null)
+ want=office2000_svg; [ "${scale:-1}" = 1 ] && want=office2000
+-reg="${XDG_CONFIG_HOME:-$HOME/.config}/libreoffice/4/user/registrymodifications.xcu"
++cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
++reg="$cfg/libreoffice/4/user/registrymodifications.xcu"
++mark="$cfg/ment2k/office-icons-v1"
+ if ! pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1; then
++  ours='office2000\|office2000_svg'
++  [ -e "$mark" ] || ours="$ours\\|elementary"
+   if [ ! -e "$reg" ]; then
+     mkdir -p "$(dirname "$reg")"
+     printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+       '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' \
+       "<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>" \
+       '</oor:items>' > "$reg"
+-  elif grep -q '"SymbolStyle".*<value>office2000\(_svg\)\?</value>' "$reg"; then
+-    sed -i "s|\(\"SymbolStyle\" oor:op=\"fuse\"><value>\)office2000\(_svg\)\?<|\1$want<|" "$reg"
++  elif grep -q "\"SymbolStyle\".*<value>\\($ours\\)</value>" "$reg"; then
++    sed -i "s#\\(\"SymbolStyle\" oor:op=\"fuse\"><value>\\)\\($ours\\)<#\\1$want<#" "$reg"
+   elif ! grep -q '"SymbolStyle"' "$reg"; then
+     sed -i "s|</oor:items>|<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>\n</oor:items>|" "$reg"
+   fi
++  [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
+ fi
+ if [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && \
+    [ -x /usr/local/lib/ment2k/office-splash ]; then
+diff --git a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
+index 4f577c5..c97e26d 100644
+--- a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
++++ b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
+@@ -41,8 +41,12 @@ menu:not(.ment2k-menu) menuitem image {
+   opacity: 1; min-width: 16px; min-height: 16px; padding: 0;
+   margin: 0 -5px 0 -17px; }   /* GtkModelMenuItem puts 6 px between picture and text */
+ /* Win2K draws nothing for an unchecked menu item (LibreOffice marks toggle commands such as
+-   Print Preview checkable); a checked one keeps its check mark. */
+-menu menuitem check:not(:checked) { opacity: 0; }
++   Print Preview or Find checkable); a checked one keeps its check mark. GTK ignores opacity on
++   the check node, so the picture itself is taken away (the 16 px space stays, so labels and
++   menu pictures keep their place). */
++menu menuitem check:not(:checked),
++menu menuitem check:disabled:not(:checked) {
++  -gtk-icon-source: none; background: none; border-color: transparent; box-shadow: none; }
+ 
+ /* Office 2000 toolbar separators: an etched 2 px line (grey left, white right). LibreOffice's
+    gtk3 backend paints "toolbar separator" with its min-width over 80 % of the toolbar height. */

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Network and Dial-up Connections
+Comment=Connects to other computers, networks, and the Internet.
+Icon=ment2k-ncpa-folder
+Exec=ment2k-ncpa
+Terminal=false
+StartupNotify=true

@@ -1,0 +1,123 @@
+# source(file:resID from icons_win2k_sp4_en)	context	Windows 2000 name	freedesktop / app icon names (space separated)
+# ---- Desktop / places ----
+explorer.exe:100	places	My Computer	computer computer-symbolic drive-harddisk-root
+mydocs.dll:100	places	My Documents	user-home folder-documents user-home-symbolic folder-documents-symbolic
+mydocs.dll:101	places	My Pictures	folder-pictures folder-images
+shell32.dll:35	places	Desktop (Show Desktop)	user-desktop desktop org.xfce.panel.showdesktop org.xfce.xfdesktop
+shell32.dll:32	places	Recycle Bin (empty)	user-trash trashcan_empty user-trash-symbolic
+shell32.dll:33	places	Recycle Bin (full)	user-trash-full trashcan_full
+shell32.dll:18	places	My Network Places	network-workgroup network network-workgroup-symbolic gnome-fs-network
+shell32.dll:16	places	Computer (on the network)	network-server
+shell32.dll:175	places	Network folder / Web Folders	folder-remote folder-remote-symbolic
+shell32.dll:10	places	Map Network Drive	org.xfce.gigolo
+shell32.dll:4	places	Folder (closed)	folder inode-directory folder-symbolic org.xfce.panel.directorymenu gnome-fs-directory
+shell32.dll:5	places	Folder (open)	folder-open folder-drag-accept folder-visiting gnome-fs-directory-accept
+shell32.dll:173	places	Favorites folder	user-bookmarks folder-saved-search
+shell32.dll:21	places	Start menu: Documents	document-open-recent folder-recent
+shell32.dll:20	categories	Start menu: Programs (program group)	applications-accessories applications-development applications-education applications-engineering applications-games applications-graphics applications-internet applications-multimedia applications-office applications-other applications-science applications-system applications-system-symbolic applications-utilities applications-electronics applications-astronomy applications-boardgames applications-cardgames applications-debugging sgt-launcher
+shell32.dll:22	categories	Start menu: Settings	preferences-desktop preferences-desktop-personal preferences-other preferences-system-hardware
+shell32.dll:137	apps	Control Panel	preferences-system org.xfce.settings.manager xfce4-settings-manager gnome-control-center
+main.cpl:500	categories	Administrative Tools	applications-administration preferences-system-administration
+# ---- Start menu / session actions ----
+user32.dll:105	places	Windows logo (Start button)	start-here start-here-symbolic org.xfce.panel.applicationsmenu org.xfce.panel.whiskermenu xfce4-whiskermenu distributor-logo org.xfce.about
+shell32.dll:40	apps	Taskbar & Start Menu	org.xfce.panel org.xfce.PanelProfiles org.xfce.panel.tasklist menulibre xfce4-panel org.xfce.panel.systray
+shell32.dll:23	actions	Start menu: Search	system-search system-search-symbolic org.xfce.catfish catfish edit-find
+shell32.dll:25	actions	Start menu: Run...	system-run system-run-symbolic org.xfce.appfinder xfce4-appfinder
+shell32.dll:24	apps	Start menu: Help	help-browser help-contents help-faq org.gnome.Yelp yelp help-browser-symbolic
+shell32.dll:45	actions	Start menu: Log Off	system-log-out system-log-out-symbolic xfsm-logout system-switch-user
+shell32.dll:28	actions	Start menu: Shut Down	system-shutdown system-shutdown-symbolic system-reboot xfsm-shutdown xfsm-reboot org.xfce.panel.actions application-exit
+shell32.dll:26	actions	Stand by (suspend)	system-suspend system-hibernate xfsm-suspend xfsm-hibernate
+shell32.dll:48	actions	Lock (Lock Computer)	system-lock-screen system-lock-screen-symbolic xfsm-lock changes-prevent
+shell32.dll:47	apps	Windows Update	system-software-update update-manager mintupdate software-update-available software-update-urgent update-notifier
+appwiz.cpl:1500	apps	Add/Remove Programs	system-software-install synaptic software-properties software-properties-gtk jockey livepatch org.gnome.Software
+appwiz.cpl:1504	apps	Add/Remove Programs: Set Program Access and Defaults (SP3)	org.xfce.settings.default-applications preferences-desktop-default-applications
+# ---- Control Panel applets -> xfce4-settings ----
+desk.cpl:100	apps	Display	preferences-desktop-display org.xfce.settings.display video-display xfce4-display-settings
+desk.cpl:40	apps	Display (Appearance)	org.xfce.settings.appearance preferences-desktop-theme preferences-desktop-wallpaper preferences-desktop-screensaver org.xfce.ScreenSaver org.xfce.xfwm4 org.xfce.xfwm4-tweaks preferences-system-windows
+main.cpl:100	devices	Mouse	input-mouse org.xfce.settings.mouse preferences-desktop-peripherals input-touchpad
+main.cpl:200	devices	Keyboard	input-keyboard org.xfce.settings.keyboard preferences-desktop-keyboard preferences-desktop-keyboard-shortcuts org.xfce.panel.xkb
+access.cpl:110	apps	Accessibility Options	preferences-desktop-accessibility org.xfce.settings.accessibility
+intl.cpl:200	apps	Regional Options	preferences-desktop-locale gnome-language-selector
+timedate.cpl:200	apps	Date/Time	preferences-system-time time-admin org.xfce.panel.clock
+powercfg.cpl:202	apps	Power Options	preferences-system-power org.xfce.powermanager xfce4-power-manager-settings
+ncpa.cpl:1001	apps	Network and Dial-up Connections	preferences-system-network nm-connection-editor network-manager
+netplwiz.dll:102	apps	Users and Passwords	system-users config-users users-admin
+netplwiz.dll:112	apps	User (Users and Passwords)	mugshot avatar-default
+main.cpl:400	places	Fonts folder	preferences-desktop-font
+shell32.dll:156	mimetypes	TrueType font file	font-x-generic application-x-font-ttf font-ttf org.gnome.font-viewer
+hotplug.dll:100	apps	Unplug or Eject Hardware	org.xfce.volman
+regedit.exe:100	apps	Registry Editor	org.xfce.settings.editor dconf-editor
+icmui.dll:100	apps	Color profile (ICM)	org.xfce.settings.color preferences-color
+irprops.cpl:129	apps	Wireless Link	blueman bluetooth bluetooth-active preferences-system-bluetooth blueman-device
+sticpl.cpl:101	devices	Scanners and Cameras (scanner)	scanner org.gnome.SimpleScan simple-scan
+sticpl.cpl:104	devices	Scanners and Cameras (camera)	camera-photo camera-web
+joy.cpl:102	devices	Game Controllers	input-gaming
+telephon.cpl:100	devices	Phone and Modem Options	phone modem
+mycomput.dll:201	apps	Computer Management	org.gnome.DiskUtility gnome-disks
+cleanmgr.exe:104	apps	Disk Cleanup	org.gnome.baobab baobab
+# ---- Accessories / applications ----
+notepad.exe:2	apps	Notepad	accessories-text-editor text-editor org.xfce.mousepad gvim
+calc.exe:SC	apps	Calculator	accessories-calculator galculator org.gnome.Calculator
+charmap.exe:111	apps	Character Map	accessories-character-map gucharmap
+mspaint.exe:2	apps	Paint	image-viewer org.xfce.ristretto accessories-screenshot org.xfce.screenshooter
+cmd.exe:IDI_APPICON	apps	Command Prompt	utilities-terminal org.xfce.terminal org.xfce.terminalemulator org.xfce.terminal-settings mini.xterm xterm terminal
+shell32.dll:512	apps	Internet Explorer 5	web-browser internet-web-browser org.xfce.webbrowser firefox firefox-esr browser
+msimn.exe:2	apps	Outlook Express 5	internet-mail mail-client org.xfce.mailreader xfce-mail thunderbird evolution
+mplayer2.exe:110	apps	Windows Media Player 6.4	multimedia-video-player multimedia-audio-player org.xfce.parole org.gnome.Rhythmbox3 rhythmbox multimedia-player totem
+sndvol32.exe:300	apps	Volume Control	multimedia-volume-control xfce4-pulseaudio-plugin org.pulseaudio.pavucontrol pavucontrol
+taskmgr.exe:107	apps	Task Manager	utilities-system-monitor org.xfce.taskmanager org.xfce.panel.cpugraph org.xfce.panel.systemload gnome-system-monitor
+shell32.dll:46	apps	Windows Explorer (Search for Files and Folders)	system-file-manager org.xfce.thunar org.xfce.filemanager thunar
+winmine.exe:100	apps	Minesweeper	org.gnome.Mines sgt-mines gnome-mines
+sol.exe:500	apps	Solitaire	sgt-solo sgt-pegs
+freecell.exe:601	apps	FreeCell	aisleriot
+osk.exe:APP_OSK	apps	On-Screen Keyboard	onboard onboard-settings
+winchat.exe:PHONE1	apps	Chat	io.github.Hexchat hexchat
+clipbrd.exe:2	apps	ClipBook Viewer	xfce4-clipman-plugin xfce4-clipman
+shell32.dll:3	mimetypes	Application (program)	application-x-executable application-x-desktop org.xfce.panel.launcher exec application-x-ms-dos-executable
+shell32.dll:166	devices	CD drive with disc	stock_xfburn xfburn media-optical-burn
+user32.dll:100	apps	Application window	org.xfce.panel.windowmenu
+netshell.dll:190	status	Network connection activity	org.xfce.panel.netload
+# ---- Devices ----
+shell32.dll:9	devices	Hard disk drive	drive-harddisk drive-harddisk-system drive-harddisk-usb drive-harddisk-symbolic
+shell32.dll:8	devices	Removable disk	drive-removable-media drive-removable-media-usb media-removable media-flash media-zip drive-removable-media-symbolic
+shell32.dll:7	devices	3.5" floppy	media-floppy
+shell32.dll:12	devices	CD-ROM drive	drive-optical media-optical media-optical-dvd media-optical-symbolic drive-optical-symbolic
+shell32.dll:41	devices	Audio CD	media-optical-cd-audio
+shell32.dll:17	devices	Printer	printer printer-symbolic
+shell32.dll:139	devices	Network printer	printer-network
+batt.dll:2	devices	Battery (device)	battery
+mmsys.cpl:3004	devices	Speakers (Sounds and Multimedia)	audio-speakers audio-card preferences-desktop-sound
+mmsys.cpl:4369	devices	Microphone	audio-input-microphone
+syssetup.dll:85	devices	Portable computer	computer-laptop
+setupapi.dll:9	devices	Network adapter	network-wired network-card
+# ---- Mime types ----
+shell32.dll:1	mimetypes	Unknown file type	unknown application-octet-stream inode-x-generic
+shell32.dll:152	mimetypes	Text Document	text-x-generic text-plain
+shell32.dll:153	mimetypes	Batch file	application-x-shellscript text-x-script
+shell32.dll:154	mimetypes	System file / DLL	application-x-sharedlib application-x-firmware application-x-addon
+mshtml.dll:2661	mimetypes	HTML document	text-html application-xhtml+xml
+mspaint.exe:3	mimetypes	Bitmap image	image-x-generic image-bmp
+mshtml.dll:2668	mimetypes	JPEG/GIF/PNG image (IE)	image-jpeg image-png image-gif
+mplay32.exe:12	mimetypes	Wave sound	audio-x-generic audio-x-wav audio-mpeg audio-x-vorbis+ogg audio-flac
+mplay32.exe:15	mimetypes	MIDI sequence	audio-midi audio-x-midi
+mplay32.exe:11	mimetypes	Video clip	video-x-generic video-mp4 video-x-msvideo video-webm
+wordpad.exe:154	mimetypes	WordPad document	x-office-document application-rtf application-msword
+cabview.dll:105	mimetypes	Cabinet file	application-zip application-x-compressed-tar application-x-archive application-x-7z-compressed application-x-rar engrampa
+# not 202_0: that one is the CD in the "browse for the installation source" list (user, 2026-12-22). 203_0 = icon 1 of msiexec.exe, the .msi file icon
+msi.dll:203_0	mimetypes	Windows Installer package	package-x-generic application-x-deb application-x-rpm application-vnd.debian.binary-package application-x-msi application-x-ms-installer
+# ---- Dialogs ----
+user32.dll:104	status	Information	dialog-information dialog-information-symbolic gtk-dialog-info
+user32.dll:101	status	Warning	dialog-warning dialog-warning-symbolic gtk-dialog-warning
+user32.dll:103	status	Error	dialog-error dialog-error-symbolic gtk-dialog-error
+user32.dll:102	status	Question	dialog-question dialog-question-symbolic gtk-dialog-question
+shell32.dll:194	status	Password / keys	dialog-password
+# ---- Tray (notification area) ----
+stobject.dll:230	status	Tray: Volume	audio-volume-high audio-volume-medium audio-volume-low audio-volume-high-symbolic audio-volume-medium-symbolic audio-volume-low-symbolic audio-volume-high-panel audio-volume-medium-panel audio-volume-low-panel audio-volume-low-zero audio-volume-low-zero-panel
+stobject.dll:231	status	Tray: Volume (muted)	audio-volume-muted audio-volume-off audio-volume-muted-symbolic audio-volume-off-symbolic audio-volume-muted-panel audio-volume-zero-panel audio-volume-muted-blocking-panel audio-volume-muted-blocked-panel
+stobject.dll:200	status	Tray: AC power (plug)	ac-adapter ac-adapter-symbolic xfpm-ac-adapter battery-full-charged battery-full-charged-symbolic battery-level-100-charged battery-level-100-charged-symbolic xfpm-battery-charged xfpm-primary-charged battery-charged
+powercfg.cpl:202	status	Power Options: plugged in, charging	battery-full-charging battery-good-charging battery-low-charging battery-caution-charging battery-empty-charging battery-full-charging-symbolic battery-good-charging-symbolic battery-low-charging-symbolic battery-caution-charging-symbolic battery-empty-charging-symbolic xfpm-battery-100-charging xfpm-battery-080-charging xfpm-battery-060-charging xfpm-battery-040-charging xfpm-battery-020-charging xfpm-battery-000-charging xfpm-primary-100-charging xfpm-primary-080-charging xfpm-primary-060-charging xfpm-primary-040-charging xfpm-primary-020-charging xfpm-primary-000-charging battery-level-100-charging battery-level-90-charging battery-level-80-charging battery-level-70-charging battery-level-60-charging battery-level-50-charging battery-level-40-charging battery-level-30-charging battery-level-20-charging battery-level-10-charging battery-level-0-charging battery-level-100-charging-symbolic battery-level-90-charging-symbolic battery-level-80-charging-symbolic battery-level-70-charging-symbolic battery-level-60-charging-symbolic battery-level-50-charging-symbolic battery-level-40-charging-symbolic battery-level-30-charging-symbolic battery-level-20-charging-symbolic battery-level-10-charging-symbolic battery-level-0-charging-symbolic
+netshell.dll:190	status	Tray: Network (sending + receiving)	network-transmit-receive network-transmit-receive-symbolic
+netshell.dll:191	status	Tray: Network (sending)	network-transmit network-transmit-symbolic
+netshell.dll:192	status	Tray: Network (receiving)	network-receive network-receive-symbolic
+netshell.dll:193	status	Tray: Network (connected, idle)	network-idle network-idle-symbolic network-wired-symbolic nm-device-wired nm-device-wired-secure nm-device-wired-autoip network-wired-activated network-wireless network-wireless-symbolic network-wireless-connected network-wireless-connected-symbolic network-wireless-encrypted network-wireless-encrypted-symbolic network-wireless-signal-none network-wireless-signal-weak network-wireless-signal-ok network-wireless-signal-good network-wireless-signal-excellent network-wireless-signal-none-symbolic network-wireless-signal-weak-symbolic network-wireless-signal-ok-symbolic network-wireless-signal-good-symbolic network-wireless-signal-excellent-symbolic network-wireless-signal-weak-secure-symbolic network-wireless-signal-ok-secure-symbolic network-wireless-signal-good-secure-symbolic network-wireless-signal-excellent-secure-symbolic nm-device-wireless nm-signal-00 nm-signal-0 nm-signal-25 nm-signal-50 nm-signal-75 nm-signal-90 nm-signal-100 nm-signal-00-secure nm-signal-0-secure nm-signal-25-secure nm-signal-50-secure nm-signal-75-secure nm-signal-90-secure nm-signal-100-secure nm-signal-00-symbolic nm-signal-25-symbolic nm-signal-50-symbolic nm-signal-75-symbolic nm-signal-90-symbolic nm-signal-100-symbolic network-wireless-connected-00 network-wireless-connected-25 network-wireless-connected-50 network-wireless-connected-75 network-wireless-connected-100 network-vpn network-vpn-symbolic nm-vpn-active-lock nm-vpn-lock
+netshell.dll:195	status	Tray: Network cable unplugged / disconnected	network-offline network-offline-symbolic network-error network-error-symbolic network-wired-disconnected network-wired-offline network-wired-offline-symbolic network-wired-disconnected-symbolic network-wireless-offline network-wireless-offline-symbolic network-wireless-disconnected network-wireless-disconnected-symbolic network-wireless-no-route network-wireless-no-route-symbolic network-wireless-hardware-disabled-symbolic nm-no-connection network-wireless-signal-none-secure-symbolic

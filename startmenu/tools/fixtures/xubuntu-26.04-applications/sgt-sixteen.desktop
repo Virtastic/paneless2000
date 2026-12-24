@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Sixteen
+Comment=Toroidal sliding block puzzle
+Exec=sgt-sixteen
+Icon=sgt-sixteen
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,357 @@
+#!/usr/bin/python3 -I
+# Add/Remove Programs provider: Windows programs installed in the user's Wine prefix.
+# Prints one JSON object per line (shared MENT2K arp.d interface):
+#   {"id","name","publisher","version","size_bytes","icon","install_date","uninstall":[argv],"change":[argv]|null}
+# Source: HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall (+ Wow6432Node), read straight
+# from the prefix's system.reg (no Wine process is started, so listing is instant and silent).
+# Uninstall runs Wine's own uninstaller with the key (it runs UninstallString, or msiexec /x for MSI).
+import glob, json, os, re, struct, sys, time, datetime, hashlib
+
+PFX = os.path.realpath(os.environ.get('MENT2K_WINEPREFIX') or os.environ.get('WINEPREFIX')
+                       or os.path.expanduser('~/.wine'))
+RUN = '/usr/lib/ment2k/wine/ment2k-wine'
+CACHE = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'ment2k', 'arp-wine-icons')
+ROOTS = (r'software\microsoft\windows\currentversion\uninstall',
+         r'software\wow6432node\microsoft\windows\currentversion\uninstall')
+
+
+# ------------------------------------------------------------------ registry file
+def unescape(s):
+    out, i = [], 0
+    while i < len(s):
+        c = s[i]
+        if c == '\\' and i + 1 < len(s):
+            n = s[i + 1]
+            if n == 'x':
+                m = re.match(r'[0-9a-fA-F]{1,4}', s[i + 2:])
+                if m:
+                    out.append(chr(int(m.group(0), 16)))
+                    i += 2 + len(m.group(0))
+                    continue
+            out.append({'n': '\n', 'r': '\r', 't': '\t', '0': '\0'}.get(n, n))
+            i += 2
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+def parse_value(raw):
+    if raw.startswith('"'):
+        return unescape(raw[1:-1] if raw.endswith('"') else raw[1:])
+    m = re.match(r'str\(\d\):"(.*)"$', raw)
+    if m:
+        return unescape(m.group(1))
+    if raw.startswith('dword:'):
+        try:
+            return int(raw[6:], 16)
+        except ValueError:
+            return None
+    return None
+
+
+def read_keys(path):
+    """{lower key path: (key path, {value name lower: value}, mtime)} for the Uninstall subkeys."""
+    keys, cur, vals, t = {}, None, None, None
+    try:
+        f = open(path, encoding='utf-8', errors='replace')
+    except OSError:
+        return keys
+    with f:
+        pending = ''
+        for line in f:
+            line = line.rstrip('\n')
+            if pending:
+                line = pending + line.lstrip()
+                pending = ''
+            if line.endswith('\\') and not line.startswith('['):
+                pending = line[:-1]
+                continue
+            if line.startswith('['):
+                m = re.match(r'\[(.*)\]\s*(\d+)?', line)
+                name = unescape(m.group(1)) if m else ''
+                low = name.lower()
+                cur = None
+                for r in ROOTS:
+                    if low.startswith(r + '\\') and '\\' not in low[len(r) + 1:]:
+                        cur = name
+                        vals = {}
+                        t = int(m.group(2)) if m and m.group(2) else None
+                        keys[low] = (name, vals, t)
+                continue
+            if cur is None:
+                continue
+            if line.startswith('#time='):
+                try:   # FILETIME (100 ns since 1601) of the key's last write
+                    keys[cur.lower()] = (cur, vals, int(line[6:], 16) // 10000000 - 11644473600)
+                except ValueError:
+                    pass
+                continue
+            m = re.match(r'^("(?:[^"\\]|\\.)*"|@)=(.*)$', line)
+            if m:
+                n = '' if m.group(1) == '@' else unescape(m.group(1)[1:-1])
+                vals[n.lower()] = parse_value(m.group(2))
+    return keys
+
+
+# ------------------------------------------------------------------ paths
+def win_to_unix(w):
+    m = re.match(r'^([A-Za-z]):[\\/]*(.*)$', w or '')
+    if not m:
+        return None
+    cur = os.path.realpath(os.path.join(PFX, 'dosdevices', m.group(1).lower() + ':'))
+    for part in [p for p in re.split(r'[\\/]+', m.group(2)) if p]:
+        nxt = os.path.join(cur, part)
+        if not os.path.exists(nxt):
+            try:
+                hit = [n for n in os.listdir(cur) if n.lower() == part.lower()]
+            except OSError:
+                hit = []
+            nxt = os.path.join(cur, hit[0]) if hit else nxt
+        cur = nxt
+    return cur
+
+
+def split_cmdline(s):
+    """Windows command line -> argv (quotes group, backslashes literal)."""
+    out, cur, q, has = [], '', False, False
+    for c in (s or '').strip():
+        if c == '"':
+            q, has = not q, True
+        elif c in ' \t' and not q:
+            if cur or has:
+                out.append(cur)
+            cur, has = '', False
+        else:
+            cur += c
+    if cur or has:
+        out.append(cur)
+    return out
+
+
+def du(path):
+    total = 0
+    for root, dirs, files in os.walk(path):
+        for n in files:
+            try:
+                total += os.lstat(os.path.join(root, n)).st_size
+            except OSError:
+                pass
+    return total
+
+
+# ------------------------------------------------------------------ icons
+def pe_icon(path, index=0):
+    """Largest image of the index-th RT_GROUP_ICON of a PE file, as .ico bytes (or None)."""
+    with open(path, 'rb') as f:
+        d = f.read()
+    if d[:2] != b'MZ':
+        return None
+    pe = struct.unpack_from('<I', d, 0x3c)[0]
+    if d[pe:pe + 4] != b'PE\0\0':
+        return None
+    nsec = struct.unpack_from('<H', d, pe + 6)[0]
+    optsz = struct.unpack_from('<H', d, pe + 20)[0]
+    opt = pe + 24
+    magic = struct.unpack_from('<H', d, opt)[0]
+    ddir = opt + (96 if magic == 0x10b else 112)
+    rva, size = struct.unpack_from('<II', d, ddir + 2 * 8)
+    if not rva:
+        return None
+    secs = []
+    for i in range(nsec):
+        s = opt + optsz + i * 40
+        vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', d, s + 8)
+        secs.append((vaddr, max(vsize, rsize), raddr))
+
+    def off(r):
+        for va, sz, ra in secs:
+            if va <= r < va + sz:
+                return r - va + ra
+        return None
+    base = off(rva)
+    if base is None:
+        return None
+
+    def entries(o):
+        named, ids = struct.unpack_from('<HH', d, o + 12)
+        for i in range(named + ids):
+            name, ptr = struct.unpack_from('<II', d, o + 16 + i * 8)
+            yield name, ptr
+
+    def leaf(ptr):
+        while ptr & 0x80000000:
+            ptr = next(entries(base + (ptr & 0x7fffffff)))[1]
+        drva, dsz = struct.unpack_from('<II', d, base + ptr)
+        o = off(drva)
+        return d[o:o + dsz] if o is not None else None
+    types = dict(entries(base))
+    if 14 not in types or 3 not in types:
+        return None
+    groups = list(entries(base + (types[14] & 0x7fffffff)))
+    if not groups:
+        return None
+    grp = leaf(groups[min(index, len(groups) - 1)][1] if index >= 0 else groups[0][1])
+    icons = {name: ptr for name, ptr in entries(base + (types[3] & 0x7fffffff))}
+    if not grp:
+        return None
+    count = struct.unpack_from('<H', grp, 4)[0]
+    best = None
+    for i in range(count):
+        w, h, cc, r, planes, bpp, bsize, nid = struct.unpack_from('<BBBBHHIH', grp, 6 + i * 14)
+        key = ((w or 256), bpp)
+        if nid in icons and (best is None or key > best[0]):
+            best = (key, grp[6 + i * 14:6 + i * 14 + 12], nid)
+    if not best:
+        return None
+    img = leaf(icons[best[2]])
+    if not img:
+        return None
+    return struct.pack('<HHH', 0, 1, 1) + best[1] + struct.pack('<I', 22) + img
+
+
+def guess_folder(vals):
+    """Win2K's Add/Remove Programs guessed a program's folder from its name when the installer
+    gave no InstallLocation: C:\\Program Files\\<name> or <publisher>\\<name>."""
+    pf = os.path.join(PFX, 'drive_c', 'Program Files')
+    name, pub = (vals.get('displayname') or '').strip(), (vals.get('publisher') or '').strip()
+    for rel in (name, os.path.join(pub, name) if pub else None, pub or None):
+        if not rel:
+            continue
+        p = os.path.join(pf, rel)
+        if os.path.isdir(p) and not os.path.islink(p):
+            return p
+    return None
+
+
+def menu_icon(vals):
+    """Icon of the program's own Start menu shortcut (already extracted by Wine's menu builder)."""
+    d = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'),
+                     'applications', 'wine', 'Programs', (vals.get('displayname') or '').strip())
+    for f in sorted(glob.glob(os.path.join(glob.escape(d), '*.desktop'))):
+        if os.path.basename(f).lower().startswith('uninstall'):
+            continue
+        try:
+            m = re.search(r'^Icon=(.+)$', open(f, encoding='utf-8').read(), re.M)
+        except OSError:
+            m = None
+        if m:
+            for size in ('48x48', '32x32', '256x256', '16x16'):
+                hit = os.path.expanduser('~/.local/share/icons/hicolor/%s/apps/%s.png' % (size, m.group(1).strip()))
+                if os.path.exists(hit):
+                    return hit
+    return None
+
+
+def icon_for(key, vals):
+    spec = vals.get('displayicon') or ''
+    if not spec and vals.get('windowsinstaller') == 1:
+        # Wine's msi does not write DisplayIcon; the ARPPRODUCTICON it cached is here
+        hits = sorted(glob.glob(os.path.join(PFX, 'drive_c', 'windows', 'Installer', glob.escape(key), '*')))
+        hits = [h for h in hits if h.lower().endswith(('.ico', '.exe', '.dll'))]
+        if hits:
+            spec = 'C:\\windows\\Installer\\%s\\%s' % (key, os.path.basename(hits[0]))
+    idx = 0
+    m = re.match(r'^"?(.*?)"?(?:,(-?\d+))?$', spec.strip())
+    if m:
+        spec, idx = m.group(1), int(m.group(2) or 0)
+    p = win_to_unix(spec) if spec else None
+    if p and os.path.isfile(p):
+        os.makedirs(CACHE, exist_ok=True)
+        st = os.stat(p)
+        out = os.path.join(CACHE, hashlib.sha1(('%s|%d|%d|%d' % (p, idx, st.st_size, st.st_mtime)).encode()).hexdigest() + '.png')
+        if os.path.exists(out):
+            return out
+        try:
+            from PIL import Image
+            import io
+            data = open(p, 'rb').read() if p.lower().endswith('.ico') else pe_icon(p, idx)
+            if data:
+                im = Image.open(io.BytesIO(data))
+                if hasattr(im, 'ico'):
+                    im = im.ico.getimage(max(im.ico.sizes()))
+                im.convert('RGBA').save(out)
+                return out
+        except Exception:
+            pass
+        # the icon Wine's menu builder already extracted for a shortcut to this program
+        stem = os.path.splitext(os.path.basename(p))[0]
+        for size in ('48x48', '32x32', '256x256', '16x16'):
+            hits = glob.glob(os.path.expanduser('~/.local/share/icons/hicolor/%s/apps/*_%s.0.png' % (size, stem)))
+            if hits:
+                return hits[0]
+    return menu_icon(vals) or 'application-x-executable'
+
+
+# ------------------------------------------------------------------ main
+def is_wine_part(name, vals):
+    """Wine's own Mono and Gecko packages: part of Windows here, never listed (Win2K listed no
+    'Wine' anything; the .NET Framework only appeared once the user installed it)."""
+    pub = vals.get('publisher') if isinstance(vals.get('publisher'), str) else ''
+    return pub.strip().lower() in ('the wine project', 'winehq', 'wine') or \
+        re.match(r'(?i)^wine (mono|gecko)\b', name.strip()) is not None
+
+
+def main():
+    keys = read_keys(os.path.join(PFX, 'system.reg'))
+    seen = set()
+    for low, (path, vals, mtime) in sorted(keys.items()):
+        name = vals.get('displayname')
+        if not isinstance(name, str) or not name.strip():
+            continue
+        if vals.get('systemcomponent') == 1 or vals.get('parentkeyname'):
+            continue
+        if is_wine_part(name, vals):
+            continue
+        key = path.rsplit('\\', 1)[1]
+        if key.lower() in seen:
+            continue
+        seen.add(key.lower())
+        msi = vals.get('windowsinstaller') == 1
+        if not msi and not vals.get('uninstallstring'):
+            continue
+        size = vals.get('estimatedsize')
+        size = size * 1024 if isinstance(size, int) and size > 0 else None
+        if size is None:
+            loc = win_to_unix(vals.get('installlocation') or '')
+            if not loc:
+                exe = split_cmdline(vals.get('uninstallstring') or '')
+                loc = os.path.dirname(win_to_unix(exe[0]) or '') if exe else None
+            pf = os.path.join(PFX, 'drive_c', 'program files').lower()
+            if not (loc and os.path.isdir(loc) and os.path.realpath(loc).lower().startswith(pf + '/')):
+                loc = guess_folder(vals)
+            if loc:
+                size = du(loc)
+        date = vals.get('installdate')
+        if isinstance(date, str) and re.match(r'^\d{8}$', date):
+            date = '%s-%s-%s' % (date[:4], date[4:6], date[6:])
+        elif mtime:
+            date = datetime.date.fromtimestamp(mtime).isoformat()
+        else:
+            date = None
+        change = None
+        if not vals.get('nomodify'):
+            if msi:
+                change = [RUN, 'run', 'msiexec', '/i', key]
+            elif vals.get('modifypath'):
+                argv = split_cmdline(vals['modifypath'])
+                if argv:
+                    change = [RUN, 'run'] + argv
+        print(json.dumps({
+            'id': 'wine:' + key,
+            'name': name.strip(),
+            'publisher': vals.get('publisher') or '',
+            'version': vals.get('displayversion') or '',
+            'size_bytes': size,
+            'icon': icon_for(key, vals),
+            'install_date': date,
+            'uninstall': [RUN, 'run', 'uninstaller', '--remove', key],
+            'change': change,
+        }, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except BrokenPipeError:
+        pass

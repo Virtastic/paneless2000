@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Inertia
+Comment=Gem-collecting puzzle
+Exec=sgt-inertia
+Icon=sgt-inertia
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

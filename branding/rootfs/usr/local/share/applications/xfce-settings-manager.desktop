@@ -1,0 +1,11 @@
+# MENT2K branding override of /usr/share/applications/xfce-settings-manager.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Name=Control Panel
+Comment=Provides options for you to customize your computer
+Exec=xfce4-settings-manager
+Icon=preferences-system
+Terminal=false
+Type=Application
+Categories=X-XFCE;Settings;DesktopSettings;
+OnlyShowIn=XFCE;
+X-XfceSettingsManagerHidden=true

@@ -1,0 +1,50 @@
+Test VM account (throwaway, QA VM only, disk deleted at end): user "test", password "qa2000test", host "ment2k-qa"
+
+QA INSTALL - FINAL ISO end-to-end (xubuntu-26.04.1-ment2k-pixelbook-amd64.iso, 2026-12-22 02:54)
+VM: own QEMU/KVM q35, 4 vCPU, 4 GB, OVMF (private VARS), -vga std 1280x800, usb-tablet, user net, VNC :9,
+QMP/9p under /var/tmp/ment2k-qa-install. Main VM untouched, no host disks touched. 40G disk deleted at the end.
+Tooling: launch.sh (CDROM=0 boots the disk), q/qmp.py, s, g (9p agent), app.
+
+RESULT: install works, installed system boots and is clean. Games installer: 26/28 OK on first run,
+2 failed (Half-Life, CS 1.6) - fixed by patch 03. Start menu showed NO genre folders - fixed by patch 04/05.
+
+1. INSTALL (shots 10-29): "Windows 2000 Setup" icon -> Win2K welcome wizard -> installer (not maximized, 970x690
+   window at 1280x800). Erase disk on vda, user test. ~14 min incl. unattended-upgrades (106 pkgs) step.
+   Non-Win2K branding seen (expected per installer/INTEGRATION.md unless noted):
+   - window title "Welcome to Xubuntu", "How would you like to install Xubuntu?", "Erase disk and Install Xubuntu",
+     done page "Xubuntu 26.04.1 LTS is installed and ready to use", progress header "Xubuntu 26.04.1 LTS" (snap strings)
+   - review page: orange Ubuntu circle logo beside "Xubuntu 26.04.1 LTS vda2"
+   - "An update is available for the installer" page with the Ubuntu raccoon mascot  -> PATCH 02 (verified)
+   - Applications page offers "Xubuntu Minimal" (would install without MENT2K); MENT2K is the default - ok
+   - re-install case: existing MENT2K install is detected as "Ubuntu 26.04.1 LTS" (os-prober; shot 92)
+   - BUG: the 4 Win2K slides are BLANK during install (shots 24/25) -> PATCH 01 (verified: shot 94;
+     A/B test on one install: width:100% blank, px sizes via CSS / attrs / inline style all render, shots 95-97)
+   - Welcome wizard has no Cancel button next to Back/Next (real Win2K Setup Wizard has Cancel) - not patched
+2. INSTALLED SYSTEM: NTLDR menu (Windows 2000 Professional + UEFI Firmware Settings, 30 s) shot 41; splash shot 43
+   (one garbage frame at mode switch, 42-boot-splash-1, QEMU std-vga artefact); Log On to Windows shot 44
+   (compare-logon.png: matches); first login shot 47: icons, taskbar, Getting Started, "106 Updates Available"
+   balloon; Start menu with icons shot 50/51. xsettings for NEW user: Theme MENT2K, icons Win2K, sound theme
+   Windows2000, marco; applied-v1 marker present. systemctl --failed: none (system+user). journal: no ordering
+   cycles. CPU 99.6% idle. journal -p err: only gkr-pam/obexd noise. Network tray icon appears ~1 min after login.
+   Shut Down dialog shot 80 -> "Please wait... Windows is shutting down" -> powered off in ~6-8 s (shots 81).
+3. GAMES (logs/games-install.log; ~10 min, 3.5 GB flatpak): wine+wine32:i386+gamescope+winetricks ok, steam-installer ok.
+   OK (26): aoe2 starcraft warcraft3 ra2 warcraft2(Wargus 3.3.3 AppImage) redalert(OpenRA) simcity2000(dosbox-x)
+   simcity3000 simcity4 rct2 caesar3 thesims dk2 homm3 smac civ2 civ3 xcom(OXCE 2026_09_19) diablo diablo2 bg2
+   fallout2(ce v1.3.0) morrowind deusex quake3 doom  (+pinball built from source)
+   FAILED (2): halflife, cs16 - steam is /usr/games/steam, sudo secure_path lacks /usr/games -> PATCH 03 (verified)
+   Start menu: Programs > Games had NO genre folders/game entries, only raw engine launchers (shot 61)
+     -> PATCH 04 (+05 for engine ids). Verified: shots 62-64.
+   ~/Games/<Genre> + Desktop\Games shortcut OK with original icons (shots 65/66); 7 games use the generic icon until
+   import (starcraft, warcraft2/3, simcity2000, civ2, diablo, diablo2 - documented in games/icons/SOURCES.md).
+   Missing-data prompt OK (shot 67), but BLANK text for games in genres with "&" -> PATCH 06 (verified shot 69).
+   Doom free version runs (shot 70); OpenRA starts its content installer (shot 71); Pinball CD prompt (shot 72).
+   Not tested: actual import of game data (no data by design), Wine game launch, Steam first start.
+
+PATCHES (qa/install/patches, each and all together `patch -p1 --dry-run` clean)
+ 01-installer-slides-blank-explicit-px-size.diff   install slides blank (flutter_html can't size width:100% img)
+ 02-installer-hide-refresh-page.diff               hide installer self-update page (raccoon mascot)
+ 03-games-steam-not-found-under-sudo.diff          add /usr/games to PATH -> Half-Life, CS 1.6 install OK
+ 04-startmenu-games-genre-folders-missing.diff     Start menu honours X-MENT2K-StartMenu, Game Engines folder,
+                                                   hides yad Icon Browser / ImageMagick / Winetricks clutter
+ 05-games-engine-launcher-ids.diff                 real 26.04/Flathub engine .desktop ids for Game Engines folder
+ 06-games-dialog-text-blank-ampersand.diff         escape & < > for yad/zenity markup in game dialogs

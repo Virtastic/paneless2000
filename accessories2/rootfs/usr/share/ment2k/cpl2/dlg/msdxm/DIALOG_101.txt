@@ -1,0 +1,11 @@
+DIALOG 0,0 262x182 style=90c000d0 title='Windows Media Player Error' font=MS Shell Dlg 8
+  STATIC             id=4294967295   13,  15   20x20   style=50000003 ex=00000000 '#32515'
+  STATIC             id=4294967295   13,  65   20x20   style=50000003 ex=00000000 '#141'
+  BUTTON             id=322           5,  55  250x45   style=50000007 ex=00000000 'Tip'
+  EDIT               id=283          45,  15  140x25   style=50000804 ex=00000000 ''
+  BUTTON             id=255         200,  10   50x15   style=50010001 ex=00000000 'Close'
+  BUTTON             id=282         200,  30   50x15   style=50010000 ex=00000000 '&Advanced >>'
+  BUTTON             id=289         200,  70   50x15   style=50010000 ex=00000000 '&More Help...'
+  STATIC             id=405          45,  65  140x25   style=50020000 ex=00000000 '#293'
+  EDIT               id=254           4, 104  252x76   style=50a10804 ex=00000000 ''
+  STATIC             id=406         208,   4   46x8    style=40020000 ex=00000000 'Height Check!'

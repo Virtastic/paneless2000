@@ -1,0 +1,56 @@
+--- a/sc/source/ui/app/inputwin.cxx
++++ b/sc/source/ui/app/inputwin.cxx
+@@ -196,10 +196,11 @@
+     // sigma and equal buttons
+     if (!bIsLOKMobilePhone)
+     {
++        // MENT2K: Excel 2000 order is [X][check][=]
+         InsertItem      (SID_INPUT_SUM,      Image(StockImage::Yes, RID_BMP_INPUT_SUM), ToolBoxItemBits::DROPDOWN, 3);
+-        InsertItem      (SID_INPUT_EQUAL,    Image(StockImage::Yes, RID_BMP_INPUT_EQUAL), ToolBoxItemBits::NONE, 4);
+-        InsertItem      (SID_INPUT_CANCEL,   Image(StockImage::Yes, RID_BMP_INPUT_CANCEL), ToolBoxItemBits::NONE, 5);
+-        InsertItem      (SID_INPUT_OK,       Image(StockImage::Yes, RID_BMP_INPUT_OK), ToolBoxItemBits::NONE, 6);
++        InsertItem      (SID_INPUT_CANCEL,   Image(StockImage::Yes, RID_BMP_INPUT_CANCEL), ToolBoxItemBits::NONE, 4);
++        InsertItem      (SID_INPUT_OK,       Image(StockImage::Yes, RID_BMP_INPUT_OK), ToolBoxItemBits::NONE, 5);
++        InsertItem      (SID_INPUT_EQUAL,    Image(StockImage::Yes, RID_BMP_INPUT_EQUAL), ToolBoxItemBits::NONE, 6);
+     }
+ 
+     InsertWindow    (ToolBoxItemId(7), mxTextWindow.get(), ToolBoxItemBits::NONE, 7);
+@@ -241,6 +242,10 @@
+         HideItem( SID_INPUT_OK );
+ 
+         mnStandardItemHeight = GetItemRect(SID_INPUT_SUM).GetHeight();
++        // MENT2K: Excel 2000 has no Function Wizard / AutoSum buttons on the formula bar
++        HideItem( SID_INPUT_SUM );
++        if (!comphelper::LibreOfficeKit::isActive())
++            HideItem( SID_INPUT_FUNCTION );
+     }
+ 
+     SetHelpId( HID_SC_INPUTWIN ); // For the whole input row
+@@ -579,9 +584,8 @@
+         return;
+ 
+     EnableItem  ( SID_INPUT_SUM,   false );
+-    EnableItem  ( SID_INPUT_EQUAL, false );
+     HideItem    ( SID_INPUT_SUM );
+-    HideItem    ( SID_INPUT_EQUAL );
++    // MENT2K: "=" stays visible next to X / check while editing (Excel 2000)
+ 
+     ShowItem    ( SID_INPUT_CANCEL, true );
+     ShowItem    ( SID_INPUT_OK,     true );
+@@ -605,7 +609,7 @@
+     HideItem    ( SID_INPUT_CANCEL );
+     HideItem    ( SID_INPUT_OK );
+ 
+-    ShowItem    ( SID_INPUT_SUM,    true );
++    // MENT2K: AutoSum stays hidden (Excel 2000 formula bar)
+     ShowItem    ( SID_INPUT_EQUAL,  true );
+     EnableItem  ( SID_INPUT_SUM,    true );
+     EnableItem  ( SID_INPUT_EQUAL,  true );
+@@ -693,6 +697,7 @@
+     EnableItem( SID_INPUT_FUNCTION,                                   bEnable );
+     EnableItem( bIsOkCancelMode ? SID_INPUT_CANCEL : SID_INPUT_SUM,   bEnable );
+     EnableItem( bIsOkCancelMode ? SID_INPUT_OK     : SID_INPUT_EQUAL, bEnable );
++    EnableItem( SID_INPUT_EQUAL, bEnable ); // MENT2K: "=" also usable while editing
+ //  Invalidate();
+ }
+ 

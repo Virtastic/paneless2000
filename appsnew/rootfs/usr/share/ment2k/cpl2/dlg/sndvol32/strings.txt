@@ -1,0 +1,35 @@
+201 Volume Control for %s
+202 Volume
+203 Volume Control
+204 Master
+205 Volume
+206 Recording
+207 Undefined
+208 Digital
+209 Line
+210 Monitor
+211 Speakers
+212 Headphones
+213 Telephone
+214 Audio Input
+215 Voice Input
+217 Microphone
+218 MIDI Music
+219 Compact Disc
+220 PC Speaker
+221 Audio Output
+222 Auxiliary
+223 Analog
+224 Sound Blaster
+225 Audio
+226 Audio
+227 There are no active mixer devices available. You may install mixer devices from the Add/Remove Hardware Wizard in the Control Panel.\n\nThis application will now exit.
+228 sndvol32.hlp
+229 Other System Volume Controls
+230 &Select
+231 There is a problem with your sound hardware. You may install mixer devices from the Add/Remove Hardware Wizard in the Control Panel.
+232 0=rtl
+233 Advanced Controls for %s
+234 &1  %s
+235 &2  %s
+236 sndvol32.chm

@@ -1,0 +1,15 @@
+--- a/linuxapps/rootfs/etc/xdg/xfce-mimeapps.list	2026-12-22 18:34:17.226856136 -0500
++++ b/linuxapps/rootfs/etc/xdg/xfce-mimeapps.list	2026-12-23 01:31:17.177150285 -0500
+@@ -2,6 +2,12 @@
+ # the user's own choices (Open With > Always use, ~/.config/mimeapps.list) still win over it.
+ # Only types owned by nobody else are listed: Office documents, .exe/.msi, packages, HTML and mail stay in their own lists.
+ [Default Applications]
++# rare types: Windows Media Player, Word and Notepad, not the programs behind them (qa/round7 scan-events)
++text/x-google-video-pointer=ment2k-mplayer2.desktop
++application/vnd.adobe.flash.movie=ment2k-mplayer2.desktop
++application/x-mif=msoffice-winword.desktop
++application/x-kword=msoffice-winword.desktop
++application/x-applix-word=msoffice-winword.desktop
+ # Text files: Notepad (its entry keeps the file name org.xfce.mousepad.desktop)
+ text/plain=org.xfce.mousepad.desktop
+ # Pictures: Imaging. Paint keeps .bmp

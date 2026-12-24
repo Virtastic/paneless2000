@@ -1,0 +1,10 @@
+#!/bin/sh
+# mont OUT x0,y0,x1,y1 cols files...
+exec /tmp/ment2k-scratch/venv/bin/python -I -c "
+import sys
+from PIL import Image
+out,box,cols=sys.argv[1],tuple(map(int,sys.argv[2].split(','))),int(sys.argv[3]); fs=sys.argv[4:]
+ims=[Image.open(f).convert('RGB').crop(box) for f in fs]; w,h=ims[0].size; rows=(len(ims)+cols-1)//cols
+W=Image.new('RGB',(w*cols+4*(cols-1),h*rows+4*(rows-1)),(255,0,255))
+for i,im in enumerate(ims): W.paste(im,((i%cols)*(w+4),(i//cols)*(h+4)))
+W.save(out); print(out,W.size)" "$@"

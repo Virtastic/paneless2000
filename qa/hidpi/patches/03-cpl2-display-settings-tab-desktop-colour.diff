@@ -1,0 +1,13 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py	2026-12-22 05:36:37.876792297 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py	2026-12-22 05:36:37.892534729 -0500
+@@ -59,7 +59,9 @@
+ 
+ def desktop_color(key):
+     rgba = xfq('xfce4-desktop', key.replace('last-image', 'rgba1'), '')
+-    nums = re.findall(r'[\d.]+', rgba)
++    # xfconf-query prints "Value is an array with 4 items:" first: only take the decimals,
++    # or that 4 becomes red = 1020 (pink Settings preview + ValueError in its mini desktop)
++    nums = re.findall(r'\d*\.\d+', rgba)
+     if len(nums) >= 3:
+         return tuple(int(float(x) * 255) for x in nums[:3])
+     return DESK_BLUE

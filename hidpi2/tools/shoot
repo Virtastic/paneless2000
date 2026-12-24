@@ -1,0 +1,10 @@
+#!/bin/bash
+# restart the 2x session, force 2400x1600, open notepad at 200,200, grab $1
+cd /var/tmp/ment2k-hidpi2
+WAIT=14 bin/restart
+DISP=:61 bin/run sh -c 'xrandr --newmode 2400x1600 0 2400 2400 2400 2400 1600 1600 1600 1600; xrandr --addmode screen 2400x1600; xrandr --output screen --mode 2400x1600' >/dev/null 2>&1
+(DISP=:61 bin/run notepad > np.log 2>&1 &)
+sleep 5
+for w in $(DISPLAY=:61 xdotool search --name "Untitled - Notepad"); do DISPLAY=:61 xdotool windowmove $w 200 200 2>/dev/null; done
+sleep 1
+DISPLAY=:61 import -window root shots/$1.png

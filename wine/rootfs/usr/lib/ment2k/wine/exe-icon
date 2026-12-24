@@ -1,0 +1,98 @@
+#!/usr/bin/python3 -I
+"""exe-icon CACHE_DIR FILE...  - the icon Windows shows for a program or .ico file, as PNGs.
+
+For each FILE, writes CACHE_DIR/<key>-<px>.png for px = 16, 32, 48, 64 (exact sizes: the icon's own
+image when it has one, nearest-neighbour doubling for 2x, Lanczos only when shrinking a bigger image),
+or CACHE_DIR/<key>.none when the file has no icon. key = exeicons.key(path, size, mtime).
+Runs out of process (Explorer starts it in the background), reads only the headers and the icon
+resources (peinfo.PE), and skips files bigger than MAX_FILE.
+"""
+import io
+import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import peinfo      # noqa: E402
+import exeicons    # noqa: E402  (key(), MAX_FILE, SIZES)
+
+
+def ico_from_entries(entries):
+    """RT_ICON images -> one .ico file (what PIL reads)."""
+    hdr = struct.pack('<HHH', 0, 1, len(entries))
+    off = 6 + 16 * len(entries)
+    dirs, blobs = b'', b''
+    for w, h, bpp, data in entries:
+        dirs += struct.pack('<BBBBHHII', w & 0xff, h & 0xff, 0, 0, 1, bpp, len(data), off + len(blobs))
+        blobs += data
+    return hdr + dirs + blobs
+
+
+def images(path):
+    """{size: RGBA image} for every square size the icon has (best colour depth each)."""
+    from PIL import Image
+    if path.lower().endswith('.ico'):
+        with open(path, 'rb') as f:
+            data = f.read(exeicons.MAX_ICO)
+    else:
+        pe = peinfo.PE(path)
+        if not pe.ok:
+            return {}
+        ents = pe.icon_group(0)
+        if not ents:
+            return {}
+        data = ico_from_entries(ents)
+    im = Image.open(io.BytesIO(data))
+    out = {}
+    for s in sorted(set(im.ico.sizes())):
+        if s[0] != s[1]:
+            continue
+        try:
+            out[s[0]] = im.ico.getimage(s).convert('RGBA')
+        except Exception:
+            pass
+    return out
+
+
+def render(imgs, px):
+    from PIL import Image
+    if px in imgs:
+        return imgs[px]
+    if px % 2 == 0 and px // 2 in imgs:                 # 2x: crisp, like the rest of the 2x theme
+        return imgs[px // 2].resize((px, px), Image.NEAREST)
+    bigger = [s for s in imgs if s > px]
+    if bigger:
+        return imgs[min(bigger)].resize((px, px), Image.LANCZOS)
+    s = max(imgs)
+    return imgs[s].resize((px, px), Image.NEAREST if px % s == 0 else Image.LANCZOS)
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.stderr.write(__doc__)
+        sys.exit(2)
+    cache = sys.argv[1]
+    os.makedirs(cache, exist_ok=True)
+    for path in sys.argv[2:]:
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        k = exeicons.key(path, st.st_size, int(st.st_mtime))
+        imgs = {}
+        if st.st_size <= exeicons.MAX_FILE:
+            try:
+                imgs = images(path)
+            except Exception:
+                imgs = {}
+        if not imgs:
+            open(os.path.join(cache, k + '.none'), 'w').close()
+            continue
+        for px in exeicons.SIZES:
+            tmp = os.path.join(cache, '.%s-%d.png' % (k, px))
+            render(imgs, px).save(tmp)
+            os.replace(tmp, os.path.join(cache, '%s-%d.png' % (k, px)))
+
+
+if __name__ == '__main__':
+    main()

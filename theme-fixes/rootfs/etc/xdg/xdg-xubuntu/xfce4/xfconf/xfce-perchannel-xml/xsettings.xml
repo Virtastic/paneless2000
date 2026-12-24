@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MENT2K (theme-fixes): Windows 2000 look from the very first frame of a new session -->
+<channel name="xsettings" version="1.0">
+  <property name="Net" type="empty">
+    <property name="ThemeName" type="string" value="MENT2K"/>
+    <property name="IconThemeName" type="string" value="Win2K"/>
+    <property name="FallbackIconTheme" type="string" value="Idk2k"/>
+    <property name="SoundThemeName" type="string" value="Windows2000"/>
+    <property name="EnableEventSounds" type="bool" value="true"/>
+    <property name="EnableInputFeedbackSounds" type="bool" value="false"/>
+  </property>
+  <property name="Xft" type="empty">
+    <property name="DPI" type="int" value="96"/>
+    <property name="Antialias" type="int" value="1"/>
+    <property name="Hinting" type="int" value="1"/>
+    <property name="HintStyle" type="string" value="hintfull"/>
+    <property name="RGBA" type="string" value="none"/>
+    <property name="Lcdfilter" type="string" value="lcdnone"/>
+  </property>
+  <property name="Gtk" type="empty">
+    <property name="CursorThemeName" type="string" value="Chicago95_Standard_Cursors"/>
+    <property name="CursorThemeSize" type="int" value="32"/>
+    <property name="DecorationLayout" type="string" value="menu:minimize,maximize,close"/>
+    <property name="FontName" type="string" value="Tahoma 8"/>
+    <property name="MonospaceFontName" type="string" value="Monospace 9"/>
+    <property name="IconSizes" type="string" value="gtk-button=16,16"/>
+    <property name="MenuImages" type="bool" value="false"/>
+    <property name="ButtonImages" type="bool" value="false"/>
+    <property name="Modules" type="string" value="canberra-gtk-module"/>
+  </property>
+  <property name="Xfce" type="empty">
+    <property name="SyncThemes" type="bool" value="true"/>
+  </property>
+</channel>

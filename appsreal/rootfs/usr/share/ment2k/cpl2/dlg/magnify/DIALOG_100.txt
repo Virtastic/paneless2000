@@ -1,0 +1,10 @@
+DIALOG 0,0 288x130 style=80c800c0 title='About Magnifier' font=MS Shell Dlg 8
+  STATIC             id=65535        11,  17   20x20   style=50000003 ex=00000000 '#128'
+  STATIC             id=65535        40,  10  241x8    style=50020080 ex=00000000 'Microsoft Magnifier'
+  STATIC             id=65535        40,  30  241x8    style=50020000 ex=00000000 'Copyright © 1997, 1999 Microsoft Corporation'
+  BUTTON             id=1           231, 109   50x14   style=50030001 ex=00000000 'OK'
+  STATIC             id=65535        40,  40  241x8    style=50020000 ex=00000000 'All rights reserved.'
+  STATIC             id=65535        40,  55  241x29   style=50020000 ex=00000000 'Magnifier is intended to provide a minimum level of functionality for users with slight visual impairments. Most users with visual impairments will need a magnification utility program with higher functionality for daily use.'
+  STATIC             id=65535        40,  20  241x8    style=50020000 ex=00000000 'Version 1.0'
+  LinkWindow         id=1010         40,  96  203x12   style=50010000 ex=00000000 '<A>http://www.microsoft.com/enable/</A>'
+  STATIC             id=1087         40,  86  207x9    style=50020000 ex=00000000 'For a list of Windows-based magnification utilities, see'

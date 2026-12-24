@@ -1,0 +1,20 @@
+/* Windows 2000 Help topic style (ntart/coUA look): Verdana 8pt, bold 10pt titles */
+body { font-family: Verdana, Tahoma, sans-serif; font-size: 8pt; margin: 8px 12px; background: #ffffff; color: #000000; }
+h1 { font-size: 10pt; font-weight: bold; margin: 4px 0 10px 0; }
+h2 { font-size: 8pt; font-weight: bold; margin: 14px 0 4px 0; }
+p { margin: 0 0 8px 0; }
+ol, ul { margin-top: 0; margin-bottom: 8px; padding-left: 26px; }
+li { margin-bottom: 4px; }
+a:link, a:visited { color: #0000ff; }
+.note { margin-left: 16px; }
+.related { margin-top: 14px; }
+table.keys td { font-size: 8pt; vertical-align: top; padding: 1px 12px 2px 0; }
+/* Start Here page */
+body.start { margin: 0; }
+.redbar { background: #ff3300; height: 13px; }
+.starthere { color: #ff3300; font-size: 12pt; font-weight: bold; margin: 16px 0 4px 130px; }
+.startlinks { list-style: none; margin: 0 0 0 130px; padding: 0; }
+.startlinks li { font-weight: bold; margin-bottom: 4px; }
+.startlinks li:before { content: "\25A0  "; color: #ff3300; }
+.startlinks a:link, .startlinks a:visited { color: #003366; text-decoration: none; }
+.copyright { text-align: center; margin-top: 28px; font-size: 8pt; }

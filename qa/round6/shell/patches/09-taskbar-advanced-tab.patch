@@ -1,0 +1,65 @@
+diff --color -ru a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py	2026-12-22 16:01:23.491927935 -0500
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py	2026-12-22 16:01:23.516540812 -0500
+@@ -364,33 +364,28 @@
+     def build_advanced(self):
+         p = self.page('Advanced')
+         p.set_spacing(6)
+-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-        top = Gtk.Box(spacing=12)
+-        bmp = Bitmap('startmenu-customize', 32)
+-        bmp.set_valign(Gtk.Align.START)
+-        top.pack_start(bmp, False, False, 0)
+-        tv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-        tv.pack_start(label('You can customize your Start menu by adding or removing items from it.',
+-                            wrap=True, width=40), False, False, 0)
+-        r1 = Gtk.Box(spacing=6)
+-        r1.pack_start(button('A_dd...', self.add_item), False, False, 0)
+-        r1.pack_start(button('_Remove...', self.remove_item), False, False, 0)
+-        r1.pack_start(button('Ad_vanced...', self.advanced), False, False, 0)
+-        tv.pack_start(r1, False, False, 0)
+-        r2 = Gtk.Box(spacing=6)
+-        r2.pack_start(button('Re-_sort', self.resort), False, False, 0)
+-        tv.pack_start(r2, False, False, 0)
+-        top.pack_start(tv, True, True, 0)
+-        inner.pack_start(top, False, False, 0)
+-        cl = Gtk.Box(spacing=8)
+-        cl.pack_start(label('To remove records of recently accessed documents, programs, and Web sites, '
+-                            'click Clear.', wrap=True, width=38), True, True, 0)
++        # picture, text and a column of buttons, as in explorer.exe's own dialog 9
++        inner = Gtk.Grid(column_spacing=12, row_spacing=3)
++
++        def part(row, bitmap, text, rows):
++            b = Bitmap(bitmap, 32)
++            b.set_valign(Gtk.Align.START)
++            inner.attach(b, 0, row, 1, rows)
++            t = label(text, wrap=True, width=26)
++            t.set_valign(Gtk.Align.START)
++            t.set_hexpand(True)
++            inner.attach(t, 1, row, 1, rows)
++        part(0, 'startmenu-customize', 'You can customize your Start menu by adding or removing items from it.', 4)
++        for row, (text, fn) in enumerate((('A_dd...', self.add_item), ('_Remove...', self.remove_item),
++                                          ('Ad_vanced...', self.advanced), ('Re-_sort', self.resort))):
++            inner.attach(button(text, fn), 2, row, 1, 1)
++        part(4, 'startmenu-clear', 'To remove records of recently accessed documents, programs, and Web sites, '
++             'click Clear.', 1)
+         bc = button('_Clear', self.clear)
+         bc.set_valign(Gtk.Align.END)
+-        cl.pack_start(bc, False, False, 0)
+-        inner.pack_start(cl, False, False, 0)
++        inner.attach(bc, 2, 4, 1, 1)
+         p.pack_start(group('Customize Start menu', inner), False, False, 0)
+-        lb = label('Start _Menu Settings:')
++        lb = label('Start Menu Se_ttings')
+         lb.set_use_underline(True)
+         lb.set_margin_top(4)
+         p.pack_start(lb, False, False, 0)
+@@ -399,7 +394,7 @@
+             self.sm.add(None, 'check', text, key=key, active=self.smb(key, dflt))
+         lb.set_mnemonic_widget(self.sm)
+         sw = sunken(self.sm)
+-        sw.set_size_request(-1, 126)
++        sw.set_size_request(-1, 92)
+         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+         p.pack_start(sw, False, False, 0)
+ 

@@ -1,0 +1,6 @@
+DIALOG 0,0 42x100 style=10ca0044 title='' font=MS Shell Dlg 8
+  STATIC             id=1004          2,   3   39x8    style=50020001 ex=00000000 'Volume'
+  msctls_trackbar32  id=1002          2,  12   39x18   style=50010001 ex=00000000 ''
+  msctls_trackbar32  id=1001          8,  30   30x50   style=5001020b ex=00000000 ''
+  BUTTON             id=1000          3,  85   36x8    style=50010003 ex=00000000 '&Mute'
+  STATIC             id=65535        42,   1    1x100  style=50000011 ex=00000000 ''

@@ -1,0 +1,8 @@
+DIALOG 0,0 255x235 style=50c00048 title='Certification Path' font=MS Shell Dlg 8
+  NativeFontCtl      id=65535   0,   0    0x0    style=50000003 ex=00000000 ''
+  BUTTON             id=65535   7,   7  242x170  style=50000007 ex=00000000 'Certification path'
+  SysTreeView32      id=101    13,  18  229x132  style=50810022 ex=00000000 'Certification path'
+  BUTTON             id=100   167, 156   75x15   style=58010000 ex=00000000 '&View Certificate'
+  STATIC             id=65535   0,   0    0x0    style=40020000 ex=00000000 'Certificate status'
+  RICHEDIT           id=102     7, 193  242x34   style=50a14844 ex=00000000 'Certificate status'
+  STATIC             id=65535   7, 184   61x8    style=50020000 ex=00000000 'Certificate status:'

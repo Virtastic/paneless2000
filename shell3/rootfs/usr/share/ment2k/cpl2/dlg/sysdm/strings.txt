@@ -1,0 +1,6 @@
+   75 (none)
+   76 Small Memory Dump (64 KB)
+   77 Kernel Memory Dump
+   78 Complete Memory Dump
+   79 Dump File:
+   80 Small Dump Directory:

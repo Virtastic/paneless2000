@@ -1,0 +1,44 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:28:18.272015857 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:28:18.293612033 -0500
+@@ -708,6 +708,9 @@
+     def __init__(self):
+         self.cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+         self.cut_uris = set()
++        # PyGObject does not expose gtk_clipboard_set_with_data(): keep the copied set
++        # in-process (all Explorer windows share this Clip) and publish the paths as text
++        self._uris, self._cut, self._text = [], False, None
+ 
+     def set(self, uris, cut):
+         payload = ('cut' if cut else 'copy') + '\n' + '\n'.join(uris)
+@@ -724,11 +727,21 @@
+ 
+         def clear(cb, data):
+             pass
+-        self.cb.set_with_data(targets, get, clear, None)
++        self._uris, self._cut = list(uris), bool(cut)
++        if hasattr(self.cb, 'set_with_data'):
++            self.cb.set_with_data(targets, get, clear, None)
++            self._text = None
++        else:
++            self._text = '\n'.join(Gio.File.new_for_uri(u).get_path() or u for u in uris)
++            self.cb.set_text(self._text, -1)
+         self.cut_uris = set(uris) if cut else set()
+ 
+     def get(self):
+         """-> (uris, cut) or ([], False)"""
++        if self._uris and self._text is not None:
++            if self.cb.wait_for_text() == self._text:   # still ours: nobody copied since
++                return list(self._uris), self._cut
++            self._uris, self._text = [], None
+         sd = self.cb.wait_for_contents(Gdk.Atom.intern(GNOME_TARGET, False))
+         if sd is not None and sd.get_length() > 0:
+             lines = sd.get_data().decode('utf-8', 'replace').strip().split('\n')
+@@ -741,6 +754,8 @@
+         return [], False
+ 
+     def has(self):
++        if self._uris and self._text is not None and self.cb.wait_for_text() == self._text:
++            return True
+         try:
+             return self.cb.wait_is_target_available(Gdk.Atom.intern(GNOME_TARGET, False)) or \
+                 self.cb.wait_is_uris_available()

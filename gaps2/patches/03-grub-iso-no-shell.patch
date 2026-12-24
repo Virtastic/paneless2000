@@ -1,0 +1,36 @@
+diff --color -ru a3/grub/iso/apply-iso.py b3/grub/iso/apply-iso.py
+--- a3/grub/iso/apply-iso.py	2026-12-21 23:50:02.128866811 -0500
++++ b3/grub/iso/apply-iso.py	2026-12-22 07:37:37.045530307 -0500
+@@ -75,6 +75,23 @@
+     return "\n".join(out) + "\n"
+ 
+ 
++# Win2K's boot menu never offers a shell or an entry editor. GRUB opens one on "c"/"e", and
++# its command line also appears whenever a nested menu returns into an empty one. Setting
++# `superusers` to a user that has no password makes every such path ask for a login that can
++# never succeed ("Access denied", back to the menu); menu entries stay usable because each
++# one is --unrestricted. Exported, so the F8 submenu and configfile re-entries keep the lock.
++LOCK = ('# no GRUB command line / entry editor (Win2K has none): superuser without a password\n'
++        'set superusers="ment2k-locked"\nexport superusers\n')
++
++
++def lock(text):
++    """Insert the lock before the first menu entry and mark every entry --unrestricted."""
++    text = re.sub(r'^([ \t]*(?:menuentry|submenu)[ \t]+(["\']).*?\2)(?![^\n]*--unrestricted)',
++                  r'\1 --unrestricted', text, flags=re.M)
++    i = re.search(r'^[ \t]*function[ \t]|^[ \t]*(?:menuentry|submenu)[ \t]', text, re.M).start()
++    return text[:i] + LOCK + "\n" + text[i:]
++
++
+ def main():
+     kind, src, dst = sys.argv[1:4]
+     assert kind in ("grub", "loopback")
+@@ -138,7 +155,7 @@
+     o.append("    menuentry 'Boot Normally' --id ment2k-normal {\n%s    }\n" % normal)
+     o.append("    menuentry 'Return to OS Choices Menu' --id ment2k-return { ment2k_select '' '' '' }\n")
+     o.append("}\n")
+-    open(dst, "w").write("".join(o))
++    open(dst, "w").write(lock("".join(o)))
+ 
+ 
+ if __name__ == "__main__":

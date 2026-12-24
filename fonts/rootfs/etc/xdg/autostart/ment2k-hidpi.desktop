@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows 2000 display scaling
+Comment=Windows 2000 pixels doubled on high-DPI screens (runs every login)
+Exec=/usr/local/bin/ment2k-hidpi --apply
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true
+X-GNOME-Autostart-Phase=Initialization

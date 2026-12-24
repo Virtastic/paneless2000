@@ -1,0 +1,9 @@
+[Unit]
+Description=Windows 2000: check the Windows 2000 changes shortly after boot
+
+[Timer]
+OnBootSec=3min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,148 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_services.py
+@@ -6,6 +6,7 @@
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import GLib, Gtk  # noqa: E402
+ 
++import diskops  # noqa: E402
+ import mmc  # noqa: E402
+ import systemd  # noqa: E402
+ import w2kicons  # noqa: E402
+@@ -20,6 +21,28 @@
+            ('Log On As', 80)]
+ 
+ 
++# Stopping one of these ends the session or the computer's own control of it: Stop is grey, as for RPC in Windows
++CRITICAL = ('dbus.service', 'dbus-broker.service', 'systemd-logind.service', 'lightdm.service', 'display-manager.service',
++            'systemd-journald.service', 'systemd-udevd.service', 'polkit.service')
++
++
++def critical(unit):
++    return unit in CRITICAL or unit.startswith(('user@', 'user-runtime-dir@'))
++
++
++def stops_too(unit):
++    """What else has to stop: active units that need this one, and the sockets and timers that would start it again."""
++    out, todo = [], [unit]
++    while todo:
++        p = systemd.unit_props(todo.pop())
++        for k in ('RequiredBy', 'RequisiteOf', 'BoundBy', 'ConsistsOf', 'TriggeredBy'):
++            for u in p.get(k) or []:
++                if u != unit and u not in out and systemd.unit_props(u).get('ActiveState') in ('active', 'activating', 'reloading'):
++                    out.append(u)
++                    todo.append(u)
++    return out
++
++
+ class ServicesView(mmc.ListView):
+     can_refresh = True
+ 
+@@ -46,6 +69,7 @@
+             for row in self.store:
+                 if row[-2].unit == unit:
+                     self.tv.get_selection().select_iter(row.iter)
++                    GLib.idle_add(lambda p=row.path: self.tv.scroll_to_cell(p, None, False, 0, 0) and False)
+                     break
+         self.win.update_ui()
+ 
+@@ -82,10 +106,10 @@
+         active = st[0] in ('active', 'reloading', 'activating')
+         return {
+             'start': bool(s) and not active and s.startup != 'Disabled',
+-            'stop': bool(s) and active,
+-            'pause': bool(s) and active and st[1] and not st[2],
++            'stop': bool(s) and active and not critical(s.unit),
++            'pause': bool(s) and active and st[1] and not st[2] and not critical(s.unit),
+             'resume': bool(s) and st[2],
+-            'restart': bool(s) and active,
++            'restart': bool(s) and active and not critical(s.unit),
+         }
+ 
+     def actions(self):
+@@ -111,9 +135,43 @@
+         s = svc or self.selected()
+         if s is None:
+             return
++        if what == 'stop' and not self.stop_others(s):
++            return
+         ServiceControl(self.win, s, what, lambda ok: (self.refresh(), done and done(ok)))
+ 
+ 
++    def stop_others(self, s):
++        """The "Stop Other Services" question of Windows 2000; False = do not stop."""
++        try:
++            others = stops_too(s.unit)
++        except GLib.Error:
++            return True
++        name = {row[-2].unit: row[-2].display for row in self.store}
++        if any(critical(u) or not u.endswith(('.service', '.socket', '.timer', '.path')) for u in others):
++            w2kui.msgbox(self.win, 'The %s service cannot be stopped: Windows needs it to run.' % s.display, 'Services', 'error')
++            return False
++        if not others:
++            return True
++        store = Gtk.ListStore(str)
++        for u in others:
++            store.append([name.get(u, u)])
++        tv = Gtk.TreeView(model=store, headers_visible=False)
++        tv.append_column(Gtk.TreeViewColumn('', Gtk.CellRendererText(), text=0))
++        d, run = diskops.box(self.win, 'Stop Other Services', [], (
++            w2kui.label('When %s stops, these other services will also stop:' % s.display, wrap=True), w2kui.white_scroller(tv, 330, 90),
++            w2kui.label('Do you want to stop these services?')), '_Yes', '_No')
++        ok = run()
++        d.destroy()
++        if ok:
++            try:
++                for u in others:                 # first what would start it again
++                    systemd.call('StopUnit', '(ss)', (u, 'replace'), interactive=True, timeout=600000)
++            except GLib.Error as e:
++                w2kui.msgbox(self.win, 'Could not stop the %s service on Local Computer.\n\n%s' % (s.display, e.message), 'Services', 'error')
++                return False
++        return ok
++
++
+ VERB = {'start': ('StartUnit', 'start'), 'stop': ('StopUnit', 'stop'),
+         'restart': ('RestartUnit', 'restart'), 'pause': ('FreezeUnit', 'pause'),
+         'resume': ('ThawUnit', 'resume')}
+@@ -160,6 +218,11 @@
+         if isinstance(res, GLib.Error):
+             self._finish(False, res.message)
+             return
++        if self.what == 'start':                 # with the sockets and timers that Stop stopped
++            for u in systemd.unit_props(self.svc.unit).get('TriggeredBy') or []:
++                p = systemd.unit_props(u)
++                if p.get('UnitFileState') == 'enabled' and p.get('ActiveState') == 'inactive':
++                    systemd.call_async('StartUnit', '(ss)', (u, 'replace'), lambda _r: None)
+         GLib.timeout_add(300, self._poll)
+ 
+     def _poll(self):
+@@ -175,6 +238,8 @@
+         if want_active and st not in ('active', 'reloading') and self.what != 'pause':
+             self._finish(False, 'The service did not start (state: %s, %s).'
+                          % (st, p.get('SubState', '')))
++        elif self.what == 'stop' and st in ('active', 'activating', 'reloading'):
++            self._finish(False, 'The service is still running, or something started it again at once.')
+         else:
+             self._finish(True, '')
+         return False
+@@ -261,7 +326,7 @@
+         lab.set_xalign(0)
+         row.pack_start(lab, False, False, 0)
+         e = Gtk.Entry()
+-        e.set_tooltip_text('systemd services take their arguments from the unit file.')
++        e.set_sensitive(False)                   # a Linux service has no start parameters
+         row.pack_start(e, True, True, 0)
+         g.pack_start(row, False, False, 0)
+         self._update_buttons()
+@@ -403,8 +468,10 @@
+         active = st in ('active', 'reloading', 'activating')
+         frozen = self.p.get('FreezerState') == 'frozen' if self.p else False
+         self.btn['start'].set_sensitive(not active and self.svc.startup != 'Disabled')
+-        self.btn['stop'].set_sensitive(active)
+-        self.btn['pause'].set_sensitive(active and bool(self.p.get('CanFreeze')) and not frozen)
++        fixed = critical(self.svc.unit)
++        self.startup.set_sensitive(not fixed)
++        self.btn['stop'].set_sensitive(active and not fixed)
++        self.btn['pause'].set_sensitive(active and not fixed and bool(self.p.get('CanFreeze')) and not frozen)
+         self.btn['resume'].set_sensitive(frozen)
+         self.status.set_text(systemd.status_of(self.p) if self.p else '')
+ 

@@ -1,0 +1,261 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
+@@ -5,6 +5,9 @@
+ idle, seek bar, transport buttons, volume, "Go to" bar and the Show/Clip/Author/Copyright panel with the status line.
+ Compact / Minimal views, Favorites (~/Favorites/Media), Options and Statistics from the original dialog templates.
+ """
++import tempfile
++import re
++import html
+ import os
+ import shutil
+ import subprocess
+@@ -50,6 +53,7 @@
+     ("QuickTime file", "*.mov;*.qt", ("video/quicktime",)),
+     ("Video file", "*.avi;*.wmv", ("video/x-msvideo", "video/vnd.avi")),
+ ]
++SOUND_FONTS = ["/usr/share/sounds/sf2/TimGM6mb.sf2", "/usr/share/sounds/sf2/default-GM.sf2", "/usr/share/sounds/sf2/FluidR3_GM.sf2"]
+ PROTOCOLS = ["HTTP", "RTSP", "MMS", "UDP"]
+ VIEW_PARTS = [("nav", 320), ("ctrl", 261), ("seek", 260), ("combo", 262), ("info", 263), ("status", 264)]
+ VIEW_PARTS_MIN = {"nav": 321, "ctrl": 268, "seek": 267, "combo": 269, "info": 270, "status": 271}
+@@ -69,6 +73,37 @@
+ 
+ def to_uri(name):
+     return name if "://" in name else Gst.filename_to_uri(os.path.abspath(name))
++
++
++def playlist(uri):
++    """The clips of a playlist file (.asx .wax .wvx .m3u .pls) as addresses, relative ones from its folder; None for other files."""
++    ext = os.path.splitext(unquote(uri).split("?")[0])[1].lower()
++    if ext not in (".asx", ".wax", ".wvx", ".m3u", ".m3u8", ".pls") or not uri.startswith("file:"):
++        return None
++    path = GLib.filename_from_uri(uri)[0]
++    try:
++        with open(path, "rb") as f:
++            raw = f.read(1 << 20)
++    except OSError:
++        return None
++    try:
++        text = raw.decode("utf-8-sig")
++    except UnicodeDecodeError:
++        text = raw.decode("cp1252", "replace")
++    if "#EXT-X-" in text:                            # a live stream's list: GStreamer's own work
++        return None
++    if re.match(r"\s*<asx", text, re.I):
++        refs = [html.unescape(x or y) for x, y in re.findall(r"""<ref\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')""", text, re.I)]
++    elif ext == ".pls" or re.match(r"\s*\[(playlist|reference)\]", text, re.I):
++        refs = re.findall(r"^(?:file|ref)\d+\s*=\s*(\S.*?)\s*$", text, re.I | re.M)
++    else:
++        refs = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
++    out = []
++    for x in refs:
++        if "://" not in x:
++            x = Gst.filename_to_uri(os.path.join(os.path.dirname(path), x.replace("\\", "/")))
++        out.append(x)
++    return out
+ 
+ 
+ class MediaPlayer:
+@@ -490,18 +525,85 @@
+         if self.player is None:
+             message(self.win, TITLE, "GStreamer is not available.", "error")
+             return
++        self.clips, self.clip = playlist(uri) or [uri], 0
++        self.start_clip()
++        if remember and (not self.history or self.history[self.hpos] != uri):
++            self.history = self.history[:self.hpos + 1] + [uri]
++            self.hpos = len(self.history) - 1
++        self.redraw()
++
++    clips, clip = [], 0                              # the playlist that is open, or just the one file
++
++    def start_clip(self, step=0):
++        self.clip += step
++        uri = self.clips[self.clip]
+         self.player.set_state(Gst.State.NULL)
+         self.uri = uri
++        self.drop_copy()
+         self.player.set_property("uri", uri)
+         name = os.path.basename(GLib.filename_from_uri(uri)[0]) if uri.startswith("file:") else unquote(uri)
+         self.meta = {"Show": "", "Clip": name, "Author": "", "Copyright": ""}
+         self.duration = self.position = self.played = self.bitrate = 0
+         self.has_video = self.zoomed = self.ended = False
+-        if remember and (not self.history or self.history[self.hpos] != uri):
+-            self.history = self.history[:self.hpos + 1] + [uri]
+-            self.hpos = len(self.history) - 1
+         self.win.set_title("%s - %s" % (name, TITLE))
+         self.play()
++
++    # GStreamer has no splitter for MPEG program streams (.mpg) and no synthesizer for MIDI without some 110 MB of packages:
++    # ffmpeg (copies the pictures and sound as they are into another container) and fluidsynth do it, where they are installed
++    copy = job = None
++
++    def convert(self):
++        if self.copy or not self.uri.startswith("file:"):
++            return False
++        src = GLib.filename_from_uri(self.uri)[0]
++        try:
++            with open(src, "rb") as f:
++                head = f.read(12)
++        except OSError:
++            return False
++        font = next((p for p in SOUND_FONTS if os.path.exists(p)), None)
++        if head[:4].hex() == "000001ba" and shutil.which("ffmpeg"):
++            out, cmd = "movie.mkv", ["ffmpeg", "-nostdin", "-v", "error", "-y", "-fflags", "+genpts", "-i", src, "-map", "0:v:0?",
++                                     "-map", "0:a:0?", "-c", "copy"]
++        elif (head[:4] == b"MThd" or head[:4] + head[8:] == b"RIFFRMID") and font and shutil.which("fluidsynth"):
++            out, cmd = "music.wav", ["fluidsynth", "-ni", "-r", "44100", font, src, "-F"]
++        else:
++            return False
++        self.copy = tempfile.mkdtemp(prefix="mplayer2-", dir=GLib.get_user_cache_dir())
++        out = os.path.join(self.copy, out)
++        try:
++            self.job = subprocess.Popen(cmd + [out], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++        except OSError:
++            self.drop_copy()
++            return False
++        self.status = "Opening..."
++        self.redraw()
++        GLib.timeout_add(100, self.converted, self.job, out)
++        return True
++
++    def converted(self, job, out):
++        if job is not self.job:                      # another file was opened meanwhile
++            return False
++        if job.poll() is None:
++            return True
++        self.job = None
++        if os.path.exists(out) and os.path.getsize(out):
++            self.player.set_property("uri", Gst.filename_to_uri(out))
++            self.play()
++        else:
++            self.status = "Error"
++            self.redraw()
++            message(self.win, TITLE, "Cannot open.  Please verify that the path and filename are correct and try again.", "error")
++        return False
++
++    def drop_copy(self):
++        if self.job is not None:
++            self.job.terminate()
++            self.job.wait()
++            self.job = None
++        if self.copy:
++            shutil.rmtree(self.copy, ignore_errors=True)
++            self.copy = None
+ 
+     def show_video(self):
+         """The logo gives way to the picture as soon as the clip turns out to have one."""
+@@ -511,10 +613,15 @@
+         self.update_menus()
+ 
+     def skip_back(self):
+-        self.seek_abs(0)
++        if self.clip > 0 and self.position < 3_000_000_000:
++            self.start_clip(-1)
++        else:
++            self.seek_abs(0)
+ 
+     def skip_fwd(self):
+-        if self.duration:
++        if self.clip + 1 < len(self.clips):
++            self.start_clip(1)
++        elif self.duration:
+             self.stop()
+ 
+     def play(self):
+@@ -592,7 +699,9 @@
+ 
+     def on_message(self, bus, msg):
+         t = msg.type
+-        if t == Gst.MessageType.EOS:
++        if t == Gst.MessageType.EOS and self.clip + 1 < len(self.clips):
++            self.start_clip(1)
++        elif t == Gst.MessageType.EOS:
+             self.played += 1
+             if self.opt["forever"] == "1" or self.played < int(self.opt["repeat"]):
+                 self.seek_abs(0)
+@@ -609,7 +718,12 @@
+             self.has_video = False
+             self.show_video()
+             self.redraw()
+-            message(self.win, TITLE, "Cannot play the file.\n\n%s" % err.message, "error")
++            no_codec = err.matches(Gst.CoreError.quark(), Gst.CoreError.MISSING_PLUGIN) or \
++                err.matches(Gst.StreamError.quark(), Gst.StreamError.CODEC_NOT_FOUND)
++            if no_codec and self.convert():
++                return
++            message(self.win, TITLE, "Unable to download an appropriate decompressor." if no_codec else       # strings 2555, 2500
++                    "Cannot open.  Please verify that the path and filename are correct and try again.", "error")
+         elif t == Gst.MessageType.TAG:
+             tags = msg.parse_tag()
+             for key, field in ((Gst.TAG_TITLE, "Clip"), (Gst.TAG_ARTIST, "Author"), (Gst.TAG_COPYRIGHT, "Copyright"),
+@@ -1055,6 +1169,7 @@
+         if self.player is not None:
+             self.player.set_state(Gst.State.NULL)
+         self.uri, self.state, self.status, self.has_video = None, "stopped", "", False
++        self.drop_copy()
+         self.position = self.duration = 0
+         self.meta = {k: "" for k in self.meta}
+         self.win.set_title(TITLE)
+@@ -1297,6 +1412,7 @@
+         self.save_options()
+         if self.player is not None:
+             self.player.set_state(Gst.State.NULL)
++        self.drop_copy()
+         Gtk.main_quit()
+ 
+ 
+--- a/linuxapps/rootfs/etc/xdg/xfce-mimeapps.list
++++ b/linuxapps/rootfs/etc/xdg/xfce-mimeapps.list
+@@ -2,6 +2,8 @@
+ # the user's own choices (Open With > Always use, ~/.config/mimeapps.list) still win over it.
+ # Only types owned by nobody else are listed: Office documents, .exe/.msi, packages, HTML and mail stay in their own lists.
+ [Default Applications]
++# Text files: Notepad (its entry keeps the file name org.xfce.mousepad.desktop)
++text/plain=org.xfce.mousepad.desktop
+ # Pictures: Imaging. Paint keeps .bmp
+ image/png=ment2k-imaging.desktop
+ image/jpeg=ment2k-imaging.desktop
+@@ -32,7 +34,7 @@
+ image/bmp=ment2k-mspaint.desktop
+ image/x-bmp=ment2k-mspaint.desktop
+ image/x-ms-bmp=ment2k-mspaint.desktop
+-# Sound and video: Windows Media Player; Parole for what the replica cannot do (playlists, DVDs)
++# Sound and video: Windows Media Player; Parole for DVDs
+ audio/mpeg=ment2k-mplayer2.desktop
+ audio/mp3=ment2k-mplayer2.desktop
+ audio/x-mp3=ment2k-mplayer2.desktop
+@@ -83,12 +85,12 @@
+ video/3gpp=ment2k-mplayer2.desktop
+ video/3gpp2=ment2k-mplayer2.desktop
+ video/dv=ment2k-mplayer2.desktop
+-audio/x-mpegurl=org.xfce.Parole.desktop
+-audio/mpegurl=org.xfce.Parole.desktop
+-application/vnd.apple.mpegurl=org.xfce.Parole.desktop
+-audio/x-scpls=org.xfce.Parole.desktop
++audio/x-mpegurl=ment2k-mplayer2.desktop
++audio/mpegurl=ment2k-mplayer2.desktop
++application/vnd.apple.mpegurl=ment2k-mplayer2.desktop
++audio/x-scpls=ment2k-mplayer2.desktop
+ application/xspf+xml=org.xfce.Parole.desktop
+-audio/x-ms-asx=org.xfce.Parole.desktop
++audio/x-ms-asx=ment2k-mplayer2.desktop
+ x-content/video-dvd=org.xfce.Parole.desktop
+ x-content/video-vcd=org.xfce.Parole.desktop
+ x-content/video-svcd=org.xfce.Parole.desktop
+@@ -151,3 +153,7 @@
+ application/vnd.efi.iso=engrampa.desktop
+ application/x-iso9660-image=engrampa.desktop
+ # Internet
++audio/midi=ment2k-mplayer2.desktop
++audio/x-midi=ment2k-mplayer2.desktop
++audio/x-ms-wax=ment2k-mplayer2.desktop
++video/x-ms-wvx=ment2k-mplayer2.desktop
+--- a/accessories/rootfs/usr/share/applications/ment2k-mplayer2.desktop
++++ b/accessories/rootfs/usr/share/applications/ment2k-mplayer2.desktop
+@@ -5,5 +5,5 @@
+ Exec=ment2k-mplayer2 %U
+ Icon=mplayer2
+ Categories=AudioVideo;Player;
+-MimeType=audio/mpeg;audio/x-wav;audio/wav;audio/x-ms-wma;audio/midi;audio/x-midi;audio/ogg;audio/flac;video/x-msvideo;video/mpeg;video/x-ms-wmv;video/x-ms-asf;video/mp4;video/webm;video/x-matroska;
++MimeType=audio/mpeg;audio/x-wav;audio/wav;audio/x-ms-wma;audio/midi;audio/x-midi;audio/ogg;audio/flac;video/x-msvideo;video/mpeg;video/x-ms-wmv;video/x-ms-asf;video/mp4;video/webm;video/x-matroska;audio/x-ms-asx;audio/x-mpegurl;audio/x-scpls;audio/x-ms-wax;video/x-ms-wvx;
+ X-MENT2K-StartMenu=Programs/Accessories/Entertainment

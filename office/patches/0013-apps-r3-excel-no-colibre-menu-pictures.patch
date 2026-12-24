@@ -1,0 +1,103 @@
+diff --git a/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml b/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml
+index 2481d58..b2e61b5 100644
+--- a/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml
++++ b/office-excel/rootfs/usr/lib/libreoffice/share/config/soffice.cfg/modules/scalc/menubar/menubar.xml
+@@ -46,7 +46,7 @@
+    <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+    <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+    <menu:menuitem menu:id=".uno:PasteSpecial" menu:label="Paste ~Special..." menu:style="text"/>
+-   <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="Paste as ~Hyperlink"/>
++   <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="Paste as ~Hyperlink" menu:style="text"/>
+    <menu:menuseparator/>
+    <menu:menu menu:id=".uno:FillCellsMenu" menu:label="F~ill">
+     <menu:menupopup>
+@@ -80,17 +80,17 @@
+  </menu:menu>
+  <menu:menu menu:id=".uno:ViewMenu" menu:label="~View">
+   <menu:menupopup>
+-   <menu:menuitem menu:id=".uno:NormalViewMode" menu:label="~Normal"/>
+-   <menu:menuitem menu:id=".uno:PagebreakMode" menu:label="~Page Break Preview"/>
++   <menu:menuitem menu:id=".uno:NormalViewMode" menu:label="~Normal" menu:style="text"/>
++   <menu:menuitem menu:id=".uno:PagebreakMode" menu:label="~Page Break Preview" menu:style="text"/>
+    <menu:menuseparator/>
+    <menu:menuitem menu:id=".uno:AvailableToolbars" menu:label="~Toolbars" menu:style="text"/>
+    <menu:menuitem menu:id=".uno:InputLineVisible" menu:label="~Formula Bar" menu:style="text"/>
+    <menu:menuitem menu:id=".uno:StatusBarVisible" menu:label="~Status Bar" menu:style="text"/>
+    <menu:menuseparator/>
+    <menu:menuitem menu:id=".uno:PageFormatDialog" menu:label="~Header and Footer..." menu:style="text"/>
+-   <menu:menuitem menu:id=".uno:ShowAnnotations" menu:label="~Comments"/>
++   <menu:menuitem menu:id=".uno:ShowAnnotations" menu:label="~Comments" menu:style="text"/>
+    <menu:menuseparator/>
+-   <menu:menuitem menu:id=".uno:FullScreen" menu:label="F~ull Screen"/>
++   <menu:menuitem menu:id=".uno:FullScreen" menu:label="F~ull Screen" menu:style="text"/>
+    <menu:menuitem menu:id=".uno:Zoom" menu:label="~Zoom..." menu:style="text"/>
+   </menu:menupopup>
+  </menu:menu>
+@@ -129,7 +129,7 @@
+  </menu:menu>
+  <menu:menu menu:id=".uno:FormatMenu" menu:label="F~ormat">
+   <menu:menupopup>
+-   <menu:menuitem menu:id=".uno:FormatCellDialog" menu:label="C~ells..."/>
++   <menu:menuitem menu:id=".uno:FormatCellDialog" menu:label="C~ells..." menu:style="text"/>
+    <menu:menu menu:id=".uno:RowMenu" menu:label="~Row">
+     <menu:menupopup>
+      <menu:menuitem menu:id=".uno:RowHeight" menu:label="H~eight..." menu:style="text"/>
+@@ -174,7 +174,7 @@
+    <menu:menuitem menu:id=".uno:MergeDocuments" menu:label="Merge ~Workbooks..." menu:style="text"/>
+    <menu:menu menu:id=".uno:ProtectMenu" menu:label="~Protection">
+     <menu:menupopup>
+-     <menu:menuitem menu:id=".uno:Protect" menu:label="~Protect Sheet..."/>
++     <menu:menuitem menu:id=".uno:Protect" menu:label="~Protect Sheet..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:ToolProtectionDocument" menu:label="Protect ~Workbook..." menu:style="text"/>
+     </menu:menupopup>
+    </menu:menu>
+@@ -183,17 +183,17 @@
+    <menu:menuitem menu:id=".uno:ScenarioManager" menu:label="Sc~enarios..." menu:style="text"/>
+    <menu:menu menu:id=".uno:AuditMenu" menu:label="A~uditing">
+     <menu:menupopup>
+-     <menu:menuitem menu:id=".uno:ShowPrecedents" menu:label="Trace ~Precedents"/>
+-     <menu:menuitem menu:id=".uno:ShowDependents" menu:label="Trace ~Dependents"/>
+-     <menu:menuitem menu:id=".uno:ShowErrors" menu:label="Trace ~Error"/>
+-     <menu:menuitem menu:id=".uno:ClearArrows" menu:label="Remove ~All Arrows"/>
++     <menu:menuitem menu:id=".uno:ShowPrecedents" menu:label="Trace ~Precedents" menu:style="text"/>
++     <menu:menuitem menu:id=".uno:ShowDependents" menu:label="Trace ~Dependents" menu:style="text"/>
++     <menu:menuitem menu:id=".uno:ShowErrors" menu:label="Trace ~Error" menu:style="text"/>
++     <menu:menuitem menu:id=".uno:ClearArrows" menu:label="Remove ~All Arrows" menu:style="text"/>
+     </menu:menupopup>
+    </menu:menu>
+    <menu:menuseparator/>
+    <menu:menu menu:id=".uno:MacrosMenu" menu:label="~Macro">
+     <menu:menupopup>
+      <menu:menuitem menu:id=".uno:MacroDialog" menu:label="~Macros..."/>
+-     <menu:menuitem menu:id=".uno:MacroRecorder" menu:label="~Record New Macro..."/>
++     <menu:menuitem menu:id=".uno:MacroRecorder" menu:label="~Record New Macro..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor"/>
+     </menu:menupopup>
+@@ -205,7 +205,7 @@
+  </menu:menu>
+  <menu:menu menu:id=".uno:DataMenu" menu:label="~Data">
+   <menu:menupopup>
+-   <menu:menuitem menu:id=".uno:DataSort" menu:label="~Sort..."/>
++   <menu:menuitem menu:id=".uno:DataSort" menu:label="~Sort..." menu:style="text"/>
+    <menu:menu menu:id=".uno:FilterMenu" menu:label="~Filter">
+     <menu:menupopup>
+      <menu:menuitem menu:id=".uno:DataFilterAutoFilter" menu:label="Auto~Filter" menu:style="text"/>
+@@ -233,7 +233,7 @@
+     </menu:menupopup>
+    </menu:menu>
+    <menu:menuseparator/>
+-   <menu:menuitem menu:id=".uno:DataDataPilotRun" menu:label="~PivotTable and PivotChart Report..."/>
++   <menu:menuitem menu:id=".uno:DataDataPilotRun" menu:label="~PivotTable and PivotChart Report..." menu:style="text"/>
+    <menu:menuseparator/>
+    <menu:menu menu:id=".uno:ExternalDataMenu" menu:label="Get External ~Data">
+     <menu:menupopup>
+@@ -242,7 +242,7 @@
+      <menu:menuitem menu:id=".uno:InsertSheetFromFile" menu:label="Import ~Text File..." menu:style="text"/>
+     </menu:menupopup>
+    </menu:menu>
+-   <menu:menuitem menu:id=".uno:DataAreaRefresh" menu:label="~Refresh Data"/>
++   <menu:menuitem menu:id=".uno:DataAreaRefresh" menu:label="~Refresh Data" menu:style="text"/>
+   </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:WindowList" menu:label="~Window">

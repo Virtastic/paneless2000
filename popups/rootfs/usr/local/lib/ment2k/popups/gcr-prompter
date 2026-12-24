@@ -1,0 +1,4 @@
+#!/bin/sh
+# GNOME's own password prompter (keyring, SSH keys), with the Windows 2000 layout module added. popups/
+GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/ment2k/popups/libment2k-prompt.so"; export GTK3_MODULES
+exec /usr/libexec/gcr-prompter "$@"

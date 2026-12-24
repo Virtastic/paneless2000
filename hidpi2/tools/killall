@@ -1,0 +1,2 @@
+#!/bin/bash
+for p in $(/var/tmp/ment2k-hidpi2/bin/sbpids); do kill ${SIG:--TERM} $p 2>/dev/null; done; true

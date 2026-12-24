@@ -1,0 +1,7 @@
+#!/bin/bash
+# sheet OUT.png WIDTH SCALE% "caption" shot.png [N] "caption" shot.png [N] ...: enlarged right ends of taskbars under each other
+O=$1 WD=$2 K=$3; shift 3; T=$(mktemp -d); i=0; D="$(dirname "${BASH_SOURCE[0]}")"
+while [ $# -gt 0 ]; do cap=$1 f=$2 n=1; shift 2; [[ "$1" =~ ^[1-3]$ ]] && { n=$1; shift; }
+  "$D/z" "$f" $T/c.png $WD $((K/n)) $n
+  magick $T/c.png -gravity NorthWest -background white -splice 0x26 -font DejaVu-Sans -pointsize 15 -fill black -annotate +4+4 "$cap" $T/$(printf %02d $i).png; i=$((i+1)); done
+magick $T/[0-9]*.png -background white -append "$O"; rm -r "$T"

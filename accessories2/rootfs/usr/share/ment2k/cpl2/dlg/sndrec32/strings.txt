@@ -1,0 +1,78 @@
+1 {00020C01-0000-0000-C000-000000000046}
+2 Wave Sound
+3 Wave Sound
+4 Sound Recorder
+5 .wav
+100 SoundRec
+101 Sound Recorder
+102 SOUNDREC.HLP
+103 The file \'%s\' has been changed. Do you want to save these changes?
+104 Open
+105 Save As
+106 Cannot open \'%s\'.
+107 Not enough memory available to complete this operation.  Try opening a smaller sound file. Or quit one or more applications to increase available memory, and then try again.
+108 File \'%s\' has been corrupted and cannot be opened.
+109 Not enough disk space to save the file \'%s\'.\n\nDelete one or more files to increase available disk space, or save the file to a different disk.
+110 Not enough memory available to complete this operation. Quit one or more applications to increase available memory, and then try again.
+111 The file \'%s\' already exists.  Do you want to overwrite it?
+113 Another application is playing audio. You can either interrupt the application or wait until it is done. Then try using Sound Recorder again. 
+114 Another application is recording audio. Stop recording with this other application and then try to record with Sound Recorder again.
+115 Stopped
+116 Playing
+117 Recording -- Maximum Length %d%c%02d Seconds
+119 Insert File
+120 Mix With File
+121 Do you want to lose all changes since you last saved the file?
+122 Your audio hardware does not support recording.
+123 Your audio hardware cannot record into files like the current file.  To record, create a new document.
+124 Your audio hardware cannot play files like the current file.
+125 Update embedded object before saving to another file?
+126 The command you have chosen will close the connection of this embedded object.\nUpdate \'%s\' before proceeding?
+128 &Save
+129 &Update
+134 The file \'%s\' is not a valid WAVE sound file.
+135 You cannot mix or insert \'%s\' because this file is incompatible with the current file.
+136 There is not enough memory available to load \'%s\'. Quit one or more application to increase available memory, and then try again.
+137 All data before the position %s seconds will be deleted.  Do you want to continue?
+138 All data after the position %s seconds will be deleted.  Do you want to continue?
+139 Sound
+140 # do not localize this string
+141 Sounds (*.wav)#*.wav#All Files (*.*)#*.*#
+142 ObjectLink
+143 OwnerLink
+144 Native
+145 Wave
+148 %d%c%02d sec.
+149 Sound Recorder cannot record or play back because a sound device is not installed. To install a sound device, click \'Add/Remove Hardware\' in Control Panel.
+156 Clipboard
+157 Mono %d%c%03dkHz, %d-bit
+158 Stereo %d%c%03dkHz, %d-bit
+159 Sound Recorder cannot paste the contents of the clipboard into this file because their formats are incompatible.
+162 WAV
+167 &New
+168 %c%02d sec.
+169 Mono %c%03dkHz, %d-bit
+170 Stereo %c%03dkHz, %d-bit
+172 Sound Object in %s
+173 E&xit && Return to %s
+174 Sound Recorder settings have been changed by another program.  As a result, Sound Recorder may not work correctly.\n\nClick Yes if you would like to fix this problem now, otherwise click No.
+175 There was an error updating the registry.
+177 Sound Recorder was unable to complete the conversion.
+178 Properties for %s
+179 Playback formats
+180 Recording formats
+181 All formats
+182 %u bytes
+183 No Copyright information
+184 &Play
+185 &Edit
+186 &Open
+187 Audio Properties
+188 Audio
+189 0=rtl
+190 SOUNDREC.CHM
+205 Seek To Start
+206 Seek To End
+207 Play
+208 Stop
+209 Record

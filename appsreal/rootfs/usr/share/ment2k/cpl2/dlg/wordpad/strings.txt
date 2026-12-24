@@ -1,0 +1,187 @@
+100 OLE initialization failed.  WordPad can not continue.
+102 Failed to create object.  Make sure the object is entered in the system registry.
+103 This is not a valid measurement.
+104 %d%% complete  Formatting ... please wait
+105 %d%% complete
+106 Can not save this file in its current format.  Do you wish to save this file in a different format?
+107 Cl&ose
+108 Could not load the RichEdit control DLL.  The system may be low on memory or the file RICHED20.DLL may be missing or corrupt.
+111 Courier New
+112 You are about to save the document in a Text-Only format, which will remove all formatting. Are you sure you want to do this?
+113 Saving File.  Please Wait.
+114 Formatted Text (RTF)\ntext with formatting
+115 Formatting... Please Wait.
+116 Left
+117 Center
+118 Right
+119 The measurement must be between %1 and %2.
+120 This is not a valid number.
+121 The number must be between 1 and 1638.
+122 Inches
+123 Centimeters
+124 Points
+125 Picas
+126 This document was created by Microsoft Word. WordPad does not support all of the features provided by Word; therefore, you may lose information by saving this file as a Word file with the same name.
+127 &Save\nSave &As...\nCancel
+128 WordPad\nDocument\nWordPad Document\nWord for Windows 6.0 (*.doc)\n.DOC\nWordPad.Document.1\nWordPad Document
+129 Text Document\nText Documents (*.txt)\n*.txt\nText Document
+130 Rich Text Format (RTF)\nRich Text Format (*.rtf)\n*.rtf\nRich Text Document
+131 Windows Write\nWindows Write (*.wri)\n*.wri\nWrite Document
+132 All\nAll Documents (*.*)\n*.*
+133 Word for Windows 6.0\nWord for Windows (*.doc)\n*.doc\nWord Document
+134 Word for Windows 2.0\nWord for Windows 2.0 (*.doc)\n*.doc
+136 %1 already exists.\nDo you want to replace it?
+137 Text Document - MS-DOS Format\nText Documents - MS-DOS Format (*.txt)\n*.txt\nMS-DOS Text Document
+138 Unformatted Text\ntext without any formatting
+164 WordPad has finished searching the document.
+165 Changes the font of the selection\nFont
+166 Changes the font size of the selection\nFont Size
+167 Formatting
+168 Standard
+169 "
+170 in
+171 inch
+172 inches
+173 cm
+174 pt
+175 pi
+176 There are too many tab stops set in this paragraph.
+177 An error occurred while sending the document.
+178 There is not enough memory. Quit one or more programs and then try again.
+179 Can not load %1 files.
+180 Unable to open %1.  There are too many files already open.
+181 Unable to create %1. This folder is full. Use another folder or delete some files from this folder.
+182 The document %1 is in use by another application and cannot be accessed.
+183 Text
+184 Rich Text
+185 Word
+186 Options
+187 Write
+188 Embedded
+189 Text Document
+190 Rich Text Document
+191 Word 6 Document
+192 Unable to write to %1.\nThe disk is write-protected.\nA file cannot be saved on a write-protected disk.
+193 Unicode Text Document\nUnicode Text Documents (*.txt)\n*.txt\nUnicode Text Document
+194 Unicode Text Document
+195 An unexpected error occurred while loading the document.  It may appear truncated.
+196 Word 97\nWord 97 (*.doc)\n*.doc\nWord Document
+197 Wordpad cannot save documents created by Word 97.  Would you like to save in a different format?
+198 WordPad cannot read documents saved by Microsoft Word 5.0
+199 "
+200 in
+201 inch
+202 inches
+203 cm
+204 pt
+205 pi
+206 %1\r\nThe above filename is too long.
+207 Changes the font script of the selection\nFont Script
+32771 Changes page layout settings\nPage Setup
+32776 Sets Options\nOptions
+32777 Inserts a bullet on this line\nBullets
+32778 Inserts today\'s date and/or time\nDate/Time
+32780 Formats current or selected paragraph(s)
+32781 Sets Tabs
+32782 Black
+32783 Maroon
+32784 Green
+32785 Olive
+32786 Navy
+32787 Purple
+32788 Teal
+32789 Gray
+32790 Silver
+32791 Red
+32792 Lime
+32793 Yellow
+32794 Blue
+32795 Fuchsia
+32796 Aqua
+32797 White
+32798 Automatic
+32799 Makes the selection bold (toggle).\nBold
+32800 Makes the selection italic (toggle)\nItalic
+32801 Formats the selection with a color\nColor
+32802 Formats the selection with a continuous underline (toggle)\nUnderline
+32803 Left-justifies paragraph\nAlign Left
+32804 Center-justifies paragraph\nCenter
+32805 Right-justifies paragraph\nAlign Right
+32807 Inserts a period\nPeriod
+32808 Inserts a space\nSpace
+32809 Deletes the previous character\nBackspace
+32810 Inserts a new line\nNew Line
+32812 Pen\nPen
+32813 Edit text\nEdit Text
+32814 Inserts a tab\nTab
+57344 WordPad
+57345 For Help, press F1
+57346 Select an object you want to get Help on.
+57600 Creates a new document\nNew
+57601 Opens an existing document\nOpen
+57602 Closes the active document\nClose
+57603 Saves the active document\nSave
+57604 Saves the active document with a new name\nSave As
+57605 Changes the printing options\nPage Setup
+57606 Changes the printer and printing options\nPrint Setup
+57607 Prints the active document\nPrint
+57608 Prints the active document\nPrint
+57609 Displays full pages\nPrint Preview
+57610 Updates the container to show any changes\nUpdate
+57611 Saves a copy of the active document with a new name\nSave Copy
+57612 Sends the document through electronic mail\nSend
+57616 Opens this document
+57617 Opens this document
+57618 Opens this document
+57619 Opens this document
+57632 Erases the selection\nErase
+57633 Erases everything\nErase All
+57634 Copies the selection and puts it on the Clipboard\nCopy
+57635 Cuts the selection and puts it on the Clipboard\nCut
+57636 Finds the specified text\nFind
+57637 Inserts Clipboard contents\nPaste
+57638 Inserts Clipboard contents and a link to its source\nPaste Link
+57639 Inserts Clipboard contents with options\nPaste Special
+57640 Repeats the last find\nFind Next
+57641 Replaces specific text with different text\nReplace
+57642 Selects the entire document\nSelect All
+57643 Reverses the last action\nUndo
+57644 Carries out the previously undone action\nRedo
+57653 Splits the active window into panes\nSplit
+57664 Displays program information, version number, and copyright\nAbout
+57665 Quits the application; prompts you to save documents\nExit
+57666 Lists Help topics\nHelp Index
+57668 Displays instructions about how to use help\nHelp
+57669 Displays Help for the button, menu, or window you click\nHelp
+57670 Displays Help for current task or command\nHelp
+57680 Switches to the next window pane\nNext Pane
+57681 Switches back to the previous window pane\nPrevious Pane
+57696 Selects font for current selection\nFont
+57856 Inserts new embedded object\nInsert Object
+57857 Edits linked objects\nEdit Links
+57858 Converts object to different type\nConvert Object
+57860 Change selected object\'s properties\nProperties
+57872 Activates embedded or linked object
+57873 Activates embedded or linked object
+57874 Activates embedded or linked object
+57875 Activates embedded or linked object
+59136 EXT
+59137 CAP
+59138 NUM
+59139 SCRL
+59140 OVR
+59141 REC
+59392 Shows or hides the toolbar\nToggle ToolBar
+59393 Shows or hides the status bar\nToggle StatusBar
+59396 Shows or hides the format bar\nToggle Format Bar
+59397 Shows or hides the ruler\nToggle Ruler
+61184 Changes the window size
+61185 Changes the window position
+61186 Reduces the window to an icon
+61187 Enlarges the window to full size
+61188 Switches to the next document window
+61189 Switches to the previous document window
+61190 Closes the active window and prompts to save the documents
+61202 Restores the window to normal size
+61203 Activates Task List
+61445 Closes print preview mode\nCancel Preview

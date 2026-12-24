@@ -1,0 +1,9 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Add Network Place Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535 100,   7  187x24   style=50020000 ex=00000000 'Most FTP servers allow users to log on anonymously with limited access to the server.  Would you like to log on anonymously?'
+  BUTTON             id=4249  100,  40  187x8    style=50010003 ex=00000000 'Log on &anonymously'
+  STATIC             id=4251  100,  62   45x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010  146,  60  142x14   style=50810080 ex=00000000 ''
+  STATIC             id=4252  100,  85  187x16   style=50020000 ex=00000000 'You will be prompted for your password when you connect to the FTP server.'
+  STATIC             id=65535   0,   0   88x157  style=5000000e ex=00000000 ''
+  STATIC             id=4510  100,  62   45x8    style=40020000 ex=00000000 '&User name:'
+  EDIT               id=4250  146,  60  142x14   style=50810080 ex=00000000 ''

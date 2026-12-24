@@ -1,0 +1,4 @@
+#!/bin/bash
+# like the snap's bin/launcher: a bash that stays, the app as its child, a clean-up trap
+trap "sleep 0.3" EXIT HUP INT QUIT TERM
+python3 /tmp/fd/tools/standin.py "$@"

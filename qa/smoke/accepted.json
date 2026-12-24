@@ -1,0 +1,67 @@
+[
+ {
+  "check": "leftovers",
+  "match": "metacity-theme-1\\.xml\\.orig",
+  "why": "kept on purpose: marco-vectorize-buttons.py reads it when it is run again"
+ },
+ {
+  "check": "workstreams",
+  "match": "^pixelbook/patches/0001",
+  "why": "replaced by pixelhw/patches/0001 (speaker safety)"
+ },
+ {
+  "check": "workstreams",
+  "match": "^dlgbuttons/patches/everyday-dialog-caption",
+  "why": "Getting Started became a normal window later; the caption functions are still set"
+ },
+ {
+  "check": "leftovers",
+  "match": "/usr/share/ment2k/whatsthis/img/(access-bm0|mouse-bm0|pwrmn-bm0|windows-bm3|devmgr-bm0|windows-bm1|windows-bm2)\\b.* is identical to whatsthis/src/",
+  "why": "small help pictures shown inside the What's This? texts: extracted assets, meant to ship; the CD files themselves do not"
+ },
+ {
+  "check": "python",
+  "match": "ment2k_titles\\.py:\\d+ imports com\\.sun\\.star",
+  "why": "UNO names are supplied at run time by python3-uno, which is in the image"
+ },
+ {
+  "check": "ownership",
+  "match": "/var/crash changed from 3777 to 1777",
+  "why": "side effect of removing apport, which owned the setgid bit; nothing writes there"
+ },
+ {
+  "check": "grub",
+  "match": "menu0\\.cfg: Script .* contains no commands",
+  "why": "empty on purpose: `normal` on this file shows the F8 menu at GRUB top level"
+ },
+ {
+  "check": "grub",
+  "match": "/boot/grub/(grub|loopback)\\.cfg: command 'normal' drops to a GRUB shell",
+  "why": "runs once, on our own menu file, with superusers set and no password: Esc and C only ask for a user name (tested in a VM)"
+ },
+ {
+  "check": "workstreams",
+  "match": "^wine: marked merged, but 3 files .*wine-mono-9\\.4\\.0-x86\\.msi",
+  "why": "unpack-addons turns the .msi files into Wine's shared install during the build"
+ },
+ {
+  "check": "python",
+  "match": "wine-mono-9\\.4\\.0/lib/mono/lldb/mono\\.py",
+  "why": "part of Wine Mono: a debugger script for Python 2, never run"
+ },
+ {
+  "check": "gtk-modules",
+  "match": "linuxapps/launch names /libment2k-gtk[34]app\\.so",
+  "why": "the script writes $L/ in front; both files are in the image"
+ },
+ {
+  "check": "gtk-modules",
+  "match": "ment2k-apps4\\.c names /libment2kapps4\\.so",
+  "why": "the build command in the source's comment; the module itself is in gio/"
+ },
+ {
+  "check": "python",
+  "match": "cpl2/printwatch\\.py:\\d+ imports (applet|statereason),",
+  "why": "modules of system-config-printer, whose folder /usr/share/system-config-printer the program adds to its path"
+ }
+]

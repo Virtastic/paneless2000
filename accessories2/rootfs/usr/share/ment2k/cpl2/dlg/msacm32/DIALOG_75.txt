@@ -1,0 +1,5 @@
+DIALOG 10,20 175x45 style=90c800c0 title='Save As' font=MS Shell Dlg 8
+  STATIC             id=101           6,   8  116x10   style=50020000 ex=00000000 'Save this format as'
+  EDIT               id=100           6,  18  116x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1           127,   6   40x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           127,  23   40x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,588 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MENT2K (theme-fixes): Windows 2000 desktop. xfdesktop keys backdrops by connector name;
+     common ones are listed, any other monitor falls back to /usr/share/xfce4/backdrops/xubuntu-wallpaper.png,
+     which theme-fixes/apply.sh points at the same solid #3A6EA5 Background.png. -->
+<channel name="xfce4-desktop" version="1.0">
+  <property name="backdrop" type="empty">
+    <property name="single-workspace-mode" type="bool" value="true"/>
+    <property name="single-workspace-number" type="int" value="0"/>
+    <property name="screen0" type="empty">
+      <property name="monitoreDP-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitoreDP1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorVirtual-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorVirtual1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorVGA-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorHDMI-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorHDMI-A-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorDP-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorDP-2" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitordefault" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorscreen" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitor0" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace1" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace2" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+        <property name="workspace3" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="2"/>
+          <property name="last-image" type="string" value="/usr/share/ment2k/Background.png"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.227451"/>
+            <value type="double" value="0.431373"/>
+            <value type="double" value="0.647059"/>
+            <value type="double" value="1.000000"/>
+          </property>
+        </property>
+      </property>
+    </property>
+  </property>
+  <property name="desktop-icons" type="empty">
+    <property name="style" type="int" value="2"/>
+    <property name="icon-size" type="uint" value="32"/>
+    <property name="tooltip-size" type="double" value="48.000000"/>
+    <property name="use-custom-font-size" type="bool" value="false"/>
+    <property name="single-click" type="bool" value="false"/>
+    <property name="show-thumbnails" type="bool" value="false"/>
+    <property name="show-hidden-files" type="bool" value="false"/>
+    <property name="file-icons" type="empty">
+      <property name="show-home" type="bool" value="false"/>
+      <property name="show-filesystem" type="bool" value="false"/>
+      <property name="show-removable" type="bool" value="false"/>
+      <property name="show-trash" type="bool" value="false"/>
+      <property name="show-unknown" type="bool" value="false"/>
+      <property name="show-device-other" type="bool" value="false"/>
+      <property name="show-network-remote" type="bool" value="false"/>
+    </property>
+  </property>
+  <property name="desktop-menu" type="empty">
+    <property name="show" type="bool" value="false"/>
+  </property>
+  <property name="windowlist-menu" type="empty">
+    <property name="show" type="bool" value="false"/>
+  </property>
+</channel>

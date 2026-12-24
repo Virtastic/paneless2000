@@ -1,0 +1,7 @@
+/* Document Scanner (GTK4/libadwaita) as a Windows 2000 program */
+@import url("gtk4-common.css");
+window, statuspage { background-color: #d4d0c8; }
+statuspage > scrolledwindow > viewport > box, statuspage clamp > box { border-spacing: 8px; }
+statuspage image.icon { -gtk-icon-size: 32px; }
+statuspage label.title { font-size: 11px; font-weight: bold; }
+stack > box > widget { background-color: #808080; }        /* page area: Application Workspace grey */

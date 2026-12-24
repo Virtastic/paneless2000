@@ -1,0 +1,24 @@
+--- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+@@ -32,7 +32,7 @@
+ # has alias dir='dir --color=auto').
+ for _n in dir vdir cls copy del erase move ren rename type md mkdir rd rmdir cd chdir set echo \
+           path ver vol title pause color prompt start find more sort tree attrib xcopy chkdsk \
+-          date time help ipconfig ping tracert tlist edit notepad; do
++          date time help ipconfig ping tracert tlist edit notepad shutdown reboot poweroff halt; do
+   unalias "$_n" 2>/dev/null
+ done
+ unset _n
+@@ -686,6 +686,12 @@
+     command find "$@"
+   fi
+ }
++# shutdown -s -t 60, shutdown /r, reboot: the programs are asked first, as with Start > Shut Down (shutdown-cmd)
++shutdown() { "$_M2K_LIB/shutdown-cmd" "$@"; }
++reboot() { if (($#)); then command reboot "$@"; else "$_M2K_LIB/shutdown-cmd" /r; fi; }
++poweroff() { if (($#)); then command poweroff "$@"; else "$_M2K_LIB/shutdown-cmd" /s; fi; }
++halt() { if (($#)); then command halt "$@"; else "$_M2K_LIB/shutdown-cmd" /s; fi; }
++
+ type() {
+   if (($# == 0)); then builtin echo "The syntax of the command is incorrect." >&2; return 1; fi
+   if _m2k_linux_style "$1"; then builtin type "$@"; return; fi

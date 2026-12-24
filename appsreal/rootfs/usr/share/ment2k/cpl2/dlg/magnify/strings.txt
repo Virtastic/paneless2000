@@ -1,0 +1,4 @@
+101 &About Magnifier...
+102 Click and drag the window to dock.
+105 Click and drag the window to make it float.
+108 http://www.microsoft.com/enable/

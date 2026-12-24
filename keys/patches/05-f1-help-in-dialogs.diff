@@ -1,0 +1,31 @@
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py
+@@ -331,6 +331,18 @@
+         self.show_popup(text or NO_TOPIC, int(rx), int(ry))
+         return True
+ 
++    def help_focus(self):
++        """F1: the What's This? text of the focused control, under that control."""
++        target = self.win.get_focus() or self.win
++        text = _help_for(target)
++        if ment2k_whatsthis and text is ment2k_whatsthis.NO_HELP:
++            return
++        a = target.get_allocation()
++        r = target.translate_coordinates(self.win, a.width // 2, a.height)
++        o = self.win.get_window().get_origin()
++        x, y = r if r else (a.width // 2, a.height)
++        self.show_popup(text or NO_TOPIC, o[-2] + x, o[-1] + y)
++
+     def show_popup(self, text, rx, ry):
+         p = _Popup(self.win, text)
+         self.popup = p
+@@ -390,6 +402,9 @@
+         if ev.keyval == Gdk.KEY_F1 and ev.state & Gdk.ModifierType.SHIFT_MASK and not wt.active:
+             GLib.idle_add(lambda: (wt.start(), False)[1])
+             return True
++        if ev.keyval == Gdk.KEY_F1 and not ev.state & Gtk.accelerator_get_default_mod_mask() and not wt.active:
++            wt.help_focus()              # Win2K: F1 explains the control that has the focus
++            return True
+         return False
+     win.connect("key-press-event", on_key)
+ 

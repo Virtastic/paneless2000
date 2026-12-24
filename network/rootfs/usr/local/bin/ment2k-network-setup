@@ -1,0 +1,31 @@
+#!/bin/sh
+# MENT2K network/ per-user setup (called once from ment2k-session-setup).
+# Hides the nm-applet and blueman tray icons (both programs keep running: nm-applet stays the
+# NetworkManager secret agent for 802.1X/VPN/re-prompts, blueman-applet keeps blueman-manager and
+# OBEX working) and silences their notification bubbles: Windows 2000 had no balloons for these.
+# ment2k-nettray (autostart) draws the Win2K icons instead.
+
+# 1. xfce4-panel systray: hide the SNI and legacy XEmbed items of nm-applet and blueman
+if command -v xfconf-query >/dev/null 2>&1; then
+  for p in $(xfconf-query -c xfce4-panel -p /plugins -lv 2>/dev/null | awk '$2 == "systray" {print $1}'); do
+    for key in hidden-items hidden-legacy-items; do
+      xfconf-query -c xfce4-panel -p "$p/$key" -n -a \
+        -t string -s nm-applet -t string -s blueman -t string -s blueman-applet \
+        -t string -s network -t string -s bluetooth 2>/dev/null || true
+    done
+  done
+fi
+
+# 2. nm-applet: no "Connection established"/"Disconnected"/"networks available" bubbles
+if command -v gsettings >/dev/null 2>&1; then
+  gsettings set org.gnome.nm-applet disable-connected-notifications true 2>/dev/null || true
+  gsettings set org.gnome.nm-applet disable-disconnected-notifications true 2>/dev/null || true
+  gsettings set org.gnome.nm-applet disable-vpn-notifications true 2>/dev/null || true
+  gsettings set org.gnome.nm-applet suppress-wireless-networks-available true 2>/dev/null || true
+  # 3. blueman: ment2k-nettray is the pairing agent (Win2K-style boxes); blueman's own agent off,
+  #    and no "device connected" bubbles
+  if gsettings list-keys org.blueman.general >/dev/null 2>&1; then
+    gsettings set org.blueman.general plugin-list "['!AuthAgent', '!ConnectionNotifier']" 2>/dev/null || true
+  fi
+fi
+exit 0

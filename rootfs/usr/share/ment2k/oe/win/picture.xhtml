@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="chrome://ment2k-oe/content/skin/win2k.css"?>
+<!-- Insert Picture. The original comes from mshtmled.dll, which is not in our tree: the fields are those of the original, their places are not measured -->
+<html xmlns="http://www.w3.org/1999/xhtml" class="w2k" id="picture" windowtype="ment2k:picture">
+<head><title>Picture</title>
+<style>:root, body { width: 480px; height: 165px; overflow: hidden; } body { position: relative; margin: 0; } body > *, fieldset > :not(legend) { position: absolute !important; }</style></head>
+<body>
+<label for="src" style="left: 11px; top: 15px"><u>P</u>icture Source:</label>
+<input id="src" type="text" style="left: 97px; top: 12px; width: 210px"/>
+<button id="browse" style="left: 313px; top: 11px">B<u>r</u>owse...</button>
+<label for="alt" style="left: 11px; top: 43px">Alternate <u>T</u>ext:</label>
+<input id="alt" type="text" style="left: 97px; top: 40px; width: 210px"/>
+<fieldset style="left: 11px; top: 70px; width: 218px; height: 84px"><legend>Layout</legend>
+<label for="align" style="left: 9px; top: 24px"><u>A</u>lignment:</label>
+<select id="align" style="left: 101px; top: 20px; width: 107px"><option value="">Not set</option><option value="left">Left</option><option value="right">Right</option><option value="texttop">Texttop</option><option value="absmiddle">Absmiddle</option><option value="baseline">Baseline</option><option value="absbottom">Absbottom</option><option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select>
+<label for="border" style="left: 9px; top: 53px"><u>B</u>order Thickness:</label>
+<input id="border" type="text" maxlength="3" style="left: 101px; top: 50px; width: 50px"/></fieldset>
+<fieldset style="left: 237px; top: 70px; width: 151px; height: 84px"><legend>Spacing</legend>
+<label for="hspace" style="left: 9px; top: 24px"><u>H</u>orizontal:</label>
+<input id="hspace" type="text" maxlength="3" style="left: 88px; top: 21px; width: 50px"/>
+<label for="vspace" style="left: 9px; top: 53px"><u>V</u>ertical:</label>
+<input id="vspace" type="text" maxlength="3" style="left: 88px; top: 50px; width: 50px"/></fieldset>
+<button id="ok" class="default" style="left: 394px; top: 11px">OK</button><button id="no" style="left: 394px; top: 39px">Cancel</button>
+<script src="chrome://ment2k-oe/content/win/paths.js"></script>
+<script src="chrome://ment2k-oe/content/win/insert.js"></script></body></html>

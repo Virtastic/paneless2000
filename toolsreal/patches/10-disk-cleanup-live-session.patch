@@ -1,0 +1,27 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/cleanmgr.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/cleanmgr.py
+@@ -54,13 +54,11 @@
+         self.size, self.files = 0, []
+         if self.disabled:
+             return
++        with open('/proc/self/mountinfo') as f:      # not st_dev: on the live CD every file has another one than its folder
++            mounted = {line.split()[4] for line in f}
+         for root in self.roots(vol):
+             if not os.path.isdir(root) or os.path.islink(root):
+                 continue
+-            try:
+-                rdev = os.lstat(root).st_dev
+-            except OSError:
+-                continue
+             for dp, dns, fns in os.walk(root, followlinks=False):
+                 if cancel.is_set():
+                     return
+@@ -71,7 +69,7 @@
+                         ls = os.lstat(p)
+                     except OSError:
+                         continue
+-                    if ls.st_dev != rdev or not (stat.S_ISREG(ls.st_mode) or stat.S_ISLNK(ls.st_mode)):
++                    if p in mounted or not (stat.S_ISREG(ls.st_mode) or stat.S_ISLNK(ls.st_mode)):
+                         continue
+                     if not self.privileged and ls.st_uid != st.UID:
+                         continue

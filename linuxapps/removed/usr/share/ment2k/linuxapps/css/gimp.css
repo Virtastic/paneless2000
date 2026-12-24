@@ -1,0 +1,8 @@
+/* GIMP: Windows 2000 look on top of GIMP's own "System" theme */
+GimpSpinScale entry progress { background-color: #d4d0c8; background-image: none; border-radius: 0; }
+GimpSpinScale entry { color: #000000; }
+spinbutton entry { border-radius: 0; }
+GimpDock treeview.view:selected, GimpDock treeview.view:selected:focus,
+GimpContainerTreeView treeview.view:selected { background-color: #0a246a; color: #ffffff; }
+GimpDock treeview header button { padding: 1px; }
+treeview .toggle-icon:not(.visible):hover { border-radius: 0; }

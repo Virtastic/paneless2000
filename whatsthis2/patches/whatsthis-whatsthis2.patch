@@ -1,0 +1,125 @@
+--- a/whatsthis/rootfs/usr/lib/python3/dist-packages/ment2k_whatsthis.py
++++ b/whatsthis/rootfs/usr/lib/python3/dist-packages/ment2k_whatsthis.py
+@@ -4,12 +4,16 @@
+ the Win2K CD: each applet's HELPINFO table (control ID -> help context ID) resolved against the WinHelp
+ popup topics of the .hlp file it calls (display.hlp, access.hlp, mouse.hlp, windows.hlp, ...).
+ 
+-lookup(widget) -> text, [text, bitmap...] (text with U+FFFC where WinHelp shows an inline bitmap), NO_HELP (Win2K maps the control to "no help": no popup text) or None (unknown).
++lookup(widget, pos=None) -> text, [text, bitmap...] (text with U+FFFC where WinHelp shows an inline bitmap), NO_HELP (Win2K maps the control to "no help": no popup text) or None (unknown).
+   1. cpl2 template pages (w2kdlg.DlgPage: .module, .dlg_id, .w/.outer by control ID): exact Win2K control ID.
+   2. Other windows (Taskbar, Folder Options, Run, Drive/File Properties, Mouse, ...): windows.json maps the
+      window title (+ tab) to the original Win2K dialog(s); the control is matched by its caption, or for
+      fields/lists by the caption of the label in front of it, exactly as in the Win2K template.
+   3. OK / Cancel / Apply under a property sheet's tabs: comctl32's frame buttons.
++  0. (pos = click point in widget coords) items of the registry-driven check lists: Folder Options >
++     Advanced settings and Taskbar > Start Menu Settings. Win2K's regtreeop reads each item's "HelpID"
++     (shell.hlp#51130, windows.hlp#51134, ...) from HKLM\\...\\Explorer; regitems.json holds those texts,
++     built by whatsthis2/tools from the REGINST INFs in shell32.dll and mydocs.dll.
+ """
+ import json
+ import os
+@@ -40,10 +44,29 @@
+     return s.lower()
+ 
+ 
++def _extra():
++    return _load('regitems') or {}
++
++
+ def _dialog(spec):
+     mod, did = spec.split(':')
+     d = _load(mod)
+-    return d and d['dialogs'].get(did)
++    dlg = d and d['dialogs'].get(did)
++    if dlg is not None and not dlg.get('_x'):     # merge regitems.json control fix-ups once
++        dlg['_x'] = True
++        x = _extra()
++        if spec in x.get('assoc', {}):
++            dlg['assoc'] = dict(dlg.get('assoc', {}), **x['assoc'][spec])
++        if spec in x.get('first_entry', {}):
++            dlg['first_entry'] = x['first_entry'][spec]
++    return dlg
++
++
++def _spec_entry(spec):
++    """'module:dialog:control' -> text / NO_HELP / None"""
++    mod, did, cid = spec.split(':')
++    dlg = _dialog('%s:%s' % (mod, did))
++    return _entry(dlg, cid) if dlg else None
+ 
+ 
+ def _entry(dlg, cid):
+@@ -202,6 +225,12 @@
+                     cid = d['assoc'].get(norm(lab))
+                     if cid is not None:
+                         return _entry(d, cid)
++            # the unlabeled edit at the top of a General tab (drive label, file name): Win2K's "&Label:" /
++            # "File name:" statics are hidden, so the edit is the first one on its page
++            if type(w) is Gtk.Entry and _is_first_entry(w, top):
++                for d in dlgs:
++                    if d.get('first_entry'):
++                        return _spec_entry(d['first_entry'])
+             return None
+         if isinstance(w, Gtk.Label) and w.get_parent() is not None and not isinstance(w.get_parent(), Gtk.Button):
+             return None
+@@ -209,6 +238,45 @@
+     return None
+ 
+ 
++def _is_first_entry(w, top):
++    page = w
++    while page.get_parent() is not None and not isinstance(page.get_parent(), Gtk.Notebook):
++        page = page.get_parent()
++    if page is top or page.get_parent() is None:
++        page = top
++    ents = []
++    _walk(page, lambda x: ents.append(x) if type(x) is Gtk.Entry and x.get_visible() else None)
++    return bool(ents) and ents[0] is w
++
++
++# -- 0. registry-driven check-list items -------------------------------------------------------------
++def _by_item(widget, pos):
++    if pos is None or not isinstance(widget, Gtk.TreeView):
++        return None
++    top = widget.get_toplevel()
++    if not isinstance(top, Gtk.Window):
++        return None
++    title, tab = top.get_title() or '', _tab_of(widget)
++    lists = [e for e in _extra().get('items', []) if re.search(e['title'], title) and e.get('tab') in (None, tab)]
++    if not lists:
++        return None
++    bx, by = widget.convert_widget_to_bin_window_coords(int(pos[0]), int(pos[1]))
++    hit = widget.get_path_at_pos(bx, by)
++    if not hit:          # Win2K (fldset/regtreeop WM_HELP): TreeView_HitTest finds no item -> no popup
++        return NO_HELP
++    model = widget.get_model()
++    it = model.get_iter(hit[0])
++    for col in range(model.get_n_columns()):
++        if model.get_column_type(col).name != 'gchararray':
++            continue
++        key = norm(model.get_value(it, col))
++        for e in lists:
++            t = e['items'].get(key)
++            if t is not None:
++                return t if t else NO_HELP
++    return None
++
++
+ def image(name):
+     """Inline WinHelp bitmap (the "?" button etc.) as a GdkPixbuf, or None."""
+     if name not in _cache:
+@@ -241,9 +309,12 @@
+     return _entry(d, cid) if cid is not None else None
+ 
+ 
+-def lookup(widget):
++def lookup(widget, pos=None):
++    """pos: the click point in widget coordinates (for list/tree items), optional."""
+     try:
+-        r = _by_template(widget)
++        r = _by_item(widget, pos)
++        if r is None:
++            r = _by_template(widget)
+         if r is None:
+             r = _by_caption(widget)
+         if r is None:

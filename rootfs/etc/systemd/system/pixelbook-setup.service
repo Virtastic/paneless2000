@@ -1,0 +1,18 @@
+[Unit]
+Description=One-time Google Pixelbook (EVE) hardware setup: keyboard, audio, touchpad
+DefaultDependencies=no
+After=systemd-remount-fs.service local-fs.target
+# NOT Before=systemd-udev-trigger.service: with After=local-fs.target that formed an ordering
+# cycle (via plymouth-start), and systemd broke it by deleting the udev-trigger job, so no
+# boot-time input device (keyboard, touchpad, touchscreen) reached Xorg. The script re-triggers
+# udev itself after installing its rules (EVE only).
+Before=sysinit.target
+ConditionPathExists=!/var/lib/pixelbook-kit/done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pixelbook-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

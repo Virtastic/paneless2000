@@ -1,0 +1,5 @@
+DIALOG 9,23 234x57 style=90c820c4 title='Save Scheme As' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   7   95x9    style=50020000 ex=00000000 '&Save this sound scheme as:'
+  EDIT               id=8960    7,  17  218x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1     121,  36   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     175,  36   50x14   style=50010000 ex=00000000 'Cancel'

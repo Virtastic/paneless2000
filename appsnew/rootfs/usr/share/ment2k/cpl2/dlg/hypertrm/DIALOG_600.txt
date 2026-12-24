@@ -1,0 +1,11 @@
+DIALOG 0,10 217x164 style=90c820c0 title='Connection Description' font=MS Shell Dlg 8
+  STATIC             id=101           7,   7   18x20   style=50000003 ex=00000000 ''
+  STATIC             id=102          32,  15  172x8    style=50020080 ex=00000000 'New Connection'
+  STATIC             id=103           7, 132  203x2    style=50000010 ex=00000000 ''
+  STATIC             id=104           7,  41  175x8    style=50020000 ex=00000000 'Enter a name and choose an icon for the connection:'
+  STATIC             id=105           7,  55   22x8    style=50020000 ex=00000000 '&Name:'
+  EDIT               id=106           7,  64  203x12   style=50810080 ex=00000000 ''
+  STATIC             id=107           7,  81   18x8    style=50020000 ex=00000000 '&Icon:'
+  LISTBOX            id=108           7,  90  203x35   style=50911311 ex=00000000 ''
+  BUTTON             id=1           107, 141   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           160, 141   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,11 @@
+DIALOG 0,0 252x215 style=80c000c0 title='Advanced' font=MS Shell Dlg 8
+  STATIC             id=1031   14,  20  210x8    style=50020000 ex=00000000 'To modify the controller ID, select the ID and click Change.'
+  SysListView32      id=8197   14,  34  224x69   style=5083028d ex=00000000 'List1'
+  BUTTON             id=8198  182, 110   56x16   style=50010000 ex=00000000 'Cha&nge...'
+  STATIC             id=1032   14, 156  225x15   style=50020000 ex=00000000 'If your game controller port requires a specific port driver, select it from the list below.'
+  STATIC             id=1101   14, 180   39x9    style=50020000 ex=00000000 '&Port Driver:'
+  COMBOBOX           id=1000   64, 177  148x53   style=50210103 ex=00000000 ''
+  BUTTON             id=1100   14, 196  102x10   style=40010003 ex=00000000 'P&oll with interrupts enabled'
+  BUTTON             id=1161    7,   4  237x131  style=50000007 ex=00000000 'Controller ID Assignment'
+  BUTTON             id=1162    7, 142  237x68   style=50000007 ex=00000000 'Port Driver Assignment'
+  BUTTON             id=1077   14, 113  159x10   style=40010003 ex=00000000 '&Use OEM provided property sheet.'

@@ -1,0 +1,12 @@
+DIALOG 0,0 224x193 style=90c820c4 title='Properties' font=MS Shell Dlg 8
+  STATIC             id=1018          7,   7   48x9    style=50020000 ex=00000000 '&Mixer device:'
+  COMBOBOX           id=1012         55,   7  162x80   style=50210103 ex=00000000 ''
+  BUTTON             id=1020          7,  23  211x66   style=50000007 ex=00000000 'Adjust volume for'
+  BUTTON             id=1013         13,  38   47x8    style=50030009 ex=00000000 '&Playback'
+  BUTTON             id=1014         13,  54   47x8    style=50000009 ex=00000000 '&Recording'
+  BUTTON             id=1015         13,  71   42x8    style=50000009 ex=00000000 '&Other'
+  COMBOBOX           id=1016         55,  69  155x50   style=50230003 ex=00000000 ''
+  STATIC             id=1019          7,  96  162x8    style=50020000 ex=00000000 'Show the following volume controls:'
+  SysListView32      id=1017          7, 109  211x54   style=50814001 ex=00000000 ''
+  BUTTON             id=1           114, 172   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2           168, 172   50x14   style=50010000 ex=00000000 'Cancel'

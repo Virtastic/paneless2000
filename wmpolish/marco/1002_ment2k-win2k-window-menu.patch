@@ -1,0 +1,641 @@
+Description: MENT2K Windows 2000 system menu
+ Window menu (Alt+Space / title-bar icon) matches Windows 2000: Restore, Move,
+ Size, Minimize, Maximize, separator, bold Close "Alt+F4" with Marlett-style
+ glyphs and Win2K metrics; dialogs get Move, [Size], Close.  No Roll Up,
+ Always on Top or workspace items.  Opens at the caption's bottom-left for
+ both keyboard and mouse (also fixes the click position at 2x scale).
+Author: MENT2K
+Forwarded: not-needed
+
+diff --git a/src/core/keybindings.c b/src/core/keybindings.c
+index 64db48b..9bc9d8e 100644
+--- a/src/core/keybindings.c
++++ b/src/core/keybindings.c
+@@ -2957,11 +2957,8 @@ handle_activate_window_menu (MetaDisplay    *display,
+     {
+       int x, y;
+ 
+-      meta_window_get_position (display->focus_window,
+-                                &x, &y);
+-
+-      if (meta_ui_get_direction() == META_UI_DIRECTION_RTL)
+-	  x += display->focus_window->rect.width;
++      /* MENT2K: same place as a click on the title-bar icon (Win2K) */
++      meta_window_get_system_menu_position (display->focus_window, &x, &y);
+ 
+       meta_window_show_menu (display->focus_window,
+                              x, y,
+diff --git a/src/core/window-private.h b/src/core/window-private.h
+index a3f59d0..61c21a4 100644
+--- a/src/core/window-private.h
++++ b/src/core/window-private.h
+@@ -611,6 +611,11 @@ void     meta_window_set_current_workspace_hint (MetaWindow *window);
+ 
+ unsigned long meta_window_get_net_wm_desktop (MetaWindow *window);
+ 
++/* MENT2K: root position of the Win2K system menu (caption's bottom-left) */
++void meta_window_get_system_menu_position (MetaWindow *window,
++                                           int        *root_x,
++                                           int        *root_y);
++
+ void meta_window_show_menu (MetaWindow *window,
+                             int         root_x,
+                             int         root_y,
+diff --git a/src/core/window.c b/src/core/window.c
+index e32ed47..36dc246 100644
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -7022,6 +7022,39 @@ menu_callback (MetaWindowMenu *menu,
+   meta_ui_window_menu_free (menu);
+ }
+ 
++/* MENT2K: Windows 2000 opens the system menu (Alt+Space, or a click on the
++ * title-bar icon) at the bottom-left of the caption: x on the inner edge of
++ * the left frame border, y on the caption's 1 px bottom line (the row above
++ * the client area).  Falls back to the client origin without a frame. */
++void
++meta_window_get_system_menu_position (MetaWindow *window,
++                                      int        *root_x,
++                                      int        *root_y)
++{
++  if (window->frame)
++    {
++      MetaFrameBorders borders;
++      int scale;
++
++      meta_frame_calc_borders (window->frame, &borders);
++      scale = gdk_window_get_scale_factor (gdk_get_default_root_window ());
++
++      if (meta_ui_get_direction () == META_UI_DIRECTION_RTL)
++        *root_x = window->frame->rect.x + window->frame->rect.width -
++                  borders.invisible.right - borders.visible.right;
++      else
++        *root_x = window->frame->rect.x + borders.invisible.left + borders.visible.left;
++      *root_y = window->frame->rect.y + borders.invisible.top +
++                MAX (0, borders.visible.top - scale);
++    }
++  else
++    {
++      meta_window_get_position (window, root_x, root_y);
++      if (meta_ui_get_direction () == META_UI_DIRECTION_RTL)
++        *root_x += window->rect.width;
++    }
++}
++
+ void
+ meta_window_show_menu (MetaWindow *window,
+                        int         root_x,
+@@ -7032,9 +7065,6 @@ meta_window_show_menu (MetaWindow *window,
+   MetaMenuOp ops;
+   MetaMenuOp insensitive;
+   MetaWindowMenu *menu;
+-  MetaWorkspaceLayout layout;
+-  int n_workspaces;
+-  gboolean ltr;
+ 
+   if (window->display->window_menu)
+     {
+@@ -7043,90 +7073,51 @@ meta_window_show_menu (MetaWindow *window,
+       window->display->window_with_menu = NULL;
+     }
+ 
++  /* MENT2K: no system menu for the desktop, panels or splash screens */
++  if (window->type == META_WINDOW_DESKTOP ||
++      window->type == META_WINDOW_DOCK ||
++      window->type == META_WINDOW_SPLASHSCREEN)
++    return;
++
+   ops = META_MENU_OP_NONE;
+   insensitive = META_MENU_OP_NONE;
+ 
+-  ops |= (META_MENU_OP_DELETE | META_MENU_OP_MINIMIZE | META_MENU_OP_MOVE | META_MENU_OP_RESIZE);
+-
+-  if (!meta_window_titlebar_is_onscreen (window) &&
+-      window->type != META_WINDOW_DOCK &&
+-      window->type != META_WINDOW_DESKTOP)
+-    ops |= META_MENU_OP_RECOVER;
+-
+-  n_workspaces = meta_screen_get_n_workspaces (window->screen);
++  /* MENT2K: Windows 2000 system menu.
++   *  - windows with Minimize or Maximize: Restore, Move, Size, Minimize,
++   *    Maximize, separator, Close; unavailable commands are greyed, not
++   *    removed (Restore when not maximized; Move, Size, Maximize when
++   *    maximized; Size on fixed-size windows; ...)
++   *  - dialogs (neither Minimize nor Maximize): Move, Close, plus Size if
++   *    the dialog is resizable.
++   * No Roll Up / Always on Top / workspace items: Win2K has none. */
+ 
+-  if (n_workspaces > 1)
+-    ops |= META_MENU_OP_WORKSPACES;
++  ops |= META_MENU_OP_MOVE | META_MENU_OP_DELETE;
+ 
+-  meta_screen_calc_workspace_layout (window->screen,
+-                                     n_workspaces,
+-                                     meta_workspace_index ( window->screen->active_workspace),
+-                                     &layout);
+-
+-  if (!window->on_all_workspaces)
++  if (window->has_minimize_func || window->has_maximize_func)
+     {
+-      ltr = meta_ui_get_direction() == META_UI_DIRECTION_LTR;
+-
+-      if (layout.current_col > 0)
+-        ops |= ltr ? META_MENU_OP_MOVE_LEFT : META_MENU_OP_MOVE_RIGHT;
+-      if ((layout.current_col < layout.cols - 1) &&
+-          (layout.current_row * layout.cols + (layout.current_col + 1) < n_workspaces))
+-        ops |= ltr ? META_MENU_OP_MOVE_RIGHT : META_MENU_OP_MOVE_LEFT;
+-      if (layout.current_row > 0)
+-        ops |= META_MENU_OP_MOVE_UP;
+-      if ((layout.current_row < layout.rows - 1) &&
+-          ((layout.current_row + 1) * layout.cols + layout.current_col < n_workspaces))
+-        ops |= META_MENU_OP_MOVE_DOWN;
+-    }
+-
+-  meta_screen_free_workspace_layout (&layout);
++      ops |= META_MENU_OP_UNMAXIMIZE | META_MENU_OP_RESIZE |
++             META_MENU_OP_MINIMIZE | META_MENU_OP_MAXIMIZE;
+ 
+-  if (META_WINDOW_MAXIMIZED (window))
+-    ops |= META_MENU_OP_UNMAXIMIZE;
+-  else
+-    ops |= META_MENU_OP_MAXIMIZE;
+-
+-#if 0
+-  if (window->shaded)
+-    ops |= META_MENU_OP_UNSHADE;
+-  else
+-    ops |= META_MENU_OP_SHADE;
+-#endif
+-
+-  ops |= META_MENU_OP_UNSTICK;
+-  ops |= META_MENU_OP_STICK;
+-
+-  if (window->wm_state_above)
+-    ops |= META_MENU_OP_UNABOVE;
+-  else
+-    ops |= META_MENU_OP_ABOVE;
+-
+-  if (!window->has_maximize_func)
+-    insensitive |= META_MENU_OP_UNMAXIMIZE | META_MENU_OP_MAXIMIZE;
++      if (!META_WINDOW_MAXIMIZED (window))
++        insensitive |= META_MENU_OP_UNMAXIMIZE;
++      else
++        insensitive |= META_MENU_OP_MAXIMIZE;
+ 
+-  if (!window->has_minimize_func)
+-    insensitive |= META_MENU_OP_MINIMIZE;
++      if (!window->has_maximize_func)
++        insensitive |= META_MENU_OP_MAXIMIZE;
+ 
+-  /*if (!window->has_close_func)
+-    insensitive |= META_MENU_OP_DELETE;*/
++      if (!window->has_minimize_func)
++        insensitive |= META_MENU_OP_MINIMIZE;
+ 
+-  if (!window->has_shade_func)
+-    insensitive |= META_MENU_OP_SHADE | META_MENU_OP_UNSHADE;
++      if (!META_WINDOW_ALLOWS_RESIZE (window))
++        insensitive |= META_MENU_OP_RESIZE;
++    }
++  else if (META_WINDOW_ALLOWS_RESIZE (window))
++    ops |= META_MENU_OP_RESIZE;
+ 
+-  if (!META_WINDOW_ALLOWS_MOVE (window))
++  if (!META_WINDOW_ALLOWS_MOVE (window) || META_WINDOW_MAXIMIZED (window))
+     insensitive |= META_MENU_OP_MOVE;
+ 
+-  if (!META_WINDOW_ALLOWS_RESIZE (window))
+-    insensitive |= META_MENU_OP_RESIZE;
+-
+-   if (window->always_sticky)
+-     insensitive |= META_MENU_OP_STICK | META_MENU_OP_UNSTICK | META_MENU_OP_WORKSPACES;
+-
+-  if ((window->type == META_WINDOW_DESKTOP) ||
+-      (window->type == META_WINDOW_DOCK) ||
+-      (window->type == META_WINDOW_SPLASHSCREEN))
+-    insensitive |= META_MENU_OP_ABOVE | META_MENU_OP_UNABOVE;
+-
+   /* If all operations are disabled, just quit without showing the menu.
+    * This is the case, for example, with META_WINDOW_DESKTOP windows.
+    */
+diff --git a/src/ui/frames.c b/src/ui/frames.c
+index 58d1f78..131bbc8 100644
+--- a/src/ui/frames.c
++++ b/src/ui/frames.c
+@@ -1742,25 +1742,29 @@ meta_frames_button_press_event (GtkWidget      *widget,
+       if (op == META_GRAB_OP_CLICKING_MENU)
+         {
+           MetaFrameGeometry fgeom;
+-          GdkRectangle *rect;
+-          int dx, dy;
++          int dx, dy, scale;
+ 
+           meta_frames_calc_geometry (frames, frame, &fgeom);
+-
+-          rect = control_rect (META_FRAME_CONTROL_MENU, &fgeom);
++          scale = gdk_window_get_scale_factor (frame->window);
+ 
+           /* get delta to convert to root coords */
+           dx = event->x_root - event->x;
+           dy = event->y_root - event->y;
+ 
+-          /* Align to the right end of the menu rectangle if RTL */
++          /* MENT2K: Win2K opens the system menu at the caption's bottom-left
++           * (inner edge of the left border, on the caption's 1 px bottom
++           * line), the same place as Alt+Space; right end if RTL.  The event
++           * is in device (X) px like the core wants, fgeom in logical px. */
+           if (meta_ui_get_direction() == META_UI_DIRECTION_RTL)
+-            dx += rect->width;
++            dx += (fgeom.width - fgeom.borders.invisible.right - fgeom.borders.visible.right) * scale;
++          else
++            dx += (fgeom.borders.invisible.left + fgeom.borders.visible.left) * scale;
++          dy += (fgeom.borders.invisible.top + MAX (0, fgeom.borders.visible.top - 1)) * scale;
+ 
+           meta_core_show_window_menu (GDK_DISPLAY_XDISPLAY (gdk_display_get_default ()),
+                                       frame->xwindow,
+-                                      rect->x + dx,
+-                                      rect->y + rect->height + dy,
++                                      dx,
++                                      dy,
+                                       event->button,
+                                       event->time);
+         }
+diff --git a/src/ui/menu.c b/src/ui/menu.c
+index 34e4b5d..3423c97 100644
+--- a/src/ui/menu.c
++++ b/src/ui/menu.c
+@@ -61,46 +61,154 @@ struct _MenuData {
+ 
+ static void activate_cb(GtkWidget* menuitem, gpointer data);
+ 
++/* MENT2K: Windows 2000 system menu.  Normal windows: Restore, Move, Size,
++ * Minimize, Maximize, separator, Close (bold, "Alt+F4"); dialogs (no minimize
++ * and no maximize): Move, [Size], Close.  meta_window_show_menu picks the ops.
++ * The separator is shown only when Minimize or Maximize is (op used as mask). */
+ static MenuItem menuitems[] = {
++	{META_MENU_OP_UNMAXIMIZE, MENU_ITEM_IMAGE, MARCO_STOCK_RESTORE, FALSE, N_("_Restore")},
++	{META_MENU_OP_MOVE, MENU_ITEM_NORMAL, NULL, FALSE, N_("_Move") },
++	{META_MENU_OP_RESIZE, MENU_ITEM_NORMAL, NULL, FALSE, N_("_Size")},
+ 	/* Translators: Translate this string the same way as you do in libwnck! */
+ 	{META_MENU_OP_MINIMIZE, MENU_ITEM_IMAGE, MARCO_STOCK_MINIMIZE, FALSE, N_("Mi_nimize")},
+ 	/* Translators: Translate this string the same way as you do in libwnck! */
+ 	{META_MENU_OP_MAXIMIZE, MENU_ITEM_IMAGE, MARCO_STOCK_MAXIMIZE, FALSE, N_("Ma_ximize")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_UNMAXIMIZE, MENU_ITEM_IMAGE, MARCO_STOCK_RESTORE, FALSE, N_("Unma_ximize")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_SHADE, MENU_ITEM_NORMAL, NULL, FALSE, N_("Roll _Up")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_UNSHADE, MENU_ITEM_NORMAL, NULL, FALSE, N_("_Unroll")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_MOVE, MENU_ITEM_NORMAL, NULL, FALSE, N_("_Move") },
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_RESIZE, MENU_ITEM_NORMAL, NULL, FALSE, N_("_Resize")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_RECOVER, MENU_ITEM_NORMAL, NULL, FALSE, N_("Move Titlebar On_screen")},
+-	{META_MENU_OP_WORKSPACES, MENU_ITEM_SEPARATOR, NULL, FALSE, NULL}, /* separator */
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_ABOVE, MENU_ITEM_CHECKBOX, NULL, FALSE, N_("Always on _Top")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_UNABOVE, MENU_ITEM_CHECKBOX, NULL, TRUE, N_("Always on _Top")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_STICK, MENU_ITEM_RADIOBUTTON, NULL, FALSE, N_("_Always on Visible Workspace")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_UNSTICK, MENU_ITEM_RADIOBUTTON, NULL, FALSE,  N_("_Only on This Workspace")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_MOVE_LEFT, MENU_ITEM_NORMAL, NULL, FALSE, N_("Move to Workspace _Left")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_MOVE_RIGHT, MENU_ITEM_NORMAL, NULL, FALSE, N_("Move to Workspace R_ight")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_MOVE_UP, MENU_ITEM_NORMAL, NULL, FALSE, N_("Move to Workspace _Up")},
+-	/* Translators: Translate this string the same way as you do in libwnck! */
+-	{META_MENU_OP_MOVE_DOWN, MENU_ITEM_NORMAL, NULL, FALSE, N_("Move to Workspace _Down")},
+-	{0, MENU_ITEM_WORKSPACE_LIST, NULL, FALSE, NULL},
+-	{0, MENU_ITEM_SEPARATOR, NULL, FALSE, NULL}, /* separator */
++	{META_MENU_OP_MINIMIZE | META_MENU_OP_MAXIMIZE, MENU_ITEM_SEPARATOR, NULL, FALSE, NULL}, /* separator */
+ 	/* Translators: Translate this string the same way as you do in libwnck! */
+ 	{META_MENU_OP_DELETE, MENU_ITEM_IMAGE, MARCO_STOCK_DELETE, FALSE, N_("_Close")}
+ };
+ 
++/* MENT2K: Win2K menu glyphs (Marlett at Tahoma 8 menu size), measured on a
++ * real 1x capture.  10x10 cell, bottom row on the label baseline. */
++static const char *const glyph_restore[] = {
++	"..........",
++	"..########",
++	"..########",
++	"..#......#",
++	"########.#",
++	"########.#",
++	"#......###",
++	"#......#..",
++	"#......#..",
++	"########..",
++};
++static const char *const glyph_minimize[] = {
++	"..........", "..........", "..........", "..........",
++	"..........", "..........", "..........", "..........",
++	".#######..",
++	".#######..",
++};
++static const char *const glyph_maximize[] = {
++	"##########",
++	"##########",
++	"#........#",
++	"#........#",
++	"#........#",
++	"#........#",
++	"#........#",
++	"#........#",
++	"#........#",
++	"##########",
++};
++static const char *const glyph_close[] = {
++	"..........",
++	".##.....##",
++	".###...###",
++	"..###.###.",
++	"...#####..",
++	"....###...",
++	"...#####..",
++	"..###.###.",
++	".###...###",
++	".##.....##",
++};
++
++#define MENT2K_GLYPH_X      5   /* glyph left edge, from the menu's outer edge */
++#define MENT2K_TEXT_X      25   /* label left edge, from the menu's outer edge */
++#define MENT2K_FRAME        3   /* Win2K popup menu frame */
++#define MENT2K_ACCEL_GAP   23   /* label column end -> "Alt+F4" */
++#define MENT2K_ACCEL_END   13   /* "Alt+F4" -> item's right edge (3 px inside the menu frame) */
++#define MENT2K_SEP_H        9   /* separator height */
++
++static void glyph_paint (cairo_t *cr, const char *const *rows, int x0, int y0)
++{
++	int x, y;
++
++	for (y = 0; y < 10; y++)
++		for (x = 0; x < 10; x++)
++			if (rows[y][x] == '#')
++				cairo_rectangle (cr, x0 + x, y0 + y, 1, 1);
++	cairo_fill (cr);
++}
++
++/* Win2K menu separator: 9 px, #808080 / #ffffff line pair 3 px down, inset
++ * 4 px from the menu's outer edges */
++static gboolean sep_draw (GtkWidget *da, cairo_t *cr, gpointer data)
++{
++	GtkWidget *top = gtk_widget_get_toplevel (da);
++	int x0 = 0, x1 = 0, y;
++
++	gtk_widget_translate_coordinates (top, da, 4, 0, &x0, &y);
++	gtk_widget_translate_coordinates (top, da, gtk_widget_get_allocated_width (top) - 4, 0, &x1, &y);
++	cairo_set_source_rgb (cr, 0x80 / 255.0, 0x80 / 255.0, 0x80 / 255.0);
++	cairo_rectangle (cr, x0, 3, x1 - x0, 1);
++	cairo_fill (cr);
++	cairo_set_source_rgb (cr, 1, 1, 1);
++	cairo_rectangle (cr, x0, 4, x1 - x0, 1);
++	cairo_fill (cr);
++	return FALSE;
++}
++
++static gboolean glyph_draw (GtkWidget *da, cairo_t *cr, gpointer data)
++{
++	MetaMenuOp op = GPOINTER_TO_UINT (data);
++	const char *const *rows;
++	GtkWidget *mi, *label;
++	GtkStateFlags state;
++	GdkRGBA fg;
++	PangoLayout *layout;
++	int lx, ly, bx = 0, by = 0, x0, y0;
++	GtkAllocation a;
++
++	switch (op)
++	{
++	case META_MENU_OP_UNMAXIMIZE: rows = glyph_restore; break;
++	case META_MENU_OP_MINIMIZE:   rows = glyph_minimize; break;
++	case META_MENU_OP_MAXIMIZE:   rows = glyph_maximize; break;
++	case META_MENU_OP_DELETE:     rows = glyph_close; break;
++	default: return FALSE;
++	}
++
++	mi = gtk_widget_get_ancestor (da, GTK_TYPE_MENU_ITEM);
++	label = g_object_get_data (G_OBJECT (da), "ment2k-label");
++	if (mi == NULL || label == NULL)
++		return FALSE;
++
++	/* bottom glyph row sits on the label's baseline, as in Win2K */
++	layout = gtk_label_get_layout (GTK_LABEL (label));
++	gtk_label_get_layout_offsets (GTK_LABEL (label), &lx, &ly);
++	gtk_widget_get_allocation (label, &a);
++	ly += pango_layout_get_baseline (layout) / PANGO_SCALE - a.y;
++	gtk_widget_translate_coordinates (label, da, 0, ly, &bx, &by);
++	y0 = by - 10;
++
++	/* glyph x: MENT2K_GLYPH_X from the menu's outer edge */
++	gtk_widget_translate_coordinates (gtk_widget_get_toplevel (da), da, MENT2K_GLYPH_X, 0, &x0, &bx);
++
++	state = gtk_widget_get_state_flags (mi);
++	gtk_style_context_get_color (gtk_widget_get_style_context (mi), state, &fg);
++
++	if ((state & GTK_STATE_FLAG_INSENSITIVE) && !(state & GTK_STATE_FLAG_PRELIGHT))
++	{
++		/* Win2K embossed disabled look: white copy at (+1,+1) under the grey one */
++		cairo_set_source_rgb (cr, 1, 1, 1);
++		glyph_paint (cr, rows, x0 + 1, y0 + 1);
++	}
++	gdk_cairo_set_source_rgba (cr, &fg);
++	glyph_paint (cr, rows, x0, y0);
++	return FALSE;
++}
++
+ static void popup_position_func(GtkMenu* menu, gint* x, gint* y, gboolean* push_in, gpointer user_data)
+ {
+ 	GtkRequisition req;
+@@ -263,19 +371,11 @@ static GtkWidget* menu_item_new(MenuItem* menuitem, int workspace_id)
+ 	GtkWidget* mi;
+ 	GtkWidget* accel_label;
+ 
+-	if (menuitem->type == MENU_ITEM_NORMAL)
++	if (menuitem->type == MENU_ITEM_NORMAL || menuitem->type == MENU_ITEM_IMAGE)
+ 	{
++		/* MENT2K: Win2K layout, the glyph column is drawn by glyph_draw */
+ 		mi = gtk_menu_item_new ();
+ 	}
+-	else if (menuitem->type == MENU_ITEM_IMAGE)
+-	{
+-		GtkWidget* image = gtk_image_new_from_icon_name(menuitem->stock_id, GTK_ICON_SIZE_MENU);
+-
+-		mi = gtk_image_menu_item_new();
+-
+-		gtk_image_menu_item_set_image(GTK_IMAGE_MENU_ITEM(mi), image);
+-		gtk_widget_show(image);
+-	}
+ 	else if (menuitem->type == MENU_ITEM_CHECKBOX)
+ 	{
+ 		mi = gtk_check_menu_item_new ();
+@@ -295,17 +395,76 @@ static GtkWidget* menu_item_new(MenuItem* menuitem, int workspace_id)
+ 	}
+ 	else
+ 	{
+-		return gtk_separator_menu_item_new();
++		/* MENT2K: Win2K separator, drawn by sep_draw: GtkSeparatorMenuItem
++		 * ignores vertical margins/padding when drawing its line */
++		GtkWidget *da = gtk_drawing_area_new ();
++
++		mi = gtk_menu_item_new ();
++		gtk_widget_set_sensitive (mi, FALSE);
++		gtk_widget_set_size_request (da, 1, MENT2K_SEP_H);
++		g_signal_connect (da, "draw", G_CALLBACK (sep_draw), NULL);
++		gtk_container_add (GTK_CONTAINER (mi), da);
++		gtk_widget_show (da);
++		g_object_set_data (G_OBJECT (mi), "ment2k-separator", da);
++		return mi;
+ 	}
+ 
+ 	i18n_label = _(menuitem->label);
+-	meta_core_get_menu_accelerator (menuitem->op, workspace_id, &key, &mods);
++
++	/* MENT2K: Win2K shows only Close's shortcut, always "Alt+F4"; it is a
++	 * separate label in its own column (see below), not MetaAccelLabel's */
++	key = 0;
++	mods = 0;
+ 
+ 	accel_label = meta_accel_label_new_with_mnemonic (i18n_label);
+-	gtk_widget_set_halign (accel_label, GTK_ALIGN_START);
++	gtk_widget_set_halign (accel_label, GTK_ALIGN_FILL);
++	gtk_widget_set_hexpand (accel_label, TRUE);
++	gtk_label_set_xalign (GTK_LABEL (accel_label), 0.0);
+ 
+-	gtk_container_add (GTK_CONTAINER (mi), accel_label);
+-	gtk_widget_show (accel_label);
++	if (menuitem->type == MENU_ITEM_NORMAL || menuitem->type == MENU_ITEM_IMAGE)
++	{
++		GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
++		GtkWidget *da = gtk_drawing_area_new ();
++
++		g_object_set_data (G_OBJECT (da), "ment2k-label", accel_label);
++		g_object_set_data (G_OBJECT (mi), "ment2k-glyph", da);
++		if (menuitem->type == MENU_ITEM_IMAGE)
++			g_signal_connect (da, "draw", G_CALLBACK (glyph_draw), GUINT_TO_POINTER (menuitem->op));
++		gtk_box_pack_start (GTK_BOX (box), da, FALSE, FALSE, 0);
++		gtk_box_pack_start (GTK_BOX (box), accel_label, TRUE, TRUE, 0);
++		g_object_set_data (G_OBJECT (mi), "ment2k-label", accel_label);
++		if (menuitem->op == META_MENU_OP_DELETE)
++		{
++			GtkWidget *sc = gtk_label_new ("Alt+F4");
++			gtk_widget_set_margin_start (sc, MENT2K_ACCEL_GAP);
++			gtk_widget_set_margin_end (sc, MENT2K_ACCEL_END);
++			gtk_box_pack_end (GTK_BOX (box), sc, FALSE, FALSE, 0);
++			g_object_set_data (G_OBJECT (mi), "ment2k-accel", sc);
++		}
++		gtk_container_add (GTK_CONTAINER (mi), box);
++		gtk_widget_show_all (box);
++		g_object_set_data (G_OBJECT (mi), "ment2k-has-glyph", GINT_TO_POINTER (menuitem->type == MENU_ITEM_IMAGE));
++	}
++	else
++	{
++		gtk_container_add (GTK_CONTAINER (mi), accel_label);
++		gtk_widget_show (accel_label);
++	}
++
++	if (menuitem->op == META_MENU_OP_DELETE)
++	{
++		/* Win2K: the default item (Close) is bold, its shortcut too */
++		GtkCssProvider *css = gtk_css_provider_new ();
++		gtk_css_provider_load_from_data (css, "* { font-weight: bold; }", -1, NULL);
++		gtk_style_context_add_provider (gtk_widget_get_style_context (accel_label),
++		                                GTK_STYLE_PROVIDER (css),
++		                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
++		if (g_object_get_data (G_OBJECT (mi), "ment2k-accel"))
++			gtk_style_context_add_provider (gtk_widget_get_style_context (g_object_get_data (G_OBJECT (mi), "ment2k-accel")),
++			                                GTK_STYLE_PROVIDER (css),
++			                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
++		g_object_unref (css);
++	}
+ 
+ 	meta_accel_label_set_accelerator (META_ACCEL_LABEL (accel_label), key, mods);
+ 
+@@ -483,6 +642,84 @@ meta_window_menu_new   (MetaFrames         *frames,
+         }
+     }
+ 
++  /* MENT2K: Win2K columns.  Items get no horizontal padding and the menu no
++   * toggle column, so each item's box starts at the menu's inner edge: glyph
++   * column up to MENT2K_TEXT_X from the outer edge, then one label column as
++   * wide as the widest label (so "Alt+F4" lines up like Windows' tab column). */
++  {
++    GtkSizeGroup *sg = gtk_size_group_new (GTK_SIZE_GROUP_HORIZONTAL);
++    GtkCssProvider *css = gtk_css_provider_new ();
++    GList *l, *children;
++
++    GtkCssProvider *css_glyph = gtk_css_provider_new ();
++    GtkCssProvider *css_sep = gtk_css_provider_new ();
++
++    /* Win2K item metrics (Tahoma 8): text items 17 px with the baseline 11 px
++     * below the item top, glyph items 20 px with it 13 px down; the label is
++     * 13 px high with its baseline 10 px down.  Separators are 9 px with the
++     * grey/white line pair 3 px down, inset 4 px from the menu's outer edges. */
++    gtk_css_provider_load_from_data (css, "menuitem { padding: 1px 0 3px 0; margin: 0 3px; min-height: 13px; }", -1, NULL);
++    gtk_css_provider_load_from_data (css_glyph, "menuitem { padding: 3px 0 4px 0; margin: 0 3px; min-height: 13px; }", -1, NULL);
++    gtk_css_provider_load_from_data (css_sep, "menuitem { padding: 0; min-height: 0; margin: 0; }", -1, NULL);
++    gtk_menu_set_reserve_toggle_size (GTK_MENU (menu->menu), FALSE);
++
++    /* GtkMenu lays the items out from the menu's outer top edge and draws
++     * the 3 px frame over them: a 3 px inert spacer puts the first item
++     * below the frame, as in Win2K */
++    {
++      GtkWidget *spacer = gtk_menu_item_new ();
++      GtkWidget *da = gtk_drawing_area_new ();
++
++      gtk_widget_set_sensitive (spacer, FALSE);
++      gtk_widget_set_size_request (da, 1, MENT2K_FRAME);
++      gtk_container_add (GTK_CONTAINER (spacer), da);
++      g_object_set_data (G_OBJECT (spacer), "ment2k-separator", da);
++      gtk_widget_show_all (spacer);
++      gtk_menu_shell_prepend (GTK_MENU_SHELL (menu->menu), spacer);
++    }
++
++    children = gtk_container_get_children (GTK_CONTAINER (menu->menu));
++    for (l = children; l != NULL; l = l->next)
++      {
++        GtkWidget *item = l->data, *da, *lbl;
++
++        da = g_object_get_data (G_OBJECT (item), "ment2k-glyph");
++        lbl = g_object_get_data (G_OBJECT (item), "ment2k-label");
++        if (g_object_get_data (G_OBJECT (item), "ment2k-separator"))
++          gtk_style_context_add_provider (gtk_widget_get_style_context (item),
++                                          GTK_STYLE_PROVIDER (css_sep),
++                                          GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
++        if (da == NULL)
++          continue;
++        gtk_style_context_add_provider (gtk_widget_get_style_context (item),
++                                        GTK_STYLE_PROVIDER (g_object_get_data (G_OBJECT (item), "ment2k-has-glyph") ? css_glyph : css),
++                                        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
++        /* items span the menu's full width (GtkMenu ignores its own frame);
++         * their 3 px side margins keep them, and the highlight, inside it */
++        gtk_widget_set_size_request (da, MENT2K_TEXT_X - MENT2K_FRAME, -1);
++        if (lbl)
++          gtk_size_group_add_widget (sg, lbl);
++      }
++    /* GtkMenu does not add its frame to its height either (the last item
++     * would be clipped): request items + bottom frame explicitly */
++    {
++      int sum = 0, mn, nat;
++
++      for (l = children; l != NULL; l = l->next)
++        if (gtk_widget_get_visible (l->data))
++          {
++            gtk_widget_get_preferred_height (l->data, &mn, &nat);
++            sum += nat;
++          }
++      gtk_widget_set_size_request (menu->menu, -1, sum + MENT2K_FRAME);
++    }
++    g_list_free (children);
++    g_object_unref (sg);
++    g_object_unref (css);
++    g_object_unref (css_glyph);
++    g_object_unref (css_sep);
++  }
++
+   g_signal_connect (menu->menu, "selection_done",
+                     G_CALLBACK (menu_closed), menu);
+ 

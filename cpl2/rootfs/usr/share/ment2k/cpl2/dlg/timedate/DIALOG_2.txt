@@ -1,0 +1,5 @@
+DIALOG 0,0 252x152 style=80c800c8 title='Time Zone' font=MS Shell Dlg 8
+  STATIC             id=4294967295    4,   3    0x0    style=40020000 ex=00000000 'Time zone'
+  COMBOBOX           id=101      5,   4  241x136  style=50210003 ex=00000000 ''
+  CplWorldMapClass   id=102      5,  22  241x113  style=50800000 ex=00000000 ''
+  BUTTON             id=100      5, 139  242x10   style=50030003 ex=00000000 'Automatically adjust clock for &daylight saving changes'

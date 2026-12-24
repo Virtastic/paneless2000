@@ -1,0 +1,17 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -214,6 +214,14 @@
+ XfdesktopIconView.view:active { background-image: none; background-color: #0a246a; color: #ffffff; }
+ progressbar trough { background-image: none; }
+ 
++/* The taskbar itself: grey, one white line below the first row. The same as the pictures of apps/xfce.css, pixel for
++   pixel, but without -gtk-scaled(): with it the panel saw a "new" style in every frame and redrew itself for ever
++   (10 % of a processor with nothing going on, at 2x). Never use -gtk-scaled() on .xfce4-panel. The border-image hides
++   the dark line that the panel's own style sheet asks for. */
++.xfce4-panel { border: 1px solid #d4d0c8; border-image: linear-gradient(#d4d0c8, #d4d0c8) 1; background-color: transparent;
++  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(#d4d0c8, #d4d0c8);
++  background-repeat: repeat-x, repeat; background-size: 1px 1px, 8px 8px; }
++
+ /* ---------- taskbar (xfce4-panel tasklist) ----------
+    Win2K: buttons at most 160 px wide; the active window's button is sunken with a 1 px
+    white/#d4d0c8 checkerboard face and bold text; labels 1 px higher than GTK centres them. */

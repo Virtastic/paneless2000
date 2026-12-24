@@ -1,0 +1,118 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
+@@ -13,6 +13,7 @@
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ 
+ AUTOLOGIN_CONF = '/etc/lightdm/lightdm.conf.d/60-ment2k-autologin.conf'
++LIGHTDM_CONF = '/etc/lightdm/lightdm.conf'
+ ADMIN_GROUPS = ('sudo', 'admin', 'wheel')
+ STANDARD_GROUPS = 'adm cdrom dip plugdev lpadmin netdev'        # Power Users ~ desktop groups, no sudo
+ RESTRICTED_GROUPS = 'cdrom plugdev'
+@@ -59,8 +60,9 @@
+     if mock is not None:
+         return mock
+     user = ''
+-    for f in sorted(glob.glob('/etc/lightdm/lightdm.conf') + glob.glob('/etc/lightdm/lightdm.conf.d/*.conf')
+-                    + glob.glob('/usr/share/lightdm/lightdm.conf.d/*.conf')):
++    # the order LightDM reads them in: the last one counts
++    for f in (sorted(glob.glob('/usr/share/lightdm/lightdm.conf.d/*.conf'))
++              + sorted(glob.glob('/etc/lightdm/lightdm.conf.d/*.conf')) + [LIGHTDM_CONF]):
+         for line in read(f).splitlines():
+             m = re.match(r'\s*autologin-user\s*=\s*(\S*)', line)
+             if m:
+@@ -68,8 +70,17 @@
+     return user
+ 
+ 
++def last_admin(user):
++    """The only account that can administer the computer: it must stay one, or nobody can ever change it back."""
++    admins = {u for u, _f, _g in users() if any(member(u, g) for g in ADMIN_GROUPS)}
++    return admins == {user}
++
++
+ def current_user():
+     return os.environ.get('MENT2K_USERS_ME') or pwd.getpwuid(os.getuid()).pw_name
++
++
++LAST_ADMIN = 'This operation is not allowed on this last administrative account.'
+ 
+ 
+ class UsersAndPasswords(Sheet):
+@@ -257,11 +268,14 @@
+                 message(d, S('netplwiz', 12178, 'You must enter a user name to continue.'), title=d.get_title()); return
+             if i == 1 and p2.text(1013) != p2.text(1009):
+                 message(d, S('netplwiz', 12177, 'The password and the confirmation you typed do not match.'), title=d.get_title()); return
++            if i == 1 and not p2.text(1013):            # Linux takes no empty password here
++                message(d, 'You must type a password for this user.', title=d.get_title()); return
+             if i < 2:
+                 show(i + 1); return
+             name, full = p1.text(1010).strip(), p1.text(1012).strip()
+-            script = ('useradd -m -s /bin/bash -c "$2" "$1" && IFS= read -r p && printf "%s:%s\\n" "$1" "$p" | chpasswd '
+-                      '&& for g in $3; do getent group "$g" >/dev/null && usermod -aG "$g" "$1"; done')
++            script = ('useradd -m -s /bin/bash -c "$2" "$1" || exit 1; '
++                      'if ! { IFS= read -r p && printf "%s:%s\\n" "$1" "$p" | chpasswd; }; then userdel -r "$1" 2>/dev/null; exit 1; fi; '
++                      'for g in $3; do getent group "$g" >/dev/null || continue; usermod -aG "$g" "$1" || exit 1; done')
+             rc, out = act(['sh', '-c', script, 'sh', name, full, self.groups_from(p3)], root=True, input=p2.text(1013) + '\n')
+             p2.text(1013, ''); p2.text(1009, '')
+             if rc != 0:
+@@ -284,6 +298,9 @@
+                               text=S('netplwiz', 12181, 'Are you sure you want to remove %1?').replace('%1', u).replace('\\n', '\n'))
+         r = q.run(); q.destroy()
+         if r != Gtk.ResponseType.YES:
++            return
++        if last_admin(u):
++            message(self, LAST_ADMIN, title=S('netplwiz', 12182, 'Users and Passwords'))
+             return
+         rc, out = act(['userdel', u], root=True)           # home folder is kept, like Win2K keeps the profile
+         if rc != 0:
+@@ -308,11 +325,16 @@
+         d.add_buttons('OK', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL, 'Apply', Gtk.ResponseType.APPLY)
+         d.show_all()
+         r = d.run()
+-        if r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
+-            groups = self.groups_from(p2)
+-            script = ('usermod -c "$2" "$1" && for g in sudo admin; do getent group "$g" >/dev/null && gpasswd -d "$1" "$g" >/dev/null 2>&1; done; '
+-                      'for g in $3; do getent group "$g" >/dev/null && usermod -aG "$g" "$1"; done; true')
+-            rc, out = act(['sh', '-c', script, 'sh', u, p1.text(1012).strip(), groups], root=True)
++        groups = self.groups_from(p2)
++        if r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY) and last_admin(u) and 'sudo' not in groups.split():
++            message(self, LAST_ADMIN, title=d.get_title())
++        elif r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
++            # the groups that make somebody an Administrator or a Power User go, unless the new level has them
++            drop = [g for g in ADMIN_GROUPS + ('adm', 'lpadmin') if g not in groups.split() and member(u, g)]
++            script = ('usermod -c "$2" "$1" || exit 1; '
++                      'for g in $3; do getent group "$g" >/dev/null || continue; usermod -aG "$g" "$1" || exit 1; done; '
++                      'for g in $4; do gpasswd -d "$1" "$g" >/dev/null || exit 1; done')
++            rc, out = act(['sh', '-c', script, 'sh', u, p1.text(1012).strip(), groups, ' '.join(drop)], root=True)
+             if rc != 0:
+                 message(self, S('netplwiz', 12201, 'The group membership for %1 could not be updated.').replace('%1', u), title=d.get_title())
+         d.destroy()
+@@ -338,8 +360,8 @@
+         for c in p.ctrls:                                   # the unnamed '#102' icon static
+             if c.text == '#102' and c.id == -1:
+                 pass
+-        p.click(1031, lambda: dry_spawn(['seahorse']))
+-        p.click(1049, lambda: dry_spawn(['seahorse']))
++        for cid in (1031, 1049):                            # no personal certificate store here: programs keep their own
++            p.sensitive(cid, False)
+         p.click(1005, lambda: dry_spawn(['compmgmt']))
+         p.check(1048, False)
+         p.sensitive(1048, False)
+@@ -352,10 +374,14 @@
+         if self.auto_new:
+             conf = '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' % self.auto_new
+             rc, out = act(['sh', '-c', 'mkdir -p /etc/lightdm/lightdm.conf.d && cat > "$1" && '
+-                           '(getent group autologin >/dev/null || groupadd -r autologin) && gpasswd -a "$2" autologin >/dev/null',
+-                           'sh', AUTOLOGIN_CONF, self.auto_new], root=True, input=conf)
++                           '(getent group autologin >/dev/null || groupadd -r autologin) && gpasswd -a "$2" autologin >/dev/null && '
++                           'if [ -f "$3" ]; then sed -i "/^[[:space:]]*autologin-user[[:space:]]*=/d" "$3"; fi',
++                           'sh', AUTOLOGIN_CONF, self.auto_new, LIGHTDM_CONF], root=True, input=conf)
+         else:
+-            rc, out = act(['rm', '-f', AUTOLOGIN_CONF], root=True)
++            # also what the installer or somebody else set: a later empty line overrides it, lightdm.conf itself is read last
++            rc, out = act(['sh', '-c', 'mkdir -p "${1%/*}" && printf "[Seat:*]\\nautologin-user=\\n" > "$1" && '
++                           'if [ -f "$2" ]; then sed -i "/^[[:space:]]*autologin-user[[:space:]]*=/d" "$2"; fi',
++                           'sh', AUTOLOGIN_CONF, LIGHTDM_CONF], root=True)
+         if rc == 0:
+             self.auto = self.auto_new
+         else:

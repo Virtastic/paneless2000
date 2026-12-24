@@ -1,0 +1,181 @@
+1 Preferences
+2 seconds
+3 Albums currently in CD player
+4 Albums in database
+8 No disc in player
+9 No album information available
+10 Unknown artist
+11 by artist
+12 by title
+13 CD Album Database
+14 Do you want to save your modifications\nto the compact disc album database?
+15 &Collapse
+16 Creat&e Playlist...
+17 &Edit Playlist...
+18 Number of batched albums:
+19 Track
+20 Album information is being downloaded...
+21 Unknown artist
+22 Unknown title
+23 Importing Existing Album Database...
+24 CD Player has detected missing database components.  Album data downloading will not be available.\n\nPlease re-install CD Player.
+25 Installation Error!
+26 second
+27 Sorry, CD Player was unable to send this album information to any of the online providers.\nPlease try again later.
+28 CD Player has sent the album information to some of the participating providers, others did not respond.\nIt will be considered for the online database.
+29 CD Player has sent the album information to all participating providers.\nIt will be considered for the online database.
+30 Upload Status
+127 Track
+129 Internet
+141 Disc
+143 Options
+3101 CD Player
+3102 A Problem occured while trying to start CD Player. The program cannot start.
+3103 Windows cannot start CD Player.
+3104 There is no CD-ROM player attached to this computer. CD Player cannot start.
+3105 CD Player: Critical Problem
+3106 Scanning for CD-ROM drives...
+3107 CD Player: Initialization
+3108 Trac&k %02d:
+3109 Do you wish to save your changes?
+3110 CD Player: Save Play Information
+3111 You have selected to play a track on a drive different from the one currently playing.\n\nAre you sure you want to stop playing the current track and play the new track?
+3112 CD Player: Rescan Disc
+3113 Reading Table of Contents for disc in drive %c:
+3114 CD Player: Change CD-ROM Drives
+3115 %s - CD Player
+3116 Windows was unable to communicate with the CD-ROM drive connected to this computer.  Another program might be using the CD-ROM drive. CD Player cannot start.
+3117 Please insert an audio compact disc
+3118 No disc loaded
+3119 <%c:> %s: General Failure
+3120 %s - Paused
+3121 Data disc loaded
+3332 Total Play: %02d%s%02d m%ss
+3333 Track: %02d%s%02d m%ss
+3334 New Artist
+3335 New Title
+3336 Track %d
+3337 Artist:
+3338 Track:
+3339 Title:
+3340 Unknown
+3341 CD Player can no longer continue to play. There is either a problem with the disc or the disc has been removed.
+3342 The CD-ROM drive %c: is being used by another application.\nCD Player will not use this drive until it becomes available.
+3343 This drive is in use
+3344 Waiting for the drive to become available
+3345 Your play preferences will be ignored until CD Player is restarted.\n\nAre you sure you want to exit CD Player?
+3346 The track currently being played is not on the play list for this disc.\nCD Player will temporarily add this track to the start of the play list.
+3347 This drive is being scanned
+3348 The disc \'%s\' by %s that you are trying to play is not inserted in the CD-ROM drive.  Please insert the correct disc and try again
+3349 The disc that you are trying to play is not inserted in the CD-ROM drive.  Please insert the correct disc and try again
+3350 Unknown Artist
+3400 Title:\t\r\nTrack:\t\r\nArtist:\t
+3452 There is no MCICDA.DLL in the %s directory.  CD Player cannot start.\n\nTry installing the MCI (CD Audio) service from the Add/Remove Hardware Wizard in the control panel.
+3453 The MCI (CD Audio) service or the CD-ROM driver is not responding.  CD Player cannot start.\n\nCheck the \'Sounds and Multimedia\' control panel, \'Hardware\' tab to make sure the drivers are installed and active.
+3454 Mute
+3455 The MCI (CD Audio) service or the CD-ROM driver is not available for your session.
+5000 Status (%s)
+5001 Playback mode (%s)
+5002 CD Player
+5003 Track time remaining
+5004 Track time elapsed
+5005 Disc time remaining
+5006 Disc time elapsed
+5007 Track number
+5008 Volume muted
+5009 Title
+5010 Track
+5011 Artist
+5012 Playing
+5013 Downloading
+5014 No audio disc found
+5015 Stopped
+5016 Paused
+5017 Standard
+5018 Random
+5019 Repeat track
+5020 Repeat all
+5021 Preview
+5022 Volume
+30000 &Download track names
+30001 Cancel &download
+30002 Search for this &artist
+30003 Search for this a&lbum
+30004 &View Billboard’s Reviews && Previews for this artist
+30005 View &Billboard’s Reviews && Previews for this album
+30006 Search &Rolling Stone for this artist
+35000 &Preferences...
+35001 P&laylist...
+35002 CD Player &Help
+35003 &About CD Player...
+35004 Normal &View
+35005 Tiny &View
+35006 E&xit
+36005 &Standard
+36006 Repeat &Track
+36007 Repeat &All
+36008 &Random
+36009 &Preview
+55001 Finding site...
+55002 Connecting...
+55003 Redirecting...
+55004 Beginning download...
+55005 Downloading...
+55006 Downloading...
+55007 Sending request...
+55010 Track %i
+57602 MS Sans Serif (Western)
+57603 CD Player
+57604 No components registered
+57605 Bad registration
+57606 Error loading component
+57607 Nothing registered
+57608 Go to %s
+57609 Found: %s (%s)
+57610 1 album was not found.\n\nDo you want to try to download it next time?
+57611 %i albums were not found.\n\nDo you want to try to download them next time?
+57612 The CD Data Provider URL is not valid.
+57613 http://www.billboard.com/reviews/msreview.asp?artist=%s
+57614 http://www.billboard.com/reviews/msreview.asp?artist=%s&title=%s
+57615 This album was not found on the Internet.
+57616 Album information cannot be written to the database.
+57617 Please reinstall CD Player
+57618 Waiting while other albums are downloaded
+57619 http://www.rollingstone.com/sections/artists/text/artistgenMS.asp?LookUpString=%s
+57620 Unable to connect to album information providers.\n\nCheck your Internet settings and try again.
+58000 Play
+58001 Pause
+58002 Stop
+58003 Eject
+58004 Scan back
+58005 Scan forward
+58006 Previous track
+58007 Next track
+58008 Mode
+58009 Close
+58010 Track
+58011 Mute
+58012 Internet
+58013 Disc
+58014 Options
+58015 Help
+58016 Mode
+58017 Volume control
+58018 Minimize
+58019 Change to tiny view
+58020 Change to normal view
+58021 End preview mode
+58030 &Search the net
+58040 &Internet music sites
+58050 &CD Player
+58051 &Track
+58052 &Internet
+58053 &Disc
+58054 &Options
+58055 &Mode
+58056 &Play
+58057 &Stop
+58058 &Pause
+58059 &Eject
+58060 Previous &track
+58061 &Next track

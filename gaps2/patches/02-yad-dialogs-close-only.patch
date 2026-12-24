@@ -1,0 +1,57 @@
+diff --color -ru a2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c b2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
+--- a2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c	2026-12-22 07:28:41.191921550 -0500
++++ b2/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c	2026-12-22 07:28:41.201065348 -0500
+@@ -4,6 +4,9 @@
+  *   - only the Close caption button (Motif WM functions: move + close)
+  *   - buttons 75x23 (logical), centred, Win2K order (OK/Yes first: GTK puts the affirmative
+  *     button last, so the action area is reversed)
++ * yad (the games installer/launcher dialogs) gets the same Close-only caption on every
++ * top-level window: they are Win2K-style message boxes/dialogs, but not transient, so marco
++ * would draw Minimize. MENT2K_DIALOG_CLOSE_ONLY=1 forces this for any other GTK3 app.
+  * Loaded through GTK3_MODULES (/etc/X11/Xsession.d/63ment2k-msgbox), next to branding's
+  * libment2k-about.so. MENT2K_GTK_MSGBOX=0 disables it for one app/session.
+  * Header-free like branding/ment2k-about-module.c (the image has gcc, not libgtk-3-dev).
+@@ -65,6 +68,10 @@
+ extern void gtk_window_set_focus_visible(gpointer window, gboolean v);
+ extern void gtk_container_set_border_width(gpointer c, guint w);
+ extern void gdk_window_set_functions(gpointer window, gint functions);
++extern GType gtk_window_get_type(void);
++extern gint gtk_window_get_window_type(gpointer window);
++extern gboolean gtk_window_get_resizable(gpointer window);
++extern const gchar *g_get_prgname(void);
+ 
+ enum { ALIGN_FILL, ALIGN_START, ALIGN_END, ALIGN_CENTER };
+ #define BUTTONBOX_CENTER 5
+@@ -185,6 +192,18 @@
+         gdk_window_set_functions(win, (1 << 2) | (1 << 5)); /* GDK_FUNC_MOVE | GDK_FUNC_CLOSE */
+ }
+ 
++/* yad: every top-level window is a dialog -> Close only (+ resize border if resizable) */
++static void dialog_window_realize(gpointer w)
++{
++    gpointer win;
++    g_signal_chain_from_overridden_handler(w);
++    if (gtk_window_get_window_type(w) != 0)          /* GTK_WINDOW_POPUP: menus, combo lists */
++        return;
++    win = gtk_widget_get_window(w);
++    if (win)                                         /* GDK_FUNC_MOVE | GDK_FUNC_CLOSE (| RESIZE) */
++        gdk_window_set_functions(win, (1 << 2) | (1 << 5) | (gtk_window_get_resizable(w) ? (1 << 1) : 0));
++}
++
+ /* Win2K always draws the dotted focus rectangle (GTK only after keyboard use) */
+ static void msgbox_map(gpointer dlg)
+ {
+@@ -202,6 +221,13 @@
+     g_signal_override_class_handler("show", gtk_message_dialog_get_type(), (GCallback)msgbox_show);
+     g_signal_override_class_handler("map", gtk_message_dialog_get_type(), (GCallback)msgbox_map);
+     g_signal_override_class_handler("realize", gtk_message_dialog_get_type(), (GCallback)msgbox_realize);
++    {
++        const char *prg = g_get_prgname(), *all = getenv("MENT2K_DIALOG_CLOSE_ONLY");
++        if ((prg && !strcmp(prg, "yad")) || (all && !strcmp(all, "1"))) {
++            g_type_class_ref(gtk_window_get_type());
++            g_signal_override_class_handler("realize", gtk_window_get_type(), (GCallback)dialog_window_realize);
++        }
++    }
+ }
+ 
+ const gchar *g_module_check_init(gpointer module)

@@ -1,0 +1,711 @@
+{
+ "binary": "main.cpl",
+ "dialogs": {
+  "100": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Slow",
+      "Fast"
+     ],
+     "text": null
+    },
+    "100": {
+     "cls": "BUTTON",
+     "context": "IDH_DLGMOUSE_LEFT",
+     "help_id": 3000,
+     "hlp": "mouse.hlp",
+     "label": " &Left-handed",
+     "style": 1342242825,
+     "text": "Assumes that your right mouse button is the one you use most often. You generally click this button by using the index finger of your left hand."
+    },
+    "101": {
+     "cls": "BUTTON",
+     "context": "IDH_DLGMOUSE_RIGHT",
+     "help_id": 3001,
+     "hlp": "mouse.hlp",
+     "label": " &Right-handed",
+     "style": 1342373897,
+     "text": "Assumes that your left mouse button is the one you use most often. You generally click this button by using the index finger of your right hand."
+    },
+    "103": {
+     "cls": "PropertyMouseButtonControl",
+     "context": "IDH_DLGMOUSE_HANDED_PIC",
+     "help_id": 3003,
+     "hlp": "mouse.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Shows how your mouse buttons will function based on the current configuration."
+    },
+    "105": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DLGMOUSE_DOUBCLICK",
+     "help_id": 3002,
+     "hlp": "mouse.hlp",
+     "label": "",
+     "prev_label": "Fast",
+     "prev_labels": [
+      "Double-click s&peed",
+      "Slow",
+      "Fast"
+     ],
+     "style": 1342374912,
+     "text": "Adjusts the amount of time that can pass between clicks when you double-click your primary mouse button. If you are an inexperienced mouse user, double-clicking may be easier if you drag the slider toward Slow. You can test the double-click speed by double-clicking the image in Test area."
+    },
+    "106": {
+     "cls": "SysAnimate32",
+     "context": "IDH_DLGMOUSE_DCLICK_PIC",
+     "help_id": 3004,
+     "hlp": "mouse.hlp",
+     "label": "#100",
+     "prev_label": "Test area:",
+     "prev_labels": [
+      "Test area:"
+     ],
+     "style": 1350565891,
+     "text": "Provides a place for you to test the double-click speed of your mouse. If the jack-in-the-box emerges or disappears, your double-click was recognized."
+    },
+    "109": {
+     "cls": "STATIC",
+     "context": "IDH_DLGMOUSE_HANDED_PIC",
+     "help_id": 3003,
+     "hlp": "mouse.hlp",
+     "label": " -  Normal Select\r\n -  Normal Drag",
+     "style": 1342308352,
+     "text": "Shows how your mouse buttons will function based on the current configuration."
+    },
+    "110": {
+     "cls": "STATIC",
+     "context": "IDH_DLGMOUSE_HANDED_PIC",
+     "help_id": 3003,
+     "hlp": "mouse.hlp",
+     "label": " -  Context Menu\r\n -  Special Drag",
+     "style": 1342308352,
+     "text": "Shows how your mouse buttons will function based on the current configuration."
+    },
+    "111": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "112": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_DOUBLECLICK_TO_OPEN",
+     "help_id": 3023,
+     "hlp": "mouse.hlp",
+     "label": "&Double-click to open an item (single-click to select)",
+     "style": 1342177289,
+     "text": "Specifies that you want to click an item once to select it, and double-click an item to open it. This is the traditional Microsoft Windows method."
+    },
+    "113": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_SINGLECLICK_TO_OPEN",
+     "help_id": 3022,
+     "hlp": "mouse.hlp",
+     "label": "&Single-click to open an item (point to select)",
+     "style": 1342177289,
+     "text": "Specifies that you want to open items by clicking them one time, just like you would on a Web page. To select an item without opening it, you would point to it."
+    },
+    "94": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "mouse.hlp",
+     "images": [
+      "mouse-bm0.bmp"
+     ],
+     "label": "Button configuration",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click  ￼  at the top of the dialog box, then click the specific item you want information about."
+    },
+    "95": {
+     "cls": "STATIC",
+     "context": "IDH_DLGMOUSE_HANDED_PIC",
+     "help_id": 3003,
+     "hlp": "mouse.hlp",
+     "label": "Left Button:",
+     "style": 1342308352,
+     "text": "Shows how your mouse buttons will function based on the current configuration."
+    },
+    "96": {
+     "cls": "STATIC",
+     "context": "IDH_DLGMOUSE_HANDED_PIC",
+     "help_id": 3003,
+     "hlp": "mouse.hlp",
+     "label": "Right Button:",
+     "style": 1342308352,
+     "text": "Shows how your mouse buttons will function based on the current configuration."
+    },
+    "97": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "mouse.hlp",
+     "images": [
+      "mouse-bm0.bmp"
+     ],
+     "label": "Double-click s&peed",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click  ￼  at the top of the dialog box, then click the specific item you want information about."
+    },
+    "98": {
+     "cls": "STATIC",
+     "context": "IDH_DLGMOUSE_DCLICK_PIC",
+     "help_id": 3004,
+     "hlp": "mouse.hlp",
+     "label": "Test area:",
+     "style": 1342308354,
+     "text": "Provides a place for you to test the double-click speed of your mouse. If the jack-in-the-box emerges or disappears, your double-click was recognized."
+    },
+    "99": {
+     "cls": "BUTTON",
+     "label": "Files and Folders",
+     "style": 1342177287
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xad8",
+    "0xc08",
+    "0xe78",
+    "0x5650"
+   ],
+   "title": "Buttons"
+  },
+  "101": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Customize:"
+     ],
+     "text": null
+    },
+    "101": {
+     "cls": "LISTBOX",
+     "help_id": 0,
+     "label": "",
+     "prev_label": "&Customize:",
+     "prev_labels": [
+      "&Customize:"
+     ],
+     "style": 1352728913,
+     "text": null,
+     "unresolved": true
+    },
+    "102": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_POINT_BROWSE",
+     "help_id": 3013,
+     "hlp": "mouse.hlp",
+     "label": "&Browse...",
+     "style": 1342242816,
+     "text": "Click to select a different mouse pointer to replace the current one."
+    },
+    "103": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_POINT_DEFAULT",
+     "help_id": 3015,
+     "hlp": "mouse.hlp",
+     "label": "Use De&fault",
+     "style": 1342242816,
+     "text": "Returns your pointer settings to the ones the operating system uses by default."
+    },
+    "110": {
+     "cls": "STATIC",
+     "context": "IDH_MOUSE_POINT_PREVIEW",
+     "help_id": 3018,
+     "hlp": "mouse.hlp",
+     "label": "",
+     "style": 1342181891,
+     "text": "Shows the selected pointer. If you have selected an animated pointer, and your display supports this feature, you can preview the animation in this box."
+    },
+    "111": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_POINT_SAVEAS",
+     "help_id": 3012,
+     "hlp": "mouse.hlp",
+     "label": "Sa&ve As...",
+     "style": 1342242816,
+     "text": "Prompts you to give your current pointer scheme a name. The name you specify will appear in Scheme, so you can easily restore these settings later."
+    },
+    "112": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_POINT_DEL",
+     "help_id": 3011,
+     "hlp": "mouse.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Deletes the pointer scheme that is selected in Scheme."
+    },
+    "113": {
+     "cls": "COMBOBOX",
+     "context": "IDH_MOUSE_POINT_SCHEME",
+     "help_id": 3010,
+     "hlp": "mouse.hlp",
+     "label": "",
+     "prev_label": "&Scheme",
+     "prev_labels": [
+      "&Scheme"
+     ],
+     "style": 1344340227,
+     "text": "Lists predefined sets of mouse pointers you can use. Each pointer shape is a visual cue that indicates what the operating system is doing or what you can do in various situations."
+    },
+    "114": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_POINTER_SHADOWS",
+     "help_id": 3024,
+     "hlp": "mouse.hlp",
+     "label": "&Enable pointer shadow",
+     "style": 1342242819,
+     "text": "Specifies whether pointer shadows are activated. Pointer shadows provide a three-dimensional effect on your cursor."
+    },
+    "94": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "mouse.hlp",
+     "images": [
+      "mouse-bm0.bmp"
+     ],
+     "label": "&Scheme",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click  ￼  at the top of the dialog box, then click the specific item you want information about."
+    }
+   },
+   "style": 2495611076,
+   "tables": [
+    "0xe78",
+    "0xad8",
+    "0xc08"
+   ],
+   "title": "Pointers"
+  },
+  "102": {
+   "controls": {
+    "400": {
+     "cls": "STATIC",
+     "context": "IDH_MOUSE_POINT_PREVIEW",
+     "help_id": 3018,
+     "hlp": "mouse.hlp",
+     "label": "",
+     "style": 1342181891,
+     "text": "Shows the selected pointer. If you have selected an animated pointer, and your display supports this feature, you can preview the animation in this box."
+    },
+    "94": {
+     "cls": "STATIC",
+     "context": "IDH_MOUSE_POINT_PREVIEW",
+     "help_id": 3018,
+     "hlp": "mouse.hlp",
+     "label": "Preview:",
+     "style": 1342308352,
+     "text": "Shows the selected pointer. If you have selected an animated pointer, and your display supports this feature, you can preview the animation in this box."
+    }
+   },
+   "style": 1140850756,
+   "tables": [
+    "0xed0"
+   ],
+   "title": ""
+  },
+  "103": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Adjust how fast your pointer moves",
+      "Slow",
+      "Fast",
+      "Adjust how much your pointer accelerates as you move it faster"
+     ],
+     "text": null
+    },
+    "101": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DLGMOUSE_POINTMO",
+     "help_id": 3009,
+     "hlp": "mouse.hlp",
+     "label": "",
+     "prev_label": "Fast",
+     "prev_labels": [
+      "&Speed",
+      "Adjust how fast your pointer moves",
+      "Slow",
+      "Fast"
+     ],
+     "style": 1342243841,
+     "text": "Adjusts the speed at which the pointer moves on your screen."
+    },
+    "106": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "109": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_SNAPTO",
+     "help_id": 3019,
+     "hlp": "mouse.hlp",
+     "label": "Move pointer to the default button in dialog boxes",
+     "style": 1342242819,
+     "text": "Specifies whether the mouse pointer snaps to the default button (such as OK or Apply) in dialog boxes."
+    },
+    "110": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "111": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "112": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_ACCELERATION",
+     "help_id": 3021,
+     "hlp": "mouse.hlp",
+     "label": "&None",
+     "style": 1342242825,
+     "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+    },
+    "113": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_ACCELERATION",
+     "help_id": 3021,
+     "hlp": "mouse.hlp",
+     "label": "&Low",
+     "style": 1342177289,
+     "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+    },
+    "114": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_ACCELERATION",
+     "help_id": 3021,
+     "hlp": "mouse.hlp",
+     "label": "&Medium",
+     "style": 1342177289,
+     "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+    },
+    "115": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_ACCELERATION",
+     "help_id": 3021,
+     "hlp": "mouse.hlp",
+     "label": "&High",
+     "style": 1342177289,
+     "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+    },
+    "94": {
+     "cls": "BUTTON",
+     "context": "IDH_DLGMOUSE_POINTMO",
+     "help_id": 3009,
+     "hlp": "mouse.hlp",
+     "label": "&Speed",
+     "style": 1342177287,
+     "text": "Adjusts the speed at which the pointer moves on your screen."
+    },
+    "95": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "mouse.hlp",
+     "images": [
+      "mouse-bm0.bmp"
+     ],
+     "label": "Acceleration",
+     "style": 1342308359,
+     "text": "Help is available for each item in this group. Click  ￼  at the top of the dialog box, then click the specific item you want information about."
+    },
+    "97": {
+     "cls": "BUTTON",
+     "context": "IDH_MOUSE_SNAPTO",
+     "help_id": 3019,
+     "hlp": "mouse.hlp",
+     "label": "Snap to &default",
+     "style": 1342177287,
+     "text": "Specifies whether the mouse pointer snaps to the default button (such as OK or Apply) in dialog boxes."
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0xc08",
+    "0xe78",
+    "0xad8"
+   ],
+   "title": "Motion"
+  },
+  "104": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "Repeat &delay:",
+      "Long",
+      "Short",
+      "",
+      "&Repeat rate:",
+      "Slow",
+      "Fast",
+      "Click here and hold down a key to &test repeat rate:",
+      "Slow",
+      "Fast"
+     ],
+     "text": null
+    },
+    "100": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DLGKEY_REPDEL",
+     "help_id": 4000,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Short",
+     "prev_labels": [
+      "Character repeat",
+      "Repeat &delay:",
+      "Long",
+      "Short"
+     ],
+     "style": 1342243841,
+     "text": "Adjusts the amount of time that elapses before a character repeats when you hold down a key."
+    },
+    "101": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DLGKEY_REPSPEED",
+     "help_id": 4001,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Fast",
+     "prev_labels": [
+      "&Repeat rate:",
+      "Slow",
+      "Fast"
+     ],
+     "style": 1342243841,
+     "text": "Adjusts the speed at which a character repeats when you hold down a key."
+    },
+    "102": {
+     "cls": "EDIT",
+     "context": "IDH_DLGKEY_REPTEST",
+     "help_id": 4002,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Click here and hold down a key to &test repeat rate:",
+     "prev_labels": [
+      "Click here and hold down a key to &test repeat rate:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a place for you to test Repeat delay and Repeat rate settings."
+    },
+    "103": {
+     "cls": "STATIC",
+     "context": "IDH_DLGKEY_CURSOR_GRAPHIC",
+     "help_id": 4012,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177280,
+     "text": "Shows the speed at which the cursor (or insertion point) will blink. A cursor that blinks quickly is generally easier to locate. To change the cursor blink rate, drag the slider."
+    },
+    "104": {
+     "cls": "STATIC",
+     "context": "IDH_DLGKEY_CURSBLNK",
+     "help_id": 4011,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177280,
+     "text": "Adjusts the speed at which the cursor (or insertion point) blinks. To change the cursor blink rate, drag the slider."
+    },
+    "105": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DLGKEY_CURSBLNK",
+     "help_id": 4011,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Fast",
+     "prev_labels": [
+      "Cursor &blink rate",
+      "Slow",
+      "Fast"
+     ],
+     "style": 1342243841,
+     "text": "Adjusts the speed at which the cursor (or insertion point) blinks. To change the cursor blink rate, drag the slider."
+    },
+    "106": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Character repeat",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "107": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Cursor &blink rate",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0x5650",
+    "0xad8",
+    "0xc08"
+   ],
+   "title": "Speed"
+  },
+  "105": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Arrow key location",
+      "&Pointer speed",
+      "&Top speed:",
+      "Low",
+      "High",
+      "A&cceleration:",
+      "Slow",
+      "Fast"
+     ],
+     "text": null
+    },
+    "100": {
+     "cls": "BUTTON",
+     "context": "IDH_DLGKEY_REPDEL",
+     "help_id": 4000,
+     "hlp": "windows.hlp",
+     "label": " &Use arrow keys to move mouse pointer",
+     "style": 1476460547,
+     "text": "Adjusts the amount of time that elapses before a character repeats when you hold down a key."
+    },
+    "101": {
+     "cls": "STATIC",
+     "context": "IDH_DLGKEY_REPSPEED",
+     "help_id": 4001,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177294,
+     "text": "Adjusts the speed at which a character repeats when you hold down a key."
+    },
+    "102": {
+     "cls": "BUTTON",
+     "context": "IDH_DLGKEY_REPTEST",
+     "help_id": 4002,
+     "hlp": "windows.hlp",
+     "label": " &Number pad",
+     "style": 1476460553,
+     "text": "Provides a place for you to test Repeat delay and Repeat rate settings."
+    },
+    "103": {
+     "cls": "BUTTON",
+     "context": "IDH_DLGKEY_CURSOR_GRAPHIC",
+     "help_id": 4012,
+     "hlp": "windows.hlp",
+     "label": " A&rrow keys",
+     "style": 1476460553,
+     "text": "Shows the speed at which the cursor (or insertion point) will blink. A cursor that blinks quickly is generally easier to locate. To change the cursor blink rate, drag the slider."
+    },
+    "104": {
+     "cls": "STATIC",
+     "context": "IDH_DLGKEY_CURSBLNK",
+     "help_id": 4011,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177294,
+     "text": "Adjusts the speed at which the cursor (or insertion point) blinks. To change the cursor blink rate, drag the slider."
+    },
+    "105": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DLGKEY_CURSBLNK",
+     "help_id": 4011,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "High",
+     "prev_labels": [
+      "&Pointer speed",
+      "&Top speed:",
+      "Low",
+      "High"
+     ],
+     "style": 1476461569,
+     "text": "Adjusts the speed at which the cursor (or insertion point) blinks. To change the cursor blink rate, drag the slider."
+    },
+    "106": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "",
+     "prev_label": "Fast",
+     "prev_labels": [
+      "A&cceleration:",
+      "Slow",
+      "Fast"
+     ],
+     "style": 1476460545,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    }
+   },
+   "style": 2160591044,
+   "tables": [
+    "0x5650",
+    "0xad8",
+    "0xc08"
+   ],
+   "title": "Pointer Keys"
+  },
+  "99": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Save this cursor scheme as:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342373888
+    },
+    "300": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "Save this cursor scheme as:",
+     "prev_labels": [
+      "Save this cursor scheme as:"
+     ],
+     "style": 1350631552
+    }
+   },
+   "style": 2160599236,
+   "tables": [],
+   "title": "Save Scheme"
+  }
+ },
+ "module": "main"
+}

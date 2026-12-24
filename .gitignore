@@ -1,0 +1,61 @@
+# What stays out of the repository. One list for two readers: .gitignore of the clone, and rsync --exclude-from in repo/sync.sh.
+# Only plain patterns here (no "!" lines, rsync does not know them).
+
+# git folders of the two parts that have their own local history (discordwin, claudewin)
+.git
+
+# build output, caches, logs, disks
+__pycache__/
+*.pyc
+*.log
+*.orig
+*.rej
+*.iso
+*.img
+*.raw
+*.qcow2
+*.squashfs
+*.fd
+/*/work/
+/qa/**/work/
+/qa/**/logs/
+
+# files from Microsoft's CD (the build never reads them; checksums are in whatsthis/data and the INTEGRATION.md files)
+/whatsthis/src/
+/whatsthis2/src/
+
+# screenshots, comparisons and downloaded reference pictures (the build never reads them)
+screenshots/
+shots/
+refs/
+/progress/
+/progress-shots/
+/claudewin-qa/
+/*/progress/
+/*/compare/
+/*/evidence/
+/*/*.png
+/*/*.jpg
+/sweep/sheets/
+/deskmenu/patches/03-screenshots/
+/fonts/research/
+/qa/boot/
+/qa/**/compare/
+/qa/*/*.png
+/qa/*/*.jpg
+/qa/*/*/*.png
+/qa/*/*/*.jpg
+
+# rebuilt packages that a newer one replaced (build.sh takes marco +ment2k9 and xfce4-panel +ment2k5 from animations/)
+/games2/marco/debs/
+/hidpi2/marco/debs/
+/hidpi2/xfce4-panel/debs/
+/taskbar2/marco/debs/
+/taskbar2/xfce4-panel/debs/
+/tray/xfce4-panel/debs/
+/qa/**/debs/
+/animations/marco/debs/*+ment2k8_*.deb
+
+# Wine Mono and Gecko, 185 MB: repo/fetch-wine-addons.sh gets them
+/wine/rootfs/usr/share/wine/mono/*.msi
+/wine/rootfs/usr/share/wine/gecko/*.msi

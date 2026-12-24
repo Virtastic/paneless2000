@@ -1,0 +1,148 @@
+/* MENT2K Outlook Express: about:3pane (folder list, contacts, message list, pane layout). User sheet, see oe.sys.mjs.
+ * Measured on OE 5 / Windows 2000 Professional: tree rows 18px, list rows 17px, list header 17px, splitters 3-4px. */
+:root {
+  --face: #d4d0c8; --hilite: #fff; --shadow: #808080; --dkshadow: #404040; --sel: #0a246a;
+  --oefont: 11px "MENT2K Tahoma 11", Tahoma, "MS Sans Serif", sans-serif;
+  --dots-v: repeating-linear-gradient(#808080 0 1px, transparent 1px 2px); --dots-h: repeating-linear-gradient(90deg, #808080 0 1px, transparent 1px 2px);
+  --folder-art: image-set(url("art/folders.png") 1x, url("art/folders@2.png") 2x); --list-art: image-set(url("art/list.png") 1x, url("art/list@2.png") 2x);
+}
+:root, body { font: var(--oefont) !important; background: var(--face) !important; color: #000 !important; color-scheme: light !important; }
+body { padding: 0 !important; box-sizing: border-box; }
+#folderPaneHeaderBar, #threadPaneHeaderBar, #quick-filter-bar, #threadPaneNotificationBox:empty, .mode-container, #dropIndicator, #placeholderNoMessages, #placeholderMultipleFolders { display: none !important; }
+
+/* ---- splitters */
+#folderPaneSplitter, #messagePaneSplitter { background: var(--face) !important; border: 0 !important; margin: 0 !important; opacity: 1 !important; --splitter-color: var(--face); }
+#folderPaneSplitter { width: 3px !important; min-width: 3px !important; } #messagePaneSplitter { height: 4px !important; min-height: 4px !important; }
+:is(#folderPaneSplitter, #messagePaneSplitter)::before, :is(#folderPaneSplitter, #messagePaneSplitter)::after { background: none !important; border: 0 !important; }
+
+/* ---- pane title bars (Folders, Contacts) */
+#folderPane { color: #000 !important; background: var(--face) !important; display: flex !important; flex-direction: column !important; padding: 0 !important; margin: 0 !important; border: 0 !important; min-width: 0 !important; box-shadow: none !important; }
+#folderPane[hidden], #folderPane.collapsed-by-splitter { display: none !important; }
+.oe-ptitle { flex: none; box-sizing: border-box; height: 19px; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--shadow) var(--shadow); box-shadow: inset 1px 1px 0 var(--hilite), inset -1px 0 0 var(--shadow);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 4px; background: var(--face); user-select: none; line-height: 13px; }
+.oe-ptitle > span { position: relative; top: 1px; }
+.oe-ptitle u { text-underline-offset: 1px; text-decoration-thickness: 1px; text-decoration-skip-ink: none; }
+.oe-ptmenu > span { left: 1px; }
+.oe-ptmenu > span::after { content: ""; display: inline-block; position: relative; top: -2px; width: 7px; height: 4px; margin: 0 0 1px 6px; vertical-align: middle;
+  background: linear-gradient(#000, #000) 0 0 / 7px 1px no-repeat, linear-gradient(#000, #000) 1px 1px / 5px 1px no-repeat, linear-gradient(#000, #000) 2px 2px / 3px 1px no-repeat, linear-gradient(#000, #000) 3px 3px / 1px 1px no-repeat; }
+.oe-x { appearance: none; box-sizing: border-box; flex: none !important; width: 16px !important; height: 14px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 1px solid transparent !important; border-radius: 0 !important; background: none !important; position: relative; outline: none !important; }
+.oe-x::before { content: ""; position: absolute; left: 2px; top: 3px; width: 8px; height: 7px; background: url("ctl/close.svg") 0 0 / 8px 7px no-repeat; }
+.oe-x:hover { border-color: var(--hilite) var(--shadow) var(--shadow) var(--hilite) !important; } .oe-x:hover:active { border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow) !important; }
+
+/* ---- folder tree */
+#folderTree { flex: 1 1 auto; min-height: 0; overflow: auto !important; background: #fff !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-sizing: border-box;
+  border-left: 1px solid var(--shadow) !important; border-right: 1px solid var(--hilite) !important; outline: none !important; box-shadow: none !important; scrollbar-width: auto; scrollbar-gutter: auto !important; }
+#folderTree, #folderTree ul { list-style: none; }
+#folderTree ul { margin: 0 !important; padding: 0 !important; }
+.oe-root { display: flex; align-items: center; height: 18px; padding: 0; user-select: none; position: relative; width: max-content; }
+.oe-root > i { width: 16px; height: 16px; margin: 0 2px 0 1px; background: var(--folder-art) calc(21 * -16px) 0 no-repeat; }
+.oe-root > span { height: 18px; line-height: 17px; padding: 0 2px; box-sizing: border-box; border: 0; }
+:root[oe-root] .oe-root > span { background: var(--face); }
+:root[oe-root] #folderTree:focus-within .oe-root > span, :root[oe-root] #folderTree:focus .oe-root > span { background: var(--sel); color: #fff; outline: 1px dotted #f5db95; outline-offset: -1px; }
+#folderTree li[is="folder-tree-row"] { position: relative; }
+#folderTree li[is="folder-tree-row"] > .container { box-sizing: border-box; display: flex !important; align-items: center !important; gap: 0 !important; height: 18px !important; min-height: 18px !important; margin: 0 !important; padding: 0 !important; width: max-content; min-width: 100%;
+  background: none !important; border: 0 !important; border-radius: 0 !important; color: #000 !important; font: var(--oefont) !important; box-shadow: none !important; outline: none !important; padding-inline-start: 19px !important; position: relative; }
+#folderTree ul ul li[is="folder-tree-row"] > .container { padding-inline-start: 39px !important; }
+#folderTree ul ul ul li[is="folder-tree-row"] > .container { padding-inline-start: 59px !important; }
+#folderTree ul ul ul ul li[is="folder-tree-row"] > .container { padding-inline-start: 79px !important; }
+#folderTree ul ul ul ul ul li[is="folder-tree-row"] > .container { padding-inline-start: 99px !important; }
+/* dotted lines: a vertical one per level (to the middle of the last child) and a horizontal one to the icon */
+#folderTree li[is="folder-tree-row"] { --lx: 8px; } #folderTree ul ul li[is="folder-tree-row"] { --lx: 27px; } #folderTree ul ul ul li[is="folder-tree-row"] { --lx: 47px; } #folderTree ul ul ul ul li[is="folder-tree-row"] { --lx: 67px; } #folderTree ul ul ul ul ul li[is="folder-tree-row"] { --lx: 87px; }
+#folderTree li[is="folder-tree-row"]::before { content: ""; position: absolute; left: var(--lx); top: 0; bottom: 0; width: 1px; background: var(--dots-v); }
+#folderTree li[is="folder-tree-row"]:last-child::before { bottom: auto; height: 10px; }
+#folderTree li[is="folder-tree-row"] > .container::before { content: ""; position: absolute; left: var(--lx); top: 9px; width: 11px; height: 1px; background: var(--dots-h); }
+#folderTree .twisty { position: absolute !important; left: calc(var(--lx) - 4px); top: 5px; width: 9px !important; height: 9px !important; margin: 0 !important; padding: 0 !important; display: none !important; z-index: 1; }
+#folderTree li.children > .container > .twisty { display: block !important; box-sizing: border-box; border: 1px solid var(--shadow) !important; background: linear-gradient(#000, #000) 1px 3px / 5px 1px no-repeat, #fff !important; }
+#folderTree li.children.collapsed > .container > .twisty { background: linear-gradient(#000, #000) 1px 3px / 5px 1px no-repeat, linear-gradient(#000, #000) 3px 1px / 1px 5px no-repeat, #fff !important; }
+#folderTree .twisty-icon, #folderTree .new-icon, #folderTree .account-indicator, #folderTree .status-icon, #folderTree .total-count, #folderTree .folder-size { display: none !important; }
+#folderTree .icon { flex: none; width: 16px !important; height: 16px !important; margin: 0 2px 0 0 !important; padding: 0 !important; content: url("ctl/blank.svg") !important; --n: 6; background: var(--folder-art) calc(var(--n) * -16px) 0 no-repeat !important; fill: none !important; stroke: none !important; opacity: 1 !important; }
+#folderTree li[data-server-type] > .container > .icon { --n: 19; } #folderTree li[data-server-type="none"] > .container > .icon { --n: 20; } #folderTree li[data-server-type="nntp"] > .container > .icon { --n: 16; }
+#folderTree li[data-server-type="nntp"] li > .container > .icon { --n: 15; }
+#folderTree li[data-folder-type="inbox"] > .container > .icon { --n: 7; } #folderTree li[data-folder-type="outbox"] > .container > .icon { --n: 8; }
+#folderTree li[data-folder-type="sent"] > .container > .icon { --n: 9; } #folderTree li[data-folder-type="trash"] > .container > .icon { --n: 10; }
+#folderTree li[data-folder-type="drafts"] > .container > .icon { --n: 11; } #folderTree li[data-folder-type="junk"] > .container > .icon { --n: 13; }
+#folderTree .name { flex: none !important; margin: 0 !important; padding: 0 2px !important; height: 18px; line-height: 17px !important; box-sizing: border-box; font: var(--oefont) !important; line-height: 17px !important; color: #000 !important; font-style: normal !important; overflow: visible !important; opacity: 1 !important; }
+#folderTree li:not([data-server-type]).unread > .container > .name { font-weight: bold !important; }
+#folderTree .unread-count { background: none !important; color: #00f !important; border: 0 !important; padding: 0 !important; margin: 0 0 0 2px !important; min-width: 0 !important; font: var(--oefont) !important; line-height: 17px !important; font-weight: normal !important; }
+#folderTree li:not(.unread) > .container > .unread-count, #folderTree li[data-server-type] > .container > .unread-count { display: none !important; }
+#folderTree .unread-count::before { content: "("; } #folderTree .unread-count::after { content: ")"; }
+/* only the name is highlighted: grey without the focus, blue with it */
+#folderTree li.selected > .container > .name { background: var(--face) !important; }
+#folderTree:is(:focus, :focus-within) li.selected > .container > .name { background: var(--sel) !important; color: #fff !important; outline: 1px dotted #f5db95; outline-offset: -1px; }
+:root[oe-root] #folderTree li.selected > .container > .name { background: none !important; color: #000 !important; outline: none; }
+#folderTree li.oe-target > .container > .name, #folderTree li.drop-target > .container > .name { background: var(--sel) !important; color: #fff !important; }
+
+/* ---- contacts */
+#oe-contacts-split { flex: none; height: 4px; cursor: ns-resize; } #oe-contacts-split[hidden], #oe-contacts[hidden] { display: none !important; }
+#oe-contacts { flex: none; display: flex; flex-direction: column; min-height: 0; }
+.oe-contacts-list { flex: 1; min-height: 0; overflow: auto; background: #fff; border-left: 1px solid var(--shadow); border-right: 1px solid var(--hilite); outline: none; user-select: none; }
+.oe-nocontacts { padding: 13px 1px; line-height: 13px; text-align: center; }
+.oe-contact { display: flex; align-items: center; height: 17px; width: max-content; }
+.oe-contact > i { flex: none; width: 16px; height: 16px; margin: 0 2px 0 3px; background: image-set(url("art/contacts.png") 1x, url("art/contacts@2.png") 2x) 0 0 no-repeat; }
+.oe-contact > span { padding: 0 2px; line-height: 16px; }
+.oe-contact.selected > span { background: var(--face); } .oe-contacts-list:focus .oe-contact.selected > span { background: var(--sel); color: #fff; outline: 1px dotted #f5db95; outline-offset: -1px; }
+
+/* ---- right side: sunken client edges */
+#threadPane, #accountCentralBrowser { background: #fff !important; box-sizing: border-box; border: 1px solid !important; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow) !important; box-shadow: none !important; margin: 0 !important; border-radius: 0 !important; min-width: 0 !important; }
+#threadPane, #accountCentralBrowser { padding: 1px !important; background: linear-gradient(var(--dkshadow), var(--dkshadow)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--dkshadow), var(--dkshadow)) 0 0 / 1px 100% no-repeat, linear-gradient(var(--face), var(--face)) 100% 0 / 1px 100% no-repeat, linear-gradient(var(--face), var(--face)) 0 100% / 100% 1px no-repeat, #fff !important; }
+#messagePane { background: var(--face) !important; border: 0 !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+
+/* ---- message list */
+#threadTree { background: #fff !important; font: var(--oefont) !important; color: #000 !important; outline: none !important; scroll-behavior: auto !important; --tree-header-table-height: 17px !important; --tree-header-height: 17px !important; border: 0 !important; margin: 0 !important; padding: 0 !important; scrollbar-width: auto; scrollbar-gutter: auto !important; }
+#threadTree table { border-spacing: 0 !important; background: none !important; }
+#threadTree thead, #threadTree thead tr { background: var(--face) !important; height: 17px !important; }
+#threadTree th { box-sizing: border-box !important; height: 17px !important; min-height: 0 !important; padding: 0 !important; background: var(--face) !important; color: #000 !important; border: 0 !important; font: var(--oefont) !important;
+  box-shadow: inset 1px 1px 0 var(--hilite), inset -1px -1px 0 var(--dkshadow), inset -2px -2px 0 var(--shadow) !important; position: relative; }
+#threadTree th:active:not(:has(hr:active)) { box-shadow: inset 0 0 0 1px var(--shadow) !important; }
+#threadTree th .tree-table-cell-container { height: 17px !important; padding: 0 !important; display: flex !important; }
+#threadTree th button:not(.button-column-picker) { appearance: none !important; flex: 1; height: 17px !important; min-height: 0 !important; padding: 0 0 1px 6px !important; margin: 0 !important; border: 0 !important; background: none !important; color: #000 !important; font: var(--oefont) !important; text-align: left !important; outline: none !important; box-shadow: none !important; border-radius: 0 !important; justify-content: flex-start !important; white-space: nowrap; overflow: hidden; }
+#threadTree th .button-column-picker { display: none !important; }
+#threadTree th:is([aria-sort="ascending"], [aria-sort="descending"]) button:first-of-type::after { content: "" !important; display: inline-block !important; width: 16px !important; height: 16px !important; margin: -3px 0 -5px 4px !important; position: static !important; background: var(--list-art) calc(2 * -16px) 0 no-repeat !important; fill: none !important; stroke: none !important; }
+#threadTree th[aria-sort="descending"] button:first-of-type::after { background-position-x: calc(3 * -16px) !important; }
+#threadTree th hr[is="pane-splitter"] { border: 0 !important; background: none !important; opacity: 0; width: 8px !important; margin-inline: 0 -4px !important; }
+/* icon headers: ! (19px), paper clip (22px), flag (25px) */
+#threadTree #priorityCol { width: 19px !important; min-width: 19px !important; } #threadTree #attachmentCol { width: 22px !important; min-width: 22px !important; } #threadTree #flaggedCol { width: 25px !important; min-width: 25px !important; }
+#threadTree :is(#priorityCol, #attachmentCol, #flaggedCol) button { font-size: 0 !important; padding: 0 calc(100% - 17px) 0 1px !important; background: var(--list-art) calc(var(--n) * -16px + 1px) 0 no-repeat !important; background-clip: content-box !important; }
+#threadTree :is(#priorityCol, #attachmentCol, #flaggedCol) button > img { display: none !important; }
+#threadTree :is(#priorityCol, #attachmentCol, #flaggedCol) button::after { display: none !important; }
+#threadTree #priorityCol { --n: 4; } #threadTree #attachmentCol { --n: 5; } #threadTree #flaggedCol { --n: 33; }
+/* rows */
+#threadTree tr[is="thread-row"] { height: 17px !important; background: #fff !important; color: #000 !important; border: 0 !important; outline: none !important; box-shadow: none !important; border-radius: 0 !important; }
+#threadTree tr[is="thread-row"] td { box-sizing: border-box !important; height: 17px !important; max-height: 17px !important; line-height: 16px !important; padding: 0 0 0 6px !important; border: 0 !important; background: none !important; font: var(--oefont) !important; line-height: 16px !important; color: inherit !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; text-decoration: none !important; font-style: normal !important; opacity: 1 !important; }
+#threadTree tr[is="thread-row"][data-properties~="unread"] td { font-weight: bold !important; }
+#threadTree tr.oe-deleted td { text-decoration: line-through !important; }
+#threadTree td :is(.thread-container, .subject-line, .subject-line > span) { line-height: 16px !important; padding: 0 !important; margin: 0 !important; display: block !important; overflow: hidden; text-overflow: ellipsis; text-decoration: none !important; min-width: 0; }
+#threadTree td.subjectcol-column :is(.twisty, img) { display: none !important; }
+#threadTree td :is(button, img) { background: none !important; border: 0 !important; }
+#threadTree tr td:is(.prioritycol-column, .attachmentcol-column, .flaggedcol-column) { font-size: 0 !important; line-height: 0 !important; padding: 0 !important; background: no-repeat 2px 0 !important; }
+#threadTree td:is(.attachmentcol-column, .flaggedcol-column) > * { opacity: 0 !important; width: 16px !important; height: 16px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
+#threadTree td.prioritycol-column.oe-high { background: var(--list-art) calc(7 * -16px + 1px) 0 no-repeat !important; background-clip: content-box !important; padding: 0 2px 0 1px !important; }
+#threadTree td.prioritycol-column.oe-low { background: var(--list-art) calc(6 * -16px + 1px) 0 no-repeat !important; padding: 0 2px 0 1px !important; background-clip: content-box !important; }
+#threadTree tr[data-properties~="attach"] td.attachmentcol-column { background: var(--list-art) calc(8 * -16px + 2px) 0 no-repeat !important; background-clip: content-box !important; padding: 0 4px 0 2px !important; }
+#threadTree tr[data-properties~="flagged"] td.flaggedcol-column { background: var(--list-art) calc(34 * -16px + 3px) 0 no-repeat !important; background-clip: content-box !important; padding: 0 6px 0 3px !important; }
+.oe-from { display: flex; align-items: center; height: 17px; margin-left: -2px; }
+.oe-env { flex: none; position: relative; width: 16px; height: 16px; margin: 0; background: var(--list-art) calc(var(--n) * -16px) 0 no-repeat; }
+.oe-env > i { position: absolute; inset: 0; background: var(--list-art) calc(var(--n) * -16px) 0 no-repeat; }
+.oe-text { flex: 0 1 auto; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; line-height: 16px; height: 17px; box-sizing: border-box; }
+.oe-tw { flex: none; width: 13px; height: 17px; }
+.oe-tw.twisty { background: linear-gradient(#000, #000) 3px 8px / 5px 1px no-repeat, linear-gradient(#fff, #fff) 2px 5px / 7px 7px no-repeat, linear-gradient(#808080, #808080) 1px 4px / 9px 9px no-repeat; }
+.oe-tw.twisty.closed { background: linear-gradient(#000, #000) 5px 6px / 1px 5px no-repeat, linear-gradient(#000, #000) 3px 8px / 5px 1px no-repeat, linear-gradient(#fff, #fff) 2px 5px / 7px 7px no-repeat, linear-gradient(#808080, #808080) 1px 4px / 9px 9px no-repeat; }
+/* selection: from the text of the first column to the end of the row; the envelope stays, dimmed blue */
+#threadTree tr[is="thread-row"].selected td:not(.prioritycol-column, .attachmentcol-column, .flaggedcol-column, .sendercol-column, .recipientcol-column, .correspondentcol-column) { background: var(--face) !important; }
+#threadTree tr.selected .oe-text { background: var(--face); flex: 1 1 auto; }
+#threadTree:is(:focus, :focus-within) tr[is="thread-row"].selected td:not(.prioritycol-column, .attachmentcol-column, .flaggedcol-column, .sendercol-column, .recipientcol-column, .correspondentcol-column) { background: var(--sel) !important; color: #fff !important; }
+#threadTree:is(:focus, :focus-within) tr.selected .oe-text { background: var(--sel); color: #fff; }
+#threadTree:is(:focus, :focus-within) tr.selected .oe-env::after { content: ""; position: absolute; inset: 0; background: conic-gradient(var(--sel) 25%, transparent 0 50%, var(--sel) 0 75%, transparent 0) 0 0 / 2px 2px; mask: var(--list-art) calc(var(--n) * -16px) 0 no-repeat; }
+#threadTree:is(:focus, :focus-within) tr.current td:not(.prioritycol-column, .attachmentcol-column, .flaggedcol-column) { box-shadow: none; }
+
+/* no shadow where the tree scrolls */
+#folderTree::before, #folderTree::after { content: none !important; background: none !important; display: none !important; }
+/* ---- no message selected; an empty list (msoeres strings 6156, 6010) */
+#multiMessageBrowser { display: none !important; }
+#oe-empty { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); padding: 1px; font: var(--oefont); color: #000; }
+#messagePane:has(> :is(#messageBrowser, #webBrowser):not([hidden])) > #oe-empty { display: none; }
+#oe-empty > div { flex: none; height: 36px; box-sizing: border-box; border-bottom: 1px solid var(--shadow); background: var(--face); }
+#oe-empty > section { flex: 1; background: #fff; box-shadow: inset 1px 1px 0 var(--dkshadow); min-height: 0; overflow: hidden; } #oe-empty p { margin: 11px 0 0; text-align: center; }
+slot[name="placeholders"].show { display: block !important; position: absolute; inset: 17px 0 auto 0 !important; padding: 0 !important; opacity: 1 !important; background: none !important; pointer-events: none; }
+slot[name="placeholders"].show > #placeholderNoMessages { display: block !important; margin: 0 !important; font-size: 0 !important; text-align: center; background: none !important; } #placeholderNoMessages::before { display: none !important; }
+#placeholderNoMessages::after { content: "There are no items in this view."; font: var(--oefont); font-weight: normal !important; color: #000; display: block; padding-top: 16px; }

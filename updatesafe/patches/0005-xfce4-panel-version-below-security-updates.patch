@@ -1,0 +1,19 @@
+--- a/hidpi2/xfce4-panel/build-xfce4-panel.sh	2026-12-22 09:03:10.886558494 -0500
++++ b/hidpi2/xfce4-panel/build-xfce4-panel.sh	2026-12-22 10:28:00.415283076 -0500
+@@ -1,6 +1,6 @@
+ #!/bin/bash
+ # MENT2K hidpi2: rebuild Ubuntu 26.04's xfce4-panel 4.20.7-1 with two Windows 2000 patches,
+-# as .debs versioned 4.20.7-1+ment2k1:
++# as .debs versioned 4.20.7-1build1+ment2k1:
+ #   2001  taskbar button icons at 2x = the 16 px icon pixel-doubled (tasklist plugin)
+ #   2002  no "show hidden icons" arrow in the notification area (systray plugin)
+ #
+@@ -14,7 +14,7 @@
+ OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
+ WORK=${WORK:-/tmp/ment2k-xfce4-panel-build}
+ VER=4.20.7-1
+-NEWVER=$VER+ment2k1
++NEWVER=${VER}build1+ment2k1   # "$VER+ment2k1" would sort above a security update 4.20.7-1ubuntu0.1
+ say() { echo "  -- hidpi2/build-xfce4-panel: $*"; }
+ 
+ (cd "$H/source" && sha256sum -c --quiet SHA256SUMS)

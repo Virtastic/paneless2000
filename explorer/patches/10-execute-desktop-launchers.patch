@@ -1,0 +1,15 @@
+--- /tmp/ment2k-scratch/explorer.orig.py	2026-12-22 07:32:38.908839379 -0500
++++ explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 07:32:38.917154094 -0500
+@@ -2215,7 +2215,11 @@
+                         self.launch_file(gf, win)
+             elif method == 'Execute':
+                 gf = Gio.File.new_for_uri(_to_uri(a[1], a[0]))
+-                if gf.get_path():
++                if gf.get_path() and gf.get_path().endswith('.desktop'):
++                    # xfdesktop asks the file manager to "execute" desktop launchers (My Computer,
++                    # Internet Explorer, ...): start them as launchers, not as shell scripts
++                    self.launch_desktop(gf.get_path(), win)
++                elif gf.get_path():
+                     self.run_cmd([gf.get_path()] + [Gio.File.new_for_uri(_to_uri(x, a[0])).get_path() or x for x in a[2]])
+             elif method == 'DisplayPreferencesDialog':
+                 w = win or self.open_window(ns.MYCOMPUTER)

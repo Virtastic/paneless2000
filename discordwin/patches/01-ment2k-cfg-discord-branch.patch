@@ -1,0 +1,20 @@
+--- a/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
++++ b/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
+@@ -9,7 +9,16 @@
+ //     IE5 Search / Favorites / History buttons (Explorer bar = Firefox sidebar), the Mail menu
+ //     button, split drop-down arrows on Back / Forward, "about:blank" shown in the Address bar
+ // Everything is a defaultPref, so users can still change settings in about:config.
+-try {
++// Another MENT2K program that runs in its own Firefox window and profile (discordwin/) has its own set-up file.
++const MENT2K_APP = (globalThis.Services && Services.env.get("MENT2K_APP")) || "";
++if (MENT2K_APP === "discord") {
++  try {
++    const f = Components.classes["@mozilla.org/file/local;1"].createInstance(Components.interfaces.nsIFile);
++    f.initWithPath("/usr/lib/ment2k/discord/chrome.manifest");
++    Components.manager.QueryInterface(Components.interfaces.nsIComponentRegistrar).autoRegister(f);
++    Services.scriptloader.loadSubScript("chrome://ment2k-discord/content/discord-window.js", { pref: defaultPref, lock: lockPref });
++  } catch (e) { Services.console.logStringMessage("discord-window.js: " + e + "\n" + e.stack); }
++} else try {
+   // MENT2K_ROOT: test-only prefix for the shipped files (unset in the image)
+   const ROOT = (globalThis.Services && Services.env.get("MENT2K_ROOT")) || "";
+   const HOME = "file://" + ROOT + "/usr/share/ment2k/ie/home.html";

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Start
+Comment=Click here to begin
+Exec=ment2k-startmenu-toggle
+Icon=/etc/windowsstart2.png
+NoDisplay=true
+StartupNotify=false
+Terminal=false

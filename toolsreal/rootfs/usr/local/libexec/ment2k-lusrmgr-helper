@@ -1,0 +1,226 @@
+#!/usr/bin/python3 -I
+"""Root part of Local Users and Groups. Run only through pkexec (org.ment2k.lusrmgr.helper: asks for the password
+every time). One request as JSON on standard input, so that no password is ever on a command line:
+
+  {"do": "user-add", "name", "full", "desc", "password", "fixed", "disabled"}
+  {"do": "user-set", "name", "full", "desc", "fixed", "disabled"}      fixed = user cannot change the password,
+                                                                       null = leave it as it is
+  {"do": "user-password", "name", "password"}
+  {"do": "user-delete", "name"}                                         the home folder stays
+  {"do": "group-add" | "group-delete", "name"}
+  {"do": "members", "add": [[user, group], ...], "remove": [[user, group], ...]}
+
+It never touches root, system accounts or system groups, never the account that asks (delete, disable), and always
+leaves one administrator who can log on.
+"""
+import grp
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+
+NAME = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+ADMINS = 'sudo'
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg + '\n')
+    sys.exit(code)
+
+
+def run(argv, text=None):
+    p = subprocess.run(argv, input=text, stdin=None if text is not None else subprocess.DEVNULL, capture_output=True, text=True, env=ENV)
+    if p.returncode:
+        die((p.stderr or p.stdout).strip()[-400:] or '%s failed.' % argv[0])
+
+
+def name(v):
+    if not isinstance(v, str) or not NAME.fullmatch(v):
+        die('A user or group name must begin with a small letter and may contain small letters, digits, "-" and "_" (at most 32).')
+    return v
+
+
+def user(v):
+    try:
+        p = pwd.getpwnam(name(v))
+    except KeyError:
+        die('The user name could not be found.')
+    if not 1000 <= p.pw_uid < 60000:
+        die('Cannot perform this operation on built-in accounts.')
+    return p
+
+
+def group(v):
+    try:
+        return grp.getgrnam(name(v))
+    except KeyError:
+        die('The group name could not be found.')
+
+
+def text(v, what):
+    if not isinstance(v, str) or len(v) > 200 or re.search(r'[\x00-\x1f\x7f:,]', v):
+        die('The %s must not contain a colon, a comma or a line break.' % what)
+    return v
+
+
+def password(v):
+    if not isinstance(v, str) or not v or len(v) > 127 or re.search(r'[\x00-\x1f\x7f]', v):
+        die('The password must have 1 to 127 characters.')
+    return v
+
+
+def flag(r, k):
+    if not isinstance(r.get(k), bool):
+        die('Invalid request.')
+    return r[k]
+
+
+def shadow(u):
+    with open('/etc/shadow') as f:
+        for line in f:
+            if line.startswith(u + ':'):
+                return line.rstrip('\n').split(':')
+    return [u] + [''] * 8
+
+
+def usable(u):
+    """True if this account can log on with a password now."""
+    s = shadow(u)
+    with open('/etc/shells') as f:
+        shells = f.read().split()
+    return s[1][:1] not in ('!', '*') and s[7] != '1' and pwd.getpwnam(u).pw_shell in shells
+
+
+def admin_left(without):
+    """True if an administrator who can log on is left when the user `without` is not one any more."""
+    g = grp.getgrnam(ADMINS)
+    who = set(g.gr_mem) | {p.pw_name for p in pwd.getpwall() if p.pw_gid == g.gr_gid}
+    return any(u != without and usable(u) for u in who)
+
+
+def running(uid):
+    """True if a program of this user is running."""
+    for d in os.listdir('/proc'):
+        if d.isdigit():
+            try:
+                if os.stat('/proc/' + d).st_uid == uid:
+                    return True
+            except OSError:
+                pass
+    return False
+
+
+def keep_admin(u):
+    g = grp.getgrnam(ADMINS)
+    if (u in g.gr_mem or pwd.getpwnam(u).pw_gid == g.gr_gid) and not admin_left(u):
+        die('This is the last administrator who can log on to this computer. Windows cannot do this.')
+
+
+def not_me(u, what):
+    if str(pwd.getpwnam(u).pw_uid) == os.environ.get('PKEXEC_UID'):
+        die('You cannot %s the account that you are logged on with.' % what)
+
+
+def gecos(full, desc, old=''):
+    f = (old.split(',') + [''] * 5)[:5]
+    return ','.join([full] + f[1:4] + [desc])
+
+
+def disable(u, on):
+    if on == (not usable(u)):
+        return
+    if on:
+        not_me(u, 'disable')
+        keep_admin(u)
+        run(['usermod', '-L', '-e', '1', u])
+        return
+    run(['usermod', '-e', '', u])
+    if shadow(u)[1].startswith('!') and len(shadow(u)[1]) > 2:
+        run(['usermod', '-U', u])
+
+
+def main():
+    if os.geteuid() != 0:
+        die('usage: pkexec %s < request' % sys.argv[0], 2)
+    try:
+        r = json.loads(sys.stdin.read(65536))
+        act = r['do']
+    except (ValueError, KeyError, TypeError):
+        die('Invalid request.', 2)
+    if act == 'user-add':
+        n, full, desc, pw = name(r.get('name')), text(r.get('full'), 'full name'), text(r.get('desc'), 'description'), password(r.get('password'))
+        for db in (pwd.getpwnam, grp.getgrnam):
+            try:
+                db(n)
+            except KeyError:
+                continue
+            die('The account already exists.')
+        fixed, off = flag(r, 'fixed'), flag(r, 'disabled')
+        run(['useradd', '-m', '-s', '/bin/bash', '-c', gecos(full, desc), '--', n])
+        run(['chpasswd'], '%s:%s\n' % (n, pw))
+        if fixed:
+            run(['chage', '-m', '99999', n])
+        disable(n, off)
+    elif act == 'user-set':
+        p = user(r.get('name'))
+        full, desc = text(r.get('full'), 'full name'), text(r.get('desc'), 'description')
+        fixed, off = flag(r, 'fixed') if r.get('fixed') is not None else None, flag(r, 'disabled')
+        disable(p.pw_name, off)                      # first: it may refuse
+        c = gecos(full, desc, p.pw_gecos)
+        if c != p.pw_gecos:
+            run(['usermod', '-c', c, p.pw_name])
+        if fixed is not None and fixed != (shadow(p.pw_name)[3] == '99999'):
+            run(['chage', '-m', '99999' if fixed else '0', p.pw_name])
+    elif act == 'user-password':
+        p = user(r.get('name'))
+        off = not usable(p.pw_name) and shadow(p.pw_name)[7] == '1'
+        run(['chpasswd'], '%s:%s\n' % (p.pw_name, password(r.get('password'))))
+        if off:                                      # chpasswd unlocks: a disabled account stays disabled
+            run(['usermod', '-L', p.pw_name])
+    elif act == 'user-delete':
+        p = user(r.get('name'))
+        not_me(p.pw_name, 'delete')
+        keep_admin(p.pw_name)
+        if running(p.pw_uid):
+            die('%s is logged on or still has programs running. Log the user off and try again.' % p.pw_name)
+        run(['userdel', p.pw_name])
+    elif act == 'group-add':
+        n = name(r.get('name'))
+        try:
+            grp.getgrnam(n)
+        except KeyError:
+            run(['groupadd', '--', n])
+        else:
+            die('The group already exists.')
+    elif act == 'group-delete':
+        g = group(r.get('name'))
+        if not 1000 <= g.gr_gid < 60000:
+            die('Cannot perform this operation on built-in groups.')
+        if any(p.pw_gid == g.gr_gid for p in pwd.getpwall()):
+            die('This is the main group of a user account. It is deleted together with the account.')
+        run(['groupdel', g.gr_name])
+    elif act == 'members':
+        add, rem = r.get('add', []), r.get('remove', [])
+        if not all(isinstance(x, list) and len(x) == 2 for x in list(add) + list(rem)):
+            die('Invalid request.')
+        jobs = [('-a', user(u).pw_name, group(g)) for u, g in add] + [('-d', user(u).pw_name, group(g)) for u, g in rem]
+        for op, u, g in jobs:
+            if op == '-d' and g.gr_name == ADMINS:
+                keep_admin(u)
+            if op == '-a' and g.gr_gid < 1000 and g.gr_name in ('shadow', 'root', 'disk', 'kmem'):
+                die('The group %s belongs to the system.' % g.gr_name)
+        for op, u, g in jobs:
+            if (u in g.gr_mem) != (op == '-a'):
+                run(['gpasswd', op, u, g.gr_name])
+    else:
+        die('Unknown action.', 2)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except OSError as e:
+        die(str(e))

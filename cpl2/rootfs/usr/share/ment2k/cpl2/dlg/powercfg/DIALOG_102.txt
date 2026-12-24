@@ -1,0 +1,4 @@
+DIALOG 0,0 252x218 style=90c800c0 title='Power Meter' font=MS Shell Dlg 8
+  BUTTON             id=1204     7,   7  120x8    style=50030003 ex=00000000 'Show details for each &battery.'
+  BUTTON             id=1201     7,  20  238x190  style=50000007 ex=00000000 'Power status'
+  STATIC             id=1205    11,  29  229x178  style=40020000 ex=00000000 ''

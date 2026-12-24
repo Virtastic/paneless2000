@@ -1,0 +1,38 @@
+# MENT2K keys/: marco keyboard and mouse behaviour of Windows 2000.
+# Alt+F4 is bound in xfce4-keyboard-shortcuts (ment2k-winkey close), so that it opens Shut Down on the desktop.
+# Super chords live there too: marco never sees them while xfsettingsd holds the Super key for the Start menu.
+[org.mate.Marco.general]
+mouse-button-modifier=''
+allow-tiling=false
+allow-top-tiling=false
+action-middle-click-titlebar='none'
+
+[org.mate.Marco.global-keybindings]
+cycle-windows='<Alt>Escape'
+cycle-windows-backward='<Shift><Alt>Escape'
+cycle-group='<Alt>F6'
+cycle-group-backward='<Shift><Alt>F6'
+switch-group='disabled'
+switch-panels='disabled'
+cycle-panels='disabled'
+show-desktop='disabled'
+panel-main-menu='disabled'
+panel-run-dialog='disabled'
+run-command-screenshot='disabled'
+run-command-window-screenshot='disabled'
+switch-to-workspace-up='disabled'
+switch-to-workspace-down='disabled'
+switch-to-workspace-left='disabled'
+switch-to-workspace-right='disabled'
+
+[org.mate.Marco.window-keybindings]
+close='disabled'
+unmaximize='disabled'
+toggle-maximized='disabled'
+minimize='disabled'
+begin-move='disabled'
+begin-resize='disabled'
+move-to-workspace-up='disabled'
+move-to-workspace-down='disabled'
+move-to-workspace-left='disabled'
+move-to-workspace-right='disabled'

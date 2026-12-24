@@ -1,0 +1,724 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -20,6 +20,7 @@
+ ~/.config/ment2k/startmenu.conf.  See the shipped /etc file for the keys.
+ """
+ import configparser
++import json
+ import os
+ import re
+ import shlex
+@@ -277,7 +278,8 @@
+ 
+ 
+ def bundled_image(name):
+-    """Gtk.Image of one of the authentic Win2K bitmaps in SHARE/icons (1x or @2)."""
++    """Gtk.Image of one of the authentic Win2K bitmaps in SHARE/icons (1x or @2); an absolute
++    path (without .png) takes another tool's bitmap of the same naming."""
+     sf = scale_factor()
+     for f, s in ((name + "@2.png", 2), (name + ".png", 1)) if sf >= 2 else \
+             ((name + ".png", 1),):
+@@ -308,6 +310,8 @@
+     "search": [["ment2k-search"]],
+     "taskbar": [["ment2k-taskbar-props"]],
+     "control": [["ment2k-control-panel"]],
++    "printers": [["ment2k-cpl2", "printers"]],
++    "utilman": [["ment2k-utilman"], ["ment2k-cpl2", "access"]],
+     "help": [["ment2k-help"]],
+     "calc": [["ment2k-calc"]],
+     "charmap": [["ment2k-charmap"]],
+@@ -317,6 +321,7 @@
+     "minesweeper": [["ment2k-winmine"]],
+     "mediaplayer": [["ment2k-mplayer2"]],
+     "sndrec": [["ment2k-sndrec32"]],
++    "volume": [["ment2k-tray", "--mixer"]],
+     "welcome": [["ment2k-welcome"]],
+     "schedtasks": [["ment2k-cpl", "schedtasks"]],
+     "printers": [["ment2k-cpl2", "printers"]],
+@@ -412,7 +417,7 @@
+ 
+ # roles whose backend may still show under its own name (WordPad = LibreOffice
+ # Writer must not take Writer out of the LibreOffice folder)
+-SHARED_ROLES = {"wordpad", "volume", "utilman"}
++SHARED_ROLES = {"wordpad", "utilman"}
+ # roles whose other candidates are full programs in their own right (GIMP, other
+ # browsers or mail clients): only the backend in use is taken out of the auto list
+ OWN_NAME_ROLES = {"paint", "browser", "mail"}
+@@ -644,6 +649,156 @@
+     return ()
+ 
+ 
++# ----------------------------------------------------------------------------------
++# Personalized Menus (Taskbar and Start Menu Properties > General)
++# ----------------------------------------------------------------------------------
++class Usage:
++    """What was started from Programs and when.  As in Win2K, an item that was not used for a
++    while leaves the short menu; every item starts out as "used", so nothing disappears during
++    the first KEEP sessions or right after a program was installed.  A session is a logon, or
++    the first use of the Start menu on another day (laptops sleep more than they log off).
++    Kept in ~/.config/ment2k/startmenu-usage.json; Taskbar Properties > Clear removes it."""
++    KEEP = 6
++    PATH = os.path.join(CONF_DIR, "startmenu-usage.json")
++
++    def __init__(self):
++        self.load()
++        self.begin_session(3600)
++
++    def load(self):
++        try:
++            with open(self.PATH, encoding="utf-8") as f:
++                d = json.load(f)
++            self.session, self.stamp, self.items = int(d["session"]), float(d["stamp"]), \
++                {str(k): [int(v[0]), int(v[1])] for k, v in d["items"].items()}
++        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
++            self.session, self.stamp, self.items = 0, 0.0, {}
++
++    def save(self):
++        try:
++            os.makedirs(CONF_DIR, exist_ok=True)
++            with open(self.PATH + ".tmp", "w", encoding="utf-8") as f:
++                json.dump({"session": self.session, "stamp": self.stamp, "items": self.items}, f)
++            os.replace(self.PATH + ".tmp", self.PATH)
++        except OSError:
++            pass
++
++    def begin_session(self, min_age):
++        """min_age: seconds since the last session start (a quick log off / log on is the same one)."""
++        now = time.time()
++        if 0 <= now - self.stamp < min_age:
++            return False
++        self.session, self.stamp = self.session + 1, now
++        self.save()
++        return True
++
++    def new_day(self):
++        if time.strftime("%Y%j", time.localtime(self.stamp)) != time.strftime("%Y%j"):
++            return self.begin_session(0)
++        return False
++
++    def touch(self, path):
++        self.items[path] = [self.items.get(path, [0, 0])[0] + 1, self.session]
++        self.save()
++
++    def adopt(self, paths):
++        """First sight of these items (new user, new program): in the short menu for now."""
++        new = [p for p in paths if p not in self.items]
++        for p in new:
++            self.items[p] = [0, self.session]
++        if new:
++            self.save()
++
++    def rare(self, e):
++        if isinstance(e, Folder) and not e.builder and e.children:
++            return all(self.rare(c) for c in e.children)
++        rec = self.items.get(getattr(e, "path", None))
++        return rec is not None and self.session - rec[1] >= self.KEEP
++
++
++def tag_programs(folder, path, out):
++    """Give every entry below Programs its usage key; `folder.programs` marks the menus that
++    are personalized and that follow "Scroll the Programs menu"."""
++    folder.programs = True
++    for c in folder.children:
++        c.path = path + "/" + c.label.replace("__", "\0").replace("_", "").replace("\0", "_")
++        if isinstance(c, Folder) and not c.builder and c.children:
++            tag_programs(c, c.path, out)
++        else:
++            out.append(c.path)
++    return out
++
++
++class LiveList:
++    """Lines printed by a command, fetched in the background: a menu must never wait for CUPS or
++    NetworkManager.  The submenu shows the last known list at once and is refilled on change."""
++
++    def __init__(self, argv):
++        self.argv, self.rows, self.busy, self.waiting = argv, [], False, []
++
++    def refresh(self, changed=None):
++        if changed:
++            self.waiting.append(changed)
++        if self.busy:
++            return
++        try:
++            p = Gio.Subprocess.new(self.argv, Gio.SubprocessFlags.STDOUT_PIPE |
++                                   Gio.SubprocessFlags.STDERR_SILENCE)
++        except GLib.Error:
++            self.waiting = []
++            return
++        self.busy = True
++        killer = GLib.timeout_add_seconds(10, lambda: (p.force_exit(), True)[1])
++
++        def done(proc, res):
++            GLib.source_remove(killer)
++            self.busy = False
++            try:
++                _, out, _ = proc.communicate_utf8_finish(res)
++            except GLib.Error:
++                out = None
++            rows = [l.strip("\r\n") for l in (out or "").splitlines() if l.strip()]
++            cbs, self.waiting = self.waiting, []
++            if out is not None and rows != self.rows:
++                self.rows = rows
++                for cb in cbs:
++                    cb()
++        p.communicate_utf8_async(None, None, done)
++
++
++CONNECTIONS_TOOL = "/usr/local/lib/ment2k/startmenu-connections"
++CPL2_ICO = "/usr/share/ment2k/cpl2/ico/"
++LIVE = {"printers": LiveList(["lpstat", "-e"]),
++        "network": LiveList([CONNECTIONS_TOOL, "--list"])}
++
++
++def printers_children():
++    """Settings > Printers with "Expand Printers": Add Printer, then the print queues."""
++    kids = [Item("Add Printer", ["file:" + os.path.join(SHARE, "icons", "add-printer-16"), "printer"],
++                 Target(argv=["system-config-printer"]))]
++    for q in sorted(LIVE["printers"].rows, key=lambda n: GLib.utf8_casefold(n, -1)):
++        q = q.strip()
++        kids.append(Item(q.replace("_", " "), ["file:" + CPL2_ICO + "printui-420-16", "printer"],
++                         Target(argv=["system-config-printer", "--show-jobs", q])))
++    return kids
++
++
++def network_children():
++    """Settings > Network and Dial-up Connections, expanded: Make New Connection + the connections."""
++    def icon_names(name):
++        # one name only: with a list GTK prefers the fallback of the user's theme to an exact
++        # name that only hicolor has
++        return [name if Gtk.IconTheme.get_default().has_icon(name) else "network-workgroup"]
++    kids = [Item("Make New Connection", icon_names("ment2k-conn-new"),
++                 Target(argv=["nm-connection-editor", "--create"]))]
++    for row in LIVE["network"].rows:
++        key, name, icon = (row.split("\t") + ["", ""])[:3]
++        if name:
++            kids.append(Item(name.replace("_", "__"), icon_names(icon or "ment2k-conn-lan"),
++                             Target(argv=[CONNECTIONS_TOOL, "--open", key])))
++    return kids
++
++
+ def build_programs():
+     root = Folder("_Programs", mnemonic=True)
+     root.icons = ["bundled:programs", "applications-other", "folder"]
+@@ -765,6 +920,7 @@
+         add(path, Item(name, a.get_icon() or ["application-x-executable"],
+                        Target(app=a), a.get_description()))
+     sort_entries(root.children)
++    root.paths = tag_programs(root, "Programs", [])
+     return root
+ 
+ 
+@@ -886,13 +1042,13 @@
+         it = w2k_item(key, label, icons, mnemonic=True)
+         expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
+                   "printers": ("expand_printers", None), "network": ("expand_network", None)}.get(key)
++        build = {"printers": printers_children, "network": network_children}.get(key)
+         if it and expand and CONF.getboolean(expand[0], False):
+             if expand[1]:
+                 it = Folder(label, icons, mnemonic=True, builder=lambda d=expand[1]: folder_children(d))
+             else:
+-                # Printers / Network and Dial-up Connections: the folder opens in a submenu
+-                # holding its single 'open' item (no per-printer/connection enumeration yet)
+-                it = Folder(label, icons, [it], mnemonic=True)
++                it = Folder(label, icons, mnemonic=True, builder=build)
++                it.live = LIVE[key]
+         if it:
+             kids.append(it)
+     return kids
+@@ -933,7 +1089,7 @@
+     top.append(Item("_Run...", ["bundled:run", "system-run"], run_target(), mnemonic=True))
+     top.append(Sep("ment2k-sep-bottom"))
+     if CONF.getboolean("show_logoff", False):
+-        top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["system-log-out"],
++        top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["bundled:logoff", "system-log-out"],
+                         logoff_target(), mnemonic=True))
+     top.append(Item("Sh_ut Down...", ["bundled:shutdown", "system-shutdown"], shutdown_target(), mnemonic=True))
+     return top
+@@ -967,6 +1123,9 @@
+         self.overlay = None
+         self.keyboard = False
+         self._retry = 0
++        self.usage = Usage()
++        self.pmenus = []                 # the Programs menu and its submenus: ProgramsMenu
++        self.expanded = False            # Personalized Menus: the chevron was used
+         Gio.AppInfoMonitor.get().connect("changed", self._on_apps_changed)
+ 
+     def _on_apps_changed(self, *_):
+@@ -1002,6 +1161,14 @@
+                 large and str(e.icons[0]).startswith("bundled:") and \
+                 CONF.getboolean("authentic_icons", True):
+             img = bundled_image(e.icons[0][8:])
++        elif isinstance(e.icons, (list, tuple)) and e.icons and \
++                CONF.getboolean("authentic_icons", True):
++            # small icons: the 16x16 image of the same Win2K icon, or a "file:" bitmap
++            i0 = str(e.icons[0])
++            if i0.startswith("bundled:"):
++                img = bundled_image(i0[8:] + "-16")
++            elif i0.startswith("file:"):
++                img = bundled_image(i0[5:])
+         if img is None and appicon is not None and isinstance(e.icons, Gio.Icon):
+             surf = appicon.surface(e.icons, size, scale_factor())
+             if surf is not None:
+@@ -1009,7 +1176,7 @@
+             elif isinstance(e.icons, Gio.FileIcon):    # its picture is gone: a plain program icon, not a broken one
+                 img = Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.MENU)
+         if img is None and e.icons and e.icons != [None]:
+-            icons = [i for i in e.icons if not str(i).startswith("bundled:")] \
++            icons = [i for i in e.icons if not str(i).startswith(("bundled:", "file:"))] \
+                 if isinstance(e.icons, (list, tuple)) else e.icons
+             img = Gtk.Image.new_from_gicon(gicon_names(icons), Gtk.IconSize.MENU)
+         if img is None:
+@@ -1040,6 +1207,7 @@
+         if large:
+             it.set_size_request(149, 32)
+         if isinstance(e, Folder):
++            lab.set_margin_end(12)     # + the 4px arrow = the reserve of the other rows
+             sub = self.new_menu()
+             it.set_submenu(sub)
+             if e.builder:
+@@ -1047,10 +1215,12 @@
+                 self.fill(sub, [], placeholder=False)     # filled on hover
+             else:
+                 self.fill(sub, e.children)
++                if getattr(e, "programs", False):
++                    self.pmenus.append(ProgramsMenu(self, sub, e))
+         else:
+             lab.set_margin_end(16)     # Win2K reserves the arrow column on every row
+             if e.target:
+-                it.connect("activate", self._on_activate, e.target)
++                it.connect("activate", self._on_activate, e.target, getattr(e, "path", None))
+         return it
+ 
+     def fill(self, menu, entries, large=False, placeholder=True):
+@@ -1065,9 +1235,18 @@
+ 
+     def _fill_dynamic(self, item, sub, folder):
+         self.fill(sub, folder.builder())
++        live = getattr(folder, "live", None)
++        if live:
++            def again():
++                if sub.get_visible() and item.get_submenu() is sub:
++                    self.fill(sub, folder.builder())
++                    refit(sub)
++            live.refresh(again)
+ 
+     def build(self):
+         self.programs = build_programs()
++        self.usage.adopt(self.programs.paths)
++        self.pmenus, self.expanded = [], False
+         self.menu = self.new_menu(main=True)
+         self.menu.connect("deactivate", self._on_deactivate)
+         self.menu.connect("hide", self._on_deactivate)     # popdown() (Win / Ctrl+Esc again) emits no deactivate
+@@ -1076,7 +1255,17 @@
+         self.dirty = False
+ 
+     # -- events ----------------------------------------------------------------
+-    def _on_activate(self, item, target):
++    def expand(self):
++        """Personalized Menus: show everything in every Programs menu until the menu closes."""
++        if not self.expanded:
++            self.expanded = True
++            for pm in self.pmenus:
++                pm.arrange()
++
++    def _on_activate(self, item, target, path=None):
++        if path:
++            self.usage.touch(path)
++            self._collapse = True        # used items move into the short menu on the next show
+         # let the menu close first (and release its grab), then launch
+         GLib.idle_add(lambda: (target(), False)[1])
+ 
+@@ -1167,10 +1356,20 @@
+         if not keyboard and getattr(self, "kb_used", False):
+             self.dirty = True
+         self.kb_used = keyboard
++        if self.usage.new_day():
++            self._collapse = True
+         if self.menu is None or self.dirty:
+             if self.menu is not None:
+                 self.menu.destroy()
+             self.build()
++        elif self.expanded or getattr(self, "_collapse", False):
++            self.expanded = False
++            for pm in self.pmenus:
++                pm.arrange()
++        self._collapse = False
++        for key, opt in (("printers", "expand_printers"), ("network", "expand_network")):
++            if CONF.getboolean(opt, False):
++                LIVE[key].refresh()
+         rect = self.button_rect()
+         self.show_overlay(rect)
+         root = Gdk.get_default_root_window()
+@@ -1190,6 +1389,130 @@
+         self._retry = 0
+ 
+ 
++def refit(menu):
++    """An open menu got more or fewer rows: size its window to them, then place it again."""
++    top = menu.get_toplevel()
++    if not menu.get_visible() or not isinstance(top, Gtk.Window) or top.get_window() is None:
++        return
++    size = menu.get_preferred_size()[1]
++    wa = menu.get_display().get_monitor_at_window(top.get_window()).get_workarea()
++    w, h = size.width, min(size.height, wa.height)
++    top.resize(w, h)
++    top.check_resize()
++    top.get_window().resize(w, h)
++    menu.reposition()
++
++
++class ProgramsMenu:
++    """Programs or one of its submenus.  Personalized Menus: rarely used items are hidden behind
++    a double-arrow row; pausing on it (or a click) shows them, on a lighter background with the
++    used items raised.  "Scroll the Programs menu" off (the default): a menu that is taller than
++    the screen goes on in a second column, as in Win2K; on: one column that scrolls."""
++
++    CLASSES = ("ment2k-rare", "ment2k-used", "ment2k-first", "ment2k-last")
++
++    def __init__(self, sm, menu, folder):
++        self.sm, self.menu, self.folder = sm, menu, folder
++        self.items = [c for c in menu.get_children() if isinstance(c, Gtk.MenuItem)]
++        self.timer = 0
++        self.chevron = None
++        self.arrange()
++
++    def make_chevron(self):
++        it = Gtk.MenuItem()
++        it.get_style_context().add_class("ment2k-chevron")
++        da = Gtk.DrawingArea()
++        da.set_size_request(5, 8)
++        da.set_halign(Gtk.Align.CENTER)
++        da.set_valign(Gtk.Align.CENTER)
++
++        def draw(_w, cr):
++            cr.set_source_rgb(0, 0, 0)
++            for top in (0, 4):
++                for y, xs in enumerate(((0, 4), (0, 1, 3, 4), (1, 2, 3), (2,))):
++                    for x in xs:
++                        cr.rectangle(x, top + y, 1, 1)
++            cr.fill()
++            return True
++        da.connect("draw", draw)
++        it.add(da)
++        it.connect("select", self._hover)
++        it.connect("deselect", self._leave)
++        # a click expands the menu; it must not activate the row (that would close the menu)
++        it.connect("button-press-event", lambda *_: True)
++        it.connect("button-release-event", lambda *_: (self._leave(), self._expand(), True)[2])
++        it.show_all()
++        it.set_no_show_all(True)
++        self.menu.append(it)
++        return it
++
++    def _hover(self, *_):
++        self._leave()
++        self.timer = GLib.timeout_add(CONF.getint("popup_delay", 400), self._expand)
++
++    def _leave(self, *_):
++        if self.timer:
++            GLib.source_remove(self.timer)
++            self.timer = 0
++
++    def _expand(self):
++        self.timer = 0
++        self.menu.deselect()
++        self.sm.expand()
++        return False
++
++    def rows_per_column(self):
++        mon = self.sm.monitor()
++        return max(4, (mon.get_workarea().height - 6) // 20)
++
++    def arrange(self):
++        entries = self.folder.children
++        if len(entries) != len(self.items):          # "(Empty)"
++            return
++        pers = CONF.getboolean("personalized_menus", False)
++        rare = [pers and self.sm.usage.rare(e) for e in entries]
++        short = any(rare) and not all(rare) and not self.sm.expanded
++        if short and self.chevron is None:
++            self.chevron = self.make_chevron()
++        shown = [(w, r) for w, r in zip(self.items, rare) if not (short and r)]
++        for w, r in zip(self.items, rare):
++            w.set_no_show_all(True)
++            w.set_visible(not (short and r))
++        if self.chevron is not None:
++            self.chevron.set_visible(short)
++        full = any(rare) and not short               # expanded look
++        ctx = self.menu.get_style_context()
++        (ctx.add_class if full else ctx.remove_class)("ment2k-expanded")
++        n = len(shown) + short
++        rows = self.rows_per_column()
++        columns = not CONF.getboolean("scroll_programs", False) and n > rows
++        for w in self.items + ([self.chevron] if self.chevron else []):
++            for prop in ("left-attach", "right-attach", "top-attach", "bottom-attach"):
++                self.menu.child_set_property(w, prop, -1)
++        for i, (w, r) in enumerate(shown):
++            if columns:
++                c, y = divmod(i, rows)
++                self._attach(w, c, y)
++            sc = w.get_style_context()
++            for k in self.CLASSES:
++                sc.remove_class(k)
++            if full:
++                sc.add_class("ment2k-rare" if r else "ment2k-used")
++                y = i % rows if columns else i
++                if not r and (y == 0 or shown[i - 1][1]):
++                    sc.add_class("ment2k-first")
++                if not r and (i + 1 == len(shown) or (columns and y + 1 == rows) or shown[i + 1][1]):
++                    sc.add_class("ment2k-last")
++        if columns and short:
++            self._attach(self.chevron, *divmod(n - 1, rows))
++        refit(self.menu)
++
++    def _attach(self, w, col, row):
++        for prop, v in (("right-attach", col + 1), ("left-attach", col),
++                        ("bottom-attach", row + 1), ("top-attach", row)):
++            self.menu.child_set_property(w, prop, v)
++
++
+ class PressedStartButton(Gtk.Window):
+     """The Start button drawn pressed (sunken, contents 1px down/right) for as long as
+     the menu is open - the panel launcher button itself cannot stay down."""
+@@ -1254,22 +1577,76 @@
+ # ----------------------------------------------------------------------------------
+ # Run dialog
+ # ----------------------------------------------------------------------------------
+-WIN_ALIASES = {
+-    "cmd": "terminal", "command": "terminal", "notepad": "notepad", "explorer": "explorer",
+-    "calc": "calc", "mspaint": "paint", "pbrush": "paint", "control": "control",
+-    "write": "wordpad", "wordpad": "wordpad", "iexplore": "browser", "msimn": "mail",
+-    "charmap": "charmap", "kodakimg": "imaging", "mobsync": "sync",
+-}
+-WIN_COMMANDS = {
+-    "taskmgr": ["xfce4-taskmanager"], "regedit": ["regedit", "xfce4-settings-editor"],
+-    "regedt32": ["regedit", "xfce4-settings-editor"], "devmgmt.msc": ["devmgmt"], "services.msc": ["services"], "eventvwr.msc": ["eventvwr"], "eventvwr": ["eventvwr"], "msinfo32": ["msinfo32"], "winmsd": ["msinfo32"], "msconfig": ["xfce4-session-settings"],
+-    "winver": ["xfce4-about"], "sndvol32": ["pavucontrol"], "cleanmgr": ["ment2k-cleanmgr"],
+-    "compmgmt.msc": ["compmgmt", "gnome-disks"], "diskmgmt.msc": ["diskmgmt", "gnome-disks"],
+-    "printers": ["system-config-printer"], "ncpa.cpl": ["ment2k-ncpa", "nm-connection-editor"],
+-    "desk.cpl": ["xfce4-display-settings"], "main.cpl": ["xfce4-mouse-settings"],
+-    "timedate.cpl": ["time-admin"], "osk": ["onboard"], "magnify": ["ment2k-magnify"],
+-    "dfrg.msc": ["ment2k-dfrg"], "ntbackup": ["ment2k-ntbackup"], "msinfo32": ["msinfo32"],
+-}
++# Windows 2000 program names -> what runs here ("calc", "control mouse", "main.cpl", ...).  The same table serves
++# cmd (cmdrc), so both always start the same program.
++PROGRAMS = "/usr/share/ment2k/startmenu/programs.txt"
++_PROGRAMS = {}
++
++
++def programs():
++    if not _PROGRAMS:
++        try:
++            with open(PROGRAMS, encoding="utf-8") as f:
++                for line in f:
++                    col = line.rstrip("\n").split("\t")
++                    if len(col) > 1 and not line.startswith("#"):
++                        _PROGRAMS.setdefault(col[0], []).append((shlex.split(col[1]), col[2] if len(col) > 2 else None))
++        except OSError as e:
++            print("ment2k-startmenu: %s" % e, file=sys.stderr)
++    return _PROGRAMS
++
++
++def split_command(text):
++    """Words of a Windows command line: only the quotation mark is special, a backslash is not."""
++    words, cur, quoted, started = [], "", False, False
++    for ch in text:
++        if ch == '"':
++            quoted, started = not quoted, True
++        elif ch.isspace() and not quoted:
++            if started:
++                words.append(cur)
++            cur, started = "", False
++        else:
++            cur, started = cur + ch, True
++    return words + [cur] if started else words
++
++
++def real_arg(a):
++    """C:\\My Documents\\new.txt -> the real path, also for a file that does not exist yet."""
++    if not WIN_PATH_RE.match(a):
++        return a
++    p = win_to_real(a)
++    if p is None and "\\" in a.rstrip("\\"):
++        d, _, name = a.rpartition("\\")
++        d = win_to_real(d + "\\")
++        p = os.path.join(d, name) if d and name else None
++    return p or a
++
++
++def windows_program(text):
++    """Command line for a Windows 2000 program name with its arguments.  None: no such name;
++    []: a Windows name with nothing behind it here."""
++    words = split_command(text)
++    if not words:
++        return None
++    # C:\WINNT\system32\calc.exe, %SystemRoot%\notepad.exe
++    name = re.sub(r"^(?:c:\\winnt|%systemroot%|%windir%)\\(?:system32\\)?(?=[^\\]+$)", "", words[0].lower())
++    if name.endswith(".exe"):
++        name = name[:-4]
++    args, table = words[1:], programs()
++    if name == "control" and args:
++        what = args[0].lower().split(",")[0]                       # main.cpl,1
++        key = "control " + what if "control " + what in table else what if what.endswith(".cpl") else None
++        if key:
++            name, args = key, args[1:]
++    if name not in table:
++        return None
++    argv = next((a for a, needs in table[name] if have(a[0]) and (not needs or os.path.exists(needs))), None)
++    if not argv:
++        return []
++    if argv[0] not in ("ment2k-explorer", "cmd"):                  # these read "/e,C:\\WINNT" themselves
++        args = [real_arg(a) for a in args]
++    return argv + args
+ 
+ 
+ def read_mru():
+@@ -1290,14 +1667,6 @@
+         pass
+ 
+ 
+-# "printers", "control fonts", ... open the Explorer folder (shellfolders/)
+-WIN_COMMANDS.update({"printers": ["ment2k-cpl2", "printers"], "fonts": ["ment2k-cpl2", "fonts"], "ncpa.cpl": ["ment2k-ncpa"],
+-                     "hdwwiz.cpl": ["ment2k-cpl", "hdwwiz"], "hdwwiz": ["ment2k-cpl", "hdwwiz"]})
+-CONTROL_FOLDERS = {"printers": WIN_COMMANDS["printers"], "fonts": WIN_COMMANDS["fonts"], "netconnections": ["ment2k-ncpa"],
+-                   "schedtasks": ["ment2k-cpl", "schedtasks"], "hdwwiz.cpl": ["ment2k-cpl", "hdwwiz"],
+-                   "ncpa.cpl": ["ment2k-ncpa"], "admintools": ["ment2k-control-panel", "/usr/share/ment2k/Administrative Tools"]}
+-
+-
+ def execute(text):
+     """Run what was typed into Start > Run. Returns True on success."""
+     t = text.strip()
+@@ -1308,6 +1677,9 @@
+         return open_uri(t if ("://" in t or low.startswith("mailto:")) else "http://" + t)
+     if low.startswith("\\\\"):                                     # \\server\share
+         return open_uri("smb:" + t.replace("\\", "/"))
++    argv = windows_program(t)
++    if argv is not None:
++        return bool(argv) and launch(argv)
+     # Windows 2000 paths: C:\\WINNT, "%USERPROFILE%\\My Documents", "C:\\Program Files\\x\\y" arg ...
+     whole = win_to_real(t[1:-1] if len(t) > 1 and t[0] == t[-1] == '"' else t)
+     if whole:
+@@ -1333,30 +1705,15 @@
+         argv = GLib.shell_parse_argv(exp)[1]
+     except GLib.Error:
+         return False
+-    if argv[0].lower() in ("control", "control.exe") and len(argv) == 2:
+-        argv = CONTROL_FOLDERS.get(argv[1].lower(), argv)
+-    head = argv[0].lower()
+-    if head.endswith(".exe"):
+-        head = head[:-4]
+-    if head in WIN_ALIASES and not have(argv[0]):
+-        ids, fb = W2K_APPS[WIN_ALIASES[head]]
+-        a = find_desktop(ids)
+-        if a and len(argv) == 1:
+-            return bool(a.launch([], launch_context()))
+-        if fb:
+-            argv = fb + argv[1:]
+-        elif a:
+-            exe = shlex.split(a.get_commandline() or "")
+-            argv = [x for x in exe if not x.startswith("%")][:1] + argv[1:]
+-    elif head in WIN_COMMANDS and not have(argv[0]):
+-        argv = WIN_COMMANDS[head] + argv[1:]
+     prog = argv[0]
+     if os.path.isfile(prog) and os.access(prog, os.X_OK):
+         return spawn(argv)
+-    if not have(prog):
+-        return False
++    return have(prog) and launch(argv)
++
++
++def launch(argv):
+     try:
+-        cmd = " ".join(GLib.shell_quote(a) for a in argv)
++        cmd = " ".join(GLib.shell_quote(a) for a in argv).replace("%", "%%")       # "100%.txt"
+         ai = Gio.AppInfo.create_from_commandline(
+             cmd, None, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION)
+         return bool(ai.launch([], launch_context()))
+@@ -1513,6 +1870,7 @@
+         global CONF
+         CONF = load_config()
+         if self.sm is not None:
++            self.sm.usage = Usage()      # Clear removes the records
+             self.sm.dirty = True
+ 
+     def __init__(self):
+--- a/startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css
++++ b/startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css
+@@ -118,6 +118,29 @@
+ menu.ment2k-menu menuitem.separator.ment2k-sep-bottom {
+   min-height: 7px; background-position: 0 2px, 0 3px; }
+ 
++/* ---- Personalized Menus (measured on winhistory.de's win2000start.png) ----
++ * Short menu: a 20px double-arrow row at the bottom; under the pointer it turns light, 1px in
++ * from the row's edges.  Expanded menu: the rows start right inside the frame; items not used
++ * recently lie on a light ground (half-way between face and white, over the frame's dark inner
++ * line too), used ones look raised: white line above, #808080 below and at the right. */
++menu.ment2k-menu > menuitem.ment2k-chevron {
++  min-height: 18px;
++  padding: 0;
++  border: 1px solid transparent;
++  background-clip: padding-box; }
++menu.ment2k-menu > menuitem.ment2k-chevron:hover { background-color: #e9e7e3; }
++menu.ment2k-menu.ment2k-expanded { padding: 1px 1px 1px 2px; }
++menu.ment2k-menu.ment2k-expanded > menuitem { padding-left: 1px; }
++menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-rare { background-color: #e9e7e3; }
++menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used { box-shadow: inset -1px 0 #808080; }
++menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used.ment2k-first {
++  box-shadow: inset 0 1px #ffffff, inset -1px 0 #808080; }
++menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used.ment2k-last {
++  box-shadow: inset -1px -1px #808080; }
++menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-used.ment2k-first.ment2k-last {
++  box-shadow: inset 0 1px #ffffff, inset -1px -1px #808080; }
++menu.ment2k-menu.ment2k-expanded > menuitem.ment2k-rare:hover { background-color: #0a246a; }
++
+ /* Win2K infotips */
+ tooltip.ment2k-tooltip, .ment2k-popup tooltip {
+   font-family: Tahoma; font-size: 11px; }
+--- a/startmenu/rootfs/etc/ment2k/startmenu.conf
++++ b/startmenu/rootfs/etc/ment2k/startmenu.conf
+@@ -27,6 +27,8 @@
+ # --- Taskbar and Start Menu Properties (ment2k-taskbar-props writes these per user) ---
+ # General tab
+ small_icons = false
++# Programs hides what was not used in the last 6 sessions behind a double arrow
++# (records: ~/.config/ment2k/startmenu-usage.json, removed by Taskbar Properties > Clear)
+ personalized_menus = false
+ # Advanced tab > Start Menu Settings
+ show_favorites = false
+@@ -34,4 +36,5 @@
+ expand_my_documents = false
+ expand_network = false
+ expand_printers = false
++# false (Win2K default): a Programs menu taller than the screen continues in a second column
+ scroll_programs = false
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+@@ -273,7 +273,7 @@
+                 R(cr, x0 + 2, y + 4, mw - x0 - 4, 1, (1, 1, 1))
+                 y += 8
+                 continue
+-            ic = self.surf(os.path.join(SM_SHARE, 'icons', key)) if not small else None
++            ic = self.surf(os.path.join(SM_SHARE, 'icons', key + ('-16' if small else '')))
+             if ic is None:
+                 ic = self.icon(theme, 16 if small else 32)
+             isz = 16 if small else 32
+@@ -400,7 +400,7 @@
+         lb.set_mnemonic_widget(self.sm)
+         sw = sunken(self.sm)
+         sw.set_size_request(-1, 126)
+-        sw.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.AUTOMATIC)
++        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+         p.pack_start(sw, False, False, 0)
+ 
+     # ---------------------------------------------------------------- Advanced buttons
+@@ -428,7 +428,8 @@
+             Gtk.RecentManager.get_default().purge_items()
+         except GLib.Error:
+             pass
+-        for f in (os.path.join(CONF_DIR, 'run-mru'),):
++        # Run history, and which programs count as recently used (Personalized Menus)
++        for f in (os.path.join(CONF_DIR, 'run-mru'), os.path.join(CONF_DIR, 'startmenu-usage.json')):
+             try:
+                 os.remove(f)
+             except OSError:

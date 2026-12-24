@@ -1,0 +1,337 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/magnify.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/magnify.py
+@@ -1,13 +1,14 @@
+ """Magnifier (magnify.exe) for MENT2K.
+ 
+ A docked window across the top of the screen shows the area around the pointer (or the keyboard focus /
+-text cursor, through AT-SPI when available) enlarged 1x-9x, plus the "Magnifier Settings" window and the
+-Win2K first-run notice.  X11 only (the MENT2K session is XFCE on X11).  Settings: ~/.config/ment2k/magnify.ini.
++text cursor, through AT-SPI when available) enlarged 1x-9x, plus the "Magnifier Settings" window, the first-run
++notice and the About box, all three from magnify.exe's own templates.  X11 only (the MENT2K session is XFCE on X11).  Settings: ~/.config/ment2k/magnify.ini.
+ The screen is read with gdk_pixbuf_get_from_window() on the root window, every 50 ms while shown.
+ """
+ import configparser
+ import os
+ import shutil
++import signal
+ import subprocess
+ import sys
+ 
+@@ -18,7 +19,8 @@
+ from gi.repository import GLib, Gtk, Gdk  # noqa: E402
+ 
+ import st_common as st  # noqa: E402
+-import w2kui  # noqa: E402
++sys.path.append('/usr/lib/ment2k-accessories')
++from w2k.res import dialog, fix_page, w2kdlg  # noqa: E402
+ 
+ TITLE = 'Magnifier'
+ CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'magnify.ini')
+@@ -27,8 +29,11 @@
+ 
+ 
+ def load():
+-    c = configparser.ConfigParser()
+-    c.read(CONF)
++    c = configparser.ConfigParser(interpolation=None, strict=False)
++    try:
++        c.read(CONF)
++    except (OSError, UnicodeError, configparser.Error):
++        c = configparser.ConfigParser(interpolation=None)               # a damaged file: start with the defaults
+     if not c.has_section('magnify'):
+         c.add_section('magnify')
+     for k, v in DEFAULTS.items():
+@@ -73,6 +78,43 @@
+         self.timer = None
+         self.connect('map', lambda *_: self._start())
+         self.connect('unmap', lambda *_: self._stop())
++        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
++        self.connect('button-press-event', self._press)
++        self.connect('motion-notify-event', self._motion)
++        self.connect('button-release-event', self._release)
++        self.sizing = False
++
++    # the lower edge is dragged to make the window higher or lower, up to half the screen; the right button has a menu
++    def _press(self, _w, ev):
++        if ev.button == 3:
++            m = Gtk.Menu()
++            for text, cb in (('_Options', self.app.options), ('_Hide', self.app.hide), ('E_xit', self.app.quit)):
++                it = Gtk.MenuItem.new_with_mnemonic(text)
++                it.connect('activate', lambda _i, cb=cb: cb())
++                m.append(it)
++            m.attach_to_widget(self, None)
++            m.show_all()
++            m.popup_at_pointer(ev)
++        elif ev.button == 1 and ev.y >= self.dock_h - 6:
++            self.sizing = True
++        return True
++
++    def _motion(self, _w, ev):
++        if self.sizing:
++            self.dock_h = max(40, min(self.geo.height // 2, int(ev.y_root - self.geo.y)))
++            self.set_size_request(self.geo.width, self.dock_h)
++            self.resize(self.geo.width, self.dock_h)
++        edge = self.sizing or ev.y >= self.dock_h - 6
++        self.get_window().set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'ns-resize') if edge else None)
++        return True
++
++    def _release(self, *_):
++        if self.sizing:
++            self.sizing = False
++            self.app.cfg.set('magnify', 'height', str(self.dock_h))
++            save(self.app.cfg)
++            self._strut()
++        return True
+ 
+     def _strut(self, *_):
+         gw = self.get_window()
+@@ -158,6 +200,10 @@
+ 
+ 
+ class Settings(Gtk.Window):
++    """magnify.exe dialog 102."""
++    CHECKS = {1002: 'follow_mouse', 1003: 'follow_focus', 1013: 'follow_text', 1005: 'invert', 1006: 'high_contrast',
++              1007: 'start_minimized', 1008: 'show'}
++
+     def __init__(self, app):
+         super().__init__(title='Magnifier Settings')
+         self.app = app
+@@ -165,63 +211,54 @@
+         self.set_icon_list(st.window_icons('magnify'))
+         self.set_resizable(False)
+         self.set_position(Gtk.WindowPosition.CENTER)
+-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        box.set_margin_start(8)
+-        box.set_margin_end(8)
+-        box.set_margin_top(8)
+-        box.set_margin_bottom(8)
+-        row = Gtk.Box(spacing=8)
+-        lab = Gtk.Label.new_with_mnemonic('_Magnification level:')
+-        row.pack_start(lab, False, False, 0)
+-        self.level = Gtk.ComboBoxText()
+-        for i in range(1, 10):
+-            self.level.append_text(str(i))
+-        self.level.set_active(int(c.get('magnify', 'level')) - 1)
+-        self.level.connect('changed', lambda w: self.set('level', w.get_active_text()))
+-        lab.set_mnemonic_widget(self.level)
+-        row.pack_start(self.level, False, False, 0)
+-        box.pack_start(row, False, False, 0)
+-
+-        def group(title, items):
+-            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+-            for label, key in items:
+-                cb = Gtk.CheckButton.new_with_mnemonic(label)
+-                cb.set_active(c.get('magnify', key) == '1')
+-                cb.connect('toggled', lambda w, key=key: self.set(key, '1' if w.get_active() else '0'))
+-                inner.pack_start(cb, False, False, 0)
+-            return w2kui.groupbox(title, inner, border=6)
+-        box.pack_start(group('Tracking', [('Follow mouse _cursor', 'follow_mouse'),
+-                                          ('Follow _keyboard focus', 'follow_focus'),
+-                                          ('Follow te_xt editing', 'follow_text')]), False, False, 0)
+-        box.pack_start(group('Presentation', [('_Invert colors', 'invert'),
+-                                              ('Use _High Contrast scheme', 'high_contrast'),
+-                                              ('Start _Minimized', 'start_minimized'),
+-                                              ('_Show Magnifier', 'show')]), False, False, 0)
+-        bb = st.button_row(st.button('_Help', self.help), st.button('E_xit', app.quit), halign=Gtk.Align.CENTER,
+-                           spacing=10)
+-        bb.set_margin_top(4)
+-        box.pack_start(bb, False, False, 0)
+-        self.add(box)
++        p = self.page = w2kdlg().DlgPage('magnify', 102)
++        fix_page(p)
++        p.hide(1004)
++        p.text(1000, c.get('magnify', 'level'))
++        p.w[1000].set_editable(False)
++        p.updown(1001, 1000, 1, 9, lambda *_: self.set('level', p.text(1000)))
++        for cid, key in self.CHECKS.items():
++            p.check(cid, c.get('magnify', key) == '1')
++            p.w[cid].connect('toggled', lambda w, key=key: self.set(key, '1' if w.get_active() else '0'))
++        p.click(3, self.help)
++        p.click(1009, app.quit)
++        self.add(p)
+         self.connect('delete-event', lambda *_: (app.quit(), True)[1])
++        self.connect('button-press-event', self.menu)
+ 
+         def realized(w):
+             g = w.get_window()
+             g.set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.MINIMIZE | Gdk.WMFunction.CLOSE)
+         self.connect('realize', realized)
++
++    def menu(self, _w, ev):
++        """About is in magnify.exe's system menu; the window manager draws ours, so it is on the right button here."""
++        if ev.button != 3:
++            return False
++        m = Gtk.Menu()
++        it = Gtk.MenuItem.new_with_mnemonic('_About Magnifier...')
++        it.connect('activate', lambda *_: self.app.about())
++        m.append(it)
++        m.attach_to_widget(self, None)
++        m.show_all()
++        m.popup_at_pointer(ev)
++        return True
+ 
+     def set(self, key, val):
+         self.app.cfg.set('magnify', key, val)
+         save(self.app.cfg)
+         if key == 'show':
+             self.app.dock.set_visible(val == '1')
++            if val == '1':
++                self.app.dock.show_all()
+         if key == 'high_contrast':
+             self.app.high_contrast(val == '1')
+ 
+     def help(self):
+-        st.msgbox(self, 'Magnifier\n\nMagnifier displays an enlarged portion of the screen in a window at '
+-                  'the top of the screen. Choose the magnification level and what the magnified area '
+-                  'follows: the mouse pointer, the keyboard focus, or the text being edited.\n\nTo stop '
+-                  'Magnifier, click Exit.', 'Magnifier Help', 'info')
++        try:
++            subprocess.Popen(['ment2k-help', 'accesstools.htm'], start_new_session=True)
++        except OSError:
++            st.msgbox(self, 'Help for this program is not installed.', TITLE, 'info')
+ 
+ 
+ class App:
+@@ -229,17 +266,70 @@
+         self.cfg = load()
+         self.dock = Dock(self)
+         self.settings = Settings(self)
+-        self._orig_theme = None
+         if self.cfg.get('magnify', 'high_contrast') == '1':
+             self.high_contrast(True)
+         self._atspi()
+ 
++    BEFORE = os.path.expanduser('~/.config/ment2k/theme-before-high-contrast')        # Accessibility Options uses the same
++
+     def high_contrast(self, on):
+-        s = Gtk.Settings.get_default()
+-        if self._orig_theme is None:
+-            self._orig_theme = s.get_property('gtk-theme-name')
+-        # the application itself switches; the desktop scheme stays (Display Properties > Appearance)
+-        s.set_property('gtk-theme-name', 'HighContrast' if on else self._orig_theme)
++        """The whole desktop changes to the High Contrast scheme and back, by the same way as Accessibility Options."""
++        def theme(*args):
++            try:
++                return subprocess.run(['xfconf-query', '-c', 'xsettings', '-p', '/Net/ThemeName', *args], capture_output=True,
++                                      text=True, timeout=5).stdout.strip()
++            except (OSError, subprocess.TimeoutExpired):
++                return ''
++        now = theme() or 'MENT2K'
++        if on == now.startswith('HighContrast'):
++            return
++        if on:
++            os.makedirs(os.path.dirname(self.BEFORE), exist_ok=True)
++            with open(self.BEFORE, 'w') as f:
++                f.write(now + '\n')
++            new, self.mine = 'HighContrastInverse', True
++        else:
++            try:
++                with open(self.BEFORE) as f:
++                    new = f.read().strip() or 'MENT2K'
++            except OSError:
++                new = 'MENT2K'
++            self.mine = False
++        theme('-n', '-t', 'string', '-s', new)
++
++    mine = False                                           # high contrast was put on here: Exit takes it off again
++
++    def options(self):
++        self.settings.deiconify()
++        self.settings.present()
++
++    def hide(self):
++        self.settings.page.check(1008, False)              # "Show Magnifier" off
++
++    def about(self):
++        d = dialog(self.settings, 'magnify', 100)
++        self.fill(d.page, 1010)
++        d.show_all()
++        d.run()
++        d.destroy()
++
++    @staticmethod
++    def fill(page, link):
++        """The program's icon, and the underlined address, of dialogs 100 and 107."""
++        box = page.outer.get(link)
++        for c in page.ctrls:
++            if c.cls == 'STATIC' and c.style & 31 == 3:
++                img = st.icon('magnify', 32)
++                page.put(img, *c.px()[:2])
++                img.show()
++        if box is not None:
++            page.hide(link)
++            c = page.ctrl[link]
++            lab = Gtk.Label()
++            lab.set_markup('<a href="http://www.microsoft.com/enable/">http://www.microsoft.com/enable/</a>')
++            lab.connect('activate-link', lambda _l, uri: subprocess.Popen(['xdg-open', uri], start_new_session=True) and True)
++            page.put(lab, *c.px()[:2])
++            lab.show()
+ 
+     def _atspi(self):
+         """Follow keyboard focus / text caret through AT-SPI (optional)."""
+@@ -275,38 +365,14 @@
+     def notice(self):
+         if self.cfg.get('magnify', 'nomsg') == '1':
+             return
+-        d = st.dialog(None, 'Microsoft Magnifier', 'magnify', modal=True)
+-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+-        box.set_margin_start(12)
+-        box.set_margin_end(12)
+-        box.set_margin_top(12)
+-        box.set_margin_bottom(10)
+-        row = Gtk.Box(spacing=14)
+-        img = st.icon('ev-info', 32)
+-        img.set_valign(Gtk.Align.START)
+-        row.pack_start(img, False, False, 0)
+-        row.pack_start(st.wrap_label('Magnifier is intended to provide a minimum level of functionality for users '
+-                                     'with slight visual impairments. Most users with visual impairments will '
+-                                     'need a magnification program with higher functionality for daily use.', 50),
+-                       True, True, 0)
+-        box.pack_start(row, False, False, 0)
+-        cb = Gtk.CheckButton.new_with_mnemonic('_Do not show this message again')
+-        cb.set_margin_start(46)
+-        box.pack_start(cb, False, False, 0)
+-        loop = GLib.MainLoop()
+-
+-        def ok():
+-            if cb.get_active():
+-                self.cfg.set('magnify', 'nomsg', '1')
+-                save(self.cfg)
+-            d.destroy()
+-        okb = st.button('OK', ok)
+-        box.pack_start(st.button_row(okb, halign=Gtk.Align.CENTER), False, False, 0)
+-        d.add(box)
+-        d.connect('destroy', lambda *_: loop.quit())
++        d = dialog(self.settings, 'magnify', 107)
++        self.fill(d.page, 1086)
+         d.show_all()
+-        GLib.idle_add(okb.grab_focus)
+-        loop.run()
++        d.run()
++        if d.page.check(1008):
++            self.cfg.set('magnify', 'nomsg', '1')
++            save(self.cfg)
++        d.destroy()
+ 
+     def run(self):
+         if self.cfg.get('magnify', 'show') == '1':
+@@ -317,8 +383,8 @@
+         GLib.idle_add(lambda: (self.notice(), False)[1])
+ 
+     def quit(self):
+-        if self._orig_theme is not None:
+-            Gtk.Settings.get_default().set_property('gtk-theme-name', self._orig_theme)
++        if self.mine:
++            self.high_contrast(False)
+         Gtk.main_quit()
+ 
+ 
+@@ -329,6 +395,8 @@
+         return
+     app = App()
+     st.APP = app
++    # Utility Manager and Log Off end the program with SIGTERM: put the colours back then too
++    GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGTERM, lambda: (app.quit(), False)[1])
+     app.run()
+     st.autotest_hook()
+     Gtk.main()

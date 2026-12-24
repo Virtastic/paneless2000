@@ -1,0 +1,16 @@
+[Unit]
+Description=Pixelbook (EVE) battery charge limiter (opt-in; uses EC charge_behaviour)
+Documentation=file:/usr/share/pixelbook-kit/ment2k/README-charge-limit
+ConditionFirmware=smbios-field(product_name $= [Ee][Vv][Ee])
+After=tlp.service
+
+[Service]
+Type=simple
+# Edit with: sudo systemctl edit pixelbook-charge-limit  (Environment=STOP=80 START=75)
+Environment=STOP=80 START=75
+ExecStart=/usr/local/sbin/pixelbook-charge-limit
+ExecStopPost=/usr/local/sbin/pixelbook-charge-limit --restore
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

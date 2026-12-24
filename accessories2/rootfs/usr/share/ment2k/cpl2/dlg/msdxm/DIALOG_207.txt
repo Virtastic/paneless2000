@@ -1,0 +1,7 @@
+DIALOG 0,0 187x61 style=80c800d0 title='About Windows Media Player Control' font=MS Shell Dlg 8
+  BUTTON             id=1           141,  39   40x14   style=50010001 ex=00000000 'OK'
+  STATIC             id=4294967295    6,   9   21x20   style=50000003 ex=00000000 '#110'
+  STATIC             id=4294967295   33,   9  129x8    style=50020000 ex=00000000 'Windows Media Player Control'
+  STATIC             id=4294967295   33,  21  132x8    style=50020000 ex=00000000 'Copyright (C) 1992-1999 Microsoft Corp.'
+  STATIC             id=4294967295   33,  33   30x8    style=50020200 ex=00000000 'Version:'
+  STATIC             id=208          67,  33   54x8    style=50020200 ex=00000000 'x.xx.xx.xxxx'

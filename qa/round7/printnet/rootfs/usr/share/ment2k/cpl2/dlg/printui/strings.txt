@@ -1,0 +1,101 @@
+  502 Installs the selected printer.
+  503 Pauses printing on this printer.
+  504 Cancels all print documents on this printer.
+  505 Specifies that the selected printer is the default printer.
+  506 Displays sharing properties for this printer.
+  507 Refresh item information.
+  508 Displays the properties of this printer.
+  509 Closes the window.
+  510 Displays your default preferences for this printer.
+  511 Use this printer offline
+  602 Pauses the selected documents.
+  603 Resumes the selected documents.
+  604 Restarts the selected documents.
+  605 Cancels the selected documents.
+  606 Displays the properties the selected items.
+  702 Shows or hides the status bar.
+  802 Opens Help.
+  803 Displays program information, version number, and copyright.
+14336 Deleting
+14337 Paper Jam
+14338 Out of Paper
+14339 Manual Feed Required
+14340 Paper Problem
+14341 Off Line
+14342 IO Active
+14343 Busy
+14344 Printing
+14345 Output Bin Full
+14346 Not Available
+14347 Waiting
+14348 Processing
+14349 Initializing
+14350 Warming Up
+14351 Toner Low
+14352 No Toner
+14353 Page Punt
+14354 User Intervention Required
+14355 Out of Memory
+14356 Door Open
+14357 Server Status Unknown
+14358 Power Save Mode
+14359 Paused
+14360 Error
+14361 Spooling
+14362 Printed
+14594 Port
+14595 Owner
+14603 Status
+14605 Document Name
+14608 Submitted
+14612 Pages
+14614 Size
+14853 Deleting this port will remove it from the system.  Are you sure you want to delete %s?
+14854 Delete Port
+14858 cm
+14859 in
+14864 Opening
+14868 %d document(s) in queue
+14871 Printer not found on server, unable to connect
+14872 Access denied, unable to connect
+14873 Unable to connect
+14944 Port
+14945 Description
+14946 Printer
+14964 Print Server Properties
+14970 Server Properties
+14971 At least one printer must be defined to use forms.
+14980 Name
+14981 Environment
+14982 Version
+15108 Operation could not be completed.
+15145 Form %s could not be added.
+15146 Form %s could not be deleted.
+15147 Form %s could not be set.
+15148 Name of the form you are trying to add conflicts with an existing form. Modify the form name and try again.
+15149 Selected port cannot be deleted.
+15151 Server spool directory location is invalid.
+15152 Unable to save server settings.
+15210 Remote print server %s.
+15213 Specified port cannot be added.
+15223 Properties
+15225 Server properties cannot be viewed.
+15252 Driver Properties
+15258 Unable to remove %s, %s, %s driver.
+15300 Description
+15301 File
+15302 Help File
+15303 Config File
+15304 Data File
+15305 Driver File
+15306 Dependent File
+15321 Use Printer Offline
+15324 Deleting this printer driver will remove it from the system.  Are you sure you want to delete %s?
+15325 Deleting these printer drivers will remove them from the system.  Are you sure you want to delete the selected printer drivers?
+15330 &Find a printer in the %s
+15394 %1 %2
+15395 Are you sure you want to cancel all documents for '%s'?
+15396 Printers
+15397 The changes to the spool folder will occur immediately and any currently active documents will not print.  It is recommended to allow all documents to complete printing before changing the spool folder.  Are you sure you want to change the spool folder?
+16040 Intel
+16056 Windows 2000

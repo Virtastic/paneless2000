@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+# stand-in for aptinfo: the saved real list, changed by the scenario and by what the mocked PackageKit "installed"
+import json, os, sys
+i = json.load(open(os.environ['MOCK_FIXTURE'])); m = os.environ.get('MOCK', 'ok'); s = {'done': [], 'half': []}
+try: s.update(json.load(open(os.environ['MOCK_STATE'])))
+except (OSError, ValueError): pass
+if m == 'none': i['packages'] = []
+i['packages'] = [p for p in i['packages'] if p['name'] not in s['done']]; i['half'] = s['half']; i['interrupted'] = bool(s['half'])
+if m in ('interrupted', 'repairremove') and not s.get('repaired'): i['interrupted'] = True; i['half'] = ['cups-daemon', 'cups', 'printer-driver-gutenprint']
+if m == 'phased':
+    for k, p in enumerate(i['packages']):
+        if k % 9 == 0 and not p['security']: p['phased'] = True
+        if p['source'] == 'vim': p['held'] = True; p['phased'] = False
+        if p['source'] == 'mesa': p['kept'] = True; p['phased'] = False
+if len(sys.argv) > 1:
+    n = {a.split(':')[0] for a in sys.argv[1:]}; ps = [p for p in i['packages'] if p['name'] in n]
+    i['plan'] = {'upgrade': sorted(n), 'install': [], 'remove': [{'name': 'gimp', 'ver': '3.0.4-1', 'summary': 'GNU Image Manipulation Program', 'apps': ['GIMP']}] if m == 'remove' else [], 'download': sum(p['size'] for p in ps), 'space': 300 << 20, 'broken': 0, 'error': ''}
+    if m == 'smalldisk': i['free_root'] = 120 << 20
+json.dump(i, sys.stdout)

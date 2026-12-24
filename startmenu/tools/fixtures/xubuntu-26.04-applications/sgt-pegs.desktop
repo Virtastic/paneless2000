@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pegs
+Comment=Peg solitaire puzzle
+Exec=sgt-pegs
+Icon=sgt-pegs
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

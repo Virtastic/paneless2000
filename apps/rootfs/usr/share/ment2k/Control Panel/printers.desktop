@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Printers
+Comment=Adds, removes, and changes settings for printers.
+Icon=ment2k-printers
+Exec=system-config-printer
+Terminal=false
+StartupNotify=true

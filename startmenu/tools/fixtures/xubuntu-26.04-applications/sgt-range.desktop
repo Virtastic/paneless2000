@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Range
+Comment=Visible-distance puzzle
+Exec=sgt-range
+Icon=sgt-range
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

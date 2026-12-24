@@ -1,0 +1,1366 @@
+{
+ "binary": "desk.cpl",
+ "dialogs": {
+  "150": {
+   "controls": {
+    "1000": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_LISTBOX",
+     "help_id": 4111,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Screen Saver",
+     "prev_labels": [
+      "&Screen Saver"
+     ],
+     "style": 1344471299,
+     "text": "Lists the available screen savers. A screen saver displays moving images that prevent damage to your screen. The screen saver starts automatically if your computer is idle for a specified amount of time."
+    },
+    "1002": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_MONITOR",
+     "help_id": 4115,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342177806,
+     "text": "Displays how a screen saver will look on your screen. To preview a screen saver, click its name in Screen Saver."
+    },
+    "1003": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_SETTINGS",
+     "help_id": 4114,
+     "hlp": "display.hlp",
+     "label": "Se&ttings...",
+     "style": 1342373888,
+     "text": "Click to change settings for the selected screen saver."
+    },
+    "1004": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_PREVIEW",
+     "help_id": 4113,
+     "hlp": "display.hlp",
+     "label": "Pre&view",
+     "style": 1342242816,
+     "text": "Click to preview the selected screen saver. Move your mouse or press any key to end the test."
+    },
+    "1005": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SCREENSAVER_ENERGYSAVE_GRAPHIC",
+     "help_id": 4116,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342177806,
+     "text": "Energy Star™ is a program administered by the U.S. Environmental Protection Agency (EPA) to reduce the amount of power used by personal computers and peripherals. The Energy Star emblem does not represent EPA endorsement of any product or service."
+    },
+    "1006": {
+     "cls": "EDIT",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_WAIT",
+     "help_id": 4112,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Wait:",
+     "prev_labels": [
+      "&Wait:"
+     ],
+     "style": 1350762498,
+     "text": "Provides a space for you to set how much time will elapse before the selected screen saver is displayed."
+    },
+    "1007": {
+     "cls": "msctls_updown32",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_WAIT",
+     "help_id": 4112,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1350697142,
+     "text": "Provides a space for you to set how much time will elapse before the selected screen saver is displayed."
+    },
+    "1014": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SCREENSAVER_POWER_BUTTON",
+     "help_id": 4117,
+     "hlp": "display.hlp",
+     "label": "P&ower...",
+     "style": 1342242816,
+     "text": "Click to open the Power Options Properties dialog box that allows you to adjust the power settings for your monitor."
+    },
+    "1016": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_WAIT",
+     "help_id": 4112,
+     "hlp": "display.hlp",
+     "label": "&Wait:",
+     "style": 1342308352,
+     "text": "Provides a space for you to set how much time will elapse before the selected screen saver is displayed."
+    },
+    "1017": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Energy saving features of monitor",
+     "style": 1342177287,
+     "text": null
+    },
+    "1018": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "To adjust the power settings for your monitor, click Power.",
+     "style": 1342308352,
+     "text": null
+    },
+    "1020": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_PASSWORD_CHECKBOX",
+     "help_id": 4810,
+     "hlp": "display.hlp",
+     "label": "&Password protected",
+     "style": 1342242819,
+     "text": "Specifies whether to assign your logon password to the screen saver when the Wait time has elapsed. This is a security feature that locks your workstation until you type in your password to unlock it and begin working again."
+    },
+    "1022": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SCREENSAVER_SCREENSAVER_WAIT",
+     "help_id": 4112,
+     "hlp": "display.hlp",
+     "label": "minutes",
+     "style": 1342308352,
+     "text": "Provides a space for you to set how much time will elapse before the selected screen saver is displayed."
+    },
+    "200": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "&Screen Saver",
+     "style": 1342177287,
+     "text": null
+    }
+   },
+   "style": 2429026764,
+   "tables": [
+    "0x21d0"
+   ],
+   "title": "Screen Saver"
+  },
+  "151": {
+   "controls": {
+    "1100": {
+     "cls": "LISTBOX",
+     "label": "",
+     "prev_label": "&Pattern",
+     "prev_labels": [
+      "&Pattern"
+     ],
+     "style": 1352728835
+    },
+    "1101": {
+     "cls": "LISTBOX",
+     "label": "",
+     "prev_label": "&Wallpaper",
+     "prev_labels": [
+      "&Wallpaper"
+     ],
+     "style": 1352728835
+    },
+    "1102": {
+     "cls": "BUTTON",
+     "label": "&Edit Pattern...",
+     "style": 1342242816
+    },
+    "1103": {
+     "cls": "BUTTON",
+     "label": "&Browse...",
+     "style": 1342242816
+    },
+    "1104": {
+     "cls": "BUTTON",
+     "label": "&Center",
+     "style": 1342177284
+    },
+    "1105": {
+     "cls": "BUTTON",
+     "label": "&Tile",
+     "style": 1342308356
+    },
+    "1108": {
+     "cls": "BackgroundPreview",
+     "label": "",
+     "style": 1342308352
+    },
+    "1109": {
+     "cls": "STATIC",
+     "label": "&Display:",
+     "style": 1342308352
+    },
+    "200": {
+     "cls": "BUTTON",
+     "label": "&Pattern",
+     "style": 1342177287
+    },
+    "201": {
+     "cls": "BUTTON",
+     "label": "&Wallpaper",
+     "style": 1342177287
+    }
+   },
+   "style": 2429026764,
+   "tables": [],
+   "title": "Background"
+  },
+  "152": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Scheme:",
+      "&Item:"
+     ],
+     "text": null
+    },
+    "1400": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_APPEARANCE_SCHEME",
+     "help_id": 4120,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Scheme:",
+     "prev_labels": [
+      "&Scheme:"
+     ],
+     "style": 1344340227,
+     "text": "Lists schemes that you can use to change the appearance of many screen elements simultaneously. The screen elements in each scheme are different colors, sizes, and formats. You can use existing schemes or create and save your own schemes."
+    },
+    "1401": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_SAVEAS_BUTTON",
+     "help_id": 4121,
+     "hlp": "display.hlp",
+     "label": "Sa&ve As...",
+     "style": 1342242816,
+     "text": "Click to save your current screen settings. The name you specify will appear in Scheme, so you can easily restore these settings later."
+    },
+    "1402": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_DELETE_BUTTON",
+     "help_id": 4122,
+     "hlp": "display.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Click to delete the scheme that is selected in Scheme."
+    },
+    "1403": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_LIST",
+     "help_id": 4130,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Item:",
+     "prev_labels": [
+      "&Item:"
+     ],
+     "style": 1344340227,
+     "text": "Lists the screen elements for which you can change settings."
+    },
+    "1404": {
+     "cls": "EDIT",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_SIZE",
+     "help_id": 4124,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Si&ze:",
+     "prev_labels": [
+      "Si&ze:"
+     ],
+     "style": 1350762498,
+     "text": "Provides a space for you to set the size (in pixels) of the selected window component."
+    },
+    "1407": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_LIST",
+     "help_id": 4131,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Font:",
+     "prev_labels": [
+      "&Font:"
+     ],
+     "style": 1344340226,
+     "text": "Lists the fonts you can use for the text in the selected window component."
+    },
+    "1408": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_SIZE",
+     "help_id": 4126,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Siz&e:",
+     "prev_labels": [
+      "Siz&e:"
+     ],
+     "style": 1344340226,
+     "text": "Lists the point sizes you can specify for the text in the selected window component."
+    },
+    "1409": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_BOLD",
+     "help_id": 4125,
+     "hlp": "display.hlp",
+     "label": "B",
+     "style": 1342246914,
+     "text": "Click to apply bold text to the selected window component."
+    },
+    "1410": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_ITALIC",
+     "help_id": 4128,
+     "hlp": "display.hlp",
+     "label": "I",
+     "style": 1342246914,
+     "text": "Click to apply italic text to the selected window component."
+    },
+    "1411": {
+     "cls": "msctls_updown32",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_SIZE",
+     "help_id": 4124,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1350697014,
+     "text": "Provides a space for you to set the size (in pixels) of the selected window component."
+    },
+    "1412": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_COLOR",
+     "help_id": 4129,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Co&lor:",
+     "prev_labels": [
+      "Co&lor:"
+     ],
+     "style": 1342242827,
+     "text": "Lists the background colors you can use for the selected window component."
+    },
+    "1413": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_COLOR",
+     "help_id": 4127,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Colo&r:",
+     "prev_labels": [
+      "Colo&r:"
+     ],
+     "style": 1342242827,
+     "text": "Lists the colors you can use for the text in the selected window component."
+    },
+    "1450": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_SIZE",
+     "help_id": 4124,
+     "hlp": "display.hlp",
+     "label": "Si&ze:",
+     "style": 1342308352,
+     "text": "Provides a space for you to set the size (in pixels) of the selected window component."
+    },
+    "1451": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_COLOR",
+     "help_id": 4129,
+     "hlp": "display.hlp",
+     "label": "Co&lor:",
+     "style": 1342308352,
+     "text": "Lists the background colors you can use for the selected window component."
+    },
+    "1452": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_LIST",
+     "help_id": 4131,
+     "hlp": "display.hlp",
+     "label": "&Font:",
+     "style": 1342308352,
+     "text": "Lists the fonts you can use for the text in the selected window component."
+    },
+    "1453": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_COLOR",
+     "help_id": 4127,
+     "hlp": "display.hlp",
+     "label": "Colo&r:",
+     "style": 1342308352,
+     "text": "Lists the colors you can use for the text in the selected window component."
+    },
+    "1454": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_FONT_SIZE",
+     "help_id": 4126,
+     "hlp": "display.hlp",
+     "label": "Siz&e:",
+     "style": 1342308352,
+     "text": "Lists the point sizes you can specify for the text in the selected window component."
+    },
+    "1455": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_COLOR2",
+     "help_id": 4133,
+     "hlp": "display.hlp",
+     "label": "Color &2:",
+     "style": 1342308352,
+     "text": "Lists the gradient colors (smooth shading of one color to another color) you can use for selected items, such as title bars. If this option is unavailable, you cannot change the item's gradient color."
+    },
+    "1470": {
+     "cls": "LookPreview",
+     "context": "IDH_DISPLAY_APPEARANCE_GRAPHIC",
+     "help_id": 4123,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342177280,
+     "text": "Displays how the current settings will look on the desktop."
+    },
+    "1600": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_APPEARANCE_ITEM_COLOR2",
+     "help_id": 4133,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Color &2:",
+     "prev_labels": [
+      "Color &2:"
+     ],
+     "style": 1342242827,
+     "text": "Lists the gradient colors (smooth shading of one color to another color) you can use for selected items, such as title bars. If this option is unavailable, you cannot change the item's gradient color."
+    }
+   },
+   "style": 2429026764,
+   "tables": [
+    "0x1c48",
+    "0x1d7cc"
+   ],
+   "title": "Appearance"
+  },
+  "153": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Scale fonts to be",
+      "of normal size."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1400": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_CUSTOMFONT_SAMPLE",
+     "help_id": 4087,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays how the font will look based on your changes."
+    },
+    "1501": {
+     "cls": "DragSizeWindow",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_CUSTOMFONT_RULER",
+     "help_id": 4086,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Sample",
+     "prev_labels": [
+      "Sample"
+     ],
+     "style": 1342177280,
+     "text": "Click to drag your cursor along the ruler to specify a custom font setting. After you drag, your changes will be reflected in the sample below the ruler, and an exact percentage will be shown in the list above."
+    },
+    "1502": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_CUSTOMFONT_LISTBOX",
+     "help_id": 4085,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "of normal size.",
+     "prev_labels": [
+      "&Scale fonts to be",
+      "of normal size."
+     ],
+     "style": 1344340226,
+     "text": "Lists the available percentages you can use to set a custom font size. The changes will be reflected under the ruler in Sample. The font size you specify affects all video adapters on your system."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "200": {
+     "cls": "BUTTON",
+     "label": "Sample",
+     "style": 1342177287
+    }
+   },
+   "style": 2429034956,
+   "tables": [
+    "0xca0"
+   ],
+   "title": "Custom Font Size"
+  },
+  "154": {
+   "controls": {
+    "1615": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177293
+    },
+    "1616": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177293
+    },
+    "1617": {
+     "cls": "BUTTON",
+     "label": "&Other...",
+     "style": 1342242816
+    },
+    "1618": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177296
+    }
+   },
+   "style": 2151678156,
+   "tables": [],
+   "title": ""
+  },
+  "155": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Name:"
+     ],
+     "text": null
+    },
+    "1700": {
+     "cls": "STATIC",
+     "help_id": 4176,
+     "label": "",
+     "style": 1342177287,
+     "text": null,
+     "unresolved": true
+    },
+    "1701": {
+     "cls": "COMBOBOX",
+     "help_id": 4174,
+     "label": "",
+     "prev_label": "&Name:",
+     "prev_labels": [
+      "&Name:"
+     ],
+     "style": 1344340226,
+     "text": null,
+     "unresolved": true
+    },
+    "1702": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_BACKGROUND_EDITPATTERN_ADD",
+     "help_id": 4178,
+     "hlp": "display.hlp",
+     "label": "&Add",
+     "style": 1342242816,
+     "text": "Adds a newly named pattern to the Pattern list."
+    },
+    "1703": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_BACKGROUND_EDITPATTERN_CHANGE",
+     "help_id": 4179,
+     "hlp": "display.hlp",
+     "label": "&Change",
+     "style": 1342242816,
+     "text": "Saves any changes you made to the pattern."
+    },
+    "1704": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_BACKGROUND_EDITPATTERN_REMOVE",
+     "help_id": 4180,
+     "hlp": "display.hlp",
+     "label": "&Remove",
+     "style": 1342242816,
+     "text": "Removes the selected pattern from the Pattern list."
+    },
+    "1705": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_TROUBLESHOOT_ACCELERATION",
+     "help_id": 4175,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342177287,
+     "text": "Adjusts the levels of hardware acceleration controlled by device drivers. Dragging the slider from Full to None gradually disables portions of hardware acceleration and enables you to detect which areas might be causing you to have problems with your graphics hardware."
+    },
+    "1706": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_TROUBLESHOOT_ACCELERATION",
+     "help_id": 4175,
+     "hlp": "display.hlp",
+     "label": "Sample:",
+     "style": 1342308352,
+     "text": "Adjusts the levels of hardware acceleration controlled by device drivers. Dragging the slider from Full to None gradually disables portions of hardware acceleration and enables you to detect which areas might be causing you to have problems with your graphics hardware."
+    },
+    "1707": {
+     "cls": "STATIC",
+     "help_id": 4176,
+     "label": "Pattern:",
+     "style": 1342308352,
+     "text": null,
+     "unresolved": true
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_BACKGROUND_EDITPATTERN_DONE",
+     "help_id": 4177,
+     "hlp": "display.hlp",
+     "label": "&Done",
+     "style": 1342373889,
+     "text": "Closes the Pattern Editor dialog box and saves any changes you have made."
+    }
+   },
+   "style": 2160599500,
+   "tables": [
+    "0x2120"
+   ],
+   "title": "Pattern Editor"
+  },
+  "156": {
+   "controls": {
+    "1800": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SETTINGS_DISPLAY_LIST",
+     "help_id": 4065,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Display:",
+     "prev_labels": [
+      "Drag the monitor icons to match the physical arrangement of your monitors.",
+      "&Display:"
+     ],
+     "style": 1344471043,
+     "text": "Displays all installed video adapters. If you are using more than one monitor, the adapter for your primary monitor is in position 1."
+    },
+    "1801": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_MONITOR_GRAPHIC",
+     "help_id": 4064,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1384186112,
+     "text": "Displays icons that represent your monitors. If you have more than one monitor installed, right-click on a monitor icon, and click Identify to see a number appear on the monitor corresponding to the icon you clicked. The settings for that monitor appear in Display, Colors, and Screen Area.\nIf more than one icon is displayed, drag them to the positions that represent how you want to move items between monitors. For example, if you are using two monitors and you want to move items from one monitor to the other by dragging left and right, position the icons side by side. To move items between monitors by dragging up and down, position the icons one above the other. The icon positions don’t have to correspond to the physical positions of your monitors. You can position the icons one above the other even though your monitors are side by side."
+    },
+    "1802": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_BUTTON",
+     "help_id": 4069,
+     "hlp": "display.hlp",
+     "label": "Ad&vanced...",
+     "style": 1342242816,
+     "text": "Click to open the Properties dialog box for the monitor and video adapter that appears under Display."
+    },
+    "1805": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_EXTEND_DESKTOP_CHECKBOX",
+     "help_id": 4068,
+     "hlp": "display.hlp",
+     "label": "&Extend my Windows desktop onto this monitor.",
+     "style": 1342242818,
+     "text": "Specifies that your desktop will be extended onto the monitor corresponding to the icon you selected above. This check box is unavailable for your primary monitor because additional monitors are all extensions of the primary monitor."
+    },
+    "1806": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_USE_PRIMARY_CHECKBOX",
+     "help_id": 4072,
+     "hlp": "display.hlp",
+     "label": "&Use this device as the primary monitor.",
+     "style": 1342242818,
+     "text": "Specifies that the monitor corresponding to the icon you selected above is the primary monitor. The primary monitor will display the logon dialog box when you start your computer. In addition, most programs will display windows on the primary monitor when you initially open them."
+    },
+    "1807": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SETTINGS_COLORBOX",
+     "help_id": 4066,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Colors",
+     "prev_labels": [
+      "&Colors"
+     ],
+     "style": 1344340291,
+     "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+    },
+    "1808": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Screen area",
+     "prev_labels": [
+      "&Screen area"
+     ],
+     "style": 1342243841,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1811": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_DISPLAY_LIST",
+     "help_id": 4065,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays all installed video adapters. If you are using more than one monitor, the adapter for your primary monitor is in position 1."
+    },
+    "1812": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_MONITOR_GRAPHIC",
+     "help_id": 4064,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342177806,
+     "text": "Displays icons that represent your monitors. If you have more than one monitor installed, right-click on a monitor icon, and click Identify to see a number appear on the monitor corresponding to the icon you clicked. The settings for that monitor appear in Display, Colors, and Screen Area.\nIf more than one icon is displayed, drag them to the positions that represent how you want to move items between monitors. For example, if you are using two monitors and you want to move items from one monitor to the other by dragging left and right, position the icons side by side. To move items between monitors by dragging up and down, position the icons one above the other. The icon positions don’t have to correspond to the physical positions of your monitors. You can position the icons one above the other even though your monitors are side by side."
+    },
+    "1813": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_COLORBOX",
+     "help_id": 4066,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342181902,
+     "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+    },
+    "1814": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "9999 X 9999 pixels",
+     "style": 1342177281,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1815": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "Less",
+     "style": 1342177280,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1816": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "More",
+     "style": 1342177280,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1817": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_COLORBOX",
+     "help_id": 4066,
+     "hlp": "display.hlp",
+     "label": "&Colors",
+     "style": 1342177287,
+     "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+    },
+    "1818": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "&Screen area",
+     "style": 1342177287,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1819": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_MONITOR_GRAPHIC",
+     "help_id": 4064,
+     "hlp": "display.hlp",
+     "label": "Drag the monitor icons to match the physical arrangement of your monitors.",
+     "style": 1342308352,
+     "text": "Displays icons that represent your monitors. If you have more than one monitor installed, right-click on a monitor icon, and click Identify to see a number appear on the monitor corresponding to the icon you clicked. The settings for that monitor appear in Display, Colors, and Screen Area.\nIf more than one icon is displayed, drag them to the positions that represent how you want to move items between monitors. For example, if you are using two monitors and you want to move items from one monitor to the other by dragging left and right, position the icons side by side. To move items between monitors by dragging up and down, position the icons one above the other. The icon positions don’t have to correspond to the physical positions of your monitors. You can position the icons one above the other even though your monitors are side by side."
+    },
+    "1820": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_DISPLAY_LIST",
+     "help_id": 4065,
+     "hlp": "display.hlp",
+     "label": "&Display:",
+     "style": 1342308352,
+     "text": "Displays all installed video adapters. If you are using more than one monitor, the adapter for your primary monitor is in position 1."
+    },
+    "1821": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_TROUBLE_BUTTON",
+     "help_id": 4074,
+     "hlp": "display.hlp",
+     "label": "&Troubleshoot...",
+     "style": 1342242816,
+     "text": "Click to start the Display Troubleshooter."
+    },
+    "1822": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_IDENTIFY_BUTTON",
+     "help_id": 4073,
+     "hlp": "display.hlp",
+     "label": "&Identify",
+     "style": 1342242816,
+     "text": "Click to display a number on the monitors that correspond with the icons shown above."
+    }
+   },
+   "style": 2429026764,
+   "tables": [
+    "0x2c20"
+   ],
+   "title": "Settings "
+  },
+  "157": {
+   "controls": {
+    "1800": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SETTINGS_DISPLAY_LIST",
+     "help_id": 4065,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Display:",
+     "prev_labels": [
+      "Drag the monitor icons to match the physical arrangement of your monitors.",
+      "Display:"
+     ],
+     "style": 1344471043,
+     "text": "Displays all installed video adapters. If you are using more than one monitor, the adapter for your primary monitor is in position 1."
+    },
+    "1801": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_MONITOR_GRAPHIC",
+     "help_id": 4064,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1384186112,
+     "text": "Displays icons that represent your monitors. If you have more than one monitor installed, right-click on a monitor icon, and click Identify to see a number appear on the monitor corresponding to the icon you clicked. The settings for that monitor appear in Display, Colors, and Screen Area.\nIf more than one icon is displayed, drag them to the positions that represent how you want to move items between monitors. For example, if you are using two monitors and you want to move items from one monitor to the other by dragging left and right, position the icons side by side. To move items between monitors by dragging up and down, position the icons one above the other. The icon positions don’t have to correspond to the physical positions of your monitors. You can position the icons one above the other even though your monitors are side by side."
+    },
+    "1802": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_BUTTON",
+     "help_id": 4069,
+     "hlp": "display.hlp",
+     "label": "Ad&vanced...",
+     "style": 1342242816,
+     "text": "Click to open the Properties dialog box for the monitor and video adapter that appears under Display."
+    },
+    "1807": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SETTINGS_COLORBOX",
+     "help_id": 4066,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Colors",
+     "prev_labels": [
+      "&Colors"
+     ],
+     "style": 1344340291,
+     "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+    },
+    "1808": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Screen area",
+     "prev_labels": [
+      "&Screen area"
+     ],
+     "style": 1342243841,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1811": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_DISPLAY_LIST",
+     "help_id": 4065,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays all installed video adapters. If you are using more than one monitor, the adapter for your primary monitor is in position 1."
+    },
+    "1812": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_MONITOR_GRAPHIC",
+     "help_id": 4064,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342177806,
+     "text": "Displays icons that represent your monitors. If you have more than one monitor installed, right-click on a monitor icon, and click Identify to see a number appear on the monitor corresponding to the icon you clicked. The settings for that monitor appear in Display, Colors, and Screen Area.\nIf more than one icon is displayed, drag them to the positions that represent how you want to move items between monitors. For example, if you are using two monitors and you want to move items from one monitor to the other by dragging left and right, position the icons side by side. To move items between monitors by dragging up and down, position the icons one above the other. The icon positions don’t have to correspond to the physical positions of your monitors. You can position the icons one above the other even though your monitors are side by side."
+    },
+    "1813": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_COLORBOX",
+     "help_id": 4066,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342181902,
+     "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+    },
+    "1814": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "9999 X 9999 pixels",
+     "style": 1342177281,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1815": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "Less",
+     "style": 1342177280,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1816": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "More",
+     "style": 1342177280,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1817": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_COLORBOX",
+     "help_id": 4066,
+     "hlp": "display.hlp",
+     "label": "&Colors",
+     "style": 1342177287,
+     "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+    },
+    "1818": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_SCREENAREA",
+     "help_id": 4067,
+     "hlp": "display.hlp",
+     "label": "&Screen area",
+     "style": 1342177287,
+     "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+    },
+    "1819": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_MONITOR_GRAPHIC",
+     "help_id": 4064,
+     "hlp": "display.hlp",
+     "label": "Drag the monitor icons to match the physical arrangement of your monitors.",
+     "style": 1342308352,
+     "text": "Displays icons that represent your monitors. If you have more than one monitor installed, right-click on a monitor icon, and click Identify to see a number appear on the monitor corresponding to the icon you clicked. The settings for that monitor appear in Display, Colors, and Screen Area.\nIf more than one icon is displayed, drag them to the positions that represent how you want to move items between monitors. For example, if you are using two monitors and you want to move items from one monitor to the other by dragging left and right, position the icons side by side. To move items between monitors by dragging up and down, position the icons one above the other. The icon positions don’t have to correspond to the physical positions of your monitors. You can position the icons one above the other even though your monitors are side by side."
+    },
+    "1820": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_DISPLAY_LIST",
+     "help_id": 4065,
+     "hlp": "display.hlp",
+     "label": "Display:",
+     "style": 1342308352,
+     "text": "Displays all installed video adapters. If you are using more than one monitor, the adapter for your primary monitor is in position 1."
+    },
+    "1821": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_TROUBLE_BUTTON",
+     "help_id": 4074,
+     "hlp": "display.hlp",
+     "label": "&Troubleshoot...",
+     "style": 1342242816,
+     "text": "Click to start the Display Troubleshooter."
+    }
+   },
+   "style": 2429026764,
+   "tables": [
+    "0x2c20"
+   ],
+   "title": "Settings "
+  },
+  "158": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Your desktop has been reconfigured.  Do you want to keep these settings?"
+     ],
+     "text": null
+    },
+    "1002": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "1217": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308352
+    },
+    "6": {
+     "cls": "BUTTON",
+     "label": "&Yes",
+     "style": 1342242816
+    },
+    "7": {
+     "cls": "BUTTON",
+     "label": "&No",
+     "style": 1342242817
+    }
+   },
+   "style": 2429026508,
+   "tables": [],
+   "title": "Monitor Settings"
+  },
+  "159": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1401": {
+     "cls": "EDIT",
+     "context": "IDH_DISPLAY_APPEARANCE_SAVEAS_DIALOG_TEXTBOX",
+     "help_id": 4170,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Save this color scheme as:",
+     "prev_labels": [
+      "Save this color scheme as:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a place for you to type a name for your current screen settings. The name you type will appear in Scheme, so you can easily restore these settings later."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342373888
+    },
+    "200": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_APPEARANCE_SAVEAS_DIALOG_TEXTBOX",
+     "help_id": 4170,
+     "hlp": "display.hlp",
+     "label": "Save this color scheme as:",
+     "style": 1342308352,
+     "text": "Provides a place for you to type a name for your current screen settings. The name you type will appear in Scheme, so you can easily restore these settings later."
+    }
+   },
+   "style": 2160599244,
+   "tables": [
+    "0x1c30"
+   ],
+   "title": "Save Scheme"
+  },
+  "160": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "The settings you have chosen may cause some programs to operate improperly if you do not restart your computer now.\r\n\nWould you like to:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "1620": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_DONT_RESTART",
+     "help_id": 4083,
+     "hlp": "display.hlp",
+     "label": "&Apply the new display settings without restarting?",
+     "style": 1342177289,
+     "text": "Specifies that your computer should apply changes to system display settings without restarting.\nSome programs might not display colors correctly without being restarted after you make changes. If this happens, close and then reopen the program after you change color settings."
+    },
+    "1621": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_RESTART",
+     "help_id": 4082,
+     "hlp": "display.hlp",
+     "label": "&Restart the computer with the new display settings?",
+     "style": 1342177289,
+     "text": "Specifies that your computer should restart automatically when you change system display settings. Windows 2000 will display a prompt asking you if you want to restart your computer. Be sure to save unsaved data before you click Yes."
+    },
+    "1622": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_ASK_ME",
+     "help_id": 4084,
+     "hlp": "display.hlp",
+     "label": "&Don't ask this question again",
+     "style": 1342373891,
+     "text": "Specifies that Windows 2000 should display a prompt asking you if you want to restart after changing system display settings. Be sure to save unsaved data before you click Yes."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342373888
+    }
+   },
+   "style": 2160595148,
+   "tables": [
+    "0x2488"
+   ],
+   "title": "Compatibility Warning"
+  },
+  "161": {
+   "controls": {
+    "1620": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_DONT_RESTART",
+     "help_id": 4083,
+     "hlp": "display.hlp",
+     "label": "A&pply the new display settings without restarting.",
+     "style": 1342177289,
+     "text": "Specifies that your computer should apply changes to system display settings without restarting.\nSome programs might not display colors correctly without being restarted after you make changes. If this happens, close and then reopen the program after you change color settings."
+    },
+    "1621": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_RESTART",
+     "help_id": 4082,
+     "hlp": "display.hlp",
+     "label": "&Restart the computer before applying the new display settings.",
+     "style": 1342177289,
+     "text": "Specifies that your computer should restart automatically when you change system display settings. Windows 2000 will display a prompt asking you if you want to restart your computer. Be sure to save unsaved data before you click Yes."
+    },
+    "1622": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_ASK_ME",
+     "help_id": 4084,
+     "hlp": "display.hlp",
+     "label": "As&k me before applying the new display settings.",
+     "style": 1342177289,
+     "text": "Specifies that Windows 2000 should display a prompt asking you if you want to restart after changing system display settings. Be sure to save unsaved data before you click Yes."
+    },
+    "1623": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Compatibility",
+     "style": 1342177287,
+     "text": null
+    },
+    "1852": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Display",
+     "style": 1342308359,
+     "text": null
+    },
+    "1853": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_FONTSIZE",
+     "help_id": 4080,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "&Font Size:",
+     "prev_labels": [
+      "Display",
+      "&Font Size:"
+     ],
+     "style": 1344339971,
+     "text": "Lists the available font sizes for the selected monitor. To use a different font size, click a font size in the list or choose Other, which allows you to set a customized font size."
+    },
+    "1854": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_FONTSIZE",
+     "help_id": 4080,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Lists the available font sizes for the selected monitor. To use a different font size, click a font size in the list or choose Other, which allows you to set a customized font size."
+    },
+    "1855": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_GENERAL_FONTSIZE",
+     "help_id": 4080,
+     "hlp": "display.hlp",
+     "label": "&Font Size:",
+     "style": 1342308352,
+     "text": "Lists the available font sizes for the selected monitor. To use a different font size, click a font size in the list or choose Other, which allows you to set a customized font size."
+    },
+    "1856": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Some programs operate improperly if you do not restart your computer after you change display settings.\r\n\nAfter I change display settings:",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2429026764,
+   "tables": [
+    "0x2488"
+   ],
+   "title": "General"
+  },
+  "163": {
+   "controls": {
+    "1200": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Color palette",
+     "prev_labels": [
+      "&Color palette"
+     ],
+     "style": 1344340227
+    },
+    "1204": {
+     "cls": "msctls_trackbar32",
+     "label": "",
+     "prev_label": "&Desktop area",
+     "prev_labels": [
+      "&Desktop area"
+     ],
+     "style": 1342242817
+    },
+    "1205": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177806
+    },
+    "1206": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1350566414
+    },
+    "1207": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308353
+    },
+    "1209": {
+     "cls": "STATIC",
+     "label": "Less",
+     "style": 1342308352
+    },
+    "1210": {
+     "cls": "STATIC",
+     "label": "More",
+     "style": 1342308352
+    },
+    "1211": {
+     "cls": "BUTTON",
+     "label": "C&ustom...",
+     "style": 1342242816
+    },
+    "1212": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Font size",
+     "prev_labels": [
+      "Less",
+      "More",
+      "&Font size"
+     ],
+     "style": 1344340227
+    },
+    "1213": {
+     "cls": "BUTTON",
+     "label": "Change Display &Type...",
+     "style": 1342242816
+    },
+    "1216": {
+     "cls": "BUTTON",
+     "label": "&Font size",
+     "style": 1342177287
+    },
+    "200": {
+     "cls": "BUTTON",
+     "label": "&Color palette",
+     "style": 1342177287
+    },
+    "201": {
+     "cls": "BUTTON",
+     "label": "&Desktop area",
+     "style": 1342177287
+    }
+   },
+   "style": 2429026764,
+   "tables": [],
+   "title": "Settings"
+  },
+  "164": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "To set and preview your desktop area, click a size below.  Choosing a large desktop may reduce the number of colors you can use.  You must test the display setting changes before you can proceed.",
+      "Less",
+      "More",
+      "&Refresh Frequency"
+     ],
+     "text": null
+    },
+    "1807": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Color Palette",
+     "prev_labels": [
+      "To set and preview your desktop area, click a size below.  Choosing a large desktop may reduce the number of colors you can use.  You must test the display setting changes before you can proceed.",
+      "&Color Palette"
+     ],
+     "style": 1344340035
+    },
+    "1808": {
+     "cls": "msctls_trackbar32",
+     "label": "",
+     "prev_label": "Less",
+     "prev_labels": [
+      "&Desktop Area",
+      "Less"
+     ],
+     "style": 1342243841
+    },
+    "1814": {
+     "cls": "STATIC",
+     "label": "9999 X 9999 pixels",
+     "style": 1342177281
+    },
+    "3100": {
+     "cls": "BUTTON",
+     "label": "&Color Palette",
+     "style": 1342308359
+    },
+    "3102": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1350566414
+    },
+    "3103": {
+     "cls": "BUTTON",
+     "label": "&Desktop Area",
+     "style": 1342308359
+    },
+    "3106": {
+     "cls": "COMBOBOX",
+     "label": "",
+     "prev_label": "&Refresh Frequency",
+     "prev_labels": [
+      "More",
+      "9999 X 9999 pixels",
+      "&Refresh Frequency"
+     ],
+     "style": 1344340035
+    },
+    "3108": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177806
+    }
+   },
+   "style": 2429026504,
+   "tables": [],
+   "title": ""
+  }
+ },
+ "module": "desk"
+}

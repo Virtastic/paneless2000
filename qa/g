@@ -1,0 +1,3 @@
+#!/bin/sh
+# run a shell command inside the QA VM (user xubuntu, X display :0)
+curl -s --max-time 120 --data-binary "export DISPLAY=:0 XAUTHORITY=\$HOME/.Xauthority; $*" http://127.0.0.1:5588/

@@ -1,0 +1,75 @@
+#!/bin/bash
+# pixelbook-power-defaults: battery defaults for the Google Pixelbook 2017 (EVE) that are not TLP's job.
+#   sudo pixelbook-power-defaults            apply (pixelbook-setup does this on first boot)
+#   sudo pixelbook-power-defaults --revert   take everything out again
+#   pixelbook-power-defaults --status        show what is in place, change nothing
+#
+# 1. Power manager (system-wide defaults; whatever the user picks in Power Options still wins):
+#    closing the lid suspends, on battery and on AC. xfce4-power-manager 4.20 only locks the screen
+#      by default, so a closed Pixelbook kept running in its bag.
+#    on battery, suspend after 5 minutes without input (Windows 2000 "Portable/Laptop" scheme,
+#      which Power Options already showed; ChromeOS on this laptop waits 6.5 minutes)
+#    on battery, dim to 20 % after 2 minutes. The stock 5 minutes never happens here, because the
+#      screen is already off by then.
+#    Not in the live session: a suspend in the middle of Setup could lose the USB stick.
+# 2. Firefox: do not offer AV1, which HD Graphics 615 cannot decode in hardware (see the .js file).
+#
+# Every line added to the XML carries a marker comment, so --revert removes exactly those lines.
+set -u
+SELF_NAME=pixelbook-power-defaults
+XML=/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml
+FFSRC=/usr/share/pixelbook-kit/ment2k/firefox-pixelbook-eve.js
+FFDIR=/usr/lib/firefox/defaults/pref
+FFDST=$FFDIR/pixelbook-eve.js
+MARK='<!-- pixelbook-eve -->'
+# name:type:value
+PROPS="lid-action-on-battery:uint:1
+lid-action-on-ac:uint:1
+inactivity-on-battery:uint:5
+brightness-on-battery:uint:120
+brightness-level-on-battery:uint:20"
+
+is_eve() { grep -qix eve /sys/class/dmi/id/product_name 2>/dev/null; }
+
+# write stdin over $1 without ever leaving a half-written file
+replace() {
+  local t; t=$(mktemp "$1.XXXXXX") || return 1
+  if cat > "$t" && [ -s "$t" ] && chmod --reference="$1" "$t" && chown --reference="$1" "$t"; then mv -f "$t" "$1"
+  else rm -f "$t"; return 1; fi
+}
+
+revert_xml() { [ -f "$XML" ] && grep -qF "$MARK" "$XML" && grep -vF "$MARK" "$XML" | replace "$XML"; }
+
+apply_xml() {
+  [ -f "$XML" ] || { echo "power manager: no $XML, skipped"; return 0; }
+  # only touch the file if it has the shape we know: one closing line for the property block
+  if [ "$(grep -c '^  </property>$' "$XML")" != 1 ]; then echo "power manager: $XML looks different, left alone"; return 0; fi
+  revert_xml
+  local add="" name type value n=0
+  while IFS=: read -r name type value; do
+    grep -q "name=\"$name\"" "$XML" && continue          # already set by the image or by hand: keep that
+    add+="    <property name=\"$name\" type=\"$type\" value=\"$value\"/>$MARK"$'\n'; n=$((n + 1))
+  done <<< "$PROPS"
+  [ $n = 0 ] || ADD=$add awk '/^  <\/property>$/ { printf "%s", ENVIRON["ADD"] } { print }' "$XML" | replace "$XML" || return 1
+  echo "power manager: $n eve default(s) added to $XML"
+}
+
+case "${1:---apply}" in
+  --apply)
+    is_eve || { echo "not a Pixelbook (EVE): nothing to do"; exit 0; }
+    if [ -d /cdrom/casper ]; then echo "power manager: live session, lid and idle defaults skipped"; else apply_xml; fi
+    if [ -d "$FFDIR" ] && [ -f "$FFSRC" ]; then install -m644 "$FFSRC" "$FFDST" && echo "Firefox: $FFDST installed"; fi
+    ;;
+  --revert)
+    revert_xml && echo "power manager: eve defaults removed"
+    [ -e "$FFDST" ] && rm -f "$FFDST" && echo "Firefox: $FFDST removed"
+    echo "Log out and in again (or restart Firefox) for this to take effect."
+    ;;
+  --status)
+    is_eve && echo "Pixelbook (EVE): yes" || echo "Pixelbook (EVE): no"
+    grep -F "$MARK" "$XML" 2>/dev/null | sed 's/^ *<property name="\([^"]*\)".*value="\([^"]*\)".*/power manager default: \1 = \2/'
+    [ -e "$FFDST" ] && echo "Firefox: AV1 off by default ($FFDST)" || echo "Firefox: no eve settings"
+    ;;
+  *) sed -n '2,5s/^# \{0,1\}//p' "$0"; echo "$SELF_NAME: unknown option $1" >&2; exit 2 ;;
+esac
+exit 0

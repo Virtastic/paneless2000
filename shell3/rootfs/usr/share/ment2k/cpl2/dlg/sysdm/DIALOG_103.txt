@@ -1,0 +1,11 @@
+DIALOG 6,18 227x139 style=90c820c8 title='Performance Options' font=MS Shell Dlg 8
+  BUTTON             id=203     7,   8  213x48   style=50000007 ex=00000000 'Application response'
+  STATIC             id=208    14,  20  199x8    style=50020000 ex=00000000 'Optimize performance for:'
+  BUTTON             id=204    14,  36   75x12   style=50010009 ex=00000000 '&Applications'
+  BUTTON             id=205    96,  36   85x12   style=50010009 ex=00000000 'Background &services'
+  BUTTON             id=206     7,  60  213x50   style=50000007 ex=00000000 'Virtual memory'
+  STATIC             id=207    14,  72  125x8    style=50020000 ex=00000000 'Total paging file size for all drives:'
+  STATIC             id=202   147,  72   50x8    style=50020000 ex=00000000 ''
+  BUTTON             id=201   163,  88   50x14   style=50010000 ex=00000000 '&Change...'
+  BUTTON             id=1     116, 118   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2     170, 118   50x14   style=50010000 ex=00000000 'Cancel'

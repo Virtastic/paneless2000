@@ -1,0 +1,10 @@
+# MENT2K (keys): Windows 2000 keyboard behaviour in GTK3 programs (Alt/F10 menu mode, Ctrl+Tab in property sheets,
+# plain-letter mnemonics in dialogs, F4 in lists, Undo in text boxes and the six-item text box menu).
+# Appended after 66ment2k-deskmenu. MENT2K_REAL_KEYS=1 gives back stock GTK behaviour.
+if [ -r /usr/local/lib/ment2k/keys/libment2k-keys.so ]; then
+  case ":${GTK3_MODULES:-}:" in
+    *:/usr/local/lib/ment2k/keys/libment2k-keys.so:*) ;;
+    *) GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}/usr/local/lib/ment2k/keys/libment2k-keys.so
+       export GTK3_MODULES ;;
+  esac
+fi

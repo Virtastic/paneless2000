@@ -1,0 +1,26 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+@@ -199,7 +199,7 @@
+             113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
+             111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
+         p.move_ctrl(111, w=32, h=32)
+-        self.rh.connect('toggled', lambda *_: p.w[103].queue_draw())
++        self.rh.connect('toggled', lambda *_: self.btn.w[103].queue_draw())
+         self.dcs = Slider(p.w[105], 14, lambda v: (v - 200) / 50, lambda n: 200 + 50 * n, dct, self.changed, ticks=14)
+         self.update_buttons()
+ 
+@@ -232,7 +232,13 @@
+                   for c in [sw.get_child()] if isinstance(c, Gtk.TreeView))
+         names = [r[0] for r in tv.get_model()]
+         disp = Gdk.Display.get_default()
+-        cursors = [Gdk.Cursor.new_from_name(disp, CURSORS[n]) for n in names]
++
++        def shape(name):
++            try:
++                return Gdk.Cursor.new_from_name(disp, name)
++            except TypeError:                               # not in this scheme: programs then keep the arrow
++                return Gdk.Cursor.new_for_display(disp, Gdk.CursorType.LEFT_PTR)
++        cursors = [shape(CURSORS[n]) for n in names]
+         take(tv)
+         store = Gtk.ListStore(str, int)
+         for i, n in enumerate(names):

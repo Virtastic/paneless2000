@@ -1,0 +1,47 @@
+#!/bin/sh
+# MENT2K: switch the taskbar's Start button from whiskermenu to the classic
+# Win2K Start menu (ment2k-startmenu).  Per user, idempotent; run it from
+# ment2k-session-setup right after "xfce4-panel-profiles load".
+set -u
+CSS=/usr/share/ment2k/startmenu/panel-start-button.css
+
+# 1. the whiskermenu plugin becomes a launcher with the same id (keeps its position)
+id=""
+for p in $(xfconf-query -c xfce4-panel -l | grep -E '^/plugins/plugin-[0-9]+$'); do
+  n="${p##*-}"
+  t="$(xfconf-query -c xfce4-panel -p "$p" 2>/dev/null)"
+  if [ "$t" = whiskermenu ]; then id="$n"; break; fi
+  # already converted (rerun with --force)
+  if [ "$t" = launcher ] && [ -f "$HOME/.config/xfce4/panel/launcher-$n/ment2k-startmenu.desktop" ]; then
+    id="$n"; break
+  fi
+done
+if [ -n "$id" ]; then
+  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id" -r -R 2>/dev/null
+  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id" -n -t string -s launcher
+  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/items" -n -a -t string -s ment2k-startmenu.desktop
+  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/show-label" -n -t bool -s true
+  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/disable-tooltips" -n -t bool -s false
+  d="$HOME/.config/xfce4/panel/launcher-$id"
+  mkdir -p "$d"
+  cp -f /usr/share/applications/ment2k-startmenu.desktop "$d/ment2k-startmenu.desktop"
+  # 2. Start button look (the CSS targets #launcher-5; follow the real id)
+  mkdir -p "$HOME/.config/gtk-3.0"
+  mkdir -p "$HOME/.config/ment2k"
+  sed "s/#launcher-5/#launcher-$id/g" "$CSS" > "$HOME/.config/ment2k/panel-start-button.css"
+  g="$HOME/.config/gtk-3.0/gtk.css"
+  imp="@import url(\"file://$HOME/.config/ment2k/panel-start-button.css\");"
+  grep -qF "$imp" "$g" 2>/dev/null || printf '%s\n' "$imp" >> "$g"
+fi
+
+# 3. Windows key / Ctrl+Esc open the Start menu (keyboard mode), Win+R = Run...
+k() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" -n -t string -s "$2"; }
+k Super_L           "ment2k-startmenu-toggle --keyboard"
+k Super_R           "ment2k-startmenu-toggle --keyboard"
+k "<Primary>Escape" "ment2k-startmenu-toggle --keyboard"
+k "<Super>r"        "ment2k-run"
+
+# 4. make sure the resident menu runs in this first session too
+pgrep -u "$(id -u)" -f "ment2k-startmenu$" >/dev/null || (ment2k-startmenu >/dev/null 2>&1 &)
+xfce4-panel -r >/dev/null 2>&1 &
+exit 0

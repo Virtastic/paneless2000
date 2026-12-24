@@ -1,0 +1,84 @@
+diff --git a/rootfs/usr/local/bin/libreoffice b/rootfs/usr/local/bin/libreoffice
+new file mode 100755
+index 0000000..c7abcea
+--- /dev/null
++++ b/rootfs/usr/local/bin/libreoffice
+@@ -0,0 +1,11 @@
++#!/bin/sh
++# MENT2K office/: LibreOffice started without ment2k-office (a plain `soffice`/`libreoffice`
++# command, another program's "Open with") still gets the Office 2000 GTK theme, so its
++# combo boxes and menus match. ment2k-office itself calls /usr/bin/soffice directly.
++# The session exports GTK_THEME=MENT2K (Xsession.d/90ment2k-gtk-theme); another theme the
++# user picked is left alone.
++case "${GTK_THEME:-MENT2K}" in
++  MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
++esac
++export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
++exec /usr/bin/libreoffice "$@"
+diff --git a/rootfs/usr/local/bin/ment2k-office b/rootfs/usr/local/bin/ment2k-office
+index 092fc83..00d4b43 100755
+--- a/rootfs/usr/local/bin/ment2k-office
++++ b/rootfs/usr/local/bin/ment2k-office
+@@ -14,6 +14,8 @@ esac
+ # It comes back here with MENT2K_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
+ if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] && \
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/ment2k-powerpoint-startup ]; then
++  # PowerPoint 2000 shows its splash first; it closes when the start-up dialog maps
++  [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -x /usr/local/lib/ment2k/office-splash ] &&     /usr/local/lib/ment2k/office-splash powerpoint >/dev/null 2>&1 &
+   exec /usr/local/bin/ment2k-powerpoint-startup
+ fi
+ export SAL_USE_VCLPLUGIN=gtk3
+diff --git a/rootfs/usr/local/bin/soffice b/rootfs/usr/local/bin/soffice
+new file mode 100755
+index 0000000..b0e5994
+--- /dev/null
++++ b/rootfs/usr/local/bin/soffice
+@@ -0,0 +1,11 @@
++#!/bin/sh
++# MENT2K office/: LibreOffice started without ment2k-office (a plain `soffice`/`libreoffice`
++# command, another program's "Open with") still gets the Office 2000 GTK theme, so its
++# combo boxes and menus match. ment2k-office itself calls /usr/bin/soffice directly.
++# The session exports GTK_THEME=MENT2K (Xsession.d/90ment2k-gtk-theme); another theme the
++# user picked is left alone.
++case "${GTK_THEME:-MENT2K}" in
++  MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
++esac
++export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
++exec /usr/bin/soffice "$@"
+diff --git a/rootfs/usr/local/lib/ment2k/office-splash b/rootfs/usr/local/lib/ment2k/office-splash
+index affd2fa..335004b 100755
+--- a/rootfs/usr/local/lib/ment2k/office-splash
++++ b/rootfs/usr/local/lib/ment2k/office-splash
+@@ -3,7 +3,7 @@
+ office-splash word|excel|powerpoint
+ Centred, borderless, on top, no taskbar button. Closes as soon as a LibreOffice window
+ opens (Wnck), on click, or after 30 s. Uses the @2 artwork at GDK scale 2 (crisp)."""
+-import os, sys
++import os, sys, time
+ import gi
+ gi.require_version("Gtk", "3.0")
+ gi.require_version("Gdk", "3.0")
+@@ -39,16 +39,21 @@ win.show_all()
+ def is_office(w):
+     for n in (w.get_class_group_name() or "", w.get_class_instance_name() or ""):
+         n = n.lower()
+-        if n.startswith(("libreoffice", "soffice", "microsoft office")):
++        # ment2k-powerpoint-startup: office-ppt's PowerPoint start-up dialog
++        if n.startswith(("libreoffice", "soffice", "microsoft office", "ment2k-powerpoint")):
+             return True
+     return False
+ 
++shown = time.monotonic()
+ if Wnck is not None:
+     screen = Wnck.Screen.get_default()
+     screen.force_update()
+     def opened(scr, w):
+         if is_office(w):    # dialogs too (password, file recovery): the splash would cover them
+-            GLib.timeout_add(400, Gtk.main_quit)    # let the frame paint first, like Office
++            # let the frame paint first, like Office; and stay up at least 2 s, which only
++            # matters for the PowerPoint start-up dialog (LibreOffice itself takes longer)
++            left = 2.0 - (time.monotonic() - shown)
++            GLib.timeout_add(max(400, int(left * 1000)), Gtk.main_quit)
+     screen.connect("window-opened", opened)
+ GLib.timeout_add_seconds(30, Gtk.main_quit)
+ Gtk.main()

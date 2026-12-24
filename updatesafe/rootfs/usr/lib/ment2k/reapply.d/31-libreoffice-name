@@ -1,0 +1,11 @@
+#!/bin/sh
+# An Office window without a document yet (for a moment at every start) is titled with ProductKey: "LibreOffice 26.2".
+# ment2k-watch: /usr/lib/libreoffice/program/bootstraprc
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone
+F=/usr/lib/libreoffice/program/bootstraprc
+[ -f "$F" ] || exit 0
+grep -qx 'ProductKey=Microsoft Office' "$F" && exit 0
+[ "$1" = apply ] || { echo "Office windows without a document show the LibreOffice name"; exit 10; }
+sed -i 's/^ProductKey=.*/ProductKey=Microsoft Office/' "$F"
+echo "Office windows without a document: name set again"
+exit 10

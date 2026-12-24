@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Power Options
+Comment=Configures energy-saving settings for your computer.
+Icon=preferences-system-power
+Exec=ment2k-cpl2 power
+Terminal=false
+StartupNotify=true

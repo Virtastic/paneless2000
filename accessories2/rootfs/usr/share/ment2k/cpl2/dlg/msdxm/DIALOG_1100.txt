@@ -1,0 +1,2 @@
+DIALOG 0,0 252x218 style=40000040 title='' font=MS Shell Dlg 8
+  STATIC             id=4294967295   66,  75  102x8    style=50020000 ex=00000000 'This page intentionally left blank'

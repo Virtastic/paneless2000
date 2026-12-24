@@ -1,0 +1,107 @@
+#!/usr/bin/python3 -I
+"""Privileged helper for the MENT2K Administrative Tools. Run only through pkexec
+(polkit action org.ment2k.admintools.helper). Every argument is validated.
+
+  device-disable <sysfs device path>   unbind the device's driver (Device Manager "Disable")
+  device-enable  <sysfs device path>   rebind the driver recorded at disable time
+  journal-clear                        Event Viewer "Clear all Events": rotate + vacuum journal
+"""
+import os
+import re
+import subprocess
+import sys
+
+STATE = '/run/ment2k-admintools/disabled'
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg + '\n')
+    sys.exit(code)
+
+
+def devpath(arg):
+    p = os.path.realpath(arg)
+    if not p.startswith('/sys/devices/') or not os.path.isdir(p) or '..' in arg:
+        die('Invalid device path.')
+    return p
+
+
+def holds_mounted_disk(p):
+    """True if a mounted file system or active swap is on a disk at or below device p: unbinding it would
+    take the running system's disk away."""
+    devs = set()
+    with open('/proc/self/mountinfo') as f:
+        for line in f:
+            field = line.split()
+            devs.add(os.path.realpath('/sys/dev/block/' + field[2]))
+            src = field[field.index('-') + 2]       # btrfs has an anonymous device number
+            if src.startswith('/dev/'):
+                devs.add(os.path.realpath('/sys/class/block/' + os.path.basename(os.path.realpath(src))))
+    with open('/proc/swaps') as f:
+        for line in f:
+            if line.startswith('/dev/'):
+                devs.add(os.path.realpath('/sys/class/block/' + os.path.basename(os.path.realpath(line.split()[0]))))
+    todo, seen = list(devs), set()
+    while todo:                                     # encrypted / LVM / RAID disks: look at what is below them
+        d = todo.pop()
+        if d in seen or not os.path.isdir(d):
+            continue
+        seen.add(d)
+        if d == p or d.startswith(p + '/'):
+            return True
+        low = os.path.join(d, 'slaves')
+        if os.path.isdir(low):
+            todo += [os.path.realpath(os.path.join(low, x)) for x in os.listdir(low)]
+    return False
+
+
+def state_file(p):
+    return os.path.join(STATE, re.sub(r'[^A-Za-z0-9_.:-]', '_', p[len('/sys/devices/'):]))
+
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) < 2:
+        die('usage: pkexec %s ACTION [ARG]' % sys.argv[0], 2)
+    act = sys.argv[1]
+    if act == 'device-disable' and len(sys.argv) == 3:
+        p = devpath(sys.argv[2])
+        drv = os.path.join(p, 'driver')
+        if not os.path.exists(drv):
+            die('This device has no driver loaded.')
+        if holds_mounted_disk(p):
+            die('This device cannot be disabled: a disk that Windows is using is connected to it.')
+        dname = os.path.basename(os.path.realpath(drv))
+        if re.match(r'max98|snd_soc', dname):       # Pixelbook speaker amplifiers: their volume limits must stay in force
+            die('This device cannot be disabled: it protects the speakers. Mute the sound instead.')
+        bus = os.path.basename(os.path.realpath(os.path.join(p, 'subsystem')))
+        os.makedirs(STATE, mode=0o755, exist_ok=True)
+        with open(state_file(p), 'w') as f:
+            f.write('%s %s %s\n' % (p, bus, dname))
+        with open(os.path.join(drv, 'unbind'), 'w') as f:
+            f.write(os.path.basename(p))
+    elif act == 'device-enable' and len(sys.argv) == 3:
+        p = devpath(sys.argv[2])
+        sf = state_file(p)
+        try:
+            path, bus, dname = open(sf).read().split()
+        except (OSError, ValueError):
+            die('This device was not disabled by Device Manager.')
+        if path != p or not re.match(r'^[\w.:-]+$', bus + dname):
+            die('Invalid state.')
+        bind = '/sys/bus/%s/drivers/%s/bind' % (bus, dname)
+        if not os.path.exists(os.path.join(p, 'driver')):
+            with open(bind, 'w') as f:
+                f.write(os.path.basename(p))
+        os.unlink(sf)
+    elif act == 'journal-clear' and len(sys.argv) == 2:
+        subprocess.run(['journalctl', '--rotate'], check=False)
+        subprocess.run(['journalctl', '--vacuum-time=1s'], check=False)
+    else:
+        die('Unknown action.', 2)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except OSError as e:
+        die(str(e))

@@ -1,0 +1,44 @@
+--- a/build.sh
++++ b/build.sh
+@@ -81,8 +81,9 @@
+ mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
+ mkdir -p "$STAGE/fidelity4" && cp -a "$HERE/fidelity4/fix-caption-gradient.py" "$STAGE/fidelity4/"   # Win2K caption gradient
+ 
+-mkdir -p "$STAGE/hidpi2/marco" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE/taskbar2/marco/debs" "$STAGE/hidpi2/marco/" \
+-  && cp -a "$HERE/taskbar2/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k5 (hidpi2's +ment2k4 and 1005), xfce4-panel +ment2k3 (tray's +ment2k2 and 2006): system menu on taskbar buttons
++mkdir -p "$STAGE/hidpi2/marco" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE/animations/marco/debs" "$STAGE/hidpi2/marco/" \
++  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k6 (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k4 (taskbar2's +ment2k3 and 2007 flashing buttons)
++mkdir -p "$STAGE/animations" && rsync -a --exclude __pycache__ "$HERE/animations/rootfs" "$STAGE/animations/"
+ mkdir -p "$STAGE/tray" && cp -a "$HERE/tray/rootfs" "$STAGE/tray/"
+ mkdir -p "$STAGE/appsnew" && rsync -a --exclude __pycache__ "$HERE/appsnew/rootfs" "$STAGE/appsnew/"
+ mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -183,7 +183,7 @@
+ bash "$S/theme-fixes/apply.sh"
+ 
+ log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
+-# taskbar2/ (staged as hidpi2/marco): +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
++# animations/ (staged as hidpi2/marco): +ment2k6 = 1006, flying captions, busy pointer, and 1007 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
+ # Flatpak windows) plus patch 1004 (caption icon at 2x = 16 px mini icon pixel-doubled)
+ if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/marco/debs/*.deb >/dev/null; then
+   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
+@@ -656,6 +656,18 @@
+ fi
+ glib-compile-schemas /usr/share/glib-2.0/schemas   # On-Screen Keyboard defaults
+ 
++log "animations: menu, tooltip and list effects, busy pointers, Windows 2000's own clips and flag"
++cp -a "$S/animations/rootfs/." /         # after explorer/, winupdate/, network/, shell2/, cpl2/ (their programs use w2kthrobber.py, w2kclip.py) and fonts/ (its 2x cursors: two are replaced)
++if command -v gcc >/dev/null && pkg-config --exists gtk+-3.0 x11 2>/dev/null; then
++  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0 x11) -o /usr/local/lib/ment2k/effects/libment2k-effects.so \
++      /usr/local/lib/ment2k/effects/ment2k-effects-module.c $(pkg-config --libs gtk+-3.0 x11) -lpthread || true   # prebuilt .so shipped
++fi
++# the busy pointer (arrow with hourglass) while a program starts: GTK ends it with the program's first window
++for a in calc charmap freecell help hypertrm imaging mplayer2 mspaint sndrec32 sol taskmgr welcome windowsupdate winmine wordpad; do
++  f=/usr/share/applications/ment2k-$a.desktop; [ -f "$f" ] || continue
++  sed -i '/^StartupNotify=/d; /^\[Desktop Entry\]/a StartupNotify=true' "$f"
++done
++
+ log "Windows programs (wine/): Wine from the Ubuntu archive; .exe/.msi/.bat open by double-click"
+ # amd64 Wine 10 runs 32-bit programs through WoW64 (libwine ships the i386-windows DLLs), so no i386
+ # multiarch is needed. Wine Mono/Gecko (.NET and web pages inside programs) are not in the archive: the .msi files

@@ -1,0 +1,38 @@
+echo a;b
+set FOO=C:\a;C:\b
+echo %FOO%
+echo [%FOO%] "quoted & kept"   3  spaces *
+echo one & echo two && echo three
+echo one&echo two
+set FOO=x&& echo %FOO%
+rem a comment > z.txt
+echo done & rem x
+echo ^& ^> x ^| ^^
+echo.
+echo. & echo y
+ver|find "2000"
+echo a | find "a"
+echo err 2>nul
+echo 5 > 4.txt
+type 4.txt & del 4.txt
+echo a & sleep 1 & echo b
+echo -n linux
+echo off
+echo
+echo on
+for i in 1 2; do echo $i; done
+x=5; echo $x
+echo it's 100% sure
+echo C:\new\table \$AVG $HOME
+sleep 1 &
+md t1 & cd t1 & echo z>z.txt & dir /b & cd .. & rd t1
+del t1\z.txt & rd t1
+cd nowhere || echo failed
+echo ok 2>&1
+(echo grouped)
+echo err 2>nul
+echo to file 1>f1.txt 2>&1
+type f1.txt
+dir /b f1.txt nosuch 2>&1 | find "f1"
+del f1.txt
+echo 7

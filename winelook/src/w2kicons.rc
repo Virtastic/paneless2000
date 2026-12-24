@@ -1,0 +1,13 @@
+/* w2kicons.dll: Windows 2000 SP4 shell icons for Wine's shell32 DefaultIcon keys.
+ * Index = position (ID order). apply-look refers to them as w2kicons.dll,N. */
+1  ICON "icons/folder.ico"            /* 0 closed folder (shell32 #4) */
+2  ICON "icons/folder-open.ico"       /* 1 open folder (shell32 #5), Wine uses index+1 */
+3  ICON "icons/mycomputer.ico"        /* 2 My Computer (explorer.exe #100: Win2K DefaultIcon explorer.exe,0) */
+4  ICON "icons/mydocuments.ico"       /* 3 My Documents (mydocs.dll #100; #101 is My Pictures) */
+5  ICON "icons/mynetworkplaces.ico"   /* 4 My Network Places (shell32 #18) */
+6  ICON "icons/recyclebin-empty.ico"  /* 5 Recycle Bin empty (shell32 #32) */
+7  ICON "icons/recyclebin-full.ico"   /* 6 Recycle Bin full (shell32 #33) */
+8  ICON "icons/drive.ico"             /* 7 hard disk (shell32 #8) */
+9  ICON "icons/desktop.ico"           /* 8 Desktop (shell32 #35) */
+10 ICON "icons/document.ico"          /* 9 document (shell32 #1) */
+11 ICON "icons/application.ico"       /* 10 application (shell32 #3) */

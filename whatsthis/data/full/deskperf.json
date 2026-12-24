@@ -1,0 +1,106 @@
+{
+ "binary": "deskperf.dll",
+ "dialogs": {
+  "200": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Hardware acceleration",
+      " Manually control the level of acceleration and performance supplied by your graphics hardware. Use the Display Troubleshooter to assist you in making the change.",
+      "&Hardware acceleration:",
+      "None",
+      "Full"
+     ],
+     "text": null
+    },
+    "100": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308355,
+     "text": null
+    },
+    "201": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_TROUBLESHOOT_ACCELERATION",
+     "help_id": 4175,
+     "hlp": "display.hlp",
+     "label": "",
+     "prev_label": "Full",
+     "prev_labels": [
+      " Are you having problems with your graphics hardware? These settings control how Windows uses your graphics hardware. They can help you to troubleshoot display-related problems.",
+      "Hardware acceleration",
+      " Manually control the level of acceleration and performance supplied by your graphics hardware. Use the Display Troubleshooter to assist you in making the change.",
+      "&Hardware acceleration:",
+      "None",
+      "Full"
+     ],
+     "style": 1342373889,
+     "text": "Adjusts the levels of hardware acceleration controlled by device drivers. Dragging the slider from Full to None gradually disables portions of hardware acceleration and enables you to detect which areas might be causing you to have problems with your graphics hardware."
+    },
+    "202": {
+     "cls": "STATIC",
+     "context": "IDH_DISPLAY_SETTINGS_ADVANCED_TROUBLESHOOT_ACCELERATION",
+     "help_id": 4175,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Adjusts the levels of hardware acceleration controlled by device drivers. Dragging the slider from Full to None gradually disables portions of hardware acceleration and enables you to detect which areas might be causing you to have problems with your graphics hardware."
+    },
+    "204": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": " Are you having problems with your graphics hardware? These settings control how Windows uses your graphics hardware. They can help you to troubleshoot display-related problems.",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2429034956,
+   "tables": [
+    "0x720"
+   ],
+   "title": "Display Troubleshooter"
+  },
+  "250": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "The settings you have chosen may cause some programs to operate improperly if you do not restart your computer now.\r\n\nWould you like to:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342373888
+    },
+    "251": {
+     "cls": "BUTTON",
+     "label": "&Restart the computer with the new display settings?",
+     "style": 1342177289
+    },
+    "252": {
+     "cls": "BUTTON",
+     "label": "&Apply the new display settings without restarting?",
+     "style": 1342177289
+    },
+    "253": {
+     "cls": "BUTTON",
+     "label": "&Don't ask this question again",
+     "style": 1342373891
+    }
+   },
+   "style": 2160595148,
+   "tables": [],
+   "title": "Compatibility Warning"
+  }
+ },
+ "module": "deskperf"
+}

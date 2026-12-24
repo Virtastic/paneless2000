@@ -1,0 +1,287 @@
+"""Backup engine of MENT2K Backup (ntbackup): tar archives compressed with zstd (.tar.zst).
+
+No GUI code here, so it is also used headless by scheduled jobs (`ment2k-ntbackup --run-job FILE`).
+  plan(roots, excludes)          -> (files, bytes) estimate
+  backup(dest, roots, excludes, label, progress, cancel) -> report dict (writes dest, appends catalog)
+  list_members(archive)          -> [(name, size, isdir, mtime)]
+  restore(archive, members, target, progress, cancel) -> report dict (never overwrites existing files)
+Paths are stored relative to '/', so "Original location" restores to the same place.
+Other mount points under a selected folder are not crossed (like Win2K, a drive is its own selection).
+"""
+import json
+import os
+import shutil
+import stat
+import subprocess
+import tarfile
+import time
+
+DEFAULT_EXCLUDES = ['~/.cache', '~/.local/share/Trash', '/swapfile', '/swap.img']
+
+
+def expand(p):
+    return os.path.abspath(os.path.expanduser(p))
+
+
+def data_dir():
+    d = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'),
+                     'ment2k', 'ntbackup')
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def catalog_path():
+    return os.path.join(data_dir(), 'catalog.json')
+
+
+def load_catalog():
+    try:
+        with open(catalog_path()) as f:
+            cat = json.load(f)
+    except (OSError, ValueError):
+        cat = []
+    return [c for c in cat if os.path.exists(c.get('file', ''))]
+
+
+def add_catalog(entry):
+    cat = [c for c in load_catalog() if c['file'] != entry['file']]
+    cat.append(entry)
+    with open(catalog_path(), 'w') as f:
+        json.dump(cat, f, indent=1)
+
+
+def _excluded(path, excludes):
+    return any(path == e or path.startswith(e.rstrip('/') + '/') for e in excludes)
+
+
+def walk(roots, excludes):
+    """Yield (abs path, lstat) for everything to back up (dirs first), not crossing mounts."""
+    excludes = [expand(e) for e in excludes]
+    seen = set()
+    for root in roots:
+        root = expand(root)
+        if root in seen or _excluded(root, excludes):
+            continue
+        seen.add(root)
+        try:
+            rst = os.lstat(root)
+        except OSError:
+            continue
+        yield root, rst
+        if not stat.S_ISDIR(rst.st_mode):
+            continue
+        dev = rst.st_dev
+        for dp, dns, fns in os.walk(root, followlinks=False, onerror=lambda e: None):
+            keep = []
+            for d in sorted(dns):
+                p = os.path.join(dp, d)
+                try:
+                    ls = os.lstat(p)
+                except OSError:
+                    continue
+                if ls.st_dev != dev or _excluded(p, excludes):
+                    continue
+                keep.append(d)
+                yield p, ls
+            dns[:] = keep
+            for fn in sorted(fns):
+                p = os.path.join(dp, fn)
+                if _excluded(p, excludes):
+                    continue
+                try:
+                    ls = os.lstat(p)
+                except OSError:
+                    continue
+                if stat.S_ISREG(ls.st_mode) or stat.S_ISLNK(ls.st_mode):
+                    yield p, ls
+
+
+def plan(roots, excludes, cancel=None):
+    files = size = 0
+    for p, ls in walk(roots, excludes):
+        if cancel is not None and cancel.is_set():
+            break
+        files += 1
+        if stat.S_ISREG(ls.st_mode):
+            size += ls.st_size
+    return files, size
+
+
+def _open_write(dest):
+    if 'zst' in getattr(tarfile.TarFile, 'OPEN_METH', {}):
+        return tarfile.open(dest, 'w:zst'), None
+    # older Python: stream through the zstd program
+    if not shutil.which('zstd'):
+        raise RuntimeError('zstd is not installed')
+    out = open(dest, 'wb')
+    p = subprocess.Popen(['zstd', '-q', '-T0', '-c'], stdin=subprocess.PIPE, stdout=out)
+    out.close()
+    return tarfile.open(fileobj=p.stdin, mode='w|'), p
+
+
+class _Exact:
+    """Reads exactly `size` bytes of f. A file that shrinks (or cannot be read to its end) while it is
+    backed up is filled up with zeros: left short, it would make the rest of the archive unreadable."""
+
+    def __init__(self, f, size):
+        self.f, self.left, self.error = f, size, None
+
+    def read(self, n):
+        n = min(n, self.left)
+        data = b''
+        if not self.error:
+            try:
+                data = self.f.read(n)
+            except OSError as e:
+                self.error = e.strerror
+        if len(data) < n:
+            self.error = self.error or 'it changed while it was being read'
+            data += bytes(n - len(data))
+        self.left -= n
+        return data
+
+
+def backup(dest, roots, excludes, label, progress=None, cancel=None):
+    """progress(files_done, bytes_done, current_path)."""
+    dest = expand(dest)
+    excludes = list(excludes) + [dest]
+    t0 = time.time()
+    rep = {'label': label, 'file': dest, 'roots': roots, 'started': t0, 'files': 0, 'bytes': 0,
+           'skipped': [], 'cancelled': False}
+    tmp = dest + '.part'
+    tf, proc = _open_write(tmp)
+    done = False
+    try:
+        for p, ls in walk(roots, excludes):
+            if cancel is not None and cancel.is_set():
+                rep['cancelled'] = True
+                break
+            f = None
+            try:
+                ti = tf.gettarinfo(p, p.lstrip('/') or '.')
+                if ti is None:
+                    continue
+                if ti.isreg():
+                    f = open(p, 'rb')
+            except (OSError, tarfile.TarError) as e:
+                rep['skipped'].append('%s (%s)' % (p, getattr(e, 'strerror', None) or e))
+                continue
+            # an error from here on is the backup file's (disk full): it ends the backup
+            if f is None:
+                tf.addfile(ti)
+            else:
+                with f:
+                    src = _Exact(f, ti.size)
+                    tf.addfile(ti, src)
+                if src.error:
+                    rep['skipped'].append('%s (%s)' % (p, src.error))
+            rep['files'] += 1
+            if stat.S_ISREG(ls.st_mode):
+                rep['bytes'] += ls.st_size
+            if progress:
+                progress(rep['files'], rep['bytes'], p)
+        done = True
+    finally:
+        try:
+            tf.close()
+            if proc is not None:
+                proc.stdin.close()
+                if proc.wait() != 0:
+                    raise OSError('zstd could not write %s' % tmp)
+        except OSError:
+            done = False
+            raise
+        finally:
+            if not done:                # the previous backup in dest stays as it was
+                os.unlink(tmp)
+    if rep['cancelled']:
+        os.unlink(tmp)
+    else:
+        os.replace(tmp, dest)
+        add_catalog({'file': dest, 'label': label, 'created': t0, 'roots': roots,
+                     'files': rep['files'], 'bytes': rep['bytes']})
+    rep['ended'] = time.time()
+    return rep
+
+
+def list_members(archive):
+    out = []
+    mode = 'r:zst' if 'zst' in getattr(tarfile.TarFile, 'OPEN_METH', {}) else 'r:*'
+    with tarfile.open(archive, mode) as tf:
+        for m in tf:
+            out.append((m.name, m.size, m.isdir(), m.mtime))
+    return out
+
+
+def restore(archive, names, target, progress=None, cancel=None):
+    """Extract the selected member names (a name selects its whole subtree) under target ('/' = the
+    original location).  Existing files are never replaced (Win2K default)."""
+    target = expand(target)
+    sel = [n.rstrip('/') for n in names]
+    rep = {'file': archive, 'target': target, 'files': 0, 'bytes': 0, 'existing': [], 'skipped': [],
+           'cancelled': False, 'started': time.time()}
+
+    def chosen(n):
+        return any(n == s or n.startswith(s + '/') for s in sel) if sel else True
+    mode = 'r:zst' if 'zst' in getattr(tarfile.TarFile, 'OPEN_METH', {}) else 'r:*'
+    with tarfile.open(archive, mode) as tf:
+        for m in tf:
+            if cancel is not None and cancel.is_set():
+                rep['cancelled'] = True
+                break
+            if not chosen(m.name):
+                continue
+            dst = os.path.join(target, m.name)
+            if os.path.lexists(dst) and not m.isdir():
+                rep['existing'].append(dst)
+                continue
+            try:
+                tf.extract(m, target, filter='data')
+            except (OSError, tarfile.TarError) as e:
+                rep['skipped'].append('%s (%s)' % (dst, e))
+                continue
+            if not m.isdir():
+                rep['files'] += 1
+                rep['bytes'] += m.size
+            if progress:
+                progress(rep['files'], rep['bytes'], dst)
+    rep['ended'] = time.time()
+    return rep
+
+
+def write_log(rep, kind='Backup'):
+    """Win2K backup01.log style report; returns its path (Backup keeps the last 10 logs)."""
+    d = data_dir()
+    logs = [f for f in os.listdir(d) if f.startswith('backup') and f.endswith('.log') and f[6:8].isdigit()]
+    newest = max(logs, key=lambda f: os.path.getmtime(os.path.join(d, f))) if logs else None
+    n = (int(newest[6:8]) % 10 + 1) if newest else 1
+    path = os.path.join(d, 'backup%02d.log' % n)
+    t = time.localtime(rep['started'])
+    ts = '%d/%d/%d at %d:%02d %s' % (t.tm_mon, t.tm_mday, t.tm_year, t.tm_hour % 12 or 12, t.tm_min,
+                                    'AM' if t.tm_hour < 12 else 'PM')
+    el = int(rep.get('ended', time.time()) - rep['started'])
+    lines = []
+    if kind == 'Backup':
+        lines += ['Backup Status', 'Operation: Backup', 'Active backup destination: File',
+                  'Media name: "%s"' % os.path.basename(rep['file']), '',
+                  'Backup of "%s"' % ', '.join(rep['roots']),
+                  'Backup set #1 on media #1', 'Backup description: "%s"' % rep['label'],
+                  'Backup Type: Normal', '', 'Backup started on %s.' % ts]
+    else:
+        lines += ['Restore Status', 'Operation: Restore', 'Backup Identification Label: "%s"' %
+                  os.path.basename(rep['file']), 'Restored to "%s"' % rep['target'], '',
+                  'Restore started on %s.' % ts]
+    if rep['cancelled']:
+        lines.append('The operation was ended by the user.')
+    else:
+        lines.append('%s completed on %s.' % (kind, ts if el < 60 else time.strftime('%m/%d/%Y')))
+    lines += ['Directories/Files: {:,}'.format(rep['files']), 'Bytes: {:,}'.format(rep['bytes']),
+              'Time:  %d minutes and %d seconds' % (el // 60, el % 60)]
+    for s in rep.get('skipped', []):
+        lines.append('Warning: %s was skipped.' % s)
+    for s in rep.get('existing', [])[:200]:
+        lines.append('File "%s" already exists and was not replaced.' % s)
+    lines.append('----------------------')
+    with open(path, 'w', encoding='utf-8', newline='\r\n') as f:
+        f.write('\n'.join(lines) + '\n')
+    return path

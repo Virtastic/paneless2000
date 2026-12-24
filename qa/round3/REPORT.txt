@@ -1,0 +1,70 @@
+QA round 3 - rc3 (xubuntu-26.04.1-ment2k-pixelbook-amd64-rc3.iso)
+VM: own QEMU/KVM q35, 4 vCPU, 4 GB, OVMF (private VARS here), -vga std 1280x800, VNC :8,
+QMP /var/tmp/ment2k-qa3/qmp.sock, 9p share /var/tmp/ment2k-qa3/share (guest agent.sh polls cmd/*.sh;
+host helper ./g runs a shell command in the session, ./app NAME WAIT CMD launches + screenshots).
+Main VM (:5) untouched. VM shut down at the end (through the Win2K Shut Down dialog).
+HiDPI 2400x1600 pass NOT done (out of time).
+
+RC2 FIXES - HOLD
+- picom not running; ment2k-tray idle (0.2% CPU); guest idle 99.8%.
+- systemd-udev-trigger active, pixelbook-setup active, no "ordering cycle" in journal
+  (the only "cycle" hits are kernel clocksource "max_cycles" lines).
+- systemctl --failed: none. No coredumps (/var/lib/systemd/coredump empty; coredumpctl not installed).
+- Keyboard + mouse work from boot. Shut Down dialog has banner + Help (round-2 patch 04 is in).
+
+RANKED GAPS (patch = qa/round3/patches/*, all `patch -p1 --dry-run` clean, also together)
+1 [first minute, regression] Start menu has NO icons (all 8 main items and every cascade).
+  Cause: theme-fixes ment2k-fixes.css `menu menuitem image { opacity: 0 }` (meant for app menus)
+  also hits ment2k-startmenu's Gtk.Image. Patch 01-startmenu-icons-hidden-by-menu-css.diff
+  (`menu:not(.ment2k-menu)`). Verified live. compare-21, compare-26, compare-28.
+2 [first launch of IE] Firefox 162 shows the modal "Welcome to Firefox / Terms of Use / Continue" sheet
+  over the IE5 window on a fresh profile. Patch 04-firefox-skip-terms-of-use-modal.diff
+  ("SkipTermsOfUse": true). Verified with a fresh profile. compare-24.
+3 [first 5 min] Programs menu: "Internet Explorer" listed twice, plus "picom" and "Thunderbird Mail"
+  (snap). Cause: the browser role resolves to xfce4-web-browser.desktop, so branding's firefox.desktop
+  ("Internet Explorer") is listed again as a 3rd-party app; picom ships NoDisplay=false; the snap
+  Thunderbird id isn't in the mail candidates. Patch 03-startmenu-programs-duplicates.diff (skip
+  same-name entries, hide picom + thunderbird_thunderbird). Verified live. compare-22.
+  NOTE: startmenu/ment2k-startmenu changed on disk during this QA (02:38); patch 03 was regenerated
+  against the current file.
+4 [live session blocker] Disk Cleanup and Disk Defragmenter do nothing / show no drive (Backup
+  likewise affected): st_common.volumes() only accepts /dev/* on real filesystems, and the live
+  session's / is overlay from /cow, so cleanmgr exits silently and dfrg's list is empty.
+  Patch 05-systools-live-overlay-root-is-c.diff (/ is always C:). Verified live. compare-14, compare-25.
+  (Installed systems with ext4 / were not affected.)
+5 [first minute, taskbar] Tray shows an XP-style ">" expand arrow (xfce4 systray adds it because
+  network/ hides nm-applet/blueman via hidden-items) and the tray's sunken frame has no left edge.
+  Patch 02-tray-expand-arrow-and-left-edge.diff (collapse #systray-1 > box > button, 1px #808080 left
+  edge). Verified live incl. after re-login. compare-03 (rc3), compare-03b (patched).
+
+NOT PATCHED (polish, ranked)
+6 Dialogs that are property sheets / About boxes get a Minimize button and no "?" (Folder Options,
+  Taskbar and Start Menu Properties, Disk Cleanup, Run, winver, Getting Started): Win2K shows "? X" or
+  just "X". compare-08, compare-09, compare-15, compare-27. Needs marco/type-hint work.
+7 GTK combo boxes pop up as a menu over the field (Shut Down "What do you want..."), Win2K drops a list
+  below the field (try `-GtkComboBox-appears-as-list: 1` in ment2k-fixes.css). shots/58-shutdown-combo.png.
+8 Getting Started: Exit button looks disabled (grey text), real one is a normal default button; no
+  title-bar flag icon; taskbar icon is the Help book instead of the Windows flag. compare-01.
+9 IE home page "Windows" channel links "Ubuntu NEW!" and "Xubuntu" (branding leak). compare-11.
+10 C:\ in the live session shows "rofs" (casper mount); web-view pie is grey/white (correct for the
+  256-colour ref, Win2K in high colour uses blue/magenta - verify). Folders tree has a horizontal
+  scrollbar. compare-05.
+11 Local Area Connection Status: Speed blank on virtio; has a "Support" tab (XP; no Win2K ref found).
+12 Live-session shutdown: "Please wait..." stays ~45 s and only powered off after Enter was pressed
+  (casper "remove the installation medium" prompt is probably hidden behind the splash).
+13 Disk Defragmenter in live session shows FS "OVERLAY" (after patch 05).
+14 ~/.xsession-errors: 2509 lines after one log off/on, 1199 GTK "Theme parsing error" (each GTK3
+  process re-reports ~24: gtk.css:22 'linear-gradient' color, gtk.css:105, xfce.css 38/127/223/360/
+  365/385/419, whiskermenu.css 160-197, thunar.css 82-256, gtk-buttons.css:136,
+  lightdm-gtk-greeter.css:59) + 1211 blank separator lines; real messages are only ~40
+  (thunar-volman, libayatana deprecation, marco pager timestamp). Firefox/Thunderbird logs: no
+  errors besides theme warnings. logs/.
+
+MATCHING REFS WELL (no action): NTLDR menu, splash, Log On dialog, desktop icons/order/labels, Start
+button + Quick Launch, Run, Accessories + System Tools + Entertainment cascades, My Computer, C:\ with
+Folders, My Documents, Recycle Bin, Control Panel (22 objects), Folder Options, Search, Taskbar props,
+Notepad, WordPad, Paint, Calculator, Minesweeper, Solitaire, Command Prompt, IE5 chrome, Outlook
+Express start page, Task Manager, Windows Security, Computer Management, Device Manager, Regedit,
+Backup welcome, winver, volume popup, Shut Down dialog, "Please wait..." shutdown.
+Not walked: Documents/Settings/Search submenus individually, Communications/Accessibility/Games
+cascades fully, HiDPI 2x.

@@ -1,0 +1,11 @@
+1 Marquee Display
+100 Marquee
+101 Windows NT %d.%d
+102 Format Text
+103 Tahoma
+1001 control.ini
+1002 ScreenSaver
+1007 Screen Saver.Marquee
+1008 Your computer does not have enough available memory to display Help. To increase available memory, quit one or more programs.
+1009 display.hlp
+1010 Screen Saver

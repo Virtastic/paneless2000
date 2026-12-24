@@ -1,0 +1,39 @@
+--- a/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/tlp-91-pixelbook-eve.conf
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/tlp-91-pixelbook-eve.conf
+@@ -23,11 +23,16 @@
+ USB_EXCLUDE_AUDIO=1
+ USB_EXCLUDE_PRINTER=1
+ 
+-# PCIe ASPM (NVMe + Intel 7265 Wi-Fi). ChromeOS runs EVE with ASPM/L1 substates on.
+-# The MrChromebox setup menu has ASPM / L1SS switches; TLP only acts if the firmware
+-# lets the OS control ASPM.
++# PCIe ASPM (NVMe + Intel 7265 Wi-Fi): leave it as the firmware set it, on battery too.
++# coreboot already turns on every ASPM state the links can do (L1, L1 substates, clock PM), so
++# "powersupersave" gains nothing, but it would override the firmware's own choices. That matters for
++# the Wi-Fi card: the chipset is too slow to give it its clock back after L1.2 (Intel 100 series PCH
++# erratum 47), ChromeOS turns L1 substates off when it revives a lost card, and MrChromebox has
++# worked around it since 2603.0. "default" is also what the TLP documentation recommends.
++# Pixelbook with an eMMC drive: only the Wi-Fi card is on PCIe.
++# Undo: PCIE_ASPM_ON_BAT=powersupersave
+ PCIE_ASPM_ON_AC=default
+-PCIE_ASPM_ON_BAT=powersupersave
++PCIE_ASPM_ON_BAT=default
+ RUNTIME_PM_ON_AC=on
+ RUNTIME_PM_ON_BAT=auto
+ 
+@@ -36,6 +41,15 @@
+ WIFI_PWR_ON_AC=off
+ WIFI_PWR_ON_BAT=on
+ 
++# Sleep: S3 ("deep"), the only sleep mode Google shipped on this laptop (powerd suspend_to_idle=0,
++# no S0ix in coreboot's EVE devicetree, no S0ix support in the EC). MrChromebox 2509 and newer have a
++# setup option "Modern Standby (S0ix)" that is on by default on EVE (their "S3 by default" change
++# covers eight other boards, not this one), and then Linux picks s2idle. If the firmware offers no S3,
++# the kernel refuses the write and nothing changes.
++# Undo: put # before both lines and restart.
++MEM_SLEEP_ON_AC=deep
++MEM_SLEEP_ON_BAT=deep
++
+ # Audio: EVE uses the Intel AVS driver, not snd_hda_intel, so TLP's SOUND_POWER_SAVE
+ # is a no-op here. The AVS DSP runtime-suspends on its own after playback stops.
+ 

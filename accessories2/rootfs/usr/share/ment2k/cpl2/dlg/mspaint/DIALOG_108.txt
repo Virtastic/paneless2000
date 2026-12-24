@@ -1,0 +1,11 @@
+DIALOG 16,16 200x83 style=90c820c0 title='Custom Zoom' font=MS Shell Dlg 8
+  STATIC             id=1065         13,   7   47x7    style=50020000 ex=00000000 'Current zoom:'
+  STATIC             id=1081         61,   7   49x9    style=50020002 ex=00000000 ''
+  BUTTON             id=65535         7,  20  127x57   style=50020007 ex=00000000 'Zoom to'
+  BUTTON             id=1082         13,  38   33x10   style=50010009 ex=00000000 '&100%'
+  BUTTON             id=1083         13,  57   33x10   style=50010009 ex=00000000 '&200%'
+  BUTTON             id=1084         56,  38   33x10   style=50010009 ex=00000000 '&400%'
+  BUTTON             id=1085         56,  57   33x10   style=50010009 ex=00000000 '&600%'
+  BUTTON             id=1086         94,  38   33x10   style=50010009 ex=00000000 '&800%'
+  BUTTON             id=1           142,   7   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2           142,  24   50x14   style=50010000 ex=00000000 'Cancel'

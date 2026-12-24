@@ -1,0 +1,4 @@
+11 There are no offline items to synchronize.
+14 Synchronization Manager
+70 Name
+71 Last Updated

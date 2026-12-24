@@ -1,0 +1,69 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-welcome	2026-12-22 05:44:43.098144122 -0500
++++ b/everyday/rootfs/usr/local/bin/ment2k-welcome	2026-12-22 09:59:47.749153147 -0500
+@@ -18,7 +18,19 @@
+ import shutil
+ import sys
+ 
+-import gi
++CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "ment2k", "welcome.conf")
++
++
++def load_show():
++    cp = configparser.ConfigParser()
++    cp.read(CONF)
++    return cp.getboolean("welcome", "show", fallback=True)
++
++
++if __name__ == "__main__" and "--startup" in sys.argv and not load_show():
++    sys.exit(0)            # "Show this screen at startup." is off: leave before GTK is loaded
++
++import gi  # noqa: E402
+ 
+ gi.require_version("Gtk", "3.0")
+ gi.require_version("Gdk", "3.0")
+@@ -27,7 +39,6 @@
+ import cairo  # noqa: E402
+ 
+ SHARE = os.environ.get("MENT2K_WELCOME_SHARE", "/usr/share/ment2k/welcome")
+-CONF = os.path.join(GLib.get_user_config_dir(), "ment2k", "welcome.conf")
+ 
+ CW, CH = 476, 322          # client size (Win2K)
+ BANNER_H = 93
+@@ -66,12 +77,6 @@
+ TIP_SECONDS = 6
+ 
+ 
+-def load_show():
+-    cp = configparser.ConfigParser()
+-    cp.read(CONF)
+-    return cp.getboolean("welcome", "show", fallback=True)
+-
+-
+ def save_show(show):
+     os.makedirs(os.path.dirname(CONF), exist_ok=True)
+     cp = configparser.ConfigParser()
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/session-setup	2026-12-22 01:50:27.574098483 -0500
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/session-setup	2026-12-22 09:59:47.749511038 -0500
+@@ -4,7 +4,6 @@
+ System Properties (Win2K: right-click My Computer > Properties).  xfdesktop shows Thunar's
+ custom actions on desktop icons."""
+ import os
+-import xml.etree.ElementTree as ET
+ 
+ CFG = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
+ dst = os.path.join(CFG, 'Thunar', 'uca.xml')
+@@ -13,6 +12,14 @@
+     ('ment2k-mycomputer-properties', 'Properties', 'ment2k-cpl system', 'My Computer.desktop',
+      'computer', 'Displays system properties (Windows 2000: My Computer > Properties)', 'other-files'),
+ ]
++try:                                       # every login but the first: done before XML is loaded
++    with open(dst, encoding='utf-8') as f:
++        text = f.read()
++    if all('<unique-id>%s</unique-id>' % a[0] in text for a in ACTIONS):
++        raise SystemExit(0)
++except (OSError, UnicodeDecodeError):
++    pass
++import xml.etree.ElementTree as ET         # noqa: E402
+ src = dst
+ if not os.path.exists(src):
+     dirs = os.environ.get('XDG_CONFIG_DIRS', '/etc/xdg/xdg-xubuntu:/etc/xdg').split(':')

@@ -1,0 +1,13 @@
+DIALOG 0,0 252x202 style=80c800c0 title='Alarm Actions' font=MS Shell Dlg 8
+  BUTTON             id=1608     7,   7  238x40   style=50000007 ex=00000000 'Notification'
+  BUTTON             id=1603    14,  18  224x10   style=50010003 ex=00000000 '&Sound alarm'
+  BUTTON             id=1605    14,  31   69x10   style=50010003 ex=00000000 '&Display message'
+  BUTTON             id=1609     7,  52  238x68   style=50000007 ex=00000000 'Power level'
+  BUTTON             id=1600    14,  63  224x10   style=50010003 ex=00000000 'When the &alarm goes off, the computer will:'
+  COMBOBOX           id=1601    26,  75  212x80   style=50210003 ex=00000000 ''
+  BUTTON             id=1602    14,  97  224x18   style=50012403 ex=00000000 '&Force standby or shutdown even if a program stops responding.'
+  BUTTON             id=1610     7, 126  238x48   style=50000007 ex=00000000 'Run a program'
+  BUTTON             id=1611    14, 138  224x10   style=50010003 ex=00000000 'When the alarm occurs, &run this program:'
+  BUTTON             id=1612    26, 151   87x14   style=50010000 ex=00000000 'Configure &program'
+  BUTTON             id=1      141, 182   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 182   50x14   style=50010000 ex=00000000 'Cancel'

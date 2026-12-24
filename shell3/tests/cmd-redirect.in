@@ -1,0 +1,27 @@
+cd %USERPROFILE%
+echo one > C:\WINNT\Temp\r1.txt
+echo two > %TEMP%\r2.txt
+echo 2b>>%temp%\r2.txt
+echo three > "%USERPROFILE%\My Documents\r3.txt"
+echo four > sub4.txt
+echo five >nul
+dir foo_missing >nul 2>nul
+dir foo_missing > NUL 2>&1
+type C:\WINNT\Temp\r1.txt
+type %TEMP%\r2.txt
+find "three" < "%USERPROFILE%\My Documents\r3.txt"
+echo x > C:\nowhere\x.txt
+echo x > C:\WINNT\system32\x.txt
+sort < missing.txt
+type nul > empty.txt
+copy sub4.txt nul
+md sd & echo six > sd\six.txt
+type sd\six.txt
+echo a > b.txt & type b.txt
+echo D > D:\d1.txt
+type D:\d1.txt
+ver > "a b.txt"
+dir /b
+del /q sub4.txt b.txt empty.txt "a b.txt" sd\six.txt %TEMP%\r2.txt C:\WINNT\Temp\r1.txt
+del /q "%USERPROFILE%\My Documents\r3.txt" d.txt nosuch 2>nul
+rd sd

@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Windows Explorer
+GenericName=Windows Explorer
+Comment=Displays the files and folders on your computer
+Icon=system-file-manager
+Exec=ment2k-explorer %U
+Terminal=false
+StartupNotify=true
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;x-scheme-handler/trash;x-scheme-handler/computer;x-scheme-handler/network;
+DBusActivatable=false
+Actions=MyComputer;MyDocuments;RecycleBin;
+
+[Desktop Action MyComputer]
+Name=My Computer
+Exec=ment2k-explorer mycomputer
+
+[Desktop Action MyDocuments]
+Name=My Documents
+Exec=ment2k-explorer mydocs
+
+[Desktop Action RecycleBin]
+Name=Recycle Bin
+Exec=ment2k-explorer recycle

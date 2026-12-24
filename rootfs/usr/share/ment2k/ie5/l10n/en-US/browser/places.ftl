@@ -1,0 +1,25 @@
+# Paneless 2000: Internet Explorer calls them Favorites
+places-bookmarks-search =
+  .placeholder = Search favorites
+places-search-bookmarks =
+    .placeholder = Search Favorites
+places-library3 =
+  .title = Organize Favorites
+places-add-bookmark =
+  .label = Add Favorite…
+  .accesskey = v
+places-edit-bookmark =
+  .label = Edit Favorite…
+  .accesskey = E
+places-open-all-bookmarks =
+  .label = Open All Favorites
+  .accesskey = O
+places-manage-bookmarks =
+  .label = Organize Favorites…
+  .accesskey = M
+places-import-bookmarks-from-html =
+  .label = Import Favorites from HTML…
+  .accesskey = I
+places-export-bookmarks-to-html =
+  .label = Export Favorites to HTML…
+  .accesskey = E

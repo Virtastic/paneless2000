@@ -1,0 +1,1377 @@
+2102	The workstation driver is not installed.\n
+2103	The server could not be located.\n
+2104	An internal error occurred.  The network cannot access a shared memory segment.\n
+2105	A network resource shortage occurred .\n
+2106	This operation is not supported on workstations.\n
+2107	The device is not connected.\n
+2114	The Server service is not started.\n
+2115	The queue is empty.\n
+2116	The device or directory does not exist.\n
+2117	The operation is invalid on a redirected resource.\n
+2118	The name has already been shared.\n
+2119	The server is currently out of the requested resource.\n
+2121	Requested addition of items exceeds the maximum allowed.\n
+2122	The Peer service supports only two simultaneous users.\n
+2123	The API return buffer is too small.\n
+2127	A remote API error occurred.\n
+2131	An error occurred when opening or reading the configuration file.\n
+2136	A general network error occurred.\n
+2137	The Workstation service is in an inconsistent state. Restart the computer before restarting the Workstation service.\n
+2138	The Workstation service has not been started.\n
+2139	The requested information is not available.\n
+2140	An internal Windows 2000 error occurred.\n
+2141	The server is not configured for transactions.\n
+2142	The requested API is not supported on the remote server.\n
+2143	The event name is invalid.\n
+2144	The computer name already exists on the network. Change it and restart the computer.\n
+2146	The specified component could not be found in the configuration information.\n
+2147	The specified parameter could not be found in the configuration information.\n
+2149	A line in the configuration file is too long.\n
+2150	The printer does not exist.\n
+2151	The print job does not exist.\n
+2152	The printer destination cannot be found.\n
+2153	The printer destination already exists.\n
+2154	The printer queue already exists.\n
+2155	No more printers can be added.\n
+2156	No more print jobs can be added.\n
+2157	No more printer destinations can be added.\n
+2158	This printer destination is idle and cannot accept control operations.\n
+2159	This printer destination request contains an invalid control function.\n
+2160	The print processor is not responding.\n
+2161	The spooler is not running.\n
+2162	This operation cannot be performed on the print destination in its current state.\n
+2163	This operation cannot be performed on the printer queue in its current state.\n
+2164	This operation cannot be performed on the print job in its current state.\n
+2165	A spooler memory allocation failure occurred.\n
+2166	The device driver does not exist.\n
+2167	The data type is not supported by the print processor.\n
+2168	The print processor is not installed.\n
+2180	The service database is locked.\n
+2181	The service table is full.\n
+2182	The requested service has already been started.\n
+2183	The service does not respond to control actions.\n
+2184	The service has not been started.\n
+2185	The service name is invalid.\n
+2186	The service is not responding to the control function.\n
+2187	The service control is busy.\n
+2188	The configuration file contains an invalid service program name.\n
+2189	The service could not be controlled in its present state.\n
+2190	The service ended abnormally.\n
+2191	The requested pause or stop is not valid for this service.\n
+2192	The service control dispatcher could not find the service name in the dispatch table.\n
+2193	The service control dispatcher pipe read failed.\n
+2194	A thread for the new service could not be created.\n
+2200	This workstation is already logged on to the local-area network.\n
+2201	The workstation is not logged on to the local-area network.\n
+2202	The user name or group name parameter is invalid.\n
+2203	The password parameter is invalid.\n
+2204	The logon processor did not add the message alias.\n
+2205	The logon processor did not add the message alias.\n
+2206	The logoff processor did not delete the message alias.\n
+2207	The logoff processor did not delete the message alias.\n
+2209	Network logons are paused.\n
+2210	A centralized logon-server conflict occurred.\n
+2211	The server is configured without a valid user path.\n
+2212	An error occurred while loading or running the logon script.\n
+2214	The logon server was not specified.  Your computer will be logged on as STANDALONE.\n
+2215	The logon server could not be found.\n
+2216	There is already a logon domain for this computer.\n
+2217	The logon server could not validate the logon.\n
+2219	The security database could not be found.\n
+2220	The group name could not be found.\n
+2221	The user name could not be found.\n
+2222	The resource name could not be found.\n
+2223	The group already exists.\n
+2224	The account already exists.\n
+2225	The resource permission list already exists.\n
+2226	This operation is only allowed on the primary domain controller of the domain.\n
+2227	The security database has not been started.\n
+2228	There are too many names in the user accounts database.\n
+2229	A disk I/O failure occurred.\n
+2230	The limit of 64 entries per resource was exceeded.\n
+2231	Deleting a user with a session is not allowed.\n
+2232	The parent directory could not be located.\n
+2233	Unable to add to the security database session cache segment.\n
+2234	This operation is not allowed on this special group.\n
+2235	This user is not cached in user accounts database session cache.\n
+2236	The user already belongs to this group.\n
+2237	The user does not belong to this group.\n
+2238	This user account is undefined.\n
+2239	This user account has expired.\n
+2240	The user is not allowed to log on from this workstation.\n
+2241	The user is not allowed to log on at this time.\n
+2242	The password of this user has expired.\n
+2243	The password of this user cannot change.\n
+2244	This password cannot be used now.\n
+2245	The password does not meet the password policy requirements. Check the minimum password length, password complexity and password history requirements.\n
+2246	The password of this user is too recent to change.\n
+2247	The security database is corrupted.\n
+2248	No updates are necessary to this replicant network/local security database.\n
+2249	This replicant database is outdated; synchronization is required.\n
+2250	The network connection could not be found.\n
+2251	This asg_type is invalid.\n
+2252	This device is currently being shared.\n
+2270	The computer name could not be added as a message alias.  The name may already exist on the network.\n
+2271	The Messenger service is already started.\n
+2272	The Messenger service failed to start.\n
+2273	The message alias could not be found on the network.\n
+2274	This message alias has already been forwarded.\n
+2275	This message alias has been added but is still forwarded.\n
+2276	This message alias already exists locally.\n
+2277	The maximum number of added message aliases has been exceeded.\n
+2278	The computer name could not be deleted.\n
+2279	Messages cannot be forwarded back to the same workstation.\n
+2280	An error occurred in the domain message processor.\n
+2281	The message was sent, but the recipient has paused the Messenger service.\n
+2282	The message was sent but not received.\n
+2283	The message alias is currently in use. Try again later.\n
+2284	The Messenger service has not been started.\n
+2285	The name is not on the local computer.\n
+2286	The forwarded message alias could not be found on the network.\n
+2287	The message alias table on the remote station is full.\n
+2288	Messages for this alias are not currently being forwarded.\n
+2289	The broadcast message was truncated.\n
+2294	This is an invalid device name.\n
+2295	A write fault occurred.\n
+2297	A duplicate message alias exists on the network.\n
+2298	This message alias will be deleted later.\n
+2299	The message alias was not successfully deleted from all networks.\n
+2300	This operation is not supported on computers with multiple networks.\n
+2310	This shared resource does not exist.\n
+2311	This device is not shared.\n
+2312	A session does not exist with that computer name.\n
+2314	There is not an open file with that identification number.\n
+2315	A failure occurred when executing a remote administration command.\n
+2316	A failure occurred when opening a remote temporary file.\n
+2317	The data returned from a remote administration command has been truncated to 64K.\n
+2318	This device cannot be shared as both a spooled and a non-spooled resource.\n
+2319	The information in the list of servers may be incorrect.\n
+2320	The computer is not active in this domain.\n
+2321	The share must be removed from the Distributed File System before it can be deleted.\n
+2331	The operation is invalid for this device.\n
+2332	This device cannot be shared.\n
+2333	This device was not open.\n
+2334	This device name list is invalid.\n
+2335	The queue priority is invalid.\n
+2337	There are no shared communication devices.\n
+2338	The queue you specified does not exist.\n
+2340	This list of devices is invalid.\n
+2341	The requested device is invalid.\n
+2342	This device is already in use by the spooler.\n
+2343	This device is already in use as a communication device.\n
+2351	This computer name is invalid.\n
+2354	The string and prefix specified are too long.\n
+2356	This path component is invalid.\n
+2357	Could not determine the type of input.\n
+2362	The buffer for types is not big enough.\n
+2370	Profile files cannot exceed 64K.\n
+2371	The start offset is out of range.\n
+2372	The system cannot delete current connections to network resources.\n
+2373	The system was unable to parse the command line in this file.\n
+2374	An error occurred while loading the profile file.\n
+2375	Errors occurred while saving the profile file.  The profile was partially saved.\n
+2377	Log file %1 is full.\n
+2378	This log file has changed between reads.\n
+2379	Log file %1 is corrupt.\n
+2380	The source path cannot be a directory.\n
+2381	The source path is illegal.\n
+2382	The destination path is illegal.\n
+2383	The source and destination paths are on different servers.\n
+2385	The Run server you requested is paused.\n
+2389	An error occurred when communicating with a Run server.\n
+2391	An error occurred when starting a background process.\n
+2392	The shared resource you are connected to could not be found.\n
+2400	The LAN adapter number is invalid.\n
+2401	There are open files on the connection.\n
+2402	Active connections still exist.\n
+2403	This share name or password is invalid.\n
+2404	The device is being accessed by an active process.\n
+2405	The drive letter is in use locally.\n
+2430	The specified client is already registered for the specified event.\n
+2431	The alert table is full.\n
+2432	An invalid or nonexistent alert name was raised.\n
+2433	The alert recipient is invalid.\n
+2434	A user's session with this server has been deleted\nbecause the user's logon hours are no longer valid.\n
+2440	The log file does not contain the requested record number.\n
+2450	The user accounts database is not configured correctly.\n
+2451	This operation is not permitted when the Netlogon service is running.\n
+2452	This operation is not allowed on the last administrative account.\n
+2453	Could not find domain controller for this domain.\n
+2454	Could not set logon information for this user.\n
+2455	The Netlogon service has not been started.\n
+2456	Unable to add to the user accounts database.\n
+2457	This server's clock is not synchronized with the primary domain controller's clock.\n
+2458	A password mismatch has been detected.\n
+2460	The server identification does not specify a valid server.\n
+2461	The session identification does not specify a valid session.\n
+2462	The connection identification does not specify a valid connection.\n
+2463	There is no space for another entry in the table of available servers.\n
+2464	The server has reached the maximum number of sessions it supports.\n
+2465	The server has reached the maximum number of connections it supports.\n
+2466	The server cannot open more files because it has reached its maximum number.\n
+2467	There are no alternate servers registered on this server.\n
+2470	Try down-level (remote admin protocol) version of API instead.\n
+2480	The UPS driver could not be accessed by the UPS service.\n
+2481	The UPS service is not configured correctly.\n
+2482	The UPS service could not access the specified Comm Port.\n
+2483	The UPS indicated a line fail or low battery situation. Service not started.\n
+2484	The UPS service failed to perform a system shut down.\n
+2500	The program below returned an MS-DOS error code:\n
+2501	The program below needs more memory:\n
+2502	The program below called an unsupported MS-DOS function:\n
+2503	The workstation failed to boot.\n
+2504	The file below is corrupt.\n
+2505	No loader is specified in the boot-block definition file.\n
+2506	NetBIOS returned an error: The NCB and SMB are dumped above.\n
+2507	A disk I/O error occurred.\n
+2508	Image parameter substitution failed.\n
+2509	Too many image parameters cross disk sector boundaries.\n
+2510	The image was not generated from an MS-DOS diskette formatted with /S.\n
+2511	Remote boot will be restarted later.\n
+2512	The call to the Remoteboot server failed.\n
+2513	Cannot connect to the Remoteboot server.\n
+2514	Cannot open image file on the Remoteboot server.\n
+2515	Connecting to the Remoteboot server...\n
+2516	Connecting to the Remoteboot server...\n
+2517	Remote boot service was stopped; check the error log for the cause of the problem.\n
+2518	Remote boot startup failed; check the error log for the cause of the problem.\n
+2519	A second connection to a Remoteboot resource is not allowed.\n
+2550	The browser service was configured with MaintainServerList=No.\n
+2610	Service failed to start since none of the network adapters started with this service.\n
+2611	Service failed to start due to bad startup information in the registry.\n
+2612	Service failed to start because its database is absent or corrupt.\n
+2613	Service failed to start because RPLFILES share is absent.\n
+2614	Service failed to start because RPLUSER group is absent.\n
+2615	Cannot enumerate service records.\n
+2616	Workstation record information has been corrupted.\n
+2617	Workstation record was not found.\n
+2618	Workstation name is in use by some other workstation.\n
+2619	Profile record information has been corrupted.\n
+2620	Profile record was not found.\n
+2621	Profile name is in use by some other profile.\n
+2622	There are workstations using this profile.\n
+2623	Configuration record information has been corrupted.\n
+2624	Configuration record was not found.\n
+2625	Adapter id record information has been corrupted.\n
+2626	An internal service error has occurred.\n
+2627	Vendor id record information has been corrupted.\n
+2628	Boot block record information has been corrupted.\n
+2629	The user account for this workstation record is missing.\n
+2630	The RPLUSER local group could not be found.\n
+2631	Boot block record was not found.\n
+2632	Chosen profile is incompatible with this workstation.\n
+2633	Chosen network adapter id is in use by some other workstation.\n
+2634	There are profiles using this configuration.\n
+2635	There are workstations, profiles or configurations using this boot block.\n
+2636	Service failed to backup Remoteboot database.\n
+2637	Adapter record was not found.\n
+2638	Vendor record was not found.\n
+2639	Vendor name is in use by some other vendor record.\n
+2640	(boot name, vendor id) is in use by some other boot block record.\n
+2641	Configuration name is in use by some other configuration.\n
+2660	The internal database maintained by the Dfs service is corrupt\n
+2661	One of the records in the internal Dfs database is corrupt\n
+2662	There is no volume whose entry path matches the input Entry Path\n
+2663	A volume with the given name already exists\n
+2664	The server share specified is already shared in the Dfs\n
+2665	The indicated server share does not support the indicated Dfs volume\n
+2666	The operation is not valid on a non-leaf volume\n
+2667	The operation is not valid on a leaf volume\n
+2668	The operation is ambiguous because the volume has multiple servers\n
+2669	Unable to create a junction point\n
+2670	The server is not Dfs Aware\n
+2671	The specified rename target path is invalid\n
+2672	The specified Dfs volume is offline\n
+2673	The specified server is not a server for this volume\n
+2674	A cycle in the Dfs name was detected\n
+2675	The operation is not supported on a server-based Dfs\n
+2676	This volume is already supported by the specified server-share\n
+2677	Can't remove the last server-share supporting this volume\n
+2678	The operation is not supported for an Inter-Dfs volume\n
+2679	The internal state of the Dfs Service has become inconsistent\n
+2680	The Dfs Service has been installed on the specified server\n
+2681	The Dfs data being reconciled is identical\n
+2682	The Dfs root volume cannot be deleted - Uninstall Dfs if required\n
+2683	A child or parent directory of the share is already in a Dfs\n
+2690	Dfs internal error\n
+2691	This machine is already joined to a domain.\n
+2692	This machine is not currently joined to a domain.\n
+2693	This machine is a domain controller and cannot be unjoined from a domain.\n
+2694	The destination domain controller does not support creating machine accounts in OUs.\n
+2695	The specified workgroup name is invalid\n
+2696	The specified computer name is incompatible with the default language used on the domain controller.\n
+2697	The specified computer account could not be found.\n
+2999	This is the last error in NERR range.\n
+3000	Drive %1 is nearly full. %2 bytes are available.\nPlease warn users and delete unneeded files.\n
+3001	%1 errors were logged in the last %2 minutes.\nPlease review the server's error log.\n
+3002	%1 network errors occurred in the last %2 minutes.\nPlease review the server's error log.  The server and/or\nnetwork hardware may need service.\n
+3003	There were %1 bad password attempts in the last %2 minutes.\nPlease review the server's audit trail.\n
+3004	There were %1 access-denied errors in the last %2 minutes.\nPlease review the server's audit trail.\n
+3006	The error log is full.  No errors will be logged until\nthe file is cleared or the limit is raised.\n
+3007	The error log is 80%% full.\n
+3008	The audit log is full.  No audit entries will be logged\nuntil the file is cleared or the limit is raised.\n
+3009	The audit log is 80%% full.\n
+3010	An error occurred closing file %1.\nPlease check the file to make sure it is not corrupted.\n
+3011	The administrator has closed %1.\n
+3012	There were %1 access-denied errors in the last %2 minutes.\n
+3020	A power failure was detected at %1.  The server has been paused.\n
+3021	Power has been restored at %1.  The server is no longer paused.\n
+3022	The UPS service is starting shut down at %1 due to low battery.\n
+3023	There is a problem with a configuration of user specified\nshut down command file.  The UPS service started anyway.\n
+3025	A defective sector on drive %1 has been replaced (hotfixed).\nNo data was lost.  You should run CHKDSK soon to restore full\nperformance and replenish the volume's spare sector pool.\n\nThe hotfix occurred while processing a remote request.\n
+3026	A disk error occurred on the HPFS volume in drive %1.\nThe error occurred while processing a remote request.\n
+3027	The user accounts database (NET.ACC) is corrupted.  The local security\nsystem is replacing the corrupted NET.ACC with the backup\nmade on %1 at %2.\nAny updates made to the database after this time are lost.\n\n
+3028	The user accounts database (NET.ACC) is missing. The local\nsecurity system is restoring the backup database\nmade on %1 at %2.\nAny updates made to the database after this time are lost.\n\n
+3029	Local security could not be started because the user accounts database\n(NET.ACC) was missing or corrupted, and no usable backup\ndatabase was present.\n\nTHE SYSTEM IS NOT SECURE.\n\n
+3030	The server cannot export directory %1, to client %2.\nIt is exported from another server.\n
+3031	The replication server could not update directory %2 from the source\non %3 due to error %1.\n
+3032	Master %1 did not send an update notice for directory %2 at the expected\ntime.\n
+3033	User %1 has exceeded account limitation %2 on server %3.\n
+3034	The primary domain controller for domain %1 failed.\n
+3035	Failed to authenticate with %2, a Windows NT or Windows 2000 Domain Controller for\ndomain %1.\n
+3036	The replicator attempted to log on at %2 as %1 and failed.\n
+3037	@I *LOGON HOURS 
+3038	Replicator could not access %2\non %3 due to system error %1.\n
+3039	Replicator limit for files in a directory has been exceeded.\n
+3040	Replicator limit for tree depth has been exceeded.\n
+3041	The replicator cannot update directory %1. It has tree integrity\nand is the current directory for some process.\n
+3042	Network error %1 occurred.\n
+3045	System error %1 occurred.\n
+3046	Cannot log on. User is currently logged on and argument TRYUSER\nis set to NO.\n
+3047	IMPORT path %1 cannot be found.\n
+3048	EXPORT path %1 cannot be found.\n
+3049	Replicated data has changed in directory %1.\n
+3050	Replicator failed to update signal file in directory %2 due to\n%1 system error.\n
+3051	The Registry or the information you just typed includes an illegal\nvalue for "%1".\n
+3052	The required parameter was not provided on the command\nline or in the configuration file.\n
+3053	LAN Manager does not recognize "%1" as a valid option.\n
+3054	A request for resource could not be satisfied.\n
+3055	A problem exists with the system configuration.\n
+3056	A system error has occurred.\n
+3057	An internal consistency error has occurred.\n
+3058	The configuration file or the command line has an ambiguous option.\n
+3059	The configuration file or the command line has a duplicate parameter.\n
+3060	The service did not respond to control and was stopped with\nthe DosKillProc function.\n
+3061	An error occurred when attempting to run the service program.\n
+3062	The sub-service failed to start.\n
+3063	There is a conflict in the value or use of these options: %1.\n
+3064	There is a problem with the file.\n
+3070	memory\n
+3071	disk space\n
+3072	thread\n
+3073	process\n
+3074	Security Failure. 
+3075	Bad or missing LAN Manager root directory.\n
+3076	The network software is not installed.\n
+3077	The server is not started.\n
+3078	The server cannot access the user accounts database (NET.ACC).\n
+3079	Incompatible files are installed in the LANMAN tree.\n
+3080	The LANMAN\\LOGS directory is invalid.\n
+3081	The domain specified could not be used.\n
+3082	The computer name is being used as a message alias on another computer.\n
+3083	The announcement of the server name failed.\n
+3084	The user accounts database is not configured correctly.\n
+3085	The server is not running with user-level security.\n
+3087	The workstation is not configured properly.\n
+3088	View your error log for details.\n
+3089	Unable to write to this file.\n
+3090	ADDPAK file is corrupted.  Delete LANMAN\\NETPROG\\ADDPAK.SER\nand reapply all ADDPAKs.\n
+3091	The LM386 server cannot be started because CACHE.EXE is not running.\n
+3092	There is no account for this computer in the security database.\n
+3093	This computer is not a member of the group SERVERS.\n
+3094	The group SERVERS is not present in the local security database.\n
+3095	This Windows NT computer is configured as a member of a workgroup, not as\na member of a domain. The Netlogon service does not need to run in this\nconfiguration.\n
+3096	The Windows NT domain controller for this domain could not be located.\n
+3097	This computer is configured to be the primary domain controller of its domain.\nHowever, the computer %1 is currently claiming to be the primary domain controller\nof the domain.\n
+3098	The service failed to authenticate with the primary domain controller.\n
+3099	There is a problem with the security database creation date or serial number.\n
+3100	The operation failed because a network software error occurred.\n
+3101	The system ran out of a resource controlled by the %1 option.\n
+3102	The service failed to obtain a long-term lock on the\nsegment for network control blocks (NCBs). The error code is the data.\n
+3103	The service failed to release the long-term lock on the\nsegment for network control blocks (NCBs). The error code is the data.\n
+3104	There was an error stopping service %1.\nThe error code from NetServiceControl is the data.\n
+3105	Initialization failed because of a system execution failure on\npath %1. The system error code is the data.\n
+3106	An unexpected network control block (NCB) was received. The NCB is the data.\n
+3107	The network is not started.\n
+3108	A DosDevIoctl or DosFsCtl to NETWKSTA.SYS failed.\nThe data shown is in this format:\nDWORD  approx CS:IP of call to ioctl or fsctl\nWORD   error code\nWORD   ioctl or fsctl number\n
+3109	Unable to create or open system semaphore %1.\nThe error code is the data.\n
+3110	Initialization failed because of an open/create error on the\nfile %1. The system error code is the data.\n
+3111	An unexpected NetBIOS error occurred.\nThe error code is the data.\n
+3112	An illegal server message block (SMB) was received.\nThe SMB is the data.\n
+3113	Initialization failed because the requested service %1\ncould not be started.\n
+3114	Some entries in the error log were lost because of a buffer\noverflow.\n
+3120	Initialization parameters controlling resource usage other\nthan net buffers are sized so that too much memory is needed.\n
+3121	The server cannot increase the size of a memory segment.\n
+3122	Initialization failed because account file %1 is either incorrect\nor not present.\n
+3123	Initialization failed because network %1 was not started.\n
+3124	The server failed to start. Either all three chdev\nparameters must be zero or all three must be nonzero.\n
+3125	A remote API request was halted due to the following\ninvalid description string: %1.\n
+3126	The network %1 ran out of network control blocks (NCBs).  You may need to increase NCBs\nfor this network.  The following information includes the\nnumber of NCBs submitted by the server when this error occurred:\n
+3127	The server cannot create the %1 mailslot needed to send\nthe ReleaseMemory alert message.  The error received is:\n
+3128	The server failed to register for the ReleaseMemory alert,\nwith recipient %1. The error code from\nNetAlertStart is the data.\n
+3129	The server cannot update the AT schedule file. The file\nis corrupted.\n
+3130	The server encountered an error when calling\nNetIMakeLMFileName. The error code is the data.\n
+3131	Initialization failed because of a system execution failure on\npath %1. There is not enough memory to start the process.\nThe system error code is the data.\n
+3132	Longterm lock of the server buffers failed.\nCheck swap disk's free space and restart the system to start the server.\n
+3140	The service has stopped due to repeated consecutive\noccurrences of a network control block (NCB) error.  The last bad NCB follows\nin raw data.\n
+3141	The Message server has stopped due to a lock on the\nMessage server shared data segment.\n
+3150	A file system error occurred while opening or writing to the\nsystem message log file %1. Message logging has been\nswitched off due to the error. The error code is the data.\n
+3151	Unable to display message POPUP due to system VIO call error.\nThe error code is the data.\n
+3152	An illegal server message block (SMB) was received.  The SMB is the data.\n
+3160	The workstation information segment is bigger than 64K.\nThe size follows, in DWORD format:\n
+3161	The workstation was unable to get the name-number of the computer.\n
+3162	The workstation could not initialize the Async NetBIOS Thread.\nThe error code is the data.\n
+3163	The workstation could not open the initial shared segment.\nThe error code is the data.\n
+3164	The workstation host table is full.\n
+3165	A bad mailslot server message block (SMB) was received.  The SMB is the data.\n
+3166	The workstation encountered an error while trying to start the user accounts database.\nThe error code is the data.\n
+3167	The workstation encountered an error while responding to an SSI revalidation request.\nThe function code and the error codes are the data.\n
+3170	The Alerter service had a problem creating the list of\nalert recipients.  The error code is %1.\n
+3171	There was an error expanding %1 as a group name. Try\nsplitting the group into two or more smaller groups.\n
+3172	There was an error sending %2 the alert message -\n(\n%3 )\nThe error code is %1.\n
+3173	There was an error in creating or reading the alerter mailslot.\nThe error code is %1.\n
+3174	The server could not read the AT schedule file.\n
+3175	The server found an invalid AT schedule record.\n
+3176	The server could not find an AT schedule file so it created one.\n
+3177	The server could not access the %1 network with NetBiosOpen.\n
+3178	The AT command processor could not run %1.\n
+3180	WARNING:  Because of a lazy-write error, drive %1 now\ncontains some corrupted data.  The cache is stopped.\n
+3181	A defective sector on drive %1 has been replaced (hotfixed).\nNo data was lost.  You should run CHKDSK soon to restore full\nperformance and replenish the volume's spare sector pool.\n\nThe hotfix occurred while processing a remote request.\n
+3182	A disk error occurred on the HPFS volume in drive %1.\nThe error occurred while processing a remote request.\n
+3183	The user accounts database (NET.ACC) is corrupted.  The local security\nsystem is replacing the corrupted NET.ACC with the backup\nmade at %1.\nAny updates made to the database after this time are lost.\n\n
+3184	The user accounts database (NET.ACC) is missing.  The local\nsecurity system is restoring the backup database\nmade at %1.\nAny updates made to the database made after this time are lost.\n\n
+3185	Local security could not be started because the user accounts database\n(NET.ACC) was missing or corrupted, and no usable backup\ndatabase was present.\n\nTHE SYSTEM IS NOT SECURE.\n
+3186	Local security could not be started because an error\noccurred during initialization. The error code returned is %1.\n\nTHE SYSTEM IS NOT SECURE.\n\n
+3190	A NetWksta internal error has occurred:\n%1\n
+3191	The redirector is out of a resource: %1.\n
+3192	A server message block (SMB) error occurred on the connection to %1.\nThe SMB header is the data.\n
+3193	A virtual circuit error occurred on the session to %1.\nThe network control block (NCB) command and return code is the data.\n
+3194	Hanging up a stuck session to %1.\n
+3195	A network control block (NCB) error occurred (%1).\nThe NCB is the data.\n
+3196	A write operation to %1 failed.\nData may have been lost.\n
+3197	Reset of driver %1 failed to complete the network control block (NCB).\nThe NCB is the data.\n
+3198	The amount of resource %1 requested was more\nthan the maximum. The maximum amount was allocated.\n
+3204	The server could not create a thread.\nThe THREADS parameter in the CONFIG.SYS file should be increased.\n
+3205	The server could not close %1.\nThe file is probably corrupted.\n
+3206	The replicator cannot update directory %1. It has tree integrity\nand is the current directory for some process.\n
+3207	The server cannot export directory %1 to client %2.\nIt is exported from another server.\n
+3208	The replication server could not update directory %2 from the source\non %3 due to error %1.\n
+3209	Master %1 did not send an update notice for directory %2 at the expected\ntime.\n
+3210	Failed to authenticate with %2, a Windows NT or Windows 2000 domain controller for domain %1.\n
+3211	The replicator attempted to log on at %2 as %1 and failed.\n
+3212	Network error %1 occurred.\n
+3213	Replicator limit for files in a directory has been exceeded.\n
+3214	Replicator limit for tree depth has been exceeded.\n
+3215	Unrecognized message received in mailslot.\n
+3216	System error %1 occurred.\n
+3217	Cannot log on. User is currently logged on and argument TRYUSER\nis set to NO.\n
+3218	IMPORT path %1 cannot be found.\n
+3219	EXPORT path %1 cannot be found.\n
+3220	Replicator failed to update signal file in directory %2 due to\n%1 system error.\n
+3221	Disk Fault Tolerance Error\n\n%1\n
+3222	Replicator could not access %2\non %3 due to system error %1.\n
+3223	The primary domain controller for domain %1 has apparently failed.\n
+3224	Changing machine account password for account %1 failed with\nthe following error: %n%2\n
+3225	An error occurred while updating the logon or logoff information for %1.\n
+3226	An error occurred while synchronizing with primary domain controller %1\n
+3227	The session setup to the Windows NT or Windows 2000 Domain Controller %1 for the domain %2\nfailed because %1 does not support signing or sealing the Netlogon\nsession.\n\nEither upgrade the Domain controller or set the RequireSignOrSeal\nregistry entry on this machine to 0.\n
+3230	A power failure was detected at the server.\n
+3231	The UPS service performed server shut down.\n
+3232	The UPS service did not complete execution of the\nuser specified shut down command file.\n
+3233	The UPS driver could not be opened.  The error code is\nthe data.\n
+3234	Power has been restored.\n
+3235	There is a problem with a configuration of user specified\nshut down command file.\n
+3236	The UPS service failed to execute a user specified shutdown\ncommand file %1.  The error code is the data.\n
+3250	Initialization failed because of an invalid or missing\nparameter in the configuration file %1.\n
+3251	Initialization failed because of an invalid line in the\nconfiguration file %1. The invalid line is the data.\n
+3252	Initialization failed because of an error in the configuration\nfile %1.\n
+3253	The file %1 has been changed after initialization.\nThe boot-block loading was temporarily terminated.\n
+3254	The files do not fit to the boot-block configuration\nfile %1. Change the BASE and ORG definitions or the order\nof the files.\n
+3255	Initialization failed because the dynamic-link\nlibrary %1 returned an incorrect version number.\n
+3256	There was an unrecoverable error in the dynamic-\nlink library of the service.\n
+3257	The system returned an unexpected error code.\nThe error code is the data.\n
+3258	The fault-tolerance error log file, LANROOT\\LOGS\\FT.LOG,\nis more than 64K.\n
+3259	The fault-tolerance error-log file, LANROOT\\LOGS\\FT.LOG, had the\nupdate in progress bit set upon opening, which means that the\nsystem crashed while working on the error log.\n
+3299	%1 %2 %3 %4 %5 %6 %7 %8 %9.\n
+3301	Remote IPC 
+3302	Remote Admin 
+3303	Logon server share 
+3304	A network error occurred. 
+3400	There is not enough memory to start the Workstation service.\n
+3401	An error occurred when reading the NETWORKS entry in the LANMAN.INI file.\n
+3402	This is an invalid argument: %1.\n
+3403	The %1 NETWORKS entry in the LANMAN.INI file has a\nsyntax error and will be ignored.\n
+3404	There are too many NETWORKS entries in the LANMAN.INI file.\n
+3406	An error occurred when opening network\ndevice driver %1 = %2.\n
+3407	Device driver %1 sent a bad BiosLinkage response.\n
+3408	The program cannot be used with this operating system.\n
+3409	The redirector is already installed.\n
+3410	Installing NETWKSTA.SYS Version %1.%2.%3  (%4)\n\n
+3411	There was an error installing NETWKSTA.SYS.\n\nPress ENTER to continue.\n
+3412	Resolver linkage problem.\n
+3413	Your logon time at %1 ends at %2.\nPlease clean up and log off.\n
+3414	You will be automatically disconnected at %1.\n
+3415	Your logon time at %1 has ended.\n
+3416	Your logon time at %1 ended at %2.\n
+3417	WARNING: You have until %1 to logoff. If you\nhave not logged off at this time, your session will be\ndisconnected, and any open files or devices you\nhave open may lose data.\n
+3418	WARNING: You must log off at %1 now.  You have\ntwo minutes to log off, or you will be disconnected.\n
+3419	You have open files or devices, and a forced\ndisconnection may cause you to lose data.\n
+3420	Default Share for Internal Use 
+3421	Messenger Service 
+3500	The command completed successfully.\n
+3501	You used an invalid option.\n
+3502	System error %1 has occurred.\n
+3503	The command contains an invalid number of arguments.\n
+3504	The command completed with one or more errors.\n
+3505	You used an option with an invalid value.\n
+3506	The option %1 is unknown.\n
+3507	Option %1 is ambiguous.\n
+3510	A command was used with conflicting switches.\n
+3511	Could not find subprogram %1.\n
+3512	The software requires a newer version of the operating\nsystem.\n
+3513	More data is available than can be returned by Windows 2000.\n
+3514	More help is available by typing NET HELPMSG %1.\n
+3515	This command can be used only on a Windows 2000 Domain Controller.\n
+3516	This command cannot be used on a Windows 2000 Domain Controller.\n
+3520	These Windows 2000 services are started:\n
+3521	The %1 service is not started.\n
+3522	The %1 service is starting
+3523	The %1 service could not be started.\n
+3524	The %1 service was started successfully.\n
+3525	Stopping the Workstation service also stops the Server service.\n
+3526	The workstation has open files.\n
+3527	The %1 service is stopping
+3528	The %1 service could not be stopped.\n
+3529	The %1 service was stopped successfully.\n
+3530	The following services are dependent on the %1 service.\nStopping the %1 service will also stop these services.\n
+3533	The service is starting or stopping.  Please try again later.\n
+3534	The service did not report an error.\n
+3535	An error occurred controlling the device.\n
+3536	The %1 service was continued successfully.\n
+3537	The %1 service was paused successfully.\n
+3538	The %1 service failed to resume.\n
+3539	The %1 service failed to pause.\n
+3540	The %1 service continue is pending
+3541	The %1 service pause is pending
+3542	%1 was continued successfully.\n
+3543	%1 was paused successfully.\n
+3544	The %1 service has been started by another process and is pending.
+3547	A service specific error occurred: %1.\n
+3660	These workstations have sessions on this server:\n
+3661	These workstations have sessions with open files on this server:\n
+3666	The message alias is forwarded.\n
+3670	You have these remote connections:\n
+3671	Continuing will cancel the connections.\n
+3675	The session from %1 has open files.\n
+3676	New connections will be remembered.\n
+3677	New connections will not be remembered.\n
+3678	An error occured while saving your profile. The state of your remembered connections has not changed.\n
+3679	An error occured while reading your profile.\n
+3680	An error occurred while restoring the connection to %1.\n
+3682	No network services are started.\n
+3683	There are no entries in the list.\n
+3688	Users have open files on %1.  Continuing the operation will force the files closed.\n
+3689	The Workstation service is already running. Windows 2000 will ignore command options for the workstation.\n
+3691	There are open files and/or incomplete directory searches pending on the connection to %1.\n
+3693	The request will be processed at a domain controller for domain %1.\n
+3694	The shared queue cannot be deleted while a print job is being spooled to the queue.\n
+3695	%1 has a remembered connection to %2.\n
+3710	An error occurred while opening the Help file.\n
+3711	The Help file is empty.\n
+3712	The Help file is corrupted.\n
+3713	Could not find a domain controller for domain %1.\n
+3714	This operation is privileged on systems with earlier\nversions of the software.\n
+3716	The device type is unknown.\n
+3717	The log file has been corrupted.\n
+3718	Program filenames must end with .EXE.\n
+3719	A matching share could not be found so nothing was deleted.\n
+3720	A bad value is in the units-per-week field of the user record.\n
+3721	The password is invalid for %1.\n
+3722	An error occurred while sending a message to %1.\n
+3723	The password or user name is invalid for %1.\n
+3725	An error occurred when the share was deleted.\n
+3726	The user name is invalid.\n
+3727	The password is invalid.\n
+3728	The passwords do not match.\n
+3729	Your persistent connections were not all restored.\n
+3730	This is not a valid computer name or domain name.\n
+3732	Default permissions cannot be set for that resource.\n
+3734	A valid password was not entered.\n
+3735	A valid name was not entered.\n
+3736	The resource named cannot be shared.\n
+3737	The permissions string contains invalid permissions.\n
+3738	You can only perform this operation on printers and communication devices.\n
+3742	%1 is an invalid user or group name.\n
+3743	The server is not configured for remote administration.\n
+3752	No users have sessions with this server.\n
+3753	User %1 is not a member of group %2.\n
+3754	User %1 is already a member of group %2.\n
+3755	There is no such user: %1.\n
+3756	This is an invalid response.\n
+3757	No valid response was provided.\n
+3758	The destination list provided does not match the destination list of the printer queue.\n
+3759	Your password cannot be changed until %1.\n
+3760	%1 is not a recognized day of the week.\n
+3761	The time range specified ends before it starts.\n
+3762	%1 is not a recognized hour.\n
+3763	%1 is not a valid specification for minutes.\n
+3764	Time supplied is not exactly on the hour.\n
+3765	12 and 24 hour time formats may not be mixed.\n
+3766	%1 is not a valid 12-hour suffix.\n
+3767	An illegal date format has been supplied.\n
+3768	An illegal day range has been supplied.\n
+3769	An illegal time range has been supplied.\n
+3770	Arguments to NET USER are invalid. Check the minimum password\nlength and/or arguments supplied.\n
+3771	The value for ENABLESCRIPT must be YES.\n
+3773	An illegal country code has been supplied.\n
+3774	The user was successfully created but could not be added\nto the USERS local group.\n
+3775	The user context supplied is invalid.\n
+3776	The dynamic-link library %1 could not be loaded, or an error\noccurred while trying to use it.\n
+3777	Sending files is no longer supported.\n
+3778	You may not specify paths for ADMIN$ and IPC$ shares.\n
+3779	User or group %1 is already a member of local group %2.\n
+3780	There is no such user or group: %1.\n
+3781	There is no such computer: %1.\n
+3782	The computer %1 already exists.\n
+3783	There is no such global user or group: %1.\n
+3784	Only disk shares can be marked as cacheable\n
+3790	The system could not find message: %1.\n
+3802	This schedule date is invalid.\n
+3803	The LANMAN root directory is unavailable.\n
+3804	The SCHED.LOG file could not be opened.\n
+3805	The Server service has not been started.\n
+3806	The AT job ID does not exist.\n
+3807	The AT schedule file is corrupted.\n
+3808	The delete failed due to a problem with the AT schedule file.\n
+3809	The command line cannot exceed 259 characters.\n
+3810	The AT schedule file could not be updated because the disk is full.\n
+3812	The AT schedule file is invalid.  Please delete the file and create a new one.\n
+3813	The AT schedule file was deleted.\n
+3814	The syntax of this command is:\n\nAT [id] [/DELETE]\nAT time [/EVERY:date | /NEXT:date] command\n\nThe AT command schedules a program command to run at a\nlater date and time on a server.  It also displays the\nlist of programs and commands scheduled to be run.\n\nYou can specify the date as M,T,W,Th,F,Sa,Su or 1-31\nfor the day of the month.\n\nYou can specify the time in the 24 hour HH:MM format.\n
+3815	The AT command has timed-out.\nPlease try again later.\n
+3816	The minimum password age for user accounts cannot be greater\nthan the maximum password age.\n
+3817	You have specified a value that is incompatible\nwith servers with down-level software. Please specify a lower value.\n
+3870	%1 is not a valid computer name.\n
+3871	%1 is not a valid Windows 2000 network message number.\n
+3900	Message from %1 to %2 on %3\n
+3901	****\n
+3902	**** unexpected end of message ****\n
+3905	Press ESC to exit\n
+3906	...\n
+3910	Current time at %1 is %2\n
+3911	The current local clock is %1\nDo you want to set the local computer's time to match the\ntime at %2? %3: 
+3912	Could not locate a time-server.\n
+3913	Could not find the domain controller for domain %1.\n
+3914	Local time (GMT%3) at %1 is %2\n
+3915	The user's home directory could not be determined.\n
+3916	The user's home directory has not been specified.\n
+3917	The name specified for the user's home directory (%1) is not a universal naming convention (UNC) name.\n
+3918	Drive %1 is now connected to %2. Your home directory is %3\\%4.\n
+3919	Drive %1 is now connected to %2.\n
+3920	There are no available drive letters left.\n
+3932	%1 is not a valid domain or workgroup name.\n
+3935	The current SNTP value is: %1\n
+3936	This computer is not currently configured to use a specific SNTP server.\n
+3937	This current autoconfigured SNTP value is: %1\n
+3951	You specified too many values for the %1 option.\n
+3952	You entered an invalid value for the %1 option.\n
+3953	The syntax is incorrect.\n
+3960	You specified an invalid file number.\n
+3961	You specified an invalid print job number.\n
+3963	The user or group account specified cannot be found.\n
+3965	The user was added but could not be enabled for File and Print\nServices for NetWare.\n
+3966	File and Print Services for NetWare is not installed.\n
+3967	Cannot set user properties for File and Print Services for NetWare.\n
+3968	Password for %1 is: %2\n
+3969	NetWare compatible logon\n
+4300	Yes
+4301	No
+4302	All
+4303	None
+4304	Always
+4305	Never
+4306	Unlimited
+4307	Sunday
+4308	Monday
+4309	Tuesday
+4310	Wednesday
+4311	Thursday
+4312	Friday
+4313	Saturday
+4314	Su
+4315	M
+4316	T
+4317	W
+4318	Th
+4319	F
+4320	S
+4321	Unknown
+4322	AM
+4323	A.M.
+4324	PM
+4325	P.M.
+4326	Server
+4327	Redirector
+4328	Application
+4329	Total
+4330	? %1 
+4331	K
+4332	(none)
+4333	Device
+4334	Remark
+4335	At
+4336	Queue
+4337	Queues
+4338	User name
+4339	Path
+4340	(Y/N) [Y]
+4341	(Y/N) [N]
+4342	Error
+4343	OK
+4344	Y
+4345	N
+4346	Any
+4347	A
+4348	P
+4349	(not found)
+4350	(unknown)
+4351	For help on %1 type NET HELP %1\n
+4354	Please type the password: 
+4357	Type the password for %1: 
+4358	Type a password for the user: 
+4359	Type the password for the shared resource: 
+4360	Type your password: 
+4361	Retype the password to confirm: 
+4362	Type the user's old password: 
+4363	Type the user's new password: 
+4364	Type your new password: 
+4365	Type the Replicator service password: 
+4366	Type your user name, or press ENTER if it is %1: 
+4367	Type the domain or server where you want to change a password, or\npress ENTER if it is for domain %1: %0.\n
+4368	Type your user name: 
+4369	Network statistics for \\\\%1\n
+4370	Printing options for %1\n
+4371	Communication-device queues accessing %1\n
+4372	Print job detail\n
+4373	Communication-device queues at \\\\%1\n
+4374	Printers at %1\n
+4375	Printers accessing %1\n
+4376	Print jobs at %1:\n
+4377	Shared resources at %1\n
+4378	The following running services can be controlled:\n
+4379	Statistics are available for the following running services:\n
+4380	User accounts for \\\\%1\n
+4381	The syntax of this command is:\n
+4382	The options of this command are:\n
+4383	Please enter the name of the Primary Domain Controller: 
+4384	The string you have entered is too long. The maximum\nis %1, please reenter. 
+4385	Sunday
+4386	Monday
+4387	Tuesday
+4388	Wednesday
+4389	Thursday
+4390	Friday
+4391	Saturday
+4392	Su
+4393	M
+4394	T
+4395	W
+4396	Th
+4397	F
+4398	S
+4399	Sa
+4400	Group Accounts for \\\\%1\n
+4401	Group name
+4402	Comment
+4403	Members\n
+4405	Aliases for \\\\%1\n
+4406	Alias name
+4407	Comment
+4408	Members\n
+4410	User Accounts for \\\\%1\n
+4411	User name
+4412	Full Name
+4413	Comment
+4414	User's comment
+4415	Parameters
+4416	Country code
+4417	Privilege level
+4418	Operator privileges
+4419	Account active
+4420	Account expires
+4421	Password last set
+4422	Password expires
+4423	Password changeable
+4424	Workstations allowed
+4425	Maximum disk space
+4426	Unlimited
+4427	Local Group Memberships
+4428	Domain controller
+4429	Logon script
+4430	Last logon
+4431	Global Group memberships
+4432	Logon hours allowed
+4433	All
+4434	None
+4435	Daily %1 - %2
+4436	Home directory
+4437	Password required
+4438	User may change password
+4439	User profile
+4440	Locked
+4450	Computer name
+4451	User name
+4452	Software version
+4453	Workstation active on
+4454	Windows NT root directory
+4455	Workstation domain
+4456	Logon domain
+4457	Other domain(s)
+4458	COM Open Timeout (sec)
+4459	COM Send Count (byte)
+4460	COM Send Timeout (msec)
+4461	DOS session print time-out (sec)
+4462	Maximum error log size (K)
+4463	Maximum cache memory (K)
+4464	Number of network buffers
+4465	Number of character buffers
+4466	Size of network buffers
+4467	Size of character buffers
+4468	Full Computer name
+4469	Workstation Domain DNS Name
+4470	Windows 2000
+4481	Server Name
+4482	Server Comment
+4483	Send administrative alerts to
+4484	Software version
+4485	Peer Server
+4486	Windows NT
+4487	Server Level
+4488	Windows NT Server
+4489	Server is active on
+4492	Server hidden
+4506	Maximum Logged On Users
+4507	Maximum concurrent administrators
+4508	Maximum resources shared
+4509	Maximum connections to resources
+4510	Maximum open files on server
+4511	Maximum open files per session
+4512	Maximum file locks
+4520	Idle session time (min)
+4526	Share-level
+4527	User-level
+4530	Unlimited Server
+4570	Force user logoff how long after time expires?:%0\n\n
+4571	Lock out account after how many bad passwords?:%0\n\n
+4572	Minimum password age (days):
+4573	Maximum password age (days):
+4574	Minimum password length:
+4575	Length of password history maintained:
+4576	Computer role:
+4577	Primary Domain controller for workstation domain:%0.\n
+4578	Lockout threshold:
+4579	Lockout duration (minutes):
+4580	Lockout observation window (minutes):
+4600	Statistics since
+4601	Sessions accepted
+4602	Sessions timed-out
+4603	Sessions errored-out
+4604	Kilobytes sent
+4605	Kilobytes received
+4606	Mean response time (msec)
+4607	Network errors
+4608	Files accessed
+4609	Print jobs spooled
+4610	System errors
+4611	Password violations
+4612	Permission violations
+4613	Communication devices accessed
+4614	Sessions started
+4615	Sessions reconnected
+4616	Sessions starts failed
+4617	Sessions disconnected
+4618	Network I/O's performed
+4619	Files and pipes accessed
+4620	Times buffers exhausted\n
+4621	Big buffers
+4622	Request buffers
+4623	Workstation Statistics for \\\\%1\n
+4624	Server Statistics for \\\\%1\n
+4625	Statistics since %1\n
+4626	Connections made
+4627	Connections failed
+4630	Bytes received
+4631	Server Message Blocks (SMBs) received
+4632	Bytes transmitted
+4633	Server Message Blocks (SMBs) transmitted
+4634	Read operations
+4635	Write operations
+4636	Raw reads denied
+4637	Raw writes denied
+4638	Network errors
+4639	Connections made
+4640	Reconnections made
+4641	Server disconnects
+4642	Sessions started
+4643	Hung sessions
+4644	Failed sessions
+4645	Failed operations
+4646	Use count
+4647	Failed use count
+4650	%1 was deleted successfully.\n
+4651	%1 was used successfully.\n
+4652	The message was successfully sent to %1.\n
+4653	The message name %1 was forwarded successfully.\n
+4654	The message name %1 was added successfully.\n
+4655	The message name forwarding was successfully canceled.\n
+4656	%1 was shared successfully.\n
+4657	The server %1 successfully logged you on as %2.\n
+4658	%1 was logged off successfully.\n
+4659	%1 was successfully removed from the list of shares the Server creates\non startup.\n
+4661	The password was changed successfully.\n
+4662	%1 file(s) copied.\n
+4663	%1 file(s) moved.\n
+4664	The message was successfully sent to all users of the network.\n
+4665	The message was successfully sent to domain %1.\n
+4666	The message was successfully sent to all users of this server.\n
+4667	The message was successfully sent to group *%1.\n
+4695	Microsoft LAN Manager Version %1\n
+4696	Windows NT Server\n
+4697	Windows NT Workstation\n
+4698	MS-DOS Enhanced Workstation\n
+4699	Created at %1\n
+4700	Server Name            Remark\n
+4701	Share name   Type         Used as  Comment\n
+4702	(UNC)
+4703	...
+4704	Domain\n
+4705	Resources on %1\n
+4706	Other available networks are:\n
+4710	Disk
+4711	Print
+4712	Comm
+4713	IPC
+4714	Status       Local     Remote                    Network\n
+4715	OK
+4716	Dormant
+4717	Paused
+4718	Disconnected
+4719	Error
+4720	Connecting
+4721	Reconnecting
+4722	Status
+4723	Local name
+4724	Remote name
+4725	Resource type
+4726	# Opens
+4727	# Connections
+4728	Unavailable
+4730	Share name   Resource                        Remark\n
+4731	Share name
+4732	Resource
+4733	Spooled
+4734	Permission
+4735	Maximum users
+4736	No limit
+4737	Users
+4738	The share name entered may not be accessible from some MS-DOS workstations.\nAre you sure you want to use this share name? %1: 
+4740	ID         Path                                    User name            # Locks\n
+4741	File ID
+4742	Locks
+4743	Permissions
+4750	Computer               User name            Client Type       Opens Idle time\n
+4751	Computer
+4752	Sess time
+4753	Idle time
+4754	Share name     Type     # Opens\n
+4755	Client type
+4756	Guest logon
+4770	Offline cache enabled: manual restore
+4771	Offline cache enabled: automatic restore
+4772	Offline cache enabled: no sharing among users
+4773	Offline cache disabled
+4774	Automatic
+4775	Manual
+4800	Name
+4801	Forwarded to
+4802	Forwarded to you from
+4803	Users of this server
+4804	Net Send has been interrupted by a Ctrl+Break from the user.\n
+4810	Name                         Job #      Size            Status\n
+4811	jobs
+4812	Print
+4813	Name
+4814	Job #
+4815	Size
+4816	Status
+4817	Separator file
+4818	Comment
+4819	Priority
+4820	Print after
+4821	Print until
+4822	Print processor
+4823	Additional info
+4824	Parameters
+4825	Print Devices
+4826	Printer Active
+4827	Printer held
+4828	Printer error
+4829	Printer being deleted
+4830	Printer status unknown
+4840	Held until %1
+4841	Job #
+4842	Submitting user
+4843	Notify
+4844	Job data type
+4845	Job parameters
+4846	Waiting
+4847	Held in queue
+4848	Spooling
+4849	Paused
+4850	Offline
+4851	Error
+4852	Out of paper
+4853	Intervention required
+4854	Printing
+4855	on 
+4856	Paused on %1
+4857	Offline on %1
+4858	Error on%1
+4859	Out of Paper on %1
+4860	Check printer on %1
+4861	Printing on %1
+4862	Driver
+4930	User name              Type                 Date
+4931	Lockout
+4932	Service
+4933	Server
+4934	Server started
+4935	Server paused
+4936	Server continued
+4937	Server stopped
+4938	Session
+4939	Logon Guest
+4940	Logon User
+4941	Logon Administrator
+4942	Logoff normal
+4943	Logon
+4944	Logoff error
+4945	Logoff auto-disconnect
+4946	Logoff administrator-disconnect
+4947	Logoff forced by logon restrictions
+4948	Service
+4949	%1 Installed
+4950	%1 Install Pending
+4951	%1 Paused
+4952	%1 Pause Pending
+4953	%1 Continued
+4954	%1 Continue Pending
+4955	%1 Stopped
+4956	%1 Stop Pending
+4957	Account
+4958	User account %1 was modified.
+4959	Group account %1 was modified.
+4960	User account %1 was deleted
+4961	Group account %1 was deleted
+4962	User account %1 was added
+4963	Group account %1 was added
+4964	Account system settings were modified
+4965	Logon restriction
+4966	Limit exceeded:  UNKNOWN
+4967	Limit exceeded:  Logon hours
+4968	Limit exceeded:  Account expired
+4969	Limit exceeded:  Workstation ID invalid
+4970	Limit exceeded:  Account disabled
+4971	Limit exceeded:  Account deleted
+4972	Share
+4973	Use %1
+4974	Unuse %1
+4975	User's session disconnected %1
+4976	Administrator stopped sharing resource %1
+4977	User reached limit for %1
+4978	Bad password
+4979	Administrator privilege required
+4980	Access
+4981	%1 permissions added
+4982	%1 permissions modified
+4983	%1 permissions deleted
+4984	Access denied
+4985	Unknown
+4986	Other
+4987	Duration:
+4988	Duration: Not available
+4989	Duration: Less than one second
+4990	(none)
+4991	Closed %1
+4992	Closed %1 (disconnected)
+4993	Administrator closed %1
+4994	Access ended
+4995	Log on to network
+4996	Logon denied
+4997	Program             Message             Time
+4998	Account locked due to %1 bad passwords
+4999	Account unlocked by administrator
+5000	Log off network
+5009	\n
+5010	Subj:   ** ADMINISTRATOR ALERT **\n
+5011	Subj:   ** PRINTING NOTIFICATION **\n
+5012	Subj:   ** USER NOTIFICATION **\n
+5013	From:   %1 at \\\\%2\n
+5014	Print job %1 has been canceled while printing on %2.\n
+5015	Print job %1 has been deleted and will not print.\n
+5016	Printing Complete\n\n%1 printed successfully on %2.\n
+5017	Print job %1 has not completed printing on %2.\n
+5018	Print job %1 has paused printing on %2.\n
+5019	Print job %1 is now printing on %2.\n
+5020	The printer is out of paper.\n
+5021	The printer is offline.\n
+5022	Printing errors occurred.\n
+5023	There is a problem with the printer; please check it.\n
+5024	Print job %1 is being held from printing.\n
+5025	Print job %1 is queued for printing.\n
+5026	Print job %1 is being spooled.\n
+5027	Job was queued to %1 on %2\n
+5028	Size of job is %1 bytes.\n
+5030	To:     %1\n
+5031	Date:   %1\n
+5032	The error code is %1.\nThere was an error retrieving the message. Make sure the file\nNET.MSG is available.\n
+5033	Printing Failed\n\n"%1" failed to print on %2 on %3.\n\nFor more help use the print troubleshooter.\n
+5034	Printing Failed\n\n"%1" failed to print on %2 on %3.  The Printer is %4.\n\nFor more help use the print troubleshooter.\n
+5035	Printing Complete\n\n"%1" printed successfully on %2 on %3.\n
+5041	January
+5042	February
+5043	March
+5044	April
+5045	May
+5046	June
+5047	July
+5048	August
+5049	September
+5050	October
+5051	November
+5052	December
+5053	Jan
+5054	Feb
+5055	Mar
+5056	Apr
+5057	May
+5058	Jun
+5059	Jul
+5060	Aug
+5061	Sep
+5062	Oct
+5063	Nov
+5064	Dec
+5065	D
+5066	H
+5067	M
+5068	Sa
+5070	PRIMARY%0.\n
+5071	BACKUP%0.\n
+5072	WORKSTATION%0.\n
+5073	SERVER%0.\n
+5080	System Default
+5081	United States
+5082	Canada (French)
+5083	Latin America
+5084	Netherlands
+5085	Belgium
+5086	France
+5087	Italy
+5088	Switzerland
+5089	United Kingdom
+5090	Spain
+5091	Denmark
+5092	Sweden
+5093	Norway
+5094	Germany
+5095	Australia
+5096	Japan
+5097	Korea
+5098	China (PRC)
+5099	Taiwan
+5100	Asia
+5101	Portugal
+5102	Finland
+5103	Arabic
+5104	Hebrew
+5150	A power failure has occurred at %1.  Please terminate all activity with this server.\n
+5151	Power has been restored at %1.  Normal operations have resumed.\n
+5152	The UPS service is starting shut down at %1.\n
+5153	The UPS service is about to perform final shut down.\n
+5170	The Workstation must be started with the NET START command.\n
+5175	Remote IPC
+5176	Remote Admin
+5177	Default share
+5280	The password entered is longer than 14 characters.  Computers \nwith Windows prior to Windows 2000 will not be able to use \nthis account. Do you want to continue this operation? %1: 
+5281	%1 has a remembered connection to %2. Do you\nwant to overwrite the remembered connection? %3: 
+5282	Do you want to resume loading the profile?  The command which\ncaused the error will be ignored. %1: 
+5284	Do you want to continue this operation? %1: 
+5285	Do you want to add this? %1: 
+5286	Do you want to continue this operation? %1: 
+5287	Is it OK to start it? %1: 
+5288	Do you want to start the Workstation service? %1: 
+5289	Is it OK to continue disconnecting and force them closed? %1: 
+5290	The printer does not exist.  Do you want to create it? %1: 
+5291	Never
+5292	Never
+5293	Never
+5295	NET.HLP
+5296	NET.HLP
+5300	The network control block (NCB) request completed successfully.\nThe NCB is the data.\n
+5301	Illegal network control block (NCB) buffer length on SEND DATAGRAM,\nSEND BROADCAST, ADAPTER STATUS, or SESSION STATUS.\nThe NCB is the data.\n
+5302	The data descriptor array specified in the network control block (NCB) is\ninvalid.  The NCB is the data.\n
+5303	The command specified in the network control block (NCB) is illegal.\nThe NCB is the data.\n
+5304	The message correlator specified in the network control block (NCB) is\ninvalid.  The NCB is the data.\n
+5305	A network control block (NCB) command timed-out.  The session may have\nterminated abnormally.  The NCB is the data.\n
+5306	An incomplete network control block (NCB) message was received.\nThe NCB is the data.\n
+5307	The buffer address specified in the network control block (NCB) is illegal.\nThe NCB is the data.\n
+5308	The session number specified in the network control block (NCB) is not active.\nThe NCB is the data.\n
+5309	No resource was available in the network adapter.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5310	The session specified in the network control block (NCB) was closed.\nThe NCB is the data.\n
+5311	The network control block (NCB) command was canceled.\nThe NCB is the data.\n
+5312	The message segment specified in the network control block (NCB) is\nillogical.  The NCB is the data.\n
+5313	The name already exists in the local adapter name table.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5314	The network adapter name table is full.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5315	The network name has active sessions and is now de-registered.\nThe network control block (NCB) command completed.  The NCB is the data.\n
+5316	A previously issued Receive Lookahead command is active\nfor this session.  The network control block (NCB) command was rejected.\nThe NCB is the data.\n
+5317	The local session table is full. The network control block (NCB) request was refused.\nThe NCB is the data.\n
+5318	A network control block (NCB) session open was rejected.  No LISTEN is outstanding\non the remote computer.  The NCB is the data.\n
+5319	The name number specified in the network control block (NCB) is illegal.\nThe NCB is the data.\n
+5320	The call name specified in the network control block (NCB) cannot be found or\ndid not answer.  The NCB is the data.\n
+5321	The name specified in the network control block (NCB) was not found.  Cannot put '*' or\n00h in the NCB name.  The NCB is the data.\n
+5322	The name specified in the network control block (NCB) is in use on a remote adapter.\nThe NCB is the data.\n
+5323	The name specified in the network control block (NCB) has been deleted.\nThe NCB is the data.\n
+5324	The session specified in the network control block (NCB) ended abnormally.\nThe NCB is the data.\n
+5325	The network protocol has detected two or more identical\nnames on the network.	The network control block (NCB) is the data.\n
+5326	An unexpected protocol packet was received.  There may be an\nincompatible remote device.  The network control block (NCB) is the data.\n
+5333	The NetBIOS interface is busy.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5334	There are too many network control block (NCB) commands outstanding.\nThe NCB request was refused.  The NCB is the data.\n
+5335	The adapter number specified in the network control block (NCB) is illegal.\nThe NCB is the data.\n
+5336	The network control block (NCB) command completed while a cancel was occurring.\nThe NCB is the data.\n
+5337	The name specified in the network control block (NCB) is reserved.\nThe NCB is the data.\n
+5338	The network control block (NCB) command is not valid to cancel.\nThe NCB is the data.\n
+5351	There are multiple network control block (NCB) requests for the same session.\nThe NCB request was refused.  The NCB is the data.\n
+5352	There has been a network adapter error. The only NetBIOS\ncommand that may be issued is an NCB RESET. The network control block (NCB) is\nthe data.\n
+5354	The maximum number of applications was exceeded.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5356	The requested resources are not available.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5364	A system error has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5365	A ROM checksum failure has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5366	A RAM test failure has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5367	A digital loopback failure has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5368	An analog loopback failure has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5369	An interface failure has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5370	An unrecognized network control block (NCB) return code was received.\nThe NCB is the data.\n
+5380	A network adapter malfunction has occurred.\nThe network control block (NCB) request was refused.  The NCB is the data.\n
+5381	The network control block (NCB) command is still pending.\nThe NCB is the data.\n
+5500	The update log on %1 is over 80%% capacity. The primary\ndomain controller %2 is not retrieving the updates.\n
+5501	The update log on %1 is full, and no further updates\ncan be added until the primary domain controller %2\nretrieves the updates.\n
+5502	The time difference with the primary domain controller %1\nexceeds the maximum allowed skew of %2 seconds.\n
+5503	The account of user %1 has been locked out on %2\ndue to %3 bad password attempts.\n
+5504	The %1 log file cannot be opened.\n
+5505	The %1 log file is corrupted and will be cleared.\n
+5506	The Application log file could not be opened.  %1 will be used as the\ndefault log file.\n
+5507	The %1 Log is full.  If this is the first time you have seen this\nmessage take the following steps:%n\nStart, Settings, Control Panel, Administrative Tools, Event Viewer%n\nSelect %1 Log, from the action menu choose Clear All Events, choose not\nto save.%n%n\nIf this dialog persists, contact your helpdesk/system administrator.\n
+5508	The security database full synchronization has been initiated by the server %1.\n
+5509	Windows 2000 could not be started as configured.\nA previous working configuration was used instead.\n
+5510	The exception 0x%1 occurred in the application %2 at location 0x%3.\n
+5511	The servers %1 and  %3 both claim to be an NT Domain Controller for\nthe %2 domain. One of the servers should be removed from the\ndomain because the servers have different security identifiers\n(SID).\n
+5512	The server %1 and %2 both claim to be the primary domain\ncontroller for the %3 domain. One of the servers should be\ndemoted or removed from the domain.\n
+5513	The computer %1 tried to connect to the server %2 using\nthe trust relationship established by the %3 domain. However, the\ncomputer lost the correct security identifier (SID)\nwhen the domain was reconfigured. Reestablish the trust\nrelationship.\n
+5514	The computer has rebooted from a bugcheck.  The bugcheck was:\n%1.\n%2\nA full dump was not saved.\n
+5515	The computer has rebooted from a bugcheck.  The bugcheck was:\n%1.\n%2\nA dump was saved in: %3.\n
+5516	The computer or domain %1 trusts domain %2.  (This may be an indirect\ntrust.)  However, %1 and %2 have the same machine security identifier\n(SID).  NT should be re-installed on either %1 or %2.\n
+5517	The computer or domain %1 trusts domain %2.  (This may be an indirect\ntrust.)  However, %2 is not a valid name for a trusted domain.\nThe name of the trusted domain should be changed to a valid name.\n
+5600	Could not share the User or Script path.\n
+5601	The password for this computer is not found in the local security\ndatabase.\n
+5602	An internal error occurred while accessing the computer's\nlocal or network security database.\n
+5700	The Netlogon service could not initialize the replication data\nstructures successfully. The service was terminated.  The following\nerror occurred: %n%1\n
+5701	The Netlogon service failed to update the domain trust list.  The\nfollowing error occurred: %n%1\n
+5702	The Netlogon service could not add the RPC interface.  The\nservice was terminated. The following error occurred: %n%1\n
+5703	The Netlogon service could not read a mailslot message from %1 due\nto the following error: %n%2\n
+5704	The Netlogon service failed to register the service with the\nservice controller. The service was terminated. The following\nerror occurred: %n%1\n
+5705	The change log cache maintained by the Netlogon service for\ndatabase changes is corrupted. The Netlogon service is resetting\nthe change log.\n
+5706	The Netlogon service could not create server share %1.  The following\nerror occurred: %n%2\n
+5707	The down-level logon request for the user %1 from %2 failed.\n
+5708	The down-level logoff request for the user %1 from %2 failed.\n
+5709	The Windows NT or Windows 2000 %1 logon request for the user %2\\%3 from %4 (via %5)\nfailed.\n
+5710	The Windows NT or Windows 2000 %1 logoff request for the user %2\\%3 from %4\nfailed.\n
+5711	The partial synchronization request from the server %1 completed\nsuccessfully. %2 changes(s) has(have) been returned to the\ncaller.\n
+5712	The partial synchronization request from the server %1 failed with\nthe following error: %n%2\n
+5713	The full synchronization request from the server %1 completed\nsuccessfully. %2 object(s) has(have) been returned to\nthe caller.\n
+5714	The full synchronization request from the server %1 failed with\nthe following error: %n%2\n
+5715	The partial synchronization replication of the %1 database from the\nprimary domain controller %2 completed successfully. %3 change(s) is(are)\napplied to the database.\n
+5716	The partial synchronization replication of the %1 database from the\nprimary domain controller %2 failed with the following error: %n%3\n
+5717	The full synchronization replication of the %1 database from the\nprimary domain controller %2 completed successfully.\n
+5718	The full synchronization replication of the %1 database from the\nprimary domain controller %2 failed with the following error: %n%3\n
+5719	No Windows NT or Windows 2000 Domain Controller is available for domain %1.\nThe following error occurred:%n%2\n
+5720	The session setup to the Windows NT or Windows 2000 Domain Controller %1 for the domain %2\nfailed because the computer %3 does not have a local security database account.\n
+5721	The session setup to the Windows NT or Windows 2000 Domain Controller %1 for the domain %2\nfailed because the Domain Controller does not have an account\nfor the computer %3.\n
+5722	The session setup from the computer %1 failed to authenticate.\nThe name of the account referenced in the security database is\n%2.  The following error occurred: %n%3\n
+5723	The session setup from the computer %1 failed because there is\nno trust account in the security database for this computer. The name of\nthe account referenced in the security database is %2.\n
+5724	Could not register control handler with service controller %1.\n
+5725	Could not set service status with service controller %1.\n
+5726	Could not find the computer name %1.\n
+5727	Could not load %1 device driver.\n
+5728	Could not load any transport.\n
+5729	Replication of the %1 Domain Object "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5730	Replication of the %1 Global Group "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5731	Replication of the %1 Local Group "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5732	Replication of the %1 User "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5733	Replication of the %1 Policy Object "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5734	Replication of the %1 Trusted Domain Object "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5735	Replication of the %1 Account Object "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5736	Replication of the %1 Secret "%2" from primary domain controller\n%3 failed with the following error: %n%4\n
+5737	The system returned the following unexpected error code: %n%1\n
+5738	Netlogon has detected two machine accounts for server "%1".\nThe server can be either a Windows 2000 Server that is a member of the\ndomain or the server can be a LAN Manager server with an account in the\nSERVERS global group.  It cannot be both.\n
+5739	This domain has more global groups than can be replicated to a LanMan\nBDC.  Either delete some of your global groups or remove the LanMan\nBDCs from the domain.\n
+5740	The Browser driver returned the following error to Netlogon: %n%1\n
+5741	Netlogon could not register the %1<1B> name for the following reason: %n%2\n
+5742	Service failed to retrieve messages needed to boot remote boot clients.\n
+5743	Service experienced a severe error and can no longer provide remote boot\nfor 3Com 3Start remote boot clients.\n
+5744	Service experienced a severe system error and will shut itself down.\n
+5745	Client with computer name %1 failed to acknowledge receipt of the\nboot data.  Remote boot of this client was not completed.\n
+5746	Client with computer name %1 was not booted due to an error in opening\nfile %2.\n
+5747	Client with computer name %1 was not booted due to an error in reading\nfile %2.\n
+5748	Client with computer name %1 was not booted due to insufficent memory\nat the remote boot server.\n
+5749	Client with computer name %1 will be booted without using checksums\nbecause checksum for file %2 could not be calculated.\n
+5750	Client with computer name %1 was not booted due to too many lines in\nfile %2.\n
+5751	Client with computer name %1 was not booted because the boot block\nconfiguration file %2 for this client does not contain boot block\nline and/or loader line.\n
+5752	Client with computer name %1 was not booted due to a bad size of\nfile %2.\n
+5753	Client with computer name %1 was not booted due to remote boot\nservice internal error.\n
+5754	Client with computer name %1 was not booted because file %2 has an\ninvalid boot header.\n
+5755	Client with computer name %1 was not booted due to network error.\n
+5756	Client with adapter id %1 was not booted due to lack of resources.\n
+5757	Service experienced error copying file or directory %1.\n
+5758	Service experienced error deleting file or directory %1.\n
+5759	Service experienced error setting permissions on file or directory %1.\n
+5760	Service experienced error evaluating RPL configurations.\n
+5761	Service experienced error creating RPL profiles for all configurations.\n
+5762	Service experienced error accessing registry.\n
+5763	Service experienced error replacing possibly outdated RPLDISK.SYS.\n
+5764	Service experienced error adding security accounts or setting\nfile permissions.  These accounts are the RPLUSER local group\nand the user accounts for the individual RPL workstations.\n
+5765	Service failed to back up its database.\n
+5766	Service failed to initialize from its database.  The database may be\nmissing or corrupted.  Service will attempt restoring the database\nfrom the backup.\n
+5767	Service failed to restore its database from the backup.  Service\nwill not start.\n
+5768	Service sucessfully restored its database from the backup.\n
+5769	Service failed to initialize from its restored database.  Service\nwill not start.\n
+5770	The session setup to the Windows NT or Windows 2000 Domain Controller %1 from computer\n%2 using account %4 failed.  %2 is declared to be a BDC in domain %3.\nHowever, %2 tried to connect as either a DC in a trusted domain,\na member workstation in domain %3, or as a server in domain %3.\nUse the Active Directory Users and Computers tool or Server Manager to remove the BDC account for %2.\n
+5771	The Remoteboot database was in NT 3.5 / NT 3.51 format and NT is\nattempting to convert it to NT 4.0 format. The JETCONV converter\nwill write to the Application event log when it is finished.\n
+5772	Global group SERVERS exists in domain %1 and has members.\nThis group defines Lan Manager BDCs in the domain.\nLan Manager BDCs are not permitted in NT domains.\n
+5773	The DNS server for this DC does not support dynamic DNS.\nAdd the DNS records from the file '%SystemRoot%\\System32\\Config\\netlogon.dns'\nto the DNS server serving the domain referenced in that file.\n
+5774	Registration of the DNS record '%1' failed with the following error: %n%2\n
+5775	Deregistration of the DNS record '%1' failed with the following error: %n%2\n
+5776	Failed to create/open file %1 with the following error: %n%2\n
+5777	Netlogon got the following error while trying to get the subnet to site\nmapping information from the DS: %n%1\n
+5778	'%1' tried to determine its site by looking up its IP address ('%2')\nin the Configuration\\Sites\\Subnets container in the DS.  No subnet matched\nthe IP address.  Consider adding a subnet object for this IP address.\n
+5779	The site name for this computer is '%1'.  That site name is not a valid\nsite name.  A site name must be a valid DNS label.\nRename the site to be a valid name.\n
+5780	The subnet object '%1' appears in the Configuration\\Sites\\Subnets\ncontainer in the DS.  The name is not syntactically valid.  The valid\nsyntax is xx.xx.xx.xx/yy where xx.xx.xx.xx is a valid IP subnet number\nand yy is the number of bits in the subnet mask.\n\nCorrect the name of the subnet object.\n
+5781	Dynamic registration or deregistration of one or more DNS records failed because no DNS servers are available.\n
+5782	Dynamic registration or deregistration of one or more DNS records failed with the following error: %n%1\n
+5783	The session setup to the Windows NT or Windows 2000 Domain Controller %1 for the domain %2\nis not responsive.  The current RPC call from Netlogon on \\\\%3 to %1 has been cancelled.\n
+5784	Site '%2' does not have any Domain Controllers for domain '%3'.\nDomain Controllers in site '%1' have been automatically\nselected to cover site '%2' based on configured Directory Server\nreplication costs.\n
+5785	This Domain Controller no longer automatically covers site '%1'.\n
+5786	Site '%2' does not have any Global Catalog servers.\nGlobal Catalog servers in site '%1' have been automatically\nselected to cover site '%2' based on configured Directory Server\nreplication costs.\n
+5787	This Global Catalog server no longer automatically covers site '%1'.\n
+5788	Attempt to update HOST Service Principal Names (SPNs) of the computer\nobject in Active Directory failed. The updated values were '%1' and '%2'.\nThe following error occurred: %n%3\n
+5789	Attempt to update DNS Host Name of the computer object\nin Active Directory failed. The updated value was '%1'.\nThe following error occurred: %n%2\n

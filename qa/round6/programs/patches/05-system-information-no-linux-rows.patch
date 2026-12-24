@@ -1,0 +1,28 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
+@@ -61,7 +61,6 @@
+     ncpu = os.cpu_count() or 1
+     mhz = int(float(cpu.get('cpu MHz', '0') or 0))
+     m = _meminfo()
+-    osr = _os_release()
+     tz = time.tzname[time.daylight and time.localtime().tm_isdst]
+     lang = (os.environ.get('LANG') or 'C').split('.')[0]
+     swaps = [l.split()[0] for l in _read('/proc/swaps').splitlines()[1:] if l.split()]
+@@ -72,8 +71,6 @@
+         ('OS Name', 'Microsoft Windows 2000 Professional'),
+         ('Version', '5.0.2195 Service Pack 4 Build 2195'),
+         ('OS Manufacturer', 'Microsoft Corporation'),
+-        ('Underlying OS', osr.get('PRETTY_NAME', platform.system())),
+-        ('Kernel Version', platform.release()),
+         ('System Name', w2kui.computer_name()),
+         ('System Manufacturer', _read(DMI + 'sys_vendor')),
+         ('System Model', _read(DMI + 'product_name')),
+@@ -95,7 +92,7 @@
+         ('Total Virtual Memory', _kb(m.get('MemTotal', 0) + m.get('SwapTotal', 0))),
+         ('Available Virtual Memory', _kb(m.get('MemAvailable', 0) + m.get('SwapFree', 0))),
+         ('Page File Space', _kb(m.get('SwapTotal', 0))),
+-        ('Page File', ', '.join(swaps)),
++        ('Page File', 'C:\\pagefile.sys' if swaps else ''),
+     ]
+     return rows
+ 

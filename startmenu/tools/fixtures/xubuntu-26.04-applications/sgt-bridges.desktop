@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Bridges
+Comment=Bridge-placing puzzle
+Exec=sgt-bridges
+Icon=sgt-bridges
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,8 @@
+DIALOG 0,10 241x62 style=90c828c0 title='Capture Text' font=MS Shell Dlg 8
+  STATIC             id=106           7,   7   33x8    style=50020000 ex=00000000 'Folder:'
+  STATIC             id=107          43,   7  170x8    style=50020080 ex=00000000 ''
+  STATIC             id=100           7,  20   15x10   style=50000000 ex=00000000 '&File:'
+  EDIT               id=105          43,  19  137x12   style=50810080 ex=00000000 ''
+  BUTTON             id=123         184,  18   50x14   style=50030000 ex=00000000 '&Browse...'
+  BUTTON             id=124         130,  41   50x14   style=50030001 ex=00000000 'Start'
+  BUTTON             id=2           184,  41   50x14   style=50010000 ex=00000000 'Cancel'

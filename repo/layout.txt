@@ -1,0 +1,5 @@
+d 755 oexpress/rootfs/usr/share/ment2k/oe/dialogs
+d 755 oexpress/rootfs/usr/share/ment2k/oe/start
+d 755 rootfs/usr/share/ment2k/oe/start
+d 755 wine/rootfs/usr/share/wine/gecko
+d 755 wine/rootfs/usr/share/wine/mono

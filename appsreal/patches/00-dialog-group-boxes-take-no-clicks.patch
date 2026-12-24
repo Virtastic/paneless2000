@@ -1,0 +1,10 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+@@ -167,6 +167,7 @@
+ 
+     def __init__(self, text):
+         super().__init__()
++        self.set_has_window(False)      # else it covers the controls listed before it and takes their clicks
+         self.text = text or ''
+         self.connect('draw', self.draw)
+ 

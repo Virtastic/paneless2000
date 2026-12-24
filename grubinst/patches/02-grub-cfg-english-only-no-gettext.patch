@@ -1,0 +1,12 @@
+--- a/grub/rootfs/etc/default/grub.d/90-ment2k.cfg	2026-12-22 09:31:53.083094741 -0500
++++ b/grub/rootfs/etc/default/grub.d/90-ment2k.cfg	2026-12-22 09:31:42.222719531 -0500
+@@ -42,3 +42,9 @@
+ # No submenus (os-prober's "Advanced options for <other Linux>"): with the lock,
+ # Esc in a submenu would ask "Enter username:" instead of going back.
+ GRUB_DISABLE_SUBMENU=y
++
++# grub.cfg is English-only (NTLDR menu).  Without this, update-grub run under
++# e.g. LANG=en_US.UTF-8 (apt kernel updates) adds `insmod gettext` + `lang=en_US`;
++# with no /boot/grub/locale/en_US.mo GRUB then searches for the catalog on every
++# string, and each F8 choice blanked the screen ~10 s instead of ~4 s (QEMU).
++LANG=C

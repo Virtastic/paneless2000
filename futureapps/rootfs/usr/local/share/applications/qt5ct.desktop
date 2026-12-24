@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Qt5 Settings
+Exec=qt5ct
+Icon=preferences-desktop-theme
+NoDisplay=true

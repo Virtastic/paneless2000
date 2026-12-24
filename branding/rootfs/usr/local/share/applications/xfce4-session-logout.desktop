@@ -1,0 +1,13 @@
+# MENT2K branding override of /usr/share/applications/xfce4-session-logout.desktop (owner: startmenu). Presentation only.
+[Desktop Entry]
+Version=1.0
+Type=Application
+Exec=xfce4-session-logout
+Icon=xfsm-logout
+StartupNotify=false
+Terminal=false
+Categories=System;X-XFCE;X-Xfce-Toplevel;
+OnlyShowIn=XFCE;
+Name=Shut Down...
+Comment=Shuts down or restarts the computer
+NoDisplay=true

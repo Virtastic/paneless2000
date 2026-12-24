@@ -1,0 +1,8 @@
+DIALOG 80,80 146x86 style=80c80040 title='Statistics Box' font=MS Shell Dlg 8
+  LISTBOX            id=407           3,   3  140x50   style=50a00001 ex=00000000 ''
+  BUTTON             id=411           4,  58   28x14   style=50010001 ex=00000000 '&RET'
+  BUTTON             id=410          40,  58   28x14   style=50010000 ex=00000000 '&LOAD'
+  BUTTON             id=404          76,  58   28x14   style=50010000 ex=00000000 '&CD'
+  BUTTON             id=405         112,  58   28x14   style=50010000 ex=00000000 'C&AD'
+  STATIC             id=409           0,  76   74x8    style=50020002 ex=00000000 'n='
+  STATIC             id=408          74,  76   32x8    style=50020000 ex=00000000 '0'

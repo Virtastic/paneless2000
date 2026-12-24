@@ -1,0 +1,5 @@
+DIALOG 0,0 294x154 style=90c800cc title='Install Program From Floppy Disk or CD-ROM' font=MS Shell Dlg 8
+  STATIC             id=1019     0,   0   80x154  style=5000080e ex=00000000 ''
+  STATIC             id=1012   100,   7  187x28   style=50020000 ex=00000000 ''
+  STATIC             id=1006   100,  60   18x20   style=50000003 ex=00000000 '#0'
+  STATIC             id=1005   123,  66  146x8    style=50020000 ex=00000000 ''

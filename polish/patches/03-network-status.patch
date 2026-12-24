@@ -1,0 +1,84 @@
+diff -ruN a/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py b/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py
+@@ -25,6 +25,20 @@
+ ACT_FILE = os.path.join(STATE_DIR, 'activated.json')
+ 
+ 
++def link_speed_kbit(iface):
++    """Wired link speed when NM reports none: sysfs (ethtool's source), else 100 Mbps. A Win2K NIC
++    driver must always report a link speed (NDIS OID_GEN_LINK_SPEED), so the Status dialog never
++    showed a blank Speed; virtio/USB adapters without one get the classic "100.0 Mbps"."""
++    try:
++        with open('/sys/class/net/%s/speed' % iface) as f:
++            mbps = int(f.read().strip())
++        if mbps > 0:
++            return mbps * 1000
++    except (OSError, ValueError):
++        pass
++    return 100000
++
++
+ class Adapter:
+     """One Win2K 'connection' (= one network adapter)."""
+     def __init__(self, **kw):
+@@ -268,7 +282,7 @@
+                     s = ap.get_ssid()
+                     a.ssid = NM.utils_ssid_to_utf8(s.get_data()) if s else ''
+             else:
+-                a.speed_kbit = (d.get_speed() or 0) * 1000
++                a.speed_kbit = (d.get_speed() or 0) * 1000 or link_speed_kbit(a.iface)
+             res.append(a)
+         if set(self._acts) - live and live:
+             self._acts = {k: v for k, v in self._acts.items() if k in live}
+diff -ruN a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py b/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
+@@ -77,6 +77,11 @@
+         a = find(be, key)
+         super().__init__('%s Status' % (a.name if a else 'Connection'), 'ment2k-conn-lan',
+                          width=360, app=app)
++        try:
++            import ment2k_helpbtn            # Win2K: "? X" caption (helpbtn/)
++            ment2k_helpbtn.enable(self)
++        except ImportError:
++            pass
+         self.prev = None
+         self.anim_left = 0
+         gen = self.page('General')
+@@ -130,24 +135,6 @@
+         brow.pack_start(self.dis_btn, False, False, 0)
+         gen.pack_start(brow, False, False, 2)
+ 
+-        # -------- Support tab
+-        sup = self.page('Support')
+-        g2, self.s = common.grid_rows([('Address Type:', ''), ('IP Address:', ''),
+-                                       ('Subnet Mask:', ''), ('Default Gateway:', '')], row_spacing=7)
+-        for k in self.s:
+-            self.s[k].set_xalign(1.0)
+-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-        top = Gtk.Box(spacing=10)
+-        top.pack_start(icon('ment2k-conn-lan', 32), False, False, 0)
+-        top.pack_start(g2, True, True, 0)
+-        inner.pack_start(top, False, False, 0)
+-        drow = Gtk.Box()
+-        drow.pack_end(button('D_etails...', self.on_details), False, False, 0)
+-        inner.pack_start(drow, False, False, 0)
+-        sup.pack_start(group('Internet Protocol (TCP/IP)', inner), False, False, 0)
+-        sup.pack_start(label('Windows did not detect problems with this connection.', wrap=True,
+-                             width=46), False, False, 4)
+-
+         self.buttons['Close'].set_can_default(True)
+         self.refresh()
+         self.timer = GLib.timeout_add(500, self.tick)
+@@ -171,10 +158,6 @@
+         self.bars.set_level(common.strength_to_bars(a.strength) if conn else 0)
+         self.bars.set_tooltip_text('%d%%' % a.strength if conn and a.strength is not None else None)
+         self.dis_btn.set_label('_Enable' if a.state == 'disabled' else '_Disable')
+-        info = self.be.ip_details(a) if conn else {}
+-        for k, key in (('Address Type:', 'Address Type'), ('IP Address:', 'IP Address'),
+-                       ('Subnet Mask:', 'Subnet Mask'), ('Default Gateway:', 'Default Gateway')):
+-            self.s[k].set_text(info.get(key, '') or '')
+         return False
+ 
+     def tick(self):

@@ -1,0 +1,31 @@
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -632,8 +632,28 @@
+ chmod 755 /usr/lib/ment2k/pyrun /usr/local/lib/ment2k/perf/finalize.py
+ python3 -B /usr/local/lib/ment2k/perf/finalize.py
+ 
++log "futureapps: programs installed later (Qt, GTK3/4, Electron, Flatpak) follow the Win2K look by themselves"
++# after every theme, icon, font and Wine step above. ~10 MB download, ~31 MB installed
++apt-get "${APT[@]}" install -y -qq --no-install-recommends qt5ct qt6ct qt5-xdgdesktopportal-platformtheme \
++  qt6-xdgdesktopportal-platformtheme >/dev/null || echo "  !! futureapps: Qt platform theme packages missing"
++cp -a "$S/futureapps/rootfs/." /
++FA=/usr/local/lib/ment2k/futureapps
++chmod 755 $FA/flatpak-share $FA/prune-icons $FA/stock-list
++if command -v gcc >/dev/null; then
++  gcc -shared -fPIC -O2 -Wall -o $FA/libment2k-apps3.so $FA/ment2k-apps3.c -ldl || true   # prebuilt .so shipped
++  gcc -shared -fPIC -O2 -Wall -o $FA/gio/libment2kapps4.so $FA/ment2k-apps4.c -ldl || true
++fi
++glib-compile-schemas /usr/share/glib-2.0/schemas
++$FA/prune-icons || echo "  !! futureapps: prune-icons failed"   # Chrome, VLC, Spotify... keep their own icons
++for t in Win2K Idk2k; do gtk-update-icon-cache -f -t -q /usr/share/icons/$t || true; done
++$FA/flatpak-share || echo "  !! futureapps: flatpak-share failed"   # theme + font rules that Flatpak programs may read
++
+ log "cleanup"
+ apt-get "${APT[@]}" autoremove -y -qq >/dev/null
++# the Start menu treats every launcher that is not in this list as installed by the owner
++/usr/local/lib/ment2k/futureapps/stock-list > /tmp/stock-apps.list && [ "$(grep -c desktop /tmp/stock-apps.list)" -gt 20 ] \
++  && install -m644 /tmp/stock-apps.list /usr/share/ment2k/futureapps/stock-apps.list
++rm -f /tmp/stock-apps.list
+ # after the last install/removal: Add/Remove Programs lists only what the user adds later
+ mkdir -p /usr/share/ment2k/pkginstall; dpkg-query -W -f '${Package}\n' | sort -u > /usr/share/ment2k/pkginstall/base-packages.txt
+ apt-get clean

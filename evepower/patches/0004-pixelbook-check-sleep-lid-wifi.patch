@@ -1,0 +1,45 @@
+--- a/pixelbook/rootfs/usr/local/bin/pixelbook-check
++++ b/pixelbook/rootfs/usr/local/bin/pixelbook-check
+@@ -129,6 +129,14 @@
+   ok "iio-sensor-proxy installed ($(systemctl is-active iio-sensor-proxy 2>/dev/null); D-Bus activated on demand)"
+ else warn "iio-sensor-proxy not installed (no auto-rotation)"; fi
+ 
++hdr "Wi-Fi and Bluetooth"
++wifi=""
++for d in /sys/bus/pci/devices/*; do case "$(rd "$d/class")" in 0x0280*) wifi="$(rd "$d/vendor"):$(rd "$d/device") driver=$(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)"; ok "Wi-Fi card: $wifi" ;; esac; done
++if [ -z "$wifi" ] && [ "${product,,}" = "eve" ]; then
++  bad "The Wi-Fi card is not on the PCI bus (firmware $(rd /sys/class/dmi/id/bios_version)): versions before MrChromebox-2603 lose it with this kernel, see /usr/share/pixelbook-kit/ment2k/README-power"
++fi
++[ -e /sys/class/bluetooth/hci0 ] && ok "Bluetooth adapter present" || { [ "${product,,}" = "eve" ] && warn "No Bluetooth adapter"; }
++
+ hdr "Display / GPU"
+ for p in enable_psr enable_fbc enable_guc enable_dc; do info "i915.$p = $(rd /sys/module/i915/parameters/$p)"; done
+ for b in /sys/class/backlight/*; do [ -e "$b" ] && info "backlight: $(basename "$b") $(rd "$b/brightness")/$(rd "$b/max_brightness") type=$(rd "$b/type")"; done
+@@ -145,7 +153,17 @@
+ 
+ hdr "Power, suspend, battery"
+ ms=$(rd /sys/power/mem_sleep); info "mem_sleep: $ms"
+-case "$ms" in *"[deep]"*) ok "Suspend uses S3 (deep)";; *"[s2idle]"*) info "Suspend uses s2idle (S0ix enabled in firmware setup, or no S3)";; esac
++case "$ms" in
++  *"[deep]"*) ok "Suspend uses S3 (deep)" ;;
++  *"[s2idle]"*deep*) if [ "${product,,}" = "eve" ]; then warn "Suspend uses s2idle, this laptop is built for S3: run 'sudo tlp start' (or turn off 'Modern Standby (S0ix)' in the firmware setup)"; else info "Suspend uses s2idle"; fi ;;
++  *"[s2idle]"*) info "Suspend uses s2idle (the firmware offers no S3)" ;;
++esac
++if have xfconf-query && xfconf-query -l >/dev/null 2>&1; then
++  case "$(xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/lid-action-on-battery 2>/dev/null)" in
++    1|2|5) ok "Closing the lid on battery: sleep" ;;
++    *) [ "${product,,}" = "eve" ] && warn "Closing the lid on battery does NOT put the laptop to sleep (Control Panel > Power Options > Advanced)" ;;
++  esac
++fi
+ [ -r /sys/power/suspend_stats/success ] && info "suspend successes/failures since boot: $(rd /sys/power/suspend_stats/success)/$(rd /sys/power/suspend_stats/fail)"
+ grep -q -E 'swap|zram' /proc/swaps 2>/dev/null && info "swap: $(awk 'NR>1{printf "%s(%s KiB) ", $1, $3}' /proc/swaps)"
+ info "Hibernate: not supported by design (zram swap only)"
+@@ -182,6 +200,8 @@
+ done
+ have systemd-analyze && info "$(systemd-analyze time 2>/dev/null | head -n1)"
+ 
++info "Battery use, idle states, drain while asleep: sudo pixelbook-power-report (4 minutes, unplugged)"
++
+ hdr "Summary"
+ if [ $FAILS = 0 ] && [ $WARNS = 0 ]; then ok "No problems found"
+ else printf '  %d failure(s), %d warning(s)\n' "$FAILS" "$WARNS"; fi

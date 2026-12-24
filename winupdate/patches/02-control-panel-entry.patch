@@ -1,0 +1,16 @@
+--- a/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
++++ b/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
+@@ -55,6 +55,13 @@
+       "exec": "ment2k-control-panel \"/usr/share/ment2k/Administrative Tools\""
+     },
+     {
++      "file": "wuaucpl.desktop",
++      "name": "Automatic Updates",
++      "description": "Configures Automatic Updates",
++      "icon": "ment2k-wuaucpl",
++      "exec": "ment2k-cpl2 wuaucpl"
++    },
++    {
+       "file": "timedate.desktop",
+       "name": "Date/Time",
+       "description": "Sets the date, time, and time zone for your computer.",

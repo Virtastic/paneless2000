@@ -1,0 +1,27 @@
+#!/bin/sh
+# MENT2K keys/: bring an existing account to the Windows 2000 shortcut set (new accounts get it from
+# /etc/xdg/xdg-xubuntu/.../xfce4-keyboard-shortcuts.xml). Called from ment2k-session-setup; safe to rerun.
+set -u
+C=xfce4-keyboard-shortcuts
+XML=/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/$C.xml
+# Xubuntu/Xfce defaults that Windows 2000 does not have (Ctrl+Alt+Esc was xkill: the next click killed the desktop)
+for k in '<Alt>F1' '<Alt>F2' '<Alt>F3' '<Super>l' '<Super>p' '<Super>t' '<Super>w' '<Alt><Super>s' \
+         '<Primary><Alt>Escape' '<Primary><Alt>f' '<Primary><Alt>l' '<Primary><Alt>t' '<Shift>Print' '<Super>r/startup-notify'; do
+  xfconf-query -c $C -p "/commands/custom/$k" -r -R 2>/dev/null
+done
+python3 -I - "$XML" <<'PY' | while IFS="$(printf '\t')" read -r k v; do
+import sys, xml.etree.ElementTree as E
+for p in E.parse(sys.argv[1]).getroot().iterfind("property[@name='commands']/property[@name='default']/property"):
+    print(p.get('name') + '\t' + p.get('value'))
+PY
+  xfconf-query -c $C -p "/commands/custom/$k" --create -t string -s "$v"
+done
+# marco: the system defaults are Windows 2000's (93_ment2k-keys.gschema.override); drop an old per-user show-desktop
+gsettings reset org.mate.Marco.global-keybindings show-desktop 2>/dev/null || true
+# Mouse and keyboard timing (Windows 2000 HIVEDEF.INF: DoubleClickSpeed 500, DragWidth 4, KeyboardDelay 1, KeyboardSpeed 31)
+xfconf-query -c xsettings -p /Net/DoubleClickTime --create -t int -s 500
+xfconf-query -c xsettings -p /Net/DndDragThreshold --create -t int -s 4
+xfconf-query -c keyboards -p /Default/KeyRepeat --create -t bool -s true
+xfconf-query -c keyboards -p /Default/KeyRepeat/Delay --create -t int -s 500
+xfconf-query -c keyboards -p /Default/KeyRepeat/Rate --create -t int -s 30
+exit 0

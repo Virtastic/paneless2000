@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Light Up
+Comment=Light-bulb placing puzzle
+Exec=sgt-lightup
+Icon=sgt-lightup
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

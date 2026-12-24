@@ -1,0 +1,28 @@
+--- a/pixelbook/rootfs/usr/local/bin/pixelbook-tablet
++++ b/pixelbook/rootfs/usr/local/bin/pixelbook-tablet
+@@ -60,8 +60,8 @@
+ # ---------------------------------------------------------------- config
+ DEFAULTS = {
+     "auto_rotate": "true", "rotate_in_laptop_mode": "false", "osk": "true",
+-    "osk_theme": "/usr/share/onboard/themes/Classic Onboard.theme",
+-    "osk_layout": "/usr/share/onboard/layouts/Compact.onboard",
++    "osk_theme": "/usr/share/onboard/themes/Windows 2000.theme",
++    "osk_layout": "/usr/share/onboard/layouts/Windows 2000.onboard",
+     "disable_touchpad": "true", "pen_button": "3",
+     "tablet_angle_enter": "200", "tablet_angle_leave": "160",
+     "map_left_up": "left", "map_right_up": "right", "map_bottom_up": "inverted",
+@@ -542,11 +542,13 @@
+                 if layout and os.path.exists(layout):
+                     s.set_string("layout", layout)
+                 s.set_boolean("system-theme-tracking-enabled", False)
+-                s.set_boolean("show-status-icon", True)
++                s.set_boolean("show-status-icon", False)  # Windows 2000 has no tray icon for it
++                s.set_string("key-label-font", "Arial bold")   # on keys this large Tahoma has no bold face
+                 w = Gio.Settings.new("org.onboard.window")
+                 w.set_boolean("docking-enabled", True)
+                 w.set_boolean("force-to-top", True)
+                 w.set_boolean("docking-shrink-workarea", True)
++                w.set_boolean("window-decoration", False)
+                 a = Gio.Settings.new("org.onboard.auto-show")
+                 a.set_boolean("enabled", False)   # we show/hide it from the hinge state
+                 Gio.Settings.sync()

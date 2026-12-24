@@ -1,0 +1,114 @@
+source	Windows 2000 name	context	native frames used	icon names
+explorer.exe:100	My Computer	places	16px/8bpp,32px/8bpp,48px/8bpp	computer computer-symbolic drive-harddisk-root
+mydocs.dll:100	My Documents	places	16px/8bpp,32px/8bpp,48px/8bpp	user-home folder-documents user-home-symbolic folder-documents-symbolic
+mydocs.dll:101	My Pictures	places	16px/8bpp,32px/8bpp,48px/8bpp	folder-pictures folder-images
+shell32.dll:35	Desktop (Show Desktop)	places	16px/8bpp,32px/8bpp,48px/8bpp	user-desktop desktop org.xfce.panel.showdesktop org.xfce.xfdesktop
+shell32.dll:32	Recycle Bin (empty)	places	16px/8bpp,32px/8bpp,48px/8bpp	user-trash trashcan_empty user-trash-symbolic
+shell32.dll:33	Recycle Bin (full)	places	16px/8bpp,32px/8bpp,48px/8bpp	user-trash-full trashcan_full
+shell32.dll:18	My Network Places	places	16px/8bpp,32px/8bpp,48px/8bpp	network-workgroup network network-workgroup-symbolic gnome-fs-network
+shell32.dll:16	Computer (on the network)	places	16px/8bpp,32px/8bpp,48px/8bpp	network-server
+shell32.dll:175	Network folder / Web Folders	places	16px/8bpp,32px/8bpp,48px/8bpp	folder-remote folder-remote-symbolic
+shell32.dll:10	Map Network Drive	places	16px/8bpp,32px/8bpp,48px/8bpp	org.xfce.gigolo
+shell32.dll:4	Folder (closed)	places	16px/8bpp,32px/8bpp,48px/8bpp	folder inode-directory folder-symbolic org.xfce.panel.directorymenu gnome-fs-directory
+shell32.dll:5	Folder (open)	places	16px/8bpp,32px/8bpp,48px/8bpp	folder-open folder-drag-accept folder-visiting gnome-fs-directory-accept
+shell32.dll:173	Favorites folder	places	16px/8bpp,32px/8bpp,48px/8bpp	user-bookmarks folder-saved-search
+shell32.dll:21	Start menu: Documents	places	16px/8bpp,32px/8bpp,48px/8bpp	document-open-recent folder-recent
+shell32.dll:20	Start menu: Programs (program group)	categories	16px/8bpp,32px/8bpp,48px/8bpp	applications-accessories applications-development applications-education applications-engineering applications-games applications-graphics applications-internet applications-multimedia applications-office applications-other applications-science applications-system applications-system-symbolic applications-utilities applications-electronics applications-astronomy applications-boardgames applications-cardgames applications-debugging sgt-launcher
+shell32.dll:22	Start menu: Settings	categories	16px/8bpp,32px/8bpp,48px/8bpp	preferences-desktop preferences-desktop-personal preferences-other preferences-system-hardware
+shell32.dll:137	Control Panel	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-system org.xfce.settings.manager xfce4-settings-manager gnome-control-center
+shell32.dll:177	Administrative Tools	categories	16px/4bpp,32px/4bpp	applications-administration preferences-system-administration
+user32.dll:105	Windows logo (Start button)	places	10px/4bpp,12px/4bpp,14px/4bpp,16px/4bpp,22px/4bpp,32px/4bpp	start-here start-here-symbolic org.xfce.panel.applicationsmenu org.xfce.panel.whiskermenu xfce4-whiskermenu distributor-logo org.xfce.about
+shell32.dll:40	Taskbar & Start Menu	apps	16px/4bpp,32px/4bpp	org.xfce.panel org.xfce.PanelProfiles org.xfce.panel.tasklist menulibre xfce4-panel org.xfce.panel.systray
+shell32.dll:23	Start menu: Search	actions	16px/8bpp,32px/8bpp,48px/8bpp	system-search system-search-symbolic org.xfce.catfish catfish edit-find
+shell32.dll:25	Start menu: Run...	actions	16px/8bpp,32px/8bpp,48px/8bpp	system-run system-run-symbolic org.xfce.appfinder xfce4-appfinder
+shell32.dll:24	Start menu: Help	apps	16px/8bpp,32px/8bpp,48px/8bpp	help-browser help-contents help-faq org.gnome.Yelp yelp help-browser-symbolic
+shell32.dll:45	Start menu: Log Off	actions	16px/8bpp,32px/8bpp,48px/8bpp	system-log-out system-log-out-symbolic xfsm-logout system-switch-user
+shell32.dll:28	Start menu: Shut Down	actions	16px/8bpp,32px/8bpp,48px/8bpp	system-shutdown system-shutdown-symbolic system-reboot xfsm-shutdown xfsm-reboot org.xfce.panel.actions application-exit
+shell32.dll:26	Stand by (suspend)	actions	16px/8bpp,32px/8bpp,48px/8bpp	system-suspend system-hibernate xfsm-suspend xfsm-hibernate
+shell32.dll:48	Lock (Lock Computer)	actions	16px/4bpp,32px/4bpp	system-lock-screen system-lock-screen-symbolic xfsm-lock changes-prevent
+shell32.dll:47	Windows Update	apps	16px/8bpp,32px/8bpp,48px/8bpp	system-software-update update-manager mintupdate software-update-available software-update-urgent update-notifier
+appwiz.cpl:1500	Add/Remove Programs	apps	16px/8bpp,32px/8bpp,48px/8bpp	system-software-install synaptic software-properties software-properties-gtk jockey livepatch org.gnome.Software
+appwiz.cpl:1504	Add/Remove Programs: Set Program Access and Defaults (SP3)	apps	16px/8bpp,32px/8bpp,48px/8bpp	org.xfce.settings.default-applications preferences-desktop-default-applications
+desk.cpl:100	Display	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-desktop-display org.xfce.settings.display video-display xfce4-display-settings
+desk.cpl:40	Display (Appearance)	apps	16px/8bpp,32px/8bpp,48px/8bpp	org.xfce.settings.appearance preferences-desktop-theme preferences-desktop-wallpaper preferences-desktop-screensaver org.xfce.ScreenSaver org.xfce.xfwm4 org.xfce.xfwm4-tweaks preferences-system-windows
+main.cpl:100	Mouse	devices	16px/8bpp,32px/8bpp,48px/8bpp	input-mouse org.xfce.settings.mouse preferences-desktop-peripherals input-touchpad
+main.cpl:200	Keyboard	devices	16px/8bpp,32px/8bpp,48px/8bpp	input-keyboard org.xfce.settings.keyboard preferences-desktop-keyboard preferences-desktop-keyboard-shortcuts org.xfce.panel.xkb
+access.cpl:110	Accessibility Options	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-desktop-accessibility org.xfce.settings.accessibility
+intl.cpl:200	Regional Options	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-desktop-locale gnome-language-selector
+timedate.cpl:200	Date/Time	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-system-time time-admin org.xfce.panel.clock
+powercfg.cpl:202	Power Options	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-system-power org.xfce.powermanager xfce4-power-manager-settings
+ncpa.cpl:1001	Network and Dial-up Connections	apps	16px/8bpp,32px/8bpp,48px/8bpp	preferences-system-network nm-connection-editor network-manager
+netplwiz.dll:102	Users and Passwords	apps	16px/8bpp,32px/8bpp,48px/8bpp	system-users config-users users-admin
+netplwiz.dll:112	User (Users and Passwords)	apps	16px/4bpp,32px/4bpp	mugshot avatar-default
+fontext.dll:1	Fonts folder	places	16px/4bpp,32px/4bpp	preferences-desktop-font
+shell32.dll:156	TrueType font file	mimetypes	16px/4bpp,32px/4bpp	font-x-generic application-x-font-ttf font-ttf org.gnome.font-viewer
+hotplug.dll:100	Unplug or Eject Hardware	apps	16px/4bpp	org.xfce.volman
+regedit.exe:100	Registry Editor	apps	16px/4bpp,32px/4bpp	org.xfce.settings.editor dconf-editor
+icmui.dll:100	Color profile (ICM)	apps	16px/4bpp,32px/4bpp	org.xfce.settings.color preferences-color
+irprops.cpl:129	Wireless Link	apps	16px/8bpp,32px/8bpp,48px/8bpp	blueman bluetooth bluetooth-active preferences-system-bluetooth blueman-device
+sticpl.cpl:101	Scanners and Cameras (scanner)	devices	16px/8bpp,32px/8bpp	scanner org.gnome.SimpleScan simple-scan
+sticpl.cpl:104	Scanners and Cameras (camera)	devices	16px/8bpp,32px/8bpp	camera-photo camera-web
+joy.cpl:102	Game Controllers	devices	16px/8bpp,32px/8bpp,48px/8bpp	input-gaming
+telephon.cpl:100	Phone and Modem Options	devices	16px/4bpp,32px/4bpp	phone modem
+mycomput.dll:201	Computer Management	apps	16px/4bpp,32px/4bpp	org.gnome.DiskUtility gnome-disks
+cleanmgr.exe:104	Disk Cleanup	apps	16px/8bpp,32px/8bpp,48px/8bpp	org.gnome.baobab baobab
+notepad.exe:2	Notepad	apps	16px/8bpp,32px/8bpp,48px/8bpp	accessories-text-editor text-editor org.xfce.mousepad gvim
+calc.exe:SC	Calculator	apps	16px/4bpp,32px/4bpp	accessories-calculator galculator org.gnome.Calculator
+charmap.exe:111	Character Map	apps	16px/4bpp,32px/4bpp	accessories-character-map gucharmap
+mspaint.exe:2	Paint	apps	16px/8bpp,32px/8bpp,48px/8bpp	image-viewer org.xfce.ristretto accessories-screenshot org.xfce.screenshooter
+cmd.exe:IDI_APPICON	Command Prompt	apps	16px/4bpp,32px/4bpp	utilities-terminal org.xfce.terminal org.xfce.terminalemulator org.xfce.terminal-settings mini.xterm xterm terminal
+shell32.dll:512	Internet Explorer 5	apps	16px/8bpp,32px/8bpp,48px/8bpp	web-browser internet-web-browser org.xfce.webbrowser firefox firefox-esr browser
+msimn.exe:2	Outlook Express 5	apps	16px/8bpp,32px/8bpp,48px/8bpp	internet-mail mail-client org.xfce.mailreader xfce-mail thunderbird evolution
+mplayer2.exe:110	Windows Media Player 6.4	apps	16px/4bpp,32px/4bpp	multimedia-video-player multimedia-audio-player org.xfce.parole org.gnome.Rhythmbox3 rhythmbox multimedia-player totem
+sndvol32.exe:300	Volume Control	apps	16px/4bpp,32px/4bpp	multimedia-volume-control xfce4-pulseaudio-plugin org.pulseaudio.pavucontrol pavucontrol
+taskmgr.exe:107	Task Manager	apps	16px/4bpp,32px/4bpp	utilities-system-monitor org.xfce.taskmanager org.xfce.panel.cpugraph org.xfce.panel.systemload gnome-system-monitor
+shell32.dll:46	Windows Explorer (Search for Files and Folders)	apps	16px/8bpp,32px/8bpp,48px/8bpp	system-file-manager org.xfce.thunar org.xfce.filemanager thunar
+winmine.exe:100	Minesweeper	apps	32px/4bpp	org.gnome.Mines sgt-mines gnome-mines
+sol.exe:500	Solitaire	apps	16px/4bpp,32px/4bpp	sgt-solo sgt-pegs
+freecell.exe:601	FreeCell	apps	32px/4bpp	aisleriot
+osk.exe:APP_OSK	On-Screen Keyboard	apps	16px/8bpp,32px/8bpp,48px/8bpp	onboard onboard-settings
+winchat.exe:PHONE1	Chat	apps	32px/4bpp	io.github.Hexchat hexchat
+clipbrd.exe:2	ClipBook Viewer	apps	32px/4bpp	xfce4-clipman-plugin xfce4-clipman
+shell32.dll:3	Application (program)	mimetypes	16px/4bpp,32px/4bpp	application-x-executable application-x-desktop org.xfce.panel.launcher exec application-x-ms-dos-executable
+shell32.dll:166	CD drive with disc	devices	32px/4bpp	stock_xfburn xfburn media-optical-burn
+user32.dll:100	Application window	apps	16px/4bpp,32px/4bpp	org.xfce.panel.windowmenu
+netshell.dll:190	Network connection activity	status	16px/4bpp	org.xfce.panel.netload
+shell32.dll:9	Hard disk drive	devices	16px/8bpp,32px/8bpp,48px/8bpp	drive-harddisk drive-harddisk-system drive-harddisk-usb drive-harddisk-symbolic
+shell32.dll:8	Removable disk	devices	16px/8bpp,32px/8bpp,48px/8bpp	drive-removable-media drive-removable-media-usb media-removable media-flash media-zip drive-removable-media-symbolic
+shell32.dll:7	3.5" floppy	devices	16px/8bpp,32px/8bpp,48px/8bpp	media-floppy
+shell32.dll:12	CD-ROM drive	devices	16px/8bpp,32px/8bpp,48px/8bpp	drive-optical media-optical media-optical-dvd media-optical-symbolic drive-optical-symbolic
+shell32.dll:41	Audio CD	devices	16px/8bpp,32px/8bpp,48px/8bpp	media-optical-cd-audio
+shell32.dll:17	Printer	devices	16px/8bpp,32px/8bpp,48px/8bpp	printer printer-symbolic
+shell32.dll:139	Network printer	devices	16px/8bpp,32px/8bpp,48px/8bpp	printer-network
+batt.dll:2	Battery (device)	devices	16px/4bpp,32px/4bpp	battery
+mmsys.cpl:3004	Speakers (Sounds and Multimedia)	devices	16px/4bpp,32px/4bpp	audio-speakers audio-card preferences-desktop-sound
+mmsys.cpl:4369	Microphone	devices	16px/4bpp,32px/4bpp	audio-input-microphone
+syssetup.dll:85	Portable computer	devices	32px/4bpp	computer-laptop
+setupapi.dll:9	Network adapter	devices	32px/4bpp	network-wired network-card
+shell32.dll:1	Unknown file type	mimetypes	16px/4bpp,32px/4bpp,48px/4bpp	unknown application-octet-stream inode-x-generic
+shell32.dll:152	Text Document	mimetypes	16px/4bpp,32px/4bpp,48px/4bpp	text-x-generic text-plain
+shell32.dll:153	Batch file	mimetypes	16px/4bpp,32px/4bpp	application-x-shellscript text-x-script
+shell32.dll:154	System file / DLL	mimetypes	16px/4bpp,32px/4bpp,48px/4bpp	application-x-sharedlib application-x-firmware application-x-addon
+mshtml.dll:2661	HTML document	mimetypes	16px/8bpp,32px/8bpp,48px/8bpp	text-html application-xhtml+xml
+mspaint.exe:3	Bitmap image	mimetypes	16px/8bpp,32px/8bpp,48px/8bpp	image-x-generic image-bmp
+mshtml.dll:2668	JPEG/GIF/PNG image (IE)	mimetypes	16px/4bpp,32px/4bpp	image-jpeg image-png image-gif
+mplay32.exe:12	Wave sound	mimetypes	16px/4bpp,32px/4bpp,48px/4bpp	audio-x-generic audio-x-wav audio-mpeg audio-x-vorbis+ogg audio-flac
+mplay32.exe:15	MIDI sequence	mimetypes	16px/4bpp,32px/4bpp,48px/4bpp	audio-midi audio-x-midi
+mplay32.exe:11	Video clip	mimetypes	16px/4bpp,32px/4bpp,48px/4bpp	video-x-generic video-mp4 video-x-msvideo video-webm
+wordpad.exe:154	WordPad document	mimetypes	16px/4bpp,32px/4bpp	x-office-document application-rtf application-msword
+cabview.dll:105	Cabinet file	mimetypes	16px/4bpp,32px/4bpp	application-zip application-x-compressed-tar application-x-archive application-x-7z-compressed application-x-rar engrampa
+msi.dll:202_0	Windows Installer package	mimetypes	16px/8bpp,32px/8bpp,48px/8bpp	package-x-generic application-x-deb application-x-rpm application-vnd.debian.binary-package
+user32.dll:104	Information	status	32px/4bpp	dialog-information dialog-information-symbolic gtk-dialog-info
+user32.dll:101	Warning	status	32px/4bpp	dialog-warning dialog-warning-symbolic gtk-dialog-warning
+user32.dll:103	Error	status	32px/4bpp	dialog-error dialog-error-symbolic gtk-dialog-error
+user32.dll:102	Question	status	32px/4bpp	dialog-question dialog-question-symbolic gtk-dialog-question
+shell32.dll:194	Password / keys	status	32px/4bpp	dialog-password
+stobject.dll:230	Tray: Volume	status	16px/4bpp	audio-volume-high audio-volume-medium audio-volume-low audio-volume-high-symbolic audio-volume-medium-symbolic audio-volume-low-symbolic audio-volume-high-panel audio-volume-medium-panel audio-volume-low-panel audio-volume-low-zero audio-volume-low-zero-panel
+stobject.dll:231	Tray: Volume (muted)	status	16px/4bpp	audio-volume-muted audio-volume-off audio-volume-muted-symbolic audio-volume-off-symbolic audio-volume-muted-panel audio-volume-zero-panel audio-volume-muted-blocking-panel audio-volume-muted-blocked-panel
+stobject.dll:200	Tray: AC power (plug)	status	16px/4bpp,32px/4bpp	ac-adapter ac-adapter-symbolic xfpm-ac-adapter battery-full-charged battery-full-charged-symbolic battery-level-100-charged battery-level-100-charged-symbolic xfpm-battery-charged xfpm-primary-charged battery-charged
+powercfg.cpl:202	Power Options: plugged in, charging	status	16px/8bpp,32px/8bpp,48px/8bpp	battery-full-charging battery-good-charging battery-low-charging battery-caution-charging battery-empty-charging battery-full-charging-symbolic battery-good-charging-symbolic battery-low-charging-symbolic battery-caution-charging-symbolic battery-empty-charging-symbolic xfpm-battery-100-charging xfpm-battery-080-charging xfpm-battery-060-charging xfpm-battery-040-charging xfpm-battery-020-charging xfpm-battery-000-charging xfpm-primary-100-charging xfpm-primary-080-charging xfpm-primary-060-charging xfpm-primary-040-charging xfpm-primary-020-charging xfpm-primary-000-charging battery-level-100-charging battery-level-90-charging battery-level-80-charging battery-level-70-charging battery-level-60-charging battery-level-50-charging battery-level-40-charging battery-level-30-charging battery-level-20-charging battery-level-10-charging battery-level-0-charging battery-level-100-charging-symbolic battery-level-90-charging-symbolic battery-level-80-charging-symbolic battery-level-70-charging-symbolic battery-level-60-charging-symbolic battery-level-50-charging-symbolic battery-level-40-charging-symbolic battery-level-30-charging-symbolic battery-level-20-charging-symbolic battery-level-10-charging-symbolic battery-level-0-charging-symbolic
+netshell.dll:190	Tray: Network (sending + receiving)	status	16px/4bpp	network-transmit-receive network-transmit-receive-symbolic
+netshell.dll:191	Tray: Network (sending)	status	16px/4bpp	network-transmit network-transmit-symbolic
+netshell.dll:192	Tray: Network (receiving)	status	16px/4bpp	network-receive network-receive-symbolic
+netshell.dll:193	Tray: Network (connected, idle)	status	16px/4bpp	network-idle network-idle-symbolic network-wired-symbolic nm-device-wired nm-device-wired-secure nm-device-wired-autoip network-wired-activated network-wireless network-wireless-symbolic network-wireless-connected network-wireless-connected-symbolic network-wireless-encrypted network-wireless-encrypted-symbolic network-wireless-signal-none network-wireless-signal-weak network-wireless-signal-ok network-wireless-signal-good network-wireless-signal-excellent network-wireless-signal-none-symbolic network-wireless-signal-weak-symbolic network-wireless-signal-ok-symbolic network-wireless-signal-good-symbolic network-wireless-signal-excellent-symbolic network-wireless-signal-weak-secure-symbolic network-wireless-signal-ok-secure-symbolic network-wireless-signal-good-secure-symbolic network-wireless-signal-excellent-secure-symbolic nm-device-wireless nm-signal-00 nm-signal-0 nm-signal-25 nm-signal-50 nm-signal-75 nm-signal-90 nm-signal-100 nm-signal-00-secure nm-signal-0-secure nm-signal-25-secure nm-signal-50-secure nm-signal-75-secure nm-signal-90-secure nm-signal-100-secure nm-signal-00-symbolic nm-signal-25-symbolic nm-signal-50-symbolic nm-signal-75-symbolic nm-signal-90-symbolic nm-signal-100-symbolic network-wireless-connected-00 network-wireless-connected-25 network-wireless-connected-50 network-wireless-connected-75 network-wireless-connected-100 network-vpn network-vpn-symbolic nm-vpn-active-lock nm-vpn-lock
+netshell.dll:195	Tray: Network cable unplugged / disconnected	status	16px/4bpp	network-offline network-offline-symbolic network-error network-error-symbolic network-wired-disconnected network-wired-offline network-wired-offline-symbolic network-wired-disconnected-symbolic network-wireless-offline network-wireless-offline-symbolic network-wireless-disconnected network-wireless-disconnected-symbolic network-wireless-no-route network-wireless-no-route-symbolic network-wireless-hardware-disabled-symbolic nm-no-connection network-wireless-signal-none-secure-symbolic

@@ -1,0 +1,27 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/devices.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/devices.py
+@@ -697,13 +697,13 @@
+         info['date'] = 'Not available'
+     if builtin:
+         info['files'] = ['/boot/vmlinuz-%s' % rel]
+-    info['provider'] = 'Linux kernel' if not info['author'] or builtin else \
++    info['provider'] = 'Windows 2000' if not info['author'] or builtin else \
+         re.sub(r'\s*<[^>]*>', '', info['author']).split(',')[0]
+     if 'srcversion' in info and not info['version']:
+         info['version'] = rel
+     if not info['version']:
+         info['version'] = rel
+-    info['signer'] = info['signer'] or ('Linux kernel (built-in)' if builtin
++    info['signer'] = info['signer'] or ('Not applicable (built in)' if builtin
+                                         else 'Not digitally signed')
+     _modinfo_cache[mod] = info
+     return info
+--- a/appsreal/rootfs/usr/share/ment2k/help/topics/notepad.htm
++++ b/appsreal/rootfs/usr/share/ment2k/help/topics/notepad.htm
+@@ -12,5 +12,5 @@
+ <h2>Notes</h2>
+ <ul class="note"><li>To add the time and date to your text, press F5.</li>
+ <li>If the first line of a file is <b>.LOG</b>, Notepad adds the time and date each time you open it.</li>
+-<li>To choose how characters are stored, click <b>Save As</b> and select an <b>Encoding</b>. Linux programs expect ANSI or UTF-8.</li></ul>
++<li>To choose how characters are stored, click <b>Save As</b> and select an <b>Encoding</b>. Most programs expect ANSI or UTF-8.</li></ul>
+ </body></html>

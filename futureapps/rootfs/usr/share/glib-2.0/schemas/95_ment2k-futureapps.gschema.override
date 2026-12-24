@@ -1,0 +1,3 @@
+# programs that are dark unless told otherwise (many media players, "no preference" web apps) start light
+[org.gnome.desktop.interface]
+color-scheme='prefer-light'

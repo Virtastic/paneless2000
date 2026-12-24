@@ -1,0 +1,4 @@
+/* folders and pages in the lists of Organize Favorites */
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+xul|treechildren.sidebar-placesTreechildren::-moz-tree-image(title), #placeContent > xul|treechildren::-moz-tree-image(title), #placesList > xul|treechildren::-moz-tree-image(title) { list-style-image: image-set(url("url.png") 1x, url("url@2.png") 2x) !important; width: 16px !important; height: 16px !important; -moz-context-properties: none !important; }
+#placeContent > xul|treechildren::-moz-tree-image(title, container), #placesList > xul|treechildren::-moz-tree-image(container), #placesList > xul|treechildren::-moz-tree-image(title, container), #placesList > xul|treechildren::-moz-tree-image(title, query) { list-style-image: image-set(url("folder.png") 1x, url("folder@2.png") 2x) !important; }

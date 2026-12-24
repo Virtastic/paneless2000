@@ -1,0 +1,6 @@
+DIALOG 0,0 227x215 style=90c800c0 title='Display' font=MS Shell Dlg 8
+  BUTTON             id=1094     7,   7  213x56   style=50000007 ex=00000000 'High Contrast'
+  STATIC             id=1030    14,  20   18x20   style=50000003 ex=00000000 '#220'
+  STATIC             id=65535   40,  20  172x17   style=50020000 ex=00000000 'Use this option if you want Windows to use colors and fonts designed for easy reading.'
+  BUTTON             id=1034    40,  43   74x10   style=50010003 ex=00000000 '&Use High Contrast'
+  BUTTON             id=1035   162,  41   50x14   style=50010000 ex=00000000 '&Settings...'

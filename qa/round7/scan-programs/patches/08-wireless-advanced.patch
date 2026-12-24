@@ -1,0 +1,16 @@
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py
+@@ -348,7 +348,11 @@
+             return
+         if n and n.saved and hasattr(self.be, 'saved_connection'):
+             c = self.be.saved_connection(getattr(n, 'raw', n.ssid.encode()))
+-            if c:
++            if c and c.get_setting_802_1x() is not None:       # certificates and logon methods: only that editor has them
+                 common.spawn(['nm-connection-editor', '--edit=%s' % c.get_uuid()])
+                 return
+-        common.spawn(['nm-connection-editor'])
++            if c:
++                a = self.adapter
++                common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, c.get_uuid()])
++                return
++        common.spawn(['ment2k-ncpa'])

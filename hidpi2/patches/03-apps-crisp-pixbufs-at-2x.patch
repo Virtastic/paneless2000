@@ -1,0 +1,114 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-help
++++ b/everyday/rootfs/usr/local/bin/ment2k-help
+@@ -42,6 +42,19 @@
+ WEB_HELP = "https://docs.xubuntu.org/"
+ 
+ 
++try:                                   # hidpi2: 1x bitmaps pixel-doubled at 2x
++    import ment2k_crisp
++except ImportError:
++    ment2k_crisp = None
++
++
++def set_img(img, pb):
++    if ment2k_crisp is not None:
++        ment2k_crisp.set_image(img, pb)
++    else:
++        img.set_from_pixbuf(pb)
++
++
+ def icon(name, hot=False, sub="tb"):
+     p = os.path.join(SHARE, sub, name + ("-hot" if hot else "") + ".png")
+     try:
+@@ -227,7 +240,13 @@
+         elif tag == "img" and a.get("src"):
+             try:
+                 pb = GdkPixbuf.Pixbuf.new_from_file(os.path.join(self.base, a["src"]))
+-                self.b.insert_pixbuf(self.b.get_end_iter(), pb)
++                if ment2k_crisp is not None and ment2k_crisp.scale(self.v) > 1:
++                    anchor = self.b.create_child_anchor(self.b.get_end_iter())
++                    img = ment2k_crisp.image(pb)
++                    img.show()
++                    self.v.add_child_at_anchor(img, anchor)
++                else:
++                    self.b.insert_pixbuf(self.b.get_end_iter(), pb)
+                 self.at_line_start = False
+             except GLib.Error:
+                 pass
+@@ -339,14 +358,14 @@
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+         img = Gtk.Image()
+         cold, hot = icon(name), icon(name, True)
+-        img.set_from_pixbuf(cold)
++        set_img(img, cold)
+         box.pack_start(img, False, False, 0)
+         lab = Gtk.Label.new_with_mnemonic(label)
+         box.pack_start(lab, False, False, 0)
+         b.add(box)
+         b.set_size_request(52, 40)
+-        b.connect("enter-notify-event", lambda *_: img.set_from_pixbuf(hot or cold))
+-        b.connect("leave-notify-event", lambda *_: img.set_from_pixbuf(cold))
++        b.connect("enter-notify-event", lambda *_: set_img(img, hot or cold))
++        b.connect("leave-notify-event", lambda *_: set_img(img, cold))
+         b.connect("clicked", cb)
+         b.img, b.lab, b.icons = img, lab, (cold, hot)
+         return b
+@@ -375,7 +394,7 @@
+         name = "show" if hidden else "hide"
+         b = self.b_hide
+         b.icons = (icon(name), icon(name, True))
+-        b.img.set_from_pixbuf(b.icons[0])
++        set_img(b.img, b.icons[0])
+         b.lab.set_text("Show" if hidden else "Hide")
+ 
+     def on_options(self, btn):
+@@ -434,7 +453,10 @@
+         r2 = Gtk.CellRendererText()
+         col.pack_start(r1, False)
+         col.pack_start(r2, True)
+-        col.add_attribute(r1, "pixbuf", 0)
++        if ment2k_crisp is not None:
++            ment2k_crisp.pixbuf_cells(col, r1, 0)
++        else:
++            col.add_attribute(r1, "pixbuf", 0)
+         col.add_attribute(r2, "text", 1)
+         tv.append_column(col)
+         tv.connect("row-activated", self.on_row)
+--- a/everyday/rootfs/usr/local/bin/ment2k-tray
++++ b/everyday/rootfs/usr/local/bin/ment2k-tray
+@@ -69,7 +69,13 @@
+ 
+ def image(name):
+     pb = pix(name)
+-    return Gtk.Image.new_from_pixbuf(pb) if pb else Gtk.Image()
++    if not pb:
++        return Gtk.Image()
++    try:                                   # hidpi2: pixel-doubled at 2x, not bilinear
++        import ment2k_crisp
++        return ment2k_crisp.image(pb)
++    except ImportError:
++        return Gtk.Image.new_from_pixbuf(pb)
+ 
+ 
+ CSS = b"""
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py
+@@ -179,6 +179,8 @@
+             try:
+                 pb = theme.load_icon(icon, 16, Gtk.IconLookupFlags.FORCE_SIZE)
+                 Gdk.cairo_set_source_pixbuf(cr, pb, x, 4)
++                import cairo
++                cr.get_source().set_filter(cairo.FILTER_NEAREST)   # hidpi2: crisp at 2x
+                 cr.paint()
+             except Exception:
+                 pass
+--- a/cmd/rootfs/usr/local/bin/ment2k-console
++++ b/cmd/rootfs/usr/local/bin/ment2k-console
+@@ -665,6 +665,7 @@
+         icon = self.caption_icon()
+         if icon is not None:
+             Gdk.cairo_set_source_pixbuf(cr, icon, x + 2, y + 1)
++            cr.get_source().set_filter(cairo.FILTER_NEAREST)   # hidpi2: 16 px icon doubled at 2x
+             cr.paint()
+         # caption text
+         layout = self.create_pango_layout(self.caption_text())

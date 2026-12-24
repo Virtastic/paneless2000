@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MENT2K office-ppt: Impress defaults matching Microsoft PowerPoint 2000 (module-specific only; shared
+     defaults live in office/'s ment2k-office.xcd). -->
+<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry">
+<dependency file="main"/>
+<dependency file="impress"/>
+<oor:component-data oor:name="Impress" oor:package="org.openoffice.Office">
+ <node oor:name="Misc">
+  <node oor:name="NewDoc"><prop oor:name="AutoPilot" oor:op="fuse"><value>false</value></prop></node>
+  <node oor:name="Start"><prop oor:name="EnablePresenterScreen" oor:op="fuse"><value>false</value></prop></node>
+ </node>
+ <node oor:name="Layout"><node oor:name="Display"><prop oor:name="Ruler" oor:op="fuse"><value>false</value></prop></node></node>
+ <node oor:name="MultiPaneGUI">
+  <node oor:name="SlideSorterBar"><node oor:name="Visible"><prop oor:name="ImpressView" oor:op="fuse"><value>false</value></prop><prop oor:name="OutlineView" oor:op="fuse"><value>false</value></prop><prop oor:name="NotesView" oor:op="fuse"><value>false</value></prop><prop oor:name="HandoutView" oor:op="fuse"><value>false</value></prop></node></node>
+  <node oor:name="NotesPane"><node oor:name="Visible"><prop oor:name="ImpressView" oor:op="fuse"><value>true</value></prop></node></node>
+  <node oor:name="ToolPanel"><node oor:name="Visible"><prop oor:name="ImpressView" oor:op="fuse"><value>false</value></prop><prop oor:name="OutlineView" oor:op="fuse"><value>false</value></prop><prop oor:name="NotesView" oor:op="fuse"><value>false</value></prop><prop oor:name="HandoutView" oor:op="fuse"><value>false</value></prop><prop oor:name="SlideSorterView" oor:op="fuse"><value>false</value></prop></node></node>
+ </node>
+</oor:component-data>
+<oor:component-data oor:name="Setup" oor:package="org.openoffice">
+ <node oor:name="Office"><node oor:name="Factories">
+  <node oor:name="com.sun.star.presentation.PresentationDocument"><prop oor:name="ooSetupFactoryTemplateFile" oor:op="fuse"><value>file:///usr/share/ment2k/office-ppt/templates/blank.otp</value></prop></node>
+ </node></node>
+</oor:component-data>
+<oor:component-data oor:name="ImpressWindowState" oor:package="org.openoffice.Office.UI">
+ <node oor:name="UIElements"><node oor:name="States">
+<node oor:name="private:resource/toolbar/standardbar" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>0,0</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Standard</value></prop><prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/pptformatting" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>1,0</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Formatting</value></prop><prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>false</value></prop></node>
+<node oor:name="private:resource/toolbar/commontaskbar" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>false</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>2,0</value></prop><prop oor:name="Pos" oor:type="xs:string"><value>600,160</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Common Tasks</value></prop><prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/textobjectbar" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>0,1</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Text Formatting</value></prop><prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/drawingobjectbar" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>0</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>0,1</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Line and Filling</value></prop><prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/pptviewbuttons" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>1</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>0,1</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">View Buttons</value></prop><prop oor:name="ContextSensitive" oor:type="xs:boolean"><value>false</value></prop></node>
+<node oor:name="private:resource/toolbar/toolbar" oor:op="replace"><prop oor:name="Docked" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="DockingArea" oor:type="xs:int"><value>1</value></prop><prop oor:name="DockPos" oor:type="xs:string"><value>0,0</value></prop><prop oor:name="Visible" oor:type="xs:boolean"><value>true</value></prop><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Drawing</value></prop></node>
+ </node></node>
+</oor:component-data>
+<oor:component-data oor:name="Views" oor:package="org.openoffice.Office">
+ <node oor:name="Windows">
+  <!-- 27416 = Impress notes pane (bottom pane) in Normal view: short strip like PowerPoint's notes pane -->
+  <node oor:name="27416" oor:op="replace"><node oor:name="UserData"><prop oor:name="Data" oor:op="fuse" oor:type="xs:string"><value>V2,V,0,AL:(9,16,0/0/130/16,1020;90)</value></prop></node></node>
+ </node>
+</oor:component-data>
+</oor:data>

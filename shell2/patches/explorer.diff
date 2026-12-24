@@ -1,0 +1,25 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+@@ -1508,6 +1508,11 @@
+                 f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, None, done)
+ 
+     def _folder_options(self):
++        # shell2/: the full Win2K Folder Options (General/View/File Types/Offline Files)
++        import shutil, subprocess
++        if shutil.which('ment2k-folderoptions'):
++            subprocess.Popen(['ment2k-folderoptions'], start_new_session=True)
++            return
+         dlg = Gtk.Dialog(title='Folder Options', transient_for=self, modal=True)
+         dlg.set_resizable(False)
+         nb = Gtk.Notebook()
+@@ -1983,6 +1988,10 @@
+ 
+     def open_with_file(self, gf, ct, parent):
+         """Win2K 'Open With' dialog (Choose the program you want to use to open this file)."""
++        import shutil, subprocess
++        if gf.get_path() and shutil.which('ment2k-openwith'):    # shell2/
++            subprocess.Popen(['ment2k-openwith', gf.get_path()], start_new_session=True)
++            return
+         d = Gtk.AppChooserDialog.new(parent, Gtk.DialogFlags.MODAL, gf)
+         d.set_title('Open With')
+         d.set_heading('Click the program you want to use to open the file \'%s\'.' % gf.get_basename())

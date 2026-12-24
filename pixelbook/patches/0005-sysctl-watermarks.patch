@@ -1,0 +1,9 @@
+--- a/rootfs/etc/sysctl.d/90-ment2k.conf	2026-12-22 00:13:35.141983492 -0500
++++ b/rootfs/etc/sysctl.d/90-ment2k.conf	2026-12-22 00:14:08.309663114 -0500
+@@ -4,3 +4,6 @@
+ # zram-friendly swapping
+ vm.swappiness = 100
+ vm.page-cluster = 0
++# Reclaim earlier and in smaller steps (zram-friendly; avoids stalls under memory pressure)
++vm.watermark_boost_factor = 0
++vm.watermark_scale_factor = 125

@@ -1,0 +1,10 @@
+--- a/build.sh
++++ b/build.sh
+@@ -77,6 +77,7 @@
+ cp -a "$HERE/plymouth" "$STAGE/plymouth"
+ cp -a "$HERE/sounds" "$STAGE/sounds"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/filedlg/" "$STAGE/filedlg/"
++rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/combos/" "$STAGE/combos/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/cpl2/" "$STAGE/cpl2/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/screensavers/" "$STAGE/screensavers/"
+ rsync -a --exclude screenshots --exclude refs --exclude games-overlay "$HERE/apps2/" "$STAGE/apps2/"

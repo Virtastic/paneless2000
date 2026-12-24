@@ -1,0 +1,172 @@
+#!/usr/bin/python3
+"""MENT2K Utility Manager (Windows 2000 utilman.exe, Win+U): start and stop Magnifier and Narrator.
+Laid out from the Windows 2000 dialog template (umandlg.dll DIALOG 101) with the cpl2 template engine."""
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+
+sys.path.insert(0, '/usr/lib/ment2k/cpl2')
+import cplbase                                                       # noqa: E402
+import w2kdlg                                                        # noqa: E402
+from cplbase import Gtk, Gdk, GLib                                   # noqa: E402
+from gi.repository import Gio                                        # noqa: E402
+
+NAME, STATUS, NOT_RUNNING, RUNNING, OPTIONS = (w2kdlg.S('utilman', i, d) for i, d in (
+    (2, 'Name'), (3, 'Status'), (4, 'Not running'), (5, 'Running'), (7, 'Options for %s')))
+CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'utilman.json')
+AUTOSTART = os.path.join(GLib.get_user_config_dir(), 'autostart')
+# (label, command, words that identify the running process)
+CLIENTS = ((w2kdlg.S('utilman', 8, 'Magnifier'), 'ment2k-magnify', ('ment2k-magnify',)),
+           (w2kdlg.S('utilman', 12, 'Narrator'), 'narrator', ('narrator', 'orca')))
+
+
+def pids(words):
+    """This user's processes whose program (or script) has one of these names."""
+    out = []
+    for p in os.listdir('/proc'):
+        if not p.isdigit():
+            continue
+        try:
+            if os.stat('/proc/' + p).st_uid != os.getuid():
+                continue
+            with open('/proc/%s/cmdline' % p, 'rb') as f:
+                argv = f.read().split(b'\0')[:5]   # python3 -I /usr/lib/ment2k/pyrun [-I] SCRIPT
+        except OSError:
+            continue
+        if any(os.path.basename(a.decode('utf-8', 'replace')) in words for a in argv if a):
+            out.append(int(p))
+    return out
+
+
+class Win(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title=w2kdlg.S('utilman', 10, 'Utility Manager'))
+        self.set_resizable(False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name('preferences-desktop-accessibility')
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        self.pg = pg = w2kdlg.DlgPage('utilman', '101')
+        self.add(pg)
+        self.tv = pg.w[1000]
+        self.store = Gtk.ListStore(str, str)
+        for c in self.tv.get_columns():
+            self.tv.remove_column(c)
+        for i, (t, w) in enumerate(((NAME, 170), (STATUS, 170))):
+            col = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
+            col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+            col.set_fixed_width(w)
+            col.set_resizable(True)
+            self.tv.append_column(col)
+        self.tv.set_headers_visible(True)
+        self.tv.set_model(self.store)
+        for label, _cmd, _w in CLIENTS:
+            self.store.append([label, NOT_RUNNING])
+        try:
+            with open(CONF) as f:
+                self.conf = json.load(f)
+        except (OSError, ValueError):
+            self.conf = {}
+        self.boot = [os.path.exists(self._desktop(i)) for i in range(len(CLIENTS))]
+        self.withum = [bool(self.conf.get(c[1])) for c in CLIENTS]
+        self.loading = False
+        self.tv.get_selection().connect('changed', lambda *_: self.show_client())
+        pg.click(1001, self.start)
+        pg.click(1002, self.stop)
+        pg.w[1003].connect('toggled', lambda b: self.option(self.boot, b))
+        pg.w[1004].connect('toggled', lambda b: self.option(self.withum, b))
+        pg.sensitive(1005, False)       # secure mode is for the logon desktop (Local System only)
+        pg.click(57670, lambda: subprocess.Popen(['ment2k-help']))
+        pg.click(1, self.ok)
+        pg.click(2, self.destroy)
+        pg.w[1].set_can_default(True)
+        self.set_default(pg.w[1])
+        self.connect('key-press-event', lambda w, e: e.keyval == Gdk.KEY_Escape and (self.destroy() or True))
+        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+        for i, on in enumerate(self.withum):
+            if on:
+                self.start(i)
+        self.tv.set_cursor(Gtk.TreePath(0), None, False)
+        self.refresh()
+        t = GLib.timeout_add(1000, self.refresh)
+        self.connect('destroy', lambda *_: GLib.source_remove(t))
+        self.show_all()
+        self.tv.grab_focus()
+
+    @staticmethod
+    def _desktop(i):
+        return os.path.join(AUTOSTART, 'ment2k-utilman-%s.desktop' % CLIENTS[i][1])
+
+    def cur(self):
+        _m, it = self.tv.get_selection().get_selected()
+        return self.store.get_path(it).get_indices()[0] if it else 0
+
+    def refresh(self):
+        for i, (_l, _c, words) in enumerate(CLIENTS):
+            s = RUNNING if pids(words) else NOT_RUNNING
+            if self.store[i][1] != s:
+                self.store[i][1] = s
+        self.show_client()
+        return True
+
+    def show_client(self):
+        i = self.cur()
+        on = self.store[i][1] == RUNNING
+        self.loading = True
+        self.pg.text(1008, OPTIONS % CLIENTS[i][0])
+        self.pg.sensitive(1001, not on)
+        self.pg.sensitive(1002, on)
+        self.pg.check(1003, self.boot[i])
+        self.pg.check(1004, self.withum[i])
+        self.loading = False
+
+    def option(self, which, button):
+        if not self.loading:
+            which[self.cur()] = button.get_active()
+
+    def start(self, i=None):
+        label, cmd, words = CLIENTS[self.cur() if i is None else i]
+        if pids(words):
+            return
+        try:
+            subprocess.Popen([shutil.which(cmd) or cmd], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            cplbase.message(self if self.get_visible() else None, w2kdlg.S('utilman', 9, 'Error starting client'),
+                            Gtk.MessageType.ERROR, title=w2kdlg.S('utilman', 10, 'Utility Manager'))
+        GLib.timeout_add(300, lambda: self.refresh() and False)
+
+    def stop(self):
+        for p in pids(CLIENTS[self.cur()][2]):
+            try:
+                os.kill(p, signal.SIGTERM)
+            except OSError:
+                pass
+        GLib.timeout_add(300, lambda: self.refresh() and False)
+
+    def ok(self):
+        os.makedirs(AUTOSTART, exist_ok=True)
+        for i, (label, cmd, _w) in enumerate(CLIENTS):
+            if self.boot[i]:
+                with open(self._desktop(i), 'w') as f:
+                    f.write('[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n' % (label, cmd))
+            elif os.path.exists(self._desktop(i)):
+                os.remove(self._desktop(i))
+            self.conf[cmd] = self.withum[i]
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        with open(CONF, 'w') as f:
+            json.dump(self.conf, f)
+        self.destroy()
+
+
+def activate(app):
+    w = app.get_active_window() or Win(app)
+    w.present_with_time(Gdk.CURRENT_TIME)
+
+
+GLib.set_prgname('ment2k-utilman')
+app = Gtk.Application(application_id='org.ment2k.UtilityManager', flags=Gio.ApplicationFlags.FLAGS_NONE)
+app.connect('activate', activate)
+sys.exit(app.run([]))

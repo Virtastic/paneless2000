@@ -1,0 +1,14 @@
+# MENT2K branding override of /usr/share/applications/xfce4-settings-editor.desktop (owner: admintools). Presentation only.
+[Desktop Entry]
+Name=Settings Editor
+Comment=Graphical settings editor for Xfconf
+Exec=xfce4-settings-editor
+Icon=org.xfce.settings.editor
+Terminal=false
+Type=Application
+Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;
+OnlyShowIn=XFCE;
+X-XfceSettingsManagerHidden=true
+X-XfcePluggable=true
+X-XfceHelpPage=editor
+NoDisplay=true

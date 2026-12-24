@@ -1,0 +1,142 @@
+--- a/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
++++ b/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
+@@ -114,7 +114,7 @@
+       "file": "ncpa.desktop",
+       "name": "Network and Dial-up Connections",
+       "description": "Connects to other computers, networks, and the Internet.",
+-      "icon": "preferences-system-network",
++      "icon": "ment2k-ncpa-folder",
+       "exec": "ment2k-ncpa"
+     },
+     {
+--- a/apps/rootfs/usr/share/ment2k/Control Panel/ncpa.desktop	
++++ b/apps/rootfs/usr/share/ment2k/Control Panel/ncpa.desktop	
+@@ -3,7 +3,7 @@
+ Type=Application
+ Name=Network and Dial-up Connections
+ Comment=Connects to other computers, networks, and the Internet.
+-Icon=preferences-system-network
++Icon=ment2k-ncpa-folder
+ Exec=ment2k-ncpa
+ Terminal=false
+ StartupNotify=true
+--- a/apps/tools/build_icons.py
++++ b/apps/tools/build_icons.py
+@@ -22,7 +22,7 @@
+     ('ment2k-hwprofiles',     'sysdm.cpl_14_8.ico'),         # System Properties: Hardware Profiles
+     ('ment2k-netid',          'sysdm.cpl_14_9.ico'),         # System Properties: Network Identification
+     ('ment2k-hdwwiz',         'hdwwiz.cpl_14_100.ico'),      # Control Panel: Add/Remove Hardware
+-    ('ment2k-folder-options', 'shell32.dll_14_137.ico'),     # Control Panel: Folder Options (folder + tools)
++    ('ment2k-folder-options', 'appwiz.cpl_14_1504.ico'),     # Control Panel: Folder Options (folder + big tools)
+     ('ment2k-printers',       'shell32.dll_14_138.ico'),     # Control Panel: Printers (folder)
+     ('ment2k-inetcpl',        'inetcpl.cpl_14_4487.ico'),    # Control Panel: Internet Options (globe + tools)
+     ('ment2k-mouse-speed',    'main.cpl_14_104.ico'),        # Mouse Properties > Motion
+--- a/apps/tools/gen_control_panel.py
++++ b/apps/tools/gen_control_panel.py
+@@ -59,7 +59,7 @@
+      'speed, mouse pointers, and motion speed.', 'input-mouse',
+      'ment2k-cpl mouse'),
+     ('ncpa', 'Network and Dial-up Connections', 'Connects to other computers, networks, and the Internet.',
+-     'preferences-system-network', 'nm-connection-editor'),
++     'ment2k-ncpa-folder', 'nm-connection-editor'),
+     ('telephon', 'Phone and Modem Options', 'Configures your telephone dialing rules and modems.',
+      'phone', 'ment2k-cpl telephon'),
+     ('powercfg', 'Power Options', 'Configures energy-saving settings for your computer.',
+--- a/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
++++ b/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	
+@@ -121,7 +121,7 @@
+       "file": "ncpa.desktop",
+       "name": "Network and Dial-up Connections",
+       "description": "Connects to other computers, networks, and the Internet.",
+-      "icon": "preferences-system-network",
++      "icon": "ment2k-ncpa-folder",
+       "exec": "ment2k-ncpa"
+     },
+     {
+--- a/icons/tools/mapping.tsv
++++ b/icons/tools/mapping.tsv
+@@ -17,7 +17,7 @@
+ shell32.dll:20	categories	Start menu: Programs (program group)	applications-accessories applications-development applications-education applications-engineering applications-games applications-graphics applications-internet applications-multimedia applications-office applications-other applications-science applications-system applications-system-symbolic applications-utilities applications-electronics applications-astronomy applications-boardgames applications-cardgames applications-debugging sgt-launcher
+ shell32.dll:22	categories	Start menu: Settings	preferences-desktop preferences-desktop-personal preferences-other preferences-system-hardware
+ shell32.dll:137	apps	Control Panel	preferences-system org.xfce.settings.manager xfce4-settings-manager gnome-control-center
+-shell32.dll:177	categories	Administrative Tools	applications-administration preferences-system-administration
++main.cpl:500	categories	Administrative Tools	applications-administration preferences-system-administration
+ # ---- Start menu / session actions ----
+ user32.dll:105	places	Windows logo (Start button)	start-here start-here-symbolic org.xfce.panel.applicationsmenu org.xfce.panel.whiskermenu xfce4-whiskermenu distributor-logo org.xfce.about
+ shell32.dll:40	apps	Taskbar & Start Menu	org.xfce.panel org.xfce.PanelProfiles org.xfce.panel.tasklist menulibre xfce4-panel org.xfce.panel.systray
+@@ -43,7 +43,7 @@
+ ncpa.cpl:1001	apps	Network and Dial-up Connections	preferences-system-network nm-connection-editor network-manager
+ netplwiz.dll:102	apps	Users and Passwords	system-users config-users users-admin
+ netplwiz.dll:112	apps	User (Users and Passwords)	mugshot avatar-default
+-fontext.dll:1	places	Fonts folder	preferences-desktop-font
++main.cpl:400	places	Fonts folder	preferences-desktop-font
+ shell32.dll:156	mimetypes	TrueType font file	font-x-generic application-x-font-ttf font-ttf org.gnome.font-viewer
+ hotplug.dll:100	apps	Unplug or Eject Hardware	org.xfce.volman
+ regedit.exe:100	apps	Registry Editor	org.xfce.settings.editor dconf-editor
+--- a/network/rootfs/usr/share/applications/ment2k-ncpa.desktop
++++ b/network/rootfs/usr/share/applications/ment2k-ncpa.desktop
+@@ -4,7 +4,7 @@
+ Name=Network and Dial-up Connections
+ Comment=Connects to other computers, networks, and the Internet.
+ Exec=ment2k-ncpa
+-Icon=preferences-system-network
++Icon=ment2k-ncpa-folder
+ Terminal=false
+ StartupNotify=true
+ Categories=Settings;HardwareSettings;X-XFCE-SettingsDialog;X-XFCE-HardwareSettings;
+--- a/shell2/tools/make_resources.sh
++++ b/shell2/tools/make_resources.sh
+@@ -6,17 +6,18 @@
+ P=$(cd "$(dirname "$0")/.." && pwd); OUT=$P/rootfs/usr/share/ment2k/shell2; mkdir -p $OUT
+ ICO=${ICO:-/var/tmp/ment2k-installer-work/icozip/WINNT/system32}
+ PY=${PY:-/tmp/ment2k-scratch/venv/bin/python}
+-# name:shell32-id
++# name:shell32-id, or name:file:id
+ MAP="fo-desktop-web:180 fo-desktop-classic:181 fo-webview-on:182 fo-webview-off:183 fo-browse-same:184
+ fo-browse-new:185 fo-click-single:186 fo-click-double:187 fo-folderviews:37 search-files:134 search-computers:135
+-startmenu-customize:39 fo-filetypes:2 offline:19"
++startmenu-customize:explorer.exe:107 startmenu-clear:explorer.exe:108 fo-filetypes:2 offline:19"
+ $PY -I - "$ICO" "$OUT" $MAP <<'PYEOF'
+ import sys, os
+ from PIL import Image
+ ico, out = sys.argv[1], sys.argv[2]
+ for m in sys.argv[3:]:
+-    name, n = m.split(':')
+-    im = Image.open(os.path.join(ico, 'shell32.dll_14_%s.ico' % n))
++    name, *src, n = m.split(':')
++    ico_name = '%s_14_%s.ico' % (src[0] if src else 'shell32.dll', n)
++    im = Image.open(next(p for p in (os.path.join(ico, ico_name), os.path.join(ico, '..', ico_name)) if os.path.exists(p)))
+     sizes = im.ico.sizes()
+     for px, suffix in ((32, ''), (16, '-16')):
+         best = (px, px) if (px, px) in sizes else max(sizes)
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -1009,7 +1009,7 @@
+     # Communications
+     w(AC, "hyperterm", "HyperTerminal", ["ment2k-hypertrm", "utilities-terminal", "network-wired"])
+     w(AC, "network", "Network and Dial-up Connections",
+-      ["preferences-system-network", "network-workgroup"])
++      ["ment2k-ncpa-folder", "network-workgroup"])
+     # Entertainment
+     w(AE, "cdplayer", "CD Player", ["ment2k-cdplayer", "media-optical-audio", "audio-x-generic"])
+     w(AE, "sndrec", "Sound Recorder", ["sndrec32", "audio-input-microphone", "audio-x-generic"])
+@@ -1185,8 +1185,8 @@
+     for key, label, icons in (
+             ("control", "_Control Panel", ["preferences-system"]),
+             ("network", "_Network and Dial-up Connections",
+-             ["preferences-system-network", "network-workgroup"]),
+-            ("printers", "_Printers", ["printer"]),
++             ["ment2k-ncpa-folder", "network-workgroup"]),
++            ("printers", "_Printers", ["ment2k-printers", "printer"]),
+             ("taskbar", "_Taskbar & Start Menu...", ["org.xfce.panel", "xfce4-panel"])):
+         it = w2k_item(key, label, icons, mnemonic=True)
+         expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
+@@ -1200,6 +1200,8 @@
+                 it.live = LIVE[key]
+         if it:
+             kids.append(it)
++            if key == "control":
++                kids.append(Sep())
+     return kids
+ 
+ 

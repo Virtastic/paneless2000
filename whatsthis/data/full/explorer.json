@@ -1,0 +1,248 @@
+{
+ "binary": "explorer.exe",
+ "dialogs": {
+  "20": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      ""
+     ],
+     "text": null
+    },
+    "1006": {
+     "cls": "BUTTON",
+     "label": "&Rename",
+     "style": 1342242816
+    },
+    "1007": {
+     "cls": "STATIC",
+     "label": "There is a file or folder on your computer called \"%s\" which could cause certain applications to not function correctly.  Renaming it to \"%s\" would solve this problem.  Would you like to rename it now?",
+     "style": 1342308352
+    },
+    "4610": {
+     "cls": "BUTTON",
+     "label": "&Don't perform this check at startup",
+     "style": 1342242819
+    },
+    "5": {
+     "cls": "BUTTON",
+     "label": "&Ignore",
+     "style": 1342242817
+    }
+   },
+   "style": 2160593096,
+   "tables": [],
+   "title": "File Name Warning"
+  },
+  "6": {
+   "controls": {
+    "1101": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_TASKBAR_ONTOP",
+     "help_id": 6004,
+     "hlp": "windows.hlp",
+     "label": "Always on &top",
+     "style": 1342242819,
+     "text": "Ensures that the taskbar is always visible, even when you run a program in a maximized (full-screen) window."
+    },
+    "1102": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_TASKBAR_AUTOHIDE",
+     "help_id": 6005,
+     "hlp": "windows.hlp",
+     "label": "A&uto hide",
+     "style": 1342242819,
+     "text": "Hides the taskbar. To redisplay the taskbar, point to the area of your screen where the taskbar is located. To assure that your taskbar will be visible whenever you point to it, click Always on top in addition to Auto hide."
+    },
+    "1103": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_SHOW_CLOCK",
+     "help_id": 6016,
+     "hlp": "windows.hlp",
+     "label": "Show &clock",
+     "style": 1342242819,
+     "text": "Displays a digital clock on the taskbar. The clock displays the time as specified by your computer's internal clock. You can point to the clock to display the date, and double-click the clock to adjust the time or date."
+    },
+    "1111": {
+     "cls": "STATIC",
+     "context": "IDH_TASKBAR_OPTIONS_BITMAP",
+     "help_id": 6019,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1409290254,
+     "text": "Shows how the options on this tab affect how Windows 2000 displays the taskbar. This image changes as you click different options."
+    },
+    "1112": {
+     "cls": "STATIC",
+     "context": "IDH_TASKBAR_OPTIONS_BITMAP",
+     "help_id": 6019,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1409286158,
+     "text": "Shows how the options on this tab affect how Windows 2000 displays the taskbar. This image changes as you click different options."
+    },
+    "1113": {
+     "cls": "STATIC",
+     "context": "IDH_TASKBAR_OPTIONS_BITMAP",
+     "help_id": 6019,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1409286158,
+     "text": "Shows how the options on this tab affect how Windows 2000 displays the taskbar. This image changes as you click different options."
+    },
+    "1114": {
+     "cls": "STATIC",
+     "context": "IDH_TASKBAR_OPTIONS_BITMAP",
+     "help_id": 6019,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1409286158,
+     "text": "Shows how the options on this tab affect how Windows 2000 displays the taskbar. This image changes as you click different options."
+    },
+    "1115": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1409286158
+    },
+    "1130": {
+     "cls": "BUTTON",
+     "context": "IDH_STARTMENU_SMALLICONS",
+     "help_id": 6010,
+     "hlp": "windows.hlp",
+     "label": "Show &small icons in Start menu",
+     "style": 1342242819,
+     "text": "Reduces the size of the icons in the Start menu."
+    },
+    "1500": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_PERSONALIZED_MENUS",
+     "help_id": 51139,
+     "hlp": "windows.hlp",
+     "label": "Use &Personalized Menus",
+     "style": 1342242819,
+     "text": "Specifies whether to turn on Personalized Menus.\nPersonalized Menus keeps the Programs menu clean by hiding items that you haven't used recently, while still keeping other programs easily accessible.  You can gain access to hidden programs by clicking the down arrow at the bottom of the Programs menu."
+    }
+   },
+   "style": 2429026508,
+   "tables": [
+    "0xcb18"
+   ],
+   "title": "General"
+  },
+  "9": {
+   "controls": {
+    "1123": {
+     "cls": "SysTreeView32",
+     "label": "StartMenuSe&ttings",
+     "prev_label": "Start Menu Se&ttings",
+     "prev_labels": [
+      "Start Menu Se&ttings"
+     ],
+     "style": 1350631425
+    },
+    "1124": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_RESORT_BUTTON",
+     "help_id": 6021,
+     "hlp": "windows.hlp",
+     "label": "Re-&sort",
+     "style": 1342242816,
+     "text": "Rearranges the items on the Programs menu so they are displayed in the default order."
+    },
+    "1125": {
+     "cls": "BUTTON",
+     "context": "IDH_MENUCONFIG_CLEAR",
+     "help_id": 6011,
+     "hlp": "windows.hlp",
+     "label": "&Clear",
+     "style": 1342242816,
+     "text": "Removes the list of recently accessed documents, programs, and Web sites from the Documents menu."
+    },
+    "1126": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_ADD_PROGRAM",
+     "help_id": 6012,
+     "hlp": "windows.hlp",
+     "label": "A&dd...",
+     "style": 1342242816,
+     "text": "Click to add a shortcut to the Start menu or the Programs menu."
+    },
+    "1127": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_REMOVE_PROGRAM",
+     "help_id": 6013,
+     "hlp": "windows.hlp",
+     "label": "&Remove...",
+     "style": 1342242816,
+     "text": "Click to remove a shortcut from the Start menu or the Programs menu."
+    },
+    "1128": {
+     "cls": "BUTTON",
+     "context": "IDH_TRAY_ADVANCED",
+     "help_id": 6014,
+     "hlp": "windows.hlp",
+     "label": "Ad&vanced...",
+     "style": 1342242816,
+     "text": "Starts Windows Explorer. You can use Windows Explorer to add items to or remove items from the Start menu."
+    },
+    "1132": {
+     "cls": "STATIC",
+     "context": "IDH_TRAY_START_MENU_SETTINGS",
+     "help_id": 51132,
+     "hlp": "windows.hlp",
+     "label": "Start Menu Se&ttings",
+     "style": 1342308352,
+     "text": "Displays a list of optional settings for the Start menu."
+    },
+    "300": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Customize Start menu",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "650": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "651": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "You can customize your Start menu by adding or removing items from it.",
+     "style": 1342308352,
+     "text": null
+    },
+    "652": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "653": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "To remove records of recently accessed documents, programs, and Web sites,  click Clear.",
+     "style": 1342308352,
+     "text": null
+    }
+   },
+   "style": 2429026508,
+   "tables": [
+    "0xc8c8"
+   ],
+   "title": "Advanced"
+  }
+ },
+ "module": "explorer"
+}

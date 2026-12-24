@@ -1,0 +1,115 @@
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\User>cd
+C:\Documents and Settings\User
+
+C:\Documents and Settings\User>echo %TEMP%
+C:\DOCUME~1\USER\LOCALS~1\Temp
+
+C:\Documents and Settings\User>cd %TEMP%
+
+C:\Documents and Settings\User\Local Settings\Temp>cd ..
+
+C:\Documents and Settings\User\Local Settings>cd ..
+
+C:\Documents and Settings\User>cd D:\docs
+
+C:\Documents and Settings\User>cd D:
+D:\docs
+
+C:\Documents and Settings\User>D:
+
+D:\docs>cd \
+
+D:\>C:
+
+C:\Documents and Settings\User>cd /d D:\docs
+
+D:\docs>cd C:\WINNT\system32
+
+D:\docs>cd
+D:\docs
+
+D:\docs>C:
+
+C:\WINNT\system32>dir ..\win.ini
+ Volume in drive C has no label.
+ Volume Serial Number is C1E3-5DC6
+
+ Directory of C:\WINNT
+
+File Not Found
+
+C:\WINNT\system32>dir /b ..
+Cursors
+Fonts
+Media
+ro
+system32
+Temp
+Web
+
+C:\WINNT\system32>cd \WINNT
+
+C:\WINNT>copy D:\docs\a.txt %USERPROFILE%\x1.txt
+The system cannot find the file specified.
+
+C:\WINNT>cd %USERPROFILE%
+
+C:\Documents and Settings\User>md sub
+
+C:\Documents and Settings\User>cd sub
+
+C:\Documents and Settings\User\sub>copy ..\x1.txt
+The system cannot find the file specified.
+
+C:\Documents and Settings\User\sub>copy ..\x*.txt b.txt
+The system cannot find the file specified.
+
+C:\Documents and Settings\User\sub>dir /b
+
+C:\Documents and Settings\User\sub>type ..\x1.txt
+The system cannot find the file specified.
+
+C:\Documents and Settings\User\sub>find "a" ..\x*.txt
+File not found - ..\X*.TXT
+
+C:\Documents and Settings\User\sub>move b.txt ..\b2.txt
+The system cannot find the file specified.
+
+C:\Documents and Settings\User\sub>dir /b ..\*.txt
+File Not Found
+
+C:\Documents and Settings\User\sub>del ..\b2.txt
+Could Not Find C:\Documents and Settings\User\b2.txt
+
+C:\Documents and Settings\User\sub>cd nowhere
+The system cannot find the path specified.
+
+C:\Documents and Settings\User\sub>cd D:\nowhere
+The system cannot find the path specified.
+
+C:\Documents and Settings\User\sub>cd Z:\x
+The system cannot find the path specified.
+
+C:\Documents and Settings\User\sub>cd Z:
+The system cannot find the drive specified.
+
+C:\Documents and Settings\User\sub>cd ..
+
+C:\Documents and Settings\User>dir /b "Application Data" 
+dconf
+ibus
+ment2k
+menus
+xfce4
+xubuntu
+
+C:\Documents and Settings\User>cd "Local Settings"
+
+C:\Documents and Settings\User\Local Settings>cd C:\Docume~1\user\Locals~1\Temp
+
+C:\Documents and Settings\User\Local Settings\Temp>exit
+
+== done

@@ -1,0 +1,108 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py	2026-12-23 19:56:28.870408145 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py	2026-12-23 19:56:28.870510348 -0500
+@@ -1,6 +1,9 @@
+ """Mouse Properties: the apps/ sheet (cpl.MouseProperties) on main.cpl's original pages and artwork:
+ the Win2K mouse picture (left/right-handed variants) and the jack-in-the-box test area (AVI_100,
+ 32 frames 48x64: first double-click opens the box and holds, second closes it)."""
++import ctypes
++
++import cairo
+ from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
+                      sunken, spawn)
+ import w2kdlg
+@@ -159,6 +162,42 @@
+         cr.paint()
+ 
+ 
++class _XcursorImage(ctypes.Structure):
++    _fields_ = [(n, ctypes.c_uint32) for n in ('version', 'size', 'width', 'height', 'xhot', 'yhot', 'delay')] + \
++               [('pixels', ctypes.POINTER(ctypes.c_uint32))]
++
++
++class _XcursorImages(ctypes.Structure):
++    _fields_ = [('nimage', ctypes.c_int), ('images', ctypes.POINTER(ctypes.POINTER(_XcursorImage))), ('name', ctypes.c_char_p)]
++
++
++class ThemeCursor:
++    """A pointer of a scheme that is not (yet) the one in use; Gdk only knows the current one. Same get_surface()."""
++
++    def __init__(self, theme, name, size, scale):
++        self.surface = None
++        try:
++            lib = ctypes.CDLL('libXcursor.so.1')
++            lib.XcursorLibraryLoadImages.restype = ctypes.POINTER(_XcursorImages)
++            lib.XcursorLibraryLoadImages.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
++            lib.XcursorImagesDestroy.argtypes = [ctypes.POINTER(_XcursorImages)]
++            load = lambda n: lib.XcursorLibraryLoadImages(n.encode(), theme.encode(), size)
++            got = load(name) or load('left_ptr')             # not in this scheme: programs then keep the arrow
++        except (OSError, AttributeError):
++            return
++        if not got:
++            return
++        i = got.contents.images[0].contents
++        buf = bytearray(ctypes.string_at(i.pixels, i.width * i.height * 4))
++        surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, i.width, i.height)
++        surf.set_device_scale(scale, scale)
++        self.surface = (surf, i.xhot / scale, i.yhot / scale)
++        lib.XcursorImagesDestroy(got)
++
++    def get_surface(self):
++        return self.surface or (None, 0, 0)
++
++
+ class CursorCell(Gtk.CellRenderer):
+     """The picture part of the owner-drawn pointer list: hot spot 28 px from the right, 11 px down."""
+     __gtype_name__ = 'Ment2kCursorCell'
+@@ -208,6 +247,7 @@
+             101: lambda c: self.pointer_list(old_pages[1]), 110: lambda c: self.preview}))
+         self.scheme = p.combo(113, themes, scheme)
+         self.scheme.connect('changed', self.changed)
++        self.scheme.connect('changed', self.show_scheme)
+         p.sensitive(114, False)                          # the cursor themes have their shadow drawn in
+ 
+         p = self.mot = add_page(self, DlgPage('main', '103', custom={
+@@ -231,14 +271,12 @@
+         tv = next(c for sw in page.get_children() if isinstance(sw, Gtk.ScrolledWindow)
+                   for c in [sw.get_child()] if isinstance(c, Gtk.TreeView))
+         names = [r[0] for r in tv.get_model()]
+-        disp = Gdk.Display.get_default()
++        size = Gtk.Settings.get_default().props.gtk_cursor_theme_size or 32      # in device pixels
++        cursors = []
+ 
+-        def shape(name):
+-            try:
+-                return Gdk.Cursor.new_from_name(disp, name)
+-            except TypeError:                               # not in this scheme: programs then keep the arrow
+-                return Gdk.Cursor.new_for_display(disp, Gdk.CursorType.LEFT_PTR)
+-        cursors = [shape(CURSORS[n]) for n in names]
++        def load(theme):
++            cursors[:] = [ThemeCursor(theme, CURSORS[n], size, self.get_scale_factor()) for n in names]
++        load(self.scheme.get_active_id() or 'default')
+         take(tv)
+         store = Gtk.ListStore(str, int)
+         for i, n in enumerate(names):
+@@ -257,6 +295,11 @@
+             m, it = s.get_selected()
+             self.preview.cursor = cursors[m[it][1]] if it else None
+             self.preview.queue_draw()
++        def scheme_changed(box):
++            load(box.get_active_id() or 'default')
++            picked(sel)
++            tv.queue_draw()
++        self.show_scheme = scheme_changed
+         sel.connect('changed', picked)
+         sel.select_path(Gtk.TreePath.new_first())
+         picked(sel)
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-23 19:56:28.871766553 -0500
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-23 19:56:28.871931647 -0500
+@@ -1476,7 +1476,9 @@
+ 
+ 
+ def xfce_dev_key(name):
+-    return re.sub(r'[^A-Za-z0-9_-]', '_', name)
++    """Exactly xfsettingsd's own rule: a space becomes "_", any other special character is dropped. With another key it ignores
++    the setting (the Pixelbook's "ACPI0C50:00 18D1:5028 Touchpad" is ACPI0C5000_18D15028_Touchpad)."""
++    return re.sub(r'[^A-Za-z0-9_-]', '', re.sub(r'\s', '_', name))
+ 
+ 
+ # Win2K's Speed and Acceleration on libinput, which has one speed (-1..1) and a profile: None is the flat profile;

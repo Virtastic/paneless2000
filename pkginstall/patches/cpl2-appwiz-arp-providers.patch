@@ -1,0 +1,366 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py	2026-12-22 09:14:56.837939323 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py	2026-12-22 09:15:31.876511351 -0500
+@@ -1,13 +1,18 @@
+ """Add/Remove Programs (appwiz.cpl), laid out after the original Win2K HTA (default.hta / places.htc /
+ arp.css): grey places bar (Change or Remove Programs, Add New Programs, Add/Remove Windows
+ Components), expanding program list with Size / Used / Last Used On, Sort by, Close.
+-Backend: dpkg-query for the list, PackageKit (pkcon, polkit) to remove/install; the Windows
+-Components Wizard installs/removes a curated optional-package list (components.json)."""
++Backend: the program list comes from the Add/Remove Programs providers in /usr/lib/ment2k/arp.d/
++(pkginstall/: deb, flatpak, snap, appimage; wine/: Windows programs), each printing one JSON object per
++line {id, name, publisher, version, size_bytes, icon, install_date, uninstall, change[, last_used,
++confirm]}; without providers it falls back to dpkg-query. Change/Remove run the provider's argv
++(pkginstall's ment2k-pkgsetup shows the Windows Installer progress). The Windows Components Wizard
++installs/removes a curated optional-package list (components.json) through PackageKit."""
+ import glob
+ import json
+ import os
+ import shutil
+ import subprocess
++import sys
+ import time
+ 
+ from cplbase import (Gtk, Gdk, GLib, Pango, SHARE, DRY, act, log, run, read, message, image, win_icon, dry_spawn,
+@@ -16,6 +21,8 @@
+ from w2kdlg import S
+ 
+ NAVY = (10, 36, 106)
++SETUP_PATTERNS = ('*.deb', '*.AppImage', '*.appimage', '*.flatpakref', '*.flatpak', '*.snap', '*.run',
++                  '*.exe', '*.msi', '*.bat', '*.cmd', '*.com')
+ 
+ 
+ # ----------------------------------------------------------------------------- data
+@@ -59,12 +66,76 @@
+     return out
+ 
+ 
++ARP_DIR = os.environ.get('MENT2K_ARP_DIR', '/usr/lib/ment2k/arp.d')
++
++
++def provider_programs():
++    """Run every executable in arp.d (in parallel, 30 s each) and merge their JSON lines.
++    Returns None when there are no providers (-> dpkg fallback)."""
++    def argv_of(path):
++        if os.access(path, os.X_OK):
++            return [path]
++        try:                                   # copied without the x bit: run it through its #! line
++            with open(path, 'rb') as fh:
++                first = fh.readline(200).decode('utf-8', 'replace').strip()
++        except OSError:
++            return None
++        return first[2:].split() + [path] if first.startswith('#!/') else None
++    try:
++        cmds = {os.path.join(ARP_DIR, n): argv_of(os.path.join(ARP_DIR, n)) for n in sorted(os.listdir(ARP_DIR))
++                if not n.startswith('.') and os.path.isfile(os.path.join(ARP_DIR, n))}
++    except OSError:
++        return None
++    exes = [e for e in sorted(cmds) if cmds[e]]
++    if not exes:
++        return None
++    import threading
++    res = {}
++
++    def one(exe):
++        try:
++            res[exe] = subprocess.run(cmds[exe], capture_output=True, text=True, timeout=30).stdout
++        except (OSError, subprocess.SubprocessError):
++            res[exe] = ''
++    th = [threading.Thread(target=one, args=(e,), daemon=True) for e in exes]
++    for t in th:
++        t.start()
++    for t in th:
++        t.join(35)
++    out, seen = [], set()
++    for exe in exes:
++        for line in (res.get(exe) or '').splitlines():
++            try:
++                r = json.loads(line)
++            except ValueError:
++                continue
++            if not isinstance(r, dict) or not r.get('name') or r.get('id') in seen:
++                continue
++            seen.add(r.get('id'))
++            last = 0
++            if r.get('last_used'):
++                try:
++                    last = time.mktime(time.strptime(r['last_used'][:10], '%Y-%m-%d'))
++                except ValueError:
++                    last = 0
++            out.append({'name': r['name'], 'pkg': r.get('id', r['name']), 'icon': r.get('icon') or 'application-x-executable',
++                        'kb': int(r.get('size_bytes') or 0) // 1024, 'last': last,
++                        'publisher': r.get('publisher') or '', 'version': r.get('version') or '',
++                        'install_date': r.get('install_date') or '',
++                        'uninstall': r.get('uninstall') or None, 'change': r.get('change') or None,
++                        'confirm': r.get('confirm')})
++    return out
++
++
+ def programs():
+-    """[{name, pkg, icon, kb, last}] - one entry per package that owns a visible application."""
++    """[{name, pkg, icon, kb, last, ...}] - one entry per installed program."""
+     mock = os.environ.get('MENT2K_APPWIZ_MOCK')
+     if mock:
+         with open(mock, encoding='utf-8') as f:
+             return json.load(f)
++    prov = provider_programs()
++    if prov is not None:
++        return prov
+     if not shutil.which('dpkg-query'):
+         return []
+     ents = desktop_entries()
+@@ -114,6 +185,28 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- places bar
++
++def shown_path(p):
++    """Real path -> the Win2K path Explorer shows for it (D:\\SETUP.EXE, C:\\Documents and Settings\\...)."""
++    try:
++        sys.path.insert(0, '/usr/lib/ment2k-explorer')
++        import shellns
++        return shellns.to_win(p) or p
++    except Exception:
++        return p
++
++
++def real_path(t):
++    """Typed or shown Win2K path -> real path (POSIX paths pass through)."""
++    if not t or t.startswith('/'):
++        return t
++    try:
++        sys.path.insert(0, '/usr/lib/ment2k-explorer')
++        import shellns
++        return shellns.from_win(t) or t
++    except Exception:
++        return t
++
+ class PlaceButton(Gtk.EventBox):
+     """places.htc button: 32-px picture over white wrapped caption on threedshadow; the current
+     place is drawn pressed with a lighter face (threedhighlight/darkshadow borders)."""
+@@ -165,6 +258,25 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- program list (listbox.htc)
++def row_icon(name, scale=1):
++    """16-px program icon: icon-theme name or absolute png/svg path (providers may give either).
++    Like the rest of the list (hidpi2), the 16-px bitmap is pixel-doubled at 2x when ment2k_crisp exists."""
++    from gi.repository import GdkPixbuf
++    try:
++        if name and name.startswith('/'):
++            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(name, 16, 16, True)
++        else:
++            pb = Gtk.IconTheme.get_default().load_icon(name or 'application-x-executable', 16,
++                                                       Gtk.IconLookupFlags.FORCE_SIZE)
++    except (GLib.Error, TypeError, AttributeError):
++        return Gtk.Image.new_from_icon_name('application-x-executable', Gtk.IconSize.MENU)
++    try:
++        import ment2k_crisp
++        return ment2k_crisp.image(pb)
++    except ImportError:
++        return Gtk.Image.new_from_pixbuf(pb)
++
++
+ class ProgramRow(Gtk.EventBox):
+     def __init__(self, app, owner):
+         super().__init__()
+@@ -173,15 +285,7 @@
+         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         top = Gtk.Box(spacing=0)
+         top.set_border_width(0)
+-        try:
+-            pb = Gtk.IconTheme.get_default().load_icon(app['icon'], 16, Gtk.IconLookupFlags.FORCE_SIZE)
+-            try:                           # hidpi2: 16 px icon pixel-doubled at 2x
+-                import ment2k_crisp
+-                ic = ment2k_crisp.image(pb)
+-            except ImportError:
+-                ic = Gtk.Image.new_from_pixbuf(pb)
+-        except (GLib.Error, TypeError):
+-            ic = Gtk.Image.new_from_icon_name('application-x-executable', Gtk.IconSize.MENU)
++        ic = row_icon(app.get('icon'), self.get_scale_factor())
+         ic.set_margin_start(5); ic.set_margin_end(5); ic.set_margin_top(4); ic.set_margin_bottom(2)
+         top.pack_start(ic, False, False, 0)
+         self.name = Gtk.Label(label=app['name'], xalign=0)
+@@ -203,18 +307,34 @@
+             self.ext.attach(l1, 1, r, 1, 1); self.ext.attach(l2, 2, r, 1, 1)
+             self.props += [l1, l2]
+             r += 1
+-        sp = Gtk.Label(); sp.set_hexpand(True)
++        sp = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); sp.set_hexpand(True)
++        if app.get('publisher') or app.get('version'):
++            link = Gtk.EventBox()
++            self.sup = Gtk.Label(xalign=0); self.sup.set_margin_start(26)
++            self.sup.set_markup('<u>Click here for support information.</u>')
++            link.add(self.sup); link.set_halign(Gtk.Align.START)
++            link.connect('button-press-event', lambda *_: owner.support(self.app) or True)
++            link.connect('realize', lambda w: w.get_window().set_cursor(
++                Gdk.Cursor.new_from_name(w.get_display(), 'pointer')))
++            sp.pack_start(link, False, False, 0)
++        else:
++            self.sup = None
+         self.ext.attach(sp, 0, 0, 1, r)
+-        desc = Gtk.Label(label='To change this program or remove it from your computer, click Change/Remove.', xalign=0)
++        two = bool(app.get('change'))
++        desc = Gtk.Label(label='To change this program or remove it from your computer, click Change or Remove.' if two
++                         else 'To change this program or remove it from your computer, click Change/Remove.', xalign=0)
+         desc.set_line_wrap(True); desc.set_max_width_chars(1); desc.set_hexpand(True)
+         desc.set_margin_start(26); desc.set_margin_top(5); desc.set_margin_bottom(7)
+         self.desc = desc
+-        btn = Gtk.Button.new_with_mnemonic('_Change/Remove')
+-        btn.get_style_context().add_class('ment2k-button'); btn.get_style_context().add_class('ment2k-cpl2-sized')
+-        btn.set_size_request(120, 23)
+-        btn.set_valign(Gtk.Align.CENTER); btn.set_margin_end(5); btn.set_margin_start(5)
+-        btn.connect('clicked', lambda *_: owner.remove(self.app))
+-        hb = Gtk.Box(); hb.pack_start(desc, True, True, 0); hb.pack_start(btn, False, False, 0)
++        hb = Gtk.Box(); hb.pack_start(desc, True, True, 0)
++        for text, cb, w in (([('_Change', lambda *_: owner.change(self.app), 72), ('_Remove', lambda *_: owner.remove(self.app), 72)])
++                            if two else [('_Change/Remove', lambda *_: owner.remove(self.app), 120)]):
++            btn = Gtk.Button.new_with_mnemonic(text)
++            btn.get_style_context().add_class('ment2k-button'); btn.get_style_context().add_class('ment2k-cpl2-sized')
++            btn.set_size_request(w, 23)
++            btn.set_valign(Gtk.Align.CENTER); btn.set_margin_end(5); btn.set_margin_start(0 if two and text == '_Remove' else 5)
++            btn.connect('clicked', cb)
++            hb.pack_start(btn, False, False, 0)
+         self.ext.attach(hb, 0, r, 3, 1)
+         self.box.pack_start(self.ext, False, False, 0)
+         self.add(self.box)
+@@ -245,6 +365,8 @@
+         col = '#ffffff' if on else '#000000'
+         for l in [self.desc] + self.props:
+             l.set_markup('<span foreground="%s">%s</span>' % (col, GLib.markup_escape_text(l.get_text())))
++        if getattr(self, 'sup', None) is not None:
++            self.sup.set_markup('<span foreground="%s"><u>Click here for support information.</u></span>' % col)
+         self.name.set_markup(('<span foreground="%s"><b>%s</b></span>' if on else '<span foreground="%s">%s</span>')
+                              % (col, GLib.markup_escape_text(self.app['name'])))
+         self.queue_draw()
+@@ -394,12 +516,74 @@
+             self.remove(self.sel_row.app); return True
+         return False
+ 
++    def run_argv(self, argv):
++        """Run a provider's Change/Remove command; the list refreshes when it exits."""
++        if DRY:
++            log('would run:', ' '.join(argv))
++            return
++        self.busy(True)
++        try:
++            pid, *_ = GLib.spawn_async(argv, flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)
++        except GLib.Error as e:
++            self.busy(False)
++            message(self, S('appwiz', 2011, 'Windows could not run the installation program.') + '\n\n' + e.message,
++                    title='Add/Remove Programs')
++            return
++
++        def exited(pid, status):
++            GLib.spawn_close_pid(pid)
++            self.busy(False)
++            self.apps = sorted(programs(), key=lambda a: a['name'].lower())
++            self.fill_list()
++        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, exited)
++
++    def change(self, app):
++        if app.get('change'):
++            self.run_argv(list(app['change']))
++
++    def support(self, app):
++        """Support Info (appwiz): name, publisher, version, install date; Close."""
++        d = Gtk.Dialog(title='Support Info', transient_for=self, modal=True)
++        d.set_resizable(False)
++        box = d.get_content_area(); box.set_border_width(11); box.set_spacing(8)
++        top = Gtk.Box(spacing=10)
++        top.pack_start(row_icon(app.get('icon'), self.get_scale_factor()), False, False, 0)
++        nl = Gtk.Label(xalign=0); nl.set_markup('<b>%s</b>' % GLib.markup_escape_text(app['name']))
++        top.pack_start(nl, False, False, 0)
++        box.pack_start(top, False, False, 0)
++        box.pack_start(Gtk.Label(label='Use the following information to get technical support for %s.' % app['name'],
++                                 xalign=0), False, False, 0)
++        g = Gtk.Grid(column_spacing=24, row_spacing=4); g.set_margin_start(26)
++        rows = [('Publisher:', app.get('publisher', '')), ('Version:', app.get('version', ''))]
++        if app.get('install_date'):
++            try:
++                rows.append(('Installed On:', time.strftime('%-m/%-d/%Y', time.strptime(app['install_date'], '%Y-%m-%d'))))
++            except ValueError:
++                pass
++        for i, (a, b) in enumerate(rows):
++            g.attach(Gtk.Label(label=a, xalign=0), 0, i, 1, 1)
++            v = Gtk.Label(label=b, xalign=0); v.set_selectable(True)
++            g.attach(v, 1, i, 1, 1)
++        box.pack_start(g, False, False, 0)
++        b = d.add_button('Close', Gtk.ResponseType.CLOSE)
++        b.get_style_context().add_class('ment2k-button'); b.set_size_request(75, 23)
++        d.show_all(); d.run(); d.destroy()
++
+     def remove(self, app):
+-        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+-                              buttons=Gtk.ButtonsType.YES_NO, title='Add/Remove Programs',
+-                              text='Are you sure you want to remove %s from your computer?' % app['name'])
+-        r = d.run(); d.destroy()
+-        if r != Gtk.ResponseType.YES:
++        argv = list(app.get('uninstall') or [])
++        ask = app.get('confirm')
++        if ask is None:
++            ask = not argv or os.path.basename(argv[0]) == 'ment2k-pkgsetup'
++        if ask:
++            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
++                                  buttons=Gtk.ButtonsType.YES_NO, title='Add/Remove Programs',
++                                  text=S('appwiz', 12325, 'Are you sure you want to remove %s from your computer?')
++                                  .replace('%s', app['name']))
++            r = d.run(); d.destroy()
++            if r != Gtk.ResponseType.YES:
++                return
++        if argv:
++            self.run_argv(argv)
+             return
+         self.busy(True)
+         rc, out = act(['pkcon', '-y', 'remove', app['pkg']], timeout=1800)
+@@ -474,12 +658,15 @@
+         def browse():
+             fc = Gtk.FileChooserDialog(title=S('appwiz', 2016, 'Browse'), transient_for=d, action=Gtk.FileChooserAction.OPEN)
+             fc.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.ACCEPT)
+-            f = Gtk.FileFilter(); f.set_name('Setup Programs'); f.add_pattern('*.deb'); f.add_mime_type('application/vnd.debian.binary-package')
++            f = Gtk.FileFilter(); f.set_name('Setup Programs')
++            for pat in SETUP_PATTERNS:
++                f.add_pattern(pat); f.add_pattern(pat.upper())
+             fc.add_filter(f)
++            fa = Gtk.FileFilter(); fa.set_name('All Files'); fa.add_pattern('*'); fc.add_filter(fa)
+             for m in sorted(glob.glob('/media/*/*') + glob.glob('/run/media/*/*')):
+                 fc.set_current_folder(m); break
+             if fc.run() == Gtk.ResponseType.ACCEPT:
+-                p2.text(1003, fc.get_filename())
++                p2.text(1003, shown_path(fc.get_filename()))
+             fc.destroy()
+         p2.click(1004, browse)
+ 
+@@ -487,20 +674,23 @@
+             if st.get_visible_child_name() == '1':
+                 st.set_visible_child_name('2'); back.set_sensitive(True); nxt.set_label('Finish')
+                 d.set_title('Run Installation Program')
+-                debs = sorted(glob.glob('/media/*/*/*.deb') + glob.glob('/run/media/*/*/*.deb'))
+-                if debs and not p2.text(1003):
+-                    p2.text(1003, debs[0])
++                found = []
++                for m in sorted(glob.glob('/media/*/*') + glob.glob('/run/media/*/*')):
++                    for pat in ('[Ss]etup.exe', '[Ii]nstall.exe', '*.msi') + SETUP_PATTERNS:
++                        found += sorted(glob.glob(os.path.join(m, pat)))
++                if found and not p2.text(1003):
++                    p2.text(1003, shown_path(found[0]))
+             else:
+-                path = p2.text(1003).strip()
++                path = real_path(p2.text(1003).strip())
+                 if not path or not os.path.exists(path):
+                     message(d, S('appwiz', 2003, 'The file %1 cannot be found.').replace('%1', path or '""'), title='Run Installation Program')
+                     return
+-                d.hide(); self.busy(True)
+-                rc, out = act(['pkcon', '-y', 'install-local', path], timeout=3600)
+-                self.busy(False)
+-                if rc != 0:
+-                    message(self, S('appwiz', 2011, 'Windows could not run the installation program.') + '\n\n' + out.strip()[-400:],
+-                            title='Add/Remove Programs')
++                d.hide()
++                low = path.lower()
++                if low.endswith(tuple(p[1:] for p in SETUP_PATTERNS)) and shutil.which('ment2k-pkgsetup'):
++                    self.run_argv(['ment2k-pkgsetup', path])          # pkginstall/ Setup Wizard
++                else:                                                 # .exe/.msi/... -> wine/ handler
++                    self.run_argv(['xdg-open', path])
+                 d.response(Gtk.ResponseType.OK)
+ 
+         def go_back(*_):

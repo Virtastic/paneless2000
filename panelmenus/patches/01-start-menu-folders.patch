@@ -1,0 +1,310 @@
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 14:11:47.802179376 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 14:23:31.981788042 -0500
+@@ -2511,14 +2511,14 @@
+                 self.ops.transfer(win, [_to_uri(s, a[0]) for s in a[1]], _to_uri(a[2], a[0]), act)
+             elif method == 'UnlinkFiles':
+                 files = [Gio.File.new_for_uri(_to_uri(s, a[0])) for s in a[1]]
+-                items = [Item(f.get_uri(), f.get_basename(), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
++                items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                          for f in files]
+                 files = [it.gfile for it in self.ops.confirm_delete(win, items, True)]
+                 if files:
+                     self.ops.delete(win, files)
+             elif method == 'MoveToTrash':
+                 files = [Gio.File.new_for_uri(_to_uri(s)) for s in a[0]]
+-                items = [Item(f.get_uri(), f.get_basename(), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
++                items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                          for f in files]
+                 gone = fileops.bin_setting('nuke', False)
+                 files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/model.py b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 13:02:30.611835866 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 14:23:31.987682349 -0500
+@@ -101,6 +101,11 @@
+     if ct != ctype and kind != 'launcher':
+         ctype, gicon = ct, Gio.content_type_get_icon(ct)
+     tname = ns.type_name(ctype, disp if kind != 'launcher' else name, is_dir)
++    if kind == 'trashitem' and disp.endswith('.desktop') and tgt:      # a deleted shortcut: its name and icon
++        de = ns.read_desktop(Gio.File.new_for_uri(tgt).get_path() or '')
++        disp = de.get('Name', disp)
++        if de.get('Icon'):
++            gicon = Gio.FileIcon.new(Gio.File.new_for_path(de['Icon'])) if de['Icon'].startswith('/') else launcher_icon(de['Icon'])
+     if kind == 'launcher' and folder_uri == ns.CONTROLPANEL:
+         tname = 'Control Panel Applet'
+     hidden = info.get_is_hidden() or info.get_is_backup() or name.startswith('.')
+@@ -351,6 +356,11 @@
+                         batch.append(Item(g.get_uri(), ns.SPECIAL[p][0], g, is_dir=True, tname='File Folder',
+                                           gicon=gicon_named(ns.SPECIAL[p][1], 'folder'), kind='file',
+                                           mtime=int(os.stat(p).st_mtime)))
++            if os.path.realpath(ns.path_of(self.uri) or '') == '/home' and not self._mydocs_added and os.path.isdir(ns.ALL_USERS):
++                self._mydocs_added = True        # Documents and Settings has All Users in it
++                g = Gio.File.new_for_path(ns.ALL_USERS)
++                batch.append(Item(g.get_uri(), 'All Users', g, is_dir=True, tname='File Folder', gicon=gicon_named('folder'),
++                                  kind='file', mtime=int(os.stat(ns.ALL_USERS).st_mtime)))
+             self.items.extend(batch)
+             self.emit('items-added', batch)
+             en.next_files_async(self.BATCH, GLib.PRIORITY_DEFAULT, cancel, on_next, en)
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 13:02:30.612663026 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 14:23:31.983337031 -0500
+@@ -122,6 +122,9 @@
+                        or os.path.join(HOME, '.wine'), 'drive_c', 'Program Files')
+ for _p in {WINE_PF, os.path.realpath(WINE_PF)}:
+     ALIASES.append((_p, 'C:\\Program Files'))
++# the shared Start menu folder (panelmenus/): Start button > Open All Users
++ALL_USERS = os.path.join(MENT2K_SHARE, 'All Users')
++ALIASES.append((ALL_USERS, 'C:\\Documents and Settings\\All Users'))
+ ALIASES.sort(key=lambda a: -len(a[0]))
+ ALIAS_REAL = dict(ALIASES)
+ 
+@@ -755,6 +758,12 @@
+         return {}
+ 
+ 
++def shortcut_name(gf):
++    """What a message calls this file: a shortcut by its name, not by the name of its .desktop file."""
++    b = gf.get_basename()
++    return b.endswith('.desktop') and gf.get_path() and read_desktop(gf.get_path()).get('Name') or b
++
++
+ # Folder descriptions for the web view pane (Win2K wording)
+ FOLDER_INFO = {
+     MYCOMPUTER: 'Displays the files and folders on your computer',
+diff -ru -x build.sh -x chroot-setup.sh a/explorer/rootfs/usr/lib/ment2k-explorer/views.py b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 14:06:27.453625800 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 14:23:31.989014120 -0500
+@@ -1177,6 +1177,8 @@
+                 for p in ns.MYDOCS_CHILDREN:
+                     if os.path.isdir(p):
+                         kids.append(TreeNode(Gio.File.new_for_path(p).get_uri(), ns.SPECIAL[p][0], ns.SPECIAL[p][1], d, node))
++            if os.path.realpath(gf.get_path() or '') == '/home' and os.path.isdir(ns.ALL_USERS):
++                kids.append(TreeNode(Gio.File.new_for_path(ns.ALL_USERS).get_uri(), 'All Users', 'folder', d, node))
+             kids.sort(key=lambda n: n.name.casefold())
+             node.children = kids
+         except GLib.Error:
+diff -ru -x build.sh -x chroot-setup.sh a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py	2026-12-22 11:26:39.511422376 -0500
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py	2026-12-22 14:23:31.973066444 -0500
+@@ -411,10 +411,10 @@
+         RemoveShortcuts(self).run_and_destroy()
+ 
+     def advanced(self):
+-        """Win2K: Explorer on the Start Menu folder (here: the user's menu entries)."""
+-        d = os.path.join(GLib.get_user_data_dir(), 'applications')
++        """Win2K: Explorer on the user's Start Menu folder, with the Folders tree."""
++        d = os.path.join(os.path.expanduser('~'), 'Start Menu')
+         os.makedirs(d, exist_ok=True)
+-        for cmd in (['ment2k-explorer', d], ['thunar', d]):
++        for cmd in (['ment2k-explorer', '/e,' + d], ['thunar', d]):
+             if have(cmd[0]):
+                 spawn(cmd)
+                 return
+diff -ru -x build.sh -x chroot-setup.sh a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 13:02:30.626851648 -0500
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 14:23:31.976722730 -0500
+@@ -805,7 +805,144 @@
+     return kids
+ 
+ 
+-def build_programs():
++# ----------------------------------------------------------------------------------
++# The Start Menu folders on disk (right click on the Start button: Open, Open All Users).
++#   ~/Start Menu            the user's own: every shortcut or folder in it is in the menu. A program installed for this
++#                           user only gets a link there; deleting or moving the link does the same in the menu.
++#   <share>/All Users/...   shared. Its files are written by panelmenus/allusers from this very menu (X-StartMenu-Auto);
++#                           what an administrator adds there is in everybody's menu.
++# ----------------------------------------------------------------------------------
++USER_MENU = os.path.join(HOME, "Start Menu")
++ALL_MENU = os.environ.get("MENT2K_ALLUSERS_MENU", "/usr/share/ment2k/All Users/Start Menu")
++AUTO_KEY = "X-StartMenu-Auto"
++LINKS = os.path.join(CONF_DIR, "startmenu-links.json")
++
++
++def disk_list(d):
++    try:
++        names = sorted(os.listdir(d), key=lambda n: GLib.utf8_casefold(n, -1))
++    except OSError:
++        return []
++    return [(n, os.path.join(d, n)) for n in names if not n.startswith(".")]
++
++
++def disk_stamp():
++    """Changes when anything in the two folders does (a few dozen stat calls, done each time the menu opens)."""
++    out = []
++
++    def walk(d, depth):
++        for n, p in disk_list(d):
++            try:
++                st = os.stat(p)
++            except OSError:
++                continue
++            out.append((p, st.st_mtime_ns))
++            if os.path.isdir(p) and depth < 6:
++                walk(p, depth + 1)
++    walk(USER_MENU, 0)
++    walk(ALL_MENU, 0)
++    return out
++
++
++def disk_item(n, p):
++    """Menu item of one file, or None (hidden, broken, or one that `allusers` wrote from this menu)."""
++    if n.endswith(".desktop"):
++        try:
++            a = DesktopAppInfo.new_from_filename(p)
++        except TypeError:
++            a = None
++        if a is None or a.get_nodisplay() or a.get_boolean("Hidden") or a.get_boolean(AUTO_KEY):
++            return None
++        return Item(a.get_name().replace("_", "__"), a.get_icon() or ["application-x-executable"], Target(app=a),
++                    a.get_description())
++    if not os.path.exists(p):
++        return None
++    ct = Gio.content_type_guess(n, None)[0]
++    stem, ext = os.path.splitext(n)
++    label = stem if ext and stem and ct and not Gio.content_type_is_unknown(ct) else n
++    return Item(label.replace("_", "__"), Gio.content_type_get_icon(ct) if ct else ["text-x-generic"],
++                Target(func=lambda: open_path(p)))
++
++
++def merge_disk(folder, d, path=()):
++    """Add what lies in the Programs folder D to the menu; `folder` returns the menu folder of a path."""
++    for n, p in disk_list(d):
++        if os.path.isdir(p):
++            if not path and n in ("Startup", "Administrative Tools") or len(path) > 5:
++                continue                  # these two have their own code
++            folder(path + (n,))
++            merge_disk(folder, p, path + (n,))
++            continue
++        it = disk_item(n, p)
++        kids = folder(path).children
++        if it is not None and not any(getattr(c, "label", None) in (it.label, it.label.replace("__", "_")) for c in kids):
++            kids.append(it)
++
++
++def top_items():
++    """Shortcuts and folders beside Programs: Win2K shows them at the top of the Start menu."""
++    out = []
++    for base in (USER_MENU, ALL_MENU):
++        for n, p in disk_list(base):
++            if os.path.isdir(p):
++                if n != "Programs":
++                    out.append(Folder(n.replace("_", "__"), ["folder"], builder=lambda p=p: folder_children(p)))
++            else:
++                it = disk_item(n, p)
++                if it is not None:
++                    out.append(it)
++    return sorted(out, key=sort_key)
++
++
++class UserLinks:
++    """Links in ~/Start Menu/Programs for the programs that were installed for this user only."""
++
++    def __init__(self):
++        try:
++            with open(LINKS, encoding="utf-8") as f:
++                self.known = {str(k): str(v) for k, v in json.load(f).items()}
++        except (OSError, ValueError, AttributeError):
++            self.known = {}
++        self.seen, self.old = set(), dict(self.known)
++
++    def wanted(self, app, aid, name, path):
++        """False if the user took this program's link out of its folder."""
++        src = app.get_filename() or ""
++        if not src.startswith(os.path.join(GLib.get_user_data_dir(), "applications") + "/"):
++            return True
++        self.seen.add(aid)
++        if aid in self.known:
++            return os.path.lexists(os.path.join(USER_MENU, "Programs", self.known[aid]))
++        rel = os.path.join(*path, name.replace("/", "-") + ".desktop")
++        p = os.path.join(USER_MENU, "Programs", rel)
++        try:
++            os.makedirs(os.path.dirname(p), exist_ok=True)
++            if not os.path.lexists(p):
++                os.symlink(src, p)
++        except OSError:
++            return True
++        self.known[aid] = rel
++        return True
++
++    def save(self):
++        for aid in set(self.known) - self.seen:       # uninstalled: its link goes too
++            p = os.path.join(USER_MENU, "Programs", self.known.pop(aid))
++            if os.path.islink(p) and not os.path.exists(p):
++                try:
++                    os.unlink(p)
++                except OSError:
++                    pass
++        if self.known != self.old:
++            try:
++                os.makedirs(CONF_DIR, exist_ok=True)
++                with open(LINKS + ".tmp", "w", encoding="utf-8") as f:
++                    json.dump(self.known, f)
++                os.replace(LINKS + ".tmp", LINKS)
++            except OSError:
++                pass
++
++
++def build_programs(links=None):
+     root = Folder("_Programs", mnemonic=True)
+     root.icons = ["bundled:programs", "applications-other", "folder"]
+     acc = Folder("Accessories")
+@@ -923,8 +1060,14 @@
+         # resolved to another id (xfce4-web-browser): never list the same name twice
+         if any(getattr(c, "label", None) == name for c in folder(path).children):
+             continue
++        if links is not None and not links.wanted(a, aid, name, path):
++            continue
+         add(path, Item(name, a.get_icon() or ["application-x-executable"],
+                        Target(app=a), a.get_description()))
++    if links is not None:
++        links.save()
++    for base in (USER_MENU, ALL_MENU):
++        merge_disk(folder, os.path.join(base, "Programs"))
+     sort_entries(root.children)
+     root.paths = tag_programs(root, "Programs", [])
+     return root
+@@ -1080,8 +1223,9 @@
+     top = []
+     upd = w2k_item("update", "Windows Update", ["bundled:windows-update", "system-software-update", "update-manager"],
+                    extra_tip=CONF.get("update_tooltip"))
+-    if upd:
+-        top += [upd, Sep("ment2k-sep-top")]
++    head = ([upd] if upd else []) + top_items()
++    if head:
++        top += head + [Sep("ment2k-sep-top")]
+     top.append(programs)
+     if CONF.getboolean("show_favorites", False):
+         top.append(Folder("F_avorites", ["folder-favorites", "user-bookmarks", "folder"], mnemonic=True,
+@@ -1252,7 +1396,8 @@
+             live.refresh(again)
+ 
+     def build(self):
+-        self.programs = build_programs()
++        self.programs = build_programs(UserLinks())
++        self.stamp = disk_stamp()
+         self.usage.adopt(self.programs.paths)
+         self.pmenus, self.expanded = [], False
+         self.menu = self.new_menu(main=True)
+@@ -1382,7 +1527,7 @@
+         self.kb_used = keyboard
+         if self.usage.new_day():
+             self._collapse = True
+-        if self.menu is None or self.dirty:
++        if self.menu is None or self.dirty or self.stamp != disk_stamp():
+             if self.menu is not None:
+                 self.menu.destroy()
+             self.build()
+diff -ru -x build.sh -x chroot-setup.sh a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 14:12:28.406126439 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 14:23:31.991041529 -0500
+@@ -239,6 +239,9 @@
+ /* Toolbars > Quick Launch off: the task buttons follow the Start button directly. Their handle is pulled 10 px to
+    the left to sit against the last Quick Launch icon; here it needs the same place Quick Launch's handle had. */
+ #launcher-5 + #tasklist-3 > box { margin-left: 2px; }
++/* The same after a Quick Launch button was deleted (its own menu, panelmenus/): one shortcut left, none left */
++#showdesktop-9 + #launcher-14 + #tasklist-3 > box, #showdesktop-9 + #launcher-17 + #tasklist-3 > box { margin-left: -2px; }
++#showdesktop-9 + #tasklist-3 > box { margin-left: 4px; }
+ 
+ /* Notification area (plugin-1 systray). network/ hides the nm-applet and blueman icons via
+    hidden-items, and xfce4-panel then adds a ">" expand arrow: Windows 2000 has no such button

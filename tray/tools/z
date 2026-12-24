@@ -1,0 +1,4 @@
+#!/bin/bash
+# z in.png out.png [width] [scale] [N]: enlarge the right end of the taskbar (N = display scale)
+W=${3:-200}; K=${4:-500}; N=${5:-1}; set -- "$1" "$2" $(identify -format '%w %h' "$1")
+magick "$1" -crop $((W*N))x$((34*N))+$(($3-W*N))+$(($4-34*N)) +repage -scale $K% "$2"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Signpost
+Comment=Square-connecting puzzle
+Exec=sgt-signpost
+Icon=sgt-signpost
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

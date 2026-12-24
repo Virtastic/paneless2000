@@ -1,0 +1,34 @@
+--- a/pkginstall/rootfs/usr/local/bin/ment2k-polkit-agent	2026-12-22 18:05:39.149948772 -0500
++++ b/pkginstall/rootfs/usr/local/bin/ment2k-polkit-agent	2026-12-22 18:08:56.668595970 -0500
+@@ -187,12 +187,21 @@
+     class Auth:
+         """One BeginAuthentication call: PolkitAgent.Session (PAM) -> Run As box -> D-Bus reply."""
+ 
+-        def __init__(self, invocation, message, cookie, identities, details=None):
++        def __init__(self, invocation, message, cookie, identities, details=None, action=''):
+             self.invocation, self.cookie = invocation, cookie
+             details = details or {}
+             prog = details.get('program', '')            # set by pkexec, checked by polkit itself
+             short = prog if len(prog) <= 36 else prog[:3] + '...' + prog[-30:]     # one line; the tooltip has all
+             message = ' '.join(message.split())
++            debug('action=%s message=%r' % (action, message))
++            try:                                          # the same request in Windows' words; the original if anything is wrong
++                sys.path.insert(0, '/usr/lib/ment2k/pkginstall')
++                import polkit_words
++                message = polkit_words.words(action, message, details) or message
++            except Exception as e:                        # noqa: BLE001
++                debug('polkit_words: %r' % e)
++            finally:
++                sys.path.remove('/usr/lib/ment2k/pkginstall')
+             self.message = message + ('\nProgram: ' + short if prog and prog not in message else '')
+             self.detail = details.get('command_line', '')
+             self.identities = list(identities)
+@@ -312,7 +321,7 @@
+         if method == 'BeginAuthentication':
+             action_id, message, icon, details, cookie, ids = params.unpack()
+             idents = [i for i in (identity(k, d) for k, d in ids) if i is not None]
+-            AUTHS[cookie] = Auth(invocation, message, cookie, idents, details)
++            AUTHS[cookie] = Auth(invocation, message, cookie, idents, details, action_id)
+         elif method == 'CancelAuthentication':
+             (cookie,) = params.unpack()
+             a = AUTHS.get(cookie)

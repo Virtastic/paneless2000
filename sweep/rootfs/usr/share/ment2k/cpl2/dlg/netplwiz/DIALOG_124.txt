@@ -1,0 +1,9 @@
+DIALOG 0,0 212x95 style=80c800c8 title='Connect As...' font=MS Shell Dlg 8
+  STATIC             id=4509    7,   7  198x24   style=50020000 ex=00000000 'By default, you will connect to <\\server\share> as <domain\user>. To connect as another user, enter their user name and password below.'
+  STATIC             id=1041    7,  38   50x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010   59,  35   91x14   style=50810080 ex=00000000 ''
+  STATIC             id=1019    7,  57   50x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1013   59,  54   91x14   style=508100a0 ex=00000000 ''
+  BUTTON             id=1011  155,  35   50x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=1     100,  75   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     155,  75   50x14   style=50010000 ex=00000000 'Cancel'

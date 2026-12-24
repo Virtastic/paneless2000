@@ -1,0 +1,24 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -1367,7 +1367,7 @@
+                            'from which you are dialing.', wrap=True, width=52), False, False, 4)
+         p.pack_start(label('Locations:'), False, False, 0)
+         tv, st = list_view([('Location', 220), ('Area Code', 100)])
+-        st.append(['My Location', '', None])
++        tv.set_sensitive(False)                             # nothing here dials by location: no made-up entry
+         sw = sunken(tv); sw.set_size_request(-1, 200)
+         p.pack_start(sw, False, False, 0)
+         br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+@@ -1390,8 +1390,10 @@
+         a = self.page('Advanced')
+         a.pack_start(label('The following telephony providers are installed on this computer:'), False, False, 4)
+         tv3, st3 = list_view([('Providers', 320)])
+-        for prov in ('NDIS Proxy TAPI Service Provider', 'Unimodem 5 Service Provider'):
+-            st3.append([prov, None])
++        # what really handles modems here: ModemManager, with the modem families it knows
++        if run(['systemctl', 'is-active', 'ModemManager'], 5).strip() == 'active':
++            ver = (run(['mmcli', '--version'], 5).split('\n')[0].split() or [''])[-1]
++            st3.append([('ModemManager Service Provider ' + ver).strip(), None])
+         sw3 = sunken(tv3); sw3.set_size_request(-1, 220)
+         a.pack_start(sw3, False, False, 0)
+         self.show_all()

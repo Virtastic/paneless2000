@@ -1,0 +1,211 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+@@ -11,6 +11,7 @@
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, xset, xbool, xint, xfq, xfq_list,
+                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
+                      no_aa, pick_tab, FACE, log, cpl, win_icon, scale_factor)
++import adapter
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S, white_box
+ from gi.repository import PangoCairo
+@@ -274,9 +275,7 @@
+     def __init__(self, on_pick):
+         super().__init__()
+         self.color, self.on_pick = (0, 0, 0), on_pick
+-        da = Gtk.DrawingArea()
+-        da.connect('draw', self.draw_face)
+-        self.add(da)
++        self.connect_after('draw', self.draw_face)
+         self.get_style_context().add_class('ment2k-button')
+         self.connect('clicked', self.pick)
+ 
+@@ -285,7 +284,8 @@
+         self.queue_draw()
+ 
+     def draw_face(self, w, cr):
+-        W, H = w.get_allocated_width(), w.get_allocated_height()
++        W, H = w.get_allocated_width() - 9, w.get_allocated_height() - 8
++        cr.translate(5, 4)
+         if self.get_sensitive():
+             fill(cr, 0, 1, W - 10, H - 2, (0, 0, 0))
+             fill(cr, 1, 2, W - 12, H - 4, self.color)
+@@ -293,7 +293,7 @@
+         col = (0, 0, 0) if self.get_sensitive() else (128, 128, 128)
+         for i in range(3):
+             fill(cr, ax + i, ay + i, 5 - 2 * i, 1, col)
+-        return True
++        return False
+ 
+     def pick(self, *_):
+         d = Gtk.ColorChooserDialog(title='Color', transient_for=self.get_toplevel())
+@@ -576,7 +576,8 @@
+ 
+     # ------------------------------------------------------------------ Appearance (desk 152)
+     def build_appearance(self):
+-        self.schemes = load_schemes()
++        # the theme has one set of colours; the text sizes of Windows Standard are real. Other schemes would change nothing.
++        self.schemes = [s for s in load_schemes() if s['name'].startswith('Windows Standard')]
+         p = self.ap = DlgPage('desk', '152', custom={
+             1470: lambda c: LookPreview(),
+             1412: lambda c: ColorButton(lambda col: self.set_item_color(0, col)),
+@@ -584,7 +585,8 @@
+             1413: lambda c: ColorButton(lambda col: None),
+         })
+         add_page(self, p)
+-        cur = read(os.path.expanduser('~/.config/ment2k/appearance-scheme')) or 'Windows Standard'
++        size = xfq('xsettings', '/Gtk/FontName', 'Tahoma 8').split()[-1]
++        cur = self.scheme0 = 'Windows Standard' + {'10': ' (large)', '12': ' (extra large)'}.get(size, '')
+         p.combo(1400, [(s['name'], s['name']) for s in self.schemes], cur)
+         items = sorted(ITEMS, key=lambda it: S('desk', it[0]).lower())
+         p.combo(1403, [(str(i[0]), S('desk', i[0])) for i in items], '1401')
+@@ -594,8 +596,7 @@
+         p.w[1400].connect('changed', lambda *_: self.on_scheme())
+         p.w[1403].connect('changed', lambda *_: self.on_item())
+         for cid in (1401, 1402):
+-            p.click(cid, lambda cid=cid: message(self, 'Only the Windows Standard family is applied to the theme.', title='Display Properties'))
+-        p.on(1409, 'clicked', lambda *_: None); p.on(1410, 'clicked', lambda *_: None)
++            p.sensitive(cid, False)
+         self.on_scheme(initial=True)
+ 
+     def scheme(self):
+@@ -605,6 +606,8 @@
+     def on_scheme(self, initial=False):
+         s = self.scheme()
+         self.ap.w[1470].scheme = json.loads(json.dumps(s)) if s else None
++        if s:                                               # the desktop as it is now
++            self.ap.w[1470].scheme['colors']['Background'] = '#%02x%02x%02x' % tuple(self.bgcolor)
+         self.ap.w[1470].queue_draw()
+         self.on_item()
+         if not initial:
+@@ -619,12 +622,10 @@
+         if not sc:
+             return
+         sid, ck, c2k, sk, hasfont = self.item()
+-        p.sensitive(1412, ck is not None); p.sensitive(1451, ck is not None)
+-        p.sensitive(1600, c2k is not None); p.sensitive(1455, c2k is not None)
+-        for cid in (1404, 1411, 1450):
+-            p.sensitive(cid, sk is not None)
+-        for cid in (1407, 1408, 1413, 1409, 1410, 1452, 1454, 1453):
+-            p.sensitive(cid, hasfont)
++        for cid in (1412, 1451):                    # the desktop's colour is the one an item can change
++            p.sensitive(cid, ck == 'Background')
++        for cid in (1600, 1455, 1404, 1411, 1450, 1407, 1408, 1413, 1409, 1410, 1452, 1454, 1453):
++            p.sensitive(cid, False)
+         if ck:
+             p.w[1412].set_color(hexrgb(sc['colors'][ck]))
+         if c2k:
+@@ -669,11 +670,8 @@
+         p.check(30071, False)
+         tv.get_style_context().add_class('ment2k-cpl2-disabled-list')     # Win2K: disabled list = face colour
+         tv.set_can_focus(False)
+-        for cid in (30065, 30066, 30067):
++        for cid in (30065, 30066, 30067, 30071):            # no web pages on this desktop
+             p.sensitive(cid, False)
+-        p.w[30071].set_tooltip_text('Active Desktop items are not available on this computer.')
+-        p.w[30071].connect('toggled', lambda b: b.get_active() and (b.set_active(False), message(
+-            self, 'Active Desktop is not available on this computer.', title='Display Properties')))
+ 
+     # ------------------------------------------------------------------ Effects (plustab 2)
+     def build_effects(self):
+@@ -681,20 +679,20 @@
+         add_page(self, p)
+         p.combo(1012, [('fade', S('plustab', 28, 'Fade effect')), ('scroll', S('plustab', 29, 'Scroll effect'))], 'fade')
+         self.fx0 = {
+-            1006: xbool('xsettings', '/Gtk/EnableAnimations', False),
+-            1007: xint('xsettings', '/Xft/Antialias', 0) == 1,
++            1006: Gtk.Settings.get_default().props.gtk_enable_animations,
++            1007: xint('xsettings', '/Xft/Antialias', -1) != 0,         # -1: smooth from 17 px up, as Windows 2000
+             1010: xint('xfce4-desktop', '/desktop-icons/icon-size', 32) >= 48,
+             1002: True,
+             1008: gsettings_get('org.mate.Marco.general', 'reduced-resources', 'false') != 'true',
+-            1011: xbool('xsettings', '/Gtk/AutoMnemonics', True),
++            1011: True,
+         }
+         for cid, v in self.fx0.items():
+             p.check(cid, v)
+-        p.sensitive(1012, self.fx0[1006])
+-        p.w[1006].connect('toggled', lambda b: p.sensitive(1012, b.get_active()))
+-        p.click(1004, lambda: message(self, 'Desktop icons come from the Win2K icon theme.', title='Change Icon'))
+-        p.click(1009, lambda: None)
+-        p.watch(self.changed, ids=(1006, 1007, 1010, 1002, 1008, 1011, 1012))
++        # one kind of menu animation, always all colors, the desktop icons are the icon theme's, and GTK always
++        # hides the underlined letters until Alt is pressed
++        for cid in (1012, 1002, 1004, 1009, 1011):
++            p.sensitive(cid, False)
++        p.watch(self.changed, ids=(1006, 1007, 1010, 1008))
+ 
+     def desktop_icons(self):
+         store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
+@@ -737,9 +735,15 @@
+         sc.set_range(0, max(1, len(self.modes) - 1))
+         sc.get_adjustment().configure(self.modes.index(self.mode0), 0, max(1, len(self.modes) - 1), 1, 1, 0)
+         sc.connect('value-changed', lambda *_: self.on_res())
+-        p.click(1802, lambda: dry_spawn(['xfce4-display-settings']))
++        p.click(1802, lambda: adapter.Advanced(self, out['name'] if out else '', self.mode_changed))
+         p.click(1821, lambda: dry_spawn(['ment2k-help']) if GLib.find_program_in_path('ment2k-help') else None)
+         self.on_res(initial=True)
++
++    def mode_changed(self, wh):
++        """The Advanced pages changed the mode."""
++        self.mode0 = wh
++        if wh in self.modes:
++            self.st.w[1808].set_value(self.modes.index(wh))
+ 
+     def draw_settings_screen(self, cr, x, y, w, h):
+         """desk.cpl's miniature desktop, with the teal recoloured to the desktop colour."""
+@@ -791,47 +795,31 @@
+         # "Password protected" goes to light-locker via ment2k-screensaver-lockd)
+         act(['ment2k-screensaver-apply', '--saver', s['id'] if s else 'none', '--wait', str(delay),
+              '--password', 'on' if (s and self.ss.check(1020)) else 'off'])
+-        # Appearance: Windows Standard family drives the MENT2K theme + Tahoma size
++        # Appearance: the text size of the Windows Standard schemes
+         sc = self.scheme()
+-        if sc:
+-            name = sc['name']
+-            os.makedirs(os.path.expanduser('~/.config/ment2k'), exist_ok=True)
+-            if not DRY:
+-                with open(os.path.expanduser('~/.config/ment2k/appearance-scheme'), 'w') as f:
+-                    f.write(name + '\n')
+-            size = {'(large)': 10, '(extra large)': 12}.get(name.split(' ', 2)[-1] if '(' in name else '', 8)
+-            if name.startswith('High Contrast') and os.path.isdir('/usr/share/themes/HighContrast'):
+-                xset('xsettings', '/Net/ThemeName', 'string', 'HighContrastInverse' if 'White' not in name else 'HighContrast')
+-            else:
+-                xset('xsettings', '/Net/ThemeName', 'string', 'MENT2K')
+-            xset('xsettings', '/Gtk/FontName', 'string', 'Tahoma %d' % size)
++        if sc and sc['name'] != self.scheme0:
++            self.scheme0 = sc['name']
++            xset('xsettings', '/Gtk/FontName', 'string', 'Tahoma %d' % (12 if 'extra' in sc['name'] else 10 if 'large' in sc['name'] else 8))
+         # Effects
+         p = self.fx
+         new = {cid: p.check(cid) for cid in self.fx0}
+         if new[1006] != self.fx0[1006]:
+             xset('xsettings', '/Gtk/EnableAnimations', 'bool', new[1006])
+         if new[1007] != self.fx0[1007]:
+-            xset('xsettings', '/Xft/Antialias', 'int', 1 if new[1007] else 0)
++            xset('xsettings', '/Xft/Antialias', 'int', -1 if new[1007] else 0)
+         if new[1010] != self.fx0[1010]:
+             xset('xfce4-desktop', '/desktop-icons/icon-size', 'uint', 48 if new[1010] else 32)
+         if new[1008] != self.fx0[1008]:
+             act(['gsettings', 'set', 'org.mate.Marco.general', 'reduced-resources', 'false' if new[1008] else 'true'])
+-        if new[1011] != self.fx0[1011]:
+-            xset('xsettings', '/Gtk/AutoMnemonics', 'bool', new[1011])
++
+         self.fx0 = new
+         # Screen area
+         if self.outs and self.mode() != self.mode0:
+             out, new_m, old = self.outs[0], self.mode(), self.mode0
+             act(['xrandr', '--output', out['name'], '--mode', '%dx%d' % new_m])
+-            d = w2kdlg.dialog(self, 'desk', '158')
+-            d.page.text(-1, '')
+-            GLib.timeout_add_seconds(15, lambda: d.get_visible() and d.response(Gtk.ResponseType.CANCEL) and False)
+-            for cid, r in ((6, Gtk.ResponseType.OK), (7, Gtk.ResponseType.CANCEL)):
+-                d.page.on(cid, 'clicked', lambda b, r=r: d.response(r))
+-            d.show_all()
+-            if d.run() == Gtk.ResponseType.OK:
++            if adapter.confirm(self):
+                 self.mode0 = new_m
++                adapter.keep_mode(out['name'])              # xrandr alone lasts until the log off
+             else:
+                 act(['xrandr', '--output', out['name'], '--mode', '%dx%d' % old])
+                 self.st.w[1808].set_value(self.modes.index(old))
+-            d.destroy()

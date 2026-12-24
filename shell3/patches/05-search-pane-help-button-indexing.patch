@@ -1,0 +1,451 @@
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+@@ -14,7 +14,7 @@
+ 
+ from w2kui import (Gtk, Gdk, GLib, Gio, Pango, button, label, sunken, message, Bitmap, FolderOptions,
+                    explorer_modules, have, spawn, fmt_kb, fmt_date, win_path, type_name, link_label,
+-                   bitmap_surface)
++                   bitmap_surface, no_min_max)
+ import searchengine as se
+ 
+ EXM = explorer_modules()
+@@ -25,11 +25,12 @@
+ 
+ FACE = (0xd4 / 255., 0xd0 / 255., 0xc8 / 255.)
+ CSS = b"""
+-.ment2k-search-pane, .ment2k-search-pane viewport { background-color: #d4d0c8; }
++.ment2k-search-pane, .ment2k-search-pane viewport { background-color: #ffffff; }
++.ment2k-search-frame { background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
++  box-shadow: inset -1px -1px #808080; padding: 0 1px 1px 0; }
+ .ment2k-search-pane entry { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
+ .ment2k-search-title { font-weight: bold; }
+ .ment2k-banner-title { font-family: Verdana, Tahoma, sans-serif; font-weight: bold; font-size: 12pt; }
+-.ment2k-optbox-head { padding: 1px 3px 2px 3px; }
+ .ment2k-optbox-head label { color: #ffffff; }
+ treeview.ment2k-results { background-color: #ffffff; }
+ treeview.ment2k-results:selected { background-color: #0a246a; color: #ffffff; }
+@@ -65,6 +66,24 @@
+     return roots
+ 
+ 
++def index_enabled():
++    """The 'Indexing Service' is plocate's daily index of all file names: on while its timer is enabled."""
++    return bool(se._which('plocate')) and os.path.islink(
++        '/etc/systemd/system/timers.target.wants/plocate-updatedb.timer')
++
++
++def band(cr, W, H):
++    """A raised explorer-bar band: white above and at the left, grey below and at the right."""
++    cr.set_source_rgb(*FACE)
++    cr.paint()
++    for rgb, rects in (((1, 1, 1), ((0, 0, W, 1), (0, 0, 1, H - 1))),
++                       ((0.502, 0.502, 0.502), ((0, H - 1, W, 1),))):
++        cr.set_source_rgb(*rgb)
++        for r in rects:
++            cr.rectangle(*r)
++        cr.fill()
++
++
+ class PaneHeader(Gtk.DrawingArea):
+     """'Search' explorer-bar caption with the flat X close button (same as Explorer's)."""
+ 
+@@ -104,9 +123,7 @@
+         return True
+ 
+     def _draw(self, w, cr):
+-        W, H = self.get_allocated_width(), self.get_allocated_height()
+-        cr.set_source_rgb(*FACE)
+-        cr.paint()
++        band(cr, self.get_allocated_width(), self.get_allocated_height())
+         lo = self.create_pango_layout(self.title)
+         cr.set_source_rgb(0, 0, 0)
+         cr.move_to(5, 4)
+@@ -128,20 +145,55 @@
+         return False
+ 
+ 
+-class Etch(Gtk.DrawingArea):
+-    def __init__(self):
++class Rule(Gtk.DrawingArea):
++    """<hr> on the white page: a line in the button-face colour."""
++    def __init__(self, height=1):
+         super().__init__()
+-        self.set_size_request(-1, 2)
+-        self.connect('draw', self._d)
++        self.set_size_request(-1, height)
++        self.connect('draw', lambda w, cr: (cr.set_source_rgb(*FACE), cr.paint()) and False)
+ 
+-    def _d(self, w, cr):
+-        W = w.get_allocated_width()
+-        cr.set_source_rgb(0.5, 0.5, 0.5)
+-        cr.rectangle(0, 0, W, 1)
+-        cr.fill()
+-        cr.set_source_rgb(1, 1, 1)
+-        cr.rectangle(0, 1, W, 1)
+-        cr.fill()
++
++class PaneButton(Gtk.DrawingArea):
++    """Flat button of the pane's toolbar (16x16 picture, optional text): raised under the pointer."""
++
++    def __init__(self, bmp, text, tip, cb):
++        super().__init__()
++        self.bmp, self.cb = bmp, cb
++        self.lay = self.create_pango_layout(text) if text else None
++        self.set_size_request(24 + (self.lay.get_pixel_size()[0] + 7 if text else 0), 22)
++        self.set_tooltip_text(tip)
++        self.get_accessible().set_name(text or tip)
++        self.hot = self.down = False
++        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
++                        Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
++        self.connect('draw', self._draw)
++        for sig, st in (('enter-notify-event', {'hot': True}), ('leave-notify-event', {'hot': False}),
++                        ('button-press-event', {'down': True})):
++            self.connect(sig, lambda w, e, st=st: (self.__dict__.update(st), self.queue_draw()) and True)
++        self.connect('button-release-event', self._release)
++
++    def _release(self, w, e):
++        go, self.down = self.down and self.hot, False
++        self.queue_draw()
++        if go:
++            self.cb()
++        return True
++
++    def _draw(self, w, cr):
++        W, H = self.get_allocated_width(), self.get_allocated_height()
++        o = 1 if self.down and self.hot else 0
++        if self.hot and D is not None:
++            (D.sunken_thin if o else D.raised_thin)(cr, 0, 0, W, H)
++        surf = bitmap_surface(self.bmp, self.get_scale_factor())
++        if surf is not None:
++            cr.set_source_surface(surf, 4 + o, 3 + o)
++            cr.paint()
++        if self.lay:
++            from gi.repository import PangoCairo
++            cr.set_source_rgb(0, 0, 0)
++            cr.move_to(23 + o, (H - self.lay.get_pixel_size()[1]) // 2 + o)
++            PangoCairo.show_layout(cr, self.lay)
++        return False
+ 
+ 
+ class Banner(Gtk.DrawingArea):
+@@ -163,15 +215,10 @@
+         if s:
+             cr.set_source_surface(s, 0, 0)
+             cr.paint()
+-        lo = w.create_pango_layout('Search Results')
+-        fd = Pango.FontDescription('Verdana Bold 12px')
+-        fd.set_absolute_size(16 * Pango.SCALE)
+-        lo.set_font_description(fd)
+-        cr.set_source_rgb(0, 0, 0)
+-        cr.move_to(13, 51)
+-        PangoCairo.show_layout(cr, lo)
++        if D is not None:
++            D.draw_title(cr, D.title_layout(w, 'Search Results')[0], 12.5, 51.5)
+         cr.set_source_rgb(0x66 / 255., 0x99 / 255., 0xcc / 255.)
+-        cr.rectangle(0, 71, 160, 2)
++        cr.rectangle(0, 74, 160, 2)
+         cr.fill()
+         if self.hint:
+             lo = w.create_pango_layout(self.hint)
+@@ -184,6 +231,104 @@
+ 
+ 
+ # =============================================================================================
++class IndexingSettings(Gtk.Dialog):
++    """Win2K 'Indexing Service Settings' (shell32 dialog 1110: 325x118 dialog units, original wording).
++    Yes / No switch the timer that refreshes plocate's index; systemd asks for the administrator
++    password.  Turned off, searches read the disk itself."""
++    TIMER = 'plocate-updatedb.timer'
++
++    def __init__(self, parent):
++        super().__init__(title='Indexing Service Settings', transient_for=parent, modal=True)
++        self.set_resizable(False)
++        no_min_max(self)
++        self.on = index_enabled()
++        f = Gtk.Fixed()
++        f.set_size_request(488, 192)
++
++        def put(w, x, y, cx, cy):              # dialog units -> pixels, Tahoma 8: 6x13 base
++            w.set_size_request(round(cx * 1.5), round(cy * 1.625))
++            f.put(w, round(x * 1.5), round(y * 1.625))
++            return w
++
++        def text(t, cx):
++            # break the lines here: a wrapping GtkLabel would make the dialog taller
++            lay = self.create_pango_layout(t)
++            lay.set_width(round(cx * 1.5) * Pango.SCALE)
++            raw = t.encode()
++            lb = label('\n'.join(raw[ln.start_index:ln.start_index + ln.length].decode().rstrip()
++                                 for ln in lay.get_lines_readonly()))
++            lb.set_valign(Gtk.Align.START)
++            return lb
++        put(text('When Indexing Service is enabled, the files on your computer are indexed and maintained so you '
++                 'can perform faster searches.  Indexing Service also provides greater search capabilities.  '
++                 'For more information, click Help.', 243), 7, 7, 243, 32)
++        ready = os.path.exists('/var/lib/plocate/plocate.db')
++        put(text('Status: ' + ('Indexing Service is currently disabled.' if not self.on else
++                               'Indexing Service has finished building an index of all the files on your local '
++                               'hard disks and is monitoring changes' if ready else
++                               'Indexing Service is currently building an index of files on your local drives.'),
++                 241), 7, 39, 241, 21)
++        fr = Gtk.Frame(label='Do you want to enable Indexing Service?')
++        fr.get_style_context().add_class('ment2k-group')
++        put(fr, 7, 63, 242, 48)
++        self.yes = Gtk.RadioButton.new_with_mnemonic(
++            None, '_Yes, enable Indexing Service and run when my computer is idle.')
++        self.no = Gtk.RadioButton.new_with_mnemonic_from_widget(self.yes, '_No, do not enable Indexing Service')
++        put(self.yes, 13, 78, 230, 14)
++        put(self.no, 13, 93, 149, 14)
++        (self.yes if self.on else self.no).set_active(True)
++        self.b_ok = put(button('OK', self.accept), 258, 7, 60, 14)
++        put(button('Cancel', lambda: self.response(Gtk.ResponseType.CANCEL)), 258, 24, 60, 14)
++        put(button('_Advanced', self.advanced), 258, 41, 60, 14)
++        put(button('_Help', parent.search_help), 258, 62, 60, 14)
++        area = self.get_content_area()
++        area.set_border_width(0)
++        area.pack_start(f, False, False, 0)
++        if not se._which('plocate'):
++            self.yes.set_sensitive(False)
++        self.b_ok.set_can_default(True)
++        self.show_all()
++        self.get_action_area().get_parent().hide()
++        self.b_ok.grab_default()
++        self.b_ok.grab_focus()
++
++    def accept(self):
++        want = self.yes.get_active()
++        if want == self.on:
++            self.response(Gtk.ResponseType.OK)
++            return
++        self.set_sensitive(False)
++        try:
++            p = Gio.Subprocess.new(['systemctl', 'enable' if want else 'disable', '--now', self.TIMER],
++                                   Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE)
++        except GLib.Error as e:
++            self.failed(e.message)
++            return
++
++        def done(proc, res):
++            try:
++                _, _, err = proc.communicate_utf8_finish(res)
++            except GLib.Error as e:
++                err = e.message
++            if index_enabled() == want:
++                self.response(Gtk.ResponseType.OK)
++            else:
++                self.failed(err)
++        p.communicate_utf8_async(None, None, done)
++
++    def failed(self, err):
++        self.set_sensitive(True)
++        message(self, 'The Indexing Service setting could not be changed.\n\n%s' % (err or '').strip(),
++                Gtk.MessageType.WARNING, 'Indexing Service Settings')
++
++    def advanced(self):
++        spawn(['compmgmt'] if have('compmgmt') else ['ment2k-cpl', 'compmgmt'])
++
++    def run_dialog(self):
++        self.run()
++        self.destroy()
++
++
+ class SearchWindow(Gtk.Window):
+     def __init__(self, start_dir=None, named='', containing='', now=False):
+         super().__init__(title='Search Results')
+@@ -415,9 +560,25 @@
+     # ------------------------------------------------------------------ Search pane
+     def build_pane(self):
+         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-        outer.get_style_context().add_class('ment2k-search-pane')
+-        outer.connect('draw', lambda w, cr: (cr.set_source_rgb(*FACE), cr.paint()) and False)
++        outer.get_style_context().add_class('ment2k-search-frame')
+         outer.pack_start(PaneHeader('Search', self.toggle_pane), False, False, 0)
++        # fixed toolbar: New | Help on searching (shell32's own tooltips)
++        tr = Gtk.Box(spacing=0)
++        tr.connect('draw', lambda w, cr: band(cr, w.get_allocated_width(), w.get_allocated_height()))
++        tr.set_size_request(-1, 26)
++        for n, w in enumerate((PaneButton('search-new-16', 'New', 'Clear the current search and start over',
++                                          self.new_search),
++                               None,
++                               PaneButton('search-help-16', None, 'Help on searching', self.search_help))):
++            if w is None:
++                w = Gtk.DrawingArea()
++                w.set_size_request(2, 18)
++                w.connect('draw', lambda w, cr: [(cr.set_source_rgb(c, c, c), cr.rectangle(x, 0, 1, 18), cr.fill())
++                                                 for x, c in ((0, 0.502), (1, 1))] and False)
++            w.set_valign(Gtk.Align.CENTER)
++            w.set_margin_start(3 if n == 0 else 5 if n == 2 else 2)
++            tr.pack_start(w, False, False, 0)
++        outer.pack_start(tr, False, False, 0)
+         sw = Gtk.ScrolledWindow()
+         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+         sw.get_style_context().add_class('ment2k-search-pane')
+@@ -426,52 +587,36 @@
+         v.set_margin_start(12)
+         v.set_margin_end(12)
+         sw.add(v)
+-        # toolbar: New | (customize)
+-        tr = Gtk.Box(spacing=0)
+-        tr.set_margin_start(-8)
+-        tr.set_margin_top(2)
+-        if chrome:
+-            nb = chrome.TbButton('search', 'New', tip='Start a new search')
+-            nb.connect('clicked', lambda b: self.new_search())
+-            tr.pack_start(nb, False, False, 0)
+-            tr.pack_start(chrome.TbSeparator(), False, False, 0)
+-        else:
+-            tr.pack_start(button('_New', self.new_search), False, False, 0)
+-        v.pack_start(tr, False, False, 0)
+-        e1 = Etch()
+-        e1.set_margin_start(-12)
+-        e1.set_margin_end(-12)
+-        e1.set_margin_top(2)
+-        v.pack_start(e1, False, False, 0)
+         # title
+         th = Gtk.Box(spacing=8)
+-        th.set_margin_top(4)
++        th.set_margin_top(6)
+         th.pack_start(Bitmap('search-files-16', 16, 'system-search'), False, False, 0)
+         tl = label('Search for Files and Folders', bold=True)
+         th.pack_start(tl, False, False, 0)
+         v.pack_start(th, False, False, 0)
+-        e2 = Etch()
+-        e2.set_margin_top(6)
++        e2 = Rule(2)
++        e2.set_margin_top(4)
+         v.pack_start(e2, False, False, 0)
+ 
+-        def field(text, widget, top=8):
++        def field(text, widget, top=7, gap=4):
+             l = Gtk.Label(xalign=0)
+             l.set_text_with_mnemonic(text)
+             l.set_mnemonic_widget(widget)
+             l.set_margin_top(top)
+             v.pack_start(l, False, False, 0)
+-            widget.set_margin_top(3)
++            widget.set_margin_top(gap)
+             v.pack_start(widget, False, False, 0)
+         self.e_named = Gtk.Entry()
+         self.e_named.connect('activate', lambda e: self.search_now())
+-        field('Search for files or folders _named:', self.e_named, 14)
++        field('Search for files or folders _named:', self.e_named, 14, 5)
+         self.e_text = Gtk.Entry()
+         self.e_text.connect('activate', lambda e: self.search_now())
+         field('Containing te_xt:', self.e_text)
+         self.look = Gtk.ComboBox()
+         self.look_store = Gtk.ListStore(str, str, str)     # icon, label, key/path
+         self.look.set_model(self.look_store)
+-        pr = Gtk.CellRendererPixbuf()
++        pr = Gtk.CellRendererPixbuf(xalign=0)
++        pr.set_fixed_size(20, -1)
+         tr2 = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+         self.look.pack_start(pr, False)
+         self.look.pack_start(tr2, True)
+@@ -482,39 +627,39 @@
+         self.look.connect('changed', self.on_look)
+         field('_Look in:', self.look)
+         br = Gtk.Box(spacing=19)
+-        br.set_margin_top(10)
++        br.set_margin_top(14)
+         self.b_now = button('Search _Now', self.search_now)
+         self.b_stop = button('Sto_p Search', self.stop)
+-        self.b_now.set_size_request(75, 25)
+-        self.b_stop.set_size_request(75, 25)
++        self.b_now.set_size_request(75, 24)
++        self.b_stop.set_size_request(75, 24)
+         self.b_stop.set_sensitive(False)
+         self.b_now.set_can_default(True)
+         br.pack_start(self.b_now, False, False, 0)
+         br.pack_start(self.b_stop, False, False, 0)
+         v.pack_start(br, False, False, 0)
+         # Search Options >> / box
+-        self.opt_link = link_label('Search Options >>', self.toggle_options)
++        self.opt_link = link_label('Search Options  >>', self.toggle_options)
+         self.opt_link.set_margin_top(10)
+         v.pack_start(self.opt_link, False, False, 0)
+         self.opt_body = self.build_options()
+         self.opt_body.set_margin_top(13)
+         v.pack_start(self.opt_body, False, False, 0)
+-        e3 = Etch()
+-        e3.set_margin_top(14)
++        e3 = Rule()
++        e3.set_margin_top(9)
+         v.pack_start(e3, False, False, 0)
+         l = label('Search for other items:')
+-        l.set_margin_top(9)
++        l.set_margin_top(4)
+         v.pack_start(l, False, False, 0)
+         for text, cb, en in (('Files or Folders', None, False), ('Computers', self.search_computers, True),
+                              ('People', self.search_people, True)):
+             ll = link_label(text, cb, en)
+-            ll.set_margin_top(5)
++            ll.set_margin_top(5 if cb else 6)
+             v.pack_start(ll, False, False, 0)
+-        e4 = Etch()
+-        e4.set_margin_top(9)
++        e4 = Rule()
++        e4.set_margin_top(6)
+         v.pack_start(e4, False, False, 0)
+         il = link_label('Internet', self.search_internet)
+-        il.set_margin_top(8)
++        il.set_margin_top(2)
+         il.set_margin_bottom(4)
+         v.pack_start(il, False, False, 0)
+         outer.set_size_request(200, -1)
+@@ -526,7 +671,10 @@
+         head = Gtk.EventBox()
+         head.get_style_context().add_class('ment2k-optbox-head')
+         hl = Gtk.Label(xalign=0)
+-        hl.set_markup('<span foreground="white">Search Options &lt;&lt;</span>')
++        hl.set_markup('<span foreground="white">Search Options  &lt;&lt;</span>')
++        hl.set_margin_start(3)               # an EventBox ignores CSS padding
++        hl.set_margin_top(1)
++        hl.set_margin_bottom(1)
+         head.add(hl)
+         head.connect('button-release-event', lambda *a: self.toggle_options() or True)
+         head.set_visible_window(False)
+@@ -564,9 +712,10 @@
+         idx = Gtk.Box()
+         idx.set_margin_top(2)
+         idx.set_margin_start(-2)
+-        txt = 'is currently enabled.' if se._which('plocate') or se._which('locate') else 'is currently disabled.'
+-        idx.pack_start(link_label('Indexing Service', self.indexing_info), False, False, 0)
+-        idx.pack_start(label(' ' + txt), False, False, 0)
++        idx.pack_start(link_label('Indexing Service', self.indexing_settings), False, False, 0)
++        self.idx_state = label('')
++        idx.pack_start(self.idx_state, False, False, 0)
++        self.show_index_state()
+         body.pack_start(idx, False, False, 0)
+         return box
+ 
+@@ -648,10 +797,16 @@
+         self.opt_body.set_visible(show)
+         self.opt_link.set_visible(not show)
+ 
+-    def indexing_info(self):
+-        message(self, 'MENT2K uses the system file index (plocate, refreshed daily) to speed up searches of '
+-                      'whole drives by name. Your own folders are always searched directly.',
+-                title='Indexing Service')
++    def show_index_state(self):
++        self.idx_state.set_text(' is enabled.' if index_enabled() else ' is currently disabled.')
++
++    def indexing_settings(self):
++        IndexingSettings(self).run_dialog()
++        self.show_index_state()
++
++    def search_help(self):
++        if have('ment2k-help'):
++            spawn(['ment2k-help', 'search.htm'])
+ 
+     # ------------------------------------------------------------------ results
+     def build_results(self):
+@@ -787,7 +942,8 @@
+                     return ct.startswith(want) if want.endswith('/') else Gio.content_type_is_a(ct, want)
+         subfolders = self.c_sub.get_active() if self.opt['adv'].get_active() else True
+         case = self.c_case.get_active() if self.opt['adv'].get_active() else False
+-        return se.Query(self.roots(), named=self.e_named.get_text(), containing=self.e_text.get_text(),
++        return se.Query(self.roots(), use_index=index_enabled(),
++                        named=self.e_named.get_text(), containing=self.e_text.get_text(),
+                         case=case, subfolders=subfolders, show_hidden=self.fo.get('view', 'show_hidden'),
+                         date=date, size=size, ctype=ctype)
+ 

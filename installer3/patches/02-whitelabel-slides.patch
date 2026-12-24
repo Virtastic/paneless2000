@@ -1,0 +1,476 @@
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml	2026-12-22 03:45:30.364768194 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/whitelabel.yaml	2026-12-22 09:28:43.012997833 -0500
+@@ -3,7 +3,7 @@
+ # flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
+ # shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
+ flavor: xubuntu
+-app-name: Windows 2000 Setup
++app-name: Windows 2000 Professional Setup
+ theme:
+   light:
+     accent-color: "#0A246A"
+@@ -14,14 +14,65 @@
+     elevated-button-color: "#D4D0C8"
+     elevated-button-text-color: "#000000"
+ pages:
++  # Win2K's Setup wizard picture instead of Canonical's drawings, on every page that has one
+   locale:
+     image: "ment2k-wizard.png"
+   try-or-install:
+     image: "ment2k-wizard.png"
++  rst:
++    image: "ment2k-wizard.png"
++  keyboard:
++    image: "ment2k-wizard.png"
++  network:
++    image: "ment2k-wizard.png"
++  autoinstall:
++    image: "ment2k-wizard.png"
++  autoinstall-direct:
++    image: "ment2k-wizard.png"
++  autoinstall-landscape-domain:
++    image: "ment2k-wizard.png"
++  autoinstall-landscape-error:
++    image: "ment2k-wizard.png"
++  source-selection:
++    image: "ment2k-wizard.png"
++  codecs-and-drivers:
++    image: "ment2k-wizard.png"
++  not-enough-disk-space:
++    image: "ment2k-wizard.png"
++  secure-boot:
++    image: "ment2k-wizard.png"
++  bitlocker:
++    image: "ment2k-wizard.png"
++  storage:
++    image: "ment2k-wizard.png"
++  guided-capabilities:
++    image: "ment2k-wizard.png"
++  tpm-action:
++    image: "ment2k-wizard.png"
++  guided-resize:
++    image: "ment2k-wizard.png"
++  guided-reformat:
++    image: "ment2k-wizard.png"
++  passphrase-type:
++    image: "ment2k-wizard.png"
++  passphrase:
++    image: "ment2k-wizard.png"
++  recovery-key:
++    image: "ment2k-wizard.png"
++  confirm:
++    image: "ment2k-wizard.png"
++  identity:
++    image: "ment2k-wizard.png"
++  active-directory:
++    image: "ment2k-wizard.png"
++  telemetry:
++    image: "ment2k-wizard.png"
++  done:
++    image: "ment2k-wizard.png"
++  error:
++    image: "ment2k-wizard.png"
+   accessibility:
+     visible: false
+   # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
+   refresh:
+     visible: false
+-  done:
+-    image: "ment2k-wizard.png"
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html	2026-12-22 03:45:30.361246444 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html	2026-12-22 09:28:43.012078653 -0500
+@@ -1,6 +1,6 @@
+ <html>
+   <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
+   <body>
+-    <img src="slide.png" alt="Welcome to Windows 2000. Setup is now installing Windows 2000 Professional on your computer. This will take several minutes. Windows 2000 Professional combines the ease of use of Windows 98 with the reliability, security and performance of Windows NT technology." />
++    <img src="slide.png" alt="Installing Windows 2000. Setup is installing Windows 2000 Professional on your computer. Please wait while Setup installs Windows 2000. This may take several minutes. Keep your computer connected to its power adapter. Do not close the lid or turn it off until Setup is complete. The status of the installation is shown at the bottom of this window." />
+   </body>
+ </html>
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html	2026-12-22 03:45:30.361393341 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html	2026-12-22 09:28:43.012404408 -0500
+@@ -1,6 +1,6 @@
+ <html>
+   <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
+   <body>
+-    <img src="slide.png" alt="Easier to Use. Click Start to open the programs, documents and settings you use most. Your files are kept in My Documents. My Computer shows your drives, and Windows Explorer lets you browse everything on your computer and the Internet." />
++    <img src="slide.png" alt="Finding Your Way Around. Your programs, files and settings are only a few clicks away. My Computer shows the disks and drives in your computer, and Control Panel. My Documents is the place for your letters, pictures and other files. Use Control Panel to change the display, sounds, power options and other settings." />
+   </body>
+ </html>
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html	2026-12-22 03:45:30.361477063 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html	2026-12-22 09:28:43.012633024 -0500
+@@ -1,6 +1,6 @@
+ <html>
+   <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
+   <body>
+-    <img src="slide.png" alt="Built for Your Pixelbook. Windows 2000 is tuned for this computer: the touchscreen and pen, tablet mode when you fold the screen back, the keyboard's special keys, and long battery life. Use the Control Panel to change the display, sounds, power options and more." />
++    <img src="slide.png" alt="Windows 2000 on Your Pixelbook. Setup installs support for the features of this computer. You can use the touch screen or the pen wherever you would use the mouse. Fold the screen back to use the computer as a tablet. Press the Search key to open the Start menu. The keys in the top row change the brightness and the volume. To make the battery last longer, open Power Options in Control Panel." />
+   </body>
+ </html>
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html	2026-12-22 03:45:30.361561970 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html	2026-12-22 09:28:43.012801621 -0500
+@@ -1,6 +1,6 @@
+ <html>
+   <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
+   <body>
+-    <img src="slide.png" alt="After Setup. Windows Update keeps your computer up to date. Click Start, and then click Windows Update. To add your games, open a Command Prompt and type: sudo ment2k-games-install" />
++    <img src="slide.png" alt="After Setup Is Complete. Setup is still installing Windows 2000. When it has finished: Click Restart now, and remove the USB flash drive or CD while the computer restarts. Log on with the user name and password that you chose during Setup. To keep your computer up to date, click Start, and then click Windows Update. To add games, open a Command Prompt and type: sudo ment2k-games-install" />
+   </body>
+ </html>
+--- a/installer/tools/render_provision.py	2026-12-22 03:45:30.364932153 -0500
++++ b/installer/tools/render_provision.py	2026-12-22 09:28:43.013825566 -0500
+@@ -5,15 +5,17 @@
+   whitelabel.yaml                 app-name, Win2K colours, page images, accessibility page hidden
+   images/ment2k-wizard.png        the Win2K Setup Wizard97 watermark (164x313) at 4x = 656x1252
+   slides/N/slide_en_US.html       one <img> per slide (flutter_html has limited CSS)
+-  slides/N/slide.png              2400x1500 billboard in the "Getting Started with Windows 2000" style
+-Previews of every slide at 1200/1600/1920/2400 px go to installer/screenshots/slides/.
++  slides/N/slide.png              1920x1200 page in the style of Win2K's GUI-mode Setup ("Installing Components"),
++                                  shown at 960x600, so 1:1 on a 2x screen; the installer cuts it at about 556
++Previews of every slide at 960/1920 px go to installer/screenshots/slides/.
+ 
+ Usage: render_provision.py <project root> <out dir>
+-Host needs python3-gi (Pango, PangoCairo, Rsvg) + pycairo and Tahoma/Libre Franklin fonts
++Host needs python3-gi (Gdk 3, GdkPixbuf, Pango, PangoCairo) + pycairo and the Tahoma font
+ (FONTCONFIG_FILE may point at a config that adds /usr/share/wine/fonts).
+ """
+ import importlib.util
+ import os
++import struct
+ import sys
+ 
+ import cairo
+@@ -21,13 +23,12 @@
+ 
+ gi.require_version("Pango", "1.0")
+ gi.require_version("PangoCairo", "1.0")
+-gi.require_version("Rsvg", "2.0")
+-from gi.repository import Pango, PangoCairo, Rsvg  # noqa: E402
++gi.require_version("Gdk", "3.0")
++from gi.repository import Gdk, GdkPixbuf, Pango, PangoCairo  # noqa: E402
+ 
+ ROOT, OUT = sys.argv[1], sys.argv[2]
+ HERE = os.path.join(ROOT, "installer")
+ SHARE = os.path.join(HERE, "rootfs/usr/share/ment2k/installer")
+-REF = os.path.join(ROOT, "assets/reference")
+ PREVIEW = os.path.join(HERE, "screenshots/slides")
+ 
+ os.environ["MENT2K_SETUP_SHARE"] = SHARE
+@@ -36,8 +37,6 @@
+ welcome = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(welcome)
+ 
+-FRANKLIN = os.path.join(ROOT, "assets/fonts/LibreFranklin.ttf")
+-
+ # ------------------------------------------------------------------ whitelabel.yaml
+ YAML = """\
+ # MENT2K: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
+@@ -45,7 +44,7 @@
+ # flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
+ # shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
+ flavor: xubuntu
+-app-name: Windows 2000 Setup
++app-name: Windows 2000 Professional Setup
+ theme:
+   light:
+     accent-color: "#0A246A"
+@@ -56,64 +55,65 @@
+     elevated-button-color: "#D4D0C8"
+     elevated-button-text-color: "#000000"
+ pages:
+-  locale:
+-    image: "ment2k-wizard.png"
+-  try-or-install:
+-    image: "ment2k-wizard.png"
++  # Win2K's Setup wizard picture instead of Canonical's drawings, on every page that has one
++@PAGES@
+   accessibility:
+     visible: false
+   # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
+   refresh:
+     visible: false
+-  done:
+-    image: "ment2k-wizard.png"
+ """
++# pages with a picture in the snap's own whitelabel.yml (ubuntu-pro*, storage-icon and refresh left out)
++PAGES = """locale try-or-install rst keyboard network autoinstall autoinstall-direct autoinstall-landscape-domain
++autoinstall-landscape-error source-selection codecs-and-drivers not-enough-disk-space secure-boot bitlocker storage
++guided-capabilities tpm-action guided-resize guided-reformat passphrase-type passphrase recovery-key confirm identity
++active-directory telemetry done error""".split()
++YAML = YAML.replace("@PAGES@", "\n".join(f'  {p}:\n    image: "ment2k-wizard.png"' for p in PAGES))
+ 
+ # ------------------------------------------------------------------ slides
++# Wizard97 interior page, measured on installer3/refs (guidebookgallery "Installing Components", Microsoft's
++# "Copying Installation Files"): white header 58 px, bold title at (22,10), subtitle at (44,25), boxed flag 49x49
++# 5 px from the corner, etched line, grey page, 32x32 icons at x=44, text at x=92.
++# No progress bar or "copying" status here: slides are not tied to the real progress, which the installer
++# shows itself right below. The last slide stays up until the end, so it says that Setup is still working.
++SETUP = "installer/sources/syssetup.dll_14_81.ico"
++ICON = "icons/theme/Win2K/32x32/"
+ SLIDES = [
+-    ("Welcome to Windows 2000",
+-     ["Setup is now installing Windows 2000 Professional on your computer. "
+-      "This will take several minutes.",
+-      "Windows 2000 Professional combines the ease of use of Windows 98 with the "
+-      "reliability, security and performance of Windows NT technology."]),
+-    ("Easier to Use",
+-     ["Click Start to open the programs, documents and settings you use most.",
+-      "Your files are kept in My Documents. My Computer shows your drives, and "
+-      "Windows Explorer lets you browse everything on your computer and the Internet."]),
+-    ("Built for Your Pixelbook",
+-     ["Windows 2000 is tuned for this computer: the touchscreen and pen, tablet mode "
+-      "when you fold the screen back, the keyboard's special keys, and long battery life.",
+-      "Use the Control Panel to change the display, sounds, power options and more."]),
+-    ("After Setup",
+-     ["Windows Update keeps your computer up to date. Click Start, and then click "
+-      "Windows Update.",
+-      "To add your games, open a Command Prompt and type: sudo ment2k-games-install"]),
++    ("Installing Windows 2000", "Setup is installing Windows 2000 Professional on your computer.", [
++        (SETUP, "Please wait while Setup installs Windows 2000.  This may take several minutes."),
++        (ICON + "apps/preferences-system-power.png",
++         "Keep your computer connected to its power adapter.  Do not close the lid or turn it off until Setup is complete."),
++        (None, "The status of the installation is shown at the bottom of this window.")]),
++    ("Finding Your Way Around", "Your programs, files and settings are only a few clicks away.", [
++        (ICON + "places/computer.png",
++         "My Computer shows the disks and drives in your computer, and Control Panel."),
++        (ICON + "places/folder-documents.png",
++         "My Documents is the place for your letters, pictures and other files."),
++        (ICON + "apps/preferences-system.png",
++         "Use Control Panel to change the display, sounds, power options and other settings.")]),
++    ("Windows 2000 on Your Pixelbook", "Setup installs support for the features of this computer.", [
++        (ICON + "devices/input-mouse.png",
++         "You can use the touch screen or the pen wherever you would use the mouse.  "
++         "Fold the screen back to use the computer as a tablet."),
++        (ICON + "devices/input-keyboard.png",
++         "Press the Search key to open the Start menu.  The keys in the top row change the brightness and the volume."),
++        (ICON + "apps/preferences-system-power.png",
++         "To make the battery last longer, open Power Options in Control Panel.")]),
++    ("After Setup Is Complete", "Setup is still installing Windows 2000.  When it has finished:", [
++        (SETUP, "Click Restart now, and remove the USB flash drive or CD while the computer restarts."),
++        (ICON + "apps/system-users.png", "Log on with the user name and password that you chose during Setup."),
++        (ICON + "apps/update-manager.png",
++         "To keep your computer up to date, click Start, and then click Windows Update."),
++        (ICON + "devices/input-gaming.png",
++         "To add games, open a Command Prompt and type:  sudo ment2k-games-install")]),
+ ]
+-TOPICS = ["Welcome", "Easier to Use", "Your Pixelbook", "After Setup"]
+-
+-W, H = 480, 300                     # design units = 1x Getting Started pixels (478x348 window)
+-BANNER_H, BAND_H, PANEL_W = 87, 6, 184
+-LEFT_BG = (166 / 255, 202 / 255, 240 / 255)
+-HEAD = (51 / 255, 102 / 255, 153 / 255)
+-ORANGE = (240 / 255, 90 / 255, 40 / 255)
+-
+-
+-def svg(path, recolor=None):
+-    data = open(path, encoding="utf-8").read()
+-    for a, b in (recolor or {}).items():
+-        data = data.replace(a, b)
+-    return Rsvg.Handle.new_from_data(data.encode())
+-
++W, H = 640, 400                     # design units = Win2K pixels, 1.5 logical px each
++FACE = (0xD4 / 255, 0xD0 / 255, 0xC8 / 255)
+ 
+-def draw_svg(cr, h, x, y, w, hh):
+-    vp = Rsvg.Rectangle()
+-    vp.x, vp.y, vp.width, vp.height = x, y, w, hh
+-    h.render_document(cr, vp)
+ 
+-
+-def layout(cr, s, fam, px, bold=False, width=None, underline=False):
++def layout(cr, s, px, bold=False, width=None):
+     lay = PangoCairo.create_layout(cr)
+-    fd = Pango.FontDescription(fam)
++    fd = Pango.FontDescription("Tahoma")
+     fd.set_absolute_size(px * Pango.SCALE)
+     if bold:
+         fd.set_weight(Pango.Weight.BOLD)
+@@ -121,102 +121,88 @@
+     if width:
+         lay.set_width(int(width * Pango.SCALE))
+         lay.set_wrap(Pango.WrapMode.WORD)
+-    if underline:
+-        lay.set_markup(f"<u>{s}</u>", -1)
+-    else:
+-        lay.set_text(s, -1)
++    lay.set_text(s, -1)
+     return lay
+ 
+ 
+-def show(cr, lay, x, y, rgb):
+-    cr.set_source_rgb(*rgb)
++def show(cr, lay, x, y):
++    cr.set_source_rgb(0, 0, 0)
+     cr.move_to(x, y)
+     PangoCairo.show_layout(cr, lay)
+-    return lay.get_pixel_size()
++    return lay.get_pixel_size()[1]
+ 
+ 
+-def banner(cr):
+-    cr.set_source_rgb(1, 1, 1)
+-    cr.rectangle(0, 0, W, BANNER_H)
+-    cr.fill()
+-    # boxed flag: soft green/blue haze, blue rear square, orange open front square, flag
+-    g = cairo.RadialGradient(118, 62, 2, 118, 62, 34)
+-    g.add_color_stop_rgba(0, 0.55, 0.80, 0.45, 0.85)
+-    g.add_color_stop_rgba(1, 0.70, 0.85, 0.95, 0.0)
+-    cr.set_source(g)
+-    cr.rectangle(80, 25, 80, 60)
+-    cr.fill()
+-    cr.set_source_rgb(*ORANGE)
+-    cr.set_line_width(4)
+-    cr.move_to(128, 17); cr.line_to(78, 17); cr.line_to(78, 70); cr.line_to(128, 70)
+-    cr.stroke()
+-    cr.set_source_rgb(0.75, 0.30, 0.10)
+-    cr.set_line_width(1.2)
+-    cr.move_to(80.5, 68.5); cr.line_to(128, 68.5)
+-    cr.stroke()
+-    cr.set_source_rgb(1, 1, 1)
+-    cr.rectangle(80, 19, 46, 49)
+-    cr.fill()
+-    draw_svg(cr, svg(os.path.join(REF, "Windows_Logo_(1992-2001).svg"), {
+-        "#f3632e": "#f03208", "#66c557": "#008114", "#3d87cf": "#009cff", "#fac705": "#ffce00"}),
+-        83, 24, 42, 37)
+-    draw_svg(cr, svg(os.path.join(REF, "Microsoft_Windows_2000_wordmark.svg")), 135, 14, 234, 40)
+-    lay = layout(cr, "Professional", "Libre Franklin", 21, bold=True)
+-    show(cr, lay, 220, 49, (0, 0, 0))
+-    draw_svg(cr, svg(os.path.join(REF, "Microsoft_logo_(1987).svg")), 409, 13, 56, 9)
+-    # band: 256-colour glow, dark at the ends, light blue in the middle
+-    gr = cairo.LinearGradient(0, 0, W, 0)
+-    for t, c in ((0, (0.16, 0.20, 0.45)), (0.12, (0.16, 0.37, 0.67)), (0.45, LEFT_BG),
+-                 (0.62, (0.50, 0.55, 0.70)), (0.85, (0.16, 0.37, 0.67)), (1, (0.0, 0.0, 0.5))):
+-        gr.add_color_stop_rgb(t, *c)
+-    cr.set_source(gr)
+-    cr.rectangle(0, BANNER_H, W, BAND_H)
++def icon(cr, path, x, y):
++    """32x32 icon, whole pixels (nearest)."""
++    path = os.path.join(ROOT, path)
++    if path.endswith(".ico"):       # GdkPixbuf picks the biggest; take the 32x32, 16-colour one like real Setup
++        loader = GdkPixbuf.PixbufLoader()
++        data = open(path, "rb").read()
++        n = struct.unpack("<H", data[4:6])[0]
++        ent = [data[6 + 16 * i:22 + 16 * i] for i in range(n)]
++        e = next(e for e in ent if e[0] == 32)
++        size, off = struct.unpack("<II", e[8:16])
++        loader.write(data[:4] + struct.pack("<H", 1) + e[:12] + struct.pack("<I", 22) + data[off:off + size])
++        loader.close()
++        pb = loader.get_pixbuf()
++    else:
++        pb = GdkPixbuf.Pixbuf.new_from_file(path)
++    Gdk.cairo_set_source_pixbuf(cr, pb, x, y)
++    cr.get_source().set_filter(cairo.FILTER_NEAREST)
++    cr.rectangle(x, y, pb.get_width(), pb.get_height())
+     cr.fill()
+ 
+ 
++def boxed_flag(cr, art, x, y, k):
++    """The 49x49 header picture: the watermark's boxed flag with a 5 px frame."""
++    w = welcome
++    light = w.tile_pattern(["Bs", "st"], {"B": w.BLUE, "s": w.SILVER, "t": w.TEAL})
++    dark = w.tile_pattern(["tg", "Bt"], {"t": w.TEAL, "g": w.GREY, "B": w.BLUE})
++    w.rect(cr, x, y, 49, 49, dark)
++    cr.save()
++    cr.move_to(x, y); cr.line_to(x + 49, y); cr.line_to(x + 49, y + 49)
++    cr.line_to(x + 44, y + 44); cr.line_to(x + 44, y + 5); cr.line_to(x + 5, y + 5)
++    cr.close_path(); cr.clip()
++    w.rect(cr, x, y, 49, 49, light)
++    cr.restore()
++    w.rect(cr, x + 5, y + 5, 39, 39, w.WHITE)
++    surf, sk = art.get("flag", 4)
++    cr.save()
++    f = 31 / (surf.get_width() / sk)
++    cr.translate(x + 8, y + 11)
++    cr.scale(f / sk, f / sk)
++    cr.set_source_surface(surf, 0, 0)
++    cr.get_source().set_filter(cairo.FILTER_BEST)
++    cr.paint()
++    cr.restore()
++
++
+ def render_slide(idx, width, path):
+-    s = width / W
+-    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, int(W * s), int(H * s))
++    title, sub, items = SLIDES[idx]
++    k = width / W
++    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, int(W * k), int(H * k))
+     cr = cairo.Context(surf)
+-    fo = cairo.FontOptions()
+-    fo.set_antialias(cairo.ANTIALIAS_GRAY)
+-    fo.set_hint_style(cairo.HINT_STYLE_NONE)
+-    fo.set_hint_metrics(cairo.HINT_METRICS_OFF)
+-    PangoCairo.context_set_font_options(PangoCairo.create_context(cr), fo)
+-    cr.scale(s, s)
+-    # paint panel first, then the marker, then content on top
+-    banner(cr)
+-    cr.set_source_rgb(*LEFT_BG)
+-    cr.rectangle(0, BANNER_H + BAND_H, PANEL_W, H)
+-    cr.fill()
+-    _slide_with_marker(cr, idx)
++    cr.scale(k, k)
++    w = welcome
++    cr.set_source_rgb(*FACE)
++    cr.paint()
++    w.rect(cr, 0, 0, W, 58, w.WHITE)
++    w.rect(cr, 0, 58, W, 1, w.GREY)
++    w.rect(cr, 0, 59, W, 1, w.WHITE)
++    show(cr, layout(cr, title, 11, bold=True), 22, 10)
++    show(cr, layout(cr, sub, 11), 44, 25)
++    boxed_flag(cr, w.Art(), W - 54, 5, k)
++    y = 86
++    for ic, txt in items:
++        if ic:
++            icon(cr, ic, 44, y)
++        lay = layout(cr, txt, 11, width=W - 92 - 60)
++        h = lay.get_pixel_size()[1]
++        show(cr, lay, 92, y + (0 if h > 20 or not ic else 9))
++        y += max(h, 32 if ic else 0) + 22
+     surf.write_to_png(path)
+ 
+ 
+-def _slide_with_marker(cr, idx):
+-    title, paras = SLIDES[idx]
+-    top = BANNER_H + BAND_H
+-    cr.set_source_rgb(1, 1, 1)
+-    cr.rectangle(PANEL_W, top, W - PANEL_W, H - top)
+-    cr.fill()
+-    # topic list like Getting Started's: bold, mnemonic underline on the first letter,
+-    # 1 px #336699 rule under each item; the current topic takes the heading colour
+-    y = top + 7
+-    for i, t in enumerate(TOPICS):
+-        lay = layout(cr, t, "Tahoma", 11, bold=True)
+-        lay.set_markup(f"<u>{t[0]}</u>{t[1:]}", -1)
+-        show(cr, lay, 12, y, HEAD if i == idx else (0, 0, 0))
+-        cr.set_source_rgb(*HEAD)
+-        cr.rectangle(0, top + 24 + 25 * i, PANEL_W, 1)
+-        cr.fill()
+-        y += 25
+-    show(cr, layout(cr, title, "Tahoma", 17), 198, top + 20, HEAD)
+-    y = top + 47
+-    for p in paras:
+-        _, h = show(cr, layout(cr, p, "Tahoma", 11, width=268), 198, y, (0, 0, 0))
+-        y += h + 9
+-
+-
+ HTML = """<html>
+   <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
+   <body>
+@@ -239,13 +225,13 @@
+     os.makedirs(PREVIEW, exist_ok=True)
+     open(os.path.join(OUT, "whitelabel.yaml"), "w").write(YAML)
+     wizard_image(os.path.join(OUT, "images/ment2k-wizard.png"))
+-    for i, (title, paras) in enumerate(SLIDES):
++    for i, (title, sub, items) in enumerate(SLIDES):
+         d = os.path.join(OUT, "slides", str(i + 1))
+         os.makedirs(d, exist_ok=True)
+-        render_slide(i, 2400, os.path.join(d, "slide.png"))
+-        alt = (title + ". " + " ".join(paras)).replace('"', "&quot;")
+-        open(os.path.join(d, "slide_en_US.html"), "w").write(HTML.format(alt=alt))
+-        for wpx in (1200, 1600, 1920, 2400):
++        render_slide(i, 1920, os.path.join(d, "slide.png"))
++        alt = " ".join([title + ".", sub] + [t for _i, t in items]).replace("  ", " ").replace('"', "&quot;")
++        open(os.path.join(d, "slide_en_US.html"), "w").write(HTML.replace("{alt}", alt))
++        for wpx in (960, 1920):
+             render_slide(i, wpx, os.path.join(PREVIEW, f"slide{i + 1}-{wpx}.png"))
+ 
+ 

@@ -1,0 +1,68 @@
+#!/bin/bash
+# MENT2K tray: rebuild Ubuntu 26.04's xfce4-panel 4.20.7-1 with five Windows 2000 patches,
+# as .debs versioned 4.20.7-1build1+ment2k2 (replaces hidpi2's +ment2k1):
+#   2001  (hidpi2) taskbar button icons at 2x = the 16 px icon pixel-doubled (tasklist plugin)
+#   2002  (hidpi2) no "show hidden icons" arrow in the notification area (systray plugin)
+#   2003  notification area: 16 px icons in 18 px cells whatever size they ask for, new icons at the right end
+#   2004  Windows 2000 taskbar menu on every part of the taskbar; clock opens Date/Time on a double click only
+#   2005  Quick Launch, Show Desktop and Start tooltips are one plain line
+#
+# Meant for the build chroot (root, Ubuntu 26.04, apt configured):
+#     bash tray/xfce4-panel/build-xfce4-panel.sh [OUTDIR]   (OUTDIR default: tray/xfce4-panel/debs)
+# Source comes from hidpi2/xfce4-panel/source/ (the exact Ubuntu .dsc + tarballs, sha256-checked).
+# Build-deps it installs are purged again afterwards.
+# Env: SKIP_APT=1 (build-deps already there; with FAKEROOT=1 -> dpkg-buildpackage -rfakeroot), WORK=dir
+set -euo pipefail
+H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+H2="$(cd "$H/../../hidpi2/xfce4-panel" && pwd)"
+OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
+WORK=${WORK:-/tmp/ment2k-xfce4-panel-build}
+VER=4.20.7-1
+NEWVER=${VER}build1+ment2k2   # not "$VER+ment2k2": "+" sorts above a security update 4.20.7-1ubuntu0.1 (updatesafe/)
+say() { echo "  -- tray/build-xfce4-panel: $*"; }
+
+(cd "$H2/source" && sha256sum -c --quiet SHA256SUMS)
+rm -rf "$WORK"; mkdir -p "$WORK"; trap 'rm -rf "$WORK"' EXIT
+
+NEWPKGS=
+if [ -z "${SKIP_APT:-}" ]; then
+  export DEBIAN_FRONTEND=noninteractive
+  BDEPS=$(sed -n '/^Build-Depends:/,/^[A-Z]/p' "$H2/source/xfce4-panel_$VER.dsc" | sed '$d; s/^Build-Depends://' | tr '\n' ' ' \
+          | sed 's/([^)]*)//g; s/\[[^]]*\]//g; s/<[^>]*>//g; s/,/ /g')
+  dpkg-query -W -f '${Package}\n' | sort > "$WORK/before"
+  say "installing build-deps"
+  apt-get install -y --no-install-recommends dpkg-dev fakeroot $BDEPS
+  dpkg-query -W -f '${Package}\n' | sort > "$WORK/after"
+  NEWPKGS=$(comm -13 "$WORK/before" "$WORK/after" | tr '\n' ' ')
+fi
+
+say "unpacking xfce4-panel $VER"
+cd "$WORK"
+cp "$H2"/source/xfce4-panel_* .
+dpkg-source --no-check -x "xfce4-panel_$VER.dsc" src >/dev/null
+cd src
+cp "$H2"/2001_*.patch "$H2"/2002_*.patch "$H"/2003_*.patch "$H"/2004_*.patch "$H"/2005_*.patch debian/patches/
+(cd debian/patches && ls 200[1-5]_*.patch) >> debian/patches/series
+{ printf 'xfce4-panel (%s) resolute; urgency=medium\n\n' "$NEWVER"
+  printf '  * MENT2K: taskbar button icons at window scale 2 are the 16 px icon\n'
+  printf '    pixel-doubled (Windows 2000 art at 2x), not the 32 px icon.\n'
+  printf '  * MENT2K: no "show hidden icons" arrow in the notification area.\n'
+  printf '  * MENT2K: Windows 2000 notification area cells, taskbar menu and clock.\n\n'
+  printf ' -- MENT2K build <root@localhost>  Tue, 22 Dec 2026 00:00:00 +0000\n\n'
+  cat debian/changelog; } > debian/changelog.new
+mv debian/changelog.new debian/changelog
+
+say "building (dpkg-buildpackage -b)"
+export DEB_BUILD_OPTIONS="nocheck nodoc parallel=$(nproc) ${DEB_BUILD_OPTIONS:-}"
+export SOURCE_DATE_EPOCH=1766361600
+dpkg-buildpackage -b -uc -us ${FAKEROOT:+-rfakeroot} ${SKIP_APT:+-d} > "$WORK/build.log" 2>&1 || { tail -40 "$WORK/build.log"; exit 1; }
+cd ..
+rm -f "$OUT"/*.deb
+cp xfce4-panel_"$NEWVER"_amd64.deb libxfce4panel-2.0-4_"$NEWVER"_amd64.deb "$OUT"/   # the two the image has installed
+ls -l "$OUT"
+
+if [ -n "$NEWPKGS" ]; then
+  say "purging build-deps again: $(echo $NEWPKGS | wc -w) packages"
+  apt-get purge -y $NEWPKGS >/dev/null
+fi
+say "done"

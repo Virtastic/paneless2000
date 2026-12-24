@@ -1,0 +1,78 @@
+# MENT2K: installer whitelabel (ubuntu-desktop-bootstrap / desktop-provision).
+# Keys from canonical/ubuntu-desktop-provision README "Configuration".
+# flavor only accepts Canonical's flavour enum (ubuntu, xubuntu, ...): the product name
+# shown in the installer ("Install Xubuntu") can't be customised without rebuilding the snap.
+flavor: xubuntu
+app-name: Windows 2000 Professional Setup
+theme:
+  light:
+    accent-color: "#0A246A"
+    elevated-button-color: "#D4D0C8"
+    elevated-button-text-color: "#000000"
+  dark:
+    accent-color: "#0A246A"
+    elevated-button-color: "#D4D0C8"
+    elevated-button-text-color: "#000000"
+pages:
+  # Win2K's Setup wizard picture instead of Canonical's drawings, on every page that has one
+  locale:
+    image: "ment2k-wizard.png"
+  try-or-install:
+    image: "ment2k-wizard.png"
+  rst:
+    image: "ment2k-wizard.png"
+  keyboard:
+    image: "ment2k-wizard.png"
+  network:
+    image: "ment2k-wizard.png"
+  autoinstall:
+    image: "ment2k-wizard.png"
+  autoinstall-direct:
+    image: "ment2k-wizard.png"
+  autoinstall-landscape-domain:
+    image: "ment2k-wizard.png"
+  autoinstall-landscape-error:
+    image: "ment2k-wizard.png"
+  source-selection:
+    image: "ment2k-wizard.png"
+  codecs-and-drivers:
+    image: "ment2k-wizard.png"
+  not-enough-disk-space:
+    image: "ment2k-wizard.png"
+  secure-boot:
+    image: "ment2k-wizard.png"
+  bitlocker:
+    image: "ment2k-wizard.png"
+  storage:
+    image: "ment2k-wizard.png"
+  guided-capabilities:
+    image: "ment2k-wizard.png"
+  tpm-action:
+    image: "ment2k-wizard.png"
+  guided-resize:
+    image: "ment2k-wizard.png"
+  guided-reformat:
+    image: "ment2k-wizard.png"
+  passphrase-type:
+    image: "ment2k-wizard.png"
+  passphrase:
+    image: "ment2k-wizard.png"
+  recovery-key:
+    image: "ment2k-wizard.png"
+  confirm:
+    image: "ment2k-wizard.png"
+  identity:
+    image: "ment2k-wizard.png"
+  active-directory:
+    image: "ment2k-wizard.png"
+  telemetry:
+    image: "ment2k-wizard.png"
+  done:
+    image: "ment2k-wizard.png"
+  error:
+    image: "ment2k-wizard.png"
+  accessibility:
+    visible: false
+  # hide "An update is available for the installer" (Ubuntu raccoon mascot page)
+  refresh:
+    visible: false

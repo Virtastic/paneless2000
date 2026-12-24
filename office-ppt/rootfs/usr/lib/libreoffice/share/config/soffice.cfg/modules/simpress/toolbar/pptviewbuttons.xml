@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE toolbar:toolbar PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "toolbar.dtd">
+<!-- MENT2K office-ppt: PowerPoint 2000 view buttons (Normal, Outline, Slide Sorter, Slide Show; no separate Slide view in Impress), bottom-left -->
+<toolbar:toolbar xmlns:toolbar="http://openoffice.org/2001/toolbar" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <toolbar:toolbaritem xlink:href=".uno:NormalMultiPaneGUI"/>
+ <toolbar:toolbaritem xlink:href=".uno:OutlineMode"/>
+ <toolbar:toolbaritem xlink:href=".uno:DiaMode"/>
+ <toolbar:toolbaritem xlink:href=".uno:PresentationCurrentSlide"/>
+</toolbar:toolbar>

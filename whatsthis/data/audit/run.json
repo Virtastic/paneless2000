@@ -1,0 +1,34 @@
+[
+ {
+  "window": "Run",
+  "tab": null,
+  "control": "[ComboBoxText] Open:",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Provides a place for you to type the location and file name of the program you want to run. If you are not sure of the program's location or file name, click Browse. You can make a temporary network connection by typing the path to a shared computer. You can also gain access to the Internet by typing the address (URL) of the site you want to open."
+ },
+ {
+  "window": "Run",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Opens the file or path specified and closes the dialog box."
+ },
+ {
+  "window": "Run",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without opening the file or path specified."
+ },
+ {
+  "window": "Run",
+  "tab": null,
+  "control": "_Browse...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to browse through folders to find the file you want."
+ }
+]

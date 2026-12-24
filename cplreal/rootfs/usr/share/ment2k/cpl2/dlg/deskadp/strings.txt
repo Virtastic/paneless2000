@@ -1,0 +1,32 @@
+    1 Adapter
+   10 Test bitmap for the new screen resolution
+   11  Red 
+   12  Green 
+   13  Blue 
+   14  Yellow 
+   15  Magenta 
+   16  Cyan 
+   17  White 
+   18  Thin vertical lines 
+   19  Thin horizontal lines 
+   20  Red Gradient 
+   21  Green Gradient 
+   22  Blue Gradient 
+   23  %d by %d 
+   25  Gray Gradient 
+   30 The new mode will be tested.  Your graphics adapter will be set to the new mode temporarily so you can determine whether it works properly.  Please press OK and then wait 5 seconds.
+   31 Testing Mode
+   32 Did you see the test bitmap properly?
+   33 The screen was not visible due to a limitation of your video card or display monitor.  Please try different settings for your display.
+   40 %d by %d, 16 Colors, %s
+   41 %d by %d, 256 Colors, %s
+   42 %d by %d, High Color (15 bit), %s
+   43 %d by %d, High Color (16 bit), %s
+   44 %d by %d, True Color (24 bit), %s
+   45 %d by %d, True Color (32 bit), %s
+   46 Default Refresh
+   47 %d Hertz (Interlaced)
+   48 %d Hertz
+   49 Bad Color Depth - driver returning bad data
+   50 Bad Refresh Rate - driver returning bad data
+   51 Mode is not actually available - bad driver

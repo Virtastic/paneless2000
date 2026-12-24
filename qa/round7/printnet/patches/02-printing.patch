@@ -1,0 +1,73 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
+@@ -8,7 +8,7 @@
+ 
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, run, message, dry_spawn, pixbuf, image, log, pick_tab)
+ import w2kdlg
+-from cupsinfo import cups_printers, default_printer, cmd_add, cmd_properties
++from cupsinfo import cups_printers, default_printer, cmd_add, cmd_jobs, cmd_properties
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ 
+ 
+@@ -116,7 +116,7 @@
+         if data == '@add':
+             dry_spawn(cmd_add())
+         elif data:
+-            dry_spawn(['system-config-printer', '--show-jobs', data])
++            dry_spawn(cmd_jobs(data))
+ 
+     def properties(self, data):
+         if data and data != '@add':
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/cupsinfo.py
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/cupsinfo.py
+@@ -8,6 +8,7 @@
+ import shlex
+ import shutil
+ import subprocess
++import time
+ 
+ OFFLINE = 'Offline'          # reason given to cupsdisable by "Use Printer Offline"
+ DRY = os.environ.get('MENT2K_CPL_DRYRUN') == '1'
+@@ -146,7 +147,11 @@
+ 
+ 
+ def cmd_jobs(q):
+-    return ['system-config-printer', '--show-jobs', q]
++    return _applet('printqueue', 'printqueue', [q], ['system-config-printer', '--show-jobs', q])
++
++
++def cmd_server(tab=None):
++    return _applet('printserver', 'printserver', [tab] if tab else [], ['system-config-printer'])
+ 
+ 
+ def _applet(name, module, args, other):
+@@ -169,7 +174,19 @@
+     return _applet('addprinter', 'addprinter', [], ['system-config-printer'])
+ 
+ 
+-def do(argv, timeout=30):
++def reason_lost(argv):
++    """'cupsdisable -r Offline' while a document is being printed: CUPS clears the reason again when it stops that document.
++    -> True when the command has to be given once more"""
++    if argv[:3] != ['cupsdisable', '-r', OFFLINE]:
++        return False
++    for k in range(8):
++        time.sleep(0.4)
++        if OFFLINE not in [l.strip() for l in _run(['lpstat', '-l', '-p', argv[-1]]).splitlines()]:
++            return True
++    return False
++
++
++def do(argv, timeout=30, again=True):
+     """Run a changing command. -> '' or the error text (CUPS refuses what the user may not do)."""
+     if DRY or MOCK is not None:
+         print('cupsinfo: would run', ' '.join(argv), flush=True)
+@@ -183,7 +200,7 @@
+     except (OSError, subprocess.SubprocessError) as e:
+         return str(e)
+     if r.returncode == 0:
+-        return ''
++        return do(argv, timeout, False) if again and reason_lost(argv) else ''
+     err = (r.stderr or r.stdout).strip().splitlines()
+     text = re.sub(r'^\S+: ', '', err[-1]) if err else 'The operation could not be completed.'
+     return 'Access is denied.' if re.search(r'forbidden|unauthorized|not authorized|denied', text, re.I) else text

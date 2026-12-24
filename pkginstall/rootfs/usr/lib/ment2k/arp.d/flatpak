@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -I
+"""Add/Remove Programs provider: Flatpak applications (user and system installations)."""
+import json, os, re, shutil, subprocess, time
+
+if not shutil.which('flatpak'):
+    raise SystemExit(0)
+UNITS = {'bytes': 1, 'kb': 1000, 'mb': 1000 ** 2, 'gb': 1000 ** 3, 'kib': 1024, 'mib': 1024 ** 2, 'gib': 1024 ** 3}
+out = subprocess.run(['flatpak', 'list', '--app', '--columns=application,name,version,size,installation,origin'],
+                     capture_output=True, text=True, timeout=30).stdout
+for line in out.splitlines():
+    p = line.split('\t')
+    if len(p) < 5:
+        continue
+    app, name, ver, size, inst = p[:5]
+    m = re.match(r'([\d.,]+)\s*(\w+)', size.replace('\xa0', ' '))
+    sb = int(float(m.group(1).replace(',', '.')) * UNITS.get(m.group(2).lower(), 1)) if m else 0
+    root = os.path.expanduser('~/.local/share/flatpak') if inst == 'user' else '/var/lib/flatpak'
+    try:
+        idate = time.strftime('%Y-%m-%d', time.localtime(os.stat(os.path.join(root, 'app', app)).st_mtime))
+    except OSError:
+        idate = ''
+    icon = app
+    for sz in ('48x48', '64x64', '128x128', 'scalable'):
+        for ext in ('png', 'svg'):
+            ip = os.path.join(root, 'exports/share/icons/hicolor', sz, 'apps', '%s.%s' % (app, ext))
+            if os.path.exists(ip):
+                icon = ip; break
+        if icon != app:
+            break
+    print(json.dumps({
+        'id': 'flatpak:%s:%s' % (inst, app), 'name': name or app, 'publisher': p[5] if len(p) > 5 else '',
+        'version': ver, 'size_bytes': sb, 'icon': icon, 'install_date': idate,
+        'uninstall': ['ment2k-pkgsetup', '--uninstall', 'flatpak:%s:%s' % (inst, app), '--product', name or app],
+        'change': None, 'confirm': True}), flush=True)

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Run...
+Comment=Opens a program, folder, document, or Web site.
+Exec=ment2k-run
+Icon=system-run
+NoDisplay=true
+StartupNotify=false
+Terminal=false

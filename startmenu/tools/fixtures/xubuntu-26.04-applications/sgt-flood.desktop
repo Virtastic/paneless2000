@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Flood
+Comment=Flood-filling puzzle
+Exec=sgt-flood
+Icon=sgt-flood
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,141 @@
+--- a/cmd/rootfs/usr/local/bin/ment2k-console
++++ b/cmd/rootfs/usr/local/bin/ment2k-console
+@@ -396,6 +396,7 @@
+         super().__init__(title=title)
+         self.base_title = title
+         self.shell_title = None        # title set by the program (cmd's TITLE command, etc.)
++        self.mark = self.mark_anchor = None      # Mark mode's cursor and selection corner (column, row)
+         self.mode = None               # None | 'Mark' | 'Select' | 'Scroll'
+         self.settings = Settings(title)
+         self.buffer_h = 300
+@@ -441,6 +442,7 @@
+         self.term.connect("button-press-event", self.on_term_press)
+         self.term.connect("key-press-event", self.on_term_key)
+         self.term.connect("selection-changed", self.on_selection_changed)
++        self.term.connect_after("draw", self.draw_mark)
+         try:
+             self.term.connect("termprop-changed::" + Vte.TERMPROP_XTERM_TITLE, self.on_term_title)
+         except (AttributeError, TypeError):
+@@ -575,6 +577,9 @@
+ 
+     def set_mode(self, mode):
+         self.mode = mode
++        if mode != "Mark":
++            self.mark = None
++        self.term.queue_draw()
+         self.refresh_title()
+ 
+     # -- geometry of the chrome
+@@ -886,9 +891,67 @@
+     # -- Edit commands
+     def mark_mode(self):
+         self.term.unselect_all()
++        self.mark, self.mark_anchor = [0, 0], None      # column, row in the window: top left, as on Win2K
+         self.set_mode("Mark")
+         self.term.grab_focus()
+ 
++    def draw_mark(self, w, cr):
++        """Mark mode's cursor: a whole cell, inverted."""
++        if self.mode == "Mark" and self.mark:
++            cw, ch = self.term.get_char_width(), self.term.get_char_height()
++            cr.set_operator(cairo.OPERATOR_DIFFERENCE)
++            cr.set_source_rgb(0.753, 0.753, 0.753)
++            cr.rectangle(self.mark[0] * cw, self.mark[1] * ch, cw, ch)
++            cr.fill()
++        return False
++
++    def mark_key(self, e):
++        """Arrows, Home, End, Page Up and Page Down move Mark's cursor; with Shift they select."""
++        cols, rows = self.term.get_column_count(), self.term.get_row_count()
++        dx, dy = {Gdk.KEY_Left: (-1, 0), Gdk.KEY_Right: (1, 0), Gdk.KEY_Up: (0, -1), Gdk.KEY_Down: (0, 1),
++                  Gdk.KEY_Home: (-cols, 0), Gdk.KEY_End: (cols, 0), Gdk.KEY_Page_Up: (0, -rows),
++                  Gdk.KEY_Page_Down: (0, rows)}.get(e.keyval, (0, 0))
++        if not (dx or dy):
++            return
++        old = list(self.mark)
++        self.mark = [min(max(old[0] + dx, 0), cols - 1), min(max(old[1] + dy, 0), rows - 1)]
++        if e.state & Gdk.ModifierType.SHIFT_MASK:
++            self.mark_anchor = self.mark_anchor or old
++            self.select_block(self.mark_anchor, self.mark, e)
++        else:
++            self.mark_anchor = None
++            self.term.unselect_all()
++        self.term.queue_draw()
++
++    def select_block(self, a, b, key):
++        """Select the cells between two corners: the mouse drag that does it, sent to VTE."""
++        cw, ch = self.term.get_char_width(), self.term.get_char_height()
++        ax, bx = (a[0] * cw + 1, (b[0] + 1) * cw - 1) if b[0] >= a[0] else ((a[0] + 1) * cw - 1, b[0] * cw + 1)
++        # VTE only takes mouse events from its own input window, which covers the terminal
++        t = self.term.get_allocation()
++        win = next((c for c in self.term.get_window().get_children()
++                    if tuple(c.get_geometry()) == (t.x, t.y, t.width, t.height)), None)
++        if win is None:
++            return
++        pointer = Gdk.Display.get_default().get_default_seat().get_pointer()
++
++        def ev(kind, x, y, state):
++            m = Gdk.Event.new(kind)
++            m.window = win
++            m.set_device(pointer)
++            part = m.motion if kind == Gdk.EventType.MOTION_NOTIFY else m.button
++            part.time, part.x, part.y = key.time, x, y
++            part.state = Gdk.ModifierType(state)
++            if kind != Gdk.EventType.MOTION_NOTIFY:
++                part.button = 1
++            return m
++        ay, by = a[1] * ch + ch // 2, b[1] * ch + ch // 2
++        self.block_press(ev(Gdk.EventType.BUTTON_PRESS, ax, ay, 0))
++        held = Gdk.ModifierType.BUTTON1_MASK
++        self.term.event(ev(Gdk.EventType.MOTION_NOTIFY, (ax + bx) / 2, (ay + by) / 2, held))
++        self.term.event(ev(Gdk.EventType.MOTION_NOTIFY, bx, by, held))
++        self.term.event(ev(Gdk.EventType.BUTTON_RELEASE, bx, by, held))
++
+     def select_all(self):
+         self.term.select_all()
+         self.set_mode("Select")
+@@ -1009,12 +1072,28 @@
+                 self.set_mode(None)
+                 return True
+             if self.mode == "Mark":
++                self.mark_key(e)
+                 return True       # keys don't reach the program while marking
+         if k == Gdk.KEY_Insert and not (e.state & Gtk.accelerator_get_default_mod_mask()):
+             return False          # readline toggles overwrite mode itself
+         return False
+ 
++    def block_press(self, e, block=True):
++        """The console selects a rectangle of cells, not running text.  VTE does that with Ctrl held;
++        Shift keeps the click from a program that reads the mouse, as QuickEdit does."""
++        ev = e.copy()
++        ev.button.type = Gdk.EventType.BUTTON_PRESS
++        ev.button.state |= Gdk.ModifierType.SHIFT_MASK | (Gdk.ModifierType.CONTROL_MASK if block else 0)
++        self.term.unselect_all()
++        self._block = True
++        try:
++            self.term.event(ev)
++        finally:
++            self._block = False
++
+     def on_term_press(self, w, e):
++        if getattr(self, "_block", False):
++            return False              # our own copy of the click, on its way to VTE
+         if e.button == 3 and e.type == Gdk.EventType.BUTTON_PRESS:
+             if self.settings.getbool("quickedit") or self.mode in ("Mark", "Select"):
+                 if self.term.get_has_selection():
+@@ -1030,6 +1109,15 @@
+             return True
+         if e.button == 1 and not self.settings.getbool("quickedit") and self.mode != "Mark":
+             return True           # without QuickEdit the mouse only selects in Mark mode
++        if e.button == 1 and e.type == Gdk.EventType.BUTTON_PRESS:
++            self.term.grab_focus()
++            if self.mode == "Mark":
++                self.mark = [int(e.x // self.term.get_char_width()), int(e.y // self.term.get_char_height())]
++                self.mark_anchor = None
++            self.block_press(e)
++            return True
++        if e.button == 1:
++            self.block_press(e, False)      # double click: a word, which VTE cannot do in a rectangle
+         return False
+ 
+     # -- Properties / Defaults

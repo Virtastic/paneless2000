@@ -1,0 +1,5 @@
+DIALOG 0,0 252x218 style=90c000c0 title='Settings' font=MS Shell Dlg 8
+  BUTTON             id=1046    9,   6  237x70   style=50000107 ex=00000000 'Game Controller Calibration'
+  BUTTON             id=12350 104,  54   64x14   style=50010000 ex=00000000 'Reset to &default'
+  BUTTON             id=12291 174,  54   64x14   style=50010000 ex=00000000 '&Calibrate...'
+  STATIC             id=1045   15,  21  225x27   style=50020000 ex=00000000 'If your game controller is not functioning properly on the Test page, it may need to be calibrated.  Click Calibrate and follow the instructions to calibrate the controller.'

@@ -1,0 +1,110 @@
+--- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+@@ -228,9 +228,107 @@
+   _m2k_len=$i REPLY="\"$o\""
+   [[ ${r:i:1} == [0-9] ]] && REPLY+=" "                  # or bash takes "x"2>&1 as one word
+ }
++# ---- if and for, as typed at the prompt (batch files run in Wine cmd) ----
++_m2k_vars() {   # TEXT -> REPLY with %NAME% replaced; unknown names stay, as at the prompt of cmd.exe
++  local t=$1 o= v
++  while [[ $t =~ ^([^%]*)%([A-Za-z_][A-Za-z0-9_]*)%(.*)$ ]]; do
++    v=${BASH_REMATCH[2]} o+=${BASH_REMATCH[1]} t=${BASH_REMATCH[3]}
++    if _m2k_varname "$v"; then o+=${!REPLY}; else o+=%$v%; fi
++  done
++  REPLY=$o$t
++}
++_m2k_line() {   # one cmd command line -> REPLY = the bash line for it
++  local READLINE_LINE=$1 READLINE_POINT=0 _m2k_orig_line _m2k_new_line
++  _m2k_rewrite
++  REPLY=$READLINE_LINE
++}
++_m2k_paths() {   # NAME or PATTERN -> array _m2k_hits of what exists, any case
++  local n=${1//\"/} d b x
++  _m2k_hits=()
++  [[ $n == *\\* || $n == [A-Za-z]:* ]] && n=$("$_M2K_W" unixpath "$n" 2>/dev/null)
++  [[ -n $n ]] || return 1
++  if [[ $n == *[*?]* ]]; then
++    d=; b=$n; [[ $n == */* ]] && d=${n%/*}/ b=${n##*/}
++    [[ $b == "*.*" ]] && b="*"
++    b=$(printf %q "$b"); b=${b//\\\*/*}; b=${b//\\\?/?}
++    while IFS= read -r x; do [[ -n $x ]] && _m2k_hits+=("$x"); done < <(shopt -s nullglob nocaseglob; eval "printf \"%s\\n\" $(printf %q "$d")$b")
++  elif [[ -e $n ]] || { n=$("$_M2K_W" unixpath "$n" 2>/dev/null) && [[ -n $n && -e $n ]]; }; then _m2k_hits=("$n"); fi
++  ((${#_m2k_hits[@]}))
++}
++_m2k_same() { if (($1)); then [[ ${2,,} == "${3,,}" ]]; else [[ $2 == "$3" ]]; fi; }
++_m2k_if() {   # what follows "if ": REPLY = the bash line, or fails when it is not the form of cmd
++  local r=$1 not= ci=0 t a op b yes no= W="(\"[^\"]*\"|[^[:space:]=]+)" S="[[:space:]]+"
++  if [[ $r =~ ^/[Ii]$S(.*)$ ]]; then ci=1 r=${BASH_REMATCH[1]}; fi
++  if [[ $r =~ ^[Nn][Oo][Tt]$S(.*)$ ]]; then not="! " r=${BASH_REMATCH[1]}; fi
++  _m2k_vars "$r"; r=$REPLY
++  if [[ $r =~ ^[Ee][Xx][Ii][Ss][Tt]$S(\"[^\"]*\"|[^[:space:]]+)$S(.+)$ ]]; then
++    r=${BASH_REMATCH[2]} t="_m2k_paths $(printf %q "${BASH_REMATCH[1]}")"
++  elif [[ $r =~ ^[Ee][Rr][Rr][Oo][Rr][Ll][Ee][Vv][Ee][Ll]$S(-?[0-9]+)$S(.+)$ ]]; then
++    r=${BASH_REMATCH[2]} t="((_m2k_before >= ${BASH_REMATCH[1]}))"
++  elif [[ $r =~ ^[Dd][Ee][Ff][Ii][Nn][Ee][Dd]$S([A-Za-z_][A-Za-z0-9_]*)$S(.+)$ ]]; then
++    r=${BASH_REMATCH[2]} t="_m2k_varname ${BASH_REMATCH[1]}"
++  elif [[ $r =~ ^$W[[:space:]]*==[[:space:]]*$W$S(.+)$ ]]; then
++    a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]} r=${BASH_REMATCH[3]}
++    t="_m2k_same $ci $(printf "%q %q" "$a" "$b")"
++  elif [[ $r =~ ^$W$S([Ee][Qq][Uu]|[Nn][Ee][Qq]|[Ll][Ss][Ss]|[Ll][Ee][Qq]|[Gg][Tt][Rr]|[Gg][Ee][Qq])$S$W$S(.+)$ ]]; then
++    a=${BASH_REMATCH[1]} op=${BASH_REMATCH[2],,} b=${BASH_REMATCH[3]} r=${BASH_REMATCH[4]}
++    if [[ $a =~ ^-?[0-9]+$ && $b =~ ^-?[0-9]+$ ]]; then
++      case $op in equ) op="==" ;; neq) op="!=" ;; lss) op="<" ;; leq) op="<=" ;; gtr) op=">" ;; geq) op=">=" ;; esac
++      t="(($a $op $b))"
++    else
++      case $op in equ) t= ;; neq) t="! " ;; *) return 1 ;; esac
++      t+="_m2k_same $ci $(printf "%q %q" "$a" "$b")"
++    fi
++  else return 1; fi
++  if [[ $r =~ ^\((.*)\)[[:space:]]*[Ee][Ll][Ss][Ee]$S(.+)$ ]]; then
++    r=${BASH_REMATCH[1]} no=${BASH_REMATCH[2]}
++    [[ $no =~ ^\((.*)\)[[:space:]]*$ ]] && no=${BASH_REMATCH[1]}
++  elif [[ $r =~ ^\((.*)\)[[:space:]]*$ ]]; then r=${BASH_REMATCH[1]}; fi
++  _m2k_line "$r"; yes=$REPLY
++  [[ -n $no ]] && { _m2k_line "$no"; no="else $REPLY; "; }
++  REPLY="_m2k_before=\$?; if $not$t; then $yes; ${no}fi"
++}
++_m2k_for() {   # LETTER SET COMMAND STEP?: runs the command once for each file, word or number
++  local v=$1 set=$2 body=$3 x a b c items=() say=1 _m2k_hits
++  if (($4)); then
++    IFS=", " read -r a b c <<< "$set"
++    [[ $a =~ ^-?[0-9]+$ && $b =~ ^-?[0-9]+$ && $c =~ ^-?[0-9]+$ && $b != 0 ]] || return 1
++    for ((x = a; b > 0 ? x <= c : x >= c; x += b)); do items+=("$x"); done
++  else
++    while [[ $set =~ ^[[:space:],\;]*(\"[^\"]*\"|[^[:space:],\;]+)(.*)$ ]]; do
++      a=${BASH_REMATCH[1]} set=${BASH_REMATCH[2]}
++      if [[ $a != *[*?]* ]]; then items+=("$a")
++      elif _m2k_paths "$a"; then for x in "${_m2k_hits[@]}"; do [[ -f $x ]] && items+=("$x"); done; fi
++    done
++  fi
++  [[ $body == @* ]] && say=0 body=${body#@}
++  [[ $body =~ ^\((.*)\)[[:space:]]*$ ]] && body=${BASH_REMATCH[1]}
++  for x in "${items[@]}"; do
++    b=${body//"%$v"/$x}
++    ((say)) && builtin echo && builtin echo "$("$_M2K_W" winpath "$PWD")>$b"
++    _m2k_line "$b"
++    eval "$REPLY"
++  done
++}
++_m2k_control() {   # LINE -> REPLY = the bash line when it is an if or for of cmd
++  local S="[[:space:]]+" l=0
++  # "if ...; then" is bash and stays as it is
++  if [[ ! $1 =~ \;[[:space:]]*then && $1 =~ ^[[:space:]]*[Ii][Ff]$S(.+)$ ]]; then _m2k_if "${BASH_REMATCH[1]}"; return; fi
++  if [[ $1 =~ ^[[:space:]]*[Ff][Oo][Rr]$S(/[Ll]$S)?%([A-Za-z])$S[Ii][Nn][[:space:]]*\(([^\)]*)\)[[:space:]]*[Dd][Oo]$S(.+)$ ]]; then
++    [[ -n ${BASH_REMATCH[1]} ]] && l=1
++    REPLY="_m2k_for $(printf "%q %q %q" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}") $l"
++    return 0
++  fi
++  return 1
++}
+ _m2k_rewrite() {
+   local s=$READLINE_LINE out="" c n i q="" sq=0 rest name
+   _m2k_orig_line=$s
++  [[ $s =~ ^[[:space:]]*@+(.+)$ ]] && s=${BASH_REMATCH[1]}      # @command: do not show it
++  if _m2k_control "$s"; then
++    READLINE_LINE=$REPLY READLINE_POINT=${#REPLY} _m2k_new_line=$REPLY
++    return
++  fi
+   # COMMAND /? : Win2K's help text (a pipe or redirection after it stays)
+   if [[ $s =~ ^[[:space:]]*([A-Za-z]+)(\.[Ee][Xx][Ee]|\.[Cc][Oo][Mm])?([[:space:]/][^\|\&\<\>]*)?/\?(.*)$ ]]; then
+     name=${BASH_REMATCH[1]} rest=${BASH_REMATCH[4]}

@@ -1,0 +1,9 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py
+@@ -1552,5 +1552,6 @@
+     st.APP = w
+     w.connect('destroy', Gtk.main_quit)
+     w.show_all()
++    w.nb.set_current_page({'backup': 1, 'restore': 2, 'schedule': 3}.get(tab, 0))      # only a page that is shown can be chosen
+     st.autotest_hook()
+     Gtk.main()

@@ -1,0 +1,210 @@
+[
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] Select the power scheme with the most appropriate settings for this computer. Note that changing the settings below will modify the selected scheme.",
+  "template": "powercfg:100:1000",
+  "src": "whatsthis",
+  "text": "Displays all available power schemes."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "_Save As...",
+  "template": "powercfg:100:1001",
+  "src": "whatsthis",
+  "text": "Saves changes to a power scheme. You can create a new power scheme by changing an existing one and saving it under a new name."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "_Delete",
+  "template": "powercfg:100:1002",
+  "src": "whatsthis",
+  "text": "Deletes the selected power scheme."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] Turn off monitor:",
+  "template": "powercfg:100:1007",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your monitor turns off when it is running on AC power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] ",
+  "template": "powercfg:100:1008",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your monitor turns off when it is running on battery power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] Turn off hard disks:",
+  "template": "powercfg:100:1016",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your hard disk turns off when your computer is running on AC power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] ",
+  "template": "powercfg:100:1017",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your hard disk turns off when your computer is running on battery power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] System standby:",
+  "template": "powercfg:100:1005",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your computer goes on standby when it is running on AC power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] ",
+  "template": "powercfg:100:1006",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your computer goes on standby when it is running on battery power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] System hibernates:",
+  "template": "powercfg:100:1019",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your computer hibernates when it is running on AC power. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Power Schemes",
+  "control": "[ComboBoxText] ",
+  "template": "powercfg:100:1020",
+  "src": "whatsthis",
+  "text": "Specifies the period of inactivity that you want to elapse before your computer hibernates when it is running on battery power. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Advanced",
+  "control": "Always show _icon on the taskbar.",
+  "template": "powercfg:104:1306",
+  "src": "whatsthis",
+  "text": "Displays a power icon in the status area of the taskbar. Click the power icon to modify your power management settings."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Advanced",
+  "control": "Prompt for _password when computer goes off standby.",
+  "template": "powercfg:104:1307",
+  "src": "whatsthis",
+  "text": "Prompts you for your Windows password when you bring your computer out of standby."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Advanced",
+  "control": "_Dim display when running on batteries.",
+  "template": "powercfg:104:1312",
+  "src": "whatsthis",
+  "text": "Sets your video display to enter a low-power state (reduces backlighting and becomes dimmer) when your computer is not connected to AC power."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Advanced",
+  "control": "[ComboBoxText] When I close the lid of my portable computer:",
+  "template": "powercfg:104:1301",
+  "src": "whatsthis",
+  "text": "Specifies whether your portable computer takes an action (goes into a low-power state, for example) when you close the lid."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Advanced",
+  "control": "[ComboBoxText] When I press the power button on my computer:",
+  "template": "powercfg:104:1303",
+  "src": "whatsthis",
+  "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when you press the Power button."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Advanced",
+  "control": "[ComboBoxText] When I press the sleep button on my computer:",
+  "template": "powercfg:104:1311",
+  "src": "whatsthis",
+  "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when you press the Sleep button."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "Hibernate",
+  "control": "Enable _hibernate support.",
+  "template": "powercfg:105:1400",
+  "src": "whatsthis",
+  "text": "Check this box if you want to be able to put your computer into hibernation."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "APM",
+  "control": "Enable Advanced Power _Management support.",
+  "template": "powercfg:110:1500",
+  "src": "none",
+  "text": ""
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "UPS",
+  "control": "Image",
+  "template": "powercfg:111:1942",
+  "src": "whatsthis",
+  "text": "Displays manufacturer, model, serial number, and version information for the installed UPS."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "UPS",
+  "control": "_Configure...",
+  "template": "powercfg:111:1944",
+  "src": "whatsthis",
+  "text": "Displays options for showing how the system is set to respond during critical power events. First you must click Select to specify a UPS type and COM port."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "UPS",
+  "control": "_Select...",
+  "template": "powercfg:111:1943",
+  "src": "whatsthis",
+  "text": "Displays options to specify the manufacturer, model, and COM port for the UPS you are using."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": "UPS",
+  "control": "A_bout...",
+  "template": "powercfg:111:1940",
+  "src": "nohelp",
+  "text": ""
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Power Options Properties",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

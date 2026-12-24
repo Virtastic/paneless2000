@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Galaxies
+Comment=Symmetric polyomino puzzle
+Exec=sgt-galaxies
+Icon=sgt-galaxies
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

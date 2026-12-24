@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "Power save: ${FAKE_PS:-on}"

@@ -1,0 +1,134 @@
+{
+ "binary": "plustab.dll",
+ "dialogs": {
+  "2": {
+   "controls": {
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_ALL_COLORS_CHECKBOX",
+     "help_id": 4302,
+     "hlp": "display.hlp",
+     "label": "Show &icons using all possible colors",
+     "style": 1342242819,
+     "text": "Specifies whether to display desktop icons using all the colors supported by your current display and your color-palette settings."
+    },
+    "1004": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_CHANGE_ICON_BUTTON",
+     "help_id": 4301,
+     "hlp": "display.hlp",
+     "label": "&Change Icon...",
+     "style": 1342242816,
+     "text": "Click to change the icon for the selected desktop item."
+    },
+    "1005": {
+     "cls": "SysListView32",
+     "context": "IDH_DISPLAY_EFFECTS_DESKTOP_ICONS",
+     "help_id": 4300,
+     "hlp": "display.hlp",
+     "label": "Generic1",
+     "prev_label": "&Desktop icons",
+     "prev_labels": [
+      "&Desktop icons"
+     ],
+     "style": 1350682628,
+     "text": "Displays the icons used for items on your desktop. To change the icon for a particular item, click the item, and then click Change Icon."
+    },
+    "1006": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_ANIMATE_WINDOWS",
+     "help_id": 4305,
+     "hlp": "display.hlp",
+     "label": "Use &transition effects for menus and tooltips",
+     "style": 1342242821,
+     "text": "Specifies whether to activate animations for menu and file commands. Animations change the appearance of menus and windows when you open and close them."
+    },
+    "1007": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_SMOOTH_FONTS_CHECKBOX",
+     "help_id": 4304,
+     "hlp": "display.hlp",
+     "label": "&Smooth edges of screen fonts",
+     "style": 1342242819,
+     "text": "Specifies whether to smooth edges of large fonts to make screen fonts more readable. To use this option, you must have a video card and monitor that support 256-color. For best results, your video card and monitor should support high color (16-bit color)."
+    },
+    "1008": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_DRAG_WINDOW_CHECKBOX",
+     "help_id": 4303,
+     "hlp": "display.hlp",
+     "label": "Show &window contents while dragging",
+     "style": 1342242819,
+     "text": "Specifies whether to display window contents as you move or size it. When this check box is cleared, you can see only the outline when you move a window."
+    },
+    "1009": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_DEFAULT_ICON_BUTTON",
+     "help_id": 4307,
+     "hlp": "display.hlp",
+     "label": "D&efault Icon",
+     "style": 1342242816,
+     "text": "Click to change the selected desktop icon back to its default icon."
+    },
+    "1010": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_LARGE_ICONS_CHECKBOX",
+     "help_id": 4306,
+     "hlp": "display.hlp",
+     "label": "Use &large icons",
+     "style": 1342242819,
+     "text": "Specifies whether to use large icons to represent files, folders, and shortcuts on your desktop. Large icons require more memory than smaller icons. If you notice a decrease in performance, clear this check box."
+    },
+    "1011": {
+     "cls": "BUTTON",
+     "context": "IDH_DISPLAY_EFFECTS_HIDE_NAVIGATION_CHECKBOX",
+     "help_id": 4308,
+     "hlp": "display.hlp",
+     "label": "&Hide keyboard navigation indicators until I use the Alt key",
+     "style": 1342242819,
+     "text": "Specifies whether to suppress the drawing of keyboard shortcuts (the underlined characters in menus and controls) and input focus indicators (the dotted rectangles around objects), until you actually start using the keyboard to navigate in Windows, generally with the ALT, TAB, or arrow keys."
+    },
+    "1012": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DISPLAY_EFFECTS_ANIMATE_LISTBOX",
+     "help_id": 4310,
+     "hlp": "display.hlp",
+     "label": "",
+     "style": 1344339971,
+     "text": "Lists the available transition effects. Click Scroll effect for menus to slide in and out, or click Fade effect to allow them to fade-in when you open them and dissolve when you close them."
+    },
+    "2000": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "mouse.hlp",
+     "images": [
+      "mouse-bm0.bmp"
+     ],
+     "label": "&Desktop icons",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click  ￼  at the top of the dialog box, then click the specific item you want information about."
+    },
+    "2001": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "mouse.hlp",
+     "images": [
+      "mouse-bm0.bmp"
+     ],
+     "label": "Visual effects",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click  ￼  at the top of the dialog box, then click the specific item you want information about."
+    }
+   },
+   "style": 2160067016,
+   "tables": [
+    "0x37b8",
+    "0x3830"
+   ],
+   "title": "Effects"
+  }
+ },
+ "module": "plustab"
+}

@@ -1,0 +1,24 @@
+--- a/build.sh	2026-12-22 05:40:11.259132092 -0500
++++ b/build.sh	2026-12-22 05:40:11.273116714 -0500
+@@ -120,7 +120,9 @@
+ mkdir -p "$IRD/usr/share/plymouth/themes" "$IRD/etc/plymouth"
+ cp -a "$ROOT/usr/share/plymouth/themes/ment2k" "$IRD/usr/share/plymouth/themes/"
+ cp "$IRD/usr/share/plymouth/themes/ment2k/ment2k.plymouth" "$IRD/usr/share/plymouth/themes/default.plymouth"
+-printf '[Daemon]\nTheme=ment2k\n' > "$IRD/etc/plymouth/plymouthd.conf"
++# DeviceScale=1: the art is pre-rendered at native size; at plymouth's automatic 2x on the
++# Pixelbook (234 DPI) Window.GetWidth() is 1200 and it stretched the 640x480 fallback (blurry)
++printf '[Daemon]\nTheme=ment2k\nDeviceScale=1\n' > "$IRD/etc/plymouth/plymouthd.conf"
+ ( cd "$IRD" && find . | cpio -o -H newc -R 0:0 --quiet ) > "$OUT/initrd-extra.cpio"
+ [ $(( $(stat -c %s "$M/iso/casper/initrd") % 4 )) = 0 ] || { echo "initrd not 4-byte aligned"; exit 1; }
+ cat "$M/iso/casper/initrd" "$OUT/initrd-extra.cpio" > "$OUT/initrd"
+--- a/chroot-setup.sh	2026-12-22 05:40:11.259132092 -0500
++++ b/chroot-setup.sh	2026-12-22 05:40:11.276017248 -0500
+@@ -263,6 +263,8 @@
+ cp "$S"/plymouth/rendered/*.png "$T/"   # native-resolution Win2K art (render_hires.py)
+ update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$T/ment2k.plymouth" 200 >/dev/null
+ update-alternatives --set default.plymouth "$T/ment2k.plymouth" >/dev/null
++# native-resolution art: never let plymouth's HiDPI auto-scale (2x on eve) pick the 640x480 fallback
++printf '[Daemon]\nTheme=ment2k\nDeviceScale=1\n' > /etc/plymouth/plymouthd.conf
+ 
+ log "Pixelbook kit (applied on first boot only if hardware is EVE)"
+ K=/usr/share/pixelbook-kit

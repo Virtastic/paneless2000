@@ -1,0 +1,729 @@
+#!/usr/bin/python3 -I
+"""MENT2K Setup: Windows 2000-era Setup Wizard for Linux packages.
+
+  ment2k-pkgsetup FILE                 .deb .AppImage .flatpakref .flatpak .snap .run
+  ment2k-pkgsetup --uninstall KIND:ID [--product NAME]
+                                       Windows Installer "Please wait while Windows configures NAME"
+                                       (used by Add/Remove Programs; KIND = deb|snap|appimage|flatpak)
+
+Wizard pages follow the InstallShield / Windows Installer wizards of 2000-2001 (refs/uvm-installshield-*):
+Welcome -> License Agreement (when the package carries one) -> Ready to Install the Program ->
+Installing <name> (Status + progress bar) -> Completing.  Never opens GNOME Software / gdebi / Snap Store.
+Root work goes through pkexec /usr/lib/ment2k/pkginstall/helper (Win2K "Run As" polkit prompt).
+
+Testing: MENT2K_SETUP_DRYRUN=1 walks every page with simulated progress and changes nothing;
+MENT2K_SETUP_PAGE=welcome|license|ready|progress|done|error opens on that page (screenshots).
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, '/usr/lib/ment2k/pkginstall')
+import gi  # noqa: E402
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango  # noqa: E402
+
+ART = os.environ.get('MENT2K_PKGINSTALL_ART', '/usr/share/ment2k/pkginstall')
+HELPER = '/usr/lib/ment2k/pkginstall/helper'
+DRY = bool(os.environ.get('MENT2K_SETUP_DRYRUN'))
+W, H = 498, 354                 # client area of the 2000-era Setup wizard (504x379 with the frame)
+STRIP = 301                     # top of the button strip (etched rule)
+FACE, SHADOW, HILIGHT, DKSHADOW = (212, 208, 200), (128, 128, 128), (255, 255, 255), (64, 64, 64)
+NAVY = (10, 36, 106)
+
+PHASE_TEXT = {'download': 'Gathering required information...', 'prepare': 'Validating install',
+              'copy': 'Copying new files', 'register': 'Registering product',
+              'shortcuts': 'Creating shortcuts', 'remove': 'Removing files'}
+
+CSS = b"""
+.ment2k-setup-white { background-color: #ffffff; }
+.ment2k-setup-face { background-color: #d4d0c8; }
+.ment2k-setup button.ment2k-button { min-width: 0; min-height: 0; padding: 0 2px; }
+.ment2k-setup textview, .ment2k-setup textview text { font-family: Tahoma, "MS Sans Serif", sans-serif; font-size: 8pt; }
+"""
+
+
+def licence_text(t):
+    """Debian machine-readable copyright (DEP-5) -> plain licence text, as a Windows EULA box shows it."""
+    if not t.startswith('Format:'):
+        return t
+    out = []
+    for line in t.splitlines():
+        if re.match(r'^(Format|Upstream-Name|Upstream-Contact|Source|Files|Comment):', line):
+            continue
+        if line.startswith((' ', '\t')):
+            line = '' if line.strip() == '.' else line.strip()
+        elif line.startswith('License:'):
+            out.append(''); line = line.split(':', 1)[1].strip() + ' License'
+        elif line.startswith('Copyright:'):
+            line = 'Copyright ' + line.split(':', 1)[1].strip()
+        out.append(line)
+    txt = '\n'.join(out)
+    return re.sub(r'\n{3,}', '\n\n', txt).strip() + '\n'
+
+
+def bring_to_front(win):
+    """Reading the package takes a moment, so the launcher's startup notification has often timed out
+    when the wizard maps and marco would leave it behind the desktop. Present it with the X server's
+    current time, as a freshly started Windows program comes up active."""
+    t = Gdk.CURRENT_TIME
+    try:
+        gi.require_version('GdkX11', '3.0')
+        from gi.repository import GdkX11
+        w = win.get_window()
+        if isinstance(w, GdkX11.X11Window):
+            t = GdkX11.x11_get_server_time(w)
+    except (ImportError, ValueError, TypeError):
+        pass
+    win.present_with_time(t)
+
+
+def no_minimize(w):
+    """Setup wizards have only the Close box (MWM functions: move + close)."""
+    gw = w.get_window()
+    if gw is not None:
+        gw.set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE)
+
+
+def winpath(p):
+    """Real path -> Win2K path as Explorer shows it (winpaths/: /opt = C:\\Program Files)."""
+    try:
+        sys.path.insert(0, '/usr/lib/ment2k-explorer')
+        import shellns
+        w = shellns.to_win(p)
+        if w:
+            return w
+    except Exception:
+        pass
+    if p.startswith('/opt/'):
+        return 'C:\\Program Files\\' + p[5:].replace('/', '\\')
+    return p
+
+
+def surface(name):
+    """Bitmap at device resolution (@2 for 2x)."""
+    win_scale = 2 if os.environ.get('GDK_SCALE', '1') == '2' else 1
+    base = os.path.join(ART, name)
+    path = base + '@2.png' if win_scale == 2 and os.path.exists(base + '@2.png') else base + '.png'
+    try:
+        pb = GdkPixbuf.Pixbuf.new_from_file(path)
+    except GLib.Error:
+        return None
+    return Gdk.cairo_surface_create_from_pixbuf(pb, win_scale if path.endswith('@2.png') else 1, None)
+
+
+def rgb(cr, c):
+    cr.set_source_rgb(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
+
+
+def fill(cr, x, y, w, h, c):
+    rgb(cr, c); cr.rectangle(x, y, w, h); cr.fill()
+
+
+def etched_h(cr, x, y, w):
+    fill(cr, x, y, w, 1, SHADOW); fill(cr, x, y + 1, w, 1, HILIGHT)
+
+
+def label(text, bold=False, wrap_w=None, markup=False):
+    l = Gtk.Label(xalign=0, yalign=0)
+    if bold:
+        l.set_markup('<b>%s</b>' % GLib.markup_escape_text(text))
+    elif markup:
+        l.set_markup(text)
+    else:
+        l.set_text(text)
+    if wrap_w:
+        l.set_line_wrap(True); l.set_line_wrap_mode(Pango.WrapMode.WORD)
+        l.set_max_width_chars(1); l.set_size_request(wrap_w, -1)
+    return l
+
+
+class W2KProgress(Gtk.DrawingArea):
+    """Win2K progress bar: sunken client edge, navy blocks."""
+
+    def __init__(self):
+        super().__init__()
+        self.frac = 0.0
+        self.connect('draw', self.draw)
+
+    def set_fraction(self, f):
+        self.frac = max(0.0, min(1.0, f)); self.queue_draw()
+
+    def draw(self, w, cr):
+        ww, hh = w.get_allocated_width(), w.get_allocated_height()
+        fill(cr, 0, 0, ww, hh, FACE)
+        fill(cr, 0, 0, ww, 1, SHADOW); fill(cr, 0, 0, 1, hh, SHADOW)
+        fill(cr, 0, hh - 1, ww, 1, HILIGHT); fill(cr, ww - 1, 0, 1, hh, HILIGHT)
+        inner = ww - 4
+        blk = max(6, (hh - 4) * 2 // 3)
+        n = int(inner * self.frac) // (blk + 2)
+        for i in range(n):
+            fill(cr, 2 + i * (blk + 2), 2, blk, hh - 4, NAVY)
+        return False
+
+
+class Fixed(Gtk.Fixed):
+    def at(self, w, x, y, ww=None, hh=None):
+        if ww or hh:
+            w.set_size_request(ww or -1, hh or -1)
+        self.put(w, x, y)
+        return w
+
+
+class Exterior(Gtk.Overlay):
+    """Welcome / Completing page: watermark on the left, white panel on the right."""
+
+    def __init__(self):
+        super().__init__()
+        da = Gtk.DrawingArea(); da.set_size_request(W, STRIP)
+        da.connect('draw', self.draw)
+        self.add(da)
+        self.fx = Fixed()
+        self.add_overlay(self.fx)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=21)
+        self.title = label('', wrap_w=290)
+        self.body = label('', wrap_w=290)
+        box.pack_start(self.title, False, False, 0); box.pack_start(self.body, False, False, 0)
+        self.fx.at(box, 191, 32)
+        self.wm = surface('watermark')
+
+    def set(self, title, body):
+        self.title.set_markup('<b>%s</b>' % GLib.markup_escape_text(title))
+        self.body.set_text(body)
+
+    def draw(self, w, cr):
+        fill(cr, 0, 0, W, STRIP, (255, 255, 255))
+        if self.wm:
+            cr.save(); cr.rectangle(0, 0, 164, STRIP); cr.clip()
+            cr.set_source_surface(self.wm, 0, 0); cr.paint(); cr.restore()
+        fill(cr, 0, STRIP - 2, W, 2, FACE); etched_h(cr, 0, STRIP - 2, W)
+        return False
+
+
+class Interior(Gtk.Overlay):
+    """Interior page: white header band (title, subtitle, setup icon), button-face body."""
+
+    def __init__(self, title, subtitle):
+        super().__init__()
+        da = Gtk.DrawingArea(); da.set_size_request(W, STRIP)
+        da.connect('draw', self.draw)
+        self.add(da)
+        self.fx = Fixed()
+        self.add_overlay(self.fx)
+        self.t = self.fx.at(label(title, bold=True), 15, 8)
+        self.s = self.fx.at(label(subtitle, wrap_w=380), 27, 26)
+        self.icon = surface('appwiz-1502-32')
+
+    def set_title(self, t, s=None):
+        self.t.set_markup('<b>%s</b>' % GLib.markup_escape_text(t))
+        if s is not None:
+            self.s.set_text(s)
+
+    def draw(self, w, cr):
+        fill(cr, 0, 0, W, STRIP, FACE)
+        fill(cr, 0, 0, W, 57, (255, 255, 255))
+        etched_h(cr, 0, 57, W)
+        if self.icon:
+            cr.set_source_surface(self.icon, W - 32 - 22, 12); cr.paint()
+        etched_h(cr, 0, STRIP - 2, W)
+        return False
+
+
+# ----------------------------------------------------------------------------- the wizard
+class Setup(Gtk.Window):
+    def __init__(self, pkg):
+        super().__init__(title='%s Setup' % pkg.name)
+        self.pkg = pkg
+        self.get_style_context().add_class('ment2k-setup')
+        self.set_resizable(False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        self.set_icon_name('system-software-install')
+        ic = surface('appwiz-1502-32')
+        try:
+            self.set_icon(GdkPixbuf.Pixbuf.new_from_file(os.path.join(ART, 'appwiz-1502-32.png')))
+        except GLib.Error:
+            pass
+        self.connect('delete-event', lambda *_: self.on_cancel() or True)
+        self.busy = False
+        self.rc = 1
+        self.as_admin = pkg.kind == 'run' and pkg.path.lower().endswith('.run')
+        root = Gtk.Overlay()
+        self.add(root)
+        base = Gtk.DrawingArea(); base.set_size_request(W, H)
+        base.connect('draw', self.draw_base)
+        root.add(base)
+        fx = Fixed(); root.add_overlay(fx)
+        self.stack = Gtk.Stack(); self.stack.set_size_request(W, STRIP)
+        fx.at(self.stack, 0, 0)
+        self.back = fx.at(Gtk.Button.new_with_mnemonic('< _Back'), 249, 319, 75, 23)
+        self.next = fx.at(Gtk.Button.new_with_mnemonic('_Next >'), 324, 319, 75, 23)
+        self.cancel = fx.at(Gtk.Button(label='Cancel'), 410, 319, 75, 23)
+        for b in (self.back, self.next, self.cancel):
+            b.get_style_context().add_class('ment2k-button')
+        self.next.set_can_default(True)
+        self.back.connect('clicked', lambda *_: self.go(-1))
+        self.next.connect('clicked', lambda *_: self.go(+1))
+        self.cancel.connect('clicked', lambda *_: self.on_cancel())
+        self.build_pages()
+        self.pages = ['welcome'] + (['license'] if pkg.licence.strip() else []) + ['ready', 'progress', 'done']
+        self.connect('realize', no_minimize)
+        self.show_all()
+        bring_to_front(self)
+        start = os.environ.get('MENT2K_SETUP_PAGE')
+        self.show_page(start if start in ('welcome', 'license', 'ready', 'progress', 'done', 'error', 'cancelled')
+                       else 'welcome')
+        if start == 'progress':
+            self.status.set_text(PHASE_TEXT['copy']); self.bar.set_fraction(0.42)
+
+    def draw_base(self, w, cr):
+        fill(cr, 0, 0, W, H, FACE)
+        etched_h(cr, 0, STRIP, W)
+        return False
+
+    # -- pages
+    def build_pages(self):
+        p, n = self.pkg, self.pkg.name
+        ver = (' version %s' % p.version) if p.version and p.kind != 'run' else ''
+        self.p_welcome = Exterior()
+        if p.kind == 'run':
+            self.p_welcome.set('Welcome to the %s Setup Wizard' % n,
+                               'The Setup Wizard will run the installation program %s on your computer. '
+                               'To continue, click Next.' % os.path.basename(p.path))
+        else:
+            self.p_welcome.set('Welcome to the %s Setup Wizard' % n,
+                               'The Setup Wizard will install %s%s on your computer. To continue, click Next.'
+                               % (n, ver))
+        self.stack.add_named(self.p_welcome, 'welcome')
+
+        lic = Interior('License Agreement', 'Please read the following license agreement carefully.')
+        lic.fx.at(label('Press the PAGE DOWN key to see the rest of the agreement.'), 27, 66)
+        tv = Gtk.TextView(); tv.set_editable(False); tv.set_cursor_visible(False)
+        tv.set_wrap_mode(Gtk.WrapMode.WORD); tv.set_left_margin(3); tv.set_right_margin(3)
+        tv.get_buffer().set_text(licence_text(p.licence))
+        tv.get_style_context().add_class('ment2k-white')
+        sw = Gtk.ScrolledWindow(); sw.add(tv); sw.set_shadow_type(Gtk.ShadowType.IN)
+        sw.set_overlay_scrolling(False)                     # classic Win2K scroll bar with arrows
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
+        sw.get_style_context().add_class('ment2k-sunken')
+        lic.fx.at(sw, 27, 84, 444, 150)
+        self.accept = Gtk.RadioButton.new_with_mnemonic(None, 'I _accept the terms in the license agreement')
+        self.decline = Gtk.RadioButton.new_with_mnemonic_from_widget(self.accept,
+                                                                   'I _do not accept the terms in the license agreement')
+        self.decline.set_active(True)
+        lic.fx.at(self.accept, 27, 245); lic.fx.at(self.decline, 27, 266)
+        self.accept.connect('toggled', lambda *_: self.update_buttons())
+        self.stack.add_named(lic, 'license')
+
+        rdy = Interior('Ready to Install the Program', 'The wizard is ready to begin installation.')
+        rdy.fx.at(label('Click Install to begin the installation.'), 27, 72)
+        rdy.fx.at(label('If you want to review or change any of your installation settings, click Back. '
+                        'Click Cancel to exit the wizard.', wrap_w=440), 27, 100)
+        y = 145
+        if p.kind == 'appimage':
+            rdy.fx.at(label('Destination Folder:'), 27, y)
+            rdy.fx.at(label(winpath('/opt/%s\\' % re.sub(r'[\\/:*?"<>|]', '', p.name))), 45, y + 18)
+        elif p.kind == 'run':
+            self.admin_cb = Gtk.CheckButton.new_with_mnemonic('_Run the installation program as Administrator')
+            self.admin_cb.set_active(self.as_admin)
+            self.admin_cb.connect('toggled', lambda b: setattr(self, 'as_admin', b.get_active()))
+            rdy.fx.at(self.admin_cb, 27, y)
+        self.stack.add_named(rdy, 'ready')
+
+        self.p_prog = prg = Interior('Installing %s' % n, 'The program features you selected are being installed.')
+        ico = Gtk.DrawingArea(); ico.set_size_request(32, 32)
+        icsurf = surface('appwiz-1502-32')
+        ico.connect('draw', lambda w, cr: (cr.set_source_surface(icsurf, 0, 0), cr.paint()) and False if icsurf else False)
+        prg.fx.at(ico, 27, 72)
+        self.prog_text = prg.fx.at(label('Please wait while the Setup Wizard installs %s. This may take several '
+                                         'minutes.' % n, wrap_w=380), 70, 72)
+        prg.fx.at(label('Status:'), 70, 125)
+        self.status = prg.fx.at(label(''), 70, 143)
+        self.status.set_ellipsize(Pango.EllipsizeMode.END); self.status.set_size_request(380, -1)
+        self.bar = prg.fx.at(W2KProgress(), 70, 165, 380, 17)
+        self.stack.add_named(prg, 'progress')
+
+        self.p_done = Exterior()
+        self.p_done.set('Completing the %s Setup Wizard' % n,
+                        'Setup has successfully installed %s. Click Finish to exit the wizard.' % n)
+        self.stack.add_named(self.p_done, 'done')
+        self.p_err = Exterior()
+        self.stack.add_named(self.p_err, 'error')
+
+    def show_page(self, name):
+        self.cur = name
+        self.stack.set_visible_child_name(name)
+        self.update_buttons()
+
+    def update_buttons(self):
+        c = self.cur
+        self.back.set_sensitive(c in ('license', 'ready') or (c == 'ready' and len(self.pages) > 3))
+        self.cancel.set_sensitive(c not in ('progress', 'done', 'error'))
+        if c == 'ready':
+            self.next.set_label('_Install')
+        elif c in ('done', 'error'):
+            self.next.set_label('_Finish')
+        else:
+            self.next.set_label('_Next >')
+        self.next.set_use_underline(True)
+        self.next.set_sensitive(not (c == 'license' and not self.accept.get_active()) and c != 'progress')
+        if self.next.get_sensitive():
+            self.next.grab_default(); self.next.grab_focus()
+
+    def go(self, d):
+        if self.cur in ('done', 'error'):
+            Gtk.main_quit(); return
+        i = self.pages.index(self.cur) + d
+        i = max(0, min(len(self.pages) - 1, i))
+        self.show_page(self.pages[i])
+        if self.pages[i] == 'progress':
+            self.start_install()
+
+    def on_cancel(self):
+        if self.busy:
+            return
+        if self.cur in ('done', 'error'):
+            Gtk.main_quit(); return
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              buttons=Gtk.ButtonsType.YES_NO, title='%s Setup' % self.pkg.name,
+                              text='Are you sure you want to cancel %s installation?' % self.pkg.name)
+        r = d.run(); d.destroy()
+        if r == Gtk.ResponseType.YES:
+            self.interrupted()
+
+    def interrupted(self):
+        self.fail('%s Setup Wizard was interrupted' % self.pkg.name,
+                  '%s setup was interrupted. Your system has not been modified. To install this program at '
+                  'a later time, please run the installation again.\n\nClick Finish to exit the wizard.'
+                  % self.pkg.name)
+
+    def fail(self, title, body):
+        self.p_err.set(title, body)
+        self.show_page('error')
+
+    # -- install
+    def set_status(self, pct, phase):
+        self.bar.set_fraction(pct / 100.0)
+        self.status.set_text(PHASE_TEXT.get(phase, phase))
+        return False
+
+    def start_install(self):
+        self.busy = True
+        self.set_status(0, 'download')
+        threading.Thread(target=self.worker, daemon=True).start()
+
+    def run_helper(self, args):
+        """pkexec helper ...; relays STATUS lines. Returns (rc, error text)."""
+        if DRY:
+            for i in range(0, 101, 4):
+                GLib.idle_add(self.set_status, i, 'download' if i < 15 else 'copy' if i < 70 else 'register' if i < 92 else 'shortcuts')
+                time.sleep(0.08)
+            return 0, ''
+        return self.stream(['pkexec', HELPER] + args)
+
+    def stream(self, argv, parse_pct=False):
+        err = []
+        try:
+            p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        except OSError as e:
+            return 127, str(e)
+        t0 = time.time()
+        for raw in p.stdout:
+            line = raw.decode('utf-8', 'replace').strip()
+            if line.startswith('STATUS '):
+                _, pct, phase = (line.split(' ', 2) + [''])[:3]
+                GLib.idle_add(self.set_status, int(pct), phase)
+            elif line.startswith('ERROR '):
+                err.append(line[6:])
+            else:
+                if parse_pct:
+                    m = re.findall(r'(\d{1,3})%', line)
+                    if m:
+                        GLib.idle_add(self.set_status, min(95, int(m[-1])), 'copy')
+                    else:
+                        el = time.time() - t0
+                        GLib.idle_add(self.set_status, min(90, int(100 * (1 - 1 / (1 + el / 30)))), 'copy')
+                err.append(line)
+        p.wait()
+        return p.returncode, '\n'.join(err[-6:])
+
+    def worker(self):
+        p = self.pkg
+        try:
+            rc, err = getattr(self, 'install_' + p.kind)()
+        except Exception as e:
+            rc, err = 1, str(e)
+        GLib.idle_add(self.finished, rc, err)
+
+    def install_deb(self):
+        return self.run_helper(['install-deb', self.pkg.path])
+
+    def install_snap(self):
+        return self.run_helper(['install-snap', self.pkg.path] + (['classic'] if self.pkg.classic else []))
+
+    def install_appimage(self):
+        p = self.pkg
+        return self.run_helper(['install-appimage', p.path, p.id, p.name, p.version or '',
+                                p.desktop or '', p.icon if p.icon and p.icon.startswith('/') else ''])
+
+    def install_flatpakref(self):
+        return self._flatpak(['--from', self.pkg.path])
+
+    def install_flatpak(self):
+        return self._flatpak(['--bundle', self.pkg.path])
+
+    def _flatpak(self, src):
+        if DRY:
+            return self.run_helper([])
+        if not shutil.which('flatpak'):
+            rc, err = self.stream(['pkexec', HELPER, 'ensure-flatpak'])
+            if rc != 0:
+                return rc, err
+        subprocess.run(['flatpak', 'remote-add', '--user', '--if-not-exists', 'flathub',
+                        'https://dl.flathub.org/repo/flathub.flatpakrepo'], capture_output=True)
+        GLib.idle_add(self.set_status, 5, 'download')
+        rc, err = self.stream(['flatpak', 'install', '--user', '-y', '--noninteractive'] + src, parse_pct=True)
+        if rc == 0:
+            export_flatpak_desktop(self.pkg.id)
+            GLib.idle_add(self.set_status, 100, 'shortcuts')
+        return rc, err
+
+    def install_run(self):
+        if DRY:
+            return self.run_helper([])
+        os.chmod(self.pkg.path, os.stat(self.pkg.path).st_mode | 0o100)
+        inner = ('pkexec ' if self.as_admin else '') + '"$0"; rc=$?; echo; ' \
+                'echo "Setup has finished (exit code $rc). Press ENTER to close this window."; read x'
+        cmd = ['bash', '-c', inner, self.pkg.path]
+        term = None
+        for t in (['xfce4-terminal', '--disable-server', '-T', self.pkg.name, '-x'], ['x-terminal-emulator', '-e']):
+            if shutil.which(t[0]):
+                term = t; break
+        if not term:
+            return 1, 'No Command Prompt is available to run the installation program.'
+        GLib.idle_add(self.set_status, 50, 'Running the installation program...')
+        r = subprocess.run(term + cmd)
+        return r.returncode, ''
+
+    def finished(self, rc, err):
+        self.busy = False
+        n = self.pkg.name
+        if rc == 0:
+            self.set_status(100, 'shortcuts')
+            notify_startmenu()
+            self.show_page('done')
+            return False
+        pk = 'Error executing command as another user'
+        if rc == 126 and (not err or pk in err):          # Run As box cancelled: MSI's "was interrupted"
+            self.interrupted()
+            return False
+        if rc in (126, 127) and (not err or pk in err):
+            body = ('Error 1925. You do not have sufficient privileges to complete this installation for all '
+                    'users of the machine. Log on as administrator and then retry this installation.')
+        else:
+            body = '%s setup ended prematurely because of an error. Your system has not been modified. To ' \
+                   'install this program at a later time, please run the installation again.' % n
+            if err:
+                body += '\n\n' + err.strip()[-300:]
+        self.fail('%s Setup Wizard ended prematurely' % n, body + '\n\nClick Finish to exit the wizard.')
+        return False
+
+
+def export_flatpak_desktop(app_id):
+    """Start menu sees a just-installed flatpak without logging off: link its exported launcher into
+    ~/.local/share/applications when the flatpak export dirs aren't on XDG_DATA_DIRS yet."""
+    dirs = os.environ.get('XDG_DATA_DIRS', '')
+    if 'flatpak/exports' in dirs or not app_id:
+        return
+    src = os.path.expanduser('~/.local/share/flatpak/exports/share/applications/%s.desktop' % app_id)
+    if not os.path.exists(src):
+        src = '/var/lib/flatpak/exports/share/applications/%s.desktop' % app_id
+    if os.path.exists(src):
+        dst = os.path.expanduser('~/.local/share/applications/%s.desktop' % app_id)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        try:
+            body = open(src, encoding='utf-8').read()
+            if 'X-MENT2K-FlatpakLink' not in body:
+                body = body.rstrip('\n') + '\nX-MENT2K-FlatpakLink=true\n'
+            # icon from the export tree (not on the icon theme path yet either)
+            m = re.search(r'^Icon=(.+)$', body, re.M)
+            if m and not m.group(1).startswith('/'):
+                base = os.path.dirname(os.path.dirname(os.path.dirname(src)))
+                for sz in ('48x48', '64x64', '128x128', 'scalable', '256x256'):
+                    for ext in ('png', 'svg'):
+                        ip = os.path.join(base, 'icons/hicolor', sz, 'apps', '%s.%s' % (m.group(1), ext))
+                        if os.path.exists(ip):
+                            body = body.replace(m.group(0), 'Icon=' + ip); break
+                    else:
+                        continue
+                    break
+            with open(dst, 'w', encoding='utf-8') as f:
+                f.write(body)
+        except OSError:
+            pass
+
+
+def notify_startmenu():
+    """startmenu/ rebuilds on Gio.AppInfoMonitor 'changed'; touching the user applications dir makes
+    sure the monitor fires even for system-wide desktop files written by root."""
+    d = os.path.expanduser('~/.local/share/applications')
+    try:
+        os.makedirs(d, exist_ok=True)
+        os.utime(d, None)
+    except OSError:
+        pass
+    # and ask the resident Start menu to rebuild on its next opening (after GIO re-read the launchers)
+    def rebuild():
+        subprocess.Popen(['gapplication', 'action', 'org.ment2k.StartMenu', 'rebuild'],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return False
+    if shutil.which('gapplication'):
+        rebuild()
+        GLib.timeout_add(1500, rebuild)
+
+
+# ----------------------------------------------------------------------------- uninstall (basic UI)
+class Configure(Gtk.Window):
+    """Windows Installer basic UI while removing: '<icon> Please wait while Windows configures <name>',
+    status line, progress bar, Cancel (disabled while the package manager runs)."""
+
+    def __init__(self, kind, ident, name):
+        super().__init__(title=name)
+        self.kind, self.ident, self.name = kind, ident, name
+        self.set_resizable(False); self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        self.get_style_context().add_class('ment2k-setup')
+        self.connect('delete-event', lambda *_: True)
+        self.connect('realize', no_minimize)
+        fx = Fixed()
+        ev = Gtk.EventBox(); ev.get_style_context().add_class('ment2k-setup-face'); ev.add(fx)
+        self.add(ev)
+        fx.set_size_request(370, 112)
+        icsurf = surface('appwiz-1502-32')
+        ico = Gtk.DrawingArea(); ico.set_size_request(32, 32)
+        ico.connect('draw', lambda w, cr: (cr.set_source_surface(icsurf, 0, 0), cr.paint()) and False if icsurf else False)
+        fx.at(ico, 11, 11)
+        fx.at(label('Please wait while Windows configures %s' % name, wrap_w=300), 53, 13)
+        self.status = fx.at(label('Gathering required information...'), 53, 36)
+        self.bar = fx.at(W2KProgress(), 53, 56, 306, 15)
+        c = fx.at(Gtk.Button(label='Cancel'), 284, 80, 75, 23)
+        c.get_style_context().add_class('ment2k-button'); c.set_sensitive(False)
+        self.rc = 1
+        self.show_all()
+        bring_to_front(self)
+        threading.Thread(target=self.worker, daemon=True).start()
+
+    def set_status(self, pct, phase):
+        self.bar.set_fraction(pct / 100.0)
+        self.status.set_text(PHASE_TEXT.get(phase, phase) if phase != 'remove' else 'Removing files')
+        return False
+
+    def worker(self):
+        k, i = self.kind, self.ident
+        if DRY:
+            for n in range(0, 101, 5):
+                GLib.idle_add(self.set_status, n, 'remove'); time.sleep(0.08)
+            rc, err = 0, ''
+        elif k == 'flatpak':
+            inst, _, app = i.partition(':') if ':' in i else ('user', '', i)
+            argv = ['flatpak', 'uninstall', '-y', '--noninteractive', '--' + ('system' if inst == 'system' else 'user'), app]
+            GLib.idle_add(self.set_status, 30, 'remove')
+            p = subprocess.run(argv, capture_output=True, text=True)
+            rc, err = p.returncode, (p.stdout + p.stderr)[-300:]
+            link = os.path.expanduser('~/.local/share/applications/%s.desktop' % app)
+            try:
+                if rc == 0 and 'X-MENT2K-FlatpakLink' in open(link, encoding='utf-8').read():
+                    os.unlink(link)
+            except OSError:
+                pass
+        elif k in ('deb', 'snap', 'appimage'):
+            argv = ['pkexec', HELPER, 'remove-' + k, i]
+            err_l = []
+            p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            for raw in p.stdout:
+                line = raw.decode('utf-8', 'replace').strip()
+                if line.startswith('STATUS '):
+                    _, pct, phase = (line.split(' ', 2) + [''])[:3]
+                    GLib.idle_add(self.set_status, int(pct), phase)
+                else:
+                    err_l.append(line)
+            p.wait()
+            rc, err = p.returncode, '\n'.join(err_l[-4:])
+        else:
+            rc, err = 1, 'unknown package type'
+        GLib.idle_add(self.done, rc, err)
+
+    def done(self, rc, err):
+        self.rc = rc
+        if rc != 0:
+            if rc == 126 and (not err.strip() or 'Error executing command as another user' in err):
+                self.destroy(); Gtk.main_quit()      # Run As box cancelled: nothing to report
+                return False
+            if rc in (126, 127):
+                txt = 'Error 1730. You must be an Administrator to remove this application. To remove this ' \
+                      'application, you can log on as an Administrator, or contact your technical support group ' \
+                      'for assistance.'
+            else:
+                txt = 'An error occurred while trying to remove %s. It may have already been uninstalled.' % self.name
+                if err.strip():
+                    txt += '\n\n' + err.strip()[-300:]
+            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
+                                  buttons=Gtk.ButtonsType.OK, title=self.name, text=txt)
+            d.run(); d.destroy()
+        else:
+            notify_startmenu()
+        Gtk.main_quit()
+        return False
+
+
+def error_box(title, text):
+    d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
+                          title=title, text=text)
+    d.run(); d.destroy()
+
+
+def main(argv):
+    css = [CSS]
+    try:                                   # apps/ framework CSS (Win2K push buttons, sunken lists)
+        sys.path.insert(0, '/usr/lib/ment2k/cpl2')
+        import cplbase
+        css.insert(0, cplbase.cpl.CSS)
+    except Exception:
+        pass
+    for c in css:
+        prov = Gtk.CssProvider(); prov.load_from_data(c)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    if len(argv) >= 2 and argv[0] == '--uninstall':
+        kind, _, ident = argv[1].partition(':')
+        name = argv[argv.index('--product') + 1] if '--product' in argv else ident
+        w = Configure(kind, ident, name)
+        Gtk.main()
+        return w.rc
+    if not argv or argv[0].startswith('-'):
+        print(__doc__); return 2
+    path = argv[0]
+    if path.startswith('file://'):
+        path = GLib.filename_from_uri(path)[0]
+    if not os.path.exists(path):
+        error_box('Windows Installer', 'This installation package could not be opened. Verify that the package '
+                  'exists and that you can access it.')
+        return 1
+    import pkginfo
+    pkg = pkginfo.Package(path)
+    if pkg.error:
+        error_box('Windows Installer', pkg.error)
+        pkg.cleanup()
+        return 1
+    w = Setup(pkg)
+    Gtk.main()
+    pkg.cleanup()
+    return 0 if w.cur == 'done' else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,11 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-everyday-setup
++++ b/everyday/rootfs/usr/local/bin/ment2k-everyday-setup
+@@ -6,7 +6,7 @@
+ # --- Search key = Windows key (keyd passes Search through as Super/leftmeta) ---
+ # The Start menu (tap of Search, Ctrl+Esc) and Search+R are set by the startmenu/ setup.
+ ks "<Super>e"  "ment2k-explore mycomputer"     # My Computer
+-ks "<Super>f"  "catfish"                       # Search for Files or Folders
++ks "<Super>f"  "ment2k-search"                 # Search for Files or Folders (shell2/)
+ ks "<Super>m"  "wmctrl -k on"                  # Minimize all windows
+ ks "<Super>F1" "ment2k-help"                   # Windows Help (Search+Shift+Back on eve: F1 is keyd's)
+ # Show Desktop (Win+D) is marco's own toggle

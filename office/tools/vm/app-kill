@@ -1,0 +1,2 @@
+#!/bin/bash
+/path/to/paneless2000/office/tools/vm/g "pkill -P \$(cat /tmp/app-$1.pid) ; kill \$(cat /tmp/app-$1.pid)" >/dev/null 2>&1

@@ -1,0 +1,4 @@
+// switch identity with an unsaved message. args: No (discard) | Cancel; needs TBARGS="-P default-esr" and an identity John (t-ident.js all)
+Services.env.set("MOZ_MARIONETTE", ""); Services.env.set("MOZ_REMOTE_ALLOW_SYSTEM_ACCESS", "");   // test only: the second copy must not ask for the same port
+await closeAll(); run("message.new"); let c; for (let i = 0; i < 60 && !c; i++) { await sleep(200); c = Services.wm.getMostRecentWindow("msgcompose"); } await sleep(2500); c.document.getElementById("msgSubject").value = "unsaved test"; c.gContentChanged = true;
+run("identity.switch"); await sleep(800); const d = dlgs().at(-1), L = page(d).$(1014).list; L.select(L.rows.find(r => r.cells[0] == "John")); press(d, "OK"); await sleep(2500); const q = boxText(boxes().at(-1)); if (args[0] == "look") return q; press(boxes().at(-1), args[0]); await sleep(1500); return [q, wins().map(w => w.document.title + " " + w.location.href.split("/").at(-1)), boxes().map(boxText)];

@@ -1,0 +1,27 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 01:41:06.698936151 -0500
++++ b/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 01:41:06.699936171 -0500
+@@ -203,9 +203,22 @@
+                 p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
+             except OSError:
+                 return
++            pending = threading.Event()
++
++            def fire():
++                pending.clear()
++                callback()
++                return False
+             for line in p.stdout:
+-                if "change" in line or "new" in line or "remove" in line:
+-                    GLib.idle_add(callback)
++                # Every pactl call we make ourselves (lines()) connects a new client, which
++                # pactl subscribe reports as "new"/"remove" on client #N. Reacting to those
++                # re-runs lines() -> more clients -> a tight loop (~250 events/s, 200 % CPU
++                # across pipewire, pipewire-pulse, wireplumber and this process).
++                if " on client " in line:
++                    continue
++                if ("change" in line or "new" in line or "remove" in line) and not pending.is_set():
++                    pending.set()                       # coalesce bursts into one refresh
++                    GLib.timeout_add(100, fire)
+         threading.Thread(target=run, daemon=True).start()
+ 
+ 

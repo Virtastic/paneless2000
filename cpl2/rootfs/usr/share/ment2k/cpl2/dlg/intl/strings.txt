@@ -1,0 +1,155 @@
+    1 Regional Options
+    2 Customizes settings for display of languages, numbers, times, and dates
+    3 One of the files on your computer may be corrupt or missing. To replace the file, reinstall Windows.
+    4 You cannot use a number in this field.
+    5 If you are using a character other than H, h, m, s, t, punctuation, or the time separator, use single quotes to enclose it.
+    6 If you are using a character other than d, H, h, M, m, s, t, y, punctuation, and the date separator, use single quotes to enclose it.
+    7 .7
+    8 0.7
+    9 Metric
+   10 U.S.
+   11 One or more of the characters you typed in this field are invalid. Try typing different characters.
+   12 One or more of the characters you typed for %s are invalid. Try typing different characters.
+   13 Decimal Symbol
+   15 Negative Sign
+   16 Grouping Symbol
+   17 Time Separator
+   18 AM Symbol
+   19 PM Symbol
+   20 Date Separator
+   21 Currency Symbol
+   22 Currency Decimal Symbol
+   23 Currency Grouping Symbol
+   24 One or more of the characters you typed for the %s format are invalid. Try typing different characters.
+   25 Time
+   26 Short Date
+   27 Long Date
+   28 The value in this field must be a number between 99 and 9999. Try typing a different number.
+   55 H
+   56 h
+   57 M
+   58 m
+   59 s
+   60 t
+   61 d
+   62 y
+   69 You must restart your computer before the new settings will take effect. \n\nDo you want to restart your computer now?
+   70 Change Regional Options
+   71 Setup was unable to install the chosen locale.  Please contact your system Administrator.
+   72 You may not remove %s from the system.
+   73 Windows could not modify the list box.
+   74 Windows setup could not copy the appropriate files for %s. Make sure you have the correct path name for the files.
+   75 Windows setup could not properly install the information for %s.
+   76 Windows setup could not copy the appropriate files.
+   80 You may not remove the default input locale.  Use the General property page in the Regional Options applet if you wish to change your default locale.
+   81 Windows could not change the default input locale.
+   82 Windows setup could not copy the appropriate files. Make sure you have the correct path name for the keyboard layout files.
+   83 Windows could not properly load the %s keyboard layout.
+   84 Windows could not remove %s because it is currently in use. It will be removed next time you either reboot or logoff and logon.
+   85 You must specify at least one language and keyboard layout for Windows to use.
+   86 Although the language indicator now appears on the taskbar, it will not appear the next time you start Windows. When you restart Windows, try changing this setting again.
+   87 All available input locale / layout combinations have been added.  There are no remaining entries to be added.
+   88 Unable to install the chosen layout.  Please contact your system Administrator.
+   89 Switch between input locales
+   90 Switch to %s
+   91 Ctrl+
+   92 Left Alt+
+   93 Shift+
+   94 Key sequence %s is already in use.  Please select another one.
+   95 Key sequence %s is not valid.  Please select another one.
+   96 Spanish (Spain)
+   97     (Default)
+   98 Changes to the UI Language will not take effect until you logoff and logon again.\n\nDo you want the new UI Language to be changed for all users on this machine?
+   99 Windows was unable to change the UI Language for other users on this machine.
+  100 Changes to the UI Language will not take effect until you logoff and logon again
+  198 (Unknown)
+  900 Context
+  901 None
+  902 National
+ 2200 (None)
+ 2201 Space
+ 2202 Page_Up
+ 2203 Page_Down
+ 2204 End
+ 2205 Home
+ 2206 F1
+ 2207 F2
+ 2208 F3
+ 2209 F4
+ 2210 F5
+ 2211 F6
+ 2212 F7
+ 2213 F8
+ 2214 F9
+ 2215 F10
+ 2216 F11
+ 2217 F12
+ 2218 SEMICLN
+ 2219 EQUAL
+ 2220 COMMA
+ 2221 MINUS
+ 2222 PERIOD
+ 2223 SLASH
+ 2224 '`'
+ 2225 LBRACKET
+ 2226 BSLASH
+ 2227 RBRACKET
+ 2228 QUOTE
+ 2229 A
+ 2230 B
+ 2231 C
+ 2232 D
+ 2233 E
+ 2234 F
+ 2235 G
+ 2236 H
+ 2237 I
+ 2238 J
+ 2239 K
+ 2240 L
+ 2241 M
+ 2242 N
+ 2243 O
+ 2244 P
+ 2245 Q
+ 2246 R
+ 2247 S
+ 2248 T
+ 2249 U
+ 2250 V
+ 2251 W
+ 2252 X
+ 2253 Y
+ 2254 Z
+ 2255 (None)
+ 2256 0
+ 2257 1
+ 2258 2
+ 2259 3
+ 2260 4
+ 2261 5
+ 2262 6
+ 2263 7
+ 2264 8
+ 2265 9
+ 2266 ~
+ 2267 Grave Accent
+ 2300 Chinese (Traditional) IME - Resend result string
+ 2301 Resend the previous result string to this application.
+ 2302 Chinese (Traditional) IME - Previous Composition
+ 2303 Bring up the previous string to the application.
+ 2304 Chinese (Traditional) IME - UI Style Toggle
+ 2305 Toggle the UI style between caret unrelated UI and the caret related UI.
+ 2306 Chinese (Traditional) IME - Ime/NonIme Toggle
+ 2307 Toggle between IME and non IME.
+ 2308 Chinese (Traditional) IME - Shape Toggle
+ 2309 Toggle the shape conversion mode of IME.
+ 2310 Chinese (Traditional) IME - Symbol Toggle
+ 2311 Toggle the symbol conversion mode of IME.
+ 2312 Chinese (Simplified) IME - Ime/NonIme Toggle
+ 2313 Toggle between IME and non IME.
+ 2314 Chinese (Simplified) IME - Shape Toggle
+ 2315 Toggle the shape conversion mode of IME.
+ 2316 Chinese (Simplified) IME - Symbol Toggle
+ 2317 Toggle the symbol conversion mode of IME.
+ 2320 Failed to change key sequence for %s. Please check if the same key sequence is used for another item.

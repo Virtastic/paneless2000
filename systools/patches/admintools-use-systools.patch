@@ -1,0 +1,67 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py	2026-12-22 01:36:52.719859582 -0500
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py	2026-12-22 01:36:52.730862191 -0500
+@@ -308,6 +308,18 @@
+ 
+ 
+ def defrag_node():
++    """systools/ ships the working Disk Defragmenter (Analyze via e4defrag -c + block map, Defragment via
++    e4defrag, TRIM on SSDs) as a reusable snap-in; use it when installed, else the layout-only view."""
++    lib = '/usr/lib/ment2k-systools'
++    if os.path.isfile(os.path.join(lib, 'defrag.py')):
++        import sys
++        if lib not in sys.path:
++            sys.path.append(lib)          # appended: mmc/w2kui/w2kicons stay the admintools modules
++        try:
++            import defrag
++            return defrag.make_node()
++        except Exception:                 # keep Computer Management alive
++            pass
+     return mmc.Node('Disk Defragmenter', 'defrag', children=[], view=DefragView)
+ 
+ 
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py	2026-12-22 01:36:52.719859582 -0500
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/volumes.py	2026-12-22 01:37:01.941708741 -0500
+@@ -3,6 +3,7 @@
+ import json
+ import math
+ import os
++import shutil
+ import subprocess
+ 
+ import gi
+@@ -289,7 +290,8 @@
+         row.pack_start(pie_box, False, False, 0)
+         b = w2kui.button('Disk _Cleanup', width=90)
+         b.set_valign(Gtk.Align.CENTER)
+-        b.set_sensitive(False)
++        b.set_sensitive(bool(shutil.which('ment2k-cleanmgr')) and bool(v.letter))
++        b.connect('clicked', lambda *_: subprocess.Popen(['ment2k-cleanmgr', '/d', '%s:' % v.letter]))
+         row.pack_start(b, True, False, 0)
+         p.pack_start(row, False, False, 4)
+         for t in ('Compress drive to save disk space',
+@@ -298,17 +300,20 @@
+             c.set_sensitive(False)
+             p.pack_start(c, False, False, 0)
+         t = self.page('Tools')
+-        for title, text, btn in (
++        for title, text, btn, cmd in (
+                 ('Error-checking', 'This option will check the volume for errors.',
+-                 'Check _Now...'),
+-                ('Backup', 'This option will back up files on the volume.', '_Backup Now...'),
++                 'Check _Now...', None),
++                ('Backup', 'This option will back up files on the volume.', '_Backup Now...',
++                 ['ment2k-ntbackup', '--tab', 'backup']),
+                 ('Defragmentation', 'This option will defragment files on the volume.',
+-                 '_Defragment Now...')):
++                 '_Defragment Now...', ['ment2k-dfrg'])):
+             bx = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+             bx.pack_start(w2kui.label(text), False, False, 0)
+             b = w2kui.button(btn, width=100)
+             b.set_halign(Gtk.Align.END)
+-            b.set_sensitive(False)
++            b.set_sensitive(bool(cmd and shutil.which(cmd[0])))
++            if cmd:
++                b.connect('clicked', lambda _b, cmd=cmd: subprocess.Popen(cmd))
+             bx.pack_start(b, False, False, 0)
+             t.pack_start(w2kui.groupbox(title, bx), False, False, 2)
+         self.show_all()

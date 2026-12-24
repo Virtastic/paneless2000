@@ -1,0 +1,10 @@
+DIALOG 0,0 252x218 style=80c800c4 title='Hardware' font=MS Shell Dlg 8
+  STATIC             id=1411    7,   6  237x10   style=50020000 ex=00000000 '&Devices:'
+  SysListView32      id=1412    7,  16  238x47   style=5081800d ex=00000200 ''
+  BUTTON             id=1413    7,  73  238x138  style=50000007 ex=00000000 'Device Properties'
+  STATIC             id=1415   14,  84  224x10   style=50000000 ex=00000000 'Manufacturer:'
+  STATIC             id=1416   14,  96  224x10   style=50000000 ex=00000000 'Hardware Revision:'
+  STATIC             id=1417   14, 108  224x10   style=50000000 ex=00000000 'Location:'
+  STATIC             id=1414   14, 120  224x30   style=50000000 ex=00000000 'Device Status:'
+  BUTTON             id=1418  127, 190   54x14   style=50010000 ex=00000000 '&Troubleshoot...'
+  BUTTON             id=1419  188, 190   50x14   style=50010000 ex=00000000 'P&roperties'

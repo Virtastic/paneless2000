@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows 2000 session sounds
+Comment=Plays the Windows 2000 logon sound when the desktop appears and the logoff sound when the session ends
+Exec=/usr/local/bin/ment2k-session-sounds
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false
+X-XFCE-Autostart-Override=true

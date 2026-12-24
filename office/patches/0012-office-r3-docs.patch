@@ -1,0 +1,106 @@
+diff --git a/INTEGRATION.md b/INTEGRATION.md
+index 339156d..aa9ffed 100644
+--- a/INTEGRATION.md
++++ b/INTEGRATION.md
+@@ -92,7 +92,74 @@ rootfs trees), 1x and 2x.
+ 
+ Compare images: `screenshots/compare-r2-*.png` (real Office 2000 above or left).
+ 
+-## 3. Known gaps / notes
++## 4. Round 3 (2026-12-22): what changed, how it was checked
++Patches 0007-0013 in `patches/` (see patches/README). Checked in a VM booted from the 07:52 ISO with
++office/, office-word/, office-ppt/ and office-excel/ installed on top, at 1x unless noted.
++- **First start ignored our icons.** Xubuntu's `/etc/skel/.config/libreoffice/4/user/registrymodifications.xcu`
++  sets SymbolStyle=elementary, so every new user (live session and installed system) got the
++  elementary theme and none of our pictures. `ment2k-office` now replaces elementary once
++  (marker `~/.config/ment2k/office-icons-v1`); a style picked later is kept. Checked with a profile
++  copied from /etc/skel: elementary -> office2000 (1x) / office2000_svg (2x).
++- **16 new menu pictures** drawn in tools/icons/art.py (own pixel art, no downloads): Save as Web
++  Page, Repeat, AutoShapes, Paragraph, Bullets and Numbering (Word/PowerPoint dialog commands reuse
++  the toolbar bullet), Macros, Visual Basic Editor, Columns to the Left/Right, Rows Above/Below,
++  Split Cells, Table AutoFormat, Distribute Rows/Columns Evenly, Rehearse Timings, Hide Slide;
++  the E-mail envelope also for Send To > Mail Recipient. build.py: a name ending in "!" ships even
++  though colibre has no picture for it (sendmaildocasms). The zips gained 40 files, links.txt 19
++  colibre aliases (e.g. Calc's insertrows/insertcolumns menus, the chart data editor rows/columns).
++- **Image flag**: LibreOffice looks a menu picture up only for commands with Properties bit 1;
++  stock .uno:SendMailDocAsMS has none, so the xcd sets it (Generic, Writer, Calc, DrawImpress).
++- **Macro keys**: Alt+F8 = Macros... (Word/Excel .uno:MacroDialog, PowerPoint .uno:RunMacro),
++  Alt+F11 = Visual Basic Editor (stock had Alt+F11 = Macros). marco took Alt+F8 (begin-resize)
++  and Alt+F7 (begin-move) before Office saw them; Win2K has neither, so
++  `93_ment2k-office.gschema.override` turns both off (patch 0011 is separate: it changes the window
++  manager for every program; chroot-setup.sh already runs glib-compile-schemas after the copy).
++  Checked: Alt+F8 opens BASIC Macros (Word, Excel) / Macro Selector (PowerPoint); Alt+F11 opens the
++  Basic IDE in all three; menus show "Alt+F8" / "Alt+F11".
++- **Unchecked toggles** (Find..., Field..., Web Layout, Document Map, Full Screen...) drew an empty
++  white box: GTK ignores `opacity` on the menu check node, so the CSS now removes the picture
++  (`-gtk-icon-source: none`); the 16 px column stays, labels and pictures keep their place.
++- **Excel File > New...** listed no template at all (dead end). office-excel/'s Book.ots is now
++  linked as `/usr/lib/libreoffice/share/template/common/ment2k-excel/Workbook.ots` (patch 0010).
++- Coordinator's menubar edits verified with real clicks in all three:
++  - New... (.uno:NewDoc): type text, New..., Close, New... again and create; toolbar New; Ctrl+N.
++    The first document kept its unsaved text every time (PowerPoint: Presentation1-4, Word:
++    Document1-4, Excel: Book1-3); closing it still asks "Save changes...?".
++  - Replace... (slot:5961) shows Ctrl+H and opens Find and Replace from the menu and from Ctrl+H.
++  - Every top-level menu and the Table > Insert, Tools > Macro, File > Send To submenus: no
++    colibre/elementary picture left in Word or PowerPoint, nothing misaligned. Word/PowerPoint keep
++    style="text" on 4 submenus only (Recent Files, Object, Toolbars, Set Language): submenus show no
++    picture anyway. PowerPoint Format > Line Spacing... stays text (no picture in PowerPoint 2000);
++    Excel Insert > Rows/Columns and Format > AutoFormat stay text (Excel 2000 reference has none).
++
++Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus.png`,
++`compare-r3-ppt-menus.png`, `compare-r3-new-icons.png`, `compare-r3-new-keeps-unsaved-text.png`.
++
++### Round 3 gaps
++- **Toolbar New tooltip reads "private:factory/swriter"** (scalc, simpress) — caused by round 2's
++  removal of NewToolbarController: the generic toolbar controller puts .uno:AddDirect's state
++  string (the factory URL) into the tooltip. Fix options, neither done today: (a) keep
++  NewToolbarController and move the PopupMenu controller of .uno:AddDirect from module "" to the
++  non-Office modules (no arrow in Word/Excel/PowerPoint; the button image then comes from the
++  document-type icons res/sx03251.png etc., which the zip would have to carry; recheck Draw, Math,
++  Base and Start Center File > New); (b) source patch in framework/.../generictoolbarcontroller.cxx.
++- **2x menu pictures are soft**: the gtk3 menu gets LibreOffice's 1x (16 px) bitmap as PNG
++  (vcl/unx/gtk3 GtkSalMenu::NativeSetItemIcon) and GTK scales it up smoothly; toolbars are crisp.
++  Source patch (write the image at the window's scale).
++- Excel still has 14 menu items without style="text" and without our picture, so colibre's picture
++  shows: View > Normal, Page Break Preview, Comments, Full Screen; Format > Cells; Tools >
++  Protection > Protect Sheet, Auditing > Trace Precedents/Dependents/Error, Remove All Arrows,
++  Macro > Record New Macro; Data > Sort, PivotTable and PivotChart Report, Refresh Data.
++  Patch 0013 gives them (and Edit > Paste as Hyperlink, no picture in Excel 2000) style="text",
++  the rule the coordinator used for Word/PowerPoint; office-excel may prefer pictures instead
++  (Excel 2000 had most of them: ask office/ to draw them).
++- Excel Edit > Repeat shows Shift+Ctrl+Y (Excel 2000: Ctrl+Y). office-excel.
++- PowerPoint File > New... lists LibreOffice's stock presentations (Beehive, Blue Curve...), not
++  PowerPoint 2000's General/Design Templates tabs. office-ppt.
++- Window menu: "Document1 - Microsoft Word" with a radio dot; Office 2000 shows "1 Document1" with a
++  tick. LibreOffice's window list: source.
++
++## 5. Known gaps / notes (rounds 1-2; round 3 gaps are in section 4)
+ - Toolbar grips: with the toolbars unlocked LibreOffice draws its own grip (a column of dots);
+   Office 2000's is a 2 px raised bar. The gtk3 backend has no native toolbar grip, so the drawing is
+   vcl/source/window/toolbox.cxx (ImplDrawGrip): needs a LibreOffice source patch.
+diff --git a/SHARED.md b/SHARED.md
+index e132483..d9e4aba 100644
+--- a/SHARED.md
++++ b/SHARED.md
+@@ -53,6 +53,21 @@ Courier New from the owner's Win2K CD (office/ ships them; Liberation stays as f
+ - **Sidebar** is hidden in every module (Views/Windows 10336); do not turn it back on.
+ - Toolbar combo widths: set them in your toolbar XML (`toolbar:width`); the 13 px button is fixed.
+ 
++## Round 3 rules (2026-12-22)
++- **New menu pictures** (office2000 zips): exportto, repeat, basicshapes, paragraphdialog,
++  bulletsandnumberingdialog, outlinebullet, macrodialog, runmacro, basicideappear,
++  insertcolumnsbefore/after, insertrowsbefore/after, splitcell, autoformat, distributerows/columns,
++  rehearsetimings, hideslide, sendmaildocasms. Remove `menu:style="text"` from these only where
++  Office 2000 showed a picture (Excel's Insert > Rows/Columns and Format > AutoFormat had none).
++- A menu picture needs the command's image flag (Properties bit 1). If one of ours does not show,
++  ask office/ to set it in ment2k-office.xcd (done for .uno:SendMailDocAsMS).
++- Keys: Alt+F8 = Macros... (.uno:MacroDialog; PowerPoint .uno:RunMacro), Alt+F11 = Visual Basic
++  Editor (.uno:BasicIDEAppear). Use those commands in Tools > Macro so the menu shows the keys.
++- Checkable items draw nothing when unchecked (MENT2K-Office CSS); no need to text-style toggles
++  just to hide an empty box (a checked toggle with a picture still draws its tick over it).
++- File > New... (.uno:NewDoc) lists the templates in /usr/lib/libreoffice/share/template/common/:
++  give each app one blank entry there (Word: ment2k-word/Normal.ott, Excel: ment2k-excel/Workbook.ots).
++
+ ## Files owned by office/ — per-app agents must NOT edit or replace these
+ - /usr/lib/libreoffice/share/registry/ment2k-office.xcd   (all shared/global registry defaults:
+   Common/Misc, Setup/Product, Setup/Office/Factories (UI names, default filters), VCL fonts,

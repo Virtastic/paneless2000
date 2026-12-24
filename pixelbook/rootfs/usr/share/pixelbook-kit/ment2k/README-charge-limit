@@ -1,0 +1,18 @@
+Pixelbook battery charge limit
+==============================
+Run `pixelbook-check` first. It reports what the EC offers:
+
+* "end threshold: available"  -> the EC supports real thresholds. Uncomment
+  START_CHARGE_THRESH_BAT0 / STOP_CHARGE_THRESH_BAT0 in /etc/tlp.d/91-pixelbook-eve.conf
+  and run `sudo tlp start`.
+* "charge_behaviour: auto inhibit-charge ..." only (expected on EVE) -> enable the
+  software limiter, which pauses charging at 80 % and resumes at 75 % while on AC:
+      sudo systemctl enable --now pixelbook-charge-limit
+  Change the limits with `sudo systemctl edit pixelbook-charge-limit`:
+      [Service]
+      Environment=STOP=85 START=80
+  Disable: sudo systemctl disable --now pixelbook-charge-limit (restores normal charging).
+* Neither -> the EC firmware cannot limit charging from Linux.
+
+Note: the limiter only works while Linux runs. When the Pixelbook is off or suspended,
+the EC charges normally (it resets charge control on shutdown).

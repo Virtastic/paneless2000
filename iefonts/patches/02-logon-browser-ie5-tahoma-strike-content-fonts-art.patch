@@ -1,0 +1,77 @@
+--- a/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/userChrome.css
++++ b/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/userChrome.css
+@@ -8,7 +8,11 @@
+  *   page
+  *   status bar  (e) Done ..................................... | (globe) Internet
+  * No tab strip (IE5 had none): links open in new windows (prefs in ment2k.cfg).
+- * Art: ./ie5/*.png at 1x and 2x (image-set), so it stays crisp at GDK scale 2.
++ * Art: ./ie5/*.png at 1x and 2x (image-set), so it stays crisp at GDK scale 2. The toolbar, Go and
++ * throbber art is IE 5.01's own (browseui.dll, Win2K SP4), 2x = nearest-neighbour double (iefonts/).
++ * Font: "MENT2K Tahoma 11" = Win2K's GDI Tahoma 8pt (11 px strike, GDI advances) with a doubled 22 px
++ * strike, so chrome text is the same pixels as the rest of MENT2K at 1x and an exact double at 2x
++ * (Gecko picks families by name, so the fontconfig Tahoma->strike redirect does not reach it).
+  * Written for Firefox 15x/16x DOM ids; see INTEGRATION.md for maintenance notes.
+  */
+ 
+@@ -18,7 +22,7 @@
+   --ie-shadow: #808080;
+   --ie-dkshadow: #404040;
+   --ie-select: #0a246a;
+-  --ie-font: 11px Tahoma, "MS Sans Serif", sans-serif;
++  --ie-font: 11px "MENT2K Tahoma 11", Tahoma, "MS Sans Serif", sans-serif;
+ 
+   --toolbar-bgcolor: var(--ie-face) !important;
+   --toolbar-color: #000 !important;
+@@ -207,7 +211,15 @@
+   border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+   padding: 2px 3px 0 5px !important;
+ }
+-#ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 0.5 !important; }
++/* disabled: comctl32's embossed image (grey shape + white offset), not a faded copy */
++#ment2k-buttons-bar .toolbarbutton-1[disabled], #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 1 !important; }
++#back-button[disabled]      { list-style-image: image-set(url("ie5/tb-back-disabled-1x.png") 1x, url("ie5/tb-back-disabled-2x.png") 2x) !important; }
++#forward-button[disabled]   { list-style-image: image-set(url("ie5/tb-forward-disabled-1x.png") 1x, url("ie5/tb-forward-disabled-2x.png") 2x) !important; }
++#stop-button[disabled]      { list-style-image: image-set(url("ie5/tb-stop-disabled-1x.png") 1x, url("ie5/tb-stop-disabled-2x.png") 2x) !important; }
++#reload-button[disabled]    { list-style-image: image-set(url("ie5/tb-refresh-disabled-1x.png") 1x, url("ie5/tb-refresh-disabled-2x.png") 2x) !important; }
++#home-button[disabled]      { list-style-image: image-set(url("ie5/tb-home-disabled-1x.png") 1x, url("ie5/tb-home-disabled-2x.png") 2x) !important; }
++#email-link-button[disabled] { list-style-image: image-set(url("ie5/tb-mail-disabled-1x.png") 1x, url("ie5/tb-mail-disabled-2x.png") 2x) !important; }
++#print-button[disabled]     { list-style-image: image-set(url("ie5/tb-print-disabled-1x.png") 1x, url("ie5/tb-print-disabled-2x.png") 2x) !important; }
+ #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-text {
+   color: var(--ie-shadow) !important;
+   text-shadow: 1px 1px 0 var(--ie-hilite) !important;
+@@ -361,6 +373,7 @@
+ #ment2k-go-button > .toolbarbutton-icon { width: 16px !important; height: 16px !important; min-width: 16px !important; }
+ #ment2k-go-button > .toolbarbutton-icon { padding: 0 !important; background: none !important; }
+ #ment2k-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 3px !important; font: var(--ie-font) !important; color: #000 !important; }
++#ment2k-go-button:hover { list-style-image: image-set(url("ie5/go-hot-1x.png") 1x, url("ie5/go-hot-2x.png") 2x) !important; }
+ #ment2k-go-button:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
+ #ment2k-go-button:hover:active { border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important; }
+ 
+--- a/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/ment2k-version
++++ b/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/ment2k-version
+@@ -1 +1 @@
+-ment2k-ie5-1
++ment2k-ie5-2
+--- a/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
++++ b/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
+@@ -69,7 +69,19 @@
+   P("datareporting.healthreport.uploadEnabled", false);
+   P("toolkit.telemetry.reportingpolicy.firstRun", false);
+   P("browser.preferences.moreFromMozilla", false);
+-  P("font.name.sans-serif.x-western", "Tahoma");
++  // IE5 on Win2K web-content defaults (Tools > Internet Options > Fonts): Times New Roman for
++  // pages, Courier New for plain text, "Medium" = 16 px / 13 px; CSS sans-serif = Arial.
++  // The names resolve to the metric-compatible Liberation faces (30-metric-aliases.conf).
++  for (const lang of ["x-western", "x-unicode"]) {
++    P("font.default." + lang, "serif");
++    P("font.name.serif." + lang, "Times New Roman");
++    P("font.name.sans-serif." + lang, "Arial");
++    P("font.name.monospace." + lang, "Courier New");
++    P("font.size.variable." + lang, 16);
++    P("font.size.monospace." + lang, 13);
++  }
++  P("browser.anchor_color", "#0000FF");              // IE5 link colours
++  P("browser.visited_color", "#800080");
+   // Standard Buttons / Address / Links layout (CustomizableUI state, version 28 = Firefox 15x/16x)
+   P("browser.uiCustomization.state", JSON.stringify({
+     placements: {

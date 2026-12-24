@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Internet Options
+Comment=Configures your Internet display and connection settings.
+Icon=ment2k-inetcpl
+Exec=ment2k-inetcpl
+Terminal=false
+StartupNotify=true

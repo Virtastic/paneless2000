@@ -1,0 +1,251 @@
+diff -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
+--- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
++++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
+@@ -6,8 +6,7 @@
+   deskmenu-helper newshortcut DIR   Create Shortcut wizard (desktop New > Shortcut)
+   deskmenu-helper recycleprops      Recycle Bin Properties (Global tab; kept in ~/.config/ment2k/recyclebin.json)
+ 
+-Mapped drives are GVfs mounts (smb://, sftp://, ftp://, dav://); the letter -> path table is kept in
+-~/.config/ment2k/mapped-drives.json so Disconnect can show "Z:  \\\\server\\share" like Win2K.
++The two drive windows are ment2k-cpl2's (netdrive.py), the same as in Explorer.
+ """
+ import json
+ import os
+@@ -19,23 +18,6 @@
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib  # noqa: E402
+ 
+-CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'mapped-drives.json')
+-
+-
+-def load_map():
+-    try:
+-        with open(CONF) as f:
+-            return json.load(f)
+-    except (OSError, ValueError):
+-        return {}
+-
+-
+-def save_map(m):
+-    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+-    with open(CONF, 'w') as f:
+-        json.dump(m, f, indent=1)
+-
+-
+ def unc_to_uri(t):
+     t = t.strip()
+     if t.startswith('\\\\'):
+@@ -43,12 +25,6 @@
+     return t
+ 
+ 
+-def uri_to_unc(u):
+-    if u.startswith('smb://'):
+-        return '\\\\' + u[6:].rstrip('/').replace('/', '\\')
+-    return u
+-
+-
+ def msg(parent, title, text, kind=Gtk.MessageType.ERROR):
+     d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=kind, buttons=Gtk.ButtonsType.OK, text=text)
+     d.set_title(title)
+@@ -95,188 +71,6 @@
+     return lb
+ 
+ 
+-# ------------------------------------------------------------------------------ Map Network Drive
+-def mapdrive():
+-    win, body, bar = dialog('Map Network Drive', 480, 330)
+-    body.pack_start(label('Windows can help you connect to a shared network folder and assign a drive letter '
+-                          'to the connection so that you can access it using My Computer.'), False, False, 0)
+-    body.pack_start(label('Specify the drive letter for the connection and the folder that you want to connect to:'),
+-                    False, False, 6)
+-    used = set(load_map().keys())
+-    grid = Gtk.Grid(column_spacing=8, row_spacing=6)
+-    body.pack_start(grid, False, False, 0)
+-    drive = Gtk.ComboBoxText()
+-    for c in 'ZYXWVUTSRQPONMLKJIHGFE':
+-        if c + ':' not in used:
+-            drive.append(c + ':', c + ':')
+-    drive.set_active(0)
+-    folder = Gtk.ComboBoxText.new_with_entry()
+-    folder.set_hexpand(True)
+-    grid.attach(label('_Drive:'.replace('_', '')), 0, 0, 1, 1)
+-    grid.attach(drive, 1, 0, 1, 1)
+-    grid.attach(label('Fold_er:'.replace('_', '')), 0, 1, 1, 1)
+-    grid.attach(folder, 1, 1, 1, 1)
+-
+-    def browse():
+-        d = Gtk.FileChooserDialog(title='Browse for Folder', transient_for=win, action=Gtk.FileChooserAction.SELECT_FOLDER)
+-        d.add_buttons('OK', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+-        d.set_local_only(False)
+-        if d.run() == Gtk.ResponseType.OK and d.get_uri():
+-            folder.get_child().set_text(uri_to_unc(d.get_uri()))
+-        d.destroy()
+-    grid.attach(button('B_rowse...', browse), 2, 1, 1, 1)
+-    grid.attach(label('Example: \\\\server\\share'), 1, 2, 2, 1)
+-    recon = Gtk.CheckButton.new_with_mnemonic('Reconnect at log_on')
+-    recon.set_active(True)
+-    grid.attach(recon, 1, 3, 2, 1)
+-
+-    def finish():
+-        t = folder.get_child().get_text().strip()
+-        if not t:
+-            msg(win, 'Map Network Drive', 'Please type the network path of the folder you want to connect to.')
+-            return
+-        uri = unc_to_uri(t)
+-        if '://' not in uri:
+-            msg(win, 'Map Network Drive', 'The network path %s could not be found.' % t)
+-            return
+-        letter = drive.get_active_id() or 'Z:'
+-        gf = Gio.File.new_for_uri(uri)
+-        op = Gtk.MountOperation.new(win)
+-        busy(True)
+-
+-        def failed(text):
+-            busy(False)
+-            msg(win, 'Map Network Drive', 'The mapped network drive could not be created because the '
+-                'following error has occurred:\n\n%s' % text)
+-
+-        def done(src, res):
+-            busy(False)
+-            try:
+-                src.mount_enclosing_volume_finish(res)
+-            except GLib.Error as e:
+-                if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED):
+-                    return      # the user cancelled the password prompt: back to the wizard, like Win2K
+-                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
+-                    failed(e.message)
+-                    return
+-            m = load_map()
+-            m[letter] = {'uri': uri, 'reconnect': recon.get_active()}
+-            save_map(m)
+-            win.hide()
+-            try:
+-                GLib.spawn_async(['ment2k-explorer', uri], flags=GLib.SpawnFlags.SEARCH_PATH)
+-            except GLib.Error:
+-                pass
+-            Gtk.main_quit()
+-        def mount():
+-            busy(True)
+-            gf.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, None, done)
+-
+-        host = GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host() if uri.startswith('smb://') else None
+-        if not host:
+-            mount()
+-            return
+-        # Win2K reports an unreachable server as "The network path was not found." GVfs would ask for a
+-        # password first, so try the SMB port (445, then 139) before mounting.
+-        def probe(ports):
+-            if not ports:
+-                failed('The network path was not found.')
+-                return
+-            cl = Gio.SocketClient(timeout=5)
+-
+-            def connected(c, res):
+-                try:
+-                    c.connect_to_host_finish(res).close()
+-                except GLib.Error:
+-                    probe(ports[1:])
+-                    return
+-                mount()
+-            cl.connect_to_host_async(host, ports[0], None, connected)
+-        probe([445, 139])
+-
+-    def busy(on):
+-        win.set_sensitive(not on)
+-        gw = win.get_window()
+-        if gw:
+-            gw.set_cursor(Gdk.Cursor.new_from_name(win.get_display(), 'wait') if on else None)
+-
+-    bar.pack_start(Gtk.Box(), True, True, 0)
+-    bar.pack_start(button('< _Back', sensitive=False), False, False, 0)
+-    bar.pack_start(button('Finish', finish), False, False, 0)
+-    bar.pack_start(button('Cancel', win.destroy), False, False, 0)
+-    win.show_all()
+-    Gtk.main()
+-
+-
+-# ------------------------------------------------------------------------------ Disconnect Network Drives
+-def network_mounts():
+-    out = []
+-    for mnt in Gio.VolumeMonitor.get().get_mounts():
+-        root = mnt.get_root()
+-        u = root.get_uri() if root else ''
+-        if u.split(':', 1)[0] in ('smb', 'sftp', 'ftp', 'ftps', 'dav', 'davs', 'nfs', 'afp'):
+-            out.append((u, mnt))
+-    return out
+-
+-
+-def disconnect():
+-    win, body, bar = dialog('Disconnect Network Drives', 360, 280)
+-    body.pack_start(label('Network Drives:'), False, False, 0)
+-    store = Gtk.ListStore(str, str, str)       # letter, \\path, uri
+-    m = load_map()
+-    mounts = dict(network_mounts())
+-    seen = set()
+-    for letter in sorted(m):
+-        u = m[letter]['uri']
+-        store.append([letter, uri_to_unc(u), u])
+-        seen.add(u.rstrip('/'))
+-    for u in mounts:
+-        if u.rstrip('/') not in seen:
+-            store.append(['', uri_to_unc(u), u])
+-    tv = Gtk.TreeView(model=store)
+-    for i, t in enumerate(('Drive', 'Network Path')):
+-        col = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
+-        col.set_resizable(True)
+-        tv.append_column(col)
+-    sw = Gtk.ScrolledWindow()
+-    sw.set_shadow_type(Gtk.ShadowType.IN)
+-    sw.set_size_request(-1, 160)
+-    sw.add(tv)
+-    body.pack_start(sw, True, True, 0)
+-
+-    def ok():
+-        model, it = tv.get_selection().get_selected()
+-        if it is None:
+-            win.destroy()
+-            return
+-        letter, unc, uri = model[it]
+-        mm = load_map()
+-        mm.pop(letter, None)
+-        save_map(mm)
+-        mnt = None
+-        for u, mo in network_mounts():
+-            if u.rstrip('/') == uri.rstrip('/') or uri.startswith(u):
+-                mnt = mo
+-        if mnt is None:
+-            win.destroy()
+-            return
+-        win.set_sensitive(False)
+-
+-        def done(src, res):
+-            try:
+-                src.unmount_with_operation_finish(res)
+-            except GLib.Error as e:
+-                msg(win, 'Disconnect Network Drives', e.message)
+-            win.destroy()
+-        mnt.unmount_with_operation(Gio.MountUnmountFlags.NONE, Gtk.MountOperation.new(win), None, done)
+-    tv.connect('row-activated', lambda *_: ok())
+-    bar.pack_start(Gtk.Box(), True, True, 0)
+-    bar.pack_start(button('OK', ok), False, False, 0)
+-    bar.pack_start(button('Cancel', win.destroy), False, False, 0)
+-    win.show_all()
+-    Gtk.main()
+-
+-
+ # ------------------------------------------------------------------------------ Create Shortcut
+ def trust(path):
+     with open(path, 'rb') as f:
+@@ -460,9 +254,9 @@
+ def main(argv):
+     cmd = argv[1] if len(argv) > 1 else ''
+     if cmd == 'mapdrive':
+-        mapdrive()
++        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'mapdrive'])          # the same windows as in Explorer
+     elif cmd == 'disconnect':
+-        disconnect()
++        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'disconnectdrive'])
+     elif cmd == 'recycleprops':
+         recycleprops()
+     elif cmd == 'newshortcut':

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Unruly
+Comment=Black and white grid puzzle
+Exec=sgt-unruly
+Icon=sgt-unruly
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

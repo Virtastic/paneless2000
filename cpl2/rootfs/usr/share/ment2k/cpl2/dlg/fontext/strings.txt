@@ -1,0 +1,108 @@
+  140 fonts
+  151 Windows Fonts Folder
+  153 Version information not available.
+  154 Insufficient memory for this operation;close one or more programs to increase available memory.
+  163 PANOSE
+  165 A#*.otf;*.ttf;*.tt_;*.fon;*.fo_;*.inf;*.ttc;*.pfm#
+  166 A#*.fon;*.fo_#
+  177 Version: %s
+  210 Unable to install the font
+  211 Unable to create file
+  212 Cannot create %1
+  215 TrueType fonts are disabled.\n\nTo use TrueType fonts, select the Enable TrueType Fonts check box in the TrueType dialog box, and then restart Windows before installing TrueType fonts.
+  216 No fonts found.
+  217 The specified path points to a font file that may not be available during later Windows sessions.\n\nDo you want to continue?
+  218 A:\
+  222 Unable to install the %1 font. The font file may be damaged.\n\nCheck with your font vendor about obtaining a new file.
+  223 The %1 font is already installed.\n\nTo install a new version, first remove the old version.
+  224 Retrieving font names: %02d%%
+  225 The %1 font is compressed and cannot be installed, unless you copy it to your Windows folder.\n\nDo you want to copy it to your Windows folder?
+  229 The file '%1' does not exist in this folder.
+  232 [ Vendor name not found in font file ]
+  250 The %1 file is read-only.\n\nDo you want to replace it?
+  251 The %1 file is currently being used and cannot be replaced.\n\nWait until Windows is finished using the file, and then try again.
+  252 Not enough disk space to install the %1 file.\n\nDelete any unwanted files, and then try again.
+  253 Not enough memory available to complete the installation.\n\nQuit one or more programs to increase available memory, and then try again.
+  254 The destination disk or drive may be full, or files may be locked by SHARE.\n\nDelete unwanted files, or wait until the files are unlocked, and then try again.
+  255 is newer ...\n\n
+  256 supports different languages ...\n\n
+  257 is a different type ...\n\n
+  258 The currently installed %1\n\n%2%3%4than the one you are attempting to install. Do you still want to install the file?
+  259 An unknown error has occurred.
+  301 Name
+  302 Similarity to %s
+  303 Font Name
+  304 Filename
+  305 Size
+  306 Modified
+  307 Attributes
+  308 RHSAC
+  309 The Quick Brown Fox Jumps
+  310 abcdefghijkl
+  311 Large Icons
+  312 List
+  313 Similarity
+  314 Details
+  407 Font file
+  408 TrueType file
+  409 No Panose information available
+  410 Very similar
+  411 Fairly similar
+  412 Not similar
+  413 %dK
+  414  & 
+  420 &Install
+  421 Install the font
+  450 Unable to install the "%1" font
+  451 %1.%n%nFile "%2" was not found or could not be opened.
+  452 %1.%n%nFile "%2" could not be created.
+  453 %1.%n%nFile "%2" already exists.
+  454 %1.%n%nFile "%2" is either damaged or a version that is not supported.
+  455 %1.%n%nFile "%2" is either invalid or damaged.
+  466 %1.%n%nAn error has occured while reading the font files.
+  467 %1.%n%nAn unknown error has occurred.
+  490 Opens a sample page for the selected font(s).
+  491 Prints a sample page for the selected font(s).
+  492 Installs fonts on your computer.
+  493 Creates shortcut(s) to selected items.
+  494 Deletes selected items.
+  495 Renames the selected item.
+  496 Displays the properties of selected items.
+  497 Selects all items.
+  498 Reverses which items are selected and which ones are not.
+  499 Cuts selected items.
+  500 Copies selected items.
+  501 Pastes copied or cut items here.
+  502 Displays objects using large icons.
+  503 Displays objects using small icons.
+  504 Displays object by similarity.
+  505 Displays objects in detail.
+  506 Undoes the previous file operation.
+  509 Hides the font variations within font families.
+  510 Enables font sample previews.
+  511 Opens Help.
+  520 %d font(s) selected
+  521 %d font(s)
+  522 %d font(s) (plus %d hidden)
+  523 Are you sure you want to delete these fonts?
+  524 You must restart your computer before the new settings will take effect.\n\nDo you want to restart your computer now?
+  525 The font folder is busy and cannot install the selected fonts at this time.\n\nYou may retry now or cancel and retry later.
+  530 Insert %1 or a disk with the updated %2 file in:
+  531 Insert the disk with the %s file in:
+  601 Unable to remove %1
+  602 The copyright holder "%1" of the "%2" font will not allow their font to be converted to TrueType.  Please contact the font vendor for more information.
+  603 The Type 1 version of the "%1" font is already installed.  Continue installation of this font?
+  604 The TrueType version of the "%1" font is already installed.  Continue installation of this font?
+  605 %1 is already installed.  Remove this font and re-install.
+  606 Converting %1 to TrueType.
+  607 The "%1" font will be installed on your system for use as a screen font, printer font or both.
+  608 The %1 font is already installed as a PostScript printer font and cannot be converted to TrueType.
+  609 The %1 font cannot be installed to the %2 registry location.  This is usually because you do not have the correct security permissions.
+  610 Installing font %d of %d...
+  611 Installing %1
+  613 Could not create "%1" file.  The "%2" file format is not supported.
+  614 Could not create "%1" file.  The "%2" file is probably corrupt.
+  615 Could not create "%1" file.  Error reading input file "%2" or "%3"
+  616 Could not create "%1" file.  Check the disk space or your write privileges for the target directory.
+  617 Could not create "%1" file.  Conversion of the "%2" font failed.
+  618 Cannot initialize Fonts Applet because Windows Fonts directory name is too long.

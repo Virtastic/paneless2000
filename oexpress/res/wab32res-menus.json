@@ -1,0 +1,710 @@
+{
+ "102": [
+  {
+   "text": "ContainerProps",
+   "items": [
+    {
+     "id": 40001,
+     "text": "&Directory services"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40002,
+     "text": "P&roperties"
+    }
+   ]
+  }
+ ],
+ "4110": [
+  {
+   "text": "&File",
+   "items": [
+    {
+     "id": 40012,
+     "text": "New &Contact...\tCtrl+N"
+    },
+    {
+     "id": 40013,
+     "text": "New &Group...\tCtrl+G"
+    },
+    {
+     "id": 8002,
+     "text": "New &Folder...\tCtrl+R"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40014,
+     "text": "P&roperties\tAlt+Enter"
+    },
+    {
+     "id": 40015,
+     "text": "&Delete"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "text": "&Import",
+     "items": [
+      {
+       "id": 40027,
+       "text": "&Address Book (WAB)..."
+      },
+      {
+       "id": 40024,
+       "text": "&Business Card (vCard)..."
+      },
+      {
+       "id": 40029,
+       "text": "&Other Address Book..."
+      }
+     ]
+    },
+    {
+     "text": "&Export",
+     "items": [
+      {
+       "id": 40028,
+       "text": "&Address Book (WAB)..."
+      },
+      {
+       "id": 40025,
+       "text": "&Business Card (vCard)..."
+      },
+      {
+       "id": 40032,
+       "text": "&Other Address Book..."
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40031,
+     "text": "&Print...\tCtrl+P"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 6039,
+     "text": "&Switch Identity..."
+    },
+    {
+     "id": 6041,
+     "text": "Show &All Contents"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40020,
+     "text": "E&xit"
+    }
+   ]
+  },
+  {
+   "text": "&Edit",
+   "items": [
+    {
+     "id": 40026,
+     "text": "&Copy\tCtrl+C"
+    },
+    {
+     "id": 8601,
+     "text": "&Paste\tCtrl+V"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40017,
+     "text": "Select &All\tCtrl+A"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 8603,
+     "text": "P&rofile..."
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40016,
+     "text": "&Find People...\tCtrl+F"
+    }
+   ]
+  },
+  {
+   "text": "&View",
+   "items": [
+    {
+     "id": 5004,
+     "text": "&Toolbar"
+    },
+    {
+     "id": 5017,
+     "text": "&Status Bar"
+    },
+    {
+     "id": 76,
+     "text": "F&olders and Groups"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 5000,
+     "text": "Lar&ge Icon"
+    },
+    {
+     "id": 5001,
+     "text": "S&mall Icon"
+    },
+    {
+     "id": 5002,
+     "text": "&List"
+    },
+    {
+     "id": 5003,
+     "text": "&Details"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "text": "Sort &By",
+     "items": [
+      {
+       "id": 5011,
+       "text": "&Name"
+      },
+      {
+       "id": 5012,
+       "text": "&E-Mail Address"
+      },
+      {
+       "id": 5013,
+       "text": "&Business Phone"
+      },
+      {
+       "id": 5014,
+       "text": "&Home Phone"
+      },
+      {
+       "id": 0,
+       "sep": true
+      },
+      {
+       "id": 5009,
+       "text": "&First Name"
+      },
+      {
+       "id": 5010,
+       "text": "&Last Name"
+      },
+      {
+       "id": 0,
+       "sep": true
+      },
+      {
+       "id": 5015,
+       "text": "&Ascending"
+      },
+      {
+       "id": 5016,
+       "text": "&Descending"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 5005,
+     "text": "&Refresh\tF5"
+    }
+   ]
+  },
+  {
+   "text": "&Tools",
+   "items": [
+    {
+     "id": 40021,
+     "text": "&Accounts..."
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40022,
+     "text": "&Options..."
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "text": "Act&ion",
+     "items": [
+      {
+       "id": 40030,
+       "text": "Send &Mail"
+      },
+      {
+       "text": "Send Mail &To",
+       "items": [
+        {
+         "id": 8532,
+         "text": "(default)"
+        }
+       ]
+      },
+      {
+       "id": 8609,
+       "text": "&Dial..."
+      },
+      {
+       "id": 106,
+       "text": "&Internet Call"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40033,
+     "text": "&Synchronize Now"
+    }
+   ]
+  },
+  {
+   "text": "&Help",
+   "items": [
+    {
+     "id": 40018,
+     "text": "&Contents and Index\tF1"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40019,
+     "text": "&About Address Book"
+    }
+   ]
+  }
+ ],
+ "8604": [
+  {
+   "text": "LVContextMenu",
+   "items": [
+    {
+     "text": "&New",
+     "items": [
+      {
+       "id": 40131,
+       "text": "New &Contact..."
+      },
+      {
+       "id": 40132,
+       "text": "New &Group..."
+      },
+      {
+       "id": 8001,
+       "text": "New &Folder..."
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40138,
+     "text": "C&opy"
+    },
+    {
+     "id": 8602,
+     "text": "&Paste"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "text": "Act&ion",
+     "items": [
+      {
+       "id": 40139,
+       "text": "Send &Mail"
+      },
+      {
+       "text": "Send Mail &To",
+       "items": [
+        {
+         "id": 8532,
+         "text": "(default)"
+        }
+       ]
+      },
+      {
+       "id": 8609,
+       "text": "&Dial..."
+      },
+      {
+       "id": 40140,
+       "text": "&Internet Call"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40133,
+     "text": "P&roperties"
+    },
+    {
+     "id": 40134,
+     "text": "&Delete"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40136,
+     "text": "&Find People..."
+    }
+   ]
+  }
+ ],
+ "8605": [
+  {
+   "text": "LVContextMenu",
+   "items": [
+    {
+     "text": "&New",
+     "items": [
+      {
+       "id": 40131,
+       "text": "New &Contact..."
+      },
+      {
+       "id": 40132,
+       "text": "New &Group..."
+      },
+      {
+       "id": 8001,
+       "text": "New &Folder..."
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 8602,
+     "text": "&Paste"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40133,
+     "text": "P&roperties"
+    },
+    {
+     "id": 40134,
+     "text": "&Delete"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40136,
+     "text": "&Find People..."
+    }
+   ]
+  }
+ ],
+ "8606": [
+  {
+   "text": "LVContextMenu",
+   "items": [
+    {
+     "text": "Act&ion",
+     "items": [
+      {
+       "id": 40139,
+       "text": "Send &Mail"
+      },
+      {
+       "text": "Send Mail &To",
+       "items": [
+        {
+         "id": 8532,
+         "text": "(default)"
+        }
+       ]
+      },
+      {
+       "id": 8609,
+       "text": "&Dial..."
+      },
+      {
+       "id": 40140,
+       "text": "&Internet Call"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40133,
+     "text": "P&roperties"
+    },
+    {
+     "id": 40134,
+     "text": "Remo&ve"
+    }
+   ]
+  }
+ ],
+ "8607": [
+  {
+   "text": "LVContextMenu",
+   "items": [
+    {
+     "id": 40128,
+     "text": "T&o ->"
+    },
+    {
+     "id": 40129,
+     "text": "&Cc ->"
+    },
+    {
+     "id": 40130,
+     "text": "&Bcc ->"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "text": "&New",
+     "items": [
+      {
+       "id": 40131,
+       "text": "New &Contact..."
+      },
+      {
+       "id": 40132,
+       "text": "New &Group..."
+      },
+      {
+       "id": 8001,
+       "text": "New &Folder..."
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "text": "Act&ion",
+     "items": [
+      {
+       "id": 40139,
+       "text": "Send &Mail"
+      },
+      {
+       "text": "Send Mail &To",
+       "items": [
+        {
+         "id": 8532,
+         "text": "(default)"
+        }
+       ]
+      },
+      {
+       "id": 8609,
+       "text": "&Dial..."
+      },
+      {
+       "id": 40140,
+       "text": "&Internet Call"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40133,
+     "text": "P&roperties"
+    },
+    {
+     "id": 40134,
+     "text": "&Delete"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40136,
+     "text": "&Find People..."
+    }
+   ]
+  }
+ ],
+ "8608": [
+  {
+   "text": "LVContextMenu",
+   "items": [
+    {
+     "text": "Act&ion",
+     "items": [
+      {
+       "id": 40139,
+       "text": "Send &Mail"
+      },
+      {
+       "text": "Send Mail &To",
+       "items": [
+        {
+         "id": 8532,
+         "text": "(default)"
+        }
+       ]
+      },
+      {
+       "id": 8609,
+       "text": "&Dial..."
+      },
+      {
+       "id": 40140,
+       "text": "&Internet Call"
+      }
+     ]
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40138,
+     "text": "C&opy"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40133,
+     "text": "P&roperties"
+    },
+    {
+     "id": 40134,
+     "text": "&Delete"
+    },
+    {
+     "id": 0,
+     "sep": true
+    },
+    {
+     "id": 40135,
+     "text": "&Add to Address Book"
+    }
+   ]
+  }
+ ],
+ "8700": [
+  {
+   "text": "LVContext Menu",
+   "items": [
+    {
+     "id": 8701,
+     "text": "Home Phone"
+    },
+    {
+     "id": 8702,
+     "text": "Business Phone"
+    },
+    {
+     "id": 8703,
+     "text": "Pager"
+    },
+    {
+     "id": 8704,
+     "text": "Mobile"
+    },
+    {
+     "id": 8705,
+     "text": "Business Fax"
+    },
+    {
+     "id": 8706,
+     "text": "Home Fax"
+    },
+    {
+     "id": 8707,
+     "text": "Company"
+    },
+    {
+     "id": 8708,
+     "text": "Job Title"
+    },
+    {
+     "id": 8709,
+     "text": "Department"
+    },
+    {
+     "id": 8710,
+     "text": "Office"
+    },
+    {
+     "id": 8711,
+     "text": "Birthday"
+    },
+    {
+     "id": 8712,
+     "text": "Anniversary"
+    }
+   ]
+  }
+ ]
+}

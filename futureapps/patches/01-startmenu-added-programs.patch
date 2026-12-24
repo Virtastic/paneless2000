@@ -1,0 +1,103 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -46,6 +46,11 @@
+ except (ImportError, ValueError):
+     DesktopAppInfo = Gio.DesktopAppInfo
+ 
++try:
++    import ment2k_appicon as appicon      # futureapps/: a program's own icon, crisp at 16 and 32 px
++except ImportError:
++    appicon = None
++
+ APP_ID = "org.ment2k.StartMenu"
+ SHARE = os.environ.get("MENT2K_STARTMENU_SHARE", "/usr/share/ment2k/startmenu")
+ HOME = os.path.expanduser("~")
+@@ -426,10 +431,33 @@
+             return Target(argv=argv), None
+     if key in DEFAULT_FOR:
+         a = default_handler(DEFAULT_FOR[key])
+-        if a:
++        # Chrome as the default browser is still Chrome: "Internet Explorer" stays Internet Explorer
++        if a and not added_later(a.get_id()):
+             return Target(app=a), a
+     ids, fb = W2K_APPS[key]
+-    return app_target(ids, fb)
++    return app_target([i for i in ids if not added_later(i)], fb)
++
++
++# futureapps/: the .desktop ids of the image itself (written at build time; "name_*" = a seeded snap).
++# Everything else was installed by the owner: it is always listed, under its own name and icon.
++STOCK_LIST = "/usr/share/ment2k/futureapps/stock-apps.list"
++# helpers that MENT2K's own installers (games, Wine) pull in later: never in the menu
++HELPER_IDS = {"yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
++              "winetricks.desktop"}
++_STOCK = [None]
++
++
++def added_later(aid):
++    """True if this program is not part of the image. False when the list is missing."""
++    if _STOCK[0] is None:
++        try:
++            with open(STOCK_LIST) as f:
++                _STOCK[0] = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
++        except OSError:
++            _STOCK[0] = set()
++    s = _STOCK[0]
++    return bool(s) and not (aid in s or aid in HELPER_IDS or aid.startswith("ment2k-") or
++                            "_" in aid and aid.split("_")[0] + "_*" in s)
+ 
+ 
+ def explicit_ids():
+@@ -586,6 +614,15 @@
+         return ep
+     if aid in game_engine_ids():
+         return ("Games", "Game Engines")
++    if added_later(aid):
++        # as its installer would have done: the Programs root, games in Games. Never a category name.
++        if aid.startswith("chrome-"):
++            return ("Chrome Apps",)       # Chrome's own folder for installed web apps, as on Windows
++        if aid.startswith("libreoffice-"):
++            return ("LibreOffice",)
++        if "Game" in cs and not cs & {"Network", "PackageManager", "Development", "Emulator", "Settings"}:
++            return ("Games",)             # not Steam, Lutris, Godot or an emulator: those are programs
++        return ()
+     if cs & {"X-XFCE-SettingsDialog", "X-XFCE-SettingsManager", "Accessibility"} or \
+             "Settings" in cs and not cs & {"System", "PackageManager"}:
+         return None                       # Control Panel
+@@ -706,19 +743,20 @@
+         if not isinstance(a, DesktopAppInfo) or not a.should_show():
+             continue
+         aid = a.get_id() or ""
+-        if aid in taken or aid in seen or aid in HIDDEN_IDS:
++        new = added_later(aid)
++        if aid in seen or not new and (aid in taken or aid in HIDDEN_IDS):
+             continue
+         # MENT2K's own launchers are placed by role, except the games installer's (X-MENT2K-StartMenu)
+         if aid.startswith("ment2k-") and not (aid.startswith("ment2k-game-") and explicit_place(a)):
+             continue
+         exe = os.path.basename((a.get_executable() or "").split()[0] if a.get_executable() else "")
+-        if exe in HIDDEN_EXES or a.get_name() in ("Internet Explorer", "Outlook Express"):
++        if not new and (exe in HIDDEN_EXES or a.get_name() in ("Internet Explorer", "Outlook Express")):
+             continue                      # already in the Programs root under its Win2K name
+         seen.add(aid)
+         path = place_for(a)
+         if path is None:
+             continue
+-        name = win2k_name(a.get_name())
++        name = a.get_name() if new else win2k_name(a.get_name())
+         # branding renames backends (firefox.desktop = "Internet Explorer") while the role
+         # resolved to another id (xfce4-web-browser): never list the same name twice
+         if any(getattr(c, "label", None) == name for c in folder(path).children):
+@@ -963,6 +1001,12 @@
+                 large and str(e.icons[0]).startswith("bundled:") and \
+                 CONF.getboolean("authentic_icons", True):
+             img = bundled_image(e.icons[0][8:])
++        if img is None and appicon is not None and isinstance(e.icons, Gio.Icon):
++            surf = appicon.surface(e.icons, size, scale_factor())
++            if surf is not None:
++                img = Gtk.Image.new_from_surface(surf)
++            elif isinstance(e.icons, Gio.FileIcon):    # its picture is gone: a plain program icon, not a broken one
++                img = Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.MENU)
+         if img is None and e.icons and e.icons != [None]:
+             icons = [i for i in e.icons if not str(i).startswith("bundled:")] \
+                 if isinstance(e.icons, (list, tuple)) else e.icons

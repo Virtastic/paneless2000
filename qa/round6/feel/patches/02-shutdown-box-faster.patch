@@ -1,0 +1,12 @@
+--- a/sounds/rootfs/usr/local/bin/ment2k-shutdown	2026-12-22 15:51:09.610109282 -0500
++++ b/sounds/rootfs/usr/local/bin/ment2k-shutdown	2026-12-22 15:51:09.710132352 -0500
+@@ -22,7 +22,8 @@
+   --logout|--halt|--reboot|--suspend|--hibernate) choice="${1#--}" ;;
+   --logoff-prompt|"")
+     mode=shutdown; [ "${1:-}" = --logoff-prompt ] && mode=logoff
+-    if command -v python3 >/dev/null 2>&1 && python3 -c 'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk' 2>/dev/null; then
++    # only look for the files: loading GTK here just to test it made the box about 0.3 s slower
++    if command -v python3 >/dev/null 2>&1 && [ -d /usr/lib/python3/dist-packages/gi ] && [ -f "$DIALOG" ]; then
+       choice=$(python3 "$DIALOG" "$mode") || exit 0       # Cancel / closed
+     else
+       # No GTK bindings: use the stock XFCE dialog; ment2k-session-sounds plays

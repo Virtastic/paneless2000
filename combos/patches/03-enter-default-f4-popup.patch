@@ -1,0 +1,60 @@
+--- /tmp/ment2k-scratch/combos-module.orig.c	2026-12-22 06:36:12.552321641 -0500
++++ combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c	2026-12-22 06:37:50.691689529 -0500
+@@ -136,6 +136,49 @@
+   return TRUE;
+ }
+ 
++/* Win2K drop-down list keys: Enter on the closed list presses the dialog's default
++ * button (GTK pops the list up instead); F4 opens the list. */
++static gboolean
++combo_key (GtkWidget *w, GdkEventKey *ev, gpointer combo)
++{
++  GtkWidget *top;
++
++  if (!GTK_IS_COMBO_BOX (combo) || gtk_combo_box_get_has_entry (GTK_COMBO_BOX (combo)))
++    return FALSE;
++  if (ev->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK))
++    return FALSE;
++  switch (ev->keyval)
++    {
++    case GDK_KEY_Return: case GDK_KEY_KP_Enter: case GDK_KEY_ISO_Enter:
++      top = gtk_widget_get_toplevel (GTK_WIDGET (combo));
++      if (GTK_IS_WINDOW (top))
++        {
++          GtkWidget *def = gtk_window_get_default_widget (GTK_WINDOW (top));
++          /* not gtk_window_activate_default(): it activates the focused button instead */
++          if (def && def != w && gtk_widget_is_sensitive (def))
++            return gtk_widget_activate (def);
++        }
++      return FALSE;
++    case GDK_KEY_F4:
++      gtk_combo_box_popup (GTK_COMBO_BOX (combo));
++      return TRUE;
++    default:
++      return FALSE;
++    }
++}
++
++static void
++combo_key_connect (GtkWidget *child, gpointer combo)
++{
++  if (GTK_IS_BUTTON (child) && !g_object_get_data (G_OBJECT (child), "ment2k-combo-key"))
++    {
++      g_object_set_data (G_OBJECT (child), "ment2k-combo-key", GINT_TO_POINTER (1));
++      g_signal_connect (child, "key-press-event", G_CALLBACK (combo_key), combo);
++    }
++  else if (GTK_IS_CONTAINER (child) && !GTK_IS_BUTTON (child))
++    gtk_container_forall (GTK_CONTAINER (child), combo_key_connect, combo);   /* button is in an internal box */
++}
++
+ static gboolean
+ realize_hook (GSignalInvocationHint *ihint, guint n, const GValue *params, gpointer data)
+ {
+@@ -144,6 +187,7 @@
+   if (GTK_IS_COMBO_BOX (obj))
+     {
+       combo_cells_flat (GTK_COMBO_BOX (obj));
++      gtk_container_forall (GTK_CONTAINER (obj), combo_key_connect, obj);
+       if (!g_slist_find (combos, obj))
+         {
+           combos = g_slist_prepend (combos, obj);

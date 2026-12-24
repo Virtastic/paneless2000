@@ -1,0 +1,927 @@
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+@@ -545,8 +545,8 @@
+ 
+     def _fill_favorites(self, m):
+         self._mi(m, '_Add to Favorites...', self._add_favorite, help='Adds the current page to your Favorites list.')
+-        self._mi(m, '_Organize Favorites...', lambda: self.app.open_window(Gio.File.new_for_path(ns.FAVORITES).get_uri())
+-                 if self._ensure_favorites() else None, help='Opens the Favorites folder.')
++        self._mi(m, '_Organize Favorites...', lambda: self._ensure_favorites() and
++                 self.app.run_cmd(['ment2k-cpl2', 'organizefavorites']), help='Opens the Favorites folder.')
+         self._sep(m)
+         if os.path.isdir(ns.FAVORITES):
+             try:
+@@ -567,8 +567,9 @@
+ 
+     def _fill_tools(self, m):
+         self._mi(m, '_Map Network Drive...', self._map_drive, help='Connects to a network drive.')
+-        self._mi(m, '_Disconnect Network Drive...', None, help='Disconnects from a network drive.', sensitive=False)
+-        self._mi(m, '_Synchronize...', None, help='Updates all offline content.', sensitive=False)
++        self._mi(m, '_Disconnect Network Drive...', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive']),
++                 help='Disconnects from a network drive.')
++        self._mi(m, '_Synchronize...', lambda: self.app.run_cmd(['ment2k-cpl2', 'sync']), help='Updates all offline content.')
+         self._sep(m)
+         self._mi(m, 'Folder _Options...', self._folder_options, help='Enables you to change settings.')
+ 
+@@ -962,7 +963,7 @@
+             self.status.set_fixed_simple(self.vf.status(self, sel, items))
+             return
+         if sel:
+-            if len(sel) == 1 and not sel[0].is_dir and sel[0].size >= 0:
++            if len(sel) == 1 and not sel[0].is_dir and sel[0].size >= 0 and uri != ns.NETWORK:
+                 text = 'Type: %s Size: %s' % (sel[0].tname, ns.fmt_bytes(sel[0].size))
+             elif len(sel) == 1 and sel[0].kind == 'drive':
+                 it = sel[0]
+@@ -973,13 +974,13 @@
+             else:
+                 text = '%d object(s) selected' % len(sel)
+             size = sum(it.size for it in sel if not it.is_dir and it.size > 0)
+-            stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) else ''
++            stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) and uri != ns.NETWORK else ''
+         else:
+             text = '%d object(s)' % len(items)
+-            if self.model.hidden_count and not self.app.show_hidden:
++            if self.model.hidden_count and not self.app.show_hidden and uri != ns.ADMIN_URI:
+                 text += ' (plus %d hidden)' % self.model.hidden_count
+             p = ns.path_of(uri) if uri.startswith('file:') else None
+-            if p and uri != ns.CONTROLPANEL:
++            if p and uri not in (ns.CONTROLPANEL, ns.ADMIN_URI):
+                 try:
+                     st = os.statvfs(p)
+                     text += ' (Disk free space: %s)' % ns.fmt_bytes(st.f_bavail * st.f_frsize)
+@@ -1021,13 +1022,14 @@
+             if it.kind == 'drive':
+                 B.append(('text', it.tname))
+                 B += self._capacity_blocks(it.extra.get('total'), it.extra.get('free'))
+-            elif it.kind == 'launcher' and uri == ns.CONTROLPANEL:
++            elif it.kind == 'launcher' and uri in (ns.CONTROLPANEL, ns.NETWORK):
+                 B.append(('gap', 2))
+                 B.append(('text', it.extra.get('comment', '')))
+             elif it.kind == 'special':
+                 B.append(('text', 'System Folder'))
+                 info = {ns.MYCOMPUTER: 'Displays the files and folders on your computer',
+                         ns.NETWORK: 'Displays computers and files on your network',
++                        ns.ENTIRENET: 'Displays all computers and resources on your network',
+                         ns.CONTROLPANEL: 'Use the settings in Control Panel to personalize your computer.'}.get(it.uri)
+                 if it.uri.startswith('trash:'):
+                     info = 'Contains files and folders that you have deleted.'
+@@ -1197,6 +1199,9 @@
+             if it.kind == 'drive' and it.gfile is None:
+                 self._mount_and_open(it)
+                 return
++            if it.tname == 'Network Drive' and it.extra.get('obj') is None:      # mapped, but not connected now
++                self.app.run_cmd(['ment2k-cpl2', 'netdrives', it.extra['letter']])
++                return
+             if single and not (self.app.opt_browse_new_window and not self.folders_on):
+                 self.navigate(loc)
+             else:
+@@ -1288,7 +1293,7 @@
+         sel = self._targets()
+         if not sel or not self._can_modify(sel):
+             return
+-        if self.uri.startswith('trash:'):
++        if self.uri.startswith('trash:') or fileops.bin_setting('nuke', False):
+             permanent = True
+         sel = self.ops.confirm_delete(self, sel, permanent)
+         if not sel:
+@@ -1335,7 +1340,7 @@
+                 self.app.launch_ncpa()
+                 return
+             if it.uri.startswith('trash:'):
+-                msgbox(self, 'Recycle Bin Properties', 'Recycle Bin uses up to 10% of each drive.', 'user-trash', (OK,))
++                self.app.run_cmd(['/usr/local/lib/ment2k/deskmenu/deskmenu-helper', 'recycleprops'])
+                 return
+         if it.kind == 'launcher' and self.uri == ns.CONTROLPANEL:
+             self.app.launch_desktop(it.path, self)
+@@ -1505,16 +1510,21 @@
+             self._sep(m)
+             self._mi(m, 'S_haring...', None, sensitive=False)
+             obj = item.extra.get('obj')
+-            if obj is not None and hasattr(obj, 'can_eject') and obj.can_eject():
++            if item.tname == 'Network Drive':
++                self._mi(m, 'Dis_connect', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive', item.extra['letter']]))
++            elif obj is not None and hasattr(obj, 'can_eject') and obj.can_eject():
+                 self._sep(m)
+                 self._mi(m, 'E_ject', lambda: self._eject(obj))
+-            self._sep(m)
+-            self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['diskmgmt']))      # Disk Management formats drives
++            if item.tname not in ('Network Drive', 'Compact Disc'):
++                self._sep(m)
++                self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['ment2k-cpl2', 'format', item.extra['letter']] +
++                                                                   (['/dev/' + ns._dev(obj)] if obj is not None and ns._dev(obj) else [])))
+             self._sep(m)
+             self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
+                                                                     Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link')
+                      if item.gfile else None)
+             self._mi(m, 'Rena_me', None, sensitive=False)
++            self._sep(m)
+             self._mi(m, 'P_roperties', lambda: self.properties([item]))
+         elif item.kind == 'special':
+             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
+@@ -1526,11 +1536,13 @@
+                          if GLib.find_program_in_path('ment2k-compmgmt') else None)
+                 self._sep(m)
+                 self._mi(m, '_Map Network Drive...', self._map_drive)
++                self._mi(m, 'Disconnect _Network Drive...', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive']))
+             elif item.uri.startswith('trash:'):
+                 self._sep(m)
+                 self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
+             self._sep(m)
+             self._mi(m, 'Create _Shortcut', None, sensitive=False)
++            self._sep(m)
+             self._mi(m, 'P_roperties', lambda: self.properties([item]))
+         elif item.kind == 'launcher' and self.uri == ns.CONTROLPANEL:
+             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
+@@ -1674,33 +1686,8 @@
+         self._history_menu(self.tb['history'], None, self.back, -1)
+ 
+     def _map_drive(self):
+-        if GLib.find_program_in_path('gigolo'):
+-            self.app.run_cmd(['gigolo'])
+-        else:
+-            dlg = Gtk.Dialog(title='Map Network Drive', transient_for=self, modal=True)
+-            box = dlg.get_content_area()
+-            box.set_margin_start(12); box.set_margin_end(12); box.set_margin_top(12)
+-            box.pack_start(Gtk.Label(label='Folder:  (for example \\\\server\\share)', xalign=0), False, False, 4)
+-            e = Gtk.Entry()
+-            box.pack_start(e, False, False, 4)
+-            dlg.add_button('Finish', 1).set_size_request(75, 23)
+-            dlg.add_button('Cancel', 0).set_size_request(75, 23)
+-            dlg.show_all()
+-            r = dlg.run()
+-            t = e.get_text().strip()
+-            dlg.destroy()
+-            if r == 1 and t:
+-                u = 'smb:' + t.replace('\\', '/') if t.startswith('\\\\') else t
+-                f = Gio.File.new_for_uri(u)
+-                op = Gtk.MountOperation.new(self)
+-
+-                def done(src, res):
+-                    try:
+-                        src.mount_enclosing_volume_finish(res)
+-                    except GLib.Error:
+-                        pass
+-                    self.navigate(u)
+-                f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, None, done)
++        p = ns.path_of(self.uri) if self.uri else None
++        self.app.run_cmd(['ment2k-cpl2', 'mapdrive'] + ([self.uri] if p is None and (self.uri or '').startswith('smb://') else []))
+ 
+     def _folder_options(self):
+         # shell2/: the full Win2K Folder Options (General/View/File Types/Offline Files)
+@@ -1775,10 +1762,7 @@
+     def _add_favorite(self):
+         if not self._ensure_favorites():
+             return
+-        name = ns.display_name(self.uri)
+-        path = os.path.join(ns.FAVORITES, name + '.desktop')
+-        with open(path, 'w') as f:
+-            f.write('[Desktop Entry]\nType=Link\nName=%s\nURL=%s\nIcon=folder\n' % (name, self.uri))
++        self.app.run_cmd(['ment2k-cpl2', 'addfavorite', self.uri, ns.display_name(self.uri)])
+ 
+     def _open_favorite(self, p):
+         if p.endswith('.desktop'):
+@@ -2304,6 +2288,9 @@
+                         return
+                 except Exception:
+                     pass
++            if u.startswith(('smb:', 'dav:', 'davs:', 'ftp:', 'ftps:', 'sftp:', 'nfs:')):      # a network place: connect, then open
++                self.run_cmd(['ment2k-cpl2', 'openplace', u])
++                return
+             self.open_uri_external(u)
+             return
+         try:
+@@ -2517,9 +2504,10 @@
+                 files = [Gio.File.new_for_uri(_to_uri(s)) for s in a[0]]
+                 items = [Item(f.get_uri(), f.get_basename(), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                          for f in files]
+-                files = [it.gfile for it in self.ops.confirm_delete(win, items, False)]
++                gone = fileops.bin_setting('nuke', False)
++                files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+                 if files:
+-                    self.ops.trash(win, files)
++                    (self.ops.delete if gone else self.ops.trash)(win, files)
+             elif method == 'EmptyTrash':
+                 self.ops.empty_trash(win)
+             elif method == 'DisplayTrash':
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+@@ -1,7 +1,7 @@
+ # MENT2K Explorer - file operations with the Windows 2000 dialogs:
+ # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
+ # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
+-import os, threading, time, math
++import json, os, threading, time, math
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
+@@ -132,8 +132,20 @@
+     return r == OK
+ 
+ 
++def bin_setting(key, default):
++    """Recycle Bin Properties (deskmenu/ writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
++    try:
++        with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
++            return bool(json.load(f).get(key, default))
++    except (OSError, ValueError, AttributeError):
++        return default
++
++
+ class ProgressDialog(Gtk.Window):
+     """'Copying...' / 'Moving...' / 'Deleting...' with the flying papers between two folders."""
++    asking = 0                      # a question or an error of a running job is on the screen: it must not be covered
++    shown = set()
++
+     def __init__(self, parent, title, kind='copy'):
+         super().__init__(title=title)
+         if parent:
+@@ -179,7 +191,21 @@
+         self.anim.queue_draw()
+         return True
+ 
++    def show_all(self):
++        if ProgressDialog.asking:
++            GLib.timeout_add(300, self._later)
++            return
++        ProgressDialog.shown.add(self)
++        super().show_all()
++
++    def _later(self):
++        if not getattr(self, '_done', False):
++            self.show_all()
++        return False
++
+     def finish(self):
++        self._done = True
++        ProgressDialog.shown.discard(self)
+         if self._t:
+             GLib.source_remove(self._t)
+             self._t = 0
+@@ -244,8 +270,18 @@
+         box = {}
+ 
+         def run():
+-            box['r'] = fn(*args)
+-            ev.set()
++            up = list(ProgressDialog.shown)
++            ProgressDialog.asking += 1
++            for d in up:
++                d.hide()
++            try:
++                box['r'] = fn(*args)
++            finally:
++                ProgressDialog.asking -= 1
++                ev.set()
++            for d in up:
++                if d in ProgressDialog.shown:
++                    d.show()
+             return False
+         GLib.idle_add(run)
+         ev.wait()
+@@ -627,6 +663,8 @@
+                               'edit-delete', (YES, NO)) == YES
+             return msgbox(parent, 'Confirm Multiple File Delete',
+                           'Are you sure you want to delete these %d items?' % n, 'edit-delete', (YES, NO)) == YES
++        if not bin_setting('confirm', True):
++            return True
+         if n == 1:
+             it = items[0]
+             if it.is_dir:
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/model.py b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
+@@ -46,6 +46,12 @@
+     return Gio.ThemedIcon.new_from_names(list(names))
+ 
+ 
++def launcher_icon(name):
++    # not both names in one ThemedIcon: our theme's generic program icon would win over the program's own icon in hicolor
++    from gi.repository import Gtk
++    return gicon_named(name if Gtk.IconTheme.get_default().has_icon(name) else 'application-x-executable')
++
++
+ def item_from_info(parent, info, folder_uri=None):
+     name = info.get_name()
+     gf = parent.get_child(name)
+@@ -75,7 +81,7 @@
+             disp = de.get('Name', disp[:-8])
+             ic = de.get('Icon')
+             if ic:
+-                gicon = Gio.FileIcon.new(Gio.File.new_for_path(ic)) if ic.startswith('/') else gicon_named(ic, 'application-x-executable')
++                gicon = Gio.FileIcon.new(Gio.File.new_for_path(ic)) if ic.startswith('/') else launcher_icon(ic)
+             kind = 'launcher'
+             extra['comment'] = de.get('Comment', '')
+             extra['exec'] = de.get('Exec', '')
+@@ -145,6 +151,31 @@
+     return out
+ 
+ 
++def network_places():
++    """My Network Places: Add Network Place, Entire Network and the places that were added"""
++    out = []
++    add = Gio.File.new_for_path('/usr/share/ment2k/nethood/add-network-place.desktop')
++    places = Gio.File.new_for_path(ns.netdrives.PLACES)
++    try:
++        out.append(item_from_info(add.get_parent(), add.query_info(ATTRS, 0, None), ns.NETWORK))
++    except GLib.Error:
++        pass
++    out.append(Item(ns.ENTIRENET, 'Entire Network', Gio.File.new_for_uri('network:///'), is_dir=True,
++                    tname='System Folder', gicon=gicon_named('ment2k-entire-network'), kind='special'))
++    try:
++        for info in places.enumerate_children(ATTRS, 0, None):
++            if info.get_name().endswith('.desktop'):
++                out.append(item_from_info(places, info, ns.NETWORK))
++    except GLib.Error:
++        pass
++    for k, it in enumerate(out[:2]):
++        it.extra = dict(it.extra or {}, order=k)
++    for it in out:
++        if it.kind == 'launcher':
++            it.tname = 'Network Place'
++    return out
++
++
+ class FolderModel(GObject.Object):
+     """Loads one location asynchronously, in batches, and keeps it up to date with a GFileMonitor."""
+     __gsignals__ = {
+@@ -177,6 +208,14 @@
+         if uri in ns.VFOLDERS:
+             self._load_virtual(uri)
+             return
++        if uri == ns.NETWORK:                       # Win2K: a short list, the network itself is under Entire Network
++            self.items = network_places()
++            os.makedirs(ns.netdrives.PLACES, exist_ok=True)
++            self._monitor = Gio.File.new_for_path(ns.netdrives.PLACES).monitor_directory(0, None)
++            self._monitor.connect('changed', self._on_monitor)
++            self.emit('items-added', list(self.items))
++            self.emit('loading', False)
++            return
+         if uri in (ns.DESKTOP, ns.MYCOMPUTER):
+             self.items = special_items(uri)
+             if uri == ns.DESKTOP:
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+@@ -1,5 +1,5 @@
+-# MENT2K Explorer - Windows 2000 file/folder Properties dialog (General tab)
+-import os, stat, threading
++# MENT2K Explorer - Windows 2000 file/folder Properties dialog (General tab, a shortcut's Shortcut tab)
++import os, re, shlex, stat, threading
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib
+@@ -39,9 +39,278 @@
+         f.write('\n'.join(lst) + ('\n' if lst else ''))
+ 
+ 
++PROGRAMS = '/usr/share/ment2k/startmenu/programs.txt'      # shell3/: Windows name -> program, shared with Start > Run and cmd
++SYSTEM32 = '%SystemRoot%\\system32'
++# where Windows 2000 keeps the ones that are not in system32
++FOLDERS = {'explorer': '%SystemRoot%', 'regedit': '%SystemRoot%', 'hh': '%SystemRoot%',
++           'iexplore': 'C:\\Program Files\\Internet Explorer', 'msimn': 'C:\\Program Files\\Outlook Express',
++           'wordpad': 'C:\\Program Files\\Windows NT\\Accessories', 'hypertrm': 'C:\\Program Files\\Windows NT',
++           'mplayer2': 'C:\\Program Files\\Windows Media Player', 'excel': 'C:\\Program Files\\Microsoft Office\\Office',
++           'winword': 'C:\\Program Files\\Microsoft Office\\Office', 'powerpnt': 'C:\\Program Files\\Microsoft Office\\Office',
++           'discord': 'C:\\Program Files\\Discord'}
++OURS = 'ment2k'                                            # the project's old name: never on the screen
++
++
++def _programs():
++    rows = []
++    try:
++        with open(PROGRAMS, encoding='utf-8') as f:
++            for line in f:
++                col = line.rstrip('\n').split('\t')
++                if len(col) > 1 and not line.startswith('#'):
++                    rows.append((col[0], shlex.split(col[1]), col[2] if len(col) > 2 else None))
++    except (OSError, ValueError):
++        pass
++    return rows + [('iexplore', ['exo-open', '--launch', 'WebBrowser'], None),
++                   ('msimn', ['exo-open', '--launch', 'MailReader'], None), ('cmd', ['ment2k-cmd'], None),
++                   ('compmgmt.msc', ['ment2k-cpl', 'compmgmt'], None), ('eventvwr.msc', ['ment2k-cpl', 'eventvwr'], None),
++                   ('services.msc', ['ment2k-cpl', 'services'], None)]
++
++
++def _plain(word):
++    """/usr/local/bin/x and x are the same program"""
++    return os.path.basename(word) if os.path.dirname(word) in ('/bin', '/usr/bin', '/usr/local/bin') else word
++
++
++def _windows_name(argv):
++    """(name in the table, number of words it stands for) of a command, or None"""
++    best = None
++    for i, (name, words, need) in enumerate(_programs()):
++        n = len(words)
++        if argv[:1] and [_plain(argv[0])] + argv[1:n] == [_plain(words[0])] + words[1:]:
++            rank = (-n, name in ('fonts', 'printers', 'hdwwiz'), not ' '.join(words).endswith(name), i)     # those three are no .exe files
++            if best is None or rank < best[0]:
++                best = (rank, name, n)
++    return best[1:] if best else None
++
++
++def _windows_path(name):
++    """the file as Win2K's own shortcuts write it, in quotation marks when there is a space in the path"""
++    name, _, arg = name.partition(' ')
++    p = '%s\\%s' % (FOLDERS.get(name, SYSTEM32), name if '.' in name else name + '.exe')
++    return ('"%s"' % p if ' ' in p else p) + (' ' + arg if arg else '')
++
++
++def _words(text):
++    """Windows command line: only the quotation mark is special, a backslash is not"""
++    return [m.group(1) if m.group(1) is not None else m.group(2) for m in re.finditer(r'"([^"]*)"|(\S+)', text)]
++
++
++def _exec_word(w):
++    w = w.replace('%%', '%').replace('%', '%%')
++    return w if re.fullmatch(r'[\w@%+=:,./~-]+', w) else '"' + re.sub(r'(["`$\\])', r'\\\1', w) + '"'
++
++
++class Shortcut(Gtk.Box):
++    """Properties > Shortcut (shell32 dialog 1040) of a program shortcut (.desktop) or of a link to a file or folder"""
++
++    def __init__(self, dlg, it):
++        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
++        self.set_margin_start(12); self.set_margin_end(12); self.set_margin_top(12); self.set_margin_bottom(12)
++        self.path = it.path
++        self.kf = None
++        self.codes, self.real, self.head, self.place, self.name = '', [], '', None, it.name
++        top = Gtk.Box(spacing=0)
++        img = Gtk.Image.new_from_gicon(it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
++        img.set_pixel_size(32)
++        img.set_size_request(75, -1)
++        img.set_halign(Gtk.Align.START)
++        top.pack_start(img, False, False, 0)
++        top.pack_start(Gtk.Label(label=it.name, xalign=0), True, True, 0)
++        self.pack_start(top, False, False, 0)
++        self.pack_start(_sep(), False, False, 0)
++        kind, target, start, comment, self.file = '', '', '', '', None
++        if it.kind == 'launcher':
++            self.kf = GLib.KeyFile()
++            try:
++                self.kf.load_from_file(self.path, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
++            except GLib.Error:
++                self.kf = None
++            link = it.extra.get('type') == 'Link'
++            kind = 'Internet Shortcut' if link else 'Application'
++            start, comment = self._get('Path'), self._get('Comment')
++            if link:
++                target = it.extra.get('url') or ''
++            else:
++                target = self._command(self._get('Exec') or it.extra.get('exec', ''))
++        else:
++            self.file = os.path.realpath(self.path)
++            kind = 'File Folder' if os.path.isdir(self.file) else ns.type_name(
++                Gio.content_type_guess(self.file, None)[0], os.path.basename(self.file), False)
++            target = ns.fs_location(Gio.File.new_for_path(self.file).get_uri()).rstrip('\\') + '\\' + os.path.basename(self.file)
++        edit = self.kf is not None and os.access(self.path, os.W_OK)
++        place = self.place if self.place is not None else os.path.basename(os.path.dirname(self.file or ''))
++        fixed = OURS in target.lower()               # a command of ours that has no Windows name
++        if fixed:
++            target = it.name + '.exe'
++        if fixed or OURS in place.lower():
++            place = 'system32'
++        self._row('Target type:', Gtk.Label(label=kind, xalign=0))
++        self._row('Target location:', Gtk.Label(label=place, xalign=0))
++        self.target = self._entry(dlg, '_Target:', target, edit and not fixed)
++        self.pack_start(_sep(), False, False, 0)
++        opts = Gtk.Box(spacing=12)                       # both are grey for an ordinary program in Win2K too
++        for text in ('Run in separate _memory space', 'Run as different _user'):
++            c = Gtk.CheckButton.new_with_mnemonic(text)
++            c.set_sensitive(False)
++            opts.pack_start(c, True, True, 0)
++        self.pack_start(opts, False, False, 0)
++        self.pack_start(_sep(), False, False, 0)
++        self.start = self._entry(dlg, '_Start in:', start, edit and it.extra.get('type') != 'Link')
++        self._entry(dlg, 'Shortcut _key:', 'None', False)
++        run = Gtk.ComboBoxText()
++        run.append_text('Normal window')
++        run.set_active(0)
++        run.set_sensitive(False)
++        self._row('_Run:', run)
++        self.comment = self._entry(dlg, 'C_omment:', comment, edit)
++        bb = Gtk.Box(spacing=6)
++        find = Gtk.Button(label='_Find Target...', use_underline=True)
++        find.set_sensitive(self._can_find())
++        find.connect('clicked', lambda *a: Gio.Subprocess.new(['ment2k-explorer', '--select', self.file], 0))
++        icon = Gtk.Button(label='_Change Icon...', use_underline=True)
++        icon.set_sensitive(False)
++        for b in (icon, find):
++            b.set_size_request(90, 23)
++            bb.pack_end(b, False, False, 0)
++        self.pack_start(bb, False, False, 0)
++        self.orig = self._values()
++
++    def _command(self, text):
++        """an Exec= line as Windows shows it: our programs by their Windows name, field codes left out"""
++        try:
++            argv = shlex.split(text)
++        except ValueError:
++            argv = text.split()
++        self.codes = ' '.join(w for w in argv if len(w) == 2 and w[0] == '%' and w[1] != '%')
++        argv = [w for w in argv if not (len(w) == 2 and w[0] == '%' and w[1] != '%')]
++        if not argv:
++            return ''
++        self.file = argv[0] if argv[0].startswith('/') else GLib.find_program_in_path(argv[0])
++        found = _windows_name(argv)
++        n = found[1] if found else 1
++        self.real = argv[:n]
++        if found:
++            self.head = _windows_path(found[0])
++            folder = _words(self.head)[0].rsplit('\\', 2)[-2]
++            self.place = 'WINNT' if folder == '%SystemRoot%' else folder
++        else:
++            self.head = '"%s"' % argv[0] if ' ' in argv[0] else argv[0]
++        return ' '.join([self.head] + ['"%s"' % w if ' ' in w or not w else w for w in argv[n:]])
++
++    def _real_command(self, text):
++        """the other way round: the words to run, or None when there is no such program"""
++        words = _words(text)
++        head = _words(self.head)
++        if [w.lower() for w in words[:len(head)]] == [w.lower() for w in head]:
++            return self.real + words[len(head):]
++        name = re.sub(r'\.exe$', '', re.split(r'[\\/]', words[0])[-1].lower()) if words else ''
++        for full, n in ((name + ' ' + words[1].lower(), 2) if len(words) > 1 else ('', 1), (name, 1)):
++            for row, real, need in _programs():
++                if full and row == full and (need is None or os.path.exists(need)) and GLib.find_program_in_path(real[0]):
++                    return real + words[n:]
++        if words and GLib.find_program_in_path(words[0]):
++            return words
++        p = ns.path_of(ns.parse_address(words[0]) or ns.MYCOMPUTER) if words and re.match(r'(?i)[a-z]:\\', words[0]) else None
++        if p and os.path.exists(p):
++            return ([p] if os.path.isfile(p) and os.access(p, os.X_OK) else ['exo-open', p]) + words[1:]
++        return None
++
++    def _can_find(self):
++        """Find Target shows the folder of the program; not one where our programs lie under their file names"""
++        if self.place is not None or not self.file or not os.path.exists(self.file) or OURS in self.file:
++            return False
++        try:
++            return not any(OURS in n for n in os.listdir(os.path.dirname(self.file)))
++        except OSError:
++            return False
++
++    def _get(self, key):
++        try:
++            return self.kf.get_locale_string('Desktop Entry', key, None) or ''
++        except (GLib.Error, AttributeError):
++            return ''
++
++    def _row(self, key, widget):
++        b = Gtk.Box(spacing=0)
++        l = Gtk.Label(label=key, xalign=0, use_underline=True)
++        l.set_size_request(88, -1)
++        l.set_mnemonic_widget(widget if not isinstance(widget, Gtk.Label) else None)
++        if isinstance(widget, Gtk.Label):
++            widget.set_ellipsize(3)
++        b.pack_start(l, False, False, 0)
++        b.pack_start(widget, True, True, 0)
++        b.set_margin_bottom(7)
++        self.pack_start(b, False, False, 0)
++        return widget
++
++    def _entry(self, dlg, key, text, edit):
++        e = Gtk.Entry()
++        e.set_text(text)
++        e.set_width_chars(20)
++        e.set_activates_default(True)
++        e.set_sensitive(edit)
++        e.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
++        return self._row(key, e)
++
++    def _values(self):
++        return self.target.get_text().strip(), self.start.get_text().strip(), self.comment.get_text()
++
++    def apply(self):
++        """True when there is nothing (more) to save"""
++        new = self._values()
++        if self.kf is None or new == self.orig:
++            return True
++        if new[0] != self.orig[0]:                           # an unchanged Target leaves the command alone
++            link = self.kf.get_string('Desktop Entry', 'Type') == 'Link'
++            real = [new[0]] if link and new[0] else None if link else self._real_command(new[0])
++            if not real:
++                from fileops import msgbox
++                msgbox(self.get_toplevel(), self.name, "The name '%s' specified in the Target box is not valid. Make sure the path "
++                       "and filename are correct." % (new[0] if link else (_words(new[0]) or [''])[0]), 'dialog-error')
++                self.target.grab_focus()
++                return False
++            self.kf.set_string('Desktop Entry', 'URL' if link else 'Exec',
++                               new[0] if link else ' '.join([_exec_word(w) for w in real] + ([self.codes] if self.codes else [])))
++        for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2])):
++            if a != b:
++                for k in list(self.kf.get_keys('Desktop Entry')[0]):       # its translations would still show the old text
++                    if k == key or k.startswith(key + '['):
++                        self.kf.remove_key('Desktop Entry', k)
++                if a:
++                    self.kf.set_string('Desktop Entry', key, a)
++        trusted = _trusted(self.path)
++        try:
++            self.kf.save_to_file(self.path)
++        except GLib.Error as e:
++            from fileops import msgbox
++            msgbox(self.get_toplevel(), 'Shortcut', 'Unable to save changes to this shortcut.\n\n%s' % e.message, 'dialog-error')
++            return False
++        if trusted:
++            _trusted(self.path, True)
++        self.orig = new
++        return True
++
++
++def _trusted(path, mark=False):
++    """the desktop starts a shortcut without asking when this checksum is right (see ment2k-trust-launchers)"""
++    import hashlib
++    f = Gio.File.new_for_path(path)
++    try:
++        with open(path, 'rb') as fh:
++            h = hashlib.sha256(fh.read()).hexdigest()
++        if mark:
++            f.set_attribute_string('metadata::xfce-exe-checksum', h, 0, None)
++            return True
++        return f.query_info('metadata::xfce-exe-checksum', 0, None).get_attribute_string('metadata::xfce-exe-checksum') == h
++    except (OSError, GLib.Error):
++        return False
++
++
+ class PropertiesDialog(Gtk.Dialog):
+     def __init__(self, parent, items, folder_uri=None):
+         self.items = items
++        self.shortcut = None
+         it = items[0]
+         title = ('%s Properties' % it.name) if len(items) == 1 else '%s, ... Properties' % it.name
+         super().__init__(title=title, transient_for=parent)
+@@ -66,6 +335,7 @@
+         aa.set_spacing(6)
+         aa.set_margin_end(6); aa.set_margin_bottom(6); aa.set_margin_top(6)
+         self.set_response_sensitive(Gtk.ResponseType.APPLY, False)
++        self.set_default_response(Gtk.ResponseType.OK)
+         self.connect('response', self._response)
+ 
+         # icon + name
+@@ -77,6 +347,7 @@
+         top.pack_start(img, False, False, 0)
+         self.name_e = Gtk.Entry()
+         self.name_e.set_text(it.name if len(items) == 1 else '')
++        self.name_e.set_activates_default(True)          # Enter is OK
+         self.name_e.set_sensitive(len(items) == 1 and it.kind in ('file', 'launcher'))
+         self.name_e.connect('changed', lambda *a: self.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+         top.pack_start(self.name_e, True, True, 0)
+@@ -116,6 +387,7 @@
+             ct = it.info.get_content_type() if it.info else None
+             rows = [('Type of file:', it.tname)]
+             self._row_list(page, rows)
++            self.shortcut = Shortcut(self, it) if len(items) == 1 and (it.kind == 'launcher' or it.link) and path else None
+             app = Gio.AppInfo.get_default_for_type(ct, False) if ct else None
+             ow = Gtk.Box(spacing=6)
+             self.opens_i = None
+@@ -130,7 +402,8 @@
+             chg.set_size_request(75, 23)
+             chg.connect('clicked', lambda *a: self._change_app(ct))
+             ow.pack_start(chg, False, False, 0)
+-            self._row_widget(page, 'Opens with:', ow)
++            if self.shortcut is None:
++                self._row_widget(page, 'Opens with:', ow)
+             page.pack_start(_sep(), False, False, 0)
+             size = st.st_size if st else max(0, it.size)
+             disk = st.st_blocks * 512 if st else size
+@@ -166,7 +439,12 @@
+         adv.set_sensitive(False)
+         ab.pack_end(adv, False, False, 0)
+         self._row_widget(page, 'Attributes:', ab)
++        if self.shortcut is not None:            # Win2K opens a shortcut's Properties on this tab
++            nb.append_page(self.shortcut, Gtk.Label(label='Shortcut'))
+         self.show_all()
++        if self.shortcut is not None:
++            nb.set_current_page(1)
++            self.shortcut.target.grab_focus()
+ 
+     def _ctime(self, it):
+         try:
+@@ -248,6 +526,8 @@
+     def _apply(self):
+         it = self.items[0]
+         path = it.path
++        if self.shortcut is not None and not self.shortcut.apply():
++            return False
+         if path and len(self.items) == 1:
+             ro, hid = self.ro.get_active(), self.hid.get_active()
+             try:
+@@ -268,6 +548,8 @@
+ 
+     def _response(self, d, r):
+         if r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
+-            self._apply()
++            if self._apply() is False:          # the box stays open, as in Win2K
++                self.stop_emission_by_name('response')
++                return
+         if r != Gtk.ResponseType.APPLY:
+             self.destroy()
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+@@ -5,15 +5,18 @@
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gio, GLib
++import netdrives
+ 
+ DESKTOP = 'shell:desktop'
+ MYCOMPUTER = 'shell:mycomputer'
+ CONTROLPANEL = 'shell:controlpanel'
+ NETWORK = 'shell:network'
++ENTIRENET = 'shell:entirenetwork'      # My Network Places > Entire Network: what the network answers
+ TRASH = 'trash:///'
+ MENT2K_SHARE = os.environ.get('MENT2K_SHARE', '/usr/share/ment2k')   # override for tests only
+ CPL_DIR = os.path.join(MENT2K_SHARE, 'Control Panel')
+ ADMIN_DIR = os.path.join(MENT2K_SHARE, 'Administrative Tools')
++ADMIN_URI = Gio.File.new_for_path(ADMIN_DIR).get_uri()
+ 
+ USER = os.environ.get('USER') or pwd.getpwuid(os.getuid()).pw_name
+ HOME = os.path.realpath(os.path.expanduser('~'))
+@@ -271,6 +274,7 @@
+         used = {'C'}
+         seen_roots = {'/'}
+         items = []
++        online = []
+         for m in self.monitor.get_mounts():
+             if m.is_shadowed():
+                 continue
+@@ -278,9 +282,19 @@
+             p = root.get_path()
+             if p in seen_roots:
+                 continue
+-            if p and (p.startswith('/boot') or p.startswith('/snap') or p.startswith('/run/user')):
++            if p and (p.startswith('/boot') or p.startswith('/snap')):
++                continue
++            if not root.get_uri().startswith('file:'):       # a network location: a drive only when it was mapped to a letter
++                online.append((netdrives.norm(root.get_uri()) + '/', m))
+                 continue
+             items.append(m)
++        for d in netdrives.load()['drives']:
++            if d['letter'] in used:
++                continue
++            used.add(d['letter'])
++            m = next((m for base, m in online if (netdrives.norm(d['uri']) + '/').startswith(base)), None)
++            out.append((d['letter'], netdrives.label(d['uri'], d['letter']), Gio.File.new_for_uri(d['uri']),
++                        'ment2k-network-drive' if m else 'ment2k-network-drive-off', 'Network Drive', m))
+         vols = [v for v in self.monitor.get_volumes() if v.get_mount() is None]
+         free = (c for c in 'DEFGHIJKLMNOPQRSTUVWXYZ')
+         for m in items:
+@@ -339,7 +353,7 @@
+ 
+ 
+ def norm_uri(uri):
+-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK) or uri in VFOLDERS:
++    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET) or uri in VFOLDERS:
+         return uri
+     if uri.startswith('trash:'):
+         return uri if uri != 'trash:' and uri != 'trash://' else TRASH
+@@ -366,7 +380,7 @@
+         return Gio.File.new_for_path(DESKDIR)
+     if uri == CONTROLPANEL:
+         return Gio.File.new_for_path(CPL_DIR)
+-    if uri == NETWORK:
++    if uri in (NETWORK, ENTIRENET):
+         return Gio.File.new_for_uri('network:///')
+     if uri == MYCOMPUTER or uri in VFOLDERS:
+         return None
+@@ -378,7 +392,7 @@
+ 
+ 
+ def path_of(uri):
+-    if uri in (MYCOMPUTER, NETWORK) or uri in VFOLDERS or uri.startswith('trash:'):
++    if uri in (MYCOMPUTER, NETWORK, ENTIRENET) or uri in VFOLDERS or uri.startswith('trash:'):
+         return None
+     f = gfile_for(uri)
+     return f.get_path() if f else None
+@@ -394,6 +408,8 @@
+         return 'Control Panel'
+     if uri == NETWORK:
+         return 'My Network Places'
++    if uri == ENTIRENET:
++        return 'Entire Network'
+     if uri in VFOLDERS:
+         return VFOLDERS[uri]['title']
+     if uri.startswith('trash:'):
+@@ -414,6 +430,9 @@
+         if root != '/' and p == root:
+             return dname
+         return os.path.basename(p)
++    d = netdrives.for_uri(uri)
++    if d:
++        return netdrives.label(d['uri'], d['letter'])
+     f = Gio.File.new_for_uri(uri)
+     try:
+         info = f.query_info('standard::display-name', 0, None)
+@@ -424,12 +443,23 @@
+ 
+ def win_path(uri, full=False):
+     """Address bar text (full=True: always the C:\\... path, as Properties > Location shows)."""
+-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK) or uri in VFOLDERS or \
++    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET) or uri in VFOLDERS or \
+             uri.rstrip('/') in ('trash:', 'trash://'):
+         return display_name(uri)
++    if not uri.startswith('file:'):
++        for d in netdrives.load()['drives']:           # Z:\folder on a mapped drive, else \\server\share\folder
++            base = netdrives.norm(d['uri'])
++            if (netdrives.norm(uri) + '/').startswith(base + '/'):
++                rest = netdrives.unc(uri)[len(netdrives.unc(d['uri'])):] if uri.startswith('smb:') else \
++                    GLib.uri_unescape_string(re.sub(r'^([a-z]+://)[^/@]*@', r'\1', uri), None)[len(base):]
++                return '%s:\\%s' % (d['letter'], rest.replace('/', '\\').strip('\\'))
++        if uri.startswith('smb://') and len(uri) > 6:
++            return netdrives.unc(uri)
+     p = path_of(uri)
+     if not p:
+         return uri
++    if p == ADMIN_DIR and not full:
++        return display_name(uri)
+     if p == DOCS and not full:
+         # My Documents is a desktop junction: Win2K's Address bar shows its name, not the path
+         return 'My Documents'
+@@ -460,8 +490,9 @@
+         return None
+     low = t.lower()
+     names = {'desktop': DESKTOP, 'my computer': MYCOMPUTER, 'control panel': CONTROLPANEL,
+-             'my network places': NETWORK, 'recycle bin': TRASH, 'my documents': Gio.File.new_for_path(DOCS).get_uri(),
+-             'my pictures': Gio.File.new_for_path(PICS).get_uri()}
++             'my network places': NETWORK, 'entire network': ENTIRENET, 'recycle bin': TRASH, 'my documents': Gio.File.new_for_path(DOCS).get_uri(),
++             'my pictures': Gio.File.new_for_path(PICS).get_uri(),
++             'administrative tools': Gio.File.new_for_path(ADMIN_DIR).get_uri()}
+     if low in names:
+         return names[low]
+     # "My Documents\Letters", "Desktop\notes.txt": a shell folder name followed by a relative path
+@@ -542,14 +573,14 @@
+ def from_win(text):
+     """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
+     u = parse_address(text)
+-    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK) and u not in VFOLDERS and not u.startswith('trash:') else None
++    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET) and u not in VFOLDERS and not u.startswith('trash:') else None
+ 
+ 
+ def parent_of(uri):
+     if uri == DESKTOP:
+         return None
+-    if uri in (MYCOMPUTER, NETWORK, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
+-        return DESKTOP
++    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
++        return DESKTOP if uri != ENTIRENET else NETWORK
+     if uri == CONTROLPANEL:
+         return MYCOMPUTER
+     if uri in VFOLDERS:
+@@ -585,6 +616,8 @@
+         return 'preferences-system'
+     if uri == NETWORK:
+         return 'network-workgroup'
++    if uri == ENTIRENET:
++        return 'ment2k-entire-network'
+     if uri in VFOLDERS:
+         return VFOLDERS[uri].get('icon') or 'folder'
+     if uri.rstrip('/') in ('trash:', 'trash://'):
+@@ -813,6 +846,11 @@
+     """Properties 'Location:' - the real parent folder as a Windows path."""
+     gf = gfile_for(norm_uri(uri)) if uri else None
+     par = gf.get_parent() if gf is not None and gf.get_path() else None
++    if par is not None:                       # folders of ours that stand for one of Windows'
++        for real, win in ((ADMIN_DIR, 'C:\\Documents and Settings\\All Users\\Start Menu\\Programs\\Administrative Tools'),
++                          (os.path.join(MENT2K_SHARE, 'nethood'), PROFILE + '\\NetHood'), (netdrives.PLACES, PROFILE + '\\NetHood')):
++            if par.get_path() == real:
++                return win
+     if par is None:
+         return win_path(parent_of(norm_uri(uri)) or '') if uri else ''
+     return win_path(par.get_uri(), full=True)
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/views.py b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+@@ -77,7 +77,8 @@
+             v = (it.extra.get('sort') or {}).get(key, it.extra.get(key[2:]) or '')
+             return (it.extra.get('order', 0), v.casefold() if isinstance(v, str) else v, it.sortname)
+         return k
+-    return lambda it: ((0, (it.extra or {}).get('order', 0)) if it.kind in ('special', 'drive', 'virtual') else (1, 0),
++    return lambda it: ((0, (it.extra or {}).get('order', 0)) if it.kind in ('special', 'drive', 'virtual') or
++                       'order' in (it.extra or {}) else (1, 0),
+                        not it.is_dir, it.sortname)
+ 
+ 
+@@ -523,7 +524,7 @@
+             size = 32 if self.mode == LARGE else 16
+             surf = D.icon_surface(item_icon(it, size, scale, self.queue_draw), size, scale)
+             D.paint_icon(cr, surf, ix, iy, isel, ghost, size)
+-            if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL,) and \
++            if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL, ns.NETWORK) and \
+                     it.extra.get('type') == 'Link':
+                 D.overlay_link(cr, ix, iy, size, scale)
+         if self._editing is not None and self._editing[0] == i:
+@@ -1147,10 +1148,10 @@
+         if u == ns.CONTROLPANEL:
+             node.children = [TreeNode(c, ns.display_name(c), ns.location_icon(c), d, node, False) for c in ns.cpl_folders()]
+             return
+-        if u == ns.TRASH or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
++        if u in (ns.TRASH, ns.ENTIRENET) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
+             return
+         if u == ns.NETWORK:
+-            node.children.append(TreeNode('network:///', 'Entire Network', 'network-workgroup', d, node))
++            node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
+             return
+         gf = Gio.File.new_for_uri(u)
+         try:

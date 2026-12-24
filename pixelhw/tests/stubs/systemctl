@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "$(basename "$0") $*" >> "${FAKE_LOG:-/dev/null}"
+case "$(basename "$0") $1" in "systemctl is-active"|"systemctl is-enabled") exit 1;; esac
+exit 0

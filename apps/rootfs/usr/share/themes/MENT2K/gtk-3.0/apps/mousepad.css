@@ -1,0 +1,53 @@
+/************************************************************
+ * Mousepad as Windows 2000 Notepad (MENT2K)                *
+ * Notepad = one EDIT control filling the client area:      *
+ * 2px sunken client edge, white, both scroll bars inside.  *
+ ************************************************************/
+
+/* the (hidden-tab) notebook adds nothing around the document */
+window.mousepad notebook,
+window.mousepad notebook > stack {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-image: none;
+  box-shadow: none;
+  background-color: @bg_color; }
+
+/* MousepadDocument is the GtkScrolledWindow: replace the theme's grooved,
+   3px-inset "notebook stack scrolledwindow" frame with the sunken client edge */
+window.mousepad notebook stack scrolledwindow,
+window.mousepad notebook stack scrolledwindow.frame {
+  margin: 0;
+  padding: 0;
+  border: 2px solid @border_dark;
+  border-image: url("../assets/entry.png");
+  border-image-slice: 2 2 2 2;
+  border-image-width: 2px;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #ffffff; }
+
+/* white edit area even before the style scheme is applied */
+window.mousepad textview,
+window.mousepad textview text {
+  background-color: #ffffff;
+  color: #000000; }
+window.mousepad textview text selection,
+window.mousepad textview text selection:focus {
+  background-color: #0a246a;
+  color: #ffffff; }
+
+/* classic scroll bars: never overlay/auto-hide, square grey corner where they meet */
+window.mousepad scrolledwindow scrollbar {
+  -GtkScrollbar-has-backward-stepper: true;
+  -GtkScrollbar-has-forward-stepper: true; }
+window.mousepad scrolledwindow junction {
+  background-color: @bg_color;
+  border: none;
+  background-image: none; }
+
+/* no gutter / margin decorations (Notepad has none) */
+window.mousepad textview border.left,
+window.mousepad textview border.right {
+  background-color: #ffffff; }

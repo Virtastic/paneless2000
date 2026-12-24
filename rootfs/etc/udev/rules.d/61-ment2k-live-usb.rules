@@ -1,0 +1,10 @@
+# The try-out session ignores every disk (udisks2-inhibit.service, so that Setup has them for itself), also a USB stick
+# with somebody's files. Removable USB disks are let through again; built-in disks and the stick this system was started
+# from stay out of reach. Does nothing on an installed system, where nothing sets UDISKS_IGNORE before this file.
+SUBSYSTEM!="block", GOTO="ment2k_live_usb_end"
+ENV{UDISKS_IGNORE}!="1", GOTO="ment2k_live_usb_end"
+ENV{DEVTYPE}=="disk", ENV{ID_FS_TYPE}=="iso9660", ENV{MENT2K_START_STICK}="1"
+ENV{DEVTYPE}=="partition", IMPORT{parent}="MENT2K_START_STICK"
+ENV{MENT2K_START_STICK}=="1", GOTO="ment2k_live_usb_end"
+ENV{ID_BUS}=="usb", ATTRS{removable}=="1", ENV{UDISKS_IGNORE}="0"
+LABEL="ment2k_live_usb_end"

@@ -1,0 +1,79 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py
+@@ -166,6 +166,8 @@
+             return
+         (self.tab, self.stock, self.waste, self.waste_fan, self.found, self.passes, self.score) = self.undo_state
+         self.undo_state = None
++        if self.scoring == "vegas":
++            self.vegas_bank = self.score            # else the taken-back $5 would stay in the kept score
+         self.update_undo()
+         self.da.queue_draw()
+         self.sb.queue_draw()
+@@ -585,6 +587,8 @@
+             GLib.source_remove(self.timer_id)
+             self.timer_id = None
+         self.started = False
++        self.undo_state = None                      # a finished game cannot be taken back and won again
++        self.update_undo()
+         if self.scoring == "standard" and self.timed and self.seconds >= 30:
+             self.bonus = 700000 // self.seconds
+             self.add(self.bonus)
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py
+@@ -53,6 +53,7 @@
+         # "Cards Left" sits in the menu bar in black text, like freecell.exe
+         install_css(b"#cards-left, #cards-left label, #cards-left:disabled label { color: #000000; }")
+         self.win.set_default_size(632, 460)
++        self.win.connect("delete-event", lambda *_: not self.resign())
+         self.win.connect("destroy", self.quit)
+         self.win.connect("key-press-event", self.on_key)
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+@@ -63,7 +64,7 @@
+             ("_Game", [("_New Game", "F2", self.new_random), ("_Select Game", "F3", self.select_game),
+                        ("_Restart Game", None, self.restart), "-",
+                        ("S_tatistics...", "F4", self.statistics), ("_Options...", "F5", self.options), "-",
+-                       ("_Undo", "F10", self.undo), "-", ("E_xit", None, self.win.destroy)]),
++                       ("_Undo", "F10", self.undo), "-", ("E_xit", None, lambda: self.resign() and self.win.destroy())]),
+             ("_Help", [("_Contents", "F1", lambda: help_topics(self.win, "freecell")),
+                        ("_Search for Help on...", None, lambda: help_topics(self.win, "freecell", "FreeCell")),
+                        ("_How to Use Help", None, lambda: help_topics(self.win, "start")), "-",
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
+@@ -9,6 +9,7 @@
+ 
+ from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, load_ini, save_ini,
+                      app_window, message)
++from .filetools import remember_place, restore_place
+ from .res import surface, blit, dialog
+ 
+ ICON = "gnome-mines"   # Win2K theme maps org.gnome.Mines / gnome-mines / sgt-mines to winmine.exe 100
+@@ -145,7 +146,7 @@
+                        ("check", "Co_lor", None, self.set_color, self.color),
+                        ("check", "_Sound", None, self.set_sound, self.sound), "-",
+                        ("Best _Times...", None, self.best_times), "-",
+-                       ("E_xit", None, self.win.destroy)]),
++                       ("E_xit", None, lambda: (remember_place(self.win, s), self.win.destroy()))]),
+             ("_Help", [("_Contents", "F1", lambda: help_topics(self.win, "winmine")),
+                        ("_Search for Help on...", None, lambda: help_topics(self.win, "winmine", "Minesweeper")),
+                        ("Using _Help", None, lambda: help_topics(self.win, "start")), "-",
+@@ -166,7 +167,9 @@
+         box.pack_start(self.da, True, True, 0)
+         self.timer_id = None
+         self.new_game()
++        restore_place(self.win, s, self.W, self.H)              # winmine.exe keeps Xpos and Ypos
+         self.win.show_all()
++        self.win.connect("delete-event", lambda *_: remember_place(self.win, s))
+ 
+     # ------------------------------------------------------------ geometry
+     @property
+@@ -620,8 +623,8 @@
+                     return max(lo, min(hi, int(e.get_text())))
+                 except ValueError:
+                     return dflt
+-            rows = num(ents[0], 9, 24, self.rows)
+-            cols = num(ents[1], 9, 30, self.cols)
++            rows = num(ents[0], 8, 24, self.rows)
++            cols = num(ents[1], 8, 30, self.cols)
+             mines = num(ents[2], 10, (rows - 1) * (cols - 1), self.nmines)
+             self.rows, self.cols, self.nmines = rows, cols, mines
+             self.level = 3

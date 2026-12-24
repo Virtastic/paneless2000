@@ -1,0 +1,53 @@
+Description: Windows 2000 tooltips for Quick Launch, Show Desktop and the Start button: one plain line
+Author: MENT2K
+Forwarded: not-needed
+
+diff --git a/plugins/launcher/launcher.c b/plugins/launcher/launcher.c
+index 92cde7c..2a1055a 100644
+--- a/plugins/launcher/launcher.c
++++ b/plugins/launcher/launcher.c
+@@ -2021,6 +2021,9 @@ launcher_plugin_button_query_tooltip (GtkWidget *widget,
+                                       GtkTooltip *tooltip,
+                                       LauncherPlugin *plugin)
+ {
++  GarconMenuItem *item;
++  const gchar *text;
++
+   panel_return_val_if_fail (LAUNCHER_IS_PLUGIN (plugin), FALSE);
+   panel_return_val_if_fail (!plugin->disable_tooltips, FALSE);
+ 
+@@ -2030,7 +2033,17 @@ launcher_plugin_button_query_tooltip (GtkWidget *widget,
+       || plugin->items->data == NULL)
+     return FALSE;
+ 
+-  return launcher_plugin_item_query_tooltip (widget, x, y, keyboard_mode, tooltip, plugin->items->data);
++  /* MENT2K: Windows 2000 shows one plain line without a picture: the name of a Quick Launch shortcut, and
++   * "Click here to begin" (the comment) for the Start button, the only launcher with a label */
++  item = plugin->items->data;
++  text = plugin->show_label ? garcon_menu_item_get_comment (item) : NULL;
++  if (xfce_str_is_empty (text))
++    text = garcon_menu_item_get_name (item);
++  if (xfce_str_is_empty (text))
++    return FALSE;
++  gtk_tooltip_set_text (tooltip, text);
++
++  return TRUE;
+ }
+ 
+ 
+diff --git a/plugins/showdesktop/showdesktop.c b/plugins/showdesktop/showdesktop.c
+index 8c9469f..23d0c6e 100644
+--- a/plugins/showdesktop/showdesktop.c
++++ b/plugins/showdesktop/showdesktop.c
+@@ -316,10 +316,7 @@ show_desktop_plugin_toggled (GtkToggleButton *button,
+   if (active != xfw_screen_get_show_desktop (plugin->xfw_screen))
+     xfw_screen_set_show_desktop (plugin->xfw_screen, active);
+ 
+-  if (active)
+-    text = _("Restore the minimized windows");
+-  else
+-    text = _("Minimize all open windows and show the desktop");
++  text = "Show Desktop"; /* MENT2K: Windows 2000 names the shortcut, nothing more */
+ 
+   gtk_widget_set_tooltip_text (GTK_WIDGET (button), text);
+   panel_utils_set_atk_info (GTK_WIDGET (button), _("Show Desktop"), text);

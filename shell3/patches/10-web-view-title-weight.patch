@@ -1,0 +1,58 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
+@@ -275,6 +275,34 @@
+     cr.restore()
+ 
+ 
++TITLE_SX, TITLE_LINE = .9, 21
++
++
++def title_layout(widget, text, width=None):
++    """The big title of a web view ("My Computer", "Search Results").  Win2K uses Tahoma Bold 17 px; no font
++    in the image has it.  Verdana Bold has the same letters but wider, so it is drawn at 90 % width, and
++    unhinted: the best fit to the real pixels (shell3/).  Returns (layout, height)."""
++    fd = Pango.FontDescription('Verdana Bold')
++    fd.set_absolute_size(16.5 * Pango.SCALE)
++    lo = layout(widget, text, fd, width=width and width / TITLE_SX, wrap=True)
++    o = cairo.FontOptions()
++    o.set_antialias(cairo.ANTIALIAS_NONE)
++    o.set_hint_style(cairo.HINT_STYLE_NONE)
++    o.set_hint_metrics(cairo.HINT_METRICS_OFF)
++    PangoCairo.context_set_font_options(lo.get_context(), o)
++    lo.context_changed()
++    return lo, TITLE_LINE * lo.get_line_count()
++
++
++def draw_title(cr, lo, x, y):
++    cr.save()
++    cr.set_source_rgb(*TEXT)
++    cr.translate(x, y)
++    cr.scale(TITLE_SX, 1)
++    PangoCairo.show_layout(cr, lo)
++    cr.restore()
++
++
+ def win_ellipsize(widget, text, fd, width):
+     """Win32 DT_END_ELLIPSIS: 'Dokumente und Ei...' (three dots)."""
+     lo = layout(widget, text, fd)
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
+@@ -553,15 +553,13 @@
+         D.paint_surface(cr, D.res_surface('webview-banner.png', scale), 0, 0)
+         if self.gicon is not None:
+             D.paint_icon(cr, D.icon_surface(self.gicon, 32, scale), 12, 11, size=32)
+-        fd_title = D.font_desc(self, bold=True, size_px=15, family='Verdana')
+         # content right edge: the rule and the text column stop at 184 px even in a wider pane
+         # (refs gbg-trashcan.png: pane 201, rule 0..183; gbg-filemanager.png: rule 0..183)
+         RE = max(40, min(W - 6, 184))
+         tw = max(40, RE - 13)
+-        lo = D.layout(self, self.title, fd_title, width=tw, wrap=True)
+-        D.draw_layout(cr, lo, 13, 51)
+-        th = D.text_size(lo)[1]
+-        ly = 51 + th + 3
++        lo, th = D.title_layout(self, self.title, tw)
++        D.draw_title(cr, lo, 12.5, 49.5)
++        ly = 51 + th
+         D.fill(cr, 0, ly, RE, 2, D.WVLINE)
+         y = ly + 2 + 15
+         x = 11

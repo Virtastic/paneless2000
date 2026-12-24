@@ -1,0 +1,78 @@
+diff --color -ru a/branding/rootfs/usr/local/share/applications/gdebi.desktop b/branding/rootfs/usr/local/share/applications/gdebi.desktop
+--- a/branding/rootfs/usr/local/share/applications/gdebi.desktop	2026-12-22 08:49:55.502838911 -0500
++++ b/branding/rootfs/usr/local/share/applications/gdebi.desktop	2026-12-22 08:49:55.521837635 -0500
+@@ -1,4 +1,4 @@
+-# MENT2K branding override of /usr/share/applications/gdebi.desktop (owner: branding). Presentation only.
++# MENT2K branding override of /usr/share/applications/gdebi.desktop (owner: pkginstall). Presentation only.
+ [Desktop Entry]
+ Name=GDebi Package Installer
+ GenericName=Package Installer
+@@ -8,7 +8,6 @@
+ Terminal=false
+ Type=Application
+ Categories=System;
+-MimeType=application/vnd.debian.binary-package;
+ X-Ubuntu-Gettext-Domain=gdebi
+ StartupNotify=true
+ NoDisplay=true
+diff --color -ru a/branding/rootfs/usr/local/share/applications/snap-store_snap-store.desktop b/branding/rootfs/usr/local/share/applications/snap-store_snap-store.desktop
+--- a/branding/rootfs/usr/local/share/applications/snap-store_snap-store.desktop	2026-12-22 08:49:55.503838929 -0500
++++ b/branding/rootfs/usr/local/share/applications/snap-store_snap-store.desktop	2026-12-22 08:49:55.529029119 -0500
+@@ -1,4 +1,4 @@
+-# MENT2K branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: apps). Presentation only.
++# MENT2K branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: pkginstall). Presentation only.
+ [Desktop Entry]
+ X-SnapInstanceName=snap-store
+ Type=Application
+@@ -8,7 +8,7 @@
+ Icon=/snap/snap-store/current/bin/data/flutter_assets/assets/app-center.png
+ Terminal=false
+ Categories=System;Utility;PackageManager;SoftwareManagement;Network;Settings;
+-MimeType=x-scheme-handler/snap;application/vnd.debian.binary-package;
+ Name=Add/Remove Programs
+ 
+ Comment=Installs and removes programs and Windows components
++NoDisplay=true
+diff --color -ru a/branding/rootfs/usr/local/share/applications/update-manager.desktop b/branding/rootfs/usr/local/share/applications/update-manager.desktop
+--- a/branding/rootfs/usr/local/share/applications/update-manager.desktop	2026-12-22 08:49:55.504838946 -0500
++++ b/branding/rootfs/usr/local/share/applications/update-manager.desktop	2026-12-22 08:49:55.521976597 -0500
+@@ -2,10 +2,11 @@
+ [Desktop Entry]
+ Name=Windows Update
+ Comment=Keeps your computer up to date with the latest updates
+-Exec=/usr/bin/update-manager
++Exec=ment2k-windowsupdate
+ Icon=system-software-update
+ Terminal=false
+ Type=Application
+ Categories=System;Settings;
+ X-Ubuntu-Gettext-Domain=update-manager
+ X-Unity-IconBackgroundColor=#4c9e39
++NoDisplay=true
+diff --color -ru a/branding/tools/gen_desktop_overrides.py b/branding/tools/gen_desktop_overrides.py
+--- a/branding/tools/gen_desktop_overrides.py	2026-12-22 08:49:55.500838877 -0500
++++ b/branding/tools/gen_desktop_overrides.py	2026-12-22 08:49:55.521485980 -0500
+@@ -64,7 +64,7 @@
+     "xfce4-dict.desktop": ("branding", H),
+     "xfburn.desktop": ("branding", H),
+     "engrampa.desktop": ("branding", H),
+-    "gdebi.desktop": ("branding", H),
++    "gdebi.desktop": ("pkginstall", {"NoDisplay": "true", "MimeType": None}),  # .deb = ment2k-pkgsetup
+     "info.desktop": ("branding", H),
+     "vim.desktop": ("branding", H),
+     "org.bluesabre.Mugshot.desktop": ("branding", H),
+@@ -76,10 +76,12 @@
+     "xfce4-mail-reader.desktop": ("logon-browser", {"Name": "Outlook Express", "Comment": "Reads and sends e-mail and news", "Icon": "internet-mail"}),
+     "xfce4-web-browser.desktop": ("logon-browser", H),
+     "update-manager.desktop": ("everyday", {"Name": "Windows Update", "GenericName": None,
+-                               "Comment": "Keeps your computer up to date with the latest updates", "Icon": "system-software-update"}),
++                               "Comment": "Keeps your computer up to date with the latest updates", "Icon": "system-software-update",
++                               "Exec": "ment2k-windowsupdate", "NoDisplay": "true"}),  # pkginstall: never Software Updater
+     "software-properties-gtk.desktop": ("everyday", H),
+     "software-properties-drivers.desktop": ("admintools", H),
+-    "snap-store_snap-store.desktop": ("apps", {"Name": "Add/Remove Programs", "Comment": "Installs and removes programs and Windows components"}),
++    "snap-store_snap-store.desktop": ("pkginstall", {"Name": "Add/Remove Programs", "Comment": "Installs and removes programs and Windows components",
++                                      "NoDisplay": "true", "MimeType": None}),  # Add/Remove = ment2k-cpl2 appwiz
+     "synaptic.desktop": ("apps", H),
+     "firmware-updater_firmware-updater.desktop": ("branding", H),
+     "simple-scan.desktop": ("apps", {"Name": "Scanners and Cameras", "Comment": "Adds, removes, and configures scanners and cameras"}),

@@ -1,0 +1,73 @@
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon	2026-12-22 01:35:13.378949771 -0500
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k-balloon	2026-12-22 09:59:47.745885590 -0500
+@@ -27,9 +27,13 @@
+ 
+ Fallback: MENT2K_BALLOON=0 in the (activation) environment, or the file
+ ~/.config/ment2k/balloon-off, makes this exec the stock xfce4-notifyd instead.
++
++Started by D-Bus with the first notification (org.freedesktop.Notifications.service), not at
++login, and gone again after IDLE_EXIT seconds without one: ~20 MB that are rarely in use.
+ """
+ import os
+ import sys
++import time
+ 
+ NOTIFYD = '/usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd'
+ if (os.environ.get('MENT2K_BALLOON', '1') == '0' or
+@@ -49,6 +53,7 @@
+ from dbus.mainloop.glib import DBusGMainLoop  # noqa: E402
+ 
+ BUS_NAME = 'org.freedesktop.Notifications'
++IDLE_EXIT = int(os.environ.get('MENT2K_BALLOON_IDLE', '300'))     # seconds
+ OBJ_PATH = '/org/freedesktop/Notifications'
+ IFACE = 'org.freedesktop.Notifications'
+ 
+@@ -395,13 +400,27 @@
+         self.bus = bus
+         name = dbus.service.BusName(BUS_NAME, bus, do_not_queue=True)
+         super().__init__(name, OBJ_PATH)
+-        self.next_id = 1
++        self.next_id = int(time.time()) & 0x7fffffff or 1     # not 1: programs may hold ids of an earlier run
+         self.queue = []        # pending notifications (dicts)
+         self.current = None    # (n, Balloon)
+         self.timer = None
+         self.remaining = 0
+         self.started = 0
+         self.paused = False
++        self.idle = None
++        self.rest()
++
++    def rest(self):
++        """(re)start the count-down to leaving; the next notification starts us again"""
++        if self.idle:
++            GLib.source_remove(self.idle)
++        self.idle = GLib.timeout_add_seconds(IDLE_EXIT, self._leave)
++
++    def _leave(self):
++        if self.current or self.queue:
++            return True                 # a balloon waits for the user: look again later
++        Gtk.main_quit()
++        return False
+ 
+     # ---- spec methods ------------------------------------------------------------------
+     @dbus.service.method(IFACE, in_signature='', out_signature='as')
+@@ -414,6 +433,7 @@
+ 
+     @dbus.service.method(IFACE, in_signature='susssasa{sv}i', out_signature='u')
+     def Notify(self, app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout):
++        self.rest()
+         rid = int(replaces_id)
+         n = {'app_name': str(app_name), 'app_icon': str(app_icon), 'summary': str(summary),
+              'body': str(body), 'actions': [str(a) for a in actions],
+--- a/filedlg/rootfs/etc/xdg/autostart/ment2k-balloon.desktop	2026-12-22 01:29:57.011517299 -0500
++++ b/filedlg/rootfs/etc/xdg/autostart/ment2k-balloon.desktop	1969-12-31 19:00:00.000000000 -0500
+@@ -1,9 +0,0 @@
+-[Desktop Entry]
+-Type=Application
+-Name=Notification Area Balloons
+-Comment=Shows desktop notifications as Windows 2000 balloon tips
+-Exec=/usr/local/lib/ment2k/filedlg/ment2k-balloon
+-OnlyShowIn=XFCE;
+-NoDisplay=true
+-X-XFCE-Autostart-Override=true
+-X-GNOME-Autostart-Phase=Panel

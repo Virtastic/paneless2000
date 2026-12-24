@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Regional Options
+Comment=Customizes settings for the display of languages, numbers, times, and dates.
+Icon=preferences-desktop-locale
+Exec=gnome-language-selector
+Terminal=false
+StartupNotify=true

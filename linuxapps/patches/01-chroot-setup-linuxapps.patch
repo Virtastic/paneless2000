@@ -1,0 +1,22 @@
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -506,6 +506,19 @@
+ gtk-update-icon-cache -f -t -q /usr/share/icons/Win2K || true
+ fc-cache -f /usr/share/fonts/truetype/ment2k-win2k >/dev/null || true
+ 
++log "linuxapps: Atril, GIMP, HexChat, Rhythmbox, Transmission, simple-scan, Engrampa, Imaging as Win2K programs; file types"
++cp -a "$S/linuxapps/rootfs/." /          # after branding/ (its simple-scan and Volume Control entries are replaced)
++chmod 755 /usr/local/lib/ment2k/linuxapps/launch
++if command -v gcc >/dev/null; then
++  for m in gtk3app gtk4app; do
++    gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/ment2k/linuxapps/libment2k-$m.so \
++        /usr/local/lib/ment2k/linuxapps/ment2k-$m.c -ldl || true   # prebuilt .so shipped
++  done
++fi
++glib-compile-schemas /usr/share/glib-2.0/schemas
++update-desktop-database -q /usr/share/applications /usr/local/share/applications || true
++gtk-update-icon-cache -f -t -q /usr/share/icons/Win2K || true
++
+ log "filedlg: Win2K common dialogs (module + portal), tooltips, balloons"
+ cp -a "$S/filedlg/rootfs/." /
+ chmod 755 /usr/local/lib/ment2k/filedlg/ment2k-filedlg /usr/local/lib/ment2k/filedlg/ment2k-portal \

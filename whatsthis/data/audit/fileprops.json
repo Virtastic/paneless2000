@@ -1,0 +1,58 @@
+[
+ {
+  "window": "Desktop Properties",
+  "tab": "General",
+  "control": "[Entry] ",
+  "template": "",
+  "src": "none",
+  "text": ""
+ },
+ {
+  "window": "Desktop Properties",
+  "tab": "General",
+  "control": "_Read-only",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether this file or folder is read-only, which means that it cannot be changed or accidentally deleted.\nIf multiple files are selected, a check mark means that all the files are read-only. A filled box means that some files are read-only and some aren't."
+ },
+ {
+  "window": "Desktop Properties",
+  "tab": "General",
+  "control": "_Hidden",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether the file or folder is hidden, which means that you cannot see or use it unless you know its name.\nIf multiple files are selected, a check mark means that all the files are hidden. A filled box means that some files are hidden and some aren't."
+ },
+ {
+  "window": "Desktop Properties",
+  "tab": "General",
+  "control": "A_dvanced...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to set attributes for archiving, indexing, compression, or encryption."
+ },
+ {
+  "window": "Desktop Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Desktop Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Desktop Properties",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

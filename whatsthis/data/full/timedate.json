@@ -1,0 +1,449 @@
+{
+ "binary": "timedate.cpl",
+ "dialogs": {
+  "1": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Month",
+      "Year",
+      "Day",
+      "Hour",
+      "Minute",
+      "Second",
+      "AM/PM"
+     ],
+     "text": null
+    },
+    "103": {
+     "cls": "BUTTON",
+     "context": "IDH_DATETIME_DATEHEAD",
+     "help_id": 4911,
+     "hlp": "windows.hlp",
+     "label": "&Date",
+     "style": 1342177287,
+     "text": "Displays your computer's current date setting."
+    },
+    "104": {
+     "cls": "BUTTON",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "&Time",
+     "style": 1342177287,
+     "text": "Displays your computer's current time setting."
+    },
+    "701": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Hour",
+     "prev_labels": [
+      "Hour"
+     ],
+     "style": 1342373894,
+     "text": "Displays your computer's current time setting."
+    },
+    "702": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Minute",
+     "prev_labels": [
+      "Minute"
+     ],
+     "style": 1342373894,
+     "text": "Displays your computer's current time setting."
+    },
+    "703": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Second",
+     "prev_labels": [
+      "Second"
+     ],
+     "style": 1342373894,
+     "text": "Displays your computer's current time setting."
+    },
+    "706": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_YEAR",
+     "help_id": 4902,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Year",
+     "prev_labels": [
+      "Year"
+     ],
+     "style": 1350631424,
+     "text": "Displays your computer's current year setting."
+    },
+    "707": {
+     "cls": "STATIC",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342308481,
+     "text": "Displays your computer's current time setting."
+    },
+    "708": {
+     "cls": "STATIC",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342308481,
+     "text": "Displays your computer's current time setting."
+    },
+    "709": {
+     "cls": "msctls_updown32",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177459,
+     "text": "Displays your computer's current time setting."
+    },
+    "710": {
+     "cls": "LISTBOX",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "AM/PM",
+     "prev_labels": [
+      "AM/PM"
+     ],
+     "style": 1342373889,
+     "text": "Displays your computer's current time setting."
+    },
+    "711": {
+     "cls": "CalWndMain",
+     "context": "IDH_DATETIME_DATE",
+     "help_id": 4903,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Day",
+     "prev_labels": [
+      "Day"
+     ],
+     "style": 1350631424,
+     "text": "Displays the days that correspond to the selected month and year settings. The selected date is your computer's current setting."
+    },
+    "712": {
+     "cls": "ClockWndMain",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Time",
+     "prev_labels": [
+      "&Time"
+     ],
+     "style": 1342177280,
+     "text": "Displays your computer's current time setting."
+    },
+    "713": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DATETIME_MONTH",
+     "help_id": 4901,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Month",
+     "prev_labels": [
+      "&Date",
+      "Month"
+     ],
+     "style": 1344339971,
+     "text": "Displays your computer's current month setting."
+    },
+    "714": {
+     "cls": "msctls_updown32",
+     "context": "IDH_DATETIME_YEAR",
+     "help_id": 4902,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177459,
+     "text": "Displays your computer's current year setting."
+    },
+    "715": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1484849152,
+     "text": "Displays your computer's current time setting."
+    },
+    "716": {
+     "cls": "STATIC",
+     "context": "IDH_DATETIME_CURRENT_TIME_ZONE",
+     "help_id": 4910,
+     "hlp": "windows.hlp",
+     "label": "Current time zone:  %s",
+     "style": 1342308352,
+     "text": "Shows which time zone is selected on the Time Zone tab. To change the time zone, click the Time Zone tab, and then click your time zone in the list."
+    }
+   },
+   "style": 2160591048,
+   "tables": [
+    "0x8c0"
+   ],
+   "title": "Date && Time"
+  },
+  "10": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Month",
+      "Year",
+      "Day",
+      "Hour",
+      "Minute",
+      "Second",
+      "AM/PM"
+     ],
+     "text": null
+    },
+    "103": {
+     "cls": "BUTTON",
+     "context": "IDH_DATETIME_DATEHEAD",
+     "help_id": 4911,
+     "hlp": "windows.hlp",
+     "label": "&Date",
+     "style": 1342177287,
+     "text": "Displays your computer's current date setting."
+    },
+    "104": {
+     "cls": "BUTTON",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "&Time",
+     "style": 1342177287,
+     "text": "Displays your computer's current time setting."
+    },
+    "701": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Hour",
+     "prev_labels": [
+      "Hour"
+     ],
+     "style": 1342373894,
+     "text": "Displays your computer's current time setting."
+    },
+    "702": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Minute",
+     "prev_labels": [
+      "Minute"
+     ],
+     "style": 1342373894,
+     "text": "Displays your computer's current time setting."
+    },
+    "703": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Second",
+     "prev_labels": [
+      "Second"
+     ],
+     "style": 1342373894,
+     "text": "Displays your computer's current time setting."
+    },
+    "706": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_YEAR",
+     "help_id": 4902,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Year",
+     "prev_labels": [
+      "Year"
+     ],
+     "style": 1350631424,
+     "text": "Displays your computer's current year setting."
+    },
+    "707": {
+     "cls": "STATIC",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342308481,
+     "text": "Displays your computer's current time setting."
+    },
+    "708": {
+     "cls": "STATIC",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342308481,
+     "text": "Displays your computer's current time setting."
+    },
+    "709": {
+     "cls": "msctls_updown32",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177459,
+     "text": "Displays your computer's current time setting."
+    },
+    "710": {
+     "cls": "LISTBOX",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "AM/PM",
+     "prev_labels": [
+      "AM/PM"
+     ],
+     "style": 1342373889,
+     "text": "Displays your computer's current time setting."
+    },
+    "711": {
+     "cls": "CalWndMain",
+     "context": "IDH_DATETIME_DATE",
+     "help_id": 4903,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Day",
+     "prev_labels": [
+      "Day"
+     ],
+     "style": 1350631424,
+     "text": "Displays the days that correspond to the selected month and year settings. The selected date is your computer's current setting."
+    },
+    "712": {
+     "cls": "ClockWndMain",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Time",
+     "prev_labels": [
+      "&Time"
+     ],
+     "style": 1342177280,
+     "text": "Displays your computer's current time setting."
+    },
+    "713": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DATETIME_MONTH",
+     "help_id": 4901,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Month",
+     "prev_labels": [
+      "&Date",
+      "Month"
+     ],
+     "style": 1344339971,
+     "text": "Displays your computer's current month setting."
+    },
+    "714": {
+     "cls": "msctls_updown32",
+     "context": "IDH_DATETIME_YEAR",
+     "help_id": 4902,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177459,
+     "text": "Displays your computer's current year setting."
+    },
+    "715": {
+     "cls": "EDIT",
+     "context": "IDH_DATETIME_TIME",
+     "help_id": 4904,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1484849152,
+     "text": "Displays your computer's current time setting."
+    },
+    "716": {
+     "cls": "STATIC",
+     "context": "IDH_DATETIME_CURRENT_TIME_ZONE",
+     "help_id": 4910,
+     "hlp": "windows.hlp",
+     "label": "Current time zone:  %s",
+     "style": 1342308352,
+     "text": "Shows which time zone is selected on the Time Zone tab. To change the time zone, click the Time Zone tab, and then click your time zone in the list."
+    }
+   },
+   "style": 2160591048,
+   "tables": [
+    "0x8c0"
+   ],
+   "title": "Date && Time"
+  },
+  "2": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Time zone"
+     ],
+     "text": null
+    },
+    "100": {
+     "cls": "BUTTON",
+     "context": "IDH_DATETIME_DAYLIGHT_SAVE",
+     "help_id": 4909,
+     "hlp": "windows.hlp",
+     "label": "Automatically adjust clock for &daylight saving changes",
+     "style": 1342373891,
+     "text": "Automatically adjusts your computer's clock when daylight saving time changes. If you use more than one operating system, make sure that only one of them automatically adjusts for daylight saving time."
+    },
+    "101": {
+     "cls": "COMBOBOX",
+     "context": "IDH_DATETIME_TIMEZONE",
+     "help_id": 4907,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Time zone",
+     "prev_labels": [
+      "Time zone"
+     ],
+     "style": 1344339971,
+     "text": "Lists all available time zones."
+    },
+    "102": {
+     "cls": "CplWorldMapClass",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1350565888,
+     "text": null
+    }
+   },
+   "style": 2160591048,
+   "tables": [
+    "0x8c0"
+   ],
+   "title": "Time Zone"
+  }
+ },
+ "module": "timedate"
+}

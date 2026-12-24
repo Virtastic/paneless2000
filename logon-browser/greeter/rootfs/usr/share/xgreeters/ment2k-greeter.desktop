@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=MENT2K Windows 2000 Greeter
+Comment=Log On to Windows (Windows 2000 Professional logon dialog)
+Exec=ment2k-greeter
+Type=Application
+X-Ubuntu-Gettext-Domain=lightdm

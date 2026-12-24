@@ -1,0 +1,117 @@
+#!/usr/bin/python3
+# Stand-in for the CUPS command line tools with state in /tmp/t/cups.json (test only; output format of CUPS 2.4). Every call is
+# logged in /tmp/t/cups.log. /tmp/t/cups.auth exists: administration is "Forbidden" unless it comes through the fake pkexec,
+# which lets it through only while /tmp/t/pkexec.ok exists.
+import json, os, shlex, subprocess, sys
+F = '/tmp/t/cups.json'
+D = {'default': 'HP_LaserJet_4000', 'share': 0, 'user': {}, 'printers': {
+    'HP_LaserJet_4000': dict(info='HP LaserJet 4000', loc='2nd floor', model='HP LaserJet 4000 Series', uri='socket://192.168.1.20:9100', state='idle', jobs=0, opts={}, shared='false', type=0x8090d4),
+    'Canon_BJC-4400': dict(info='Photo printer', loc='', model='Canon BJC-4400', uri='usb://Canon/BJC-4400', state='idle', jobs=2, opts={}, shared='false', type=0x8090cc),
+    'Generic_Text_Only': dict(info='Generic_Text_Only', loc='', model='Generic / Text Only', uri='parallel:/dev/lp0', state='disabled', reason='Paused', jobs=0, opts={}, shared='false', type=0x4)}}
+S = json.load(open(F)) if os.path.exists(F) else D
+P = S['printers']
+OPTS = (('PageSize', 'Media Size', 'Letter Legal A4 A5 Executive Env10 EnvDL', 'Letter'), ('InputSlot', 'Media Source', 'Auto Upper Lower Manual', 'Auto'),
+        ('MediaType', 'Media Type', 'Plain Transparency Labels Letterhead', 'Plain'), ('Duplex', '2-Sided Printing', 'None DuplexNoTumble DuplexTumble', 'None'),
+        ('Resolution', 'Resolution', '300dpi 600dpi 1200x1200dpi', '600dpi'), ('ColorModel', 'Color Mode', 'Gray RGB', 'RGB'), ('Economode', 'Toner Saving', 'True False', 'False'),
+        ('Option1', 'Duplexer', 'True False', 'True'), ('InstalledMemory', 'Installed Memory', '8Meg 16Meg 32Meg', '16Meg'))
+DEV = '''Device: uri = socket
+        class = network
+        info = AppSocket/HP JetDirect
+        make-and-model = Unknown
+        device-id =
+        location =
+Device: uri = usb://Canon/BJC-4400
+        class = direct
+        info = Canon BJC-4400
+        make-and-model = Canon BJC-4400
+        device-id = MFG:Canon;MDL:BJC-4400;CLS:PRINTER;
+        location =
+Device: uri = parallel:/dev/lp0
+        class = direct
+        info = LPT #1
+        make-and-model = Unknown
+        device-id =
+        location =
+%sDevice: uri = dnssd://HP%%20Color%%20LaserJet%%20M452._ipp._tcp.local/?uuid=1
+        class = network
+        info = HP Color LaserJet M452
+        make-and-model = HP Color LaserJet M452dn
+        device-id = MFG:HP;MDL:Color LaserJet M452dn;
+        location = Hall
+''' % ('''Device: uri = usb://HP/LaserJet%201020?serial=JL1
+        class = direct
+        info = HP LaserJet 1020
+        make-and-model = HP LaserJet 1020
+        device-id = MFG:Hewlett-Packard;MDL:HP LaserJet 1020;CLS:PRINTER;
+        location =
+''' if os.path.exists('/tmp/t/cups.newusb') else '')
+MOD = '\n'.join('%s %s' % (m.replace(' ', '_') + '.ppd', m) for m in ('Brother HL-2070N', 'Canon BJC-4400', 'Canon iR C2880', 'Dymo LabelWriter 450', 'Epson Stylus Color 900',
+      'Epson 9-Pin Series', 'Epson 24-Pin Series', 'Generic Text-Only Printer', 'Generic PCL Laser Printer', 'Generic PostScript Printer', 'HP LaserJet 4 Plus', 'HP LaserJet 4000 Series', 'HP LaserJet 1020', 'HP LaserJet 6P',
+      'HP LaserJet III', 'HP Color LaserJet M452dn', 'HP DeskJet 500', 'HP DeskJet 990C', 'Lexmark Optra S 1250', 'Oki OL400', 'Zebra ZPL Label Printer')) + '\neverywhere IPP Everywhere\nraw Raw Queue'
+def save(): json.dump(S, open(F, 'w'), indent=1); os.utime(os.path.expanduser('~/.cups/lpoptions'))
+os.makedirs(os.path.expanduser('~/.cups'), exist_ok=True); open(os.path.expanduser('~/.cups/lpoptions'), 'a').close()
+c, a = os.path.basename(sys.argv[0]), sys.argv[1:]
+root = os.environ.get('FAKE_ROOT')
+open('/tmp/t/cups.log', 'a').write((c if not root else 'root:' + c) + ' ' + ' '.join(shlex.quote(x) for x in a) + '\n')
+if c == 'pkexec':
+    if not os.path.exists('/tmp/t/pkexec.ok'): sys.exit('Error executing command as another user: Request dismissed') if False else sys.exit(126)
+    sys.exit(subprocess.run(a, env=dict(os.environ, FAKE_ROOT='1')).returncode)
+if os.path.exists('/tmp/t/cups.auth') and not root and (c in ('lpadmin', 'cupsctl', 'cupsenable', 'cupsdisable') or c == 'lpinfo' and '-v' in a):
+    sys.exit(c + ': Forbidden')
+def q_(): return a[a.index('-p') + 1]
+def optvals(): return [a[i + 1].partition('=')[::2] for i, x in enumerate(a) if x == '-o']
+if c == 'lpstat':
+    if '-e' in a: print('\n'.join(P))
+    elif '-v' in a: print('\n'.join('device for %s: %s' % (q, p['uri']) for q, p in P.items()))
+    elif '-d' in a: print('system default destination: ' + S['default'] if S['default'] else 'no system default destination')
+    elif '-p' in a:
+        for q, p in P.items():
+            if p['state'] == 'disabled': print('printer %s disabled since Tue 22 Dec 2026 09:00:00 AM EST -\n\t%s' % (q, p.get('reason', 'Paused')))
+            else: print('printer %s is idle.  enabled since Tue 22 Dec 2026 09:00:00 AM EST' % q)
+            print('\tForm mounted:\n\tContent types: any\n\tDescription: %s\n\tAlerts: none\n\tLocation: %s\n\tConnection: direct' % (p['info'], p['loc']))
+    elif '-o' in a:
+        for q, p in P.items():
+            for k in range(p['jobs']): print('%s-%d            user         12288   Tue 22 Dec 2026 09:01:00 AM EST' % (q, 10 + k))
+elif c == 'lpinfo':
+    if '-v' in a: sys.stdout.write(DEV)
+    elif '--device-id' in a or '--make-and-model' in a:
+        w = a[1].replace(';', ':').split(':'); w = w[w.index('MDL') + 1] if 'MDL' in w else a[1]
+        r = [l for l in MOD.splitlines() if w.lower().replace('hp ', '') in l.lower()]
+        print('\n'.join(r)) if r else sys.exit('lpinfo: Not Found')
+    else: print(MOD)
+elif c == 'lp':
+    f = a[-1]; ok = open(f, 'rb').read(5) == b'%PDF-'; import shutil; shutil.copy(f, '/tmp/t/testpage.pdf')
+    print('request id is %s-1 (1 file(s)), pdf=%s' % (a[a.index('-d') + 1], ok))
+elif c == 'cupsctl':
+    if '--share-printers' in a: S['share'] = 1; save()
+    else: print('_debug_logging=0\n_remote_admin=0\n_remote_any=0\n_share_printers=%d\n_user_cancel_any=0' % S['share'])
+elif c == 'lpoptions':
+    if a[0] == '-d': S['default'] = a[1]; save()
+    else:
+        q = q_(); p = P[q]; user = S['user'].get(q, {}) if os.environ['HOME'] != '/nonexistent' else {}
+        if '-o' in a: S['user'].setdefault(q, {}).update(optvals()); save()
+        elif '-l' in a:
+            for k, t, ch, d in OPTS:
+                if 'Canon' in q and k in ('Duplex', 'Option1'): continue      # a printer without a duplexer
+                v = user.get(k, p['opts'].get(k, d)); print('%s/%s: %s' % (k, t, ' '.join(('*' if x == v else '') + x for x in ch.split())))
+        else:
+            x = {k.replace('-default', ''): v for k, v in p['opts'].items()}; x.update(user)
+            print("copies=1 device-uri=%s finishings=3 printer-info='%s' printer-is-shared=%s printer-location='%s' printer-make-and-model='%s' printer-state=3 printer-state-reasons=none printer-type=%d %s" % (
+                p['uri'], p['info'], p['shared'], p['loc'], p['model'], p['type'], ' '.join(k + '=' + v for k, v in x.items())))
+elif c == 'cupsdisable':
+    r = a[a.index('-r') + 1] if '-r' in a else 'Paused'; P[a[-1]].update(state='disabled', reason=r); save()
+elif c == 'cupsenable': P[a[-1]]['state'] = 'idle'; save()
+elif c == 'cancel': P[a[-1]]['jobs'] = 0; save()
+elif c == 'lpadmin' and a[0] == '-x':
+    if a[1] == 'Generic_Text_Only': sys.exit('lpadmin: Forbidden')
+    del P[a[1]]; S['default'] = '' if S['default'] == a[1] else S['default']; save()
+elif c == 'lpadmin':
+    p = P.setdefault(q_(), dict(info=q_(), loc='', model='', uri='', state='disabled', jobs=0, opts={}, shared='false', type=0x4))
+    for f, k in (('-v', 'uri'), ('-D', 'info'), ('-L', 'loc'), ('-m', 'model')):
+        if f in a: p[k] = a[a.index(f) + 1]
+    if '-m' in a: p['model'] = dict((l.split(' ', 1)) for l in MOD.splitlines()).get(p['model'], p['model'])
+    if '-E' in a: p['state'] = 'idle'
+    for k, v in optvals():
+        if k == 'printer-is-shared': p['shared'] = v
+        else: p['opts'][k] = v
+    save()

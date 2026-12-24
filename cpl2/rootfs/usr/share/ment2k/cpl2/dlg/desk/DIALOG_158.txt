@@ -1,0 +1,6 @@
+DIALOG 20,30 233x57 style=90c800cc title='Monitor Settings' font=MS Shell Dlg 8
+  BUTTON             id=6      121,  36   50x14   style=50010000 ex=00000000 '&Yes'
+  BUTTON             id=7      175,  36   50x14   style=50010001 ex=00000000 '&No'
+  STATIC             id=4294967295   33,   7  191x21   style=50020000 ex=00000000 'Your desktop has been reconfigured.  Do you want to keep these settings?'
+  STATIC             id=1002     7,   7   18x20   style=50000003 ex=00000000 ''
+  STATIC             id=1217     7,  36  100x14   style=50020000 ex=00000000 ''

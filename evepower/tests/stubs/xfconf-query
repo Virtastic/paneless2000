@@ -1,0 +1,5 @@
+#!/bin/sh
+# answers from $FAKE_XFCONF: lines "property value"; no file = no desktop session
+[ -f "${FAKE_XFCONF:-}" ] || exit 1
+[ "$1" = -l ] && { echo xfce4-power-manager; exit 0; }
+awk -v p="$4" '$1 == p { print $2; f = 1 } END { exit !f }' "$FAKE_XFCONF"

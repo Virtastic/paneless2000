@@ -1,0 +1,21 @@
+--- a/apps2/rootfs/usr/local/bin/ment2k-outlook-express
++++ b/apps2/rootfs/usr/local/bin/ment2k-outlook-express
+@@ -3,6 +3,18 @@
+ # Prefers the tarball install in /opt/thunderbird; falls back to the snap/deb "thunderbird" command,
+ # copying the OE userChrome.css into the snap profile first (the snap cannot read /opt autoconfig).
+ if [ -x /opt/thunderbird/thunderbird ]; then
++  # A second start while the first is still loading (or closing) made the program put up its own "already running" box:
++  # wait until the running one has a window or is gone, 40 s at most.  Then start as before.
++  st="${XDG_RUNTIME_DIR:-/tmp}/ment2k-oe-start"
++  [ -z "$(find "$st" -newermt '-3 seconds' 2>/dev/null)" ] || sleep 2
++  : 2>/dev/null > "$st" || true
++  if command -v wmctrl >/dev/null; then
++    n=0
++    while [ $n -lt 80 ] && pgrep -u "$(id -u)" -f '^/opt/thunderbird/thunderbird' >/dev/null \
++          && ! wmctrl -lx 2>/dev/null | grep -qi '[.]thunderbird'; do
++      sleep .5; n=$((n + 1))
++    done
++  fi
+   exec /opt/thunderbird/thunderbird "$@"
+ fi
+ if [ -d /snap/thunderbird ] && [ -x /usr/local/sbin/ment2k-oe-snap-chrome ]; then

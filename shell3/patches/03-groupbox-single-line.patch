@@ -1,0 +1,36 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -2,6 +2,9 @@
+    theme-fixes/apply.sh. Win2K "Windows Standard" scheme: ButtonFace/ButtonLight #d4d0c8,
+    ButtonHilight #ffffff, ButtonShadow #808080, ButtonDkShadow #404040, Hilight #0a246a. */
+ 
++/* The base theme has lists and text areas in shade(white, 0.99) = #fcfcfc; Win2K's Window colour is white. */
++@define-color bg_bright #ffffff;
++
+ /* ---------- menus: raised 2px frame, 17px item pitch, no icons ---------- */
+ menu, .menu, .context-menu {
+   border-style: solid; border-width: 1px;
+@@ -135,6 +138,23 @@
+ spinbutton:not(.vertical) button.up:disabled { background-image: -gtk-scaled(url("assets/spin-up-disabled.png"), url("assets/spin-up-disabled@2.png")); }
+ spinbutton:not(.vertical) button.down:disabled { background-image: -gtk-scaled(url("assets/spin-down-disabled.png"), url("assets/spin-down-disabled@2.png")); }
+ 
++/* ---------- group boxes in tab pages ----------
++   gtk-frames.css draws a groove on the frame node as well as on its border node when the frame is
++   directly in a tab page ("stack > box > frame"): a double line where Win2K has a single one. */
++notebook > stack > box > frame { padding: 0; border: none; border-image: none; background-color: transparent; }
++/* The caption starts 10 px in, and the line goes on to its left.  GTK leaves the line out over the whole
++   caption node, margin included, so the node itself draws that corner (13 px caption: the line is 7 px down).
++   Only for a frame with a visible line and a caption: the label right after the border node, with the
++   contents behind it, or (GtkBuilder order) the label after contents that are no label. */
++frame > border:not(.flat) + label:not(:last-child),
++frame > border:not(.flat) + :not(label) + label {
++  margin-left: 0; padding-left: 10px; padding-right: 2px;
++  background-image: linear-gradient(#808080, #808080), linear-gradient(#808080, #808080),
++                    linear-gradient(#ffffff, #ffffff), linear-gradient(#ffffff, #ffffff);
++  background-size: 7px 1px, 1px 100px, 6px 1px, 1px 100px;
++  background-position: 0 7px, 0 7px, 1px 8px, 1px 8px;
++  background-repeat: no-repeat; }
++
+ /* ---------- Open/Save dialog: grey places bar with white labels (Win2K) ---------- */
+ filechooser placessidebar, filechooser placessidebar list, filechooser placessidebar row,
+ filechooser placessidebar viewport, filechooser placessidebar scrolledwindow { background-color: #808080; }

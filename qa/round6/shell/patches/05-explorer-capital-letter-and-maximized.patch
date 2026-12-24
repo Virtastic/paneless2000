@@ -1,0 +1,66 @@
+diff --color -ru a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 15:40:08.994100253 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 15:40:09.025524130 -0500
+@@ -181,6 +181,8 @@
+         self.get_style_context().add_class('ment2k-explorer')
+         self.set_icon_name('system-file-manager')
+         self.set_default_size(*app.default_size())
++        if app.maximized:
++            self.maximize()
+         self.uri = None
+         self.back = []
+         self.fwd = []
+@@ -1869,7 +1871,7 @@
+         self._save_view_state()
+         self.model.cancel()
+         w, h = self.get_size()
+-        self.app.remember_size(w, h)
++        self.app.remember_size(w, h, self.is_maximized())
+         return False
+ 
+ 
+@@ -1973,12 +1975,13 @@
+         self.bars = {'tb': True, 'addr': True, 'status': True}
+         self.webview_on = True
+         self.show_hidden = False
+-        self._size = [600, 440]
++        self._size, self.maximized = [600, 440], False
+         g = self.conf.get('__global__', {})
+         self.bars.update(g.get('bars', {}))
+         self.webview_on = g.get('webview', True)
+         self.show_hidden = g.get('hidden', False)
+         self._size = g.get('size', self._size)
++        self.maximized = bool(g.get('maximized', False))
+         self.load_options()
+         act = Gio.SimpleAction.new('reload-options', None)
+         act.connect('activate', lambda *a: self.reload_options())
+@@ -2045,13 +2048,15 @@
+     def default_size(self):
+         return tuple(self._size)
+ 
+-    def remember_size(self, w, h):
+-        self._size = [w, h]
++    def remember_size(self, w, h, maximized=False):
++        self.maximized = maximized
++        if not maximized:                # the size to go back to stays
++            self._size = [w, h]
+         self.save_bars()
+ 
+     def save_bars(self):
+         self.conf['__global__'] = {'bars': self.bars, 'webview': self.webview_on, 'hidden': self.show_hidden,
+-                                   'size': self._size}
++                                   'size': self._size, 'maximized': self.maximized}
+         self.conf_dirty()
+ 
+     def conf_dirty(self):
+diff --color -ru a/explorer/rootfs/usr/lib/ment2k-explorer/views.py b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 15:40:08.994100253 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 15:40:09.022683085 -0500
+@@ -785,6 +785,7 @@
+             return True
+         elif ev.string and ev.string.isprintable() and not ctrl and \
+                 (ev.string != ' ' or (self._typeahead and ev.time - self._ta_time <= 1000)):     # a space inside a name
++            shift = False                 # a capital letter goes to one item; it never selects a row of items
+             now = ev.time
+             if now - self._ta_time > 1000:
+                 self._typeahead = ''

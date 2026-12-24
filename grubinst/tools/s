@@ -1,0 +1,3 @@
+#!/bin/sh
+# s NAME : screendump to grubinst/shots/NAME.png
+/path/to/paneless2000/grubinst/tools/q shot /var/tmp/ment2k-grubinst/$1.png >/dev/null && cp /var/tmp/ment2k-grubinst/$1.png /path/to/paneless2000/grubinst/shots/$1.png && echo /path/to/paneless2000/grubinst/shots/$1.png

@@ -1,0 +1,1725 @@
+{
+ "binary": "intl.cpl",
+ "dialogs": {
+  "102": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Settings for the current user",
+      "Many programs support international settings for numbers, currencies, times, and dates. Set the locale in order to use the standard settings.",
+      "&Your locale (location):",
+      "&Language settings for the system",
+      "Your system is configured to read and write documents in multiple languages."
+     ],
+     "text": null
+    },
+    "1030": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_LOCALE",
+     "help_id": 3300,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Your locale (location):",
+     "prev_labels": [
+      "Settings for the current user",
+      "Many programs support international settings for numbers, currencies, times, and dates. Set the locale in order to use the standard settings.",
+      "&Your locale (location):"
+     ],
+     "style": 1344340291,
+     "text": "Lists the available user locales. Clicking a user locale automatically changes settings on the Number, Currency, Time, and Date tabs to match those of the locale. These settings affect the way some programs display and sort dates, times, currency, and numbers."
+    },
+    "1031": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_SORTING",
+     "help_id": 3343,
+     "hlp": "windows.hlp",
+     "label": "Sorting &order:",
+     "style": 1342308352,
+     "text": "Specifies the sorting method for the selected user locale. Some user locales have multiple methods of sorting characters. The sorting method you choose affects the way characters, words, files, and folders are sorted in programs."
+    },
+    "1032": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_SORTING",
+     "help_id": 3343,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Sorting &order:",
+     "prev_labels": [
+      "Sorting &order:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the sorting method for the selected user locale. Some user locales have multiple methods of sorting characters. The sorting method you choose affects the way characters, words, files, and folders are sorted in programs."
+    },
+    "1033": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_UI_LANGUAGE",
+     "help_id": 3358,
+     "hlp": "windows.hlp",
+     "label": "&Menus and dialogs:",
+     "style": 1342308352,
+     "text": "Specifies which language will be used for user interface items such as menus, buttons, and messages. However, software installed by the user, icons on the desktop, and folder names will still appear in the original language version of Windows 2000."
+    },
+    "1034": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_UI_LANGUAGE",
+     "help_id": 3358,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Menus and dialogs:",
+     "prev_labels": [
+      "&Menus and dialogs:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies which language will be used for user interface items such as menus, buttons, and messages. However, software installed by the user, icons on the desktop, and folder names will still appear in the original language version of Windows 2000."
+    },
+    "1035": {
+     "cls": "SysListView32",
+     "context": "IDH_INTL_INSTALL_LANG_GROUPS",
+     "help_id": 3338,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Your system is configured to read and write documents in multiple languages.",
+     "prev_labels": [
+      "&Language settings for the system",
+      "Your system is configured to read and write documents in multiple languages."
+     ],
+     "style": 1350647825,
+     "text": "Specifies which language groups are currently installed or available on your computer. The selected check boxes indicate which language groups are installed. To install an additional language group, click to select the check box next to the language group. To remove a language group, clear its check box.\nOnly members of the Administrators group can install language groups."
+    },
+    "1036": {
+     "cls": "BUTTON",
+     "context": "idh_intl_system_locale_button",
+     "help_id": 3336,
+     "hlp": "windows.hlp",
+     "label": "&Set default...",
+     "style": 1342373888,
+     "text": "Click to set the system locale, which enables programs to display menus and dialogs in their native language.\nOnly members of the Administrators group can set the system locale."
+    },
+    "1037": {
+     "cls": "BUTTON",
+     "context": "IDH_INTL_ADVANCED",
+     "help_id": 3344,
+     "hlp": "windows.hlp",
+     "label": "Ad&vanced...",
+     "style": 1342242816,
+     "text": "Adds or removes code page conversion tables.\nOnly members of the Administrators group can install or remove code page conversion tables."
+    }
+   },
+   "style": 2428510660,
+   "tables": [
+    "0x12fc8"
+   ],
+   "title": "General"
+  },
+  "103": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Decimal symbol:",
+      "No. of digits af&ter decimal:",
+      "Digit &grouping symbol:",
+      "D&igit grouping:",
+      "N&egative sign symbol:",
+      "Negative number &format:",
+      "Display leading &zeros:",
+      "&List separator:",
+      "&Measurement system:"
+     ],
+     "text": null
+    },
+    "1004": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_NUM_POSVALUE",
+     "help_id": 3306,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Positive:",
+     "prev_labels": [
+      "Appearance samples",
+      "Positive:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of positive numbers."
+    },
+    "1005": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_NUM_NEGVALUE",
+     "help_id": 3307,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Negative:",
+     "prev_labels": [
+      "Negative:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of negative numbers."
+    },
+    "1006": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_NUM_POSVALUE",
+     "help_id": 3306,
+     "hlp": "windows.hlp",
+     "label": "Positive:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of positive numbers."
+    },
+    "1007": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_NUM_NEGVALUE",
+     "help_id": 3307,
+     "hlp": "windows.hlp",
+     "label": "Negative:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of negative numbers."
+    },
+    "1008": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Appearance samples",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1009": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_NUM_POSVALUE_ARABIC",
+     "help_id": 3350,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Positive:",
+     "prev_labels": [
+      "Positive:"
+     ],
+     "style": 1350568066,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of positive Arabic numbers."
+    },
+    "1010": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_NUM_NEGVALUE_ARABIC",
+     "help_id": 3351,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Negative:",
+     "prev_labels": [
+      "Negative:"
+     ],
+     "style": 1350568066,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of negative Arabic numbers."
+    },
+    "1011": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_NUM_POSVALUE_ARABIC",
+     "help_id": 3350,
+     "hlp": "windows.hlp",
+     "label": "Positive:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of positive Arabic numbers."
+    },
+    "1012": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_NUM_NEGVALUE_ARABIC",
+     "help_id": 3351,
+     "hlp": "windows.hlp",
+     "label": "Negative:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of negative Arabic numbers."
+    },
+    "1070": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_DECSYMBOL",
+     "help_id": 3309,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Decimal symbol:",
+     "prev_labels": [
+      "&Decimal symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that indicates decimal values."
+    },
+    "1072": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_DIGITSAFTRDEC",
+     "help_id": 3310,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "No. of digits af&ter decimal:",
+     "prev_labels": [
+      "No. of digits af&ter decimal:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how many digits appear to the right of the decimal symbol."
+    },
+    "1073": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_DIGITGRPSYMBOL",
+     "help_id": 3311,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Digit &grouping symbol:",
+     "prev_labels": [
+      "Digit &grouping symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that groups the digits in large numbers."
+    },
+    "1074": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_DIGITSINGRP",
+     "help_id": 3312,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "D&igit grouping:",
+     "prev_labels": [
+      "D&igit grouping:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how digits are grouped."
+    },
+    "1076": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_NEGSIGNSYMBOL",
+     "help_id": 3314,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "N&egative sign symbol:",
+     "prev_labels": [
+      "N&egative sign symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that indicates a number is negative."
+    },
+    "1078": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_NEGNUMFORMAT",
+     "help_id": 3316,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Negative number &format:",
+     "prev_labels": [
+      "Negative number &format:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how Windows 2000 displays negative numbers."
+    },
+    "1079": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_LISTSEPARATOR",
+     "help_id": 3318,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&List separator:",
+     "prev_labels": [
+      "&List separator:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the character that separates the items in a list."
+    },
+    "1080": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_DISPLEADZEROS",
+     "help_id": 3315,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Display leading &zeros:",
+     "prev_labels": [
+      "Display leading &zeros:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies whether a zero appears before the decimal symbol in decimal values."
+    },
+    "1081": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_MEASUREMNTSYS",
+     "help_id": 3317,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Measurement system:",
+     "prev_labels": [
+      "&Measurement system:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies the system of measurement your computer uses."
+    },
+    "1082": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_NUM_NATIVE_DIGITS",
+     "help_id": 3352,
+     "hlp": "windows.hlp",
+     "label": "Sta&ndard digits:",
+     "style": 1342308352,
+     "text": "Specifies which digit form should be used to represent numbers."
+    },
+    "1083": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_NATIVE_DIGITS",
+     "help_id": 3352,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Sta&ndard digits:",
+     "prev_labels": [
+      "Sta&ndard digits:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies which digit form should be used to represent numbers."
+    },
+    "1084": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_NUM_DIGIT_SUBST",
+     "help_id": 3353,
+     "hlp": "windows.hlp",
+     "label": "Digit &substitution:",
+     "style": 1342308352,
+     "text": "Specifies whether and how to replace European digits displayed by programs. European digits include those commonly used in Europe and the United States."
+    },
+    "1085": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_NUM_DIGIT_SUBST",
+     "help_id": 3353,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Digit &substitution:",
+     "prev_labels": [
+      "Digit &substitution:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies whether and how to replace European digits displayed by programs. European digits include those commonly used in Europe and the United States."
+    }
+   },
+   "style": 2428510660,
+   "tables": [
+    "0x125e0",
+    "0x11800",
+    "0x131d0"
+   ],
+   "title": "Numbers"
+  },
+  "104": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Currency &symbol:",
+      "&Positive currency format:",
+      "&Negative currency format:",
+      "&Decimal symbol:",
+      "No. of digits af&ter decimal:",
+      "Digit &grouping symbol:",
+      "D&igit grouping:"
+     ],
+     "text": null
+    },
+    "1004": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_CURR_POSVALUE",
+     "help_id": 3319,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Positive:",
+     "prev_labels": [
+      "Appearance samples",
+      "Positive:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of positive currency values."
+    },
+    "1005": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_CURR_NEGVALUE",
+     "help_id": 3320,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Negative:",
+     "prev_labels": [
+      "Negative:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of negative currency values."
+    },
+    "1006": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_CURR_POSVALUE",
+     "help_id": 3319,
+     "hlp": "windows.hlp",
+     "label": "Positive:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of positive currency values."
+    },
+    "1007": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_CURR_NEGVALUE",
+     "help_id": 3320,
+     "hlp": "windows.hlp",
+     "label": "Negative:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the selected settings will affect the appearance of negative currency values."
+    },
+    "1008": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Appearance samples",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1070": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_DECSYMBOL",
+     "help_id": 3325,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Decimal symbol:",
+     "prev_labels": [
+      "&Decimal symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that separates units of currency."
+    },
+    "1071": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_SYMBOL",
+     "help_id": 3322,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Currency &symbol:",
+     "prev_labels": [
+      "Currency &symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that identifies the currency of a particular region."
+    },
+    "1072": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_DIGITSAFTRDEC",
+     "help_id": 3326,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "No. of digits af&ter decimal:",
+     "prev_labels": [
+      "No. of digits af&ter decimal:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how many digits appear after the decimal symbol in a currency value."
+    },
+    "1073": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_DIGITGRPSYMBOL",
+     "help_id": 3327,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Digit &grouping symbol:",
+     "prev_labels": [
+      "Digit &grouping symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that groups the digits in large currency values."
+    },
+    "1074": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_DIGITSINGRP",
+     "help_id": 3328,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "D&igit grouping:",
+     "prev_labels": [
+      "D&igit grouping:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how many digits appear between digit-grouping symbols."
+    },
+    "1077": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_POSOFSYMBOL",
+     "help_id": 3323,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Positive currency format:",
+     "prev_labels": [
+      "&Positive currency format:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how Windows 2000 displays positive currency values. The placeholder symbol represents the setting that is specified in Currency symbol."
+    },
+    "1078": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_CURR_NEGNUMFMT",
+     "help_id": 3324,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Negative currency format:",
+     "prev_labels": [
+      "&Negative currency format:"
+     ],
+     "style": 1344340227,
+     "text": "Specifies how Windows 2000 displays negative currency values. The placeholder symbol represents the setting that is specified in Currency symbol."
+    }
+   },
+   "style": 2428510660,
+   "tables": [
+    "0x11800",
+    "0x125e0"
+   ],
+   "title": "Currency"
+  },
+  "105": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Time format:",
+      "Time &separator:",
+      "A&M symbol:",
+      "&PM symbol:"
+     ],
+     "text": null
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Appearance sample",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_INTL_TIME_FORMAT_NOTATION",
+     "help_id": 3305,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177287,
+     "text": "Describes the notation used in Time format."
+    },
+    "1004": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_TIME_SAMPLE",
+     "help_id": 3301,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Time sample:",
+     "prev_labels": [
+      "Appearance sample",
+      "Time sample:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the Time settings you selected will appear."
+    },
+    "1005": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_TIME_FORMAT_NOTATION",
+     "help_id": 3305,
+     "hlp": "windows.hlp",
+     "label": "Time format notation\nh = hour     m = minute     s = second     t = am or pm\n\nh = 12 hour\nH = 24 hour\n\nhh, mm, ss = leading zero\nh, m, s = no leading zero",
+     "style": 1342308352,
+     "text": "Describes the notation used in Time format."
+    },
+    "1006": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_TIME_SAMPLE",
+     "help_id": 3301,
+     "hlp": "windows.hlp",
+     "label": "Time sample:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the Time settings you selected will appear."
+    },
+    "1009": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_TIME_SAMPLE_ARABIC",
+     "help_id": 3354,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1350568066,
+     "text": "After you click Apply, shows how the Time settings you selected will appear in Arabic."
+    },
+    "1079": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_TIME_SEPARATOR",
+     "help_id": 3304,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Time &separator:",
+     "prev_labels": [
+      "Time &separator:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the symbol that separates hours, minutes, and seconds."
+    },
+    "1090": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_TIME_FORMAT",
+     "help_id": 3360,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Time format:",
+     "prev_labels": [
+      "&Time format:"
+     ],
+     "style": 1344340290,
+     "text": "Changes the way Windows 2000 displays the time."
+    },
+    "1091": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_TIME_AMSYMBOL",
+     "help_id": 3302,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "A&M symbol:",
+     "prev_labels": [
+      "A&M symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the indicator for the hours before noon when you use a 12-hour time format."
+    },
+    "1092": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_TIME_PMSYMBOL",
+     "help_id": 3303,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&PM symbol:",
+     "prev_labels": [
+      "&PM symbol:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the indicator for the hours after noon when you use a 12-hour time format."
+    }
+   },
+   "style": 2428510660,
+   "tables": [
+    "0x131d0",
+    "0x11868"
+   ],
+   "title": "Time"
+  },
+  "106": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "When a two-digit &year is entered, interpret as a year between:",
+      "and",
+      "&Short date format:",
+      "&Date separator:",
+      "&Long date format:"
+     ],
+     "text": null
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Short date",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Long date",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1003": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Calendar",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1004": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_DATE_SHORTSAMPLE",
+     "help_id": 3329,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Short date sample:",
+     "prev_labels": [
+      "Short date",
+      "Short date sample:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the Short date format and Date separator settings will appear."
+    },
+    "1005": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_DATE_LONGSAMPLE",
+     "help_id": 3332,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Long date sample:",
+     "prev_labels": [
+      "Long date",
+      "Long date sample:"
+     ],
+     "style": 1350568064,
+     "text": "After you click Apply, shows how the Long date format setting will appear."
+    },
+    "1006": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_DATE_SHORTSAMPLE",
+     "help_id": 3329,
+     "hlp": "windows.hlp",
+     "label": "Short date sample:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the Short date format and Date separator settings will appear."
+    },
+    "1007": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_DATE_LONGSAMPLE",
+     "help_id": 3332,
+     "hlp": "windows.hlp",
+     "label": "Long date sample:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the Long date format setting will appear."
+    },
+    "1009": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_DATE_SHORTSAMPLE_ARABIC",
+     "help_id": 3355,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Right to left sample:",
+     "prev_labels": [
+      "Right to left sample:"
+     ],
+     "style": 1350568066,
+     "text": "After you click Apply, shows how the Short date format and Date separator settings will appear in Arabic."
+    },
+    "1010": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_DATE_LONGSAMPLE_ARABIC",
+     "help_id": 3356,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Right to left sample:",
+     "prev_labels": [
+      "Right to left sample:"
+     ],
+     "style": 1350568066,
+     "text": "After you click Apply, shows how the Long date format setting will appear in Arabic."
+    },
+    "1011": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_DATE_SHORTSAMPLE_ARABIC",
+     "help_id": 3355,
+     "hlp": "windows.hlp",
+     "label": "Right to left sample:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the Short date format and Date separator settings will appear in Arabic."
+    },
+    "1012": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_DATE_LONGSAMPLE_ARABIC",
+     "help_id": 3356,
+     "hlp": "windows.hlp",
+     "label": "Right to left sample:",
+     "style": 1342308352,
+     "text": "After you click Apply, shows how the Long date format setting will appear in Arabic."
+    },
+    "1079": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_DATE_SEPARATOR",
+     "help_id": 3331,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Date separator:",
+     "prev_labels": [
+      "&Date separator:"
+     ],
+     "style": 1344340226,
+     "text": "Specifies the character that separates the day, month, and year."
+    },
+    "1100": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_DATE_CALENDARTYPE",
+     "help_id": 3335,
+     "hlp": "windows.hlp",
+     "label": "&Calendar type:",
+     "style": 1342308352,
+     "text": "Shows which calendar your computer uses. The options listed in this box are determined by your user locale. Switching calendars changes the names of months and days. It also affects the number of days in weeks and months, the number of months in a year, and when months and years begin."
+    },
+    "1101": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_DATE_CALENDARTYPE",
+     "help_id": 3335,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Calendar type:",
+     "prev_labels": [
+      "&Calendar type:"
+     ],
+     "style": 1344340227,
+     "text": "Shows which calendar your computer uses. The options listed in this box are determined by your user locale. Switching calendars changes the names of months and days. It also affects the number of days in weeks and months, the number of months in a year, and when months and years begin."
+    },
+    "1102": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_DATE_TWO_DIGIT_YEAR",
+     "help_id": 3359,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "When a two-digit &year is entered, interpret as a year between:",
+     "prev_labels": [
+      "Calendar",
+      "When a two-digit &year is entered, interpret as a year between:"
+     ],
+     "style": 1484857472,
+     "text": "Specifies how some programs interpret two-digit years. The default time span is 1930 to 2029. For example, using the default, your beginning date is January 1, 1930 and your ending date is December 31, 2029. This means that a program that uses this option to interpret two-digit years will consider the years between (and including) 30 and 99 to be preceded by 19, and years between (and including) 00 and 29 to be preceded by 20. For example, 99 will be interpreted as 1999 and 01 will be interpreted as 2001. To change the time span, type the ending year. Four-digit years are not affected by this option.\nNot all programs use this option. If the program you are using does not correctly interpret two-digit years, consult the documentation or manufacturer of that program."
+    },
+    "1103": {
+     "cls": "EDIT",
+     "context": "IDH_INTL_DATE_TWO_DIGIT_YEAR",
+     "help_id": 3359,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "and",
+     "prev_labels": [
+      "and"
+     ],
+     "style": 1350639616,
+     "text": "Specifies how some programs interpret two-digit years. The default time span is 1930 to 2029. For example, using the default, your beginning date is January 1, 1930 and your ending date is December 31, 2029. This means that a program that uses this option to interpret two-digit years will consider the years between (and including) 30 and 99 to be preceded by 19, and years between (and including) 00 and 29 to be preceded by 20. For example, 99 will be interpreted as 1999 and 01 will be interpreted as 2001. To change the time span, type the ending year. Four-digit years are not affected by this option.\nNot all programs use this option. If the program you are using does not correctly interpret two-digit years, consult the documentation or manufacturer of that program."
+    },
+    "1104": {
+     "cls": "msctls_updown32",
+     "context": "IDH_INTL_DATE_TWO_DIGIT_YEAR",
+     "help_id": 3359,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342177459,
+     "text": "Specifies how some programs interpret two-digit years. The default time span is 1930 to 2029. For example, using the default, your beginning date is January 1, 1930 and your ending date is December 31, 2029. This means that a program that uses this option to interpret two-digit years will consider the years between (and including) 30 and 99 to be preceded by 19, and years between (and including) 00 and 29 to be preceded by 20. For example, 99 will be interpreted as 1999 and 01 will be interpreted as 2001. To change the time span, type the ending year. Four-digit years are not affected by this option.\nNot all programs use this option. If the program you are using does not correctly interpret two-digit years, consult the documentation or manufacturer of that program."
+    },
+    "1105": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_DATE_ADD_HIJRI_DATE",
+     "help_id": 3357,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Adjust Hijri Date to:",
+     "prev_labels": [
+      "Adjust Hijri Date to:"
+     ],
+     "style": 1344339971,
+     "text": "Specifies the number of days to extend or reduce the current month. Use this option when the Hijri date shown by Windows 2000 is not the same as the published date."
+    },
+    "1106": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_DATE_SHORTSTYLE",
+     "help_id": 3334,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Short date format:",
+     "prev_labels": [
+      "&Short date format:"
+     ],
+     "style": 1344340290,
+     "text": "Changes how Windows 2000 displays the short version of the date."
+    },
+    "1107": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_DATE_LONGSTYLE",
+     "help_id": 3333,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Long date format:",
+     "prev_labels": [
+      "&Long date format:"
+     ],
+     "style": 1344340290,
+     "text": "Changes how Windows 2000 displays the long version of the date."
+    },
+    "1108": {
+     "cls": "STATIC",
+     "context": "IDH_INTL_DATE_ADD_HIJRI_DATE",
+     "help_id": 3357,
+     "hlp": "windows.hlp",
+     "label": "Adjust Hijri Date to:",
+     "style": 1342308352,
+     "text": "Specifies the number of days to extend or reduce the current month. Use this option when the Hijri date shown by Windows 2000 is not the same as the published date."
+    }
+   },
+   "style": 2428510660,
+   "tables": [
+    "0x11868",
+    "0x131d0"
+   ],
+   "title": "Date"
+  },
+  "107": {
+   "controls": {
+    "1200": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "Installed input locales",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1201": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_INPUT_LIST",
+     "help_id": 4028,
+     "hlp": "windows.hlp",
+     "label": "Input language",
+     "style": 1342308352,
+     "text": "Lists the input languages and keyboard layouts that are loaded into memory every time you start your computer."
+    },
+    "1202": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_INPUT_LIST",
+     "help_id": 4028,
+     "hlp": "windows.hlp",
+     "label": "Ke&yboard layout/IME",
+     "style": 1342308354,
+     "text": "Lists the input languages and keyboard layouts that are loaded into memory every time you start your computer."
+    },
+    "1203": {
+     "cls": "LISTBOX",
+     "context": "IDH_KEYB_INPUT_LIST",
+     "help_id": 4028,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "Ke&yboard layout/IME",
+     "prev_labels": [
+      "Installed input locales",
+      "Input language",
+      "Ke&yboard layout/IME"
+     ],
+     "style": 1352728593,
+     "text": "Lists the input languages and keyboard layouts that are loaded into memory every time you start your computer."
+    },
+    "1204": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_INPUT_ADD",
+     "help_id": 4029,
+     "hlp": "windows.hlp",
+     "label": "A&dd...",
+     "style": 1342373888,
+     "text": "Click to add an input locale to the list. When you start your computer, the listed keyboard layouts and Input Method Editors are loaded into memory."
+    },
+    "1205": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_INPUT_PROP",
+     "help_id": 4030,
+     "hlp": "windows.hlp",
+     "label": "&Properties...",
+     "style": 1342242816,
+     "text": "Click to select a different keyboard layout or Input Method Editor for the selected input language."
+    },
+    "1206": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_INPUT_DEL",
+     "help_id": 4031,
+     "hlp": "windows.hlp",
+     "label": "&Remove",
+     "style": 1342242816,
+     "text": "Deletes the selected input locale from the list. The keyboard layout or Input Method Editor associated with that locale will no longer be loaded into memory when you start your computer."
+    },
+    "1207": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Old-style keyboard driver detected, pane disabled.",
+     "style": 1208090624,
+     "text": null
+    },
+    "1208": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Another instance of this property page detected, pane disabled.",
+     "style": 1208090624,
+     "text": null
+    },
+    "1209": {
+     "cls": "BUTTON",
+     "context": "idh_keyb_capslock_layout",
+     "help_id": 4033,
+     "hlp": "windows.hlp",
+     "label": "To turn off Caps Lock",
+     "style": 1342177287,
+     "text": "Specifies how to turn off the CAPS LOCK key. You turn on the CAPS LOCK key by pressing it, but there are two ways you can turn it off. Select Press CAPS LOCK key to turn off the CAPS LOCK key by pressing it again. Select Press SHIFT key to turn off the CAPS LOCK key by pressing the SHIFT key. The method you select will apply to all input locales you add or use."
+    },
+    "1210": {
+     "cls": "BUTTON",
+     "context": "idh_keyb_capslock_layout",
+     "help_id": 4033,
+     "hlp": "windows.hlp",
+     "label": "Press CAPS &LOCK key",
+     "style": 1342373897,
+     "text": "Specifies how to turn off the CAPS LOCK key. You turn on the CAPS LOCK key by pressing it, but there are two ways you can turn it off. Select Press CAPS LOCK key to turn off the CAPS LOCK key by pressing it again. Select Press SHIFT key to turn off the CAPS LOCK key by pressing the SHIFT key. The method you select will apply to all input locales you add or use."
+    },
+    "1211": {
+     "cls": "BUTTON",
+     "context": "idh_keyb_capslock_layout",
+     "help_id": 4033,
+     "hlp": "windows.hlp",
+     "label": "Press SHI&FT key",
+     "style": 1342177289,
+     "text": "Specifies how to turn off the CAPS LOCK key. You turn on the CAPS LOCK key by pressing it, but there are two ways you can turn it off. Select Press CAPS LOCK key to turn off the CAPS LOCK key by pressing it again. Select Press SHIFT key to turn off the CAPS LOCK key by pressing the SHIFT key. The method you select will apply to all input locales you add or use."
+    },
+    "1213": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_INPUT_DEFAULT",
+     "help_id": 4032,
+     "hlp": "windows.hlp",
+     "label": "&Set as Default",
+     "style": 1342242816,
+     "text": "Sets the selected input locale as the default. This setting will be used every time you start your computer and start programs."
+    },
+    "1218": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_INPUT_INDICATOR",
+     "help_id": 4035,
+     "hlp": "windows.hlp",
+     "label": "&Enable indicator on taskbar",
+     "style": 1342373891,
+     "text": "Displays an indicator on the taskbar. You can easily switch between input locales by clicking this indicator."
+    },
+    "1230": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_IME_SETTINGS",
+     "help_id": 4046,
+     "hlp": "windows.hlp",
+     "label": "&IME Settings...",
+     "style": 1208025088,
+     "text": "Click to set options for the selected Input Method Editor. Each Input Method Editor has different options you can customize."
+    },
+    "1231": {
+     "cls": "LISTBOX",
+     "context": "IDH_KEYB_HOTKEY_LIST",
+     "help_id": 4047,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Key sequence",
+     "prev_labels": [
+      "Hot keys for input locales",
+      "Item",
+      "&Key sequence"
+     ],
+     "style": 1352728593,
+     "text": "Specifies which keys (if any) you can use to switch between installed input locales. You can customize the key sequence for each input locale by clicking Change Key Sequence."
+    },
+    "1232": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_HOTKEY_LIST",
+     "help_id": 4047,
+     "hlp": "windows.hlp",
+     "label": "&Key sequence",
+     "style": 1342308354,
+     "text": "Specifies which keys (if any) you can use to switch between installed input locales. You can customize the key sequence for each input locale by clicking Change Key Sequence."
+    },
+    "1233": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_HOTKEY_LIST",
+     "help_id": 4047,
+     "hlp": "windows.hlp",
+     "label": "Item",
+     "style": 1342308352,
+     "text": "Specifies which keys (if any) you can use to switch between installed input locales. You can customize the key sequence for each input locale by clicking Change Key Sequence."
+    },
+    "1234": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Hot keys for input locales",
+     "style": 1342177287,
+     "text": null
+    },
+    "1235": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_HOTKEY",
+     "help_id": 4048,
+     "hlp": "windows.hlp",
+     "label": "&Change Key Sequence...",
+     "style": 1342373888,
+     "text": "Click to create or change a key sequence you can use to switch to the selected input locale."
+    }
+   },
+   "style": 2428510660,
+   "tables": [
+    "0x12478"
+   ],
+   "title": "Input Locales"
+  },
+  "108": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1050": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "The system locale enables applications to display menus and dialogs in their native language.  Windows will use the code page and font settings of this language.  Menus and dialogs of Windows will not be affected.",
+     "style": 1342308352,
+     "text": null
+    },
+    "1051": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "&Select the appropriate locale.",
+     "style": 1342308352,
+     "text": null
+    },
+    "1052": {
+     "cls": "COMBOBOX",
+     "context": "IDH_INTL_SYSTEM_LOCALE",
+     "help_id": 3337,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Select the appropriate locale.",
+     "prev_labels": [
+      "The system locale enables applications to display menus and dialogs in their native language.  Windows will use the code page and font settings of this language.  Menus and dialogs of Windows will not be affected.",
+      "&Select the appropriate locale."
+     ],
+     "style": 1344340227,
+     "text": "Specifies the system locale. The available system locales are determined by the language groups you have installed."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x13010"
+   ],
+   "title": "Select System Locale"
+  },
+  "109": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "windows.hlp",
+     "images": [
+      "windows-bm3.bmp"
+     ],
+     "label": "&Code page conversion tables",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1060": {
+     "cls": "SysListView32",
+     "context": "IDH_INTL_INSTALL_CP_TABLES",
+     "help_id": 3345,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Code page conversion tables",
+     "prev_labels": [
+      "&Code page conversion tables"
+     ],
+     "style": 1350647825,
+     "text": "Lists the code page conversion tables currently installed on your computer. The selected check boxes indicate which code page conversion tables are installed. To install an additional code page conversion table, click to select the check box next to the one you want to install. To remove one, clear its check box."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x13030"
+   ],
+   "title": "Advanced Regional Options"
+  },
+  "110": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Input locale:",
+      "&Keyboard layout/IME:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1219": {
+     "cls": "COMBOBOX",
+     "context": "IDH_KEYB_INPUT_LANG",
+     "help_id": 4034,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Input locale:",
+     "prev_labels": [
+      "&Input locale:"
+     ],
+     "style": 1344340227,
+     "text": "Lists the input locales that can be loaded into memory every time you start your computer."
+    },
+    "1220": {
+     "cls": "COMBOBOX",
+     "context": "IDH_KEYB_INPUT_PROP_KEYLAY",
+     "help_id": 4042,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Keyboard layout/IME:",
+     "prev_labels": [
+      "&Keyboard layout/IME:"
+     ],
+     "style": 1344340227,
+     "text": "Lists the keyboard layouts or Input Method Editors that you can use with the selected input locale. The input locale and the keyboard layout or Input Method Editors you choose are loaded into memory every time you start your computer."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x12528"
+   ],
+   "title": "Add Input Locale"
+  },
+  "111": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "&Keyboard layout/IME:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1221": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_INPUT_PROP_LANG",
+     "help_id": 4039,
+     "hlp": "windows.hlp",
+     "label": "Input locale:",
+     "style": 1342308352,
+     "text": "Shows the input locale in which you are modifying the keyboard layout or Input Method Editor."
+    },
+    "1222": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_INPUT_PROP_LANG",
+     "help_id": 4039,
+     "hlp": "windows.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Shows the input locale in which you are modifying the keyboard layout or Input Method Editor."
+    },
+    "1223": {
+     "cls": "COMBOBOX",
+     "context": "IDH_KEYB_INPUT_PROP_KEYLAY",
+     "help_id": 4042,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Keyboard layout/IME:",
+     "prev_labels": [
+      "Input locale:",
+      "&Keyboard layout/IME:"
+     ],
+     "style": 1344340227,
+     "text": "Lists the keyboard layouts or Input Method Editors that you can use with the selected input locale. The input locale and the keyboard layout or Input Method Editors you choose are loaded into memory every time you start your computer."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x12540"
+   ],
+   "title": "Input Locale Properties"
+  },
+  "112": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1237": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&CTRL",
+     "style": 1342373897,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1238": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "Left &ALT",
+     "style": 1342177289,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1239": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "SHIFT",
+     "style": 1342308352,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1240": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308352,
+     "text": null
+    },
+    "1241": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&Enable Key Sequence",
+     "style": 1342242819,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1244": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "+",
+     "style": 1342308353,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x12560"
+   ],
+   "title": "Change Key Sequence"
+  },
+  "113": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1237": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&CTRL",
+     "style": 1342177289,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1238": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "Left &ALT",
+     "style": 1342177289,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1239": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "SHIFT",
+     "style": 1342308352,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1240": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308352,
+     "text": null
+    },
+    "1241": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&Enable Key Sequence",
+     "style": 1342242819,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1242": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&Grave Accent ( ` )",
+     "style": 1342373897,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1243": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "+",
+     "prev_labels": [
+      "SHIFT",
+      "+"
+     ],
+     "style": 1342177291,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1244": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "+",
+     "style": 1342308353,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x12560"
+   ],
+   "title": "Change Key Sequence"
+  },
+  "114": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "+",
+      "+",
+      "&Key:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1236": {
+     "cls": "COMBOBOX",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Key:",
+     "prev_labels": [
+      "&Key:"
+     ],
+     "style": 1344339971,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1237": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&CTRL",
+     "style": 1342373897,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1238": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "Left &ALT",
+     "style": 1342177289,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1239": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "SHIFT",
+     "style": 1342308353,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1240": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308352,
+     "text": null
+    },
+    "1241": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&Enable Key Sequence",
+     "style": 1342242819,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x12560"
+   ],
+   "title": "Change Key Sequence"
+  },
+  "115": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "+",
+      "+",
+      "&Key:"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1236": {
+     "cls": "COMBOBOX",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "",
+     "prev_label": "&Key:",
+     "prev_labels": [
+      "&Key:"
+     ],
+     "style": 1344339971,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1237": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&CTRL",
+     "style": 1342177282,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1238": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&ALT",
+     "style": 1342177282,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1239": {
+     "cls": "STATIC",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "SHIFT",
+     "style": 1342308353,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "1240": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308352,
+     "text": null
+    },
+    "1241": {
+     "cls": "BUTTON",
+     "context": "IDH_KEYB_CHANGE_KEY",
+     "help_id": 4049,
+     "hlp": "windows.hlp",
+     "label": "&Enable Key Sequence",
+     "style": 1342242819,
+     "text": "Specifies the key combination to use to switch to the selected input locale."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2429034948,
+   "tables": [
+    "0x12560"
+   ],
+   "title": "Change Key Sequence"
+  }
+ },
+ "module": "intl"
+}

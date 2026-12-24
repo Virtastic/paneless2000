@@ -1,0 +1,12 @@
+# MENT2K branding override of /usr/share/applications/update-manager.desktop (owner: everyday). Presentation only.
+[Desktop Entry]
+Name=Windows Update
+Comment=Keeps your computer up to date with the latest updates
+Exec=ment2k-windowsupdate
+Icon=system-software-update
+Terminal=false
+Type=Application
+Categories=System;Settings;
+X-Ubuntu-Gettext-Domain=update-manager
+X-Unity-IconBackgroundColor=#4c9e39
+NoDisplay=true

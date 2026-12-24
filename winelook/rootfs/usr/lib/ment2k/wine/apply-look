@@ -1,0 +1,335 @@
+#!/bin/bash
+# /usr/lib/ment2k/wine/apply-look - make a Wine prefix look exactly like Windows 2000.
+#
+# Called by wine/ after it creates a user's prefix and again at every login.
+# Idempotent and cheap: it does nothing unless the look version or the scale changed
+# (stamp file $WINEPREFIX/.ment2k-look). Takes WINEPREFIX from the environment
+# (default ~/.wine). Options: --force (re-apply), --print (write the .reg to stdout).
+#
+# What it sets (details and evidence: winelook/INTEGRATION.md):
+#  * Classic look: ThemeManager ThemeActive=0 (Wine's "Light" msstyles off).
+#  * Control Panel\Colors: Windows 2000 "Windows Standard" scheme, all 31 entries.
+#  * WindowMetrics: Win2K sizes in twips (Wine scales twips by LogPixels itself),
+#    Tahoma 8 (-11 px at 96 dpi; Wine maps to -22 px for DPI-aware apps at 2x).
+#  * FontSmoothing off (MENT2K renders UI text with GDI bitmaps, no AA).
+#  * Fonts: MS Shell Dlg -> MS Sans Serif (Win2K: Microsoft Sans Serif), MS Shell Dlg 2
+#    -> Tahoma; the real Win2K Arial/Times New Roman/Courier New when the image ships
+#    them (else Liberation); Verdana/Georgia/... -> metric clones in the image.
+#  * LogPixels 96 at scale 1, 192 at scale 2. DPI-unaware programs (every Win2K-era
+#    program) are then drawn at 96 dpi and doubled by Wine.
+#  * Crash dialog: AeDebug -> our drwtsn32.exe (Win2K's "X has generated errors and
+#    will be closed by Windows" box) instead of Wine's "Program Error" dialog.
+#  * Win2K sound events (Default Beep = ding, Asterisk/Exclamation/Critical Stop = chord).
+#  * No Wine virtual desktop window.
+#  * Desktop items named and ordered as on Win2K (My Documents, My Computer, My Network Places,
+#    Recycle Bin; no "/" item), Win2K shell icons (w2kicons.dll), both registry views.
+#  * Wine's own programs (Notepad, Registry Editor, msiexec UI, ...) run DPI-unaware, so at 2x
+#    they are pixel-doubled like every Win2K-era program.
+#  * Every login: refreshes the prefix's copies of the DLLs that wine-ment2k-look replaces.
+set -u
+LOOK_VERSION=4
+LIB=${MENT2K_WINE_LIB:-/usr/lib/ment2k/wine}
+
+force=0; print=0
+for a in "$@"; do
+    case "$a" in
+        --force) force=1 ;;
+        --print) print=1 ;;
+        -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    esac
+done
+
+export WINEPREFIX="${WINEPREFIX:-$HOME/.wine}"
+export WINEDEBUG=-all
+# never let our registry import trigger Mono/Gecko installers
+export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+$WINEDLLOVERRIDES;}mscoree,mshtml="
+
+# --- scale (same source of truth as the rest of MENT2K) ---
+scale="${MENT2K_SCALE:-}"
+if [ -z "$scale" ] && [ -x /usr/local/bin/ment2k-hidpi ]; then
+    scale=$(/usr/local/bin/ment2k-hidpi --scale 2>/dev/null)
+fi
+case "$scale" in 2) dpi=192 ;; *) scale=1; dpi=96 ;; esac
+# MS Shell Dlg: Win2K maps it to Microsoft Sans Serif, whose 8 pt screen rendering is the
+# MS Sans Serif bitmap. Wine has that exact bitmap (sserife.fon), so use it at 1x. A bitmap
+# font cannot be drawn at 192 dpi (Wine picks a bigger strike and dialogs grow 2.7x and
+# break), so at 2x dialogs use Tahoma outlines like MS Shell Dlg 2.
+if [ "$scale" = 2 ]; then shelldlg=Tahoma; else shelldlg="MS Sans Serif"; fi
+
+# Real Windows 2000 Arial / Times New Roman / Courier New (office/ ships them from the Win2K
+# CD in W2KFONTS). Wine finds them through fontconfig like any system font, so their
+# Replacements row is deleted; the Liberation clone is used only when the file is missing.
+W2KFONTS=${MENT2K_W2K_FONTS:-/usr/share/fonts/truetype/ment2k-win2k}
+fontrepl() {   # fontrepl FAMILY FILE CLONE
+    if [ -f "$W2KFONTS/$2" ]; then printf '"%s"=-' "$1"; else printf '"%s"="%s"' "$1" "$3"; fi
+}
+fontstate=""
+for f in arial.ttf times.ttf cour.ttf; do
+    if [ -f "$W2KFONTS/$f" ]; then fontstate="${fontstate}w"; else fontstate="${fontstate}l"; fi
+done
+
+# The rebuilt Wine DLLs of wine-ment2k-look load at once, but a prefix also keeps copies of
+# Wine's builtin DLLs in system32/syswow64, and icons are read from those files (Desktop =
+# shell32.dll,-35). wineboot refreshes them only when the Wine version changes, so refresh
+# these when the installed file differs (every login, a stat per file). Only copies that
+# carry Wine's "Wine builtin DLL" mark are replaced, never a native DLL.
+refresh_builtins() {
+    local w=${MENT2K_WINE_DLLDIR:-/usr/lib/x86_64-linux-gnu/wine} d f src dst
+    for d in x86_64-windows:system32 i386-windows:syswow64; do
+        for f in user32.dll comdlg32.dll shell32.dll winecfg.exe; do
+            src="$w/${d%%:*}/$f"; dst="$WINEPREFIX/drive_c/windows/${d#*:}/$f"
+            [ -f "$src" ] && [ -f "$dst" ] || continue
+            [ "$(stat -c %s.%Y "$src")" = "$(stat -c %s.%Y "$dst")" ] && continue
+            head -c 128 "$dst" | grep -qa "Wine builtin DLL" || continue
+            cp -pf "$src" "$dst" 2>/dev/null || true
+        done
+    done
+}
+
+if [ "$print" = 0 ]; then
+    [ -f "$WINEPREFIX/system.reg" ] || exit 0          # no prefix (yet): wine/ creates it
+    command -v wine >/dev/null 2>&1 || exit 0
+    refresh_builtins
+    stamp="$WINEPREFIX/.ment2k-look"
+    # the Wine version is part of the stamp: "wineboot -u" after a Wine update re-registers
+    # shell32 and resets some of the keys below, so the look is applied again then
+    winever=$(wine --version 2>/dev/null | tr -c 'A-Za-z0-9.~+-' _)
+    want="look=$LOOK_VERSION scale=$scale fonts=$fontstate wine=$winever"
+    if [ "$force" = 0 ] && [ -f "$stamp" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$want" ]; then
+        exit 0
+    fi
+fi
+
+# --- helpers ---
+# LOGFONTW as REGEDIT4 hex: height(px@96dpi, negative) weight face
+logfont() {
+    local h=$1 w=$2 face=$3 out="" i c
+    le32() { local v=$(( $1 & 0xffffffff )); printf '%02x,%02x,%02x,%02x' $((v&255)) $(((v>>8)&255)) $(((v>>16)&255)) $(((v>>24)&255)); }
+    out="$(le32 "$h"),$(le32 0),$(le32 0),$(le32 0),$(le32 "$w")"
+    # italic underline strikeout charset outprec clipprec quality pitchfamily
+    out="$out,00,00,00,01,00,00,00,00"
+    for ((i = 0; i < 32; i++)); do
+        if (( i < ${#face} )); then printf -v c '%02x' "'${face:i:1}"; out="$out,$c,00"; else out="$out,00,00"; fi
+    done
+    printf 'hex:%s' "$out"
+}
+
+sound() {   # sound EVENT FILE  (Win2K AppEvents scheme entry, only if the file exists)
+    local f="/usr/share/sounds/Windows2000/stereo/$2" v=""
+    [ -n "$2" ] && [ -f "$f" ] && v="Z:${f//\//\\\\}"
+    printf '[HKEY_CURRENT_USER\\AppEvents\\Schemes\\Apps\\.Default\\%s\\.Current]\n@="%s"\n\n' "$1" "$v"
+    printf '[HKEY_CURRENT_USER\\AppEvents\\Schemes\\Apps\\.Default\\%s\\.Default]\n@="%s"\n\n' "$1" "$v"
+}
+
+dpihex=$(printf '%08x' "$dpi")
+ICO='C:\\windows\\system32\\w2kicons.dll'
+
+# Desktop items named and ordered as on Win2K (Wine: "Documents", "Trash", a "/" item for the
+# Unix root, no My Network Places), in both registry views (64- and 32-bit programs). The Linux
+# file system stays reachable as drive Z:. Win2K order (My Documents, My Computer, My Network
+# Places, Recycle Bin) needs the rebuilt shell32 (wine-ment2k-look); the names do not.
+desktop_names() {
+    local v ns
+    for v in '' 'Wow6432Node\'; do
+        ns="HKEY_LOCAL_MACHINE\\Software\\${v}Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\Namespace"
+        printf '[HKEY_CLASSES_ROOT\\%sCLSID\\{450D8FBA-AD25-11D0-98A8-0800361B1103}]\n@="My Documents"\n"LocalizedString"="My Documents"\n' "$v"
+        printf '[HKEY_CLASSES_ROOT\\%sCLSID\\{645FF040-5081-101B-9F08-00AA002F954E}]\n@="Recycle Bin"\n"LocalizedString"="Recycle Bin"\n' "$v"
+        printf '[HKEY_CLASSES_ROOT\\%sCLSID\\{208D2C60-3AEA-1069-A2D7-08002B30309D}]\n@="My Network Places"\n"LocalizedString"="My Network Places"\n' "$v"
+        printf '[-%s\\{9D20AAE8-0625-44B0-9CA7-71889C2254D9}]\n' "$ns"
+        printf '[%s\\{645FF040-5081-101B-9F08-00AA002F954E}]\n@="Recycle Bin"\n' "$ns"
+        printf '[%s\\{208D2C60-3AEA-1069-A2D7-08002B30309D}]\n@="My Network Places"\n\n' "$ns"
+    done
+}
+
+# Wine's own programs (Notepad, Registry Editor, the MSI installer UI, Control Panel, ...) declare
+# themselves DPI-aware and would draw at 2x natively (1-px lines, other font sizes). Windows 2000
+# programs were never DPI-aware: run them DPI-unaware, so at 2x they are exactly pixel-doubled
+# like every other old program (win32u nearest scaling). No effect at 1x.
+wine_programs_unaware() {
+    local v exe
+    for v in '' 'Wow6432Node\'; do
+        for exe in clock control dxdiag hh msiexec msinfo32 notepad oleview regedit taskmgr \
+                   uninstaller view winecfg winedbg winefile winemine winver wordpad; do
+            printf '[HKEY_LOCAL_MACHINE\\Software\\%sMicrosoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\%s.exe]\n"dpiAwareness"=dword:00000000\n' "$v" "$exe"
+        done
+    done
+    echo
+}
+
+gen_reg() {
+cat <<EOF
+REGEDIT4
+
+; ---- MENT2K winelook v$LOOK_VERSION (scale $scale) - generated by $LIB/apply-look ----
+
+[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\ThemeManager]
+"ThemeActive"="0"
+"DllName"=-
+"ColorName"=-
+"SizeName"=-
+"LoadedBefore"="1"
+
+[HKEY_CURRENT_USER\\Control Panel\\Colors]
+"ActiveBorder"="212 208 200"
+"ActiveTitle"="10 36 106"
+"AppWorkSpace"="128 128 128"
+"Background"="58 110 165"
+"ButtonAlternateFace"="181 181 181"
+"ButtonDkShadow"="64 64 64"
+"ButtonFace"="212 208 200"
+"ButtonHilight"="255 255 255"
+"ButtonLight"="212 208 200"
+"ButtonShadow"="128 128 128"
+"ButtonText"="0 0 0"
+"GradientActiveTitle"="166 202 240"
+"GradientInactiveTitle"="192 192 192"
+"GrayText"="128 128 128"
+"Hilight"="10 36 106"
+"HilightText"="255 255 255"
+"HotTrackingColor"="0 0 128"
+"InactiveBorder"="212 208 200"
+"InactiveTitle"="128 128 128"
+"InactiveTitleText"="212 208 200"
+"InfoText"="0 0 0"
+"InfoWindow"="255 255 225"
+"Menu"="212 208 200"
+"MenuBar"="212 208 200"
+"MenuHilight"="10 36 106"
+"MenuText"="0 0 0"
+"Scrollbar"="212 208 200"
+"TitleText"="255 255 255"
+"Window"="255 255 255"
+"WindowFrame"="0 0 0"
+"WindowText"="0 0 0"
+
+[HKEY_CURRENT_USER\\Control Panel\\Desktop]
+"FontSmoothing"="0"
+"FontSmoothingType"=dword:00000001
+"LogPixels"=dword:$dpihex
+"Win8DpiScaling"=dword:00000000
+"DragFullWindows"="1"
+"MenuShowDelay"="400"
+"UserPreferencesMask"=hex:9e,3e,00,80
+
+[HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Hardware Profiles\\Current\\Software\\Fonts]
+"LogPixels"=dword:$dpihex
+
+[HKEY_CURRENT_USER\\Control Panel\\Desktop\\WindowMetrics]
+"BorderWidth"="-15"
+"PaddedBorderWidth"="0"
+"CaptionHeight"="-270"
+"CaptionWidth"="-270"
+"SmCaptionHeight"="-225"
+"SmCaptionWidth"="-225"
+"MenuHeight"="-270"
+"MenuWidth"="-270"
+"ScrollHeight"="-240"
+"ScrollWidth"="-240"
+"IconSpacing"="-1125"
+"IconVerticalSpacing"="-1125"
+"IconTitleWrap"="1"
+"Shell Icon Size"="32"
+"CaptionFont"=$(logfont -11 700 Tahoma)
+"SmCaptionFont"=$(logfont -11 700 Tahoma)
+"MenuFont"=$(logfont -11 400 Tahoma)
+"StatusFont"=$(logfont -11 400 Tahoma)
+"MessageFont"=$(logfont -11 400 Tahoma)
+"IconFont"=$(logfont -11 400 Tahoma)
+
+[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\FontSubstitutes]
+"MS Shell Dlg"="$shelldlg"
+"MS Shell Dlg 2"="Tahoma"
+"Microsoft Sans Serif"="$shelldlg"
+"Helv"="MS Sans Serif"
+"Helvetica"="Arial"
+"Times"="Times New Roman"
+"Tms Rmn"="Times New Roman"
+
+[HKEY_CURRENT_USER\\Software\\Wine\\Fonts\\Replacements]
+$(fontrepl Arial arial.ttf "Liberation Sans")
+"Arial Narrow"="Liberation Sans Narrow"
+$(fontrepl "Times New Roman" times.ttf "Liberation Serif")
+$(fontrepl "Courier New" cour.ttf "Liberation Mono")
+"Lucida Console"="DejaVu Sans Mono"
+"Verdana"="DejaVu Sans"
+"Lucida Sans Unicode"="DejaVu Sans"
+"Trebuchet MS"="DejaVu Sans"
+"Georgia"="DejaVu Serif"
+"Comic Sans MS"="Comic Neue"
+"Palatino Linotype"="P052"
+"Book Antiqua"="P052"
+"Century Gothic"="URW Gothic"
+
+[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\AeDebug]
+"Debugger"="C:\\\\windows\\\\system32\\\\drwtsn32.exe -p %ld -e %ld -g"
+"Auto"="1"
+
+[HKEY_CURRENT_USER\\Software\\Wine\\WineDbg]
+"ShowCrashDialog"=dword:00000000
+
+[HKEY_CURRENT_USER\\Software\\Wine\\Explorer]
+"Desktop"=-
+
+; Open/Save places bar: Win2K's History, Desktop, My Documents, My Computer, My Network Places
+[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Comdlg32\\Placesbar]
+"Place0"=dword:00000008
+"Place1"=dword:00000000
+"Place2"=dword:00000005
+"Place3"=dword:00000011
+"Place4"=dword:00000012
+
+; Windows 2000 shell icons (w2kicons.dll, built from winelook/src) instead of Wine's
+[HKEY_CLASSES_ROOT\\Folder\\DefaultIcon]
+@="$ICO,0"
+[HKEY_CLASSES_ROOT\\Directory\\DefaultIcon]
+@="$ICO,0"
+[HKEY_CLASSES_ROOT\\Drive\\DefaultIcon]
+@="$ICO,7"
+[HKEY_CLASSES_ROOT\\CLSID\\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\\DefaultIcon]
+@="$ICO,2"
+[HKEY_CLASSES_ROOT\\CLSID\\{450D8FBA-AD25-11D0-98A8-0800361B1103}\\DefaultIcon]
+@="$ICO,3"
+[HKEY_CLASSES_ROOT\\CLSID\\{208D2C60-3AEA-1069-A2D7-08002B30309D}\\DefaultIcon]
+@="$ICO,4"
+[HKEY_CLASSES_ROOT\\CLSID\\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\\DefaultIcon]
+@="$ICO,4"
+[HKEY_CLASSES_ROOT\\CLSID\\{645FF040-5081-101B-9F08-00AA002F954E}\\DefaultIcon]
+@="$ICO,5"
+"Empty"="$ICO,5"
+"Full"="$ICO,6"
+[HKEY_CLASSES_ROOT\\CLSID\\{00021400-0000-0000-C000-000000000046}\\DefaultIcon]
+@="$ICO,8"
+
+EOF
+desktop_names
+wine_programs_unaware
+cat <<EOF
+[HKEY_CURRENT_USER\\AppEvents\\Schemes]
+@=".Current"
+
+EOF
+sound .Default bell.wav
+sound SystemAsterisk dialog-error.wav
+sound SystemExclamation dialog-error.wav
+sound SystemHand dialog-error.wav
+sound SystemQuestion ""
+sound SystemNotification ""
+}
+
+if [ "$print" = 1 ]; then gen_reg; exit 0; fi
+
+tmp=$(mktemp "${TMPDIR:-/tmp}/ment2k-winelook.XXXXXX.reg") || exit 1
+trap 'rm -f "$tmp"' EXIT
+gen_reg > "$tmp"
+
+# Portable PE helpers built from winelook/src: Dr. Watson replacement, Win2K icon DLL
+sys32="$WINEPREFIX/drive_c/windows/system32"
+for f in drwtsn32.exe w2kicons.dll; do
+    if [ -f "$LIB/$f" ] && [ -d "$sys32" ] && ! cmp -s "$LIB/$f" "$sys32/$f"; then
+        cp -f "$LIB/$f" "$sys32/$f"
+    fi
+done
+
+wine regedit /S "$(winepath -w "$tmp" 2>/dev/null || echo "Z:${tmp//\//\\}")" >/dev/null 2>&1 || exit 1
+printf '%s\n' "$want" > "$stamp"
+exit 0

@@ -1,0 +1,12 @@
+# MENT2K: Windows 2000 profile folder names (relative to $HOME = the user's
+# "Documents and Settings\<user>" profile). Read by xdg-user-dirs-update for new users.
+# Win2K SP4 has only "My Pictures" inside My Documents (My Music / My Videos arrived
+# with Windows Me/XP), no Downloads folder (IE5 saved to My Documents) and no Public
+# folder; Templates exists but is hidden.
+DESKTOP=Desktop
+DOCUMENTS=My Documents
+PICTURES=My Documents/My Pictures
+MUSIC=My Documents
+VIDEOS=My Documents
+DOWNLOAD=My Documents
+TEMPLATES=.Templates

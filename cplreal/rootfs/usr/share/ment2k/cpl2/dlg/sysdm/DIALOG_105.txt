@@ -1,0 +1,13 @@
+DIALOG 6,18 252x245 style=90c820c8 title='Environment Variables' font=MS Shell Dlg 8
+  BUTTON             id=411     7,  12  238x100  style=50000007 ex=00000000 ''
+  SysListView32      id=402    14,  25  224x58   style=5031801d ex=00000000 ''
+  BUTTON             id=412    80,  90   50x14   style=50010000 ex=00000000 '&New...'
+  BUTTON             id=413   134,  90   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=414   188,  90   50x14   style=50010000 ex=00000000 '&Delete'
+  BUTTON             id=65535   7, 116  238x100  style=50000007 ex=00000000 '&System variables'
+  SysListView32      id=400    14, 129  224x58   style=5031801d ex=00000000 ''
+  BUTTON             id=407    80, 194   50x14   style=50010000 ex=00000000 'Ne&w...'
+  BUTTON             id=408   134, 194   50x14   style=50010000 ex=00000000 'Ed&it...'
+  BUTTON             id=409   188, 194   50x14   style=50010000 ex=00000000 'De&lete'
+  BUTTON             id=1     141, 224   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2     195, 224   50x14   style=50010000 ex=00000000 'Cancel'

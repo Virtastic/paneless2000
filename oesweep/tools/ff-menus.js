@@ -1,0 +1,4 @@
+// every menu of the menu bar, as text: hidden items left out; "*" = greyed
+const out = []; const dump = async (m, d) => { const pop = m.menupopup; if (!pop) return; const ev = new win.MouseEvent("popupshowing", { bubbles: true }); pop.dispatchEvent(ev); await sleep(60); for (const i of pop.children) { if (i.hidden || win.getComputedStyle(i).display == "none") continue; out.push(" ".repeat(d * 3) + (i.localName == "menuseparator" ? "---" : (i.disabled ? "*" : "") + (i.getAttribute("label") || i.id) + "   [" + i.id + "]" + (i.localName == "menu" ? " >" : ""))); if (i.localName == "menu" && d < 2 && !/bookmark|Bookmark/.test(i.id)) await dump(i, d + 1); } };
+for (const m of win.document.querySelectorAll("#main-menubar > menu")) { if (m.hidden || win.getComputedStyle(m).display == "none") { continue; } out.push("== " + m.getAttribute("label") + " [" + m.id + "]"); await dump(m, 1); }
+return out.join("\n");

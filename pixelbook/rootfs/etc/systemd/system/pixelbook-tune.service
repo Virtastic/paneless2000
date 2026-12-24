@@ -1,0 +1,12 @@
+[Unit]
+Description=Pixelbook (EVE) runtime tuning (memory reclaim, power)
+ConditionFirmware=smbios-field(product_name $= [Ee][Vv][Ee])
+After=systemd-sysctl.service systemd-zram-setup@zram0.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pixelbook-tune
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

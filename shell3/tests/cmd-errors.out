@@ -1,0 +1,51 @@
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\User>echo x > C:\WINNT\ro\x.txt
+Access is denied.
+
+C:\Documents and Settings\User>echo x > C:\WINNT\ro
+Access is denied.
+
+C:\Documents and Settings\User>type C:\WINNT\ro\nosuch 2>nul
+
+C:\Documents and Settings\User>del nosuch.txt 2>nul
+
+C:\Documents and Settings\User>dir nosuch.txt 2>nul
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\Documents and Settings\User
+
+C:\Documents and Settings\User>nosuchcmd 2>nul
+
+C:\Documents and Settings\User>cd nosuch 2>nul
+
+C:\Documents and Settings\User>type nosuch
+The system cannot find the file specified.
+
+C:\Documents and Settings\User>copy nosuch x.txt
+The system cannot find the file specified.
+
+C:\Documents and Settings\User>dir nosuch.txt | find "File"
+File Not Found
+
+C:\Documents and Settings\User>dir nosuch.txt > o.txt 2>&1
+
+C:\Documents and Settings\User>type o.txt & del o.txt
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\Documents and Settings\User
+
+File Not Found
+
+C:\Documents and Settings\User>set nosuch 2>nul
+
+C:\Documents and Settings\User>nosuchcmd > o2.txt 2>&1 & type o2.txt & del o2.txt
+'nosuchcmd' is not recognized as an internal or external command,
+operable program or batch file.
+
+C:\Documents and Settings\User>exit
+
+== done

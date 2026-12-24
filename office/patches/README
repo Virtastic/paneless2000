@@ -1,0 +1,65 @@
+office/ round 2 (2026-12-22): patches against the merged office/ tree. Not applied.
+Apply from inside office/, in order (they touch separate files, any order works):
+
+    cd office && for p in patches/00*.patch; do git apply "$p"; done
+
+0002, 0003 and 0004 contain PNG / zip / .mo files as git binary patches: use `git apply`
+(GNU patch cannot write binary files). 0001, 0005, 0006 are plain text (patch -p1 also works).
+Checked on the current tree: `git apply --check` OK for all six, `patch -p1 --dry-run` OK for
+0001/0005/0006, and applying all six gives exactly the tested tree.
+
+0001 registry (tools/make-xcd.py + ment2k-office.xcd): sidebar and tab strip hidden, #808080
+     around the page, black page shadow colour, menu icons on, Office 2000 menu shortcuts (one
+     key per shown command, extra keys via slot:/ignored argument), toolbars unlocked (grips),
+     New/Open/Save buttons without arrows.
+0002 MENT2K-Office GTK CSS: 13x17 Win2K combo button (+pressed, @2), etched toolbar separators,
+     menu pictures shown in the check column, no empty check box (tools/make-combo-assets.py
+     makes the PNGs).
+0003 icon zips: Word 2000 page edge mask (tools/icons/shadowmask.py), E-mail button, PowerPoint
+     view buttons and Grayscale Preview (art.py, build.py, ICONS.md).
+0004 sfx.mo: File > "Exit" (tools/sfx-en_US.po, tools/make-mo.sh).
+0005 launchers: splash before the PowerPoint start-up dialog (ment2k-office, office-splash);
+     /usr/local/bin/soffice + libreoffice wrappers so a plain LibreOffice start gets the
+     MENT2K-Office theme. chroot-setup.sh: add both wrappers to the chmod 755 line (line 504).
+0006 INTEGRATION.md (round 2 section, gaps) and SHARED.md (round 2 rules for the app agents).
+
+Compare images: office/screenshots/compare-r2-*.png, office-r2-*.png.
+
+----------------------------------------------------------------------------------------------
+office/ round 3 (2026-12-22, after the 10:40 menubar edits): 0007-0012, against the current
+tree. Not applied. Apply 0007-0009, 0011, 0012 from inside office/ and 0010 from the PROJECT ROOT
+(it touches office-word/, office-ppt/, office-excel/):
+
+    cd office && for p in patches/000[789]*.patch patches/0011*.patch patches/0012*.patch; do git apply "$p"; done
+    cd .. && git apply office/patches/0010-apps-r3-menu-pictures-excel-workbook.patch
+    git apply office/patches/0013-apps-r3-excel-no-colibre-menu-pictures.patch   # after 0010
+
+0007 contains the two icon zips as git binary patches (use git apply); the others are text
+(patch -p1 also works; 0010 contains a symlink, which git apply creates). Checked: `git apply
+--check` OK for all of them on the current project tree; on a copy of the current trees, applying
+0007-0013 in order gives exactly the tested trees (diff -r clean).
+
+0007 menu pictures: 16 new 16x16 icons in tools/icons/art.py (own pixel art) mapped in build.py
+     (exportto, repeat, basicshapes, paragraphdialog, bulletsandnumberingdialog, outlinebullet,
+     macrodialog, runmacro, basicideappear, insertcolumns/rows before/after, splitcell,
+     autoformat, distributerows/columns, rehearsetimings, hideslide; sendmaildocasms via "!"),
+     rebuilt images_office2000.zip / _svg.zip (+40 files, +19 colibre aliases), ICONS.md.
+0008 ment2k-office.xcd: image flag for .uno:SendMailDocAsMS (else no picture ever shows);
+     Alt+F8 = Macros... (MacroDialog; PowerPoint RunMacro), Alt+F11 = Visual Basic Editor.
+0009 ment2k-office: replaces Xubuntu's /etc/skel SymbolStyle=elementary once, so new users get
+     our icons (they got none before); MENT2K-Office CSS: no empty box on unchecked toggles.
+0010 office-word/office-ppt menubars: style="text" removed where the new pictures exist (Word
+     16 items, PowerPoint 7; PowerPoint Line Spacing... stays text); office-excel: Send To Mail
+     Recipient and Macros... get pictures, Insert Rows/Columns and AutoFormat stay text (Excel
+     2000 had none); Workbook.ots link so Excel File > New... lists a blank workbook.
+0011 OPTIONAL, cross-cutting: 93_ment2k-office.gschema.override turns marco's Alt+F7 (move) and
+     Alt+F8 (resize) off (Win2K has neither; Alt+Space still opens the window menu). Without it
+     Alt+F8 never reaches Office. Check with keys/ before merging.
+0012 INTEGRATION.md (section 4: round 3 results and gaps) and SHARED.md (round 3 rules).
+0013 office-excel menubar (project root, after 0010; separate so office-excel can veto it): the
+     coordinator's Word/PowerPoint rule applied to Excel. 15 items that showed colibre's modern
+     picture get style="text": View > Normal, Page Break Preview, Comments, Full Screen; Format >
+     Cells; Protect Sheet; Trace Precedents/Dependents/Error, Remove All Arrows; Record New Macro;
+     Data > Sort, PivotTable and PivotChart Report, Refresh Data; Edit > Paste as Hyperlink.
+
+Compare images: office/screenshots/compare-r3-*.png.

@@ -1,0 +1,7 @@
+DIALOG 0,0 227x108 style=80c800c4 title='Settings for ToggleKeys' font=MS Shell Dlg 8
+  BUTTON             id=1101     7,   7  213x56   style=50000007 ex=00000000 'Keyboard shortcut'
+  STATIC             id=4294967295   14,  20   18x20   style=50000003 ex=00000000 '#221'
+  STATIC             id=4294967295   40,  20  172x17   style=50020000 ex=00000000 'The shortcut for ToggleKeys is:  \nHold down <Num Lock> for five seconds.'
+  BUTTON             id=1076    40,  43   70x10   style=50010003 ex=00000000 'Use &shortcut'
+  BUTTON             id=1      116,  86   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      170,  86   50x14   style=50010000 ex=00000000 'Cancel'

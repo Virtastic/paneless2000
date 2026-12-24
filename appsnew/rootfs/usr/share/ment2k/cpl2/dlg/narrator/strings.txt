@@ -1,0 +1,21 @@
+3 Copyright 1997-1998 (C) by Microsoft Corporation.  All rights reserved.
+4 Overview: To bring up the Start Menu, press Control and Escape.
+5 Overview: To switch between running applications press Alt and TAB.
+6 Controls: Press the space bar to toggle checkboxes and radio buttons.
+7 Controls: Press up and down arrow keys to select items in dropdown list.
+8 Voice
+9 Are you sure you want to exit Narrator?
+10 Exit Narrator
+11 Narrator was unable to initialize the COM subsystem.
+12 Narrator was unable to find a sound card on the computer. Check that a sound card is installed and working properly.
+13 Narrator was unable to find a Text To Speech engine.
+14 Narrator Installation error
+15 Melanie Granfors
+16 &About Narrator...
+17 Hello
+19 http://www.microsoft.com/enable/
+20 Narrator cannot find a speech engine for the user interface language.  Narrator may not speak well.
+21 Warning
+22 Error
+23 Narrator has detected that a Non-Microsoft speech engine is selected. Narrator cannot run at logon desktop. 
+24 Sam, English, Microsoft

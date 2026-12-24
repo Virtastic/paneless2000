@@ -1,0 +1,11 @@
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -629,4 +629,8 @@
+ python3 /usr/local/lib/ment2k/gtk-theme-add-2x.py /usr/share/themes/MENT2K   # after all theme edits above
+ 
++log "appsnew: HyperTerminal may use USB serial adapters (person logged on at this computer only)"
++printf '%s\n' '# HyperTerminal: USB serial adapters belong to whoever is logged on at the screen; built-in ports stay with the group dialout' \
++  'SUBSYSTEM=="tty", KERNEL=="ttyUSB[0-9]*|ttyACM[0-9]*", SUBSYSTEMS=="usb", TAG+="uaccess"' > /usr/lib/udev/rules.d/72-ment2k-serial.rules
++
+ log "shell3: Run/cmd program table, cmd help, Mouse/Keyboard/System dialogs, Help books"
+ cp -a "$S/shell3/rootfs/." /             # after startmenu/, shell2/, cpl2/, everyday/, admintools/, cmd/ and winupdate/

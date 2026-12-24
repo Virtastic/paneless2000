@@ -1,0 +1,12 @@
+DIALOG 10,10 250x215 style=50c00048 title='Advanced' font=MS Shell Dlg 8
+  STATIC             id=425      7,   7   20x20   style=50000003 ex=00000000 '#425'
+  STATIC             id=1166    40,  12  203x8    style=5002008c ex=00000000 'Server name'
+  STATIC             id=4315     7,  34  235x1    style=50001000 ex=00000000 ''
+  STATIC             id=4316     7,  43   45x8    style=50000000 ex=00000000 '&Spool folder:'
+  EDIT               id=1008    58,  42  184x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1015     7,  66  216x10   style=50030003 ex=00000000 'Log spooler &error events'
+  BUTTON             id=1016     7,  81  223x10   style=50010003 ex=00000000 'Log spooler &warning events'
+  BUTTON             id=1017     7,  96  202x10   style=50010003 ex=00000000 'Log spooler &information events'
+  BUTTON             id=1011     7, 111  232x10   style=50010003 ex=00000000 '&Beep on errors of remote documents'
+  BUTTON             id=1013     7, 126  232x10   style=50010003 ex=00000000 'No&tify when remote documents are printed'
+  BUTTON             id=4320     7, 141  232x10   style=50010003 ex=00000000 '&Notify computer, not user, when remote documents are printed'

@@ -1,0 +1,13 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 15:51:09.663110345 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 15:51:09.715020594 -0500
+@@ -196,6 +196,10 @@
+ scrollbar.horizontal:not(.ment2k-full) button.down:disabled { box-shadow: none;
+   background-image: -gtk-scaled(url("scrollbar/stepper-right.png"), url("scrollbar/stepper-right@2.png")); }
+ 
++/* nothing to scroll: grey arrows and an empty track, no box (real HyperTerminal) */
++scrollbar.ment2k-full slider, scrollbar.ment2k-full slider:hover, scrollbar.ment2k-full slider:disabled {
++  background: none; border-color: transparent; border-image: none; box-shadow: none; }
++
+ /* ---------- desktop icons (xfdesktop 4.20) ----------
+    xfdesktop 4.20 clamps negative cell-spacing/padding to 0, makes cells square
+    (side = 32 x proportion + 2 x cell-padding) and spreads the rows evenly over the work area:

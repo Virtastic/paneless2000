@@ -1,0 +1,36 @@
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/helper
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/helper
+@@ -12,7 +12,7 @@
+ started it does not stop it: dpkg is never interrupted."""
+ import json, os, re, signal, subprocess, sys, time
+ 
+-LOG = '/var/log/ment2k-winupdate.log'
++LOG = '/var/log/windows-update.log'      # on Windows 2000: C:\\WINNT\\Windows Update.log
+ ENV = dict(PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', LANG='C.UTF-8', DEBIAN_FRONTEND='noninteractive', APT_LISTCHANGES_FRONTEND='none', NEEDRESTART_MODE='a', HOME='/root')
+ CONF = ['--force-confdef', '--force-confold']
+ APTCONF = ['-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold']
+@@ -25,9 +25,14 @@
+         pass
+ 
+ 
++def plain(t):
++    """no internal names in a file people may open"""
++    return re.sub(r'(?i)ment2k', 'paneless', re.sub(r'(?i)\+ment2k[\w.]*', '', t))
++
++
+ def log(t):
+     with open(LOG, 'a', encoding='utf-8') as f:
+-        f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + t + '\n')
++        f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + plain(t) + '\n')
+ 
+ 
+ def end(why=None, rc=None):
+@@ -40,7 +45,7 @@
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors='replace', env=ENV, start_new_session=True, pass_fds=fds)
+     with open(LOG, 'a', encoding='utf-8') as f:
+         for l in p.stdout:
+-            f.write(l); f.flush(); l = l.strip()
++            f.write(plain(l)); f.flush(); l = l.strip()
+             if l:
+                 last = l if not l.startswith('E: Sub-process') else last
+                 if each: each(l)

@@ -1,0 +1,13 @@
+# MENT2K branding override of /usr/share/applications/org.bluesabre.SgtLauncher.desktop (owner: accessories). Presentation only.
+[Desktop Entry]
+Name=SGT Puzzles Collection
+GenericName=Collection of short puzzle games
+Comment=Launcher for Simon Tatham's Portable Puzzle Collection
+Exec=/usr/games/sgt-launcher
+Terminal=false
+Type=Application
+StartupNotify=true
+StartupWMClass=sgt-launcher
+Icon=sgt-launcher
+Categories=Game;LogicGame;
+NoDisplay=true

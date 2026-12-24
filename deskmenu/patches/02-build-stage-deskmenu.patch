@@ -1,0 +1,10 @@
+--- a/build.sh
++++ b/build.sh
+@@ -81,6 +81,7 @@
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude "marco/source" "$HERE/helpbtn/" "$STAGE/helpbtn/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/filedlg/" "$STAGE/filedlg/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/combos/" "$STAGE/combos/"
++rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/deskmenu/" "$STAGE/deskmenu/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/cpl2/" "$STAGE/cpl2/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/screensavers/" "$STAGE/screensavers/"
+ rsync -a --exclude screenshots --exclude refs --exclude games-overlay "$HERE/apps2/" "$STAGE/apps2/"

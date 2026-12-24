@@ -1,0 +1,263 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:50:02.294954981 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 08:50:40.581091936 -0500
+@@ -237,13 +237,43 @@
+         threading.Thread(target=fn, daemon=True).start()
+ 
+     # ---- copy / move / link
++    @staticmethod
++    def _same(a, b):
++        """Both names lead to one file or folder, e.g. through a shortcut (a symbolic link here)."""
++        pa, pb = (a.get_path(), b.get_path()) if a and b else (None, None)
++        try:
++            return bool(pa and pb) and os.path.samefile(pa, pb)
++        except OSError:
++            return False
++
++    def _clash(self, s, target):
++        """Copying s over target would replace a file by itself (two links to one file are fine)."""
++        return self._same(s, target) and not (os.path.islink(s.get_path()) and os.path.islink(target.get_path()))
++
++    def _error_same(self, parent, verb, s):
++        self._ask(msgbox, parent, 'Error %s File or Folder' % ('Moving' if verb == 'move' else 'Copying'),
++                  'Cannot %s %s: The source and destination file names are the same.' % (verb, s.get_basename()),
++                  'dialog-error', (OK,))
++        return None
++
++    @staticmethod
++    def _inside(dest, s):
++        """dest is s itself or a folder below it, also when it was opened through a shortcut."""
++        if s.equal(dest) or dest.has_prefix(s):
++            return True
++        ps, pd = s.get_path(), dest.get_path()
++        if not ps or not pd or os.path.islink(ps):
++            return False
++        rs, rd = os.path.realpath(ps), os.path.realpath(pd)
++        return rd == rs or rd.startswith(rs.rstrip('/') + '/')
++
+     def transfer(self, parent, uris, dest_uri, action):
+         """action: 'copy' | 'move' | 'link'"""
+         dest = ns.gfile_for(dest_uri) if not dest_uri.startswith('file:') else Gio.File.new_for_uri(dest_uri)
+         if dest_uri.startswith('trash:'):
+             return self.trash(parent, [Gio.File.new_for_uri(u) for u in uris])
+         srcs = [Gio.File.new_for_uri(u) for u in uris]
+-        srcs = [s for s in srcs if not (s.equal(dest) or dest.has_prefix(s))]
++        srcs = [s for s in srcs if not self._inside(dest, s)]
+         if not srcs:
+             return
+         if action == 'link':
+@@ -308,16 +338,19 @@
+                 if cancel.is_cancelled():
+                     break
+                 target = dest.get_child(s.get_basename())
+-                if target.equal(s):
++                if target.equal(s) or self._same(s.get_parent(), dest):
+                     # copy onto itself: Win2K makes "Copy of X"
+                     if action == 'copy':
+                         target = self._copy_of(dest, s.get_basename())
+                     else:
+                         continue
++                existed = target.query_exists(None)
++                merged = existed and target.query_file_type(0, None) == Gio.FileType.DIRECTORY
+                 r = self._one(parent, dlg, s, target, action, state, dest_disp)
+                 if r == CANCEL:
+                     break
+-                if r:
++                # no Undo for what went into something that was already there: it would take that along
++                if r and not (merged if action == 'move' else existed):
+                     (moved if action == 'move' else created).append((s, target))
+         finally:
+             def fin():
+@@ -326,9 +359,18 @@
+                 return False
+             GLib.idle_add(fin)
+         if action == 'move' and moved:
+-            self._set_undo('Undo Move', lambda: [t.move(s, Gio.FileCopyFlags.NONE, None, None, None) for s, t in moved])
++            self._set_undo('Undo Move', lambda: GLib.idle_add(self._undo_move, moved))
+         elif action == 'copy' and created:
+-            self._set_undo('Undo Copy', lambda: [self._rm_tree(t) for s, t in created])
++            # to the Recycle Bin: the copies may have been changed since
++            self._set_undo('Undo Copy', lambda: GLib.idle_add(self.trash, None, [t for s, t in created]))
++
++    def _undo_move(self, moved):
++        back = {}
++        for s, t in moved:
++            back.setdefault(s.get_parent().get_uri(), []).append(t.get_uri())
++        for uri, uris in back.items():
++            self.transfer(None, uris, uri, 'move')
++        return False
+ 
+     def _copy_of(self, dest, base):
+         t = dest.get_child('Copy of %s' % base)
+@@ -366,6 +408,8 @@
+                     return None
+                 if r == YESALL:
+                     state['yesall'] = True
++        if self._clash(s, target):
++            return self._error_same(parent, action, s)
+         if action == 'move':
+             try:
+                 s.move(target, Gio.FileCopyFlags.OVERWRITE | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS |
+@@ -377,11 +421,13 @@
+                         not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.WOULD_MERGE) and \
+                         e.code != Gio.IOErrorEnum.EXISTS:
+                     return self._error_t(parent, action, s, e)
+-            # cross-device: copy then delete
+-            r = self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir)
+-            if r is True and not cancel.is_cancelled():
+-                self._rm_tree(s)
+-            return r
++            if s.has_uri_scheme('trash'):       # only whole items can be deleted from the Recycle Bin
++                r = self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir)
++                if r is True:
++                    self._rm_tree(s)
++                return r
++            # cross-device or merge: copy, deleting each source file once its copy is complete
++            return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir, True)
+         return self._copy_tree(parent, dlg, s, target, state, dest_disp, isdir)
+ 
+     def _replace_box(self, parent, target, src):
+@@ -395,19 +441,28 @@
+                       'This folder already contains a file named %s.' % _quote(target.get_basename()),
+                       'dialog-warning', (YES, YESALL, NO, CANCEL), extra=ex)
+ 
+-    def _copy_tree(self, parent, dlg, s, target, state, dest_disp, isdir):
++    def _copy_tree(self, parent, dlg, s, target, state, dest_disp, isdir, moving=False):
++        """True: all of s was copied (moving: and removed from its old place). None: something was skipped
++        or failed; that part stays in the source."""
+         cancel = dlg.cancel
++        verb = 'move' if moving else 'copy'
++        if self._clash(s, target):
++            return self._error_same(parent, verb, s)
+         if isdir:
++            made = True
+             try:
+                 target.make_directory(cancel)
+             except GLib.Error as e:
+-                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.EXISTS):
+-                    return self._error_t(parent, 'copy', s, e)
++                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.EXISTS) or \
++                        target.query_file_type(0, None) != Gio.FileType.DIRECTORY:
++                    return self._error_t(parent, verb, s, e)
++                made = False
+             try:
+                 kids = list(s.enumerate_children('standard::name,standard::type,standard::size,standard::display-name',
+                                                  Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, cancel))
+             except GLib.Error as e:
+-                return self._error_t(parent, 'copy', s, e)
++                return self._error_t(parent, verb, s, e)
++            complete = True
+             for ci in kids:
+                 if cancel.is_cancelled():
+                     return CANCEL
+@@ -422,14 +477,28 @@
+                         cancel.cancel()
+                         return CANCEL
+                     if r == NO:
++                        complete = None
+                         continue
+                     if r == YESALL:
+                         state['yesall'] = True
+-                r = self._copy_tree(parent, dlg, c, t, state, dest_disp, cdir)
++                r = self._copy_tree(parent, dlg, c, t, state, dest_disp, cdir, moving)
+                 if r == CANCEL:
+                     return CANCEL
+-            return True
++                if r is not True:
++                    complete = None
++            if made:
++                try:        # permissions and dates of the folder itself (a private folder stays private)
++                    s.copy_attributes(target, Gio.FileCopyFlags.ALL_METADATA, None)
++                except GLib.Error:
++                    pass
++            if moving and complete:
++                try:
++                    s.delete(None)      # fails, harmlessly, if something new appeared in it
++                except GLib.Error as e:
++                    return self._error_t(parent, 'delete', s, e)
++            return complete
+         base = state['done']
++        existed = target.query_exists(None)
+ 
+         def prog(cur, tot, *a):
+             state['done'] = base + cur
+@@ -440,24 +509,33 @@
+             s.copy(target, Gio.FileCopyFlags.OVERWRITE | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS |
+                    Gio.FileCopyFlags.ALL_METADATA, cancel, prog, None)
+         except GLib.Error as e:
+-            if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
++            if not existed:             # remove the partial copy, never a file that was there before
+                 try:
+                     target.delete(None)
+                 except GLib.Error:
+                     pass
++            if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
+                 return CANCEL
+-            return self._error_t(parent, 'copy', s, e)
++            return self._error_t(parent, verb, s, e)
++        if moving:
++            try:
++                s.delete(None)
++            except GLib.Error as e:
++                return self._error_t(parent, 'delete', s, e)
+         return True
+ 
+     def _rm_tree(self, f):
++        """None, or the error that kept (part of) f from being deleted."""
++        err = None
+         try:
+             info = f.query_info('standard::type', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None)
+             if info.get_file_type() == Gio.FileType.DIRECTORY:
+                 for ci in f.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None):
+-                    self._rm_tree(f.get_child(ci.get_name()))
++                    err = self._rm_tree(f.get_child(ci.get_name())) or err
+             f.delete(None)
+-        except GLib.Error:
+-            pass
++        except GLib.Error as e:
++            return err or e
++        return None
+ 
+     def _error_t(self, parent, action, s, e):
+         verb = {'copy': 'copy', 'move': 'move', 'delete': 'delete'}.get(action, action)
+@@ -521,7 +599,9 @@
+                                       'The file %s cannot be moved to the Recycle Bin.\n\nDo you want to delete it '
+                                       'instead?' % _quote(f.get_basename()), 'edit-delete', (YES, NO))
+                         if r == YES:
+-                            self._rm_tree(f)
++                            err = self._rm_tree(f)
++                            if err:
++                                self._error_t(parent, 'delete', f, err)
+                     else:
+                         self._error_t(parent, 'delete', f, e)
+         finally:
+@@ -542,7 +622,9 @@
+                 if dlg.cancel.is_cancelled():
+                     break
+                 GLib.idle_add(dlg.update, f.get_basename(), ns.display_name(f.get_parent().get_uri()), '', i, len(files))
+-                self._rm_tree(f)
++                err = self._rm_tree(f)
++                if err:
++                    self._error_t(parent, 'delete', f, err)
+             dlg._done = True
+             GLib.idle_add(lambda: dlg.finish() or False)
+             self._set_undo(None, None)
+@@ -659,7 +741,8 @@
+             msgbox(None, 'Error Creating Folder', 'Unable to create the folder \'New Folder\': %s' % _win_reason(e),
+                    'dialog-error')
+             return None
+-        self._set_undo('Undo Create', lambda: t.delete(None))
++        # to the Recycle Bin: something may have been put into it since
++        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t]))
+         return t
+ 
+     def new_file(self, dest, base, ext, content=b''):
+@@ -677,7 +760,8 @@
+         except GLib.Error as e:
+             msgbox(None, 'Error Creating File', 'Unable to create the file: %s' % _win_reason(e), 'dialog-error')
+             return None
+-        self._set_undo('Undo Create', lambda: t.delete(None))
++        # to the Recycle Bin: something may have been put into it since
++        self._set_undo('Undo Create', lambda: GLib.idle_add(self.trash, None, [t]))
+         return t
+ 
+ 

@@ -1,0 +1,13 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:04:22.390181231 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:04:22.402734813 -0500
+@@ -878,6 +878,10 @@
+         _, x, y, state = win.get_device_position(dev)
+     except Exception:
+         pass
++    # GTK3 suggests COPY, never ASK, for a right-button drag; Win2K asks Move Here / Copy Here /
++    # Create Shortcut(s) Here when the right button is let go, so ask whenever button 3 is held
++    if acts & Gdk.DragAction.ASK and state & Gdk.ModifierType.BUTTON3_MASK:
++        return Gdk.DragAction.ASK
+     ctrl = state & Gdk.ModifierType.CONTROL_MASK
+     shift = state & Gdk.ModifierType.SHIFT_MASK
+     if ctrl and shift:

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=3D FlowerBox (OpenGL)
+Comment=A cube that blooms into a spiky flower
+Exec=/usr/libexec/xfce4-screensaver/ment2k-ssaver flowerbox
+TryExec=/usr/libexec/xfce4-screensaver/ment2k-ssaver
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

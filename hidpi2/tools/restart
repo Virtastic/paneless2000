@@ -1,0 +1,10 @@
+#!/bin/bash
+cd /var/tmp/ment2k-hidpi2
+bin/killall; sleep 1; SIG=-KILL bin/killall
+for p in $(pgrep -x Xvfb); do tr '\0' ' ' </proc/$p/cmdline | grep -q "^Xvfb :61 " && kill $p; done
+sleep 1
+(Xvfb :61 -screen 0 2400x1600x24 -nolisten tcp >xvfb.log 2>&1 &)
+sleep 1
+DISP=:61 bin/run sh -c 'xrandr --newmode 2400x1600 0 2400 2400 2400 2400 1600 1600 1600 1600; xrandr --addmode screen 2400x1600; xrandr --output screen --mode 2400x1600' >/dev/null 2>&1
+(DISP=:61 bin/run /w/session.sh > sess.log 2>&1 &)
+sleep ${WAIT:-12}

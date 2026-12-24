@@ -1,0 +1,16 @@
+# MENT2K override of /var/lib/snapd/desktop/applications/ubuntu-desktop-bootstrap_ubuntu-desktop-bootstrap.desktop
+# (owner: installer/; replaces branding/'s copy). Win2K Setup welcome page first, then the installer.
+# TryExec hides it on the installed system, where the installer snap doesn't exist.
+[Desktop Entry]
+X-SnapInstanceName=ubuntu-desktop-bootstrap
+Type=Application
+Version=1.0
+Name=Windows 2000 Setup
+Comment=Installs Windows 2000 Professional on this computer
+X-SnapAppName=ubuntu-desktop-bootstrap
+TryExec=/snap/bin/ubuntu-desktop-bootstrap
+Exec=/usr/local/bin/ment2k-setup
+Icon=ment2k-setup
+Terminal=false
+StartupWMClass=ment2k-setup
+Categories=GTK;System;Settings;

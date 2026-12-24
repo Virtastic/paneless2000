@@ -1,0 +1,66 @@
+#!/bin/sh
+# MENT2K office/: start a LibreOffice module as its Office 2000 counterpart.
+#   ment2k-office word|excel|powerpoint [FILE|URL]...
+# Shows the per-app Office 2000 splash while LibreOffice starts, then opens a blank
+# Document1/Book1/Presentation1 (no Start Center) or the given files.
+app=${1:-word}; [ $# -gt 0 ] && shift
+case "$app" in
+  word|winword|writer)       mod=--writer;  app=word ;;
+  excel|calc)                mod=--calc;    app=excel ;;
+  powerpoint|powerpnt|impress) mod=--impress; app=powerpoint ;;
+  *) echo "usage: ment2k-office word|excel|powerpoint [FILE]..." >&2; exit 2 ;;
+esac
+# office-ppt: PowerPoint 2000 start-up dialog + New Slide picker when started without files.
+# It comes back here with MENT2K_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
+if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] && \
+   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/ment2k-powerpoint-startup ]; then
+  # PowerPoint 2000 shows its splash first; it closes when the start-up dialog maps
+  [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -x /usr/local/lib/ment2k/office-splash ] &&     /usr/local/lib/ment2k/office-splash powerpoint >/dev/null 2>&1 &
+  exec /usr/local/bin/ment2k-powerpoint-startup
+fi
+export SAL_USE_VCLPLUGIN=gtk3
+# officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
+dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
+case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
+[ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office
+# Icon theme by scale: office2000_svg (system default, pixel-exact at 2x) / office2000 (PNG,
+# pixel-exact at 1x; LibreOffice blurs the SVG at 1x). Only while LibreOffice is not running,
+# and only if the user has not picked an icon style himself. Xubuntu's /etc/skel ships a profile
+# with SymbolStyle=elementary: that one is replaced on the first start (marker file); a style
+# the user picks later is kept.
+scale=${GDK_SCALE:-}
+[ -z "$scale" ] && command -v ment2k-hidpi >/dev/null 2>&1 && scale=$(ment2k-hidpi --scale 2>/dev/null)
+want=office2000_svg; [ "${scale:-1}" = 1 ] && want=office2000
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+reg="$cfg/libreoffice/4/user/registrymodifications.xcu"
+mark="$cfg/ment2k/office-icons-v1"
+if ! pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1; then
+  ours='office2000\|office2000_svg'
+  [ -e "$mark" ] || ours="$ours\\|elementary"
+  if [ ! -e "$reg" ]; then
+    mkdir -p "$(dirname "$reg")"
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+      '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' \
+      "<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>" \
+      '</oor:items>' > "$reg"
+  elif grep -q "\"SymbolStyle\".*<value>\\($ours\\)</value>" "$reg"; then
+    sed -i "s#\\(\"SymbolStyle\" oor:op=\"fuse\"><value>\\)\\($ours\\)<#\\1$want<#" "$reg"
+  elif ! grep -q '"SymbolStyle"' "$reg"; then
+    sed -i "s|</oor:items>|<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>\n</oor:items>|" "$reg"
+  fi
+  [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
+fi
+if [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && \
+   [ -x /usr/local/lib/ment2k/office-splash ]; then
+  /usr/local/lib/ment2k/office-splash "$app" >/dev/null 2>&1 &
+fi
+if [ $# -gt 0 ]; then
+  # Excel opens a .csv at once (comma, UTF-8, first row 1); LibreOffice would ask with its Text Import box
+  csv=$app
+  for f in "$@"; do case "$f" in *.[cC][sS][vV]) ;; *) csv= ;; esac; done
+  [ "$csv" = excel ] && set -- "--infilter=Text - txt - csv (StarCalc):44,34,76,1" "$@"
+  # files open in the module that matches their type; --<module> only picks the empty
+  # document when a file cannot be opened
+  exec /usr/bin/soffice --nologo "$@"
+fi
+exec /usr/bin/soffice --nologo "$mod"

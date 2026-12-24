@@ -1,0 +1,36 @@
+diff -ruN a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	2026-12-22 02:06:22.796987551 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py	2026-12-22 04:10:38.958879062 -0500
+@@ -193,6 +193,23 @@
+ 
+ 
+ from gi.repository import GObject  # noqa: E402
++try:
++    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
++except ImportError:
++    ment2k_helpbtn = None
++
++
++def has_context_help(module, dlg_id):
++    """DS_CONTEXTHELP in the Win2K dialog template's style: the caption gets "?"."""
++    try:
++        with open(os.path.join(SHARE, 'dlg', module, 'DIALOG_%s.txt' % dlg_id), encoding='utf-8', errors='replace') as f:
++            for line in f:
++                m = _HEAD.match(line)
++                if m:
++                    return bool(int(m.group(5), 16) & 0x2000)
++    except OSError:
++        pass
++    return False
+ 
+ 
+ class Trackbar(Gtk.DrawingArea):
+@@ -733,6 +750,8 @@
+         if cid in page.w and isinstance(page.w[cid], Gtk.Button):
+             page.on(cid, 'clicked', lambda b, r=resp: d.response(r))
+     d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
++    if ment2k_helpbtn and has_context_help(module, dlg_id):
++        ment2k_helpbtn.enable(d)   # Win2K: "? X"
+     d.page = page
+     return d
+ 

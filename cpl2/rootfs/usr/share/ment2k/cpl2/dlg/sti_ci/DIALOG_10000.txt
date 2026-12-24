@@ -1,0 +1,3 @@
+DIALOG 0,0 317x143 style=80c002c0 title='' font=MS Shell Dlg 8
+  STATIC             id=1001     0,   0   88x155  style=5000180e ex=00000000 '#1001'
+  STATIC             id=65535  115,  53  188x41   style=50020000 ex=00000000 'This wizard will help you to install a digital camera, scanner or other still image device that Plug and Play may not have detected.\n\nTo begin installation, click Next.'

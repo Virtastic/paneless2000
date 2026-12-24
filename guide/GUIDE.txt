@@ -1,0 +1,1208 @@
+WINDOWS 2000 ON YOUR PIXELBOOK
+Owner's guide: from USB stick to desktop, for the Google Pixelbook 2017
+(“eve”)
+Updated 23 December 2026
+
+In the text below, `these marks` surround things to type or press exactly.
+Do not type the marks themselves. Commands stand on lines of their own,
+indented; each line is one command.
+
+This is Xubuntu Linux 26.04.1, restyled to look and behave like Windows 2000
+Professional and tuned for the 2017 Pixelbook. This guide takes you from
+preparing the laptop to a working desktop.
+
+!! CAREFUL: This has only just started on a real Pixelbook
+   On 23 December 2026 it started from the USB stick on a real Pixelbook for
+   the first time, and Setup opened. All other tests ran in a virtual
+   machine on a Linux PC (QEMU/KVM). The Pixelbook parts (speakers, pen,
+   rotation, suspend and so on) were written from documentation and source
+   code. So try it from the USB stick first, and follow the order in section
+   5.
+
+The short version
+-----------------
+
+ 1. Back up the Pixelbook. Everything on it will be erased.
+ 2. Check whether it already has MrChromebox UEFI firmware. If not, install
+    that first. This is the hardest and riskiest part. Section 1
+ 3. Check the ISO and write it to a USB stick of 8 GB or more. Section 2
+ 4. Start from the stick without installing and do the sound checks. Section
+    5
+ 5. Install. Setup took about 14 minutes in our virtual machine. Section 4
+ 6. Repeat all the checks, then add your games. Section 6
+
+!! NOTE: Which build is this guide for?
+   It was written for the build whose checksum starts with `5b6e118c`. Your
+   `.sha256` file shows yours. The image is still being improved, so a newer
+   build may have fixed some of the faults listed in section 7.
+
+   This is a personal build. It contains original Microsoft artwork and
+   sounds, so do not share the ISO publicly.
+
+CONTENTS
+  1  Before you start
+  2  Make the USB stick
+  3  Optional: try it on a Mac with UTM
+  4  Install it
+  5  First boot on the Pixelbook
+  6  Add the games
+  7  Differences and untested parts
+  8  Programs, mail and updates
+
+
+============================================================================
+1. BEFORE YOU START
+============================================================================
+
+What you need
+-------------
+
+- The Pixelbook and its 45 W USB-C charger.
+- A USB stick of 8 GB or more, which will be erased. The Pixelbook has two
+  USB-C ports and no USB-A, so an ordinary stick needs an adapter.
+- A second USB stick for the firmware backup, if you still have to change
+  the firmware.
+- Wired headphones, for the sound checks.
+- Another computer to make the stick, and your phone to read this.
+
+Back up
+-------
+
+Copy everything you want to keep off the Pixelbook, to Google Drive or
+another disk. It gets wiped twice on the way: once when you turn on
+developer mode, and again when you install. Check that you can open the
+copies on another device.
+
+If a school or employer manages the Pixelbook, stop here. MrChromebox says
+not to modify a managed device without written permission.
+
+Does the Pixelbook need new firmware?
+-------------------------------------
+
+Yes, unless it has been done already. Google's original firmware is made to
+start ChromeOS, not an ordinary PC installer like this one. The image was
+designed for MrChromebox's UEFI (Full ROM) firmware, which turns the
+Pixelbook into a normal UEFI PC. MrChromebox lists the 2017 Pixelbook (board
+name EVE) as supported
+<https://docs.mrchromebox.tech/docs/supported-devices.html>.
+
+MrChromebox also offers a milder option, RW_LEGACY, which keeps ChromeOS and
+needs no hardware work. We have not planned for it or tested it with this
+image.
+
+How to tell if it is already done
+---------------------------------
+
+Shut the Pixelbook down fully, turn it on and watch the first screen.
+
+* ChromeOS starts, or a white screen says “OS verification is OFF”: Not
+    done. It has the original firmware (or RW_LEGACY). Read on.
+* A coreboot logo (a brown hare), and pressing `Esc` opens a menu that
+    includes “Boot Menu”: Done. Go to section 2.
+* Black screen with the text `Shell>`: Done, but there is nothing to start
+    from. Type `exit` and press Enter to reach the menu.
+* The menu or logo shows a version older than 2603: Update it first, with
+    the same Firmware Utility Script. With older versions the Wi-Fi card can
+    disappear after the laptop has slept.
+* Still not sure: MrChromebox's Firmware Utility Script
+    <https://docs.mrchromebox.tech/docs/fwscript.html> shows the firmware
+    type and the write-protect state when it opens. Quit without choosing
+    anything.
+
+If it is not done: what is involved
+-----------------------------------
+
+!! STOP: Read this before you decide
+   - Flashing firmware can leave the laptop unable to start (“bricked”).
+     MrChromebox describes the risk as small, but repair needs extra
+     hardware and some skill.
+   - It removes ChromeOS and its recovery mode completely.
+   - It is unsupported and may void a warranty.
+   - Going back needs the backup of your original firmware. MrChromebox's
+     script can no longer restore ChromeOS firmware once a model passes
+     Google's update end date. Google's list
+     <https://support.google.com/chrome/a/answer/6220366?hl=en> currently
+     shows Aug 2027 for the Pixelbook.
+
+MrChromebox suggests allowing 1 to 3 hours. The steps below are only an
+overview. Take the commands from the official pages, not from here, because
+they change.
+
+[ ]  1. Read Getting Started
+        <https://docs.mrchromebox.tech/docs/getting-started.html> and the
+        FAQ <https://docs.mrchromebox.tech/docs/faq.html> from start to
+        finish. Charge the battery above 50 % and keep the charger plugged
+        in.
+[ ]  2. Turn on developer mode. This erases the Pixelbook. In short: press
+        `Esc` + `Refresh` + `Power` together, then `Ctrl` + `D`, then Enter.
+        Official page: Developer Mode
+        <https://docs.mrchromebox.tech/docs/boot-modes/developer.html>.
+[ ]  3. Turn off firmware write protection. This is the hardware step;
+        choose one of the two methods below. Official page: Disabling write
+        protect
+        <https://docs.mrchromebox.tech/docs/firmware/wp/disabling.html>.
+[ ]  4. Run the Firmware Utility Script and choose the UEFI (Full ROM)
+        option. Official page: Flashing firmware
+        <https://docs.mrchromebox.tech/docs/firmware/flashing-firmware.html>.
+[ ]  5. Say yes when it offers to back up the original firmware. Save it to
+        the second USB stick, then copy it to another computer or to cloud
+        storage as well.
+[ ]  6. If the script reports an error, do not shut down. Use its menu to
+        restore the backup, and keep the log file.
+[ ]  7. When it succeeds, power off from the script's own menu. If you
+        unplugged the battery, reconnect it now.
+[ ]  8. Be patient at the first start. The screen can stay black for a
+        minute. If nothing has happened after 2 minutes, press `Refresh` +
+        `Power`.
+
+!! CAREFUL: Skip the Pixelbook touchpad option
+   The script has an extra item that downgrades the Pixelbook's touchpad
+   firmware. It is only for people installing the real Microsoft Windows.
+   This image is Linux, whatever it looks like, so leave the touchpad
+   firmware alone.
+
+The two ways to turn off write protection
+-----------------------------------------
+
+MrChromebox lists the Pixelbook as “CR50 (SuzyQ, battery)”, which means that
+either method works. The warnings about “Ti50” on those pages are for newer
+Chromebooks.
+
+* Unplug the battery: Open the case, unplug the battery from the main board,
+    then run the laptop from a charger of at least 45 W while you flash. No
+    special cable needed. iFixit's back panel guide
+    <https://www.ifixit.com/Guide/Google+Pixelbook+Battery+(Back+Panel)+Replacement/103036>
+    rates opening it as moderate: T3 and T5 Torx screwdrivers, 20 screws,
+    and rubber covers that must be prised off first. The battery is glued to
+    the back panel, so do not try to separate the two. Shut down and unplug
+    the charger before you touch the connector.
+* Use a SuzyQable: A special USB debug cable that lets you turn protection
+    off without opening the case. It needs developer mode and typed commands
+    from the official page. It is also the tool that can later help rescue a
+    laptop that will not start, if you prepare for that before flashing; the
+    official page explains how.
+
+
+============================================================================
+2. MAKE THE USB STICK
+============================================================================
+
+!! STOP: This erases the whole stick
+   Copy anything you want to keep off it first. Then unplug every other USB
+   disk, so that you cannot pick the wrong one.
+
+You need two files, kept in the same folder:
+
+- `windows-2000-pixelbook-amd64.iso` (about 6.0 GB)
+- `windows-2000-pixelbook-amd64.iso.sha256` (its checksum)
+
+First, check the download
+-------------------------
+
+This proves that the file is complete and undamaged. Do it on the computer
+that will write the stick.
+
+Linux. Go to the folder that holds the files, then run the check:
+
+    cd ~/Downloads/xubuntu-iso
+    sha256sum -c windows-2000-pixelbook-amd64.iso.sha256
+
+macOS (Terminal, in the folder that holds the files):
+
+    shasum -a 256 -c windows-2000-pixelbook-amd64.iso.sha256
+
+Both must answer with the file name followed by `OK`. If it says `FAILED`,
+copy the file again and do not use it.
+
+Windows (PowerShell, in the folder that holds the files):
+
+    Get-FileHash .\windows-2000-pixelbook-amd64.iso
+    Get-Content .\windows-2000-pixelbook-amd64.iso.sha256
+
+The two long codes must match. Capital or small letters make no difference.
+
+Write it from macOS or Windows
+------------------------------
+
+balenaEtcher <https://etcher.io/> is the simplest choice. It runs on Windows
+10 or newer, macOS 13 or newer and Linux, and checks the stick after
+writing.
+
+[ ]  1. Plug in the stick and open Etcher.
+[ ]  2. Choose the ISO file.
+[ ]  3. Choose the stick. Check its name and size.
+[ ]  4. Start, and wait until the check has finished too. Then eject the
+        stick.
+
+Windows: using Rufus instead:
+
+  Rufus <https://rufus.ie/en/> works as well. Select the stick, select the
+  ISO and press Start. When it says that the image is an “ISOHybrid”,
+  Ubuntu's instructions
+  <https://ubuntu.com/desktop/docs/en/latest/how-to/create-a-bootable-usb-stick/>
+  say to confirm “Write in ISO Image mode”. If that stick does not start,
+  write it again in DD Image mode, which makes an exact copy.
+
+Write it from Linux
+-------------------
+
+Etcher works here too. To use the command line, first find out which device
+is the stick.
+
+[ ]  1. With the stick unplugged, run the first command below.
+[ ]  2. Plug the stick in, wait a few seconds and run it again. The line
+        that is new is your stick.
+[ ]  3. Check three things: the new line says `usb`, the size matches your
+        stick, and it is not your computer's own disk.
+[ ]  4. Write down its name, for example `sda`. In the commands after that,
+        replace `sdX` with that name. Use the whole disk (`sda`), not a
+        partition (`sda1`).
+
+    lsblk -d -o NAME,SIZE,TRAN,MODEL
+  (Lists disks only. It changes nothing.)
+
+    NAME      SIZE TRAN MODEL
+    sda      14.4G usb  Flash Drive
+    nvme0n1 476.9G nvme Internal SSD
+  (Here `sda` is the stick. `nvme0n1` is the computer's own disk, so never
+  use that one. Yours will look different.)
+
+!! STOP: The next command overwrites whatever you name
+   If you type the wrong name, `dd` destroys that disk without asking. Read
+   the line twice before you press Enter.
+
+    cd ~/Downloads/xubuntu-iso
+    sudo umount /dev/sdX*
+    sudo dd if=windows-2000-pixelbook-amd64.iso of=/dev/sdX bs=4M conv=fsync status=progress
+  (“not mounted” from umount is fine.)
+
+Optional: read the stick back and compare it with the file. It prints `SAME`
+if every byte matches.
+
+    sudo cmp -n $(stat -c %s windows-2000-pixelbook-amd64.iso) windows-2000-pixelbook-amd64.iso /dev/sdX && echo SAME
+
+Prefer a window to a command? Ubuntu recommends the Disks app: Drive
+Options, then Restore Disk Image. Ubuntu's page
+<https://ubuntu.com/desktop/docs/en/latest/how-to/create-a-bootable-usb-stick/>
+has the steps, and the `dd` steps for macOS.
+
+!! NOTE: Not tested by us
+   In our tests the ISO was attached to a virtual machine as a CD. We have
+   not started a computer from a written stick yet.
+
+
+============================================================================
+3. OPTIONAL: TRY IT ON A MAC WITH UTM
+============================================================================
+
+!! CAREFUL: Slow on Apple silicon, and not tested on a Mac
+   The image is made for Intel processors. A Mac with an M-series chip has
+   to imitate one in software, and that will be very slow. We have no Mac to
+   try it on. With the settings below, the image started and worked in QEMU,
+   the program that UTM is built on, with the processor imitated in
+   software: the desktop took about 10 minutes to appear on our PC. Use it
+   to look at the desktop, not to judge speed.
+
+UTM <https://getutm.app/> is a free download from its website, or a paid
+download from the Mac App Store. These settings are for UTM 5.0.9, which
+needs macOS 12 or newer. Press + and go through the pages in this order:
+
+* Start: Emulate (“Slower, but can run other CPU architectures”)
+* Operating system: Linux
+* Machine: Intel ICH9 based PC (2009, x86_64)
+* Memory: 4096 MB. Leave CPU cores at Default.
+* Display output: Leave on. Leave “hardware OpenGL acceleration” off.
+* Boot image: Boot from ISO image, then Browse and choose the ISO. This
+    becomes the CD drive.
+* Storage: 40 GiB or more. Our test disk was 40 GB.
+* Shared directory: Leave empty.
+* Summary: Tick Open VM Settings, then Save.
+
+Then check these in the settings window:
+
+* QEMU: UEFI Boot must be ticked. It is by default for this machine type.
+* Display: Start with the default card. If the screen stays black, change
+    “Emulated Display Card” to VGA, which is the type we tested with. Leave
+    Retina Mode off.
+* Drives: The ISO should be listed as a CD/DVD (ISO) image.
+
+Press Run. A black menu appears first; it starts by itself after 30 seconds.
+
+- After installing in UTM: UTM's guide warns that the restart may hang on a
+  black screen. If so, stop the machine, clear the ISO from the CD drive and
+  start it again.
+- On an Intel Mac, choose Virtualize instead of Emulate. UTM can then use
+  the processor directly, which is much faster.
+- The Pixelbook features switch themselves off in a virtual machine, so you
+  cannot test them here.
+
+
+============================================================================
+4. INSTALL IT
+============================================================================
+
+!! STOP: Installing erases the Pixelbook's disk
+   Nothing is erased until you click Install on the “Erase the Disk” page.
+   Before that you can stop at any time. Until then you are only trying the
+   system from the stick, and changes you make are lost at restart.
+
+Start from the stick
+--------------------
+
+[ ]  1. Turn the Pixelbook off. Plug in the charger, the USB stick and your
+        headphones. Keep the headphones out of your ears: they are there to
+        keep the speakers quiet (see section 5).
+[ ]  2. Turn it on and press `Esc` when the coreboot logo appears.
+[ ]  3. Choose Boot Menu, then the USB stick. If it is not listed, go back
+        to the main menu, take the stick out, put it in again, wait about 3
+        seconds and look again. Try the other port too.
+[ ]  4. A black menu says “Please select the operating system to start”.
+        Press Enter on the first line, or wait 30 seconds.
+[ ]  5. If the screen then stays blank, start again and choose the second
+        line, [VGA mode].
+[ ]  6. The Windows 2000 start-up picture appears, and then the desktop. No
+        password is needed. If anything ever asks, the user name is
+        `xubuntu` and the password is empty.
+
+!! NOTE: Room for trying things out
+   Started from the stick, the system keeps everything in memory, about half
+   of it. Large programs such as Steam do not fit: windows then stop
+   answering. Install those only after you have installed the system.
+
+!! CAREFUL: Do not install yet
+   Do checks 1 to 5 in section 5 now, while nothing has been changed. If the
+   sound protection, the keyboard or Wi-Fi does not work here, installing
+   will not fix it.
+
+Go through Setup
+----------------
+
+These are the pages in order. Back returns to the page before, as long as
+nothing has been erased.
+
+[ ]  1. On the desktop, double-click Windows 2000 Setup.
+[ ]  2. Welcome to the Windows 2000 Setup Wizard: click Next. Setup then
+        looks at your devices for a moment.
+[ ]  3. Regional Settings: the first Customize button changes the language
+        and region, the second one the keyboard.
+[ ]  4. Networking Settings: click Wireless and choose your Wi-Fi network.
+        Setup then installs updates as well. Without a connection, just
+        click Next; you can update later.
+[ ]  5. Personalize Your Software: type your name.
+[ ]  6. Computer Name and Password: check the computer name and user name,
+        and type a password twice. You need this password to log on and for
+        every `sudo` command. Do not lose it.
+[ ]  7. Date and Time Settings: choose your time zone.
+[ ]  8. Select a Disk: pick the disk inside the Pixelbook. Go by the size.
+        The USB stick you started from is not in the list. With more than
+        one disk, none is chosen for you.
+[ ]  9. Erase the Disk: this is your last chance to stop. Check the name and
+        size of the disk, then click Install. Pressing Enter here goes back,
+        on purpose.
+[ ] 10. Wait. Setup shows a few slides, then a list of final tasks. It took
+        about 14 minutes in our virtual machine, updates included. Keep the
+        charger in.
+[ ] 11. Completing the Windows 2000 Setup Wizard: click Finish, and pull the
+        stick out as soon as the screen goes dark.
+
+!! NOTE: When Setup shows modern pages
+   The Advanced button on the disk page opens Ubuntu's own installer pages,
+   for disk encryption or for keeping another system. Setup also changes to
+   those pages by itself if something is not as it expects, and tells you so
+   first. Nothing has been erased at that point. We did not test encryption
+   or a second system.
+
+The first start from the disk
+-----------------------------
+
+- You should see the start-up picture, then Log On to Windows. Type your
+  password and press OK.
+- The desktop opens with a Getting Started window. A balloon may tell you
+  that updates are available. That is normal.
+- The network icon can take about a minute to appear beside the clock.
+- If the USB stick's menu comes up again, turn the laptop off, remove the
+  stick and start it.
+- If you land on `Shell>` or the firmware menu, choose Boot Menu and then
+  the internal disk or the Ubuntu entry.
+
+
+============================================================================
+5. FIRST BOOT ON THE PIXELBOOK
+============================================================================
+
+Do checks 1 to 5 from the USB stick before you install. After installing, do
+them all again, in this order.
+
+!! STOP: Sound comes first, and quietly
+   On ChromeOS, special software protects the Pixelbook's small speakers
+   from overload. Linux does not have it. The image replaces it with fixed
+   low limits on the amplifier and a guard that puts them back if anything
+   raises them. This has never been heard on a real Pixelbook. If it fails,
+   loud sound could damage the speakers for good.
+
+   - Windows' log-on sound plays by itself when the desktop appears. For the
+     first start, have headphones plugged in (not on your ears), so that
+     sound should go there and not to the speakers.
+   - Press the Mute key as soon as the desktop is there. It is the eighth
+     key in the top row.
+   - Play nothing through the speakers until checks 1 and 2 have passed.
+   - If you hear buzzing, crackling or distortion, mute at once.
+   - Never raise “Speaker Volume” or similar amplifier controls in a mixer
+     such as alsamixer.
+   - Do not run Chromebook audio scripts from other guides. The image is
+     already set up, and the general Chromebook speaker profile is louder
+     than the one chosen here.
+
+Most checks use the Command Prompt: Start > Programs > Accessories > Command
+Prompt. It looks like Windows, but Linux commands work in it. Capital and
+small letters matter.
+
+[ ] CHECK 1: Health report
+--------------------------
+
+  Do:
+    Run the built-in report. It only reads and changes nothing.
+
+        pixelbook-check
+
+    To keep a copy as a text file in your own folder:
+
+        pixelbook-check --no-color > ~/pbc.txt
+
+    On the USB stick that file is lost at restart, so photograph the screen
+    instead.
+
+    Two more quick checks of the start-up:
+
+        journalctl -b | grep -i 'ordering cycle'
+        systemctl is-active systemd-udev-trigger
+
+  You should get:
+    - No `[FAIL]` lines. The Summary at the end counts failures and
+      warnings.
+    - `DMI product is EVE` and `pixelbook-setup has run`.
+    - In Audio: `snd_soc_avs loaded`, `gains within safe limits`,
+      `pixelbook-amp-guard watcher active`, and a speaker card that uses
+      `Google-Eve-1.0.conf`.
+    - The first start-up check prints nothing; the second says `active`.
+    - Write down the card number on the line with `driver=avs_max98927`, for
+      example `card 1`. You need it in check 2.
+
+  If not:
+    If a `[FAIL]` line is about audio, speakers or the amplifier, stop here
+    with sound. Leave it muted and use the rest of the laptop. Most fail
+    lines include the command that should repair them.
+
+    If there is no speaker card at all, the speakers simply will not work.
+    We could not tell beforehand whether Ubuntu's kernel includes the right
+    driver.
+
+  Undo:
+    Nothing to undo.
+
+[ ] CHECK 2: Speaker guard (silent test)
+----------------------------------------
+
+  Do:
+    Make sure that nothing is playing. This test raises the amplifier
+    setting on purpose and checks that the guard puts it back. Replace `N`
+    with the card number from check 1.
+
+        amixer -c N cset name='Left Speaker Volume' 6
+        amixer -c N cget name='Left Speaker Volume'
+
+  You should get:
+    The second command shows `values=3` within a second: the guard has
+    pulled it back from 6. The guard also writes a line about it in its log,
+    which you can read with `journalctl -t pixelbook-amp-guard`.
+
+  If not:
+    If it still says 6, put it back yourself and do not use the speakers:
+
+        amixer -c N cset name='Left Speaker Volume' 3
+
+    Use Bluetooth headphones or a monitor with sound for now. To switch the
+    built-in sound off completely, see “Built-in sound driver” in the undo
+    list.
+
+  Undo:
+    The guard resets the value itself. Do not turn the guard off while you
+    use the speakers.
+
+[ ] CHECK 3: Speakers, headphones and microphone
+------------------------------------------------
+
+  Do:
+    Only if checks 1 and 2 passed. Unplug the headphones, click the speaker
+    icon beside the clock and set the volume to about 20 %. Unmute, then
+    play a short test noise (a soft hiss, left and then right):
+
+        speaker-test -c 2 -t pink -l 1
+
+    Then play some music. Raise the volume in small steps and listen each
+    time. Next, plug the headphones in. Last, record five seconds and play
+    the file `t.wav` from your own folder:
+
+        arecord -D default -c 4 -f S16_LE -r 48000 -d 5 ~/t.wav
+
+    If you use a monitor with speakers over USB-C, try its sound too.
+
+  You should get:
+    Clean sound from both sides. Sound moves to the headphones when you plug
+    them in and returns when you unplug them. The recording is audible,
+    though it may be quiet.
+
+  If not:
+    Any buzz or distortion: mute at once and stay below that volume. If it
+    only distorts near 100 %, lower the limit (on the installed system):
+
+        sudo sed -i 's/MAX_SPK=3/MAX_SPK=2/' /usr/local/sbin/pixelbook-amp-guard
+        sudo systemctl restart pixelbook-amp-guard
+
+    Quiet microphone: raise the recording level in the volume settings.
+
+  Undo:
+    To undo the lower limit, run the same two commands with
+    `MAX_SPK=2/MAX_SPK=3` in the first one.
+
+[ ] CHECK 4: Wi-Fi
+------------------
+
+  Do:
+    Double-click the network icon beside the clock (two small monitors).
+    Choose your network under “Available Wireless Networks” and type its
+    password. Then open Internet Explorer, which is really Firefox, and load
+    a page.
+
+  You should get:
+    The icon loses its red X and pages load.
+
+  If not:
+    Wait a minute after logging on, because the icon appears late. Then try
+    with the charger plugged in: Wi-Fi power saving is on only on battery.
+    If it is bad only on battery, turn that saving off:
+
+        sudo sed -i '/WIFI_PWR_ON_BAT/s/=on/=off/' /etc/tlp.d/91-pixelbook-eve.conf
+        sudo tlp start
+
+    If Wi-Fi does not work at all, use a USB-C network adapter to get
+    online.
+
+  Undo:
+    Run the same two commands with `=off/=on` instead of `=on/=off`.
+
+[ ] CHECK 5: Touch screen and touchpad
+--------------------------------------
+
+  Do:
+    Tap and drag on the screen with a finger. On the touchpad, try a
+    one-finger tap (click), a two-finger tap (right click) and two-finger
+    scrolling.
+
+  You should get:
+    Everything lands where you touch. Scrolling goes the classic way, not
+    the “natural” way.
+
+  If not:
+    Look for the `WCOM` (screen) and `18D1:5028` (touchpad) lines in the
+    health report. If they are missing, the device was not found. A USB
+    mouse will do for now.
+
+  Undo:
+    To go back to standard touchpad behaviour, run this, then log off and
+    on:
+
+        sudo rm /etc/X11/xorg.conf.d/40-pixelbook-touchpad.conf
+
+[ ] CHECK 6: Pixelbook Pen
+--------------------------
+
+  Do:
+    Hover the pen, tap with it, then draw in a program that supports
+    pressure, such as Paint. Hold the side button and tap.
+
+  You should get:
+    The pointer follows the pen, harder strokes look stronger, and the side
+    button works as a right click. With an external monitor connected, pen
+    and finger stay on the built-in screen.
+
+  If not:
+    The pen uses the same sensor as touch, so check that touch works first.
+
+  Undo:
+    The side button is `pen_button` in the tablet settings file. See “Tablet
+    settings” in the undo list.
+
+[ ] CHECK 7: Tablet mode and rotation
+-------------------------------------
+
+  Do:
+    Fold the screen all the way back. Turn the laptop to each side. Press
+    some of the folded-back keys, then the volume buttons on the side.
+
+  You should get:
+    The screen turns with you, the touchpad switches off and an on-screen
+    keyboard appears. The folded keys type nothing; the volume buttons still
+    work. Unfold it, and everything goes back.
+
+  If not:
+    Ask the tablet program what it sees:
+
+        pixelbook-tablet --status
+
+    It turns the wrong way: swap `map_left_up` and `map_right_up` in the
+    tablet settings file. It turns when you don't want it to: use “Screen
+    Rotation Lock” in the Start menu.
+
+  Undo:
+    Turn off rotation, the on-screen keyboard or both. See “Tablet settings”
+    in the undo list.
+
+[ ] CHECK 8: Suspend (Stand by)
+-------------------------------
+
+  Do:
+    Save your work. Choose Start > Shut Down > Stand by, wait a minute and
+    wake it with a key. Then do the same by closing the lid. Afterwards run:
+
+        cat /sys/power/suspend_stats/fail
+
+  You should get:
+    It wakes within a few seconds and the number is `0`. Wi-Fi, touch, sound
+    and the keyboard light still work. Repeat check 2 after waking, before
+    you play any sound.
+
+  If not:
+    If it does not wake, hold the power button until it turns off, then
+    start it again. Until this is solved, shut down instead of closing the
+    lid. In tablet mode, brushing the folded touchpad may wake it.
+
+  Undo:
+    The image changes nothing here, so there is nothing to undo. Hibernate
+    is left out on purpose.
+
+[ ] CHECK 9: Keyboard keys
+--------------------------
+
+  Do:
+    Try each of these:
+
+    * Top row: Back, Refresh, Full screen, Window overview, Brightness down
+        and up, Play, Mute, Volume down and up
+    * `Search` tapped alone: Start menu
+    * `Search` + top row: `F1` to `F10`
+    * `Search` + arrows: Left = Home, Right = End, Up = Page Up, Down = Page
+        Down
+    * `Search` + `Backspace`: Delete
+    * `Alt` + brightness keys: Keyboard light
+    * `Ctrl` + `Alt` + `Backspace`: Windows Security, the `Ctrl` + `Alt` +
+        `Del` screen
+
+  You should get:
+    Each one does what the list says.
+
+  If not:
+    See what a key sends (press `Ctrl` + `C` to stop):
+
+        sudo keyd monitor
+
+  Undo:
+    See “Keyboard layout” in the undo list. The top row then sends plain F1
+    to F10.
+
+[ ] CHECK 10: Battery and heat
+------------------------------
+
+  Do:
+    Look at “Power, suspend, battery” in the health report. Use the laptop
+    on battery for an evening.
+
+    Optional: stop charging at 80 % to spare the battery. It works only
+    while the system is running, and only if the Pixelbook's controller
+    supports it:
+
+        sudo systemctl enable --now pixelbook-charge-limit
+
+  You should get:
+    The battery line shows the charge, the health and the number of cycles.
+    The report warns below 70 % health. The Pixelbook has no fan, so getting
+    warm is normal. With the limit on, charging pauses at 80 % and starts
+    again at 75 %.
+
+  If not:
+    If battery life or speed is poor, note what the report says about TLP
+    and thermald.
+
+  Undo:
+    To let it charge to 100 % again:
+
+        sudo systemctl disable --now pixelbook-charge-limit
+
+[ ] CHECK 11: After the first updates
+-------------------------------------
+
+  Do:
+    Install the updates from Start > Windows Update, or type:
+
+        sudo apt update
+        sudo apt upgrade
+
+    Restart, then run the health report again.
+
+  You should get:
+    Still no `[FAIL]` lines, and the speaker card still uses
+    `Google-Eve-1.0.conf`.
+
+  If not:
+    If a line says that the speaker profile was modified, keep the sound
+    muted and run:
+
+        sudo apt install --reinstall alsa-ucm-conf
+        sudo pixelbook-setup --ucm-only
+
+    If the laptop no longer starts properly, use “Last Known Good
+    Configuration” (below).
+
+  Undo:
+    Updates cannot be taken back as a whole. “Last Known Good Configuration”
+    starts the previous kernel.
+
+If it does not start properly
+-----------------------------
+
+The start-up menu is normally hidden. It appears by itself for 30 seconds
+after a failed start. Otherwise press `Esc` once just after the coreboot
+logo has gone. At the menu press `F8`, which should be the Mute key because
+the top row sends F1 to F10 at this stage. Choose an item, press Enter, then
+press Enter again to start.
+
+* Enable VGA Mode: Basic graphics. For a black or broken picture.
+* Last Known Good Configuration: Starts the previous kernel. For trouble
+    after an update.
+* Safe Mode: Ubuntu's recovery menu.
+* Safe Mode with Networking: Text only, with network.
+* Safe Mode with Command Prompt: A text screen with full administrator
+    rights.
+
+If you end up at a `grub>` prompt (this can happen when `Esc` is pressed
+several times), hold the power button to turn the laptop off and start
+again.
+
+Undo list
+---------
+
+Each change can be undone by itself on the installed system. Type the
+commands in the Command Prompt.
+
+Show all undo commands:
+
+  Keyboard layout. The top row then sends plain F1 to F10.
+
+      sudo systemctl disable --now keyd
+      sudo rm /etc/keyd/cros.conf
+
+  Keyboard key table:
+
+      sudo rm /etc/udev/hwdb.d/61-pixel*-keyboard.hwdb /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
+      sudo systemd-hwdb update
+      sudo udevadm trigger -s input
+
+  Built-in sound driver. Afterwards only a monitor connected by USB-C can
+  play sound; the speakers stay silent. Restart after it.
+
+      sudo rm /etc/modprobe.d/snd-avs.conf
+
+  Volume limit at 100 %. This is part of the speaker protection, so leave it
+  in place if you use the speakers.
+
+      sudo rm /etc/wireplumber/wireplumber.conf.d/5{1,2}-*.conf
+      systemctl --user restart wireplumber
+
+  Speaker guard. Do not turn it off while you use the speakers. For a short,
+  silent test only:
+
+      sudo systemctl stop pixelbook-amp-guard
+
+  Power settings for the Pixelbook. Afterwards it is slower on battery.
+
+      sudo rm /etc/tlp.d/91-pixelbook-eve.conf
+      sudo tlp start
+
+  Touchpad settings. Log off and on afterwards.
+
+      sudo rm /etc/X11/xorg.conf.d/40-pixelbook-touchpad.conf
+
+  Tablet settings. Make your own copy of the settings file and open it. Set
+  `auto_rotate`, `osk` (the on-screen keyboard) or `disable_touchpad` to
+  `false`, save, then log off and on.
+
+      mkdir -p ~/.config
+      cp /usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf
+      notepad ~/.config/pixelbook-tablet.conf
+
+  Small memory and disk tuning:
+
+      sudo systemctl disable pixelbook-tune
+
+  Charge limit:
+
+      sudo systemctl disable --now pixelbook-charge-limit
+
+  Services we turned off because the Pixelbook does not need them:
+
+      sudo systemctl enable --now ModemManager gpu-manager fwupd-refresh.timer snapd snapd.seeded snapd.apparmor
+
+  Start over with the Pixelbook setup. This does the opposite: it applies
+  all the image's settings again at the next restart. Use it if you removed
+  too much.
+
+      sudo rm /var/lib/pixelbook-kit/done
+
+  The log of that setup is `/var/lib/pixelbook-kit/setup.log`.
+
+Going back to ChromeOS is a separate job: restore the original firmware from
+your backup, then use a ChromeOS recovery stick. See MrChromebox's Reverting
+to stock <https://docs.mrchromebox.tech/docs/reverting/>.
+
+
+============================================================================
+6. ADD THE GAMES
+============================================================================
+
+The image comes ready for 28 classic games and Pinball, but without the game
+files. First you install the engines once. Then each game asks for your own
+copy the first time you open it.
+
+Install the engines
+-------------------
+
+[ ]  1. Connect to Wi-Fi and plug in the charger. It downloads several
+        gigabytes; our test took about 8 to 10 minutes.
+[ ]  2. Open Start > Programs > Accessories > Command Prompt, type the
+        command below and enter your password.
+[ ]  3. Wait for the summary. If something failed, it prints the exact
+        command to try again. Running the whole thing again is safe.
+[ ]  4. Log off and on once. The games are then in Start > Programs > Games
+        and in the Games folder on the desktop.
+
+    install-games
+
+Afterwards our test disk had about 14 GB in use: the system plus every
+engine, without any game files. To see the list or install only some of the
+games:
+
+    install-games --list
+    install-games doom xcom
+
+Import your own game
+--------------------
+
+[ ]  1. Have your copy ready: a GOG installer (`setup_….exe`, with its
+        `.bin` parts in the same folder), the game CD in a USB drive, or a
+        folder copied from a PC where the game is installed.
+[ ]  2. Open the game from the Start menu. A window says that Setup cannot
+        find the files.
+[ ]  3. Choose where your copy is, press OK and select the file or folder.
+[ ]  4. Setup copies the files, takes the game's own icon and starts the
+        game.
+
+- Files go to `C:\home\<you>\Games\<Genre>\<Game>`. You can also copy them
+  there yourself.
+- It also accepts CD images (`.iso`, `.cue`), archives (`.zip`, `.7z`),
+  Linux GOG installers and a whole Steam library folder.
+- If a CD holds only a `SETUP.EXE`, choose “Run Setup from the game CD”.
+  That is for the games that run through Wine.
+- Pinball needs a Windows 2000 or XP CD (the `I386` folder). It is in Start
+  > Programs > Accessories > Games.
+
+Useful commands. The game names are the ones from `--list` above.
+
+    ment2k-game --list
+    ment2k-game doom --import
+  (Shows which games are ready; imports one again.)
+
+Logs are in `~/.local/share/ment2k-games/logs/`.
+
+What each game needs
+--------------------
+
+Real-time strategy:
+
+  * Age of Empires II: Installed copy from CD, GOG or Steam. Needs
+      `empires2.exe`.
+  * StarCraft: Installed copy from CD or Blizzard's free version. Needs
+      `StarDat.mpq` and `StarCraft.exe`.
+  * Warcraft III: Classic CD install, patched to 1.26–1.29. Needs
+      `War3.mpq`. Reforged does not work.
+  * Red Alert 2: CD, Steam or EA. Needs `ra2.mix`.
+  * Warcraft II: DOS CD, Battle.net Edition or GOG. Needs `REZDAT.WAR` or
+      `INSTALL.MPQ`.
+  * C&C Red Alert: Nothing. It downloads the free game files itself.
+
+City builders, sims and tycoons:
+
+  * SimCity 2000: GOG Special Edition or DOS CD. Needs `SC2000.EXE`.
+  * SimCity 3000 Unlimited: CD, Steam or EA. Needs `Apps\SC3U.exe`.
+  * SimCity 4: Deluxe from CD, Steam or EA. Needs `Apps\SimCity 4.exe`.
+      Heavy for this laptop.
+  * RollerCoaster Tycoon 2: GOG, Steam or CD. Needs `Data\g1.dat`.
+  * Caesar III: GOG, Steam or CD, patched to 1.0.1.0. Needs `c3.eng`.
+  * The Sims: Complete Collection from CD. Needs `Sims.exe`.
+  * Dungeon Keeper 2: GOG, EA or CD. Needs `DKII-DX.exe` or `DKII.exe`.
+
+Turn-based and 4X strategy:
+
+  * Heroes of Might and Magic III: Shadow of Death or Complete, from GOG or
+      CD. The game's own launcher imports it.
+  * Alpha Centauri: GOG or Steam Planetary Pack. Needs `terranx.exe`.
+  * Civilization II: Multiplayer Gold or Test of Time CD. Needs `civ2.exe`.
+  * Civilization III: Complete, from GOG or Steam. Needs `Civ3Conquests.exe`
+      or `Civilization3.exe`.
+  * X-COM: UFO Defense: GOG, Steam or CD. Needs `GEODATA\WORLD.DAT`.
+
+RPGs and dungeon crawlers:
+
+  * Diablo: GOG or CD. Needs `DIABDAT.MPQ`. A free demo works without it.
+  * Diablo II: With Lord of Destruction, patched to 1.14d. Needs
+      `d2data.mpq`.
+  * Baldur's Gate II: Classic version, not Enhanced Edition. Needs
+      `chitin.key`.
+  * Fallout 2: GOG, Steam or CD. Needs `master.dat` and `critter.dat`.
+  * Morrowind: GOG, Steam or CD. The game's own wizard imports it.
+
+Shooters and immersive sims:
+
+  * Half-Life: Buy and install it in Steam. Nothing to import.
+  * Counter-Strike 1.6: Buy and install it in Steam. Nothing to import.
+  * Deus Ex: Game of the Year, from GOG or Steam. Needs `System\DeusEx.exe`.
+  * Quake III Arena: CD, Steam or GOG. Needs `baseq3\pak0.pk3`. OpenArena is
+      a free alternative.
+  * Doom: GOG or Steam. Needs `DOOM.WAD`. The shareware version works
+      without it.
+
+!! CAREFUL: What we tested, and what we did not
+   All 28 games and Pinball installed without errors in our virtual machine,
+   and the import windows opened. We have not imported real game files,
+   played any of the games that run through Wine, or signed in to Steam.
+   Expect some games to need a second try.
+
+   If a Wine game shows a black or odd picture, start it from the Command
+   Prompt with this in front, to turn off the full-screen scaler:
+
+       MENT2K_GAMESCOPE=0 ment2k-game aoe2
+
+
+============================================================================
+7. DIFFERENCES AND UNTESTED PARTS
+============================================================================
+
+How it differs from the real Windows 2000
+-----------------------------------------
+
+- It is Linux underneath. Drive letters, `C:\WINNT` and similar paths are
+  only for show. Administrator work asks for your password.
+- Task Manager, Services and Event Viewer show the Windows 2000 name of
+  whatever does the job here. For example, `spoolsv.exe` is the Linux
+  printing service. The entries are real, and so are Stop and End Process.
+- Administrators are asked for their password before programs are installed,
+  users changed or disks formatted. Windows 2000 never asked.
+- Some programs are look-alikes or restyled. Internet Explorer is Firefox
+  and Outlook Express is Thunderbird. Explorer, WordPad and many tools were
+  rebuilt to match the originals.
+- Setup's advanced pages look modern. The normal pages match Windows 2000;
+  disk encryption and own partitions use Ubuntu's installer.
+- Wi-Fi and Bluetooth windows are our own design, made from Windows 2000
+  parts. The original had none.
+- No hibernate, on purpose.
+- Some items are only for show. Directory Services Restore Mode in the F8
+  menu starts normally, and Active Desktop web content is not available.
+  `chkdsk` only reads.
+- Linux programs you install later appear in the Start menu too.
+
+Known faults in build 5b6e118c
+------------------------------
+
+- Office: the pictures in the menus are a little soft on the Pixelbook's
+  screen, the tooltip of the New button shows an internal address, and
+  PowerPoint's New window lists LibreOffice's own designs. The Options
+  window has the right words but LibreOffice's layout.
+- Office after a crash: in the question about discarding recovery data, the
+  Esc key means Yes. Click No to keep the data. LibreOffice itself does
+  this.
+- Outlook Express: invitations to meetings are shown, but have no Accept and
+  Decline buttons.
+- Colour schemes: Display Properties offers only Windows Standard in three
+  sizes. High Contrast is grey because it would change nothing.
+- Log off and shut down: Notepad and similar programs ask before unsaved
+  text is lost. Not every program does, so save your work first.
+- Try-out from the stick: the first Windows program or `.bat` file needs
+  about 1.3 GB of memory. Install first if you want to use those.
+- Internet Explorer: plain text boxes, buttons and lists on web pages look
+  like Windows 2000. Check boxes, sliders and date fields still have a
+  modern look.
+- Drive C: shows EXT4 as its file system, because that is what it is.
+- Network: Wi-Fi networks that need a user name and password (802.1X), and
+  the certificates of an OpenVPN connection, open a modern settings window.
+- Discs: Windows Media Player shows the films on a home-made DVD as single
+  files, without the disc's menus. Copy-protected DVDs do not play.
+- Left out: Accessibility Wizard, Fax, NetMeeting and Phone Dialer.
+- Windows programs: updates of Wine wait until we have rebuilt its Windows
+  2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.
+- A few games show a general icon until you import your files.
+
+Not yet tested on a real Pixelbook
+----------------------------------
+
+Everything that is special about the Pixelbook:
+
+- Speakers: loudness, clarity and whether the protection works. Headphone
+  switching and microphones.
+- Whether Ubuntu's kernel includes the Pixelbook's sound driver and the
+  charge control.
+- Touch, pen pressure and side button. Touchpad feel.
+- Tablet mode: direction of rotation, on-screen keyboard, and whether the
+  folded keys stay silent.
+- Suspend and waking up, by menu and by lid.
+- Every special key, screen brightness and the keyboard light.
+- Battery life, speed and heat.
+- Sharpness of every window on the 2400 × 1600 screen. We checked it only in
+  a virtual machine.
+- Starting and installing with MrChromebox firmware.
+- The internal disk. Our notes assume a fast NVMe disk. Google told one
+  reporter
+  <https://www.aboutchromebooks.com/news/pixelbook-emmc-or-ssd-storage> that
+  Core i5 models have slower eMMC storage, although Google's own page
+  <https://support.google.com/pixelbook/answer/7504948?hl=en> says NVMe for
+  all. The installer should handle both.
+
+Not tested anywhere
+-------------------
+
+- Starting from a real USB stick, and UTM on a Mac.
+- Disk encryption, installing next to another system, and Secure Boot. Leave
+  Secure Boot off.
+- Real game files, and playing the Wine and Steam games.
+- A real Windows installer. Our tests of `.exe` and `.msi` used small
+  programs that we made ourselves.
+- Signing in to Gmail, Discord or Steam: that needs your own accounts.
+  Printing on a real printer, and network folders on a real Windows PC.
+
+
+============================================================================
+8. PROGRAMS, MAIL AND UPDATES
+============================================================================
+
+Windows programs
+----------------
+
+Double-click a `.exe` or `.msi` file, as in Windows. The first one takes a
+moment while Windows prepares itself. Installed programs appear in Start >
+Programs and in Control Panel > Add/Remove Programs, where you also remove
+them. 32-bit and 64-bit programs can work, except those with copy protection
+or their own drivers.
+
+Linux programs
+--------------
+
+Double-click a `.deb`, AppImage, Flatpak or Snap file. A Setup window opens
+and asks for your password. Add/Remove Programs lists these too.
+
+Word, Excel and PowerPoint
+--------------------------
+
+They are in Start > Programs and are LibreOffice with the look of Office
+2000. They open and save `.doc`, `.xls` and `.ppt`.
+
+Mail with Gmail
+---------------
+
+[ ]  1. Open Outlook Express. The Internet Connection Wizard asks for your
+        name and your address.
+[ ]  2. For a Gmail address, Google's own sign-in page opens in a window.
+        Type your password only there, never in a window of the wizard.
+[ ]  3. Allow access. Your folders appear after the first download.
+
+Windows Update
+--------------
+
+Start > Windows Update shows the real updates of Xubuntu and installs them.
+The Windows 2000 look is put back by itself after every update.
+
+
+============================================================================
+SOURCES (checked 23 December 2026)
+============================================================================
+
+Everything about the image itself comes from its own project notes and
+test reports.
+
+- MrChromebox: Supported devices
+  https://docs.mrchromebox.tech/docs/supported-devices.html
+- MrChromebox: Getting started
+  https://docs.mrchromebox.tech/docs/getting-started.html
+- MrChromebox: Firmware types
+  https://docs.mrchromebox.tech/docs/firmware/types.html
+- MrChromebox: Developer mode
+  https://docs.mrchromebox.tech/docs/boot-modes/developer.html
+- MrChromebox: Recovery mode
+  https://docs.mrchromebox.tech/docs/boot-modes/recovery.html
+- MrChromebox: Firmware write protect
+  https://docs.mrchromebox.tech/docs/firmware/wp/
+- MrChromebox: Disabling write protect
+  https://docs.mrchromebox.tech/docs/firmware/wp/disabling.html
+- MrChromebox: Firmware Utility Script
+  https://docs.mrchromebox.tech/docs/fwscript.html
+- MrChromebox: Flashing firmware
+  https://docs.mrchromebox.tech/docs/firmware/flashing-firmware.html
+- MrChromebox: Booting your OS
+  https://docs.mrchromebox.tech/docs/firmware/booting.html
+- MrChromebox: Known issues
+  https://docs.mrchromebox.tech/docs/known-issues.html
+- MrChromebox: FAQ
+  https://docs.mrchromebox.tech/docs/faq.html
+- MrChromebox: Reverting to stock
+  https://docs.mrchromebox.tech/docs/reverting/
+- iFixit: Pixelbook back panel and battery
+  https://www.ifixit.com/Guide/Google+Pixelbook+Battery+(Back+Panel)+Replacement/103036
+- Google: Auto-update end dates
+  https://support.google.com/chrome/a/answer/6220366?hl=en
+- Google: Pixelbook specifications
+  https://support.google.com/pixelbook/answer/7504948?hl=en
+- Gentoo wiki: Google Pixelbook (2017)
+  https://wiki.gentoo.org/wiki/Google_Pixelbook_(2017)
+- About Chromebooks: Pixelbook storage
+  https://www.aboutchromebooks.com/news/pixelbook-emmc-or-ssd-storage
+- Chrultrabook: Installing Linux
+  https://docs.chrultrabook.com/docs/installing/installing-linux.html
+- Ubuntu: Create a bootable USB stick
+  https://ubuntu.com/desktop/docs/en/latest/how-to/create-a-bootable-usb-stick/
+- balenaEtcher
+  https://etcher.io/
+- Rufus
+  https://rufus.ie/en/
+- Rufus FAQ (ISO and DD modes)
+  https://github.com/pbatard/rufus/wiki/FAQ
+- Microsoft: Get-FileHash
+  https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash
+- macOS shasum
+  https://ss64.com/mac/shasum.html
+- lsblk manual
+  https://man7.org/linux/man-pages/man8/lsblk.8.html
+- cmp manual
+  https://man7.org/linux/man-pages/man1/cmp.1.html
+- UTM
+  https://getutm.app/
+- UTM: Installing on macOS
+  https://docs.getutm.app/installation/macos/
+- UTM: System settings
+  https://docs.getutm.app/settings-qemu/system/
+- UTM: QEMU settings
+  https://docs.getutm.app/settings-qemu/qemu/
+- UTM: Display settings
+  https://docs.getutm.app/settings-qemu/devices/display/
+- UTM: Drive settings
+  https://docs.getutm.app/settings-qemu/drive/drive/
+- UTM: Ubuntu guide
+  https://docs.getutm.app/guides/ubuntu/
+- UTM 5.0.9 release and source code
+  https://github.com/utmapp/UTM/releases/tag/v5.0.9-2

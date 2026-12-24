@@ -1,0 +1,5 @@
+#!/bin/bash
+# g CMD... : run a shell command as root in the grubinst guest via the 9p agent
+S=/var/tmp/ment2k-grubinst/share; n=c$(date +%s%N); T=${T:-120}
+printf '%s\n' "$*" > $S/cmd/.$n; mv $S/cmd/.$n $S/cmd/$n.sh
+for ((i=0;i<T*5;i++)); do [ -e $S/out/$n.out ] && { cat $S/out/$n.out; rm -f $S/out/$n.out; exit 0; }; sleep 0.2; done; echo "[timeout]"

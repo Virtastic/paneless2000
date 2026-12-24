@@ -1,0 +1,202 @@
+[
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "_Use StickyKeys",
+  "template": "access:201:1031",
+  "src": "whatsthis",
+  "text": "Turns on StickyKeys, which allows you to press the CTRL, ALT, SHIFT,  or Windows logo keys and have them remain active until the next time you press a key other than CTRL, ALT,  SHIFT,  or Windows logo keys. This is useful for people who have difficulty pressing two keys simultaneously."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "_Settings...",
+  "template": "access:201:1032",
+  "src": "whatsthis",
+  "text": "Click to change StickyKeys settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "Use _FilterKeys",
+  "template": "access:201:1055",
+  "src": "whatsthis",
+  "text": "Turns on FilterKeys, which instructs your keyboard to ignore brief or repeated keystrokes. You can also adjust the keyboard repeat rate, which is the rate at which a key repeats when you hold it down."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "S_ettings...",
+  "template": "access:201:1050",
+  "src": "whatsthis",
+  "text": "Click to change FilterKeys settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "Use _ToggleKeys",
+  "template": "access:201:1042",
+  "src": "whatsthis",
+  "text": "Turns on ToggleKeys, which instructs your computer to play a high-pitched sound when the CAPS LOCK, SCROLL LOCK, or NUM LOCK keys are switched on and a low-pitched sound when any of those keys are switched off."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "Setti_ngs...",
+  "template": "access:201:1033",
+  "src": "whatsthis",
+  "text": "Click to change ToggleKeys settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Keyboard",
+  "control": "Sho_w extra keyboard help in programs",
+  "template": "access:201:1000",
+  "src": "whatsthis",
+  "text": "Specifies that programs display extra Help about using the keyboard if it is available."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Sound",
+  "control": "Use _SoundSentry",
+  "template": "access:202:1077",
+  "src": "whatsthis",
+  "text": "Turns on SoundSentry, which instructs your computer to flash part of your screen every time the system's built-in speaker plays a sound. You can specify which part of the screen flashes by clicking Settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Sound",
+  "control": "S_ettings...",
+  "template": "access:202:1078",
+  "src": "whatsthis",
+  "text": "Click to change SoundSentry settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Sound",
+  "control": "Use S_howSounds",
+  "template": "access:202:1079",
+  "src": "whatsthis",
+  "text": "Turns on ShowSounds, which instructs programs that usually convey information only by sound also to provide all information visually, such as by displaying text captions or informative icons."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Display",
+  "control": "_Use High Contrast",
+  "template": "access:204:1034",
+  "src": "whatsthis",
+  "text": "Instructs programs to change the color scheme to the one specified in the Settings dialog box instead of using program-specific colors and to increase legibility whenever possible."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Display",
+  "control": "_Settings...",
+  "template": "access:204:1035",
+  "src": "whatsthis",
+  "text": "Click to change High Contrast settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Mouse",
+  "control": "Use _MouseKeys",
+  "template": "access:205:1081",
+  "src": "whatsthis",
+  "text": "Turns on MouseKeys, which enables you to use the numeric keypad to move the mouse pointer and to click, double-click, and drag."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "Mouse",
+  "control": "_Settings...",
+  "template": "access:205:1003",
+  "src": "whatsthis",
+  "text": "Click to change MouseKeys settings."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "_Turn off accessibility features after idle for:",
+  "template": "access:203:1037",
+  "src": "whatsthis",
+  "text": "Turns off StickyKeys, SoundSentry, MouseKeys, FilterKeys, ToggleKeys, and High Contrast after your computer has been idle for a specified period of time. The SerialKeys devices feature is not turned off.\nThis setting is useful if more than one person uses the same computer."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "[ComboBoxText] minutes",
+  "template": "access:203:1038",
+  "src": "whatsthis",
+  "text": "Turns off StickyKeys, SoundSentry, MouseKeys, FilterKeys, ToggleKeys, and High Contrast after your computer has been idle for a specified period of time. The SerialKeys devices feature is not turned off.\nThis setting is useful if more than one person uses the same computer."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "_Give warning message when turning a feature on",
+  "template": "access:203:1039",
+  "src": "whatsthis",
+  "text": "Displays a confirmation message every time you use a shortcut key to turn an accessibility feature on or off. This is useful for alerting people who might turn on a feature accidentally."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "Make a _sound when turning a feature on or off",
+  "template": "access:203:1040",
+  "src": "whatsthis",
+  "text": "Plays a confirmation sound every time you use a shortcut key to turn an accessibility feature on or off. This is useful for alerting people who might turn on a feature accidentally."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "S_upport SerialKey devices",
+  "template": "access:203:1010",
+  "src": "whatsthis",
+  "text": "Turns on SerialKeys support so you can attach an alternative input device (also called an augmentative communication device) to your computer's serial port. This feature is designed for people who are unable to use the computer's standard keyboard and mouse."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "S_ettings...",
+  "template": "access:203:1041",
+  "src": "whatsthis",
+  "text": "Click to change SerialKeys settings. These settings define how Windows will connect to and communicate with your alternative input device."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "Apply all settings to l_ogon desktop",
+  "template": "access:203:1118",
+  "src": "whatsthis",
+  "text": "Applies the Accessibility Options selected at login for this user."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": "General",
+  "control": "Apply all settings to _defaults for new users",
+  "template": "access:203:1119",
+  "src": "whatsthis",
+  "text": "Applies the Accessibility Options selected as defaults for new users."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Accessibility Options",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

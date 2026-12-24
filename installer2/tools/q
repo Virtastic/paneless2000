@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 -I /path/to/paneless2000/installer2/tools/qmp.py "$@"

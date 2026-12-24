@@ -1,0 +1,4 @@
+DIALOG 40,40 150x80 style=00c000c0 title='Move to Empty Column...' font=MS Shell Dlg 8
+  BUTTON             id=201          30,  15   90x14   style=50010001 ex=00000000 'Move &column'
+  BUTTON             id=202          30,  35   90x14   style=50010000 ex=00000000 'Move &single card'
+  BUTTON             id=2            55,  57   40x14   style=50010000 ex=00000000 'Cancel'

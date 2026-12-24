@@ -1,0 +1,10 @@
+--- a/build.sh	
++++ b/build.sh	
+@@ -92,6 +92,7 @@
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches --exclude prebuilt "$HERE/keys/" "$STAGE/keys/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/linuxapps/" "$STAGE/linuxapps/"
+ mkdir -p "$STAGE/pkginstall" && cp -a "$HERE/pkginstall/rootfs" "$STAGE/pkginstall/"
++mkdir -p "$STAGE/winupdate" && rsync -a --exclude __pycache__ "$HERE/winupdate/rootfs" "$STAGE/winupdate/"
+ mkdir -p "$STAGE/futureapps" && cp -a "$HERE/futureapps/rootfs" "$STAGE/futureapps/"
+ mkdir -p "$STAGE/shellfolders" && cp -a "$HERE/shellfolders/rootfs" "$STAGE/shellfolders/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/cpl2/" "$STAGE/cpl2/"

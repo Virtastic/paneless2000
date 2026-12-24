@@ -1,0 +1,38 @@
+--- a/build.sh	2026-12-22 14:12:28.412430102 -0500
++++ b/build.sh	2026-12-22 14:23:32.024507602 -0500
+@@ -83,6 +83,7 @@
+ 
+ mkdir -p "$STAGE/hidpi2/marco" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE/animations/marco/debs" "$STAGE/hidpi2/marco/" \
+   && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k6 (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k4 (taskbar2's +ment2k3 and 2007 flashing buttons)
++mkdir -p "$STAGE/panelmenus" && rsync -a --exclude __pycache__ "$HERE/panelmenus/rootfs" "$STAGE/panelmenus/"
+ mkdir -p "$STAGE/animations" && rsync -a --exclude __pycache__ "$HERE/animations/rootfs" "$STAGE/animations/"
+ mkdir -p "$STAGE/tray" && cp -a "$HERE/tray/rootfs" "$STAGE/tray/"
+ mkdir -p "$STAGE/appsnew" && rsync -a --exclude __pycache__ "$HERE/appsnew/rootfs" "$STAGE/appsnew/"
+--- a/chroot-setup.sh	2026-12-22 14:12:28.412641513 -0500
++++ b/chroot-setup.sh	2026-12-22 14:23:32.029067404 -0500
+@@ -668,6 +668,14 @@
+   sed -i '/^StartupNotify=/d; /^\[Desktop Entry\]/a StartupNotify=true' "$f"
+ done
+ 
++log "panelmenus: Windows 2000's own menus on the Start button and the Quick Launch buttons; Start Menu folders"
++cp -a "$S/panelmenus/rootfs/." /         # after startmenu/, explorer/, deskmenu/ and animations/ (its Xsession.d file is the last module)
++PM=/usr/local/lib/ment2k/panelmenus; chmod 755 $PM/allusers
++if command -v gcc >/dev/null && pkg-config --exists gtk+-3.0; then
++  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0 gio-unix-2.0) -o $PM/libment2k-panelmenus.so \
++      $PM/ment2k-panelmenus-module.c $(pkg-config --libs gtk+-3.0) -ldl || true   # prebuilt .so shipped
++fi
++
+ log "Windows programs (wine/): Wine from the Ubuntu archive; .exe/.msi/.bat open by double-click"
+ # amd64 Wine 10 runs 32-bit programs through WoW64 (libwine ships the i386-windows DLLs), so no i386
+ # multiarch is needed. Wine Mono/Gecko (.NET and web pages inside programs) are not in the archive: the .msi files
+@@ -753,6 +761,10 @@
+ /usr/local/lib/ment2k/futureapps/stock-list > /tmp/stock-apps.list && [ "$(grep -c desktop /tmp/stock-apps.list)" -gt 20 ] \
+   && install -m644 /tmp/stock-apps.list /usr/share/ment2k/futureapps/stock-apps.list
+ rm -f /tmp/stock-apps.list
++# the shared Start Menu folder (Start button > Open All Users), written from the Start menu itself: after the last
++# program was installed or removed and after stock-apps.list; the path unit keeps it up to date later
++/usr/local/lib/ment2k/panelmenus/allusers || echo "  !! panelmenus: no All Users Start Menu folder"
++systemctl enable ment2k-allusers.path >/dev/null 2>&1 || echo "  !! panelmenus: path unit not enabled"
+ # after the last install/removal: Add/Remove Programs lists only what the user adds later
+ mkdir -p /usr/share/ment2k/pkginstall; dpkg-query -W -f '${Package}\n' | sort -u > /usr/share/ment2k/pkginstall/base-packages.txt
+ apt-get clean

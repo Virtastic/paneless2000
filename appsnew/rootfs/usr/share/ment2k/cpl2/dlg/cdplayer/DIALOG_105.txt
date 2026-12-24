@@ -1,0 +1,5 @@
+DIALOG 0,0 227x198 style=40c00040 title='Playlists' font=MS Shell Dlg 8
+  STATIC             id=1058          7,   7  202x8    style=50020000 ex=00000000 '&Album Information:'
+  SysTreeView32      id=1030          7,  20  213x150  style=5081002f ex=00000000 'Tree1'
+  BUTTON             id=1032          7, 178  103x10   style=50010003 ex=00000000 '&View albums by artist name.'
+  BUTTON             id=1029        143, 177   77x14   style=50010000 ex=00000000 'Edit Playlist...'

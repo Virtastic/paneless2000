@@ -1,0 +1,892 @@
+#!/usr/bin/python3 -I
+"""pixelbook-power-report: measure what the battery is spent on. Changes no settings.
+
+  sudo pixelbook-power-report            the full report: 4 minutes, then a plain summary
+       pixelbook-power-report            the same without sudo (no C-state, PSR and FBC figures)
+       pixelbook-power-report --quick    no measuring, only settings and drivers
+       pixelbook-power-report --drivers  only the driver table
+       pixelbook-power-report --sleep-test   battery used while asleep: start it, close the lid,
+                                         open it again after an hour or more
+  --minutes N      measure for N minutes (default 4; the screen dims after 2 on battery)
+  --label NAME     also keep the result, to compare two settings ("before", "after")
+  --history        show the kept results
+  --save FILE      also write the report to FILE
+
+Unplug the charger, open what you normally have open, start it, then leave the laptop alone.
+Made for the Google Pixelbook 2017 (EVE); on other PCs the Pixelbook expectations are left out.
+"""
+import argparse
+import csv
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+# Test hooks (evepower/tests): another root for /sys, /proc, /etc and /dev, and a second one that
+# stands for "after the measurement", so that nothing has to wait.
+ROOT = os.environ.get("PPR_ROOT", "")
+ROOT_END = os.environ.get("PPR_ROOT_END", "")
+FAKE_SECS = float(os.environ.get("PPR_SECONDS", "0") or 0)
+FIXTURE = bool(ROOT)
+UID = int(os.environ.get("PPR_UID", os.geteuid())) if FIXTURE else os.geteuid()
+
+OUT = []            # everything printed, for --save
+LOOK = []           # (text, what to do) collected for the summary
+COLOR = sys.stdout.isatty()
+
+
+# ---------------------------------------------------------------- output
+def say(line=""):
+    OUT.append(line)
+    if COLOR:
+        line = re.sub(r"^  \[ OK \]", "  \033[32m[ OK ]\033[0m", line)
+        line = re.sub(r"^  \[LOOK\]", "  \033[33m[LOOK]\033[0m", line)
+        if line.startswith("== "):
+            line = "\033[1m" + line + "\033[0m"
+    print(line, flush=True)
+
+
+def hdr(t):
+    say()
+    say("== %s ==" % t)
+
+
+def ok(t):
+    say("  [ OK ] " + t)
+
+
+def info(t):
+    say("  [INFO] " + t)
+
+
+def look(t, todo=""):
+    """Something out of place: shown here and repeated in the summary."""
+    say("  [LOOK] " + t)
+    LOOK.append((t, todo))
+
+
+# ---------------------------------------------------------------- reading
+def rd(path, default=None):
+    try:
+        with open(ROOT + path, errors="replace") as f:
+            return f.read().strip()
+    except (OSError, ValueError):
+        return default
+
+
+def num(path, default=None):
+    try:
+        return int((rd(path) or "").split()[0])
+    except (ValueError, IndexError):
+        return default
+
+
+def ls(pattern):
+    return sorted(p[len(ROOT):] for p in glob.glob(ROOT + pattern))
+
+
+def exists(path):
+    return os.path.exists(ROOT + path)
+
+
+def driver(dev):
+    """Name of the driver bound to a sysfs device directory, or None."""
+    try:
+        return os.path.basename(os.readlink(ROOT + dev + "/driver"))
+    except OSError:
+        return None
+
+
+def run(*cmd, timeout=8):
+    try:
+        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           text=True, errors="replace", timeout=timeout)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+PRODUCT = rd("/sys/class/dmi/id/product_name", "")
+EVE = PRODUCT.lower() == "eve"
+
+
+# ---------------------------------------------------------------- hardware lookups
+def pci(match):
+    """[(address, 'vvvv:dddd', driver)] of the PCI devices for which match(id, class) is true."""
+    res = []
+    for d in ls("/sys/bus/pci/devices/*"):
+        i = "%s:%s" % ((rd(d + "/vendor") or "0x")[2:], (rd(d + "/device") or "0x")[2:])
+        if match(i.lower(), (rd(d + "/class") or "0x")[2:]):
+            res.append((os.path.basename(d), i.lower(), driver(d)))
+    return res
+
+
+def usb(match):
+    """[(port, 'vvvv:pppp', product, {interface class: driver})]"""
+    res = []
+    for d in ls("/sys/bus/usb/devices/*"):
+        v = rd(d + "/idVendor")
+        if not v:
+            continue
+        i = "%s:%s" % (v, rd(d + "/idProduct", ""))
+        ifs = {}
+        for f in ls(d + "/" + glob.escape(os.path.basename(d)) + ":*"):
+            ifs[(rd(f + "/bInterfaceClass") or "").lower()] = driver(f)
+        if match(i.lower(), ifs):
+            res.append((os.path.basename(d), i.lower(), rd(d + "/product", ""), ifs))
+    return res
+
+
+def i2c(hid):
+    d = ls("/sys/bus/i2c/devices/i2c-%s:*" % hid)
+    return [(os.path.basename(x), driver(x)) for x in d]
+
+
+def input_names():
+    return re.findall(r'^N: Name="(.*)"', rd("/proc/bus/input/devices", ""), re.M)
+
+
+def iio():
+    return {os.path.basename(d): rd(d + "/name", "") for d in ls("/sys/bus/iio/devices/iio:device*")}
+
+
+def firmware_release():
+    """MrChromebox release as a number (2603 for "MrChromebox-2603.2"); 0 = older numbering; None = not known."""
+    m = re.match(r"MrChromebox-(\d+)", rd("/sys/class/dmi/id/bios_version", ""))
+    if not m:
+        return None
+    return int(m[1]) if len(m[1]) == 4 else 0
+
+
+def battery():
+    for b in ls("/sys/class/power_supply/*"):
+        if rd(b + "/type") == "Battery" and rd(b + "/scope") != "Device":
+            return b
+    return None
+
+
+def on_ac():
+    """True/False, or None if the PC cannot tell."""
+    b = battery()
+    st = rd(b + "/status", "") if b else ""
+    if st == "Discharging":
+        return False
+    seen = None
+    for s in ls("/sys/class/power_supply/*"):
+        if rd(s + "/type") in ("Mains", "USB", "USB_C", "USB_PD") and num(s + "/online") is not None:
+            seen = bool(seen) or num(s + "/online") > 0
+    if seen is None and st in ("Charging", "Full", "Not charging"):
+        return True
+    return seen
+
+
+def bat_watts(b):
+    p = num(b + "/power_now")
+    if p is None:
+        i, v = num(b + "/current_now"), num(b + "/voltage_now")
+        if i is None or v is None:
+            return None
+        p = i * v / 1e6
+    return abs(p) / 1e6
+
+
+def bat_wh(b, what="now"):
+    """Stored (now), full or design energy in Wh."""
+    e = num("%s/energy_%s" % (b, what))
+    if e is not None:
+        return e / 1e6
+    q = num("%s/charge_%s" % (b, what))
+    v = num(b + "/voltage_min_design") or num(b + "/voltage_now")
+    return q * v / 1e12 if q is not None and v else None
+
+
+def screen():
+    """(brightness in %, 'On'/'Off') of the built-in panel."""
+    pct = None
+    for b in ls("/sys/class/backlight/intel_backlight") + ls("/sys/class/backlight/*"):
+        m = num(b + "/max_brightness")
+        c = num(b + "/brightness")
+        if m and c is not None:
+            pct = round(100 * c / m)
+            break
+    dpms = "On"
+    for c in ls("/sys/class/drm/card*-eDP-*"):
+        dpms = rd(c + "/dpms", "On")
+    return pct, dpms
+
+
+# ---------------------------------------------------------------- driver table
+def driver_rows():
+    """(device, state, text): state 'ok', 'look' (expected on this laptop but absent) or 'info'."""
+    rows = []
+
+    def add(name, good, text, missing="not found"):
+        rows.append((name, "ok" if good else ("look" if EVE else "info"), text if good or text else missing))
+
+    g = pci(lambda i, c: c.startswith("03"))
+    add("Graphics", bool(g) and all(x[2] for x in g), ", ".join("%s: %s" % (x[1], x[2] or "no driver") for x in g))
+    w = pci(lambda i, c: c.startswith("0280"))
+    rel = firmware_release()
+    if w:
+        net = [os.path.basename(n) for n in ls("/sys/class/net/*") if exists(n + "/wireless") or exists(n + "/phy80211")]
+        add("Wi-Fi", all(x[2] for x in w), ", ".join("%s: %s" % (x[1], x[2] or "no driver") for x in w)
+            + (" (%s)" % net[0] if net else " (no network interface)"))
+    elif EVE:
+        rows.append(("Wi-Fi", "look", "the card is not on the PCI bus" + (
+            " (firmware %s is older than MrChromebox-2603)" % rd("/sys/class/dmi/id/bios_version")
+            if rel is not None and rel < 2603 else "")))
+    bt = usb(lambda i, f: "e0" in f)
+    add("Bluetooth", bool(bt) and all(x[3]["e0"] for x in bt),
+        ", ".join("%s: %s" % (x[1], x[3]["e0"] or "no driver") for x in bt))
+    disks = ["%s: nvme (%s)" % (os.path.basename(n), rd(n + "/model", "?")) for n in ls("/sys/class/nvme/nvme*")]
+    disks += ["%s: %s (%s)" % (os.path.basename(m), driver(m + "/device") or "mmcblk", rd(m + "/device/name", "?"))
+              for m in ls("/sys/block/mmcblk*") if rd(m + "/device/type") == "MMC"]
+    disks += ["%s: %s" % (os.path.basename(m), driver(m + "/device") or "?") for m in ls("/sys/block/sd*")]
+    add("Storage", bool(disks), ", ".join(disks))
+    b = battery()
+    if b or EVE:
+        add("Battery", bool(b), "%s: %s" % (os.path.basename(b), rd(b + "/technology", "")) if b else "")
+    snd = pci(lambda i, c: c.startswith("04") and not c.startswith("0400"))
+    cards = re.findall(r"^\s*\d+ \[\S+\s*\]: (\S+)", rd("/proc/asound/cards", ""), re.M)
+    good = bool(snd) and all(x[2] for x in snd)
+    text = ", ".join("%s: %s" % (x[1], x[2] or "no driver") for x in snd) + (
+        "; cards: " + " ".join(cards) if cards else "; no sound card")
+    if EVE and good and snd[0][2] != "snd_soc_avs":
+        good, text = False, text + " (expected snd_soc_avs, see /etc/modprobe.d/snd-avs.conf)"
+    add("Sound", good and bool(cards), text if snd else "")
+    cam = usb(lambda i, f: "0e" in f)
+    if cam or EVE:
+        add("Camera", bool(cam) and all(x[3]["0e"] for x in cam),
+            ", ".join("%s: %s" % (x[1], x[3]["0e"] or "no driver") for x in cam))
+    if exists("/sys/class/tpm/tpm0") or EVE:
+        add("TPM", exists("/sys/class/tpm/tpm0"), "tpm0: %s" % (driver("/sys/class/tpm/tpm0/device") or "?")
+            if exists("/sys/class/tpm/tpm0") else "")
+    if not EVE:
+        return rows
+
+    names = input_names()
+    sens = iio()
+    add("ChromeOS EC", exists("/sys/class/chromeos/cros_ec"), "cros_ec: " + (
+        re.sub(r"\s+", " ", (re.search(r"RW version:\s*(\S+)", rd("/sys/class/chromeos/cros_ec/version", "")) or [0, "version not readable"])[1])))
+    if b:
+        ch = rd(b + "/charge_behaviour")
+        rows.append(("Charge control", "ok" if ch else "look", "cros_charge-control: " + ch if ch
+                     else "no charge_behaviour (cros_charge-control not bound)"))
+    pd = [os.path.basename(p) for p in ls("/sys/class/power_supply/CROS_USB*")]
+    ports = [os.path.basename(p) for p in ls("/sys/class/typec/port[0-9]") + ls("/sys/class/typec/port[0-9][0-9]")]
+    add("USB-C power", bool(pd), "cros_usbpd-charger: %s%s" % (" ".join(pd), "; typec: " + " ".join(ports) if ports else
+        "; no typec ports (the 2017 EC may not report them)") if pd else "")
+    dp = [(os.path.basename(c), rd(c + "/status", "?")) for c in ls("/sys/class/drm/card*-DP-*")]
+    add("USB-C display", bool(dp), "i915: " + ", ".join("%s %s" % (n.split("-", 1)[1], s) for n, s in dp) if dp else "")
+    for what, hid, drv in (("Touchscreen, pen", "WCOM50C1", "i2c_hid_acpi"), ("Touchpad", "ACPI0C50", "i2c_hid_acpi"),
+                           ("Speaker amps", "MX98927", "max98927"), ("Headset codec", "10EC5663", "rt5663"),
+                           ("Microphones", "10EC5514", "rt5514")):
+        d = i2c(hid)
+        add(what, bool(d) and all(x[1] for x in d), ", ".join("%s: %s" % (x[0], x[1] or "no driver (want %s)" % drv) for x in d))
+    k = "/sys/class/leds/chromeos::kbd_backlight"
+    add("Keyboard light", exists(k), "cros_kbd_led_backlight: %s of %s" % (rd(k + "/brightness"), rd(k + "/max_brightness"))
+        if exists(k) else "")
+    add("Motion sensors", any(n.startswith("cros-ec-accel") for n in sens.values()),
+        "IIO: " + " ".join(sorted(n for n in sens.values() if n.startswith("cros-ec"))) if sens else "")
+    als = [d for d, n in sens.items() if n == "cros-ec-light"]
+    add("Light sensor", bool(als), "cros-ec-light: %s" % (rd("/sys/bus/iio/devices/%s/in_illuminance_input" % als[0])
+        or rd("/sys/bus/iio/devices/%s/in_illuminance_raw" % als[0]) or "?") if als else "")
+    add("Tablet switch", "Tablet Mode Switch" in names, "chromeos_tbmc" if "Tablet Mode Switch" in names else "")
+    add("Lid switch", "Lid Switch" in names, "button" if "Lid Switch" in names else "")
+    th = pci(lambda i, c: i == "8086:1903")
+    add("Thermal", bool(th) and bool(th[0][2]), "%s: %s; DPTF INT3400 %s" % (
+        th[0][1], th[0][2] or "no driver", "present" if ls("/sys/bus/acpi/devices/INT3400:*") else "missing") if th else "")
+    return rows
+
+
+def show_drivers():
+    hdr("Drivers")
+    todo = {
+        "Wi-Fi": "see 'Wi-Fi card missing' in /usr/share/pixelbook-kit/ment2k/README-power",
+        "Sound": "run pixelbook-check, it explains the audio setup",
+    }
+    for name, state, text in driver_rows():
+        line = "%-17s %s" % (name, text)
+        if state == "ok":
+            ok(line)
+        elif state == "look":
+            say("  [LOOK] " + line)
+            LOOK.append(("%s: %s" % (name, text), todo.get(name, "sudo dmesg may say why")))
+        else:
+            info(line)
+    skip = ("0600", "0580", "0c05", "0880", "0601", "1180", "0c80", "0700", "0780")   # bridges, SMBus, PMC, SPI flash, MEI
+    bare = [x for x in pci(lambda i, c: not c.startswith(skip)) if not x[2]]
+    if bare:
+        info("PCI devices without a driver: " + ", ".join("%s (%s)" % (a, i) for a, i, _ in bare))
+
+
+# ---------------------------------------------------------------- settings
+def xfconf(*args):
+    """xfconf-query as the desktop user, also when called through sudo; "" if there is no answer."""
+    cmd = ["xfconf-query", *args]
+    uid = os.environ.get("SUDO_UID")
+    if UID == 0 and uid and uid.isdigit() and uid != "0":
+        cmd = ["setpriv", "--reuid", uid, "--clear-groups", "env", "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%s/bus" % uid] + cmd
+    return run(*cmd)
+
+
+def dri(name):
+    """First readable debugfs file of the GPU with that name."""
+    for pat in ("/sys/kernel/debug/dri/*/", "/sys/kernel/debug/dri/*/eDP-*/", "/sys/kernel/debug/dri/*/crtc-*/"):
+        for p in ls(pat + name):
+            t = rd(p)
+            if t:
+                return t
+    return None
+
+
+def show_settings(ac):
+    hdr("Settings")
+    bat = ac is False
+    # processor
+    epp = rd("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference")
+    turbo = rd("/sys/devices/system/cpu/intel_pstate/no_turbo")
+    info("Processor: %s (%s), preference %s, turbo %s" % (
+        rd("/sys/devices/system/cpu/cpu0/cpufreq/scaling_driver", "?"), rd("/sys/devices/system/cpu/intel_pstate/status", "-"),
+        epp or "?", {"0": "allowed", "1": "off"}.get(turbo, "?")))
+    if EVE and bat and epp and epp not in ("balance_power", "power"):
+        look("On battery the processor preference is '%s', expected balance_power" % epp, "sudo tlp start; systemctl status tlp")
+    if EVE and not exists("/etc/tlp.d/91-pixelbook-eve.conf"):
+        look("The Pixelbook TLP settings are missing", "sudo rm /var/lib/pixelbook-kit/done && sudo pixelbook-setup")
+    off = {rd(s + "/name") for s in ls("/sys/devices/system/cpu/cpu0/cpuidle/state*") if rd(s + "/disable") == "1"}
+    if off:
+        look("Processor idle states are turned off: " + " ".join(sorted(x for x in off if x)), "something writes cpuidle/state*/disable")
+    pl = [num("/sys/class/powercap/intel-rapl:0/constraint_%d_power_limit_uw" % i) for i in (0, 1)]
+    temps = {rd(z + "/type", "?"): num(z + "/temp") for z in ls("/sys/class/thermal/thermal_zone*")}
+    if pl[0]:
+        info("Power limits %.1f W / %.1f W" % (pl[0] / 1e6, (pl[1] or 0) / 1e6) + "; temperatures " + ", ".join(
+            "%s %d C" % (k, v / 1000) for k, v in sorted(temps.items()) if v and v > 0))
+
+    # graphics
+    psr, fbc, dmc = dri("i915_edp_psr_status") or dri("i915_psr_status"), dri("i915_fbc_status"), dri("i915_dmc_info")
+    if psr:
+        sink = re.search(r"PSR = (\w+)", psr)
+        mode = re.search(r"PSR mode: (.*)", psr)
+        why = re.search(r"PSR mode:.*\n  (\S.*)", psr)
+        t = "Panel self refresh: panel supports it: %s, mode: %s" % (sink[1] if sink else "?", mode[1] if mode else "?")
+        if sink and sink[1] == "yes" and mode and "enabled" not in mode[1]:
+            look(t + (" (%s)" % why[1] if why else ""), "check that no i915.enable_psr=0 is on the kernel command line")
+        else:
+            info(t)
+        if "PSR sink not reliable: yes" in psr:
+            look("The panel reported self-refresh errors", "if the picture flickers, see README-power for i915.enable_psr")
+    if fbc:
+        info("Framebuffer compression: " + "; ".join(fbc.splitlines()[:2]))
+    if dmc and "fw loaded: yes" not in dmc:
+        look("The display power firmware (DMC) is not loaded: no DC5/DC6 states", "dmesg | grep -i dmc")
+    if not psr and UID != 0:
+        info("Panel self refresh, framebuffer compression: run with sudo to see them")
+    cmdl = rd("/proc/cmdline", "")
+    odd = [w for w in cmdl.split() if re.match(
+        r"(i915\.|pcie_aspm|intel_idle|processor\.|intel_pstate|mem_sleep|nvme_core|pcie_port_pm|idle=|nohz|xe\.)", w)]
+    if odd:
+        info("Power-related kernel options: " + " ".join(odd))
+    if "pcie_aspm=off" in odd:
+        look("pcie_aspm=off is on the kernel command line: PCIe devices never save power",
+             "only needed for the Wi-Fi card with firmware older than MrChromebox-2603")
+
+    # PCIe
+    pol = re.search(r"\[(\w+)\]", rd("/sys/module/pcie_aspm/parameters/policy", ""))
+    info("PCIe power policy: " + (pol[1] if pol else "not available"))
+    for d in ls("/sys/bus/pci/devices/*"):
+        c = (rd(d + "/class") or "0x")[2:6]
+        if c not in ("0280", "0108") or not exists(d + "/link"):
+            continue
+        st = {os.path.basename(f): rd(f) for f in ls(d + "/link/*")}
+        names = (("l0s_aspm", "L0s"), ("l1_aspm", "L1"), ("l1_1_aspm", "L1.1"), ("l1_2_aspm", "L1.2"),
+                 ("l1_1_pcipm", "L1.1 (PCI-PM)"), ("l1_2_pcipm", "L1.2 (PCI-PM)"), ("clkpm", "clock stop"))
+        on = [n for k, n in names if st.get(k) == "1"]
+        t = "%s %s link: %s" % ({"0280": "Wi-Fi", "0108": "NVMe"}[c], os.path.basename(d), " ".join(on) or "no power saving")
+        if on or not EVE:
+            info(t)
+        else:
+            look(t, "firmware setup > System: 'PCIe PCH RP ASPM' should be Auto")
+    aps = num("/sys/module/nvme_core/parameters/default_ps_max_latency_us")
+    for n in ls("/sys/class/nvme/nvme*"):
+        if aps == 0:
+            look("%s: automatic power states are off" % rd(n + "/model", "NVMe"), "remove nvme_core.default_ps_max_latency_us=0")
+        else:
+            info("%s: automatic power states allowed (up to %s us)" % (rd(n + "/model", "NVMe"), aps))
+    for m in ls("/sys/kernel/debug/mmc*/ios"):
+        tm = re.search(r"timing spec:\s*\d+ \((.*)\)", rd(m, ""))
+        if tm and "legacy" not in tm[1]:
+            info("eMMC bus mode: " + tm[1])
+
+    # runtime power management
+    if bat:
+        # TLP leaves these alone on purpose
+        spare = ("mei_me", "xhci_hcd", "nouveau", "radeon", "pcieport", None)
+        awake = [(a, i, drv) for a, i, drv in pci(lambda i, c: True)
+                 if rd("/sys/bus/pci/devices/%s/power/control" % a) == "on" and drv not in spare]
+        if awake:
+            t = "PCI devices kept awake on battery: " + ", ".join("%s (%s)" % (d, i) for a, i, d in awake)
+            look(t, "sudo tlp start; tlp-stat -e lists them") if EVE else info(t)
+        uawake = [(i, p) for d, i, p, f in usb(lambda i, f: "09" not in f)
+                  if rd("/sys/bus/usb/devices/%s/power/control" % d) == "on"]
+        if uawake:
+            info("USB devices kept awake: " + ", ".join("%s %s" % x for x in uawake))
+    for n in ls("/sys/class/net/*"):
+        if exists(n + "/wireless") or exists(n + "/phy80211"):
+            i = os.path.basename(n)
+            t = run("iw", "dev", i, "get", "power_save")
+            if t:
+                t = t.split(":")[-1].strip()
+                if EVE and bat and t == "off":
+                    look("Wi-Fi power saving is off on battery", "sudo tlp start")
+                else:
+                    info("Wi-Fi power saving: %s" % t)
+
+    # suspend
+    ms = rd("/sys/power/mem_sleep", "")
+    cur = re.search(r"\[(\S+)\]", ms)
+    cur = cur[1] if cur else "none"
+    if EVE and cur == "s2idle" and "deep" in ms:
+        look("Sleep uses s2idle, although this laptop was built for S3 (deep)",
+             "sudo tlp start; and turn off 'Modern Standby (S0ix)' in the firmware setup, System menu")
+    elif EVE and cur == "s2idle":
+        look("Sleep uses s2idle: the firmware does not offer S3 (deep)", "firmware setup > System: turn off 'Modern Standby (S0ix)'")
+    else:
+        info("Sleep mode: %s (offered: %s)" % (cur, ms.replace("[", "").replace("]", "") or "none"))
+    s, f = num("/sys/power/suspend_stats/success"), num("/sys/power/suspend_stats/fail")
+    if s is not None:
+        t = "Sleep since start-up: %d times, %d failed" % (s, f or 0)
+        bad = rd("/sys/power/suspend_stats/last_failed_dev") or rd("/sys/power/suspend_stats/last_failed_step") or ""
+        look(t + (" (last: %s)" % bad.split()[0] if bad else ""), "dmesg | grep -i suspend") if f else info(t)
+    pm = ("-c", "xfce4-power-manager", "-p")
+    lid = [xfconf(*pm, "/xfce4-power-manager/lid-action-on-" + x) for x in ("battery", "ac")]
+    idle = xfconf(*pm, "/xfce4-power-manager/inactivity-on-battery")
+    word = {"0": "screen off", "1": "sleep", "2": "hibernate", "3": "lock screen only", "4": "nothing", "5": "hybrid sleep", "6": "shut down"}
+    if not battery():
+        pass
+    elif xfconf("-l"):              # nothing set means xfce4-power-manager's own default: 3, 3, never
+        t = "Closing the lid: on battery %s, plugged in %s" % tuple(word.get(x or "3", x) for x in lid)
+        if (lid[0] or "3") not in ("1", "2", "5", "6"):
+            look(t + ". The laptop keeps running with the lid closed", "Control Panel > Power Options > Advanced, or: sudo pixelbook-power-defaults")
+        else:
+            info(t)
+        info("Without input on battery: " + ("sleep after %s minutes" % idle if idle and idle != "0" else "never sleeps"))
+    else:
+        info("Lid action: not readable from here (run it from a terminal on the desktop)")
+    wk = re.findall(r"^(\S+)\s+S\d\s+\*enabled", rd("/proc/acpi/wakeup", ""), re.M)
+    if wk:
+        info("Can wake the laptop: " + " ".join(wk))
+    k = "/sys/class/leds/chromeos::kbd_backlight"
+    if num(k + "/brightness"):
+        info("The keyboard light is on (%s of %s)" % (rd(k + "/brightness"), rd(k + "/max_brightness")))
+
+
+# ---------------------------------------------------------------- measuring
+def pkg_cstates():
+    """({'C8': microseconds or ticks}, unit per second) since start-up, or ({}, 0). Needs root."""
+    t = rd("/sys/kernel/debug/pmc_core/package_cstate_show")
+    if t:
+        return {m[0]: int(m[1]) for m in re.findall(r"^Package (C\d+)\s*:\s*(\d+)", t, re.M)}, 1e6
+    if UID == 0 and not FIXTURE and os.path.exists("/dev/cpu/0/msr"):
+        regs = {"C2": 0x60D, "C3": 0x3F8, "C6": 0x3F9, "C7": 0x3FA, "C8": 0x630, "C9": 0x631, "C10": 0x632, "TSC": 0x10}
+        try:
+            fd = os.open("/dev/cpu/0/msr", os.O_RDONLY)
+        except OSError:
+            return {}, 0
+        out = {}
+        for k, r in regs.items():
+            try:
+                out[k] = int.from_bytes(os.pread(fd, 8, r), "little")
+            except OSError:
+                pass
+        os.close(fd)
+        return out, -1          # -1: relative to TSC
+    return {}, 0
+
+
+def threads():
+    """{pid: [name, voluntary switches, cpu ticks]}"""
+    out = {}
+    for p in ls("/proc/[0-9]*"):
+        pid = p.split("/")[-1]
+        if pid == str(os.getpid()):
+            continue
+        n = 0
+        for t in ls(p + "/task/[0-9]*/status"):
+            m = re.search(r"^voluntary_ctxt_switches:\s*(\d+)", rd(t, ""), re.M)
+            n += int(m[1]) if m else 0
+        st = rd(p + "/stat", "")
+        f = st.rsplit(")", 1)[-1].split()
+        out[pid] = [rd(p + "/comm", "?"), n, int(f[11]) + int(f[12]) if len(f) > 12 else 0]
+    return out
+
+
+def gpu_clients():
+    """{(client, engine): [ns busy, process name]} from the DRM fdinfo files we may read."""
+    out = {}
+    for p in ls("/proc/[0-9]*"):
+        for f in ls(p + "/fdinfo/*"):
+            t = rd(f, "")
+            c = re.search(r"^drm-client-id:\s*(\d+)", t, re.M)
+            if not c:
+                continue
+            for e, ns in re.findall(r"^drm-engine-(?!capacity)(\S+):\s*(\d+) ns", t, re.M):
+                out[(c[1], e)] = [int(ns), rd(p + "/comm", "?")]
+    return out
+
+
+def irqs():
+    out = {}
+    for line in rd("/proc/interrupts", "").splitlines()[1:]:
+        m = re.match(r"\s*(\w+):((?:\s+\d+)+)\s*(.*)", line)
+        if m:
+            out[m[1]] = [sum(map(int, m[2].split())), re.sub(r"^(?:IR-)?\S*(?:APIC|MSI\S*|INTC\S*|GPIO)\s+\S*\s*", "", m[3]).strip() or m[1]]
+    return out
+
+
+def snapshot():
+    idle = {}
+    for s in ls("/sys/devices/system/cpu/cpu[0-9]*/cpuidle/state*"):
+        k = rd(s + "/name", "?")
+        a = idle.setdefault(k, [0, 0])
+        a[0] += num(s + "/time", 0)
+        a[1] += num(s + "/usage", 0)
+    cpus = len(ls("/sys/devices/system/cpu/cpu[0-9]*/cpuidle")) or 1
+    rapl = {rd(z + "/name", "?"): num(z + "/energy_uj") for z in ls("/sys/class/powercap/intel-rapl:*")}
+    return {"idle": idle, "cpus": cpus, "pkg": pkg_cstates(), "rapl": rapl, "proc": threads(), "gpu": gpu_clients(),
+            "irq": irqs(), "slp": slp_s0(), "wake": {rd(w + "/name", "?"): num(w + "/active_count", 0) for w in ls("/sys/class/wakeup/*")}}
+
+
+def slp_s0():
+    """Microseconds the whole platform was in its deepest idle state (S0ix), or None."""
+    v = num("/sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us")
+    return v if v is not None else num("/sys/kernel/debug/pmc_core/slp_s0_residency_usec")
+
+
+def asleep_clock():
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
+def measure(minutes, ac):
+    """Returns the result dict used for the summary and the history."""
+    global ROOT
+    b = battery()
+    hdr("Measuring for %g minutes: please leave the laptop alone" % minutes)
+    samples = []            # (watts, brightness, dpms)
+    a = snapshot()
+    slept = 0
+    if FIXTURE:
+        if b:
+            samples.append((bat_watts(b),) + screen())
+        if ROOT_END:
+            ROOT = ROOT_END
+        if b:
+            samples.append((bat_watts(b),) + screen())
+        secs = FAKE_SECS or minutes * 60
+    else:
+        t0, z0 = time.monotonic(), asleep_clock()
+        time.sleep(5)
+        while time.monotonic() - t0 < minutes * 60:
+            if b:
+                samples.append((bat_watts(b),) + screen())
+            time.sleep(5)
+        secs = time.monotonic() - t0
+        slept = asleep_clock() - z0
+    z = snapshot()
+    res = {"minutes": round(secs / 60, 1), "watts": None, "pc8": None, "wakeups": None, "screen": None}
+    if slept > 2:
+        look("The laptop slept for %d s during the measurement" % slept, "use a shorter --minutes")
+
+    # ---- battery
+    good = [s for s in samples if s[0]]
+    if ac is False and good:
+        res["watts"] = round(sum(s[0] for s in good) / len(good), 2)
+        groups = {}
+        for w, pct, dpms in good:
+            groups.setdefault("screen off" if dpms == "Off" else "screen %s %%" % pct if pct is not None else "screen on", []).append(w)
+        res["screen"] = " / ".join(groups)
+        info("Battery: %.2f W on average (%.2f to %.2f)" % (res["watts"], min(s[0] for s in good), max(s[0] for s in good)))
+        if len(groups) > 1:
+            for g, w in groups.items():
+                info("    %s: %.2f W" % (g, sum(w) / len(w)))
+        full = bat_wh(b, "full")
+        if full:
+            info("    a full charge (%.1f Wh) would last %.1f hours like this" % (full, full / res["watts"]))
+    elif b and ac:
+        look("The charger is connected, so the battery cannot show the power draw", "unplug it and run the report again")
+    elif b:
+        look("The battery reports no power figure", "")
+    else:
+        info("No battery: power draw not measured")
+    wrap = {}
+    for k, v in z["rapl"].items():
+        o = a["rapl"].get(k)
+        if v is not None and o is not None and v >= o:
+            wrap[k] = (v - o) / 1e6 / secs
+    if wrap:
+        info("Of that, measured inside the processor chip: " + ", ".join("%s %.2f W" % x for x in sorted(wrap.items())))
+
+    # ---- package C-states
+    (pa, _u), (pz, unit) = a["pkg"], z["pkg"]
+    if pa and pz:
+        total = (pz["TSC"] - pa["TSC"]) if unit < 0 and "TSC" in pz else secs * unit
+        pct = {k: 100.0 * (pz[k] - pa.get(k, 0)) / total for k in pz if k != "TSC"} if total > 0 else {}
+        info("Processor package idle states: " + " ".join("%s %.0f%%" % (k, v) for k, v in sorted(pct.items(), key=lambda x: int(x[0][1:]))))
+        deep = sum(v for k, v in pct.items() if int(k[1:]) >= 6)
+        res["pc8"] = round(sum(v for k, v in pct.items() if int(k[1:]) >= 8))
+        if deep < 50:
+            look("The processor package was in a deep idle state (C6 or deeper) only %.0f %% of the time" % deep,
+                 "look at the wakeups below, and at the PCIe and self-refresh lines above")
+    elif UID != 0:
+        info("Processor package idle states: run with sudo to see them")
+    else:
+        info("Processor package idle states: not available (sudo modprobe msr may help)")
+
+    # ---- cores
+    tot = secs * 1e6 * z["cpus"]
+    core = {k: 100.0 * (v[0] - a["idle"].get(k, [0, 0])[0]) / tot for k, v in z["idle"].items()}
+    if core:
+        res["wakeups"] = round(sum(v[1] - a["idle"].get(k, [0, 0])[1] for k, v in z["idle"].items()) / secs)
+        info("Processor cores: " + " ".join("%s %.0f%%" % (k, v) for k, v in core.items() if v >= 0.5) + "; %d wakeups per second" % res["wakeups"])
+
+    # ---- who wakes it up
+    hz = os.sysconf("SC_CLK_TCK")
+    diff = []
+    for pid, (name, n, cpu) in z["proc"].items():
+        o = a["proc"].get(pid, [name, n, cpu])
+        diff.append(((n - o[1]) / secs, 100.0 * (cpu - o[2]) / hz / secs, name, pid))
+    top = [d for d in sorted(diff, reverse=True) if d[0] >= 0.2][:10]
+    if top:
+        info("Programs that wake up most (per second, share of one core):")
+        for w, c, name, pid in top:
+            say("           %7.1f/s  %5.1f %%  %s (%s)" % (w, c, name, pid))
+    busy = {}
+    for w, c, name, pid in diff:
+        busy[name] = busy.get(name, 0) + c
+    for name, c in sorted(busy.items(), key=lambda x: -x[1])[:3]:
+        if c >= 10:
+            look("%s used %.0f %% of a processor core while the laptop was idle" % (name, c), "close it, or find out what it is doing")
+    ir = sorted((((v[0] - a["irq"].get(k, v)[0]) / secs, v[1]) for k, v in z["irq"].items()), reverse=True)
+    ir = [x for x in ir if x[0] >= 1][:6]
+    if ir:
+        info("Interrupts per second: " + ", ".join("%s %.0f" % (n, r) for r, n in ir))
+    gpu = {}
+    for k, (ns, name) in z["gpu"].items():
+        d = ns - a["gpu"].get(k, [ns])[0]
+        if d > 0:
+            gpu[(k[1], name)] = gpu.get((k[1], name), 0) + d
+    for (e, name), ns in sorted(gpu.items(), key=lambda x: -x[1])[:5]:
+        p = ns / 1e7 / secs
+        if p >= 0.5:
+            info("Graphics chip, %s engine: %s %.0f %%%s" % (e, name, p, " (hardware video decoding works)" if e == "video" else ""))
+    wk = {k: v - a["wake"].get(k, v) for k, v in z["wake"].items()}
+    wk = ["%s %d" % x for x in sorted(wk.items(), key=lambda x: -x[1]) if x[1] > 0][:5]
+    if wk:
+        info("Wakeup events: " + ", ".join(wk))
+    return res
+
+
+# ---------------------------------------------------------------- sleep test
+def state_dir():
+    base = os.environ.get("XDG_STATE_HOME") or (os.path.join(os.path.expanduser("~"), ".local", "state") if UID else "/var/lib")
+    return os.path.join(base, "pixelbook-power-report")
+
+
+def boot_id():
+    return rd("/proc/sys/kernel/random/boot_id", "")
+
+
+def unfinished_sleep_test():
+    f = os.path.join(state_dir(), "sleep-test.json")
+    try:
+        with open(f) as fh:
+            old = json.load(fh)
+    except (OSError, ValueError):
+        return
+    if old.get("boot") != boot_id():
+        look("The sleep test of %s never finished: the laptop restarted or ran empty while asleep" % old.get("time", "?"),
+             "try the other sleep mode, see README-power")
+        os.unlink(f)
+
+
+def sleep_test():
+    global ROOT
+    b = battery()
+    hdr("Battery used while asleep")
+    if not b:
+        info("This PC has no battery.")
+        return
+    if on_ac() is not False:
+        look("The charger is connected", "unplug it and start the sleep test again")
+        return
+    ms = rd("/sys/power/mem_sleep", "?")
+    wh0, pct0, slp0 = bat_wh(b), num(b + "/capacity"), slp_s0()
+    info("Sleep mode %s, battery %s %%" % (ms, pct0))
+    f = os.path.join(state_dir(), "sleep-test.json")
+    if FIXTURE:
+        ROOT = ROOT_END or ROOT
+        slept = FAKE_SECS
+    else:
+        os.makedirs(state_dir(), exist_ok=True)
+        with open(f, "w") as fh:
+            json.dump({"boot": boot_id(), "time": time.strftime("%d %b %H:%M")}, fh)
+        say("  Now close the lid. Open it again after an hour or more (overnight is best).")
+        say("  Ctrl+C stops the test.")
+        z0 = asleep_clock()
+        try:
+            while asleep_clock() - z0 < 30:
+                time.sleep(2)
+            time.sleep(8)       # let the battery figures settle
+        except KeyboardInterrupt:
+            os.unlink(f)
+            say("  Stopped.")
+            return
+        slept = asleep_clock() - z0
+        os.unlink(f)
+    wh1, pct1, slp1 = bat_wh(b), num(b + "/capacity"), slp_s0()
+    h = slept / 3600
+    info("Asleep for %d h %02d min" % (slept // 3600, slept % 3600 // 60))
+    if on_ac():
+        look("The charger was connected in between", "repeat the test unplugged")
+        return
+    if wh0 is None or wh1 is None:
+        info("Battery %s %% -> %s %%" % (pct0, pct1))
+        return
+    full = bat_wh(b, "full") or wh0
+    used = max(0.0, wh0 - wh1)
+    rate = used / h if h else 0
+    info("Used %.2f Wh (%s %% -> %s %%): %.0f mW, %.1f %% of a full battery per day" % (used, pct0, pct1, rate * 1000, 100 * rate * 24 / full))
+    if rate > 0:
+        info("A full battery would last %.0f days asleep" % (full / rate / 24))
+    if h < 0.9:
+        info("Under an hour the figures are rough: the battery counts in small steps.")
+    if "[s2idle]" in ms and slp0 is not None and slp1 is not None and slept:
+        p = 100.0 * (slp1 - slp0) / 1e6 / slept
+        t = "In the deepest state %.0f %% of the time asleep" % p
+        look(t, "something keeps the laptop half awake: use S3 (deep) sleep") if p < 80 else info(t)
+    if h >= 0.9 and rate > 0.4:
+        look("Sleep uses %.0f mW, a lot for this kind of laptop" % (rate * 1000), "compare 'deep' and 's2idle', see README-power")
+
+
+# ---------------------------------------------------------------- history, main
+FIELDS = ["date", "label", "minutes", "watts", "pc8", "wakeups", "screen"]
+
+
+def history_files():
+    return [os.path.join(d, "history.csv") for d in dict.fromkeys([state_dir(), "/var/lib/pixelbook-power-report"])]
+
+
+def keep(label, res):
+    f = history_files()[0]
+    try:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        new = not os.path.exists(f)
+        with open(f, "a", newline="") as fh:
+            w = csv.writer(fh)
+            if new:
+                w.writerow(FIELDS)
+            w.writerow([time.strftime("%Y-%m-%d %H:%M"), label] + ["" if res.get(k) is None else res[k] for k in FIELDS[2:]])
+        say("  Kept as '%s'. Compare with: pixelbook-power-report --history" % label)
+    except OSError as e:
+        say("  Could not keep the result: %s" % e)
+
+
+def show_history():
+    rows = []
+    for f in history_files():
+        try:
+            with open(f, newline="") as fh:
+                rows += list(csv.DictReader(fh))
+        except OSError:
+            pass
+    if not rows:
+        say("No results kept yet. Use --label NAME when measuring.")
+        return
+    say("%-16s  %-20s %5s %7s %8s %9s  %s" % ("date", "label", "min", "watts", "PC8+ %", "wakeups/s", "screen"))
+    for r in sorted(rows, key=lambda r: r["date"]):
+        say("%-16s  %-20s %5s %7s %8s %9s  %s" % tuple(r.get(k) or "-" for k in FIELDS))
+
+
+def summary(res):
+    hdr("Summary")
+    if res.get("watts"):
+        say("  Power draw: %.2f W (%s)" % (res["watts"], res["screen"]))
+        if EVE:
+            # notebookcheck.com review of 2017, new battery of 41 Wh: 23 h 45 min idle, 13 h 55 min on the web
+            say("  For comparison, a new Pixelbook with ChromeOS (Notebookcheck, 2017): about 1.7 W idle at the lowest")
+            say("  brightness without Wi-Fi, about 2.9 W on the web at 150 cd/m2.")
+    if not LOOK:
+        say("  Nothing out of place.")
+        return
+    say("  Out of place (%d):" % len(LOOK))
+    for t, todo in LOOK:
+        say("  - " + re.sub(r"\s+", " ", t))
+        if todo:
+            say("      " + todo)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="pixelbook-power-report", usage=argparse.SUPPRESS, add_help=False)
+    for o in ("--quick", "--drivers", "--sleep-test", "--history", "--no-color", "-h", "--help"):
+        ap.add_argument(o, action="store_true")
+    ap.add_argument("--minutes", type=float, default=4)
+    ap.add_argument("--label")
+    ap.add_argument("--save")
+    a = ap.parse_args()
+    global COLOR
+    COLOR = COLOR and not a.no_color
+    if a.h or a.help:
+        print(__doc__.strip())
+        return 0
+    if a.history:
+        show_history()
+        return 0
+    if not 0.2 <= a.minutes <= 600:
+        print("pixelbook-power-report: --minutes must be between 0.2 and 600", file=sys.stderr)
+        return 2
+    say("Pixelbook power report, %s" % time.strftime("%d %b %Y %H:%M"))
+    say("%s %s, firmware %s (%s), kernel %s" % (rd("/sys/class/dmi/id/sys_vendor", "?"), PRODUCT or "?", rd("/sys/class/dmi/id/bios_version", "?"),
+                                                rd("/sys/class/dmi/id/bios_date", "?"), rd("/proc/sys/kernel/osrelease", "?")))
+    m = re.search(r"^model name\s*: (.*)", rd("/proc/cpuinfo", ""), re.M)
+    say(m[1] if m else "")
+    if not EVE:
+        say("This is not a Pixelbook (EVE): general figures only.")
+    ac = on_ac()
+    res = {}
+    if a.sleep_test:
+        sleep_test()
+    elif a.drivers:
+        show_drivers()
+    else:
+        b = battery()
+        if b:
+            full, des = bat_wh(b, "full"), bat_wh(b, "full_design")
+            say("Battery %s %%, %s%s" % (rd(b + "/capacity", "?"), "plugged in" if ac else "on battery" if ac is False else "power source unknown",
+                ", holds %.1f of %.1f Wh (%d %%), %s charge cycles" % (full, des, 100 * full / des, rd(b + "/cycle_count", "?")) if full and des else ""))
+        unfinished_sleep_test()
+        show_drivers()
+        show_settings(ac)
+        if not a.quick:
+            res = measure(a.minutes, ac)
+    summary(res)
+    if a.label and res:
+        keep(a.label, res)
+    if a.save:
+        try:
+            with open(a.save, "w") as fh:
+                fh.write("\n".join(OUT) + "\n")
+        except OSError as e:
+            print("pixelbook-power-report: %s" % e, file=sys.stderr)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except BrokenPipeError:
+        sys.exit(0)

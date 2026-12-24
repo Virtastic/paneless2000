@@ -1,0 +1,6 @@
+help
+
+echo --- one key above ---
+copy /?
+xcopy /?
+echo wow!foo "a!b"

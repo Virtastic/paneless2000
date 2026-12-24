@@ -1,0 +1,50 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py
+@@ -114,14 +114,27 @@
+     return rows
+ 
+ 
+-def _ranges(path):
+-    rows = []
+-    for line in _read(path).splitlines():
+-        if not line.startswith(' ') or line.startswith('  '):
+-            rng, _, name = line.strip().partition(' : ')
+-            a, _, b = rng.partition('-')
+-            rows.append(('0x%s-0x%s' % (a.upper(), b.upper()), name.strip(), 'OK'))
+-    return rows
++def _ranges(kind):
++    """I/O ports or memory of every device. /proc/ioports and /proc/iomem show only zeros to a normal user; sysfs has the numbers."""
++    import devices
++    rows = set()
++    for d in devices.scan():
++        rows |= {(s, d.name) for t, s in d.resources if t == kind + ' Range'}
++    if kind == 'I/O':                            # the old ports: keyboard, clock, timer...
++        import glob
++        for f in glob.glob('/sys/bus/pnp/devices/*/resources'):
++            name = _read(os.path.join(os.path.dirname(f), 'firmware_node/path')).rpartition('.')[2]
++            ident = _read(os.path.join(os.path.dirname(f), 'id')).split()
++            for line in _read(f).splitlines():
++                if line.startswith('io 0x'):
++                    a, _, b = line[3:].partition('-')
++                    rows.add(('%04X-%04X' % (int(a, 16), int(b, 16)), PNP.get(ident[0].upper() if ident else '', name.rstrip('_') or 'System board')))
++    return [('0x%s-0x%s' % tuple(r.split('-')), n, 'OK') for r, n in sorted(rows, key=lambda x: (int(x[0].split('-')[0], 16), x))]
++
++
++PNP = {'PNP0303': 'Standard 101/102-Key or Microsoft Natural PS/2 Keyboard', 'PNP0B00': 'System CMOS/real time clock',
++       'PNP0501': 'Communications Port', 'PNP0400': 'Printer Port', 'PNP0C02': 'Motherboard resources', 'PNP0C01': 'System board',
++       'PNP0F13': 'PS/2 Compatible Mouse', 'PNP0C04': 'Numeric data processor', 'PNP0100': 'System timer', 'PNP0800': 'System speaker'}
+ 
+ 
+ def dma():
+@@ -259,9 +272,9 @@
+     hw = [InfoNode('Conflicts/Sharing', conflicts, (('Resource', 120), ('Device', 340))),
+           InfoNode('DMA', dma, RES()), InfoNode('Forced Hardware', lambda: [],
+                                                 (('Device', 260), ('PNP Device ID', 200))),
+-          InfoNode('I/O', lambda: _ranges('/proc/ioports'), RES()),
++          InfoNode('I/O', lambda: _ranges('I/O'), RES()),
+           InfoNode('IRQs', irqs, RES()),
+-          InfoNode('Memory', lambda: _ranges('/proc/iomem'), RES())]
++          InfoNode('Memory', lambda: _ranges('Memory'), RES())]
+     comp = [InfoNode('Multimedia', None, children=[
+                 InfoNode('Sound Device', devs({'Sound, video and game controllers'}))]),
+             InfoNode('Display', devs({'Display adapters', 'Monitors'})),

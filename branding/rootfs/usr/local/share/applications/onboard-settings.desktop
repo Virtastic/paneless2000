@@ -1,0 +1,12 @@
+# MENT2K branding override of /usr/share/applications/onboard-settings.desktop (owner: accessories). Presentation only.
+[Desktop Entry]
+Name=Onboard Settings
+GenericName=Onboard onscreen keyboard settings
+Comment=Change Onboard settings
+Exec=onboard-settings
+Terminal=false
+Type=Application
+Categories=Settings;Accessibility;
+Icon=onboard
+X-Ubuntu-Gettext-Domain=onboard
+NoDisplay=true

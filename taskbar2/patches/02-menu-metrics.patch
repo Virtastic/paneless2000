@@ -1,0 +1,234 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -5,14 +5,30 @@
+ /* The base theme has lists and text areas in shade(white, 0.99) = #fcfcfc; Win2K's Window colour is white. */
+ @define-color bg_bright #ffffff;
+ 
+-/* ---------- menus: raised 2px frame, 17px item pitch, no icons ---------- */
++/* ---------- menus: raised 2px frame + 1px face, 17px item pitch, no icons (GTK paints the last listed shadow on top) ---------- */
+ menu, .menu, .context-menu {
+-  border-style: solid; border-width: 1px;
+-  border-color: #d4d0c8 #404040 #404040 #d4d0c8;
+-  box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080;
+-  padding: 2px; background-color: #d4d0c8; color: #000000; }
+-/* GTK3 reserves a 13px toggle column in every menu; text lands 18px from the menu edge as in Win2K */
+-menu menuitem { padding: 2px 20px 2px 4px; min-height: 13px; }
++  border: 0 none; border-image: none;
++  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040;
++  background-color: #d4d0c8; color: #000000; }
++/* Win2K: 2px frame + 1px face on all four sides, then the first and last row. GtkMenu keeps its rows inside the CSS padding
++   only (not the border), and gtk-menu.css has "window > menu { padding: 0 }": without the "window >" here the rows lay
++   under the frame, so the first and the last one had no room above and below. */
++menu, .menu, .context-menu, window > menu, window > .menu, window > .context-menu { padding: 3px; }
++/* Rows measured on a real menu (Paint's File menu, taskbar2/): 17px, text baseline 12th row, text 20px from the menu's outer
++   edge, 24px between the widest text and the right edge.  GTK reserves the check mark's column on the left AND on the right
++   (13px too much there): the column is 4px here (13px mark, -12 and 3px margins). */
++menu menuitem { padding: 1px 17px 3px 13px; min-height: 13px; }
++menuitem > check, menuitem > radio { min-width: 13px; margin: 0 3px 0 -12px; padding: 0; border: none; }  /* no "menu": GTK asks a loose item for the width */
++/* 3px more between the names and the shortcuts (theme-fixes' GTK module sets the class and draws the shortcut in its place) */
++menu menuitem label.ment2k-accel { padding-right: 3px; }
++/* 4x7 arrow, 9px from the menu's outer edge and in the 6th row of the item, inside the 24px on the right.  It must take no width:
++   16px - 26px margins + GTK's 10px arrow spacing = 0 (GtkMenuItem-arrow-spacing would do it too, but GTK logs a warning for it).
++   A submenu covers the last 6px of its parent and its first row lies beside the parent's row */
++menu:not(.ment2k-menu) > menuitem > arrow.right { min-width: 16px; min-height: 13px; margin: 0 -12px 0 -14px; padding: 0; -gtk-icon-source: none;
++  background: -gtk-scaled(url("assets/ment2k-menu-arrow.png"), url("assets/ment2k-menu-arrow@2.png")) no-repeat 21px 4px; }
++menu:not(.ment2k-menu) > menuitem:hover > arrow.right { background-image: -gtk-scaled(url("assets/ment2k-menu-arrow-hover.png"), url("assets/ment2k-menu-arrow-hover@2.png")); }
++menu:not(.ment2k-menu) > menuitem:disabled > arrow.right { background-image: -gtk-scaled(url("assets/ment2k-menu-arrow-disabled.png"), url("assets/ment2k-menu-arrow-disabled@2.png")); }
++menu:not(.ment2k-menu) { -GtkMenu-horizontal-offset: -9; }
+ /* ...except the classic Start menu (ment2k-startmenu tags every level .ment2k-menu): Win2K
+    shows 32x32 / 16x16 icons there. Without :not() the Start menu lost all its icons. */
+ menu:not(.ment2k-menu) menuitem image { opacity: 0; margin: -8px; min-width: 0; min-height: 0; padding: 0; }  /* GTK 3.24 ignores gtk-menu-images */
+@@ -22,20 +38,20 @@
+    check mark or bullet (white on the navy highlight), an unchecked one shows nothing */
+ menu menuitem check, menu menuitem radio,
+ .menu menuitem check, .menu menuitem radio {
+-  min-width: 13px; min-height: 13px; border: none; box-shadow: none; outline: none;
++  min-width: 13px; min-height: 13px; margin: 0 3px 0 -12px; padding: 0; border: none; box-shadow: none; outline: none;
+   background: none; background-image: none; -gtk-icon-source: none; -gtk-icon-shadow: none; }
+ menu menuitem check:checked, .menu menuitem check:checked {
+-  -gtk-icon-source: url("assets/ment2k-menu-check.svg"); }
++  -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-check.png"), url("assets/ment2k-menu-check@2.png")); }
+ menu menuitem radio:checked, .menu menuitem radio:checked {
+-  -gtk-icon-source: url("assets/ment2k-menu-bullet.svg"); }
++  -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-bullet.png"), url("assets/ment2k-menu-bullet@2.png")); }
+ menu menuitem:hover check:checked, .menu menuitem:hover check:checked {
+-  -gtk-icon-source: url("assets/ment2k-menu-check-hover.svg"); }
++  -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-check-hover.png"), url("assets/ment2k-menu-check-hover@2.png")); }
+ menu menuitem:hover radio:checked, .menu menuitem:hover radio:checked {
+-  -gtk-icon-source: url("assets/ment2k-menu-bullet-hover.svg"); }
++  -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-bullet-hover.png"), url("assets/ment2k-menu-bullet-hover@2.png")); }
+ menu menuitem check:checked:disabled, .menu menuitem check:checked:disabled {
+-  -gtk-icon-source: url("assets/ment2k-menu-check-disabled.svg"); }
++  -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-check-disabled.png"), url("assets/ment2k-menu-check-disabled@2.png")); }
+ menu menuitem radio:checked:disabled, .menu menuitem radio:checked:disabled {
+-  -gtk-icon-source: url("assets/ment2k-menu-bullet-disabled.svg"); }
++  -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-bullet-disabled.png"), url("assets/ment2k-menu-bullet-disabled@2.png")); }
+ /* ...and the unchecked states must outrank gtk-checks_radio.css (check:not(:checked), radio:disabled:not(checked),
+    :indeterminate are 0,1,1 / 0,1,2 / 0,2,1, more specific than "menu menuitem radio"), or the circle/box stays */
+ menu menuitem check:not(:checked), menu menuitem radio:not(:checked),
+@@ -46,7 +62,7 @@
+ .menu menuitem check:indeterminate:disabled, .menu menuitem radio:indeterminate:disabled {
+   -gtk-icon-source: none; background-image: none; }
+ menu separator {
+-  margin: 4px 1px 3px 1px; padding: 0; min-height: 0;
++  margin: 3px 1px 4px 1px; padding: 0; min-height: 0;
+   border: none; border-top: 1px solid #808080; border-bottom: 1px solid #ffffff;
+   background-image: none; }
+ combobox window menu, #gtk-combobox-popup-menu {
+--- a/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
++++ b/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
+@@ -321,7 +321,8 @@
+  * of a button's rectangle stays empty as in every real picture; 4 px inside a push button, round the
+  * text of a check box. GTK's dotted outline is smoothed and comes out grey. Buttons whose theme rule has no dotted outline
+  * (tool bars, combo boxes) are left alone. Style class: ment2k-dots.
+- * Menus: all shortcut texts of a menu start at the same left edge (GTK puts them against the right edge).
++ * Menus: all shortcut texts of a menu start at the same left edge (GTK puts them against the right edge), 3 px further from
++ * the names than GTK's. Style class: ment2k-accel (3 px padding at the right).
+  * Scroll bars: the arrows go grey only when there is nothing to scroll, not at either end. Style class: ment2k-full. */
+ typedef struct { int x, y, width, height; } Rect;
+ extern void gtk_style_context_get(gpointer context, guint state, ...);
+@@ -400,8 +401,9 @@
+     return ret;
+ }
+ 
+-extern GType gtk_accel_label_get_type(void), gtk_menu_item_get_type(void), gtk_menu_shell_get_type(void), gtk_box_get_type(void);
++extern GType gtk_accel_label_get_type(void), gtk_menu_get_type(void), gtk_menu_item_get_type(void), gtk_menu_shell_get_type(void), gtk_box_get_type(void);
+ extern guint gtk_accel_label_get_accel_width(gpointer label);
++extern void gtk_widget_get_preferred_width(gpointer w, gint *min, gint *nat);
+ extern gpointer gtk_widget_get_ancestor(gpointer w, GType type);
+ extern gint gtk_widget_get_direction(gpointer w);
+ extern void cairo_clip(gpointer cr), cairo_translate(gpointer cr, double x, double y);
+@@ -426,13 +428,47 @@
+     return max;
+ }
+ 
++#define ACCEL_BACK 1                      /* of the class' 3 px (ment2k-fixes.css): the shortcut goes back over 1, 2 stay free */
++static int accel_mark(gpointer w, int set)              /* set < 0: any shortcut in here?  else: class ment2k-accel on or off */
++{
++    int any = 0, nat;
++    GList *kids, *l;
++    if (!w)
++        return 0;
++    if (g_type_check_instance_is_a(w, gtk_accel_label_get_type())) {
++        if (set > 0)
++            gtk_style_context_add_class(gtk_widget_get_style_context(w), "ment2k-accel");
++        else if (!set)
++            gtk_style_context_remove_class(gtk_widget_get_style_context(w), "ment2k-accel");
++        else
++            gtk_widget_get_preferred_width(w, NULL, &nat);           /* GTK works the shortcut's width out here */
++        return gtk_accel_label_get_accel_width(w) > 0;
++    }
++    if (g_type_check_instance_is_a(w, gtk_menu_item_get_type()))
++        return accel_mark(gtk_bin_get_child(w), set);
++    if (g_type_check_instance_is_a(w, gtk_box_get_type()) || g_type_check_instance_is_a(w, gtk_menu_shell_get_type())) {
++        kids = gtk_container_get_children(w);
++        for (l = kids; l; l = l->next)
++            any |= accel_mark(l->data, set);
++        g_list_free(kids);
++    }
++    return any;
++}
++
++static void menu_show(gpointer w)                       /* all names of a menu with shortcuts get the 3 px, as the widest one counts */
++{
++    accel_mark(w, accel_mark(w, -1));
++    g_signal_chain_from_overridden_handler(w);
++}
++
+ static gboolean accel_draw(gpointer w, gpointer cr)
+ {
+     gboolean ret = 0;
+     gpointer item = gtk_widget_get_ancestor(w, gtk_menu_item_get_type()), menu = item ? gtk_widget_get_parent(item) : NULL;
+-    int mine = (int)gtk_accel_label_get_accel_width(w), max = 0, n;
++    int mine = (int)gtk_accel_label_get_accel_width(w), max = 0, n, gap;
+     GList *kids, *l;
+     Rect a;
++    gap = gtk_style_context_has_class(gtk_widget_get_style_context(w), "ment2k-accel") ? ACCEL_BACK : 0;
+     if (mine > 0 && menu && g_type_check_instance_is_a(menu, gtk_menu_shell_get_type()) && gtk_widget_get_direction(w) != 2) {
+         kids = gtk_container_get_children(menu);
+         for (l = kids; l; l = l->next)
+@@ -441,19 +477,19 @@
+         g_list_free(kids);
+     }
+     gtk_widget_get_allocation(w, &a);
+-    if (max <= mine || max >= a.width) {
++    if (max <= 0 || (max <= mine && !gap) || max >= a.width) {
+         g_signal_chain_from_overridden_handler(w, cr, &ret);
+         return ret;
+     }
+     cairo_save(cr);                                  /* the item's name */
+-    cairo_rectangle(cr, 0, 0, a.width - max, a.height);
++    cairo_rectangle(cr, 0, 0, a.width - max - 2 * gap, a.height);
+     cairo_clip(cr);
+     g_signal_chain_from_overridden_handler(w, cr, &ret);
+     cairo_restore(cr);
+     cairo_save(cr);                                  /* the shortcut, moved to the left */
+-    cairo_rectangle(cr, a.width - max, 0, max, a.height);
++    cairo_rectangle(cr, a.width - max - 2 * gap, 0, max + 2 * gap, a.height);
+     cairo_clip(cr);
+-    cairo_translate(cr, mine - max, 0);
++    cairo_translate(cr, mine - max + gap, 0);
+     g_signal_chain_from_overridden_handler(w, cr, &ret);
+     cairo_restore(cr);
+     return ret;
+@@ -567,6 +603,8 @@
+     g_signal_override_class_handler("draw", gtk_button_get_type(), (GCallback)button_draw);
+     g_signal_override_class_handler("draw", gtk_scrollbar_get_type(), (GCallback)scrollbar_draw);
+     g_signal_override_class_handler("draw", gtk_accel_label_get_type(), (GCallback)accel_draw);
++    g_type_class_ref(gtk_menu_get_type());
++    g_signal_override_class_handler("show", gtk_menu_get_type(), (GCallback)menu_show);
+     {
+         const char *prg = g_get_prgname(), *all = getenv("MENT2K_DIALOG_CLOSE_ONLY");
+         if (prg && !strcmp(prg, "xfce4-panel"))
+--- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c
++++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c
+@@ -1970,7 +1970,7 @@
+ #define D "/usr/local/lib/ment2k/deskmenu/"
+ static const gchar CHECK_CSS[] =
+   "menu > menuitem > check { background: none; border: none; box-shadow: none; -gtk-icon-source: none;"
+-  "  min-width: 7px; min-height: 7px; margin: 0 6px 0 0; padding: 0; }"
++  "  min-width: 7px; min-height: 7px; margin: 0 6px 0 -9px; padding: 0; }"   /* takes 4 px, as the theme's marks: names start 20 px from the edge */
+   "menu > menuitem > check:checked { -gtk-icon-source: -gtk-scaled(url('" D "menucheck.png'), url('" D "menucheck@2.png')); }"
+   "menu > menuitem:hover > check:checked { -gtk-icon-source: -gtk-scaled(url('" D "menucheck-white.png'), url('" D "menucheck-white@2.png')); }"
+   "menu > menuitem > check:checked:disabled { -gtk-icon-source: -gtk-scaled(url('" D "menucheck-grey.png'), url('" D "menucheck-grey@2.png')); }";
+--- a/keys/rootfs/usr/local/lib/ment2k/keys/ment2k-keys-module.c
++++ b/keys/rootfs/usr/local/lib/ment2k/keys/ment2k-keys-module.c
+@@ -717,9 +717,9 @@
+ 
+ static const gchar CSS[] =
+   /* the theme paints every menu under a combo box white; its edit menu is an ordinary grey menu */
+-  "combobox window menu.ment2k-edit-menu, menu.ment2k-edit-menu { background-color: @menu_bg_color; border: 1px solid;"
+-  "  border-color: #d4d0c8 #404040 #404040 #d4d0c8; box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080; padding: 2px; }"
+-  "combobox window menu.ment2k-edit-menu > menuitem { padding: 1px 6px 2px 6px; min-height: 14px; }"
++  "combobox window menu.ment2k-edit-menu, menu.ment2k-edit-menu { background-color: @menu_bg_color; border: 0 none; padding: 3px;"
++  "  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040; }"   /* as ment2k-fixes.css */
++  "combobox window menu.ment2k-edit-menu > menuitem { padding: 1px 17px 3px 13px; min-height: 13px; }"
+   "combobox window menu.ment2k-edit-menu > menuitem:hover, combobox window menu.ment2k-edit-menu > menuitem:hover label,"
+   "menu.ment2k-edit-menu > menuitem:hover label { color: #ffffff; }"
+   "menu.ment2k-edit-menu > menuitem:disabled, menu.ment2k-edit-menu > menuitem:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }"
+--- a/cmd/rootfs/usr/local/bin/ment2k-console
++++ b/cmd/rootfs/usr/local/bin/ment2k-console
+@@ -172,11 +172,13 @@
+ window.m2k-sysmenu-top, window.m2k-sysmenu-top decoration { border-radius: 0; box-shadow: none; margin: 0; }
+ window.m2k-sysmenu-top { background: #D4D0C8; border: none; padding: 0; }
+ menu.m2k-sysmenu { margin: 0; border-radius: 0; background: #D4D0C8;
+-    border: 1px solid; border-color: #D4D0C8 #404040 #404040 #D4D0C8; padding: 2px 0;
++    border: 1px solid; border-color: #D4D0C8 #404040 #404040 #D4D0C8; padding: 3px 0;   /* GTK leaves the border out: 3px to the first row */
+     box-shadow: inset 1px 1px #FFFFFF, inset -1px -1px #808080;
+-    -GtkMenu-horizontal-offset: -3; -GtkMenu-vertical-offset: 0; }
++    -GtkMenu-horizontal-offset: -6; -GtkMenu-vertical-offset: 0; }
+ menu.m2k-sysmenu menuitem { padding: 0 5px 0 0; min-height: 17px; margin: 0 3px; border: none; }
+ menu.m2k-editmenu menuitem { padding-right: 18px; }
++menu.m2k-sysmenu menuitem.m2k-glyph { min-height: 20px; }   /* rows with a picture are 20px high, the others 17 (wmpolish/refs/win2k-en-sysmenu-unixwiz.gif) */
++menu.m2k-sysmenu menuitem > arrow.right { min-width: 5px; min-height: 17px; margin: 0; background-position: 0 5px; }   /* ends 9px from the edge */
+ menu.m2k-sysmenu menuitem > box > label { padding: 0; margin: 0; }
+ menu.m2k-sysmenu separator { min-height: 0; margin: 3px 3px 4px 3px; padding: 0; background: none;
+     border-top: 1px solid #808080; border-bottom: 1px solid #FFFFFF; }
+@@ -843,6 +845,7 @@
+             lab.set_markup_with_mnemonic("<b>%s</b>" % label)
+         lab.set_xalign(0)
+         if icon:
++            it.get_style_context().add_class("m2k-glyph")
+             dy, rows = MENU_GLYPHS[icon]
+ 
+             def draw(w, cr, it=it, rows=rows, dy=dy):

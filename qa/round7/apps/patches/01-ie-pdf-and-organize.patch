@@ -1,0 +1,144 @@
+--- a/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
++++ b/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
+@@ -235,12 +235,16 @@
+   try { L10nRegistry.getInstance().registerSources([new L10nFileSource("ment2k-ie5", "app", ["en-US"], BASE + "l10n/{locale}/")]); } catch (e) { err("name", e); }
+   // error pages run in the web processes: a user style sheet for them (plain address test inside the sheet)
+   try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService), u = Services.io.newURI(BASE + "skin/errors.css"); sss.loadAndRegisterSheet(u, sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(pageSheet()), sss.USER_SHEET); } catch (e) { err("errors.css", e); }
++  // the bar above a PDF page: the actor looks at the document's principal, so only Firefox's own viewer is dressed.
++  // It has no part in the main process and takes no messages, so there is nothing in it a bad page could talk to (that is what the "safe" word below declares)
++  try { ChromeUtils.registerWindowActor("Ment2kPdf", { child: { esModuleURI: BASE + "pdf.sys.mjs", events: { DOMContentLoaded: {} } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("PDF bar", e); }
+   // the user may change these; they are Firefox's own switches
+   const d = Services.prefs.getDefaultBranch("");
+   d.setBoolPref("print.prefer_system_dialog", true);                      // the Windows 2000 Print dialog instead of the print page
+   d.setBoolPref("browser.download.always_ask_before_handling_new_types", true);      // "File Download": open or save, as in IE 5
+   d.setBoolPref("browser.download.alwaysOpenPanel", false); d.setBoolPref("browser.download.useDownloadDir", false);      // Save asks where, as in IE 5
+   d.setBoolPref("browser.urlbar.suggest.openpage", false); d.setBoolPref("browser.urlbar.suggest.engines", false);
++  d.setIntPref("pdfjs.featuresNotificationImpressionLimit", 0);              // no "PDFs just got easier" advertisement above the page
+   d.setStringPref("browser.bookmarks.defaultLocation", "menu");             // Add to Favorites saves into Favorites itself, not into Links
+   // the fixed folders carry the names of Internet Explorer: Firefox's own list of words with these few replaced, so a new word of a later Firefox is never missing
+   try {
+--- a/rootfs/usr/share/ment2k/ie5/l10n/en-US/browser/places.ftl
++++ b/rootfs/usr/share/ment2k/ie5/l10n/en-US/browser/places.ftl
+@@ -5,3 +5,21 @@
+     .placeholder = Search Favorites
+ places-library3 =
+   .title = Organize Favorites
++places-add-bookmark =
++  .label = Add Favorite…
++  .accesskey = v
++places-edit-bookmark =
++  .label = Edit Favorite…
++  .accesskey = E
++places-open-all-bookmarks =
++  .label = Open All Favorites
++  .accesskey = O
++places-manage-bookmarks =
++  .label = Organize Favorites…
++  .accesskey = M
++places-import-bookmarks-from-html =
++  .label = Import Favorites from HTML…
++  .accesskey = I
++places-export-bookmarks-to-html =
++  .label = Export Favorites to HTML…
++  .accesskey = E
+--- a/rootfs/usr/share/ment2k/ie5/skin/dialog.css
++++ b/rootfs/usr/share/ment2k/ie5/skin/dialog.css
+@@ -1,11 +1,23 @@
+ /* Firefox's dialogs, on top of the shared Windows 2000 dialog sheet of Outlook Express (tbdialog.css) */
+-@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+ @import url("bar-tree.css");
++@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+ /* File Download */
+ #unknownContentType #typeIcon, #unknownContentTypeImage { width: 32px !important; height: 32px !important; }
+ /* Organize Favorites */
+-#placesToolbox, #placesToolbar { appearance: none !important; background: #d4d0c8 !important; border: 0 !important; padding: 2px 3px !important; } #placesToolbar :is(toolbarbutton, xul|toolbarbutton, menu) { appearance: none !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; padding: 2px 5px !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; } #placesToolbar :is(toolbarbutton, menu):hover { border-color: #fff #808080 #808080 #fff !important; }
+-#placesToolbar :is(menu, toolbarbutton)::before, #placesToolbar menu > .menubar-left, #placesToolbar .toolbarbutton-icon { }
++/* a menu bar above a tool bar, as every window of Windows 2000 has them; the menus and buttons are Firefox's own */
++#placesToolbox { appearance: none !important; background: #d4d0c8 !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
++#placesToolbar { appearance: none !important; display: flex !important; flex-flow: row wrap !important; align-items: center !important; background: #d4d0c8 linear-gradient(#808080 50%, #fff 50%) no-repeat 0 20px / 100% 2px !important; border: 0 !important; padding: 1px 2px 2px !important; min-height: 0 !important; color: #000 !important; }
++#placesMenu { appearance: none !important; order: -1 !important; flex: 0 0 100% !important; height: 18px !important; margin: 0 0 4px !important; padding: 0 !important; background: none !important; border: 0 !important; }
++#placesMenu > menu { appearance: none !important; display: flex !important; align-items: center !important; height: 18px !important; min-height: 0 !important; margin: 0 !important; padding: 0 6px !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; }
++#placesMenu > menu:hover { border-color: #fff #808080 #808080 #fff !important; } #placesMenu > menu:is([open="true"], [open=""]) { border-color: #808080 #fff #fff #808080 !important; }
++#placesMenu > menu > .menu-icon, #placesMenu > menu::after { display: none !important; } #placesMenu > menu > .menu-text { margin: 0 !important; padding: 0 !important; color: #000 !important; }
++#placesToolbar > :is(#back-button, #forward-button, #clearDownloadsButton) { appearance: none !important; min-width: 0 !important; min-height: 0 !important; height: 24px !important; margin: 0 !important; padding: 0 1px !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; }
++#placesToolbar > toolbarbutton:not([disabled="true"], [disabled=""]):hover { border-color: #fff #808080 #808080 #fff !important; } #placesToolbar > toolbarbutton:not([disabled="true"], [disabled=""]):hover:active { border-color: #808080 #fff #fff #808080 !important; }
++#placesToolbar > :is(#back-button, #forward-button) > .toolbarbutton-icon { width: 20px !important; height: 20px !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; background: none !important; fill: none !important; -moz-context-properties: none !important; } #placesToolbar > :is(#back-button, #forward-button) > :is(.toolbarbutton-text, dropmarker, .toolbarbutton-menu-dropmarker) { display: none !important; }
++#back-button { list-style-image: image-set(url("back-cold.png") 1x, url("back-cold@2.png") 2x) !important; } #back-button:hover { list-style-image: image-set(url("back-hot.png") 1x, url("back-hot@2.png") 2x) !important; } #back-button:is([disabled="true"], [disabled=""]) { list-style-image: image-set(url("back-disabled.png") 1x, url("back-disabled@2.png") 2x) !important; }
++#forward-button { list-style-image: image-set(url("forward-cold.png") 1x, url("forward-cold@2.png") 2x) !important; } #forward-button:hover { list-style-image: image-set(url("forward-hot.png") 1x, url("forward-hot@2.png") 2x) !important; } #forward-button:is([disabled="true"], [disabled=""]) { list-style-image: image-set(url("forward-disabled.png") 1x, url("forward-disabled@2.png") 2x) !important; }
++#clearDownloadsButton { padding: 0 6px !important; } #libraryToolbarSpacer { flex: 1 1 auto !important; }
++:is(#editBMPanel_tagsSelectorExpander, #editBMPanel_foldersExpander):is(.expander-up, .expander-down) > .button-box > .button-icon { display: none !important; } #editBMPanel_tagsSelectorExpander::after { content: "" !important; width: 7px !important; height: 4px !important; margin: auto !important; background: url("pdf/down.png") !important; image-rendering: pixelated !important; } #editBMPanel_tagsSelectorExpander > * { display: none !important; }
+ #placesView, #infoPane, #detailsPane, #contentView { background: #d4d0c8 !important; } #placesView > splitter { background: #d4d0c8 !important; border: 0 !important; width: 4px !important; min-width: 4px !important; }
+ /* Properties of a page */
+ #topBar { appearance: none !important; background: #d4d0c8 !important; border: 0 !important; border-bottom: 1px solid #808080 !important; box-shadow: 0 1px 0 #fff !important; } #viewGroup { background: none !important; } #viewGroup > xul|radio { appearance: none !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; }
+--- a/oesweep/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
++++ b/oesweep/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
+@@ -235,12 +235,16 @@
+   try { L10nRegistry.getInstance().registerSources([new L10nFileSource("ment2k-ie5", "app", ["en-US"], BASE + "l10n/{locale}/")]); } catch (e) { err("name", e); }
+   // error pages run in the web processes: a user style sheet for them (plain address test inside the sheet)
+   try { const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService), u = Services.io.newURI(BASE + "skin/errors.css"); sss.loadAndRegisterSheet(u, sss.USER_SHEET); sss.loadAndRegisterSheet(Services.io.newURI(pageSheet()), sss.USER_SHEET); } catch (e) { err("errors.css", e); }
++  // the bar above a PDF page: the actor looks at the document's principal, so only Firefox's own viewer is dressed.
++  // It has no part in the main process and takes no messages, so there is nothing in it a bad page could talk to (that is what the "safe" word below declares)
++  try { ChromeUtils.registerWindowActor("Ment2kPdf", { child: { esModuleURI: BASE + "pdf.sys.mjs", events: { DOMContentLoaded: {} } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("PDF bar", e); }
+   // the user may change these; they are Firefox's own switches
+   const d = Services.prefs.getDefaultBranch("");
+   d.setBoolPref("print.prefer_system_dialog", true);                      // the Windows 2000 Print dialog instead of the print page
+   d.setBoolPref("browser.download.always_ask_before_handling_new_types", true);      // "File Download": open or save, as in IE 5
+   d.setBoolPref("browser.download.alwaysOpenPanel", false); d.setBoolPref("browser.download.useDownloadDir", false);      // Save asks where, as in IE 5
+   d.setBoolPref("browser.urlbar.suggest.openpage", false); d.setBoolPref("browser.urlbar.suggest.engines", false);
++  d.setIntPref("pdfjs.featuresNotificationImpressionLimit", 0);              // no "PDFs just got easier" advertisement above the page
+   d.setStringPref("browser.bookmarks.defaultLocation", "menu");             // Add to Favorites saves into Favorites itself, not into Links
+   // the fixed folders carry the names of Internet Explorer: Firefox's own list of words with these few replaced, so a new word of a later Firefox is never missing
+   try {
+--- a/oesweep/rootfs/usr/share/ment2k/ie5/l10n/en-US/browser/places.ftl
++++ b/oesweep/rootfs/usr/share/ment2k/ie5/l10n/en-US/browser/places.ftl
+@@ -5,3 +5,21 @@
+     .placeholder = Search Favorites
+ places-library3 =
+   .title = Organize Favorites
++places-add-bookmark =
++  .label = Add Favorite…
++  .accesskey = v
++places-edit-bookmark =
++  .label = Edit Favorite…
++  .accesskey = E
++places-open-all-bookmarks =
++  .label = Open All Favorites
++  .accesskey = O
++places-manage-bookmarks =
++  .label = Organize Favorites…
++  .accesskey = M
++places-import-bookmarks-from-html =
++  .label = Import Favorites from HTML…
++  .accesskey = I
++places-export-bookmarks-to-html =
++  .label = Export Favorites to HTML…
++  .accesskey = E
+--- a/oesweep/rootfs/usr/share/ment2k/ie5/skin/dialog.css
++++ b/oesweep/rootfs/usr/share/ment2k/ie5/skin/dialog.css
+@@ -1,11 +1,23 @@
+ /* Firefox's dialogs, on top of the shared Windows 2000 dialog sheet of Outlook Express (tbdialog.css) */
+-@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+ @import url("bar-tree.css");
++@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+ /* File Download */
+ #unknownContentType #typeIcon, #unknownContentTypeImage { width: 32px !important; height: 32px !important; }
+ /* Organize Favorites */
+-#placesToolbox, #placesToolbar { appearance: none !important; background: #d4d0c8 !important; border: 0 !important; padding: 2px 3px !important; } #placesToolbar :is(toolbarbutton, xul|toolbarbutton, menu) { appearance: none !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; padding: 2px 5px !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; } #placesToolbar :is(toolbarbutton, menu):hover { border-color: #fff #808080 #808080 #fff !important; }
+-#placesToolbar :is(menu, toolbarbutton)::before, #placesToolbar menu > .menubar-left, #placesToolbar .toolbarbutton-icon { }
++/* a menu bar above a tool bar, as every window of Windows 2000 has them; the menus and buttons are Firefox's own */
++#placesToolbox { appearance: none !important; background: #d4d0c8 !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
++#placesToolbar { appearance: none !important; display: flex !important; flex-flow: row wrap !important; align-items: center !important; background: #d4d0c8 linear-gradient(#808080 50%, #fff 50%) no-repeat 0 20px / 100% 2px !important; border: 0 !important; padding: 1px 2px 2px !important; min-height: 0 !important; color: #000 !important; }
++#placesMenu { appearance: none !important; order: -1 !important; flex: 0 0 100% !important; height: 18px !important; margin: 0 0 4px !important; padding: 0 !important; background: none !important; border: 0 !important; }
++#placesMenu > menu { appearance: none !important; display: flex !important; align-items: center !important; height: 18px !important; min-height: 0 !important; margin: 0 !important; padding: 0 6px !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; }
++#placesMenu > menu:hover { border-color: #fff #808080 #808080 #fff !important; } #placesMenu > menu:is([open="true"], [open=""]) { border-color: #808080 #fff #fff #808080 !important; }
++#placesMenu > menu > .menu-icon, #placesMenu > menu::after { display: none !important; } #placesMenu > menu > .menu-text { margin: 0 !important; padding: 0 !important; color: #000 !important; }
++#placesToolbar > :is(#back-button, #forward-button, #clearDownloadsButton) { appearance: none !important; min-width: 0 !important; min-height: 0 !important; height: 24px !important; margin: 0 !important; padding: 0 1px !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif !important; }
++#placesToolbar > toolbarbutton:not([disabled="true"], [disabled=""]):hover { border-color: #fff #808080 #808080 #fff !important; } #placesToolbar > toolbarbutton:not([disabled="true"], [disabled=""]):hover:active { border-color: #808080 #fff #fff #808080 !important; }
++#placesToolbar > :is(#back-button, #forward-button) > .toolbarbutton-icon { width: 20px !important; height: 20px !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; background: none !important; fill: none !important; -moz-context-properties: none !important; } #placesToolbar > :is(#back-button, #forward-button) > :is(.toolbarbutton-text, dropmarker, .toolbarbutton-menu-dropmarker) { display: none !important; }
++#back-button { list-style-image: image-set(url("back-cold.png") 1x, url("back-cold@2.png") 2x) !important; } #back-button:hover { list-style-image: image-set(url("back-hot.png") 1x, url("back-hot@2.png") 2x) !important; } #back-button:is([disabled="true"], [disabled=""]) { list-style-image: image-set(url("back-disabled.png") 1x, url("back-disabled@2.png") 2x) !important; }
++#forward-button { list-style-image: image-set(url("forward-cold.png") 1x, url("forward-cold@2.png") 2x) !important; } #forward-button:hover { list-style-image: image-set(url("forward-hot.png") 1x, url("forward-hot@2.png") 2x) !important; } #forward-button:is([disabled="true"], [disabled=""]) { list-style-image: image-set(url("forward-disabled.png") 1x, url("forward-disabled@2.png") 2x) !important; }
++#clearDownloadsButton { padding: 0 6px !important; } #libraryToolbarSpacer { flex: 1 1 auto !important; }
++:is(#editBMPanel_tagsSelectorExpander, #editBMPanel_foldersExpander):is(.expander-up, .expander-down) > .button-box > .button-icon { display: none !important; } #editBMPanel_tagsSelectorExpander::after { content: "" !important; width: 7px !important; height: 4px !important; margin: auto !important; background: url("pdf/down.png") !important; image-rendering: pixelated !important; } #editBMPanel_tagsSelectorExpander > * { display: none !important; }
+ #placesView, #infoPane, #detailsPane, #contentView { background: #d4d0c8 !important; } #placesView > splitter { background: #d4d0c8 !important; border: 0 !important; width: 4px !important; min-width: 4px !important; }
+ /* Properties of a page */
+ #topBar { appearance: none !important; background: #d4d0c8 !important; border: 0 !important; border-bottom: 1px solid #808080 !important; box-shadow: 0 1px 0 #fff !important; } #viewGroup { background: none !important; } #viewGroup > xul|radio { appearance: none !important; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; color: #000 !important; }

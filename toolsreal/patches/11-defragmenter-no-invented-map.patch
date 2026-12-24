@@ -1,0 +1,96 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/defrag.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/defrag.py
+@@ -87,21 +87,6 @@
+             if m:
+                 self.frag_files.append((int(m.group(2)), int(m.group(4)) * 1024, m.group(1)))
+ 
+-    def synthesize(self):
+-        """No block map (non-ext file systems, or analysis without root): spread the real used
+-        fraction over the volume, denser at the start, deterministically per volume."""
+-        v = self.vol
+-        used = 1.0 - (v.free / float(v.size)) if v.size else 0.0
+-        n = 512
+-        seed = zlib.crc32(v.dev.encode())
+-        self.groups = []
+-        for i in range(n):
+-            h = (zlib.crc32(b'%d' % i, seed) & 0xffff) / 65535.0
+-            dens = min(1.0, used * (1.8 if i < n * 0.5 else 0.2))
+-            free = 0 if h < dens else int(self.bpg * h)
+-            self.groups.append((free, self.bpg // 40 if i % 64 == 0 else 0))
+-        self.approx = True
+-
+     def columns(self, width):
+         """Colour per pixel column."""
+         g = self.groups
+@@ -286,6 +271,10 @@
+         v = self.lv.selected()
+         if v is None or self.busy:
+             return
++        if v.fs not in ('ext2', 'ext3', 'ext4') and not st.MOCK:
++            st.msgbox(self.parent(), 'Disk Defragmenter cannot analyze %s.\n\nThe %s file system does not tell where its files '
++                      'are, so there is nothing to show.' % (v.name, v.fs_display), TITLE, 'info')
++            return
+         a = Analysis(v)
+         self.busy = (v.letter, 'analyze')
+         self._set_status_col(v.letter, 'Analyzing...')
+@@ -308,23 +297,17 @@
+             self.busy = None
+             self.paused = False
+             self.set_progress(None)
+-            if rc in (126, 127) and not st.MOCK:
+-                # polkit prompt dismissed / not authorized: fall back to the unprivileged estimate
+-                a.synthesize()
+-                a.raw.append('(analysis without administrator rights: display is approximate)')
+-            elif rc == 143:
+-                self._set_status_col(v.letter, 'Stopped')
++            if rc == 143 or rc != 0 or not a.groups:     # never a map that was not measured
++                self._set_status_col(v.letter, 'Stopped' if rc == 143 else '')
+                 self._sel()
++                if rc not in (126, 127, 143):            # 126, 127: the password box was closed
++                    st.msgbox(self.parent(), 'Disk Defragmenter could not analyze %s.\n\n%s'
++                              % (v.name, '\n'.join(a.raw[-4:]) or err), TITLE, 'error')
+                 return
+-            if not a.groups:
+-                a.synthesize()
+             self._analysis_done(v, a, then)
+ 
+-        if v.fs in ('ext2', 'ext3', 'ext4') or (st.MOCK and v.fs == 'ext4'):
+-            self.job = st.HelperJob(['analyze', v.mount], a.parse, done)
+-            self.job.start()
+-        else:
+-            GLib.timeout_add(900, lambda: (done(0, ''), False)[1])
++        self.job = st.HelperJob(['analyze', v.mount], a.parse, done)
++        self.job.start()
+ 
+     def _analysis_done(self, v, a, then):
+         s = self.state.setdefault(v.letter, {})
+@@ -464,7 +447,6 @@
+                 s['after'] = a if a else None
+                 if a is None:
+                     a2 = Analysis(v)
+-                    a2.synthesize()
+                     s['analysis'] = s['after'] = a2
+                 s['report'] = 'trim'
+                 self._finish_box(v, finished)
+@@ -554,7 +536,9 @@
+         if kind == 'defrag':
+             lines += ['', 'Defragmentation', '    Files defragmented         = {:,}'.format(s.get('defrag_ok') or 0)]
+         if a is not None and a.approx:
+-            lines += ['', 'Note: the display is approximate (no block map was read for this volume).']
++            lines += ['', 'Note: this volume was not analyzed, so the display is empty.']
++        elif a is not None and a.frag_ratio:
++            lines += ['', 'Note: red shows how much is fragmented, not where on the disk it is.']
+         return lines
+ 
+     def view_report(self):
+--- a/systools/rootfs/usr/lib/ment2k-systools/st_common.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/st_common.py
+@@ -154,7 +154,7 @@
+         # Disk Defragmenter and Backup find no drive at all and exit without a window
+         if (fs not in REAL_FS or not dev.startswith('/dev/')) and mnt != '/':
+             continue
+-        if mnt != '/' and any(mnt == h.rstrip('/') or mnt.startswith(h) for h in HIDDEN_MOUNTS):
++        if mnt != '/' and not mnt.startswith('/run/media/') and any(mnt == h.rstrip('/') or mnt.startswith(h) for h in HIDDEN_MOUNTS):
+             continue
+         key = os.path.realpath(dev)
+         if key in seen and len(seen[key][1]) <= len(mnt):

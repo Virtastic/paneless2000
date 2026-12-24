@@ -1,0 +1,45 @@
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/common.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/common.py
+@@ -488,3 +488,11 @@
+         m.append(mi)
+     m.show_all()
+     return m
++
++
++def fill_again(bar):
++    """One block more, and from the start when the bar is full: for work whose length nobody knows.
++    Windows 2000 has no bar whose blocks run to and fro (that came with XP)."""
++    f = bar.get_fraction()
++    bar.set_fraction(0.0 if f >= 0.999 else min(1.0, f + 0.05))
++    return True
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py
+@@ -33,7 +33,7 @@
+         v.pack_start(self.bar, False, False, 0)
+         box.pack_start(v, True, True, 0)
+         self.add(box)
+-        self.t = GLib.timeout_add(120, lambda: (self.bar.pulse(), True)[1])
++        self.t = GLib.timeout_add(250, common.fill_again, self.bar)
+         self.connect('destroy', lambda *_: GLib.source_remove(self.t))
+         self.show_all()
+ 
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/bluetooth.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/bluetooth.py
+@@ -695,7 +695,7 @@
+         self.prog_lbl.set_text('Connecting to "%s"...' % d.name)
+         self.prog_detail.set_text('If the device shows a passkey, compare it with the one shown '
+                                   'on this computer.')
+-        self.pulse = GLib.timeout_add(120, lambda: (self.prog.pulse(), True)[1])
++        self.pulse = GLib.timeout_add(250, common.fill_again, self.prog)
+         mode, _ = self.passkey_choice()
+         self.be.pair(d.path, self.after_pair)
+ 
+@@ -706,7 +706,7 @@
+         self.prog_lbl.set_text('Installing "%s"...' % d.name)
+         self.prog_detail.set_text('Allowing the device to reconnect automatically.')
+         if not hasattr(self, 'pulse'):
+-            self.pulse = GLib.timeout_add(120, lambda: (self.prog.pulse(), True)[1])
++            self.pulse = GLib.timeout_add(250, common.fill_again, self.prog)
+         self.be.set_trusted(d.path, True, lambda *_: self.be.connect_device(
+             d.path, lambda ok2, msg2: self.done(True, '' if ok2 else msg2)))
+ 

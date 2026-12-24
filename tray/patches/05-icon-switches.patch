@@ -1,0 +1,114 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
+@@ -4,10 +4,13 @@
+ import json
+ import os
+ import shutil
++import sys
+ 
+ from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
++sys.path.append('/usr/local/lib/ment2k/tray')
++import trayconf  # noqa: E402
+ 
+ CH = 'xfce4-power-manager'
+ P = '/xfce4-power-manager/'
+@@ -170,8 +173,7 @@
+         p = self.adv = DlgPage('powercfg', '104')
+         add_page(self, p)
+         p.icon(202, 'powercfg-202-32')
+-        p.check(1306, xbool(CH, P + 'show-tray-icon', True) if xfq(CH, P + 'show-tray-icon', '') in ('true', 'false', '')
+-                else xint(CH, P + 'show-tray-icon', 1) != 0)
++        p.check(1306, trayconf.get('power'))        # our Power Meter icon, not xfce4-power-manager's own (stays off)
+         p.check(1307, xbool(CH, P + 'lock-screen-suspend-hibernate', True))
+         p.check(1312, xint(CH, P + 'brightness-on-battery', 9) > 9)
+         # lid: 0 nothing, 1 suspend, 2 hibernate, 3 lock; buttons: 0 nothing, 1 suspend, 2 hibernate, 3 ask, 4 shutdown
+@@ -250,7 +252,10 @@
+         xset(CH, P + 'inactivity-sleep-mode-on-ac', 'uint', 1)
+         xset(CH, P + 'inactivity-sleep-mode-on-battery', 'uint', 1)
+         a = self.adv
+-        xset(CH, P + 'show-tray-icon', 'bool', a.check(1306))
++        if DRY:
++            log('would set tray.conf power =', a.check(1306))
++        else:
++            trayconf.put('power', a.check(1306))
+         xset(CH, P + 'lock-screen-suspend-hibernate', 'bool', a.check(1307))
+         if self.laptop:
+             xset(CH, P + 'brightness-on-battery', 'uint', 120 if a.check(1312) else 9)
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -3,6 +3,7 @@
+ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Linux backends.
+ 
+   ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
++  ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
+   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+@@ -60,6 +61,7 @@
+ APPLETS = {
+     'display': ('display', 'DisplayProperties'),
+     'desk': ('display', 'DisplayProperties'),
++    'connection': ('connprops', 'ConnectionProperties'),
+     'power': ('power', 'PowerProperties'),
+     'powercfg': ('power', 'PowerProperties'),
+     'access': ('access', 'AccessibilityOptions'),
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -728,6 +728,14 @@
+         return []
+ 
+ 
++def trayconf():
++    """Which notification-area icons are wanted (tray/)."""
++    if '/usr/local/lib/ment2k/tray' not in sys.path:
++        sys.path.append('/usr/local/lib/ment2k/tray')
++    import trayconf as t
++    return t
++
++
+ class SoundsProperties(Sheet):
+     def __init__(self):
+         super().__init__('Sounds and Multimedia Properties', 'ment2k-sounds', apply_cb=self.save)
+@@ -791,6 +799,10 @@
+         vol.pack_start(Gtk.Image.new_from_icon_name('audio-volume-high', Gtk.IconSize.MENU), False, False, 0)
+         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+         v.pack_start(vol, False, False, 0)
++        self.vol_icon = Gtk.CheckButton.new_with_mnemonic('Show volume control on the _taskbar')     # mmsys.cpl control 6666
++        self.vol_icon.set_active(trayconf().get('volume'))
++        self.vol_icon.connect('toggled', self.changed)
++        v.pack_start(self.vol_icon, False, False, 0)
+         p.pack_start(group('Sound Volume', v), False, False, 0)
+ 
+     def get_volume(self):
+@@ -879,6 +891,7 @@
+         p.pack_start(br, False, False, 0)
+ 
+     def save(self):
++        trayconf().put('volume', self.vol_icon.get_active())
+         tid = self.scheme.get_active_id() or ''
+         if tid:
+             run(['xfconf-query', '-c', 'xsettings', '-p', '/Net/SoundThemeName', '--create', '-t', 'string', '-s', tid])
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/status.py
+@@ -1,4 +1,5 @@
+ """'<Connection> Status' property sheet (Win2K "Local Area Connection Status")."""
++import os
+ import time
+ 
+ from gi.repository import Gtk, GLib
+@@ -8,8 +9,11 @@
+ 
+ 
+ def open_properties(a, parent=None):
+-    """Win2K 'Properties' of a connection = the NetworkManager connection editor."""
+-    if a.uuid and not a.uuid.startswith('mock'):
++    """Win2K 'Properties' of a connection (tray/: ment2k-cpl2 connection). Its TCP/IP Properties open the
++    NetworkManager connection editor, which also stands in when the sheet is not installed."""
++    if os.path.exists('/usr/lib/ment2k/cpl2/connprops.py') and not common.MOCK:
++        common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, a.uuid or ''])
++    elif a.uuid and not a.uuid.startswith('mock'):
+         common.spawn(['nm-connection-editor', '--edit=%s' % a.uuid])
+     elif common.MOCK:
+         common.message(parent, 'nm-connection-editor --edit=<uuid> would open here (mock mode).')

@@ -1,0 +1,7 @@
+[Context]
+filesystems=~/.themes:ro;/var/lib/ment2k/themes:ro;xdg-config/kdeglobals:ro;
+
+[Environment]
+GTK_THEME=MENT2K-apps
+FONTCONFIG_FILE=/var/lib/ment2k/themes/fonts/fonts.conf
+QT_QPA_PLATFORMTHEME=kde

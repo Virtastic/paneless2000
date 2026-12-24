@@ -1,0 +1,30 @@
+#!/usr/bin/python3
+"""test only: enough of systemctl for the Scheduled Tasks folder. State in /tmp/t/systemctl.json, log /tmp/t/systemctl.log"""
+import json, os, re, signal, subprocess, sys, time
+S, L = '/tmp/t/systemctl.json', '/tmp/t/systemctl.log'
+a = sys.argv[1:]; user = '--user' in a; a = [x for x in a if x != '--user']
+open(L, 'a').write(('user ' if user else '') + ' '.join(a) + '\n')
+st = json.load(open(S)) if os.path.exists(S) else {}
+now = int(time.time()) * 10**6; H = 3600 * 10**6
+SYS = {'apt-daily.timer': ('Daily apt download activities', 'OnCalendar=*-*-* 06,18:00:00', now + 5 * H, now - 7 * H),
+       'fstrim.timer': ('Discard unused filesystem blocks once a week', 'OnCalendar=Mon *-*-* 00:00:00', now + 90 * H, now - 78 * H),
+       'systemd-tmpfiles-clean.timer': ('Daily Cleanup of Temporary Directories', 'OnUnitActiveUSec=1d', now + 9 * H, now - 15 * H)}
+c = a[0]
+if c == 'list-timers':
+    print(json.dumps([] if user else [{'unit': u, 'activates': u[:-6] + '.service', 'next': v[2], 'last': v[3]} for u, v in SYS.items()]))
+elif c == 'show':
+    for u in [x for x in a[1:] if x.endswith(('.timer', '.service'))]:
+        r = {'Id': u}
+        if u in SYS:
+            k = 'TimersCalendar' if 'OnCal' in SYS[u][1] else 'TimersMonotonic'
+            r.update(Description=SYS[u][0], FragmentPath='/usr/lib/systemd/system/' + u); r[k] = '{ %s ; next_elapse=x }' % SYS[u][1]
+        pid = st.get(u); r['ActiveState'] = 'active' if pid and os.path.exists('/proc/%d' % pid) and open('/proc/%d/stat' % pid).read().split()[2] != 'Z' else 'inactive'
+        print('\n'.join('%s=%s' % kv for kv in r.items()) + '\n')
+elif c in ('start', 'stop'):
+    u = a[-1]
+    if c == 'start':
+        p = subprocess.Popen(['/usr/bin/python3', '-I', '/usr/lib/ment2k/schedtasks.py', 'exec', u[:-8]], start_new_session=True)
+        st[u] = p.pid; json.dump(st, open(S, 'w'))
+    elif st.get(u):
+        try: os.killpg(st[u], signal.SIGTERM)
+        except OSError: pass

@@ -1,0 +1,5 @@
+#!/bin/bash
+# run shell command in QA3 guest (user xubuntu, DISPLAY :0) via 9p agent
+S=/var/tmp/ment2k-office/share; n=c$(date +%s%N); T=${T:-120}
+printf 'export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority\nwhile IFS= read -r -d "" kv; do case "$kv" in GTK*|QT_*|XCURSOR*|_JAVA*|MENT2K*|DBUS_SESSION*|XDG_*) export "$kv";; esac; done < /proc/$(pgrep -u xubuntu -x xfce4-session)/environ\n%s\n' "$*" > $S/cmd/.$n; mv $S/cmd/.$n $S/cmd/$n.sh
+for ((i=0;i<T*5;i++)); do [ -e $S/out/$n.out ] && { cat $S/out/$n.out; rm -f $S/out/$n.out; exit 0; }; sleep 0.2; done; echo "[timeout]"

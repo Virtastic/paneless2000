@@ -1,0 +1,4 @@
+# MENT2K: Pixelbook (EVE) only. Runs after 90-alsa-restore.rules has restored saved mixer
+# state for a new sound card and clamps the max98927 speaker amp to safe gains, then
+# restarts the watcher (if it is already running) so it also monitors the new card.
+ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTR{[dmi/id]product_name}=="Eve|EVE|eve", RUN+="/usr/local/sbin/pixelbook-amp-guard", RUN+="/usr/bin/systemctl --no-block try-restart pixelbook-amp-guard.service"

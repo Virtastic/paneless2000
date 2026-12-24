@@ -1,0 +1,11 @@
+#!/bin/sh
+# A damaged .pdf leaves the viewer without a document: its title is then this Name.
+# ment2k-watch: /usr/share/applications/atril.desktop
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone
+F=/usr/share/applications/atril.desktop
+[ -f "$F" ] || exit 0
+grep -qx 'Name=Atril Document Viewer' "$F" || exit 0
+[ "$1" = apply ] || { echo "the document viewer shows its Linux name"; exit 10; }
+sed -i 's/^Name=Atril Document Viewer$/Name=Document Viewer/' "$F"
+echo "document viewer: name set again"
+exit 10

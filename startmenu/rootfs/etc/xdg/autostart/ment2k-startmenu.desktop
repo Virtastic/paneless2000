@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Start menu
+Comment=Windows 2000 classic Windows 2000 Start menu (resident)
+Exec=ment2k-startmenu
+OnlyShowIn=XFCE;
+NoDisplay=true
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

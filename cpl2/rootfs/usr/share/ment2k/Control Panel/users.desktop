@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Users and Passwords
+Comment=Manages users and passwords for this computer.
+Icon=system-users
+Exec=ment2k-cpl2 users
+Terminal=false
+StartupNotify=true

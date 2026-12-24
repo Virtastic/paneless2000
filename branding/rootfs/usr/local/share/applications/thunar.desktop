@@ -1,0 +1,24 @@
+# MENT2K branding override of /usr/share/applications/thunar.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Name=Windows Explorer
+Comment=Displays the files and folders on your computer
+Exec=thunar %U
+Icon=system-file-manager
+Terminal=false
+StartupNotify=true
+Type=Application
+Categories=System;Core;GTK;FileTools;FileManager;
+MimeType=inode/directory;
+Actions=open-home;open-computer;open-trash;
+
+[Desktop Action open-home]
+Name=My Documents
+Exec=ment2k-explore mydocs
+
+[Desktop Action open-computer]
+Name=My Computer
+Exec=thunar computer:///
+
+[Desktop Action open-trash]
+Name=Recycle Bin
+Exec=thunar trash:///

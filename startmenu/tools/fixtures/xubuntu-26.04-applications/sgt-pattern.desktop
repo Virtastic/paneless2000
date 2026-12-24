@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pattern
+Comment=Pattern puzzle
+Exec=sgt-pattern
+Icon=sgt-pattern
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

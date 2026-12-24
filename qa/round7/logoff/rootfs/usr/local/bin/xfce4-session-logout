@@ -1,0 +1,13 @@
+#!/bin/bash
+# In front of /usr/bin/xfce4-session-logout, whose way out asks no program that is not a session client (Notepad was simply gone).
+# ment2k-shutdown calls the real one by its full path. --fast and everything else go straight there.
+REAL=/usr/bin/xfce4-session-logout
+if [ $# -le 1 ] && command -v ment2k-shutdown >/dev/null; then
+  case ${1:-} in
+    "") exec ment2k-shutdown ;;
+    -l|--logout) exec ment2k-shutdown --logout ;;
+    -h|--halt) exec ment2k-shutdown --halt ;;
+    -r|--reboot) exec ment2k-shutdown --reboot ;;
+  esac
+fi
+exec "$REAL" "$@"

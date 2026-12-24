@@ -1,0 +1,15 @@
+# GTK 2 has no window scaling: at scale 2 the launcher adds this file so HexChat gets double-size text, icons and controls
+gtk-icon-sizes = "gtk-menu=32,32:gtk-button=32,32:gtk-small-toolbar=32,32:gtk-large-toolbar=48,48:gtk-dnd=64,64:gtk-dialog=64,64"
+style "ment2k-2x" {
+  font_name = "Tahoma 16"
+  GtkScrollbar::slider-width = 32
+  GtkScrollbar::stepper-size = 32
+  GtkRange::slider-width = 32
+  GtkRange::stepper-size = 32
+  GtkCheckButton::indicator-size = 26
+  GtkCheckMenuItem::indicator-size = 26
+  GtkButton::child-displacement-x = 2
+  GtkButton::child-displacement-y = 2
+  GtkComboBox::arrow-size = 26
+}
+class "GtkWidget" style : highest "ment2k-2x"

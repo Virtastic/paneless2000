@@ -1,0 +1,9 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Add Network Place Wizard' font=MS Shell Dlg 8
+  STATIC             id=1000  100,   7  187x24   style=50020000 ex=00000000 'Welcome to the Add Network Place Wizard'
+  STATIC             id=65535 100,  37  187x32   style=50020000 ex=00000000 'This wizard helps you add a link to a Network Place where you can store your documents. A Network Place can be a shared folder, a Web folder on the Internet, or an FTP site.'
+  STATIC             id=1002  100,  76  194x8    style=50020000 ex=00000000 'Type the &location of the Network Place:'
+  EDIT               id=4199  100,  86  133x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1011  237,  86   50x14   style=50010000 ex=00000000 'B&rowse...'
+  STATIC             id=65535 100, 126  187x8    style=50020000 ex=00000000 'To continue, click Next.'
+  STATIC             id=65535   0,   0   88x157  style=5000000e ex=00000000 ''
+  SysLink            id=1056  100, 104  187x8    style=50010000 ex=00000000 'Here are <A>some examples</A>.'

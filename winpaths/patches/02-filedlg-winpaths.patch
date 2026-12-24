@@ -1,0 +1,51 @@
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
+@@ -576,7 +576,8 @@
+         for p in self.mru_all:
+             if f.match(os.path.basename(p), '') and p not in out:
+                 out.append(p)
+-        self.name.mru = out[:10]
++        # Win2K's File name history holds full Windows paths (C:\Documents and Settings\...)
++        self.name.mru = [ns.win_path(Gio.File.new_for_path(p).get_uri(), full=True) for p in out[:10]]
+ 
+     def _update_ok(self):
+         pass
+@@ -585,8 +586,9 @@
+     def _resolve(self, name):
+         """typed name -> (uri, path or None)"""
+         t = name.strip()
+-        if re.match(r'^[A-Za-z]:\\', t) or t.startswith('/') or t.startswith('~') or t.startswith('\\\\') or \
+-                re.match(r'^[a-z][a-z0-9+.-]*://', t):
++        if re.match(r'^[A-Za-z]:(\\|$)', t) or t.startswith('/') or t.startswith('~') or t.startswith('\\\\') or \
++                '%' in t or re.match(r'^[a-z][a-z0-9+.-]*://', t) or \
++                ('\\' in t and t.split('\\', 1)[0].lower() in ('my documents', 'desktop', 'my pictures')):
+             u = ns.parse_address(t)
+             if u:
+                 return u, ns.path_of(u) if u.startswith('file:') else None
+@@ -600,7 +602,7 @@
+             base = ns.DESKDIR
+         if base is None:
+             return None, None
+-        p = os.path.normpath(os.path.join(base, t))
++        p = os.path.normpath(os.path.join(base, t.replace('\\', '/')))   # "sub\file.txt": \ is a separator
+         return Gio.File.new_for_path(p).get_uri(), p
+ 
+     def on_ok(self):
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py
+@@ -713,11 +713,11 @@
+     if not name:
+         return None
+     import shellns as ns
+-    if not name.startswith('/') and not re.match(r'^[A-Za-z]:\\', name):
+-        name = os.path.join(ns.DOCS, name)
+-    elif re.match(r'^[A-Za-z]:\\', name):
+-        u = ns.parse_address(name)
++    if re.match(r'^[A-Za-z]:\\', name) or '%' in name or name.startswith('~'):
++        u = ns.parse_address(name)       # C:\..., %USERPROFILE%\... -> the real path
+         name = ns.path_of(u) if u else None
++    elif not name.startswith('/'):
++        name = os.path.join(ns.DOCS, name.replace('\\', '/'))
+     return name
+ 
+ 

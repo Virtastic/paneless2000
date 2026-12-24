@@ -1,0 +1,121 @@
+--- a/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
++++ b/theme-fixes/rootfs/usr/local/lib/ment2k/theme-fixes/ment2k-msgbox-module.c
+@@ -72,6 +72,19 @@
+ extern gint gtk_window_get_window_type(gpointer window);
+ extern gboolean gtk_window_get_resizable(gpointer window);
+ extern const gchar *g_get_prgname(void);
++extern GType gtk_dialog_get_type(void);
++extern gpointer gtk_widget_get_style_context(gpointer w);
++extern void gtk_style_context_add_class(gpointer context, const gchar *name);
++extern gpointer gtk_css_provider_new(void);
++extern gboolean gtk_css_provider_load_from_data(gpointer provider, const gchar *data, long length, gpointer error);
++extern gpointer gdk_screen_get_default(void);
++extern void gtk_style_context_add_provider_for_screen(gpointer screen, gpointer provider, guint priority);
++extern GType gtk_image_get_type(void);
++extern GType gtk_container_get_type(void);
++extern const gchar *gtk_label_get_label(gpointer label);
++extern void gtk_label_set_markup(gpointer label, const gchar *markup);
++extern const gchar *gtk_window_get_title(gpointer window);
++extern void gtk_window_set_title(gpointer window, const gchar *title);
+ 
+ enum { ALIGN_FILL, ALIGN_START, ALIGN_END, ALIGN_CENTER };
+ #define BUTTONBOX_CENTER 5
+@@ -177,6 +190,12 @@
+ 
+ static void msgbox_show(gpointer dlg)
+ {
++    const gchar *title = gtk_window_get_title(dlg);
++    const gchar *prg = g_get_prgname();
++    if (prg && !strcmp(prg, "xfce4-power-manager"))      /* opens by itself: a letter typed elsewhere must not answer it (keys/) */
++        gtk_style_context_add_class(gtk_widget_get_style_context(dlg), "ment2k-no-letter-keys");
++    if (!title || !*title)                       /* e.g. xfce4-power-manager's questions: never an empty title bar */
++        gtk_window_set_title(dlg, "Windows");
+     win2k_layout(dlg);
+     g_signal_chain_from_overridden_handler(dlg);
+ }
+@@ -211,6 +230,72 @@
+     gtk_window_set_focus_visible(dlg, 1);
+ }
+ 
++/* system-config-printer, nm-applet and the VPN password window put their windows together by hand (GtkDialog + big picture + bold heading that repeats the
++ * title): the same MessageBox layout for those */
++static void plain_children(gpointer w)
++{
++    GList *kids = gtk_container_get_children(w), *l;
++    for (l = kids; l; l = l->next) {
++        if (g_type_check_instance_is_a(l->data, gtk_image_get_type())) {
++            gchar *stock = NULL;
++            g_object_get(l->data, "stock", &stock, NULL);
++            if (stock && !strncmp(stock, "gtk-dialog-", 11))     /* the pixel size counts for icon names only */
++                gtk_image_set_from_icon_name(l->data, stock + 4, ICON_SIZE_DIALOG);
++            free(stock);
++            gtk_image_set_pixel_size(l->data, 32);
++            gtk_widget_set_valign(l->data, ALIGN_START);
++        } else if (g_type_check_instance_is_a(l->data, gtk_label_get_type())) {
++            const gchar *t = gtk_label_get_label(l->data), *rest = t ? strstr(t, "</span>\n\n") : NULL;
++            if (rest && !strncmp(t, "<span", 5)) {
++                char *copy = strdup(rest + 9);
++                gtk_label_set_markup(l->data, copy);
++                free(copy);
++            }
++        } else if (g_type_check_instance_is_a(l->data, gtk_container_get_type()) &&
++                   !g_type_check_instance_is_a(l->data, gtk_button_get_type()))
++            plain_children(l->data);
++    }
++    g_list_free(kids);
++}
++
++static void handmade_show(gpointer dlg)
++{
++    gpointer area;
++    GList *kids, *l;
++    gint i;
++    static gpointer css;
++
++    if (!css) {                                  /* no pink fields: an empty network key is not an error yet */
++        css = gtk_css_provider_new();
++        gtk_css_provider_load_from_data(css, "entry.error { background-color: @theme_base_color; color: @theme_text_color; }", -1, NULL);
++        gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), css, 700);
++    }
++    if (!g_type_check_instance_is_a(dlg, gtk_message_dialog_get_type()) && !gtk_window_get_resizable(dlg) &&
++        !g_object_get_data(dlg, "ment2k-msgbox")) {
++        g_object_set_data(dlg, "ment2k-msgbox", (gpointer)1);
++        gtk_style_context_add_class(gtk_widget_get_style_context(dlg), "ment2k-no-letter-keys");
++        plain_children(gtk_dialog_get_content_area(dlg));
++        if ((area = gtk_dialog_get_action_area(dlg))) {
++            gtk_button_box_set_layout(area, BUTTONBOX_CENTER);
++            gtk_box_set_spacing(area, 6);
++            gtk_widget_set_halign(area, ALIGN_CENTER);
++            kids = gtk_container_get_children(area);
++            for (l = kids, i = (gint)g_list_length(kids) - 1; l; l = l->next, i--)
++                gtk_box_reorder_child(area, l->data, i);
++            g_list_free(kids);
++        }
++    }
++    g_signal_chain_from_overridden_handler(dlg);
++}
++
++static void handmade_realize(gpointer dlg)
++{
++    gpointer win;
++    g_signal_chain_from_overridden_handler(dlg);
++    if (!gtk_window_get_resizable(dlg) && (win = gtk_widget_get_window(dlg)))
++        gdk_window_set_functions(win, (1 << 2) | (1 << 5));
++}
++
+ void gtk_module_init(gint *argc, gchar ***argv)
+ {
+     const char *e = getenv("MENT2K_GTK_MSGBOX");
+@@ -223,6 +308,12 @@
+     g_signal_override_class_handler("realize", gtk_message_dialog_get_type(), (GCallback)msgbox_realize);
+     {
+         const char *prg = g_get_prgname(), *all = getenv("MENT2K_DIALOG_CLOSE_ONLY");
++        if (prg && (!strncmp(prg, "scp-dbus-service", 16) || !strncmp(prg, "system-config-printer", 21) ||
++                    !strcmp(prg, "nm-applet") || !strcmp(prg, "nm-pptp-auth-dialog"))) {
++            g_type_class_ref(gtk_dialog_get_type());
++            g_signal_override_class_handler("show", gtk_dialog_get_type(), (GCallback)handmade_show);
++            g_signal_override_class_handler("realize", gtk_dialog_get_type(), (GCallback)handmade_realize);
++        }
+         if ((prg && !strcmp(prg, "yad")) || (all && !strcmp(all, "1"))) {
+             g_type_class_ref(gtk_window_get_type());
+             g_signal_override_class_handler("realize", gtk_window_get_type(), (GCallback)dialog_window_realize);

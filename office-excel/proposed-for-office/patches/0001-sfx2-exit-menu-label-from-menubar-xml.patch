@@ -1,0 +1,13 @@
+--- a/sfx2/source/appl/appserv.cxx
++++ b/sfx2/source/appl/appserv.cxx
+@@ -1360,8 +1360,8 @@
+                 {
+                     if (pImpl->nDocModalMode || pImpl->bClosingDocs)
+                         rSet.DisableItem(nWhich);
+-                    else
+-                        rSet.Put(SfxStringItem(nWhich, SfxResId(STR_QUITAPP)));
++                    // MENT2K: keep the menu's own label ("Exit" in Office 2000 menus) instead
++                    // of forcing "Exit %PRODUCTNAME"; the command label stays the fallback.
+                     break;
+                 }
+ 

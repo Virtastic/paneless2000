@@ -1,0 +1,39 @@
+Description: never leave the keyboard without a window
+ Closing a window while only the On-Screen Keyboard was left gave the focus to nobody, and every shortcut
+ (Win+R, the Windows key) went dead. Skip windows that take no input and are not in the taskbar, and move the focus
+ off a closing window before asking a window that decides itself.
+Author: MENT2K
+
+--- a/src/core/stack.c
++++ b/src/core/stack.c
+@@ -1406,6 +1406,10 @@
+           (window->unmaps_pending == 0) &&
+           !window->minimized &&
+           (window->input || window->take_focus) &&
++          /* An on-screen keyboard asks for WM_TAKE_FOCUS but never takes the
++           * focus. It is always on top, so it would be chosen every time and
++           * nothing would have the keyboard. */
++          (window->input || !window->skip_taskbar) &&
+           (workspace == NULL ||
+            meta_window_located_on_workspace (window, workspace)))
+         {
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -4482,6 +4482,17 @@
+           meta_topic (META_DEBUG_FOCUS,
+                       "Sending WM_TAKE_FOCUS to %s since take_focus = true\n",
+                       window->desc);
++
++          /* This window decides itself whether it takes the focus. If the
++           * focus window is going away, don't leave the focus on it: with no
++           * focus window the X server drops every key, shortcuts included. */
++          if (!window->input &&
++              (window->display->focus_window == NULL ||
++               window->display->focus_window->unmanaging))
++            meta_display_focus_the_no_focus_window (window->display,
++                                                    window->screen,
++                                                    timestamp);
++
+           meta_window_send_icccm_message (window,
+                                           window->display->atom_WM_TAKE_FOCUS,
+                                           timestamp);

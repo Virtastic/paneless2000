@@ -1,0 +1,14 @@
+diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -1327,6 +1327,10 @@
+ 
+         self.combo = Gtk.ComboBoxText.new_with_entry()
+         self.combo.set_size_request(276, 21)
++        # Win2K: the arrow stays black with no history; an empty list then just doesn't drop
++        self.combo.set_button_sensitivity(Gtk.SensitivityType.ON)
++        self.combo.connect("notify::popup-shown", lambda c, _p: c.get_property("popup-shown") and
++                           len(c.get_model()) == 0 and GLib.idle_add(c.popdown))
+         self.entry = self.combo.get_child()
+         self.entry.set_width_chars(1)        # natural width = the 276px request
+         self.entry.set_activates_default(True)

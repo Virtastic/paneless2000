@@ -1,0 +1,10 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/w2kui.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/w2kui.py
+@@ -320,6 +320,7 @@
+         self.set_resizable(False)
+         self.set_skip_taskbar_hint(False)
+         self.get_style_context().add_class('w2k-sheet')
++        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+         self.set_default_size(width, height)
+         area = self.get_content_area()
+         area.set_spacing(0)

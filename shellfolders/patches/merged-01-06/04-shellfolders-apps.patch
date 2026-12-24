@@ -1,0 +1,63 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 10:11:11.922935210 -0500
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 10:15:45.151741198 -0500
+@@ -8,6 +8,7 @@
+   ment2k-cpl system       System Properties (General, Network Identification, Hardware,
+                           User Profiles, Advanced) with this machine's real data
+   ment2k-cpl sounds       Sounds and Multimedia Properties (Sounds, Audio, Hardware)
++  ment2k-cpl hdwwiz       Add/Remove Hardware Wizard (cpl2/); Device Manager without it
+   ment2k-cpl devmgr       Device Manager (read from /sys, lspci)
+   ment2k-cpl eventvwr     Event Viewer (systemd journal)
+   ment2k-cpl services     Services (systemd units)
+@@ -24,6 +25,11 @@
+ import gi
+ gi.require_version('Gtk', '3.0')
+ gi.require_version('Gdk', '3.0')
++if __name__ == '__main__' and ARGV[1:] == ['schedtasks']:   # an Explorer folder (shellfolders/); "--window": the window below
++    import os as _os
++    _x, _d = '/usr/local/bin/ment2k-explorer', _os.environ.get('MENT2K_SHARE', '/usr/share/ment2k')
++    if _os.access(_x, _os.X_OK) and _os.path.isfile(_d + '/Shell Folders/Scheduled Tasks/.ment2k-folder.json'):
++        _os.execv(_x, [_x, 'shell:tasks'])
+ from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango  # noqa: E402
+ try:
+     import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
+@@ -543,7 +549,7 @@
+         rows = [
+             ('Hardware Wizard', 'ment2k-hdwwiz',
+              'The Hardware wizard helps you install hardware.',
+-             [button('_Hardware Wizard...', lambda: spawn(['ment2k-cpl', 'devmgr']))]),
++             [button('_Hardware Wizard...', lambda: spawn(['ment2k-cpl', 'hdwwiz']))]),
+             ('Device Manager', 'ment2k-devmgr',
+              'The Device Manager lists all the hardware devices installed on your computer. Use the '
+              'Device Manager to change the properties of any device.',
+@@ -2060,6 +2066,10 @@
+         SystemProperties(int(args[0]) if args and args[0].isdigit() else 0)
+     elif what == 'sounds':
+         SoundsProperties()
++    elif what == 'hdwwiz' and os.path.exists('/usr/lib/ment2k/cpl2/hdwwiz.py'):
++        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'hdwwiz'])
++    elif what == 'hdwwiz':
++        os.execvp(ARGV[0], [ARGV[0], 'devmgr'])
+     elif what in DELEGATE and delegate(what):
+         return
+     elif what == 'devmgr':
+--- "a/apps/rootfs/usr/share/ment2k/Control Panel/hdwwiz.desktop"	2026-12-22 00:39:22.258283739 -0500
++++ "b/apps/rootfs/usr/share/ment2k/Control Panel/hdwwiz.desktop"	2026-12-22 10:15:45.152647776 -0500
+@@ -4,6 +4,6 @@
+ Name=Add/Remove Hardware
+ Comment=Installs, removes, and troubleshoots hardware.
+ Icon=ment2k-hdwwiz
+-Exec=ment2k-cpl devmgr
++Exec=ment2k-cpl hdwwiz
+ Terminal=false
+ StartupNotify=true
+--- "a/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json"	2026-12-22 01:53:39.297978236 -0500
++++ "b/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json"	2026-12-22 10:15:45.152878008 -0500
+@@ -38,7 +38,7 @@
+       "name": "Add/Remove Hardware",
+       "description": "Installs, removes, and troubleshoots hardware.",
+       "icon": "ment2k-hdwwiz",
+-      "exec": "ment2k-cpl devmgr"
++      "exec": "ment2k-cpl hdwwiz"
+     },
+     {
+       "file": "appwiz.desktop",

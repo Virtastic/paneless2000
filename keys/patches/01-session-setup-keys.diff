@@ -1,0 +1,34 @@
+--- a/rootfs/usr/local/bin/ment2k-session-setup
++++ b/rootfs/usr/local/bin/ment2k-session-setup
+@@ -40,7 +40,6 @@
+ ks "<Primary><Alt>Delete"   ment2k-security
+ ks "<Primary><Alt>KP_Delete" ment2k-security
+ ks "<Primary><Shift>Escape" ment2k-taskmgr
+-ks "<Super>l"               ment2k-lock
+ xfconf-query -c xfce4-session -p /general/LockCommand --create -t string -s ment2k-lock
+ xfconf-query -c xfce4-screensaver -p /lock/enabled --create -t bool -s false
+ # Explorer-style Thunar: Address entry, Folders tree, 32px "Large Icons", 16px details
+@@ -167,5 +166,8 @@
+ 
+ ment2k-screensaver-apply --saver none --wait 15 --password off --if-unset || true
+ 
++# --- Windows 2000 keyboard shortcuts, mouse and key-repeat timing (keys/), after everything that binds keys ---
++[ -x /usr/local/lib/ment2k/keys/keys-setup ] && /usr/local/lib/ment2k/keys/keys-setup
++
+ touch "$MARK"
+ echo "done"
+--- a/everyday/rootfs/usr/local/bin/ment2k-everyday-setup
++++ b/everyday/rootfs/usr/local/bin/ment2k-everyday-setup
+@@ -7,10 +7,8 @@
+ # The Start menu (tap of Search, Ctrl+Esc) and Search+R are set by the startmenu/ setup.
+ ks "<Super>e"  "ment2k-explorer -e mycomputer"  # Win2K: Explorer on My Computer with the Folders tree
+ ks "<Super>f"  "ment2k-search"                 # Search for Files or Folders (shell2/)
+-ks "<Super>m"  "wmctrl -k on"                  # Minimize all windows
+-ks "<Super>F1" "ment2k-help"                   # Windows Help (Search+Shift+Back on eve: F1 is keyd's)
+-# Show Desktop (Win+D) is marco's own toggle
+-gsettings set org.mate.Marco.global-keybindings show-desktop '<Mod4>d' 2>/dev/null || true
++ks "<Super>F1" "ment2k-help"                   # Windows Help (Search+Alt+Back on eve)
++# Win+D/M/Tab/Break/U: keys/ (marco never sees Super chords while the Super key opens the Start menu)
+ 
+ # --- Alt+Tab: Win2K CoolSwitch geometry (32x32 icons, 7 columns) ---
+ gsettings set org.mate.Marco.general icon-size 32 2>/dev/null || true

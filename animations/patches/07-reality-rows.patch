@@ -1,0 +1,17 @@
+--- a/cplreal/REALITY.md
++++ b/cplreal/REALITY.md
+@@ -96,11 +96,12 @@
+ | | Item: all other colours, sizes, fonts | none | seen | FAKE | grey |
+ | | Save As, Delete | only a message | seen | FAKE | grey |
+ | Web | Show Web content | only a message | seen | FAKE | grey |
+-| Effects | Transition effects | GTK animations | VM: new programs see it | real | real |
++| Effects | Transition effects | menus, tooltips, lists, chosen item, flying captions (animations/) | VM: filmed on and off | GTK animations only | real |
+ | | Smooth edges of screen fonts | font smoothing | VM + logon | reset at every logon | real |
+ | | Use large icons | desktop icon size | VM | real | real |
+ | | Show window contents while dragging | window manager | VM: setting changed, dragging not watched | real | real |
+-| | fade or scroll, all colors, Change/Default Icon | none | seen | FAKE / grey | grey |
++| | fade or scroll | menus and tooltips (animations/), also in running programs | VM: both filmed | grey | real |
++| | all colors, Change/Default Icon | none | seen | FAKE / grey | grey |
+ | | Hide keyboard navigation indicators | GTK ignores the setting | VM | FAKE | grey (on) |
+ | Settings | Screen area | X server, stored for the next logon | VM + logon; goes back after 15 s without an answer (code) | lost at log off | real |
+ | | Colors | always 32 bit | seen | shows | shows |

@@ -1,0 +1,78 @@
+--- a/linuxapps/rootfs/usr/share/ment2k/linuxapps/overlays/ristretto/main_window_ui.xml
++++ b/linuxapps/rootfs/usr/share/ment2k/linuxapps/overlays/ristretto/main_window_ui.xml
+@@ -17,10 +17,6 @@
+    <menuitem action="copy-image" />
+    <menuitem action="show-containing-folder" />
+    <separator />
+-   <menu action="open-with-menu">
+-    <placeholder name="open-with-apps" />
+-   </menu>
+-   <separator />
+    <menu action="sorting-menu">
+     <menuitem action="sort-filename" />
+     <menuitem action="sort-filetype" />
+@@ -28,8 +24,6 @@
+    </menu>
+    <menuitem action="delete" />
+    <separator />
+-   <menuitem action="clear-private-data" />
+-   <separator />
+    <menuitem action="preferences" />
+   </menu>
+   <menu action="view-menu">
+@@ -89,7 +83,6 @@
+    </menu>
+   </menu>
+   <menu action="help-menu">
+-   <menuitem action="contents" />
+    <menuitem action="about" />
+   </menu>
+  </menubar>
+@@ -118,10 +111,6 @@
+   <menuitem action="copy-image" />
+   <menuitem action="show-containing-folder" />
+   <separator />
+-  <menu action="open-with-menu">
+-   <placeholder name="open-with-apps" />
+-  </menu>
+-  <separator />
+   <menuitem action="zoom-in" />
+   <menuitem action="zoom-out" />
+   <menuitem action="zoom-100" />
+@@ -134,7 +123,6 @@
+   <separator />
+   <toolitem action="copy-image" />
+   <toolitem action="delete" />
+-  <toolitem action="edit" />
+   <separator />
+   <toolitem action="zoom-in" />
+   <toolitem action="zoom-out" />
+--- a/linuxapps/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/ristretto.xml
++++ b/linuxapps/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/ristretto.xml
+@@ -15,4 +15,7 @@
+   <property name="image" type="empty">
+     <property name="wrap" type="bool" value="true"/>
+   </property>
++  <property name="desktop" type="empty">
++    <property name="type" type="string" value="xfce"/>
++  </property>
+ </channel>
+--- a/linuxapps/tools/mk-ui.py
++++ b/linuxapps/tools/mk-ui.py
+@@ -135,9 +135,15 @@
+     kids = list(v)                                     # the separator that stood before the moved menus
+     for x, y in zip(kids, kids[1:]):
+         if x.tag == y.tag == 'separator': v.remove(x)
++    for m in r.iter():                                  # no stock "Open with" list, Xfce help pages or history cleaner in Imaging
++        kids = list(m)
++        for i, c in enumerate(kids):
++            if c.get('action') in ('open-with-menu', 'clear-private-data', 'contents'):
++                m.remove(c)
++                if i + 1 < len(kids) and kids[i + 1].tag == 'separator': m.remove(kids[i + 1])
+     tb = r.find("toolbar[@name='main-toolbar']")
+     for c in list(tb): tb.remove(c)
+-    for n in ('open save-copy print | copy-image delete edit | zoom-in zoom-out zoom-100 zoom-fit | back +placeholder-slideshow forward '
++    for n in ('open save-copy print | copy-image delete | zoom-in zoom-out zoom-100 zoom-fit | back +placeholder-slideshow forward '
+               '| rotate-ccw rotate-cw =separator-1 =separator-2 +placeholder-fullscreen').split():
+         if n == '|': ET.SubElement(tb, 'separator')
+         elif n[0] == '=': ET.SubElement(tb, 'separator', name=n[1:])       # the program looks these two up by name (stretching gaps)

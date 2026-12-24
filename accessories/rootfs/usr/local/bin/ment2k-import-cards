@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""ment2k-import-cards - import card art from another cards.dll (for example Windows XP's or a modified one).
+
+Usage: ment2k-import-cards /path/to/cards.dll [--system]
+
+Extracts the RT_BITMAP resources (1-52 faces, 54-65 backs, 53/67/68 ghost, X and O) and
+writes them as PNG to ~/.local/share/ment2k/cards/<id>.png (or with --system,
+/usr/share/ment2k/cards/, needs root). Solitaire and FreeCell use them
+automatically on the next start, instead of the Windows 2000 deck that this personal
+build installs in /usr/share/ment2k/cards. Nothing is downloaded: the user supplies the DLL.
+"""
+import os
+import struct
+import sys
+
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, GLib  # noqa: E402
+
+RT_BITMAP = 2
+
+
+def die(msg):
+    sys.stderr.write("ment2k-import-cards: %s\n" % msg)
+    sys.exit(1)
+
+
+def sections(data):
+    if data[:2] != b"MZ":
+        die("not a Windows DLL (no MZ header)")
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe:pe + 4] != b"PE\0\0":
+        die("not a PE file (16-bit cards.dll from Windows 3.x/9x is not supported)")
+    nsec, = struct.unpack_from("<H", data, pe + 6)
+    optsz, = struct.unpack_from("<H", data, pe + 20)
+    magic, = struct.unpack_from("<H", data, pe + 24)
+    ddir = pe + 24 + (96 if magic == 0x10B else 112)
+    rsrc_rva, rsrc_size = struct.unpack_from("<II", data, ddir + 2 * 8)
+    secs = []
+    off = pe + 24 + optsz
+    for i in range(nsec):
+        name, vsize, va, rawsize, rawptr = struct.unpack_from("<8sIIII", data, off + i * 40)
+        secs.append((va, max(vsize, rawsize), rawptr))
+    return rsrc_rva, secs
+
+
+def rva2off(rva, secs):
+    for va, size, raw in secs:
+        if va <= rva < va + size:
+            return rva - va + raw
+    die("bad RVA %x" % rva)
+
+
+def entries(data, base, off):
+    named, ids = struct.unpack_from("<HH", data, off + 12)
+    for i in range(named + ids):
+        name, target = struct.unpack_from("<II", data, off + 16 + i * 8)
+        yield name, target
+
+
+def bitmaps(data):
+    rsrc_rva, secs = sections(data)
+    if not rsrc_rva:
+        die("the DLL has no resources")
+    base = rva2off(rsrc_rva, secs)
+    for tname, ttarget in entries(data, base, base):
+        if tname != RT_BITMAP or not ttarget & 0x80000000:
+            continue
+        for rid, rtarget in entries(data, base, base + (ttarget & 0x7FFFFFFF)):
+            if rid & 0x80000000:
+                continue
+            lt = rtarget
+            while lt & 0x80000000:          # language level
+                lt = next(entries(data, base, base + (lt & 0x7FFFFFFF)))[1]
+            drva, dsize = struct.unpack_from("<II", data, base + lt)
+            o = rva2off(drva, secs)
+            yield rid, data[o:o + dsize]
+
+
+def to_bmp(dib):
+    hsize, = struct.unpack_from("<I", dib, 0)
+    bpp, = struct.unpack_from("<H", dib, 14 if hsize >= 40 else 10)     # BITMAPCOREHEADER: 16-bit fields
+    clr_used = struct.unpack_from("<I", dib, 32)[0] if hsize >= 40 else 0
+    ncol = clr_used or (1 << bpp if bpp <= 8 else 0)
+    pal = ncol * (4 if hsize >= 40 else 3)
+    return b"BM" + struct.pack("<IHHI", 14 + len(dib), 0, 0, 14 + hsize + pal) + dib
+
+
+def black_outline(pb):
+    """The red number cards are two-colour bitmaps, outline included; Windows draws the outline black."""
+    w, h, n, st = pb.get_width(), pb.get_height(), pb.get_n_channels(), pb.get_rowstride()
+    d = bytearray(pb.get_pixels())
+    for y in range(h):
+        for x in range(w):
+            corner = x in (1, w - 2) and y in (1, h - 2)
+            o = y * st + x * n
+            if (x in (0, w - 1) or y in (0, h - 1) or corner) and d[o:o + 3] == b"\xff\0\0":
+                d[o:o + 3] = b"\0\0\0"
+    return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(d)), pb.get_colorspace(), pb.get_has_alpha(), 8, w, h, st)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not args or "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__)
+        sys.exit(0 if args else 2)
+    with open(args[0], "rb") as f:
+        data = f.read()
+    if "--system" in sys.argv:
+        out = "/usr/share/ment2k/cards"
+    else:
+        out = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "ment2k", "cards")
+    os.makedirs(out, exist_ok=True)
+    n = 0
+    for rid, dib in bitmaps(data):
+        loader = GdkPixbuf.PixbufLoader.new_with_type("bmp")
+        loader.write(to_bmp(dib))
+        loader.close()
+        pb = loader.get_pixbuf()
+        if 14 <= rid <= 23 or 27 <= rid <= 36:
+            pb = black_outline(pb)
+        pb.savev(os.path.join(out, "%d.png" % rid), "png", [], [])
+        n += 1
+    if n < 52:
+        die("only %d bitmaps found: is this really cards.dll?" % n)
+    print("Imported %d card images into %s" % (n, out))
+
+
+if __name__ == "__main__":
+    main()

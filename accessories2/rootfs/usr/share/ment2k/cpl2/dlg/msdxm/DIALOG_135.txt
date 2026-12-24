@@ -1,0 +1,13 @@
+DIALOG 0,0 300x132 style=40000050 title='' font=MS Shell Dlg 8
+  BUTTON             id=261          12,  20  104x20   style=50002009 ex=00000000 'Use the &same player for each media file played'
+  BUTTON             id=260          12,  72   96x20   style=50002009 ex=00000000 'Open a &new player for each media file played'
+  STATIC             id=4294967295   48,  44   20x20   style=50000003 ex=00000000 '#210'
+  STATIC             id=4294967295   48,  96   20x20   style=50000003 ex=00000000 '#209'
+  BUTTON             id=414           4,   4  116x124  style=50000007 ex=00000000 'Open options'
+  STATIC             id=4294967295  136,  20   21x8    style=50020200 ex=00000000 '&View:'
+  COMBOBOX           id=232         136,  32  100x41   style=50210003 ex=00000000 ''
+  BUTTON             id=256         136,  61  136x10   style=50010003 ex=00000000 'Always on &top'
+  BUTTON             id=288         136,  82  136x10   style=50010003 ex=00000000 'Auto&zoom player'
+  BUTTON             id=284         136, 103  136x10   style=50010003 ex=00000000 'Show controls in &full screen'
+  BUTTON             id=323         136, 124  136x20   style=50012003 ex=00000000 'Allow Internet sites to &uniquely identify your player'
+  BUTTON             id=415         128,   4  146x145  style=50000007 ex=00000000 'Other'

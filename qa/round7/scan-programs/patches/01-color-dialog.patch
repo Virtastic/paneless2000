@@ -1,0 +1,83 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+@@ -7,6 +7,7 @@
+ import re
+ import shlex
+ import subprocess
++import sys
+ 
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, xset, xbool, xint, xfq, xfq_list,
+                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
+@@ -315,14 +316,31 @@
+         return False
+ 
+     def pick(self, *_):
+-        d = Gtk.ColorChooserDialog(title='Color', transient_for=self.get_toplevel())
+-        rgba = Gdk.RGBA(); rgba.red, rgba.green, rgba.blue, rgba.alpha = [v / 255.0 for v in self.color] + [1.0]
+-        d.set_rgba(rgba)
+-        if d.run() == Gtk.ResponseType.OK:
+-            c = d.get_rgba()
+-            self.set_color((int(c.red * 255), int(c.green * 255), int(c.blue * 255)))
++        c = choose_color(self.get_toplevel(), self.color)
++        if c is not None:
++            self.set_color(c)
+             self.on_pick(self.color)
+-        d.destroy()
++
++
++def choose_color(parent, color):
++    """The common Color dialog (accessories2/, comdlg32 CHOOSECOLOR), else GTK's own. 0-255 tuples; None = cancelled."""
++    try:
++        if '/usr/lib/ment2k-accessories' not in sys.path:
++            sys.path.append('/usr/lib/ment2k-accessories')
++        from w2k.colordlg import ColorDialog
++        d = ColorDialog(parent, [v / 255.0 for v in color])
++    except Exception as e:
++        print('Color dialog: %s' % e, file=sys.stderr)
++        d = None
++    if d is not None:
++        c = d.run()
++        return None if c is None else tuple(int(round(v * 255)) for v in c)
++    d = Gtk.ColorChooserDialog(title='Color', transient_for=parent)
++    rgba = Gdk.RGBA(); rgba.red, rgba.green, rgba.blue, rgba.alpha = [v / 255.0 for v in color] + [1.0]
++    d.set_rgba(rgba)
++    c = d.get_rgba() if d.run() == Gtk.ResponseType.OK else None
++    d.destroy()
++    return None if c is None else (int(c.red * 255), int(c.green * 255), int(c.blue * 255))
+ 
+ 
+ ITEMS = [  # Appearance "Item" list: (string id, colour key, colour 2 key, size key, has font)
+--- a/inetcpl/rootfs/usr/lib/ment2k/inetcpl/ui.py
++++ b/inetcpl/rootfs/usr/lib/ment2k/inetcpl/ui.py
+@@ -3,6 +3,7 @@
+ A dialog is a Python list of controls in Windows dialog units; Page puts them where Windows does.
+ """
+ import os
++import sys
+ 
+ import w2kdlg
+ from cplbase import Gtk, Gdk, GLib, Pango, cairo, edge, fill, rgb, scale_factor, FACE, WINDOW, SELBG, sunken
+@@ -283,9 +284,22 @@
+         return True
+ 
+     def pick(self, *_):
+-        d = Gtk.ColorChooserDialog(title='Color', transient_for=self.get_toplevel())
+         c = Gdk.RGBA()
+         c.parse(self.color)
++        try:                        # the common Color dialog (accessories2/, comdlg32 CHOOSECOLOR), else GTK's own
++            if '/usr/lib/ment2k-accessories' not in sys.path:
++                sys.path.append('/usr/lib/ment2k-accessories')
++            from w2k.colordlg import ColorDialog
++            d = ColorDialog(self.get_toplevel(), (c.red, c.green, c.blue))
++        except Exception as e:
++            print('ment2k-inetcpl: Color dialog: %s' % e, file=sys.stderr)
++            d = None
++        if d is not None:
++            v = d.run()
++            if v is not None:
++                self.set('#%02x%02x%02x' % tuple(int(round(x * 255)) for x in v))
++            return
++        d = Gtk.ColorChooserDialog(title='Color', transient_for=self.get_toplevel())
+         d.set_property('use-alpha', False)
+         d.set_rgba(c)
+         if d.run() == Gtk.ResponseType.OK:

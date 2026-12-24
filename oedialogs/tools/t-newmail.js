@@ -1,0 +1,18 @@
+// Rules and blocked senders on mail that really arrives. "set": makes them; then deliver.py; "check": fetches and looks.
+const o = [], ok = (c, t) => o.push((c ? "pass " : "FAIL ") + t), R = ChromeUtils.importESModule("chrome://ment2k-oe/content/dialogs/rules.sys.mjs"), MF = Ci.nsMsgFolderFlags;
+const srv = R.servers("mail")[0], root = srv.rootFolder, inbox = root.getFolderWithFlags(MF.Inbox), local = MailServices.accounts.localFoldersServer.rootFolder, tm = win.document.getElementById("tabmail"), subj = f => [...f.messages].map(h => h.mime2DecodedSubject);
+if (args[0] == "set") {
+  if (!local.containsChildNamed("Bills")) local.QueryInterface(Ci.nsIMsgLocalMailFolder).createLocalSubfolder("Bills"); await closeAll(); tm.currentAbout3Pane.displayFolder(inbox.URI); await sleep(1500);
+  // Create Rule From Message, with the dialog
+  const v = tm.currentAbout3Pane.gDBView; tm.currentAbout3Pane.threadTree.selectedIndex = 0; await sleep(1200); const who = MailServices.headerParser.parseEncodedHeader(v.getMsgHdrAt(0).author)[0].email;
+  ok(OE.enabled ? OE.enabled("rules.frommessage", win) : true, "Create Rule From Message enabled"); run("rules.frommessage"); const w = await dlg(); await sleep(300); ok(w.document.querySelector(".rd").textContent.includes(who), "sender filled in: " + who);
+  const r = [...w.document.querySelectorAll(".lvr")].find(x => x.textContent == "Flag it"); r.querySelector(".lvc").dispatchEvent(new w.MouseEvent("mousedown", { bubbles: true, button: 0 })); await sleep(200); press(w, "OK"); const b = await box(); ok(/successfully added/.test(boxText(b)), "rule added"); press(b, "OK"); await sleep(400);
+  const L = R.load("mail"); ok(L.length == 1 && L[0].conds[0].v[0] == who && L[0].acts[0].k == "flag", "stored: " + JSON.stringify(L.map(x => [x.conds, x.acts]))); const mk = (name, conds, acts) => ({ name, enabled: true, and: false, conds, acts });
+  R.save("mail", [...L, mk("Bills", [{ k: "subject", v: ["invoice"], not: false, all: false }], [{ k: "move", v: local.getChildNamed("Bills").URI }]), mk("Read", [{ k: "subject", v: ["newsletter"], not: false, all: false }], [{ k: "read" }])]);
+  // Block Sender from the Message menu (No = leave the old mail), then from the menu of a name
+  R.saveBlocked([]); run("message.blocksender"); let q = await box(); ok(/added to your blocked senders list/.test(boxText(q)), "Block Sender asks about old mail"); press(q, "No"); await sleep(400); const n = subj(inbox).length;
+  run("address.block", { name: "Spammer", email: "spam@bad.example" }); q = await box(); ok(/spam@bad\.example/.test(boxText(q)), "Block Sender from the name menu"); press(q, "No"); await sleep(400); ok(R.blocked().length == 2 && subj(inbox).length == n, "two blocked, no mail removed: " + R.blocked().map(b => b.a)); return [...o, "first sender " + who];
+}
+const trash = root.getFolderWithFlags(MF.Trash) || local.getFolderWithFlags(MF.Trash); run("sendrecv"); inbox.getNewMessages(win.msgWindow, null); await sleep(7000); const S = subj(inbox), B = subj(local.getChildNamed("Bills")), T = trash ? subj(trash) : [];
+trash?.updateFolder(win.msgWindow); await sleep(2000); const T2 = trash ? subj(trash) : []; ok(S.includes("Plain hello"), "normal mail in the Inbox"); ok(B.includes("Your invoice 7") && !S.includes("Your invoice 7"), "rule moved it: " + B); const nl = [...inbox.messages].find(h => h.mime2DecodedSubject == "The newsletter"); ok(nl?.isRead, "rule marked it read");
+ok(!S.includes("Buy now") && T2.includes("Buy now"), "blocked sender goes to Deleted Items: " + T2); ok(!S.includes("From the first sender"), "second blocked sender too"); return [...o, S.slice(-5), T, T2];

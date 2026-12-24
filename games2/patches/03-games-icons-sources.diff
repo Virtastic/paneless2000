@@ -1,0 +1,26 @@
+diff --color -ruN a/games/icons/SOURCES.md b/games/icons/SOURCES.md
+--- a/games/icons/SOURCES.md	2026-12-21 23:38:13.152531294 -0500
++++ b/games/icons/SOURCES.md	2026-12-22 08:38:25.252546702 -0500
+@@ -48,13 +48,15 @@
+ | cs16 | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/10/f16b5951eed02e3c3516389031374e95268d9ce7.ico | Counter-Strike original icon (Steam game; stays) |
+ | doom | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/2280/cce0c6d1657c07bc7a65fe3d85b3cbdef98a5c46.ico | DOOM + DOOM II (2024 KEX) icon; replaced on import if DOOM.EXE is present |
+ | civ3 | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/3910/9cc953317dabd7b8e39690472872b37104b5e625.jpg | Steam community icon (32x32 JPEG, no transparency); replaced on import |
+-| starcraft | none found (not sold on Steam/GOG) | generic icon until import (StarCraft.exe) |
+-| warcraft3 | none found | generic icon until import (Warcraft III.exe) |
+-| warcraft2 | none found | generic icon until import (Warcraft II BNE.exe / war2.exe) |
+-| simcity2000 | none found (GOG only has a Galaxy avatar) | generic icon (DOS game; there is no Windows exe icon) |
+-| civ2 | none found (not sold digitally) | generic icon until import (civ2.exe) |
+-| diablo | none found (GOG only has a Galaxy avatar) | generic icon until import (Diablo.exe) |
+-| diablo2 | none found | generic icon until import (Diablo II.exe) |
++| starcraft | Lutris game icon https://lutris.net/games/icon/starcraft.png (128x128) | an exact 4x nearest-neighbour enlargement of a 32x32, 49-colour exe-style frame; 32 recovered by 1/4 sampling, 48 Lanczos, 64 pixel-doubled. Matches the period StarCraft.exe icon (grey Terran ship) but was not checked against an original exe; replaced on import |
++| warcraft3 | https://lutris.net/games/icon/warcraft-iii-reign-of-chaos.png | exact 4x of a 32x32 frame: the framed orc grunt of Warcraft III.exe (Reign of Chaos). Frozen Throne.exe has the framed Arthas icon instead; replaced on import |
++| diablo | https://lutris.net/games/icon/diablo.png | exact 4x of a 16-colour 32x32 frame (red demon head, the Diablo.exe icon); replaced on import |
++| diablo2 | https://lutris.net/games/icon/diablo-ii.png | exact 4x of a 32x32 frame; differs from Diablo's by 2 pixels (the D2 exe reuses the demon head); replaced on import |
++| simcity2000 | https://lutris.net/games/icon/simcity-2000.png | 2x of a 64x64 image (grey tower). Not an exe frame (the DOS game has none); 32 box-scaled, 48 Lanczos. Best available, not verified |
++| warcraft2 | none found (Lutris only has a modern round GOG-style avatar) | generic icon until import (Warcraft II BNE.exe / war2.exe) |
++| civ2 | none found (not sold digitally; no icon on Steam, GOG or Lutris) | generic icon until import (civ2.exe) |
++
++Lutris sources (the 128 px originals) and their sha256 sums are in `games2/icons/source/` of the project tree.
+ 
+ ## generic-game.png
+ 

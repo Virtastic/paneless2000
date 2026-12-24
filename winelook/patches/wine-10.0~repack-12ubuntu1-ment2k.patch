@@ -1,0 +1,1369 @@
+MENT2K winelook round 2: Windows 2000 look for Ubuntu's Wine 10.0~repack-12ubuntu1.
+Apply with -p1 to the Ubuntu source (apt-get source wine=10.0~repack-12ubuntu1, quilt
+patches applied), then run winelook/src/wine/copy-into-tree.sh <tree> to add the binary
+Win2K resources (oic_*.ico, places/toolbar art, About banner, desktop.ico) that this
+patch's Makefile.in/.rc changes refer to. Build and packaging: winelook/INTEGRATION.md.
+
+ win32u   : integer-DPI nearest scaling (2x = exact pixel doubling); Win2K window cascade
+            for CW_USEDEFAULT; SC_CONTEXTHELP ("?" button -> help cursor -> WM_HELP)
+ winex11  : no Wine glass icon on dialogs/message boxes; _NET_WM_CONTEXT_HELP both ways
+ user32   : Win2K message-box icons; DS_CONTEXTHELP -> WS_EX_CONTEXTHELP; no "About Wine"
+ comdlg32 : Win2K Open/Save (places bar, Back/Up/New Folder/Views toolbar, layout, "Save as type:")
+ shell32  : Win2K About box (ShellAbout), desktop order/names, Desktop icon, Run/
+            shutdown/Control Panel strings
+ winecfg  : title "Application Compatibility"
+
+diff --git a/dlls/comdlg32/cdlg.h b/dlls/comdlg32/cdlg.h
+index 16c3a15..d2d03ef 100644
+--- a/dlls/comdlg32/cdlg.h
++++ b/dlls/comdlg32/cdlg.h
+@@ -157,6 +157,7 @@ typedef struct {
+ #define IDS_OPEN_FILE    1205
+ #define IDS_SELECT_FOLDER 1206
+ #define IDS_FONT_SIZE_INPUT 1207
++#define IDS_SAVE_AS_TYPE 1208 /* MENT2K */
+ 
+ #define IDS_FAKEDOCTEXT  1300
+ 
+diff --git a/dlls/comdlg32/comdlg32.rc b/dlls/comdlg32/comdlg32.rc
+index 474bafd..4b6c753 100644
+--- a/dlls/comdlg32/comdlg32.rc
++++ b/dlls/comdlg32/comdlg32.rc
+@@ -47,6 +47,17 @@ STRINGTABLE
+     IDS_LISTVIEW         "List"
+     IDS_REPORTVIEW       "Details"
+     IDS_TODESKTOP        "Browse to Desktop"
++    IDS_BACK             "Back"
++    IDS_VIEWMENU         "View Menu"
++    IDS_PLACE_HISTORY    "History"
++    IDS_PLACE_DESKTOP    "Desktop"
++    IDS_PLACE_MYDOCS     "My Documents"
++    IDS_PLACE_MYCOMPUTER "My Computer"
++    IDS_PLACE_NETHOOD    "My Network Places"
++    IDS_VIEW_LARGE       "Lar&ge Icons"
++    IDS_VIEW_SMALL       "S&mall Icons"
++    IDS_VIEW_LIST        "&List"
++    IDS_VIEW_DETAILS     "&Details"
+ }
+ 
+ STRINGTABLE
+@@ -146,6 +157,7 @@ STRINGTABLE
+     IDS_OPEN_FILE   "Open File"
+     IDS_SELECT_FOLDER "Select Folder"
+     IDS_FONT_SIZE_INPUT "Font size has to be a number."
++    IDS_SAVE_AS_TYPE "Save as &type:"
+ }
+ 
+ /*
+@@ -481,30 +493,31 @@ FONT 8, "MS Shell Dlg"
+     PUSHBUTTON		"&Help",		 pshHelp,222,145,54,14
+ }
+ 
+-NEWFILEOPENV2ORD DIALOG 0, 0, 370, 237
+-STYLE DS_MODALFRAME | WS_VISIBLE | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
++NEWFILEOPENV2ORD DIALOG 0, 0, 370, 215
++STYLE DS_MODALFRAME | DS_CONTEXTHELP | WS_VISIBLE | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+ CAPTION "Open"
+ FONT 8, "MS Shell Dlg"
+ {
+-    LTEXT "Look &in:", IDC_LOOKINSTATIC, 28, 6, 43, 8, SS_NOTIFY
+-    COMBOBOX IDC_LOOKIN, 64, 3, 150, 100, CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
++    /* MENT2K: Windows 2000 layout, measured on a real Win2K Open dialog (winelook/refs) */
++    LTEXT "Look &in:", IDC_LOOKINSTATIC, 37, 8, 29, 8, SS_NOTIFY
++    COMBOBOX IDC_LOOKIN, 67, 5, 174, 100, CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
+ 
+-    LTEXT "" , IDC_TOOLBARSTATIC, 209, 2, 102, 17, NOT WS_GROUP | NOT WS_VISIBLE
+-    CONTROL "", IDC_TOOLBARPLACES, "ToolbarWindow32", 0x800 | CCS_NORESIZE | CCS_TOP | CCS_NOPARENTALIGN | CCS_NODIVIDER, 4, 20, 56, 192
+-    LISTBOX IDC_SHELLSTATIC, 64, 20, 300, 155, LBS_SORT | LBS_NOINTEGRALHEIGHT | LBS_MULTICOLUMN | WS_HSCROLL | NOT WS_VISIBLE
++    LTEXT "" , IDC_TOOLBARSTATIC, 242, 4, 100, 17, NOT WS_GROUP | NOT WS_VISIBLE
++    CONTROL "", IDC_TOOLBARPLACES, "ToolbarWindow32", 0x800 | 0x2000 | CCS_NORESIZE | CCS_TOP | CCS_NOPARENTALIGN | CCS_NODIVIDER, 4, 23, 58, 168, WS_EX_CLIENTEDGE
++    LISTBOX IDC_SHELLSTATIC, 67, 23, 301, 135, LBS_SORT | LBS_NOINTEGRALHEIGHT | LBS_MULTICOLUMN | WS_HSCROLL | NOT WS_VISIBLE
+ 
+-    LTEXT "File &name:", IDC_FILENAMESTATIC, 65, 182, 56, 16, SS_NOTIFY
+-    EDITTEXT IDC_FILENAME, 123, 180, 180, 12, ES_AUTOHSCROLL
+-    CONTROL "", cmb13, "ComboBoxEx32", CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP, 123, 180, 180, 150
++    LTEXT "File &name:", IDC_FILENAMESTATIC, 69, 165, 60, 8, SS_NOTIFY
++    EDITTEXT IDC_FILENAME, 131, 163, 164, 12, ES_AUTOHSCROLL
++    CONTROL "", cmb13, "ComboBoxEx32", CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP, 131, 163, 164, 150
+ 
+-    LTEXT "Files of &type:", IDC_FILETYPESTATIC, 65, 200, 56, 16, SS_NOTIFY
+-    COMBOBOX IDC_FILETYPE, 123, 198, 180, 53, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
++    LTEXT "Files of &type:", IDC_FILETYPESTATIC, 69, 182, 60, 8, SS_NOTIFY
++    COMBOBOX IDC_FILETYPE, 131, 180, 164, 53, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+ 
+-    CONTROL "Open as &read-only", IDC_OPENREADONLY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 123, 218, 150, 10
++    CONTROL "Open as &read-only", IDC_OPENREADONLY, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 131, 198, 150, 10
+ 
+-    DEFPUSHBUTTON "&Open", IDOK, 310, 180, 54, 14
+-    PUSHBUTTON "Cancel", IDCANCEL, 310, 198, 54, 14
+-    PUSHBUTTON "&Help", pshHelp, 310, 215, 54, 14
++    DEFPUSHBUTTON "&Open", IDOK, 317, 163, 50, 14
++    PUSHBUTTON "Cancel", IDCANCEL, 317, 179, 50, 14
++    PUSHBUTTON "&Help", pshHelp, 317, 196, 50, 14
+ }
+ 
+ NEWFILEOPENV3ORD DIALOG 0, 0, 440, 300
+@@ -582,6 +595,26 @@ PD32_PORTRAIT ICON pd32_portrait.ico
+ /* @makedep: pd32_landscape.ico */
+ PD32_LANDSCAPE ICON pd32_landscape.ico
+ 
++/* MENT2K: Windows 2000 Open dialog toolbar (Back, Up One Level, Create New Folder, Views)
++ * and places bar icons */
++/* @makedep: ment2k_toolbar.bmp */
++IDB_MENT2K_TOOLBAR BITMAP ment2k_toolbar.bmp
++
++/* @makedep: ment2k_history.ico */
++IDI_PLACE_HISTORY ICON ment2k_history.ico
++
++/* @makedep: ment2k_desktop.ico */
++IDI_PLACE_DESKTOP ICON ment2k_desktop.ico
++
++/* @makedep: ment2k_mydocs.ico */
++IDI_PLACE_MYDOCS ICON ment2k_mydocs.ico
++
++/* @makedep: ment2k_mycomputer.ico */
++IDI_PLACE_MYCOMPUTER ICON ment2k_mycomputer.ico
++
++/* @makedep: ment2k_nethood.ico */
++IDI_PLACE_NETHOOD ICON ment2k_nethood.ico
++
+ /* @makedep: folder.ico */
+ FOLDER ICON folder.ico
+ 
+diff --git a/dlls/comdlg32/filedlg.c b/dlls/comdlg32/filedlg.c
+index 441f203..7b17cec 100644
+--- a/dlls/comdlg32/filedlg.c
++++ b/dlls/comdlg32/filedlg.c
+@@ -278,15 +278,21 @@ static BOOL is_places_bar_enabled(const FileOpenDlgInfos *fodInfos)
+ 
+ static void filedlg_collect_places_pidls(FileOpenDlgInfos *fodInfos)
+ {
++    /* MENT2K: the Windows 2000 places bar */
+     static const int default_places[] =
+     {
++        CSIDL_RECENT,
+         CSIDL_DESKTOP,
+-        CSIDL_MYDOCUMENTS,
++        CSIDL_PERSONAL,
+         CSIDL_DRIVES,
++        CSIDL_NETWORK,
+     };
+     unsigned int i;
+     HKEY hkey;
+ 
++    for (i = 0; i < ARRAY_SIZE(fodInfos->places_csidl); i++)
++        fodInfos->places_csidl[i] = -1;
++
+     if (!RegOpenKeyA(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Comdlg32\\Placesbar",
+             &hkey))
+     {
+@@ -303,6 +309,8 @@ static void filedlg_collect_places_pidls(FileOpenDlgInfos *fodInfos)
+                 hr = SHGetSpecialFolderLocation(NULL, value, &fodInfos->places[i]);
+                 if (FAILED(hr))
+                     WARN("Unrecognized special folder %lu.\n", value);
++                else
++                    fodInfos->places_csidl[i] = value;
+             }
+             else if (get_config_key_string(hkey, nameW, &str))
+             {
+@@ -320,7 +328,166 @@ static void filedlg_collect_places_pidls(FileOpenDlgInfos *fodInfos)
+     }
+ 
+     for (i = 0; i < ARRAY_SIZE(default_places); i++)
+-        SHGetSpecialFolderLocation(NULL, default_places[i], &fodInfos->places[i]);
++        if (SUCCEEDED(SHGetSpecialFolderLocation(NULL, default_places[i], &fodInfos->places[i])))
++            fodInfos->places_csidl[i] = default_places[i];
++}
++
++/* MENT2K: Windows 2000 label and icon of a known place, 0 for others */
++static UINT filedlg_place_string(int csidl)
++{
++    switch (csidl)
++    {
++    case CSIDL_RECENT: case CSIDL_HISTORY: return IDS_PLACE_HISTORY;
++    case CSIDL_DESKTOP: case CSIDL_DESKTOPDIRECTORY: return IDS_PLACE_DESKTOP;
++    case CSIDL_PERSONAL: case 0x000c /* CSIDL_MYDOCUMENTS */: return IDS_PLACE_MYDOCS;
++    case CSIDL_DRIVES: return IDS_PLACE_MYCOMPUTER;
++    case CSIDL_NETWORK: case CSIDL_NETHOOD: return IDS_PLACE_NETHOOD;
++    }
++    return 0;
++}
++
++static UINT filedlg_place_icon(int csidl)
++{
++    switch (filedlg_place_string(csidl))
++    {
++    case IDS_PLACE_HISTORY: return IDI_PLACE_HISTORY;
++    case IDS_PLACE_DESKTOP: return IDI_PLACE_DESKTOP;
++    case IDS_PLACE_MYDOCS: return IDI_PLACE_MYDOCS;
++    case IDS_PLACE_MYCOMPUTER: return IDI_PLACE_MYCOMPUTER;
++    case IDS_PLACE_NETHOOD: return IDI_PLACE_NETHOOD;
++    }
++    return 0;
++}
++
++/* MENT2K: Back button state and the pressed place, after every folder change */
++void FILEDLG95_OnFolderChanged(FileOpenDlgInfos *fodInfos)
++{
++    HWND hwnd = fodInfos->ShellInfos.hwndOwner;
++    HWND places = GetDlgItem(hwnd, IDC_TOOLBARPLACES);
++    unsigned int i;
++
++    if (fodInfos->DlgInfos.hwndTB)
++        SendMessageW(fodInfos->DlgInfos.hwndTB, TB_ENABLEBUTTON, FCIDM_TB_BACK,
++                     MAKELONG(fodInfos->back_count > 0, 0));
++    if (!places) return;
++    for (i = 0; i < ARRAY_SIZE(fodInfos->places); i++)
++    {
++        BOOL here = fodInfos->places[i] && fodInfos->ShellInfos.pidlAbsCurrent &&
++                    ILIsEqual(fodInfos->places[i], fodInfos->ShellInfos.pidlAbsCurrent);
++        SendMessageW(places, TB_CHECKBUTTON, TBPLACES_CMDID_PLACE0 + i, MAKELONG(here, 0));
++    }
++}
++
++/* MENT2K: Windows 2000 places bar: dark grey (COLOR_3DSHADOW), white labels, the
++ * current folder's button sunken, the hot one raised. */
++static void filedlg_frame(HDC hdc, const RECT *rc, int tl, int br)
++{
++    RECT r;
++    SetRect(&r, rc->left, rc->top, rc->right, rc->top + 1);          FillRect(hdc, &r, GetSysColorBrush(tl));
++    SetRect(&r, rc->left, rc->top, rc->left + 1, rc->bottom);        FillRect(hdc, &r, GetSysColorBrush(tl));
++    SetRect(&r, rc->left, rc->bottom - 1, rc->right, rc->bottom);    FillRect(hdc, &r, GetSysColorBrush(br));
++    SetRect(&r, rc->right - 1, rc->top, rc->right, rc->bottom);      FillRect(hdc, &r, GetSysColorBrush(br));
++}
++
++static LRESULT filedlg_places_customdraw(NMTBCUSTOMDRAW *cd)
++{
++    switch (cd->nmcd.dwDrawStage)
++    {
++    case CDDS_PREERASE:
++    {
++        RECT rc;
++        GetClientRect(cd->nmcd.hdr.hwndFrom, &rc);
++        FillRect(cd->nmcd.hdc, &rc, GetSysColorBrush(COLOR_3DSHADOW));
++        return CDRF_SKIPDEFAULT;
++    }
++    case CDDS_PREPAINT:
++        return CDRF_NOTIFYITEMDRAW;
++    case CDDS_ITEMPREPAINT:
++        cd->clrText = GetSysColor(COLOR_BTNHIGHLIGHT);
++        cd->clrTextHighlight = GetSysColor(COLOR_BTNHIGHLIGHT);
++        cd->clrBtnFace = GetSysColor(COLOR_3DSHADOW);
++        cd->clrBtnHighlight = GetSysColor(COLOR_3DSHADOW);
++        return CDRF_NOTIFYPOSTPAINT | TBCDRF_NOEDGES;
++    case CDDS_ITEMPOSTPAINT:
++        if (cd->nmcd.uItemState & (CDIS_CHECKED | CDIS_SELECTED))
++            filedlg_frame(cd->nmcd.hdc, &cd->nmcd.rc, COLOR_3DDKSHADOW, COLOR_BTNHIGHLIGHT);
++        else if (cd->nmcd.uItemState & CDIS_HOT)
++            filedlg_frame(cd->nmcd.hdc, &cd->nmcd.rc, COLOR_BTNHIGHLIGHT, COLOR_3DDKSHADOW);
++        return CDRF_DODEFAULT;
++    }
++    return CDRF_DODEFAULT;
++}
++
++/* MENT2K: the Views button's icon sits where a plain button's would, with the arrow
++ * after it, as in Windows 2000 (Wine's comctl32 centres it over icon and arrow). */
++static LRESULT filedlg_toolbar_customdraw(NMTBCUSTOMDRAW *cd)
++{
++    switch (cd->nmcd.dwDrawStage)
++    {
++    case CDDS_PREPAINT:
++        return CDRF_NOTIFYITEMDRAW;
++    case CDDS_ITEMPREPAINT:
++        return cd->nmcd.dwItemSpec == FCIDM_TB_VIEWMENU ? CDRF_NOTIFYPOSTPAINT : CDRF_DODEFAULT;
++    case CDDS_ITEMPOSTPAINT:
++        if (cd->nmcd.dwItemSpec == FCIDM_TB_VIEWMENU)
++        {
++            HIMAGELIST himl = (HIMAGELIST)SendMessageW(cd->nmcd.hdr.hwndFrom, TB_GETIMAGELIST, 0, 0);
++            DWORD size = SendMessageW(cd->nmcd.hdr.hwndFrom, TB_GETBUTTONSIZE, 0, 0);
++            int cx = 16, cy = 16, x, y;
++
++            if (!himl) return CDRF_DODEFAULT;
++            ImageList_GetIconSize(himl, &cx, &cy);
++            x = cd->nmcd.rc.left + (LOWORD(size) - cx) / 2;
++            y = cd->nmcd.rc.top + (cd->nmcd.rc.bottom - cd->nmcd.rc.top - cy) / 2;
++            if (cd->nmcd.uItemState & (CDIS_SELECTED | CDIS_CHECKED)) { x++; y++; }
++            ImageList_Draw(himl, 3, cd->nmcd.hdc, x, y, ILD_TRANSPARENT);
++        }
++        return CDRF_DODEFAULT;
++    }
++    return CDRF_DODEFAULT;
++}
++
++/* MENT2K: the Views drop-down of the Windows 2000 Open dialog */
++static void filedlg_view_menu(HWND hwnd, const NMTOOLBARW *nmtb)
++{
++    static const struct { UINT ids; UINT mode; } items[] =
++    {
++        { IDS_VIEW_LARGE, FVM_ICON },
++        { IDS_VIEW_SMALL, FVM_SMALLICON },
++        { IDS_VIEW_LIST, FVM_LIST },
++        { IDS_VIEW_DETAILS, FVM_DETAILS },
++    };
++    FileOpenDlgInfos *fodInfos = get_filedlg_infoptr(hwnd);
++    IFolderView *view = NULL;
++    UINT mode = FVM_LIST, i, cmd;
++    WCHAR text[64];
++    RECT rc;
++    HMENU menu;
++
++    if (!fodInfos->Shell.FOIShellView) return;
++    IShellView_QueryInterface(fodInfos->Shell.FOIShellView, &IID_IFolderView, (void **)&view);
++    if (view) IFolderView_GetCurrentViewMode(view, &mode);
++
++    menu = CreatePopupMenu();
++    for (i = 0; i < ARRAY_SIZE(items); i++)
++    {
++        LoadStringW(COMDLG32_hInstance, items[i].ids, text, ARRAY_SIZE(text));
++        AppendMenuW(menu, MF_STRING, i + 1, text);
++        if (items[i].mode == mode)
++            CheckMenuRadioItem(menu, i + 1, i + 1, i + 1, MF_BYCOMMAND);
++    }
++
++    SendMessageW(nmtb->hdr.hwndFrom, TB_GETRECT, nmtb->iItem, (LPARAM)&rc);
++    MapWindowPoints(nmtb->hdr.hwndFrom, 0, (POINT *)&rc, 2);
++    cmd = TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY,
++                         rc.left, rc.bottom, 0, hwnd, NULL);
++    DestroyMenu(menu);
++    if (cmd >= 1 && cmd <= ARRAY_SIZE(items) && view)
++    {
++        IFolderView_SetCurrentViewMode(view, items[cmd - 1].mode);
++        fodInfos->ShellInfos.folderSettings.ViewMode = items[cmd - 1].mode;
++    }
++    if (view) IFolderView_Release(view);
+ }
+ 
+ /***********************************************************************
+@@ -1426,12 +1593,36 @@ INT_PTR CALLBACK FileOpenDlgProc95(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM l
+ 	LPNMHDR lpnmh = (LPNMHDR)lParam;
+ 	UINT stringId = -1;
+ 
++	/* MENT2K: Windows 2000 places bar and Views menu */
++	if (lpnmh->idFrom == IDC_TOOLBARPLACES && lpnmh->code == NM_CUSTOMDRAW)
++	{
++	    SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, filedlg_places_customdraw((NMTBCUSTOMDRAW *)lParam));
++	    return TRUE;
++	}
++	if (lpnmh->idFrom == IDC_TOOLBAR && lpnmh->code == NM_CUSTOMDRAW)
++	{
++	    SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, filedlg_toolbar_customdraw((NMTBCUSTOMDRAW *)lParam));
++	    return TRUE;
++	}
++	if (lpnmh->code == TBN_DROPDOWN && ((NMTOOLBARW *)lParam)->iItem == FCIDM_TB_VIEWMENU)
++	{
++	    filedlg_view_menu(hwnd, (NMTOOLBARW *)lParam);
++	    SetWindowLongPtrW(hwnd, DWLP_MSGRESULT, TBDDRET_DEFAULT);
++	    return TRUE;
++	}
++
+ 	/* set up the button tooltips strings */
+ 	if(TTN_GETDISPINFOA == lpnmh->code )
+ 	{
+ 	    LPNMTTDISPINFOA lpdi = (LPNMTTDISPINFOA)lParam;
+ 	    switch(lpnmh->idFrom )
+ 	    {
++		case FCIDM_TB_BACK:
++		    stringId = IDS_BACK;
++		    break;
++		case FCIDM_TB_VIEWMENU:
++		    stringId = IDS_VIEWMENU;
++		    break;
+ 		/* Up folder button */
+ 		case FCIDM_TB_UPFOLDER:
+ 		    stringId = IDS_UPFOLDER;
+@@ -1485,25 +1676,20 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+   BOOL handledPath = FALSE;
+   OSVERSIONINFOW osVi;
+ 
++  /* MENT2K: the Windows 2000 toolbar: Back, Up One Level, Create New Folder, Views */
+   static const TBBUTTON tbb[] =
+   {
+-   {0,                 0,                   TBSTATE_ENABLED, BTNS_SEP, {0, 0}, 0, 0 },
+-   {VIEW_PARENTFOLDER, FCIDM_TB_UPFOLDER,   TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
+-   {0,                 0,                   TBSTATE_ENABLED, BTNS_SEP, {0, 0}, 0, 0 },
+-   {VIEW_NEWFOLDER+1,  FCIDM_TB_DESKTOP,    TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
+-   {0,                 0,                   TBSTATE_ENABLED, BTNS_SEP, {0, 0}, 0, 0 },
+-   {VIEW_NEWFOLDER,    FCIDM_TB_NEWFOLDER,  TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
+-   {0,                 0,                   TBSTATE_ENABLED, BTNS_SEP, {0, 0}, 0, 0 },
+-   {VIEW_LIST,         FCIDM_TB_SMALLICON,  TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
+-   {VIEW_DETAILS,      FCIDM_TB_REPORTVIEW, TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
++   {0,                 FCIDM_TB_BACK,       0,               BTNS_BUTTON, {0, 0}, 0, 0 },
++   {1,                 FCIDM_TB_UPFOLDER,   TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
++   {2,                 FCIDM_TB_NEWFOLDER,  TBSTATE_ENABLED, BTNS_BUTTON, {0, 0}, 0, 0 },
++   /* image drawn by filedlg_toolbar_customdraw(): comctl32 would centre it over the arrow too */
++   {I_IMAGENONE,       FCIDM_TB_VIEWMENU,   TBSTATE_ENABLED, BTNS_WHOLEDROPDOWN, {0, 0}, 0, 0 },
+   };
+-  static const TBADDBITMAP tba = {HINST_COMMCTRL, IDB_VIEW_SMALL_COLOR};
++  TBADDBITMAP tba;
+ 
+   RECT rectTB;
+   RECT rectlook;
+ 
+-  HIMAGELIST toolbarImageList;
+-  ITEMIDLIST *desktopPidl;
+   SHFILEINFOW fileinfo;
+ 
+   FileOpenDlgInfos *fodInfos = get_filedlg_infoptr(hwnd);
+@@ -1547,7 +1733,7 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+ 
+   rectTB.right = rectlook.right + rectTB.right - rectTB.left;
+   rectTB.bottom = rectlook.top - 1 + rectTB.bottom - rectTB.top;
+-  rectTB.left = rectlook.right;
++  rectTB.left = rectlook.right + 10;   /* MENT2K: the gap Windows leaves before Back (no separator line) */
+   rectTB.top = rectlook.top-1;
+ 
+   if (fodInfos->unicode)
+@@ -1565,23 +1751,13 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+ 
+   SendMessageW(fodInfos->DlgInfos.hwndTB, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
+ 
+-/* FIXME: use TB_LOADIMAGES when implemented */
+-/*  SendMessageW(fodInfos->DlgInfos.hwndTB, TB_LOADIMAGES, IDB_VIEW_SMALL_COLOR, HINST_COMMCTRL);*/
+   SendMessageW(fodInfos->DlgInfos.hwndTB, TB_SETMAXTEXTROWS, 0, 0);
+-  SendMessageW(fodInfos->DlgInfos.hwndTB, TB_ADDBITMAP, 12, (LPARAM) &tba);
+-
+-  /* Retrieve and add desktop icon to the toolbar */
+-  toolbarImageList = (HIMAGELIST)SendMessageW(fodInfos->DlgInfos.hwndTB, TB_GETIMAGELIST, 0, 0L);
+-  SHGetSpecialFolderLocation(hwnd, CSIDL_DESKTOP, &desktopPidl);
+-  SHGetFileInfoW((const WCHAR *)desktopPidl, 0, &fileinfo, sizeof(fileinfo),
+-    SHGFI_PIDL | SHGFI_ICON | SHGFI_SMALLICON);
+-  ImageList_AddIcon(toolbarImageList, fileinfo.hIcon);
+-
+-  DestroyIcon(fileinfo.hIcon);
+-  CoTaskMemFree(desktopPidl);
++  tba.hInst = COMDLG32_hInstance;
++  tba.nID = IDB_MENT2K_TOOLBAR;
++  SendMessageW(fodInfos->DlgInfos.hwndTB, TB_ADDBITMAP, 4, (LPARAM) &tba);
+ 
+   /* Finish Toolbar Construction */
+-  SendMessageW(fodInfos->DlgInfos.hwndTB, TB_ADDBUTTONSW, 9, (LPARAM) tbb);
++  SendMessageW(fodInfos->DlgInfos.hwndTB, TB_ADDBUTTONSW, ARRAY_SIZE(tbb), (LPARAM) tbb);
+   SendMessageW(fodInfos->DlgInfos.hwndTB, TB_AUTOSIZE, 0, 0);
+ 
+   if (is_places_bar_enabled(fodInfos))
+@@ -1596,7 +1772,7 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+       cx = rect.right - rect.left;
+ 
+       SendDlgItemMessageW(hwnd, IDC_TOOLBARPLACES, TB_SETBUTTONWIDTH, 0, MAKELPARAM(cx, cx));
+-      himl = ImageList_Create(GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), ILC_COLOR32, 4, 1);
++      himl = ImageList_Create(GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), ILC_COLOR32 | ILC_MASK, 4, 1);
+ 
+       filedlg_collect_places_pidls(fodInfos);
+       for (i = 0; i < ARRAY_SIZE(fodInfos->places); i++)
+@@ -1609,6 +1785,20 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+           memset(&fileinfo, 0, sizeof(fileinfo));
+           SHGetFileInfoW((const WCHAR *)fodInfos->places[i], 0, &fileinfo, sizeof(fileinfo),
+               SHGFI_PIDL | SHGFI_DISPLAYNAME | SHGFI_ICON);
++          /* MENT2K: Windows 2000 names and icons for the standard places */
++          if (filedlg_place_string(fodInfos->places_csidl[i]))
++          {
++              HICON icon = LoadImageW(COMDLG32_hInstance,
++                                      MAKEINTRESOURCEW(filedlg_place_icon(fodInfos->places_csidl[i])),
++                                      IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
++              LoadStringW(COMDLG32_hInstance, filedlg_place_string(fodInfos->places_csidl[i]),
++                          fileinfo.szDisplayName, ARRAY_SIZE(fileinfo.szDisplayName));
++              if (icon)
++              {
++                  DestroyIcon(fileinfo.hIcon);
++                  fileinfo.hIcon = icon;
++              }
++          }
+           index = ImageList_AddIcon(himl, fileinfo.hIcon);
+ 
+           tb.iBitmap = index;
+@@ -1621,7 +1811,12 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+       }
+ 
+       SendDlgItemMessageW(hwnd, IDC_TOOLBARPLACES, TB_SETIMAGELIST, 0, (LPARAM)himl);
+-      SendDlgItemMessageW(hwnd, IDC_TOOLBARPLACES, TB_SETBUTTONSIZE, 0, MAKELPARAM(cx, cx * 3 / 4));
++      {
++          /* MENT2K: Windows 2000 places buttons are 32 dialog units high */
++          RECT unit = { 0, 0, 0, 32 };
++          MapDialogRect(hwnd, &unit);
++          SendDlgItemMessageW(hwnd, IDC_TOOLBARPLACES, TB_SETBUTTONSIZE, 0, MAKELPARAM(cx, unit.bottom));
++      }
+   }
+ 
+   /* Set the window text with the text specified in the OPENFILENAME structure */
+@@ -1854,6 +2049,9 @@ static LRESULT FILEDLG95_InitControls(HWND hwnd)
+       SetDlgItemTextW(hwnd, IDOK, buf);
+       LoadStringW(COMDLG32_hInstance, IDS_SAVE_IN, buf, ARRAY_SIZE(buf));
+       SetDlgItemTextW(hwnd, IDC_LOOKINSTATIC, buf);
++      /* MENT2K: Windows 2000 says "Save as type:" in a Save dialog */
++      LoadStringW(COMDLG32_hInstance, IDS_SAVE_AS_TYPE, buf, ARRAY_SIZE(buf));
++      SetDlgItemTextW(hwnd, IDC_FILETYPESTATIC, buf);
+   }
+ 
+   /* Initialize the filter combo box */
+@@ -1950,6 +2148,10 @@ static LRESULT FILEDLG95_FillControls(HWND hwnd, WPARAM wParam, LPARAM lParam)
+   /* Browse to the initial directory */
+   IShellBrowser_BrowseObject(fodInfos->Shell.FOIShellBrowser,pidlItemId, SBSP_ABSOLUTE);
+ 
++  /* MENT2K: nothing to go Back to when the dialog opens */
++  while (fodInfos->back_count) ILFree(fodInfos->back_stack[--fodInfos->back_count]);
++  FILEDLG95_OnFolderChanged(fodInfos);
++
+   ILFree(pidlItemId);
+ 
+   return TRUE;
+@@ -1961,6 +2163,12 @@ static LRESULT FILEDLG95_FillControls(HWND hwnd, WPARAM wParam, LPARAM lParam)
+  */
+ void FILEDLG95_Clean(HWND hwnd)
+ {
++      FileOpenDlgInfos *fodInfos = get_filedlg_infoptr(hwnd);
++
++      if (fodInfos)
++      {
++          while (fodInfos->back_count) ILFree(fodInfos->back_stack[--fodInfos->back_count]);
++      }
+       FILEDLG95_FILETYPE_Clean(hwnd);
+       FILEDLG95_LOOKIN_Clean(hwnd);
+       FILEDLG95_SHELL_Clean(hwnd);
+@@ -2011,6 +2219,18 @@ static LRESULT FILEDLG95_OnWMCommand(HWND hwnd, WPARAM wParam)
+     break;
+ 
+   /* --- toolbar --- */
++    /* MENT2K: Back button */
++  case FCIDM_TB_BACK:
++    if (fodInfos->back_count)
++    {
++        LPITEMIDLIST pidl = fodInfos->back_stack[--fodInfos->back_count];
++        fodInfos->going_back = TRUE;
++        filedlg_browse_to_pidl(fodInfos, pidl);
++        fodInfos->going_back = FALSE;
++        ILFree(pidl);
++        FILEDLG95_OnFolderChanged(fodInfos);
++    }
++    break;
+     /* Up folder button */
+   case FCIDM_TB_UPFOLDER:
+     FILEDLG95_SHELL_UpFolder(hwnd);
+diff --git a/dlls/comdlg32/filedlgbrowser.c b/dlls/comdlg32/filedlgbrowser.c
+index 14a9da9..a6b3fcc 100644
+--- a/dlls/comdlg32/filedlgbrowser.c
++++ b/dlls/comdlg32/filedlgbrowser.c
+@@ -431,6 +431,19 @@ static HRESULT WINAPI IShellBrowserImpl_BrowseObject(IShellBrowser *iface,
+       IShellFolder_Release(fodInfos->Shell.FOIShellFolder);
+     fodInfos->Shell.FOIShellFolder = folder;
+ 
++    /* MENT2K: remember the folder we leave, for the Back button */
++    if (fodInfos->ShellInfos.pidlAbsCurrent && !fodInfos->going_back)
++    {
++        if (fodInfos->back_count == ARRAY_SIZE(fodInfos->back_stack))
++        {
++            ILFree(fodInfos->back_stack[0]);
++            memmove(fodInfos->back_stack, fodInfos->back_stack + 1,
++                    (ARRAY_SIZE(fodInfos->back_stack) - 1) * sizeof(fodInfos->back_stack[0]));
++            fodInfos->back_count--;
++        }
++        fodInfos->back_stack[fodInfos->back_count++] = ILClone(fodInfos->ShellInfos.pidlAbsCurrent);
++    }
++
+     /* Release old pidlAbsCurrent and update its value */
+     ILFree(fodInfos->ShellInfos.pidlAbsCurrent);
+     fodInfos->ShellInfos.pidlAbsCurrent = pidlTmp;
+@@ -467,6 +480,8 @@ static HRESULT WINAPI IShellBrowserImpl_BrowseObject(IShellBrowser *iface,
+     if (bViewHasFocus)
+       SetFocus(fodInfos->ShellInfos.hwndView);
+ 
++    FILEDLG95_OnFolderChanged(fodInfos);
++
+     return hRes;
+ }
+ 
+diff --git a/dlls/comdlg32/filedlgbrowser.h b/dlls/comdlg32/filedlgbrowser.h
+index 57c8911..e2f4fab 100644
+--- a/dlls/comdlg32/filedlgbrowser.h
++++ b/dlls/comdlg32/filedlgbrowser.h
+@@ -94,6 +94,10 @@ typedef struct
+ 
+     BOOL ole_initialized;
+     LPITEMIDLIST places[5];
++    int places_csidl[5];           /* MENT2K: CSIDL of each place, -1 for a path */
++    LPITEMIDLIST back_stack[32];   /* MENT2K: folders for the Back button */
++    int back_count;
++    BOOL going_back;
+ } FileOpenDlgInfos;
+ 
+ /***********************************************************************
+@@ -116,6 +120,29 @@ typedef struct
+ #define IDS_LISTVIEW                    152
+ #define IDS_REPORTVIEW                  153
+ #define IDS_TODESKTOP                   154
++#define IDS_BACK                        155
++#define IDS_VIEWMENU                    156
++#define IDS_PLACE_HISTORY               157
++#define IDS_PLACE_DESKTOP               158
++#define IDS_PLACE_MYDOCS                159
++#define IDS_PLACE_MYCOMPUTER            160
++#define IDS_PLACE_NETHOOD               161
++#define IDS_VIEW_LARGE                  162
++#define IDS_VIEW_SMALL                  163
++#define IDS_VIEW_LIST                   164
++#define IDS_VIEW_DETAILS                165
++
++/* MENT2K: Windows 2000 toolbar and places bar resources */
++#define IDB_MENT2K_TOOLBAR              900
++#define IDI_PLACE_HISTORY               901
++#define IDI_PLACE_DESKTOP               902
++#define IDI_PLACE_MYDOCS                903
++#define IDI_PLACE_MYCOMPUTER            904
++#define IDI_PLACE_NETHOOD               905
++#define FCIDM_TB_BACK                   0xA010
++#define FCIDM_TB_VIEWMENU               0xA011
++
++void FILEDLG95_OnFolderChanged(FileOpenDlgInfos *fodInfos);
+ 
+ #define IDC_OPENREADONLY                chx1
+ 
+diff --git a/dlls/shell32/Makefile.in b/dlls/shell32/Makefile.in
+index 4a906ac..63fd5d2 100644
+--- a/dlls/shell32/Makefile.in
++++ b/dlls/shell32/Makefile.in
+@@ -31,7 +31,6 @@ SOURCES = \
+ 	resources/control.svg \
+ 	resources/copy.svg \
+ 	resources/delete.svg \
+-	resources/desktop.svg \
+ 	resources/disk_drive.svg \
+ 	resources/document.svg \
+ 	resources/drive.svg \
+diff --git a/dlls/shell32/brsfolder.c b/dlls/shell32/brsfolder.c
+index 63f0a34..b078215 100644
+--- a/dlls/shell32/brsfolder.c
++++ b/dlls/shell32/brsfolder.c
+@@ -543,7 +543,8 @@ static LRESULT BrsFolder_Treeview_Expand( browse_info *info, NMTREEVIEWW *pnmtv
+ 
+     /* My Computer is already sorted and trying to do a simple text
+      * sort will only mess things up */
+-    if (!_ILIsMyComputer(lptvid->lpi))
++    /* MENT2K: nor is the Desktop (My Documents, My Computer, My Network Places, as on Windows 2000) */
++    if (!_ILIsMyComputer(lptvid->lpi) && !_ILIsDesktop(lptvid->lpi))
+         SendMessageW( info->hwndTreeView, TVM_SORTCHILDREN,
+                       FALSE, (LPARAM)pnmtv->itemNew.hItem );
+ 
+diff --git a/dlls/shell32/shell32.rc b/dlls/shell32/shell32.rc
+index 970bd9a..3f72630 100644
+--- a/dlls/shell32/shell32.rc
++++ b/dlls/shell32/shell32.rc
+@@ -149,7 +149,7 @@ STRINGTABLE
+         /* special folders */
+ 	IDS_DESKTOP		"#msgctxt#display name#Desktop"
+ 	IDS_MYCOMPUTER		"My Computer"
+-	IDS_RECYCLEBIN_FOLDER_NAME      "Trash"
++	IDS_RECYCLEBIN_FOLDER_NAME      "Recycle Bin"
+ 	IDS_CONTROLPANEL	"Control Panel"
+ 
+         /* context menus */
+@@ -188,7 +188,7 @@ the folder?"
+         IDS_RESTART_TITLE       "Restart"
+         IDS_RESTART_PROMPT      "Do you want to simulate a Windows reboot?"
+         IDS_SHUTDOWN_TITLE      "Shutdown"
+-        IDS_SHUTDOWN_PROMPT     "Do you want to shutdown your Wine session?"
++        IDS_SHUTDOWN_PROMPT     "Are you sure you want to shut down the computer?"
+ 
+         /* Run dialog */
+         IDS_RUNDLG_ERROR           "Unable to display Run dialog box (internal error)"
+@@ -238,7 +238,7 @@ the folder?"
+ 
+         IDS_NEW_MENU_FOLDER         "New &Folder"
+ 
+-	IDS_CPANEL_TITLE            "Wine Control Panel"
++	IDS_CPANEL_TITLE            "Control Panel"
+ 	IDS_CPANEL_NAME             "Name"
+ 	IDS_CPANEL_DESCRIPTION      "Description"
+ 
+@@ -315,19 +315,23 @@ FONT 8, "MS Shell Dlg"
+     LTEXT "", IDD_MESSAGE, 40, 10, 238, 52, 0
+ }
+ 
+-SHELL_ABOUT_MSGBOX DIALOG 15, 40, 225, 152
+-STYLE DS_MODALFRAME | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+-CAPTION "About %s"
+-FONT 10, "MS Shell Dlg"
++SHELL_ABOUT_MSGBOX DIALOG 0, 0, 276, 187
++STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
++CAPTION "About"
++FONT 8, "MS Shell Dlg"
+ {
+- DEFPUSHBUTTON "OK", IDOK, 153, 133, 65, 14, WS_TABSTOP
+- PUSHBUTTON "Wine &license", IDC_ABOUT_LICENSE, 153, 113, 65, 14, WS_TABSTOP
+- LISTBOX IDC_ABOUT_LISTBOX, 8, 65, 137, 82, LBS_NOTIFY | WS_VSCROLL | WS_BORDER
+- ICON "", stc1, 10, 10, 30, 30
+- LTEXT "", IDC_ABOUT_STATIC_TEXT1, 42, 10, 180, 10
+- LTEXT "", IDC_ABOUT_STATIC_TEXT2, 42, 22, 180, 10
+- LTEXT "Running on %s", IDC_ABOUT_STATIC_TEXT3, 42, 34, 180, 10
+- LTEXT "Wine was brought to you by:", IDC_ABOUT_WINE_TEXT, 8, 54, 214, 10
++ ICON "", stc1, 21, 55, 21, 20
++ LTEXT "", IDC_ABOUT_STATIC_TEXT1, 70, 55, 200, 8, SS_NOPREFIX
++ LTEXT "", IDC_ABOUT_STATIC_TEXT2, 70, 66, 200, 8, SS_NOPREFIX
++ LTEXT "", IDC_ABOUT_STATIC_TEXT3, 70, 76, 200, 8, SS_NOPREFIX
++ LTEXT "", IDC_ABOUT_OTHER, 70, 87, 200, 16, SS_NOPREFIX
++ LTEXT "This product is licensed to:", IDC_ABOUT_LICENSED, 70, 106, 200, 8
++ LTEXT "", IDC_ABOUT_OWNER, 70, 116, 200, 8, SS_NOPREFIX
++ LTEXT "", IDC_ABOUT_ORG, 70, 126, 200, 8, SS_NOPREFIX
++ CONTROL "", IDC_ABOUT_RULE, "Static", SS_ETCHEDHORZ, 70, 138, 198, 1
++ LTEXT "Physical memory available to Windows:", IDC_ABOUT_MEMLABEL, 70, 143, 125, 8
++ RTEXT "", IDC_ABOUT_MEMORY, 195, 143, 43, 8, SS_NOPREFIX
++ DEFPUSHBUTTON "OK", IDOK, 220, 168, 50, 14, WS_TABSTOP
+ }
+ 
+ SHELL_RUN_DLG DIALOG 0, 0, 235, 83
+@@ -336,7 +340,7 @@ CAPTION "Run"
+ FONT 8, "MS Shell Dlg"
+ {
+  ICON "", IDC_RUNDLG_ICON, 7, 11, 18, 20, WS_VISIBLE
+- LTEXT "Type the name of a program, folder, document, or Internet resource, and Wine will open it for you.", IDC_RUNDLG_DESCRIPTION, 45, 8, 194, 28
++ LTEXT "Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.", IDC_RUNDLG_DESCRIPTION, 45, 8, 194, 28
+  LTEXT "&Open:", IDC_RUNDLG_LABEL, 7, 39, 35, 10
+  CONTROL "", IDC_RUNDLG_EDITPATH, "COMBOBOX", WS_TABSTOP | WS_GROUP | WS_VSCROLL | WS_VISIBLE | CBS_DISABLENOSCROLL | CBS_AUTOHSCROLL | CBS_DROPDOWN, 45, 37, 185, 100
+  DEFPUSHBUTTON "OK", IDOK, 72, 63, 50, 14, WS_TABSTOP
+@@ -1066,6 +1070,13 @@ IDI_SHELL_RESTRICTED2 ICON resources/restricted.ico
+ /* @makedep: resources/internet.ico */
+ IDI_SHELL_WEB_BROWSER ICON resources/internet.ico
+ 
++/* MENT2K: Windows 2000 About box banner (413x77 and 2x) */
++/* @makedep: resources/ment2k_about_banner.bmp */
++IDB_ABOUT_BANNER BITMAP resources/ment2k_about_banner.bmp
++
++/* @makedep: resources/ment2k_about_banner_2x.bmp */
++IDB_ABOUT_BANNER_2X BITMAP resources/ment2k_about_banner_2x.bmp
++
+ /* @makedep: resources/idb_sort_incr.bmp */
+ IDB_SORT_INCR BITMAP resources/idb_sort_incr.bmp
+ 
+diff --git a/dlls/shell32/shell32_main.c b/dlls/shell32/shell32_main.c
+index c739e17..5639b62 100644
+--- a/dlls/shell32/shell32_main.c
++++ b/dlls/shell32/shell32_main.c
+@@ -807,21 +807,6 @@ typedef struct
+     HFONT hFont;
+ } ABOUT_INFO;
+ 
+-#define DROP_FIELD_TOP    (-12)
+-
+-static void paint_dropline( HDC hdc, HWND hWnd )
+-{
+-    HWND hWndCtl = GetDlgItem(hWnd, IDC_ABOUT_WINE_TEXT);
+-    RECT rect;
+-
+-    if (!hWndCtl) return;
+-    GetWindowRect( hWndCtl, &rect );
+-    MapWindowPoints( 0, hWnd, (LPPOINT)&rect, 2 );
+-    rect.top += DROP_FIELD_TOP;
+-    rect.bottom = rect.top + 2;
+-    DrawEdge( hdc, &rect, BDR_SUNKENOUTER, BF_RECT );
+-}
+-
+ /*************************************************************************
+  * SHHelpShortcuts_RunDLLA        [SHELL32.@]
+  *
+@@ -863,40 +848,36 @@ HRESULT WINAPI SHLoadInProc (REFCLSID rclsid)
+     return DISP_E_MEMBERNOTFOUND;
+ }
+ 
+-static void add_authors( HWND list )
+-{
+-    WCHAR *strW, *start, *end;
+-    HRSRC rsrc = FindResourceW( shell32_hInstance, L"AUTHORS", (LPCWSTR)RT_RCDATA );
+-    char *strA = LockResource( LoadResource( shell32_hInstance, rsrc ));
+-    DWORD sizeW, sizeA = SizeofResource( shell32_hInstance, rsrc );
+-
+-    if (!strA) return;
+-    sizeW = MultiByteToWideChar( CP_UTF8, 0, strA, sizeA, NULL, 0 ) + 1;
+-    if (!(strW = malloc( sizeW * sizeof(WCHAR) ))) return;
+-    MultiByteToWideChar( CP_UTF8, 0, strA, sizeA, strW, sizeW );
+-    strW[sizeW - 1] = 0;
+-
+-    start = wcspbrk( strW, L"\r\n" );  /* skip the header line */
+-    while (start)
+-    {
+-        while (*start && wcschr( L"\r\n", *start )) start++;
+-        if (!*start) break;
+-        end = wcspbrk( start, L"\r\n" );
+-        if (end) *end++ = 0;
+-        SendMessageW( list, LB_ADDSTRING, -1, (LPARAM)start );
+-        start = end;
+-    }
+-    free( strW );
+-}
+-
+ /*************************************************************************
+  * AboutDlgProc            (internal)
++ *
++ * MENT2K: the Windows 2000 About box. Layout in pixels at 96 dpi, measured on a real
++ * Windows 2000 "About Notepad" box (same numbers as MENT2K's own winver): client 413x303,
++ * banner 413x77, icon at (32,89), text column x=105 with lines every 17 px from y=90,
++ * licence block from y=173, etched rule at y=224, memory line at y=233, OK 75x23 at (330,273).
+  */
++#define ABOUT_CLIENT_W 413
++#define ABOUT_CLIENT_H 303
++
++static void about_place( HWND hWnd, int id, int x, int y, int cx, int cy, UINT dpi )
++{
++    SetWindowPos( GetDlgItem( hWnd, id ), 0, MulDiv( x, dpi, 96 ), MulDiv( y, dpi, 96 ),
++                  MulDiv( cx, dpi, 96 ), MulDiv( cy, dpi, 96 ), SWP_NOZORDER | SWP_NOACTIVATE );
++}
++
++static void about_get_reg( const WCHAR *value, WCHAR *buf, DWORD len )
++{
++    DWORD size = len * sizeof(WCHAR);
++
++    buf[0] = 0;
++    if (RegGetValueW( HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows NT\\CurrentVersion",
++                      value, RRF_RT_REG_SZ, NULL, buf, &size ))
++        buf[0] = 0;
++}
++
+ static INT_PTR CALLBACK AboutDlgProc( HWND hWnd, UINT msg, WPARAM wParam,
+                                       LPARAM lParam )
+ {
+-    HWND hWndCtl;
+-
+     TRACE("\n");
+ 
+     switch(msg)
+@@ -904,33 +885,79 @@ static INT_PTR CALLBACK AboutDlgProc( HWND hWnd, UINT msg, WPARAM wParam,
+     case WM_INITDIALOG:
+         {
+             ABOUT_INFO *info = (ABOUT_INFO *)lParam;
+-            WCHAR template[512], buffer[512], version[64];
+-            const char *(CDECL *wine_get_build_id)(void);
+-
+-            if (info)
+-            {
+-                wine_get_build_id = (void *)GetProcAddress( GetModuleHandleA("ntdll.dll"),
+-                                                            "wine_get_build_id");
+-                SendDlgItemMessageW(hWnd, stc1, STM_SETICON,(WPARAM)info->hIcon, 0);
+-                GetWindowTextW( hWnd, template, ARRAY_SIZE(template) );
+-                swprintf( buffer, ARRAY_SIZE(buffer), template, info->szApp );
+-                SetWindowTextW( hWnd, buffer );
+-                SetWindowTextW( GetDlgItem(hWnd, IDC_ABOUT_STATIC_TEXT1), info->szApp );
+-                SetWindowTextW( GetDlgItem(hWnd, IDC_ABOUT_STATIC_TEXT2), info->szOtherStuff );
+-                GetWindowTextW( GetDlgItem(hWnd, IDC_ABOUT_STATIC_TEXT3),
+-                                template, ARRAY_SIZE(template) );
+-                if (wine_get_build_id)
+-                {
+-                    MultiByteToWideChar( CP_UTF8, 0, wine_get_build_id(), -1, version, ARRAY_SIZE(version) );
+-                    swprintf( buffer, ARRAY_SIZE(buffer), template, version );
+-                    SetWindowTextW( GetDlgItem(hWnd, IDC_ABOUT_STATIC_TEXT3), buffer );
+-                }
+-                hWndCtl = GetDlgItem(hWnd, IDC_ABOUT_LISTBOX);
+-                SendMessageW( hWndCtl, WM_SETREDRAW, 0, 0 );
+-                SendMessageW( hWndCtl, WM_SETFONT, (WPARAM)info->hFont, 0 );
+-                add_authors( hWndCtl );
+-                SendMessageW( hWndCtl, WM_SETREDRAW, 1, 0 );
+-            }
++            WCHAR buffer[512], app[256], *hash;
++            MEMORYSTATUSEX mem;
++            NUMBERFMTW fmt = { 0, 0, 3, (WCHAR *)L".", (WCHAR *)L",", 0 };
++            WCHAR num[64], kb[64];
++            UINT dpi = GetDpiForWindow( hWnd );
++            RECT rc;
++            int memw;
++            HDC hdc;
++            HFONT old;
++            SIZE sz;
++
++            if (!dpi) dpi = 96;
++            if (!info) return 1;
++
++            /* "Title#Text": title bar gets the first part, the first line the second */
++            lstrcpynW( app, info->szApp && *info->szApp ? info->szApp : L"Windows", ARRAY_SIZE(app) );
++            hash = wcschr( app, '#' );
++            if (hash) *hash++ = 0;
++            swprintf( buffer, ARRAY_SIZE(buffer), L"About %s", app );
++            SetWindowTextW( hWnd, buffer );
++            swprintf( buffer, ARRAY_SIZE(buffer), L"Microsoft (R) %s", hash ? hash : app );
++            SetDlgItemTextW( hWnd, IDC_ABOUT_STATIC_TEXT1, buffer );
++            SetDlgItemTextW( hWnd, IDC_ABOUT_STATIC_TEXT2, L"Version 5.0 (Build 2195: Service Pack 4)" );
++            SetDlgItemTextW( hWnd, IDC_ABOUT_STATIC_TEXT3, L"Copyright (C) 1981-1999 Microsoft Corp." );
++            /* MENT2K: Wine's own programs put "Wine Notepad", authors etc. here; Windows 2000 shows nothing */
++            SetDlgItemTextW( hWnd, IDC_ABOUT_OTHER, info->szOtherStuff && !wcsstr( info->szOtherStuff, L"Wine" ) &&
++                             !wcsstr( info->szOtherStuff, L"@" ) ? info->szOtherStuff : L"" );
++            SendDlgItemMessageW( hWnd, stc1, STM_SETICON, (WPARAM)info->hIcon, 0 );
++
++            about_get_reg( L"RegisteredOwner", buffer, ARRAY_SIZE(buffer) );
++            SetDlgItemTextW( hWnd, IDC_ABOUT_OWNER, buffer );
++            about_get_reg( L"RegisteredOrganization", buffer, ARRAY_SIZE(buffer) );
++            SetDlgItemTextW( hWnd, IDC_ABOUT_ORG, buffer );
++
++            mem.dwLength = sizeof(mem);
++            GlobalMemoryStatusEx( &mem );
++            swprintf( num, ARRAY_SIZE(num), L"%I64u", mem.ullTotalPhys / 1024 );
++            if (!GetNumberFormatW( LOCALE_USER_DEFAULT, 0, num, &fmt, kb, ARRAY_SIZE(kb) ))
++                lstrcpyW( kb, num );
++            swprintf( buffer, ARRAY_SIZE(buffer), L"%s KB", kb );
++            SetDlgItemTextW( hWnd, IDC_ABOUT_MEMORY, buffer );
++
++            /* client size and positions in pixels, scaled for the window's dpi */
++            SetRect( &rc, 0, 0, MulDiv( ABOUT_CLIENT_W, dpi, 96 ), MulDiv( ABOUT_CLIENT_H, dpi, 96 ) );
++            AdjustWindowRectExForDpi( &rc, GetWindowLongW( hWnd, GWL_STYLE ), FALSE,
++                                      GetWindowLongW( hWnd, GWL_EXSTYLE ), dpi );
++            SetWindowPos( hWnd, 0, 0, 0, rc.right - rc.left, rc.bottom - rc.top,
++                          SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
++            about_place( hWnd, stc1, 32, 89, 32, 32, dpi );
++            about_place( hWnd, IDC_ABOUT_STATIC_TEXT1, 105, 90, 300, 13, dpi );
++            about_place( hWnd, IDC_ABOUT_STATIC_TEXT2, 105, 107, 300, 13, dpi );
++            about_place( hWnd, IDC_ABOUT_STATIC_TEXT3, 105, 124, 300, 13, dpi );
++            about_place( hWnd, IDC_ABOUT_OTHER, 105, 141, 300, 26, dpi );
++            about_place( hWnd, IDC_ABOUT_LICENSED, 105, 173, 300, 13, dpi );
++            about_place( hWnd, IDC_ABOUT_OWNER, 105, 189, 300, 13, dpi );
++            about_place( hWnd, IDC_ABOUT_ORG, 105, 205, 300, 13, dpi );
++            about_place( hWnd, IDC_ABOUT_RULE, 105, 224, 297, 2, dpi );
++            about_place( hWnd, IDC_ABOUT_MEMLABEL, 105, 233, 188, 13, dpi );
++            /* the figure is right-aligned in x 293-357; a long one starts after the label */
++            hdc = GetDC( hWnd );
++            old = SelectObject( hdc, (HFONT)SendMessageW( hWnd, WM_GETFONT, 0, 0 ) );
++            GetTextExtentPoint32W( hdc, buffer, lstrlenW( buffer ), &sz );
++            memw = MulDiv( sz.cx, 96, dpi );
++            GetTextExtentPoint32W( hdc, L"Physical memory available to Windows: ", 38, &sz );
++            SelectObject( hdc, old );
++            ReleaseDC( hWnd, hdc );
++            /* the label is as wide as its text (Tahoma at 2x is wider than MS Sans Serif) */
++            about_place( hWnd, IDC_ABOUT_MEMLABEL, 105, 233, max( 188, MulDiv( sz.cx, 96, dpi ) + 1 ), 13, dpi );
++            if (105 + MulDiv( sz.cx, 96, dpi ) > 357 - memw)
++                about_place( hWnd, IDC_ABOUT_MEMORY, 105 + MulDiv( sz.cx, 96, dpi ), 233, memw, 13, dpi );
++            else
++                about_place( hWnd, IDC_ABOUT_MEMORY, 293, 233, 64, 13, dpi );
++            about_place( hWnd, IDOK, 330, 273, 75, 23, dpi );
+         }
+         return 1;
+ 
+@@ -938,7 +965,24 @@ static INT_PTR CALLBACK AboutDlgProc( HWND hWnd, UINT msg, WPARAM wParam,
+         {
+             PAINTSTRUCT ps;
+             HDC hDC = BeginPaint( hWnd, &ps );
+-            paint_dropline( hDC, hWnd );
++            UINT dpi = GetDpiForWindow( hWnd );
++            HBITMAP bmp = LoadImageW( shell32_hInstance,
++                                      MAKEINTRESOURCEW( dpi >= 192 ? IDB_ABOUT_BANNER_2X : IDB_ABOUT_BANNER ),
++                                      IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION );
++            if (bmp)
++            {
++                HDC mem = CreateCompatibleDC( hDC );
++                BITMAP bm;
++                HBITMAP oldbmp = SelectObject( mem, bmp );
++
++                GetObjectW( bmp, sizeof(bm), &bm );
++                SetStretchBltMode( hDC, COLORONCOLOR );
++                StretchBlt( hDC, 0, 0, MulDiv( ABOUT_CLIENT_W, dpi ? dpi : 96, 96 ),
++                            MulDiv( 77, dpi ? dpi : 96, 96 ), mem, 0, 0, bm.bmWidth, bm.bmHeight, SRCCOPY );
++                SelectObject( mem, oldbmp );
++                DeleteDC( mem );
++                DeleteObject( bmp );
++            }
+             EndPaint( hWnd, &ps );
+         }
+     break;
+@@ -949,22 +993,6 @@ static INT_PTR CALLBACK AboutDlgProc( HWND hWnd, UINT msg, WPARAM wParam,
+             EndDialog(hWnd, TRUE);
+             return TRUE;
+         }
+-        if (wParam == IDC_ABOUT_LICENSE)
+-        {
+-            MSGBOXPARAMSW params;
+-
+-            params.cbSize = sizeof(params);
+-            params.hwndOwner = hWnd;
+-            params.hInstance = shell32_hInstance;
+-            params.lpszText = MAKEINTRESOURCEW(IDS_LICENSE);
+-            params.lpszCaption = MAKEINTRESOURCEW(IDS_LICENSE_CAPTION);
+-            params.dwStyle = MB_ICONINFORMATION | MB_OK;
+-            params.lpszIcon = 0;
+-            params.dwContextHelpId = 0;
+-            params.lpfnMsgBoxCallback = NULL;
+-            params.dwLanguageId = LANG_NEUTRAL;
+-            MessageBoxIndirectW( &params );
+-        }
+         break;
+     case WM_CLOSE:
+       EndDialog(hWnd, TRUE);
+@@ -1017,7 +1045,7 @@ BOOL WINAPI ShellAboutW( HWND hWnd, LPCWSTR szApp, LPCWSTR szOtherStuff,
+ 
+     TRACE("\n");
+ 
+-    if (!hIcon) hIcon = LoadImageW( 0, (LPWSTR)IDI_WINLOGO, IMAGE_ICON, 48, 48, LR_SHARED );
++    if (!hIcon) hIcon = LoadImageW( 0, (LPWSTR)IDI_WINLOGO, IMAGE_ICON, 0, 0, LR_SHARED | LR_DEFAULTSIZE );
+     info.szApp        = szApp;
+     info.szOtherStuff = szOtherStuff;
+     info.hIcon        = hIcon;
+diff --git a/dlls/shell32/shfldr_desktop.c b/dlls/shell32/shfldr_desktop.c
+index 49de36a..0d1aece 100644
+--- a/dlls/shell32/shfldr_desktop.c
++++ b/dlls/shell32/shfldr_desktop.c
+@@ -275,7 +275,9 @@ static HRESULT WINAPI ISF_Desktop_fnParseDisplayName (IShellFolder2 * iface,
+     return hr;
+ }
+ 
+-static void add_shell_namespace_extensions(IEnumIDListImpl *list, HKEY root)
++#define MENT2K_MYDOCS L"{450D8FBA-AD25-11D0-98A8-0800361B1103}"
++
++static void add_shell_namespace_extensions(IEnumIDListImpl *list, HKEY root, BOOL mydocs)
+ {
+     WCHAR guid[39], clsidkeyW[60];
+     DWORD size, i = 0;
+@@ -289,6 +291,13 @@ static void add_shell_namespace_extensions(IEnumIDListImpl *list, HKEY root)
+     {
+         DWORD attributes, value_size = sizeof(attributes);
+ 
++        /* MENT2K: My Documents is listed first, before My Computer, as on Windows 2000 */
++        if (!wcsicmp(guid, MENT2K_MYDOCS) != !!mydocs)
++        {
++            size = ARRAY_SIZE(guid);
++            continue;
++        }
++
+         /* Check if extension is configured as nonenumerable */
+         swprintf(clsidkeyW, ARRAY_SIZE(clsidkeyW), L"CLSID\\%s\\ShellFolder", guid);
+         RegGetValueW(HKEY_CLASSES_ROOT, clsidkeyW, L"Attributes", RRF_RT_REG_DWORD | RRF_ZEROONFAILURE,
+@@ -315,9 +324,11 @@ static BOOL CreateDesktopEnumList(IEnumIDListImpl *list, DWORD dwFlags)
+     /* enumerate the root folders */
+     if (dwFlags & SHCONTF_FOLDERS)
+     {
++        add_shell_namespace_extensions(list, HKEY_LOCAL_MACHINE, TRUE);
++        add_shell_namespace_extensions(list, HKEY_CURRENT_USER, TRUE);
+         ret = AddToEnumList(list, _ILCreateMyComputer());
+-        add_shell_namespace_extensions(list, HKEY_LOCAL_MACHINE);
+-        add_shell_namespace_extensions(list, HKEY_CURRENT_USER);
++        add_shell_namespace_extensions(list, HKEY_LOCAL_MACHINE, FALSE);
++        add_shell_namespace_extensions(list, HKEY_CURRENT_USER, FALSE);
+     }
+ 
+     /* enumerate the elements in %windir%\desktop */
+diff --git a/dlls/shell32/shresdef.h b/dlls/shell32/shresdef.h
+index cee1069..1bbcf90 100644
+--- a/dlls/shell32/shresdef.h
++++ b/dlls/shell32/shresdef.h
+@@ -395,6 +395,16 @@ FIXME: Need to add them, but for now just let them use the same: searching.avi
+ #define IDC_ABOUT_STATIC_TEXT1   100
+ #define IDC_ABOUT_STATIC_TEXT2   101
+ #define IDC_ABOUT_STATIC_TEXT3   102
++/* MENT2K: Windows 2000 About box */
++#define IDC_ABOUT_OTHER          103
++#define IDC_ABOUT_LICENSED       104
++#define IDC_ABOUT_OWNER          105
++#define IDC_ABOUT_ORG            106
++#define IDC_ABOUT_RULE           107
++#define IDC_ABOUT_MEMLABEL       108
++#define IDC_ABOUT_MEMORY         109
++#define IDB_ABOUT_BANNER         900
++#define IDB_ABOUT_BANNER_2X      901
+ 
+ /* run dialog */
+ #define IDC_RUNDLG_DESCRIPTION  12289
+diff --git a/dlls/user32/Makefile.in b/dlls/user32/Makefile.in
+index 69e1fa2..bfb62ff 100644
+--- a/dlls/user32/Makefile.in
++++ b/dlls/user32/Makefile.in
+@@ -49,13 +49,7 @@ SOURCES = \
+ 	resources/ocr_sizewe.svg \
+ 	resources/ocr_up.svg \
+ 	resources/ocr_wait.svg \
+-	resources/oic_bang.svg \
+-	resources/oic_hand.svg \
+-	resources/oic_note.svg \
+-	resources/oic_ques.svg \
+-	resources/oic_sample.svg \
+ 	resources/oic_shield.svg \
+-	resources/oic_winlogo.svg \
+ 	scroll.c \
+ 	static.c \
+ 	sysparams.c \
+diff --git a/dlls/user32/dialog.c b/dlls/user32/dialog.c
+index a23ef26..23cc35a 100644
+--- a/dlls/user32/dialog.c
++++ b/dlls/user32/dialog.c
+@@ -522,6 +522,9 @@ static HWND DIALOG_CreateIndirect( HINSTANCE hInst, LPCVOID dlgTemplate,
+     template.style |= DS_3DLOOK;
+     if (template.style & DS_MODALFRAME)
+         template.exStyle |= WS_EX_DLGMODALFRAME;
++    /* MENT2K: as on Windows, DS_CONTEXTHELP gives the "?" caption button */
++    if (template.style & DS_CONTEXTHELP)
++        template.exStyle |= WS_EX_CONTEXTHELP;
+     if ((template.style & DS_CONTROL) || !(template.style & WS_CHILD))
+         template.exStyle |= WS_EX_CONTROLPARENT;
+     AdjustWindowRectEx( &rect, template.style, (hMenu != 0), template.exStyle );
+diff --git a/dlls/user32/user32.rc b/dlls/user32/user32.rc
+index 14331cc..bebff7e 100644
+--- a/dlls/user32/user32.rc
++++ b/dlls/user32/user32.rc
+@@ -33,8 +33,6 @@ SYSMENU MENU
+     MENUITEM "Ma&ximize", 61488
+     MENUITEM SEPARATOR
+     MENUITEM "&Close\tAlt+F4", 61536
+-    MENUITEM SEPARATOR
+-    MENUITEM "&About Wine", 61761
+ }
+ 
+ SYSMENUMDI MENU
+diff --git a/dlls/win32u/dce.c b/dlls/win32u/dce.c
+index d9c5f16..02960d5 100644
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -183,7 +183,12 @@ static BOOL scaled_surface_flush( struct window_surface *window_surface, const R
+     NtGdiSelectBitmap( hdc_dst, surface->target_surface->color_bitmap );
+ 
+     /* FIXME: implement HALFTONE with alpha for layered surfaces */
+-    if (!window_surface->alpha_mask) set_stretch_blt_mode( hdc_dst, STRETCH_HALFTONE );
++    /* MENT2K: an integer upscale (96 -> 192 dpi) is a plain pixel copy, exactly like
++     * Windows' own DPI virtualization of GDI content; HALFTONE would blur every
++     * Windows 2000-era program at 2x. Keep HALFTONE for fractional factors. */
++    if (surface->dpi_to > surface->dpi_from && !(surface->dpi_to % surface->dpi_from))
++        set_stretch_blt_mode( hdc_dst, STRETCH_DELETESCANS );
++    else if (!window_surface->alpha_mask) set_stretch_blt_mode( hdc_dst, STRETCH_HALFTONE );
+ 
+     NtGdiStretchBlt( hdc_dst, dst.left, dst.top, dst.right - dst.left, dst.bottom - dst.top,
+                      hdc_src, src.left, src.top, src.right - src.left, src.bottom - src.top,
+diff --git a/dlls/win32u/defwnd.c b/dlls/win32u/defwnd.c
+index a1b6d1d..cbf281e 100644
+--- a/dlls/win32u/defwnd.c
++++ b/dlls/win32u/defwnd.c
+@@ -945,6 +945,64 @@ static void track_nc_scroll_bar( HWND hwnd, WPARAM wparam, POINT pt )
+     track_scroll_bar( hwnd, scrollbar, pt );
+ }
+ 
++/* MENT2K: SC_CONTEXTHELP (the "?" caption button): help cursor until the next click, then
++ * WM_HELP for the control under the pointer, as Windows does. Escape or a right click
++ * leaves the mode. */
++static void sys_command_context_help( HWND hwnd )
++{
++    HCURSOR cursor = LoadImageW( 0, (const WCHAR *)IDC_HELP, IMAGE_CURSOR, 0, 0,
++                                 LR_SHARED | LR_DEFAULTSIZE );
++    HCURSOR old_cursor;
++    MSG msg;
++
++    set_capture_window( hwnd, 0, NULL );
++    old_cursor = NtUserSetCursor( cursor );
++    for (;;)
++    {
++        if (!NtUserGetMessage( &msg, 0, 0, 0 ))
++        {
++            NtUserPostQuitMessage( msg.wParam );
++            break;
++        }
++        if (get_capture() != hwnd) break;
++        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) break;
++        if (msg.message == WM_RBUTTONDOWN || msg.message == WM_NCRBUTTONDOWN) break;
++        if (msg.message == WM_LBUTTONDOWN || msg.message == WM_NCLBUTTONDOWN)
++        {
++            INT hittest;
++            HWND child = window_from_point( 0, msg.pt, &hittest );
++            HELPINFO hi;
++
++            set_capture_window( 0, 0, NULL );
++            NtUserSetCursor( old_cursor );
++            if (child && (child == hwnd || is_child( hwnd, child )))
++            {
++                hi.cbSize = sizeof(hi);
++                hi.iContextType = HELPINFO_WINDOW;
++                hi.iCtrlId = get_window_long_ptr( child, GWLP_ID, FALSE );
++                hi.hItemHandle = child;
++                hi.dwContextId = get_window_context_help_id( child );
++                hi.MousePos = msg.pt;
++                send_message( child, WM_HELP, 0, (LPARAM)&hi );
++            }
++            return;
++        }
++        if (msg.message == WM_MOUSEMOVE || msg.message == WM_NCMOUSEMOVE)
++        {
++            NtUserSetCursor( cursor );
++            continue;
++        }
++        if ((msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST) ||
++            (msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST) ||
++            msg.message == WM_SETCURSOR)
++            continue;
++        NtUserTranslateMessage( &msg, 0 );
++        NtUserDispatchMessage( &msg );
++    }
++    if (get_capture() == hwnd) set_capture_window( 0, 0, NULL );
++    NtUserSetCursor( old_cursor );
++}
++
+ static LRESULT handle_sys_command( HWND hwnd, WPARAM wparam, LPARAM lparam )
+ {
+     POINT pos;
+@@ -1015,6 +1073,10 @@ static LRESULT handle_sys_command( HWND hwnd, WPARAM wparam, LPARAM lparam )
+     case SC_SCREENSAVE:
+         return 1; /* FIXME: handle on client side */
+ 
++    case SC_CONTEXTHELP:
++        sys_command_context_help( hwnd );
++        break;
++
+     case SC_HOTKEY:
+     case SC_ARRANGE:
+     case SC_NEXTWINDOW:
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index ba20495..253707b 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -5403,8 +5403,32 @@ static void fix_cs_coordinates( CREATESTRUCTW *cs, INT *sw )
+         if (is_default_coord( cs->x ))
+         {
+             if (!is_default_coord( cs->y )) *sw = cs->y;
+-            cs->x = (params->dwFlags & STARTF_USEPOSITION) ? params->dwX : mon_info.rcWork.left;
+-            cs->y = (params->dwFlags & STARTF_USEPOSITION) ? params->dwY : mon_info.rcWork.top;
++            if (params->dwFlags & STARTF_USEPOSITION)
++            {
++                cs->x = params->dwX;
++                cs->y = params->dwY;
++            }
++            else
++            {
++                /* MENT2K: cascade CW_USEDEFAULT windows like Windows does: every new
++                 * overlapped window starts one caption button + frame further down and
++                 * right, and the stack restarts once it passes a quarter of the work
++                 * area. The counter lives on the desktop window so that all programs
++                 * share it, as they share the desktop's on Windows. */
++                static const WCHAR cascade_prop[] = {'_','_','m','e','n','t','2','k','_','c','a','s','c','a','d','e',0};
++                HWND desktop = NtUserGetDesktopWindow();
++                UINT slot = HandleToUlong( NtUserGetProp( desktop, cascade_prop ) );
++                int dx = get_system_metrics( SM_CXSIZE ) + get_system_metrics( SM_CXFRAME );
++                int dy = get_system_metrics( SM_CYSIZE ) + get_system_metrics( SM_CYFRAME );
++
++                if (!slot) slot = 1;  /* the shell's own windows took slot 0 on Windows */
++                if (slot * dx > (mon_info.rcWork.right - mon_info.rcWork.left) / 4 ||
++                    slot * dy > (mon_info.rcWork.bottom - mon_info.rcWork.top) / 4)
++                    slot = 0;
++                cs->x = mon_info.rcWork.left + slot * dx;
++                cs->y = mon_info.rcWork.top + slot * dy;
++                NtUserSetProp( desktop, cascade_prop, ULongToHandle( slot + 1 ) );
++            }
+         }
+ 
+         if (is_default_coord( cs->cx ))
+@@ -5416,8 +5440,10 @@ static void fix_cs_coordinates( CREATESTRUCTW *cs, INT *sw )
+             }
+             else
+             {
+-                cs->cx = (mon_info.rcWork.right - mon_info.rcWork.left) * 3 / 4 - cs->x;
+-                cs->cy = (mon_info.rcWork.bottom - mon_info.rcWork.top) * 3 / 4 - cs->y;
++                /* MENT2K: Windows' default size is 3/4 of the work area wherever the
++                 * window starts (the cascade keeps it on screen). */
++                cs->cx = (mon_info.rcWork.right - mon_info.rcWork.left) * 3 / 4;
++                cs->cy = (mon_info.rcWork.bottom - mon_info.rcWork.top) * 3 / 4;
+             }
+         }
+         /* neither x nor cx are default. Check the y values.
+diff --git a/dlls/winex11.drv/event.c b/dlls/winex11.drv/event.c
+index 428dcb7..c651300 100644
+--- a/dlls/winex11.drv/event.c
++++ b/dlls/winex11.drv/event.c
+@@ -788,6 +788,11 @@ static void handle_wm_protocols( HWND hwnd, XClientMessageEvent *event )
+         if (!hwnd) hwnd = last_focus;
+         if (hwnd && can_activate_window(hwnd)) set_focus( event->display, hwnd, event_time );
+     }
++    else if (protocol == x11drv_atom(_NET_WM_CONTEXT_HELP))
++    {
++        /* MENT2K: the "?" caption button was clicked */
++        NtUserPostMessage( hwnd, WM_SYSCOMMAND, SC_CONTEXTHELP, 0 );
++    }
+     else if (protocol == x11drv_atom(_NET_WM_PING))
+     {
+       XClientMessageEvent xev;
+diff --git a/dlls/winex11.drv/window.c b/dlls/winex11.drv/window.c
+index 32c3800..5b413ec 100644
+--- a/dlls/winex11.drv/window.c
++++ b/dlls/winex11.drv/window.c
+@@ -783,9 +783,14 @@ static void fetch_icon_data( HWND hwnd, HICON icon_big, HICON icon_small )
+         icon_big = get_icon_info( (HICON)send_message( hwnd, WM_GETICON, ICON_BIG, 0 ), &ii );
+         if (!icon_big)
+             icon_big = get_icon_info( (HICON)NtUserGetClassLongPtrW( hwnd, GCLP_HICON ), &ii );
+-        if (!icon_big)
++        /* MENT2K: Windows 2000 draws no caption icon on a window that has no icon of
++         * its own and has WS_EX_DLGMODALFRAME (message boxes, DS_MODALFRAME dialogs);
++         * set_style_hints() then makes it a dialog-type X window so the window manager
++         * draws no icon either. Everything else falls back to the generic application
++         * icon, as on Windows 2000, instead of the Wine logo. */
++        if (!icon_big && !(NtUserGetWindowLongW( hwnd, GWL_EXSTYLE ) & WS_EX_DLGMODALFRAME))
+         {
+-            icon_big = LoadImageW( 0, (const WCHAR *)IDI_WINLOGO, IMAGE_ICON, 0, 0,
++            icon_big = LoadImageW( 0, (const WCHAR *)IDI_APPLICATION, IMAGE_ICON, 0, 0,
+                                    LR_SHARED | LR_DEFAULTSIZE );
+             icon_big = get_icon_info( icon_big, &ii );
+         }
+@@ -966,6 +971,11 @@ static void set_style_hints( struct x11drv_win_data *data, DWORD style, DWORD ex
+      */
+     if (((style & WS_POPUP) || (ex_style & WS_EX_DLGMODALFRAME)) && owner)
+         window_type = x11drv_atom(_NET_WM_WINDOW_TYPE_DIALOG);
++    /* MENT2K: an unowned modal-frame window without an icon (MessageBox(NULL, ...),
++     * DialogBox(..., NULL, ...)) is a dialog too: no caption icon, like Windows 2000. */
++    else if ((ex_style & WS_EX_DLGMODALFRAME) && !data->icon_bits &&
++             !(style & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) && !data->is_fullscreen)
++        window_type = x11drv_atom(_NET_WM_WINDOW_TYPE_DIALOG);
+     else
+         window_type = x11drv_atom(_NET_WM_WINDOW_TYPE_NORMAL);
+ 
+@@ -988,6 +998,22 @@ static void set_style_hints( struct x11drv_win_data *data, DWORD style, DWORD ex
+         XFree( wm_hints );
+     }
+ 
++    /* MENT2K: the Windows 2000 "?" caption button. A window manager that knows
++     * _NET_WM_CONTEXT_HELP (MENT2K's marco) draws it; Windows shows it only without
++     * Minimize/Maximize boxes. */
++    {
++        Atom protocols[4];
++        int n = 0;
++
++        protocols[n++] = x11drv_atom(WM_DELETE_WINDOW);
++        protocols[n++] = x11drv_atom(_NET_WM_PING);
++        if (use_take_focus) protocols[n++] = x11drv_atom(WM_TAKE_FOCUS);
++        if ((ex_style & WS_EX_CONTEXTHELP) && !(style & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX)))
++            protocols[n++] = x11drv_atom(_NET_WM_CONTEXT_HELP);
++        XChangeProperty( data->display, data->whole_window, x11drv_atom(WM_PROTOCOLS),
++                         XA_ATOM, 32, PropModeReplace, (unsigned char *)protocols, n );
++    }
++
+     if (data->icon_bits)
+         XChangeProperty( data->display, data->whole_window, x11drv_atom(_NET_WM_ICON),
+                          XA_CARDINAL, 32, PropModeReplace,
+diff --git a/dlls/winex11.drv/x11drv.h b/dlls/winex11.drv/x11drv.h
+index ee5bbe0..eed36fc 100644
+--- a/dlls/winex11.drv/x11drv.h
++++ b/dlls/winex11.drv/x11drv.h
+@@ -491,6 +491,7 @@ enum x11drv_atoms
+     XATOM__NET_SYSTEM_TRAY_S0,
+     XATOM__NET_SYSTEM_TRAY_VISUAL,
+     XATOM__NET_WM_FULLSCREEN_MONITORS,
++    XATOM__NET_WM_CONTEXT_HELP,
+     XATOM__NET_WM_ICON,
+     XATOM__NET_WM_MOVERESIZE,
+     XATOM__NET_WM_NAME,
+diff --git a/dlls/winex11.drv/x11drv_main.c b/dlls/winex11.drv/x11drv_main.c
+index e58d3af..7fc725c 100644
+--- a/dlls/winex11.drv/x11drv_main.c
++++ b/dlls/winex11.drv/x11drv_main.c
+@@ -133,6 +133,7 @@ static const char * const atom_names[NB_XATOMS - FIRST_XATOM] =
+     "_NET_SYSTEM_TRAY_S0",
+     "_NET_SYSTEM_TRAY_VISUAL",
+     "_NET_WM_FULLSCREEN_MONITORS",
++    "_NET_WM_CONTEXT_HELP",
+     "_NET_WM_ICON",
+     "_NET_WM_MOVERESIZE",
+     "_NET_WM_NAME",
+diff --git a/programs/winecfg/winecfg.rc b/programs/winecfg/winecfg.rc
+index 779a2f9..79be8c0 100644
+--- a/programs/winecfg/winecfg.rc
++++ b/programs/winecfg/winecfg.rc
+@@ -39,8 +39,8 @@ BEGIN
+     IDS_TAB_DESKTOP_INTEGRATION "Desktop Integration"
+     IDS_TAB_AUDIO           "Audio"
+     IDS_TAB_ABOUT           "About"
+-    IDS_WINECFG_TITLE       "Wine configuration"
+-    IDS_WINECFG_TITLE_APP   "Wine configuration for %s"
++    IDS_WINECFG_TITLE       "Application Compatibility"
++    IDS_WINECFG_TITLE_APP   "Application Compatibility for %s"
+     IDS_THEMEFILE           "Theme files (*.msstyles; *.theme)"
+     IDS_THEMEFILE_SELECT    "Select a theme file"
+     IDS_SHELL_FOLDER        "Folder"
+@@ -57,7 +57,7 @@ BEGIN
+     IDS_DLL_BUILTIN_NATIVE  "builtin, native"
+     IDS_DLL_DISABLED        "disabled"
+     IDS_DEFAULT_SETTINGS    "Default Settings"
+-    IDS_EXECUTABLE_FILTER   "Wine Programs (*.exe; *.exe.so)"
++    IDS_EXECUTABLE_FILTER   "Programs (*.exe)"
+     IDS_USE_GLOBAL_SETTINGS "Use global settings"
+     IDS_SELECT_EXECUTABLE   "Select an executable file"
+ END

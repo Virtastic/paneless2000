@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Network and Bluetooth Status
+Comment=Windows 2000 style network connection and Bluetooth icons in the notification area
+Exec=ment2k-nettray
+Icon=ment2k-conn-lan
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications
+X-XFCE-Autostart-Override=true

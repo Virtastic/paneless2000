@@ -1,0 +1,11 @@
+DIALOG 0,0 193x111 style=00ca0244 title='Narrator' font=MS Shell Dlg 8
+  BUTTON             id=1009         28,  89   50x14   style=50010001 ex=00000000 '&Help'
+  BUTTON             id=1010         82,  89   50x14   style=50010000 ex=00000000 '&Voice...'
+  BUTTON             id=1000        136,  89   50x14   style=50010000 ex=00000000 'E&xit'
+  LISTBOX            id=1014        154,  89   25x11   style=40b00101 ex=00000000 ''
+  LISTBOX            id=1056        156,  89   29x12   style=40a00101 ex=00000000 ''
+  STATIC             id=1082          7,   7  184x21   style=50020000 ex=00000000 'Narrator can read aloud menu commands, dialog box options and more.'
+  BUTTON             id=1078          7,  27  172x10   style=50012403 ex=00000000 '&Announce events on screen'
+  BUTTON             id=1018          7,  42  172x10   style=50012403 ex=00000000 '&Read typed characters'
+  BUTTON             id=1080          7,  57  172x10   style=50012403 ex=00000000 '&Move mouse pointer to the active item'
+  BUTTON             id=1081          7,  72  172x10   style=50012403 ex=00000000 '&Start Narrator minimized'

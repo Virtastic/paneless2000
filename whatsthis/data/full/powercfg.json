@@ -1,0 +1,2107 @@
+{
+ "binary": "powercfg.cpl",
+ "dialogs": {
+  "100": {
+   "controls": {
+    "1000": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1000",
+     "help_id": 65536100,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "P&ower schemes",
+     "prev_labels": [
+      "Select the power scheme with the most appropriate settings for this computer. Note that changing the settings below will modify the selected scheme.",
+      "P&ower schemes"
+     ],
+     "style": 1344340035,
+     "text": "Displays all available power schemes."
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_100_1001",
+     "help_id": 65601636,
+     "hlp": "pwrmn.hlp",
+     "label": "&Save As...",
+     "style": 1342242816,
+     "text": "Saves changes to a power scheme. You can create a new power scheme by changing an existing one and saving it under a new name."
+    },
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_100_1002",
+     "help_id": 65667172,
+     "hlp": "pwrmn.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Deletes the selected power scheme."
+    },
+    "1004": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Unknown",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1005": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1005",
+     "help_id": 65863780,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "System s&tandby:",
+     "prev_labels": [
+      "System s&tandby:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your computer goes on standby when it is running on AC power."
+    },
+    "1006": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1006",
+     "help_id": 65929316,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your computer goes on standby when it is running on battery power."
+    },
+    "1007": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1007",
+     "help_id": 65994852,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Turn off &monitor:",
+     "prev_labels": [
+      "Unknown",
+      "When computer is:",
+      "Plugged in",
+      "Running on batteries",
+      "Turn off &monitor:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your monitor turns off when it is running on AC power."
+    },
+    "1008": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1008",
+     "help_id": 66060388,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your monitor turns off when it is running on battery power."
+    },
+    "1009": {
+     "cls": "STATIC",
+     "context": "IDH_100_1009",
+     "help_id": 66125924,
+     "hlp": "pwrmn.hlp",
+     "label": "System s&tandby:",
+     "style": 1342308352,
+     "text": "Reduces the power consumption of your computer. In the drop-down list, click the period of inactivity that you want to elapse before your computer goes on standby."
+    },
+    "1010": {
+     "cls": "STATIC",
+     "context": "IDH_100_1010",
+     "help_id": 66191460,
+     "hlp": "pwrmn.hlp",
+     "label": "Turn off &monitor:",
+     "style": 1342308352,
+     "text": "Turns your monitor off after a specified period of inactivity. Click the period of inactivity in the drop-down list."
+    },
+    "1011": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "When computer is:",
+     "style": 1342308352,
+     "text": null
+    },
+    "1012": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Plugged in",
+     "style": 1342308352,
+     "text": null
+    },
+    "1013": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Running on batteries",
+     "style": 1342308352,
+     "text": null
+    },
+    "1014": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Select the power scheme with the most appropriate settings for this computer. Note that changing the settings below will modify the selected scheme.",
+     "style": 1342308352,
+     "text": null
+    },
+    "1015": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "P&ower schemes",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1016": {
+     "cls": "COMBOBOX",
+     "context": "IDH_107_1505",
+     "help_id": 98631787,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Turn off hard d&isks:",
+     "prev_labels": [
+      "Turn off hard d&isks:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your hard disk turns off when your computer is running on AC power."
+    },
+    "1017": {
+     "cls": "COMBOBOX",
+     "context": "IDH_107_1506",
+     "help_id": 98697323,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your hard disk turns off when your computer is running on battery power."
+    },
+    "1018": {
+     "cls": "STATIC",
+     "context": "IDH_107_1509",
+     "help_id": 98893931,
+     "hlp": "pwrmn.hlp",
+     "label": "Turn off hard d&isks:",
+     "style": 1342308352,
+     "text": "Turns off hard disks after a specified period of inactivity. Click the period of inactivity in the drop-down list."
+    },
+    "1019": {
+     "cls": "COMBOBOX",
+     "context": "IDH_HIBERACCOMBO",
+     "help_id": 86999992,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "System &hibernates:",
+     "prev_labels": [
+      "System &hibernates:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your computer hibernates when it is running on AC power. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+    },
+    "1020": {
+     "cls": "COMBOBOX",
+     "context": "IDH_HIBERDCCOMBO",
+     "help_id": 86999991,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your computer hibernates when it is running on battery power. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+    },
+    "1021": {
+     "cls": "STATIC",
+     "context": "IDH_SYSTEMHIBERNATES",
+     "help_id": 86999993,
+     "hlp": "pwrmn.hlp",
+     "label": "System &hibernates:",
+     "style": 1342308352,
+     "text": "Turns off your computer after saving everything in memory to your hard disk. When you turn the computer on again, your desktop is restored exactly as you left it.\nIn the drop-down list, click the period of inactivity that you want to elapse before your computer hibernates. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+    },
+    "1022": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342181380,
+     "text": null
+    },
+    "200": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "201": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "202": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xb40"
+   ],
+   "title": "Power Schemes"
+  },
+  "101": {
+   "controls": {
+    "1000": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1000",
+     "help_id": 65536100,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "P&ower schemes",
+     "prev_labels": [
+      "Select the power scheme with the most appropriate settings for this computer. Note that changing the settings below will modify the selected scheme.",
+      "P&ower schemes"
+     ],
+     "style": 1344340035,
+     "text": "Displays all available power schemes."
+    },
+    "1001": {
+     "cls": "BUTTON",
+     "context": "IDH_100_1001",
+     "help_id": 65601636,
+     "hlp": "pwrmn.hlp",
+     "label": "&Save As...",
+     "style": 1342242816,
+     "text": "Saves changes to a power scheme. You can create a new power scheme by changing an existing one and saving it under a new name."
+    },
+    "1002": {
+     "cls": "BUTTON",
+     "context": "IDH_100_1002",
+     "help_id": 65667172,
+     "hlp": "pwrmn.hlp",
+     "label": "&Delete",
+     "style": 1342242816,
+     "text": "Deletes the selected power scheme."
+    },
+    "1004": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Unknown",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1005": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1005",
+     "help_id": 65863780,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "System s&tandby:",
+     "prev_labels": [
+      "System s&tandby:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your computer goes on standby when it is running on AC power."
+    },
+    "1007": {
+     "cls": "COMBOBOX",
+     "context": "IDH_100_1007",
+     "help_id": 65994852,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Turn off &monitor:",
+     "prev_labels": [
+      "Unknown",
+      "Turn off &monitor:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your monitor turns off when it is running on AC power."
+    },
+    "1009": {
+     "cls": "STATIC",
+     "context": "IDH_100_1009",
+     "help_id": 66125924,
+     "hlp": "pwrmn.hlp",
+     "label": "System s&tandby:",
+     "style": 1342308352,
+     "text": "Reduces the power consumption of your computer. In the drop-down list, click the period of inactivity that you want to elapse before your computer goes on standby."
+    },
+    "1010": {
+     "cls": "STATIC",
+     "context": "IDH_100_1010",
+     "help_id": 66191460,
+     "hlp": "pwrmn.hlp",
+     "label": "Turn off &monitor:",
+     "style": 1342308352,
+     "text": "Turns your monitor off after a specified period of inactivity. Click the period of inactivity in the drop-down list."
+    },
+    "1014": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Select the power scheme with the most appropriate settings for this computer. Note that changing the settings below will modify the selected scheme.",
+     "style": 1342308352,
+     "text": null
+    },
+    "1015": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "P&ower schemes",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1016": {
+     "cls": "COMBOBOX",
+     "context": "IDH_107_1505",
+     "help_id": 98631787,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Turn off hard d&isks:",
+     "prev_labels": [
+      "Turn off hard d&isks:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your hard disk turns off when your computer is running on AC power."
+    },
+    "1018": {
+     "cls": "STATIC",
+     "context": "IDH_107_1509",
+     "help_id": 98893931,
+     "hlp": "pwrmn.hlp",
+     "label": "Turn off hard d&isks:",
+     "style": 1342308352,
+     "text": "Turns off hard disks after a specified period of inactivity. Click the period of inactivity in the drop-down list."
+    },
+    "1019": {
+     "cls": "COMBOBOX",
+     "context": "IDH_HIBERACCOMBO",
+     "help_id": 86999992,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "System &hibernates:",
+     "prev_labels": [
+      "System &hibernates:"
+     ],
+     "style": 1344340035,
+     "text": "Specifies the period of inactivity that you want to elapse before your computer hibernates when it is running on AC power. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+    },
+    "1021": {
+     "cls": "STATIC",
+     "context": "IDH_SYSTEMHIBERNATES",
+     "help_id": 86999993,
+     "hlp": "pwrmn.hlp",
+     "label": "System &hibernates:",
+     "style": 1342308352,
+     "text": "Turns off your computer after saving everything in memory to your hard disk. When you turn the computer on again, your desktop is restored exactly as you left it.\nIn the drop-down list, click the period of inactivity that you want to elapse before your computer hibernates. To put your computer on standby before it hibernates, specify a time in Go on standby, if that option is available on your computer."
+    },
+    "1022": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342181380,
+     "text": null
+    },
+    "202": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xb40"
+   ],
+   "title": "Power Schemes"
+  },
+  "102": {
+   "controls": {
+    "1201": {
+     "cls": "BUTTON",
+     "context": "IDH_102_1201",
+     "help_id": 78708838,
+     "hlp": "pwrmn.hlp",
+     "label": "Power status",
+     "style": 1342177287,
+     "text": "Displays information about power usage and battery status."
+    },
+    "1204": {
+     "cls": "BUTTON",
+     "context": "IDH_102_1204",
+     "help_id": 78905446,
+     "hlp": "pwrmn.hlp",
+     "label": "Show details for each &battery.",
+     "style": 1342373891,
+     "text": "Displays the power level of all batteries in your computer."
+    },
+    "1205": {
+     "cls": "STATIC",
+     "help_id": 78970982,
+     "label": "",
+     "style": 1073872896,
+     "text": null,
+     "unresolved": true
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xaa8"
+   ],
+   "title": "Power Meter"
+  },
+  "103": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Notification:",
+      "Power Mode:",
+      "Notification:",
+      "Power Mode:",
+      "Run Program:",
+      "Run Program:"
+     ],
+     "text": null
+    },
+    "1100": {
+     "cls": "BUTTON",
+     "context": "IDH_103_1100",
+     "help_id": 72089703,
+     "hlp": "pwrmn.hlp",
+     "label": "Ala&rm Action...",
+     "style": 1342242816,
+     "text": "Click to specify the type of critical-battery alarm response you want."
+    },
+    "1101": {
+     "cls": "BUTTON",
+     "context": "IDH_103_1101",
+     "help_id": 72155239,
+     "hlp": "pwrmn.hlp",
+     "label": "Alar&m Action...",
+     "style": 1342242816,
+     "text": "Click to specify the type of low-battery alarm you want."
+    },
+    "1102": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_103_1102",
+     "help_id": 72220775,
+     "hlp": "pwrmn.hlp",
+     "label": "Generic1",
+     "prev_label": "0%",
+     "prev_labels": [
+      "unknown",
+      "0%"
+     ],
+     "style": 1342242817,
+     "text": "Drag the slider to change the battery level at which a low-battery alarm or message is activated."
+    },
+    "1103": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_103_1103",
+     "help_id": 72286311,
+     "hlp": "pwrmn.hlp",
+     "label": "Generic1",
+     "prev_label": "0%",
+     "prev_labels": [
+      "unknown",
+      "0%"
+     ],
+     "style": 1342242817,
+     "text": "Drag the slider to change the battery level at which a critical-battery alarm or message is activated."
+    },
+    "1104": {
+     "cls": "STATIC",
+     "context": "IDH_103_1104",
+     "help_id": 72351847,
+     "hlp": "pwrmn.hlp",
+     "label": "unknown",
+     "style": 1342308352,
+     "text": "The battery level at which a low-battery alarm or message is activated."
+    },
+    "1105": {
+     "cls": "STATIC",
+     "context": "IDH_103_1105",
+     "help_id": 72417383,
+     "hlp": "pwrmn.hlp",
+     "label": "unknown",
+     "style": 1342308352,
+     "text": "The battery level at which a critical-battery alarm or message is activated."
+    },
+    "1106": {
+     "cls": "BUTTON",
+     "context": "IDH_103_1106",
+     "help_id": 72482919,
+     "hlp": "pwrmn.hlp",
+     "label": "Activate &low battery alarm when power level reaches:",
+     "style": 1342242819,
+     "text": "Sounds an alarm, takes an action (goes into a low-power state, for example), or displays a message when your battery drops to the specified level."
+    },
+    "1107": {
+     "cls": "BUTTON",
+     "context": "IDH_103_1107",
+     "help_id": 72548455,
+     "hlp": "pwrmn.hlp",
+     "label": "Activate &critical battery alarm when power level reaches:",
+     "style": 1342242819,
+     "text": "Sounds an alarm, takes an action (goes into a low-power state, for example), or displays a message when your battery drops to the specified level."
+    },
+    "1110": {
+     "cls": "BUTTON",
+     "context": "IDH_103_1110",
+     "help_id": 72745063,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Low battery alarm",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, then click the specific item you want information about."
+    },
+    "1111": {
+     "cls": "BUTTON",
+     "context": "IDH_103_1111",
+     "help_id": 72810599,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Critical battery alarm",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, then click the item you want information about."
+    },
+    "1112": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "0%",
+     "style": 1342308352,
+     "text": null
+    },
+    "1113": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "100%",
+     "style": 1342308352,
+     "text": null
+    },
+    "1114": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "0%",
+     "style": 1342308352,
+     "text": null
+    },
+    "1115": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "100%",
+     "style": 1342308352,
+     "text": null
+    },
+    "1120": {
+     "cls": "STATIC",
+     "context": "IDH_103_1108",
+     "help_id": 72613991,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "The response of the low-battery alarm when the battery reaches the specified level."
+    },
+    "1121": {
+     "cls": "STATIC",
+     "context": "IDH_103_1108",
+     "help_id": 72613991,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "The response of the low-battery alarm when the battery reaches the specified level."
+    },
+    "1122": {
+     "cls": "STATIC",
+     "context": "IDH_103_1108",
+     "help_id": 72613991,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "The response of the low-battery alarm when the battery reaches the specified level."
+    },
+    "1123": {
+     "cls": "STATIC",
+     "context": "IDH_103_1109",
+     "help_id": 72679527,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "The response of the critical-battery alarm when the battery reaches the specified level."
+    },
+    "1124": {
+     "cls": "STATIC",
+     "context": "IDH_103_1109",
+     "help_id": 72679527,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "The response of the critical-battery alarm when the battery reaches the specified level."
+    },
+    "1125": {
+     "cls": "STATIC",
+     "context": "IDH_103_1109",
+     "help_id": 72679527,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "The response of the critical-battery alarm when the battery reaches the specified level."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0x918"
+   ],
+   "title": "Alarms"
+  },
+  "104": {
+   "controls": {
+    "1300": {
+     "cls": "STATIC",
+     "context": "IDH_104_1301",
+     "help_id": 85262440,
+     "hlp": "pwrmn.hlp",
+     "label": "&When I close the lid of my portable computer:",
+     "style": 1342308352,
+     "text": "Specifies whether your portable computer takes an action (goes into a low-power state, for example) when you close the lid."
+    },
+    "1301": {
+     "cls": "COMBOBOX",
+     "context": "IDH_104_1301",
+     "help_id": 85262440,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "&When I close the lid of my portable computer:",
+     "prev_labels": [
+      "Power buttons",
+      "&When I close the lid of my portable computer:"
+     ],
+     "style": 1344339971,
+     "text": "Specifies whether your portable computer takes an action (goes into a low-power state, for example) when you close the lid."
+    },
+    "1302": {
+     "cls": "STATIC",
+     "context": "IDH_104_1303",
+     "help_id": 85393512,
+     "hlp": "pwrmn.hlp",
+     "label": "Wh&en I press the power button on my computer:",
+     "style": 1342308352,
+     "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when you press the Power button."
+    },
+    "1303": {
+     "cls": "COMBOBOX",
+     "context": "IDH_104_1303",
+     "help_id": 85393512,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Wh&en I press the power button on my computer:",
+     "prev_labels": [
+      "Wh&en I press the power button on my computer:"
+     ],
+     "style": 1344339971,
+     "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when you press the Power button."
+    },
+    "1304": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Power buttons",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1306": {
+     "cls": "BUTTON",
+     "context": "IDH_102_1203",
+     "help_id": 78839910,
+     "hlp": "pwrmn.hlp",
+     "label": "Always show &icon on the taskbar.",
+     "style": 1342242819,
+     "text": "Displays a power icon in the status area of the taskbar. Click the power icon to modify your power management settings."
+    },
+    "1307": {
+     "cls": "BUTTON",
+     "context": "IDH_107_1500",
+     "help_id": 98304107,
+     "hlp": "pwrmn.hlp",
+     "label": "Prompt for &password when computer goes off standby.",
+     "style": 1342242819,
+     "text": "Prompts you for your Windows password when you bring your computer out of standby."
+    },
+    "1308": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Select the behaviors you want.",
+     "style": 1342308352,
+     "text": null
+    },
+    "1309": {
+     "cls": "BUTTON",
+     "context": "IDH_COMM_GROUPBOX",
+     "help_id": 28548,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Options",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, and then click the item you want information about."
+    },
+    "1310": {
+     "cls": "STATIC",
+     "context": "IDH_104_1304",
+     "help_id": 85393513,
+     "hlp": "pwrmn.hlp",
+     "label": "Whe&n I press the sleep button on my computer:",
+     "style": 1342308352,
+     "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when you press the Sleep button."
+    },
+    "1311": {
+     "cls": "COMBOBOX",
+     "context": "IDH_104_1304",
+     "help_id": 85393513,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Whe&n I press the sleep button on my computer:",
+     "prev_labels": [
+      "Whe&n I press the sleep button on my computer:"
+     ],
+     "style": 1344339971,
+     "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when you press the Sleep button."
+    },
+    "1312": {
+     "cls": "BUTTON",
+     "context": "IDH_108_1503",
+     "help_id": 98566253,
+     "hlp": "pwrmn.hlp",
+     "label": "&Dim display when running on batteries.",
+     "style": 1342242819,
+     "text": "Sets your video display to enter a low-power state (reduces backlighting and becomes dimmer) when your computer is not connected to AC power."
+    },
+    "202": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xc30"
+   ],
+   "title": "Advanced"
+  },
+  "105": {
+   "controls": {
+    "1400": {
+     "cls": "BUTTON",
+     "context": "IDH_105_1400",
+     "help_id": 91750505,
+     "hlp": "pwrmn.hlp",
+     "label": "Enable &hibernate support.",
+     "style": 1342242819,
+     "text": "Check this box if you want to be able to put your computer into hibernation."
+    },
+    "1401": {
+     "cls": "STATIC",
+     "context": "IDH_105_1401",
+     "help_id": 91816041,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays the amount of free disk space available to store your desktop during hibernation. This report is based on the disk drive onto which the operating system was installed."
+    },
+    "1402": {
+     "cls": "STATIC",
+     "context": "IDH_105_1402",
+     "help_id": 91881577,
+     "hlp": "pwrmn.hlp",
+     "label": "Unknown",
+     "style": 1342308352,
+     "text": "Displays the amount of free disk space required if you want to put your computer into hibernation."
+    },
+    "1403": {
+     "cls": "STATIC",
+     "context": "IDH_105_1403",
+     "help_id": 91947113,
+     "hlp": "pwrmn.hlp",
+     "label": "You must free some disk space before your computer can hibernate. ",
+     "style": 1342308352,
+     "text": "To put your computer into hibernation, you must have as much free disk space as you have computer memory."
+    },
+    "1404": {
+     "cls": "BUTTON",
+     "context": "IDH_105_1402",
+     "help_id": 91881577,
+     "hlp": "pwrmn.hlp",
+     "label": "Disk space for hibernation",
+     "style": 1342177287,
+     "text": "Displays the amount of free disk space required if you want to put your computer into hibernation."
+    },
+    "1405": {
+     "cls": "STATIC",
+     "context": "IDH_105_1401",
+     "help_id": 91816041,
+     "hlp": "pwrmn.hlp",
+     "label": "Free disk space:",
+     "style": 1342308352,
+     "text": "Displays the amount of free disk space available to store your desktop during hibernation. This report is based on the disk drive onto which the operating system was installed."
+    },
+    "1406": {
+     "cls": "STATIC",
+     "context": "IDH_105_1402",
+     "help_id": 91881577,
+     "hlp": "pwrmn.hlp",
+     "label": "Disk space required to hibernate:",
+     "style": 1342308352,
+     "text": "Displays the amount of free disk space required if you want to put your computer into hibernation."
+    },
+    "1407": {
+     "cls": "BUTTON",
+     "context": "IDH_105_1400",
+     "help_id": 91750505,
+     "hlp": "pwrmn.hlp",
+     "label": "Hibernate",
+     "style": 1342177287,
+     "text": "Check this box if you want to be able to put your computer into hibernation."
+    },
+    "1408": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "When your computer hibernates, it stores whatever it has in memory on your hard disk and then shuts down. When your computer comes out of hibernation, it returns to its previous state. ",
+     "style": 1342308352,
+     "text": null
+    },
+    "203": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0xad8"
+   ],
+   "title": "Hibernate"
+  },
+  "106": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1600": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1600",
+     "help_id": 104857706,
+     "hlp": "pwrmn.hlp",
+     "label": "When the &alarm goes off, the computer will:",
+     "style": 1342242819,
+     "text": "Specifies whether your computer takes an action (goes into a low-power state, for example) when the low-battery alarm sounds or a message is displayed."
+    },
+    "1601": {
+     "cls": "COMBOBOX",
+     "context": "IDH_106_1601",
+     "help_id": 104923242,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1344339971,
+     "text": "Click to display the list. You can specify that your computer immediately takes an action (goes into a low-power state, for example) when the low-battery alarm sounds or a message is displayed."
+    },
+    "1602": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1602",
+     "help_id": 104988778,
+     "hlp": "pwrmn.hlp",
+     "label": "&Force standby or shutdown even if a program stops responding.",
+     "style": 1342252035,
+     "text": "Initiates standby or shutdown even though a program is not responding."
+    },
+    "1603": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1603",
+     "help_id": 105054314,
+     "hlp": "pwrmn.hlp",
+     "label": "&Sound alarm",
+     "style": 1342242819,
+     "text": "Sounds an alarm when the battery power drops to the level specified on the Alarms tab."
+    },
+    "1605": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1605",
+     "help_id": 105185386,
+     "hlp": "pwrmn.hlp",
+     "label": "&Display message",
+     "style": 1342242819,
+     "text": "Displays a message when the battery power drops to the level specified on the Alarms tab."
+    },
+    "1608": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1608",
+     "help_id": 105381994,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Notification",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, then click the item you want information about."
+    },
+    "1609": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1609",
+     "help_id": 105447530,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Power level",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, then click the specific item you want information about."
+    },
+    "1610": {
+     "cls": "BUTTON",
+     "context": "IDH_106_1609",
+     "help_id": 105447530,
+     "hlp": "pwrmn.hlp",
+     "images": [
+      "pwrmn-bm0.bmp"
+     ],
+     "label": "Run a program",
+     "style": 1342177287,
+     "text": "Help is available for each item in this group. Click ￼ at the top of the dialog box, then click the specific item you want information about."
+    },
+    "1611": {
+     "cls": "BUTTON",
+     "context": "IDH_ALARM_RUN_PROG_CHECKBOX",
+     "help_id": 86999989,
+     "hlp": "pwrmn.hlp",
+     "label": "When the alarm occurs, &run this program:",
+     "style": 1342242819,
+     "text": "Specifies that you want a program to run when an alarm event is triggered, such as by a power failure."
+    },
+    "1612": {
+     "cls": "BUTTON",
+     "context": "IDH_PROGRAM_NAME",
+     "help_id": 86999988,
+     "hlp": "pwrmn.hlp",
+     "label": "Configure &program",
+     "style": 1342242816,
+     "text": "The name of the program you want to run. Be sure to include all path and drive information."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0x9c0"
+   ],
+   "title": "Alarm Actions"
+  },
+  "109": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242816
+    },
+    "1700": {
+     "cls": "EDIT",
+     "context": "IDH_109_1700",
+     "help_id": 111411309,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Save this power scheme as:",
+     "prev_labels": [
+      "Save this power scheme as:"
+     ],
+     "style": 1350631552,
+     "text": "Type the name of the power scheme you want to save."
+    },
+    "1701": {
+     "cls": "STATIC",
+     "context": "IDH_109_1700",
+     "help_id": 111411309,
+     "hlp": "pwrmn.hlp",
+     "label": "Save this power scheme as:",
+     "style": 1342308352,
+     "text": "Type the name of the power scheme you want to save."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0xc18"
+   ],
+   "title": "Save Scheme"
+  },
+  "110": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Your computer reports that it can support Advanced Power Management (APM).  Using APM, you can reduce the power consumption of your system.  If you have battery power on your computer, APM also provides battery status information.",
+      "For more information about APM, see the Windows 2000 Release Notes on the Windows 2000 CD.",
+      "Advanced Power Management"
+     ],
+     "text": null
+    },
+    "1500": {
+     "cls": "BUTTON",
+     "label": "Enable Advanced Power &Management support.",
+     "style": 1342242819
+    },
+    "202": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    }
+   },
+   "style": 2429026496,
+   "tables": [],
+   "title": "APM"
+  },
+  "111": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1900": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Status",
+     "style": 1342177287,
+     "text": null
+    },
+    "1901": {
+     "cls": "STATIC",
+     "context": "idh_current_power_source",
+     "help_id": 8920502,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Displays the source that the UPS is using to provide power to your system, either AC power or UPS battery power."
+    },
+    "1902": {
+     "cls": "STATIC",
+     "context": "idh_current_power_source",
+     "help_id": 8920502,
+     "hlp": "pwrmn.hlp",
+     "label": "Current power source:",
+     "style": 1342308352,
+     "text": "Displays the source that the UPS is using to provide power to your system, either AC power or UPS battery power."
+    },
+    "1903": {
+     "cls": "STATIC",
+     "context": "idh_current_power_source",
+     "help_id": 8920502,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the source that the UPS is using to provide power to your system, either AC power or UPS battery power."
+    },
+    "1904": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_runtime",
+     "help_id": 8920503,
+     "hlp": "pwrmn.hlp",
+     "label": "Estimated UPS runtime:",
+     "style": 1342308352,
+     "text": "Displays the approximate number of minutes the UPS can support your system on battery power."
+    },
+    "1905": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_runtime",
+     "help_id": 8920503,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the approximate number of minutes the UPS can support your system on battery power."
+    },
+    "1906": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_capacity",
+     "help_id": 8920504,
+     "hlp": "pwrmn.hlp",
+     "label": "Estimated UPS capacity:",
+     "style": 1342308352,
+     "text": "Displays the present battery capacity of your UPS as a percentage of its maximum capacity."
+    },
+    "1907": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_capacity",
+     "help_id": 8920504,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the present battery capacity of your UPS as a percentage of its maximum capacity."
+    },
+    "1908": {
+     "cls": "STATIC",
+     "context": "idh_battery_condition",
+     "help_id": 8920505,
+     "hlp": "pwrmn.hlp",
+     "label": "Battery condition:",
+     "style": 1342308352,
+     "text": "Displays the condition of your UPS battery."
+    },
+    "1909": {
+     "cls": "STATIC",
+     "context": "idh_battery_condition",
+     "help_id": 8920505,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the condition of your UPS battery."
+    },
+    "1920": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Details",
+     "style": 1342177287,
+     "text": null
+    },
+    "1921": {
+     "cls": "STATIC",
+     "context": "idh_manufacturer",
+     "help_id": 8920500,
+     "hlp": "pwrmn.hlp",
+     "label": "Manufacturer:",
+     "style": 1342308352,
+     "text": "Displays the name of the company that manufactured your UPS."
+    },
+    "1922": {
+     "cls": "STATIC",
+     "context": "idh_manufacturer",
+     "help_id": 8920500,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the name of the company that manufactured your UPS."
+    },
+    "1923": {
+     "cls": "STATIC",
+     "context": "idh_model",
+     "help_id": 8920501,
+     "hlp": "pwrmn.hlp",
+     "label": "Model:",
+     "style": 1342308352,
+     "text": "Displays the model name of your UPS."
+    },
+    "1924": {
+     "cls": "STATIC",
+     "context": "idh_model",
+     "help_id": 8920501,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the model name of your UPS."
+    },
+    "1931": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308355,
+     "text": null
+    },
+    "1932": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1073872896,
+     "text": null
+    },
+    "1933": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1073872896
+    },
+    "1934": {
+     "cls": "msctls_progress32",
+     "label": "Progress1",
+     "style": 1082130432
+    },
+    "1935": {
+     "cls": "BUTTON",
+     "label": "C&lose",
+     "style": 1208025088
+    },
+    "1940": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "A&bout...",
+     "style": 1342242816,
+     "text": null
+    },
+    "1942": {
+     "cls": "BUTTON",
+     "context": "idh_apc_logo_link",
+     "help_id": 8920508,
+     "hlp": "pwrmn.hlp",
+     "label": "UPS",
+     "style": 1342242880,
+     "text": "Displays manufacturer, model, serial number, and version information for the installed UPS."
+    },
+    "1943": {
+     "cls": "BUTTON",
+     "context": "idh_select_ups",
+     "help_id": 8920506,
+     "hlp": "pwrmn.hlp",
+     "label": "&Select...",
+     "style": 1342242816,
+     "text": "Displays options to specify the manufacturer, model, and COM port for the UPS you are using."
+    },
+    "1944": {
+     "cls": "BUTTON",
+     "context": "idh_configure_ups",
+     "help_id": 8920507,
+     "hlp": "pwrmn.hlp",
+     "label": "&Configure...",
+     "style": 1342242816,
+     "text": "Displays options for showing how the system is set to respond during critical power events. First you must click Select to specify a UPS type and COM port."
+    },
+    "1945": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Technology  developed  by",
+     "style": 1073873152,
+     "text": null
+    },
+    "1946": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "American Power Conversion",
+     "style": 1073873152,
+     "text": null
+    },
+    "1947": {
+     "cls": "STATIC",
+     "label": "Uninterruptible Power Supply",
+     "style": 1342308480
+    }
+   },
+   "style": 1354761284,
+   "tables": [
+    "0xd20"
+   ],
+   "title": "UPS"
+  },
+  "112": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Developed for Microsoft by:",
+      "",
+      "",
+      "For information on enhancing the manageability of your American Power Conversion UPS and upgrade information, please see:",
+      "© Copyright 1999  American Power Conversion",
+      "Version 1.0",
+      "American Power Conversion",
+      "",
+      "www.apcc.com"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "&OK",
+     "style": 1342242816
+    },
+    "2000": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "Developed for Microsoft by:",
+     "prev_labels": [
+      "Developed for Microsoft by:"
+     ],
+     "style": 1350568065
+    }
+   },
+   "style": 2429026500,
+   "tables": [],
+   "title": "About"
+  },
+  "113": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "UPS status"
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1881": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "No detailed information is available for this UPS",
+     "style": 1342308993,
+     "text": null
+    },
+    "1886": {
+     "cls": "STATIC",
+     "context": "idh_serialnumber",
+     "help_id": 8920528,
+     "hlp": "pwrmn.hlp",
+     "label": "Serial Number:",
+     "style": 1342308352,
+     "text": "Displays the serial number of the UPS."
+    },
+    "1887": {
+     "cls": "EDIT",
+     "context": "idh_serialnumber",
+     "help_id": 8920528,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Serial Number:",
+     "prev_labels": [
+      "Serial Number:"
+     ],
+     "style": 1342179328,
+     "text": "Displays the serial number of the UPS."
+    },
+    "1888": {
+     "cls": "STATIC",
+     "help_id": 89205290,
+     "label": "Firmware Revision:",
+     "style": 1342308352,
+     "text": null,
+     "unresolved": true
+    },
+    "1889": {
+     "cls": "EDIT",
+     "help_id": 89205290,
+     "label": "",
+     "prev_label": "Firmware Revision:",
+     "prev_labels": [
+      "Firmware Revision:"
+     ],
+     "style": 1342179328,
+     "text": null,
+     "unresolved": true
+    },
+    "1921": {
+     "cls": "STATIC",
+     "label": "Manufacturer:",
+     "style": 1342308352
+    },
+    "1922": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "Manufacturer:",
+     "prev_labels": [
+      "UPS status",
+      "Manufacturer:"
+     ],
+     "style": 1342179328
+    },
+    "1923": {
+     "cls": "STATIC",
+     "label": "Model:",
+     "style": 1342308352
+    },
+    "1924": {
+     "cls": "EDIT",
+     "label": "",
+     "prev_label": "Model:",
+     "prev_labels": [
+      "Model:"
+     ],
+     "style": 1342179328
+    }
+   },
+   "style": 2429034692,
+   "tables": [
+    "0x1610"
+   ],
+   "title": "Detailed UPS Information"
+  },
+  "114": {
+   "controls": {
+    "1800": {
+     "cls": "STATIC",
+     "context": "idh_select_manufacturer",
+     "help_id": 8920509,
+     "hlp": "pwrmn.hlp",
+     "label": "&Select manufacturer:",
+     "style": 1476526080,
+     "text": "Displays a list of UPS manufacturers. Select the manufacturer of your UPS. To configure a custom simple-signaling UPS, select Generic. If no UPS is installed, select None."
+    },
+    "1801": {
+     "cls": "COMBOBOX",
+     "context": "idh_select_manufacturer",
+     "help_id": 8920509,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "&Select manufacturer:",
+     "prev_labels": [
+      "&Select manufacturer:"
+     ],
+     "style": 1344339971,
+     "text": "Displays a list of UPS manufacturers. Select the manufacturer of your UPS. To configure a custom simple-signaling UPS, select Generic. If no UPS is installed, select None."
+    },
+    "1802": {
+     "cls": "STATIC",
+     "context": "idh_select_model",
+     "help_id": 8920510,
+     "hlp": "pwrmn.hlp",
+     "label": "Select &model:",
+     "style": 1476526080,
+     "text": "Displays UPS models of the selected manufacturer. Select your UPS model. If you selected Generic as the UPS manufacturer, select Custom to configure the UPS signal polarities."
+    },
+    "1803": {
+     "cls": "LISTBOX",
+     "context": "idh_select_model",
+     "help_id": 8920510,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Select &model:",
+     "prev_labels": [
+      "Select &model:"
+     ],
+     "style": 1352728835,
+     "text": "Displays UPS models of the selected manufacturer. Select your UPS model. If you selected Generic as the UPS manufacturer, select Custom to configure the UPS signal polarities."
+    },
+    "1804": {
+     "cls": "STATIC",
+     "context": "idh_on_port",
+     "help_id": 8920511,
+     "hlp": "pwrmn.hlp",
+     "label": "On &port:",
+     "style": 1476526080,
+     "text": "Displays a list of available COM ports. Select the COM port to which your UPS is connected."
+    },
+    "1805": {
+     "cls": "COMBOBOX",
+     "context": "idh_on_port",
+     "help_id": 8920511,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "On &port:",
+     "prev_labels": [
+      "On &port:"
+     ],
+     "style": 1344340227,
+     "text": "Displays a list of available COM ports. Select the COM port to which your UPS is connected."
+    },
+    "1806": {
+     "cls": "BUTTON",
+     "context": "idh_finish",
+     "help_id": 8920513,
+     "hlp": "pwrmn.hlp",
+     "label": "Finish",
+     "style": 1342242817,
+     "text": "Confirms your selections and closes this dialog box. Your selections do not take effect until you click Apply or OK in Power Options Properties."
+    },
+    "1807": {
+     "cls": "BUTTON",
+     "context": "idh_next",
+     "help_id": 8920512,
+     "hlp": "pwrmn.hlp",
+     "label": "&Next >",
+     "style": 1073807360,
+     "text": "Displays options for configuring signal polarities for a custom simple-signaling UPS."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0x1668"
+   ],
+   "title": "UPS Selection"
+  },
+  "115": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1820": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "UPS Signal Polarity:",
+     "style": 1342177287,
+     "text": null
+    },
+    "1821": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_powerfail",
+     "help_id": 8920514,
+     "hlp": "pwrmn.hlp",
+     "label": "&Power Fail/On Battery:",
+     "style": 1342373891,
+     "text": "Select Positive if your UPS sends a signal with positive polarity or Negative if your UPS sends a signal with negative polarity when utility power fails and the UPS is running on battery. See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1822": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_powerfail",
+     "help_id": 8920514,
+     "hlp": "pwrmn.hlp",
+     "label": "Positive",
+     "style": 1342242825,
+     "text": "Select Positive if your UPS sends a signal with positive polarity or Negative if your UPS sends a signal with negative polarity when utility power fails and the UPS is running on battery. See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1823": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_powerfail",
+     "help_id": 8920514,
+     "hlp": "pwrmn.hlp",
+     "label": "Negative",
+     "style": 1342373897,
+     "text": "Select Positive if your UPS sends a signal with positive polarity or Negative if your UPS sends a signal with negative polarity when utility power fails and the UPS is running on battery. See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1824": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_low_battery",
+     "help_id": 8920515,
+     "hlp": "pwrmn.hlp",
+     "label": "&Low Battery:",
+     "style": 1342373891,
+     "text": "Select Positive if your UPS sends a signal with positive polarity or Negative if your UPS sends a signal with negative polarity when its battery capacity is almost depleted (Low Battery). See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1825": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_low_battery",
+     "help_id": 8920515,
+     "hlp": "pwrmn.hlp",
+     "label": "Positive",
+     "style": 1342242825,
+     "text": "Select Positive if your UPS sends a signal with positive polarity or Negative if your UPS sends a signal with negative polarity when its battery capacity is almost depleted (Low Battery). See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1826": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_low_battery",
+     "help_id": 8920515,
+     "hlp": "pwrmn.hlp",
+     "label": "Negative",
+     "style": 1342373897,
+     "text": "Select Positive if your UPS sends a signal with positive polarity or Negative if your UPS sends a signal with negative polarity when its battery capacity is almost depleted (Low Battery). See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1827": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_shutdown",
+     "help_id": 8920516,
+     "hlp": "pwrmn.hlp",
+     "label": "&UPS Shutdown:",
+     "style": 1342373891,
+     "text": "Select Positive if your UPS waits for a signal with positive polarity or Negative if your UPS waits for a signal with negative polarity as the signal to turn itself off to conserve battery capacity after the completing the task associated with the critical alarm. See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1828": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_shutdown",
+     "help_id": 8920516,
+     "hlp": "pwrmn.hlp",
+     "label": "Positive",
+     "style": 1342242825,
+     "text": "Select Positive if your UPS waits for a signal with positive polarity or Negative if your UPS waits for a signal with negative polarity as the signal to turn itself off to conserve battery capacity after the completing the task associated with the critical alarm. See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1829": {
+     "cls": "BUTTON",
+     "context": "idh_positive_negative_shutdown",
+     "help_id": 8920516,
+     "hlp": "pwrmn.hlp",
+     "label": "Negative",
+     "style": 1342373897,
+     "text": "Select Positive if your UPS waits for a signal with positive polarity or Negative if your UPS waits for a signal with negative polarity as the signal to turn itself off to conserve battery capacity after the completing the task associated with the critical alarm. See your UPS documentation or contact your UPS manufacturer for the correct setting."
+    },
+    "1830": {
+     "cls": "BUTTON",
+     "context": "IDH_BACK",
+     "help_id": 12323,
+     "hlp": "windows.hlp",
+     "label": "< &Back",
+     "style": 1342242816,
+     "text": "Click to return to the previous screen."
+    },
+    "1831": {
+     "cls": "BUTTON",
+     "context": "idh_finish",
+     "help_id": 8920513,
+     "hlp": "pwrmn.hlp",
+     "label": "Finish",
+     "style": 1342242817,
+     "text": "Confirms your selections and closes this dialog box. Your selections do not take effect until you click Apply or OK in Power Options Properties."
+    },
+    "1832": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Warning: Please consult your UPS documentation before attempting to configure signal polarities.",
+     "style": 1342308352,
+     "text": null
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0x17b0"
+   ],
+   "title": "UPS Interface Configuration"
+  },
+  "116": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "1840": {
+     "cls": "BUTTON",
+     "context": "idh_enable_notification",
+     "help_id": 8920518,
+     "hlp": "pwrmn.hlp",
+     "label": "&Enable all notifications.",
+     "style": 1342242819,
+     "text": "Enables the UPS service to display notification messages when a critical action is imminent, utility power fails or is restored, communication with the UPS is lost or regained, or the UPS battery is almost exhausted."
+    },
+    "1841": {
+     "cls": "STATIC",
+     "context": "idh_first_warning_delay",
+     "help_id": 8920519,
+     "hlp": "pwrmn.hlp",
+     "label": "Seconds between power failure and &first notification:",
+     "style": 1342308352,
+     "text": "Sets the time that the UPS service will wait before displaying the first warning that utility power failed. Select the number of seconds that the UPS service will wait after the power failure before displaying the warning."
+    },
+    "1842": {
+     "cls": "EDIT",
+     "context": "idh_first_warning_delay",
+     "help_id": 8920519,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Seconds between power failure and &first notification:",
+     "prev_labels": [
+      "Seconds between power failure and &first notification:"
+     ],
+     "style": 1350639746,
+     "text": "Sets the time that the UPS service will wait before displaying the first warning that utility power failed. Select the number of seconds that the UPS service will wait after the power failure before displaying the warning."
+    },
+    "1843": {
+     "cls": "msctls_updown32",
+     "context": "idh_first_warning_delay",
+     "help_id": 8920519,
+     "hlp": "pwrmn.hlp",
+     "label": "Spin2",
+     "style": 1342177334,
+     "text": "Sets the time that the UPS service will wait before displaying the first warning that utility power failed. Select the number of seconds that the UPS service will wait after the power failure before displaying the warning."
+    },
+    "1844": {
+     "cls": "STATIC",
+     "context": "idh_warning_message_interval",
+     "help_id": 8920520,
+     "hlp": "pwrmn.hlp",
+     "label": "Seconds between &subsequent power failure notifications:",
+     "style": 1342308352,
+     "text": "Sets the interval between power failure warnings. Select the number of seconds the UPS service will wait each time it displays a power failure warning before it displays the warning again."
+    },
+    "1845": {
+     "cls": "EDIT",
+     "context": "idh_warning_message_interval",
+     "help_id": 8920520,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "Seconds between &subsequent power failure notifications:",
+     "prev_labels": [
+      "Seconds between &subsequent power failure notifications:"
+     ],
+     "style": 1350639744,
+     "text": "Sets the interval between power failure warnings. Select the number of seconds the UPS service will wait each time it displays a power failure warning before it displays the warning again."
+    },
+    "1846": {
+     "cls": "msctls_updown32",
+     "context": "idh_warning_message_interval",
+     "help_id": 8920520,
+     "hlp": "pwrmn.hlp",
+     "label": "Spin1",
+     "style": 1342177334,
+     "text": "Sets the interval between power failure warnings. Select the number of seconds the UPS service will wait each time it displays a power failure warning before it displays the warning again."
+    },
+    "1847": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Critical alarm",
+     "style": 1342177287,
+     "text": null
+    },
+    "1849": {
+     "cls": "EDIT",
+     "context": "idh_time_before_critical_action",
+     "help_id": 8920521,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1350639746,
+     "text": "Sets the time the UPS runs on battery before initiating a critical alarm. Select the number of minutes that the UPS will provide battery power after utility power fails. If battery power is almost exhausted, the critical alarm begins even if the time has not expired."
+    },
+    "1850": {
+     "cls": "msctls_updown32",
+     "context": "idh_time_before_critical_action",
+     "help_id": 8920521,
+     "hlp": "pwrmn.hlp",
+     "label": "Spin2",
+     "style": 1342177334,
+     "text": "Sets the time the UPS runs on battery before initiating a critical alarm. Select the number of minutes that the UPS will provide battery power after utility power fails. If battery power is almost exhausted, the critical alarm begins even if the time has not expired."
+    },
+    "1851": {
+     "cls": "STATIC",
+     "context": "idh_low_battery",
+     "help_id": 8920522,
+     "hlp": "pwrmn.hlp",
+     "label": "A critical alarm occurs when the UPS battery is almost exhausted or, optionally, after a specified time on battery power.",
+     "style": 1342308352,
+     "text": "If UPS battery power is almost exhausted, the critical alarm begins even if the time you set for the UPS to provide power has not expired."
+    },
+    "1852": {
+     "cls": "STATIC",
+     "context": "idh_shutdown_or_hibernate",
+     "help_id": 8920525,
+     "hlp": "pwrmn.hlp",
+     "label": "&Next, instruct the computer to:",
+     "style": 1342308352,
+     "text": "Determines whether the UPS Service shuts down Windows 2000 or causes your computer to hibernate when power fails. Select Shutdown to shut down Windows 2000. Select Hibernate to save all that is in memory to your hard disk. You cannot select Hibernate unless Enable hibernate support is selected on the Hibernate tab."
+    },
+    "1853": {
+     "cls": "COMBOBOX",
+     "context": "idh_shutdown_or_hibernate",
+     "help_id": 8920525,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "prev_label": "&Next, instruct the computer to:",
+     "prev_labels": [
+      "&Next, instruct the computer to:"
+     ],
+     "style": 1344339971,
+     "text": "Determines whether the UPS Service shuts down Windows 2000 or causes your computer to hibernate when power fails. Select Shutdown to shut down Windows 2000. Select Hibernate to save all that is in memory to your hard disk. You cannot select Hibernate unless Enable hibernate support is selected on the Hibernate tab."
+    },
+    "1854": {
+     "cls": "BUTTON",
+     "context": "idh_run_program",
+     "help_id": 8920523,
+     "hlp": "pwrmn.hlp",
+     "label": "When the alarm occurs, run this &program:",
+     "style": 1342242819,
+     "text": "Sets the specified program to run before the UPS service initiates a system shutdown."
+    },
+    "1855": {
+     "cls": "BUTTON",
+     "context": "idh_configure_program",
+     "help_id": 8920524,
+     "hlp": "pwrmn.hlp",
+     "label": "&Configure...",
+     "style": 1342242816,
+     "text": "Displays options that you can configure for a program that will run before a critical action occurs. You can configure a new program to run or change the configuration for the program whose name is already displayed."
+    },
+    "1857": {
+     "cls": "BUTTON",
+     "context": "idh_time_before_critical_action",
+     "help_id": 8920521,
+     "hlp": "pwrmn.hlp",
+     "label": "&Minutes on battery before critical alarm:",
+     "style": 1342252035,
+     "text": "Sets the time the UPS runs on battery before initiating a critical alarm. Select the number of minutes that the UPS will provide battery power after utility power fails. If battery power is almost exhausted, the critical alarm begins even if the time has not expired."
+    },
+    "1858": {
+     "cls": "EDIT",
+     "context": "idh_run_program",
+     "help_id": 8920523,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1350633600,
+     "text": "Sets the specified program to run before the UPS service initiates a system shutdown."
+    },
+    "1859": {
+     "cls": "BUTTON",
+     "context": "idh_ups_turn_off",
+     "help_id": 8920526,
+     "hlp": "pwrmn.hlp",
+     "label": "Finally, turn &off the UPS.",
+     "style": 1342252035,
+     "text": "Causes the UPS to turn off its power outlets to conserve remaining battery capacity after performing critical alarm tasks."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    }
+   },
+   "style": 2160591040,
+   "tables": [
+    "0x1708"
+   ],
+   "title": "UPS Configuration"
+  },
+  "IDD_UPS_EXT": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Uninterruptible Power Supply",
+      ""
+     ],
+     "text": null
+    },
+    "1900": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Status",
+     "style": 1342177287,
+     "text": null
+    },
+    "1901": {
+     "cls": "STATIC",
+     "context": "idh_current_power_source",
+     "help_id": 8920502,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342177283,
+     "text": "Displays the source that the UPS is using to provide power to your system, either AC power or UPS battery power."
+    },
+    "1902": {
+     "cls": "STATIC",
+     "context": "idh_current_power_source",
+     "help_id": 8920502,
+     "hlp": "pwrmn.hlp",
+     "label": "Current power source:",
+     "style": 1342308352,
+     "text": "Displays the source that the UPS is using to provide power to your system, either AC power or UPS battery power."
+    },
+    "1903": {
+     "cls": "STATIC",
+     "context": "idh_current_power_source",
+     "help_id": 8920502,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the source that the UPS is using to provide power to your system, either AC power or UPS battery power."
+    },
+    "1904": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_runtime",
+     "help_id": 8920503,
+     "hlp": "pwrmn.hlp",
+     "label": "Estimated UPS runtime:",
+     "style": 1342308352,
+     "text": "Displays the approximate number of minutes the UPS can support your system on battery power."
+    },
+    "1905": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_runtime",
+     "help_id": 8920503,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the approximate number of minutes the UPS can support your system on battery power."
+    },
+    "1906": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_capacity",
+     "help_id": 8920504,
+     "hlp": "pwrmn.hlp",
+     "label": "Estimated UPS capacity:",
+     "style": 1342308352,
+     "text": "Displays the present battery capacity of your UPS as a percentage of its maximum capacity."
+    },
+    "1907": {
+     "cls": "STATIC",
+     "context": "idh_estimated_ups_capacity",
+     "help_id": 8920504,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the present battery capacity of your UPS as a percentage of its maximum capacity."
+    },
+    "1908": {
+     "cls": "STATIC",
+     "context": "idh_battery_condition",
+     "help_id": 8920505,
+     "hlp": "pwrmn.hlp",
+     "label": "Battery condition:",
+     "style": 1342308352,
+     "text": "Displays the condition of your UPS battery."
+    },
+    "1909": {
+     "cls": "STATIC",
+     "context": "idh_battery_condition",
+     "help_id": 8920505,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the condition of your UPS battery."
+    },
+    "1920": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "Details",
+     "style": 1342177287,
+     "text": null
+    },
+    "1921": {
+     "cls": "STATIC",
+     "context": "idh_manufacturer",
+     "help_id": 8920500,
+     "hlp": "pwrmn.hlp",
+     "label": "Manufacturer:",
+     "style": 1342308352,
+     "text": "Displays the name of the company that manufactured your UPS."
+    },
+    "1922": {
+     "cls": "STATIC",
+     "context": "idh_manufacturer",
+     "help_id": 8920500,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the name of the company that manufactured your UPS."
+    },
+    "1923": {
+     "cls": "STATIC",
+     "context": "idh_model",
+     "help_id": 8920501,
+     "hlp": "pwrmn.hlp",
+     "label": "Model:",
+     "style": 1342308352,
+     "text": "Displays the model name of your UPS."
+    },
+    "1924": {
+     "cls": "STATIC",
+     "context": "idh_model",
+     "help_id": 8920501,
+     "hlp": "pwrmn.hlp",
+     "label": "",
+     "style": 1342308352,
+     "text": "Displays the model name of your UPS."
+    },
+    "1931": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342308355,
+     "text": null
+    },
+    "1932": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1073872896,
+     "text": null
+    },
+    "1933": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1073872896
+    },
+    "1934": {
+     "cls": "msctls_progress32",
+     "label": "Progress1",
+     "style": 1082130432
+    },
+    "1935": {
+     "cls": "BUTTON",
+     "label": "C&lose",
+     "style": 1208025088
+    },
+    "1940": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "A&bout...",
+     "style": 1342242816,
+     "text": null
+    },
+    "1942": {
+     "cls": "BUTTON",
+     "context": "idh_apc_logo_link",
+     "help_id": 8920508,
+     "hlp": "pwrmn.hlp",
+     "label": "UPS",
+     "style": 1342242880,
+     "text": "Displays manufacturer, model, serial number, and version information for the installed UPS."
+    },
+    "1943": {
+     "cls": "BUTTON",
+     "context": "idh_select_ups",
+     "help_id": 8920506,
+     "hlp": "pwrmn.hlp",
+     "label": "&Select...",
+     "style": 1342242816,
+     "text": "Displays options to specify the manufacturer, model, and COM port for the UPS you are using."
+    },
+    "1944": {
+     "cls": "BUTTON",
+     "context": "idh_configure_ups",
+     "help_id": 8920507,
+     "hlp": "pwrmn.hlp",
+     "label": "&Configure...",
+     "style": 1342242816,
+     "text": "Displays options for showing how the system is set to respond during critical power events. First you must click Select to specify a UPS type and COM port."
+    },
+    "1945": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Technology  developed  by",
+     "style": 1073873152,
+     "text": null
+    },
+    "1946": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "American Power Conversion",
+     "style": 1073873152,
+     "text": null
+    }
+   },
+   "style": 1354761284,
+   "tables": [
+    "0xd20"
+   ],
+   "title": "UPS"
+  }
+ },
+ "module": "powercfg"
+}

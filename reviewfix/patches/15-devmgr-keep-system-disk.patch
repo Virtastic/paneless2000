@@ -1,0 +1,47 @@
+--- a/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
++++ b/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
+@@ -26,6 +26,35 @@
+     return p
+ 
+ 
++def holds_mounted_disk(p):
++    """True if a mounted file system or active swap is on a disk at or below device p: unbinding it would
++    take the running system's disk away."""
++    devs = set()
++    with open('/proc/self/mountinfo') as f:
++        for line in f:
++            field = line.split()
++            devs.add(os.path.realpath('/sys/dev/block/' + field[2]))
++            src = field[field.index('-') + 2]       # btrfs has an anonymous device number
++            if src.startswith('/dev/'):
++                devs.add(os.path.realpath('/sys/class/block/' + os.path.basename(os.path.realpath(src))))
++    with open('/proc/swaps') as f:
++        for line in f:
++            if line.startswith('/dev/'):
++                devs.add(os.path.realpath('/sys/class/block/' + os.path.basename(os.path.realpath(line.split()[0]))))
++    todo, seen = list(devs), set()
++    while todo:                                     # encrypted / LVM / RAID disks: look at what is below them
++        d = todo.pop()
++        if d in seen or not os.path.isdir(d):
++            continue
++        seen.add(d)
++        if d == p or d.startswith(p + '/'):
++            return True
++        low = os.path.join(d, 'slaves')
++        if os.path.isdir(low):
++            todo += [os.path.realpath(os.path.join(low, x)) for x in os.listdir(low)]
++    return False
++
++
+ def state_file(p):
+     return os.path.join(STATE, re.sub(r'[^A-Za-z0-9_.:-]', '_', p[len('/sys/devices/'):]))
+ 
+@@ -39,6 +68,8 @@
+         drv = os.path.join(p, 'driver')
+         if not os.path.exists(drv):
+             die('This device has no driver loaded.')
++        if holds_mounted_disk(p):
++            die('This device cannot be disabled: a disk that Windows is using is connected to it.')
+         dname = os.path.basename(os.path.realpath(drv))
+         bus = os.path.basename(os.path.realpath(os.path.join(p, 'subsystem')))
+         os.makedirs(STATE, mode=0o755, exist_ok=True)

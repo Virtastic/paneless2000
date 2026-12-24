@@ -1,0 +1,43 @@
+--- a/apps/rootfs/usr/share/ment2k/Control Panel/inetcpl.desktop	2026-12-22 00:00:00
++++ b/apps/rootfs/usr/share/ment2k/Control Panel/inetcpl.desktop	2026-12-22 00:00:01
+@@ -4,6 +4,6 @@
+ Name=Internet Options
+ Comment=Configures your Internet display and connection settings.
+ Icon=ment2k-inetcpl
+-Exec=exo-open --launch WebBrowser about:preferences
++Exec=ment2k-inetcpl
+ Terminal=false
+ StartupNotify=true
+--- a/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	2026-12-22 00:00:00
++++ b/apps/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	2026-12-22 00:00:01
+@@ -94,7 +94,7 @@
+       "name": "Internet Options",
+       "description": "Configures your Internet display and connection settings.",
+       "icon": "ment2k-inetcpl",
+-      "exec": "exo-open --launch WebBrowser about:preferences"
++      "exec": "ment2k-inetcpl"
+     },
+     {
+       "file": "keyboard.desktop",
+--- a/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	2026-12-22 00:00:00
++++ b/cpl2/rootfs/usr/share/ment2k/Control Panel/.ment2k-folder.json	2026-12-22 00:00:01
+@@ -94,7 +94,7 @@
+       "name": "Internet Options",
+       "description": "Configures your Internet display and connection settings.",
+       "icon": "ment2k-inetcpl",
+-      "exec": "exo-open --launch WebBrowser about:preferences"
++      "exec": "ment2k-inetcpl"
+     },
+     {
+       "file": "keyboard.desktop",
+--- a/apps/tools/gen_control_panel.py	2026-12-22 00:00:00
++++ b/apps/tools/gen_control_panel.py	2026-12-22 00:00:01
+@@ -51,7 +51,7 @@
+     ('joy', 'Game Controllers', 'Adds, removes, and configures game controllers, such as joysticks and gamepads.',
+      'input-gaming', 'ment2k-cpl joy'),
+     ('inetcpl', 'Internet Options', 'Configures your Internet display and connection settings.',
+-     'ment2k-inetcpl', 'exo-open --launch WebBrowser about:preferences'),
++     'ment2k-inetcpl', 'ment2k-inetcpl'),
+     ('keyboard', 'Keyboard', 'Customizes your keyboard settings, such as the cursor blink rate and the '
+      'character repeat rate.', 'input-keyboard',
+      'ment2k-cpl keyboard'),

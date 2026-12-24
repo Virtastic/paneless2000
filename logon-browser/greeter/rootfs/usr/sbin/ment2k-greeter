@@ -1,0 +1,13 @@
+#!/bin/sh
+# LightDM greeter launcher for the MENT2K Windows 2000 logon screen.
+# If the Python greeter cannot start (missing gir1.2-lightdm-1, Python error before it
+# connects to LightDM), fall back to lightdm-gtk-greeter in the same process so the
+# machine is never left without a login screen.
+log=/var/log/lightdm/ment2k-greeter.log
+[ -w /var/log/lightdm ] || log=/dev/null
+python3 -c 'import gi; gi.require_version("LightDM","1"); gi.require_version("Gtk","3.0"); from gi.repository import LightDM, Gtk' >>"$log" 2>&1 || {
+  echo "ment2k-greeter: python3-gi/gir1.2-lightdm-1 missing, using lightdm-gtk-greeter" >>"$log"
+  export GDK_SCALE=$(/usr/local/bin/ment2k-hidpi --scale 2>/dev/null || echo 1)
+  exec /usr/sbin/lightdm-gtk-greeter "$@"
+}
+exec /usr/bin/python3 /usr/share/ment2k-greeter/ment2k-greeter.py "$@"

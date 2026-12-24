@@ -1,0 +1,7 @@
+DIALOG 0,0 190x80 style=90c800c4 title='Converting' font=MS Shell Dlg 8
+  STATIC             id=65535        10,   7  130x8    style=50020000 ex=00000000 'From:'
+  EDIT               id=1001         10,  17  180x8    style=50000880 ex=00000000 ''
+  STATIC             id=65535        10,  27  130x8    style=50020000 ex=00000000 'To:'
+  EDIT               id=1002         10,  37  180x8    style=50000880 ex=00000000 ''
+  msctls_progress32  id=1000         10,  54  170x8    style=50000000 ex=00000000 ''
+  BUTTON             id=2            75,  64   40x14   style=50010001 ex=00000000 'Cancel'

@@ -1,0 +1,15 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-help
++++ b/everyday/rootfs/usr/local/bin/ment2k-help
+@@ -789,6 +789,12 @@
+         if a.startswith("ms-its:"):              # HTML Help address; Office adds "?Target=..." to it
+             a = a[7:].split("?")[0]
+         start = os.path.basename(a)
++        m = re.match(r"(?:g?help|gnome-help|info|man):/*([\w.-]*)", a)     # Help menu of a program that brings its own GNOME help
++        if m:
++            start = {"engrampa": "explorer.htm", "ristretto": "mspaint.htm", "mate-calc": "calc.htm", "parole": "mplayer2.htm",
++                     "simple-scan": "office.htm"}.get(m.group(1), m.group(1) + ".htm")
++            if not os.path.isfile(os.path.join(TOPICS, start)):
++                start = "start.htm"
+     prov = Gtk.CssProvider()
+     prov.load_from_data(CSS)
+     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,

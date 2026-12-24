@@ -1,0 +1,198 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -74,6 +74,15 @@
+         "show_admin_tools": "false",
+         # use the authentic Win2K 32x32 bitmaps for the eight Start menu items
+         "authentic_icons": "true",
++        # shell2/ Taskbar and Start Menu Properties (ment2k-taskbar-props)
++        "small_icons": "false",
++        "personalized_menus": "false",
++        "show_favorites": "false",
++        "expand_control_panel": "false",
++        "expand_my_documents": "false",
++        "expand_network": "false",
++        "expand_printers": "false",
++        "scroll_programs": "false",
+     },
+ }
+ 
+@@ -235,6 +244,9 @@
+ # tried first when on PATH; then .desktop ids; then a fallback command line.
+ PREFER = {
+     "update": [["ment2k-windowsupdate"]],
++    # shell2/: Search Assistant + Taskbar and Start Menu Properties
++    "search": [["ment2k-search"]],
++    "taskbar": [["ment2k-taskbar-props"]],
+     "control": [["ment2k-control-panel"]],
+     "help": [["ment2k-help"]],
+     "calc": [["ment2k-calc"]],
+@@ -633,10 +645,58 @@
+     return kids
+ 
+ 
++def folder_children(path, limit=200):
++    """Win2K 'Expand ...': a folder shown as a cascading menu (folders first, A-Z)."""
++    kids = []
++    try:
++        names = sorted(os.listdir(path), key=lambda n: GLib.utf8_casefold(n, -1))
++    except OSError:
++        return kids
++    for n in names[:limit]:
++        if n.startswith("."):
++            continue
++        p = os.path.join(path, n)
++        if os.path.isdir(p):
++            kids.append(Folder(n.replace("_", "__"), ["folder"],
++                               builder=lambda p=p: folder_children(p, limit)))
++        elif n.endswith(".desktop"):
++            a = Gio.DesktopAppInfo.new_from_filename(p)
++            if a is not None and not a.get_nodisplay():
++                kids.append(Item(a.get_display_name().replace("_", "__"),
++                                 [a.get_icon().to_string() if a.get_icon() else "application-x-executable"],
++                                 Target(app=a)))
++        else:
++            ct = Gio.content_type_guess(n, None)[0]
++            icon = Gio.content_type_get_icon(ct).get_names()[0] if ct else "text-x-generic"
++            kids.append(Item(n.replace("_", "__"), [icon], Target(func=lambda p=p: open_path(p))))
++    kids.sort(key=sort_key)
++    return kids
++
++
++def favorites_children():
++    """Start > Favorites: the user's bookmarks (GTK bookmarks file, as in Explorer)."""
++    kids = []
++    try:
++        with open(os.path.join(GLib.get_user_config_dir(), "gtk-3.0", "bookmarks")) as f:
++            for line in f:
++                uri, _, name = line.strip().partition(" ")
++                if uri:
++                    gf = Gio.File.new_for_uri(uri)
++                    kids.append(Item((name or gf.get_basename() or uri).replace("_", "__"),
++                                     ["folder"], Target(uri=uri)))
++    except OSError:
++        pass
++    return kids or [Item("(Empty)", [None], sensitive=False)]
++
++
+ def documents_children():
+     docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or HOME
+-    kids = [Item("_My Documents", ["folder-documents", "user-home"],
+-                 Target(func=lambda: open_path(docs)), mnemonic=True)]
++    if CONF.getboolean("expand_my_documents", False):
++        kids = [Folder("_My Documents", ["folder-documents", "user-home"], mnemonic=True,
++                       builder=lambda: folder_children(docs))]
++    else:
++        kids = [Item("_My Documents", ["folder-documents", "user-home"],
++                     Target(func=lambda: open_path(docs)), mnemonic=True)]
+     recent = recent_documents()
+     if recent:
+         kids.append(Sep())
+@@ -653,6 +713,15 @@
+             ("printers", "_Printers", ["printer"]),
+             ("taskbar", "_Taskbar & Start Menu...", ["org.xfce.panel", "xfce4-panel"])):
+         it = w2k_item(key, label, icons, mnemonic=True)
++        expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
++                  "printers": ("expand_printers", None), "network": ("expand_network", None)}.get(key)
++        if it and expand and CONF.getboolean(expand[0], False):
++            if expand[1]:
++                it = Folder(label, icons, mnemonic=True, builder=lambda d=expand[1]: folder_children(d))
++            else:
++                # Printers / Network and Dial-up Connections: the folder opens in a submenu
++                # holding its single 'open' item (no per-printer/connection enumeration yet)
++                it = Folder(label, icons, [it], mnemonic=True)
+         if it:
+             kids.append(it)
+     return kids
+@@ -681,6 +750,9 @@
+     if upd:
+         top += [upd, Sep("ment2k-sep-top")]
+     top.append(programs)
++    if CONF.getboolean("show_favorites", False):
++        top.append(Folder("F_avorites", ["folder-favorites", "user-bookmarks", "folder"], mnemonic=True,
++                          builder=favorites_children))
+     top.append(Folder("_Documents", ["bundled:documents", "document-open-recent", "folder-recent"], mnemonic=True,
+                       builder=documents_children))
+     top.append(Folder("_Settings", ["bundled:settings", "preferences-desktop"], settings_children(), mnemonic=True))
+@@ -737,6 +809,8 @@
+         ctx.add_class("ment2k-menu")
+         if main:
+             ctx.add_class("ment2k-main")
++            if CONF.getboolean("small_icons", False):
++                ctx.add_class("ment2k-small")     # Win2K "Show small icons in Start menu"
+         top = m.get_toplevel()
+         if top is not None:
+             top.get_style_context().add_class("ment2k-popup")
+@@ -754,7 +828,7 @@
+         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+         img = None
+         if isinstance(e.icons, (list, tuple)) and e.icons and \
+-                str(e.icons[0]).startswith("bundled:") and \
++                large and str(e.icons[0]).startswith("bundled:") and \
+                 CONF.getboolean("authentic_icons", True):
+             img = bundled_image(e.icons[0][8:])
+         if img is None and e.icons and e.icons != [None]:
+@@ -819,7 +893,8 @@
+         self.programs = build_programs()
+         self.menu = self.new_menu(main=True)
+         self.menu.connect("deactivate", self._on_deactivate)
+-        self.fill(self.menu, build_start(self.programs), large=True)
++        self.fill(self.menu, build_start(self.programs),
++                  large=not CONF.getboolean("small_icons", False))
+         self.dirty = False
+ 
+     # -- events ----------------------------------------------------------------
+@@ -1219,6 +1294,13 @@
+ # Application
+ # ----------------------------------------------------------------------------------
+ class App(Gtk.Application):
++    def _reload(self):
++        """'rebuild' action: re-read startmenu.conf (Taskbar and Start Menu Properties wrote it)."""
++        global CONF
++        CONF = load_config()
++        if self.sm is not None:
++            self.sm.dirty = True
++
+     def __init__(self):
+         super().__init__(application_id=APP_ID,
+                          flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+@@ -1228,7 +1310,7 @@
+                          ("toggle-keyboard", lambda *_: self.sm.toggle(True)),
+                          ("show", lambda *_: self.sm.show(False)),
+                          ("run", lambda *_: self.show_run()),
+-                         ("rebuild", lambda *_: setattr(self.sm, "dirty", True)),
++                         ("rebuild", lambda *_: self._reload()),
+                          ("quit", lambda *_: self.quit())):
+             a = Gio.SimpleAction.new(name, None)
+             a.connect("activate", cb)
+--- a/startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css
++++ b/startmenu/rootfs/usr/share/ment2k/startmenu/startmenu.css
+@@ -62,6 +62,12 @@
+ }
+ menu.ment2k-main > menuitem {
+   min-height: 32px; }            /* large-icon Start menu: 32px rows */
++/* "Show small icons in Start menu": no banner, 20px rows like the cascading menus */
++menu.ment2k-main.ment2k-small {
++  padding-left: 3px;
++  background-image: none; }
++menu.ment2k-main.ment2k-small > menuitem {
++  min-height: 20px; }
+ 
+ menu.ment2k-menu > menuitem:hover {
+   background-color: #0a246a;     /* Win2K "Selected Items" colour */
+--- a/startmenu/rootfs/etc/ment2k/startmenu.conf
++++ b/startmenu/rootfs/etc/ment2k/startmenu.conf
+@@ -24,3 +24,14 @@
+ authentic_icons = true
+ # Win2K Professional hides Administrative Tools from Start > Programs
+ show_admin_tools = false
++# --- Taskbar and Start Menu Properties (ment2k-taskbar-props writes these per user) ---
++# General tab
++small_icons = false
++personalized_menus = false
++# Advanced tab > Start Menu Settings
++show_favorites = false
++expand_control_panel = false
++expand_my_documents = false
++expand_network = false
++expand_printers = false
++scroll_programs = false

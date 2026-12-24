@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Mosaic
+Comment=Grid-filling puzzle
+Exec=sgt-mosaic
+Icon=sgt-mosaic
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

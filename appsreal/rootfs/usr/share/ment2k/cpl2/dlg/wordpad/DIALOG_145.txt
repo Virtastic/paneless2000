@@ -1,0 +1,8 @@
+DIALOG 0,0 186x119 style=90c800c0 title='Tabs' font=MS Shell Dlg 8
+  BUTTON             id=1022          7,   7  114x103  style=50000007 ex=00000000 '&Tab stop position'
+  COMBOBOX           id=1019         13,  18  101x68   style=50210001 ex=00000000 ''
+  BUTTON             id=1005         13,  87   48x14   style=50010000 ex=00000000 '&Set'
+  BUTTON             id=1006         66,  87   48x14   style=50010000 ex=00000000 'Cl&ear'
+  BUTTON             id=1           128,  10   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           128,  27   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1007        128,  44   50x14   style=50010000 ex=00000000 'Clear A&ll'

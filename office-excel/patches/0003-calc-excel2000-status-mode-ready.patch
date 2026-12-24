@@ -1,0 +1,73 @@
+--- a/sc/source/ui/view/cellsh.cxx
++++ b/sc/source/ui/view/cellsh.cxx
+@@ -57,6 +57,7 @@
+ #define ShellClass_ScCellShell
+ #define ShellClass_CellMovement
+ #include <scslots.hxx>
++#include <inputhdl.hxx>
+ 
+ 
+ SFX_IMPL_INTERFACE(ScCellShell, ScFormatShell)
+@@ -795,11 +796,17 @@
+ 
+             case SID_STATUS_DOCPOS:
+                 {
+-                    OUString aStr = ScResId( STR_TABLE_COUNT );
+-
+-                    aStr = aStr.replaceFirst("%1", OUString::number( nTab + 1  ) );
+-                    aStr = aStr.replaceFirst("%2", OUString::number( nTabCount ) );
+-
++                    // MENT2K: Excel 2000 mode indicator (Ready / Enter / Edit)
++                    // instead of "Sheet n of m".
++                    (void)nTab; (void)nTabCount;
++                    OUString aStr(u"Ready"_ustr);
++                    if (ScInputHandler* pModeHdl = ScModule::get()->GetInputHdl())
++                    {
++                        if (pModeHdl->IsEditMode())
++                            aStr = u"Edit"_ustr;
++                        else if (pModeHdl->IsInputMode())
++                            aStr = u"Enter"_ustr;
++                    }
+                     rSet.Put( SfxStringItem( nWhich, aStr ) );                }
+                 break;
+ 
+--- a/sc/source/ui/app/inputhdl.cxx
++++ b/sc/source/ui/app/inputhdl.cxx
+@@ -2988,6 +2988,13 @@
+         pTopView->SetSelection( aSel );
+ }
+ 
++// MENT2K: refresh the Excel 2000 "Ready/Enter/Edit" status-bar mode text
++static void lcl_InvalidateExcelModeText()
++{
++    if (SfxViewFrame* pFrm = SfxViewFrame::Current())
++        pFrm->GetBindings().Invalidate( SID_STATUS_DOCPOS );
++}
++
+ void ScInputHandler::InvalidateAttribs()
+ {
+     SfxViewFrame* pViewFrm = SfxViewFrame::Current();
+@@ -3104,6 +3111,7 @@
+         UpdateFormulaMode();
+ 
+     bInOwnChange = false;
++    lcl_InvalidateExcelModeText();
+ }
+ 
+ void ScInputHandler::StartOrToggleEditMode()
+@@ -3573,6 +3581,7 @@
+     ResetAutoPar();
+ 
+     eMode = SC_INPUT_NONE;
++    lcl_InvalidateExcelModeText();
+     StopInputWinEngine( true );
+     SCCOL nMaxCol(MAXCOL);
+     if (pExecuteSh)
+@@ -4737,6 +4746,7 @@
+     bInOwnChange = true;                // disable ModifyHdl (reset below)
+ 
+     eMode = SC_INPUT_NONE;
++    lcl_InvalidateExcelModeText();
+     /* TODO: it would be better if there was some way to reset the input bar
+      * engine instead of deleting and having it recreate through
+      * GetFuncEditView(), but first least invasively let this fix fdo#71667 and

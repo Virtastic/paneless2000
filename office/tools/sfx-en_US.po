@@ -1,0 +1,12 @@
+# MENT2K office/: en-US overrides for LibreOffice's sfx2 strings (compiled to
+# /usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sfx.mo by make-mo.sh).
+# sfx2 sets the File menu's Quit text itself ("E~xit %PRODUCTNAME" = "Exit Microsoft Office"),
+# ignoring the menubar label; Word, Excel and PowerPoint 2000 say just "Exit".
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_US\n"
+
+msgctxt "STR_QUITAPP"
+msgid "E~xit %PRODUCTNAME"
+msgstr "E~xit"

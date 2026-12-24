@@ -1,0 +1,10 @@
+--- a/build.sh	2026-12-22 01:40:07.172747228 -0500
++++ b/build.sh	2026-12-22 01:40:07.186060303 -0500
+@@ -88,6 +88,7 @@
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/security/" "$STAGE/security/"
+ rsync -a --exclude screenshots --exclude research "$HERE/fonts/" "$STAGE/fonts/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/startmenu/" "$STAGE/startmenu/"
++rsync -a "$HERE/installer/rootfs" "$STAGE/installer/"
+ cp -a "$HERE/gtk4/theme/gtk-4.0" "$STAGE/gtk-4.0"
+ rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
+ rsync -a --exclude screenshots --exclude tools "$HERE/grub/" "$STAGE/grub/"

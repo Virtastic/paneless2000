@@ -1,0 +1,55 @@
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -82,6 +82,8 @@
+     'display': ('display', 'DisplayProperties'),
+     'desk': ('display', 'DisplayProperties'),
+     'connection': ('connprops', 'ConnectionProperties'),
++    'tcpip': ('tcpip', 'show'),
++    'certificate': ('certview', 'show'),
+     'envvars': ('envvars', 'show'),
+     'power': ('power', 'PowerProperties'),
+     'powercfg': ('power', 'PowerProperties'),
+@@ -126,6 +128,8 @@
+ 
+ # the program that does the same job when one of these cannot be loaded; {} is the first argument
+ FALLBACK = {
++    'tcpip': ['nm-connection-editor', '--edit', '{}'],
++    'certificate': ['gcr-viewer', '{}'],
+     'addprinter': ['system-config-printer'],
+     'printerprops': ['system-config-printer', '--configure-printer', '{}'],
+     'printerprefs': ['system-config-printer', '--configure-printer', '{}'],
+--- a/tray/rootfs/usr/lib/ment2k/cpl2/connprops.py
++++ b/tray/rootfs/usr/lib/ment2k/cpl2/connprops.py
+@@ -4,7 +4,7 @@
+ 
+ "Show icon in taskbar when connected" is the switch of the connection's notification-area icon
+ (net.KEY in ~/.config/ment2k/tray.conf, read by ment2k-nettray). Internet Protocol (TCP/IP) > Properties
+-opens the connection's NetworkManager settings, which is where the addresses live.
++opens tcpip.py, which writes the connection's NetworkManager profile.
+ """
+ import os
+ import sys
+@@ -74,11 +74,18 @@
+     def protocol(self):
+         if self.current() is not TCPIP:
+             return
+-        if self.uuid:
+-            dry_spawn(['nm-connection-editor', '--edit=' + self.uuid])
+-        else:
+-            dry_spawn(['nm-connection-editor', '--create', '--type=' +
+-                       ('802-11-wireless' if self.kind == 'wifi' else '802-3-ethernet')])
++        uuid = self.uuid
++        try:
++            import tcpip
++            uuid = uuid or tcpip.find_profile(self.kind == 'wifi')
++            if uuid:
++                tcpip.TcpIp(uuid, parent=self)
++                return
++        except Exception as e:                      # a profile that window cannot show (shared, IPv4 off), or no module
++            log('TCP/IP Properties: %s: %s' % (type(e).__name__, e))
++        dry_spawn(['nm-connection-editor', '--edit=' + uuid] if uuid else
++                  ['nm-connection-editor', '--create', '--type=' +
++                   ('802-11-wireless' if self.kind == 'wifi' else '802-3-ethernet')])
+ 
+     def save(self):
+         if DRY:

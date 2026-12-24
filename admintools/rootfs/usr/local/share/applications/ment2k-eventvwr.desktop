@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Event Viewer
+Comment=Displays monitoring and troubleshooting messages from Windows and other programs.
+Icon=ment2k-admin-eventvwr
+Exec=eventvwr
+TryExec=/usr/local/bin/eventvwr
+Terminal=false
+StartupNotify=true
+StartupWMClass=ment2k-eventvwr
+Categories=System;X-MENT2K-AdministrativeTools;
+Keywords=eventvwr.msc;journal;logs;

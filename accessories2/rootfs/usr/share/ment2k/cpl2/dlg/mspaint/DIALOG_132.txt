@@ -1,0 +1,4 @@
+DIALOG 0,0 129x95 style=90c820c0 title='Color Table' font=MS Shell Dlg 8
+  BUTTON             id=1            73,   6   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2            73,  23   50x14   style=50010000 ex=00000000 'Cancel'
+  LISTBOX            id=1099          3,   2   63x90   style=50a10111 ex=00000000 ''

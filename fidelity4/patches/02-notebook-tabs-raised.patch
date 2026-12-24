@@ -1,0 +1,22 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -208,3 +208,19 @@
+   background-color: transparent;
+   background-image: url("assets/ment2k-trackbar-vert.svg");
+   background-size: 21px 11px; background-repeat: no-repeat; background-position: center; }
++
++/* ---------- notebook tabs (fidelity4) ----------
++   Win2K tab control: inactive tabs 18 px high, 2 px below the selected tab; the selected tab is
++   inflated by 2 px left/right/top, overlaps the page's top edge by 1 px, and its label sits 2 px
++   higher (inactive labels 13 px above the page edge, the selected one 15 px). Chicago95's inactive
++   image had 3 transparent rows and the selected tab grew by 3 px a side, with the labels level.
++   The inactive tab reuses the selected image, offset by a 2 px margin (the two images are identical
++   apart from those rows). */
++notebook > header.top,
++notebook.frame > header.top { margin-left: 2px; margin-right: 2px; }
++notebook > header.top > tabs > tab {
++  margin-top: 2px; padding: 0px 1px 1px 1px;
++  border-width: 2px 5px 2px 5px;
++  border-image: -gtk-scaled(url("assets/notebook_top_checked.png"), url("assets/notebook_top_checked@2.png")) 2 5 2 5; }
++notebook > header.top > tabs > tab:checked {
++  margin: 0px -2px -1px -2px; padding-bottom: 3px; }

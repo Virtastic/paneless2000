@@ -1,0 +1,11 @@
+--- a/build.sh	2026-12-22 10:27:39.566601134 -0500
++++ b/build.sh	2026-12-22 10:28:00.413503206 -0500
+@@ -126,6 +126,8 @@
+ cp -a "$WORK/src/Redmond97/Theme/no-csd/Redmond97 Millennium" "$STAGE/Redmond97/"
+ cp -a "$WORK/src/Redmond97/LICENSE"* "$STAGE/Redmond97/" 2>/dev/null || true
+ 
++rsync -a "$HERE/updatesafe/rootfs" "$STAGE/updatesafe/"
++
+ # The payload is copied with `cp -a`, which keeps the project owner's uid (1000 = the first user of an installed
+ # system, who could then edit /etc and /usr). Everything we ship belongs to root.
+ chown -hR 0:0 "$STAGE"

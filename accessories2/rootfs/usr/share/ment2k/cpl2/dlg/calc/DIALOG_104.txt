@@ -1,0 +1,6 @@
+DIALOG 8,18 240x70 style=90c800c0 title='Calculator' font=MS Shell Dlg 8
+  STATIC             id=65535         6,   6   20x20   style=50000003 ex=00000000 '#32515'
+  STATIC             id=65535        34,   4  198x20   style=50020000 ex=00000000 'The requested operation may take a very long time to complete.'
+  STATIC             id=65535        34,  31  198x20   style=50020000 ex=00000000 'Do you want to let the calculation continue, or stop the operation now?'
+  BUTTON             id=4            73,  52   40x14   style=50010001 ex=00000000 '&Continue'
+  BUTTON             id=2           119,  52   40x14   style=50010000 ex=00000000 '&Stop'

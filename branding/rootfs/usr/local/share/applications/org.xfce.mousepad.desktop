@@ -1,0 +1,17 @@
+# MENT2K branding override of /usr/share/applications/org.xfce.mousepad.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Version=1.0
+Name=Notepad
+Comment=Creates and edits text files using basic text formatting
+Exec=mousepad %U
+Icon=accessories-text-editor
+Terminal=false
+StartupNotify=true
+Type=Application
+Categories=Utility;TextEditor;GTK;
+MimeType=text/plain;application/x-zerosize;
+Actions=preferences;
+
+[Desktop Action preferences]
+Name=Mousepad Preferences
+Exec=mousepad --preferences

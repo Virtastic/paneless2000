@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Power Options
+Comment=Configures energy-saving settings for your computer.
+Icon=preferences-system-power
+Exec=ment2k-cpl sheet --title "Power Options Properties" --icon preferences-system-power -- xfce4-power-manager-settings
+Terminal=false
+StartupNotify=true

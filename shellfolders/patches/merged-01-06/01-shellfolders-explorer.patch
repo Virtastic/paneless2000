@@ -1,0 +1,1167 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 01:56:03.945879523 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 10:15:45.154705386 -0500
+@@ -1,6 +1,6 @@
+ # MENT2K Explorer - window chrome: rebar bands, Standard Buttons, Address bar, throbber, status bar,
+ # web view pane. Geometry measured on real Windows 2000 screenshots (refs/, 1x pixels).
+-import math
++import math, re
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, GObject, GLib, Pango, Gio
+@@ -391,6 +391,8 @@
+                 for d, cu in enumerate(chain[1:]):
+                     entries.append((cu, 3 + d))
+         entries.append((ns.CONTROLPANEL, 2))
++        if chain and chain[0] == ns.CONTROLPANEL:
++            entries += [(cu, 3 + d) for d, cu in enumerate(chain[1:])]
+         entries.append((ns.NETWORK, 1))
+         entries.append((ns.TRASH, 1))
+         for uri, depth in entries:
+@@ -574,6 +576,9 @@
+                 lo = D.layout(self, b[1], fd, width=bw, wrap=True)
+                 D.draw_layout(cr, lo, x, y)
+                 y += D.text_size(lo)[1]
++            elif kind == 'markup':
++                # running text with <b>, <span foreground> and <a href="target"> links in it
++                y += self._draw_markup(cr, b[1], x, y, bw)
+             elif kind == 'info':
+                 # yellow note box with a 1 px light grey border (measured: #D3D3D3)
+                 lo = D.layout(self, b[1], width=bw - 5, wrap=True)
+@@ -619,6 +624,43 @@
+             GLib.idle_add(lambda: self.queue_resize() or False)
+         return False
+ 
++    def _draw_markup(self, cr, text, x, y, bw):
++        targets = re.findall(r'<a href="([^"]*)">', text)
++        text = re.sub(r'<a href="[^"]*">', '<u>', text).replace('</a>', '</u>')
++        ok, attrs, plain, ch = Pango.parse_markup(text, -1, '\0')
++        lo = D.layout(self, plain, width=bw, wrap=True)
++        # links are the underlined runs: same colour and 1 px rule as the 'link' block
++        runs, keep = [], Pango.AttrList()
++        for at in attrs.get_attributes():
++            if at.klass.type == Pango.AttrType.UNDERLINE:
++                runs.append((at.start_index, at.end_index))
++                at = Pango.attr_foreground_new(*[int(c * 65535) for c in D.LINK])
++                at.start_index, at.end_index = runs[-1]
++            keep.insert(at.copy())
++        old = lo.get_attributes()
++        for at in (old.get_attributes() if old else []):
++            keep.insert(at.copy())
++        lo.set_attributes(keep)
++        D.draw_layout(cr, lo, x, y)
++        data = plain.encode('utf-8')
++        for (s, e), target in zip(sorted(runs), targets):
++            it = lo.get_iter()
++            while True:
++                line = it.get_line_readonly()
++                a, b = max(s, line.start_index), min(e, line.start_index + line.length)
++                while a < b and data[b - 1:b] == b' ':
++                    b -= 1
++                if a < b:
++                    ext = it.get_line_extents()[1]
++                    x0 = line.index_to_x(a, False) // Pango.SCALE
++                    x1 = line.index_to_x(b - 1, True) // Pango.SCALE
++                    ty, hh = y + ext.y // Pango.SCALE, ext.height // Pango.SCALE
++                    D.fill(cr, x + x0, ty + hh - 2, x1 - x0, 1, D.LINK)
++                    self._links.append((x + x0, ty, x1 - x0, hh, target))
++                if not it.next_line():
++                    break
++        return D.text_size(lo)[1]
++
+     def _draw_pie(self, cr, x, y, used, total, bw):
+         """Web view drive pie, as on refs/wh-win2000_03.png: 119x47 ellipse, 10 px deep, used = 3D face grey,
+         free = window white, sides one shade darker, 1 px black outlines; the used wedge starts at
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 09:21:48.377874823 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 10:15:45.155454050 -0500
+@@ -185,6 +185,7 @@
+         self.model.connect('items-added', self._on_items)
+         self.model.connect('changed', lambda m: self.refresh(keep=True))
+         self.model.connect('error', self._on_error)
++        self.model.connect('virtual-failed', self._on_virtual_failed)
+         self._pending_select = select
+         self.accel = Gtk.AccelGroup()
+         self.add_accel_group(self.accel)
+@@ -342,8 +343,11 @@
+         tops = []
+         for title, builder in (('_File', self._fill_file), ('_Edit', self._fill_edit), ('_View', self._fill_view),
+                                ('F_avorites', self._fill_favorites), ('_Tools', self._fill_tools),
+-                               ('_Help', self._fill_help)):
++                               ('Adva_nced', self._fill_advanced), ('_Help', self._fill_help)):
+             mi = Gtk.MenuItem.new_with_mnemonic(title)
++            if builder == self._fill_advanced:      # only in folders that have one (navigate)
++                self._adv_top = mi
++                mi.set_no_show_all(True)
+             m = Gtk.Menu()
+             m.set_accel_group(self.accel)
+             mi.set_submenu(m)
+@@ -376,8 +380,25 @@
+             self._refill(m, b)
+         return False
+ 
++    @property
++    def vf(self):
++        """provider of the virtual shell folder shown (shellfolders.py), or None"""
++        if self.uri not in ns.VFOLDERS:
++            return None
++        import shellfolders
++        return shellfolders.get(self.uri)
++
++    def _fill_advanced(self, m):
++        if self.vf is not None:
++            self.vf.fill_advanced(self, m)
++
+     def _fill_file(self, m):
+         sel = self.view.selected()
++        if self.vf is not None:
++            self.vf.fill_file(self, m, sel)
++            self._sep(m)
++            self._fill_file_tail(m)
++            return
+         if sel:
+             self._mi(m, '_Open', lambda: self.activate_items(sel), help='Opens the selected items.', bold=True)
+             if any(it.is_dir for it in sel):
+@@ -403,6 +424,9 @@
+             if sel:
+                 self._mi(m, 'R_estore', lambda: self.ops.restore(sel), help='Restores the selected items.')
+             self._sep(m)
++        self._fill_file_tail(m)
++
++    def _fill_file_tail(self, m):
+         # recent places (Win2K lists the parent folders of the current one)
+         u = ns.parent_of(self.uri) if self.uri else None
+         k = 0
+@@ -492,6 +516,9 @@
+         self._fill_arrange(ar)
+         self._mi(m, 'Li_ne Up Icons', lambda: self.view.resort(), help='Arranges icons in a grid.')
+         self._sep(m)
++        if self.vf is not None and self.vf.has_view:
++            self.vf.fill_view(self, m)
++            self._sep(m)
+         self._mi(m, 'Choose _Columns...', None, sensitive=False, help='Selects the columns to show in Details view.')
+         self._mi(m, 'Customize This _Folder...', None, sensitive=False, help='Customizes the selected folder.')
+         gt = self._sub(m, 'G_o To', 'Contains commands for going to different pages and folders.')
+@@ -505,7 +532,8 @@
+         self._mi(m, '_Refresh', lambda: self.refresh(keep=True), 'F5', help='Refreshes the contents of the current page.')
+ 
+     def _fill_arrange(self, m):
+-        for label, key in (('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')):
++        for label, key in self.vf.arrange if self.vf is not None else (
++                ('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')):
+             self._mi(m, label, lambda k=key: self.view.resort(k, True), help='Sorts items %s.' % label.replace('_', ''))
+         self._sep(m)
+         self._mi(m, '_Auto Arrange', None, check=True, help='Arranges the icons automatically.')
+@@ -628,7 +656,7 @@
+         can = self._can_modify(sel)
+         self.tb['moveto'].set_sensitive_(can)
+         self.tb['copyto'].set_sensitive_(bool(sel) and self._is_fs())
+-        self.tb['delete'].set_sensitive_(can)
++        self.tb['delete'].set_sensitive_(self.vf.can_delete(sel) if self.vf is not None else can)
+         self.tb['undo'].set_sensitive_(bool(self.ops.undo) or True)
+         self.tb['folders'].set_checked(self.folders_on)
+ 
+@@ -692,6 +720,8 @@
+         # Recycle Bin 202 of 725 (gbg-trashcan.png) -> folders a third, capped at 202
+         ratio = 0.353 if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK) else 0.333
+         pw = max(120, min(202, int(avail * ratio)))
++        if self.uri in ns.VFOLDERS:
++            pw = 200        # refs/reskit-ncpa-folder.gif and wh_win2000_fax.png: 200 at 500 and 466 px
+         if show:
+             if not self.wv_sw.get_visible() or self.wv_sw.get_size_request()[0] != pw:
+                 self.wv_sw.set_size_request(pw, -1)
+@@ -709,14 +739,19 @@
+                         uri = root.get_uri()
+                     else:
+                         from model import Item as _It
+-                        self._mount_and_open(_It(uri, name, None, is_dir=True, kind='drive', extra={'obj': obj}))
++                        from model import gicon_named
++                        self._mount_and_open(_It(uri, name, None, is_dir=True, kind='drive', extra={'obj': obj},
++                                                 gicon=gicon_named(icon)))
+                         return
+             if uri.startswith('drive:'):
+                 return
+         if uri == 'shell:search':
+             return self._search()
++        uri = ns.vfolder_at(uri)
+         if self.uri == uri and not keep:
+             return
++        if uri in ns.VFOLDERS and not self.app.virtual_ready(uri):
++            return
+         if record and self.uri and self.uri != uri:
+             self.back.append(self.uri)
+             self.fwd = []
+@@ -734,7 +769,9 @@
+         self.view.underline_always = self.app.opt_underline_always
+         self.address.set_location(uri)
+         mode = self.app.mode_for(uri)
+-        kind = 'trash' if uri.startswith('trash:') else (uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) else None)
++        kind = 'trash' if uri.startswith('trash:') else (
++            uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or uri in ns.VFOLDERS else None)
++        self._adv_top.set_visible(self.vf is not None and bool(self.vf.advanced))
+         self.view.columns = default_columns(kind)
+         self.view.sort = ('name', True)
+         self.view.mode = mode
+@@ -749,6 +786,7 @@
+         self._update_tb()
+         self._update_pane()
+         self._update_status()
++        self._update_webview_visibility()
+ 
+     def apply_options(self):
+         """Folder Options changed (reload-options): re-apply everything that depends on them."""
+@@ -779,7 +817,7 @@
+         self._replace = True        # first batch of the reload replaces the current items
+         self.view_state = (self.view.get_vadjustment().get_value(),)
+         self.model.load(self.uri)
+-        if self.folders_on:
++        if self.folders_on and self.vf is None:
+             self.tree.refresh()
+ 
+     def go_back(self):
+@@ -802,7 +840,7 @@
+             self._pending_select = child
+ 
+     def _on_go_text(self, ab, text):
+-        u = ns.parse_address(text)
++        u = ns.vfolder_named(text) or ns.parse_address(text)
+         if u is None:
+             # maybe a web address or a program, like Win2K's Address bar
+             if '.' in text and ' ' not in text.strip():
+@@ -855,6 +893,8 @@
+         if keep is not None and (replace or not self.view.items):
+             self.view.set_items(batch, keep=False)
+             self.view.sel = {i for i, it in enumerate(self.view.items) if it.uri in keep}
++            if self.view.sel and self.vf is not None:
++                self.view.focus = min(self.view.sel)
+             vs = getattr(self, 'view_state', None)
+             if vs:
+                 GLib.idle_add(lambda: self.view.get_vadjustment().set_value(vs[0]) or False)
+@@ -875,6 +915,30 @@
+             u = self.back.pop()
+             self.navigate(u, record=False)
+ 
++    def _on_virtual_failed(self, m, uri, err):
++        """a virtual folder could not be read: use its stand-alone window instead"""
++        print('ment2k-explorer: %s: %s' % (uri, err), file=sys.stderr, flush=True)
++        self.throbber.stop()
++        self.get_window() and self.get_window().set_cursor(None)
++        if self.view.items:
++            self._replace = False       # only a refresh failed: keep what is shown
++            return
++        self.app.virtual_fallback(uri)
++        if self.back:
++            self.navigate(self.back.pop(), record=False)
++        else:
++            GLib.idle_add(lambda: self.destroy() or False)
++
++    def trash_changed(self):
++        """the Recycle Bin became empty or full: caption, Address bar, tree and items follow"""
++        self.tree.refresh_trash()
++        if self.uri == ns.TRASH:
++            self.set_icon_name(ns.location_icon(ns.TRASH))
++            self.address.iconw.queue_draw()
++            self._update_pane()
++        elif self.uri == ns.DESKTOP:
++            self.model._schedule_refresh()
++
+     # ------------------------------------------------------------------------------ status bar + pane
+     def _is_fs(self):
+         return bool(self.uri) and (self.uri.startswith('file:') or self.uri in (ns.DESKTOP,)) and \
+@@ -888,6 +952,10 @@
+         sel = self.view.selected()
+         items = self.view.items
+         uri = self.uri or ''
++        if self.vf is not None:
++            self.status.set('', '', '')     # one-part status bar, like Control Panel (refs/wh_win2000_fax.png)
++            self.status.set_fixed_simple(self.vf.status(self, sel, items))
++            return
+         if sel:
+             if len(sel) == 1 and not sel[0].is_dir and sel[0].size >= 0:
+                 text = 'Type: %s Size: %s' % (sel[0].tname, ns.fmt_bytes(sel[0].size))
+@@ -937,6 +1005,9 @@
+         sel = self.view.selected()
+         title = ns.display_name(uri)
+         gicon = Gio.ThemedIcon.new(ns.location_icon(uri))
++        if self.vf is not None:
++            self.webview.set_content(title, gicon, self.vf.pane(self, sel))
++            return
+         B = []
+         p = ns.path_of(uri)
+         if len(sel) == 1:
+@@ -1053,6 +1124,8 @@
+         return (s, w, h)
+ 
+     def _on_link(self, target):
++        if self.vf is not None and self.vf.link(self, target):
++            return
+         if target == 'mydocs':
+             self.navigate(Gio.File.new_for_path(ns.DOCS).get_uri())
+         elif target == 'network':
+@@ -1060,7 +1133,7 @@
+         elif target == 'mycomputer':
+             self.navigate(ns.MYCOMPUTER)
+         elif target == 'ncpa':
+-            self.app.launch_ncpa()
++            self.navigate('shell:ncpa') if 'shell:ncpa' in ns.VFOLDERS else self.app.launch_ncpa()
+         elif target == 'wupdate':
+             self.app.run_cmd(['ment2k-windowsupdate']) if GLib.find_program_in_path('ment2k-windowsupdate') else \
+                 self.app.open_uri_external('https://windowsupdate.microsoft.com/')
+@@ -1101,8 +1174,18 @@
+         if it.kind == 'trashitem':
+             PropertiesDialog(self, [it], self.uri)
+             return
++        if it.kind == 'virtual':
++            if self.vf is not None:
++                self.vf.activate(self, it)
++            return
+         if it.kind == 'launcher':
+-            self.app.launch_desktop(it.path, self)
++            loc = ns.cpl_location(it.path) if self.uri == ns.CONTROLPANEL else None
++            if loc is None:
++                self.app.launch_desktop(it.path, self)
++            elif single and not (self.app.opt_browse_new_window and not self.folders_on):
++                self.navigate(loc)
++            else:
++                self.app.open_window(loc)
+             return
+         if it.is_dir or it.kind in ('special', 'drive'):
+             loc = it.location
+@@ -1118,6 +1201,20 @@
+ 
+     def _mount_and_open(self, it):
+         obj = it.extra.get('obj')
++        if isinstance(obj, Gio.Drive):          # empty: a disc, card or disk can still come
++            letter = it.uri[-1]
++            if obj.has_media() and not obj.has_volumes():
++                msgbox(self, letter + ':\\', letter + ':\\ is not accessible.\n\nThe volume does not contain a recognized file '
++                       'system. Please make sure that all required file system drivers are loaded and that the volume is '
++                       'not corrupted.', 'dialog-error')
++                return
++            if not fileops.insert_disk(self, letter, it.gicon.get_names()[0], obj):
++                return
++            obj = next(iter(obj.get_volumes()), None)
++            m = obj.get_mount() if obj else None
++            if m:
++                self.navigate(m.get_root().get_uri())
++                return
+         if isinstance(obj, Gio.Volume):
+             op = Gtk.MountOperation.new(self)
+ 
+@@ -1128,7 +1225,9 @@
+                     if m:
+                         self.navigate(m.get_root().get_uri())
+                 except GLib.Error as e:
+-                    msgbox(self, it.name, '%s is not accessible.\n\nThe device is not ready.' % it.name, 'dialog-error')
++                    if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED):
++                        root = '%s:\\' % it.uri[-1] if it.uri.startswith('drive:') else it.name
++                        msgbox(self, root, '%s is not accessible.\n\nThe device is not ready.' % root, 'dialog-error')
+             obj.mount(Gio.MountMountFlags.NONE, op, None, done)
+ 
+     # ------------------------------------------------------------------------------ commands
+@@ -1176,12 +1275,18 @@
+             self.ops.transfer(self, [it.gfile.get_uri() for it in sel], self.uri, 'link')
+ 
+     def delete_selected(self, permanent=False):
++        if self.vf is not None:
++            sel = self.view.selected()
++            if self.vf.can_delete(sel):
++                self.vf.delete(self, sel)
++            return
+         sel = self._targets()
+         if not sel or not self._can_modify(sel):
+             return
+         if self.uri.startswith('trash:'):
+             permanent = True
+-        if not self.ops.confirm_delete(self, sel, permanent):
++        sel = self.ops.confirm_delete(self, sel, permanent)
++        if not sel:
+             return
+         files = [it.gfile for it in sel]
+         if permanent:
+@@ -1191,10 +1296,13 @@
+ 
+     def rename_selected(self):
+         sel = self.view.selected()
+-        if len(sel) == 1 and self._can_modify(sel):
++        if len(sel) == 1 and (self.vf.can_rename(sel[0]) if self.vf is not None else self._can_modify(sel)):
+             self.view.begin_edit()
+ 
+     def _rename(self, it, new):
++        if self.vf is not None:
++            self.vf.rename(self, it, new)
++            return
+         ext = it.extra.get('ext')        # extension hidden by Folder Options: keep it
+         if ext and not new.lower().endswith(ext.lower()):
+             new += ext
+@@ -1207,6 +1315,9 @@
+         if not items:
+             self._folder_properties(self.uri)
+             return
++        if self.vf is not None:
++            self.vf.properties(self, items)
++            return
+         it = items[0]
+         if it.kind == 'drive' and it.gfile is not None and GLib.find_program_in_path('ment2k-drive-properties'):
+             self.app.run_cmd(['ment2k-drive-properties', it.gfile.get_path() or '/'])
+@@ -1227,6 +1338,11 @@
+         PropertiesDialog(self, items, self.uri)
+ 
+     def _folder_properties(self, uri):
++        if uri in ns.VFOLDERS:
++            if self.app.virtual_ready(uri):
++                import shellfolders
++                shellfolders.get(uri).folder_properties(self)
++            return
+         if uri == ns.MYCOMPUTER:
+             self.app.launch_cpl('sysdm')
+             return
+@@ -1378,6 +1494,8 @@
+         sel = self.view.selected()
+         if item is None:
+             self._background_menu(m)
++        elif self.vf is not None:
++            self.vf.item_menu(self, m, sel or [item])
+         elif item.kind == 'trashitem':
+             self._mi(m, 'R_estore', lambda: self.ops.restore(sel), bold=False)
+             self._sep(m)
+@@ -1422,6 +1540,9 @@
+             self._mi(m, 'P_roperties', lambda: self.properties([item]))
+         elif item.kind == 'launcher' and self.uri == ns.CONTROLPANEL:
+             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
++            loc = ns.cpl_location(item.path)
++            if loc:
++                self._mi(m, '_Explore', lambda: self.app.open_window(loc, explore=True))
+             self._sep(m)
+             self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
+                                                                     Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link'))
+@@ -1473,6 +1594,12 @@
+         self._mi(m, 'Li_ne Up Icons', lambda: self.view.resort())
+         self._sep(m)
+         self._mi(m, 'R_efresh', lambda: self.refresh(keep=True))
++        if self.vf is not None:
++            self._sep(m)
++            self.vf.background_extra(self, m)
++            self._sep(m)
++            self._mi(m, 'P_roperties', lambda: self.properties([]), sensitive=self.vf.has_props)
++            return
+         if self.uri and self.uri.startswith('trash:'):
+             self._sep(m)
+             self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
+@@ -1496,7 +1623,8 @@
+         m = Gtk.Menu()
+         self._mi(m, 'Collapse' if False else '_Explore', lambda: self.navigate(uri), bold=True)
+         self._mi(m, '_Open', lambda: self.app.open_window(uri))
+-        self._mi(m, 'S_earch...', lambda: self._search(uri))
++        if uri not in ns.VFOLDERS:
++            self._mi(m, 'S_earch...', lambda: self._search(uri))
+         self._sep(m)
+         if uri.startswith('file:'):
+             self._mi(m, 'Cu_t', lambda: self.app.clip.set([uri], True))
+@@ -1524,10 +1652,15 @@
+ 
+     def _eject(self, obj):
+         op = Gtk.MountOperation.new(self)
+-        try:
+-            obj.eject_with_operation(Gio.MountUnmountFlags.NONE, op, None, None)
+-        except Exception:
+-            pass
++
++        def done(o, res):
++            try:
++                o.eject_with_operation_finish(res)
++            except GLib.Error as e:
++                if not e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.FAILED_HANDLED):
++                    msgbox(self, 'Cannot Eject Volume', "An error was encountered trying to eject '%s'."
++                           % (o.get_name() or 'Removable Disk'), 'dialog-error')
++        obj.eject_with_operation(Gio.MountUnmountFlags.NONE, op, None, done)
+ 
+     # ------------------------------------------------------------------------------ misc tools
+     def _search(self, where=None):
+@@ -1873,7 +2006,7 @@
+             return st['mode']
+         if trash:
+             return DETAILS
+-        return self.opt_like_view or LARGE
++        return self.opt_like_view or ns.VFOLDERS.get(uri, {}).get('view') or LARGE
+ 
+     def reload_options(self):
+         old_like = self.opt_like_view
+@@ -1930,6 +2063,46 @@
+         self.clip = fileops.Clip()
+         Gtk.IconTheme.get_default().connect('changed', lambda *a: D.clear_icon_cache())
+         self._own_names()
++        # Recycle Bin empty <-> full: an event, no polling
++        self._trash_timer = 0
++        self._trash_mon = Gio.File.new_for_uri(ns.TRASH).monitor_directory(0, None)
++        self._trash_mon.connect('changed', self._trash_event)
++        # discs and sticks: the Folders tree follows (the file list has its own handler)
++        self._drives_timer = 0
++        for sig in ns.DRIVES.SIGNALS:
++            ns.DRIVES.monitor.connect(sig, self._drives_event)
++
++    def _trash_event(self, *a):
++        if not self._trash_timer:       # deleting many files gives many events
++            self._trash_timer = GLib.timeout_add(200, self._trash_changed)
++
++    def _drives_event(self, *a):
++        if not self._drives_timer:
++            self._drives_timer = GLib.timeout_add(300, self._drives_changed)
++
++    def _drives_changed(self):
++        self._drives_timer = 0
++        for w in self.windows():
++            w.tree.refresh_drives()
++        return False
++
++    def _trash_changed(self):
++        self._trash_timer = 0
++        full = ns.trash_count() > 0
++        for w in self.windows():
++            w.trash_changed()
++        try:            # the desktop icon: ment2k-tray does this for the home drive, here also for removable ones
++            if '/usr/lib/ment2k' not in sys.path:
++                sys.path.append('/usr/lib/ment2k')
++            import recyclebin
++            recyclebin.update(full)
++        except ImportError:
++            pass
++        conn = self.get_dbus_connection()
++        if conn is not None:
++            conn.emit_signal(None, '/org/xfce/FileManager', 'org.xfce.Trash', 'TrashChanged',
++                             GLib.Variant('(b)', (full,)))
++        return False
+ 
+     def do_shutdown(self):
+         save_conf(self.conf)
+@@ -1993,6 +2166,9 @@
+             w._folder_options()
+ 
+     def resolve_arg(self, a, cwd=None):
++        u = ns.alias_uri(a.lower())          # printers, ncpa.cpl, ::{class id}
++        if u and not os.path.exists(os.path.join(cwd or os.getcwd(), a)):
++            return u
+         alias = {'mycomputer': ns.MYCOMPUTER, 'computer': ns.MYCOMPUTER, 'mydocs': Gio.File.new_for_path(ns.DOCS).get_uri(),
+                  'documents': Gio.File.new_for_path(ns.DOCS).get_uri(), 'recycle': ns.TRASH, 'trash': ns.TRASH,
+                  'controlpanel': ns.CONTROLPANEL, 'control': ns.CONTROLPANEL, 'network': ns.NETWORK,
+@@ -2024,10 +2200,30 @@
+                     uri = par.get_uri() if par else uri
+             except Exception:
+                 pass
++        if select is None:
++            uri = ns.vfolder_at(uri)
++        if uri in ns.VFOLDERS and not self.virtual_ready(uri):
++            return None
+         w = ExplorerWindow(self, uri, explore=explore, select=select)
+         w.present()
+         return w
+ 
++    def virtual_ready(self, uri):
++        """Can this virtual folder be shown? If not, its stand-alone window is started instead."""
++        try:
++            import shellfolders
++            shellfolders.get(uri)
++            return True
++        except Exception as e:
++            print('ment2k-explorer: %s: %s: %s' % (uri, type(e).__name__, e), file=sys.stderr, flush=True)
++        self.virtual_fallback(uri)
++        return False
++
++    def virtual_fallback(self, uri):
++        argv = shlex.split(ns.VFOLDERS[uri].get('fallback_exec') or '')
++        if argv:
++            self.run_cmd(argv)
++
+     # ---- launching
+     def run_cmd(self, argv):
+         try:
+@@ -2042,6 +2238,9 @@
+             self.run_cmd(['exo-open', uri])
+ 
+     def launch_ncpa(self):
++        if 'shell:ncpa' in ns.VFOLDERS:
++            self.open_window('shell:ncpa')
++            return
+         # network/ ships the standalone "Network and Dial-up Connections" folder window
+         if GLib.find_program_in_path('ment2k-ncpa'):
+             self.run_cmd(['ment2k-ncpa'])
+@@ -2085,8 +2284,8 @@
+         except GLib.Error as e:
+             msgbox(parent, gf.get_basename(), 'Cannot find \'%s\'.' % gf.get_basename(), 'dialog-error')
+             return
+-        ct = info.get_content_type()
+         name = info.get_name()
++        ct = ns.file_type(info.get_content_type(), name)
+         if name.endswith('.desktop'):
+             self.launch_desktop(gf.get_path(), parent)
+             return
+@@ -2172,9 +2371,6 @@
+         for name in ('org.freedesktop.FileManager1', 'org.xfce.FileManager'):
+             self._names.append(Gio.bus_own_name_on_connection(
+                 conn, name, Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE, None, None))
+-        self._trash_mon = Gio.File.new_for_uri(ns.TRASH).monitor_directory(0, None)
+-        self._trash_mon.connect('changed', lambda *a: conn.emit_signal(
+-            None, '/org/xfce/FileManager', 'org.xfce.Trash', 'TrashChanged', GLib.Variant('(b)', (ns.trash_count() > 0,))))
+ 
+     def _on_fm1(self, conn, sender, path, iface, method, params, inv):
+         args = params.unpack()
+@@ -2246,13 +2442,15 @@
+                 files = [Gio.File.new_for_uri(_to_uri(s, a[0])) for s in a[1]]
+                 items = [Item(f.get_uri(), f.get_basename(), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                          for f in files]
+-                if self.ops.confirm_delete(win, items, True):
++                files = [it.gfile for it in self.ops.confirm_delete(win, items, True)]
++                if files:
+                     self.ops.delete(win, files)
+             elif method == 'MoveToTrash':
+                 files = [Gio.File.new_for_uri(_to_uri(s)) for s in a[0]]
+                 items = [Item(f.get_uri(), f.get_basename(), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                          for f in files]
+-                if self.ops.confirm_delete(win, items, False):
++                files = [it.gfile for it in self.ops.confirm_delete(win, items, False)]
++                if files:
+                     self.ops.trash(win, files)
+             elif method == 'EmptyTrash':
+                 self.ops.empty_trash(win)
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 10:11:11.926569125 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py	2026-12-22 10:19:10.225715704 -0500
+@@ -51,7 +51,7 @@
+     dlg.show_all()
+     r = dlg.run()
+     dlg.destroy()
+-    return r if r in BTN_LABEL else (NO if NO in buttons else CANCEL)
++    return r if r in BTN_LABEL else (NO if NO in buttons and CANCEL not in buttons else CANCEL)     # Esc, Close button
+ 
+ 
+ def file_desc_box(gfile):
+@@ -106,6 +106,32 @@
+         return True
+ 
+ 
++def insert_disk(parent, letter, icon, drive):
++    """Win2K's "Insert disk" box (shell32 dialog 1024): closes by itself when a disk arrives. True = there is one"""
++    dlg = Gtk.Dialog(title='Insert disk', transient_for=parent, modal=True)
++    dlg.set_resizable(False)
++    dlg.set_skip_taskbar_hint(True)
++    dlg.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++    f = Gtk.Fixed()
++    f.set_size_request(341, 112)
++    img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG)
++    img.set_pixel_size(32)
++    f.put(img, 11, 11)
++    f.put(Gtk.Label(label='Please insert a disk into drive %s:.' % letter, xalign=0), 105, 11)
++    b = Gtk.Button(label='Cancel')
++    b.set_size_request(75, 23)
++    b.connect('clicked', lambda *_: dlg.response(CANCEL))
++    f.put(b, 254, 76)
++    dlg.get_content_area().add(f)
++    ids = [drive.connect('changed', lambda d: d.has_volumes() and dlg.response(OK))]
++    dlg.show_all()
++    r = dlg.run()
++    for i in ids:
++        drive.disconnect(i)
++    dlg.destroy()
++    return r == OK
++
++
+ class ProgressDialog(Gtk.Window):
+     """'Copying...' / 'Moving...' / 'Deleting...' with the flying papers between two folders."""
+     def __init__(self, parent, title, kind='copy'):
+@@ -561,6 +587,32 @@
+ 
+     # ---- delete
+     def confirm_delete(self, parent, items, permanent):
++        """the items to delete; [] when the user said No. Read-only files are asked about one by one."""
++        def ask(it, buttons):
++            return msgbox(parent, 'Confirm File Delete', 'The file %s is a read-only file. Are you sure you want to %s?'
++                          % (_quote(it.name), 'delete it' if permanent else 'move it to the Recycle Bin'),
++                          'edit-delete' if permanent else 'user-trash-full', buttons)
++
++        def readonly(it):
++            p = it.gfile.get_path() if it.gfile is not None and not it.is_dir and it.kind != 'trashitem' else None
++            return bool(p) and not os.path.islink(p) and os.path.exists(p) and not os.access(p, os.W_OK)
++        ro = [it for it in items if readonly(it)]
++        if len(items) == 1 and ro:
++            return list(items) if ask(items[0], (YES, NO)) == YES else []
++        if not self._confirm_delete(parent, items, permanent):
++            return []
++        skip = []
++        for it in ro:
++            r = ask(it, (YES, YESALL, NO, CANCEL))
++            if r == YESALL:
++                break
++            if r == NO:
++                skip.append(it)
++            elif r != YES:                  # Cancel, Esc or the Close button
++                return []
++        return [it for it in items if it not in skip]
++
++    def _confirm_delete(self, parent, items, permanent):
+         n = len(items)
+         if n == 0:
+             return False
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 05:44:43.101249062 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py	2026-12-22 10:15:45.157057631 -0500
+@@ -91,6 +91,9 @@
+         extra['orig'] = op
+         extra['deleted'] = info.get_attribute_as_string('trash::deletion-date') or ''
+         disp = os.path.basename(op) if op else disp
++    ct = ns.file_type(ctype, disp if kind == 'trashitem' else name)
++    if ct != ctype and kind != 'launcher':
++        ctype, gicon = ct, Gio.content_type_get_icon(ct)
+     tname = ns.type_name(ctype, disp if kind != 'launcher' else name, is_dir)
+     if kind == 'launcher' and folder_uri == ns.CONTROLPANEL:
+         tname = 'Control Panel Applet'
+@@ -149,6 +152,7 @@
+         'items-added': (GObject.SignalFlags.RUN_FIRST, None, (object,)),
+         'changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
+         'error': (GObject.SignalFlags.RUN_FIRST, None, (str,)),
++        'virtual-failed': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
+     }
+     BATCH = 256
+ 
+@@ -162,6 +166,7 @@
+         self._monitor = None
+         self._vm_ids = []
+         self._refresh_pending = 0
++        self._virtual = None     # provider of the virtual shell folder shown (shellfolders.py)
+ 
+     def load(self, uri):
+         self.cancel()
+@@ -169,6 +174,9 @@
+         self.items = []
+         self.hidden_count = 0
+         self.emit('loading', True)
++        if uri in ns.VFOLDERS:
++            self._load_virtual(uri)
++            return
+         if uri in (ns.DESKTOP, ns.MYCOMPUTER):
+             self.items = special_items(uri)
+             if uri == ns.DESKTOP:
+@@ -182,7 +190,29 @@
+         gf = ns.gfile_for(uri)
+         self._enumerate(gf)
+ 
++    def _load_virtual(self, uri):
++        import shellfolders
++        prov = self._virtual = shellfolders.get(uri)
++        token = self._token = object()
++
++        def done(items, error=None):
++            if self._token is not token or self.uri != uri:
++                return False            # the window went somewhere else meanwhile
++            if error is not None:
++                self.emit('virtual-failed', uri, str(error))
++                return False
++            self.items = list(items)
++            self.emit('items-added', list(self.items))
++            self.emit('loading', False)
++            return False
++        prov.subscribe(self._schedule_refresh)
++        prov.load(done)
++
+     def cancel(self):
++        self._token = None
++        if self._virtual is not None:
++            self._virtual.unsubscribe(self._schedule_refresh)
++            self._virtual = None
+         if self._cancel:
+             self._cancel.cancel()
+             self._cancel = None
+@@ -199,7 +229,7 @@
+ 
+     def _watch_volumes(self):
+         vm = ns.DRIVES.monitor
+-        for sig in ('mount-added', 'mount-removed', 'volume-added', 'volume-removed', 'mount-changed'):
++        for sig in ns.DRIVES.SIGNALS:
+             self._vm_ids.append(vm.connect(sig, lambda *a: self._schedule_refresh()))
+ 
+     def _watch_trash(self):
+@@ -233,6 +263,8 @@
+         if self.uri in (ns.MYCOMPUTER,):
+             return
+ 
++        twins = {it.name + '.desktop' for it in self.items} if keep else ()
++
+         def on_enum(src, res):
+             if cancel.is_cancelled():
+                 return
+@@ -263,6 +295,8 @@
+                 return
+             batch = []
+             for info in infos:
++                if keep and info.get_name() in twins:   # the desktop's own launchers for My Computer, Recycle Bin ...
++                    continue
+                 it = item_from_info(gf, info, self.uri)
+                 if it.hidden and not self.show_hidden:
+                     self.hidden_count += 1
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 09:21:48.376874805 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py	2026-12-22 10:15:45.157806909 -0500
+@@ -191,10 +191,69 @@
+     return m.group(1) if m else None
+ 
+ 
++def file_type(ctype, name):
++    """Linux types an empty file as zero-size; Windows only looks at the extension"""
++    if ctype in ('application/x-zerosize', 'inode/x-empty'):
++        guess = Gio.content_type_guess(name, None)[0]
++        if guess and not Gio.content_type_is_unknown(guess):
++            return guess
++    return ctype
++
++
++def _dev(obj):
++    """'sr0' for a mount, volume or drive on /dev/sr0"""
++    for o in (obj, obj.get_volume() if isinstance(obj, Gio.Mount) else None,
++              obj.get_drive() if isinstance(obj, (Gio.Mount, Gio.Volume)) else None):
++        ident = o.get_identifier('unix-device') if o is not None and hasattr(o, 'get_identifier') else None
++        if ident:
++            return os.path.basename(ident)
++    return ''
++
++
++def _disc_name(name):
++    """GVfs' "Audio Disc", "Blank CD-R Disc" -> "Audio CD", "Compact Disc" (the letter stays)"""
++    name = re.sub(r'^Audio Disc\b', 'Audio CD', name)
++    return re.sub(r'^Blank .*Disc\b', 'Compact Disc', name)
++
++
++def _floppy(dev):
++    return {'fd0': 'A', 'fd1': 'B'}.get(dev)
++
++
+ class Drives:
++    SIGNALS = ('mount-added', 'mount-removed', 'mount-changed', 'volume-added', 'volume-removed',
++               'drive-connected', 'drive-disconnected', 'drive-changed')
++
+     def __init__(self):
+         self.monitor = Gio.VolumeMonitor.get()
+ 
++    def _empty(self, used, free):
++        """drives without a disc, card or disk in them, as in Win2K's My Computer"""
++        letters = {}
++        for d in self.monitor.get_connected_drives():
++            if d.has_volumes() or not d.is_media_removable():
++                continue
++            dev = _dev(d)
++            if not letters:                     # what the udev helper gave out (branding/ drive-letter)
++                letters = {'': None}
++                try:
++                    for l in os.listdir('/run/ment2k-drives'):
++                        if len(l) == 1:
++                            with open('/run/ment2k-drives/' + l) as f:
++                                letters[f.read().strip()] = l
++                except OSError:
++                    pass
++            letter = _floppy(dev) or letters.get(dev)
++            if not letter or letter in used:
++                letter = next(l for l in free if l not in used)
++            used.add(letter)
++            if _floppy(dev):
++                yield (letter, '3½ Floppy (%s:)' % letter, None, 'media-floppy', '3½-Inch Floppy Disk', d)
++            elif dev.startswith('sr'):
++                yield (letter, 'Compact Disc (%s:)' % letter, None, 'drive-optical', 'Compact Disc', d)
++            else:
++                yield (letter, 'Removable Disk (%s:)' % letter, None, 'drive-removable-media', 'Removable Disk', d)
++
+     def list(self):
+         """[(letter, display name, root GFile or None, icon name, kind, volume/mount)]"""
+         out = [('C', 'Local Disk (C:)', Gio.File.new_for_path('/'), 'drive-harddisk', 'Local Disk', None)]
+@@ -214,7 +273,8 @@
+         vols = [v for v in self.monitor.get_volumes() if v.get_mount() is None]
+         free = (c for c in 'DEFGHIJKLMNOPQRSTUVWXYZ')
+         for m in items:
+-            letter = mount_letter(m)
++            floppy = _floppy(_dev(m))
++            letter = floppy or mount_letter(m)
+             if letter in used or not letter:
+                 letter = next(l for l in free if l not in used)
+             used.add(letter)
+@@ -226,11 +286,16 @@
+             drv = m.get_drive()
+             if drv and drv.get_identifier('unix-device') and 'sr' in (drv.get_identifier('unix-device') or ''):
+                 kind, icon = 'Compact Disc', 'drive-optical'
+-            out.append((letter, name, m.get_root(), icon, kind, m))
++            if floppy:
++                name, kind, icon = '3½ Floppy (%s:)' % letter, '3½-Inch Floppy Disk', 'media-floppy'
++            out.append((letter, _disc_name(name) if kind == 'Compact Disc' else name, m.get_root(), icon, kind, m))
+         for v in vols:
+             name = v.get_name() or 'Removable Disk'
+             m = re.search(r'\(([A-Z]):\)\s*$', name)
+-            letter = m.group(1) if m and m.group(1) not in used else next(l for l in free if l not in used)
++            floppy = _floppy(_dev(v))
++            letter = floppy or (m.group(1) if m else '')
++            if letter in used or not letter:
++                letter = next(l for l in free if l not in used)
+             used.add(letter)
+             if not m:
+                 name = '%s (%s:)' % (name, letter)
+@@ -238,8 +303,11 @@
+             kind = 'Removable Disk'
+             ident = v.get_identifier('unix-device') or ''
+             if '/sr' in ident:
+-                icon, kind = 'drive-optical', 'Compact Disc'
++                icon, kind, name = 'drive-optical', 'Compact Disc', _disc_name(name)
++            if floppy:
++                name, kind, icon = '3½ Floppy (%s:)' % letter, '3½-Inch Floppy Disk', 'media-floppy'
+             out.append((letter, name, None, icon, kind, v))
++        out += self._empty(used, free)
+         out.sort(key=lambda d: d[0])
+         return out
+ 
+@@ -260,7 +328,7 @@
+ 
+ 
+ def norm_uri(uri):
+-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK):
++    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK) or uri in VFOLDERS:
+         return uri
+     if uri.startswith('trash:'):
+         return uri if uri != 'trash:' and uri != 'trash://' else TRASH
+@@ -289,7 +357,7 @@
+         return Gio.File.new_for_path(CPL_DIR)
+     if uri == NETWORK:
+         return Gio.File.new_for_uri('network:///')
+-    if uri == MYCOMPUTER:
++    if uri == MYCOMPUTER or uri in VFOLDERS:
+         return None
+     if uri.startswith('file:///Program%20Files'):
+         p = Gio.File.new_for_uri(uri).get_path()
+@@ -299,7 +367,7 @@
+ 
+ 
+ def path_of(uri):
+-    if uri in (MYCOMPUTER, NETWORK) or uri.startswith('trash:'):
++    if uri in (MYCOMPUTER, NETWORK) or uri in VFOLDERS or uri.startswith('trash:'):
+         return None
+     f = gfile_for(uri)
+     return f.get_path() if f else None
+@@ -315,6 +383,8 @@
+         return 'Control Panel'
+     if uri == NETWORK:
+         return 'My Network Places'
++    if uri in VFOLDERS:
++        return VFOLDERS[uri]['title']
+     if uri.startswith('trash:'):
+         return 'Recycle Bin' if uri.rstrip('/') in ('trash:', 'trash://') else Gio.File.new_for_uri(uri).get_basename()
+     p = path_of(uri)
+@@ -343,7 +413,8 @@
+ 
+ def win_path(uri, full=False):
+     """Address bar text (full=True: always the C:\\... path, as Properties > Location shows)."""
+-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK) or uri.rstrip('/') in ('trash:', 'trash://'):
++    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK) or uri in VFOLDERS or \
++            uri.rstrip('/') in ('trash:', 'trash://'):
+         return display_name(uri)
+     p = path_of(uri)
+     if not p:
+@@ -453,7 +524,7 @@
+ def from_win(text):
+     """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
+     u = parse_address(text)
+-    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK) and not u.startswith('trash:') else None
++    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK) and u not in VFOLDERS and not u.startswith('trash:') else None
+ 
+ 
+ def parent_of(uri):
+@@ -463,6 +534,8 @@
+         return DESKTOP
+     if uri == CONTROLPANEL:
+         return MYCOMPUTER
++    if uri in VFOLDERS:
++        return VFOLDERS[uri].get('parent') or CONTROLPANEL
+     p = path_of(uri)
+     if p:
+         if p == DOCS or p == DESKDIR:
+@@ -494,6 +567,8 @@
+         return 'preferences-system'
+     if uri == NETWORK:
+         return 'network-workgroup'
++    if uri in VFOLDERS:
++        return VFOLDERS[uri].get('icon') or 'folder'
+     if uri.rstrip('/') in ('trash:', 'trash://'):
+         return 'user-trash-full' if trash_count() else 'user-trash'
+     p = path_of(uri)
+@@ -502,9 +577,11 @@
+             return SPECIAL[p][1]
+         if p == '/':
+             return 'drive-harddisk'
+-        letter, root, dname = DRIVES.for_path(p)
+-        if root != '/' and p == root:
+-            return 'drive-removable-media'
++        if p == ADMIN_DIR:
++            return 'applications-administration'
++        for letter, name, root, icon, kind, obj in DRIVES.list():
++            if root is not None and root.get_path() == p:
++                return icon
+     return 'folder'
+ 
+ 
+@@ -647,6 +724,73 @@
+         return {}
+ 
+ 
++# ---------------------------------------------------------------------------------------------
++# Virtual shell folders (Printers, Fonts, ...): <share>/Shell Folders/<Name>/.ment2k-folder.json, the same
++# file format as Control Panel's plus uri, provider (class in shellfolders.py), parent, cpl (its Control
++# Panel applet), aliases, clsid, replaces (a Win2K path it stands for) and fallback_exec.
++VFOLDERS = {}           # uri -> description
++VFOLDER_PATHS = {}      # real path -> uri
++
++
++def _load_vfolders():
++    base = os.path.join(MENT2K_SHARE, 'Shell Folders')
++    try:
++        names = sorted(os.listdir(base))
++    except OSError:
++        return
++    for n in names:
++        d = folder_json(os.path.join(base, n))
++        if str(d.get('uri', '')).startswith('shell:') and d.get('provider') and d.get('title'):
++            VFOLDERS[d['uri']] = d
++            for real, win in ALIASES:
++                if win == d.get('replaces'):
++                    VFOLDER_PATHS[real] = d['uri']
++
++
++_load_vfolders()
++
++
++def cpl_location(path):
++    """Control Panel launcher (.desktop) -> the folder it stands for (Printers, Administrative Tools), else None."""
++    name = os.path.basename(path or '')[:-8]
++    if name == 'admintools' and os.path.isdir(ADMIN_DIR):
++        return Gio.File.new_for_path(ADMIN_DIR).get_uri()
++    return next((u for u, d in VFOLDERS.items() if d.get('cpl') == name), None)
++
++
++def cpl_folders():
++    """The folders inside Control Panel, as the Folders tree lists them."""
++    out = [Gio.File.new_for_path(ADMIN_DIR).get_uri()] if os.path.isdir(ADMIN_DIR) else []
++    out += [u for u in VFOLDERS if parent_of(u) == CONTROLPANEL]
++    return sorted(out, key=lambda u: display_name(u).casefold())
++
++
++def vfolder_at(uri):
++    """C:\\WINNT\\Fonts opened as a folder is the Fonts folder."""
++    return VFOLDER_PATHS.get(path_of(uri), uri) if VFOLDER_PATHS and uri.startswith('file:') else uri
++
++
++def vfolder_named(text):
++    """Explorer's Address bar: 'Printers', 'Control Panel\\Fonts', 'C:\\WINNT\\Fonts' -> uri or None. (Not in
++    parse_address: the file dialogs use that one, and there 'Fonts' is a file name.)"""
++    k = text.strip().strip('"').rstrip('\\').lower()
++    for u, d in VFOLDERS.items():
++        t = d['title'].lower()
++        if k in (t, 'control panel\\' + t, str(d.get('replaces', '')).lower() or t):
++            return u
++    return None
++
++
++def alias_uri(name):
++    """'printers', 'ncpa.cpl' or a shell class id '::{2227A280-...}' (the last one of a path) -> uri or None."""
++    k = name.strip().lower()
++    m = re.findall(r'::(\{[0-9a-f-]+\})', k)
++    for u, d in VFOLDERS.items():
++        if k in d.get('aliases', ()) or (m and m[-1] == str(d.get('clsid', '')).lower()):
++            return u
++    return None
++
++
+ def fs_location(uri):
+     """Properties 'Location:' - the real parent folder as a Windows path."""
+     gf = gfile_for(norm_uri(uri)) if uri else None
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:11:11.931935380 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:15:45.158457076 -0500
+@@ -18,6 +18,9 @@
+ 
+ 
+ def default_columns(kind):
++    if kind in ns.VFOLDERS:
++        import shellfolders
++        return list(shellfolders.get(kind).columns)
+     if kind == ns.MYCOMPUTER:
+         return [('name', 'Name', 140, 0), ('type', 'Type', 110, 0), ('total', 'Total Size', 80, 1),
+                 ('free', 'Free Space', 80, 1)]
+@@ -56,6 +59,8 @@
+             return d
+     if key == 'comment':
+         return it.extra.get('comment', '')
++    if key.startswith('x:'):        # column of a virtual folder
++        return it.extra.get(key[2:]) or ''
+     return ''
+ 
+ 
+@@ -66,7 +71,13 @@
+         return lambda it: (not it.is_dir, it.tname.casefold(), it.sortname)
+     if key == 'mtime':
+         return lambda it: (not it.is_dir, it.mtime, it.sortname)
+-    return lambda it: ((0, (it.extra or {}).get('order', 0)) if it.kind in ('special', 'drive') else (1, 0),
++    if key.startswith('x:'):
++        # 'sort' holds the raw value of columns that do not sort as text; the wizard item stays first
++        def k(it):
++            v = (it.extra.get('sort') or {}).get(key, it.extra.get(key[2:]) or '')
++            return (it.extra.get('order', 0), v.casefold() if isinstance(v, str) else v, it.sortname)
++        return k
++    return lambda it: ((0, (it.extra or {}).get('order', 0)) if it.kind in ('special', 'drive', 'virtual') else (1, 0),
+                        not it.is_dir, it.sortname)
+ 
+ 
+@@ -868,6 +879,8 @@
+ 
+ def choose_action(ctx, dest_uri):
+     """Win2K rules: same drive = move, other drive = copy; Ctrl copy, Shift move, Ctrl+Shift link."""
++    if dest_uri in ns.VFOLDERS:
++        return Gdk.DragAction(0)
+     acts = ctx.get_actions()
+     if acts & Gdk.DragAction.ASK and ctx.get_suggested_action() == Gdk.DragAction.ASK:
+         return Gdk.DragAction.ASK
+@@ -1074,9 +1087,13 @@
+                 # unmounted volumes show too (as in Win2K); selecting one mounts it
+                 node.children.append(TreeNode(root.get_uri() if root is not None else 'drive:' + letter,
+                                               name, icon, d, node))
+-            node.children.append(TreeNode(ns.CONTROLPANEL, 'Control Panel', 'preferences-system', d, node, False))
++            node.children.append(TreeNode(ns.CONTROLPANEL, 'Control Panel', 'preferences-system', d, node,
++                                          bool(ns.cpl_folders())))
+             return
+-        if u in (ns.CONTROLPANEL, ns.TRASH) or u.startswith(('trash:', 'drive:')):
++        if u == ns.CONTROLPANEL:
++            node.children = [TreeNode(c, ns.display_name(c), ns.location_icon(c), d, node, False) for c in ns.cpl_folders()]
++            return
++        if u == ns.TRASH or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
+             return
+         if u == ns.NETWORK:
+             node.children.append(TreeNode('network:///', 'Entire Network', 'network-workgroup', d, node))
+@@ -1133,7 +1150,7 @@
+             return bool(n.children)
+         if not n.has_children:
+             return False
+-        if n.uri in (ns.DESKTOP, ns.MYCOMPUTER, ns.NETWORK):
++        if n.uri in (ns.DESKTOP, ns.MYCOMPUTER, ns.NETWORK, ns.CONTROLPANEL):
+             return True
+         p = ns.path_of(n.uri)
+         if p:
+@@ -1186,6 +1203,25 @@
+         except ValueError:
+             pass
+ 
++    def refresh_trash(self):
++        """empty / full Recycle Bin, without rebuilding the tree"""
++        for n in self.root.children:
++            if n.uri == ns.TRASH:
++                n.icon = ns.location_icon(ns.TRASH)
++                self.queue_draw()
++
++    def refresh_drives(self):
++        """a disc or stick came or went: only My Computer's own children are read again"""
++        for n in self.root.children:
++            if n.uri == ns.MYCOMPUTER and n.loaded:
++                old = {c.uri: c for c in n.children}
++                n.loaded = False
++                self._load(n)
++                n.children = [old[c.uri] if c.uri in old and old[c.uri].name == c.name else c for c in n.children]
++                if self.selected is not None and self.selected.uri in old and self.selected not in n.children:
++                    self.selected = n
++                self._rebuild()
++
+     def refresh(self):
+         sel = self.selected.uri if self.selected else None
+         self.root.loaded = False

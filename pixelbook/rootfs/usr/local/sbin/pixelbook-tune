@@ -1,0 +1,15 @@
+#!/bin/bash
+# pixelbook-tune: per-boot runtime tunables for the Pixelbook (EVE). EVE only.
+set -u
+product=$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)
+[ "${product,,}" = "eve" ] || exit 0
+w() { [ -w "$1" ] && echo "$2" > "$1" 2>/dev/null && echo "set $1 = $2"; }
+
+# MGLRU thrashing protection (what ChromeOS uses on 4-8 GB devices): keep the working set
+# of the last 1 s resident; under real memory exhaustion the OOM killer acts instead of
+# the desktop freezing for minutes while zram churns.
+w /sys/kernel/mm/lru_gen/min_ttl_ms 1000
+
+# NVMe: "none" is already the default scheduler for NVMe; enforce it (cheapest on a 2C/4T Y-CPU).
+for q in /sys/block/nvme*/queue/scheduler; do [ -e "$q" ] && w "$q" none; done
+exit 0

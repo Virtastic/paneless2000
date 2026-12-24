@@ -1,0 +1,12 @@
+DIALOG 50,40 200x85 style=90c820c0 title='Grid Settings' font=MS Shell Dlg 8
+  BUTTON             id=65535         7,  20  127x58   style=50000007 ex=00000000 '                  '
+  BUTTON             id=728          13,   7   44x10   style=50010002 ex=00000000 '&Pixel Grid'
+  BUTTON             id=727          13,  20   41x10   style=50010002 ex=00000000 '&Tile Grid'
+  STATIC             id=65535        15,  35   22x9    style=50020000 ex=00000000 '&Width:'
+  EDIT               id=264          42,  33   32x14   style=50812080 ex=00000000 ''
+  STATIC             id=65535        80,  35   20x9    style=50020000 ex=00000000 'pixels'
+  STATIC             id=65535        14,  57   25x9    style=50020000 ex=00000000 'H&eight:'
+  EDIT               id=266          42,  55   32x14   style=50812080 ex=00000000 ''
+  STATIC             id=65535        80,  57   20x9    style=50020000 ex=00000000 'pixels'
+  BUTTON             id=1           142,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           142,  24   50x14   style=50010000 ex=00000000 'Cancel'

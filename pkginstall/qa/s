@@ -1,0 +1,3 @@
+#!/bin/sh
+# s NAME : screendump to pkginstall/qa/shots/NAME.png
+mkdir -p /path/to/paneless2000/pkginstall/qa/shots; /path/to/paneless2000/pkginstall/qa/q shot /var/tmp/ment2k-pkginstall/$1.png >/dev/null && cp /var/tmp/ment2k-pkginstall/$1.png /path/to/paneless2000/pkginstall/qa/shots/$1.png && echo /path/to/paneless2000/pkginstall/qa/shots/$1.png

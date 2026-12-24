@@ -1,0 +1,14 @@
+#!/bin/bash
+# grab window titled $1 (incl. frame) from the 2x session into shots/$2.png
+cd /var/tmp/ment2k-hidpi2
+w=$(DISPLAY=:61 xdotool search --name "^$1\$" | tail -1)
+[ -z "$w" ] && { echo "no window $1"; exit 1; }
+DISPLAY=:61 xdotool windowactivate --sync $w 2>/dev/null; DISPLAY=:61 xdotool windowraise $w 2>/dev/null; sleep 0.7
+eval $(DISPLAY=:61 xdotool getwindowgeometry --shell $w)
+# include the marco frame: walk up to the frame window
+f=$(DISP=:61 bin/run xwininfo -id $w -children | sed -n 's/.*Parent window id: \(0x[0-9a-f]*\).*/\1/p')
+r=$(DISP=:61 bin/run xwininfo -root | sed -n 's/.*Window id: \(0x[0-9a-f]*\).*/\1/p')
+while [ -n "$f" ] && [ "$f" != "$r" ]; do t=$f; f=$(DISP=:61 bin/run xwininfo -id $f -children | sed -n 's/.*Parent window id: \(0x[0-9a-f]*\).*/\1/p'); done
+g=$(DISP=:61 bin/run xwininfo -id ${t:-$w} | awk '/Absolute upper-left X/{x=$4}/Absolute upper-left Y/{y=$4}/Width:/{w=$2}/Height:/{h=$2}END{print w"x"h"+"x"+"y}')
+DISPLAY=:61 import -window root -crop $g +repage shots/$2.png
+echo "$2 $g"

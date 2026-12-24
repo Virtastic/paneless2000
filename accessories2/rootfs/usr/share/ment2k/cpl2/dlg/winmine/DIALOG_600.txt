@@ -1,0 +1,4 @@
+DIALOG 0,28 100x100 style=80400040 title='' font=MS Shell Dlg 8
+  EDIT               id=602          12,  51   78x12   style=50810080 ex=00000000 ''
+  BUTTON             id=100          32,  71   36x16   style=50010001 ex=00000000 'OK'
+  STATIC             id=601           4,   4   88x43   style=50000001 ex=00000000 ''

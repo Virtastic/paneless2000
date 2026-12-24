@@ -1,0 +1,13 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -182,6 +182,10 @@
+ #systray-1 > box {
+   background-image: linear-gradient(#808080, #808080); background-size: 1px 21px;
+   background-position: 0px 4px; background-repeat: no-repeat; padding-left: 3px; }
++/* Clock (plugin-12): Win2K centres the time in a fixed-width area sized for the widest time, so
++   "1:15 PM" and "12:12 PM" give the same 73 px from the last tray icon to the box edge
++   (guidebookgallery desktop shots: text 20 px after the speaker, 16 px before the edge). */
++#clock-12 label { min-width: 46px; margin-left: 3px; }
+ 
+ /* Win2K trackbar thumb: pointed 11x21 thumb (ticks below), 4 px sunken channel through rows 7-10 */
+ scale.horizontal slider,

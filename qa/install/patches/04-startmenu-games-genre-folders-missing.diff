@@ -1,0 +1,79 @@
+diff -ruN a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 03:32:39.822868225 -0500
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 03:34:53.060008240 -0500
+@@ -21,6 +21,7 @@
+ """
+ import configparser
+ import os
++import re
+ import shlex
+ import sys
+ import time
+@@ -469,14 +470,54 @@
+ # Engines behind Win2K items (shown under their Win2K names) and desktop plumbing.
+ HIDDEN_IDS = {"firefox.desktop", "firefox_firefox.desktop", "thunderbird.desktop",
+               "thunderbird_thunderbird.desktop", "xfce4-mail-reader.desktop", "xfce4-web-browser.desktop",
+-              "picom.desktop", "org.mozilla.firefox.desktop", "org.mozilla.Thunderbird.desktop"}
++              "picom.desktop", "org.mozilla.firefox.desktop", "org.mozilla.Thunderbird.desktop",
++              # tools pulled in by ment2k-games-install (yad, imagemagick, winetricks)
++              "yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
++              "winetricks.desktop"}
+ HIDDEN_EXES = {"firefox", "firefox-esr", "thunderbird", "picom"}
+ 
+ 
++# ment2k-games-install: each game's launcher (ment2k-game-<id>.desktop) names its folder in
++# X-MENT2K-StartMenu (e.g. "Programs/Games/Real-Time Strategy"); the engines' own launchers
++# (OpenRA, DOSBox-X, Chocolate Doom, ...) go in Programs > Games > Game Engines, as listed in the
++# menu file the games installer writes.
++GAMES_MENU = "/etc/xdg/menus/applications-merged/ment2k-games.menu"
++
++
++def game_engine_ids():
++    try:
++        with open(GAMES_MENU) as f:
++            return set(re.findall(r"<Filename>([^<]+)</Filename>", f.read()))
++    except OSError:
++        return set()
++
++
++GAME_ENGINE_IDS = game_engine_ids()
++
++
++def explicit_place(app):
++    """X-MENT2K-StartMenu=Programs/<folder>/<folder> -> ("<folder>", "<folder>")."""
++    try:
++        v = app.get_string("X-MENT2K-StartMenu")
++    except (AttributeError, TypeError):
++        v = None
++    if not v:
++        return None
++    parts = [p for p in v.split("/") if p]
++    if parts and parts[0] == "Programs":
++        parts = parts[1:]
++    return tuple(parts)
++
++
+ def place_for(app):
+     aid = app.get_id() or ""
+     cats = [c for c in (app.get_categories() or "").split(";") if c]
+     cs = set(cats)
++    ep = explicit_place(app)
++    if ep is not None:
++        return ep
++    if aid in GAME_ENGINE_IDS:
++        return ("Games", "Game Engines")
+     if cs & {"X-XFCE-SettingsDialog", "X-XFCE-SettingsManager", "Accessibility"} or \
+             "Settings" in cs and not cs & {"System", "PackageManager"}:
+         return None                       # Control Panel
+@@ -596,7 +637,10 @@
+         if not isinstance(a, DesktopAppInfo) or not a.should_show():
+             continue
+         aid = a.get_id() or ""
+-        if aid in taken or aid in seen or aid.startswith("ment2k-") or aid in HIDDEN_IDS:
++        if aid in taken or aid in seen or aid in HIDDEN_IDS:
++            continue
++        # MENT2K's own launchers are placed by role, except the games installer's (X-MENT2K-StartMenu)
++        if aid.startswith("ment2k-") and not (aid.startswith("ment2k-game-") and explicit_place(a)):
+             continue
+         exe = os.path.basename((a.get_executable() or "").split()[0] if a.get_executable() else "")
+         if exe in HIDDEN_EXES or a.get_name() in ("Internet Explorer", "Outlook Express"):

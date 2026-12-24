@@ -1,0 +1,13 @@
+    1 About Utility Manager...
+    2 Name
+    3 Status
+    4 Not running
+    5 Running
+    6 Not responding
+    7 Options for %s
+    8 Magnifier
+    9 Error starting client
+   10 Utility Manager
+   11 Error stopping client
+   12 Narrator
+   13 Utility Manager cannot start this application on the secure desktop. Contact your system Administrator for sufficient permissions. 

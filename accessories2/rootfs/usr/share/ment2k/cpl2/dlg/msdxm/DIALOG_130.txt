@@ -1,0 +1,4 @@
+DIALOG 0,0 248x132 style=40000050 title='' font=MS Shell Dlg 8
+  BUTTON             id=416           4,   4  240x124  style=50000007 ex=00000000 'Advanced &options'
+  LISTBOX            id=262          12,  20  152x100  style=58a10103 ex=00000000 ''
+  BUTTON             id=263         172,  20   64x14   style=58010000 ex=00000000 '&Change...'

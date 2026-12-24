@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Keen
+Comment=Arithmetic Latin square puzzle
+Exec=sgt-keen
+Icon=sgt-keen
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

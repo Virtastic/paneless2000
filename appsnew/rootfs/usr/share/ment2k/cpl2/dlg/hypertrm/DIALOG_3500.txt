@@ -1,0 +1,7 @@
+DIALOG 0,10 177x66 style=90c820c0 title='Terminal Settings' font=MS Shell Dlg 8
+  BUTTON             id=1            67,  45   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           120,  45   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=111           7,   5  163x33   style=50000007 ex=00000000 ' Cursor '
+  BUTTON             id=112          15,  19   38x10   style=50010009 ex=00000000 ' &Block'
+  BUTTON             id=113          58,  19   57x10   style=50010009 ex=00000000 ' &Underline'
+  BUTTON             id=114         123,  19   40x10   style=50010003 ex=00000000 ' Bli&nk'

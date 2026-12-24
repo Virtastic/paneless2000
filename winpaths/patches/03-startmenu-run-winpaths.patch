@@ -1,0 +1,87 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -145,6 +145,50 @@
+     return open_uri(Gio.File.new_for_path(path).get_uri())
+ 
+ 
++_NS = None
++
++
++def shellns():
++    """explorer/'s Windows 2000 namespace (C:\\ paths, %USERPROFILE%, My Documents), or None."""
++    global _NS
++    if _NS is None:
++        _NS = False
++        d = os.environ.get("MENT2K_EXPLORER_DIR", "/usr/lib/ment2k-explorer")
++        if os.path.isfile(os.path.join(d, "shellns.py")):
++            if d not in sys.path:
++                sys.path.append(d)
++            try:
++                import shellns as _m
++                _NS = _m
++            except Exception as e:  # noqa: BLE001
++                print("ment2k-startmenu: shellns: %s" % e, file=sys.stderr)
++    return _NS or None
++
++
++WIN_PATH_RE = re.compile(r'^(?:[A-Za-z]:(?:\\|$)|%[^%\s]+%|(?:my documents|desktop|my pictures)\\)', re.I)
++
++
++def win_to_real(text):
++    """A Win2K path typed in Run (C:\\WINNT, %USERPROFILE%\\My Documents, D:\\) -> real path, else None."""
++    ns = shellns()
++    if not ns or not WIN_PATH_RE.match(text):
++        return None
++    try:
++        u = ns.parse_address(text)
++        p = ns.path_of(u) if u else None
++    except Exception:  # noqa: BLE001
++        return None
++    return p if p and os.path.exists(p) else None
++
++
++def real_to_win(path):
++    ns = shellns()
++    try:
++        return ns.win_path(Gio.File.new_for_path(path).get_uri(), full=True) if ns else path
++    except Exception:  # noqa: BLE001
++        return path
++
++
+ class Target:
+     """Something a menu item runs: a .desktop app, a command line, or a callable."""
+ 
+@@ -1185,6 +1229,24 @@
+         return open_uri(t if ("://" in t or low.startswith("mailto:")) else "http://" + t)
+     if low.startswith("\\\\"):                                     # \\server\share
+         return open_uri("smb:" + t.replace("\\", "/"))
++    # Windows 2000 paths: C:\\WINNT, "%USERPROFILE%\\My Documents", "C:\\Program Files\\x\\y" arg ...
++    whole = win_to_real(t[1:-1] if len(t) > 1 and t[0] == t[-1] == '"' else t)
++    if whole:
++        if os.path.isfile(whole) and os.access(whole, os.X_OK):
++            return spawn([whole])
++        return open_path(whole)
++    if WIN_PATH_RE.match(t) or t.startswith('"'):
++        m = re.match(r'^"([^"]+)"\s*(.*)$', t) or re.match(r'^(\S+)\s*(.*)$', t)
++        prog = win_to_real(m.group(1)) if m else None
++        if prog and os.path.isfile(prog):
++            try:
++                rest = GLib.shell_parse_argv(m.group(2))[1] if m.group(2).strip() else []
++            except GLib.Error:
++                rest = m.group(2).split()
++            rest = [win_to_real(a) or a for a in rest]
++            if os.access(prog, os.X_OK):
++                return spawn([prog] + rest)
++            return open_path(prog)
+     exp = os.path.expandvars(os.path.expanduser(t))
+     if os.path.exists(exp) and not (os.path.isfile(exp) and os.access(exp, os.X_OK)):
+         return open_path(os.path.abspath(exp))
+@@ -1341,7 +1403,7 @@
+         dlg.add_filter(f1)
+         dlg.add_filter(f2)
+         if dlg.run() == Gtk.ResponseType.ACCEPT:
+-            p = dlg.get_filename()
++            p = real_to_win(dlg.get_filename())     # Win2K fills in C:\\...\\file.exe
+             self.entry.set_text('"%s"' % p if " " in p else p)
+         dlg.destroy()
+ 

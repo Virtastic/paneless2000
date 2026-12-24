@@ -1,0 +1,14 @@
+[Desktop Entry]
+# MENT2K screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Mystify
+Comment=Bouncing polygons
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/ment2k-ssaver mystify
+X-Ment2k-Id=mystify
+X-Ment2k-Theme=screensavers-ment2k-mystify
+X-Ment2k-Configure=/usr/local/bin/ment2k-ssaver mystify /c
+X-Ment2k-HasSettings=true
+X-Ment2k-Preview=/usr/local/bin/ment2k-ssaver mystify --preview %w
+X-Ment2k-Fullscreen=/usr/local/bin/ment2k-ssaver mystify /s
+NoDisplay=false

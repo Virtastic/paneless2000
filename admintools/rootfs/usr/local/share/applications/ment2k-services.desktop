@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Services
+Comment=Starts, stops and configures Windows services.
+Icon=ment2k-admin-services
+Exec=services
+TryExec=/usr/local/bin/services
+Terminal=false
+StartupNotify=true
+StartupWMClass=ment2k-services
+Categories=System;X-MENT2K-AdministrativeTools;
+Keywords=services.msc;systemd;

@@ -1,0 +1,176 @@
+#!/bin/bash
+# Per-user MENT2K setup, run once at a user's first graphical login (autostart).
+# Things that live in xfconf/dconf need a running session, so they can't be baked
+# into the image directly. Re-run any time with: ment2k-session-setup --force
+set -u
+MARK="$HOME/.config/ment2k/applied-v1"
+[ "${1:-}" = "--force" ] && rm -f "$MARK"
+[ -e "$MARK" ] && exit 0
+mkdir -p "$(dirname "$MARK")"
+exec >>"$HOME/.config/ment2k/setup.log" 2>&1
+echo "== $(date) ment2k-session-setup"
+
+SHARE=/usr/share/ment2k
+xs() { xfconf-query -c xsettings -p "$1" --create -t "$2" -s "$3"; }
+
+# Wait for xfsettingsd / panel / desktop to be up before reconfiguring them.
+for _ in $(seq 1 30); do
+  pgrep -u "$USER" -x xfce4-panel >/dev/null && pgrep -u "$USER" -x xfdesktop >/dev/null && break
+  sleep 1
+done
+sleep 2
+
+# --- Look & feel (theme, icons, cursor, Tahoma 8 with Win2K-style crisp text) ---
+xs /Net/ThemeName string MENT2K
+xs /Net/IconThemeName string Win2K
+xs /Gtk/CursorThemeName string Chicago95_Standard_Cursors
+xs /Gtk/FontName string "Tahoma 8"
+xs /Gtk/MonospaceFontName string "Monospace 9"
+xs /Xft/Hinting int 1
+xs /Xft/HintStyle string hintfull
+# Windows 2000 default sound scheme
+xs /Net/SoundThemeName string Windows2000
+xs /Net/EnableEventSounds bool true
+xs /Net/EnableInputFeedbackSounds bool false
+xs /Gtk/Modules string canberra-gtk-module
+gsettings set org.mate.sound theme-name 'Windows2000' 2>/dev/null || true
+gsettings set org.mate.sound event-sounds true 2>/dev/null || true
+gsettings set org.mate.sound input-feedback-sounds false 2>/dev/null || true
+ks() { xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" --create -t string -s "$2"; }
+ks "<Primary><Alt>Delete"   ment2k-security
+ks "<Primary><Alt>KP_Delete" ment2k-security
+ks "<Primary><Shift>Escape" ment2k-taskmgr
+xfconf-query -c xfce4-session -p /general/LockCommand --create -t string -s ment2k-lock
+xfconf-query -c xfce4-screensaver -p /lock/enabled --create -t bool -s false
+# Explorer-style Thunar: Address entry, Folders tree, 32px "Large Icons", 16px details
+tq() { xfconf-query -c thunar -p "$1" --create -t "$2" -s "$3"; }
+tq /last-location-bar string ThunarLocationEntry
+tq /last-side-pane string ThunarTreePane
+tq /last-icon-view-zoom-level string THUNAR_ZOOM_LEVEL_50_PERCENT
+tq /last-details-view-zoom-level string THUNAR_ZOOM_LEVEL_25_PERCENT
+tq /misc-single-click bool false
+tq /misc-text-beside-icons bool false
+tq /last-statusbar-visible bool true
+tq /last-menubar-visible bool true
+
+# --- HiDPI: Win2K pixels doubled on the Pixelbook (also run by autostart every login) ---
+/usr/local/bin/ment2k-hidpi --apply
+
+# --- Wallpaper: Win2K teal, tiled ---
+bg="$SHARE/Background.png"
+for _ in 1 2 3; do
+  props=$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/workspace[0-9]+/last-image$')
+  [ -n "$props" ] && break; sleep 2
+done
+if [ -z "$props" ]; then
+  for mon in $(xrandr --current | awk '/ connected/ {print $1}'); do
+    props+=$'\n'"/backdrop/screen0/monitor$mon/workspace0/last-image"
+  done
+fi
+for p in $props; do
+  base="${p%/last-image}"
+  xfconf-query -c xfce4-desktop -p "$p" --create -t string -s "$bg"
+  xfconf-query -c xfce4-desktop -p "$base/image-style" --create -t int -s 2
+  xfconf-query -c xfce4-desktop -p "$base/rgba1" --create -t double -s 0.227 -t double -s 0.431 -t double -s 0.647 -t double -s 1
+done
+xfconf-query -c xfce4-desktop -p /desktop-icons/icon-size --create -t uint -s 32
+xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-home --create -t bool -s false
+xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-trash --create -t bool -s false
+
+# --- Win2K desktop icons (My Computer, My Documents, ...) ---
+desk="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+mkdir -p "$desk"
+for f in "$SHARE"/desktop/*.desktop; do
+  t="$desk/$(basename "$f")"
+  cp -f "$f" "$t"; chmod +x "$t"
+  gio set -t string "$t" metadata::xfce-exe-checksum "$(sha256sum "$t" | cut -d' ' -f1)" 2>/dev/null || true
+done
+# --- Windows Explorer is the file manager (explorer/) ---
+xdg-mime default ment2k-explorer.desktop inode/directory x-scheme-handler/trash
+mkdir -p ~/.config/xfce4 && sed -i '/^FileManager=/d' ~/.config/xfce4/helpers.rc 2>/dev/null; \
+  echo 'FileManager=ment2k-explorer' >> ~/.config/xfce4/helpers.rc
+# desktop icons already copied from skel before this change:
+for f in "My Computer:mycomputer" "My Network Places:network" "Recycle Bin:recycle" "My Documents:mydocs"; do
+  n=${f%%:*}; p=${f#*:}; d="$(xdg-user-dir DESKTOP)/$n.desktop"
+  [ -f "$d" ] && sed -i "s|^Exec=.*|Exec=ment2k-explorer $p|" "$d"
+done
+( /usr/local/lib/ment2k/theme-fixes/desktop-icon-order >/dev/null 2>&1 & )
+
+# --- Taskbar: Start button, quick launch, tray, clock (MENT2K panel profile) ---
+# Taskbar layout is baked into /etc/xdg/xdg-xubuntu (theme-fixes); no profile load here.
+/usr/local/lib/ment2k/startmenu-panel-setup || echo "startmenu-panel-setup failed"
+/usr/local/bin/ment2k-everyday-setup || echo "everyday setup failed"
+/usr/local/bin/ment2k-network-setup || echo "network setup failed"
+tq /misc-window-title-style string THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX
+ment2k-trust-launchers >/dev/null 2>&1 || true
+# Win2K tray clock: "4:15 PM" (no leading zero)
+for p in $(xfconf-query -c xfce4-panel -l | grep -E "/plugins/plugin-[0-9]+$"); do
+  [ "$(xfconf-query -c xfce4-panel -p "$p" 2>/dev/null)" = clock ] || continue
+  xfconf-query -c xfce4-panel -p "$p/digital-time-format" -n -t string -s "%-I:%M %p"
+  xfconf-query -c xfce4-panel -p "$p/digital-format" -n -t string -s "%-I:%M %p"
+done
+
+# --- Window manager: Marco with the Redmond97 Millennium gradient titlebars ---
+# (System defaults already point xfce4-session at marco for new sessions; this
+#  switches the *current* first session over without a re-login.)
+if ! pgrep -u "$USER" -x marco >/dev/null; then
+  (marco --replace --no-composite >/dev/null 2>&1 &)
+fi
+
+# --- Win2K folders, Explorer places, drive Properties (branding/) ---
+/usr/local/lib/ment2k/branding/branding-user-setup || echo "branding-user-setup failed"
+# --- Live session: desktop installer icon -> "Windows 2000 Setup" welcome page (installer/) ---
+/usr/local/lib/ment2k/installer/setup-launcher-user || echo "setup-launcher-user failed"
+# --- Command Prompt (cmd/) ---
+( # Command Prompt is the preferred terminal (Thunar "Open Terminal Here", Terminal=true apps)
+mkdir -p ~/.config/xfce4
+if grep -q '^TerminalEmulator=' ~/.config/xfce4/helpers.rc 2>/dev/null; then
+  sed -i 's/^TerminalEmulator=.*/TerminalEmulator=ment2k-cmd/' ~/.config/xfce4/helpers.rc
+else
+  echo 'TerminalEmulator=ment2k-cmd' >> ~/.config/xfce4/helpers.rc
+fi
+# Win2K caret/cursor blink rate (530 ms on, 530 ms off)
+xfconf-query -c xsettings -p /Net/CursorBlinkTime --create -t int -s 1060
+
+# xfce4-terminal, if someone starts it directly: Win2K console look, no menus/toolbar
+xt() { xfconf-query -c xfce4-terminal -p "/$1" --create -t "$2" -s "$3"; }
+xt font-use-system bool false
+xt font-name string 'TerminalVector 9'
+xt font-allow-bold bool false
+xt color-use-theme bool false
+xt color-foreground string '#C0C0C0'
+xt color-background string '#000000'
+xt color-bold-is-bright bool false
+xt color-palette string '#000000;#800000;#008000;#808000;#000080;#800080;#008080;#C0C0C0;#808080;#FF0000;#00FF00;#FFFF00;#0000FF;#FF00FF;#00FFFF;#FFFFFF'
+xt color-cursor-use-default bool true
+xt misc-menubar-default bool false
+xt misc-toolbar-default bool false
+xt misc-borders-default bool true
+xt misc-cursor-shape string TERMINAL_CURSOR_SHAPE_UNDERLINE
+xt misc-cursor-blinks bool true
+xt misc-default-geometry string 80x25
+xt misc-confirm-close bool false
+xt misc-show-unsafe-paste-dialog bool false
+xt misc-highlight-urls bool false
+xt misc-always-show-tabs bool false
+xt misc-right-click-action string TERMINAL_RIGHT_CLICK_ACTION_PASTE_CLIPBOARD
+xt scrolling-bar string TERMINAL_SCROLLBAR_RIGHT
+xt scrolling-lines uint 300
+xt scrolling-unlimited bool false
+xt overlay-scrolling bool false
+xt title-initial string 'Command Prompt'
+xt title-mode string TERMINAL_TITLE_REPLACE
+xt run-custom-command bool true
+xt custom-command string /usr/local/lib/ment2k/cmd/cmd-shell
+) || echo "cmd setup failed"
+
+ment2k-screensaver-apply --saver none --wait 15 --password off --if-unset || true
+
+# --- Windows 2000 keyboard shortcuts, mouse and key-repeat timing (keys/), after everything that binds keys ---
+[ -x /usr/local/lib/ment2k/keys/keys-setup ] && /usr/local/lib/ment2k/keys/keys-setup
+
+# Try-out session: the screen stays on, else Setup looks dead after some minutes without a key
+[ -d /cdrom/casper ] && xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled --create -t bool -s false
+
+touch "$MARK"
+echo "done"

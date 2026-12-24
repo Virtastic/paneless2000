@@ -1,0 +1,53 @@
+/* MENT2K filedlg: Windows 2000 tooltips (comctl32 TOOLTIPS_CLASS), GTK3.
+ * Measured on a real Win2K tooltip (filedlg/refs/toasty-w2kmenudrag.png):
+ *   1 px black frame, #FFFFE1 (COLOR_INFOBK) fill, black text (COLOR_INFOTEXT), Tahoma 8,
+ *   1 px gap above/below the 13 px text lines, ~2 px left/right, square corners, no shadow.
+ *   Single-line tooltip = 17 px high (2 border + 2 gap + 13 line).
+ * GtkTooltipWindow's box carries 6 px margins as widget properties; the -5 px CSS margin below
+ * brings that to 1 px.  Delay: GTK hard-codes 500 ms (HOVER_TIMEOUT) like Win2K's
+ * default TTDT_INITIAL (= double-click time 500 ms); gtk-tooltip-timeout is ignored since 3.10.
+ * Imported last from gtk.css (after theme-fixes' ment2k-fixes.css). */
+tooltip,
+tooltip.background,
+.tooltip,
+.tooltip.background,
+tooltip.csd,
+window.csd tooltip,
+window.csd tooltip.background {
+  background-color: #ffffe1;
+  background-image: none;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 0;
+  margin: 0;
+  opacity: 1;
+  font-family: Tahoma, sans-serif;
+  font-size: 8pt;
+  font-weight: normal; }
+
+tooltip decoration,
+tooltip.csd decoration {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0; }
+
+tooltip > box {
+  margin: -4px -3px -4px -3px;   /* measured: gives 1 px above/below the 13 px line, 2 px left/right of the text (cap row 4, stem col 3 like the ref) */
+  background-color: transparent; }
+
+tooltip *,
+tooltip label {
+  border: none;          /* the inherited theme frames tooltip children with #808080 */
+  outline: none;
+  box-shadow: none;
+  background-image: none;
+  background-color: transparent;
+  color: #000000;
+  text-shadow: none;
+  padding: 0;
+  margin: 0; }

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Minesweeper
+Comment=Unmask the hidden mines.
+Exec=ment2k-winmine
+Icon=gnome-mines
+Categories=Game;LogicGame;
+X-MENT2K-StartMenu=Programs/Accessories/Games

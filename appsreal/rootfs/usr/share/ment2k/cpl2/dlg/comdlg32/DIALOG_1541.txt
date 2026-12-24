@@ -1,0 +1,12 @@
+DIALOG 36,44 230x94 style=80c820c4 title='Replace' font=MS Shell Dlg 8
+  STATIC             id=65535         4,   9   48x8    style=50020000 ex=00000000 'Fi&nd what:'
+  EDIT               id=1152         54,   7  114x12   style=50830080 ex=00000000 ''
+  STATIC             id=65535         4,  26   48x8    style=50020000 ex=00000000 'Re&place with:'
+  EDIT               id=1153         54,  24  114x12   style=50830080 ex=00000000 ''
+  BUTTON             id=1040          5,  46  104x12   style=50030003 ex=00000000 'Match &whole word only'
+  BUTTON             id=1041          5,  62   59x12   style=50010003 ex=00000000 'Match &case'
+  BUTTON             id=1           174,   4   50x14   style=50030001 ex=00000000 '&Find Next'
+  BUTTON             id=1024        174,  21   50x14   style=50010000 ex=00000000 '&Replace'
+  BUTTON             id=1025        174,  38   50x14   style=50010000 ex=00000000 'Replace &All'
+  BUTTON             id=2           174,  55   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1038        174,  75   50x14   style=50010000 ex=00000000 '&Help'

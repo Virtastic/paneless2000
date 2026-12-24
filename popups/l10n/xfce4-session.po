@@ -1,0 +1,42 @@
+# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Failed to suspend session"
+msgstr "The computer could not go on standby."
+
+msgid "Failed to hibernate session"
+msgstr "The computer could not hibernate."
+
+msgid "Failed to hybrid sleep session"
+msgstr "The computer could not go on standby."
+
+msgid "Failed to switch user"
+msgstr "Windows could not switch to another user."
+
+msgid "Shutdown Failed"
+msgstr "Windows could not shut down"
+
+msgid "Received error while trying to log out"
+msgstr "Windows could not log you off."
+
+msgid "Session Manager Error"
+msgstr "Windows"
+
+msgid "Session Save Error"
+msgstr "Windows"
+
+msgid "Unable to save the session"
+msgstr "Windows could not save your settings."
+
+msgid "Saving Session"
+msgstr "Saving your settings..."
+
+msgid "Try again"
+msgstr "Retry"
+
+msgid "Continue anyway"
+msgstr "Ignore"
+
+msgid "Your session is being saved.  If you do not wish to wait, you may close this window."
+msgstr "Windows is saving your settings.  If you do not want to wait, you may close this window."

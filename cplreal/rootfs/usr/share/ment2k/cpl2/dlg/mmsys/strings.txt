@@ -1,0 +1,284 @@
+ 2003 Cannot find the MMDRIVER.INF file needed to install drivers. The file may be damaged or may not be in your Windows SYSTEM32 directory.\n\nCopy the original file on Windows Disk 1 to your SYSTEM32 directory.
+ 2004 A:\
+ 2005 Not enough disk space to copy the driver file.\n\nClose the Drivers dialog box, delete one or more files to increase available disk space, and then try again.
+ 2006 source media descriptions
+ 2007 Installable.drivers
+ 2008 drivers.desc
+ 2009 Out of remove 'undo' space.
+ 2011 Error
+ 2012 Cannot load the %s driver. The driver file may be missing. Try installing the driver again, or contact your system administrator.
+ 2013 [No Driver Description]
+ 2014 Driver Error
+ 2016 Installation Error
+ 2017 Cannot install more drivers of the type: %s. Remove an unused driver, and then try again.
+ 2019 Install Drivers
+ 2020 DRIVERS32
+ 2021 mmdriver.inf
+ 2022 control.ini
+ 2023 system.ini
+ 2024 MCI32
+ 2025 Not enough memory available to perform this operation.\n\nQuit one or more applications to increase available memory, and then try again.
+ 2031 Unlisted or Updated Driver
+ 2032 Close
+ 2033 Are you sure you want to remove\nthe %s driver?
+ 2034 Insert the disk with the unlisted, updated, or vendor-provided driver in:
+ 2035 Insert %s or the disk with the updated\n%s driver in:
+ 2036 Remove
+ 2037 This %s driver is required by the system. If you remove it, your system may not work properly.\n\nAre you sure you want to remove it?
+ 2038 Userinstallable.drivers
+ 2044 oemsetup.inf
+ 2045 0:system32
+ 2046 File Installation Error
+ 2049 Unable to install the driver file. There may be a problem with your system. Check your system integrity or contact your system administrator.
+ 2050 Boot
+ 2051 The %s driver has been added. For the new driver to take effect, you must quit and restart Windows.
+ 2052 The %s driver has been removed. To remove the driver from your system, you must quit and restart Windows.
+ 2053 The old driver is still being used by Windows. You must quit and restart Windows before you can add the updated driver.
+ 2055 You cannot update to a new driver until you remove the old one. Remove the old driver, quit and restart Windows, and then try again.
+ 2056 LastTime
+ 2057 related.desc
+ 2058 The required %s driver is already on the system. Do you want to use the current driver or install a new driver?
+ 2060 0:system32\drivers
+ 2061 You have insufficient privilege to install or remove kernel driver file %s
+ 2062 You have insufficient privilege to restart the system
+ 2063 Due to an unexpected error the system cannot be restarted
+ 2064 Cannot install the driver %s.  Check your hardware configuration
+ 2065 You have insufficient privilege to add or remove a driver
+ 2066 control.hlp
+ 2067 Installable.drivers32
+ 2068 hh.exe mk:@MSITStore:tshoot.chm::/hdw_mmedia.htm
+ 5632 Sounds
+ 5633 Changes system and program sounds.
+ 5634 Audio Properties
+ 5635 Advanced Audio Properties
+ 5636 About %s
+ 5637 Version %u.%.02u for Audio Compression Manager
+ 5638 Change &priority from %d to 
+ 5640 Customize
+ 5641 CD Quality
+ 5642 Radio Quality
+ 5643 Telephone Quality
+ 5644 1/16 of screen size
+ 5645 1/4 of screen size
+ 5646 1/2 of screen size
+ 5647 Maximized
+ 5648 No Playback Devices
+ 5649 No Recording Devices
+ 5650 Volume Control on the Taskbar
+ 5651 Original size
+ 5652 Double original size
+ 5653 No MIDI Playback Devices
+ 5654 Windows cannot currently remove the driver you specified. Restart your computer, and then try removing the driver again.
+ 5655 To remove this driver, double-click the System icon in Control Panel, and then use the Device Manager tab.
+ 5656 Device Removed
+ 5657 These changes may not take effect until you restart Windows.
+ 5658 Remove
+ 5659 Multimedia Drivers
+ 5660 General
+ 5661 There are no properties to set for this multimedia device class.
+ 5662 Status: Driver is disabled but currently active
+ 5663 Status: Driver is disabled
+ 5664 Are you sure you want to remove this driver?
+ 5665 Windows removed the driver. If you need to reinstall it, double-click the Add New Hardware icon in Control Panel or use the device's installation program.
+ 5666 Devices
+ 5667 Status: Driver is enabled and functioning properly
+ 5668 Status: Driver is enabled but has not been started
+ 5669 Changes Saved
+ 5670 Collapse
+ 5671 Do you want to provide an easily recognizable 'friendly name' for this device?
+ 5672 Do you want to save the name '%s'?
+ 5673 Friendly Name
+ 5674 Do you want to provide an easily recognizable 'friendly name' for this instrument?
+ 5675 There are no devices of this class installed in your system.
+ 5676 (None)
+ 5677 You cannot remove this driver because Windows needs it to function correctly.
+ 5678 Audio for %s
+ 5679 MIDI for %s
+ 5680 Mixer for %s
+ 5681 Line Input for %s
+ 5682 &Use audio features on this device
+ 5683 &Use MIDI features on this device
+ 5684 &Use Mixer features on this device
+ 5685 &Use Line Input features on this device
+ 5686 &Use this Media Control device
+ 5687 &Use this audio codec
+ 5688 &Use this video codec
+ 5689 &Use this video capture device
+ 5690 &Use this joystick device
+ 5691 Do &not use audio features on this device
+ 5692 Do &not use MIDI features on this device
+ 5693 Do &not use Mixer features on this device
+ 5694 Do &not use Line Input features on this device
+ 5695 Do &not use this Media Control device
+ 5696 Do &not use this audio codec
+ 5697 Do &not use this video codec
+ 5698 Do &not use this video capture device
+ 5699 Do &not use this joystick device
+ 5700 Windows cannot load the file MSACM32.DLL. You cannot view or change multimedia properties without this file.
+ 5701 If you remove this driver, you will lose the %s features it provides. Are you sure you want to remove this driver?
+ 5710 To remove this device, double-click the System icon in Control Panel. Click the Device Manager tab, and then remove the device labeled '%s'.\n\n
+ 5711 If you remove this device, you will lose the %s features it provides.
+ 5712 If you remove this device, you will lose the MIDI features on all its ports. Are you sure you want to remove this device?
+ 5713 Disable
+ 5714 All MIDI ports on this device will be disabled.
+ 5715 Enable
+ 5716 All MIDI ports on this device will be enabled.
+ 5717 Status: Driver is enabled but not functioning properly
+ 5719 Windows cannot display the volume control on the taskbar because the Volume Control program has not been installed. To install it, use Add/Remove Programs in Control Panel.
+ 5720 Your sound driver is temporarily disabled. You may need to exit and restart Windows before it will again function properly.
+ 5721 Speech
+ 5722 Changes speech engine settings.
+ 5723 Speech Properties
+ 5724 There was a problem in trying to access speech services. (0x%.8X)\nMake certain that Microsoft Speech API is correctly installed.\n
+ 5725 There was a problem in trying to access this engine's settings. (0x%.8X)\nMake certain that the speech engine and a sound card are properly installed.\n
+ 5726 Multimedia Drivers
+ 5727 Line Input Devices
+ 5728 MIDI Devices and Instruments
+ 5729 Mixer Devices
+ 5730 Audio Devices
+ 5731 Media Control Devices
+ 5732 Audio Compression Codecs
+ 5733 Video Compression Codecs
+ 5734 Other Multimedia Devices
+ 5735 Video Capture Devices
+ 5736 Joystick Devices
+ 5737 Audio
+ 5738 Video
+ 5739 CD Music
+ 5740 Music
+ 5741 Video
+ 5742 CD Music
+ 5743 Emulation only: use this setting if you have problems with all other acceleration levels.
+ 5744 Basic acceleration: use this setting to enable only the required acceleration features.
+ 5745 Standard acceleration: use this setting to enable only standard DirectSound acceleration features. (Recommended)
+ 5746 Full acceleration: use this setting to enable all acceleration features.
+ 5747 Standard sample rate converter:  provides good quality sample rate conversion and fast performance. (Recommended)
+ 5748 Improved sample rate converter:  provides better quality sample rate conversion but slower performance.
+ 5749 Best sample rate converter:  provides best quality sample rate conversion but slowest performance.
+ 5750 Stereo Headphones
+ 5751 Desktop Stereo Speakers
+ 5752 Laptop Mono Speakers
+ 5753 Laptop Stereo Speakers
+ 5754 Monitor Stereo Speakers
+ 5755 Monitor Stand Stereo Speakers
+ 5756 Monitor Mounted Stereo Speakers
+ 5757 Keyboard Stereo Speakers
+ 5758 Quadraphonic Speakers
+ 5759 Surround Sound Speakers
+ 5760 5.1 Surround Sound Speakers
+ 5761 Windows Error
+ 5762 Windows cannot execute SndVol32.exe, use Add/Remove Programs control panel to install.
+ 5763 The selected device does not support volume control.
+ 5764 (Use any available device)
+ 5765 You have insufficient privilege to change these settings.
+ 5766 DirectSound settings not available.
+ 5767 The Microphone Settings Wizard could not be run. (0x%.8X)\nCheck your installation of the Microsoft Speech API.
+ 5768 Hardware
+ 5769 Sounds and Multimedia
+ 5770 Assigns sounds to events and configures sound devices
+ 5771 Testing help
+ 5888 Archival Location
+ 5889 Artist
+ 5890 Commissioned
+ 5891 Comments
+ 5892 Copyright
+ 5893 Creation date
+ 5894 Cropped
+ 5895 Dimensions
+ 5896 Dots Per Inch
+ 5897 Engineer
+ 5898 Genre
+ 5899 Keywords
+ 5900 Lightness
+ 5901 Medium
+ 5902 Name
+ 5903 Palette Setting
+ 5904 Product
+ 5905 Subject
+ 5906 Software
+ 5907 Sharpness
+ 5908 Source
+ 5909 Source Form
+ 5910 Technician
+ 5911 Display Name
+ 5912 No Copyright information
+ 5913 Unknown Format
+ 5914 This file is invalid or corrupted.
+ 5915 %d min. %d%s%d sec.
+ 5916 %d%s%02d sec.
+ 5917 Details
+ 5918 Preview
+ 5919 Preview of %s
+ 5920 %d x %d%s %d Bits%s %d Frames%s %d%s%03d Frames/Sec%s %d KB/Sec%s %s
+ 5921 %d x %d%s %d Frames%s %d%s%03d Frames/Sec%s %d KB/Sec%s Unknown Format
+ 5922 Uncompressed
+ 5923 PCM
+ 5924 Microsoft ADPCM
+ 5925 IBM CVSD
+ 5926 A-Law
+ 5927 u-Law
+ 5928 OKI ADPCM
+ 5929 IMA/DVI ADPCM
+ 5930 Media Space ADPCM
+ 5931 Sierra ADPCM
+ 5932 CCITT G.723 ADPCM
+ 5933 DIGI STD
+ 5934 DIGI FIX
+ 5935 Yamaha ADPCM
+ 5936 Sonarc
+ 5937 DSP Group TrueSpeech
+ 5938 Echo SC1
+ 5939 Audiofile AF36
+ 5940 APTX
+ 5941 Audiofile AF10
+ 5942 Dolby AC2
+ 5943 GSM 6.10
+ 5944 CCITT G.721 ADPCM
+ 5945 Creative Labs ADPCM
+ 6144 Browse for %s sound
+ 6146 Scheme
+ 6147 Change Scheme
+ 6148 Sound
+ 6149 Windows Default Scheme
+ 6150 Windows cannot play the %s file. It may be damaged or may not be a valid sound file. Replace the file and try again.
+ 6151 Windows cannot play the %s file. The file may be damaged or may use an unrecognized compression format. To resolve this problem, replace the file or use Add/Remove Programs in Control panel to install Audio Compression.
+ 6153 The %s sound file is missing or damaged. Replace the file and try again.
+ 6154 Windows can no longer find the sound card in your computer. Make sure the card is configured and operating properly.
+ 6155 No description available.
+ 6156 Save Scheme
+ 6157 Are you sure you want to remove the %s sound scheme?
+ 6158 You cannot use the name %s for a scheme. Type a different name.
+ 6159 You made changes to this sound scheme. Do you want to save them before quitting?
+ 6160 A scheme named %s already exists. Do you want to replace the existing scheme?
+ 6161 Windows cannot play the sound %s. Your sound card may be in use.
+ 6162 Are you sure you do not want to have any sound for this event?
+ 6163 Windows
+ 6164 The filename you typed is invalid. Try typing the filename again.
+ 6165 #
+ 6166 Sounds (*.wav)#*.wav#
+ 6167 Windows cannot find the file %s. Do you want to use the file for this event anyway?
+ 6168 File not found
+ 6169 OK
+ 6170 You have typed an invalid filename. Do you want to restore the previous sound for this event?
+ 6171 The file %s is not a valid sound file.
+ 6172 If you choose a new scheme, your previous scheme will be lost because you did not save it. Do you want to save the previous scheme?
+ 6173 Save previous scheme
+ 6400 Sound Properties
+ 6401 No Channels
+ 6402 Channels
+ 6403 Channel
+ 6404 Details
+ 6405 MIDI Devices and Instruments
+ 6406 Unspecified MIDI Instrument
+ 6407 Default
+ 6408 Install MIDI Instruments
+ 6409 General.idf
+ 6410 External MIDI Instrument
+ 6411 Delete MIDI scheme '%s'?
+ 6412 MIDI Schemes
+ 6413 A MIDI scheme named '%s' already exists. Do you want to replace the existing scheme?
+ 6414 MIDI Instrument Installation Wizard
+ 6415 Instrument Definitions (*.idf)#*.idf#All Files#*.*#
+ 6416 MIDI Instrument Definition
+ 6417 The MIDI instrument definition '%s' already exists. Do you want to replace the existing definition?
+ 6418 The MIDI mapper is busy. Your configuration changes will take effect when MIDI mapper stops playing.

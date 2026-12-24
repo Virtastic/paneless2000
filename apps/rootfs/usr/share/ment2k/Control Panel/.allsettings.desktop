@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=All Settings
+Comment=Shows every Xfce settings dialog in one window.
+Icon=preferences-system
+Exec=xfce4-settings-manager
+Terminal=false
+StartupNotify=true

@@ -1,0 +1,49 @@
+--- a/pixelbook/rootfs/usr/local/bin/pixelbook-check
++++ b/pixelbook/rootfs/usr/local/bin/pixelbook-check
+@@ -38,7 +38,9 @@
+ dsp=$(rd /sys/module/snd_intel_dspcfg/parameters/dsp_driver)
+ [ "$dsp" = 4 ] && ok "snd-intel-dspcfg dsp_driver=4 (AVS)" || { [ "${product,,}" = "eve" ] && bad "dsp_driver=${dsp:-unset} (expected 4 from /etc/modprobe.d/snd-avs.conf)"; }
+ lsmod 2>/dev/null | grep -q '^snd_soc_avs ' && ok "snd_soc_avs loaded" || { [ "${product,,}" = "eve" ] && bad "snd_soc_avs not loaded"; }
+-[ -d /usr/lib/firmware/intel/avs ] && ok "AVS firmware/topologies present (/usr/lib/firmware/intel/avs)" || bad "no /usr/lib/firmware/intel/avs"
++[ -d /usr/lib/firmware/intel/avs ] && ok "AVS firmware/topologies present (/usr/lib/firmware/intel/avs)" || { [ "${product,,}" = "eve" ] && bad "no /usr/lib/firmware/intel/avs"; }
++ocn=$(rd /sys/module/snd_soc_avs/parameters/obsolete_card_names)
++[ -n "$ocn" ] && info "snd-soc-avs obsolete_card_names=$ocn (Y: card long name from DMI, e.g. Google-Eve-1.0)"
+ spkcard=""
+ if [ -r /proc/asound/cards ]; then
+   while read -r line; do
+@@ -52,6 +54,12 @@
+       done
+       info "card $n: id=$id driver=$drv longname='$long' UCM: ${ucm:-none}"
+       [ -n "$ucm" ] && [ -L "$ucm" ] && info "        -> $(readlink -f "$ucm")"
++      case $drv in avs_max98927)
++        if [ -z "$ucm" ]; then warn "        no UCM profile for the speaker card"
++        elif grep -Eq "Speaker Volume' [4-6]|Current Limit' [23]\.[0-9]+A" "$(readlink -f "$ucm")" 2>/dev/null; then
++          bad "        speaker UCM profile uses HOT gains (cros overlay): run 'sudo apt install --reinstall alsa-ucm-conf && sudo pixelbook-setup --ucm-only'"
++        fi ;;
++      esac
+       if amixer -c "$n" controls 2>/dev/null | grep -q "name='Left Speaker Volume'"; then spkcard=$n; fi
+     fi
+   done < /proc/asound/cards
+@@ -67,6 +75,13 @@
+ else
+   [ "${product,,}" = "eve" ] && warn "No sound card with max98927 controls found (speakers unavailable or card not probed yet)"
+ fi
++if [ -e /var/lib/pixelbook-kit/ucm-suspect ]; then
++  bad "Intel's Google-Eve-1.0 speaker UCM profile was modified: run 'sudo apt install --reinstall alsa-ucm-conf && sudo pixelbook-setup --ucm-only'"
++fi
++if [ "${product,,}" = "eve" ]; then
++  systemctl is-active -q pixelbook-amp-guard 2>/dev/null && ok "pixelbook-amp-guard watcher active (re-clamps the amp whenever a gain is raised)" \
++    || bad "pixelbook-amp-guard is not running: sudo systemctl enable --now pixelbook-amp-guard"
++fi
+ [ -e /etc/wireplumber/wireplumber.conf.d/52-pixelbook-speaker-cap.conf ] && ok "WirePlumber speaker cap (no software gain above 100 %) installed" || { [ "${product,,}" = "eve" ] && warn "WirePlumber speaker cap not installed"; }
+ [ -e /etc/wireplumber/wireplumber.conf.d/51-disable-pro-audio.conf ] && ok "Pro Audio profile disabled (keeps UCM limits in force)"
+ if have wpctl && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+@@ -79,6 +94,8 @@
+   grep -q 'MENT2K keyd layout' /etc/keyd/cros.conf && ok "/etc/keyd/cros.conf is the MENT2K EVE layout (Search=Super, Search+arrows=Home/End/PgUp/PgDn)" || info "/etc/keyd/cros.conf is the upstream cros-keyboard-map layout"
+ fi
+ grep -q 'keyd virtual keyboard' /proc/bus/input/devices 2>/dev/null && ok "keyd virtual keyboard present"
++[ -e /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb ] && ok "Top row pinned to F1-F10 for keyd (62-ment2k-eve-keyboard.hwdb)" \
++  || { [ "${product,,}" = "eve" ] && warn "62-ment2k-eve-keyboard.hwdb missing: a newer systemd hwdb may bypass keyd's top-row layout"; }
+ kb=/sys/class/leds/chromeos::kbd_backlight
+ [ -e "$kb" ] && ok "Keyboard backlight: $(rd $kb/brightness)/$(rd $kb/max_brightness) (Alt+Brightness keys)" || { [ "${product,,}" = "eve" ] && warn "No chromeos::kbd_backlight (cros_kbd_led_backlight)"; }
+ 

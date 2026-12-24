@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ctrl+Shift+Esc: Windows 2000 Task Manager (a second start raises the running one).
+L=${MENT2K_SECURITY_LIB:-/usr/local/lib/ment2k/security}
+exec python3 "$L/taskmgr.py" "$@"

@@ -1,0 +1,16 @@
+--- a/build.sh
++++ b/build.sh
+@@ -166,10 +166,12 @@
+ open(dst, "w").write(text)
+ EOF
+ 
++# noprompt: casper-stop must not wait for "remove the installation medium, then press ENTER"
++# behind the Plymouth "Please wait..." screen (live shutdown/restart stays unattended)
+ for cfg in grub.cfg loopback.cfg; do
+   [ -f "$M/iso/boot/grub/$cfg" ] || continue
+   sed -e "s|Try or Install Xubuntu|Try or Install Xubuntu MENT2K|" \
+-      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO|" \
++      -e "s|\(linux  */casper/vmlinuz\)|\1 layerfs-path=$LAYER.live.squashfs hostname=WIN2K-PRO noprompt|" \
+       "$M/iso/boot/grub/$cfg" > "$OUT/$cfg"
+ done
+ grep -q "layerfs-path=$LAYER.live.squashfs" "$OUT/grub.cfg" || { echo "grub.cfg edit failed"; exit 1; }

@@ -1,0 +1,14 @@
+[Desktop Entry]
+# MENT2K screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=3D FlowerBox (OpenGL)
+Comment=A cube that blooms into a spiky flower
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/ment2k-ssaver flowerbox
+X-Ment2k-Id=flowerbox
+X-Ment2k-Theme=screensavers-ment2k-flowerbox
+X-Ment2k-Configure=/usr/local/bin/ment2k-ssaver flowerbox /c
+X-Ment2k-HasSettings=true
+X-Ment2k-Preview=/usr/local/bin/ment2k-ssaver flowerbox --preview %w
+X-Ment2k-Fullscreen=/usr/local/bin/ment2k-ssaver flowerbox /s
+NoDisplay=false

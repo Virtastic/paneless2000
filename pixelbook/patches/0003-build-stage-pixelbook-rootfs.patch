@@ -1,0 +1,10 @@
+--- a/build.sh	2026-12-22 00:13:35.133983365 -0500
++++ b/build.sh	2026-12-22 00:14:08.309516966 -0500
+@@ -72,6 +72,7 @@
+ STAGE="$ROOT/tmp/ment2k-stage"
+ rm -rf "$STAGE"; mkdir -p "$STAGE"
+ cp -a "$HERE/rootfs" "$STAGE/rootfs"
++cp -a "$HERE/pixelbook/rootfs" "$STAGE/pixelbook-rootfs"
+ cp -a "$HERE/chroot-setup.sh" "$STAGE/"
+ cp -a "$HERE/plymouth" "$STAGE/plymouth"
+ cp -a "$HERE/sounds" "$STAGE/sounds"

@@ -1,0 +1,37 @@
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -24,7 +24,9 @@
+   ment2k-cpl2 addprinter      Add Printer Wizard (CUPS)
+   ment2k-cpl2 printerprops QUEUE [TAB] | printerprefs QUEUE
+                               Properties / Printing Preferences of a printer
+-  ment2k-cpl2 netwizard | netconnect UUID
++  ment2k-cpl2 printqueue QUEUE | printserver [TAB]
++                              A printer's documents / Print Server Properties
++  ment2k-cpl2 netwizard | netconnect UUID | netprops UUID
+                               Network Connection Wizard / Connect dialog or status of a VPN, PPPoE or direct connection
+   ment2k-cpl2 scanners        Scanners and Cameras
+   ment2k-cpl2 mapdrive [ADDRESS] | disconnectdrive [LETTER] | netdrives | addplace
+@@ -101,8 +103,11 @@
+     'addprinter': ('addprinter', 'AddPrinterWizard'),
+     'printerprops': ('printerprops', 'properties'),
+     'printerprefs': ('printerprops', 'preferences'),
++    'printqueue': ('printqueue', 'show'),
++    'printserver': ('printserver', 'PrintServerProperties'),
+     'netwizard': ('netconwiz', 'NetworkConnectionWizard'),
+     'netconnect': ('netconwiz', 'connect'),
++    'netprops': ('netprops', 'show'),
+     'scanners': ('printers', 'ScannersAndCameras'),
+     'sticpl': ('printers', 'ScannersAndCameras'),
+     'mouse': ('mouse', 'MouseProperties2'),
+@@ -124,8 +129,11 @@
+     'addprinter': ['system-config-printer'],
+     'printerprops': ['system-config-printer', '--configure-printer', '{}'],
+     'printerprefs': ['system-config-printer', '--configure-printer', '{}'],
++    'printqueue': ['system-config-printer', '--show-jobs', '{}'],
++    'printserver': ['system-config-printer'],
+     'netwizard': ['nm-connection-editor', '--create'],
+     'netconnect': ['nm-connection-editor'],
++    'netprops': ['nm-connection-editor', '--edit', '{}'],
+ }
+ 
+ 

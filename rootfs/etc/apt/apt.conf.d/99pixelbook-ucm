@@ -1,0 +1,2 @@
+// Keep the Pixelbook's ChromeOS audio profiles after alsa-ucm-conf upgrades.
+DPkg::Post-Invoke { "if [ -e /var/lib/pixelbook-kit/done ] && grep -qix eve /sys/class/dmi/id/product_name 2>/dev/null; then /usr/local/sbin/pixelbook-setup --ucm-only || true; fi"; };

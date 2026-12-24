@@ -1,0 +1,133 @@
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/app.py
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/app.py
+@@ -130,7 +130,7 @@
+         elif name == 'save':
+             pass
+         elif name == 'props':
+-            dialogs.message(w, 'Properties', 'Windows Update\n\nProtocol:\tHyperText Transfer Protocol\nType:\tDrawn on this computer\nConnection:\tUpdates come from the Ubuntu archive and are checked against its signatures.\nAddress:\t%s' % URL, 'info')
++            dialogs.message(w, 'Properties', 'Windows Update\n\nProtocol:\tHyperText Transfer Protocol\nType:\tDrawn on this computer\nConnection:\tUpdates come from the update servers set up on this computer and are checked against their signatures.\nAddress:\t%s' % URL, 'info')
+         elif name in ('v-tb', 'v-addr', 'v-status'):
+             {'v-tb': w.tb, 'v-addr': w.addr, 'v-status': w.status}[name].set_visible(ev.get_active())
+             {'v-tb': w.sep2, 'v-addr': w.sep3}.get(name, w.sep3).set_visible(ev.get_active() if name == 'v-tb' else True)
+@@ -263,7 +263,7 @@
+         names = lambda l: ', '.join(p['name'] for p in l)
+         if ph:
+             out += [Gap(13), para(B('Note'), ' %d more update%s being released gradually and will be offered to this computer in the next few days. ' % (len(ph), ' is' if len(ph) == 1 else 's are'),
+-                                  A('Which ones?', lambda: dialogs.listing(self.win, 'Updates being released gradually', 'Ubuntu gives new updates to a few computers first, to find problems early. These will be offered to this computer later:', ph)))]
++                                  A('Which ones?', lambda: dialogs.listing(self.win, 'Updates being released gradually', 'New updates are given to a few computers first, to find problems early. These will be offered to this computer later:', ph)))]
+         if held:
+             out += [Gap(13), para(B('Note'), ' You have chosen to keep the installed version of: %s.' % names(held))]
+         if kept:
+@@ -373,18 +373,18 @@
+                  H((Gap(0), 16), (V(para(A('Read about keeping your computer up to date in Windows 2000 Help.', lambda: spawn('ment2k-help', 'update'))), Gap(6),
+                                     para(A('Check the installation of Windows, and repair it if an update was interrupted.', self.check_repair)), Gap(6),
+                                     para(A('View your installation history.', lambda: self.go('history'))), Gap(6),
+-                                    para(A('Ask other users online (Ask Ubuntu).', lambda: spawn('xdg-open', 'https://askubuntu.com/'), 'https://askubuntu.com/'))), None)), Gap(16),
++                                    para(A('Ask other users online.', lambda: spawn('xdg-open', 'https://askubuntu.com/'), 'https://askubuntu.com/'))), None)), Gap(16),
+                  para('Where updates come from', bold=True), Gap(5),
+-                 para('Windows Update installs updates from the Ubuntu archive and from the other sources set up on this computer. Every package is checked against the signature of its source before it is installed.'))
++                 para('Windows Update installs updates from the update servers for this system and from the other sources set up on this computer. Every package is checked against the signature of its source before it is installed.'))
+ 
+     def p_about(self):
+         h = lambda t: para(t, bold=True, font=('Tahoma', 12))
+         self.one(Heading('About Windows Update'), Gap(14), para('Windows Update keeps this computer up to date. It scans the computer, shows the updates that are available for it, and installs the ones you choose.'), Gap(13),
+-                 h('What it covers'), Gap(4), para('Windows 2000 and all programs and drivers that came with it (Ubuntu packages), Internet Explorer, Outlook Express, programs installed as snaps, games installed as Flatpaks, and firmware for the hardware of this computer.'), Gap(13),
++                 h('What it covers'), Gap(4), para('Windows 2000 and all programs and drivers that came with it, Internet Explorer, Outlook Express, programs installed as snaps, games installed as Flatpaks, and firmware for the hardware of this computer.'), Gap(13),
+                  h('Critical updates'), Gap(4), para('Updates that fix security issues are listed under Critical Updates and Service Packs and are selected for you. All other updates are installed only if you add them.'), Gap(13),
+                  h('Privacy'), Gap(4), para('Windows Update does not collect any form of personally identifiable information. To find updates, this computer downloads the public package lists of its update sources and compares them here. '
+                                             'The servers see only its Internet address and which files it downloads.'), Gap(13),
+-                 h('Terms of use'), Gap(4), para('Each package has its own licence, stored on this computer in /usr/share/doc. If an update has a licence agreement that must be accepted, Windows Update shows it before the installation.'))
++                 h('Terms of use'), Gap(4), para('Each package has its own licence, stored on this computer. If an update has a licence agreement that must be accepted, Windows Update shows it before the installation.'))
+ 
+     def p_error(self):
+         t, text, code = self.error
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
+@@ -16,6 +16,7 @@
+ import platform
+ import pwd
+ import re
++import subprocess
+ 
+ import gi
+ 
+@@ -1006,12 +1007,16 @@
+             self.key.path().split('\\', 1)[-1], -1)
+ 
+     def help(self):
+-        w2kui.msgbox(self, __doc__.strip(), 'Registry Editor Help', 'info')
++        try:
++            subprocess.Popen(['ment2k-help', 'regedit.htm'], start_new_session=True)
++        except OSError:
++            w2kui.msgbox(self, 'Help for this program is not installed.', 'Registry Editor', 'info')
+ 
+     def about(self):
+-        w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: Service Pack 4)\n\nShows GSettings, xfconf '
+-                     'and system information of this computer in registry form.',
+-                     'About Registry Editor', 'info')
++        try:
++            subprocess.Popen(['winver', '--app', 'Registry Editor', '--icon', 'ment2k-admin-regedit'], start_new_session=True)
++        except OSError:
++            w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: Service Pack 4)', 'About Registry Editor', 'info')
+ 
+     # export / import
+     def export(self):
+--- a/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py
+@@ -1536,6 +1536,11 @@
+         d.show_all()
+ 
+     def help(self):
++        try:
++            subprocess.Popen(['ment2k-help', 'backup.htm'], start_new_session=True)
++            return
++        except OSError:
++            pass
+         st.msgbox(self, 'Backup\n\nBacks up the files you select to a backup file '
+                   'on a hard disk, USB drive or network folder, and restores them from it.',
+                   TITLE, 'info')
+--- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+@@ -1152,8 +1152,8 @@
+                         icon="info")
+ 
+     def about(self):
+-        if shutil.which("ment2k-winver"):
+-            subprocess.Popen(["ment2k-winver", "--app", "Task Manager"], start_new_session=True)
++        if shutil.which("winver"):
++            subprocess.Popen(["winver", "--app", "Windows Task Manager", "--icon", "utilities-system-monitor"], start_new_session=True)
+             return
+         w2k.message_box(self, "About Windows Task Manager",
+                         "Microsoft (R) Windows Task Manager\nVersion 5.0 (Build 2195)\n"
+--- a/appsnew/rootfs/usr/lib/ment2k-accessories/w2k/sndvol32.py
++++ b/appsnew/rootfs/usr/lib/ment2k-accessories/w2k/sndvol32.py
+@@ -47,6 +47,8 @@
+ 
+ def program(ln):
+     b = os.path.basename(ln.binary or "")
++    if (ln.app or b).startswith(("speech-dispatcher", "sd_")):
++        return "Speech"
+     if b.startswith("python") and ln.app:
+         b = ln.app
+     return NAMES.get(b.lower()) or NAMES.get(ln.app.lower()) or ln.app or b or ln.media or "Program"
+@@ -110,7 +112,7 @@
+                     out.append(Group("src:" + ln.name, short(n), [ln], n, select=True))
+             return out
+         sink = next((s for s in dev[2] if s.name == sink_name), dev[2][0])
+-        streams = [i for i in self.p.inputs.values() if i.sink == sink.index]
++        streams = [i for i in self.p.inputs.values() if i.sink == sink.index and "dummy" not in (i.app or "")]
+         out = [Group("master", S(203), [sink], master=True),
+                Group("wave", "Wave", streams, "" if streams else "No program is playing sound.")]
+         by = {}
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -1447,8 +1447,7 @@
+ 
+     def activate(self, row):
+         if row[6] is None:
+-            message(self, 'New tasks are created with systemd timers (see "man systemd.timer").',
+-                    title='Scheduled Task Wizard')
++            spawn(['ment2k-cpl2', 'taskwizard'])
+ 
+ 
+ # ----------------------------------------------------------------------------- native applets

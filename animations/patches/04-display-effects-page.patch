@@ -1,0 +1,74 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+@@ -17,6 +17,25 @@
+ from gi.repository import PangoCairo
+ 
+ DESK_BLUE = (58, 110, 165)
++
++# "Use transition effects for menus and tooltips" also switches the flying title bar of minimize, maximize and restore,
++# as in Windows 2000 (plustab.dll: SPI_SETANIMATION together with the menu, list and tooltip settings)
++MENU_EFFECT = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'menu-effect')     # read by libment2k-effects.so
++
++
++def menu_effect():
++    v = (read(MENU_EFFECT) or '').strip()
++    return v if v in ('scroll', 'none') else 'fade'
++
++
++def set_menu_effect(v):
++    if DRY:
++        return log('menu-effect', v)
++    os.makedirs(os.path.dirname(MENU_EFFECT), exist_ok=True)
++    with open(MENU_EFFECT + '.new', 'w') as f:
++        f.write(v + '\n')
++    os.replace(MENU_EFFECT + '.new', MENU_EFFECT)
++
+ if os.environ.get('MENT2K_WALLPAPER_DIRS'):          # tests only
+     cpl.WALLPAPER_DIRS = os.environ['MENT2K_WALLPAPER_DIRS'].split(':')
+ SCREEN = (16, 17, 152, 112)          # screen rectangle inside desk.cpl's monitor bitmap (184 x 170)
+@@ -677,9 +696,10 @@
+     def build_effects(self):
+         p = self.fx = DlgPage('plustab', '2', custom={1005: lambda c: self.desktop_icons()})
+         add_page(self, p)
+-        p.combo(1012, [('fade', S('plustab', 28, 'Fade effect')), ('scroll', S('plustab', 29, 'Scroll effect'))], 'fade')
++        p.combo(1012, [('fade', S('plustab', 28, 'Fade effect')), ('scroll', S('plustab', 29, 'Scroll effect'))],
++                'scroll' if menu_effect() == 'scroll' else 'fade')
+         self.fx0 = {
+-            1006: Gtk.Settings.get_default().props.gtk_enable_animations,
++            1006: menu_effect() != 'none',
+             1007: xint('xsettings', '/Xft/Antialias', -1) != 0,         # -1: smooth from 17 px up, as Windows 2000
+             1010: xint('xfce4-desktop', '/desktop-icons/icon-size', 32) >= 48,
+             1002: True,
+@@ -688,11 +708,14 @@
+         }
+         for cid, v in self.fx0.items():
+             p.check(cid, v)
+-        # one kind of menu animation, always all colors, the desktop icons are the icon theme's, and GTK always
+-        # hides the underlined letters until Alt is pressed
+-        for cid in (1012, 1002, 1004, 1009, 1011):
++        # always all colors, the desktop icons are the icon theme's, and GTK always hides the underlined letters
++        # until Alt is pressed
++        for cid in (1002, 1004, 1009, 1011):
+             p.sensitive(cid, False)
+-        p.watch(self.changed, ids=(1006, 1007, 1010, 1008))
++        self.fxkind0 = p.w[1012].get_active_id()
++        p.sensitive(1012, p.check(1006))
++        p.w[1006].connect('toggled', lambda b: p.sensitive(1012, b.get_active()))
++        p.watch(self.changed, ids=(1006, 1012, 1007, 1010, 1008))
+ 
+     def desktop_icons(self):
+         store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
+@@ -803,8 +826,12 @@
+         # Effects
+         p = self.fx
+         new = {cid: p.check(cid) for cid in self.fx0}
++        kind = p.w[1012].get_active_id()
++        if new[1006] != self.fx0[1006] or kind != self.fxkind0:
++            set_menu_effect(kind if new[1006] else 'none')
++            self.fxkind0 = kind
+         if new[1006] != self.fx0[1006]:
+-            xset('xsettings', '/Gtk/EnableAnimations', 'bool', new[1006])
++            act(['gsettings', 'set', 'org.mate.interface', 'enable-animations', 'true' if new[1006] else 'false'])
+         if new[1007] != self.fx0[1007]:
+             xset('xsettings', '/Xft/Antialias', 'int', -1 if new[1007] else 0)
+         if new[1010] != self.fx0[1010]:

@@ -1,0 +1,11 @@
+--- a/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
+@@ -143,7 +143,7 @@
+     { name: "Digital IDs", key: "w119", art: art("wab-1921-32"), lists: { 2475: { header: false, icons: true, cols: [{ w: 330 }] } }, init: p => {
+       const C = p.$(96).combo, L = p.$(2475).list, DB = Cc["@mozilla.org/security/x509certdb;1"].getService(Ci.nsIX509CertDB); let certs = []; try { certs = [...DB.getCerts()]; } catch (e) { OE.err("certs", e); }
+       const up = () => p.enable([2476], !!L.current), draw = () => { const m = C.value; L.items = m ? certs.filter(c => { try { return c.containsEmailAddress(m); } catch (e) { return false; } }).map(c => ({ cells: [c.commonName || c.subjectName], icon: ic(8), data: c })) : []; up(); }; L.onselect = up;
+-      C.list = f.emails.length ? f.emails.map(e => e.v) : [["", ""]]; C.on = draw; p.enable([2477, 2478, 2480], false); p.enable(96, f.emails.length > 0); draw(); p.on(2476, () => window.openDialog("chrome://pippki/content/certViewer.xhtml", "", "chrome,centerscreen,modal", L.current.data)); p.on(2479, () => window.openDialog("chrome://pippki/content/certManager.xhtml", "", "chrome,centerscreen,resizable,modal", "mine_tab"));
++      C.list = f.emails.length ? f.emails.map(e => e.v) : [["", ""]]; C.on = draw; p.enable([2477, 2478, 2480], false); p.enable(96, f.emails.length > 0); draw(); p.on(2476, () => OE.showCertificate(window, L.current.data)); p.on(2479, () => window.openDialog("chrome://pippki/content/certManager.xhtml", "", "chrome,centerscreen,resizable,modal", "mine_tab"));
+     }, check: () => {                                                 // the last page: every field is read by now
+       const dup = fresh && B.people(a.dir || B.main()).find(c => c.displayName && c.displayName.toLowerCase() == f.display.toLowerCase());
+       return !dup || sure(`Your Address Book already contains a contact named '${f.display}'.\nDo you want to add the new contact as well?`, { icon: "question", def: 1 });

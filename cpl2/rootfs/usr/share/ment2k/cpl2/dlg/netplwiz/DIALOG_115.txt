@@ -1,0 +1,7 @@
+DIALOG 0,0 212x188 style=90c800c8 title='General' font=MS Shell Dlg 8
+  STATIC             id=4294967295    7,   8   48x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010    56,   7  149x14   style=50810080 ex=00000000 ''
+  STATIC             id=4294967295    7,  27   48x8    style=50020000 ex=00000000 '&Full name:'
+  EDIT               id=1012    56,  25  149x14   style=50810080 ex=00000000 ''
+  STATIC             id=4294967295    7,  44   48x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=1023    56,  43  149x14   style=50810080 ex=00000000 ''

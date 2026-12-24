@@ -1,0 +1,146 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/cplbase.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/cplbase.py
+@@ -92,36 +92,53 @@
+ 
+ # ----------------------------------------------------------------------------- Win2K bitmaps
+ def scale_factor():
++    """Device scale for the Win2K bitmaps: GDK_SCALE if set, else the window scale the session
++    sets through xsettings (Gdk/WindowScalingFactor). Reading GDK_SCALE alone gave 1 in the real
++    session, so every bitmap was drawn 1x and blown up bilinear at 2x (hidpi2)."""
+     try:
+-        return max(1, int(os.environ.get('GDK_SCALE', '1')))
++        env = int(os.environ.get('GDK_SCALE', '0'))
++        if env > 0:
++            return env
+     except ValueError:
++        pass
++    try:
++        scr = Gdk.Screen.get_default()
++        return max(1, scr.get_monitor_scale_factor(0)) if scr else 1
++    except Exception:
+         return 1
+ 
+ 
+ _pix = {}
+ 
+ 
+-def pixbuf(name, folder='img'):
+-    """Original Win2K bitmap as a pixbuf at device resolution (@2 = nearest-neighbour double)."""
+-    sf = scale_factor()
++def pixbuf(name, folder='img', sf=1):
++    """Original Win2K bitmap as a pixbuf. sf=1 (default): the 1x bitmap, for window icons and
++    list/icon views; sf>=2: the @2 file (nearest-neighbour double), or the 1x bitmap doubled
++    nearest-neighbour when there is no @2 file."""
+     key = (name, folder, sf)
+     if key not in _pix:
+         base = os.path.join(SHARE, folder, name)
+-        path = base + ('@2.png' if sf >= 2 and os.path.exists(base + '@2.png') else '.png')
++        pb = None
+         try:
+-            _pix[key] = GdkPixbuf.Pixbuf.new_from_file(path)
++            if sf >= 2 and os.path.exists(base + '@2.png'):
++                pb = GdkPixbuf.Pixbuf.new_from_file(base + '@2.png')
++            else:
++                pb = GdkPixbuf.Pixbuf.new_from_file(base + '.png')
++                if sf >= 2:
++                    pb = pb.scale_simple(pb.get_width() * sf, pb.get_height() * sf, GdkPixbuf.InterpType.NEAREST)
+         except GLib.Error:
+-            _pix[key] = None
++            pb = None
++        _pix[key] = pb
+     return _pix[key]
+ 
+ 
+ def surface(name, folder='img'):
+-    pb = pixbuf(name, folder)
++    """The bitmap as a cairo surface at device resolution (crisp at 2x)."""
++    sf = scale_factor()
++    pb = pixbuf(name, folder, sf)
+     if pb is None:
+         return None
+-    sf = scale_factor()
+-    s = Gdk.cairo_surface_create_from_pixbuf(pb, sf, None)
+-    return s
++    return Gdk.cairo_surface_create_from_pixbuf(pb, sf, None)
+ 
+ 
+ def image(name, folder='img'):
+@@ -150,8 +167,7 @@
+     pb = pixbuf(name, folder)
+     if pb is None:
+         return 0, 0
+-    sf = scale_factor() if os.path.exists(os.path.join(SHARE, folder, name + '@2.png')) else 1
+-    return pb.get_width() // sf, pb.get_height() // sf
++    return pb.get_width(), pb.get_height()
+ 
+ 
+ # ----------------------------------------------------------------------------- 3D edges (Win2K)
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+@@ -746,7 +746,7 @@
+         fill(cr, x, y, w, h, self.bgcolor)
+         s = getattr(self, '_mini', None)
+         if s is None or getattr(self, '_mini_col', None) != self.bgcolor:
+-            pb = pixbuf('monitor')
++            pb = pixbuf('monitor', sf=scale_factor())
+             data = bytearray(pb.get_pixels())
+             n = pb.get_n_channels()
+             r, g, b = self.bgcolor
+@@ -755,7 +755,7 @@
+                     data[i], data[i + 1], data[i + 2] = r, g, b
+             pb2 = GdkPixbuf.Pixbuf.new_from_data(bytes(data), pb.get_colorspace(), pb.get_has_alpha(), 8,
+                                                  pb.get_width(), pb.get_height(), pb.get_rowstride())
+-            self._mini = s = Gdk.cairo_surface_create_from_pixbuf(pb2, scale_factor() if pb.get_width() > 200 else 1, None)
++            self._mini = s = Gdk.cairo_surface_create_from_pixbuf(pb2, scale_factor(), None)
+             self._mini_col = self.bgcolor
+         cr.set_source_surface(s, x - SCREEN[0], y - SCREEN[1])
+         cr.paint()
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/users.py
+@@ -96,7 +96,12 @@
+         col = Gtk.TreeViewColumn(S('netplwiz', 12169, 'User Name'))
+         pr = Gtk.CellRendererPixbuf(); tr = Gtk.CellRendererText()
+         col.pack_start(pr, False); col.pack_start(tr, True)
+-        col.add_attribute(pr, 'pixbuf', 0); col.add_attribute(tr, 'text', 1)
++        try:                                   # hidpi2: 16 px icon pixel-doubled at 2x
++            import ment2k_crisp
++            ment2k_crisp.pixbuf_cells(col, pr, 0)
++        except ImportError:
++            col.add_attribute(pr, 'pixbuf', 0)
++        col.add_attribute(tr, 'text', 1)
+         col.set_min_width(180); col.set_resizable(True)
+         tv.append_column(col)
+         col2 = Gtk.TreeViewColumn(S('netplwiz', 12171, 'Group'), Gtk.CellRendererText(), text=2)
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
+@@ -40,7 +40,14 @@
+         v.pack_start(mb, False, False, 0)
+         self.store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, object)
+         iv = self.iv = Gtk.IconView(model=self.store)
+-        iv.set_pixbuf_column(0); iv.set_text_column(1)
++        try:                                   # hidpi2: 32 px icons pixel-doubled at 2x
++            import ment2k_crisp
++            pr = Gtk.CellRendererPixbuf()
++            iv.pack_start(pr, False)
++            ment2k_crisp.pixbuf_cells(iv, pr, 0)
++        except ImportError:
++            iv.set_pixbuf_column(0)
++        iv.set_text_column(1)
+         iv.set_item_width(75); iv.set_spacing(2); iv.set_row_spacing(8); iv.set_column_spacing(8); iv.set_margin(8)
+         iv.get_style_context().add_class('ment2k-white')
+         iv.connect('item-activated', lambda w, path: self.activate(self.store[path][2]))
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py
+@@ -175,7 +175,11 @@
+         top.set_border_width(0)
+         try:
+             pb = Gtk.IconTheme.get_default().load_icon(app['icon'], 16, Gtk.IconLookupFlags.FORCE_SIZE)
+-            ic = Gtk.Image.new_from_pixbuf(pb)
++            try:                           # hidpi2: 16 px icon pixel-doubled at 2x
++                import ment2k_crisp
++                ic = ment2k_crisp.image(pb)
++            except ImportError:
++                ic = Gtk.Image.new_from_pixbuf(pb)
+         except (GLib.Error, TypeError):
+             ic = Gtk.Image.new_from_icon_name('application-x-executable', Gtk.IconSize.MENU)
+         ic.set_margin_start(5); ic.set_margin_end(5); ic.set_margin_top(4); ic.set_margin_bottom(2)

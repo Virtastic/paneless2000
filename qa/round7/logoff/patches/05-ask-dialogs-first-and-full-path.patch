@@ -1,0 +1,98 @@
+--- a/rootfs/usr/local/lib/ment2k/end_session.py
++++ b/rootfs/usr/local/lib/ment2k/end_session.py
+@@ -36,6 +36,7 @@
+         self.screen = Wnck.Screen.get_default()
+         self.kinds = (Wnck.WindowType.NORMAL, Wnck.WindowType.DIALOG, Wnck.WindowType.UTILITY)
+         self.pids, self.box = set(), None
++        self.skip = {os.getpid()} | {int(p) for p in os.environ.get("MENT2K_ASK_SKIP", "").split() if p.isdigit()}   # our caller
+         self.clock = Gdk.Window.new(None, self._attr(Gdk), Gdk.WindowAttributesType.X | Gdk.WindowAttributesType.Y)
+         self.now = lambda: GdkX11.x11_get_server_time(self.clock)
+ 
+@@ -55,7 +56,7 @@
+             self.Gtk.main_iteration_do(False)
+         self.screen.force_update()
+         return [w for w in reversed(self.screen.get_windows_stacked())
+-                if w.get_window_type() in self.kinds and w.get_pid() != os.getpid()]
++                if w.get_window_type() in self.kinds and w.get_pid() not in self.skip]
+ 
+     def ask(self):
+         asked = set()
+@@ -66,9 +67,26 @@
+             asked.add(w.get_xid())
+             if w.get_pid():
+                 self.pids.add(w.get_pid())
+-            if not self.close(w):
++            # An open dialog box first (= its Cancel): a program ignores the close button of a window that is waiting for one,
++            # and was then "not responding" (Outlook Express with a wizard open). Ten at most: some come back.
++            for _ in range(10):
++                d = self.dialog(w)
++                if d is None or d.get_xid() in asked:
++                    break
++                asked.add(d.get_xid())
++                if not self.close(d):
++                    return False
++            if w.get_xid() in {x.get_xid() for x in self.windows()} and not self.close(w):
+                 return False
+ 
++    def dialog(self, w):
++        """The top dialog box that belongs to this window and has no taskbar button of its own."""
++        def mine(x):
++            t = x.get_transient()
++            return t == w or t is None and w.get_pid() and x.get_pid() == w.get_pid()
++        return next((x for x in self.windows() if x.get_xid() != w.get_xid() and x.is_skip_tasklist() and
++                     x.get_window_type() == self.Wnck.WindowType.DIALOG and mine(x)), None)
++
+     def close(self, w):
+         """True = the window is gone, False = the user wants to stay."""
+         xid, pid, name = w.get_xid(), w.get_pid(), w.get_name()
+--- a/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
++++ b/sounds/rootfs/usr/local/lib/ment2k/shutdown-dialog.py
+@@ -8,6 +8,7 @@
+ 
+ usage: shutdown-dialog.py shutdown|logoff
+        shutdown-dialog.py ask logout|halt|reboot      no dialog, only the programs; exits 10 on Cancel there
++       shutdown-dialog.py pick shutdown|logoff        only the dialog, asks no program (Windows Security)
+ """
+ import base64
+ import getpass
+@@ -291,6 +292,10 @@
+ 
+ def main():
+     mode = sys.argv[1] if len(sys.argv) > 1 else "shutdown"
++    if mode == "pick":
++        choice = logoff_dialog() if sys.argv[2:] == ["logoff"] else shutdown_dialog()
++        print(choice or "")
++        return 0 if choice else 1
+     box = []
+ 
+     def early():        # the status box gets ready behind the dialog, so that it is there at once after OK
+--- a/sounds/rootfs/usr/local/bin/ment2k-shutdown
++++ b/sounds/rootfs/usr/local/bin/ment2k-shutdown
+@@ -16,6 +16,7 @@
+ set -u
+ # shellcheck disable=SC1091
+ . /usr/local/lib/ment2k/sound-lib.sh
++LOGOUT=/usr/bin/xfce4-session-logout          # the one in /usr/local/bin comes back here
+ 
+ DIALOG=/usr/local/lib/ment2k/shutdown-dialog.py
+ 
+@@ -42,7 +43,7 @@
+     else
+       # No GTK bindings: use the stock XFCE dialog; ment2k-session-sounds plays
+       # the sound as a (best-effort) fallback when the session starts ending.
+-      exec xfce4-session-logout
++      exec "$LOGOUT"
+     fi ;;
+   -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+   *) echo "usage: ment2k-shutdown [--logoff-prompt|--logout|--halt|--reboot|--suspend|--hibernate]" >&2; exit 2 ;;
+@@ -57,8 +58,8 @@
+     [ -n "$box" ] && kill -USR1 "$box" 2>/dev/null ;;      # "Windows is shutting down..."
+ esac
+ 
+-if command -v xfce4-session-logout >/dev/null 2>&1 && [ -n "${SESSION_MANAGER:-}${XDG_CURRENT_DESKTOP:-}" ]; then
+-  xfce4-session-logout "--$choice" && exit 0
++if [ -x "$LOGOUT" ] && [ -n "${SESSION_MANAGER:-}${XDG_CURRENT_DESKTOP:-}" ]; then
++  "$LOGOUT" "--$choice" && exit 0
+ fi
+ # Fallbacks (no xfce4-session reachable)
+ rm -f "$MENT2K_LOGOFF_MARK"

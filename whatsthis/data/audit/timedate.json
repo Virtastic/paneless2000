@@ -1,0 +1,106 @@
+[
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "[ComboBoxText] ",
+  "template": "timedate:1:713",
+  "src": "whatsthis",
+  "text": "Displays your computer's current month setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "[Entry] ",
+  "template": "timedate:1:706",
+  "src": "whatsthis",
+  "text": "Displays your computer's current year setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "UpDown",
+  "template": "timedate:1:714",
+  "src": "whatsthis",
+  "text": "Displays your computer's current year setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "Calendar",
+  "template": "timedate:1:711",
+  "src": "whatsthis",
+  "text": "Displays the days that correspond to the selected month and year settings. The selected date is your computer's current setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "Clock",
+  "template": "timedate:1:712",
+  "src": "whatsthis",
+  "text": "Displays your computer's current time setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "[TimeEdit] ",
+  "template": "timedate:1:715",
+  "src": "whatsthis",
+  "text": "Displays your computer's current time setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Date & Time",
+  "control": "UpDown",
+  "template": "timedate:1:709",
+  "src": "whatsthis",
+  "text": "Displays your computer's current time setting."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Time Zone",
+  "control": "[ComboBoxText] Date & Time",
+  "template": "timedate:2:101",
+  "src": "whatsthis",
+  "text": "Lists all available time zones."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Time Zone",
+  "control": "WorldMap",
+  "template": "timedate:2:102",
+  "src": "nohelp",
+  "text": ""
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": "Time Zone",
+  "control": "Automatically adjust clock for _daylight saving changes",
+  "template": "timedate:2:100",
+  "src": "whatsthis",
+  "text": "Automatically adjusts your computer's clock when daylight saving time changes. If you use more than one operating system, make sure that only one of them automatically adjusts for daylight saving time."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Date/Time Properties",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

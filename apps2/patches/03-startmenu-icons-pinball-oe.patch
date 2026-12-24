@@ -1,0 +1,74 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -268,7 +268,7 @@
+     "search": (["org.xfce.Catfish.desktop", "catfish.desktop"], ["catfish"]),
+     "browser": (["xfce4-web-browser.desktop", "firefox_firefox.desktop", "firefox.desktop"],
+                 ["exo-open", "--launch", "WebBrowser"]),
+-    "mail": (["xfce4-mail-reader.desktop", "thunderbird.desktop"],
++    "mail": (["ment2k-outlook-express.desktop", "xfce4-mail-reader.desktop", "thunderbird.desktop"],
+              ["exo-open", "--launch", "MailReader"]),
+     "explorer": (["thunar.desktop", "xfce4-file-manager.desktop"], ["thunar"]),
+     "terminal": (["xfce4-terminal.desktop", "xfce4-terminal-emulator.desktop",
+@@ -297,7 +297,9 @@
+     # Accessories > Games
+     "freecell": (["org.gnome.Aisleriot.FreeCell.desktop"], ["sol", "--variation", "freecell"]),
+     "minesweeper": (["org.gnome.Mines.desktop", "gnome-mines.desktop"], None),
+-    "pinball": (["pinball.desktop"], None),
++    # written by `ment2k-games-install pinball` (SpaceCadetPinball built from source); absent = hidden
++    "pinball": (["ment2k-game-pinball.desktop", "com.github.k4zmu2a.spacecadetpinball.desktop",
++                 "pinball.desktop"], None),
+     "solitaire": (["sol.desktop", "org.gnome.Aisleriot.desktop"], None),
+     # Accessories > System Tools
+     "backup": (["org.gnome.DejaDup.desktop", "deja-dup.desktop"], None),
+@@ -501,8 +503,8 @@
+                              ("Accessories", "Entertainment"), ("Accessories", "Games"),
+                              ("Accessories", "System Tools"))
+     # --- Programs root: Win2K defaults ---
+-    w((), "browser", "Internet Explorer", ["internet-web-browser", "web-browser"])
+-    w((), "mail", "Outlook Express", ["internet-mail", "mail-client"])
++    w((), "browser", "Internet Explorer", ["iexplore", "internet-web-browser", "web-browser"])
++    w((), "mail", "Outlook Express", ["msimn", "internet-mail", "mail-client"])
+     # --- Accessories ---
+     ab = addressbook_target()
+     if ab:
+@@ -513,7 +515,7 @@
+       "Performs basic arithmetic tasks with an on-screen calculator.")
+     w(A, "terminal", "Command Prompt", ["utilities-terminal"],
+       "Performs text-based (command-line) functions.")
+-    w(A, "imaging", "Imaging", ["image-x-generic", "image-viewer"])
++    w(A, "imaging", "Imaging", ["kodakimg", "image-x-generic", "image-viewer"])
+     w(A, "notepad", "Notepad", ["accessories-text-editor"],
+       "Creates and edits text files using basic text formatting.")
+     w(A, "paint", "Paint", ["image-viewer", "applications-graphics"],
+@@ -521,7 +523,7 @@
+     w(A, "sync", "Synchronize", ["emblem-synchronizing", "view-refresh", "folder-remote"])
+     w(A, "explorer", "Windows Explorer", ["system-file-manager"],
+       "Displays the files and folders on your computer.")
+-    w(A, "wordpad", "WordPad", ["x-office-document"],
++    w(A, "wordpad", "WordPad", ["wordpad", "x-office-document"],
+       "Creates and edits text documents with complex formatting.")
+     # Accessibility (Win2K: Accessibility Wizard has no backend)
+     w(AX, "magnifier", "Magnifier", ["zoom-in", "accessories-magnifier"],
+@@ -538,18 +540,18 @@
+       ["preferences-system-network", "network-workgroup"])
+     # Entertainment
+     w(AE, "cdplayer", "CD Player", ["media-optical-audio", "audio-x-generic"])
+-    w(AE, "sndrec", "Sound Recorder", ["audio-input-microphone", "audio-x-generic"])
++    w(AE, "sndrec", "Sound Recorder", ["sndrec32", "audio-input-microphone", "audio-x-generic"])
+     w(AE, "volume", "Volume Control", ["audio-volume-high", "multimedia-volume-control"])
+-    w(AE, "mediaplayer", "Windows Media Player", ["applications-multimedia",
++    w(AE, "mediaplayer", "Windows Media Player", ["mplayer2", "applications-multimedia",
+                                                    "multimedia-player"])
+     # Games
+     w(AG, "freecell", "FreeCell", ["applications-games"])
+     w(AG, "minesweeper", "Minesweeper", ["applications-games"])
+-    w(AG, "pinball", "Pinball", ["applications-games"])
++    w(AG, "pinball", "Pinball", ["pinball", "applications-games"])
+     w(AG, "solitaire", "Solitaire", ["applications-games"])
+     # System Tools
+     w(AS, "backup", "Backup", ["drive-harddisk", "document-save"])
+-    w(AS, "charmap", "Character Map", ["accessories-character-map"])
++    w(AS, "charmap", "Character Map", ["charmap", "accessories-character-map"])
+     w(AS, "cleanup", "Disk Cleanup", ["user-trash-full", "drive-harddisk"])
+     w(AS, "defrag", "Disk Defragmenter", ["drive-harddisk"])
+     w(AS, "schedtasks", "Scheduled Tasks", ["x-office-calendar", "folder"])

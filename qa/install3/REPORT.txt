@@ -1,0 +1,30 @@
+QA INSTALL 3 - new final ISO (sha256 693290be...6793a6 verified), 2026-12-22 06:30-07:20
+VM: own QEMU/KVM q35 OVMF, VNC :9, /var/tmp/ment2k-qa-install2 (fresh 40G disk, deleted at end). Main VM untouched.
+Test account: same throwaway account as qa/install/REPORT.txt.
+
+PASS  installer: "Welcome to Windows 2000", "How would you like to install Windows 2000?", single app option
+      "Windows 2000 Professional", "Erase disk and Install Windows 2000", review page Win2K flag on vda2,
+      progress header "Windows 2000 Professional", done page "Windows 2000 Professional is installed..."
+      (shots 11-28). Refresh/raccoon page gone. Slides render (24/25/26). Install ~14 min incl. updates.
+      NOTE: `grep 'curtin: Installation finished'` is NOT a completion signal - curtin prints it once per
+      stage (matched 2x within 1 min). Use subiquity "state": "DONE" (reached 06:49:55).
+PASS  NTLDR menu (41, shown after recordfail; hidden by design otherwise), crisp splash (43),
+      Log On greeter (44), first login + Getting Started flag icon + 106-updates balloon (47), Start menu (51)
+PASS  Run "? X" (50), Display Properties "? X" + Alt+Space Win2K menu Move/Close Alt+F4 (52),
+      What's This text on Browse... (53), combo opens below (54), Explorer C:\ no rofs/cow (55/56),
+      cmd prompt C:\WINNT\system32> (57)
+PASS  marco/libmarco-private2/marco-common 1.26.2-4.1build1+ment2k2 on hold; systemctl --failed empty
+      (system+user, 3 boots); 0 ordering cycles; pixelbook-amp-guard/tune skipped by ConditionFirmware,
+      inactive, no errors; clean Shut Down ("Please wait..." 82, poweroff ~3 s, journal clean)
+PASS  sudo ment2k-games-install: 28/28 + pinball, EXIT 0, ~8 min (logs/games-install.log);
+      5 genre folders, ~/Games/<Genre>, import dialogs with text + C:\ paths incl. "&" genres (67/68)
+FAIL->PATCH 07  Programs > Games: no "Game Engines" folder in the session that ran the installer, engine
+      launchers loose in Games (61). ment2k-startmenu read the engine list once at start-up. Verified (62/64).
+FAIL->PATCH 08  Desktop "Games" shortcut (any desktop folder) opens Thunar with /home/test/Desktop/Games
+      (65; same in qa/install shot 65). Xubuntu Failsafe session starts "Thunar --daemon", which owns
+      org.xfce.FileManager so Explorer's D-Bus service never activates. Verified by quitting Thunar:
+      Explorer with C:\Documents and Settings\test\Desktop\Games (66). Script tested on the guest's xml.
+Notes (not patched): Esc pressed repeatedly at boot drops to the grub> shell; VCMI flatpak titles itself
+"(as superuser)" though it runs as the user; yad info dialogs show a Minimize button; Gnome Sudoku sits in
+Programs > Games; 6 games use the generic icon until import (documented).
+Patches dry-run clean individually and together vs current tree.

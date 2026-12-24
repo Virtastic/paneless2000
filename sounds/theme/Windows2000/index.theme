@@ -1,0 +1,7 @@
+[Sound Theme]
+Name=Windows 2000
+Comment=Windows 2000 Professional "Windows Default" sound scheme (C:\WINNT\Media)
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

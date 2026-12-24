@@ -1,0 +1,15 @@
+--- a/rootfs/usr/share/ment2k/oe/modules/25-message.sys.mjs
++++ b/rootfs/usr/share/ment2k/oe/modules/25-message.sys.mjs
+@@ -158,7 +158,11 @@
+         }, 0);
+         continue;
+       }
+-      const k = known[v]?.() || { text: (n.messageText?.textContent || n.getAttribute("label") || v || "").trim(), run: () => n.querySelector("button")?.click() };
++      // any other notice: its own words (they can arrive a moment after the bar), its own buttons as a menu, nothing chosen by a plain click
++      const words = (n.messageText?.textContent || n.message || n.getAttribute("label") || "").trim(), acts = [...n.querySelectorAll("button, .notification-button")].filter(b => !b.hidden && (b.label || b.textContent).trim());
++      if (!known[v] && !words && (n.oeTries = (n.oeTries || 0) + 1) < 8) { am.setTimeout(() => { if (n.isConnected) notices(am, doc); }, 120); continue; }
++      const k = known[v]?.() || { text: (words || "There is a notice about this message.") + (acts.length ? "  Click here for options." : ""), cls: /critical|warning|error/.test(n.getAttribute("type") || "") ? "warn" : "",
++        menu: acts.length ? () => acts.map(b => ({ l: (b.label || b.textContent).trim().replace(/&/g, "&&"), fn: () => b.click() })) : null };
+       const line = OE.el(doc, "div", { class: "oe-notice " + (k.cls || ""), "data-value": v }, OE.el(doc, "i", {}), OE.el(doc, "span", {}, k.text));
+       const menu = e => { e.preventDefault(); e.stopPropagation(); if (k.menu) UI.open(OE, top, k.menu(am), e); };
+       line.addEventListener("click", e => { if (e.button) return; if (k.run) k.run(am, n); else menu(e); });

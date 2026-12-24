@@ -1,0 +1,31 @@
+copy D:\docs\a.txt "%USERPROFILE%\x1.txt"
+copy D:\docs\a.txt %TEMP%\t1.txt
+dir /b %TEMP%
+del %TEMP%\t1.txt
+md sub
+cd sub
+copy ..\x1.txt
+copy ..\x*.txt b.txt
+dir /b
+type ..\x1.txt b.txt
+find "file" ..\x*.txt
+move b.txt ..\b2.txt
+dir /b ..\*.txt
+xcopy ..\b2.txt c\
+Y
+del ..\b2.txt
+dir /b ..\*.txt
+copy x1.txt+x1.txt y.txt
+move x1.txt y.txt nofolder
+del *.*
+N
+dir /b
+echo D:\$AVG
+rd /s /q ..\sub\c
+cd ..
+rd /s /q sub
+dir /b sub
+cd C:\WINNT\system32
+dir ..\Fonts\..\Media
+cd C:\Program Files
+cd ..

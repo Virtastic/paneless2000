@@ -1,0 +1,7 @@
+# MENT2K security/: light-locker hands locking to LightDM (Win2K "Computer Locked" greeter)
+# 0 = no lock 15 minutes after the last key: Windows 2000 locks on its own only with "Password protected" ticked (ment2k-screensaver-lockd). Sleep always locks.
+[apps.light-locker]
+lock-on-suspend=true
+lock-on-lid=false
+late-locking=false
+lock-after-screensaver=uint32 0

@@ -1,0 +1,8 @@
+#!/bin/sh
+# The printer icon in the notification area (/usr/lib/ment2k/cpl2/printwatch.py). If it cannot start or stops with an error,
+# system-config-printer-applet does the work, as before: new printers, errors and printer passwords are never left unreported.
+trap 'exit 0' TERM HUP INT
+if [ -e /usr/lib/ment2k/cpl2/printwatch.py ] && ment2k-cpl2 printwatch; then
+  exit 0
+fi
+exec system-config-printer-applet

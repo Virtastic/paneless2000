@@ -1,0 +1,5 @@
+DIALOG 172,85 135x80 style=80c000c0 title='Game Over' font=MS Shell Dlg 8
+  STATIC             id=65535        15,   8  105x31   style=50000001 ex=00000000 'Congratulations, you win!\n \nDo you want to play again?'
+  BUTTON             id=6            15,  58   40x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=7            80,  58   40x14   style=50010000 ex=00000000 '&No'
+  BUTTON             id=208          15,  43   63x12   style=50010003 ex=00000000 '&Select game'

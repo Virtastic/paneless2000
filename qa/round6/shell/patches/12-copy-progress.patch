@@ -1,0 +1,99 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+@@ -1,7 +1,7 @@
+ # MENT2K Explorer - file operations with the Windows 2000 dialogs:
+ # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
+ # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
+-import json, os, sys, threading, time
++import json, os, sys, threading, time, stat
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
+@@ -184,6 +184,7 @@
+         v.pack_start(self.l3, False, False, 0)
+         self.add(v)
+         self.connect('delete-event', lambda *a: (self.cancel.cancel(), True)[1])
++        self.connect('key-press-event', lambda w, ev: ev.keyval == Gdk.KEY_Escape and (self.cancel.cancel(), True)[1])
+         self.start = time.time()
+ 
+     def show_all(self):
+@@ -225,6 +226,67 @@
+ 
+ 
+ # ------------------------------------------------------------------------------------------------
++def _copy_large(s, target, existed, cancel, prog, step=8 << 20):
++    """Copy one large file on this computer piece by piece. GIO hands the whole file to the kernel in a single call: the bar
++    stays empty and Cancel waits until the last byte. False = nothing was done, let GIO copy it."""
++    src, dst = s.get_path(), target.get_path()
++    if not src or not dst or not hasattr(os, 'copy_file_range'):
++        return False
++    try:
++        st = os.lstat(src)
++        if not stat.S_ISREG(st.st_mode) or st.st_size < 4 * step:
++            return False
++        fin = os.open(src, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
++    except OSError:
++        return False
++    # as GIO does: a file that is replaced keeps its old contents until the new ones are complete
++    out = os.path.join(os.path.dirname(dst), '.copy-%s' % GLib.uuid_string_random()) if existed else dst
++    made = ok = False
++    try:
++        try:
++            fout = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)
++        except OSError:
++            return False
++        made = True
++        done = 0
++        try:
++            while True:
++                cancel.set_error_if_cancelled()
++                try:
++                    n = os.copy_file_range(fin, fout, step)
++                except OSError as e:
++                    if done == 0:                   # not possible between these two disks
++                        return False
++                    raise GLib.Error.new_literal(Gio.io_error_quark(), os.strerror(e.errno), Gio.io_error_from_errno(e.errno))
++                if n == 0:
++                    break
++                done += n
++                prog(done, st.st_size)
++        finally:
++            os.close(fout)
++        if done < st.st_size:
++            return False
++        try:
++            s.copy_attributes(Gio.File.new_for_path(out), Gio.FileCopyFlags.ALL_METADATA | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, None)
++        except GLib.Error:
++            pass
++        if existed:
++            try:
++                os.rename(out, dst)
++            except OSError as e:
++                raise GLib.Error.new_literal(Gio.io_error_quark(), os.strerror(e.errno), Gio.io_error_from_errno(e.errno))
++        ok = True
++        return True
++    finally:
++        os.close(fin)
++        if made and not ok:
++            try:
++                os.unlink(out)
++            except OSError:
++                pass
++
++
++# ------------------------------------------------------------------------------------------------
+ class Ops(GObject.Object):
+     """Runs file jobs in a worker thread (GIO sync calls + Cancellable); UI stays responsive."""
+     __gsignals__ = {
+@@ -550,8 +612,9 @@
+                 GLib.idle_add(dlg.update, s.get_basename(), ns.display_name(s.get_parent().get_uri()),
+                               dest_disp, state['done'], state['total'])
+         try:
+-            s.copy(target, Gio.FileCopyFlags.OVERWRITE | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS |
+-                   Gio.FileCopyFlags.ALL_METADATA, cancel, prog, None)
++            if not _copy_large(s, target, existed, cancel, prog):
++                s.copy(target, Gio.FileCopyFlags.OVERWRITE | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS |
++                       Gio.FileCopyFlags.ALL_METADATA, cancel, prog, None)
+         except GLib.Error as e:
+             if not existed:             # remove the partial copy, never a file that was there before
+                 try:

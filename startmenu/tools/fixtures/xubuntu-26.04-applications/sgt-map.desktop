@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Map
+Comment=Map-colouring puzzle
+Exec=sgt-map
+Icon=sgt-map
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,14 @@
+# MENT2K branding override of /var/lib/snapd/desktop/applications/firmware-updater_firmware-updater.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+X-SnapInstanceName=firmware-updater
+Type=Application
+Version=1.0
+Name=Firmware Updater
+Comment=Manage firmware on your device
+X-SnapAppName=firmware-updater
+Exec=/snap/bin/firmware-updater
+Icon=/snap/firmware-updater/current/meta/gui/icon.png
+Terminal=false
+Categories=System;
+
+NoDisplay=true

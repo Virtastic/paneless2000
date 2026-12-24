@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WordPad
+Comment=Creates and edits text documents with complex formatting.
+Exec=ment2k-wordpad %f
+TryExec=ment2k-wordpad
+Icon=wordpad
+Categories=Office;WordProcessor;
+MimeType=application/rtf;text/rtf;application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;application/x-mswrite;
+X-MENT2K-StartMenu=Programs/Accessories

@@ -1,0 +1,11 @@
+# MENT2K branding override of /usr/share/applications/info.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Name=TeXInfo
+Comment=The viewer for TexInfo documents
+Exec=info
+Icon=dialog-information
+Type=Application
+Categories=Utility;Documentation;ConsoleOnly;
+Terminal=true
+X-Desktop-File-Install-Version=0.28
+NoDisplay=true

@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!-- MENT2K: osk.exe key colours, written by popups/tools/build_osk.py -->
+<color_scheme name="Windows 2000" format="2.1">
+    <window type="key-popup"><color element="border" rgb="#000000" opacity="1.0"/></window>
+    <layer><color element="background" rgb="#0a246a" opacity="1.0"/></layer>
+    <layer><color element="background" rgb="#0a246a" opacity="1.0"/></layer>
+    <layer><color element="background" rgb="#0a246a" opacity="1.0"/></layer>
+    <key_group>
+        <color element="fill" rgb="#000000" opacity="1.0" pressed="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" pressed="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" active="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" active="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" locked="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" locked="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" scanned="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" scanned="true"/>
+        <color element="fill" rgb="#d4d0c8" opacity="1.0"/>
+        <color element="fill" rgb="#d4d0c8" opacity="1.0" prelight="true"/>
+        <color element="label" rgb="#000000" opacity="1.0"/>
+        <color element="label" rgb="#000000" opacity="1.0" prelight="true"/>
+        
+        <color element="stroke" rgb="#0a246a" opacity="1.0"/>
+        <key_group>
+        <color element="fill" rgb="#000000" opacity="1.0" pressed="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" pressed="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" active="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" active="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" locked="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" locked="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" scanned="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" scanned="true"/>
+        <color element="fill" rgb="#808080" opacity="1.0"/>
+        <color element="fill" rgb="#808080" opacity="1.0" prelight="true"/>
+        <color element="label" rgb="#d4d0c8" opacity="1.0"/>
+        <color element="label" rgb="#d4d0c8" opacity="1.0" prelight="true"/>
+        CAPS, LFSH, RTSH, LCTL, LALT, RALT, RCTL, hide, UP, LEFT, DOWN, RGHT
+        </key_group>
+        <key_group>
+        <color element="fill" rgb="#000000" opacity="1.0" pressed="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" pressed="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" active="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" active="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" locked="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" locked="true"/>
+        <color element="fill" rgb="#000000" opacity="1.0" scanned="true"/>
+        <color element="label" rgb="#ffffff" opacity="1.0" scanned="true"/>
+        <color element="fill" rgb="#808080" opacity="1.0"/>
+        <color element="fill" rgb="#808080" opacity="1.0" prelight="true"/>
+        <color element="label" rgb="#000000" opacity="1.0"/>
+        <color element="label" rgb="#000000" opacity="1.0" prelight="true"/>
+        LWIN, RWIN, MENU
+        </key_group>
+    </key_group>
+</color_scheme>

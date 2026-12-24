@@ -1,0 +1,8 @@
+DIALOG 0,10 197x90 style=90c82040 title='Receive Filename' font=MS Shell Dlg 8
+  STATIC             id=100           7,   7  174x18   style=50000000 ex=00000000 'Xmodem never sends a filename, so you must specify a filename for storing the received file.'
+  STATIC             id=101           7,  32   32x10   style=50000000 ex=00000000 'Folder:'
+  STATIC             id=103           7,  47   32x10   style=50000000 ex=00000000 '&Filename:'
+  EDIT               id=104          40,  46  150x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1            86,  68   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           140,  68   50x14   style=50010000 ex=00000000 'Cancel'
+  EDIT               id=102          40,  32  150x12   style=50010880 ex=00000000 ''

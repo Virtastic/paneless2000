@@ -1,0 +1,331 @@
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py
+@@ -1,13 +1,16 @@
+ """ment2k-nettray: Win2K network connection icons + Bluetooth icon in the notification area.
+ 
+ XEmbed tray icons (Gtk.StatusIcon), which the xfce4-panel systray plugin hosts.
+-One icon per network adapter like Win2K ("Show icon in taskbar when connected"):
++One icon per network adapter like Win2K, unless "Show icon in taskbar when connected" is switched
++off in its Properties (trayconf.py). A disabled connection has no icon (KB 240395). Bluetooth, which
++Windows 2000 did not have, shows an icon only once a device is paired.
+ two monitors whose screens light up on send/receive (netshell 190-193, polled every
+ 500 ms like Win2K while there is traffic), the red-X icon (netshell 195) when the cable is
+-unplugged / not connected, no balloons, plain tooltips.  Double-click = Status, right-click
++unplugged / not connected, no balloons, netshell.dll's tooltips (speed, packets).  Double-click = Status, right-click
+ = menu.  Battery: after 3 s without a packet the counters are read once a second, and not
+ at all while nothing is connected; connection changes arrive as NetworkManager signals.
+ """
++import sys
+ import time
+ 
+ import gi
+@@ -17,6 +20,9 @@
+ from . import common  # noqa: E402
+ from .common import popup_menu  # noqa: E402
+ 
++sys.path.append('/usr/local/lib/ment2k/tray')
++import trayconf  # noqa: E402
++
+ import warnings  # noqa: E402
+ warnings.filterwarnings('ignore', category=DeprecationWarning)   # Gtk.StatusIcon is deprecated
+ 
+@@ -31,26 +37,27 @@
+ class TrayItem:
+     """Either a real Gtk.StatusIcon or (demo) an image inside a fake taskbar."""
+ 
+-    def __init__(self, host, on_double, on_menu):
++    def __init__(self, host, title, tip, on_double, on_menu):
+         self.on_double, self.on_menu = on_double, on_menu
+         self.icon_name = None
+-        self.tip = None
+         if host is None:
+-            self.si = Gtk.StatusIcon()
+-            self.si.set_title('ment2k-nettray')
+-            self.si.connect('button-press-event', self._si_press)
+-            self.si.connect('popup-menu', self._si_menu)
++            self.si = trayconf.status_icon(title)
++            self.si.connect('button-press-event', self._press)
+             self.widget = None
+         else:
+             self.si = None
+             self.img = Gtk.Image()
+             self.widget = Gtk.EventBox()
+             self.widget.add(self.img)
+-            self.widget.connect('button-press-event', self._w_press)
++            self.widget.connect('button-press-event', self._press)
+             host.pack_start(self.widget, False, False, 1)
+             self.widget.show_all()
++        # the text is made when the pointer rests on the icon: the packet counts are those of now
++        w = self.si or self.widget
++        w.set_has_tooltip(True)
++        w.connect('query-tooltip', lambda _w, _x, _y, _k, tt: tt.set_text(tip()) or True)
+ 
+-    def set(self, icon_name, tip):
++    def set(self, icon_name):
+         if icon_name != self.icon_name:
+             self.icon_name = icon_name
+             if self.si:
+@@ -58,15 +65,6 @@
+             else:
+                 self.img.set_from_icon_name(icon_name, Gtk.IconSize.MENU)
+                 self.img.set_pixel_size(16)
+-        if tip != self.tip:
+-            self.tip = tip
+-            (self.si or self.widget).set_tooltip_text(tip)
+-
+-    def set_visible(self, v):
+-        if self.si:
+-            self.si.set_visible(v)
+-        else:
+-            self.widget.set_visible(v)
+ 
+     def destroy(self):
+         if self.si:
+@@ -75,23 +73,13 @@
+         elif self.widget:
+             self.widget.destroy()
+ 
+-    def _si_press(self, si, ev):
+-        if ev.button == 1 and ev.type == Gdk.EventType._2BUTTON_PRESS:
+-            self.on_double()
+-            return True
+-        return False
+-
+-    def _si_menu(self, si, button, t):
+-        m = self.on_menu()
+-        m.popup(None, None, Gtk.StatusIcon.position_menu, si, button, t)
+-
+-    def _w_press(self, w, ev):
++    def _press(self, w, ev):
+         if ev.button == 1 and ev.type == Gdk.EventType._2BUTTON_PRESS:
+             self.on_double()
+         elif ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
+             m = self.on_menu()
+-            m.attach_to_widget(w)
+-            m.popup_at_widget(w, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.SOUTH_WEST, ev)
++            m.connect('selection-done', lambda *_: GLib.timeout_add(500, m.destroy))
++            m.popup_at_pointer(ev)
+         return True
+ 
+ 
+@@ -108,14 +96,20 @@
+         self.calm = 0
+         self.pending = {}
+         # a Wi-Fi scan reports every access point on its own: one refresh per burst
+-        net.subscribe(lambda: self.soon(self.rebuild))
+-        self.rebuild()
++        self.conf = trayconf.watch(lambda: self.soon(self.rebuild))
++        if net is not None:
++            self.set_net(net)
+         if bt is not None:
+             from .bluetooth import AgentUI
+             bt.subscribe(lambda: self.soon(self.update_bt))
+             bt.register_agent(AgentUI(), default=True)
+             self.update_bt()
+ 
++    def set_net(self, net):
++        self.net = net
++        net.subscribe(lambda: self.soon(self.rebuild))
++        self.rebuild()
++
+     def soon(self, fn):
+         def run():
+             self.pending.pop(fn, None)
+@@ -136,44 +130,48 @@
+ 
+     # ---------------------------------------------------------------- network
+     def visible_adapters(self):
+-        vis = [a for a in self.adapters if a.state != 'disabled']
+-        if not vis and self.adapters:
+-            vis = [next((a for a in self.adapters if a.kind == 'wifi'), self.adapters[0])]
+-        return vis
++        return [a for a in self.adapters if a.state != 'disabled' and trayconf.get('net.' + a.key)]
++
++    @staticmethod
++    def title(a, adapters):
++        """The Windows name before any renaming: the panel keeps the icon's place under it."""
++        same = [x.key for x in adapters if x.kind == a.kind]
++        n = same.index(a.key) + 1
++        return (('Wireless Network Connection' if a.kind == 'wifi' else 'Local Area Connection') +
++                (' %d' % n if n > 1 else ''))
+ 
+     def rebuild(self):
++        if self.net is None:
++            return False
+         self.adapters = self.net.adapters()
+-        want = {a.key for a in self.visible_adapters()}
++        shown = self.visible_adapters()
++        want = {a.key for a in shown}
+         for k in list(self.items):
+             if k not in want:
+                 self.items.pop(k).destroy()
+-        for a in self.visible_adapters():
++        for a in shown:
+             if a.key not in self.items:
+-                key = a.key
+-                self.items[key] = TrayItem(self.host, lambda k=key: self.double(k),
+-                                           lambda k=key: self.menu(k))
++                self.items[a.key] = TrayItem(
++                    self.host, self.title(a, self.adapters), lambda k=a.key: self.tooltip(self.find(k)),
++                    lambda k=a.key: self.double(k), lambda k=a.key: self.menu(k))
+         self.tick(force=True)
+         return False
+ 
+     def tooltip(self, a):
+-        lines = [a.name]
+-        if a.state == 'connected':
+-            if a.kind == 'wifi' and a.ssid:
+-                lines.append('Network: %s' % a.ssid)
+-            if a.speed_kbit:
+-                lines.append('Speed: %s' % common.fmt_speed_kbit(a.speed_kbit))
+-            if a.kind == 'wifi' and a.strength is not None:
+-                lines.append('Signal Strength: %s' % signal_words(a.strength))
+-            lines.append('Status: Connected')
+-        elif a.state == 'connecting':
+-            lines.append('Status: Connecting...')
+-        elif a.state == 'disabled':
+-            lines.append('Status: Disabled')
+-        elif a.kind == 'wifi':
+-            lines.append('Status: Not connected')
+-        else:
+-            lines.append('Status: A network cable is unplugged')
+-        return '\n'.join(lines)
++        """netshell.dll strings 2201-2206; the network's name and signal are what later Windows added for Wi-Fi"""
++        if a is None:
++            return ''
++        if a.state == 'connecting':
++            return '%s\nConnecting...' % a.name
++        if a.state != 'connected':
++            return '%s\n%s' % (a.name, 'Not connected' if a.kind == 'wifi' else 'Network cable unplugged')
++        lines = [a.name + (' (%s)' % a.ssid if a.kind == 'wifi' and a.ssid else '')]
++        if a.speed_kbit:
++            lines.append('Speed: %s' % common.fmt_speed_kbit(a.speed_kbit))
++        if a.kind == 'wifi' and a.strength is not None:
++            lines.append('Signal Strength: %s' % signal_words(a.strength))
++        tx, rx = self.net.packets(a)
++        return '\n'.join(lines + ['Sent: %s packets' % common.fmt_int(tx), 'Received: %s packets' % common.fmt_int(rx)])
+ 
+     def tick(self, force=False):
+         connected = traffic = False
+@@ -192,11 +190,9 @@
+                         'ment2k-net-rx' if sr else 'ment2k-net-idle')
+             elif a.state == 'connecting':
+                 name = 'ment2k-net-idle'
+-            elif a.state == 'disabled':
+-                name = 'ment2k-net-disabled'
+             else:
+                 name = 'ment2k-net-offline'
+-            it.set(name, self.tooltip(a) if force else it.tip)
++            it.set(name)
+         self.calm = 0 if traffic or force else self.calm + 1
+         self.pace(None if not connected else 'busy' if self.calm < self.CALM_TICKS else 'calm')
+         return True
+@@ -210,39 +206,42 @@
+             return
+         if a.kind == 'wifi' and a.state in ('disconnected',):
+             return self.launch('wireless', key)
+-        if a.state == 'disabled':
+-            return self.launch('ncpa')
+         self.launch('status', key)
+ 
+     def menu(self, key):
+         from .status import toggle_enabled
+         a = self.find(key)
+-        items = [('_Status', lambda: self.launch('status', key), a.state != 'disabled', True),
+-                 ('_Enable' if a.state == 'disabled' else '_Disable',
+-                  lambda: toggle_enabled(self.net, a))]
++        if a is None:
++            return popup_menu([('_Open Network and Dial-up Connections', lambda: self.launch('ncpa'), True, False)])
++        # netshell.dll menu 15101; the wireless line is what Windows gained with Wi-Fi
++        items = [('_Disable', lambda: toggle_enabled(self.net, a), True, False),
++                 ('_Status', lambda: self.launch('status', key), True, True)]
+         if a.kind == 'wifi':
+-            items.append(('View Available _Wireless Networks', lambda: self.launch('wireless', key),
+-                          a.state != 'disabled'))
+-        items += [None, ('_Open Network Connections', lambda: self.launch('ncpa'))]
++            items.append(('View Available _Wireless Networks', lambda: self.launch('wireless', key), True, False))
++        items += [None, ('_Open Network and Dial-up Connections', lambda: self.launch('ncpa'), True, False)]
+         return popup_menu(items)
+ 
+     # ---------------------------------------------------------------- bluetooth
+     def update_bt(self):
+         ad = self.bt.adapter()
+-        if not ad:
++        if not ad or not any(d.paired or d.connected for d in self.bt.devices(ad['path'])):
+             if self.bt_item:
+                 self.bt_item.destroy()
+                 self.bt_item = None
+             return False
+         if not self.bt_item:
+-            self.bt_item = TrayItem(self.host, lambda: self.launch('bluetooth'), self.bt_menu)
+-        n = sum(1 for d in self.bt.devices(ad['path']) if d.connected)
+-        tip = 'Bluetooth Devices\nRadio: %s' % ('On' if ad['powered'] else 'Off')
+-        if ad['powered']:
+-            tip += '\nConnected devices: %d' % n
+-        self.bt_item.set('ment2k-bluetooth-tray' if ad['powered'] else 'ment2k-bluetooth-tray-off', tip)
++            self.bt_item = TrayItem(self.host, 'Bluetooth Devices', self.bt_tip,
++                                    lambda: self.launch('bluetooth'), self.bt_menu)
++        self.bt_item.set('ment2k-bluetooth-tray' if ad['powered'] else 'ment2k-bluetooth-tray-off')
+         return False
+ 
++    def bt_tip(self):
++        ad = self.bt.adapter()
++        if not ad or not ad['powered']:
++            return 'Bluetooth Devices\nThe radio is off'
++        on = [d.name for d in self.bt.devices(ad['path']) if d.connected]
++        return '\n'.join(['Bluetooth Devices'] + ['Connected: %s' % n for n in on])
++
+     def bt_menu(self):
+         ad = self.bt.adapter() or {'powered': False}
+ 
+@@ -253,9 +252,9 @@
+                 None, 'The Bluetooth radio could not be turned %s.\n\n%s' %
+                 ('on' if not ad['powered'] else 'off', msg), Gtk.MessageType.ERROR, 'Bluetooth'))
+         return popup_menu([('_Show Bluetooth Devices', lambda: self.launch('bluetooth'), True, True),
+-                           ('_Add a Device...', lambda: self.launch('bluetooth-add'), ad['powered']),
++                           ('_Add a Device...', lambda: self.launch('bluetooth-add'), ad['powered'], False),
+                            None,
+-                           ('Turn Adapter O_ff' if ad['powered'] else 'Turn Adapter O_n', toggle)])
++                           ('Turn Adapter O_ff' if ad['powered'] else 'Turn Adapter O_n', toggle, True, False)])
+ 
+ 
+ def demo_host():
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/app.py
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/app.py
+@@ -152,15 +152,27 @@
+         from . import nm_backend, bt_backend
+         from .tray import NetTray, demo_host
+         common.setup_css()
+-        try:
+-            net = nm_backend.backend()
+-        except Exception as e:      # NetworkManager not running: nothing to show
+-            print('ment2k-nettray: NetworkManager unavailable:', e, file=sys.stderr)
+-            net = None
+-        bt = None if '--no-bluetooth' in sys.argv else bt_backend.backend()
+-        host = demo_host() if demo else None
+-        if net is not None:
+-            state['tray'] = NetTray(net, bt, launch, host)
++        bt = None
++        if '--no-bluetooth' not in sys.argv:
++            try:
++                bt = bt_backend.backend()
++            except Exception as e:      # no system bus
++                print('ment2k-nettray: Bluetooth unavailable:', e, file=sys.stderr)
++        # the icons do not wait for each other: without NetworkManager there is still Bluetooth, and
++        # NetworkManager is tried again until it is there (a slow first start, or one that failed)
++        tray = state['tray'] = NetTray(None, bt, launch, demo_host() if demo else None)
++
++        def connect():
++            try:
++                tray.set_net(nm_backend.backend())
++            except Exception as e:
++                if not state.get('told'):
++                    state['told'] = print('ment2k-nettray: NetworkManager unavailable, trying again:', e,
++                                          file=sys.stderr) or True
++                return True
++            return False
++        if connect():
++            GLib.timeout_add_seconds(5, connect)
+         a.hold()
+     app.connect('activate', activate)
+     return app.run([sys.argv[0]])

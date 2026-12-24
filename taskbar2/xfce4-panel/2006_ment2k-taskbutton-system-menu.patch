@@ -1,0 +1,92 @@
+Description: Windows 2000: a right click on a taskbar button opens the window's system menu
+Author: Paneless 2000
+Forwarded: not-needed
+
+diff --git a/plugins/tasklist/tasklist-widget.c b/plugins/tasklist/tasklist-widget.c
+index 11d290e..c19ce14 100644
+--- a/plugins/tasklist/tasklist-widget.c
++++ b/plugins/tasklist/tasklist-widget.c
+@@ -3344,6 +3344,58 @@ xfce_tasklist_menu_deactivate (GtkWidget *attach_widget,
+ 
+ 
+ 
++/* Windows 2000: a right click on a taskbar button opens the system menu of its window (Restore, Move, Size, Minimize,
++ * Maximize, Close).  The window manager has that menu; it is asked for with the _GTK_SHOW_WINDOW_MENU message. */
++static gboolean
++xfce_tasklist_button_has_system_menu (XfceTasklistChild *child)
++{
++#ifdef ENABLE_X11
++  static gint supported = -1;
++
++  if (child->type != CHILD_TYPE_WINDOW || !WINDOWING_IS_X11 ())
++    return FALSE;
++  if (supported != 1)
++    supported = gdk_x11_screen_supports_net_wm_hint (gdk_screen_get_default (),
++                                                     gdk_atom_intern_static_string ("_GTK_SHOW_WINDOW_MENU"));
++  return supported == 1;
++#else
++  return FALSE;
++#endif
++}
++
++
++
++static void
++xfce_tasklist_button_system_menu (GtkWidget *button,
++                                  XfceTasklistChild *child,
++                                  GdkEventButton *event)
++{
++#ifdef ENABLE_X11
++  GdkDisplay *display = gtk_widget_get_display (button);
++  Display *xdisplay = GDK_DISPLAY_XDISPLAY (display);
++  gint scale = gtk_widget_get_scale_factor (button);
++  XEvent xev = { 0 };
++
++  /* the menu needs the pointer */
++  gdk_seat_ungrab (gdk_display_get_default_seat (display));
++
++  xev.xclient.type = ClientMessage;
++  xev.xclient.window = xfw_window_x11_get_xid (child->window);
++  xev.xclient.message_type = gdk_x11_get_xatom_by_name_for_display (display, "_GTK_SHOW_WINDOW_MENU");
++  xev.xclient.format = 32;
++  xev.xclient.data.l[1] = (glong) (event->x_root * scale);
++  xev.xclient.data.l[2] = (glong) (event->y_root * scale);
++
++  gdk_x11_display_error_trap_push (display);
++  XSendEvent (xdisplay, GDK_WINDOW_XID (gdk_screen_get_root_window (gtk_widget_get_screen (button))), False,
++              SubstructureRedirectMask | SubstructureNotifyMask, &xev);
++  XFlush (xdisplay);
++  gdk_x11_display_error_trap_pop_ignored (display);
++#endif
++}
++
++
++
+ static gboolean
+ xfce_tasklist_button_button_press_event (GtkWidget *button,
+                                          GdkEventButton *event,
+@@ -3372,6 +3424,10 @@ xfce_tasklist_button_button_press_event (GtkWidget *button,
+ 
+   if (event->button == 3)
+     {
++      /* Windows 2000: the window's system menu, on the release of the button */
++      if (xfce_tasklist_button_has_system_menu (child))
++        return TRUE;
++
+       menu = xfw_window_action_menu_new (child->window);
+       xfce_tasklist_button_add_launch_new_instance_item (child, menu, FALSE);
+       g_signal_connect (G_OBJECT (menu), "deactivate",
+@@ -3413,6 +3469,13 @@ xfce_tasklist_button_button_release_event (GtkWidget *button,
+           /* press the button */
+           return !xfce_tasklist_button_activate (child, event->time);
+         }
++      else if (event->button == 3
++               && !PANEL_HAS_FLAG (event->state, GDK_CONTROL_MASK)
++               && xfce_tasklist_button_has_system_menu (child))
++        {
++          xfce_tasklist_button_system_menu (button, child, event);
++          return TRUE;
++        }
+       else if (event->button == 2)
+         {
+           switch (child->tasklist->middle_click)

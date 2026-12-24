@@ -1,0 +1,25 @@
+# popups/: On-Screen Keyboard like osk.exe. Started from the Start menu it is a window with a title bar that can be moved;
+# folded into a tablet, pixelbook-tablet docks it to the bottom edge. (Replaces 20_xubuntu-default-settings' values.)
+[org.onboard]
+theme='/usr/share/onboard/themes/Windows 2000.theme'
+layout='/usr/share/onboard/layouts/Windows 2000.onboard'
+key-label-font='Tahoma bold'
+key-label-overrides=[]
+system-theme-tracking-enabled=false
+show-status-icon=false
+show-tooltips=false
+
+[org.onboard.window]
+docking-enabled=false
+force-to-top=false
+window-decoration=true
+
+[org.onboard.window.landscape]
+width=606
+height=152
+dock-height=260
+
+[org.onboard.window.portrait]
+width=606
+height=152
+dock-height=240

@@ -1,0 +1,28 @@
+# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Wi-Fi Network Authentication Required"
+msgstr "Wireless Network Connection"
+
+msgid "Authentication required by Wi-Fi network"
+msgstr "Wireless Network Connection"
+
+#, c-format
+msgid "Passwords or encryption keys are required to access the Wi-Fi network “%s”."
+msgstr "The network \"%s\" requires a network key. Type the key, and then click Connect."
+
+msgid "_Password"
+msgstr "Network _key:"
+
+msgid "Sho_w password"
+msgstr "_Show network key"
+
+msgid "Sho_w passwords"
+msgstr "_Show password"
+
+msgid "C_onnect"
+msgstr "_Connect"
+
+msgid "_Cancel"
+msgstr "Cancel"

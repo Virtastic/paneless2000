@@ -1,0 +1,5 @@
+DIALOG 0,0 234x71 style=90c800c0 title='Message' font=MS Shell Dlg 8
+  BUTTON             id=1            51,  52   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           117,  52   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535         9,   5  215x23   style=50020000 ex=00000000 'Previously selected characters may not be displayed correctly when font is changed. Do you want to change font?'
+  BUTTON             id=1001          9,  32  150x10   style=50010003 ex=00000000 'Do not display this message any more.'

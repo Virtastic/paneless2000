@@ -1,0 +1,44 @@
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+@@ -6,7 +6,7 @@
+ # Advanced: Customize Start menu (Add... Remove... Advanced... Re-sort, Clear) +
+ #           Start Menu Settings check list.
+ #
+-# Backends: xfce4-panel xfconf (panel-1 autohide-behavior / disable-struts, clock plugin in
++# Backends: xfce4-panel xfconf (panel-1 autohide-behavior / enable-struts, clock plugin in
+ # plugin-ids) and the Start menu config: /etc/ment2k/startmenu.conf overridden per user by
+ # ~/.config/ment2k/startmenu.conf ([menu] section), then the resident ment2k-startmenu is asked
+ # to rebuild over D-Bus.
+@@ -131,11 +131,11 @@
+ 
+ def read_panel():
+     ah = xfq('xfce4-panel', PANEL + '/autohide-behavior', '0').strip()
+-    ds = xfq('xfce4-panel', PANEL + '/disable-struts', 'false').strip()
++    ds = xfq('xfce4-panel', PANEL + '/enable-struts', 'true').strip()
+     cid, shown = clock_id()
+     return {
+         'auto_hide': ah not in ('0', ''),
+-        'always_on_top': ds != 'true',
++        'always_on_top': ds != 'false',
+         'show_clock': shown if cid else True,
+     }
+ 
+@@ -145,7 +145,7 @@
+         return
+     xfq_set('xfce4-panel', PANEL + '/autohide-behavior', 'uint', 2 if auto_hide else 0)
+     # Win2K "Always on top" off: maximized windows may cover the taskbar = no work-area strut
+-    xfq_set('xfce4-panel', PANEL + '/disable-struts', 'bool', 'false' if always_on_top else 'true')
++    xfq_set('xfce4-panel', PANEL + '/enable-struts', 'bool', 'true' if always_on_top else 'false')
+     cid, shown = clock_id()
+     if not cid or show_clock == shown:
+         return
+@@ -415,8 +415,7 @@
+                 return
+ 
+     def resort(self):
+-        # the classic Start menu is always kept in Win2K order (folders first, then A-Z)
+-        startmenu_action('rebuild')
++        startmenu_action('resort')              # folders first, then A-Z: forgets the order made by dragging
+ 
+     def clear(self):
+         try:

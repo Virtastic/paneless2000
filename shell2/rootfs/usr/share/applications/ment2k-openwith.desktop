@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Open With
+Comment=Choose the program you want to use to open a file
+Exec=ment2k-openwith %f
+Icon=document-open
+Terminal=false
+NoDisplay=true

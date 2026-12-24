@@ -1,0 +1,78 @@
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\User>cd %USERPROFILE%
+
+C:\Documents and Settings\User>echo one > C:\WINNT\Temp\r1.txt
+
+C:\Documents and Settings\User>echo two > %TEMP%\r2.txt
+
+C:\Documents and Settings\User>echo 2b>>%temp%\r2.txt
+
+C:\Documents and Settings\User>echo three > "%USERPROFILE%\My Documents\r3.txt"
+
+C:\Documents and Settings\User>echo four > sub4.txt
+
+C:\Documents and Settings\User>echo five >nul
+
+C:\Documents and Settings\User>dir foo_missing >nul 2>nul
+
+C:\Documents and Settings\User>dir foo_missing > NUL 2>&1
+
+C:\Documents and Settings\User>type C:\WINNT\Temp\r1.txt
+one 
+
+C:\Documents and Settings\User>type %TEMP%\r2.txt
+two 
+2b
+
+C:\Documents and Settings\User>find "three" < "%USERPROFILE%\My Documents\r3.txt"
+three 
+
+C:\Documents and Settings\User>echo x > C:\nowhere\x.txt
+The system cannot find the path specified.
+
+C:\Documents and Settings\User>echo x > C:\WINNT\system32\x.txt
+
+C:\Documents and Settings\User>sort < missing.txt
+The system cannot find the file specified.
+
+C:\Documents and Settings\User>type nul > empty.txt
+
+C:\Documents and Settings\User>copy sub4.txt nul
+        1 file(s) copied.
+
+C:\Documents and Settings\User>md sd & echo six > sd\six.txt
+
+C:\Documents and Settings\User>type sd\six.txt
+six 
+
+C:\Documents and Settings\User>echo a > b.txt & type b.txt
+a 
+
+C:\Documents and Settings\User>echo D > D:\d1.txt
+
+C:\Documents and Settings\User>type D:\d1.txt
+D 
+
+C:\Documents and Settings\User>ver > "a b.txt"
+
+C:\Documents and Settings\User>dir /b
+a b.txt
+b.txt
+Desktop
+Documents
+empty.txt
+My Documents
+sd
+sub4.txt
+
+C:\Documents and Settings\User>del /q sub4.txt b.txt empty.txt "a b.txt" sd\six.txt %TEMP%\r2.txt C:\WINNT\Temp\r1.txt
+
+C:\Documents and Settings\User>del /q "%USERPROFILE%\My Documents\r3.txt" d.txt nosuch 2>nul
+
+C:\Documents and Settings\User>rd sd
+
+C:\Documents and Settings\User>exit
+
+== done

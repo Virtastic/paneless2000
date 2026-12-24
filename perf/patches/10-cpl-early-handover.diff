@@ -1,0 +1,14 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 09:09:46.719155901 -0500
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-22 09:59:47.752885727 -0500
+@@ -21,6 +21,11 @@
+ """
+ import sys as _sys
+ ARGV = list(_sys.argv)   # before GTK's option parser strips '--' at import time
++if __name__ == '__main__' and ARGV[1:2] in (['mouse'], ['display']):
++    import os as _os
++    import shutil as _shutil
++    if _shutil.which('ment2k-cpl2'):      # these two live in cpl2/: hand over before GTK is loaded for nothing
++        _os.execvp('ment2k-cpl2', ['ment2k-cpl2'] + ARGV[1:])
+ import gi
+ gi.require_version('Gtk', '3.0')
+ gi.require_version('Gdk', '3.0')

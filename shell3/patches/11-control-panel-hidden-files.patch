@@ -1,0 +1,11 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
+@@ -298,6 +298,8 @@
+                 if keep and info.get_name() in twins:   # the desktop's own launchers for My Computer, Recycle Bin ...
+                     continue
+                 it = item_from_info(gf, info, self.uri)
++                if it.hidden and self.uri == ns.CONTROLPANEL:
++                    continue                 # no folder in Win2K: its helper files never show
+                 if it.hidden and not self.show_hidden:
+                     self.hidden_count += 1
+                     continue

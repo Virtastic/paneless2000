@@ -1,0 +1,82 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
+@@ -5,6 +5,7 @@
+ import math
+ import os
+ import time
++import zoneinfo
+ 
+ from cplbase import (Gtk, Gdk, GLib, Pango, Sheet, SHARE, act, run, read, message, paint, logical_size,
+                      edge, fill, rgb, no_aa, pick_tab, FACE, SELBG, log)
+@@ -27,6 +28,20 @@
+     except OSError:
+         pass
+     return rows
++
++
++def hours(iana):
++    """The zone's difference from UTC in each month of this year."""
++    try:
++        z = zoneinfo.ZoneInfo(iana)
++    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
++        return ()
++    y = datetime.date.today().year
++    return tuple(datetime.datetime(y, m, 1, tzinfo=z).utcoffset() for m in range(1, 13))
++
++
++def has_dst(iana):
++    return len(set(hours(iana))) > 1
+ 
+ 
+ def current_tz():
+@@ -298,13 +313,16 @@
+                 cur = z
+         if cur is None:                          # a zone Win2K didn't list: show it by offset
+             off = int(round(-time.altzone / 60.0 if time.daylight and time.localtime().tm_isdst else -time.timezone / 60.0))
+-            cands = [z for z in self.zones if z['off'] == off] or self.zones[:1]
++            mine = hours(self.tz0)
++            cands = [z for z in self.zones if mine and hours(z['iana']) == mine] or \
++                [z for z in self.zones if z['off'] == off] or self.zones[:1]
+             cur = cands[0] if cands else None
+         q.combo(101, [(z['key'], z['disp']) for z in self.zones], cur['key'] if cur else None)
+         self.dst0 = not self.tz0.startswith('Etc/')
+         q.check(100, self.dst0)
+         q.w[101].connect('changed', lambda *_: self.on_zone())
+-        q.w[100].connect('toggled', lambda *_: self.changed())
++        q.w[100].connect('toggled', lambda *_: (setattr(self, 'zone_changed', True), self.changed()))
++        self.zone_changed = False
+ 
+         self.load_date()
+         self.on_zone(initial=True)
+@@ -390,22 +408,29 @@
+         if z:
+             self.p2.w[102].center_on(z['mapx'])
+             self.p1.text(716, 'Current time zone:  %s' % z['std'])
++            dst = has_dst(z['iana'])
++            self.p2.sensitive(100, dst)
++            if not initial:                         # as in Windows: on for a zone with summer time, off and grey without
++                self.p2.check(100, dst)
+         if not initial:
++            self.zone_changed = True
+             self.changed()
+ 
+     def save(self):
+         z = self.zone()
+-        tz = z['iana'] if z else self.tz0
+-        if z and not self.p2.check(100):
++        tz = z['iana'] if z and self.zone_changed else self.tz0     # a zone of the same hours stays (Amsterdam, Berlin)
++        if z and self.zone_changed and has_dst(tz) and not self.p2.check(100):
+             off = z['off']
+             if off % 60 == 0:                    # no DST adjustment: the fixed-offset zone
+                 tz = 'Etc/GMT%+d' % (-off // 60) if off else 'Etc/GMT'
++        self.zone_changed = False
+         if tz != self.tz0:
+             rc, out = act(['timedatectl', 'set-timezone', tz])
+             if rc:
+                 message(self, 'Windows was unable to change the time zone.\n\n%s' % out.strip(), Gtk.MessageType.ERROR)
+             else:
+                 self.tz0 = tz
++                time.tzset()                        # this window's clock too
+         if self.date_changed or self.time_changed:
+             t = self.now()
+             act(['timedatectl', 'set-ntp', 'false'])

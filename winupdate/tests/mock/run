@@ -1,0 +1,6 @@
+#!/bin/bash
+# run SCENARIO [app arguments]: Windows Update against the mocked services on its own private bus (inside tools/run.sh cmd)
+H=$(cd "$(dirname "$0")" && pwd); export MOCK=$1; shift
+export MOCK_FIXTURE=${MOCK_FIXTURE:-$H/../fixtures/aptinfo-434.json} MOCK_STATE=/tmp/wu-mock-state MENT2K_WU_BUS=session MENT2K_WU_APTINFO=$H/aptinfo MENT2K_WU_SOURCES=$H/sources MENT2K_WU_HELPER=$H/helper MENT2K_WU_APTLOG=$H/../fixtures/history.log XDG_DATA_HOME=/tmp/wu-mock-data
+rm -rf $MOCK_STATE $XDG_DATA_HOME; L=$H/../../rootfs/usr/lib/ment2k/winupdate
+exec dbus-run-session --config-file="$H/bus.conf" -- bash -c 'python3 "$0/packagekitd" & sleep 1; exec python3 "$1/app.py" "${@:2}"' "$H" "$L" "$@"

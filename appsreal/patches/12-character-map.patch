@@ -1,0 +1,10 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py
+@@ -515,6 +515,7 @@
+     def copy(self, *_):
+         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+         cb.set_text(self.entry.get_text(), -1)
++        cb.set_can_store(None)                   # else store() does nothing and the text is gone with this window
+         cb.store()
+ 
+     # ------------------------------------------------------------ status line

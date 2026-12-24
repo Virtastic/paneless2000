@@ -1,0 +1,19 @@
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 05:42:28.203582097 -0500
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 09:59:47.750693077 -0500
+@@ -16,7 +16,6 @@
+ With a stock marco nothing is drawn and nothing else changes.
+ """
+ import ctypes
+-import ctypes.util
+ import os
+ import sys
+ 
+@@ -44,7 +43,7 @@
+ def _xlib():
+     global _x11
+     if _x11 is None:
+-        lib = ctypes.CDLL(ctypes.util.find_library("X11") or "libX11.so.6")
++        lib = ctypes.CDLL("libX11.so.6")        # not find_library(): it runs ldconfig in every program
+         lib.XOpenDisplay.restype = ctypes.c_void_p
+         lib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+         lib.XInternAtom.restype = ctypes.c_ulong

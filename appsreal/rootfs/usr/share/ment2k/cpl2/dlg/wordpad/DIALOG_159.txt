@@ -1,0 +1,10 @@
+DIALOG 0,0 280x86 style=58c00040 title='' font=MS Shell Dlg 8
+  BUTTON             id=1022          7,   7  128x72   style=50000007 ex=00000000 'Word wrap'
+  BUTTON             id=1032        144,   7  128x72   style=50000007 ex=00000000 'Toolbars'
+  BUTTON             id=1027         13,  21   81x10   style=50020009 ex=00000000 '&No wrap'
+  BUTTON             id=1026         13,  39   81x10   style=50000009 ex=00000000 '&Wrap to window'
+  BUTTON             id=1025         13,  57   81x10   style=50000009 ex=00000000 'Wrap to r&uler'
+  BUTTON             id=1028        153,  21   68x10   style=50030003 ex=00000000 '&Toolbar'
+  BUTTON             id=1029        153,  35   68x10   style=50010003 ex=00000000 '&Format bar'
+  BUTTON             id=1030        153,  49   68x10   style=50010003 ex=00000000 '&Ruler'
+  BUTTON             id=1031        153,  63   68x10   style=50010003 ex=00000000 '&Status bar'

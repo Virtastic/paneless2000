@@ -1,0 +1,22 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-tray
++++ b/everyday/rootfs/usr/local/bin/ment2k-tray
+@@ -937,4 +937,13 @@
+ 
+     def show_mixer(self):
++        if GLib.find_program_in_path("sndvol32"):           # appsnew/: the complete program; the window below is the fallback
++            ctx = Gdk.Display.get_default().get_app_launch_context()
++            ctx.set_timestamp(Gtk.get_current_event_time())
++            try:
++                Gio.AppInfo.create_from_commandline("sndvol32", "Volume Control",
++                                                    Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION).launch([], ctx)
++                return
++            except GLib.Error as e:
++                print("ment2k-tray: sndvol32: %s" % e, file=sys.stderr)
+         if self.mixer:
+             self.mixer.present()
+@@ -990,3 +999,5 @@
+             volume_keys(k)
+             sys.exit(0)
++    if "--mixer" in sys.argv and shutil.which("sndvol32"):
++        os.execvp("sndvol32", ["sndvol32"])
+     sys.exit(Tray().run(sys.argv))

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Palisade
+Comment=Grid-division puzzle
+Exec=sgt-palisade
+Icon=sgt-palisade
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

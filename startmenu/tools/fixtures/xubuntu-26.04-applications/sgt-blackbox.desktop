@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Black Box
+Comment=Ball-finding puzzle
+Exec=sgt-blackbox
+Icon=sgt-blackbox
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

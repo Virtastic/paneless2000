@@ -1,0 +1,13 @@
+# MENT2K branding override of /usr/share/applications/gparted.desktop (owner: admintools). Presentation only.
+[Desktop Entry]
+Name=GParted
+GenericName=Partition Editor
+X-GNOME-FullName=GParted Partition Editor
+Comment=Create, reorganize, and delete partitions
+Exec=/usr/sbin/gparted %f
+Icon=gparted
+Terminal=false
+Type=Application
+Categories=GNOME;System;Filesystem;
+StartupNotify=true
+NoDisplay=true

@@ -1,0 +1,454 @@
+#!/bin/bash
+# ment2k-wine - runs Windows programs the Windows 2000 way: double-click a .exe/.msi/.bat/.lnk in
+# Explorer, on the desktop, in Run or in cmd and it just runs. The Wine layer never shows:
+#   * one per-user prefix (~/.wine, WoW64: 32- and 64-bit programs) made silently at first use or
+#     first login, with no "Wine configuration is being updated" window and no Mono/Gecko prompt;
+#   * C:\Program Files is ONE folder (no "Program Files (x86)"), and Explorer shows it as C:\Program Files;
+#   * Start menu shortcuts that installers create land in Programs\<their folder> (X-MENT2K-StartMenu),
+#     with their own icons; shortcuts of uninstalled programs disappear again;
+#   * Wine never takes over Linux file associations (.txt, .htm, ...).
+#
+# Usage:
+#   ment2k-wine open FILE [ARGS...]   open a Windows file by type (.exe .com .pif .scr .msi .bat .cmd .lnk)
+#   ment2k-wine cmd FILE [ARGS...]    from the Command Prompt: console programs and batch files run in
+#                                     the same console and cmd waits; GUI programs start and cmd returns
+#   ment2k-wine run PROGRAM [ARGS...] run any Windows command line in the prefix (wine PROGRAM ARGS)
+#   ment2k-wine prefix [--background] create/update the prefix now (silent); used at login
+#   ment2k-wine sync                  re-place Start menu/desktop shortcuts, drop stale ones
+#   ment2k-wine env                   print the environment used (for scripts: eval "$(ment2k-wine env)")
+#
+# Settings (environment, all optional):
+#   MENT2K_WINEPREFIX   prefix (default ~/.wine, Wine's own default, so wine/winetricks find it too)
+#   MENT2K_WINE_WINVER  Windows version Wine reports (default: Wine's default, best for modern installers)
+set -u
+: "${USER:=$(id -un)}"
+
+PFX=${MENT2K_WINEPREFIX:-${WINEPREFIX:-$HOME/.wine}}
+LOOK_HOOK=/usr/lib/ment2k/wine/apply-look
+BOXES=/usr/lib/ment2k/wine/wine-wait      # "Please wait while Windows configures ..." and error boxes
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/ment2k
+LOG=$STATE/wine.log
+CONSOLE=/usr/local/bin/ment2k-console
+
+wine_env() {
+  export WINEPREFIX="$PFX" WINEDEBUG=${WINEDEBUG:--all}
+  export WINEARCH=win64     # WoW64 prefix: 32-bit and 64-bit programs, one C:\Program Files (see INTEGRATION.md)
+  unset WINELOADERNOEXEC
+  # Wine Mono / Wine Gecko ship in /usr/share/wine/{mono,gecko} (from winehq.org; not in the Ubuntu
+  # archive). Should they be missing, Wine would show its "Wine Mono Installer" / "Wine Gecko
+  # Installer" download prompts: then disable the two DLLs that trigger them.
+  local ov=""
+  have_addon mono  || ov+="mscoree="
+  have_addon gecko || ov+="${ov:+;}mshtml="
+  [ -n "$ov" ] && export WINEDLLOVERRIDES="${ov}${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+  return 0
+}
+have_addon() {  # mono|gecko: installed where Wine looks for them (/usr/share/wine/<x>, /opt/wine/<x>)
+  local d
+  for d in /usr/share/wine/$1 /usr/lib/wine/$1 /opt/wine/$1 "$HOME/.cache/wine"; do
+    compgen -G "$d/wine?$1*" >/dev/null 2>&1 && return 0
+    compgen -G "$d/wine-$1*" >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
+# Debian/Ubuntu ship wineserver outside $PATH (/usr/lib/<triplet>/wine/wineserver)
+WINESERVER=$(command -v wineserver 2>/dev/null)
+for _w in /usr/lib/x86_64-linux-gnu/wine/wineserver /usr/lib/wine/wineserver /usr/lib/i386-linux-gnu/wine/wineserver; do
+  [ -n "$WINESERVER" ] && break
+  [ -x "$_w" ] && WINESERVER=$_w
+done
+export WINESERVER
+wineserver() { [ -n "$WINESERVER" ] && "$WINESERVER" "$@"; }
+log() { mkdir -p "$STATE"; printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; }
+
+# Run a Wine tool with no X display at all: wineboot then cannot open its "The Wine configuration in
+# ... is being updated, please wait..." window (or any other), but still creates/updates the prefix.
+headless() { env -u DISPLAY -u WAYLAND_DISPLAY "$@"; }
+
+# Wine's version plus the add-ons present: a change in either updates the prefix silently (a prefix
+# made before Mono/Gecko were installed gets them at the next start)
+wine_stamp() {
+  local a
+  a=$(cd /usr/share/wine 2>/dev/null && ls -d mono/wine-mono-* gecko/wine-gecko-* 2>/dev/null | tr '\n' ' ')
+  printf '%s%s\n' "$(wine --version 2>/dev/null || echo unknown)" "${a:+ add-ons: ${a% }}"
+}
+
+prefix_post() {  # one-time settings, applied right after the prefix is created (headless)
+  local reg; reg=$(mktemp --suffix=.reg)
+  cat >"$reg" <<'EOF'
+REGEDIT4
+
+; Never register Wine as the handler of Linux file types (.txt -> Wine Notepad, .htm -> winebrowser ...)
+[HKEY_CURRENT_USER\Software\Wine\FileOpenAssociations]
+"Enable"="N"
+
+; Windows 2000 had one C:\Program Files: 32-bit installers go there too (no "Program Files (x86)")
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion]
+"ProgramFilesDir (x86)"="C:\\Program Files"
+"CommonFilesDir (x86)"="C:\\Program Files\\Common Files"
+
+[HKEY_LOCAL_MACHINE\Software\Wow6432Node\Microsoft\Windows\CurrentVersion]
+"ProgramFilesDir"="C:\\Program Files"
+"ProgramFilesDir (x86)"="C:\\Program Files"
+"CommonFilesDir"="C:\\Program Files\\Common Files"
+"CommonFilesDir (x86)"="C:\\Program Files\\Common Files"
+
+; Wine's Z: drive (the whole Linux file system) stays usable for paths, but is not listed in
+; Open/Save dialogs or My Computer of Windows programs (Win2K had C:, D: ... only)
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer]
+"NoDrives"=dword:02000000
+
+; Registered owner as Win2K Setup asked for it
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion]
+"RegisteredOrganization"=""
+EOF
+  # registered owner = the user's full name (Win2K Setup "Personalize Your Software")
+  local full; full=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)
+  full=${full:-$USER}; full=${full//\\/\\\\}; full=${full//\"/\\\"}
+  printf '"RegisteredOwner"="%s"\n' "$full" >>"$reg"
+  if [ -n "${MENT2K_WINE_WINVER:-}" ]; then
+    printf '\n[HKEY_CURRENT_USER\\Software\\Wine]\n"Version"="%s"\n' "$MENT2K_WINE_WINVER" >>"$reg"
+  fi
+  headless wine regedit /S "$(winepath -w "$reg" 2>/dev/null || echo "$reg")" >>"$LOG" 2>&1
+  headless "$WINESERVER" -w
+  rm -f "$reg"
+  unify_program_files fresh
+}
+
+unify_program_files() {  # "Program Files (x86)" and "Common Files" (x86) -> links to the one folder
+  local c="$PFX/drive_c" d
+  [ -d "$c/Program Files" ] || return 0
+  for d in "Program Files (x86)"; do
+    # Only in a prefix made just now (Wine's own stub programs). In a prefix that already existed (an
+    # old ~/.wine brought along) this folder can hold real programs: leave it exactly as it is.
+    if [ "${1:-}" = fresh ] && [ -d "$c/$d" ] && [ ! -L "$c/$d" ]; then
+      cp -a --update=none "$c/$d/." "$c/Program Files/" 2>>"$LOG" && rm -rf "${c:?}/$d"
+    fi
+    [ -e "$c/$d" ] || ln -s "Program Files" "$c/$d"
+  done
+  # (x86) Common Files lives inside "Program Files (x86)", now the same folder
+  # C:\Documents and Settings as Explorer shows it, so a program started from the Desktop or
+  # My Documents sees C:\Documents and Settings\<user>\Desktop\x.exe, never Z:\home\...
+  [ -e "$c/Documents and Settings" ] || ln -s /home "$c/Documents and Settings"
+  # Win2K names an unlabelled hard disk "Local Disk (C:)" (Wine would show just "(C:)")
+  [ -e "$c/.windows-label" ] || echo "Local Disk" >"$c/.windows-label"
+  mirror_opt
+}
+
+logical_dir() {    # a folder under /home, reached through drive_c's "Documents and Settings" link:
+  # Wine then reports the current directory as C:\Documents and Settings\... (not Z:\home\...)
+  local d=$1 c="$PFX/drive_c"
+  case $d in
+    /home|/home/*) [ -L "$c/Documents and Settings" ] && { printf '%s' "$c/Documents and Settings${d#/home}"; return; } ;;
+  esac
+  printf '%s' "$d"
+}
+
+winpath_of() {     # unix path -> the Windows path Wine should be given (same as Explorer shows)
+  local f=$1 c; c=$(readlink -f "$PFX/drive_c")
+  case $f in
+    "$c"/*)  f=${f#"$c"/}; printf 'C:\\%s' "${f//\//\\}" ;;
+    /home/*) if [ -L "$c/Documents and Settings" ]; then f=${f#/home/}; printf 'C:\\Documents and Settings\\%s' "${f//\//\\}"
+             else printf '%s' "$1"; fi ;;
+    *)       printf '%s' "$1" ;;
+  esac
+}
+
+mirror_opt() {
+  # Explorer shows this folder as C:\Program Files (see the explorer shellns patch); the system's
+  # own /opt programs (Program Files on the image so far) stay visible there as links.
+  local pf="$PFX/drive_c/Program Files" o n
+  [ -d "$pf" ] || return 0
+  for o in /opt/*; do
+    [ -d "$o" ] || continue
+    n=$(basename "$o")
+    [ "$n" = thunderbird ] && { [ ! -L "$pf/$n" ] || rm -f "$pf/$n"; n="Outlook Express"; }     # as it is called everywhere
+    [ -e "$pf/$n" ] || [ -L "$pf/$n" ] || ln -s "$o" "$pf/$n" 2>/dev/null
+  done
+  for o in "$pf"/*; do     # drop links to /opt folders that were removed
+    [ -L "$o" ] && [ "$(dirname "$(readlink "$o")")" = /opt ] && [ ! -e "$o" ] && rm -f "$o"
+  done
+  return 0
+}
+
+# ---------------------------------------------------------------- boxes
+WAIT_PID=
+wait_box() {      # PRODUCT: Windows Installer's "Please wait while Windows configures PRODUCT"
+  [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x "$BOXES" ] || return 0
+  CANCELLED=$STATE/wine-wait-cancel.$BASHPID.$RANDOM
+  rm -f "$CANCELLED"
+  "$BOXES" wait "$1" "$CANCELLED" >/dev/null 2>&1 &
+  WAIT_PID=$!
+}
+wait_box_close() { [ -n "$WAIT_PID" ] && kill "$WAIT_PID" 2>/dev/null; WAIT_PID=; return 0; }
+error_box() {     # TITLE TEXT (Windows 2000 hard-error box); never fails silently
+  log "error box: $1: $2"
+  if [ -x "$BOXES" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    "$BOXES" error "$1" "$2" >/dev/null 2>&1 &
+  elif command -v zenity >/dev/null; then
+    zenity --error --title="$1" --text="$2" >/dev/null 2>&1 &
+  fi
+  return 0
+}
+init_failed() {   # FILE: what Windows 2000 shows when a program cannot start at all
+  error_box "$(basename "$1") - Application Error" \
+    "The application failed to initialize properly (0xc0000142). Click on OK to terminate the application."
+}
+
+needs_setup() {   # STAMP: would ensure_prefix have to create or update the prefix?
+  [ ! -f "$PFX/system.reg" ] || [ -f "$PFX/.ment2k-creating" ] ||
+    [ "$(cat "$PFX/.ment2k-wine-version" 2>/dev/null)" != "$1" ]
+}
+
+ensure_prefix() { # [PRODUCT]: with a product name (a double-click), setup shows the "Please wait" box
+  local show=${1:-}
+  wine_env
+  command -v wine >/dev/null 2>&1 || { log "wine missing"; return 1; }
+  mkdir -p "$STATE"
+  exec 9>"$STATE/wine-prefix.lock"
+  local stamp; stamp=$(wine_stamp)
+  # the box whenever the program has to wait: setup needed, or the login job is doing it right now
+  if [ -n "$show" ] && { ! flock -n 9 || needs_setup "$stamp"; }; then wait_box "$show"; fi
+  flock 9
+  if [ ! -f "$PFX/system.reg" ] || [ -f "$PFX/.ment2k-creating" ]; then
+    log "creating prefix $PFX ($stamp)"
+    mkdir -p "$PFX"
+    local how=-i; [ -f "$PFX/system.reg" ] && how=-u      # an interrupted first run: complete it
+    : >"$PFX/.ment2k-creating"
+    # winemenubuilder off while the prefix is built: no file associations, no menu clutter
+    WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+$WINEDLLOVERRIDES;}winemenubuilder.exe=d" headless wineboot $how >>"$LOG" 2>&1
+    headless "$WINESERVER" -w
+    if [ ! -s "$PFX/system.reg" ] || [ ! -d "$PFX/drive_c/windows/system32" ]; then
+      log "prefix creation failed"
+      flock -u 9; exec 9>&-
+      return 1                      # .ment2k-creating stays: the next start tries again
+    fi
+    prefix_post
+    install_addons
+    [ -x "$LOOK_HOOK" ] && { log "apply-look"; WINEPREFIX="$PFX" "$LOOK_HOOK" >>"$LOG" 2>&1; headless "$WINESERVER" -w; }
+    echo "$stamp" >"$PFX/.ment2k-wine-version"
+    rm -f "$PFX/.ment2k-creating"
+    clean_assoc
+  elif [ "$(cat "$PFX/.ment2k-wine-version" 2>/dev/null)" != "$stamp" ]; then
+    # Wine was upgraded: update the prefix now, headless, instead of the next program showing
+    # "The Wine configuration ... is being updated"
+    log "updating prefix to $stamp"
+    WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+$WINEDLLOVERRIDES;}winemenubuilder.exe=d" headless wineboot -u >>"$LOG" 2>&1
+    headless "$WINESERVER" -w
+    install_addons
+    unify_program_files
+    [ -x "$LOOK_HOOK" ] && { WINEPREFIX="$PFX" "$LOOK_HOOK" >>"$LOG" 2>&1; headless "$WINESERVER" -w; }
+    echo "$stamp" >"$PFX/.ment2k-wine-version"
+    clean_assoc
+  fi
+  flock -u 9; exec 9>&-
+  return 0
+}
+
+install_addons() {  # Wine Gecko / Wine Mono from /usr/share/wine, headless (no Wine dialog, no download)
+  # wineboot installs Mono itself; Gecko it leaves for the first program that needs it, which would
+  # then wait for it: install both now, while the "Please wait" box is up anyway
+  local m v d
+  for m in /usr/share/wine/gecko/wine-gecko-*-x86_64.msi /usr/share/wine/gecko/wine-gecko-*-x86.msi \
+           /usr/share/wine/mono/wine-mono-*-x86.msi; do
+    [ -f "$m" ] || continue
+    v=${m##*/wine-gecko-}; v=${v%%-*}
+    case $m in
+      *-x86_64.msi) d="$PFX/drive_c/windows/system32/gecko/$v" ;;
+      */gecko/*)    d="$PFX/drive_c/windows/syswow64/gecko/$v" ;;
+      *)            d="$PFX/drive_c/windows/mono/mono-2.0" ;;
+    esac
+    [ -d "$d" ] && continue
+    log "installing add-on ${m##*/}"
+    headless wine msiexec /i "$(winepath -w "$m" 2>/dev/null)" /qn >>"$LOG" 2>&1 || log "add-on failed: ${m##*/}"
+  done
+  headless "$WINESERVER" -w
+}
+
+clean_assoc() {  # anything Wine registered as a Linux file handler (in case associations were on)
+  local a=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+  rm -f "$a"/wine-extension-*.desktop "$a"/wine-protocol-*.desktop 2>/dev/null
+  local m=${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list
+  [ -f "$m" ] && sed -i '/=wine-extension-\|=wine-protocol-/d; s/wine-extension-[^;]*;//g; s/wine-protocol-[^;]*;//g' "$m"
+  return 0
+}
+
+# ---------------------------------------------------------------- shortcuts
+sync_shortcuts() {
+  local a=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+  mkdir -p "$a/wine"    # exists from the start, so the Start menu's app monitor watches it
+  local before after
+  before=$(find "$a/wine" -name '*.desktop' -printf '%P %T@\n' 2>/dev/null | sort | md5sum)
+  /usr/bin/python3 -I /usr/lib/ment2k/wine/wine-shortcuts.py "$PFX" >>"$LOG" 2>&1
+  after=$(find "$a/wine" -name '*.desktop' -printf '%P %T@\n' 2>/dev/null | sort | md5sum)
+  mirror_opt
+  # the Start menu is built once and rebuilt on app changes; tell it explicitly (installers write
+  # shortcuts in bursts, and the sync above rewrites them once more)
+  if [ "$before" != "$after" ] || [ "${1:-}" = --rebuild ]; then
+    gdbus call --session --dest org.ment2k.StartMenu --object-path /org/ment2k/StartMenu \
+      --method org.gtk.Actions.Activate rebuild '[]' '{}' >/dev/null 2>&1 || true
+  fi
+}
+
+after_run() {     # tidy shortcuts once the program's menu builder runs are done...
+  local i
+  for i in $(seq 1 30); do
+    pgrep -u "$(id -u)" -f 'winemenubuilder' >/dev/null || break
+    sleep 0.5
+  done
+  sync_shortcuts --rebuild
+  # ...and once more when the last Windows program of the prefix has ended (uninstallers re-launch
+  # themselves from %TEMP% and return at once; other programs may still be open)
+  ( wineserver -w 2>/dev/null; sync_shortcuts --rebuild ) >/dev/null 2>&1 &
+  disown 2>/dev/null
+  return 0
+}
+
+# ---------------------------------------------------------------- launching
+ext_of() { local b=${1##*/}; [[ $b == *.* ]] && echo "${b##*.}" | tr 'A-Z' 'a-z'; }
+
+PE_SUB= PE_CLR= PE_PRODUCT=
+pe_info() {       # FILE -> PE_SUB (2 GUI, 3 console, "" not PE), PE_CLR (1 = .NET), PE_PRODUCT
+  local info
+  info=$(/usr/bin/python3 -I /usr/lib/ment2k/wine/peinfo.py "$1" 2>/dev/null)
+  IFS=$'\t' read -r PE_SUB PE_CLR PE_PRODUCT <<<"$info"
+}
+pe_subsystem() { pe_info "$1"; printf '%s' "$PE_SUB"; }
+
+product_of() {    # FILE: the name the "Please wait while Windows configures ..." box uses
+  local b; b=$(basename "$1")
+  case $(ext_of "$1") in
+    exe|com|scr) pe_info "$1"; [ -n "$PE_PRODUCT" ] && { printf '%s' "$PE_PRODUCT"; return; } ;;
+  esac
+  printf '%s' "${b%.*}"
+}
+
+mono_ok() {       # Wine Mono usable in the prefix (installed by wineboot from /usr/share/wine/mono)
+  [ -d "$PFX/drive_c/windows/mono" ] || compgen -G "/usr/share/wine/mono/wine-mono-*/" >/dev/null
+}
+dotnet_missing() {  # FILE (a .NET program, no Mono): what Windows 2000 without the .NET Framework showed
+  local d; d=$(winpath_of "$(dirname "$1")")
+  error_box "$(basename "$1") - Unable To Locate DLL" \
+    "The dynamic link library mscoree.dll could not be found in the specified path $d;.;C:\\WINNT\\System32;C:\\WINNT\\system;C:\\WINNT;C:\\WINNT\\system32;C:\\WINNT;C:\\WINNT\\System32\\Wbem."
+}
+
+
+console_title() { printf 'C:\\WINNT\\System32\\cmd.exe'; }
+
+ready_to_run() {   # FILE: prefix ready (with the "Please wait" box if it is not), .NET check
+  local f=$1
+  if ! ensure_prefix "$(product_of "$f")"; then
+    wait_box_close; init_failed "$f"; return 1
+  fi
+  if [ -n "${CANCELLED:-}" ] && [ -e "$CANCELLED" ]; then  # Cancel in the "Please wait" box
+    rm -f "$CANCELLED"; wait_box_close; log "cancelled $f"; return 1
+  fi
+  case $(ext_of "$f") in
+    exe|com|scr)
+      pe_info "$f"
+      if [ "$PE_CLR" = 1 ] && ! mono_ok; then wait_box_close; dotnet_missing "$f"; return 1; fi ;;
+  esac
+  wait_box_close    # the program's turn: the box goes as it starts
+  return 0
+}
+
+bad_package() {    # FILE (.msi): not an OLE file, so no Windows Installer package at all
+  [ "$(head -c 4 "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" != d0cf11e0 ] || return 1
+  error_box "Windows Installer" "This installation package could not be opened. Contact the application vendor to verify that this is a valid Windows Installer package."
+}
+not_win32() {      # FILE (.exe): empty or not starting with MZ
+  [ "$(head -c 2 "$1" 2>/dev/null | tr -d '\0')" != MZ ]
+}
+bad_program() {    # FILE: Windows 2000's box for a damaged .exe
+  local w; w=$(/usr/local/lib/ment2k/cmd/wincmd winpath "$1" 2>/dev/null || echo "$1")
+  error_box "$w" "$w is not a valid Win32 application."
+}
+
+do_open() {        # double-click / Run / xdg-open
+  local f=$1; shift
+  [ -e "$f" ] || { notfound "$f"; return 1; }
+  f=$(readlink -f -- "$f")
+  case $(ext_of "$f") in          # damaged: say so at once, without setting anything up first
+    msi) bad_package "$f" && return 1 ;;
+    exe) not_win32 "$f" && { bad_program "$f"; return 1; } ;;
+  esac
+  ready_to_run "$f" || return 1
+  local dir; dir=$(logical_dir "$(dirname "$f")")
+  local w; w=$(winpath_of "$f")
+  cd -L "$dir" 2>/dev/null || cd "$HOME"
+  log "open $f $*"
+  case $(ext_of "$f") in
+    msi)          wine msiexec /i "$w" "$@" >>"$LOG" 2>&1 ;;
+    bat|cmd)      # a batch file opens a Command Prompt window that closes when it ends (as on Win2K)
+                  if [ -x "$CONSOLE" ]; then
+                    "$CONSOLE" --title "$(console_title)" --working-directory "$dir" -x \
+                      env WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-}" \
+                      wine cmd /c "$w" "$@"
+                  else
+                    wine wineconsole cmd /c "$w" "$@" >>"$LOG" 2>&1
+                  fi ;;
+    lnk|url)      wine start /unix "$f" "$@" >>"$LOG" 2>&1 ;;
+    exe|com|pif|scr)
+                  if [ "$(pe_subsystem "$f")" = 3 ] && [ -x "$CONSOLE" ]; then
+                    # console program double-clicked: its own console window, like Win2K
+                    "$CONSOLE" --title "$w" --working-directory "$dir" -x \
+                      env WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-}" wine "$w" "$@"
+                  else
+                    [ "$(ext_of "$f")" = scr ] && set -- /s "$@"
+                    wine "$w" "$@" >>"$LOG" 2>&1
+                  fi ;;
+    *)            wine start /unix "$f" "$@" >>"$LOG" 2>&1 ;;
+  esac
+  local rc=$?
+  # MZ but no Windows program inside, and it did not run: a cut-off download, for example
+  [ $rc -ne 0 ] && [ "$(ext_of "$f")" = exe ] && [ -z "$(pe_subsystem "$f")" ] && bad_program "$f"
+  after_run
+  return $rc
+}
+
+do_cmd() {         # from the MENT2K Command Prompt (same console, Win2K waiting rules)
+  local f=$1; shift
+  f=$(readlink -f -- "$f")
+  ready_to_run "$f" || return 1
+  local w; w=$(winpath_of "$f")       # the program runs in cmd's current directory
+  cd -L "$(logical_dir "$(pwd -P)")" 2>/dev/null
+  case $(ext_of "$f") in
+    bat|cmd)  wine cmd /c "$w" "$@"; local rc=$?; ( after_run & ); return $rc ;;
+    msi)      ( wine msiexec /i "$w" "$@" >>"$LOG" 2>&1; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
+    lnk)      ( wine start /unix "$f" "$@" >>"$LOG" 2>&1; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
+  esac
+  if [ "$(pe_subsystem "$f")" = 3 ]; then
+    wine "$w" "$@"; local rc=$?; ( after_run & ); return $rc
+  fi
+  ( wine "$w" "$@" >>"$LOG" 2>&1; after_run ) >/dev/null 2>&1 & disown
+  return 0
+}
+
+notfound() {
+  local w; w=$(/usr/local/lib/ment2k/cmd/wincmd winpath "$1" 2>/dev/null || echo "$1")
+  error_box "$(basename "$1")" "Windows cannot find '$w'. Make sure you typed the name correctly, and then try again. To search for a file, click the Start button, and then click Search."
+}
+
+case ${1:-} in
+  open)   shift; [ $# -ge 1 ] || exit 2; do_open "$@" ;;
+  cmd)    shift; [ $# -ge 1 ] || exit 2; do_cmd "$@" ;;
+  run)    shift; ensure_prefix || exit 1; wine "$@"; rc=$?; after_run; exit $rc ;;
+  prefix) shift
+          if [ "${1:-}" = --background ]; then   # at login (autostart)
+            command -v wine >/dev/null 2>&1 || exit 0
+            # live session: no 1.2 GB prefix in RAM unless a Windows program is actually opened
+            # (the ISO's kernel line has no boot=casper: /cdrom/casper is what tells a live session)
+            if [ -d /cdrom/casper ] && [ ! -f "$PFX/system.reg" ]; then exit 0; fi
+            # after the desktop has settled; idle priority (battery/thermals on the Pixelbook)
+            ( sleep "${MENT2K_WINE_DELAY:-45}"; exec nice -n 19 ionice -c3 "$0" prefix ) >/dev/null 2>&1 &
+            exit 0
+          fi
+          ensure_prefix || exit 1
+          # winelook's hook is stamp-based and cheap: re-run at every login (scale may have changed)
+          [ -x "$LOOK_HOOK" ] && WINEPREFIX="$PFX" "$LOOK_HOOK" >>"$LOG" 2>&1
+          unify_program_files; sync_shortcuts ;;
+  sync)   wine_env; sync_shortcuts ;;
+  env)    wine_env; printf 'export WINEPREFIX=%q WINEARCH=%q WINEDEBUG=%q WINEDLLOVERRIDES=%q\n' \
+            "$WINEPREFIX" "$WINEARCH" "$WINEDEBUG" "${WINEDLLOVERRIDES:-}" ;;
+  *)      sed -n '2,/^set -u/p' "$0" | sed 's/^# \{0,1\}//; /^set -u/d'; exit 2 ;;
+esac

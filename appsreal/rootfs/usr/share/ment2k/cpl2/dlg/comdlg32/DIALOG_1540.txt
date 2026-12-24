@@ -1,0 +1,11 @@
+DIALOG 30,73 236x62 style=80c820c4 title='Find' font=MS Shell Dlg 8
+  BUTTON             id=1072        107,  26   68x28   style=50020007 ex=00000000 'Direction'
+  STATIC             id=65535         4,   8   42x8    style=50020000 ex=00000000 'Fi&nd what:'
+  EDIT               id=1152         47,   7  128x12   style=50830080 ex=00000000 ''
+  BUTTON             id=1040          4,  26  100x12   style=50030003 ex=00000000 'Match &whole word only'
+  BUTTON             id=1041          4,  42   64x12   style=50010003 ex=00000000 'Match &case'
+  BUTTON             id=1056        111,  38   25x12   style=50020009 ex=00000000 '&Up'
+  BUTTON             id=1057        138,  38   35x12   style=50000009 ex=00000000 '&Down'
+  BUTTON             id=1           182,   5   50x14   style=50030001 ex=00000000 '&Find Next'
+  BUTTON             id=2           182,  23   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1038        182,  45   50x14   style=50010000 ex=00000000 '&Help'

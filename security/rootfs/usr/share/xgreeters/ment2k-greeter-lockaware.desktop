@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Windows 2000 greeter (with Computer Locked)
+Comment=Log On to Windows + Computer Locked / Unlock Computer
+Exec=/usr/local/lib/ment2k/security/ment2k-greeter-lockaware.py
+Type=Application

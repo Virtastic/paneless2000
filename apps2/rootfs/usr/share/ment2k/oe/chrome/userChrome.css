@@ -1,0 +1,336 @@
+/* MENT2K: Thunderbird as Outlook Express 5.5 on Windows 2000.
+ *
+ * Layout (top to bottom), as OE with default settings:
+ *   [marco Win2K title bar: "Outlook Express" / "Inbox - Outlook Express"]
+ *   menu bar  File Edit View Tools Message Help ............................ [Windows flag]
+ *   toolbar   New Mail | Reply  Reply All  Forward | Print  Delete | Send/Recv | Addresses  Find
+ *   folder bar (dark grey)  [icon] Outlook Express
+ *   Folders pane (Local Folders: Inbox Outbox Sent Items Deleted Items Drafts) | start page / list
+ *   Contacts pane
+ *   status bar  ............................ | Working Online | No new messages
+ * Applies to messenger.xhtml and about:3pane (both chrome documents).
+ * Art: ./oe/*.png at 1x and 2x (image-set), from msoeres.dll; written for Thunderbird 15x DOM ids.
+ */
+
+:root {
+  --oe-face: #d4d0c8;
+  --oe-hilite: #ffffff;
+  --oe-shadow: #808080;
+  --oe-dkshadow: #404040;
+  --oe-select: #0a246a;
+  --oe-font: 11px "MENT2K Tahoma 11", Tahoma, "MS Sans Serif", sans-serif; /* Win2K GDI Tahoma 8pt strike, doubled at 2x (iefonts/) */
+  --layout-background-0: var(--oe-face) !important;
+  --layout-background-1: var(--oe-face) !important;
+  --layout-background-2: var(--oe-face) !important;
+  --layout-background-3: var(--oe-face) !important;
+  --layout-color-1: #000 !important;
+  --layout-color-2: #000 !important;
+  --layout-border-0: var(--oe-shadow) !important;
+  --layout-border-1: var(--oe-shadow) !important;
+  --toolbar-bgcolor: var(--oe-face) !important;
+  --toolbar-color: #000 !important;
+  --toolbox-bgcolor: var(--oe-face) !important;
+  --toolbox-bgcolor-inactive: var(--oe-face) !important;
+  --toolbox-textcolor: #000 !important;
+  --button-border-radius: 0 !important;
+  --border-radius-small: 0 !important;
+  --border-radius-medium: 0 !important;
+  --tree-view-bg: #fff !important;
+  --sidebar-background-color: #fff !important;
+  --foldertree-background: #fff !important;
+  --color-text-base: #000 !important;
+  --selected-item-color: var(--oe-select) !important;
+  --selected-item-text-color: #fff !important;
+  --listbox-selected-bg: var(--oe-select) !important;
+  --listbox-selected-color: #fff !important;
+  --listbox-focused-selected-bg: var(--oe-select) !important;
+  font: var(--oe-font) !important;
+}
+
+/* ------------------------------------------------------------------ hidden Thunderbird furniture */
+#spacesToolbar, #spacesToolbarReveal, #spacesPinnedButton,
+#unifiedToolbar .search-bar, #unifiedToolbarContent > li.spacer,
+#folderPaneHeaderBar, #threadPaneHeaderBar .button-group,
+#calendar-status-bar, #today-pane-panel, #today-pane-splitter,
+#menu_Go, #menu_Event_Task, #mail-menubar > menu#windowMenu,
+#notification-popup-box { display: none !important; }
+/* tab strip only when a second tab is open (OE had no tabs; Settings/Address Book still open in tabs) */
+#tabs-toolbar:not(:has(tab.tabmail-tab ~ tab.tabmail-tab)) { visibility: collapse !important; }
+
+/* ------------------------------------------------------------------ title bar area: menu bar first */
+#titlebar { display: flex !important; flex-direction: column !important; background: var(--oe-face) !important; }
+#toolbar-menubar { order: -1; }
+#navigation-toolbox { background: var(--oe-face) !important; border: 0 !important; }
+
+/* rebar band edge + gripper (raised 3px bar at the left of every band), as OE */
+#toolbar-menubar, #unifiedToolbarContainer {
+  appearance: none !important;
+  background: var(--oe-face) !important;
+  border-top: 1px solid var(--oe-hilite) !important;
+  border-bottom: 1px solid var(--oe-shadow) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  box-shadow: 0 1px 0 var(--oe-hilite) !important;
+}
+#toolbar-menubar { padding-inline-start: 2px !important; }
+#toolbar-menubar::before, #unifiedToolbar::before {
+  content: "";
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 3px 2px 2px;
+  border-left: 1px solid var(--oe-hilite);
+  border-top: 1px solid var(--oe-hilite);
+  border-right: 1px solid var(--oe-shadow);
+  border-bottom: 1px solid var(--oe-shadow);
+  width: 1px;
+}
+/* Windows flag at the right end of the menu bar band */
+#toolbar-menubar::after {
+  content: "";
+  flex: none;
+  margin-inline-start: auto;
+  width: 22px; height: 22px;
+  align-self: center;
+  margin: 0 3px 0 auto;
+  background: image-set(url("oe/throbber.png") 1x, url("oe/throbber@2.png") 2x) no-repeat;
+}
+#mail-menubar { display: flex !important; }
+#mail-menubar > menu {
+  appearance: none !important;
+  padding: 2px 7px 3px !important;
+  margin: 1px 0 !important;
+  border: 1px solid transparent !important;
+  color: #000 !important;
+  font: var(--oe-font) !important;
+  background: transparent !important;
+}
+#mail-menubar > menu[_moz-menuactive="true"] { border-color: var(--oe-hilite) var(--oe-shadow) var(--oe-shadow) var(--oe-hilite) !important; }
+#mail-menubar > menu[open="true"] { border-color: var(--oe-shadow) var(--oe-hilite) var(--oe-hilite) var(--oe-shadow) !important; }
+#menu_File { order: 1; } #menu_Edit { order: 2; } #menu_View { order: 3; }
+#tasksMenu { order: 4; } #messageMenu { order: 5; } #helpMenu { order: 6; }
+
+/* ------------------------------------------------------------------ toolbar: OE large buttons */
+unified-toolbar { background: var(--oe-face) !important; }
+#unifiedToolbarContainer { padding: 0 !important; }
+#unifiedToolbar { display: flex !important; align-items: stretch !important; padding: 0 !important; min-height: 0 !important; }
+#unifiedToolbarContent {
+  display: flex !important;
+  gap: 0 !important;
+  padding: 2px 0 2px 1px !important;
+  margin: 0 !important;
+  align-items: stretch !important;
+}
+#unifiedToolbarContent > li { margin: 0 !important; padding: 0 !important; }
+/* separators: etched vertical line before Reply, Print, Send/Recv, Addresses */
+#unifiedToolbarContent > li.reply, #unifiedToolbarContent > li.print,
+#unifiedToolbarContent > li.get-messages, #unifiedToolbarContent > li.address-book {
+  border-left: 1px solid var(--oe-shadow) !important;
+  box-shadow: inset 1px 0 0 var(--oe-hilite) !important;
+  padding-left: 4px !important;
+  margin-left: 3px !important;
+}
+#unifiedToolbarContent .unified-toolbar-button,
+#unifiedToolbarContent button.button {
+  appearance: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  min-width: 56px !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 2px 4px 1px !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #000 !important;
+  font: var(--oe-font) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+#unifiedToolbarContent .unified-toolbar-button:not([disabled]):hover {
+  border-color: var(--oe-hilite) var(--oe-shadow) var(--oe-shadow) var(--oe-hilite) !important;
+}
+#unifiedToolbarContent .unified-toolbar-button:not([disabled]):hover:active,
+#unifiedToolbarContent .unified-toolbar-button[aria-pressed="true"] {
+  border-color: var(--oe-shadow) var(--oe-hilite) var(--oe-hilite) var(--oe-shadow) !important;
+  padding: 3px 3px 0 5px !important;
+}
+#unifiedToolbarContent .unified-toolbar-button[disabled] { opacity: 1 !important; color: var(--oe-shadow) !important;
+  text-shadow: 1px 1px 0 var(--oe-hilite) !important; }
+#unifiedToolbarContent .unified-toolbar-button[disabled] .button-icon { filter: grayscale(1) contrast(.6) brightness(1.25) !important; opacity: .75 !important; }
+#unifiedToolbarContent .button-icon {
+  width: 22px !important; height: 20px !important;
+  margin: 0 !important;
+  -moz-context-properties: none !important;
+  fill: none !important;
+}
+#unifiedToolbarContent .button-label { margin: 0 !important; line-height: 13px !important; white-space: nowrap !important; }
+#unifiedToolbarContent .button-label { font-size: 0 !important; max-inline-size: none !important; overflow: visible !important; }
+#unifiedToolbarContent .button-label::after { font: var(--oe-font) !important; }
+/* menu-dropdown arrows (New Mail, Send/Recv, Find have them in OE) */
+#unifiedToolbarContent .unified-toolbar-button[type="menu"]::after,
+#unifiedToolbarContent li.write-message .unified-toolbar-button::after { display: none; }
+
+#unifiedToolbarContent li.write-message .button-icon { content: image-set(url("oe/tb-newmail.png") 1x, url("oe/tb-newmail@2.png") 2x) !important; }
+#unifiedToolbarContent li.write-message .button-label::after { content: "New Mail"; }
+#unifiedToolbarContent li.reply .button-icon { content: image-set(url("oe/tb-reply.png") 1x, url("oe/tb-reply@2.png") 2x) !important; }
+#unifiedToolbarContent li.reply .button-label::after { content: "Reply"; }
+#unifiedToolbarContent li.reply-all .button-icon { content: image-set(url("oe/tb-replyall.png") 1x, url("oe/tb-replyall@2.png") 2x) !important; }
+#unifiedToolbarContent li.reply-all .button-label::after { content: "Reply All"; }
+#unifiedToolbarContent li.forward-inline .button-icon { content: image-set(url("oe/tb-forward.png") 1x, url("oe/tb-forward@2.png") 2x) !important; }
+#unifiedToolbarContent li.forward-inline .button-label::after { content: "Forward"; }
+#unifiedToolbarContent li.print .button-icon { content: image-set(url("oe/tb-print.png") 1x, url("oe/tb-print@2.png") 2x) !important; }
+#unifiedToolbarContent li.print .button-label::after { content: "Print"; }
+#unifiedToolbarContent li.delete .button-icon { content: image-set(url("oe/tb-delete.png") 1x, url("oe/tb-delete@2.png") 2x) !important; }
+#unifiedToolbarContent li.delete .button-label::after { content: "Delete"; }
+#unifiedToolbarContent li.get-messages .button-icon { content: image-set(url("oe/tb-sendrecv.png") 1x, url("oe/tb-sendrecv@2.png") 2x) !important; }
+#unifiedToolbarContent li.get-messages .button-label::after { content: "Send/Recv"; }
+#unifiedToolbarContent li.address-book .button-icon { content: image-set(url("oe/tb-addresses.png") 1x, url("oe/tb-addresses@2.png") 2x) !important; }
+#unifiedToolbarContent li.address-book .button-label::after { content: "Addresses"; }
+#unifiedToolbarContent li.quick-filter-bar .button-icon { content: image-set(url("oe/tb-find.png") 1x, url("oe/tb-find@2.png") 2x) !important; }
+#unifiedToolbarContent li.quick-filter-bar .button-label::after { content: "Find"; }
+/* hot (colour) icons on hover, as OE */
+#unifiedToolbarContent li.write-message .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-newmail-hot.png") 1x, url("oe/tb-newmail-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.reply .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-reply-hot.png") 1x, url("oe/tb-reply-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.reply-all .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-replyall-hot.png") 1x, url("oe/tb-replyall-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.forward-inline .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-forward-hot.png") 1x, url("oe/tb-forward-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.print .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-print-hot.png") 1x, url("oe/tb-print-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.delete .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-delete-hot.png") 1x, url("oe/tb-delete-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.get-messages .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-sendrecv-hot.png") 1x, url("oe/tb-sendrecv-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.address-book .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-addresses-hot.png") 1x, url("oe/tb-addresses-hot@2.png") 2x) !important; }
+#unifiedToolbarContent li.quick-filter-bar .unified-toolbar-button:not([disabled]):hover .button-icon { content: image-set(url("oe/tb-find-hot.png") 1x, url("oe/tb-find-hot@2.png") 2x) !important; }
+
+/* ------------------------------------------------------------------ folder bar: "Outlook Express" */
+#ment2k-oe-folderbar {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  margin: 3px 0 0;
+  padding: 0 0 0 5px;
+  background: var(--oe-shadow);
+  color: #fff;
+  font: 16px Tahoma, Verdana, sans-serif;
+  border-top: 1px solid var(--oe-face);
+}
+#ment2k-oe-folderbar::before {
+  content: "";
+  width: 16px; height: 16px; margin-right: 5px;
+  background: image-set(url("oe/msimn16.png") 1x, url("oe/msimn16@2.png") 2x) no-repeat;
+}
+#tabmail-container { border-top: 3px solid var(--oe-face) !important; }
+
+/* ------------------------------------------------------------------ about:3pane: panes */
+#folderPane { background: var(--oe-face) !important; display: flex !important; flex-direction: column !important; padding: 0 !important; }
+#ment2k-oe-folders-title, #ment2k-oe-contacts .ment2k-oe-panetitle {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 19px; padding: 0 4px 0 4px; margin: 0 0 1px;
+  background: var(--oe-face); color: #000; font: var(--oe-font);
+  border: 1px solid; border-color: var(--oe-hilite) var(--oe-shadow) var(--oe-shadow) var(--oe-hilite);
+}
+.ment2k-oe-x {
+  appearance: none; border: 0; background: transparent; width: 12px; height: 12px; padding: 0; margin: 0;
+  min-width: 0; min-height: 0;
+}
+.ment2k-oe-x::before { content: "\00d7"; font: bold 14px/12px Tahoma, sans-serif; color: #000; }
+.ment2k-oe-menu::after { content: " \25BE"; }
+#folderTree {
+  flex: 1 1 auto;
+  background: #fff !important;
+  border: 2px solid !important;
+  border-color: var(--oe-shadow) var(--oe-hilite) var(--oe-hilite) var(--oe-shadow) !important;
+  box-shadow: inset 1px 1px 0 var(--oe-dkshadow) !important;
+  padding: 0 !important;
+}
+#ment2k-oe-contacts { flex: 0 0 76px; display: flex; flex-direction: column; margin-top: 3px; }
+#ment2k-oe-contacts[hidden] { display: none; }
+.ment2k-oe-contacts-body {
+  flex: 1; background: #fff; padding: 4px 6px; font: var(--oe-font); color: #000;
+  border: 2px solid; border-color: var(--oe-shadow) var(--oe-hilite) var(--oe-hilite) var(--oe-shadow);
+}
+.ment2k-oe-contacts-body a { color: #000; text-decoration: none; }
+#folderTree li > .container {
+  min-height: 18px !important; height: 18px !important;
+  font: var(--oe-font) !important; color: #000 !important;
+  border-radius: 0 !important; margin: 0 !important; padding-inline-start: 2px !important;
+  background: transparent !important;
+}
+#folderTree li.selected > .container { background: var(--oe-face) !important; }
+#folderTree:focus-within li.selected > .container { background: var(--oe-select) !important; color: #fff !important; }
+#folderTree .unread > .container .name { font-weight: bold !important; }
+#folderTree .unread-count, #folderTree .total-count { background: transparent !important; color: #00f !important;
+  font: var(--oe-font) !important; border: 0 !important; padding: 0 !important; }
+#folderTree .unread-count::before { content: "("; } #folderTree .unread-count::after { content: ")"; }
+#folderTree .twisty { color: #000 !important; }
+/* OE folder icons (msoeres.dll) */
+#folderTree .icon { -moz-context-properties: none !important; fill: none !important; stroke: none !important; width: 16px !important; height: 16px !important; }
+#folderTree li[data-server-type="none"] > .container .icon { content: image-set(url("oe/fld-20.png") 1x, url("oe/fld-20@2.png") 2x) !important; }
+#folderTree li[data-folder-type="inbox"] > .container .icon { content: image-set(url("oe/fld-07.png") 1x, url("oe/fld-07@2.png") 2x) !important; }
+#folderTree li[data-folder-type="outbox"] > .container .icon { content: image-set(url("oe/fld-08.png") 1x, url("oe/fld-08@2.png") 2x) !important; }
+#folderTree li[data-folder-type="sent"] > .container .icon { content: image-set(url("oe/fld-09.png") 1x, url("oe/fld-09@2.png") 2x) !important; }
+#folderTree li[data-folder-type="trash"] > .container .icon { content: image-set(url("oe/fld-10.png") 1x, url("oe/fld-10@2.png") 2x) !important; }
+#folderTree li[data-folder-type="drafts"] > .container .icon { content: image-set(url("oe/fld-11.png") 1x, url("oe/fld-11@2.png") 2x) !important; }
+#folderTree li:not([data-folder-type]):not([data-server-type]) > .container .icon { content: image-set(url("oe/fld-06.png") 1x, url("oe/fld-06@2.png") 2x) !important; }
+#folderPaneSplitter, #messagePaneSplitter { --splitter-color: var(--oe-face) !important; background: var(--oe-face) !important; min-width: 4px; }
+
+/* message list: Win2K list view */
+#threadTree { background: #fff !important; font: var(--oe-font) !important; }
+#threadTree th, #threadTree .tree-table-header th { appearance: auto !important; font: var(--oe-font) !important;
+  background: var(--oe-face) !important; color: #000 !important;
+  border: 1px solid !important; border-color: var(--oe-hilite) var(--oe-dkshadow) var(--oe-dkshadow) var(--oe-hilite) !important; }
+#threadTree tr.selected { background: var(--oe-select) !important; color: #fff !important; }
+#threadPaneHeaderBar { background: var(--oe-face) !important; border: 0 !important; min-height: 0 !important; }
+#accountCentralBrowser, #messagePane, #threadPane { border: 2px solid; border-color: var(--oe-shadow) var(--oe-hilite) var(--oe-hilite) var(--oe-shadow); }
+
+/* ------------------------------------------------------------------ status bar */
+#status-bar {
+  appearance: none !important;
+  background: var(--oe-face) !important;
+  color: #000 !important;
+  font: var(--oe-font) !important;
+  min-height: 20px !important;
+  padding: 2px 16px 0 2px !important;
+  border: 0 !important;
+}
+#status-bar .statusbarpanel { border: 1px solid; border-color: var(--oe-shadow) var(--oe-hilite) var(--oe-hilite) var(--oe-shadow);
+  padding: 1px 3px !important; margin: 0 2px 0 0 !important; font: var(--oe-font) !important; color: #000 !important; }
+#statusTextBox > .statusbarpanel:first-child { display: none !important; }
+#status-bar #ment2k-oe-online { min-width: 120px; padding-left: 22px !important;
+  background: no-repeat 3px center image-set(url("oe/online.png") 1x, url("oe/online@2.png") 2x); }
+#status-bar #ment2k-oe-newmail { min-width: 160px; padding-left: 22px !important;
+  background: no-repeat 3px center image-set(url("oe/msimn16.png") 1x, url("oe/msimn16@2.png") 2x); }
+#button-appmenu { display: none !important; }
+
+/* window may be as small as OE's (Thunderbird asks for ~1000px) */
+:root, #messengerWindow { min-width: 0 !important; min-height: 0 !important; }
+/* pane title strips span the pane, close box at the right edge */
+#ment2k-oe-folders-title, #ment2k-oe-contacts .ment2k-oe-panetitle { box-sizing: border-box; width: 100%; padding-right: 2px; }
+/* dropdown arrows on New Mail, Send/Recv and Find, as OE */
+#unifiedToolbarContent > li.write-message, #unifiedToolbarContent > li.get-messages,
+#unifiedToolbarContent > li.quick-filter-bar { display: flex !important; align-items: center; }
+#unifiedToolbarContent > li.write-message::after, #unifiedToolbarContent > li.get-messages::after,
+#unifiedToolbarContent > li.quick-filter-bar::after {
+  content: ""; width: 0; height: 0; margin: 0 6px 0 2px;
+  border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 3px solid #000;
+}
+#unifiedToolbarContent > li.get-messages:has(.unified-toolbar-button[disabled])::after,
+#unifiedToolbarContent > li.quick-filter-bar:has(.unified-toolbar-button[disabled])::after { border-top-color: var(--oe-shadow); }
+/* tree: Win2K expander boxes, server row in normal weight */
+#folderTree .twisty { width: 9px !important; height: 9px !important; margin-inline: 3px 4px !important; padding: 0 !important; }
+#folderTree .twisty-icon { content: image-set(url("oe/tw-minus.png") 1x, url("oe/tw-minus@2.png") 2x) !important;
+  width: 9px !important; height: 9px !important; transform: none !important; fill: none !important; -moz-context-properties: none !important; }
+#folderTree li.collapsed > .container .twisty-icon { content: image-set(url("oe/tw-plus.png") 1x, url("oe/tw-plus@2.png") 2x) !important; }
+#folderTree li[data-server-type] > .container .name { font-weight: normal !important; }
+#folderTree li.unread[data-server-type] > .container .name { font-weight: normal !important; }
+/* status: no "Done" (OE leaves the first pane empty) */
+#statusText[value="Done"] { color: transparent !important; }
+/* start page root: only the buttons OE shows there */
+:root[ment2k-oe-server] #unifiedToolbarContent > li:is(.reply, .reply-all, .forward-inline, .print, .delete) { display: none !important; }
+:root[ment2k-oe-server] #unifiedToolbarContent > li.get-messages { border-left: 1px solid var(--oe-shadow) !important; }
+.ment2k-oe-x { appearance: none !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  width: 12px !important; height: 12px !important; min-width: 0 !important; min-height: 0 !important;
+  padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center; justify-content: center; }

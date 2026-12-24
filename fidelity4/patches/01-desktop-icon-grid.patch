@@ -1,0 +1,29 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 08:21:24.139757298 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 08:21:24.156372895 -0500
+@@ -120,16 +120,18 @@
+ *:focus { outline-color: #000000; }
+ 
+ /* ---------- desktop icons (xfdesktop 4.20) ----------
+-   xfdesktop 4.20 clamps negative cell-spacing/padding to 0, makes cells square (side ~ 32 x
+-   proportion + 2) and spreads the rows evenly over the screen height, so the pitch is
+-   avail / floor(avail / cell) and can never be smaller than the label wrap width allows.
+-   2.5 reproduces Win2K's label wrapping exactly ("My Documents" one line, "Internet Explorer" two;
+-   smaller values make xfdesktop measure one line but draw two, clipping the label).
+-   Pitch on the Pixelbook: 86 px (Win2K 75: needs an xfdesktop patch, see INTEGRATION.md). */
++   xfdesktop 4.20 clamps negative cell-spacing/padding to 0, makes cells square
++   (side = 32 x proportion + 2 x cell-padding) and spreads the rows evenly over the work area:
++   pitch = side + (rest - 16) / (rows - 1). fidelity4: side 75 = Win2K's icon spacing; on the
++   Pixelbook work area (772 px) rest - 16 < rows - 1, so the pitch is exactly 75 (was 84).
++   label-radius is also the label's x/y padding: with the default 4 xfdesktop wraps at
++   75 - 2 x 4 = 67 px and clips "My Documents" (69 px); 1 leaves 69 px and gives Win2K's
++   square 1 px selection pad. cell-padding 2 puts the label 38 px below the icon top, as in Win2K. */
+ XfdesktopIconView.view {
+   -XfdesktopIconView-cell-spacing: 0;
+-  -XfdesktopIconView-cell-padding: 0;
+-  -XfdesktopIconView-cell-text-width-proportion: 2.5;
++  -XfdesktopIconView-cell-padding: 2;
++  -XfdesktopIconView-cell-text-width-proportion: 2.21875;
++  -XfdesktopIconView-label-radius: 1;
+   margin-top: -7px; }
+ XfdesktopIconView.view .label { padding: 0; margin-top: -9px; }
+ XfdesktopIconView.view:active { background-image: none; background-color: #0a246a; color: #ffffff; }

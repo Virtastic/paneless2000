@@ -1,0 +1,45 @@
+Pixelbook 2017 (EVE): battery, sleep and Wi-Fi notes
+====================================================
+
+Measure first:   sudo pixelbook-power-report          (4 minutes, unplugged)
+                 pixelbook-power-report --sleep-test  (start it, close the lid, wait an hour or more)
+Compare two settings: add --label before / --label after, then pixelbook-power-report --history
+
+WHAT IS SET, AND HOW TO UNDO IT
+  Lid, idle and dim defaults, Firefox without AV1    sudo pixelbook-power-defaults --revert
+  S3 sleep, PCIe left to the firmware, processor     /etc/tlp.d/91-pixelbook-eve.conf: each line says how,
+                                                     then restart the laptop
+  Keyboard light off after 30 seconds                keyboard_light_timeout = 0 in
+                                                     ~/.config/pixelbook-tablet.conf, then log off and on
+  Your own choices in Control Panel > Power Options always win over these defaults.
+
+WI-FI CARD MISSING
+  With firmware older than MrChromebox-2603 and a kernel from 2025 or later, the Intel 7265 card can vanish
+  from the PCI bus at start-up. The chipset gives the card its clock back too late (Intel erratum 47).
+  Firmware 2603.0 (March 2026) works around it. Your version is in the first lines of pixelbook-power-report.
+  - The real fix: update the firmware with MrChromebox's own script (your decision, nothing here does it).
+  - To get online once: put the laptop to sleep and wake it; the card was seen to come back after S3 sleep.
+  - Until you update: add pcie_aspm=off to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then
+    sudo update-grub. It costs battery all the time, so take it out again after the update.
+
+SLEEP MODE
+  This laptop was built for S3 ("deep"). MrChromebox firmware since 2509 offers "Modern Standby (S0ix)" in its
+  setup (System menu) and turns it on by default on this model, which makes Linux pick s2idle.
+  TLP sets it back to deep. You can also turn the firmware option off.
+  To try s2idle: change MEM_SLEEP_ON_BAT to s2idle in the TLP file, sudo tlp start, run the sleep test.
+
+OPTIONS THAT STAY OFF (try one at a time, measure, and take it out again if anything looks wrong)
+  i915.enable_psr=1      if the picture flickers or lags: limits panel self refresh to version 1.
+                         i915.enable_psr=0 turns it off and costs battery.
+  rcutree.enable_rcu_lazy=1 rcu_nocbs=all
+                         fewer timer wakeups when idle. Not tested on this laptop.
+  options iwlmvm power_scheme=3   (a file in /etc/modprobe.d)
+                         stronger Wi-Fi power saving, slower replies. Default is 2.
+  options iwlwifi bt_coex_active=0
+                         only if Bluetooth and Wi-Fi disturb each other: turns their coordination off.
+  auto_brightness = true in ~/.config/pixelbook-tablet.conf
+                         screen brightness follows the light sensor.
+
+NOT OFFERED, ON PURPOSE
+  Undervolting and higher power limits, i915.enable_guc (this graphics chip gains nothing from it, and it taints
+  the kernel), pcie_aspm=force, hibernation (the only swap is compressed memory), changes to battery charging.

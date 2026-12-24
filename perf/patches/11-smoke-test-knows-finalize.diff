@@ -1,0 +1,54 @@
+--- a/qa/smoke/static_check.py	2026-12-22 09:00:55.795587454 -0500
++++ b/qa/smoke/static_check.py	2026-12-22 10:00:46.537685567 -0500
+@@ -428,6 +428,8 @@
+                 continue
+             if os.path.getsize(src) == r.size and self.sha(self.im.local(p)) == self.sha(src):
+                 continue
++            if self.perf_same(src, self.im.local(p)):
++                continue
+             if why is None:
+                 (newer if os.path.getmtime(src) > self.isotime else diff[ws]).append(p)
+         late = [f for f in ("build.sh", "chroot-setup.sh") if os.path.getmtime(os.path.join(self.tree, f)) > self.isotime]
+@@ -445,6 +447,24 @@
+         R.note("%d files from %d folders" % (sum(per.values()), len(per)))
+ 
+     @staticmethod
++    def perf_same(src, img):
++        """Changed only by perf/finalize.py, the last build step: started through pyrun, or a PNG without its
++        colour profile chunk."""
++        with open(src, "rb") as f, open(img, "rb") as g:
++            a, b = f.read(), g.read()
++        if a[:8] == b[:8] == b"\x89PNG\r\n\x1a\n":
++            out, i = a[:8], 8
++            while i + 12 <= len(a):
++                n = 12 + int.from_bytes(a[i:i + 4], "big")
++                if a[i + 4:i + 8] != b"iCCP":
++                    out += a[i:i + n]
++                i += n
++            return out == b
++        run = b"/usr/lib/ment2k/pyrun"
++        return a[:2] == b[:2] == b"#!" and run in b and \
++            re.sub(rb"(/usr/bin/(env )?)?python3\b", b"@", a) == re.sub(rb"(/usr/bin/(env )?)?python3\b", b"@", b.replace(run, b"@"))
++
++    @staticmethod
+     def sha(p):
+         h = hashlib.sha256()
+         with open(p, "rb") as f:
+@@ -525,7 +545,7 @@
+             if i == "env":
+                 a = [x for x in (m[2] or "").split() if not x.startswith("-") and "=" not in x]
+                 i = os.path.basename(a[0]) if a else ""
+-            return i
++            return "python3" if i == "pyrun" else i     # perf/: python3 with cached bytecode
+         if p.endswith(".py"):
+             return "python3"
+         if p.endswith(".sh") or re.match(r"/etc/(X11/Xsession\.d|profile\.d)/", p):
+@@ -1143,6 +1163,8 @@
+         for p, e in self.ours.items():
+             if p.endswith(".pyc") and p not in self.dpkg:
+                 src = re.sub(r"/__pycache__/([^/]+)\.cpython-\d+(\.opt-\d)?\.pyc$", r"/\1.py", p)
++                if src not in self.im.files and src[:-3] in self.im.files:
++                    src = src[:-3]                      # programs without .py (perf/finalize.py)
+                 if src not in self.im.files or e.uid >= 1000 or p in self.exp:
+                     R.fail("leftover %s" % p, self.src(p))
+                 elif src in self.dpkg:

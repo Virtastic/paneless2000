@@ -1,0 +1,51 @@
+#!/bin/bash
+# pixelbook-charge-limit: keep the Pixelbook battery between START% and STOP% while on AC,
+# using the EC "charge_behaviour" control (kernel cros_charge-control, EC_CMD_CHARGE_CONTROL
+# v1: auto / inhibit-charge). Opt-in: sudo systemctl enable --now pixelbook-charge-limit
+#
+# If the EC supports real thresholds (charge_control_end_threshold present), this script
+# just writes them once and exits: prefer TLP's START/STOP_CHARGE_THRESH_BAT0 in that case.
+# --restore puts the EC back to normal charging (also run when the service stops).
+set -u
+product=$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)
+[ "${product,,}" = "eve" ] || exit 0
+STOP=${STOP:-80}; START=${START:-75}
+[ "$START" -lt "$STOP" ] 2>/dev/null || START=$((STOP - 5))
+
+BAT=""
+for b in /sys/class/power_supply/*; do
+  [ "$(cat "$b/type" 2>/dev/null)" = "Battery" ] && [ "$(cat "$b/scope" 2>/dev/null)" != "Device" ] && { BAT=$b; break; }
+done
+[ -n "$BAT" ] || { echo "no battery found"; exit 0; }
+CB=$BAT/charge_behaviour
+
+if [ "${1:-}" = "--restore" ]; then
+  [ -w "$CB" ] && echo auto > "$CB" 2>/dev/null
+  exit 0
+fi
+
+if [ -w "$BAT/charge_control_end_threshold" ]; then
+  echo "$STOP" > "$BAT/charge_control_end_threshold"
+  [ -w "$BAT/charge_control_start_threshold" ] && echo "$START" > "$BAT/charge_control_start_threshold"
+  echo "EC thresholds set: start=$START stop=$STOP (native)"; exit 0
+fi
+if [ ! -w "$CB" ] || ! grep -q 'inhibit-charge' "$CB" 2>/dev/null; then
+  echo "EC charge control not available (no cros_charge-control charge_behaviour): nothing to do"
+  exit 0
+fi
+
+echo "charge limiter active: inhibit charging at >= $STOP %, resume at <= $START %"
+state=""
+trap 'echo auto > "$CB" 2>/dev/null; exit 0' TERM INT
+while :; do
+  cap=$(cat "$BAT/capacity" 2>/dev/null || echo 50)
+  if [ "$cap" -ge "$STOP" ]; then want=inhibit-charge
+  elif [ "$cap" -le "$START" ]; then want=auto
+  else want=${state:-auto}; fi
+  if [ "$want" != "$state" ]; then
+    echo "$want" > "$CB" 2>/dev/null && echo "capacity $cap % -> $want"
+    state=$want
+  fi
+  sleep 120 &
+  wait $!
+done

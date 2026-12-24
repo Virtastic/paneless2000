@@ -1,0 +1,16 @@
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -485,6 +485,13 @@
+ cp -a "$S/office/rootfs/." /             # after icons/ and every other mimeapps.list addition
+ cp -a "$S/office-excel/rootfs/." /       # Calc menus, toolbars, defaults, Book template
+ cp -a "$S/office-ppt/rootfs/." /         # Impress as PowerPoint 2000: menus, toolbars, status bar, templates, start-up dialog
++# office-word: Writer as Word 2000. Divert the stock Writer UI files it replaces so
++# libreoffice-uiconfig-writer updates keep the Word 2000 menus/toolbars/status bar.
++for f in menubar/menubar.xml toolbar/standardbar.xml toolbar/textobjectbar.xml statusbar/statusbar.xml; do
++  dpkg-divert --local --rename --divert /usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/$f.libreoffice \
++    --add /usr/lib/libreoffice/share/config/soffice.cfg/modules/swriter/$f >/dev/null
++done
++cp -a "$S/office-word/rootfs/." /        # Writer menus, toolbars, status bar, defaults, Normal.ott
+ chmod 755 /usr/local/bin/ment2k-powerpoint-startup
+ chmod 755 /usr/local/bin/ment2k-office /usr/local/lib/ment2k/office-splash
+ sed -i '/^application\/rtf=/d' /etc/xdg/mimeapps.list      # .rtf opens in Word, as with Office installed

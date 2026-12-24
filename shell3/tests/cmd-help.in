@@ -1,0 +1,13 @@
+dir /?
+MOVE.EXE /?
+help del
+help foo
+cd/?
+copy /? | find "Verifies"
+ver /? > %TEMP%\v.txt
+type %TEMP%\v.txt
+del %TEMP%\v.txt
+help | find "XCOPY"
+winver.exe /?x
+echo a /b?
+dir /b /?

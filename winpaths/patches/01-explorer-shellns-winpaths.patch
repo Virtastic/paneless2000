@@ -1,0 +1,222 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+@@ -63,6 +63,94 @@
+ PROFILE = 'C:\\Documents and Settings\\' + USER
+ 
+ # ---------------------------------------------------------------------------------------------
++# Win2K names for system folders (presentation only, reversible). branding/ puts the C:\ root
++# folders at / as symlinks ("/WINNT" -> /usr/share/ment2k/drive-c/WINNT, whose entries link to the
++# real folders: system32 -> /usr/bin, Fonts -> /usr/share/fonts, Media, Temp, Web\Wallpaper ...;
++# "/Program Files" -> /opt). A folder reached by its real path is shown under that Win2K name too,
++# and a typed Win2K path goes back to the real folder. Everything else stays C:\ + the path.
++DRIVE_C = os.environ.get('MENT2K_DRIVE_C', '/usr/share/ment2k/drive-c')   # override for tests only
++
++
++def _aliases():
++    out, seen = [], {'/', '/home', HOME}
++
++    def add(real, win):
++        if real not in seen and os.path.isdir(real):
++            seen.add(real)
++            out.append((real, win))
++
++    # a profile folder Win2K has that XDG keeps hidden under another name
++    add(os.path.realpath(GLib.get_user_config_dir()), PROFILE + '\\Application Data')
++
++    def walk(d, win, depth):
++        try:
++            names = sorted(os.listdir(d))
++        except OSError:
++            return
++        for n in names:
++            p, w = os.path.join(d, n), win + '\\' + n
++            if os.path.islink(p):
++                add(os.path.realpath(p), w)
++            elif os.path.isdir(p) and depth < 4:
++                add(os.path.realpath(p), w)
++                walk(p, w, depth + 1)
++    walk(DRIVE_C, 'C:', 0)
++    out.sort(key=lambda a: -len(a[0]))
++    return out
++
++
++ALIASES = _aliases()                       # [(real path, 'C:\\Win\\path')], longest real path first
++ALIAS_REAL = dict(ALIASES)
++
++
++def _hostname():
++    try:
++        return os.uname().nodename.split('.')[0].upper()
++    except Exception:
++        return 'COMPUTER'
++
++
++# %VARIABLES% that the Address bar, Run and the file dialogs expand (same values as cmd/'s cmdrc)
++WIN_ENV = {
++    'USERPROFILE': PROFILE, 'HOMEDRIVE': 'C:', 'HOMEPATH': PROFILE[2:], 'SYSTEMDRIVE': 'C:',
++    'SYSTEMROOT': 'C:\\WINNT', 'WINDIR': 'C:\\WINNT', 'PROGRAMFILES': 'C:\\Program Files',
++    'COMMONPROGRAMFILES': 'C:\\Program Files\\Common Files',
++    'ALLUSERSPROFILE': 'C:\\Documents and Settings\\All Users',
++    'APPDATA': PROFILE + '\\Application Data', 'TEMP': 'C:\\WINNT\\Temp', 'TMP': 'C:\\WINNT\\Temp',
++    'USERNAME': USER, 'COMPUTERNAME': _hostname(), 'USERDOMAIN': _hostname(), 'OS': 'Windows_NT',
++}
++
++
++def expand_env(text):
++    """'%USERPROFILE%\\My Documents' -> 'C:\\Documents and Settings\\<user>\\My Documents'.
++    Unknown %NAMES% fall back to the real environment, else stay as typed (like cmd.exe)."""
++    def rep(m):
++        v = WIN_ENV.get(m.group(1).upper())
++        if v is None:
++            v = os.environ.get(m.group(1))
++        return v if v is not None else m.group(0)
++    return re.sub(r'%([^%\s\\/]+)%', rep, text)
++
++
++def resolve_ci(p):
++    """Case-insensitive lookup of each missing component (Win2K paths are case-insensitive)."""
++    if not p or os.path.lexists(p):
++        return p
++    cur = '/'
++    for part in p.strip('/').split('/'):
++        cand = os.path.join(cur, part)
++        if not os.path.lexists(cand):
++            try:
++                hit = [e for e in os.listdir(cur) if e.lower() == part.lower()]
++            except OSError:
++                return p
++            if not hit:
++                return p
++            cand = os.path.join(cur, hit[0])
++        cur = cand
++    return cur
++
++# ---------------------------------------------------------------------------------------------
+ # Drive letters: C: is "/", other mounts take the letter that the branding udev helper put into
+ # the volume name ("Removable Disk (D:)"), else the next free one.
+ 
+@@ -203,6 +291,8 @@
+             return 'Documents and Settings'
+         if p == ADMIN_DIR:
+             return 'Administrative Tools'
++        if p in ALIAS_REAL:
++            return ALIAS_REAL[p].rsplit('\\', 1)[1]
+         letter, root, dname = DRIVES.for_path(p)
+         if root != '/' and p == root:
+             return dname
+@@ -229,6 +319,9 @@
+         if p == sp or p.startswith(sp + '/'):
+             tail = p[len(sp):].replace('/', '\\')
+             return PROFILE + '\\' + rel + tail
++    for real, win in ALIASES:
++        if p == real or p.startswith(real + '/'):
++            return win + p[len(real):].replace('/', '\\')
+     if p == HOME or p.startswith(HOME + '/'):
+         return PROFILE + p[len(HOME):].replace('/', '\\')
+     letter, root, dname = DRIVES.for_path(p)
+@@ -240,8 +333,11 @@
+ 
+ 
+ def parse_address(text):
+-    """Address bar input -> location uri (or None)."""
+-    t = text.strip()
++    """Address bar / Run / file dialog input -> location uri (or None). Accepts Win2K paths
++    (C:\\..., D:\\, %USERPROFILE%\\..., "My Documents\\sub"), POSIX paths (/..., ~/...) and URIs."""
++    t = expand_env(text.strip())
++    if len(t) > 1 and t[0] == t[-1] == '"':
++        t = t[1:-1].strip()
+     if not t:
+         return None
+     low = t.lower()
+@@ -250,26 +346,56 @@
+              'my pictures': Gio.File.new_for_path(PICS).get_uri()}
+     if low in names:
+         return names[low]
++    # "My Documents\Letters", "Desktop\notes.txt": a shell folder name followed by a relative path
++    head, sep, tail = t.partition('\\')
++    if sep and head.lower() in names:
++        base = path_of(names[head.lower()])
++        if base:
++            return Gio.File.new_for_path(resolve_ci(os.path.join(base, tail.replace('\\', '/').strip('/')))).get_uri()
+     m = re.match(r'^([a-zA-Z]):\\?(.*)$', t)
+     if m:
+         letter = m.group(1).upper()
+-        rest = m.group(2).replace('\\', '/').strip('/')
++        rest = re.sub(r'/+', '/', m.group(2).replace('\\', '/')).strip('/')
+         prof = 'Documents and Settings/' + USER
+         if letter == 'C':
+             # special folders under the profile
+             for sp, (name, icon, rel) in SPECIAL.items():
+                 r = prof + '/' + rel.replace('\\', '/')
+                 if rest.lower() == r.lower() or rest.lower().startswith(r.lower() + '/'):
+-                    return Gio.File.new_for_path(sp + rest[len(r):]).get_uri()
++                    return Gio.File.new_for_path(resolve_ci(sp + rest[len(r):])).get_uri()
++            def alias(in_profile):
++                # Win2K system folders (C:\WINNT\system32 ...): longest Win2K path first
++                for real, win in sorted(ALIASES, key=lambda a: -len(a[1])):
++                    r = win[3:].replace('\\', '/')
++                    if r.lower().startswith(prof.lower() + '/') != in_profile:
++                        continue
++                    if rest.lower() == r.lower() or rest.lower().startswith(r.lower() + '/'):
++                        return Gio.File.new_for_path(resolve_ci(real + rest[len(r):])).get_uri()
++                return None
++            u = alias(True)
++            if u:
++                return u
+             if rest.lower() == prof.lower() or rest.lower().startswith(prof.lower() + '/'):
+-                return Gio.File.new_for_path(HOME + rest[len(prof):]).get_uri()
++                return Gio.File.new_for_path(resolve_ci(HOME + rest[len(prof):])).get_uri()
++            # the C:\ root folders exist as symlinks at / on the image (/WINNT/system32): keep that path
++            logical = resolve_ci('/' + rest)
++            if rest and not rest.lower().startswith('documents and settings') and os.path.exists(logical):
++                return Gio.File.new_for_path(logical).get_uri()
++            u = alias(False)
++            if u:
++                return u
+             if rest.lower() == 'documents and settings' or rest.lower().startswith('documents and settings/'):
+                 rest = 'home' + rest[len('documents and settings'):]
+-            return Gio.File.new_for_path('/' + rest).get_uri()
++            return Gio.File.new_for_path(resolve_ci('/' + rest)).get_uri()
+         for l, name, root, icon, kind, obj in DRIVES.list():
+             if l == letter and root is not None:
++                rp = root.get_path()
++                if rest and rp:
++                    return Gio.File.new_for_path(resolve_ci(os.path.join(rp, rest))).get_uri()
+                 return root.resolve_relative_path(rest).get_uri() if rest else root.get_uri()
+         return None
++    if t.startswith('$'):
++        t = os.path.expandvars(t)
+     if t.startswith('~'):
+         t = os.path.expanduser(t)
+     if t.startswith('/'):
+@@ -281,6 +407,19 @@
+     return None
+ 
+ 
++def to_win(path):
++    """Real path -> the Windows 2000 path shown for it (C:\\Documents and Settings\\..., D:\\...)."""
++    if not path:
++        return path
++    return win_path(Gio.File.new_for_path(os.path.abspath(path)).get_uri(), full=True)
++
++
++def from_win(text):
++    """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
++    u = parse_address(text)
++    return path_of(u) if u and u not in (MYCOMPUTER, NETWORK) and not u.startswith('trash:') else None
++
++
+ def parent_of(uri):
+     if uri == DESKTOP:
+         return None
+@@ -301,6 +440,10 @@
+             return MYCOMPUTER
+         if p == ADMIN_DIR:
+             return CONTROLPANEL
++        if p in ALIAS_REAL:
++            u = parse_address(ALIAS_REAL[p].rsplit('\\', 1)[0] + '\\')
++            if u:
++                return u
+         return Gio.File.new_for_path(os.path.dirname(p)).get_uri()
+     par = Gio.File.new_for_uri(uri).get_parent()
+     return par.get_uri() if par else DESKTOP

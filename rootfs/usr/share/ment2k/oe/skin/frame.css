@@ -1,0 +1,78 @@
+/* MENT2K Outlook Express: window frame shared by the main, message and compose windows (menu bar, toolbars, status bar).
+ * Loaded as a user sheet by oe.sys.mjs, so !important here wins over Thunderbird's own rules. Pixel positions are measured from
+ * Outlook Express 5 on Windows 2000 Professional (refs/). */
+:root {
+  --face: #d4d0c8; --hilite: #fff; --shadow: #808080; --dkshadow: #404040; --sel: #0a246a;
+  --oefont: 11px "MENT2K Tahoma 11", Tahoma, "MS Sans Serif", sans-serif;
+  --button-border-radius: 0 !important; --border-radius-small: 0 !important; --border-radius-medium: 0 !important;
+}
+:root, body { font: var(--oefont) !important; background: var(--face) !important; color: #000 !important; }
+:root { min-width: 0 !important; min-height: 0 !important; }
+
+/* ---- bands: etched outline, 3px gripper */
+.oe-band { background: var(--face); box-sizing: border-box; position: relative; flex: none; display: flex; align-items: stretch;
+  border: 0 solid; border-image: none; padding: 2px 2px 0 2px; margin: 0; }
+.oe-band::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--shadow), var(--shadow)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--hilite), var(--hilite)) 1px 1px / 100% 1px no-repeat,
+    linear-gradient(var(--shadow), var(--shadow)) 0 0 / 1px 100% no-repeat,
+    linear-gradient(var(--hilite), var(--hilite)) 1px 1px / 1px 100% no-repeat,
+    linear-gradient(var(--shadow), var(--shadow)) calc(100% - 1px) 0 / 1px 100% no-repeat; }
+.oe-grip { flex: none; width: 1px; margin: 2px 3px 2px 2px; border: 1px solid; border-color: var(--hilite) var(--shadow) var(--shadow) var(--hilite); }
+.oe-band-end { height: 2px; flex: none; background: linear-gradient(var(--shadow) 1px, var(--hilite) 1px); }
+
+/* ---- menu bar band: 24px */
+menubar, #mail-menubar { appearance: none !important; background: transparent !important; display: flex !important; padding: 0 !important; margin: 0 !important; border: 0 !important; min-height: 0 !important; align-items: center !important; }
+menubar > menu.oe-menu { appearance: none !important; margin: 0 !important; padding: 2px 7px 3px !important; position: relative; top: -1px; border: 1px solid transparent !important; border-radius: 0 !important;
+  color: #000 !important; font: var(--oefont) !important; background: transparent !important; min-height: 0 !important; line-height: 13px !important; }
+menubar > menu.oe-menu > .menubar-text { margin: 0 !important; padding: 0 !important; }
+menubar > menu.oe-menu[_moz-menuactive="true"] { border-color: var(--hilite) var(--shadow) var(--shadow) var(--hilite) !important; }
+menubar > menu.oe-menu:is([open="true"], [open=""]) { border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow) !important; }
+.oe-flag { flex: none; width: 25px; margin: 0 -1px 0 auto; border-left: 1px solid var(--shadow); box-shadow: inset 1px 0 0 var(--hilite); position: relative; background: #000; }
+.oe-flag::after { content: ""; position: absolute; left: 1px; top: 0; width: 23px; height: 22px; background: image-set(url("art/flag.png") 1x, url("art/flag@2.png") 2x) center no-repeat; }
+.oe-flag[busy]::after { background-image: image-set(url("art/flag-busy.png") 1x, url("art/flag-busy@2.png") 2x); }
+
+/* ---- large-button toolbar: 40px; buttons 59x36, drop-down part 14px, separators 7px */
+.oe-tb { height: 42px; user-select: none; -moz-user-focus: ignore; }
+.oe-tbgroup { display: flex; align-items: center; }
+.oe-tbgroup[hidden], .oe-btn[hidden] { display: none; }
+.oe-tbgroup:not(:nth-child(1 of .oe-tbgroup:not([hidden])))::before { content: ""; flex: none; width: 2px; height: 36px; margin: 0 2px 0 3px;
+  background: linear-gradient(90deg, var(--shadow) 1px, var(--hilite) 1px); }
+.oe-tb > .oe-grip + .oe-tbgroup { margin-left: 0; }
+.oe-btn { display: flex; align-items: stretch; height: 38px; color: #000; font: var(--oefont); }
+.oe-btn-main { box-sizing: border-box; width: var(--bw, 59px); display: flex; flex-direction: column; align-items: center; border: 1px solid transparent; padding: 1px 0 0; }
+.oe-btn-main > span { line-height: 13px; white-space: nowrap; margin-top: 1px; }
+.oe-btn-drop { box-sizing: border-box; width: 14px; border: 1px solid transparent; position: relative; }
+.oe-btn-drop::after { content: ""; position: absolute; left: 4px; top: 16px; width: 5px; height: 3px;
+  background: linear-gradient(#000, #000) 0 0 / 5px 1px no-repeat, linear-gradient(#000, #000) 1px 1px / 3px 1px no-repeat, linear-gradient(#000, #000) 2px 2px / 1px 1px no-repeat; }
+.oe-ico { display: block; width: 22px; height: 20px; background: image-set(url("art/tb-cold.png") 1x, url("art/tb-cold@2.png") 2x) calc(var(--n) * -22px) 0 no-repeat; }
+.oe-btn:hover .oe-ico { background-image: image-set(url("art/tb-hot.png") 1x, url("art/tb-hot@2.png") 2x); }
+.oe-btn:not([disabled]):hover :is(.oe-btn-main, .oe-btn-drop) { border-color: var(--hilite) var(--shadow) var(--shadow) var(--hilite); }
+.oe-btn:not([disabled]) .oe-btn-main:hover:active, .oe-btn[open] .oe-btn-drop, .oe-btn[pressed] .oe-btn-main { border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow) !important; }
+.oe-btn:not([disabled]) .oe-btn-main:hover:active > * { transform: translate(1px, 1px); }
+.oe-btn[pressed]:not(:hover) .oe-btn-main { background: conic-gradient(#fff 25%, var(--face) 0 50%, #fff 0 75%, var(--face) 0) 0 0 / 2px 2px; }
+.oe-btn[disabled] { color: var(--shadow); text-shadow: 1px 1px 0 var(--hilite); }
+.oe-btn[disabled] .oe-ico { background-image: image-set(url("art/tb-dis.png") 1x, url("art/tb-dis@2.png") 2x); }
+.oe-btn[disabled] .oe-btn-drop::after { filter: brightness(0) invert(.5) drop-shadow(1px 1px 0 #fff); }
+
+/* ---- status bar: 2px gap + 18px panes, sunken by one pixel, size grip */
+.oe-status { flex: none; display: flex; box-sizing: border-box; height: 20px; padding: 2px 0 0; gap: 2px; background: var(--face); position: relative; font: var(--oefont); user-select: none; }
+.oe-status[hidden] { display: none !important; }
+.oe-pane { box-sizing: border-box; height: 18px; padding: 2px 3px 0 2px; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 13px; }
+.oe-pane:last-of-type { padding-right: 16px; }
+.oe-pane[class*="oe-icon-"] { padding-left: 21px; background: no-repeat 1px 0; }
+.oe-pane.oe-icon-online { background-image: image-set(url("art/status.png") 1x, url("art/status@2.png") 2x); }
+.oe-pane[class*="oe-icon-"]::before { content: ""; float: left; width: 16px; height: 16px; margin: -2px 0 0 -20px; background: var(--ico) calc(var(--n) * -16px) 0 no-repeat; }
+.oe-pane.oe-icon-online { background: none; --ico: image-set(url("art/status.png") 1x, url("art/status@2.png") 2x); --n: 11; }
+.oe-pane.oe-icon-online[offline] { --n: 10; }
+.oe-pane.oe-icon-mail { --ico: image-set(url("art/folders.png") 1x, url("art/folders@2.png") 2x); --n: 21; }
+.oe-prompt { position: absolute; inset: 2px 0 0 0; padding: 3px 3px 0; background: var(--face); line-height: 13px; white-space: nowrap; overflow: hidden; }
+.oe-prompt[hidden] { display: none; }
+.oe-sizegrip { position: absolute; right: 0; bottom: 0; width: 13px; height: 13px; cursor: se-resize; background: url("ctl/sizegrip.svg"); }
+/* ---- buttons that do not fit */
+.oe-btn[over] { visibility: hidden; }
+.oe-tb { overflow: hidden; }
+.oe-more { position: absolute; right: 2px; top: 2px; bottom: 1px; width: 11px; border: 1px solid transparent; background: var(--face); } .oe-more[hidden] { display: none; }
+.oe-more:hover { border-color: var(--hilite) var(--shadow) var(--shadow) var(--hilite); }
+.oe-more::after { content: ""; position: absolute; left: 1px; top: 4px; width: 8px; height: 5px; background: #000; clip-path: polygon(0 0, 2px 0, 4px 2.5px, 2px 5px, 0 5px, 2px 2.5px, 0 0, 4px 0, 6px 0, 8px 2.5px, 6px 5px, 4px 5px, 6px 2.5px, 4px 0); }

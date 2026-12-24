@@ -1,0 +1,6 @@
+DIALOG 0,0 248x132 style=40000050 title='' font=MS Shell Dlg 8
+  STATIC             id=4294967295    8,   4  100x8    style=50020000 ex=00000000 'Available &formats'
+  LISTBOX            id=334           8,  16  232x56   style=50a11051 ex=00000000 ''
+  BUTTON             id=335           8,  72  232x32   style=50000007 ex=00000000 'Description'
+  STATIC             id=336          20,  80  208x20   style=50020000 ex=00000000 'The %s format(s) include files with %s extensions'
+  BUTTON             id=337         190, 110   50x14   style=50010001 ex=00000000 '&Select All'

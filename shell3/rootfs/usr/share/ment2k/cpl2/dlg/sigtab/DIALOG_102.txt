@@ -1,0 +1,11 @@
+DIALOG 0,0 235x202 style=80c800c8 title='Driver Signing Options' font=MS Shell Dlg 8
+  STATIC             id=65535   7,  39  221x17   style=50020000 ex=00000000 'When you install new software, the following verification settings will be used.'
+  STATIC             id=65535   7,   7  221x27   style=50020000 ex=00000000 'To ensure their integrity, all files on the Windows 2000 CD are digitally signed by Microsoft and are automatically verified during Setup.'
+  BUTTON             id=1000   17,  74  205x11   style=50002009 ex=00000000 '&Ignore - Install all files, regardless of file signature'
+  BUTTON             id=1001   17,  92  205x11   style=50002009 ex=00000000 '&Warn - Display a message before installing an unsigned file'
+  BUTTON             id=1002   17, 110  205x11   style=50002009 ex=00000000 '&Block - Prevent installation of unsigned files'
+  BUTTON             id=1003   17, 152  205x11   style=50010003 ex=00000000 '&Apply setting as system default'
+  BUTTON             id=1     124, 180   50x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2     178, 180   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=65535   7,  59  221x71   style=50000007 ex=00000000 'File signature verification'
+  BUTTON             id=1004    7, 139  221x31   style=50000007 ex=00000000 'Administrator option'

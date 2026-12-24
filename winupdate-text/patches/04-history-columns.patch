@@ -1,0 +1,54 @@
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/app.py
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/app.py
+@@ -553,6 +553,15 @@
+ 
+ 
+ COLS = (('Status', .15), ('Date', .30), ('Description', .40), ('Source', .15))
++WORD = (50, 61, 71, 62)         # longest word of each column in Tahoma 8pt: Successful, Wednesday, Cryptographic, Add/Remove
++
++
++def columns(w):
++    """the site's percentages, but as in Internet Explorer no column is narrower than its longest word"""
++    c = [max(int(w * f), n + 17) for (_, f), n in zip(COLS, WORD)]
++    for i in (1, 2):            # what the narrow columns gained comes from the wide ones
++        c[i] -= min(max(0, sum(c) - w), c[i] - WORD[i] - 17)
++    return c
+ 
+ 
+ class HistoryHead(Block):
+@@ -564,10 +573,9 @@
+         return self.h
+ 
+     def cells(self, x):
+-        w = self.w
+-        for (n, f), t in zip(COLS, self.t):
+-            yield x, int(self.w * f), t
+-            x += int(self.w * f)
++        for cw, t in zip(columns(self.w), self.t):
++            yield x, cw, t
++            x += cw
+ 
+     def draw(self, cv, cr, x, y):
+         fill(cr, x, y, self.w, self.h, TABLEHEAD)
+@@ -591,17 +599,17 @@
+ 
+     def layout(self, cv, w):
+         if w != self._w:
+-            self._w = self.w = w; self.h = max(t.layout(cv, int(w * f) - 17) for t, (_, f) in zip(self.t, COLS)) + 16
++            self._w = self.w = w; self.h = max(t.layout(cv, cw - 17) for t, cw in zip(self.t, columns(w))) + 16
+         return self.h
+ 
+     def draw(self, cv, cr, x, y):
+         fill(cr, x, y, self.w, self.h, TABLEALT if self.alt else WHITE); cx = x
+-        for t, (_, f) in zip(self.t, COLS):
+-            fill(cr, cx, y, 1, self.h, TABLEHEAD); t.draw(cv, cr, cx + 8, y + 8); cx += int(self.w * f)
++        for t, cw in zip(self.t, columns(self.w)):
++            fill(cr, cx, y, 1, self.h, TABLEHEAD); t.draw(cv, cr, cx + 8, y + 8); cx += cw
+         fill(cr, x + self.w - 1, y, 1, self.h, TABLEHEAD); fill(cr, x, y + self.h - 1, self.w, 1, TABLEHEAD)
+ 
+     def targets(self, x, y):
+-        yield from self.t[2].targets(x + int(self.w * .15) + int(self.w * .30) + 8, y + 8)
++        yield from self.t[2].targets(x + sum(columns(self.w)[:2]) + 8, y + 8)
+ 
+ 
+ if __name__ == '__main__':

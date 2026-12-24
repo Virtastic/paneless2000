@@ -1,0 +1,21 @@
+301 FreeCell
+302 by Jim Horne
+303 FreeCell Game #%d
+304 Out of memory.  Close other applications and try again.
+305 Do you want to resign this game?
+306 That move is not allowed.
+307 That move requires moving %u cards.You only have enough free space to move %u.
+308 Cards Left: %u
+309 Are you sure you want to delete all statistics?
+310 1 win
+311 1 loss
+312 %u wins
+313 %u losses
+314 How to Play
+315 Commands
+316 streak
+317 stype
+318 FreeCell
+319 This session\t\t\t%u%%\n\twon:\t\t%u \n\tlost:\t\t%u%\n\n
+320 Total\t\t\t\t%u%%\n\twon:\t\t%u \n\tlost:\t\t%u%\n\n
+321 Streaks\n\twins:\t\t%u \n\tlosses:\t\t%u% \n\tcurrent:\t\t%s

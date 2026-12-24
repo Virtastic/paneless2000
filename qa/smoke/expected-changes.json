@@ -1,0 +1,35 @@
+[
+ {
+  "path": "^/usr/share/icons/Win2K/BUILD-LOG\\.tsv$",
+  "why": "removed by chroot-setup.sh"
+ },
+ {
+  "path": "^/etc/skel/Desktop/.*\\.desktop$",
+  "why": "Exec= rewritten to ment2k-explorer (checked in invariants)"
+ },
+ {
+  "path": "^/usr/share/themes/MENT2K/gtk-[34]\\.0/(gtk|ment2k-fixes|apps/mousepad)\\.css$",
+  "why": "imports appended, then cleaned by gtk3-css-clean.py (checked in invariants)"
+ },
+ {
+  "path": "^/usr/local/lib/ment2k/.*/libment2k-[a-z]+\\.so$",
+  "why": "recompiled inside the image (checked in gtk-modules)"
+ },
+ {
+  "path": "^/usr/local/share/applications/(gucharmap|org\\.xfce\\.ristretto|abiword|gtkterm)\\.desktop$",
+  "why": "NoDisplay copies are made by the accessories step; branding never overwrites"
+ },
+ {
+  "path": "/icon-theme\\.cache$|/mimeinfo\\.cache$|/gschemas\\.compiled$",
+  "why": "generated"
+ },
+ {
+  "path": "^/etc/apt/apt\\.conf\\.d/99ment2k-notepad$",
+  "why": "removed on purpose: now updatesafe recipe 10-notepad"
+ },
+ {
+  "path": "^/usr/share/icons/(Win2K|Idk2k)/.*\\.png$",
+  "why": "futureapps prune-icons gives third-party programs their own icons back; office step replaces document icons"
+ },
+  {"path": "^/usr/share/applications/ment2k-[a-z0-9-]+\\.desktop$", "why": "animations adds StartupNotify=true (busy pointer)"}
+]

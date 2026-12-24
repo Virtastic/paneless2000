@@ -1,0 +1,12 @@
+--- a/appsnew/rootfs/usr/lib/ment2k-accessories/w2k/speech.py
++++ b/appsnew/rootfs/usr/lib/ment2k-accessories/w2k/speech.py
+@@ -36,7 +36,9 @@
+         else:
+             raise NoSpeech
+         self.s, self.buf = s, b""
++        s.settimeout(20)                # systemd holds the socket: the first answer waits until the service has read the disk
+         self.cmd("SET self CLIENT_NAME %s:narrator:main" % (os.environ.get("USER") or "user"))
++        s.settimeout(3)
+         for k, v in self.want.items():
+             self.cmd("SET self %s %s" % (k, v))
+ 

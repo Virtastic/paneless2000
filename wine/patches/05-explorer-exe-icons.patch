@@ -1,0 +1,39 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+@@ -137,6 +137,18 @@
+ 
+ THUMBS_SVC = None
+ 
++try:    # wine/: Windows programs (.exe, .scr) and .ico files show their own icon (cached, never waits)
++    import sys as _sys
++    _sys.path.append('/usr/lib/ment2k/wine')
++    import exeicons as _EXEICONS
++except Exception:
++    _EXEICONS = None
++
++
++def item_icon(it, size, scale, redraw=None):
++    g = _EXEICONS.gicon(it, size * scale, redraw) if _EXEICONS else None
++    return g or it.gicon or 'text-x-generic'
++
+ 
+ class ShellView(Gtk.Layout):
+     __gsignals__ = {
+@@ -482,7 +494,7 @@
+                 s, tw, thh = th
+                 D.paint_surface(cr, s, ix + (iw - tw) // 2, iy + (ih - thh) // 2)
+             else:
+-                surf = D.icon_surface(it.gicon or 'text-x-generic', 32, scale)
++                surf = D.icon_surface(item_icon(it, 32, scale, self.queue_draw), 32, scale)
+                 D.paint_icon(cr, surf, ix + (iw - 32) // 2, iy + (ih - 32) // 2, False, ghost)
+             if sel:
+                 bc = D.SEL if focused else D.FACE
+@@ -498,7 +510,7 @@
+                 cr.stroke()
+         else:
+             size = 32 if self.mode == LARGE else 16
+-            surf = D.icon_surface(it.gicon or 'text-x-generic', size, scale)
++            surf = D.icon_surface(item_icon(it, size, scale, self.queue_draw), size, scale)
+             D.paint_icon(cr, surf, ix, iy, isel, ghost, size)
+             if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL,) and \
+                     it.extra.get('type') == 'Link':

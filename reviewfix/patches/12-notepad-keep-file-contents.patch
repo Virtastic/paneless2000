@@ -1,0 +1,52 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-notepad
++++ b/apps/rootfs/usr/local/bin/ment2k-notepad
+@@ -252,16 +252,19 @@
+         except OSError as e:
+             message(self, '%s\n%s' % (path, e.strerror))
+             return
+-        for enc in ('utf-8-sig', 'cp1252', 'latin-1'):
++        # Windows "Unicode" text (UTF-16) starts with a byte order mark; it is saved back the same way
++        utf16 = ('utf-16',) if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else ()
++        for enc in utf16 + ('utf-8-sig', 'cp1252', 'latin-1'):
+             try:
+                 txt = raw.decode(enc)
+                 break
+             except UnicodeDecodeError:
+                 continue
+         self.encoding = 'utf-8' if enc == 'utf-8-sig' and not raw.startswith(b'\xef\xbb\xbf') else enc
+-        self.crlf = b'\r\n' in raw or b'\n' not in raw
++        self.crlf = '\r\n' in txt or '\n' not in txt
+         self.in_undo = True
+-        self.buf.set_text(txt.replace('\r\n', '\n'))
++        # GtkTextBuffer stops at a NUL: the rest would be missing, and gone after Save (Notepad shows a space)
++        self.buf.set_text(txt.replace('\r\n', '\n').replace('\0', ' '))
+         self.in_undo = False
+         self.buf.place_cursor(self.buf.get_start_iter())
+         self.buf.set_modified(False)
+@@ -273,8 +276,13 @@
+         if self.crlf:
+             data = data.replace('\n', '\r\n')
+         try:
+-            with open(path, 'w', encoding=self.encoding, errors='replace', newline='') as fh:
+-                fh.write(data)
++            raw = data.encode(self.encoding)
++        except UnicodeEncodeError:       # a character that the file's ANSI code page does not have
++            self.encoding = 'utf-8-sig'
++            raw = data.encode(self.encoding)
++        try:
++            with open(path, 'wb') as fh:
++                fh.write(raw)
+         except OSError as e:
+             message(self, '%s\n%s' % (path, e.strerror))
+             return False
+@@ -304,6 +312,10 @@
+         d.destroy()
+         if fn and save and txt_filter and not os.path.splitext(fn)[1]:
+             fn += '.txt'
++            if os.path.exists(fn) and message(      # the dialog asked about the name without .txt
++                    self, '%s already exists.\n\nDo you want to replace it?' % fn,
++                    Gtk.ButtonsType.YES_NO, Gtk.MessageType.WARNING) != Gtk.ResponseType.YES:
++                return None
+         return fn
+ 
+     def on_new(self, *_):

@@ -1,0 +1,11 @@
+DIALOG 0,0 252x218 style=94c000c4 title='Pointers' font=MS Shell Dlg 8
+  BUTTON             id=94      7,   7  178x53   style=50000007 ex=00000000 '&Scheme'
+  COMBOBOX           id=113    13,  21  165x160  style=50210103 ex=00000000 ''
+  BUTTON             id=111    74,  39   50x14   style=50010000 ex=00000000 'Sa&ve As...'
+  BUTTON             id=112   128,  39   50x14   style=50010000 ex=00000000 '&Delete'
+  STATIC             id=110   191,  11   53x48   style=50001203 ex=00000000 ''
+  STATIC             id=65535   7,  66  100x9    style=50020000 ex=00000000 '&Customize:'
+  LISTBOX            id=101     7,  77  237x113  style=50a10151 ex=00000000 ''
+  BUTTON             id=114     7, 194  100x12   style=50010003 ex=00000000 '&Enable pointer shadow'
+  BUTTON             id=103   140, 196   50x14   style=50010000 ex=00000000 'Use De&fault'
+  BUTTON             id=102   194, 196   50x14   style=50010000 ex=00000000 '&Browse...'

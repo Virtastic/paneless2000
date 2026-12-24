@@ -1,0 +1,26 @@
+# Copy to ~/.config/pixelbook-tablet.conf and edit. All keys are optional.
+[tablet]
+# Rotate the screen automatically (only while folded into tablet mode, like Windows/ChromeOS)
+auto_rotate = true
+# Also rotate in laptop mode (normally the screen stays upright when the keyboard is in front)
+rotate_in_laptop_mode = false
+# true: dock the on-screen keyboard when folded into a tablet. Off by default: it only appears when started from the menu
+osk = false
+# Onboard look (classic grey keys) and layout
+osk_theme = /usr/share/onboard/themes/Classic Onboard.theme
+osk_layout = /usr/share/onboard/layouts/Compact.onboard
+# Disable the internal touchpad in tablet mode (libinput no longer does this by itself on the Pixelbook)
+disable_touchpad = true
+# Pixelbook Pen barrel button: 3 = right click (Windows Tablet PC style), 2 = middle click
+pen_button = 3
+# Hinge angle in degrees: used when no tablet-mode switch is readable, and overrules a switch that is wrong
+tablet_angle_enter = 200
+tablet_angle_leave = 160
+# If the screen rotates the wrong way, swap these (values: normal, left, right, inverted)
+map_left_up = left
+map_right_up = right
+map_bottom_up = inverted
+# Seconds without input until the keyboard light goes off (it returns at the next key or touch). 0 = stays on
+keyboard_light_timeout = 30
+# Automatic backlight from the ambient light sensor (via logind, no root needed). Off by default.
+auto_brightness = false

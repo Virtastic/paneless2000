@@ -1,0 +1,23 @@
+diff -ruN a/explorer/rootfs/usr/lib/ment2k-explorer/props.py b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 03:10:40.083082960 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py	2026-12-22 04:10:38.960489766 -0500
+@@ -3,6 +3,10 @@
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib
++try:
++    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
++except ImportError:
++    ment2k_helpbtn = None
+ import w2kdraw as D
+ import shellns as ns
+ 
+@@ -45,6 +49,8 @@
+         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+         # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
+         self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
++        if ment2k_helpbtn:
++            ment2k_helpbtn.enable(self)   # Win2K: "? X"
+         self.set_default_size(363, -1)
+         nb = Gtk.Notebook()
+         nb.set_margin_start(6); nb.set_margin_end(6); nb.set_margin_top(6)

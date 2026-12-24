@@ -1,0 +1,10 @@
+--- a/logon-browser/firefox/rootfs/etc/firefox/policies/policies.json	2026-12-22 02:34:33.744398321 -0500
++++ b/logon-browser/firefox/rootfs/etc/firefox/policies/policies.json	2026-12-22 02:34:33.747633710 -0500
+@@ -1,6 +1,7 @@
+ {
+   "policies": {
+     "DisableAppUpdate": true,
++    "SkipTermsOfUse": true,
+     "DisableTelemetry": true,
+     "DisableFirefoxStudies": true,
+     "DisablePocket": true,

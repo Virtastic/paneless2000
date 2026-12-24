@@ -1,0 +1,13 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Map Network Drive' font=MS Shell Dlg 8
+  STATIC             id=65535   0,   0   88x157  style=5000000e ex=00000000 ''
+  STATIC             id=65535 100,   7  187x24   style=50020000 ex=00000000 'Windows can help you connect to a shared network folder and assign a drive letter to the connection so that you can access the folder using My Computer.'
+  STATIC             id=65535 100,  38  187x16   style=50020000 ex=00000000 'Specify the drive letter for the connection and the folder that you want to connect to:'
+  STATIC             id=65535 100,  61   30x8    style=50020000 ex=00000000 '&Drive:'
+  COMBOBOX           id=1036  131,  58  102x200  style=50210213 ex=00000000 ''
+  STATIC             id=65535 100,  77   30x8    style=50020000 ex=00000000 'F&older:'
+  COMBOBOX           id=1034  131,  74  102x73   style=50210042 ex=00000000 ''
+  BUTTON             id=1035  237,  74   50x14   style=50010000 ex=00000000 '&Browse...'
+  STATIC             id=65535 131,  92  157x8    style=50020000 ex=00000000 'Example: \\server\share'
+  BUTTON             id=1038  131, 104  156x10   style=50010003 ex=00000000 '&Reconnect at logon'
+  SysLink            id=1044  131, 118  156x8    style=50010000 ex=00000000 'Connect using a <A>different user name</A>.'
+  SysLink            id=1045  131, 130  156x8    style=50010000 ex=00000000 'Create a shortcut to a <A>Web folder or FTP site</A>.'

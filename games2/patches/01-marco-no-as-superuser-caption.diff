@@ -1,0 +1,24 @@
+diff --color -ruN a/build.sh b/build.sh
+--- a/build.sh	2026-12-22 08:22:38.603428126 -0500
++++ b/build.sh	2026-12-22 08:38:06.021301923 -0500
+@@ -77,6 +77,7 @@
+ cp -a "$HERE/plymouth" "$STAGE/plymouth"
+ cp -a "$HERE/sounds" "$STAGE/sounds"
+ mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
++mkdir -p "$STAGE/games2/marco" && cp -a "$HERE/games2/marco/debs" "$STAGE/games2/marco/"   # marco +ment2k3
+ mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude "marco/source" "$HERE/helpbtn/" "$STAGE/helpbtn/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/filedlg/" "$STAGE/filedlg/"
+diff --color -ruN a/chroot-setup.sh b/chroot-setup.sh
+--- a/chroot-setup.sh	2026-12-22 08:22:38.599239529 -0500
++++ b/chroot-setup.sh	2026-12-22 08:38:06.020808336 -0500
+@@ -174,7 +174,8 @@
+ bash "$S/theme-fixes/apply.sh"
+ 
+ log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
+-if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/wmpolish/debs/*.deb >/dev/null; then
++# games2/: +ment2k3 = wmpolish +ment2k2 plus patch 1003 (no "(as superuser)" on Flatpak windows)
++if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/games2/marco/debs/*.deb >/dev/null; then
+   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
+ else
+   echo "  !! patched marco not installed; stock marco draws dialogs without the ? button"

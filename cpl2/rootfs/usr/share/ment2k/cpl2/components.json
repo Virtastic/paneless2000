@@ -1,0 +1,14 @@
+[
+ {"name": "Accessories and Utilities", "desc": "Includes Windows accessories and utilities for your computer.",
+  "sub": [["Narrator (Orca screen reader)", "orca", 38.2], ["On-Screen Keyboard (Onboard)", "onboard", 9.1]]},
+ {"name": "Indexing Service", "desc": "Indexes the content and properties of documents on your local drives and provides fast file searches.",
+  "sub": [["Indexing Service (plocate)", "plocate", 0.9]]},
+ {"name": "Internet Information Services (IIS)", "desc": "IIS services (Web support) along with support for FrontPage, transactions, ASPs, database connections, and receiving of posts.",
+  "sub": [["World Wide Web Server (Apache)", "apache2", 6.6]]},
+ {"name": "Management and Monitoring Tools", "desc": "Includes tools for monitoring and improving network performance.",
+  "sub": [["Network Monitor Tools (traceroute)", "traceroute", 0.2], ["Simple Network Management Protocol", "snmp", 1.9]]},
+ {"name": "Networking Services", "desc": "Contains a variety of specialized, network-related services and protocols.",
+  "sub": [["Remote Access (OpenSSH Server)", "openssh-server", 2.1], ["Simple Service Discovery (Avahi)", "avahi-daemon", 0.5]]},
+ {"name": "Other Network File and Print Services", "desc": "Shares files and printers on this computer with others on the network.",
+  "sub": [["File and Print Services for Windows (Samba)", "samba", 37.4]]}
+]

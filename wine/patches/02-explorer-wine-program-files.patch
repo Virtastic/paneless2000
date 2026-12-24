@@ -1,0 +1,81 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+@@ -100,9 +100,25 @@
+ 
+ 
+ ALIASES = _aliases()                       # [(real path, 'C:\\Win\\path')], longest real path first
++
++# Windows programs (wine/): C:\Program Files is the per-user Wine prefix's Program Files, where
++# installers put their programs (the system's /opt folders are linked into it by ment2k-wine).
++# "/Program Files" (the C:\ root link) opens it, and its real path is shown as C:\Program Files.
++WINE_PF = os.path.join(os.environ.get('MENT2K_WINEPREFIX') or os.environ.get('WINEPREFIX')
++                       or os.path.join(HOME, '.wine'), 'drive_c', 'Program Files')
++for _p in {WINE_PF, os.path.realpath(WINE_PF)}:
++    ALIASES.append((_p, 'C:\\Program Files'))
++ALIASES.sort(key=lambda a: -len(a[0]))
+ ALIAS_REAL = dict(ALIASES)
+ 
+ 
++def wine_redirect(p):
++    """'/Program Files/...' -> the Wine Program Files folder, once the prefix exists."""
++    if p and (p == '/Program Files' or p.startswith('/Program Files/')) and os.path.isdir(WINE_PF):
++        return WINE_PF + p[len('/Program Files'):]
++    return p
++
++
+ def _hostname():
+     try:
+         return os.uname().nodename.split('.')[0].upper()
+@@ -255,6 +271,7 @@
+             p = os.path.normpath(p)
+             if p == '/Documents and Settings' or p.startswith('/Documents and Settings/'):
+                 p = '/home' + p[len('/Documents and Settings'):]
++            p = wine_redirect(p)
+             if p == os.path.realpath(CPL_DIR):
+                 return CONTROLPANEL
+             return Gio.File.new_for_path(p).get_uri()
+@@ -274,6 +291,10 @@
+         return Gio.File.new_for_uri('network:///')
+     if uri == MYCOMPUTER:
+         return None
++    if uri.startswith('file:///Program%20Files'):
++        p = Gio.File.new_for_uri(uri).get_path()
++        if wine_redirect(p) != p:
++            return Gio.File.new_for_path(wine_redirect(p))
+     return Gio.File.new_for_uri(uri)
+ 
+ 
+@@ -432,7 +453,7 @@
+ def from_win(text):
+     """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
+     u = parse_address(text)
+-    return path_of(u) if u and u not in (MYCOMPUTER, NETWORK) and not u.startswith('trash:') else None
++    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK) and not u.startswith('trash:') else None
+ 
+ 
+ def parent_of(uri):
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+@@ -23,6 +23,10 @@
+ from props import PropertiesDialog
+ 
+ APP_ID = 'org.ment2k.Explorer'
++# Windows programs and installers run through wine/'s launcher (silent prefix, Win2K paths)
++import re as _re
++WINE_RUN = '/usr/lib/ment2k/wine/ment2k-wine'
++WINE_EXT = _re.compile(r'\.(exe|com|pif|scr|msi|bat|cmd|lnk)$', _re.I)
+ CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k-explorer')
+ 
+ CSS = b"""
+@@ -2219,6 +2223,11 @@
+                     # xfdesktop asks the file manager to "execute" desktop launchers (My Computer,
+                     # Internet Explorer, ...): start them as launchers, not as shell scripts
+                     self.launch_desktop(gf.get_path(), win)
++                elif gf.get_path() and WINE_EXT.search(gf.get_path()) and os.path.exists(WINE_RUN):
++                    # an executable-bit .exe/.bat/.msi double-clicked on the desktop: a Windows
++                    # program (wine/), never exec()ed as a Linux binary or shell script
++                    self.run_cmd([WINE_RUN, 'open', gf.get_path()] +
++                                 [Gio.File.new_for_uri(_to_uri(x, a[0])).get_path() or x for x in a[2]])
+                 elif gf.get_path():
+                     self.run_cmd([gf.get_path()] + [Gio.File.new_for_uri(_to_uri(x, a[0])).get_path() or x for x in a[2]])
+             elif method == 'DisplayPreferencesDialog':

@@ -1,0 +1,15 @@
+diff --color -ru a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 15:53:50.729348719 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 15:53:50.733348800 -0500
+@@ -44,9 +44,9 @@
+   -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-check.png"), url("assets/ment2k-menu-check@2.png")); }
+ menu menuitem radio:checked, .menu menuitem radio:checked {
+   -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-bullet.png"), url("assets/ment2k-menu-bullet@2.png")); }
+-menu menuitem:hover check:checked, .menu menuitem:hover check:checked {
++menu menuitem:hover > check:checked, .menu menuitem:hover > check:checked {
+   -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-check-hover.png"), url("assets/ment2k-menu-check-hover@2.png")); }
+-menu menuitem:hover radio:checked, .menu menuitem:hover radio:checked {
++menu menuitem:hover > radio:checked, .menu menuitem:hover > radio:checked {
+   -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-bullet-hover.png"), url("assets/ment2k-menu-bullet-hover@2.png")); }
+ menu menuitem check:checked:disabled, .menu menuitem check:checked:disabled {
+   -gtk-icon-source: -gtk-scaled(url("assets/ment2k-menu-check-disabled.png"), url("assets/ment2k-menu-check-disabled@2.png")); }

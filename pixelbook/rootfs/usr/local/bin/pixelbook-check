@@ -1,0 +1,208 @@
+#!/bin/bash
+# pixelbook-check: read-only hardware status report for the Google Pixelbook (EVE) under MENT2K.
+# Changes nothing. Run as your user; run with sudo for the extra GPU/PSR/GuC details.
+#   pixelbook-check            full report
+#   pixelbook-check --no-color plain text (for pasting into a bug report)
+set -u
+export LC_ALL=C
+if [ -t 1 ] && [ "${1:-}" != "--no-color" ]; then G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; B=$'\e[1m'; N=$'\e[0m'; else G=; Y=; R=; B=; N=; fi
+ok()   { printf '  %s[ OK ]%s %s\n' "$G" "$N" "$*"; }
+warn() { printf '  %s[WARN]%s %s\n' "$Y" "$N" "$*"; WARNS=$((WARNS+1)); }
+bad()  { printf '  %s[FAIL]%s %s\n' "$R" "$N" "$*"; FAILS=$((FAILS+1)); }
+info() { printf '  [INFO] %s\n' "$*"; }
+hdr()  { printf '\n%s== %s ==%s\n' "$B" "$*" "$N"; }
+rd()   { cat "$1" 2>/dev/null | head -n1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+WARNS=0; FAILS=0
+ROOT=0; [ "$(id -u)" = 0 ] && ROOT=1
+
+hdr "System"
+product=$(rd /sys/class/dmi/id/product_name)
+info "Vendor/product/version: $(rd /sys/class/dmi/id/sys_vendor) / $product / $(rd /sys/class/dmi/id/product_version)"
+info "Firmware: $(rd /sys/class/dmi/id/bios_vendor) $(rd /sys/class/dmi/id/bios_version) ($(rd /sys/class/dmi/id/bios_date))"
+info "Kernel: $(uname -r)   CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+info "RAM: $(awk '/MemTotal/{printf "%.1f GiB", $2/1048576}' /proc/meminfo)"
+if [ "${product,,}" = "eve" ]; then ok "DMI product is EVE: Pixelbook settings apply"
+else warn "This is not a Pixelbook (product '$product'): the EVE-specific settings are inactive here (expected in a VM/other PC)"; fi
+[ -e /var/lib/pixelbook-kit/done ] && ok "pixelbook-setup has run (log: /var/lib/pixelbook-kit/setup.log)" || warn "pixelbook-setup has not run yet"
+ecv=$(rd /sys/class/chromeos/cros_ec/version 2>/dev/null)
+if [ -e /sys/class/chromeos/cros_ec ]; then
+  ok "ChromeOS EC driver bound (cros_ec_lpcs)"
+  [ -r /sys/class/chromeos/cros_ec/version ] && sed -n 's/^\(RO version\|RW version\|Firmware copy\|Build info\):\s*/    EC \1: /p' /sys/class/chromeos/cros_ec/version 2>/dev/null
+else
+  [ "${product,,}" = "eve" ] && bad "No /sys/class/chromeos/cros_ec: EC driver not loaded (tablet switch, sensors, kbd light, charge control depend on it)"
+fi
+if [ -e /dev/tpm0 ]; then tdrv=$(basename "$(readlink -f /sys/class/tpm/tpm0/device/driver 2>/dev/null)" 2>/dev/null); info "TPM $(rd /sys/class/tpm/tpm0/tpm_version_major) via $tdrv$(case "$tdrv" in *cr50*) echo ' (Google Cr50/GSC security chip)';; esac)"; fi
+
+hdr "Audio (Intel AVS: max98927 speakers, rt5663 headset, rt5514 mics, HDMI)"
+dsp=$(rd /sys/module/snd_intel_dspcfg/parameters/dsp_driver)
+[ "$dsp" = 4 ] && ok "snd-intel-dspcfg dsp_driver=4 (AVS)" || { [ "${product,,}" = "eve" ] && bad "dsp_driver=${dsp:-unset} (expected 4 from /etc/modprobe.d/snd-avs.conf)"; }
+lsmod 2>/dev/null | grep -q '^snd_soc_avs ' && ok "snd_soc_avs loaded" || { [ "${product,,}" = "eve" ] && bad "snd_soc_avs not loaded"; }
+[ -d /usr/lib/firmware/intel/avs ] && ok "AVS firmware/topologies present (/usr/lib/firmware/intel/avs)" || { [ "${product,,}" = "eve" ] && bad "no /usr/lib/firmware/intel/avs"; }
+ocn=$(rd /sys/module/snd_soc_avs/parameters/obsolete_card_names)
+[ -n "$ocn" ] && info "snd-soc-avs obsolete_card_names=$ocn (Y: card long name from DMI, e.g. Google-Eve-1.0)"
+spkcard=""
+if [ -r /proc/asound/cards ]; then
+  while read -r line; do
+    if [[ $line =~ ^([0-9]+)\ \[([^]]*)\]:\ ([^ ]+)\ -\ (.*)$ ]]; then
+      n=${BASH_REMATCH[1]}; id=${BASH_REMATCH[2]// /}; drv=${BASH_REMATCH[3]}
+      read -r long
+      long=$(echo "$long" | sed 's/^ *//')
+      ucm=""
+      for f in "/usr/share/alsa/ucm2/conf.d/$drv/$long.conf" "/usr/share/alsa/ucm2/conf.d/$drv/$drv.conf"; do
+        [ -e "$f" ] && { ucm=$f; break; }
+      done
+      info "card $n: id=$id driver=$drv longname='$long' UCM: ${ucm:-none}"
+      [ -n "$ucm" ] && [ -L "$ucm" ] && info "        -> $(readlink -f "$ucm")"
+      case $drv in avs_max98927)
+        if [ -z "$ucm" ]; then warn "        no UCM profile for the speaker card"
+        elif grep -Eq "Speaker Volume' [4-6]|Current Limit' [23]\.[0-9]+A" "$(readlink -f "$ucm")" 2>/dev/null; then
+          bad "        speaker UCM profile uses HOT gains (cros overlay): run 'sudo apt install --reinstall alsa-ucm-conf && sudo pixelbook-setup --ucm-only'"
+        fi ;;
+      esac
+      if amixer -c "$n" controls 2>/dev/null | grep -q "name='Left Speaker Volume'"; then spkcard=$n; fi
+    fi
+  done < /proc/asound/cards
+fi
+if [ -n "$spkcard" ]; then
+  getv() { amixer -c "$spkcard" cget "name=$1" 2>/dev/null | sed -n 's/^ *: values=//p' | head -n1; }
+  limit_ok=1
+  chk() { local ctl=$1 max=$2 v x; v=$(getv "$ctl"); for x in ${v//,/ }; do [ "$x" -gt "$max" ] 2>/dev/null && limit_ok=0; done; printf '        %-28s = %-6s (limit %s)\n' "$ctl" "${v:-?}" "$max"; }
+  for s in Left Right; do chk "$s Speaker Volume" 3; chk "$s Digital Volume" 60; chk "$s Boost Output Voltage" 0; chk "$s Current Limit" 7; done
+  [ $limit_ok = 1 ] && ok "max98927 speaker amp gains within safe limits" || bad "max98927 gains ABOVE the safe limits: run 'sudo /usr/local/sbin/pixelbook-amp-guard' and do not raise amp controls in alsamixer"
+  hp=$(amixer -c "$spkcard" cget "name=Headphone Jack" 2>/dev/null | sed -n 's/^ *: values=//p')
+  [ -n "$hp" ] && info "Headphone jack detected: $hp"
+else
+  [ "${product,,}" = "eve" ] && warn "No sound card with max98927 controls found (speakers unavailable or card not probed yet)"
+fi
+if [ -e /var/lib/pixelbook-kit/ucm-suspect ]; then
+  bad "Intel's Google-Eve-1.0 speaker UCM profile was modified: run 'sudo apt install --reinstall alsa-ucm-conf && sudo pixelbook-setup --ucm-only'"
+fi
+if [ "${product,,}" = "eve" ]; then
+  systemctl is-active -q pixelbook-amp-guard 2>/dev/null && ok "pixelbook-amp-guard watcher active (re-clamps the amp whenever a gain is raised)" \
+    || bad "pixelbook-amp-guard is not running: sudo systemctl enable --now pixelbook-amp-guard"
+fi
+[ -e /etc/wireplumber/wireplumber.conf.d/52-pixelbook-speaker-cap.conf ] && ok "WirePlumber speaker cap (no software gain above 100 %) installed" || { [ "${product,,}" = "eve" ] && warn "WirePlumber speaker cap not installed"; }
+[ -e /etc/wireplumber/wireplumber.conf.d/51-disable-pro-audio.conf ] && ok "Pro Audio profile disabled (keeps UCM limits in force)"
+if have wpctl && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+  info "PipeWire sinks/sources:"; wpctl status 2>/dev/null | sed -n '/Audio/,/Video/p' | grep -E '(Sinks|Sources):|^\s+│\s+\*?\s*[0-9]+\.' | sed 's/^/        /' | head -20
+fi
+
+hdr "Keyboard"
+if systemctl is-active -q keyd 2>/dev/null; then ok "keyd running"; else { [ "${product,,}" = "eve" ] && bad "keyd not running" || info "keyd not running (normal off EVE)"; }; fi
+if [ -r /etc/keyd/cros.conf ]; then
+  grep -q 'MENT2K keyd layout' /etc/keyd/cros.conf && ok "/etc/keyd/cros.conf is the MENT2K EVE layout (Search=Super, Search+arrows=Home/End/PgUp/PgDn)" || info "/etc/keyd/cros.conf is the upstream cros-keyboard-map layout"
+fi
+grep -q 'keyd virtual keyboard' /proc/bus/input/devices 2>/dev/null && ok "keyd virtual keyboard present"
+[ -e /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb ] && ok "Top row pinned to F1-F10 for keyd (62-ment2k-eve-keyboard.hwdb)" \
+  || { [ "${product,,}" = "eve" ] && warn "62-ment2k-eve-keyboard.hwdb missing: a newer systemd hwdb may bypass keyd's top-row layout"; }
+kb=/sys/class/leds/chromeos::kbd_backlight
+[ -e "$kb" ] && ok "Keyboard backlight: $(rd $kb/brightness)/$(rd $kb/max_brightness) (Alt+Brightness keys)" || { [ "${product,,}" = "eve" ] && warn "No chromeos::kbd_backlight (cros_kbd_led_backlight)"; }
+
+hdr "Touch, pen, touchpad, tablet mode"
+names=$(sed -n 's/^N: Name="\(.*\)"/\1/p' /proc/bus/input/devices 2>/dev/null)
+echo "$names" | grep -q 'Tablet Mode Switch' && ok "Tablet Mode Switch input device (chromeos_tbmc)" || { [ "${product,,}" = "eve" ] && warn "No 'Tablet Mode Switch' input device (pixelbook-tablet falls back to the lid angle sensor)"; }
+for ev in /dev/input/event*; do
+  n=$(cat "/sys/class/input/${ev##*/}/device/name" 2>/dev/null)
+  if [ "$n" = "Tablet Mode Switch" ]; then
+    [ -r "$ev" ] && ok "Tablet switch readable by $(id -un) (uaccess rule)" || warn "Tablet switch $ev not readable by $(id -un) (71-pixelbook-tablet-switch.rules; log out/in)"
+  fi
+done
+echo "$names" | grep -E -i 'WCOM|wacom|touchscreen' | sed 's/^/        input: /'
+echo "$names" | grep -q -i 'WCOM' && ok "Wacom WCOM50C1 digitizer (touch + Pixelbook Pen) present" || { [ "${product,,}" = "eve" ] && warn "No WCOM digitizer input device"; }
+echo "$names" | grep -q '18D1:5028' && ok "EVE touchpad (ACPI0C50 18D1:5028, libinput EVE quirk)" || { [ "${product,,}" = "eve" ] && warn "EVE touchpad not found"; }
+echo "$names" | grep -q 'Lid Switch' && info "Lid switch present"
+if have pgrep; then pgrep -u "$(id -u)" -f pixelbook-tablet >/dev/null && ok "pixelbook-tablet daemon running for $(id -un)" || info "pixelbook-tablet daemon not running for $(id -un)"; fi
+have pixelbook-tablet && [ -n "${DISPLAY:-}" ] && pixelbook-tablet --status 2>/dev/null | sed 's/^/        /'
+
+hdr "Sensors (ChromeOS EC via IIO)"
+found_acc=0
+for d in /sys/bus/iio/devices/iio:device*; do
+  [ -e "$d/name" ] || continue
+  n=$(rd "$d/name"); loc=$(rd "$d/location")
+  info "$(basename "$d"): $n${loc:+ (location: $loc)}"
+  case "$n" in cros-ec-accel*) found_acc=1 ;; esac
+  [ "$n" = cros-ec-lid-angle ] && info "        lid angle: $(rd "$d/in_angl_raw") deg"
+done
+[ $found_acc = 1 ] && ok "cros-ec accelerometers present" || { [ "${product,,}" = "eve" ] && warn "No cros-ec-accel IIO device (auto-rotation unavailable)"; }
+if systemctl list-unit-files iio-sensor-proxy.service >/dev/null 2>&1 && systemctl cat iio-sensor-proxy.service >/dev/null 2>&1; then
+  ok "iio-sensor-proxy installed ($(systemctl is-active iio-sensor-proxy 2>/dev/null); D-Bus activated on demand)"
+else warn "iio-sensor-proxy not installed (no auto-rotation)"; fi
+
+hdr "Wi-Fi and Bluetooth"
+wifi=""
+for d in /sys/bus/pci/devices/*; do case "$(rd "$d/class")" in 0x0280*) wifi="$(rd "$d/vendor"):$(rd "$d/device") driver=$(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)"; ok "Wi-Fi card: $wifi" ;; esac; done
+if [ -z "$wifi" ] && [ "${product,,}" = "eve" ]; then
+  bad "The Wi-Fi card is not on the PCI bus (firmware $(rd /sys/class/dmi/id/bios_version)): versions before MrChromebox-2603 lose it with this kernel, see /usr/share/pixelbook-kit/ment2k/README-power"
+fi
+[ -e /sys/class/bluetooth/hci0 ] && ok "Bluetooth adapter present" || { [ "${product,,}" = "eve" ] && warn "No Bluetooth adapter"; }
+
+hdr "Display / GPU"
+for p in enable_psr enable_fbc enable_guc enable_dc; do info "i915.$p = $(rd /sys/module/i915/parameters/$p)"; done
+for b in /sys/class/backlight/*; do [ -e "$b" ] && info "backlight: $(basename "$b") $(rd "$b/brightness")/$(rd "$b/max_brightness") type=$(rd "$b/type")"; done
+if [ $ROOT = 1 ]; then
+  for f in /sys/kernel/debug/dri/0/i915_edp_psr_status /sys/kernel/debug/dri/0000:00:02.0/i915_edp_psr_status; do [ -r "$f" ] && { info "PSR: $(grep -m2 -E 'PSR mode|Source PSR status|Sink support' "$f" | tr '\n' ' ')"; break; }; done
+  for f in /sys/kernel/debug/dri/0/i915_fbc_status /sys/kernel/debug/dri/0000:00:02.0/i915_fbc_status; do [ -r "$f" ] && { info "FBC: $(head -n1 "$f")"; break; }; done
+else info "(run with sudo to see PSR/FBC status)"; fi
+if have vainfo; then
+  v=$(vainfo --display drm 2>&1)
+  drv=$(echo "$v" | sed -n 's/.*Driver version: //p' | head -n1)
+  [ -n "$drv" ] && ok "VA-API: $drv" || warn "VA-API: vainfo found no working driver"
+  echo "$v" | grep -q -E 'VAProfileHEVCMain10|VAProfileVP9Profile0' && info "        HEVC 10-bit / VP9 hardware decode available"
+fi
+
+hdr "Power, suspend, battery"
+ms=$(rd /sys/power/mem_sleep); info "mem_sleep: $ms"
+case "$ms" in
+  *"[deep]"*) ok "Suspend uses S3 (deep)" ;;
+  *"[s2idle]"*deep*) if [ "${product,,}" = "eve" ]; then warn "Suspend uses s2idle, this laptop is built for S3: run 'sudo tlp start' (or turn off 'Modern Standby (S0ix)' in the firmware setup)"; else info "Suspend uses s2idle"; fi ;;
+  *"[s2idle]"*) info "Suspend uses s2idle (the firmware offers no S3)" ;;
+esac
+if have xfconf-query && xfconf-query -l >/dev/null 2>&1; then
+  case "$(xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/lid-action-on-battery 2>/dev/null)" in
+    1|2|5) ok "Closing the lid on battery: sleep" ;;
+    *) [ "${product,,}" = "eve" ] && warn "Closing the lid on battery does NOT put the laptop to sleep (Control Panel > Power Options > Advanced)" ;;
+  esac
+fi
+[ -r /sys/power/suspend_stats/success ] && info "suspend successes/failures since boot: $(rd /sys/power/suspend_stats/success)/$(rd /sys/power/suspend_stats/fail)"
+grep -q -E 'swap|zram' /proc/swaps 2>/dev/null && info "swap: $(awk 'NR>1{printf "%s(%s KiB) ", $1, $3}' /proc/swaps)"
+info "Hibernate: not supported by design (zram swap only)"
+BAT=""
+for b in /sys/class/power_supply/*; do [ "$(rd "$b/type")" = Battery ] && [ "$(rd "$b/scope")" != Device ] && { BAT=$b; break; }; done
+if [ -n "$BAT" ]; then
+  full=$(rd "$BAT/charge_full"); design=$(rd "$BAT/charge_full_design")
+  [ -z "$full" ] && { full=$(rd "$BAT/energy_full"); design=$(rd "$BAT/energy_full_design"); }
+  health=""; [ -n "$full" ] && [ -n "$design" ] && [ "$design" -gt 0 ] 2>/dev/null && health=$((full * 100 / design))
+  info "Battery $(basename "$BAT"): $(rd "$BAT/capacity") % $(rd "$BAT/status"), health ${health:-?} % of design, cycles $(rd "$BAT/cycle_count")"
+  [ -n "$health" ] && [ "$health" -lt 70 ] && warn "Battery health below 70 % of design capacity"
+  if [ -e "$BAT/charge_control_end_threshold" ]; then ok "Charge limit: end threshold available (= $(rd "$BAT/charge_control_end_threshold") %): use TLP STOP_CHARGE_THRESH_BAT0"
+  elif [ -e "$BAT/charge_behaviour" ]; then info "Charge limit: charge_behaviour only ($(rd "$BAT/charge_behaviour")); opt-in: sudo systemctl enable --now pixelbook-charge-limit"
+  else info "Charge limit: not supported by this EC/kernel"; fi
+  systemctl is-active -q pixelbook-charge-limit 2>/dev/null && ok "pixelbook-charge-limit active"
+fi
+for s in /sys/class/power_supply/*; do [ "$(rd "$s/type")" = Mains ] || [ "$(rd "$s/type")" = USB ] && [ "$(rd "$s/online")" = 1 ] && info "On AC power ($(basename "$s"))"; done
+info "intel_pstate: $(rd /sys/devices/system/cpu/intel_pstate/status), no_turbo=$(rd /sys/devices/system/cpu/intel_pstate/no_turbo), EPP=$(rd /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference), governor=$(rd /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"
+systemctl is-active -q tlp 2>/dev/null && ok "TLP active" || warn "TLP not active"
+[ -e /etc/tlp.d/91-pixelbook-eve.conf ] && ok "TLP EVE overrides installed" || { [ "${product,,}" = "eve" ] && warn "TLP EVE overrides missing (/etc/tlp.d/91-pixelbook-eve.conf)"; }
+systemctl is-active -q thermald 2>/dev/null && ok "thermald active" || warn "thermald not active"
+ls /sys/bus/acpi/devices/ 2>/dev/null | grep -q '^INT3400' && ok "DPTF (INT3400) present: firmware thermal tables for thermald" || info "No DPTF INT3400 device"
+for z in /sys/class/thermal/thermal_zone*; do [ -e "$z/temp" ] && printf '        %-16s %5s C\n' "$(rd "$z/type")" "$(( $(rd "$z/temp") / 1000 ))"; done
+for rp in /sys/class/powercap/intel-rapl:0; do [ -e "$rp" ] && info "RAPL PL1=$(( $(rd $rp/constraint_0_power_limit_uw) / 1000000 )) W PL2=$(( $(rd $rp/constraint_1_power_limit_uw) / 1000000 )) W"; done
+info "Wake-enabled ACPI devices: $(awk '/\*enabled/{printf "%s ", $1}' /proc/acpi/wakeup 2>/dev/null)"
+
+hdr "Memory, storage, services"
+have zramctl && zramctl --output NAME,ALGORITHM,DISKSIZE,DATA,COMPR 2>/dev/null | sed 's/^/        /'
+info "vm.swappiness=$(rd /proc/sys/vm/swappiness) page-cluster=$(rd /proc/sys/vm/page-cluster) lru_gen.min_ttl_ms=$(rd /sys/kernel/mm/lru_gen/min_ttl_ms)"
+for q in /sys/block/nvme*/queue/scheduler; do [ -e "$q" ] && info "$(echo "$q" | cut -d/ -f4) scheduler: $(rd "$q")"; done
+info "NVMe APST max latency: $(rd /sys/module/nvme_core/parameters/default_ps_max_latency_us) us"
+for u in pixelbook-amp-guard pixelbook-tune snapd ModemManager gpu-manager fwupd-refresh.timer cups-browsed; do
+  printf '        %-24s enabled=%-10s active=%s\n' "$u" "$(systemctl is-enabled "$u" 2>/dev/null)" "$(systemctl is-active "$u" 2>/dev/null)"
+done
+have systemd-analyze && info "$(systemd-analyze time 2>/dev/null | head -n1)"
+
+info "Battery use, idle states, drain while asleep: sudo pixelbook-power-report (4 minutes, unplugged)"
+
+hdr "Summary"
+if [ $FAILS = 0 ] && [ $WARNS = 0 ]; then ok "No problems found"
+else printf '  %d failure(s), %d warning(s)\n' "$FAILS" "$WARNS"; fi
+exit 0

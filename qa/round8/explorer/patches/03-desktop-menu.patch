@@ -1,0 +1,385 @@
+diff --color -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper
+--- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper	2026-12-23 17:35:00.253657245 -0500
++++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/deskmenu-helper	2026-12-23 19:35:57.389533910 -0500
+@@ -10,27 +10,12 @@
+ """
+ import json
+ import os
+-import shlex
+ import sys
+-import hashlib
+ 
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib  # noqa: E402
+ 
+-def unc_to_uri(t):
+-    t = t.strip()
+-    if t.startswith('\\\\'):
+-        return 'smb://' + t[2:].replace('\\', '/')
+-    return t
+-
+-
+-def msg(parent, title, text, kind=Gtk.MessageType.ERROR):
+-    d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=kind, buttons=Gtk.ButtonsType.OK, text=text)
+-    d.set_title(title)
+-    d.run()
+-    d.destroy()
+-
+ 
+ def button(label, cb=None, sensitive=True):
+     b = Gtk.Button.new_with_mnemonic(label)
+@@ -73,116 +58,11 @@
+ 
+ 
+ # ------------------------------------------------------------------------------ Create Shortcut
+-def trust(path):
+-    with open(path, 'rb') as f:
+-        h = hashlib.sha256(f.read()).hexdigest()
+-    try:
+-        Gio.File.new_for_path(path).set_attribute_string('metadata::xfce-exe-checksum', h, Gio.FileQueryInfoFlags.NONE, None)
+-    except GLib.Error:
+-        pass
+-
+-
+ def newshortcut(dest):
+-    win, body, bar = dialog('Create Shortcut', 480, 300)
+-    stack = Gtk.Stack()
+-    body.pack_start(stack, True, True, 0)
+-    p1 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-    p1.pack_start(label('This wizard helps you to create shortcuts to local or network programs, files, folders, '
+-                        'computers, or Internet addresses.'), False, False, 0)
+-    p1.pack_start(label('Type the location of the item:'), False, False, 6)
+-    row = Gtk.Box(spacing=6)
+-    loc = Gtk.Entry()
+-    loc.set_hexpand(True)
+-    row.pack_start(loc, True, True, 0)
+-
+-    def browse():
+-        d = Gtk.FileChooserDialog(title='Browse For Folder', transient_for=win, action=Gtk.FileChooserAction.OPEN)
+-        d.add_buttons('OK', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+-        if d.run() == Gtk.ResponseType.OK and d.get_filename():
+-            loc.set_text(d.get_filename())
+-        d.destroy()
+-    row.pack_start(button('B_rowse...', browse), False, False, 0)
+-    p1.pack_start(row, False, False, 0)
+-    p1.pack_start(label('Click Next to continue.'), False, False, 6)
+-    p2 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-    p2.pack_start(label('Type a name for this shortcut:'), False, False, 0)
+-    name = Gtk.Entry()
+-    p2.pack_start(name, False, False, 0)
+-    p2.pack_start(label('Click Finish to create the shortcut.'), False, False, 6)
+-    stack.add_named(p1, 'loc')
+-    stack.add_named(p2, 'name')
+-    back = button('< _Back', lambda: go(1), sensitive=False)
+-    nxt = button('_Next >')
+-    cancel = button('Cancel', win.destroy)
+-
+-    def target():
+-        t = os.path.expanduser(loc.get_text().strip())
+-        if t.startswith('\\\\'):
+-            return unc_to_uri(t), True
+-        if '://' in t:
+-            return t, True
+-        if os.path.exists(t):
+-            return os.path.abspath(t), False
+-        exe = shlex.split(t)[0] if t else ''
+-        return t, None if not exe or not GLib.find_program_in_path(exe) else False
+-
+-    def go(page):
+-        if page == 2:
+-            t, kind = target()
+-            if kind is None:
+-                msg(win, 'Create Shortcut', 'The file %s cannot be found.' % loc.get_text().strip())
+-                return
+-            base = os.path.basename(t.rstrip('/')) or t
+-            if not name.get_text():
+-                name.set_text(os.path.splitext(base)[0] if os.path.isfile(t) else base)
+-            stack.set_visible_child_name('name')
+-            nxt.set_label('Finish')
+-            back.set_sensitive(True)
+-            name.grab_focus()
+-        else:
+-            stack.set_visible_child_name('loc')
+-            nxt.set_label('_Next >')
+-            back.set_sensitive(False)
+-
+-    def next_clicked(*_):
+-        if stack.get_visible_child_name() == 'loc':
+-            go(2)
+-            return
+-        t, url = target()
+-        n = name.get_text().strip() or 'New Shortcut'
+-        if any(c in n for c in '\\/:*?"<>|'):
+-            msg(win, 'Create Shortcut', 'A filename cannot contain any of the following characters:\n\t\\ / : * ? " < > |')
+-            return
+-        path = os.path.join(dest, n + '.desktop')
+-        i = 2
+-        while os.path.exists(path):
+-            path = os.path.join(dest, '%s (%d).desktop' % (n, i))
+-            i += 1
+-        if url or os.path.exists(t):
+-            u = t if url else Gio.File.new_for_path(t).get_uri()
+-            icon = 'folder' if (not url and os.path.isdir(t)) else ('network-workgroup' if url else 'text-x-generic')
+-            if not url and os.path.isfile(t):
+-                info = Gio.File.new_for_path(t).query_info('standard::icon', 0, None)
+-                names = info.get_icon().get_names() if hasattr(info.get_icon(), 'get_names') else []
+-                icon = names[0] if names else icon
+-            body_ = '[Desktop Entry]\nType=Link\nName=%s\nURL=%s\nIcon=%s\n' % (n, u, icon)
+-        else:
+-            body_ = '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=application-x-executable\n' % (n, t)
+-        with open(path, 'w') as f:
+-            f.write(body_)
+-        os.chmod(path, 0o755)
+-        trust(path)
+-        win.destroy()
+-    nxt.connect('clicked', next_clicked)
+-    loc.connect('changed', lambda e: nxt.set_sensitive(bool(e.get_text().strip())))
+-    nxt.set_sensitive(False)
+-    loc.connect('activate', next_clicked)
+-    name.connect('activate', next_clicked)
+-    bar.pack_start(Gtk.Box(), True, True, 0)
+-    for b in (back, nxt, cancel):
+-        bar.pack_start(b, False, False, 0)
+-    win.show_all()
+-    Gtk.main()
++    sys.path.insert(0, '/usr/lib/ment2k-explorer')          # Explorer's wizard
++    import newlink
++    newlink.run(None, dest)
++
+ 
+ # ------------------------------------------------------------------------------ Recycle Bin Properties
+ RB_CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json')
+diff --color -ruN a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c
+--- a/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c	2026-12-23 19:22:37.924324084 -0500
++++ b/deskmenu/rootfs/usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c	2026-12-23 19:54:46.288113275 -0500
+@@ -1180,7 +1180,7 @@
+   A_EMPTYTRASH, A_FINDCOMP, A_SENDTO_DESK, A_SENDTO_MAIL, A_SENDTO_DOCS, A_CUT, A_COPY, A_PASTE,
+   A_PASTE_SHORTCUT, A_DELETE, A_OPENWITH, A_ARR_NAME, A_ARR_TYPE, A_ARR_SIZE, A_ARR_DATE, A_AUTOARRANGE,
+   A_LINEUP, A_REFRESH, A_NEW_FOLDER, A_NEW_SHORTCUT, A_NEW_BRIEFCASE, A_NEW_BMP, A_NEW_WORDPAD, A_NEW_TXT,
+-  A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS
++  A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS, A_SENDTO, A_UNDO
+ };
+ 
+ static const gchar *
+@@ -1373,6 +1373,19 @@
+   case A_EMPTYTRASH:
+     fm_call ("org.xfce.Trash", "EmptyTrash", g_variant_new ("(ss)", display_name (), ""));
+     break;
++  case A_SENDTO: {
++    GDBusConnection *bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
++    if (bus) {
++      g_dbus_connection_call (bus, "org.ment2k.Explorer", "/org/ment2k/Shell", "org.ment2k.Shell", "SendTo",
++                              g_variant_new ("(s@as)", (const gchar *) g_object_get_data (G_OBJECT (mi), "ment2k-entry"), uri_array (c->files)),
++                              NULL, G_DBUS_CALL_FLAGS_NONE, 5000, NULL, NULL, NULL);
++      g_object_unref (bus);
++    }
++    break;
++  }
++  case A_UNDO:
++    explorer_action ("undo", NULL);
++    break;
+   case A_SENDTO_DESK: {
+     GList *plain = NULL;
+     for (GList *l = c->files; l; l = l->next)
+@@ -1550,13 +1563,163 @@
+   return m;
+ }
+ 
++/* an item with a small picture (Send To and New have them; the theme hides pictures in all other menus) */
++static GtkWidget *
++pic (GtkWidget *menu, const gchar *win_label, gint act, Ctx *c, gboolean sensitive, GtkWidget *img)
++{
++  static GtkCssProvider *css;
++  if (!css) {
++    css = gtk_css_provider_new ();
++    gtk_css_provider_load_from_data (css, "image { opacity: 1; margin: 0; min-width: 16px; min-height: 16px; }", -1, NULL);
++  }
++  GString *s = g_string_new (NULL);
++  for (const gchar *p = win_label; *p; p++)
++    if (*p == '&' && act != A_SENDTO)      /* a file's name keeps it */
++      g_string_append_c (s, '_');
++    else if (*p == '_')
++      g_string_append (s, "__");
++    else
++      g_string_append_c (s, *p);
++  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
++  GtkWidget *mi = gtk_image_menu_item_new_with_mnemonic (s->str);
++  gtk_image_menu_item_set_image (GTK_IMAGE_MENU_ITEM (mi), img);
++  gtk_image_menu_item_set_always_show_image (GTK_IMAGE_MENU_ITEM (mi), TRUE);
++  G_GNUC_END_IGNORE_DEPRECATIONS
++  g_string_free (s, TRUE);
++  gtk_style_context_add_provider (gtk_widget_get_style_context (img), GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
++  gtk_widget_set_sensitive (mi, sensitive);
++  g_object_set_data (G_OBJECT (mi), KEY_CTX, c);
++  g_object_set_data (G_OBJECT (mi), KEY_ACT, GINT_TO_POINTER (act));
++  g_signal_connect (mi, "activate", G_CALLBACK (on_activate), NULL);
++  gtk_widget_show_all (mi);
++  gtk_menu_shell_append (GTK_MENU_SHELL (menu), mi);
++  return mi;
++}
++
++static GtkWidget *
++icon (const gchar *name)
++{
++  return gtk_image_new_from_icon_name (name, GTK_ICON_SIZE_MENU);
++}
++
++/* a blank page with the shortcut arrow */
++static GtkWidget *
++link_icon (void)
++{
++  gint sc = gdk_monitor_get_scale_factor (gdk_display_get_monitor (gdk_display_get_default (), 0));
++  GtkIconTheme *t = gtk_icon_theme_get_default ();
++  GdkPixbuf *page = gtk_icon_theme_load_icon_for_scale (t, "application-octet-stream", 16, sc, GTK_ICON_LOOKUP_FORCE_SIZE, NULL);
++  GdkPixbuf *arrow = gdk_pixbuf_new_from_file ("/usr/share/ment2k/overlays/link-16.png", NULL);
++  if (!page || !arrow) {
++    g_clear_object (&page);
++    g_clear_object (&arrow);
++    return icon ("application-octet-stream");
++  }
++  GdkPixbuf *both = gdk_pixbuf_copy (page);
++  gdk_pixbuf_composite (arrow, both, 0, 0, 16 * sc, 16 * sc, 0, 0, sc, sc, GDK_INTERP_NEAREST, 255);
++  cairo_surface_t *s = gdk_cairo_surface_create_from_pixbuf (both, sc, NULL);
++  GtkWidget *img = gtk_image_new_from_surface (s);
++  cairo_surface_destroy (s);
++  g_object_unref (both); g_object_unref (page); g_object_unref (arrow);
++  return img;
++}
++
++/* a stick, card or diskette drive is there: Explorer knows its letter and name */
++static gboolean
++have_removable (void)
++{
++  GVolumeMonitor *vm = g_volume_monitor_get ();
++  GList *l = g_volume_monitor_get_connected_drives (vm);
++  gboolean any = FALSE;
++  for (GList *i = l; i; i = i->next) {
++    gchar *dev = g_drive_get_identifier (i->data, G_DRIVE_IDENTIFIER_KIND_UNIX_DEVICE);
++    any = any || (g_drive_is_removable (i->data) && dev && !g_str_has_prefix (dev, "/dev/sr"));
++    g_free (dev);
++  }
++  g_list_free_full (l, g_object_unref);
++  g_object_unref (vm);
++  return any;
++}
++
++/* what Explorer knows: the wording of Undo and the entries of the SendTo folder */
++static GVariant *
++ask_explorer (gboolean start)
++{
++  GDBusConnection *bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
++  if (!bus)
++    return NULL;
++  GVariant *r = g_dbus_connection_call_sync (bus, "org.ment2k.Explorer", "/org/ment2k/Shell", "org.ment2k.Shell", "DesktopMenu", NULL,
++                                             G_VARIANT_TYPE ("(sa(sss))"), start ? G_DBUS_CALL_FLAGS_NONE : G_DBUS_CALL_FLAGS_NO_AUTO_START, start ? 3000 : 500, NULL, NULL);
++  g_object_unref (bus);
++  return r;
++}
++
++static gint
++by_name (gconstpointer a, gconstpointer b, gpointer u)
++{
++  return g_utf8_collate (*(gchar *const *) a, *(gchar *const *) b);
++}
++
++/* Explorer is not running: read the folder here.  FALSE: there is none yet */
++static gboolean
++send_to_folder (GtkWidget *m, Ctx *c)
++{
++  gchar *dir = g_build_filename (g_get_home_dir (), "SendTo", NULL);
++  GDir *d = g_dir_open (dir, 0, NULL);
++  GPtrArray *all = g_ptr_array_new_with_free_func (g_free);
++  const gchar *n;
++  while (d && (n = g_dir_read_name (d)))
++    if (*n != '.')
++      g_ptr_array_add (all, g_strdup (n));
++  g_ptr_array_sort_with_data (all, by_name, NULL);
++  for (guint i = 0; i < all->len; i++) {
++    gchar *path = g_build_filename (dir, all->pdata[i], NULL), *name = NULL, *ic = NULL;
++    if (g_str_has_suffix (path, ".desktop")) {
++      GKeyFile *k = g_key_file_new ();
++      if (g_key_file_load_from_file (k, path, 0, NULL)) {
++        name = g_key_file_get_locale_string (k, "Desktop Entry", "Name", NULL, NULL);
++        ic = g_key_file_get_string (k, "Desktop Entry", "Icon", NULL);
++      }
++      g_key_file_free (k);
++    }
++    GtkWidget *mi = pic (m, name ? name : all->pdata[i], A_SENDTO, c, TRUE,
++                         icon (ic ? ic : g_file_test (path, G_FILE_TEST_IS_DIR) ? "folder" : "application-octet-stream"));
++    g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", path, g_free);
++    g_free (name);
++    g_free (ic);
++  }
++  gboolean any = all->len > 0;
++  g_ptr_array_free (all, TRUE);
++  if (d)
++    g_dir_close (d);
++  g_free (dir);
++  return any;
++}
++
+ static void
+ send_to (GtkWidget *menu, Ctx *c)
+ {
+   GtkWidget *m = sub (menu, "Se&nd To");
+-  item (m, "Desktop (create shortcut)", A_SENDTO_DESK, c, FALSE, TRUE);
+-  item (m, "Mail Recipient", A_SENDTO_MAIL, c, FALSE, have ("xdg-email"));
+-  item (m, "My Documents", A_SENDTO_DOCS, c, FALSE, TRUE);
++  GVariant *r = ask_explorer (have_removable ());
++  if (r) {
++    GVariantIter *it;
++    const gchar *name, *gi, *entry;
++    g_variant_get (r, "(&sa(sss))", NULL, &it);
++    while (g_variant_iter_loop (it, "(&s&s&s)", &name, &gi, &entry)) {
++      GIcon *g = *gi ? g_icon_new_for_string (gi, NULL) : NULL;
++      GtkWidget *mi = pic (m, name, A_SENDTO, c, TRUE, g ? gtk_image_new_from_gicon (g, GTK_ICON_SIZE_MENU) : icon ("application-octet-stream"));
++      g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", g_strdup (entry), g_free);
++      g_clear_object (&g);
++    }
++    g_variant_iter_free (it);
++    g_variant_unref (r);
++    return;
++  }
++  if (send_to_folder (m, c))
++    return;
++  pic (m, "Desktop (create shortcut)", A_SENDTO_DESK, c, TRUE, icon ("user-desktop"));
++  pic (m, "Mail Recipient", A_SENDTO_MAIL, c, have ("xdg-email"), icon ("internet-mail"));
++  pic (m, "My Documents", A_SENDTO_DOCS, c, TRUE, icon ("folder-documents"));
+ }
+ 
+ static void
+@@ -1585,16 +1748,27 @@
+   sep (m);
+   item (m, "&Paste", A_PASTE, c, FALSE, can_paste);
+   item (m, "Paste &Shortcut", A_PASTE_SHORTCUT, c, FALSE, can_paste);
++  GVariant *r = ask_explorer (FALSE);
++  if (r) {
++    const gchar *undo;
++    g_variant_get (r, "(&s@a(sss))", &undo, NULL);
++    if (*undo) {
++      gchar *l = g_strconcat ("&", undo, NULL);
++      item (m, l, A_UNDO, c, FALSE, TRUE);
++      g_free (l);
++    }
++    g_variant_unref (r);
++  }
+   sep (m);
+   GtkWidget *nw = sub (m, "Ne&w");
+-  item (nw, "&Folder", A_NEW_FOLDER, c, FALSE, TRUE);
+-  item (nw, "&Shortcut", A_NEW_SHORTCUT, c, FALSE, TRUE);
++  pic (nw, "&Folder", A_NEW_FOLDER, c, TRUE, icon ("folder"));
++  pic (nw, "&Shortcut", A_NEW_SHORTCUT, c, TRUE, link_icon ());
+   sep (nw);
+   item (nw, "Briefcase", A_NEW_BRIEFCASE, c, FALSE, TRUE);
+-  item (nw, "Bitmap Image", A_NEW_BMP, c, FALSE, TRUE);
+-  item (nw, "WordPad Document", A_NEW_WORDPAD, c, FALSE, TRUE);
+-  item (nw, "Text Document", A_NEW_TXT, c, FALSE, TRUE);
+-  item (nw, "Wave Sound", A_NEW_WAV, c, FALSE, TRUE);
++  pic (nw, "Bitmap Image", A_NEW_BMP, c, TRUE, icon ("image-bmp"));
++  pic (nw, "WordPad Document", A_NEW_WORDPAD, c, TRUE, icon ("application-rtf"));
++  pic (nw, "Text Document", A_NEW_TXT, c, TRUE, icon ("text-x-generic"));
++  pic (nw, "Wave Sound", A_NEW_WAV, c, TRUE, icon ("audio-x-wav"));
+   sep (m);
+   item (m, "P&roperties", A_PROPS, c, FALSE, TRUE);
+ }

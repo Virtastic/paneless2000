@@ -1,0 +1,17 @@
+# Every file comes back byte for byte: git never changes line endings here (some files need CRLF, some patches hold both).
+* -text
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.bmp binary
+*.webp binary
+*.wav binary
+*.ttf binary
+*.pf2 binary
+*.deb binary
+*.so binary
+*.mo binary
+*.zip binary
+*.xz binary
+*.bz2 binary

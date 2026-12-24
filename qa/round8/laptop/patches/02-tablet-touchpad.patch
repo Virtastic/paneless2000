@@ -1,0 +1,344 @@
+--- a/pixelbook/rootfs/usr/local/bin/pixelbook-tablet	2026-12-23 19:56:28.868140757 -0500
++++ b/pixelbook/rootfs/usr/local/bin/pixelbook-tablet	2026-12-23 19:56:28.868230053 -0500
+@@ -1,9 +1,10 @@
+ #!/usr/bin/python3 -I
+ """pixelbook-tablet: per-user tablet-mode helper for the Google Pixelbook (EVE) on X11/XFCE.
+ 
+-* Watches the 360-degree hinge: SW_TABLET_MODE from the "Tablet Mode Switch" input device
+-  (chromeos_tbmc, made readable for the seat user by 71-pixelbook-tablet-switch.rules);
+-  falls back to the EC lid angle (cros-ec-lid-angle IIO, world-readable) if needed.
++* Watches the 360-degree hinge: SW_TABLET_MODE from every input device that reports it (chromeos_tbmc, cros_ec_keyb;
++  made readable for the seat user by 71-pixelbook-tablet-switch.rules), checked against the EC lid angle
++  (cros-ec-lid-angle IIO, world-readable). See class Hinge: a switch that is wrong must never leave an open
++  laptop without its touchpad. 90-pixelbook-tablet-mode.quirks stops libinput from acting on the same switch by itself.
+ * Tablet mode: claims the accelerometer from iio-sensor-proxy and auto-rotates the internal
+   panel with xrandr; with osk = true also shows the on-screen keyboard; disables
+   the internal touchpad. Laptop mode: rotation back to normal, keyboard hidden, touchpad on.
+@@ -107,8 +108,9 @@
+     return bool(buf[b // 8] & (1 << (b % 8)))
+ 
+ 
+-def find_tablet_switch():
+-    """Return (fd, name) of a readable input device that reports SW_TABLET_MODE."""
++def find_tablet_switches():
++    """{fd: name} of the readable input devices that report SW_TABLET_MODE."""
++    found = {}
+     for node in sorted(glob.glob("/dev/input/event*")):
+         try:
+             fd = os.open(node, os.O_RDONLY | os.O_NONBLOCK)
+@@ -120,11 +122,12 @@
+             if _bit(buf, SW_TABLET_MODE):
+                 nb = bytearray(256)
+                 fcntl.ioctl(fd, EVIOCGNAME(len(nb)), nb)
+-                return fd, nb.split(b"\0", 1)[0].decode(errors="replace")
++                found[fd] = nb.split(b"\0", 1)[0].decode(errors="replace")
++                continue
+         except OSError:
+             pass
+         os.close(fd)
+-    return None, None
++    return found
+ 
+ 
+ def read_switch_state(fd):
+@@ -144,6 +147,68 @@
+     return None
+ 
+ 
++def read_angle(path):
++    """Hinge angle in degrees (about 100-130 = normal use, 360 = folded flat), or None when it says nothing:
++    500 = the EC cannot tell (hinge upright), and below 20 "nearly shut" and "folded all the way" look the same."""
++    try:
++        with open(path) as f:
++            angle = int(f.read().strip())
++    except (OSError, TypeError, ValueError):
++        return None
++    return angle if 20 <= angle <= 360 else None
++
++
++class Hinge:
++    """Tablet or laptop? Pure logic, no hardware access: feed it, then read .tablet.
++
++    The switch alone is not trusted. If it is wrong while the computer simply stands open, the touchpad would be dead. So:
++      * the switch says laptop: laptop
++      * it says tablet and the angle says otherwise: laptop
++      * it says tablet and the angle agrees: tablet
++      * it says tablet and there is no angle: only if it was seen to change while we watch (it works, then), and only
++        until someone types: the EC turns the keyboard off when it is folded away, so a key press means it is in front.
++        Not if the angle agreed before: it goes missing whenever the hinge is upright
++      * no switch at all: the angle alone, with a gap between folding and unfolding"""
++
++    def __init__(self, enter=200, leave=160):
++        self.enter, self.leave = enter, leave
++        self.tablet = False
++        self.switch = None                          # what the switches say; None = there is none
++        self.moved = self.typed = self.agreed = False
++        self.why = "start"
++
++    def on_switch(self, on, first=False):
++        if on and not first and self.switch is False:
++            self.moved = True
++        if not on:
++            self.moved = self.typed = self.agreed = False
++        self.switch = on
++
++    def on_key(self):
++        self.typed = True
++
++    def decide(self, angle):
++        old = self.tablet
++        if self.switch and angle is not None:
++            self.agreed = angle >= self.enter or (self.agreed and angle > self.leave)
++        if self.switch is False:
++            new, why = False, "switch: laptop"
++        elif angle is not None and angle >= self.enter:
++            new, why = True, "angle %d" % angle
++        elif angle is not None and angle <= self.leave:
++            new, why = False, "angle %d%s" % (angle, ", the switch is wrong" if self.switch else "")
++        elif self.switch is None:
++            new, why = old, "angle unknown, no switch"
++        elif self.typed and not self.agreed:        # (the volume keys come through the keyboard too)
++            new, why = False, "keyboard in use although the switch says tablet"
++        elif angle is None:
++            new, why = old or self.moved, "switch: tablet, angle unknown" + ("" if self.moved else ", not seen changing")
++        else:
++            new, why = old, "between laptop and tablet"
++        self.tablet, self.why = new, why
++        return new != old
++
++
+ # ---------------------------------------------------------------- X helpers
+ def run(*cmd):
+     try:
+@@ -232,9 +297,10 @@
+ 
+ class IdleAlarm:
+     """Calls callback(True) after `seconds` without input and callback(False) at the next input, using two
+-    alarms on the X server's IDLETIME counter over an own X connection."""
++    alarms on one of the X server's idle counters over an own X connection: IDLETIME (any input) or
++    DEVICEIDLETIME n (one device)."""
+ 
+-    def __init__(self, GLib, seconds, callback):
++    def __init__(self, GLib, seconds, callback, counter="IDLETIME"):
+         self.callback = callback
+         x, e = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXext.so.6")
+         self.x, P, I, UL = x, ctypes.c_void_p, ctypes.c_int, ctypes.c_ulong
+@@ -258,10 +324,10 @@
+             raise OSError("no SYNC extension")
+         self.event = a.value + 1                    # XSyncAlarmNotify
+         lst = e.XSyncListSystemCounters(self.d, n)
+-        idle = next((lst[i].counter for i in range(n.value) if lst[i].name == b"IDLETIME"), None)
++        idle = next((lst[i].counter for i in range(n.value) if lst[i].name == counter.encode()), None)
+         e.XSyncFreeSystemCounterList(lst)
+         if not idle:
+-            raise OSError("no IDLETIME counter")
++            raise OSError("no %s counter" % counter)
+         ms = int(seconds * 1000)
+         at = XSyncAlarmAttributes(XSyncTrigger(idle, 0, XSyncValue(0, ms), 0), XSyncValue(0, 0), 1, 0)
+         flags = 0x3f & ~0x20                        # everything but the state
+@@ -270,13 +336,19 @@
+         at.trigger.wait_value.lo = ms - 1
+         self.back = e.XSyncCreateAlarm(self.d, flags, at)
+         x.XFlush(self.d)
+-        GLib.io_add_watch(x.XConnectionNumber(self.d), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, self.on_x)
++        self.watch, self.GLib = GLib.io_add_watch(x.XConnectionNumber(self.d), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, self.on_x), GLib
++
++    def close(self):
++        if self.d:
++            self.GLib.source_remove(self.watch)
++            self.x.XCloseDisplay(self.d)
++            self.d = None
+ 
+     def on_x(self, _fd, cond):
+         if cond & 16:                               # HUP: the X server is gone
+             return False
+         ev = XEvent()
+-        while self.x.XPending(self.d):
++        while self.d and self.x.XPending(self.d):
+             self.x.XNextEvent(self.d, ctypes.byref(ev))
+             if ev.type == self.event and ev.alarm.alarm in (self.gone, self.back):
+                 self.callback(ev.alarm.alarm == self.gone)
+@@ -322,7 +394,7 @@
+         Gtk.init(None)
+         self.loop = GLib.MainLoop()
+         self.cfg = cfg
+-        self.tablet = False
++        self.hinge = Hinge(cfg.getint("tablet_angle_enter", 200), cfg.getint("tablet_angle_leave", 160))
+         self.orientation = "normal"
+         self.accel_claimed = False
+         self.light_claimed = False
+@@ -330,17 +402,19 @@
+         self.onboard_proc = None
+         self.remap_pending = 0
+         self.last_bl = 0
+-        self.angle_path = None
+-        self.sw_fd, sw_name = find_tablet_switch()
+-        if self.sw_fd is not None:
+-            log("tablet switch:", sw_name)
+-            GLib.io_add_watch(self.sw_fd, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.on_switch)
+-            self.tablet = read_switch_state(self.sw_fd)
+-        else:
+-            self.angle_path = find_lid_angle()
+-            log("no readable tablet switch; lid angle fallback:", self.angle_path)
+-            if self.angle_path:
+-                GLib.timeout_add_seconds(2, self.poll_angle)
++        self.poll_id = 0
++        self.key_alarms = []
++        self.angle_path = find_lid_angle()
++        self.switches = {}
++        for fd, name in find_tablet_switches().items():
++            log("tablet switch:", name)
++            self.switches[fd] = read_switch_state(fd)
++            GLib.io_add_watch(fd, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.on_switch)
++        log("lid angle:", self.angle_path)
++        if self.switches:
++            self.hinge.on_switch(any(self.switches.values()), first=True)
++        self.hinge.decide(read_angle(self.angle_path))
++        self.watch_angle()
+         self.setup_sensor_proxy()
+         screen = Gdk.Screen.get_default()
+         if screen:
+@@ -371,9 +445,19 @@
+         self.schedule_remap(500)
+ 
+     # ---- tablet mode sources
++    @property
++    def tablet(self):
++        return self.hinge.tablet
++
+     def on_switch(self, fd, cond):
+         if cond & (self.GLib.IO_HUP | self.GLib.IO_ERR):
+             log("tablet switch went away")
++            self.switches.pop(fd, None)
++            if self.switches:
++                self.hinge.on_switch(any(self.switches.values()))
++            else:
++                self.hinge.switch = None if self.angle_path else False
++            self.recheck()
+             return False
+         try:
+             data = os.read(fd, EVENT_SIZE * 64)
+@@ -381,34 +465,56 @@
+             return True
+         except OSError:
+             return False
+-        changed = False
+         for off in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE):
+             _s, _us, typ, code, val = struct.unpack_from(EVENT_FMT, data, off)
+-            if typ == EV_SW and code == SW_TABLET_MODE and bool(val) != self.tablet:
+-                self.tablet = bool(val)
+-                changed = True
+-        if changed:
+-            self.apply_mode()
++            if typ == EV_SW and code == SW_TABLET_MODE:
++                self.switches[fd] = bool(val)
++                self.hinge.on_switch(any(self.switches.values()))
++        self.recheck()
+         return True
+ 
++    def recheck(self):
++        if self.hinge.decide(read_angle(self.angle_path)):
++            self.apply_mode()
++        self.watch_angle()
++        return False
++
++    def watch_angle(self):
++        """The angle is read every 2 s while a switch says "tablet" (it may be wrong) or when there is no switch; an open
++        laptop whose switch says so costs nothing."""
++        want = bool(self.angle_path) and self.hinge.switch is not False
++        if want and not self.poll_id:
++            self.poll_id = self.GLib.timeout_add_seconds(2, self.poll_angle)
++        elif not want and self.poll_id:
++            self.GLib.source_remove(self.poll_id)
++            self.poll_id = 0
++        self.watch_keys()
++
+     def poll_angle(self):
+-        try:
+-            with open(self.angle_path) as f:
+-                angle = int(f.read().strip())
+-        except (OSError, ValueError):
+-            return True
+-        enter = self.cfg.getint("tablet_angle_enter", 200)
+-        leave = self.cfg.getint("tablet_angle_leave", 160)
+-        # cros-ec-lid-angle reports 500 when the angle is unreliable (lid nearly vertical/flat)
+-        if 0 <= angle <= 360:
+-            if not self.tablet and angle >= enter:
+-                self.tablet = True
+-                self.apply_mode()
+-            elif self.tablet and angle <= leave:
+-                self.tablet = False
+-                self.apply_mode()
++        if self.hinge.decide(read_angle(self.angle_path)):
++            self.apply_mode()
++            self.watch_keys()
+         return True
+ 
++    def watch_keys(self):
++        """In tablet mode: is the built-in keyboard being used after all?"""
++        if self.tablet and self.hinge.switch and not self.hinge.agreed and not self.key_alarms:
++            for i in run("xinput", "list", "--id-only").split():
++                name = run("xinput", "list", "--name-only", i).strip()
++                if name in ("AT Translated Set 2 keyboard", "keyd virtual keyboard", "cros_ec"):
++                    try:
++                        self.key_alarms.append(IdleAlarm(self.GLib, 0.2, self.on_key, "DEVICEIDLETIME " + i))
++                    except (OSError, AttributeError) as e:
++                        log("cannot watch", name, e)
++        elif not self.tablet and self.key_alarms:
++            old, self.key_alarms = self.key_alarms, []
++            self.GLib.idle_add(lambda: [a.close() for a in old] and False)
++
++    def on_key(self, idle):
++        if not idle:
++            self.hinge.on_key()
++            self.recheck()
++
+     # ---- iio-sensor-proxy
+     def setup_sensor_proxy(self):
+         Gio = self.Gio
+@@ -482,7 +588,7 @@
+ 
+     # ---- mode switching
+     def apply_mode(self, initial=False):  # noqa: ARG002
+-        log("tablet mode" if self.tablet else "laptop mode")
++        log("tablet mode" if self.tablet else "laptop mode", "(%s)" % self.hinge.why)
+         want_accel = self.cfg.getboolean("auto_rotate", True) and (
+             self.tablet or self.cfg.getboolean("rotate_in_laptop_mode", False))
+         self.claim("Accelerometer", want_accel)
+@@ -672,12 +778,17 @@
+ 
+ def status():
+     print("Pixelbook (EVE):", "yes" if is_eve() else "no")
+-    fd, name = find_tablet_switch()
+-    if fd is not None:
++    switches, path = find_tablet_switches(), find_lid_angle()
++    for fd, name in switches.items():
+         print("Tablet switch:   %s, state=%s" % (name, "TABLET" if read_switch_state(fd) else "laptop"))
++    if not switches:
++        print("Tablet switch:   not readable (udev uaccess rule missing or not EVE)")
++    angle = read_angle(path)
++    print("Lid angle:       %s" % ("no sensor" if not path else "not known right now" if angle is None else "%d degrees" % angle))
++    if angle is not None and angle <= 160 and any(read_switch_state(fd) for fd in switches):
++        print("                 the switch is WRONG (it says tablet), the angle is believed")
++    for fd in switches:
+         os.close(fd)
+-    else:
+-        print("Tablet switch:   not readable (udev uaccess rule missing or not EVE); lid angle:", find_lid_angle())
+     out, rot = internal_output()
+     print("Internal panel:  %s (%s)" % (out, rot))
+     for d in x_devices():
+--- a/pixelbook/rootfs/usr/share/libinput/90-pixelbook-tablet-mode.quirks	1969-12-31 19:00:00.000000000 -0500
++++ b/pixelbook/rootfs/usr/share/libinput/90-pixelbook-tablet-mode.quirks	1969-12-31 19:00:00.000000000 -0500
+@@ -0,0 +1,12 @@
++# Google Pixelbook (Eve) only. libinput switches the built-in touchpad off by itself as soon as a "tablet mode" switch says so,
++# whether the computer is folded or not. On this computer /usr/local/bin/pixelbook-tablet decides that, because it also reads the
++# hinge angle: a wrong signal must not leave an open laptop without its touchpad. So libinput ignores these switches here.
++[Pixelbook Tablet Mode Switch]
++MatchName=Tablet Mode Switch
++MatchDMIModalias=dmi:*:pnEve:*
++ModelTabletModeSwitchUnreliable=1
++
++[Pixelbook EC Tablet Mode Switch]
++MatchName=cros_ec*
++MatchDMIModalias=dmi:*:pnEve:*
++ModelTabletModeSwitchUnreliable=1

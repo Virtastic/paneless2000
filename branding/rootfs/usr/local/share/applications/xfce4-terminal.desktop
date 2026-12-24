@@ -1,0 +1,17 @@
+# MENT2K branding override of /usr/share/applications/xfce4-terminal.desktop (owner: cmd). Presentation only.
+[Desktop Entry]
+NoDisplay=true
+Version=1.0
+Name=Command Prompt
+Comment=Performs text-based (command-line) functions
+Exec=xfce4-terminal
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=GTK;System;TerminalEmulator;
+StartupNotify=true
+Actions=preferences;
+
+[Desktop Action preferences]
+Name=Terminal Preferences
+Exec=xfce4-terminal --preferences

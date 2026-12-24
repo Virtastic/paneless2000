@@ -1,0 +1,63 @@
+diff --color -ruN a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html	2026-12-22 03:11:24.144907883 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/1/slide_en_US.html	2026-12-22 03:11:24.163527871 -0500
+@@ -1,5 +1,6 @@
+ <html>
+-  <body style="margin: 0; padding: 0;">
+-    <img src="slide.png" style="width: 100%;" alt="Welcome to Windows 2000. Setup is now installing Windows 2000 Professional on your computer. This will take several minutes. Windows 2000 Professional combines the ease of use of Windows 98 with the reliability, security and performance of Windows NT technology." />
++  <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
++  <body>
++    <img src="slide.png" alt="Welcome to Windows 2000. Setup is now installing Windows 2000 Professional on your computer. This will take several minutes. Windows 2000 Professional combines the ease of use of Windows 98 with the reliability, security and performance of Windows NT technology." />
+   </body>
+ </html>
+diff --color -ruN a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html	2026-12-22 03:11:24.149907981 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/2/slide_en_US.html	2026-12-22 03:11:24.163598535 -0500
+@@ -1,5 +1,6 @@
+ <html>
+-  <body style="margin: 0; padding: 0;">
+-    <img src="slide.png" style="width: 100%;" alt="Easier to Use. Click Start to open the programs, documents and settings you use most. Your files are kept in My Documents. My Computer shows your drives, and Windows Explorer lets you browse everything on your computer and the Internet." />
++  <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
++  <body>
++    <img src="slide.png" alt="Easier to Use. Click Start to open the programs, documents and settings you use most. Your files are kept in My Documents. My Computer shows your drives, and Windows Explorer lets you browse everything on your computer and the Internet." />
+   </body>
+ </html>
+diff --color -ruN a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html	2026-12-22 03:11:24.154908079 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/3/slide_en_US.html	2026-12-22 03:11:24.163646310 -0500
+@@ -1,5 +1,6 @@
+ <html>
+-  <body style="margin: 0; padding: 0;">
+-    <img src="slide.png" style="width: 100%;" alt="Built for Your Pixelbook. Windows 2000 is tuned for this computer: the touchscreen and pen, tablet mode when you fold the screen back, the keyboard's special keys, and long battery life. Use the Control Panel to change the display, sounds, power options and more." />
++  <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
++  <body>
++    <img src="slide.png" alt="Built for Your Pixelbook. Windows 2000 is tuned for this computer: the touchscreen and pen, tablet mode when you fold the screen back, the keyboard's special keys, and long battery life. Use the Control Panel to change the display, sounds, power options and more." />
+   </body>
+ </html>
+diff --color -ruN a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html
+--- a/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html	2026-12-22 03:11:24.159908178 -0500
++++ b/installer/rootfs/usr/share/ment2k/desktop-provision/slides/4/slide_en_US.html	2026-12-22 03:11:24.163692902 -0500
+@@ -1,5 +1,6 @@
+ <html>
+-  <body style="margin: 0; padding: 0;">
+-    <img src="slide.png" style="width: 100%;" alt="After Setup. Windows Update keeps your computer up to date. Click Start, and then click Windows Update. To add your games, open a Command Prompt and type: sudo ment2k-games-install" />
++  <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
++  <body>
++    <img src="slide.png" alt="After Setup. Windows Update keeps your computer up to date. Click Start, and then click Windows Update. To add your games, open a Command Prompt and type: sudo ment2k-games-install" />
+   </body>
+ </html>
+diff --color -ruN a/installer/tools/render_provision.py b/installer/tools/render_provision.py
+--- a/installer/tools/render_provision.py	2026-12-22 03:11:24.139907785 -0500
++++ b/installer/tools/render_provision.py	2026-12-22 03:11:24.163002108 -0500
+@@ -215,8 +215,9 @@
+ 
+ 
+ HTML = """<html>
+-  <body style="margin: 0; padding: 0;">
+-    <img src="slide.png" style="width: 100%;" alt="{alt}" />
++  <head><style>body { margin: 0; padding: 0; height: 600px; } img { width: 960px; height: 600px; }</style></head>
++  <body>
++    <img src="slide.png" alt="{alt}" />
+   </body>
+ </html>
+ """

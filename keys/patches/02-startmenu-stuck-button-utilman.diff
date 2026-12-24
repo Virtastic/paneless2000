@@ -1,0 +1,19 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -360,7 +360,7 @@
+     "magnifier": (["org.kde.kmag.desktop", "kmag.desktop", "magnus.desktop"], ["xzoom"]),
+     "narrator": (["orca.desktop"], ["orca"]),
+     "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
+-    "utilman": (["xfce4-accessibility-settings.desktop"], None),
++    "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
+     # Accessories > Communications
+     "hyperterm": (["gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
+     # Accessories > Entertainment
+@@ -1025,6 +1025,7 @@
+         self.programs = build_programs()
+         self.menu = self.new_menu(main=True)
+         self.menu.connect("deactivate", self._on_deactivate)
++        self.menu.connect("hide", self._on_deactivate)     # popdown() (Win / Ctrl+Esc again) emits no deactivate
+         self.fill(self.menu, build_start(self.programs),
+                   large=not CONF.getboolean("small_icons", False))
+         self.dirty = False

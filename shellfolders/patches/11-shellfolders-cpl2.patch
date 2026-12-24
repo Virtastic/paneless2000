@@ -1,0 +1,101 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 10:31:04.000850693 -0500
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py	2026-12-22 11:35:59.112658180 -0500
+@@ -1,4 +1,4 @@
+-"""Printers folder (Add Printer + CUPS queues; Properties -> system-config-printer) and Scanners and
++"""Printers folder (Add Printer + CUPS queues; Properties: printerprops.py) and Scanners and
+ Cameras (sticpl.cpl Devices tab; Add... runs the Win2K Scanner and Camera Installation Wizard frame
+ and hands off to simple-scan)."""
+ import os
+@@ -8,7 +8,7 @@
+ 
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, run, message, dry_spawn, pixbuf, image, log, pick_tab)
+ import w2kdlg
+-from cupsinfo import cups_printers, default_printer
++from cupsinfo import cups_printers, default_printer, cmd_add, cmd_properties
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ 
+ 
+@@ -114,13 +114,13 @@
+ 
+     def activate(self, data):
+         if data == '@add':
+-            dry_spawn(['system-config-printer', '--add']) if False else dry_spawn(['system-config-printer'])
++            dry_spawn(cmd_add())
+         elif data:
+             dry_spawn(['system-config-printer', '--show-jobs', data])
+ 
+     def properties(self, data):
+         if data and data != '@add':
+-            dry_spawn(['system-config-printer', '--configure-printer', data])
++            dry_spawn(cmd_properties(data))
+ 
+     def set_default(self):
+         p = self.selected()
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2	2026-12-22 11:26:39.525430333 -0500
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2	2026-12-22 11:36:20.469590557 -0500
+@@ -17,7 +17,12 @@
+   ment2k-cpl2 fonts | addfonts | fontview FILE [NAME FAMILY] [--print]
+                               Fonts folder / its Add Fonts dialog / Win2K font viewer. fonts and printers open in
+                               Explorer (shellfolders/); with --window, or without Explorer, as a small window
+-  ment2k-cpl2 printers        Printers folder (CUPS; Properties -> system-config-printer)
++  ment2k-cpl2 printers        Printers folder (CUPS)
++  ment2k-cpl2 addprinter      Add Printer Wizard (CUPS)
++  ment2k-cpl2 printerprops QUEUE [TAB] | printerprefs QUEUE
++                              Properties / Printing Preferences of a printer
++  ment2k-cpl2 netwizard | netconnect UUID
++                              Network Connection Wizard / Connect dialog or status of a VPN, PPPoE or direct connection
+   ment2k-cpl2 scanners        Scanners and Cameras
+   ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
+   ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
+@@ -81,6 +86,11 @@
+     'taskwizard': ('taskui', 'TaskWizard'),
+     'taskprops': ('taskui', 'TaskSheet'),
+     'printers': ('printers', 'PrintersFolder'),
++    'addprinter': ('addprinter', 'AddPrinterWizard'),
++    'printerprops': ('printerprops', 'properties'),
++    'printerprefs': ('printerprops', 'preferences'),
++    'netwizard': ('netconwiz', 'NetworkConnectionWizard'),
++    'netconnect': ('netconwiz', 'connect'),
+     'scanners': ('printers', 'ScannersAndCameras'),
+     'sticpl': ('printers', 'ScannersAndCameras'),
+     'mouse': ('mouse', 'MouseProperties2'),
+@@ -88,6 +98,28 @@
+     'sysdlg': ('sysdlg', 'show'),
+ }
+ 
++# the program that does the same job when one of these cannot be loaded; {} is the first argument
++FALLBACK = {
++    'addprinter': ['system-config-printer'],
++    'printerprops': ['system-config-printer', '--configure-printer', '{}'],
++    'printerprefs': ['system-config-printer', '--configure-printer', '{}'],
++    'netwizard': ['nm-connection-editor', '--create'],
++    'netconnect': ['nm-connection-editor'],
++}
++
++
++def start(what, args):
++    mod, cls = APPLETS[what]
++    try:
++        return getattr(__import__(mod), cls)(*args)
++    except Exception as e:
++        alt = FALLBACK.get(what)
++        if not alt:
++            raise
++        alt = [args[0] if a == '{}' else a for a in alt] if args else alt[:1] if '{}' in alt else alt
++        cplbase.log('%s could not be loaded (%s: %s), starting %s' % (what, type(e).__name__, e, alt[0]))
++        os.execvp(alt[0], alt)
++
+ 
+ def main():
+     signal.signal(signal.SIGINT, signal.SIG_DFL)
+@@ -101,9 +133,7 @@
+     what = args.pop(0) if args else ''
+     if what not in APPLETS:
+         sys.exit(__doc__)
+-    mod, cls = APPLETS[what]
+-    m = __import__(mod)
+-    win = getattr(m, cls)(*args)
++    win = start(what, args)
+     if win is None:
+         return
+     Gtk.main()

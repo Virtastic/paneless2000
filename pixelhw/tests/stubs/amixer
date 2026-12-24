@@ -1,0 +1,14 @@
+#!/bin/bash
+# Fake amixer backed by $FAKE_AMIXER_STATE ("<control name>=<value>" per line, card 0 only).
+st=${FAKE_AMIXER_STATE:?}
+q=0; card=0; args=()
+while [ $# -gt 0 ]; do case $1 in -q) q=1;; -c) card=$2; shift;; *) args+=("$1");; esac; shift; done
+[ "$card" = 0 ] || exit 1
+case ${args[0]} in
+  controls) n=0; while IFS='=' read -r k v; do n=$((n+1)); echo "numid=$n,iface=MIXER,name='$k'"; done < "$st" ;;
+  cget) name=${args[1]#name=}; v=$(grep -m1 "^$name=" "$st" | cut -d= -f2-); [ -n "$v" ] || exit 1
+        printf "numid=1,iface=MIXER,name='%s'\n  ; type=INTEGER,access=rw------,values=1\n  : values=%s\n" "$name" "$v" ;;
+  cset) name=${args[1]#name=}; val=${args[2]}; grep -q "^$name=" "$st" || exit 1
+        sed -i "s|^$name=.*|$name=$val|" "$st"; echo "amixer CSET $name=$val" >> "${FAKE_LOG:-/dev/null}" ;;
+  *) exit 1 ;;
+esac

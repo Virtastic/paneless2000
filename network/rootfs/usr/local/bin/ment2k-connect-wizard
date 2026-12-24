@@ -1,0 +1,11 @@
+#!/bin/sh
+# "Connect to the Internet" (Getting Started, everyday/): on a laptop that means choosing a
+# wireless network; with no Wi-Fi adapter fall back to Make New Connection.
+if command -v nmcli >/dev/null 2>&1 && nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
+  exec ment2k-wireless "$@"
+fi
+# shellfolders/: the Network Connection Wizard; it starts nm-connection-editor itself when it cannot be loaded
+if command -v ment2k-cpl2 >/dev/null 2>&1 && [ -e /usr/lib/ment2k/cpl2/netconwiz.py ]; then
+  exec ment2k-cpl2 netwizard
+fi
+exec nm-connection-editor --create

@@ -1,0 +1,10 @@
+/* Windows 2000 flat toolbars and status bars for GTK3 programs (imported by the per-program files) */
+toolbar { padding: 2px 2px 2px 4px; border-top: 1px solid #808080; border-bottom: none; box-shadow: inset 0 1px #ffffff; background: #d4d0c8; }
+toolbar button, toolbar toolbutton > button {
+  border: 1px solid transparent; border-image: none; background: none; box-shadow: none; outline: none;
+  padding: 2px; margin: 0; min-width: 17px; min-height: 16px; border-radius: 0; }
+toolbar button:hover:not(:disabled) { border-color: #ffffff #808080 #808080 #ffffff; }
+toolbar button:active:not(:disabled), toolbar button:checked { border-color: #808080 #ffffff #ffffff #808080; background: none; }
+toolbar separator, toolbar separatortoolitem { margin: 1px 2px; }
+statusbar { padding: 0; margin: 0; }
+statusbar label { margin-left: 3px; }

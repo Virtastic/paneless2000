@@ -1,0 +1,141 @@
+--- a/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 04:42:08.784686865 -0500
++++ b/helpbtn/rootfs/usr/lib/python3/dist-packages/ment2k_helpbtn.py	2026-12-22 05:05:57.456417255 -0500
+@@ -2,7 +2,8 @@
+ 
+     import ment2k_helpbtn
+     ment2k_helpbtn.enable(window)                 # any Gtk.Window, before or after realize
+-    ment2k_helpbtn.set_help(widget, "text")       # optional; else the widget's tooltip is used
++    ment2k_helpbtn.set_help(widget, "text")       # optional; else the original Win2K text (whatsthis/),
++                                                  # else the widget's tooltip
+ 
+ enable() lists _NET_WM_CONTEXT_HELP in the window's WM_PROTOCOLS (the KDE/xfwm4 convention).
+ The MENT2K-patched marco then draws "?" left of Close, for windows without Minimize/Maximize
+@@ -26,6 +27,10 @@
+ from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
+ 
+ NO_TOPIC = "No Help topic is associated with this item."
++try:
++    import ment2k_whatsthis   # original Win2K popup texts (whatsthis/)
++except ImportError:
++    ment2k_whatsthis = None
+ _PROP = "_MENT2K_CONTEXT_HELP"
+ _DEBUG = bool(os.environ.get("MENT2K_HELPBTN_DEBUG"))
+ 
+@@ -95,11 +100,22 @@
+ 
+ 
+ def _help_for(widget):
++    """set_help() text, else the original Win2K text, else a tooltip. May return
++    ment2k_whatsthis.NO_HELP (Win2K maps the control to "no help": no popup) or [text, image...]."""
+     w = widget
+     while w is not None:
+         t = getattr(w, "_ment2k_help", None)
+         if t:
+             return t
++        if isinstance(w, Gtk.Window):
++            break
++        w = w.get_parent()
++    if ment2k_whatsthis:
++        t = ment2k_whatsthis.lookup(widget)
++        if t is not None:
++            return t
++    w = widget
++    while w is not None:
+         t = w.get_tooltip_text() if w.get_has_tooltip() else None
+         if t:
+             return t
+@@ -139,17 +155,41 @@
+     50% checkerboard shadow right and bottom, offset 6px: drawn as real holes via the window
+     shape, so the desktop shows through exactly like Win2K's dithered shadow."""
+     SH = 6                               # shadow size and offset
+-    PAD = (18, 8, 9, 8)                  # left, top, right, bottom inside the 2px border
+-    WRAP = 300                           # max text width (WinHelp popups are ~300-330 px wide)
++    PAD = (18, 5, 9, 7)                  # left, top, right, bottom inside the 2px border (top/bottom
++                                         # re-measured with 15 px lines on the 2-line Mouse capture: box 44 px)
++    WRAP = 245                           # max text width: Win2K wraps "...moves on | your screen." (refs: 232 <= w < 256)
+ 
+     def __init__(self, parent, text):
+         super().__init__(type=Gtk.WindowType.POPUP)
+         self.set_transient_for(parent)
+         self.set_app_paintable(True)
++        images = []
++        if isinstance(text, (list, tuple)):          # [text, bitmap...]: WinHelp {bmc} inline bitmaps
++            text, images = text[0], list(text[1:])
+         self.layout = self.create_pango_layout(text)
+         self.layout.set_font_description(Pango.FontDescription("Tahoma 8"))
+         self.layout.set_wrap(Pango.WrapMode.WORD)
+         self.layout.set_width(self.WRAP * Pango.SCALE)
++        self.inline = []                             # (byte index, pixbuf)
++        attrs = Pango.AttrList()
++        # WinHelp popup topics use exact line spacing \\sl-235; Win2K's capture shows a 15 px line pitch
++        lh = Pango.attr_line_height_new_absolute(15 * Pango.SCALE)
++        attrs.insert(lh)
++        if images and ment2k_whatsthis:
++            b = text.encode()
++            idx = [i for i in range(len(b)) if b[i:i + 3] == "\ufffc".encode()]
++            for i, name in zip(idx, images):
++                pb = ment2k_whatsthis.image(name)
++                if pb is None:
++                    continue
++                r = Pango.Rectangle()
++                r.x, r.y = 0, -pb.get_height() * Pango.SCALE
++                r.width, r.height = pb.get_width() * Pango.SCALE, pb.get_height() * Pango.SCALE
++                a = Pango.attr_shape_new(r, r)
++                a.start_index, a.end_index = i, i + 3
++                attrs.insert(a)
++                self.inline.append((i, pb))
++        self.layout.set_attributes(attrs)
+         tw, th = self.layout.get_pixel_size()
+         l, t, r, b = self.PAD
+         self.bw, self.bh = 2 + l + tw + r + 2, 2 + t + th + b + 2
+@@ -188,6 +228,20 @@
+         cr.set_source_rgb(0, 0, 0)
+         cr.move_to(2 + self.PAD[0], 2 + self.PAD[1])
+         PangoCairo.show_layout(cr, self.layout)
++        for i, pb in self.inline:                   # bitmaps at 1:1, pixel-doubled (crisp) at 2x
++            import cairo
++            pos = self.layout.index_to_pos(i)
++            base = self.layout.get_iter()
++            for _ in range(self.layout.index_to_line_x(i, False)[0]):
++                base.next_line()
++            x = 2 + self.PAD[0] + pos.x // Pango.SCALE
++            y = 2 + self.PAD[1] + base.get_baseline() // Pango.SCALE - pb.get_height()
++            cr.save()
++            Gdk.cairo_set_source_pixbuf(cr, pb, x, y)
++            cr.get_source().set_filter(cairo.FILTER_NEAREST)
++            cr.rectangle(x, y, pb.get_width(), pb.get_height())
++            cr.fill()
++            cr.restore()
+         return True
+ 
+ 
+@@ -253,7 +307,11 @@
+         if not (0 <= x < a.width and 0 <= y < a.height):
+             return True                  # click outside: just leave the mode (Win2K)
+         target = _widget_at(self.win, x, y)
+-        self.show_popup(_help_for(target) or NO_TOPIC, int(rx), int(ry))
++        text = _help_for(target)
++        if ment2k_whatsthis and text is ment2k_whatsthis.NO_HELP:
++            _dbg("no help for", target)
++            return True                  # Win2K: control mapped to NO_HELP -> no popup at all
++        self.show_popup(text or NO_TOPIC, int(rx), int(ry))
+         return True
+ 
+     def show_popup(self, text, rx, ry):
+@@ -261,11 +319,12 @@
+         self.popup = p
+         w, h = p.bw + p.SH, p.bh + p.SH
+         mon = self.win.get_display().get_monitor_at_point(rx, ry).get_workarea()
+-        # Win2K: centred on the pointer, just above it; below if there is no room
++        # Win2K (MS Mouse > Motion capture, Sams Win2K book fig. 5.3): centred on the pointer with its
++        # top edge just below the click point; above it only if there is no room below
+         x = min(max(rx - w // 2, mon.x), mon.x + mon.width - w)
+-        y = ry - 12 - h
+-        if y < mon.y:
+-            y = ry + 12
++        y = ry + 4
++        if y + h > mon.y + mon.height:
++            y = ry - 4 - h
+         p.move(x, y)
+         p.show()
+         p.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK)

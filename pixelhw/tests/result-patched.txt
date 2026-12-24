@@ -1,0 +1,110 @@
+Testing the patched tree ($TMPDIR/pixelhw-test.I2RANO/tree)
+
+== 1. Syntax
+  PASS bash -n pixelbook-setup
+  PASS bash -n pixelbook-amp-guard
+  PASS bash -n pixelbook-charge-limit
+  PASS bash -n pixelbook-tune
+  PASS bash -n pixelbook-check
+  PASS python3 compiles pixelbook-tablet
+  (shellcheck not installed: skipped)
+
+1 udev rules files have been checked.
+  Success: 1
+  Fail:    0
+  PASS udevadm verify 71-pixelbook-tablet-switch.rules
+
+1 udev rules files have been checked.
+  Success: 1
+  Fail:    0
+  PASS udevadm verify 92-pixelbook-amp-guard.rules
+
+== 2. Non-EVE machine (QEMU DMI): every script must be inert
+  PASS pixelbook-setup exits 0
+  PASS pixelbook-setup only writes its log + done marker (got: varlib/pixelbook-kit/done varlib/pixelbook-kit/setup.log)
+  PASS pixelbook-setup called no systemctl/udevadm/hwdb
+  PASS pixelbook-amp-guard exits 0 immediately
+  PASS pixelbook-tune exits 0 immediately
+  PASS pixelbook-charge-limit exits 0 immediately
+  PASS pixelbook-amp-guard --watch exits 0 immediately
+  PASS no amixer cset off EVE
+  PASS lru_gen untouched off EVE
+  PASS charge_behaviour untouched off EVE
+  PASS pixelbook-tablet exits 0 silently off EVE
+  PASS autostart Exec= gate does not start the daemon off EVE
+  PASS autostart grep gate false on QEMU
+  PASS autostart grep gate true on 'Eve'
+  PASS ConditionFirmware=smbios-field(product_name $= [Ee][Vv][Ee]) evaluates correctly on this host
+  PASS ConditionFirmware glob matches 'Eve'/'EVE'/'eve', not 'Steve'
+
+== 3. EVE: pixelbook-setup (first boot), then apt Post-Invoke (--ucm-only) twice
+  PASS first run exits 0
+  PASS /etc/keyd/cros.conf = MENT2K layout
+  PASS modprobe snd-avs.conf installed (dsp_driver=4)
+  PASS no max98357a speaker kill on EVE (no MX98357A ACPI device)
+  PASS WirePlumber speaker cap installed
+  PASS Pro Audio disabled
+  PASS TLP EVE override installed
+  PASS libinput keyd quirk installed once
+  PASS keyd enabled + started
+  PASS done marker written
+  PASS conf.d/avs_max98927/avs_max98927.conf -> Intel EVE profile
+  PASS conf.d/avs_rt5514/avs_rt5514.conf -> Intel EVE profile
+  PASS conf.d/avs_rt5663/avs_rt5663.conf -> Intel EVE profile
+  PASS Intel EVE speaker profile intact after first run
+  PASS Intel EVE speaker profile intact after 2x --ucm-only (apt upgrades)
+  PASS no HOT gains (Speaker Volume 5 / 3.00A) reachable through conf.d/avs_max98927
+  PASS other AVS overrides still installed (avs_da7219)
+  PASS systemctl enable/disable use --no-reload
+
+== 4. Keyboard hwdb: top row must reach keyd as F1-F10, even with systemd v263+ hwdb
+  PASS hwdb compiles (strict)
+  PASS scancode 3b (F1 key) -> f1   [got: KEYBOARD_KEY_3b=f1]
+  PASS scancode 44 (F10 key) -> f10 [got: KEYBOARD_KEY_44=f10]
+  PASS scancode d8 (Assistant) -> leftmeta [got: KEYBOARD_KEY_d8=leftmeta]
+
+== 5. EVE: pixelbook-amp-guard clamps, never raises
+  PASS exits 0
+  PASS Left Speaker Volume 5 -> 3
+  PASS Right Speaker Volume 2 stays 2
+  PASS Left Digital Volume 127 -> 60
+  PASS Right Digital Volume 40 stays 40
+  PASS Left Boost 10 V (28) -> 6.5 V (0)
+  PASS Left Current Limit 3.00 A (20) -> 1.70 A (7)
+  PASS Right Current Limit 1.30 A (3) stays
+  PASS ignores cards that are not a max98927 pair
+  PASS --watch: gain raised while running (alsamixer) is clamped live: Speaker 3, Current 7
+  PASS service runs the watcher
+
+== 6. EVE: pixelbook-tune and pixelbook-charge-limit
+  PASS lru_gen min_ttl_ms = 1000
+  PASS nvme scheduler = none
+  PASS 85 % -> inhibit-charge (live: inhibit-charge)
+  PASS stopping the limiter restores auto
+  PASS 78 % (inside hysteresis, fresh start) -> auto, charges on to 80 (live: auto)
+  PASS 70 % -> auto (live: auto)
+  PASS --restore -> auto
+  PASS native EC thresholds used when present (75/80)
+
+== 7. pixelbook-tablet: gating + xrandr parsing + rotation mapping
+  PASS EVE without X: exits 1 with a message (autostart only runs it in XFCE)
+  PASS internal_output normal     -> ('eDP-1', 'normal')
+  PASS internal_output left       -> ('eDP-1', 'left')
+  PASS internal_output inverted   -> ('eDP1', 'inverted')
+  PASS internal_output normal     -> ('eDP-1', 'normal')
+  PASS rotate(left-up) -> ['left']
+  PASS rotate(right-up) -> ['right']
+  PASS rotate(bottom-up) -> ['inverted']
+  PASS rotate(bogus) -> []
+  PASS tablet daemon unit checks
+
+== 8. systemd-analyze verify: no ordering cycles (Ubuntu-like plymouth edge emulated)
+  PASS no ordering cycle with the current units
+  PASS no unit errors
+  PASS control: the OLD Before=systemd-udev-trigger.service ordering IS reported as a cycle
+
+== 9. pixelbook-check on this host (read-only)
+  PASS runs, exit 0
+  PASS no [FAIL] lines on a non-EVE machine
+
+patched tree: 72 passed, 0 failed

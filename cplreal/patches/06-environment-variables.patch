@@ -1,0 +1,71 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -634,6 +634,18 @@
+             v.pack_start(btn, False, False, 0)
+             p.pack_start(group(title, v), False, False, 2)
+ 
++    def envvars(self):
++        """cpl2's dialog, modal: a grab keeps input from this window until it closes."""
++        grab = Gtk.Invisible()
++        try:
++            pid = GLib.spawn_async(['ment2k-cpl2', 'envvars', str(self.get_window().get_xid())],
++                                   flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)[0]
++        except GLib.Error:
++            return
++        grab.show()
++        grab.grab_add()
++        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
++
+     def sysdlg(self, which):
+         """One of cpl2's System dialogs, modal: a grab keeps input from this window until it closes."""
+         grab = Gtk.Invisible()
+@@ -645,31 +657,6 @@
+         grab.show()
+         grab.grab_add()
+         GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
+-
+-    def envvars(self):
+-        d = Gtk.Dialog(title='Environment Variables', transient_for=self, modal=True)
+-        d.add_button('OK', Gtk.ResponseType.OK)
+-        d.add_button('Cancel', Gtk.ResponseType.CANCEL)
+-        b = d.get_content_area()
+-        b.set_border_width(8); b.set_spacing(6)
+-        for title, items in (
+-            ('User variables for %s' % os.environ.get('USER', ''), sorted(os.environ.items())),
+-            ('System variables', [tuple(x.split('=', 1)) for x in read('/etc/environment').splitlines()
+-                                  if '=' in x and not x.startswith('#')])):
+-            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-            tv, store = list_view([('Variable', 120), ('Value', 220)])
+-            for k, val in items:
+-                store.append([k, val.strip('"'), None])
+-            sw = sunken(tv); sw.set_size_request(360, 120)
+-            v.pack_start(sw, True, True, 0)
+-            br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+-            for t in ('Ne_w...', '_Edit...', '_Delete'):
+-                br.pack_start(button(t, None), False, False, 0)
+-            v.pack_start(br, False, False, 0)
+-            b.pack_start(group(title, v), True, True, 0)
+-        d.show_all()
+-        d.run()
+-        d.destroy()
+ 
+ 
+ def volume(kind):
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -4,6 +4,7 @@
+ 
+   ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
+   ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
++  ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
+   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+@@ -71,6 +72,7 @@
+     'display': ('display', 'DisplayProperties'),
+     'desk': ('display', 'DisplayProperties'),
+     'connection': ('connprops', 'ConnectionProperties'),
++    'envvars': ('envvars', 'show'),
+     'power': ('power', 'PowerProperties'),
+     'powercfg': ('power', 'PowerProperties'),
+     'access': ('access', 'AccessibilityOptions'),

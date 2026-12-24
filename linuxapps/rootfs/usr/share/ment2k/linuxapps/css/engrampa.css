@@ -1,0 +1,4 @@
+/* Archive Manager: toolbar of a Windows 2000 program, 32 px icons with captions */
+@import url("gtk3-common.css");
+toolbar#engrampatoolbar button { padding: 2px 6px; min-width: 40px; }
+toolbar#engrampatoolbar button:disabled image { opacity: 0.45; -gtk-icon-effect: dim; }

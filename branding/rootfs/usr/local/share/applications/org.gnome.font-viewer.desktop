@@ -1,0 +1,16 @@
+# MENT2K branding override of /usr/share/applications/org.gnome.font-viewer.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Name=Fonts
+Comment=Displays and manages fonts on your computer
+# Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.font-viewer
+Exec=gnome-font-viewer %u
+Terminal=false
+Type=Application
+DBusActivatable=true
+StartupNotify=true
+Categories=GTK;GNOME;Utility;
+MimeType=application/x-font-ttf;application/x-font-pcf;application/x-font-type1;application/x-font-otf;font/ttf;font/otf;font/woff;
+X-Purism-FormFactor=Workstation;Mobile;
+X-Ubuntu-Gettext-Domain=gnome-font-viewer

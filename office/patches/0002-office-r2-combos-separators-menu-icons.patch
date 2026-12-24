@@ -1,0 +1,147 @@
+diff --git a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button-pressed.png b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button-pressed.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f33f9af0a67034d5388066fa7475cbf8ee55caf0
+GIT binary patch
+literal 133
+zcmeAS@N?(olHy`uVBq!ia0vp@3=9l{983%h44rc~o@QWR@bPqU45^rtoRg7}pun`j
+zz`&q|rQ$*OmbAlsYDqlF2?-K<uOcq|uwoNCaYtL+FTtE&?_k5JV@dBtH<)Zvn)A*%
+l*u>>f{@FHJmaB{mf>T6q%;&x9%fP_E;OXk;vd$@?2>_-$DsBJ(
+
+literal 0
+HcmV?d00001
+
+diff --git a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button-pressed@2.png b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button-pressed@2.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..c27a9f6725453a04a26e69bafe4c26d711967b73
+GIT binary patch
+literal 171
+zcmeAS@N?(olHy`uVBq!ia0y~yV31;9U{K;<Vqjo6#~2sMz`#)C>EaktF()}EBO_sf
+zT*9J7kvu#+Is#fM2b!IlujSluti5j7E9GvMpcJodW{@TGvmsMO@_18x)bRsM{comn
+ztFv7x4L|TLdDlm-w%u%pN@wI9dAhE#SeE5M`Sk#gV?K+IP2`>7HmOiYfa}t~g)#v*
+bOBvd)iEG>|^FG4Bz`)??>gTe~DWM4foWwma
+
+literal 0
+HcmV?d00001
+
+diff --git a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button.png b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..732c68c337278e9c408f9a391bfc065266e01ef7
+GIT binary patch
+literal 153
+zcmeAS@N?(olHy`uVBq!ia0vp@3=9l{983%h44rc~o@QWRNbq!V45^rtyr<|P3$x;c
+z;DCdN4jfppHown3FgaP7nVH!`mYMnR)o%5V(kERmTxtwG-gM@o;Rc6iagJO@YB56L
+z0f$BJ#&vuV?KyD#(LU`PNf{a~@+z(m*n9Z+_>RnAXOQZaJRMjlWx~L~z~JfX=d#Wz
+Gp$Py|ku(kf
+
+literal 0
+HcmV?d00001
+
+diff --git a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button@2.png b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button@2.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a7a3d0c5bb06ff50df8b743ebbe577f94e4d951
+GIT binary patch
+literal 197
+zcmeAS@N?(olHy`uVBq!ia0y~yV31;9U{K;<Vqjo6#~2sMz`)Ss>EaktF(-LX(L)wy
+zQwKjsR%T{qVdhXq?v_i}%++sq96RP_G23iibHi$Jf1?1l85&pm+1z@S<qZNClrND!
+z-sJ6c`~Xw`Hf@Vjid8$`aowo%F@K~lKU3nxV=EtXq2N4Y!wZ*71srN>54kMa75LcT
+zV8)G!{4*pnCTdGfyd~LuqO^yPk1xce@6<YGhN~6Q(kJ+LtYlzdVDNPHb6Mw<&;$So
+CkVBgQ
+
+literal 0
+HcmV?d00001
+
+diff --git a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
+index 72e11a5..4f577c5 100644
+--- a/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
++++ b/rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/gtk.css
+@@ -3,8 +3,8 @@
+ @import url("../../MENT2K/gtk-3.0/gtk.css");
+ 
+ /* LibreOffice's welded combo boxes (vcl/ui/combobox.ui: box.linked > entry.combo +
+-   togglebutton.combo > box > image) in toolbars (Style / Font / Size / Zoom boxes): one 2 px
+-   sunken white field with the 16x17 raised arrow button inside its right edge, as in Office 2000. */
++   togglebutton.combo > box > image) in toolbars (Style / Font / Size / Zoom / Name boxes): one 2 px
++   sunken white field with a 13x17 raised arrow button inside its right edge, as in Office 2000. */
+ box.linked > entry.combo,
+ box.linked > entry.combo:focus,
+ box.linked > entry.combo:disabled {
+@@ -24,12 +24,30 @@ box.linked > entry.combo + button.combo:disabled {
+   background-color: #ffffff; background-image: none; outline: none; }
+ box.linked > entry.combo + button.combo > box { padding: 0; margin: 0; min-width: 0; }
+ box.linked > entry.combo + button.combo image {
+-  min-width: 16px; min-height: 17px; padding: 0; margin: 0; color: transparent;
+-  -gtk-icon-transform: scale(0);
+-  box-shadow: inset 2px 2px #ffffff, inset -2px -2px #808080, inset 1px 1px #d4d0c8, inset -1px -1px #404040;
+-  background-color: #d4d0c8;
+-  background-image: -gtk-scaled(url("../../MENT2K/gtk-3.0/assets/combo-arrow.png"), url("../../MENT2K/gtk-3.0/assets/combo-arrow@2.png"));
+-  background-repeat: no-repeat; background-size: 14px 15px; background-position: 1px 1px; }
++  /* 13 px Win2K drop-down button (assets/office-combo-button*.png, made by
++     office/tools/make-combo-assets.py; @2 = exact pixel doubling for 2x) */
++  min-width: 13px; min-height: 17px; padding: 0; margin: 0; color: transparent;
++  -gtk-icon-transform: scale(0); box-shadow: none; background-color: #d4d0c8;
++  background-image: -gtk-scaled(url("assets/office-combo-button.png"), url("assets/office-combo-button@2.png"));
++  background-repeat: no-repeat; background-size: 13px 17px; background-position: 0 0; }
+ box.linked > entry.combo + button.combo:active image,
+ box.linked > entry.combo + button.combo:checked image {
+-  box-shadow: inset 0 0 0 1px #808080; background-position: 2px 2px; }
++  background-image: -gtk-scaled(url("assets/office-combo-button-pressed.png"), url("assets/office-combo-button-pressed@2.png")); }
++
++/* Office 2000 menus show pictures (New, Open, Save, Print, Cut, Copy, Paste...): undo MENT2K's
++   "no menu icons" rule for LibreOffice. The picture sits in the column left of the text (net
++   width 0), so items with and without one keep the Win2K text position. */
++menu:not(.ment2k-menu) menuitem image {
++  opacity: 1; min-width: 16px; min-height: 16px; padding: 0;
++  margin: 0 -5px 0 -17px; }   /* GtkModelMenuItem puts 6 px between picture and text */
++/* Win2K draws nothing for an unchecked menu item (LibreOffice marks toggle commands such as
++   Print Preview checkable); a checked one keeps its check mark. */
++menu menuitem check:not(:checked) { opacity: 0; }
++
++/* Office 2000 toolbar separators: an etched 2 px line (grey left, white right). LibreOffice's
++   gtk3 backend paints "toolbar separator" with its min-width over 80 % of the toolbar height. */
++toolbar separator, toolbar separator.vertical {
++  min-width: 2px; min-height: 2px; background: none; background-color: transparent;
++  border-style: solid; border-width: 0 1px 0 1px; border-color: #808080 #ffffff #ffffff #808080; }
++toolbar separator.horizontal {
++  border-width: 1px 0 1px 0; border-color: #808080 #ffffff #ffffff #808080; }
+diff --git a/tools/make-combo-assets.py b/tools/make-combo-assets.py
+new file mode 100644
+index 0000000..5921a6d
+--- /dev/null
++++ b/tools/make-combo-assets.py
+@@ -0,0 +1,36 @@
++#!/usr/bin/env python3
++"""MENT2K-Office combo-box drop-down button: 13x17 Win2K raised button with a 5x3 black arrow
++(pressed: 1 px shadow frame, arrow 1 px down-right), plus exact pixel-doubled @2 versions.
++Writes rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets/office-combo-button{,-pressed}{,@2}.png"""
++import os
++from PIL import Image
++OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rootfs/usr/share/themes/MENT2K-Office/gtk-3.0/assets")
++FACE, LIGHT, HILITE, SHADOW, DKSHADOW, BLACK = (212, 208, 200), (212, 208, 200), (255, 255, 255), (128, 128, 128), (64, 64, 64), (0, 0, 0)
++W, H = 13, 17
++
++def button(pressed):
++    im = Image.new("RGB", (W, H), FACE); p = im.load()
++    if pressed:
++        for x in range(W): p[x, 0] = p[x, H - 1] = SHADOW
++        for y in range(H): p[0, y] = p[W - 1, y] = SHADOW
++    else:
++        for x in range(W): p[x, 0] = LIGHT              # outer: light top/left,
++        for y in range(H): p[0, y] = LIGHT
++        for x in range(W): p[x, H - 1] = DKSHADOW       # dark shadow bottom/right (owns corners)
++        for y in range(H): p[W - 1, y] = DKSHADOW
++        for x in range(1, W - 1): p[x, 1] = HILITE      # inner: white top/left, grey bottom/right
++        for y in range(1, H - 1): p[1, y] = HILITE
++        for x in range(1, W - 1): p[x, H - 2] = SHADOW
++        for y in range(1, H - 1): p[W - 2, y] = SHADOW
++    d = 1 if pressed else 0
++    x0, y0 = (W - 5) // 2 + d, (H - 3) // 2 + d
++    for row, (a, b) in enumerate(((0, 5), (1, 4), (2, 3))):
++        for x in range(a, b): p[x0 + x, y0 + row] = BLACK
++    return im
++
++os.makedirs(OUT, exist_ok=True)
++for name, pressed in (("office-combo-button", False), ("office-combo-button-pressed", True)):
++    im = button(pressed)
++    im.save(os.path.join(OUT, name + ".png"))
++    im.resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(OUT, name + "@2.png"))
++    print(name, "\n" + "\n".join("".join({FACE: ".", HILITE: "W", SHADOW: "g", DKSHADOW: "d", BLACK: "#"}[im.getpixel((x, y))] for x in range(W)) for y in range(H)))

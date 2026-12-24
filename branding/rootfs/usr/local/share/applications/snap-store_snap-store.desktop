@@ -1,0 +1,14 @@
+# MENT2K branding override of /var/lib/snapd/desktop/applications/snap-store_snap-store.desktop (owner: pkginstall). Presentation only.
+[Desktop Entry]
+X-SnapInstanceName=snap-store
+Type=Application
+Version=1.0
+X-SnapAppName=snap-store
+Exec=/snap/bin/snap-store %U
+Icon=/snap/snap-store/current/bin/data/flutter_assets/assets/app-center.png
+Terminal=false
+Categories=System;Utility;PackageManager;SoftwareManagement;Network;Settings;
+Name=Add/Remove Programs
+
+Comment=Installs and removes programs and Windows components
+NoDisplay=true

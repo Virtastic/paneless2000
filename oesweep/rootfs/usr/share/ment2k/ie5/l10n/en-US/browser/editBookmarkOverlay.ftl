@@ -1,0 +1,19 @@
+# Paneless 2000: the words of Internet Explorer 5
+bookmark-properties-title-add-bookmark = Add Favorite
+bookmark-properties-title-add-multiple-bookmarks = Add Favorites
+bookmark-properties-title-add-folder = Create New Folder
+bookmark-properties-title-edit-bookmark = Favorite Properties
+bookmark-properties-title-edit-folder = Folder Properties
+bookmark-properties-default-name-bookmark = New Favorite
+bookmark-properties-save-button =
+  .label = OK
+bookmark-overlay-name-2 =
+  .value = Name:
+  .accesskey = N
+bookmark-overlay-location-2 =
+  .value = Create in:
+  .accesskey = C
+bookmark-overlay-folders-expander2 =
+  .tooltiptext = Show all the folders
+bookmark-overlay-tags-caption-label = Use tags to organize and search for favorites from the Address bar
+bookmark-overlay-keyword-caption-label-2 = Use a single keyword to open favorites directly from the Address bar

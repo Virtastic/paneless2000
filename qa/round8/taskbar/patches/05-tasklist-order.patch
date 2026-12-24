@@ -1,0 +1,11 @@
+--- a/theme-fixes/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
++++ b/theme-fixes/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
+@@ -59,7 +59,7 @@
+       <property name="include-all-monitors" type="bool" value="true"/>
+       <property name="show-handle" type="bool" value="false"/>
+       <property name="show-labels" type="bool" value="true"/>
+-      <property name="sort-order" type="uint" value="4"/>
++      <property name="sort-order" type="uint" value="0"/>
+       <property name="window-scrolling" type="bool" value="false"/>
+       <property name="grouping" type="bool" value="false"/>
+       <property name="middle-click" type="uint" value="0"/>

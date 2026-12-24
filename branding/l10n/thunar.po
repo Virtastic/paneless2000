@@ -1,0 +1,224 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MENT2K thunar\n"
+"Language: en_US\n"
+"PO-Revision-Date: 2026-12-22 00:00+0000\n"
+"Last-Translator: MENT2K\n"
+"Language-Team: MENT2K\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: MENT2K branding/tools/build_l10n.py\n"
+
+msgid "Are you sure that you want to\nmove \"%s\" (%s) to trash ?"
+msgstr "Are you sure that you want to\nmove \"%s\" (%s) to the Recycle Bin ?"
+
+msgid "Are you sure that you want to\nmove \"%s\" to trash ?"
+msgstr "Are you sure that you want to\nmove \"%s\" to the Recycle Bin ?"
+
+msgid "Are you sure that you want to\nmove the selected file to trash?"
+msgid_plural "Are you sure that you want to\nmove the %u selected files to trash?"
+msgstr[0] "Are you sure that you want to\nmove the selected file to the Recycle Bin?"
+msgstr[1] "Are you sure that you want to\nmove the %u selected files to the Recycle Bin?"
+
+msgid "Authentication is required to run Thunar as root."
+msgstr "Authentication is required to run Windows Explorer as root."
+
+msgid "Browse Network"
+msgstr "My Network Places"
+
+msgid "Browse _Network"
+msgstr "My _Network Places"
+
+msgid "Browse the filesystem with the file manager"
+msgstr "Browse the filesystem with the Windows Explorer"
+
+msgid "By default columns will be automatically expanded if\nneeded to ensure the text is fully visible. If you dis-\nable this behavior below the file manager will always\nuse the user defined column widths."
+msgstr "By default columns will be automatically expanded if\nneeded to ensure the text is fully visible. If you dis-\nable this behavior below the Windows Explorer will always\nuse the user defined column widths."
+
+msgid "Close all Thunar windows"
+msgstr "Close all Windows Explorer windows"
+
+msgid "Compare contents of original file and copy in order to detect corruption. While this will attempt to compare the actual contents that are on the destination media, Thunar may be unable to bypass filesystem caches, so this comparison may not detect all instances of corruption. Enabling this option will increase copy time."
+msgstr "Compare contents of original file and copy in order to detect corruption. While this will attempt to compare the actual contents that are on the destination media, Windows Explorer may be unable to bypass filesystem caches, so this comparison may not detect all instances of corruption. Enabling this option will increase copy time."
+
+msgid "Computer"
+msgstr "My Computer"
+
+msgid "Configure custom actions that will appear in the file manager's context menus and/or toolbar.\nThese actions are applicable to folders or certain kinds of files.\n\nCheck the <a href=\"https://docs.xfce.org/xfce/thunar/custom-actions\">documentation</a> for a collection of custom action examples."
+msgstr "Configure custom actions that will appear in the Windows Explorer's context menus and/or toolbar.\nThese actions are applicable to folders or certain kinds of files.\n\nCheck the <a href=\"https://docs.xfce.org/xfce/Windows Explorer/custom-actions\">documentation</a> for a collection of custom action examples."
+
+msgid "Configure the Thunar file manager"
+msgstr "Configure the Windows Explorer"
+
+msgid "Delete all files and folders in the Trash"
+msgstr "Delete all files and folders in the Recycle Bin"
+
+msgid "Display Thunar user manual"
+msgstr "Display Windows Explorer user manual"
+
+msgid "Display information about Thunar"
+msgstr "Display information about Windows Explorer"
+
+msgid "Display information about Thunar Bulk Rename"
+msgstr "Display information about Rename"
+
+msgid "Display the contents of the trash can"
+msgstr "Display the contents of the Recycle Bin"
+
+msgid "Display the trash can"
+msgstr "Display the Recycle Bin"
+
+msgid "Edit Thunar's Preferences"
+msgstr "Change folder options"
+
+msgid "Empty Trash"
+msgstr "Empty Recycle Bin"
+
+msgid "Emptying the Trash..."
+msgstr "Emptying the Recycle Bin..."
+
+msgid "Failed to connect to the Trash"
+msgstr "Failed to connect to the Recycle Bin"
+
+msgid "Failed to display the contents of the trash can"
+msgstr "Failed to display the contents of the Recycle Bin"
+
+msgid "File Manager"
+msgstr "Windows Explorer"
+
+msgid "File System"
+msgstr "Local Disk (C:)"
+
+msgid "If you choose to empty the Trash, all items in it will be permanently lost. Please note that you can also delete them separately."
+msgstr "If you choose to empty the Recycle Bin, all items in it will be permanently lost. Please note that you can also delete them separately."
+
+msgid "If you frequently create certain kinds  of documents, make a copy of one and put it in this folder. Thunar will add an entry for this document in the \"Create Document\" menu.\n\nYou can then select the entry from the \"Create Document\" menu and a copy of the document will be created in the directory you are viewing."
+msgstr "If you frequently create certain kinds  of documents, make a copy of one and put it in this folder. Windows Explorer will add an entry for this document in the \"Create Document\" menu.\n\nYou can then select the entry from the \"Create Document\" menu and a copy of the document will be created in the directory you are viewing."
+
+msgid "It looks like <a href=\"https://wiki.gnome.org/Projects/gvfs\">gvfs</a> is not available.\nImportant features including trash support,\nremovable media and remote location browsing\nwill not work. <a href=\"https://docs.xfce.org/xfce/thunar/unix-filesystem#gnome_virtual_file_system\">[Read more]</a>"
+msgstr "It looks like <a href=\"https://wiki.gnome.org/Projects/gvfs\">gvfs</a> is not available.\nImportant features including Recycle Bin support,\nremovable media and remote location browsing\nwill not work. <a href=\"https://docs.xfce.org/xfce/Windows Explorer/unix-filesystem#gnome_virtual_file_system\">[Read more]</a>"
+
+msgid "It looks like <a href=\"https://wiki.gnome.org/Projects/gvfs\">gvfs</a> is not available.\nThis feature will not work. <a href=\"https://docs.xfce.org/xfce/thunar/unix-filesystem#gnome_virtual_file_system\">[Read more]</a>"
+msgstr "It looks like <a href=\"https://wiki.gnome.org/Projects/gvfs\">gvfs</a> is not available.\nThis feature will not work. <a href=\"https://docs.xfce.org/xfce/Windows Explorer/unix-filesystem#gnome_virtual_file_system\">[Read more]</a>"
+
+msgid "Mo_ve to Trash"
+msgstr "_Delete"
+
+msgid "Move the selected file to the Trash"
+msgid_plural "Move the selected files to the Trash"
+msgstr[0] "Move the selected file to the Recycle Bin"
+msgstr[1] "Move the selected files to the Recycle Bin"
+
+msgid "Move to Trash"
+msgstr "Delete"
+
+msgid "Moving files into the trash..."
+msgstr "Moving files into the Recycle Bin..."
+
+msgid "Network"
+msgstr "My Network Places"
+
+msgid "No renamer modules were found on your system. Please check your\ninstallation or contact your system administrator. If you install Thunar\nfrom source, be sure to enable the \"Simple Builtin Renamers\" plugin."
+msgstr "No renamer modules were found on your system. Please check your\ninstallation or contact your system administrator. If you install Windows Explorer\nfrom source, be sure to enable the \"Simple Builtin Renamers\" plugin."
+
+msgid "Open a new Thunar window for the displayed location"
+msgstr "Open a new Windows Explorer window for the displayed location"
+
+msgid "Open new thunar instances as tabs"
+msgstr "Open new Windows Explorer instances as tabs"
+
+msgid "Quit a running Thunar instance"
+msgstr "Quit a running Windows Explorer instance"
+
+msgid "Remove all files and folders from the Trash?"
+msgstr "Remove all files and folders from the Recycle Bin?"
+
+msgid "Restore (opposite of trash)"
+msgstr "Restore"
+
+msgid "Run Thunar as root"
+msgstr "Run Windows Explorer as root"
+
+msgid "Screenshot of the XFCE Thunar File Browser User Interface"
+msgstr "Screenshot of the Windows Explorer File Browser User Interface"
+
+msgid "Select this option to enable startup notification when the command is run from the file manager or the menu. Not every application supports startup notification."
+msgstr "Select this option to enable startup notification when the command is run from the Windows Explorer or the menu. Not every application supports startup notification."
+
+msgid "Select this option to open new thunar instances as tabs in an existing thunar window"
+msgstr "Select this option to open new Windows Explorer instances as tabs in an existing Windows Explorer window"
+
+msgid "Select this option to restore your tabs as they were last time you used Thunar"
+msgstr "Select this option to restore your tabs as they were last time you used Windows Explorer"
+
+msgid "Select this to enable executable permission bit(+x). Thunar will not launch the .desktop file if not set."
+msgstr "Select this to enable executable permission bit(+x). Windows Explorer will not launch the .desktop file if not set."
+
+msgid "The Shortcuts Editor requires a Thunar window to be present."
+msgstr "The Shortcuts Editor requires a Windows Explorer window to be present."
+
+msgid "The Thunar development team. All rights reserved."
+msgstr "The Windows Explorer development team. All rights reserved."
+
+msgid "The folder \"%s\" does not exist anymore but is required to restore the file \"%s\" from the trash"
+msgstr "The folder \"%s\" does not exist anymore but is required to restore the file \"%s\" from the Recycle Bin"
+
+msgid "This will open %d separate file manager window."
+msgid_plural "This will open %d separate file manager windows."
+msgstr[0] "This will open %d separate Windows Explorer window."
+msgstr[1] "This will open %d separate Windows Explorer windows."
+
+msgid "This will remove the application launcher that appears in the file context menu, but will not uninstall the application itself.\n\nYou can only remove application launchers that were created using the custom command box in the \"Open With\" dialog of the file manager."
+msgstr "This will remove the application launcher that appears in the file context menu, but will not uninstall the application itself.\n\nYou can only remove application launchers that were created using the custom command box in the \"Open With\" dialog of the Windows Explorer."
+
+msgid "Thunar"
+msgstr "Windows Explorer"
+
+msgid "Thunar Bulk Rename is a powerful and extensible\ntool to rename multiple files at once."
+msgstr "Rename is a powerful and extensible\ntool to rename multiple files at once."
+
+msgid "Thunar File Manager"
+msgstr "Windows Explorer"
+
+msgid "Thunar Preferences"
+msgstr "Folder Options"
+
+msgid "Thunar is a fast and easy to use file manager\nfor the Xfce Desktop Environment."
+msgstr "Windows Explorer is a fast and easy to use Windows Explorer\nfor the Windows Desktop Environment."
+
+msgid "Thunar is a file browser specifically designed for the Xfce Desktop, but also can serve as an alternate file browser for other Desktop environments. It has a simple, clean two-pane design for browsing all your files."
+msgstr "Windows Explorer is a file browser specifically designed for the Windows Desktop, but also can serve as an alternate file browser for other Desktop environments. It has a simple, clean two-pane design for browsing all your files."
+
+msgid "Trash"
+msgstr "Recycle Bin"
+
+msgid "Trash Applet"
+msgstr "Recycle Bin Applet"
+
+msgid "Trash contains %d file"
+msgid_plural "Trash contains %d files"
+msgstr[0] "Recycle Bin contains %d file"
+msgstr[1] "Recycle Bin contains %d files"
+
+msgid "Trash contains files"
+msgstr "Recycle Bin contains files"
+
+msgid "Trash is empty"
+msgstr "Recycle Bin is empty"
+
+msgid "Use custom, client-side window decorations instead of global, server-side ones. - Only applied to new Thunar windows"
+msgstr "Use custom, client-side window decorations instead of global, server-side ones. - Only applied to new Windows Explorer windows"
+
+msgid "_Empty Trash"
+msgstr "_Empty Recycle Bin"
+
+msgid "bulk;renamer;renaming;thunar;files;folders;directory;directories;"
+msgstr "bulk;renamer;renaming;Windows Explorer;files;folders;directory;directories;"
+
+msgid "file manager;explorer;finder;browser;folders;directory;directories;partitions;drives;network;devices;rename;move;copy;delete;permissions;home;trash;"
+msgstr "Windows Explorer;explorer;finder;browser;folders;directory;directories;partitions;drives;network;devices;rename;move;copy;delete;permissions;home;Recycle Bin;"
+
+msgid "thunar;settings;preferences;configure;thumbnails;file size;date format;shortcuts pane;tree view;tabs;"
+msgstr "Windows Explorer;settings;preferences;configure;thumbnails;file size;date format;shortcuts pane;tree view;tabs;"

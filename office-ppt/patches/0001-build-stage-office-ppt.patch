@@ -1,0 +1,10 @@
+--- a/build.sh	2026-12-22 09:10:04.441833434 -0500
++++ b/build.sh	2026-12-22 09:10:04.466815653 -0500
+@@ -105,6 +105,7 @@
+ cp -a "$HERE/gtk4/theme/gtk-4.0" "$STAGE/gtk-4.0"
+ rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
+ for d in iefonts winelook office office-excel; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
++mkdir -p "$STAGE/office-ppt" && cp -a "$HERE/office-ppt/rootfs" "$STAGE/office-ppt/"   # rootfs only (Impress as PowerPoint 2000)
+ rsync -a --exclude screenshots --exclude tools "$HERE/grub/" "$STAGE/grub/"
+ rsync -a --exclude README.md "$HERE/games/" "$STAGE/games/"
+ cp -a "$HERE/games/README.md" "$STAGE/games/" 2>/dev/null || true

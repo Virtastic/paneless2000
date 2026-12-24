@@ -1,0 +1,13 @@
+#!/bin/sh
+# ment2k-explore <place> - open a Windows 2000 shell place in Windows Explorer (Thunar)
+case "${1:-mycomputer}" in
+  mydocs|documents) exec thunar "$(xdg-user-dir DOCUMENTS)" ;;
+  mypictures)       exec thunar "$(xdg-user-dir PICTURES)" ;;
+  mycomputer)       exec thunar computer:/// ;;
+  c|C|C:)           exec thunar / ;;
+  network)          exec thunar network:/// ;;
+  recycle|trash)    exec thunar trash:/// ;;
+  favorites)        exec thunar "$HOME/Favorites" ;;
+  desktop)          exec thunar "$(xdg-user-dir DESKTOP)" ;;
+  *)                exec thunar "$@" ;;
+esac

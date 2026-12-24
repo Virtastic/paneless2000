@@ -1,0 +1,186 @@
+[
+ {
+  "window": "Mouse Properties",
+  "tab": "Buttons",
+  "control": "_Right-handed",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Assumes that your left mouse button is the one you use most often. You generally click this button by using the index finger of your right hand."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Buttons",
+  "control": "_Left-handed",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Assumes that your right mouse button is the one you use most often. You generally click this button by using the index finger of your left hand."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Buttons",
+  "control": "_Single-click to open an item (point to select)",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that you want to open items by clicking them one time, just like you would on a Web page. To select an item without opening it, you would point to it."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Buttons",
+  "control": "_Double-click to open an item (single-click to select)",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies that you want to click an item once to select it, and double-click an item to open it. This is the traditional Microsoft Windows method."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Buttons",
+  "control": "[Scale] Slow",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Adjusts the amount of time that can pass between clicks when you double-click your primary mouse button. If you are an inexperienced mouse user, double-clicking may be easier if you drag the slider toward Slow. You can test the double-click speed by double-clicking the image in Test area."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Pointers",
+  "control": "[ComboBoxText] Scheme",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Lists predefined sets of mouse pointers you can use. Each pointer shape is a visual cue that indicates what the operating system is doing or what you can do in various situations."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Pointers",
+  "control": "Sa_ve As...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Prompts you to give your current pointer scheme a name. The name you specify will appear in Scheme, so you can easily restore these settings later."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Pointers",
+  "control": "_Delete",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Deletes the pointer scheme that is selected in Scheme."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Pointers",
+  "control": "[TreeView] Customize:",
+  "template": "",
+  "src": "none",
+  "text": ""
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Pointers",
+  "control": "Use _Default",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Returns your pointer settings to the ones the operating system uses by default."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Pointers",
+  "control": "_Browse...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to select a different mouse pointer to replace the current one."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Motion",
+  "control": "[Scale] Slow",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Adjusts the speed at which the pointer moves on your screen."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Motion",
+  "control": "_None",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Motion",
+  "control": "_Low",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Motion",
+  "control": "_Medium",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Motion",
+  "control": "_High",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies how quickly the mouse pointer accelerates to its maximum speed. Acceleration makes the mouse pointer move farther when you move the mouse quickly. No acceleration makes the mouse pointer move at the same speed as the mouse."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Motion",
+  "control": "Move pointer to the default button in dialog boxes",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether the mouse pointer snaps to the default button (such as OK or Apply) in dialog boxes."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Hardware",
+  "control": "[TreeView] Devices:",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Displays a list of devices, which includes the manufacturer’s name and type of device."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Hardware",
+  "control": "_Troubleshoot...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to start the Hardware troubleshooter."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": "Hardware",
+  "control": "P_roperties",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to display or change information about the device."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Mouse Properties",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

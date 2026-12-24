@@ -1,0 +1,13 @@
+    1 Scanner and Camera Installation Wizard
+    2 Congratulations!  You have successfully installed the selected device!
+    3 The system was unable to install your device
+    4 Select the manufacturer and model of your device.  If your device is not on this list, and you have an install disk (or you have an updated driver for an existing model), push 'Have Disk...'.
+    5 Scanner and Camera Models
+    6 The device name you chose is in use by some other device.\n\nEach still image device must have a unique name.\n\nPlease change the device name.
+    7 The selected port can not be configured.
+    8 Automatic port select
+    9 Scanner and camera installation
+   10 Installing still imaging device
+   11 Is device attached to your computer ?
+   12 Computers communicate with devices through ports.
+   13 You can assign a name for this device.

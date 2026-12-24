@@ -1,0 +1,24 @@
+diff -ruN a/branding/rootfs/usr/local/bin/ment2k-drive-properties b/branding/rootfs/usr/local/bin/ment2k-drive-properties
+--- a/branding/rootfs/usr/local/bin/ment2k-drive-properties	2026-12-22 00:02:34.236975946 -0500
++++ b/branding/rootfs/usr/local/bin/ment2k-drive-properties	2026-12-22 03:05:00.448872229 -0500
+@@ -262,6 +262,8 @@
+     win = Gtk.Window(title=f"{disp} Properties")
+     win.set_resizable(False)
+     win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++    # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
++    win.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+     win.set_position(Gtk.WindowPosition.CENTER)
+     outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+     outer.set_border_width(6)
+diff -ruN a/branding/rootfs/usr/local/bin/winver b/branding/rootfs/usr/local/bin/winver
+--- a/branding/rootfs/usr/local/bin/winver	2026-12-22 00:33:37.546641079 -0500
++++ b/branding/rootfs/usr/local/bin/winver	2026-12-22 03:05:00.448473688 -0500
+@@ -122,6 +122,8 @@
+     win = Gtk.Window(title=title)
+     win.set_resizable(False)
+     win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++    # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
++    win.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+     win.set_position(Gtk.WindowPosition.CENTER)
+     prov = Gtk.CssProvider()
+     prov.load_from_data(CSS)

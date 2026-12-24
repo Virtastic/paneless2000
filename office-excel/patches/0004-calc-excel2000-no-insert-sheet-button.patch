@@ -1,0 +1,17 @@
+--- a/sc/source/ui/view/tabcont.cxx
++++ b/sc/source/ui/view/tabcont.cxx
+@@ -333,11 +333,9 @@
+ {
+     ScDocument& rDoc = rViewData.GetDocument();
+     WinBits nStyle = GetStyle();
+-    if (rDoc.GetDocumentShell()->IsReadOnly())
+-        // no insert sheet tab for readonly doc.
+-        SetStyle(nStyle & ~WB_INSERTTAB);
+-    else
+-        SetStyle(nStyle | WB_INSERTTAB);
++    // MENT2K: Excel 2000 has no "insert sheet" button next to the sheet tabs
++    (void)rDoc;
++    SetStyle(nStyle & ~WB_INSERTTAB);
+ }
+ 
+ void ScTabControl::UpdateStatus()

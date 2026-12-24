@@ -1,0 +1,9 @@
+DIALOG 20,35 266x70 style=80c820c0 title='Enter Network Password' font=MS Shell Dlg 8
+  STATIC             id=65535   6,   8  180x8    style=50020000 ex=00000000 'Incorrect password or unknown username for:'
+  STATIC             id=7010   20,  20  160x8    style=50020000 ex=00000000 ''
+  STATIC             id=7013    6,  32  128x8    style=50020000 ex=00000000 'You last connected to this computer as'
+  STATIC             id=7012  136,  32   79x8    style=50020000 ex=00000000 ''
+  STATIC             id=65535   6,  48   36x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=7011   44,  46  150x12   style=508100a0 ex=00000000 ''
+  BUTTON             id=1     220,   6   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2     220,  24   40x14   style=50030000 ex=00000000 'Cancel'

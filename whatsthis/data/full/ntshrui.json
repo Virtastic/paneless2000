@@ -1,0 +1,359 @@
+{
+ "binary": "ntshrui.dll",
+ "dialogs": {
+  "1000": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "To set permissions for how users access this folder over the network, click Permissions."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "context": "IDH_NTSHRUI_OK",
+     "help_id": 1,
+     "hlp": "ntshrui.hlp",
+     "label": "OK",
+     "style": 1342242816,
+     "text": "Closes this dialog box and saves any changes you have made."
+    },
+    "1001": {
+     "cls": "EDIT",
+     "context": "IDH_SHRUI_NAME",
+     "help_id": 3,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "prev_label": "S&hare name:",
+     "prev_labels": [
+      "S&hare name:"
+     ],
+     "style": 1350631552,
+     "text": "Displays the name users will use to connect to the shared folder."
+    },
+    "1002": {
+     "cls": "EDIT",
+     "context": "IDH_SHRUI_COMMENT",
+     "help_id": 4,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "prev_label": "&Comment:",
+     "prev_labels": [
+      "&Comment:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space to type a comment about the shared folder, if needed. A comment is optional."
+    },
+    "1003": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_NAME",
+     "help_id": 3,
+     "hlp": "ntshrui.hlp",
+     "label": "S&hare name:",
+     "style": 1342308352,
+     "text": "Displays the name users will use to connect to the shared folder."
+    },
+    "1004": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_COMMENT",
+     "help_id": 4,
+     "hlp": "ntshrui.hlp",
+     "label": "&Comment:",
+     "style": 1342308352,
+     "text": "Provides a space to type a comment about the shared folder, if needed. A comment is optional."
+    },
+    "1005": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_LIMIT",
+     "help_id": 14,
+     "hlp": "ntshrui.hlp",
+     "label": "User limit:",
+     "style": 1342308352,
+     "text": "Maximum Allowed specifies that the highest possible number of users can connect to the shared folder at one time.\nAllow Users limits the number of users who can connect to the shared folder at one time."
+    },
+    "1006": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_MAXALLWD",
+     "help_id": 5,
+     "hlp": "ntshrui.hlp",
+     "label": "&Maximum allowed",
+     "style": 1342177289,
+     "text": "Allows the maximum number of users to connect to the shared folder at one time."
+    },
+    "1007": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_ALLOW",
+     "help_id": 6,
+     "hlp": "ntshrui.hlp",
+     "label": "Allo&w",
+     "style": 1342177289,
+     "text": "Limits the number of users who can connect to the shared folder at one time."
+    },
+    "1008": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_PERMISSN",
+     "help_id": 8,
+     "hlp": "ntshrui.hlp",
+     "label": "&Permissions",
+     "style": 1342242816,
+     "text": "Click to set permissions for the shared folder."
+    },
+    "1009": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_ALLOWVAL",
+     "help_id": 7,
+     "hlp": "ntshrui.hlp",
+     "label": "Users",
+     "style": 1342308352,
+     "text": "Specifies the number of users who can connect to the shared folder at one time."
+    },
+    "1010": {
+     "cls": "msctls_updown32",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177462,
+     "text": null
+    },
+    "1011": {
+     "cls": "EDIT",
+     "context": "IDH_SHRUI_ALLOWVAL",
+     "help_id": 7,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "prev_label": "Users",
+     "prev_labels": [
+      "Users"
+     ],
+     "style": 1350631552,
+     "text": "Specifies the number of users who can connect to the shared folder at one time."
+    },
+    "1012": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_REMOVE",
+     "help_id": 12,
+     "hlp": "ntshrui.hlp",
+     "label": "&Remove Share",
+     "style": 1342242816,
+     "text": "Removes the shared folder in Share Name."
+    },
+    "1013": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_NOTSHRD",
+     "help_id": 9,
+     "hlp": "ntshrui.hlp",
+     "label": "Do &not share this folder",
+     "style": 1342177289,
+     "text": "Stops sharing this folder."
+    },
+    "1014": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_SHRDAS",
+     "help_id": 10,
+     "hlp": "ntshrui.hlp",
+     "label": "&Share this folder",
+     "style": 1342177289,
+     "text": "Shares this folder so other users can access it over the network. When you share a folder, you can limit the number of users who can access the folder and set up shared folder permissions that restrict the folder's availability over the network to only certain users."
+    },
+    "1015": {
+     "cls": "COMBOBOX",
+     "context": "IDH_SHRUI_SHRMULT",
+     "help_id": 11,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "style": 1344340227,
+     "text": "Displays the name or names by which this folder is shared."
+    },
+    "1017": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_NEW",
+     "help_id": 13,
+     "hlp": "ntshrui.hlp",
+     "label": "N&ew Share",
+     "style": 1342242816,
+     "text": "Creates another shared folder for this folder."
+    },
+    "1019": {
+     "cls": "BUTTON",
+     "label": "Cachin&g",
+     "style": 1342242816
+    },
+    "1020": {
+     "cls": "STATIC",
+     "label": "To configure settings for Offline access to this shared folder, click Caching.",
+     "style": 1342308352
+    },
+    "1021": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "1022": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "You can share this folder among other users on your network.  To enable sharing for this folder, click Share this folder.",
+     "style": 1342308352,
+     "text": null
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_NTSHRUI_CANCEL",
+     "help_id": 2,
+     "hlp": "ntshrui.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Closes this dialog box without saving any changes you have made."
+    }
+   },
+   "style": 2429034688,
+   "tables": [
+    "0x6960",
+    "0x68d0",
+    "0x6a08",
+    "0x6a0c"
+   ],
+   "title": "Sharing"
+  },
+  "1018": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "context": "IDH_NTSHRUI_OK",
+     "help_id": 1,
+     "hlp": "ntshrui.hlp",
+     "label": "OK",
+     "style": 1342373889,
+     "text": "Closes this dialog box and saves any changes you have made."
+    },
+    "1001": {
+     "cls": "EDIT",
+     "context": "IDH_SHRUI_NAME",
+     "help_id": 3,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "prev_label": "&Share Name:",
+     "prev_labels": [
+      "&Share Name:"
+     ],
+     "style": 1350631552,
+     "text": "Displays the name users will use to connect to the shared folder."
+    },
+    "1002": {
+     "cls": "EDIT",
+     "context": "IDH_SHRUI_COMMENT",
+     "help_id": 4,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "prev_label": "Co&mment:",
+     "prev_labels": [
+      "Co&mment:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space to type a comment about the shared folder, if needed. A comment is optional."
+    },
+    "1003": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_NAME",
+     "help_id": 3,
+     "hlp": "ntshrui.hlp",
+     "label": "&Share Name:",
+     "style": 1342308352,
+     "text": "Displays the name users will use to connect to the shared folder."
+    },
+    "1004": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_COMMENT",
+     "help_id": 4,
+     "hlp": "ntshrui.hlp",
+     "label": "Co&mment:",
+     "style": 1342308352,
+     "text": "Provides a space to type a comment about the shared folder, if needed. A comment is optional."
+    },
+    "1005": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_LIMIT",
+     "help_id": 14,
+     "hlp": "ntshrui.hlp",
+     "label": "User Limit:",
+     "style": 1342308359,
+     "text": "Maximum Allowed specifies that the highest possible number of users can connect to the shared folder at one time.\nAllow Users limits the number of users who can connect to the shared folder at one time."
+    },
+    "1006": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_MAXALLWD",
+     "help_id": 5,
+     "hlp": "ntshrui.hlp",
+     "label": "Ma&ximum Allowed",
+     "style": 1342373897,
+     "text": "Allows the maximum number of users to connect to the shared folder at one time."
+    },
+    "1007": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_ALLOW",
+     "help_id": 6,
+     "hlp": "ntshrui.hlp",
+     "label": "Allo&w",
+     "style": 1342177289,
+     "text": "Limits the number of users who can connect to the shared folder at one time."
+    },
+    "1008": {
+     "cls": "BUTTON",
+     "context": "IDH_SHRUI_PERMISSN",
+     "help_id": 8,
+     "hlp": "ntshrui.hlp",
+     "label": "&Permissions...",
+     "style": 1342242816,
+     "text": "Click to set permissions for the shared folder."
+    },
+    "1009": {
+     "cls": "STATIC",
+     "context": "IDH_SHRUI_ALLOWVAL",
+     "help_id": 7,
+     "hlp": "ntshrui.hlp",
+     "label": "Users",
+     "style": 1342308352,
+     "text": "Specifies the number of users who can connect to the shared folder at one time."
+    },
+    "1010": {
+     "cls": "msctls_updown32",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177462,
+     "text": null
+    },
+    "1011": {
+     "cls": "EDIT",
+     "context": "IDH_SHRUI_ALLOWVAL",
+     "help_id": 7,
+     "hlp": "ntshrui.hlp",
+     "label": "",
+     "prev_label": "Users",
+     "prev_labels": [
+      "Users"
+     ],
+     "style": 1350762500,
+     "text": "Specifies the number of users who can connect to the shared folder at one time."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_NTSHRUI_CANCEL",
+     "help_id": 2,
+     "hlp": "ntshrui.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Closes this dialog box without saving any changes you have made."
+    }
+   },
+   "style": 2429026496,
+   "tables": [
+    "0x68d0",
+    "0x6960"
+   ],
+   "title": "New Share"
+  }
+ },
+ "module": "ntshrui"
+}

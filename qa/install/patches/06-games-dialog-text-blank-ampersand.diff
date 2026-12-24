@@ -1,0 +1,54 @@
+diff -ruN a/games/ment2k-game b/games/ment2k-game
+--- a/games/ment2k-game	2026-12-22 03:37:44.381206458 -0500
++++ b/games/ment2k-game	2026-12-22 03:37:44.393894722 -0500
+@@ -61,10 +61,14 @@
+   printf '%s' "$a"; say "[test] dialog answer: ${a:-<cancel>}"
+   [ -n "$a" ]
+ }
++mk_esc() { # escape text for yad/zenity --text (Pango markup): "Shooters & Immersive Sims" otherwise blanks the text
++  local s=${1//&/&amp;}; s=${s//</&lt;}; printf '%s' "${s//>/&gt;}"
++}
+ msg() { # msg info|warning|error "Title" "Text"
+   local kind=$1 title=$2 text=$3
+   say "$title: ${text//$'\n'/ }"
+   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then return 0; fi
++  text=$(mk_esc "$text")
+   case "$DLG" in
+     yad) yad --title="$title" --image="dialog-$kind" --text="$text" --button="OK:0" \
+              --fixed --center --window-icon="dialog-$kind" --borders=10 >/dev/null 2>&1 ;;
+@@ -75,8 +79,8 @@
+ ask_yes() { # ask_yes "Title" "Text" -> 0 for Yes
+   if [ -n "${MENT2K_TEST_ANSWERS+x}" ]; then local a; a=$(test_answer) || return 1; [ "$a" = yes ]; return; fi
+   case "$DLG" in
+-    yad) yad --title="$1" --image=dialog-question --text="$2" --button="Yes:0" --button="No:1" --fixed --center --borders=10 >/dev/null 2>&1 ;;
+-    zenity) zenity --question --title="$1" --text="$2" --ok-label=Yes --cancel-label=No >/dev/null 2>&1 ;;
++    yad) yad --title="$1" --image=dialog-question --text="$(mk_esc "$2")" --button="Yes:0" --button="No:1" --fixed --center --borders=10 >/dev/null 2>&1 ;;
++    zenity) zenity --question --title="$1" --text="$(mk_esc "$2")" --ok-label=Yes --cancel-label=No >/dev/null 2>&1 ;;
+     *) return 1 ;;
+   esac
+ }
+@@ -115,6 +119,7 @@
+ busy() { # busy "Title" "Text" cmd...   (pulsing progress window while cmd runs; returns cmd status)
+   local title=$1 text=$2; shift 2
+   if [ -n "${MENT2K_TEST_ANSWERS+x}" ] || [ -z "$DLG" ]; then "$@"; return; fi
++  text=$(mk_esc "$text")
+   local fifo; fifo=$(mktemp -u); mkfifo "$fifo"
+   case "$DLG" in
+     yad) yad --progress --pulsate --auto-close --no-buttons --title="$title" --text="$text" \
+@@ -285,12 +290,13 @@
+ }
+ 
+ import_dialog() { # loops until data is present or the user cancels; returns 0 = go ahead and launch
+-  local text choice opts
++  local text choice opts ename edata
++  ename=$(mk_esc "$NAME") edata=$(mk_esc "$DATA")
+   while :; do
+-    text="Setup cannot find the files needed to run <b>$NAME</b>.\n\nTo continue, Setup needs your own copy of the game.\nSelect where Setup should copy the files from, and then click OK.\n\nThe files will be copied to:\n<tt>$DATA</tt>"
++    text="Setup cannot find the files needed to run <b>$ename</b>.\n\nTo continue, Setup needs your own copy of the game.\nSelect where Setup should copy the files from, and then click OK.\n\nThe files will be copied to:\n<tt>$edata</tt>"
+     [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
+     if [ "${OPT[cdimport]:-}" = 1 ]; then
+-      text="Setup cannot find the files needed to run <b>$NAME</b>.\n\n$NAME is part of Windows 2000. To continue, Setup needs the files from your own\nWindows 2000 or Windows XP CD (or a Pinball folder from an installed Windows).\n\nThe files will be copied to:\n<tt>$DATA</tt>"
++      text="Setup cannot find the files needed to run <b>$ename</b>.\n\n$ename is part of Windows 2000. To continue, Setup needs the files from your own\nWindows 2000 or Windows XP CD (or a Pinball folder from an installed Windows).\n\nThe files will be copied to:\n<tt>$edata</tt>"
+       [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
+       opts=(wincd "Copy from a Windows 2000 or Windows XP CD..."
+             folder "Copy from an installed Pinball folder (Program Files\\Windows NT\\Pinball)...")

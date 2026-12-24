@@ -1,0 +1,16 @@
+const { OE } = ChromeUtils.importESModule("chrome://ment2k-oe/content/oe.sys.mjs");
+const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+const wins = () => [...Services.wm.getEnumerator(null)];
+const dlgs = () => wins().filter(w => /dialogs\/host\.xhtml/.test(w.location.href));
+const dlg = async (ms = 8000) => { for (let t = 0; t < ms; t += 100) { const d = dlgs().filter(w => w.document.documentElement.hasAttribute("ready")); if (d.length) return d.at(-1); await sleep(100); } throw new Error("no dialog; windows: " + wins().map(w => w.location.href)); };
+const boxes = () => wins().filter(w => /msgbox\.xhtml/.test(w.location.href));
+const box = async (ms = 8000) => { for (let t = 0; t < ms; t += 100) { const b = boxes().at(-1); if (b?.document.querySelector("#buttons button")) return b; await sleep(100); } return null; };
+const boxText = b => b?.document.getElementById("text").textContent;
+const press = (w, t) => { const b = [...w.document.querySelectorAll("button")].filter(e => e.getClientRects().length).find(e => e.textContent.replace(/\s+/g, " ").trim() == t); if (!b) throw new Error("no button " + t); w.setTimeout(() => b.click(), 0); };
+const run = (id, a) => { win.setTimeout(() => OE.run(id, win, a), 0); };
+const closeAll = async () => { for (const w of [...boxes(), ...dlgs().reverse()]) { try { const wz = w.wrappedJSObject || w; w.arguments[0].wizard && (w.arguments[0].wizard.done = true); w.close(); } catch (e) {} } await sleep(300); };
+const page = w => [...w.document.querySelectorAll(".pg")].find(e => e.getClientRects().length && !e.hidden).page;
+const trustTestCA = async () => { const t = await IOUtils.readUTF8("/media/certs/ca.pem"); Cc["@mozilla.org/security/x509certdb;1"].getService(Ci.nsIX509CertDB).addCertFromBase64(t.replace(/-----[^-]+-----|\s/g, ""), "C,,"); };
+const go = async (d, t) => { const e = [...d.document.querySelectorAll(".tabs .tab")].find(x => x.textContent == t); if (!e) throw new Error("no tab " + t); e.dispatchEvent(new d.MouseEvent("mousedown", { bubbles: true, button: 0 })); await sleep(200); return page(d); };
+const fire = (e, ...t) => { const w = e.ownerDocument.defaultView; for (const x of t) e.dispatchEvent(new w.Event(x, { bubbles: true })); };
+const chg = (p, id, v) => { p.set(id, v); const c = p.c[id]; if (c.combo) c.combo.fire(); else fire(c.input, "input", "change"); };

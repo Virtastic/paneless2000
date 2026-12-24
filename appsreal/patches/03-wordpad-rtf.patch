@@ -1,0 +1,202 @@
+--- a/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/rtf.py
++++ b/apps2/rootfs/usr/lib/ment2k-wordpad/w2kwordpad/rtf.py
+@@ -2,34 +2,45 @@
+ 
+ Covers what Windows 2000 WordPad itself writes and what it shows: font table, colour table,
+ \\fs sizes, bold/italic/underline/strike, colours, paragraph alignment and indents, WordPad
+-bullets (\\pn...\\pnlvlblt) and tabs. Unknown destinations ({\\* ...}, \\pict, \\info,
++bullets (\\pn...\\pnlvlblt), tabs and tab stops. Pictures and embedded objects (\\pict, \\object) are kept
++as the text they were read as and written back unchanged. Unknown destinations ({\\* ...}, \\info,
+ \\stylesheet, ...) are skipped; text inside unknown groups is kept.
+ 
+ Document model:
+   Document.paras = [Para]
+-  Para:  align ('left'|'center'|'right'|'justify'), bullet (bool), li/fi/ri (twips), runs [(text, Fmt)]
++  Para:  align ('left'|'center'|'right'|'justify'), bullet (bool), li/fi/ri (twips), tabs (twips, ...), runs [(text, Fmt)]
++  Pic:   the text of a run that is one picture or object: U+FFFC with its RTF group in .raw
+   Fmt:   namedtuple(font, size_pt, bold, italic, underline, strike, color) (color = (r, g, b) or None)
+ """
++import re
+ from collections import namedtuple
+ 
+ Fmt = namedtuple("Fmt", "font size bold italic underline strike color")
+ DEFAULT_FMT = Fmt("Arial", 10.0, False, False, False, False, None)
+ 
+ 
++class Pic(str):
++    """One picture or object in the text."""
++    def __new__(cls, raw):
++        s = str.__new__(cls, "\ufffc")
++        s.raw = raw
++        return s
++
++
+ class Para:
+-    __slots__ = ("align", "bullet", "li", "fi", "ri", "runs")
+-
+-    def __init__(self, align="left", bullet=False, li=0, fi=0, ri=0):
+-        self.align, self.bullet, self.li, self.fi, self.ri = align, bullet, li, fi, ri
++    __slots__ = ("align", "bullet", "li", "fi", "ri", "tabs", "runs")
++
++    def __init__(self, align="left", bullet=False, li=0, fi=0, ri=0, tabs=()):
++        self.align, self.bullet, self.li, self.fi, self.ri, self.tabs = align, bullet, li, fi, ri, tuple(tabs)
+         self.runs = []
+ 
+     def text(self):
+-        return "".join(t for t, _ in self.runs)
++        return "".join(t for t, _ in self.runs if not isinstance(t, Pic))
+ 
+     def add(self, text, fmt):
+         if not text:
+             return
+-        if self.runs and self.runs[-1][1] == fmt:
++        if self.runs and self.runs[-1][1] == fmt and not isinstance(text, Pic) and not isinstance(self.runs[-1][0], Pic):
+             self.runs[-1] = (self.runs[-1][0] + text, fmt)
+         else:
+             self.runs.append((text, fmt))
+@@ -77,11 +88,38 @@
+         return s
+ 
+ 
++_PICT = re.compile(r"\{\s*(?:\\\*)?\s*\\(shppict|pict|object|nonshppict)(?![a-z])")
++_BRACE = re.compile(r"\\bin(\d+) ?|\\[^a-zA-Z]|[{}]", re.S)
++
++
++def group_end(data, i):
++    """Index just after the group that starts at data[i] == "{"."""
++    depth = 0
++    while True:
++        m = _BRACE.search(data, i)
++        if m is None:
++            return len(data)
++        i = m.end() + int(m.group(1) or 0)
++        if m.group() == "{":
++            depth += 1
++        elif m.group() == "}":
++            depth -= 1
++            if depth <= 0:
++                return i
++
++
+ def _tokens(data):
+     i, n = 0, len(data)
+     while i < n:
+         c = data[i]
+         if c == "{":
++            m = _PICT.match(data, i)
++            if m:
++                j = group_end(data, i)
++                if m.group(1) != "nonshppict":          # the same picture again, for older programs
++                    yield ("pict", data[i:j].rstrip("\0"), None)
++                i = j
++                continue
+             yield ("{", None, None); i += 1
+         elif c == "}":
+             yield ("}", None, None); i += 1
+@@ -127,7 +165,8 @@
+             i = j
+ 
+ 
+-def parse(data):
++def parse(data, fragment=False):
++    """fragment: the Clipboard's RTF; an empty last paragraph there is a line end that was copied."""
+     if isinstance(data, bytes):
+         data = data.decode("latin-1")
+     doc = Document()
+@@ -135,7 +174,7 @@
+     st = _State()
+     stack = []
+     para = doc.paras[0]
+-    pfmt = {"align": "left", "bullet": False, "li": 0, "fi": 0, "ri": 0}
++    pfmt = {"align": "left", "bullet": False, "li": 0, "fi": 0, "ri": 0, "tabs": ()}
+     pending_hex = bytearray()
+     font_entry = {"num": None, "name": "", "charset": None}
+     color_cur = [0, 0, 0, False]
+@@ -184,7 +223,7 @@
+         nonlocal para
+         para.align, para.bullet = pfmt["align"], pfmt["bullet"] or pntext_seen[0]
+         pntext_seen[0] = False
+-        para.li, para.fi, para.ri = pfmt["li"], pfmt["fi"], pfmt["ri"]
++        para.li, para.fi, para.ri, para.tabs = pfmt["li"], pfmt["fi"], pfmt["ri"], pfmt["tabs"]
+         para = Para()
+         doc.paras.append(para)
+ 
+@@ -219,6 +258,10 @@
+                 font_entry["num"] = None
+             if stack:
+                 st = stack.pop()
++            continue
++        if kind == "pict":
++            if not st.skip and not st.dest:
++                para.add(Pic(val), cur_fmt())
+             continue
+         if kind == "hex":
+             if not st.skip:
+@@ -306,7 +349,7 @@
+             st.bold = st.italic = st.underline = st.strike = False
+             st.size, st.color, st.font = 12.0, 0, deff
+         elif w == "pard":
+-            pfmt.update(align="left", bullet=False, li=0, fi=0, ri=0)
++            pfmt.update(align="left", bullet=False, li=0, fi=0, ri=0, tabs=())
+         elif w == "ql":
+             pfmt["align"] = "left"
+         elif w == "qc":
+@@ -321,6 +364,8 @@
+             pfmt["fi"] = p or 0
+         elif w == "ri":
+             pfmt["ri"] = p or 0
++        elif w == "tx":
++            pfmt["tabs"] = tuple(sorted(set(pfmt["tabs"] + (p or 0,))))
+         elif w in ("par", "line", "sect"):
+             if not st.skip and not st.dest:
+                 new_para()
+@@ -354,9 +399,9 @@
+     flush_hex()
+     # the last paragraph takes the current paragraph format
+     para.align, para.bullet = pfmt["align"], pfmt["bullet"] or pntext_seen[0]
+-    para.li, para.fi, para.ri = pfmt["li"], pfmt["fi"], pfmt["ri"]
++    para.li, para.fi, para.ri, para.tabs = pfmt["li"], pfmt["fi"], pfmt["ri"], pfmt["tabs"]
+     # RTF from WordPad ends with \par: drop the trailing empty paragraph
+-    if len(doc.paras) > 1 and not doc.paras[-1].runs:
++    if len(doc.paras) > 1 and not doc.paras[-1].runs and not fragment:
+         doc.paras.pop()
+     return doc
+ 
+@@ -392,7 +437,8 @@
+     return "".join(out)
+ 
+ 
+-def write(doc):
++def write(doc, fragment=False):
++    """fragment: for the Clipboard, without a line end after the last paragraph."""
+     fonts, colors = [], []
+     for p in doc.paras:
+         for _, f in p.runs:
+@@ -419,7 +465,7 @@
+     prev = None
+     cur = Fmt(None, None, False, False, False, False, None)
+     for idx, p in enumerate(doc.paras):
+-        pf = (p.align, p.bullet, p.li, p.fi, p.ri)
++        pf = (p.align, p.bullet, p.li, p.fi, p.ri, p.tabs)
+         if pf != prev:
+             s = "\\pard"
+             if p.bullet:
+@@ -434,6 +480,7 @@
+             if p.ri:
+                 s += "\\ri%d" % p.ri
+             s += {"left": "", "center": "\\qc", "right": "\\qr", "justify": "\\qj"}[p.align]
++            s += "".join("\\tx%d" % t for t in p.tabs)
+             o.append(s + " ")
+             prev = pf
+         elif p.bullet:
+@@ -458,7 +505,8 @@
+             cur = f
+             if s:
+                 o.append(s + " ")
+-            o.append(_esc(text))
+-        o.append("\\par\n")
++            o.append(text.raw if isinstance(text, Pic) else _esc(text))
++        if not fragment or idx < len(doc.paras) - 1:
++            o.append("\\par\n")
+     o.append("}\n\x00")
+     return "".join(o).rstrip("\x00")

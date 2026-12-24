@@ -1,0 +1,151 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/access.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/access.py
+@@ -10,6 +10,14 @@
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ 
+ AX = 'accessibility'
++# xfsettingsd's own values while these are not set
++SLOW, BOUNCE = 1000, 500            # ms: Win2K's FilterKeys defaults (slow keys 1 s, repeated keys 0.5 s)
++SPEEDS = [50 + round(310 * i / 8.0) for i in range(9)]          # MouseKeys' top speed, pixels a second (Win2K: up to 360)
++TIMES = [5000 - 500 * i for i in range(9)]                      # ms until the top speed (Win2K: 5 s to 1 s)
++
++
++def nearest(values, v):
++    return min(range(len(values)), key=lambda i: abs(values[i] - v))
+ 
+ 
+ def gs_get(key, default):
+@@ -21,16 +29,23 @@
+     def __init__(self, tab=None):
+         super().__init__('Accessibility Options', 'preferences-desktop-accessibility', apply_cb=self.save)
+         self.v0 = {
+-            'sticky': xbool(AX, '/StickyKeys', False), 'latch': xbool(AX, '/StickyKeys/LatchToLock', True),
+-            'twokeys': xbool(AX, '/StickyKeys/TwoKeysDisable', True),
++            # None = never set: off for xfsettingsd, on in Windows 2000, so the first Apply writes them
++            'sticky': xbool(AX, '/StickyKeys', False), 'latch': xbool(AX, '/StickyKeys/LatchToLock', None),
++            'twokeys': xbool(AX, '/StickyKeys/TwoKeysDisable', None),
+             'bounce': xbool(AX, '/BounceKeys', False), 'slow': xbool(AX, '/SlowKeys', False),
++            'slowdelay': xint(AX, '/SlowKeys/Delay', 0), 'bouncedelay': xint(AX, '/BounceKeys/Delay', 0),
+             'mouse': xbool(AX, '/MouseKeys', False),
+-            'help': not xbool('xsettings', '/Gtk/AutoMnemonics', True),
++            'mousemax': xint(AX, '/MouseKeys/MaxSpeed', 0), 'mousetime': xint(AX, '/MouseKeys/TimeToMax', 0),
++
+             'bell': gs_get('visual-bell', 'false') == 'true', 'belltype': gs_get('visual-bell-type', 'fullscreen'),
+             'hc': xfq('xsettings', '/Net/ThemeName', 'MENT2K').startswith('HighContrast'),
+             'hctheme': 'HighContrastInverse' if 'Inverse' in xfq('xsettings', '/Net/ThemeName', '') else 'HighContrastInverse',
+         }
+         self.v = dict(self.v0)
++        for k, d in (('latch', True), ('twokeys', True), ('slowdelay', SLOW), ('bouncedelay', BOUNCE), ('mousemax', SPEEDS[4]),
++                     ('mousetime', TIMES[4])):
++            if self.v0[k] is None or (not isinstance(d, bool) and self.v0[k] <= 0):
++                self.v[k] = d
+         self.build()
+         fit_sheet(self)
+         self.show_all()
+@@ -38,9 +53,9 @@
+ 
+     def build(self):
+         kb = self.kb = DlgPage('access', '201'); add_page(self, kb)
+-        kb.check(1031, self.v['sticky']); kb.check(1055, self.v['bounce'] or self.v['slow']); kb.check(1000, self.v['help'])
++        kb.check(1031, self.v['sticky']); kb.check(1055, self.v['bounce'] or self.v['slow'])
+         kb.check(1042, False)
+-        for cid in (1042, 1033):
++        for cid in (1042, 1033, 1000):                      # GTK has no such setting (since 3.10)
+             kb.sensitive(cid, False)
+         kb.click(1032, self.sticky_settings)
+         kb.click(1050, self.filter_settings)
+@@ -51,6 +66,8 @@
+         dsp = self.dsp = DlgPage('access', '204'); add_page(self, dsp)
+         dsp.check(1034, self.v['hc'])
+         dsp.click(1035, self.hc_settings)
++        for cid in (1034, 1035):                            # our windows are unreadable in GTK's high contrast themes
++            dsp.sensitive(cid, bool(self.v['hc']))          # only to switch it off where it is on
+         ms = self.ms = DlgPage('access', '205'); add_page(self, ms)
+         ms.check(1081, self.v['mouse'])
+         ms.click(1003, self.mouse_settings)
+@@ -82,12 +99,39 @@
+         p = d.page
+         p.check(1046, True); p.sensitive(1046, False)
+         p.check(1048 if self.v['slow'] else 1047, True)
+-        for cid in (1059, 1066, 1069, 1070):
+-            p.sensitive(cid, False)
++        delays = {'bouncedelay': self.v['bouncedelay'], 'slowdelay': self.v['slowdelay']}
++        p.click(1059, lambda: self.delay_settings(d, delays, 'bouncedelay', '217', 1057, 1056, [500, 700, 1000, 1500, 2000]))
++        p.click(1066, lambda: self.delay_settings(d, delays, 'slowdelay', '209', 1064, 1068, [100, 300, 500, 700, 1000, 1400, 2000]))
++        for cid in (1069, 1070):
++            p.sensitive(cid, False)
++
++        def which(*_):
++            p.sensitive(1059, p.check(1047)); p.sensitive(1066, p.check(1048))
++        p.w[1048].connect('toggled', which); which()
+         d.show_all()
+         if d.run() == Gtk.ResponseType.OK:
+             self.v['slow'] = p.check(1048)
+-            self.changed()
++            self.v.update(delays)
++            self.changed()
++        d.destroy()
++
++    def delay_settings(self, parent, delays, key, dlg, bar, edit, values):
++        """Advanced Settings for FilterKeys: one trackbar (ms) with its read-only seconds."""
++        d = w2kdlg.dialog(parent, 'access', dlg)
++        p = d.page
++        for cid in (1060, 1061, 1062, 1063, 1065, 1067, 1109, 1110, 1111, 1112, 1086):      # RepeatKeys: the Keyboard applet's
++            p.sensitive(cid, False)
++        if 1060 in p.w:
++            p.check(1061, True)
++
++        def show(*_):
++            p.text(edit, '%.1f' % (values[int(p.w[bar].get_value())] / 1000.0))
++        p.w[bar].set_range(0, len(values) - 1)
++        p.w[bar].set_value(nearest(values, delays[key]))
++        p.w[bar].connect('value-changed', show); show()
++        d.show_all()
++        if d.run() == Gtk.ResponseType.OK:
++            delays[key] = values[int(p.w[bar].get_value())]
+         d.destroy()
+ 
+     def sentry_settings(self):
+@@ -127,8 +171,15 @@
+         p.check(1001, True); p.check(1018, True); p.check(1004, False)
+         for cid in (1001, 1002, 1018, 1019, 1004):
+             p.sensitive(cid, False)
+-        d.show_all()
+-        d.run(); d.destroy()
++        for cid, key, values in ((603, 'mousemax', SPEEDS), (604, 'mousetime', TIMES)):
++            p.w[cid].set_range(0, 8)
++            p.w[cid].set_value(nearest(values, self.v[key]))
++        d.show_all()
++        if d.run() == Gtk.ResponseType.OK:
++            self.v['mousemax'] = SPEEDS[int(p.w[603].get_value())]
++            self.v['mousetime'] = TIMES[int(p.w[604].get_value())]
++            self.changed()
++        d.destroy()
+ 
+     # ------------------------------------------------------------------ apply
+     def save(self):
+@@ -136,17 +187,18 @@
+         v['sticky'] = self.kb.check(1031)
+         filt = self.kb.check(1055)
+         v['bounce'], v['slow'] = (filt and not v['slow'], filt and v['slow']) if filt else (False, False)
+-        v['help'] = self.kb.check(1000)
++
+         v['bell'] = self.snd.check(1077)
+         v['hc'] = self.dsp.check(1034)
+         v['mouse'] = self.ms.check(1081)
+         o = self.v0
+-        for key, prop in (('sticky', '/StickyKeys'), ('latch', '/StickyKeys/LatchToLock'), ('twokeys', '/StickyKeys/TwoKeysDisable'),
+-                          ('bounce', '/BounceKeys'), ('slow', '/SlowKeys'), ('mouse', '/MouseKeys')):
++        for key, prop in (('latch', '/StickyKeys/LatchToLock'), ('twokeys', '/StickyKeys/TwoKeysDisable'), ('sticky', '/StickyKeys'),
++                          ('slowdelay', '/SlowKeys/Delay'), ('bouncedelay', '/BounceKeys/Delay'),
++                          ('bounce', '/BounceKeys'), ('slow', '/SlowKeys'),
++                          ('mousemax', '/MouseKeys/MaxSpeed'), ('mousetime', '/MouseKeys/TimeToMax'), ('mouse', '/MouseKeys')):
+             if v[key] != o[key]:
+-                xset(AX, prop, 'bool', v[key])
+-        if v['help'] != o['help']:
+-            xset('xsettings', '/Gtk/AutoMnemonics', 'bool', not v['help'])
++                xset(AX, prop, 'bool' if isinstance(v[key], bool) else 'int', v[key])
++
+         if (v['bell'], v['belltype']) != (o['bell'], o['belltype']):
+             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell', 'true' if v['bell'] else 'false'])
+             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell-type', v['belltype']])

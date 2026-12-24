@@ -1,0 +1,11 @@
+DIALOG 0,0 227x215 style=80c800c0 title='Networking' font=MS Shell Dlg 8
+  STATIC             id=1583    7,   7  213x8    style=50020000 ex=00000000 'Typ&e of dial-up server I am calling:'
+  COMBOBOX           id=1418    7,  17  213x46   style=50210003 ex=00000000 ''
+  BUTTON             id=1419  170,  35   50x14   style=50010000 ex=00000000 '&Settings'
+  STATIC             id=1584    8,  64  213x10   style=50020000 ex=00000000 '&Components checked are used by this connection:'
+  SysListView32      id=1251    7,  75  213x53   style=5081c40d ex=00000000 ''
+  BUTTON             id=1252    7, 133   67x14   style=50010000 ex=00000000 '&Install...'
+  BUTTON             id=1254   80, 133   67x14   style=50010000 ex=00000000 '&Uninstall'
+  BUTTON             id=1253  153, 133   67x14   style=50010000 ex=00000000 'P&roperties'
+  BUTTON             id=1585    7, 160  213x43   style=50000007 ex=00000000 'Description'
+  STATIC             id=1250   16, 172  195x25   style=50020000 ex=00000000 ''

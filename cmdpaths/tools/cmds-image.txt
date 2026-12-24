@@ -1,0 +1,9 @@
+cd C:\WINNT\system32
+cd ..
+cd system32
+cd /usr/bin
+cd ..
+cd "C:\Program Files"
+cd %SystemRoot%\Temp
+cd ..\Fonts
+dir C:\WINNT\system32\bash

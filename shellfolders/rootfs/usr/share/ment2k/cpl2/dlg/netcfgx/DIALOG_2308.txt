@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=50c80040 title='IP Settings' font=MS Shell Dlg 8
+  BUTTON             id=65535   7,   7  238x90   style=50000007 ex=00000000 'IP add&resses'
+  SysListView32      id=1016   16,  20  220x53   style=5081800d ex=00000000 'Generic1'
+  BUTTON             id=1017   78,  77   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=1018  132,  77   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=1019  186,  77   50x14   style=50010000 ex=00000000 'Remo&ve'
+  BUTTON             id=65535   7, 100  238x90   style=50000007 ex=00000000 'De&fault gateways:'
+  SysListView32      id=1004   16, 113  220x53   style=5081800d ex=00000000 'Generic1'
+  BUTTON             id=1020   78, 170   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1021  132, 170   50x14   style=50010000 ex=00000000 'Edi&t...'
+  BUTTON             id=1022  186, 170   50x14   style=50010000 ex=00000000 'Re&move'
+  STATIC             id=65535   7, 200   52x8    style=50020000 ex=00000000 'I&nterface metric:'
+  EDIT               id=1029   78, 197   50x14   style=50812080 ex=00000000 ''

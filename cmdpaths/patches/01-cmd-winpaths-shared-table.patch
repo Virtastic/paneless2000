@@ -1,0 +1,179 @@
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+@@ -96,13 +96,58 @@
+     return os.getcwd()
+ 
+ 
++# Win2K names for system folders (C:\WINNT\system32 = /usr/bin, C:\Program Files = /opt,
++# C:\WINNT\Temp = /var/tmp, ...): the very table Explorer uses. It comes from explorer/'s shellns
++# (ALIASES, built from branding's /usr/share/ment2k/drive-c), so cmd, Explorer, Run and the file
++# dialogs always agree, casing included. cmdrc loads it once per session into
++# $MENT2K_CMD_ALIASES ("#HOME" line, then "real<TAB>win" lines) so child wincmd calls (dir, cd)
++# skip the GIO import. Without explorer the table is empty and paths stay C:\ + the path.
++_ALIASES = None
++
++
++def aliases():
++    """[(real path, 'C:\\Win\\path')], longest real path first (shellns.ALIASES order)."""
++    global _ALIASES
++    if _ALIASES is not None:
++        return _ALIASES
++    _ALIASES = []
++    env = os.environ.get("MENT2K_CMD_ALIASES")
++    if env is not None:
++        lines = env.split("\n")
++        if lines and lines[0] == "#" + HOME:
++            for line in lines[1:]:
++                real, sep, win = line.partition("\t")
++                if sep and real.startswith("/") and win[:3].upper() == "C:\\":
++                    _ALIASES.append((real, win))
++            return _ALIASES
++    d = os.environ.get("MENT2K_EXPLORER_DIR", "/usr/lib/ment2k-explorer")
++    f = os.path.join(d, "shellns.py")
++    if os.path.isfile(f):
++        try:
++            import importlib.util
++            spec = importlib.util.spec_from_file_location("shellns", f)
++            ns = importlib.util.module_from_spec(spec)
++            spec.loader.exec_module(ns)
++            _ALIASES = [(r, w) for r, w in ns.ALIASES]
++        except Exception:  # noqa: BLE001 - no GIO / no explorer: plain C:\ + path mapping
++            _ALIASES = []
++    return _ALIASES
++
++
++def _under(p, root):
++    return p == root or p.startswith(root.rstrip("/") + "/")
++
++
+ def winpath(p, upper_drive=True):
+-    """POSIX path -> Windows 2000 display path."""
++    """POSIX path -> Windows 2000 display path (same order as Explorer's shellns.win_path)."""
+     if not p:
+         p = logical_cwd()
+     if not os.path.isabs(p):
+         p = os.path.join(logical_cwd(), p)
+     p = os.path.normpath(p)
++    for real, win in aliases():
++        if _under(p, real):
++            return win + p[len(real.rstrip("/")):].replace("/", "\\")
+     if p == HOME or p.startswith(HOME.rstrip("/") + "/"):
+         rest = p[len(HOME.rstrip("/")):]
+         return "C:\\Documents and Settings\\" + USER + rest.replace("/", "\\")
+@@ -125,6 +170,19 @@
+     return winpath(p)[0]
+ 
+ 
++def _c_alias(rest, in_profile):
++    """C:\\WINNT\\system32\\x -> /usr/bin/x (longest Win2K path first, like shellns.parse_address)."""
++    prof = "documents and settings/" + USER.lower()
++    low = rest.lower()
++    for real, win in sorted(aliases(), key=lambda a: -len(a[1])):
++        r = win[3:].replace("\\", "/")
++        if r.lower().startswith(prof + "/") != in_profile:
++            continue
++        if low == r.lower() or low.startswith(r.lower() + "/"):
++            return real + rest[len(r):]
++    return None
++
++
+ def unixpath(w):
+     """Windows-style (or POSIX) path typed by the user -> POSIX path."""
+     if w is None:
+@@ -136,14 +194,26 @@
+         base = drives().get(letter)
+         if base is None:
+             return None
+-        rest = rest.replace("\\", "/").lstrip("/")
++        # cmd resolves "." and ".." in the text (C:\WINNT\system32\.. = C:\WINNT), never above the root
++        rest = os.path.normpath("/" + rest.replace("\\", "/")).lstrip("/")
+         low = rest.lower()
++        if letter == "C" and rest:
++            # same lookup order as Explorer (shellns.parse_address): profile aliases
++            # (Application Data), the profile, an existing path at / (/WINNT/system32 on the
++            # image keeps its symlinked name), the other aliases (system32, Program Files ...)
++            hit = _c_alias(rest, True)
++            if hit:
++                return hit
+         if letter == "C" and (low == "documents and settings" or low.startswith("documents and settings/")):
+             tail = rest[len("documents and settings"):].lstrip("/")
+             parts = tail.split("/", 1)
+             if parts[0] and parts[0].lower() == USER.lower():
+                 return os.path.join(HOME, parts[1] if len(parts) > 1 else "")
+             return os.path.join("/home", tail)
++        if letter == "C" and rest and not os.path.exists(resolve_ci(os.path.join(base, rest))):
++            hit = _c_alias(rest, False)
++            if hit:
++                return hit
+         return os.path.join(base, rest) if rest else base
+     if "\\" in s:
+         s = s.replace("\\", "/")
+@@ -1890,6 +1960,14 @@
+     return 0
+ 
+ 
++def cmd_aliases(args):
++    """The Win2K folder table for cmdrc: "#HOME", then "real<TAB>win" per line."""
++    out("#" + HOME)
++    for real, win in aliases():
++        out(real + "\t" + win)
++    return 0
++
++
+ def cmd_unixpath(args):
+     p = userpath(args[0]) if args else None
+     if p is None:
+@@ -1905,7 +1983,7 @@
+     "find": cmd_find, "more": cmd_more, "sort": cmd_sort, "tree": cmd_tree,
+     "ipconfig": cmd_ipconfig, "ping": cmd_ping, "tracert": cmd_tracert, "chkdsk": cmd_chkdsk,
+     "date": cmd_date, "time": cmd_time, "tlist": cmd_tlist, "help": cmd_help,
+-    "winpath": cmd_winpath, "unixpath": cmd_unixpath,
++    "winpath": cmd_winpath, "unixpath": cmd_unixpath, "aliases": cmd_aliases,
+ }
+ 
+ 
+--- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+@@ -50,10 +50,28 @@
+ [ "${MENT2K_CMD_DISCARD_DUPS:-0}" = 1 ] && HISTCONTROL="${HISTCONTROL:+$HISTCONTROL:}erasedups"
+ 
+ # ---- path mapping (POSIX -> Win2K) ---------------------------------------------------------------
+-# $HOME -> C:\Documents and Settings\<User>, /home -> C:\Documents and Settings,
++# Win2K system folders first (/usr/bin -> C:\WINNT\system32, /opt -> C:\Program Files,
++# /var/tmp -> C:\WINNT\Temp, ~/.config -> ...\Application Data: Explorer's own table, see wincmd
++# aliases), then $HOME -> C:\Documents and Settings\<User>, /home -> C:\Documents and Settings,
+ # removable drives -> D:, E:, ... (same letters as My Computer, see branding/), / -> C:\
++# The table is read once here (one python run) and exported for the wincmd helpers.
++export MENT2K_CMD_ALIASES
++MENT2K_CMD_ALIASES=$("$_M2K_W" aliases 2>/dev/null) || MENT2K_CMD_ALIASES="#$HOME"
++_m2k_areal=() _m2k_awin=()
++while IFS=$'\t' read -r _r _w; do
++  [[ $_r == /* && -n $_w ]] && { _m2k_areal+=("${_r%/}"); _m2k_awin+=("$_w"); }
++done <<<"$MENT2K_CMD_ALIASES"
++unset _r _w
+ _m2k_winpath() {
+-  local p=${1:-$PWD} h=${HOME%/}
++  local p=${1:-$PWD} h=${HOME%/} i r
++  for i in "${!_m2k_areal[@]}"; do
++    r=${_m2k_areal[i]}
++    if [[ $p == "$r" || $p == "$r"/* ]]; then
++      REPLY="${_m2k_awin[i]}${p#"$r"}"
++      REPLY=${REPLY//\//\\}
++      return
++    fi
++  done
+   if [[ $p == "$h" || $p == "$h"/* ]]; then
+     REPLY="C:/Documents and Settings/$USER${p#"$h"}"
+   elif [[ $p == /home || $p == /home/* ]]; then
+@@ -281,6 +299,11 @@
+     builtin cd "${a[@]}"; return
+   fi
+   d="${a[*]}"                     # cmd accepts unquoted spaces: cd My Documents
++  # relative paths go through the Win2K path, as in cmd: ".." from C:\WINNT\system32 (/usr/bin)
++  # is C:\WINNT, and "Application Data" from the profile is ~/.config (Explorer's folder table)
++  if [[ $d != ?:* && $d != [\\/~]* ]] && [[ /${d//\\//}/ == */../* || ! -e ${d//\\//} ]]; then
++    _m2k_winpath; d="$REPLY\\$d"
++  fi
+   if [[ $d == ?:* || $d == *\\* || ! -e $d ]]; then
+     u=$("$_M2K_W" unixpath "$d") && d=$u
+   fi

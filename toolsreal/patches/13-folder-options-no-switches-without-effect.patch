@@ -1,0 +1,33 @@
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+@@ -35,6 +35,11 @@
+ ]
+ 
+ 
++# nothing here can do these: Linux has no NTFS compression mark, no "protected" files and no Active Desktop, and every folder
++# window already runs in the one Explorer process
++NOT_HERE = ('show_compressed_color', 'hide_protected', 'separate_process')
++
++
+ def thunar_title_style(full):
+     return ('THUNAR_WINDOW_TITLE_STYLE_FULL_PATH_WITHOUT_THUNAR_SUFFIX' if full else
+             'THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX')
+@@ -233,7 +238,8 @@
+         g, self.r_desktop = self.radio_group(
+             'Active Desktop', ('fo-desktop-web', 'fo-desktop-classic'),
+             ['Enable _Web content on my desktop', 'Use Windows c_lassic desktop'],
+-            0 if fo.get('general', 'active_desktop') else 1)
++            1)
++        self.r_desktop[0].set_sensitive(False)
+         p.pack_start(g, False, False, 0)
+         g, self.r_web = self.radio_group(
+             'Web View', ('fo-webview-on', 'fo-webview-off'),
+@@ -316,7 +322,7 @@
+             elif kind == 'radio':
+                 self.adv.add(parent, 'radio', text, key=it[2], grp=it[2].lstrip('!'))
+             else:
+-                self.adv.add(parent, 'check', text, key=it[2])
++                self.adv.add(parent, 'check', text, key=it[2], sensitive=it[2] not in NOT_HERE)
+ 
+     def adv_values_from(self, src):
+         vals = {}

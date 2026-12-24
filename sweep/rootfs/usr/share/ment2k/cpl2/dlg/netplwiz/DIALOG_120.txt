@@ -1,0 +1,7 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Add Network Place Wizard' font=MS Shell Dlg 8
+  STATIC             id=4221  100,  37  187x16   style=50020000 ex=00000000 'You are ready to connect to \\server\share\nMay be two lines.'
+  STATIC             id=65535 100,  60  187x8    style=50020000 ex=00000000 '&Enter a name for this Network Place:'
+  EDIT               id=1004  100,  70  187x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535 100,  91  187x8    style=50020000 ex=00000000 'To connect to this Network Place, click Finish.'
+  STATIC             id=65535   0,   0   88x157  style=5000000e ex=00000000 ''
+  STATIC             id=1055  100,   7  187x24   style=50020000 ex=00000000 'Completing the Add Network Place Wizard'

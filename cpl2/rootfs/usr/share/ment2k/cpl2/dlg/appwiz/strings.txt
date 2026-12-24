@@ -1,0 +1,91 @@
+ 1065 &The following software can be automatically removed by Windows. To remove a program or to modify its installed components, select it from the list and click %s.
+ 1066 Change or Remove
+ 1067 Change/Remove
+ 2001 Add/Remove Programs
+ 2002 Installs and removes programs and Windows components
+ 2003 The file %1 cannot be found.
+ 2004 Install@Setup@*Instal*@*Setup*@Felrak@Imposta@KUR@Yükle*@Ayarla
+ 2005 If this is the correct installation program, click Finish. To start the automatic search again, click Back. To manually search for the installation program, click Browse.
+ 2006 Windows was unable to find the installation program.  Click Back to try again.  Click Browse to find the installation program manually.
+ 2007 If this is the correct installation program, click Next. To start the automatic search again, click Back. To manually search for the installation program, click Next.
+ 2008 Insert the product's first installation floppy disk or CD-ROM, and then click Next.
+ 2009 Please wait while Windows looks for the installation program.
+ 2010 Bat@Com@Exe@Cmd
+ 2011 Windows could not run the installation program. You may be out of memory. Close some files or programs, and then try again.
+ 2012 A shortcut named %1 already exists in this folder. Do you want to replace it?
+ 2014 exe
+ 2015 Setup Programs@*Instal*.exe;*Setup*.exe;Felrak.exe;Imposta.exe;KUR.exe;Yükle*.exe;Ayarla.exe@Programs@*.exe;*.com;*.bat;*.cmd@All Files@*.*
+ 2016 Browse
+ 2017 COMSPEC@CMDLINE@LONGCMD@WINDIR
+ 2018 SET 
+ 2019 PTLOAD.EXE@WC3.EXE@INSTCD.EXE
+ 2020 Setup Programs@*Instal*.exe;*Setup*.exe;Felrak.exe;Imposta.exe;KUR.exe;Yükle*.exe;Ayarla.exe;*.msi@Programs@*.exe;*.com;*.bat;*.cmd@All Files@*.*
+ 2021 C:\
+ 2022 %1 must be run in MS-DOS mode, so it has been terminated. Would you like to create a shortcut to this program that will run it in MS-DOS mode?
+ 2023 %1 may not run well unless it is run in MS-DOS mode. Would you like to create a shortcut to this program that will run it in MS-DOS mode?
+ 2024 The MS-DOS-based program you are running
+ 2025 %1 must be run in MS-DOS mode. Do you want to change its shortcut properties to make it always run in MS-DOS mode?
+ 2026 %1 may not run well unless it is run in MS-DOS mode. Do you want to change its shortcut properties to make it always run in MS-DOS mode?
+ 2027 Unable to create shortcut.
+ 2028 install@setup@uninst@unwise@felrak@imposta@kur@Yükle@Ayarla
+ 2030 Uninstaller Error
+ 2031 An error occurred while trying to remove %1. It may have already been uninstalled.\n\nWould you like to remove %2 from the Add/Remove programs list?
+ 2032 OK
+ 2033 Program Requires MS-DOS Mode
+ 2035 The system folder %1 can not be deleted.
+ 2036 NEWGRP
+ 2037 Program Group
+ 2038 No folder selected.
+ 2040 This program requires MS-DOS mode support for %1. \nOn the File menu, click Properties. On the Program Tab, click Advanced. Click Advanced MS-DOS Mode.
+ 2041 Add the appropriate line(s) to the CONFIG.SYS and or AUTOEXEC.BAT boxes. For information on what to add, see your documentation for this program.
+ 2042 An error occurred while trying to remove %s. You do not have access to %s.\n You can specify the new uninstall program below:
+ 2043 Windows is unable to setup the service requested.
+ 2044 You do not have sufficient access to remove %1 from the Add/Remove Programs list.\nPlease contact your system administrator.
+ 2050 DEVICEHIGH
+ 2051 Device
+ 2052 LH@LOADHIGH
+ 2053 %MOUSE%
+ 2054 Mouse.Exe@Mouse.Com@LMouse.Exe@LMouse.Com
+ 2055 Mouse.Sys@LMouse.Sys
+ 2056 LoadHigh 
+ 2057 DeviceHigh=
+ 2060 The shortcut name you entered either contained characters that are invalid for file names or was too long.
+ 2070 Folder Options
+ 2071 Customizes the display of files and folders, changes file associations, and makes network files available offline
+ 2072 Select the target of the shortcut below:
+ 2081 You can install this application such that all users will have the same initial settings the first time they use this application.  Most applications should be installed this way.
+ 2082 &All users begin with common application settings.
+ 2083 &Install application settings for this user only.
+ 2084 Change User Option
+ 2085 Error %1%d getting Ini File mapping
+ 2086 Error %1%d setting Ini File mapping
+ 2087 Installed so &all users begin with common application settings.
+ 2088 &Installed so application settings were installed for this user only.
+ 2089 The uninstaller could not determine how your program was installed.  Please make a choice below.  Cancel will abort the uninstall.  The program was:
+ 2090 Could not get Change User option from the registry.
+ 2091 When the installation has ended (successfully or not), please click the Finish button or the Cancel button.  DO NOT CLICK THE BUTTONS BEFORE INSTALLATION HAS ENDED!
+ 2092 After installation, please click Next.
+12288 %s bytes
+12289 %sKB
+12290 %sMB
+12291 %sGB
+12292 %sTB
+12293 %sPB
+12294 %sEB
+12304 Unknown
+12305 Not Used
+12306 Size
+12307 Installed On
+12308 Used
+12309 Last Used On
+12310 rarely
+12311 occasionally
+12312 frequently
+12313 Add/Remove Programs has been restricted. Please check with your administrator.
+12320 You cannot install this program because the date for installing the program has expired.
+12321 You must install this program on or by %s. Please choose a date before %s.
+12322 The expiration date for installing this program is %s. You have chosen a date that occurs after the expiration date. Please choose a date before %s
+12323 Add Later
+12324 Installed
+12325 Are you sure you want to remove %s from your computer?
+12326 http://windowsupdate.microsoft.com/default.htm?page=productupdates

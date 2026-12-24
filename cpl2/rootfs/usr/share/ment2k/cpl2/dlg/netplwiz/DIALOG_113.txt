@@ -1,0 +1,11 @@
+DIALOG 0,0 256x116 style=80c800c8 title='Automatically Log On' font=MS Shell Dlg 8
+  STATIC             id=4294967295    7,   7   21x20   style=50000003 ex=00000000 '#126'
+  STATIC             id=4294967295   35,   7  214x24   style=50020000 ex=00000000 'You can set up your computer so that users do not have to type a user name and password to log on. To do this, specify a user that will be automatically logged on below:'
+  STATIC             id=4294967295    7,  40   75x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010    83,  38  166x14   style=50810080 ex=00000000 ''
+  STATIC             id=4294967295    7,  58   75x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1013    83,  56  166x14   style=508100a0 ex=00000000 ''
+  STATIC             id=4294967295    7,  76   75x8    style=50020000 ex=00000000 '&Confirm Password:'
+  EDIT               id=1009    83,  74  166x14   style=508100a0 ex=00000000 ''
+  BUTTON             id=1      143,  95   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      199,  95   50x14   style=50010000 ex=00000000 'Cancel'

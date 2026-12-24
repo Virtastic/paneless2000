@@ -1,0 +1,93 @@
+# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Print Error"
+msgstr "Printers Folder"
+
+#, c-format
+msgid "There was a problem sending document `%s' (job %d) to the printer."
+msgstr "There was an error found when printing the document \"%s\" (job %d) to the printer."
+
+#, c-format
+msgid "There was a problem processing document `%s' (job %d)."
+msgstr "There was an error found when preparing the document \"%s\" (job %d)."
+
+#, c-format
+msgid "There was a problem printing document `%s' (job %d): `%s'."
+msgstr "There was an error found when printing the document \"%s\" (job %d).  %s"
+
+#, c-format
+msgid "The printer called `%s' has been disabled."
+msgstr "The printer \"%s\" has been paused."
+
+msgid "_Diagnose"
+msgstr "_Troubleshoot"
+
+msgid "Printer added"
+msgstr "Printer installed"
+
+#, c-format
+msgid "Document Print Status (%s)"
+msgstr "%s"
+
+msgid "my jobs"
+msgstr "Printers"
+
+msgid "all jobs"
+msgstr "Printers"
+
+#, c-format
+msgid "my jobs on %s"
+msgstr "%s"
+
+msgid "Job"
+msgstr "Job ID"
+
+msgid "1 document queued"
+msgstr "1 document(s) pending"
+
+#, c-format
+msgid "%d documents queued"
+msgstr "%d document(s) pending"
+
+msgid "No documents queued"
+msgstr "0 document(s) pending"
+
+#, c-format
+msgid "processing / pending:   %d / %d"
+msgstr "Printing: %d    Waiting: %d"
+
+msgid "User"
+msgstr "Owner"
+
+msgid "Document"
+msgstr "Document Name"
+
+msgid "Time submitted"
+msgstr "Submitted"
+
+msgid "Processing"
+msgstr "Printing"
+
+msgid "Pending"
+msgstr "Spooling"
+
+msgid "Stopped"
+msgstr "Error"
+
+msgid "Canceled"
+msgstr "Deleting"
+
+msgid "Aborted"
+msgstr "Error"
+
+msgid "Completed"
+msgstr "Printed"
+
+msgid "Held"
+msgstr "Paused"
+
+#, c-format
+msgid "Authentication required for printing document `%s' (job %d)"
+msgstr "Type your user name and password to print the document \"%s\" (job %d)."

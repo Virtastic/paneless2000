@@ -1,0 +1,401 @@
+diff --color -ruN a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/files.py b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/files.py
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/files.py	1969-12-31 19:00:00.000000000 -0500
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/files.py	2026-12-23 19:44:55.834856904 -0500
+@@ -0,0 +1,209 @@
++# The file list of Open and Save As is Explorer's in Windows 2000: the same right-click menus, keys, clipboard and dragging.
++# So the commands here ARE Explorer's own methods, run with this window as their owner.
++import os
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk, Gdk, GLib, Gio
++
++import shellns as ns
++import fileops
++import views as eviews
++
++SHELL = ('org.ment2k.Explorer', '/org/ment2k/Shell', 'org.ment2k.Shell')
++
++
++def tell_explorer(method, args):
++    """for what must outlive this window, or belongs to Explorer (opening programs, the SendTo entries)"""
++    try:
++        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
++        bus.call_sync(*SHELL, method, args, None, 0, 5000, None)
++    except GLib.Error:
++        pass
++
++
++class _App:
++    """what the borrowed methods ask of Explorer's application"""
++    show_hidden = False
++
++    def __init__(self):
++        self.ops, self.clip = fileops.Ops(), fileops.Clip()
++
++    def open_files_with(self, uri, uris, win):
++        tell_explorer('SendTo', GLib.Variant('(sas)', (Gio.File.new_for_uri(uri).get_path() or uri, uris)))
++
++
++class _Status:
++    def set_simple(self, *a):
++        pass
++
++
++def _borrow(name):
++    def call(self, *a, **k):
++        import explorer
++        return getattr(explorer.ExplorerWindow, name)(self, *a, **k)
++    call.__name__ = name
++    return call
++
++
++class FileCommands:
++    vf = _tree_it = None                    # no virtual folders, no Folders tree here
++    folders_on = False
++    for _n in ('_mi', '_sep', '_sub', '_can_modify', '_targets', '_acting', 'cut', 'copy', 'paste', 'paste_shortcut', 'create_shortcut',
++               'delete_selected', '_delete_items', 'rename_selected', '_rename', '_fill_new', '_new_file', 'new_shortcut', '_drop'):
++        locals()[_n] = _borrow(_n)
++    del _n
++
++    def files_init(self):
++        self.app = _App()
++        self.ops, self.status = self.app.ops, _Status()
++        self.app.clip.changed = self._clip_changed
++        self.ops.connect('undo-changed', lambda o: self.refresh(keep=True))
++        # modal is meant for the program that asked; GTK would also keep keys and mouse from our own Properties and progress windows
++        self.connect('show', lambda w: GLib.idle_add(lambda: w.has_grab() and w.grab_remove() or False))
++        self.view.connect('drop-files', lambda v, uris, dest, act: self._drop(uris, dest, act))
++        self.view.connect('rename-item', lambda v, it, new: self._rename(it, new))
++        self.view.connect('context-menu', lambda v, ev, it: self._ctx_menu(ev, it))
++        self.view.connect('key-press-event', self._file_key)
++
++    def _clip_changed(self):
++        self.view.set_cut(self.app.clip.cut_uris)
++
++    def files_leave(self):
++        """the window closes: jobs run to their end, and what was cut or copied can still be pasted"""
++        while self.ops.jobs:
++            Gtk.main_iteration()
++        uris, cut = self.app.clip._uris, self.app.clip._cut
++        if uris:
++            tell_explorer('Clipboard', GLib.Variant('(asb)', (uris, cut)))
++
++    def _is_fs(self):
++        return bool(self.uri) and (self.uri.startswith('file:') or self.uri == ns.DESKTOP)
++
++    def _select_then_rename(self, uri):
++        self._pending_edit = uri
++        self.refresh()
++
++    def new_folder(self):
++        if self._is_fs():
++            t = self.ops.new_folder(self.uri if self.uri != ns.DESKTOP else Gio.File.new_for_path(ns.DESKDIR).get_uri())
++            if t:
++                self._select_then_rename(t.get_uri())
++
++    def properties(self, items=None):
++        from props import PropertiesDialog
++        items = self.view.selected() if items is None else items
++        if items:
++            PropertiesDialog(self, items, self.uri)
++            return
++        path = ns.DESKDIR if self.uri == ns.DESKTOP else ns.path_of(self.uri)
++        if path:
++            from model import item_from_info
++            gf = Gio.File.new_for_path(path)
++            PropertiesDialog(self, [item_from_info(gf.get_parent() or gf, gf.query_info('standard::*,time::*,access::*', 0, None))], self.uri)
++
++    # ---- menus
++    def _views(self, m):
++        grp = []
++        for label, mode in (('Lar_ge Icons', eviews.LARGE), ('S_mall Icons', eviews.SMALL), ('_List', eviews.LIST),
++                            ('_Details', eviews.DETAILS), ('T_humbnails', eviews.THUMBS)):
++            mi = self._mi(m, label, None, radio_group=grp)
++            mi.set_active(self.view.mode == mode)
++            mi.connect('activate', lambda w, md=mode: w.get_active() and self.set_mode(md))
++
++    def _ctx_menu(self, ev, it):
++        m = Gtk.Menu()
++        sel = self.view.selected()
++        fs = self._is_fs()
++        if it is None:
++            self._views(self._sub(m, '_View'))
++            self._sep(m)
++            ar = self._sub(m, 'Arrange _Icons')
++            for label, key in (('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'date')):
++                self._mi(ar, label, lambda k=key: self.view.resort(k))
++            self._mi(m, 'Li_ne Up Icons', lambda: self.view.resort())
++            self._sep(m)
++            self._mi(m, 'R_efresh', lambda: self.refresh(keep=True))
++            if fs:
++                has = self.app.clip.has()
++                self._sep(m)
++                self._mi(m, '_Paste', self.paste, sensitive=has)
++                self._mi(m, 'Paste _Shortcut', self.paste_shortcut, sensitive=has)
++                if self.ops.undo:
++                    self._mi(m, '_' + self.ops.undo[0], lambda: self.ops.do_undo(self))
++                self._sep(m)
++                self._fill_new(self._sub(m, 'Ne_w'))
++                self._sep(m)
++                self._mi(m, 'P_roperties', lambda: self.properties([]))
++        else:
++            own = fs and self._can_modify(sel)
++            self._mi(m, 'Se_lect' if not it.is_dir and it.kind not in ('special', 'drive') else '_Open',
++                     lambda: self._activate(sel or [it]), bold=True)
++            loc = it.location if it.is_dir or it.kind in ('special', 'drive') else None
++            if loc:
++                self._mi(m, 'E_xplore', lambda: self._run('/e,' + loc))
++            elif it.kind == 'file':
++                self._mi(m, 'Open Wit_h...', lambda: self._chooser(it))
++            if it.gfile is not None and it.kind in ('file', 'launcher'):
++                uris = [i.gfile.get_uri() for i in sel if i.gfile is not None]
++                self._sep(m)
++                st = self._sub(m, 'Se_nd To')
++                import sendto
++                for name, icon, entry in sendto.entries():
++                    self._mi(st, name.replace('_', '__'), icon=icon,
++                             cb=lambda e=entry: tell_explorer('SendTo', GLib.Variant('(sas)', (e, uris))))
++                self._sep(m)
++                self._mi(m, 'Cu_t', self.cut, sensitive=own)
++                self._mi(m, '_Copy', self.copy)
++                if loc and len(sel) == 1:
++                    self._mi(m, '_Paste', lambda: self.paste(loc), sensitive=self.app.clip.has())
++                self._sep(m)
++                self._mi(m, 'Create _Shortcut', self.create_shortcut, sensitive=fs)
++                self._mi(m, '_Delete', self.delete_selected, sensitive=own)
++                self._mi(m, 'Rena_me', self.rename_selected, sensitive=own and len(sel) == 1)
++            if it.gfile is not None:
++                self._sep(m)
++                self._mi(m, 'P_roperties', self.properties)
++        m.show_all()
++        m.attach_to_widget(self.view, None)
++        if ev is not None:
++            m.popup_at_pointer(ev)
++        else:
++            m.popup_at_widget(self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
++        self._menu = m
++
++    def _run(self, arg):
++        Gio.Subprocess.new(['ment2k-explorer', arg], 0)
++
++    def _chooser(self, it):
++        try:
++            Gio.bus_get_sync(Gio.BusType.SESSION, None).call(
++                'org.xfce.FileManager', '/org/xfce/FileManager', 'org.xfce.FileManager', 'DisplayChooserDialog',
++                GLib.Variant('(sbss)', (it.gfile.get_uri(), True, '', '')), None, 0, -1, None, None)
++        except GLib.Error:
++            pass
++
++    # ---- keys
++    def _file_key(self, w, ev):
++        if self.view._editing:
++            return False
++        k = Gdk.keyval_to_lower(ev.keyval)
++        C, S, A = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
++        mods = ev.state & (C | S | A)
++        sel = self.view.selected()
++        if k == Gdk.KEY_F2 and not mods:
++            self.rename_selected()
++        elif k in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete) and mods in (0, S):
++            self.delete_selected(bool(mods))
++        elif mods == C and k == Gdk.KEY_z:
++            self.ops.do_undo(self)
++        elif mods == C and k == Gdk.KEY_x or mods == S and k == Gdk.KEY_Delete:
++            self.cut()
++        elif mods == C and k in (Gdk.KEY_c, Gdk.KEY_Insert):
++            self.copy()
++        elif (mods == C and k == Gdk.KEY_v or mods == S and k == Gdk.KEY_Insert) and self._is_fs():
++            self.paste()
++        elif mods == A and k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and sel:
++            self.properties()
++        else:
++            return False
++        return True
+diff --color -ruN a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py	2026-12-23 14:51:13.072813981 -0500
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py	2026-12-23 19:41:34.273119758 -0500
+@@ -9,6 +9,7 @@
+ 
+ from . import w2k
+ from .request import Filter, Result
++from .files import FileCommands
+ import shellns as ns            # explorer workstream: Win2K namespace + display names
+ import model as emodel
+ import views as eviews
+@@ -84,7 +85,7 @@
+         return r
+ 
+ 
+-class FileDialog(Gtk.Window):
++class FileDialog(FileCommands, Gtk.Window):
+     def __init__(self, req):
+         super().__init__(title=req.window_title())
+         w2k.install_css()
+@@ -156,8 +157,7 @@
+         self.listframe.connect('draw', self._draw_listframe)
+         self.view.connect('item-activated', lambda v, its: self._activate(its))
+         self.view.connect('selection-changed', lambda v: self._sel_changed())
+-        self.view.connect('rename-item', lambda v, it, new: self._rename(it, new))
+-        self.view.connect('context-menu', lambda v, ev, it: self._ctx_menu(ev, it))
++        self.files_init()
+         self.view.connect('key-press-event', self._view_key)
+         self.view.connect('back-forward', lambda v, d: self.go_back() if d < 0 else None)
+ 
+@@ -298,7 +298,7 @@
+         self.uri = uri
+         self.view.folder_uri = uri
+         self.view.set_items([])
+-        self.view.columns = eviews.default_columns(uri if uri == ns.MYCOMPUTER else None)
++        self.view.set_columns(eviews.default_columns(uri if uri == ns.MYCOMPUTER else None))
+         self.places.set_current(uri)
+         self._fill_look()
+         self.b_back.set_sens(bool(self.back))
+@@ -312,7 +312,7 @@
+         else:
+             self.model.load(uri)
+ 
+-    def refresh(self):
++    def refresh(self, keep=True):
+         if self.uri == HISTORY:
+             self.view.set_items(self._filtered(history_items()), keep=True)
+             return
+@@ -457,43 +457,6 @@
+         self.view.set_mode(mode)
+         self.header.set_visible(mode == eviews.DETAILS)
+ 
+-    def _ctx_menu(self, ev, it):
+-        menu = Gtk.Menu()
+-        if it is None:
+-            view = Gtk.MenuItem(label='View')
+-            sub = Gtk.Menu()
+-            group = None
+-            for mode, label in ((eviews.LARGE, 'Large Icons'), (eviews.SMALL, 'Small Icons'), (eviews.LIST, 'List'),
+-                                (eviews.DETAILS, 'Details'), (eviews.THUMBS, 'Thumbnails')):
+-                mi = Gtk.RadioMenuItem.new_with_label_from_widget(group, label)
+-                group = mi
+-                mi.set_active(self.view.mode == mode)
+-                mi.connect('toggled', lambda w, md=mode: w.get_active() and self.set_mode(md))
+-                sub.append(mi)
+-            view.set_submenu(sub)
+-            menu.append(view)
+-            menu.append(Gtk.SeparatorMenuItem())
+-            r = Gtk.MenuItem(label='Refresh')
+-            r.connect('activate', lambda m: self.refresh())
+-            menu.append(r)
+-            menu.append(Gtk.SeparatorMenuItem())
+-            n = Gtk.MenuItem(label='New Folder')
+-            n.set_sensitive(self.b_new.sens)
+-            n.connect('activate', lambda m: self.new_folder())
+-            menu.append(n)
+-        else:
+-            o = Gtk.MenuItem(label='Select' if not it.is_dir else 'Open')
+-            o.connect('activate', lambda m: self._activate([it]))
+-            menu.append(o)
+-            if it.kind == 'file':
+-                menu.append(Gtk.SeparatorMenuItem())
+-                rn = Gtk.MenuItem(label='Rename')
+-                rn.connect('activate', lambda m: self.view.begin_edit(it))
+-                menu.append(rn)
+-        menu.show_all()
+-        menu.popup_at_pointer(ev)
+-        self._menu = menu
+-
+     def _view_key(self, w, ev):
+         if ev.keyval == Gdk.KEY_BackSpace and not self.view._editing:
+             self.go_up()
+@@ -504,6 +467,9 @@
+         return False
+ 
+     def _key(self, w, ev):
++        if ev.keyval == Gdk.KEY_F4 and not ev.state & Gtk.accelerator_get_default_mod_mask():     # the Look in list
++            self.look.open_list()
++            return True
+         if ev.keyval == Gdk.KEY_Escape:
+             if getattr(self.view, '_editing', None):
+                 return False
+@@ -514,33 +480,6 @@
+             return True
+         return False
+ 
+-    def new_folder(self):
+-        p = ns.path_of(self.uri)
+-        if not p:
+-            return
+-        base = os.path.join(p, 'New Folder')
+-        n, path = 1, base
+-        while os.path.exists(path):
+-            n += 1
+-            path = '%s (%d)' % (base, n)
+-        try:
+-            Gio.File.new_for_path(path).make_directory(None)
+-        except GLib.Error as e:
+-            w2k.message_box(self, 'Error Creating Folder', 'Unable to create the folder \'New Folder\'.\n%s' % e.message,
+-                            'error')
+-            return
+-        self._pending_edit = Gio.File.new_for_path(path).get_uri()
+-        self.refresh()
+-
+-    def _rename(self, it, new):
+-        if not new or new == it.name or not it.gfile:
+-            return
+-        try:
+-            it.gfile.set_display_name(new, None)
+-        except GLib.Error as e:
+-            w2k.message_box(self, 'Error Renaming File or Folder', 'Cannot rename %s: %s' % (it.name, e.message), 'error')
+-        self.refresh()
+-
+     def _sel_changed(self):
+         sel = self.view.selected()
+         files = [it for it in sel if not it.is_dir and it.kind not in ('special', 'drive')]
+@@ -704,6 +643,7 @@
+             self.result = Result(False)
+         self.model.cancel()
+         self.hide()
++        self.files_leave()
+         if self.loop:
+             self.loop.quit()
+         if getattr(self, 'on_done', None):
+diff --color -ruN a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py	2026-12-22 11:40:14.237495931 -0500
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py	2026-12-23 19:46:02.920544153 -0500
+@@ -104,12 +104,15 @@
+         win = self.get_window()
+         seat = Gdk.Display.get_default().get_default_seat()
+         seat.grab(win, Gdk.SeatCapabilities.ALL, True, None, None, None)
+-        Gtk.grab_add(self)
++        self.grab_add()
+ 
+-    def close_list(self):
+-        Gtk.grab_remove(self)
++    def close_list(self, chosen=-1):
++        self.grab_remove()
+         seat = Gdk.Display.get_default().get_default_seat()
+         seat.ungrab()
++        self.hide()
++        if chosen >= 0:
++            self.emit('chosen', chosen)         # before destroy(), which takes the handlers away
+         self.destroy()
+         self.owner._list_closed()
+ 
+@@ -125,10 +128,7 @@
+         if k == Gdk.KEY_Escape:
+             self.close_list()
+         elif k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+-            c = self.cur
+-            self.close_list()
+-            if c >= 0:
+-                self.emit('chosen', c)
++            self.close_list(self.cur)
+         elif k in (Gdk.KEY_Up, Gdk.KEY_Down):
+             self.cur = max(0, min(len(self.items) - 1, self.cur + (1 if k == Gdk.KEY_Down else -1)))
+             self.area.queue_draw()
+@@ -148,8 +148,7 @@
+     def _release(self, w, ev):
+         i = self._row(ev.y - (0 if self.area.get_parent() is not self else 1))
+         if i >= 0:
+-            self.close_list()
+-            self.emit('chosen', i)
++            self.close_list(i)
+         return True
+ 
+     def _draw(self, w, cr):

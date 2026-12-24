@@ -1,0 +1,9 @@
+DIALOG 0,0 250x108 style=80c800c0 title='Microsoft Narrator' font=MS Shell Dlg 8
+  BUTTON             id=1           193,  87   50x14   style=50010001 ex=00000000 'OK'
+  STATIC             id=1062          8,   7   20x20   style=50000003 ex=00000000 '#102'
+  STATIC             id=1084         36,   7  203x24   style=50020000 ex=00000000 'Narrator is intended to help people with low vision to setup their own computers, or use other people\'s computers. Narrator may not perform well with some applications. Most users with visual '
+  LinkWindow         id=1087         36,  53  203x12   style=50010000 ex=00000000 '<A>http://www.microsoft.com/enable/</A>'
+  BUTTON             id=1083         36,  91  118x10   style=50010003 ex=00000000 '&Do not show this message again'
+  STATIC             id=1085         36,  31  207x11   style=50020000 ex=00000000 'impairments will need a utility with higher functionality for daily use. '
+  STATIC             id=65535        36,  67  203x16   style=50020000 ex=00000000 'To read this or any window again, Press Ctrl + Shift + Space bar. For more shortcuts refer to Help '
+  STATIC             id=1089         36,  44  207x9    style=50020000 ex=00000000 'For a list of Windows-based screen reader utilities, see'

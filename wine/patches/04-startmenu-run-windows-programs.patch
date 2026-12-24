@@ -1,0 +1,16 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -127,7 +127,13 @@
+     return GLib.find_program_in_path(prog) is not None
+ 
+ 
++WINE_RUN = "/usr/lib/ment2k/wine/ment2k-wine"     # wine/: Windows programs, installers, batch files
++WINE_EXT = re.compile(r"\.(exe|com|pif|scr|msi|bat|cmd|lnk)$", re.I)
++
++
+ def spawn(argv, wd=None):
++    if argv and WINE_EXT.search(argv[0]) and os.path.isfile(argv[0]) and os.access(WINE_RUN, os.X_OK):
++        argv = [WINE_RUN, "open"] + list(argv)   # never exec() a Windows .exe as a Linux binary
+     try:
+         GLib.spawn_async(argv, working_directory=wd or HOME,
+                          flags=GLib.SpawnFlags.SEARCH_PATH)

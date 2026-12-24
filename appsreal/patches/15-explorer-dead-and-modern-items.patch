@@ -1,0 +1,172 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+@@ -441,7 +441,7 @@
+             k += 1
+         if k:
+             self._sep(m)
+-        self._mi(m, '_Work Offline', None, check=False, help='Allows you to view Web pages without connecting to the Internet.')
++        self._mi(m, '_Work Offline', None, check=False, sensitive=False, help='Allows you to view Web pages without connecting to the Internet.')
+         self._mi(m, '_Close', self.close, help='Closes the window.')
+ 
+     def _fill_new(self, m):
+@@ -500,8 +500,8 @@
+         self._mi(eb, '_Search', lambda: self._search(), '<Control>e', check=False,
+                  help='Shows the Search bar.')
+         self._mi(eb, '_Favorites', lambda: self.navigate(Gio.File.new_for_path(ns.FAVORITES).get_uri())
+-                 if os.path.isdir(ns.FAVORITES) else None, '<Control>i', check=False, help='Shows the Favorites bar.')
+-        self._mi(eb, '_History', None, '<Control>h', check=False, help='Shows the History bar.')
++                 if self._ensure_favorites() else None, '<Control>i', check=False, help='Shows the Favorites bar.')
++        self._mi(eb, '_History', self._history_bar, '<Control>h', check=False, sensitive=bool(self.back), help='Shows the History bar.')
+         self._mi(eb, 'F_olders', lambda: self.set_folders(not self.folders_on), check=self.folders_on,
+                  help='Shows the Folders bar.')
+         self._sep(eb)
+@@ -541,7 +541,7 @@
+                 ('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')):
+             self._mi(m, label, lambda k=key: self.view.resort(k, True), help='Sorts items %s.' % label.replace('_', ''))
+         self._sep(m)
+-        self._mi(m, '_Auto Arrange', None, check=True, help='Arranges the icons automatically.')
++        self._mi(m, '_Auto Arrange', None, check=True, sensitive=False, help='Arranges the icons automatically.')
+ 
+     def _fill_favorites(self, m):
+         self._mi(m, '_Add to Favorites...', self._add_favorite, help='Adds the current page to your Favorites list.')
+@@ -1435,45 +1435,30 @@
+         GLib.timeout_add(350, go)
+ 
+     def copy_to(self):
+-        self._pick_folder('Copy Items', 'Select the place where you want to copy these items, then click the Copy button.',
+-                          'Copy', 'copy')
++        self._pick_folder('Select the place where you want to copy these items:', 'copy')
+ 
+     def move_to(self):
+         if not self._can_modify(self.view.selected()):
+             return
+-        self._pick_folder('Move Items', 'Select the place where you want to move these items, then click the Move button.',
+-                          'Move', 'move')
+-
+-    def _pick_folder(self, title, text, btn, action):
++        self._pick_folder('Select the place where you want to move these items:', 'move')
++
++    def _pick_folder(self, text, action):
+         sel = self._targets()
+         if not sel:
+             return
+-        dlg = Gtk.Dialog(title=title, transient_for=self, modal=True)
+-        dlg.set_default_size(300, 380)
+-        box = dlg.get_content_area()
+-        box.set_margin_start(11); box.set_margin_end(11); box.set_margin_top(11)
+-        lbl = Gtk.Label(label=text, xalign=0)
+-        lbl.set_line_wrap(True)
+-        lbl.set_max_width_chars(40)
+-        box.pack_start(lbl, False, False, 0)
+-        tree = FolderTree()
+-        sw = Gtk.ScrolledWindow()
+-        sw.add(tree)
+-        sw.set_size_request(-1, 260)
+-        box.pack_start(Sunken(sw), True, True, 8)
+-        tree.select_uri(ns.MYCOMPUTER)
+-        chosen = {'u': None}
+-        tree.connect('node-selected', lambda t, u: chosen.__setitem__('u', u))
+-        nb = Gtk.Button(label='Make New Folder')
+-        aa = dlg.get_action_area()
+-        for lbl_, r in ((btn, Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL)):
+-            dlg.add_button(lbl_, r).set_size_request(75, 23)
+-        dlg.show_all()
+-        r = dlg.run()
+-        dest = chosen['u']
+-        dlg.destroy()
+-        if r == Gtk.ResponseType.OK and dest and (dest.startswith('file:') or dest.startswith('trash:')):
+-            self.ops.transfer(self, [it.gfile.get_uri() for it in sel], dest, action)
++        import sys
++        lib = '/usr/local/lib/ment2k/filedlg'            # filedlg/: the Browse for Folder box all programs use
++        if lib not in sys.path:
++            sys.path.append(lib)
++        from ment2k_filedlg.browse import BrowseDialog
++        from ment2k_filedlg.request import Request
++        req = Request()
++        req.mode, req.title = 'folder', text
++        dlg = BrowseDialog(req)
++        dlg.set_transient_for(self)
++        res = dlg.run()
++        if res.ok and res.uris:
++            self.ops.transfer(self, [it.gfile.get_uri() for it in sel], res.uris[0], action)
+ 
+     def _drop(self, uris, dest, act):
+         A = Gdk.DragAction
+@@ -1524,7 +1509,7 @@
+                 self._sep(m)
+                 self._mi(m, 'E_ject', lambda: self._eject(obj))
+             self._sep(m)
+-            self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['gnome-disks']) if GLib.find_program_in_path('gnome-disks') else None)
++            self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['diskmgmt']))      # Disk Management formats drives
+             self._sep(m)
+             self._mi(m, 'Create _Shortcut', lambda: self.ops.transfer(self, [item.gfile.get_uri()],
+                                                                     Gio.File.new_for_path(ns.DESKDIR).get_uri(), 'link')
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+@@ -118,12 +118,14 @@
+             self._row_list(page, rows)
+             app = Gio.AppInfo.get_default_for_type(ct, False) if ct else None
+             ow = Gtk.Box(spacing=6)
++            self.opens_i = None
+             if app is not None:
+-                ai = Gtk.Image.new_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
++                self.opens_i = ai = Gtk.Image.new_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
+                                               Gtk.IconSize.MENU)
+                 ai.set_pixel_size(16)
+                 ow.pack_start(ai, False, False, 0)
+-            ow.pack_start(Gtk.Label(label=app.get_display_name() if app else 'Unknown application', xalign=0), True, True, 0)
++            self.opens_l = Gtk.Label(label=app.get_display_name() if app else 'Unknown application', xalign=0)
++            ow.pack_start(self.opens_l, True, True, 0)
+             chg = Gtk.Button(label='C_hange...', use_underline=True)
+             chg.set_size_request(75, 23)
+             chg.connect('clicked', lambda *a: self._change_app(ct))
+@@ -232,17 +234,16 @@
+     def _change_app(self, ct):
+         if not ct:
+             return
+-        d = Gtk.AppChooserDialog.new_for_content_type(self, Gtk.DialogFlags.MODAL, ct)
+-        d.set_title('Open With')
+-        d.set_heading('Choose the program you want to use:')
+-        if d.run() == Gtk.ResponseType.OK:
+-            app = d.get_app_info()
+-            if app:
+-                try:
+-                    app.set_as_default_for_type(ct)
+-                except GLib.Error:
+-                    pass
+-        d.destroy()
++        # shell2/: the Win2K Open With box; --type makes the choice the default for this kind of file
++        def done(p, res):
++            p.wait_finish(res)
++            app = Gio.AppInfo.get_default_for_type(ct, False)
++            if app is not None and self.get_realized():
++                self.opens_l.set_text(app.get_display_name())
++                if self.opens_i is not None:
++                    self.opens_i.set_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
++                                                Gtk.IconSize.MENU)
++        Gio.Subprocess.new(['ment2k-openwith', '--type', ct], Gio.SubprocessFlags.STDOUT_SILENCE).wait_async(None, done)
+ 
+     def _apply(self):
+         it = self.items[0]
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+@@ -782,7 +782,8 @@
+             it = self.items[self.focus] if self.focus in self.sel else None
+             self.emit('context-menu', None, it)
+             return True
+-        elif ev.string and ev.string.isprintable() and not ctrl and ev.string != ' ':
++        elif ev.string and ev.string.isprintable() and not ctrl and \
++                (ev.string != ' ' or (self._typeahead and ev.time - self._ta_time <= 1000)):     # a space inside a name
+             now = ev.time
+             if now - self._ta_time > 1000:
+                 self._typeahead = ''
+@@ -1454,7 +1455,8 @@
+                 return True
+             elif n.parent:
+                 i = self.rows.index(n.parent)
+-        elif ev.string and ev.string.isprintable() and ev.string != ' ':
++        elif ev.string and ev.string.isprintable() and \
++                (ev.string != ' ' or (getattr(self, '_ta', '') and ev.time - self._ta_time <= 1000)):
+             # type-ahead over the visible folders
+             if ev.time - getattr(self, '_ta_time', 0) > 1000:
+                 self._ta = ''

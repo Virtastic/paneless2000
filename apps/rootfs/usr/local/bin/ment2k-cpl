@@ -1,0 +1,2181 @@
+#!/usr/bin/python3 -I
+"""MENT2K Control Panel applets drawn like Windows 2000 (GTK3).
+
+  ment2k-cpl sheet --title T --icon I [--tab LABEL=COMMAND ...] [-- COMMAND ...]
+        Win2K property sheet (tabs + OK/Cancel/Apply) that embeds Xfce settings
+        dialogs through XEmbed (--socket-id), so "Mouse" opens "Mouse Properties".
+  ment2k-cpl display      Display Properties (Background, Screen Saver, Appearance, Settings)
+  ment2k-cpl system       System Properties (General, Network Identification, Hardware,
+                          User Profiles, Advanced) with this machine's real data
+  ment2k-cpl sounds       Sounds and Multimedia Properties (Sounds, Audio, Hardware)
+  ment2k-cpl hdwwiz       Add/Remove Hardware Wizard (cpl2/); Device Manager without it
+  ment2k-cpl devmgr       Device Manager (read from /sys, lspci)
+  ment2k-cpl eventvwr     Event Viewer (systemd journal)
+  ment2k-cpl services     Services (systemd units)
+  ment2k-cpl joy          Game Controllers
+  ment2k-cpl telephon     Phone and Modem Options
+  ment2k-cpl schedtasks   Scheduled Tasks (systemd timers)
+  ment2k-cpl compmgmt | perfmon   Computer Management / Performance (delegated, see DELEGATE)
+
+Optional /etc/ment2k/system-properties.conf (key=value): system1, system2, system3,
+registered1, registered2, product_id, computer1, computer2 override the General tab lines.
+"""
+import sys as _sys
+ARGV = list(_sys.argv)   # before GTK's option parser strips '--' at import time
+if __name__ == '__main__' and ARGV[1:2] in (['mouse'], ['display']):
+    import os as _os
+    import shutil as _shutil
+    if _shutil.which('ment2k-cpl2'):      # these two live in cpl2/: hand over before GTK is loaded for nothing
+        _os.execvp('ment2k-cpl2', ['ment2k-cpl2'] + ARGV[1:])
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+if __name__ == '__main__' and ARGV[1:] == ['schedtasks']:   # an Explorer folder (shellfolders/); "--window": the window below
+    import os as _os
+    _x, _d = '/usr/local/bin/ment2k-explorer', _os.environ.get('MENT2K_SHARE', '/usr/share/ment2k')
+    if _os.access(_x, _os.X_OK) and _os.path.isfile(_d + '/Shell Folders/Scheduled Tasks/.ment2k-folder.json'):
+        _os.execv(_x, [_x, 'shell:tasks'])
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango  # noqa: E402
+try:
+    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
+except ImportError:
+    ment2k_helpbtn = None
+import json, os, pwd, re, shlex, signal, socket, subprocess, sys, threading, time  # noqa: E402
+
+SHARE = '/usr/share/ment2k/system-properties'
+DIALOG_W = 410          # Win2K property sheets: 410 x 448 px at 96 dpi (System Properties)
+
+CSS = b"""
+/* Win2K 3D client edge (WS_EX_CLIENTEDGE): grey/white outer, dark/face inner */
+.ment2k-sunken {
+  margin: 0; padding: 1px;
+  border-style: solid; border-width: 1px; border-image: none; border-radius: 0;
+  border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8;
+  background-color: #ffffff; }
+.ment2k-white, .ment2k-white text, .ment2k-white viewport { background-color: #ffffff; }
+treeview.ment2k-white:selected, treeview.ment2k-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
+.ment2k-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
+.ment2k-sheet > stack { padding: 6px; }
+/* Win2K group box: etched line (shadow grey + highlight white) */
+frame.ment2k-group > border {
+  border-style: solid; border-width: 1px; border-image: none; border-radius: 0;
+  border-color: #808080; box-shadow: inset 1px 1px #ffffff, 1px 1px #ffffff; }
+"""
+
+
+# ----------------------------------------------------------------------------- helpers
+def spawn(cmd):
+    """Start a program detached from us (new session, no zombies)."""
+    if isinstance(cmd, str):
+        cmd = shlex.split(cmd)
+    try:
+        subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError as e:
+        message(None, 'Windows cannot find \'%s\'. %s' % (cmd[0], e.strerror), Gtk.MessageType.ERROR)
+        return False
+
+
+def run(cmd, timeout=10):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
+def read(path, default=''):
+    try:
+        with open(path, errors='replace') as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def message(parent, text, kind=Gtk.MessageType.INFO, title=None):
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=kind,
+                          buttons=Gtk.ButtonsType.OK, text=text)
+    d.set_title(title or (parent.get_title() if parent else 'Control Panel'))
+    d.run()
+    d.destroy()
+
+
+def icon(name, size=32):
+    img = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.DIALOG if size >= 32 else Gtk.IconSize.MENU)
+    img.set_pixel_size(size)
+    return img
+
+
+def label(text, bold=False, wrap=False, xalign=0.0, selectable=False, width=None):
+    l = Gtk.Label(xalign=xalign, yalign=0.0)
+    if bold:
+        l.set_markup('<b>%s</b>' % GLib.markup_escape_text(text))
+    else:
+        l.set_text(text)
+    if wrap:
+        l.set_line_wrap(True)
+        l.set_line_wrap_mode(Pango.WrapMode.WORD)
+        l.set_max_width_chars(width or 50)
+    l.set_selectable(selectable)
+    return l
+
+
+def button(text, cb=None, sensitive=True):
+    b = Gtk.Button.new_with_mnemonic(text)
+    b.get_style_context().add_class('ment2k-button')
+    b.set_sensitive(sensitive and cb is not None)
+    if cb:
+        b.connect('clicked', lambda *_: cb())
+    return b
+
+
+def group(title, child):
+    """A Win2K group box (etched frame with a caption)."""
+    f = Gtk.Frame(label=title)
+    f.get_style_context().add_class('ment2k-group')
+    child.set_margin_start(9); child.set_margin_end(9)
+    child.set_margin_top(6); child.set_margin_bottom(9)
+    f.add(child)
+    return f
+
+
+def sunken(child, white=True):
+    """Wrap a list/text widget in a scrolled window with the Win2K client edge."""
+    sw = Gtk.ScrolledWindow()
+    sw.set_shadow_type(Gtk.ShadowType.IN)     # GTK keeps the CSS border + padding free only with a shadow
+    sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    sw.get_style_context().add_class('ment2k-sunken')
+    if white:
+        child.get_style_context().add_class('ment2k-white')
+    sw.add(child)
+    return sw
+
+
+def list_view(columns, icon_col=False):
+    """TreeView with Win2K 'report' columns. columns: [(title, width)]; model = [icon?] + str*."""
+    types = ([str] if icon_col else []) + [str] * len(columns) + [object]
+    store = Gtk.ListStore(*types)
+    tv = Gtk.TreeView(model=store)
+    tv.set_headers_visible(True)
+    off = 1 if icon_col else 0
+    for i, (title, width) in enumerate(columns):
+        col = Gtk.TreeViewColumn(title)
+        if i == 0 and icon_col:
+            pr = Gtk.CellRendererPixbuf()
+            col.pack_start(pr, False)
+            col.add_attribute(pr, 'icon-name', 0)
+        tr = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+        col.pack_start(tr, True)
+        col.add_attribute(tr, 'text', i + off)
+        col.set_resizable(True)
+        col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        col.set_fixed_width(width)
+        col.set_sort_column_id(i + off)
+        tv.append_column(col)
+    return tv, store
+
+
+class Sheet(Gtk.Window):
+    """Win2K property sheet: tabs, then OK / Cancel / Apply right-aligned."""
+
+    def __init__(self, title, icon_name, width=DIALOG_W, apply_cb=None, parent=None):
+        super().__init__(title=title)
+        self.set_icon_name(icon_name)
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_resizable(False)
+        # Win2K property sheets have only Close (and "?") in the caption: drop minimize/maximize
+        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+        if ment2k_helpbtn:
+            ment2k_helpbtn.enable(self)   # Win2K: "? X"
+        self.apply_cb = apply_cb
+        if parent:                       # child sheet: closing it must not end the program
+            self.set_transient_for(parent)
+            self.set_modal(True)
+        else:
+            self.connect('destroy', lambda *_: Gtk.main_quit())
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        outer.set_border_width(6)
+        self.add(outer)
+        self.notebook = Gtk.Notebook()
+        self.notebook.get_style_context().add_class('ment2k-sheet')
+        self.notebook.set_size_request(width - 12, -1)
+        outer.pack_start(self.notebook, True, True, 0)
+        row = Gtk.Box(spacing=6)
+        row.set_halign(Gtk.Align.END)
+        self.ok = button('OK', self.on_ok)
+        self.cancel = button('Cancel', self.destroy)
+        self.apply = button('_Apply', self.on_apply)
+        self.apply.set_sensitive(False)
+        for b in (self.ok, self.cancel, self.apply):
+            row.pack_start(b, False, False, 0)
+        outer.pack_start(row, False, False, 0)
+        self.ok.set_can_default(True)
+        self.ok.grab_default()
+        self.connect('key-press-event', self.on_key)
+        self.connect('show', self._tight_focus)
+
+    def _tight_focus(self, *_):
+        """Win2K draws the dotted focus rectangle round a check box's / radio button's text, not across the
+        whole control: single-line labels keep their natural width (the theme puts the dotted border on the
+        label)."""
+        def walk(w):
+            if isinstance(w, Gtk.CheckButton):
+                lab = w.get_child()
+                if isinstance(lab, Gtk.Label) and not lab.get_line_wrap():
+                    lab.set_halign(Gtk.Align.START)
+            elif isinstance(w, Gtk.Container):
+                w.forall(walk)
+        walk(self)
+
+    def on_key(self, w, ev):
+        if ev.keyval == Gdk.KEY_Escape:
+            self.destroy()
+
+    def changed(self, *_):
+        self.apply.set_sensitive(self.apply_cb is not None)
+
+    def on_apply(self):
+        if self.apply_cb:
+            self.apply_cb()
+        self.apply.set_sensitive(False)
+
+    def on_ok(self):
+        if self.apply.get_sensitive():
+            self.on_apply()
+        self.destroy()
+
+    def page(self, title, child=None):
+        box = child or Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_border_width(6)
+        self.notebook.append_page(box, Gtk.Label(label=title))
+        return box
+
+
+# ----------------------------------------------------------------------------- XEmbed sheet
+class EmbedTab:
+    """Runs `cmd --socket-id=N` into a GtkSocket the first time its tab is shown."""
+
+    def __init__(self, sheet, title, cmd):
+        self.sheet, self.cmd = sheet, shlex.split(cmd)
+        self.proc = None
+        self.box = Gtk.Box()
+        self.box.set_size_request(DIALOG_W - 24, 360)
+        self.socket = Gtk.Socket()
+        self.socket.connect('plug-added', self.on_plug)
+        self.socket.connect('plug-removed', self.on_unplug)
+        self.box.pack_start(self.socket, True, True, 0)
+        self.plugged = False
+
+    def start(self):
+        if self.proc:
+            return
+        try:
+            self.proc = subprocess.Popen(self.cmd + ['--socket-id=%d' % self.socket.get_id()],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            self.fallback()
+            return
+        GLib.timeout_add(8000, self.check)
+
+    def on_plug(self, *_):
+        self.plugged = True
+        self.box.set_size_request(-1, -1)
+
+    def on_unplug(self, *_):
+        # the embedded dialog closed itself (e.g. its own Close button)
+        if len(self.sheet.tabs) == 1:
+            self.sheet.destroy()
+        return False
+
+    def check(self):
+        if not self.plugged:          # no XEmbed (Wayland, old binary): open it on its own
+            if self.proc and self.proc.poll() is None:
+                self.proc.terminate()
+            self.fallback()
+        return False
+
+    def fallback(self):
+        spawn(self.cmd)
+        if len(self.sheet.tabs) == 1:
+            self.sheet.destroy()
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+
+
+class EmbedSheet(Sheet):
+    def __init__(self, title, icon_name, tabs, width=DIALOG_W):
+        super().__init__(title, icon_name, width)
+        self.tabs = []
+        if len(tabs) == 1:                       # one applet: no extra tab strip
+            self.notebook.set_show_tabs(False)
+            self.notebook.set_show_border(False)
+        for t, cmd in tabs:
+            et = EmbedTab(self, t, cmd)
+            self.tabs.append(et)
+            self.page(t, et.box)
+        self.notebook.connect('switch-page', lambda nb, page, n: self.tabs[n].start())
+        self.connect('destroy', lambda *_: [t.stop() for t in self.tabs])
+        self.show_all()
+        self.tabs[0].start()
+
+
+def cmd_sheet(args):
+    title, icon_name, tabs = 'Properties', 'preferences-system', []
+    while args:
+        a = args.pop(0)
+        if a == '--title':
+            title = args.pop(0)
+        elif a == '--icon':
+            icon_name = args.pop(0)
+        elif a == '--tab':
+            lbl, _, cmd = args.pop(0).partition('=')
+            tabs.append((lbl, cmd))
+        elif a == '--':
+            tabs.append((title, ' '.join(shlex.quote(x) for x in args)))
+            break
+    if not tabs:
+        sys.exit('ment2k-cpl sheet: no command')
+    EmbedSheet(title, icon_name, tabs)
+
+
+def cmd_display(args):
+    if 'embed' not in args:
+        DisplayProperties(int(args[0]) if args and args[0].isdigit() else 0)
+        return
+    EmbedSheet('Display Properties', 'preferences-desktop-display', [
+        ('Background', 'xfdesktop-settings'),
+        ('Screen Saver', 'xfce4-screensaver-preferences'),
+        ('Appearance', 'xfce4-appearance-settings'),
+        ('Settings', 'xfce4-display-settings'),
+    ])
+
+
+# ----------------------------------------------------------------------------- System
+def conf():
+    c = {}
+    for line in read('/etc/ment2k/system-properties.conf').splitlines():
+        if '=' in line and not line.lstrip().startswith('#'):
+            k, v = line.split('=', 1)
+            c[k.strip()] = v.strip()
+    return c
+
+
+def os_release():
+    d = {}
+    for line in read('/etc/os-release').splitlines():
+        if '=' in line:
+            k, v = line.split('=', 1)
+            d[k] = v.strip().strip('"')
+    return d
+
+
+def cpuinfo():
+    info = {}
+    for block in read('/proc/cpuinfo').split('\n\n'):
+        for line in block.splitlines():
+            if ':' in line:
+                k, v = line.split(':', 1)
+                info.setdefault(k.strip(), v.strip())
+        if info:
+            break
+    return info
+
+
+def mem_kb():
+    m = re.search(r'MemTotal:\s+(\d+)', read('/proc/meminfo'))
+    return int(m.group(1)) if m else 0
+
+
+def xfce_version():
+    m = re.search(r'(\d+\.\d+)', run(['xfce4-session', '--version'], 3))
+    return 'Xfce ' + m.group(1) if m else ''
+
+
+def product_id():
+    mid = read('/etc/machine-id') or '0' * 32
+    n = str(int(mid[:24], 16)).rjust(20, '0')
+    return '%s-%s-%s-%s' % (n[0:5], n[5:8], n[8:15], n[15:20])
+
+
+def full_name():
+    try:
+        pw = pwd.getpwuid(os.getuid())
+        return pw.pw_gecos.split(',')[0] or pw.pw_name
+    except KeyError:
+        return os.environ.get('USER', '')
+
+
+def workgroup():
+    m = re.search(r'^\s*workgroup\s*=\s*(\S+)', read('/etc/samba/smb.conf'), re.M | re.I)
+    return m.group(1).upper() if m else 'WORKGROUP'
+
+
+def dir_size_kb(path, budget=4.0):
+    """du -s with a time budget (home folders can be huge)."""
+    out = run(['du', '-sk', '--one-file-system', path], budget)
+    try:
+        return int(out.split()[0])
+    except (IndexError, ValueError):
+        return None
+
+
+class SystemProperties(Sheet):
+    def __init__(self, tab=0):
+        super().__init__('System Properties', 'ment2k-sysdm')
+        self.build_general()
+        self.build_netid()
+        self.build_hardware()
+        self.build_profiles()
+        self.build_advanced()
+        self.show_all()
+        self.notebook.set_current_page(tab)
+
+    def build_general(self):
+        c, osr, cpu = conf(), os_release(), cpuinfo()
+        p = self.page('General')
+        p.set_orientation(Gtk.Orientation.HORIZONTAL)
+        p.set_spacing(0)
+        scale = self.get_scale_factor()
+        logo = os.path.join(SHARE, 'system-logo@2.png' if scale > 1 else 'system-logo.png')
+        img = Gtk.Image()
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file(logo)
+            surf = Gdk.cairo_surface_create_from_pixbuf(pb, scale, None)
+            img.set_from_surface(surf)
+        except GLib.Error:
+            img = icon('ment2k-sysdm', 48)
+        img.set_valign(Gtk.Align.START)
+        img.set_margin_top(10); img.set_margin_start(6); img.set_margin_end(26)
+        p.pack_start(img, False, False, 0)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        col.set_margin_top(12)
+        p.pack_start(col, True, True, 0)
+
+        def section(title, lines):
+            col.pack_start(label(title), False, False, 0)
+            for ln in lines:
+                if ln is None:
+                    continue
+                l = label(ln, selectable=True)
+                l.set_margin_start(16)
+                l.set_ellipsize(Pango.EllipsizeMode.END)
+                l.set_max_width_chars(34)
+                col.pack_start(l, False, False, 0)
+            sp = Gtk.Box(); sp.set_size_request(-1, 16)
+            col.pack_start(sp, False, False, 0)
+
+        # presentation only (like winver): what a Win2K SP4 machine shows; the real OS/kernel
+        # stay untouched in /etc/os-release and uname; override in /etc/ment2k/system-properties.conf
+        section('System:', [c.get('system1', 'Microsoft Windows 2000'),
+                            c.get('system2', '5.00.2195'),
+                            c.get('system3', 'Service Pack 4')])
+        section('Registered to:', [c.get('registered1', full_name()),
+                                   c.get('registered2', ''),
+                                   '', c.get('product_id', product_id())])
+        fam = ('x86 Family %s Model %s Stepping %s' % (cpu.get('cpu family', '?'), cpu.get('model', '?'),
+                                                      cpu.get('stepping', '?'))) if 'cpu family' in cpu else os.uname().machine
+        model = re.sub(r'\s+', ' ', cpu.get('model name', '')).strip()
+        # Win2K: processor name string (else family/model/stepping), HAL name, RAM
+        section('Computer:', [c.get('computer1', model or fam), c.get('computer2', 'AT/AT COMPATIBLE'),
+                              '{:,} KB RAM'.format(mem_kb())])
+
+    def build_netid(self):
+        p = self.page('Network Identification')
+        top = Gtk.Box(spacing=14)
+        top.pack_start(icon('ment2k-netid'), False, False, 0)
+        top.pack_start(label('Windows uses the following information to identify your computer '
+                             'on the network.', wrap=True, width=46), True, True, 0)
+        p.pack_start(top, False, False, 4)
+        g = Gtk.Grid(column_spacing=16, row_spacing=10)
+        g.set_margin_top(14)
+        fqdn = socket.getfqdn()
+        host = socket.gethostname()
+        full = (fqdn if '.' in fqdn and fqdn.startswith(host) else host) + '.'
+        g.attach(label('Full computer name:'), 0, 0, 1, 1)
+        g.attach(label(full, selectable=True), 1, 0, 1, 1)
+        g.attach(label('Workgroup:'), 0, 1, 1, 1)
+        g.attach(label(workgroup(), selectable=True), 1, 1, 1, 1)
+        p.pack_start(g, False, False, 0)
+        sp = Gtk.Box(); sp.set_size_request(-1, 28)
+        p.pack_start(sp, False, False, 0)
+        for txt, btn in (('To use the Network Identification Wizard to join a domain and create a local '
+                          'user, click Network ID.', button('_Network ID...', None)),
+                         ('To rename this computer or join a domain, click Properties.',
+                          button('_Properties', self.rename))):
+            r = Gtk.Box(spacing=12)
+            r.pack_start(label(txt, wrap=True, width=40), True, True, 0)
+            btn.set_valign(Gtk.Align.START)
+            r.pack_start(btn, False, False, 0)
+            p.pack_start(r, False, False, 6)
+
+    def rename(self):
+        d = Gtk.Dialog(title='Identification Changes', transient_for=self, modal=True)
+        d.add_button('OK', Gtk.ResponseType.OK)
+        d.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        d.set_default_response(Gtk.ResponseType.OK)
+        b = d.get_content_area()
+        b.set_border_width(10); b.set_spacing(8)
+        b.pack_start(label('You can change the name and the membership of this computer. Changes may '
+                           'affect access to network resources.', wrap=True, width=44), False, False, 0)
+        b.pack_start(label('Computer name:'), False, False, 0)
+        e = Gtk.Entry(text=socket.gethostname(), activates_default=True)
+        b.pack_start(e, False, False, 0)
+        full = label('Full computer name:\n' + socket.gethostname() + '.')
+        e.connect('changed', lambda *_: full.set_text('Full computer name:\n' + e.get_text() + '.'))
+        b.pack_start(full, False, False, 0)
+        mem = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        r1 = Gtk.RadioButton.new_with_mnemonic(None, '_Domain:'); r1.set_sensitive(False)
+        r2 = Gtk.RadioButton.new_with_mnemonic_from_widget(r1, '_Workgroup:'); r2.set_active(True)
+        wg = Gtk.Entry(text=workgroup()); wg.set_sensitive(False)
+        for w in (r1, Gtk.Entry(sensitive=False), r2, wg):
+            mem.pack_start(w, False, False, 0)
+        b.pack_start(group('Member of', mem), False, False, 0)
+        d.show_all()
+        if d.run() == Gtk.ResponseType.OK:
+            new = e.get_text().strip()
+            if new and new != socket.gethostname():
+                if not re.fullmatch(r'[A-Za-z0-9]([A-Za-z0-9-]{0,62})', new):
+                    message(d, 'The new computer name "%s" contains characters that are not allowed.' % new,
+                            Gtk.MessageType.ERROR, 'Computer Name Changes')
+                else:
+                    r = subprocess.run(['pkexec', 'hostnamectl', 'set-hostname', new])
+                    if r.returncode == 0:
+                        message(d, 'You must restart this computer for the changes to take effect.',
+                                Gtk.MessageType.INFO, 'Network Identification')
+        d.destroy()
+
+    def build_hardware(self):
+        p = self.page('Hardware')
+        rows = [
+            ('Hardware Wizard', 'ment2k-hdwwiz',
+             'The Hardware wizard helps you install hardware.',
+             [button('_Hardware Wizard...', lambda: spawn(['ment2k-cpl', 'hdwwiz']))]),
+            ('Device Manager', 'ment2k-devmgr',
+             'The Device Manager lists all the hardware devices installed on your computer. Use the '
+             'Device Manager to change the properties of any device.',
+             [button('_Driver Signing...', lambda: self.sysdlg('signing')),
+              button('_Device Manager...', lambda: spawn(['ment2k-cpl', 'devmgr']))]),
+            ('Hardware Profiles', 'ment2k-hwprofiles',
+             'Hardware profiles provide a way for you to set up and store different hardware '
+             'configurations.',
+             [button('Hardware _Profiles...', None)]),
+        ]
+        for title, ic, text, buttons in rows:
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            h = Gtk.Box(spacing=14)
+            h.pack_start(icon(ic), False, False, 0)
+            h.pack_start(label(text, wrap=True, width=44), True, True, 0)
+            v.pack_start(h, False, False, 0)
+            br = Gtk.Box(spacing=6)
+            br.set_halign(Gtk.Align.END)
+            for b in buttons:
+                br.pack_start(b, False, False, 0)
+            v.pack_start(br, False, False, 0)
+            p.pack_start(group(title, v), False, False, 2)
+
+    def build_profiles(self):
+        p = self.page('User Profiles')
+        top = Gtk.Box(spacing=14)
+        top.pack_start(icon('ment2k-userprofiles'), False, False, 0)
+        top.pack_start(label('User profiles contain desktop settings and other information related '
+                             'to your logon. A different profile can be created on each computer you '
+                             'use, or you can select a roaming profile that is the same on every '
+                             'computer you use.', wrap=True, width=46), True, True, 0)
+        p.pack_start(top, False, False, 4)
+        p.pack_start(label('Profiles stored on this computer:'), False, False, 0)
+        tv, store = list_view([('Name', 150), ('Size', 60), ('Type', 50), ('Modified', 80)])
+        sw = sunken(tv)
+        sw.set_size_request(-1, 150)
+        p.pack_start(sw, False, False, 0)
+        br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+        for t in ('_Delete', 'C_hange Type...', '_Copy To...'):
+            br.pack_start(button(t, None), False, False, 0)
+        p.pack_start(br, False, False, 0)
+        link = Gtk.Label(xalign=0, wrap=True, max_width_chars=50)
+        link.set_markup('To create new user accounts, open <a href="cpl">Users and Passwords</a> '
+                        'in Control Panel.')
+        link.connect('activate-link', lambda *_: spawn(['ment2k-cpl2', 'users']) or True)
+        p.pack_start(link, False, False, 4)
+        host = socket.gethostname().upper()
+        users = []
+        for pw in pwd.getpwall():
+            if pw.pw_uid >= 1000 and pw.pw_uid < 60000 and os.path.isdir(pw.pw_dir):
+                users.append(pw)
+        for pw in users:
+            mtime = time.strftime('%-m/%-d/%Y', time.localtime(os.stat(pw.pw_dir).st_mtime))
+            it = store.append(['%s\\%s' % (host, pw.pw_name), '', 'Local', mtime, pw.pw_dir])
+
+            def fill(it=it, d=pw.pw_dir):
+                kb = dir_size_kb(d)
+                txt = '' if kb is None else ('%s MB' % '{:,}'.format(round(kb / 1024)) if kb >= 1024
+                                             else '%d KB' % kb)
+                GLib.idle_add(lambda: store.set_value(it, 1, txt) and False)
+            threading.Thread(target=fill, daemon=True).start()
+
+    def build_advanced(self):
+        p = self.page('Advanced')
+        p.pack_start(label('You must be logged on as an Administrator to make most of these changes.'),
+                     False, False, 4)
+        for title, text, btn in (
+            ('Performance', 'Performance options control how applications use memory, which affects '
+             'the speed of your computer.', button('_Performance Options...', lambda: self.sysdlg('performance'))),
+            ('Environment Variables', 'Environment variables tell your computer where to find certain '
+             'types of information.', button('_Environment Variables...', self.envvars)),
+            ('Startup and Recovery', 'Startup and recovery options tell your computer how to start '
+             'and what to do if an error causes your computer to stop.',
+             button('_Startup and Recovery...', lambda: self.sysdlg('startup')))):
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            v.pack_start(label(text, wrap=True, width=52), False, False, 0)
+            btn.set_halign(Gtk.Align.END)
+            v.pack_start(btn, False, False, 0)
+            p.pack_start(group(title, v), False, False, 2)
+
+    def envvars(self):
+        """cpl2's dialog, modal: a grab keeps input from this window until it closes."""
+        grab = Gtk.Invisible()
+        try:
+            pid = GLib.spawn_async(['ment2k-cpl2', 'envvars', str(self.get_window().get_xid())],
+                                   flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)[0]
+        except GLib.Error:
+            return
+        grab.show()
+        grab.grab_add()
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
+
+    def sysdlg(self, which):
+        """One of cpl2's System dialogs, modal: a grab keeps input from this window until it closes."""
+        grab = Gtk.Invisible()
+        try:
+            pid = GLib.spawn_async(['ment2k-cpl2', 'sysdlg', which, str(self.get_window().get_xid())],
+                                   flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)[0]
+        except GLib.Error:
+            return
+        grab.show()
+        grab.grab_add()
+        GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, lambda *_: (grab.grab_remove(), grab.destroy(), self.present()))
+
+
+def volume(kind):
+    """Win2K's Volume Control for playback; there is no recording mixer of our own, so pavucontrol's page."""
+    spawn(['ment2k-tray', '--mixer'] if kind == 'sinks' and GLib.find_program_in_path('ment2k-tray') else
+          ['pavucontrol', '-t', '3' if kind == 'sinks' else '4'])
+
+
+# ----------------------------------------------------------------------------- Sounds
+# (Control Panel event name, freedesktop sound id) - see sounds/SCHEME.md
+SOUND_EVENTS = [
+    ('Windows', None),
+    ('Asterisk', 'dialog-information'), ('Close program', 'window-close'),
+    ('Critical Stop', 'dialog-error'), ('Default sound', 'bell'), ('Exclamation', 'dialog-warning'),
+    ('Exit Windows', 'desktop-logout'), ('Maximize', 'window-maximized'),
+    ('Menu command', 'menu-click'), ('Menu popup', 'menu-popup'), ('Minimize', 'window-minimized'),
+    ('New Mail Notification', 'message-new-email'), ('Open program', 'window-new'),
+    ('Question', 'dialog-question'), ('Restore Down', 'window-unmaximized'),
+    ('Restore Up', 'window-unminimized'), ('Start Windows', 'desktop-login'),
+    ('Windows Explorer', None), ('Empty Recycle Bin', 'trash-empty'),
+    ('Power Options', None), ('Critical Battery Alarm', 'battery-caution'),
+    ('Low Battery Alarm', 'battery-low'),
+]
+SOUND_DIRS = ['/usr/share/sounds', os.path.expanduser('~/.local/share/sounds')]
+
+
+def sound_themes():
+    themes = {}
+    for base in SOUND_DIRS:
+        try:
+            names = os.listdir(base)
+        except OSError:
+            continue
+        for n in names:
+            idx = os.path.join(base, n, 'index.theme')
+            if os.path.isfile(idx):
+                m = re.search(r'^Name=(.*)$', read(idx), re.M)
+                themes[n] = m.group(1) if m else n
+    return themes
+
+
+def sound_file(theme, sid, seen=None):
+    seen = seen or set()
+    if not theme or theme in seen:
+        return None
+    seen.add(theme)
+    for base in SOUND_DIRS:
+        root = os.path.join(base, theme)
+        for sub in ('stereo', ''):
+            for ext in ('.wav', '.oga', '.ogg'):
+                f = os.path.join(root, sub, sid + ext)
+                if os.path.isfile(f):
+                    return f
+            if os.path.exists(os.path.join(root, sub, sid + '.disabled')):
+                return ''
+    m = re.search(r'^Inherits=(.*)$', read(os.path.join('/usr/share/sounds', theme, 'index.theme')), re.M)
+    for parent in (m.group(1).split(',') if m else []):
+        f = sound_file(parent.strip(), sid, seen)
+        if f is not None:
+            return f
+    return None
+
+
+def xsetting(prop, default=''):
+    out = run(['xfconf-query', '-c', 'xsettings', '-p', prop], 3).strip()
+    return out or default
+
+
+def pactl_json(*what):
+    try:
+        return json.loads(run(['pactl', '-f', 'json', 'list'] + list(what), 5) or '[]')
+    except ValueError:
+        return []
+
+
+def trayconf():
+    """Which notification-area icons are wanted (tray/)."""
+    if '/usr/local/lib/ment2k/tray' not in sys.path:
+        sys.path.append('/usr/local/lib/ment2k/tray')
+    import trayconf as t
+    return t
+
+
+def sndvol(kind):
+    """Volume Control, for playing or recording; volume() stands in where appsnew/'s program is missing."""
+    if GLib.find_program_in_path('sndvol32'):
+        spawn(['sndvol32'] if kind == 'sinks' else ['sndvol32', '/r'])
+    else:
+        volume(kind)
+
+
+class SoundsProperties(Sheet):
+    def __init__(self):
+        super().__init__('Sounds and Multimedia Properties', 'ment2k-sounds', apply_cb=self.save)
+        self.themes = sound_themes()
+        self.build_sounds()
+        self.build_audio()
+        self.build_hardware()
+        self.show_all()
+
+    # Sounds tab ------------------------------------------------------------
+    def build_sounds(self):
+        p = self.page('Sounds')
+        p.pack_start(label('Sound Events'), False, False, 0)
+        self.ev_store = Gtk.TreeStore(str, str, str)   # icon, label, sound id
+        tv = Gtk.TreeView(model=self.ev_store, headers_visible=False)
+        col = Gtk.TreeViewColumn('')
+        pr = Gtk.CellRendererPixbuf(); col.pack_start(pr, False); col.add_attribute(pr, 'icon-name', 0)
+        tr = Gtk.CellRendererText(); col.pack_start(tr, True); col.add_attribute(tr, 'text', 1)
+        tv.append_column(col)
+        sw = sunken(tv); sw.set_size_request(-1, 130)
+        p.pack_start(sw, False, False, 0)
+        self.ev_view = tv
+        nm = Gtk.Box(spacing=6)
+        nm.pack_start(label('Name:'), False, False, 0)
+        p.pack_start(nm, False, False, 0)
+        r = Gtk.Box(spacing=6)
+        self.ev_name = Gtk.Entry(editable=False)
+        r.pack_start(self.ev_name, True, True, 0)
+        self.play = Gtk.Button()
+        self.play.add(Gtk.Image.new_from_icon_name('media-playback-start', Gtk.IconSize.MENU))
+        self.play.connect('clicked', lambda *_: self.play_selected())
+        self.play.set_tooltip_text('Play')
+        r.pack_start(self.play, False, False, 0)
+        r.pack_start(button('_Browse...', None), False, False, 0)
+        p.pack_start(r, False, False, 0)
+        p.pack_start(label('Scheme:'), False, False, 0)
+        r2 = Gtk.Box(spacing=6)
+        self.scheme = Gtk.ComboBoxText()
+        self.scheme.append('', 'No Sounds')
+        for tid, name in sorted(self.themes.items(), key=lambda kv: kv[1]):
+            self.scheme.append(tid, 'Windows Default' if tid == 'Windows2000' else name)
+        cur = xsetting('/Net/SoundThemeName', 'Windows2000')
+        enabled = xsetting('/Net/EnableEventSounds', 'true') == 'true'
+        self.scheme.set_active_id(cur if enabled and cur in self.themes else '')
+        self.scheme.connect('changed', lambda *_: (self.fill_events(), self.changed()))
+        r2.pack_start(self.scheme, True, True, 0)
+        r2.pack_start(button('_Save As...', None), False, False, 0)
+        r2.pack_start(button('_Delete', None), False, False, 0)
+        p.pack_start(r2, False, False, 0)
+        tv.get_selection().connect('changed', lambda *_: self.on_event())
+        self.fill_events()
+        # Sound Volume group
+        vol = Gtk.Box(spacing=8)
+        vol.pack_start(Gtk.Image.new_from_icon_name('audio-volume-low', Gtk.IconSize.MENU), False, False, 0)
+        self.volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 5)
+        self.volume.set_draw_value(False)
+        self.volume.set_value(self.get_volume())
+        self.volume.connect('value-changed', lambda s: run(['pactl', 'set-sink-volume', '@DEFAULT_SINK@',
+                                                            '%d%%' % s.get_value()], 3))
+        vol.pack_start(self.volume, True, True, 0)
+        vol.pack_start(Gtk.Image.new_from_icon_name('audio-volume-high', Gtk.IconSize.MENU), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        v.pack_start(vol, False, False, 0)
+        self.vol_icon = Gtk.CheckButton.new_with_mnemonic('Show volume control on the _taskbar')     # mmsys.cpl control 6666
+        self.vol_icon.set_active(trayconf().get('volume'))
+        self.vol_icon.connect('toggled', self.changed)
+        v.pack_start(self.vol_icon, False, False, 0)
+        p.pack_start(group('Sound Volume', v), False, False, 0)
+
+    def get_volume(self):
+        m = re.search(r'(\d+)%', run(['pactl', 'get-sink-volume', '@DEFAULT_SINK@'], 3))
+        return int(m.group(1)) if m else 50
+
+    def fill_events(self):
+        theme = self.scheme.get_active_id() or ''
+        self.ev_store.clear()
+        parent = None
+        for name, sid in SOUND_EVENTS:
+            if sid is None:
+                parent = self.ev_store.append(None, ['ment2k-sounds', name, ''])
+                continue
+            f = sound_file(theme, sid) if theme else None
+            self.ev_store.append(parent, ['audio-speakers' if f else '', name, sid])
+        self.ev_view.expand_all()
+
+    def on_event(self):
+        m, it = self.ev_view.get_selection().get_selected()
+        sid = m[it][2] if it else ''
+        f = sound_file(self.scheme.get_active_id() or '', sid) if sid else None
+        self.ev_name.set_text(os.path.basename(f) if f else '(None)')
+        self.play.set_sensitive(bool(f))
+        self.current = f
+
+    def play_selected(self):
+        if getattr(self, 'current', None):
+            for player in (['paplay'], ['pw-play'], ['aplay', '-q']):
+                if spawn(player + [self.current]) if GLib.find_program_in_path(player[0]) else False:
+                    break
+
+    # Audio tab -------------------------------------------------------------
+    def build_audio(self):
+        p = self.page('Audio')
+        self.dev_combos = {}
+        for kind, title, ic, tab in (('sinks', 'Sound Playback', 'audio-speakers', '3'),
+                                     ('sources', 'Sound Recording', 'audio-input-microphone', '4')):
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            h = Gtk.Box(spacing=12)
+            h.pack_start(icon(ic), False, False, 0)
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            inner.pack_start(label('Preferred device:'), False, False, 0)
+            cb = Gtk.ComboBoxText()
+            default = run(['pactl', 'get-default-%s' % kind[:-1]], 3).strip()
+            for d in pactl_json(kind):
+                if kind == 'sources' and d.get('monitor_source') is not None and \
+                        str(d.get('name', '')).endswith('.monitor'):
+                    continue
+                cb.append(d.get('name', ''), d.get('description', d.get('name', '')))
+            cb.set_active_id(default)
+            cb.connect('changed', self.changed)
+            self.dev_combos[kind] = cb
+            inner.pack_start(cb, False, False, 0)
+            h.pack_start(inner, True, True, 0)
+            v.pack_start(h, False, False, 0)
+            br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+            br.pack_start(button('_Volume...' if kind == 'sinks' else 'V_olume...',
+                                 lambda t=kind: sndvol(t)), False, False, 0)
+            br.pack_start(button('Ad_vanced...' if kind == 'sinks' else 'Adva_nced...', None), False, False, 0)
+            v.pack_start(br, False, False, 0)
+            p.pack_start(group(title, v), False, False, 2)
+        self.pref_only = Gtk.CheckButton.new_with_mnemonic('_Use only preferred devices')
+        self.pref_only.set_sensitive(False)
+        p.pack_start(self.pref_only, False, False, 4)
+
+    # Hardware tab ----------------------------------------------------------
+    def build_hardware(self):
+        p = self.page('Hardware')
+        p.pack_start(label('Devices:'), False, False, 0)
+        tv, store = list_view([('Name', 260), ('Type', 110)], icon_col=True)
+        for line in read('/proc/asound/cards').splitlines():
+            m = re.match(r'\s*\d+\s+\[[^\]]*\]:\s*(.*?)\s+-\s+(.*)', line)
+            if m:
+                store.append(['audio-card', m.group(2), 'Sound, video and game controllers', None])
+        sw = sunken(tv); sw.set_size_request(-1, 150)
+        p.pack_start(sw, False, False, 0)
+        props = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        props.pack_start(label('Manufacturer: (see Device Manager)'), False, False, 0)
+        props.pack_start(label('Device Status: This device is working properly.'), False, False, 0)
+        p.pack_start(group('Device Properties', props), False, False, 4)
+        br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+        br.pack_start(button('_Troubleshoot...', None), False, False, 0)
+        br.pack_start(button('P_roperties', lambda: spawn(['ment2k-cpl', 'devmgr'])), False, False, 0)
+        p.pack_start(br, False, False, 0)
+
+    def save(self):
+        trayconf().put('volume', self.vol_icon.get_active())
+        tid = self.scheme.get_active_id() or ''
+        if tid:
+            run(['xfconf-query', '-c', 'xsettings', '-p', '/Net/SoundThemeName', '--create', '-t', 'string', '-s', tid])
+        run(['xfconf-query', '-c', 'xsettings', '-p', '/Net/EnableEventSounds', '--create', '-t', 'bool',
+             '-s', 'true' if tid else 'false'])
+        for kind, cb in self.dev_combos.items():
+            if cb.get_active_id():
+                run(['pactl', 'set-default-%s' % kind[:-1], cb.get_active_id()], 3)
+
+
+# ----------------------------------------------------------------------------- Device Manager
+DEV_ICONS = {
+    'Batteries': 'battery', 'Computer': 'computer', 'Disk drives': 'drive-harddisk',
+    'Display adapters': 'video-display', 'DVD/CD-ROM drives': 'drive-optical',
+    'Human Interface Devices': 'input-keyboard', 'IDE ATA/ATAPI controllers': 'drive-harddisk',
+    'Imaging devices': 'camera-web', 'Keyboards': 'input-keyboard',
+    'Mice and other pointing devices': 'input-mouse', 'Monitors': 'video-display',
+    'Network adapters': 'network-wired', 'Other devices': 'dialog-question',
+    'Ports (COM & LPT)': 'printer', 'SCSI and RAID controllers': 'drive-harddisk',
+    'Sound, video and game controllers': 'audio-card', 'Storage volumes': 'drive-harddisk',
+    'System devices': 'computer', 'Universal Serial Bus controllers': 'media-removable',
+}
+
+
+def pci_category(cls):
+    base, sub = cls >> 16, (cls >> 8) & 0xff
+    if base == 0x01:
+        return 'IDE ATA/ATAPI controllers' if sub in (0x01, 0x06) else 'SCSI and RAID controllers'
+    if base in (0x02, 0x0d):
+        return 'Network adapters'
+    if base == 0x03:
+        return 'Display adapters'
+    if base == 0x04:
+        return 'Sound, video and game controllers'
+    if base == 0x07 and sub in (0x00, 0x01):
+        return 'Ports (COM & LPT)'
+    if base == 0x0c and sub == 0x03:
+        return 'Universal Serial Bus controllers'
+    if base in (0x05, 0x06, 0x08, 0x0c, 0x11):
+        return 'System devices'
+    return 'Other devices'
+
+
+def edid_name(path):
+    try:
+        e = open(path, 'rb').read()
+    except OSError:
+        return None
+    for off in (54, 72, 90, 108):
+        d = e[off:off + 18]
+        if len(d) == 18 and d[:3] == b'\0\0\0' and d[3] == 0xFC:
+            return d[5:].split(b'\n')[0].decode('ascii', 'replace').strip()
+    return None
+
+
+def scan_devices():
+    """{category: [(name, details dict)]} gathered without root."""
+    devs = {}
+
+    def add(cat, name, **info):
+        devs.setdefault(cat, []).append((name, info))
+
+    add('Computer', 'Advanced Configuration and Power Interface (ACPI) PC'
+        if os.path.isdir('/sys/firmware/acpi') else 'Standard PC', Location='Root')
+    # PCI
+    names = {}
+    for line in run(['lspci', '-mm']).splitlines():
+        parts = shlex.split(line)
+        if len(parts) >= 4:
+            names[parts[0]] = (parts[2], parts[3])
+    for d in sorted(os.listdir('/sys/bus/pci/devices')) if os.path.isdir('/sys/bus/pci/devices') else []:
+        base = '/sys/bus/pci/devices/' + d
+        try:
+            cls = int(read(base + '/class', '0'), 16)
+        except ValueError:
+            cls = 0
+        vendor, dev = names.get(d.split(':', 1)[1], ('', ''))
+        drv = os.path.basename(os.path.realpath(base + '/driver')) if os.path.exists(base + '/driver') else ''
+        add(pci_category(cls), dev or 'PCI device %s' % d, Manufacturer=vendor or 'Unknown',
+            Location='PCI bus %d, device %d, function %d' % (int(d[5:7], 16), int(d[8:10], 16), int(d[11:12], 16)),
+            Driver=drv)
+    # USB
+    ub = '/sys/bus/usb/devices'
+    for d in sorted(os.listdir(ub)) if os.path.isdir(ub) else []:
+        base = os.path.join(ub, d)
+        if ':' in d or not os.path.exists(base + '/idVendor'):
+            continue
+        prod = read(base + '/product') or 'USB Device'
+        manu = read(base + '/manufacturer') or 'Unknown'
+        if read(base + '/bDeviceClass') == '09':
+            add('Universal Serial Bus controllers', 'USB Root Hub' if d.startswith('usb') else 'Generic USB Hub',
+                Manufacturer=manu, Location='Port %s' % d)
+            continue
+        icls = read(os.path.join(base, d + ':1.0', 'bInterfaceClass'))
+        cat = {'03': 'Human Interface Devices', '0e': 'Imaging devices', '01': 'Sound, video and game controllers',
+               'e0': 'Network adapters', '02': 'Network adapters', '08': None, '0b': 'Other devices'}.get(icls, 'Other devices')
+        if cat:
+            add(cat, prod, Manufacturer=manu, Location='Port %s' % d)
+    # disks / optical
+    for d in sorted(os.listdir('/sys/block')) if os.path.isdir('/sys/block') else []:
+        if re.match(r'(loop|ram|zram|dm-|md|nbd)', d):
+            continue
+        base = '/sys/block/' + d
+        model = read(base + '/device/model') or read(base + '/device/name') or d
+        if d.startswith('sr'):
+            add('DVD/CD-ROM drives', model, Location=d)
+        else:
+            gb = int(read(base + '/size', '0') or 0) * 512 / 1e9
+            add('Disk drives', model, Location='/dev/' + d, Capacity='%.1f GB' % gb)
+    # input
+    for block in read('/proc/bus/input/devices').split('\n\n'):
+        nm = re.search(r'N: Name="(.*)"', block)
+        h = re.search(r'H: Handlers=(.*)', block)
+        ev = re.search(r'B: EV=(\w+)', block)
+        if not nm or not h:
+            continue
+        if 'mouse' in h.group(1):
+            add('Mice and other pointing devices', nm.group(1), Location='Input')
+        elif 'kbd' in h.group(1) and ev and ev.group(1) in ('120013', '12001f', '100013'):
+            add('Keyboards', nm.group(1), Location='Input')
+    # monitors
+    drm = '/sys/class/drm'
+    for d in sorted(os.listdir(drm)) if os.path.isdir(drm) else []:
+        if read(os.path.join(drm, d, 'status')) == 'connected':
+            add('Monitors', edid_name(os.path.join(drm, d, 'edid')) or 'Plug and Play Monitor',
+                Location=d.split('-', 1)[-1])
+    # power
+    ps = '/sys/class/power_supply'
+    for d in sorted(os.listdir(ps)) if os.path.isdir(ps) else []:
+        t = read(os.path.join(ps, d, 'type'))
+        if t == 'Battery':
+            add('Batteries', 'Microsoft ACPI-Compliant Control Method Battery',
+                Manufacturer=read(os.path.join(ps, d, 'manufacturer')) or 'Microsoft',
+                Model=read(os.path.join(ps, d, 'model_name')), Location=d)
+        elif t == 'Mains':
+            add('Batteries', 'Microsoft AC Adapter', Location=d)
+    return devs
+
+
+class DeviceManager(Gtk.Window):
+    def __init__(self):
+        super().__init__(title='Device Manager')
+        self.set_icon_name('ment2k-devmgr')
+        self.set_default_size(470, 420)
+        self.connect('destroy', lambda *_: Gtk.main_quit())
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(v)
+        mb = Gtk.MenuBar()
+        for title, items in (('_Action', [('Scan for hardware changes', self.refresh), (None, None),
+                                         ('P_roperties', self.properties)]),
+                             ('_View', [('Devices by _type', None)])):
+            mi = Gtk.MenuItem.new_with_mnemonic(title)
+            m = Gtk.Menu()
+            for t, cb in items:
+                it = Gtk.SeparatorMenuItem() if t is None else Gtk.MenuItem.new_with_mnemonic(t)
+                if cb:
+                    it.connect('activate', lambda *_, cb=cb: cb())
+                elif t:
+                    it.set_sensitive(False)
+                m.append(it)
+            mi.set_submenu(m)
+            mb.append(mi)
+        v.pack_start(mb, False, False, 0)
+        self.store = Gtk.TreeStore(str, str, object)
+        self.tv = Gtk.TreeView(model=self.store, headers_visible=False)
+        col = Gtk.TreeViewColumn('')
+        pr = Gtk.CellRendererPixbuf(); col.pack_start(pr, False); col.add_attribute(pr, 'icon-name', 0)
+        tr = Gtk.CellRendererText(); col.pack_start(tr, True); col.add_attribute(tr, 'text', 1)
+        self.tv.append_column(col)
+        self.tv.set_show_expanders(True)
+        self.tv.set_enable_tree_lines(True)
+        self.tv.connect('row-activated', lambda *_: self.properties())
+        v.pack_start(sunken(self.tv), True, True, 0)
+        sb = Gtk.Statusbar()
+        v.pack_start(sb, False, False, 0)
+        self.refresh()
+        self.show_all()
+
+    def refresh(self):
+        self.store.clear()
+        root = self.store.append(None, ['computer', (socket.gethostname() or 'computer').upper(), None])
+        for cat, items in sorted(scan_devices().items(), key=lambda kv: kv[0].lower()):
+            ic = DEV_ICONS.get(cat, 'dialog-question')
+            c = self.store.append(root, [ic, cat, None])
+            for name, info in sorted(items, key=lambda x: x[0].lower()):
+                self.store.append(c, [ic, name, (cat, info)])
+        self.tv.expand_row(self.store.get_path(root), False)
+
+    def properties(self):
+        m, it = self.tv.get_selection().get_selected()
+        if not it or m[it][2] is None:
+            return
+        cat, info = m[it][2]
+        s = Sheet('%s Properties' % m[it][1], m[it][0], parent=self)
+        p = s.page('General')
+        h = Gtk.Box(spacing=16)
+        h.pack_start(icon(m[it][0]), False, False, 0)
+        h.pack_start(label(m[it][1], wrap=True, width=40), True, True, 0)
+        p.pack_start(h, False, False, 4)
+        p.pack_start(Gtk.Separator(), False, False, 4)
+        g = Gtk.Grid(column_spacing=20, row_spacing=6)
+        rows = [('Device type:', cat)] + [(k + ':', v) for k, v in info.items() if v]
+        for i, (k, val) in enumerate(rows):
+            g.attach(label(k), 0, i, 1, 1)
+            g.attach(label(val, selectable=True), 1, i, 1, 1)
+        p.pack_start(g, False, False, 0)
+        ok = 'Driver' not in info or info['Driver']
+        st = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD)
+        st.get_buffer().set_text('This device is working properly.' if ok else
+                                 'The drivers for this device are not installed.')
+        sw = sunken(st); sw.set_size_request(-1, 70)
+        p.pack_start(group('Device status', sw), False, False, 8)
+        s.show_all()
+
+
+# ----------------------------------------------------------------------------- MMC-style viewers
+class MMCWindow(Gtk.Window):
+    """Console window: left scope tree, right result list (Event Viewer, Services)."""
+
+    def __init__(self, title, icon_name, scope, columns, root_key=''):
+        super().__init__(title=title)
+        self.set_icon_name(icon_name)
+        self.set_default_size(720, 460)
+        self.connect('destroy', lambda *_: Gtk.main_quit())
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(v)
+        mb = Gtk.MenuBar()
+        for t in ('_Action', '_View'):
+            mi = Gtk.MenuItem.new_with_mnemonic(t)
+            m = Gtk.Menu()
+            r = Gtk.MenuItem.new_with_mnemonic('_Refresh')
+            r.connect('activate', lambda *_: self.load())
+            m.append(r)
+            mi.set_submenu(m)
+            mb.append(mi)
+        v.pack_start(mb, False, False, 0)
+        paned = Gtk.Paned()
+        v.pack_start(paned, True, True, 0)
+        self.scope = Gtk.TreeStore(str, str, str)
+        st = Gtk.TreeView(model=self.scope, headers_visible=True)
+        col = Gtk.TreeViewColumn('Tree')
+        pr = Gtk.CellRendererPixbuf(); col.pack_start(pr, False); col.add_attribute(pr, 'icon-name', 0)
+        tr = Gtk.CellRendererText(); col.pack_start(tr, True); col.add_attribute(tr, 'text', 1)
+        st.append_column(col)
+        root = self.scope.append(None, [icon_name, scope[0], root_key])
+        for ic, name, key in scope[1:]:
+            self.scope.append(root, [ic, name, key])
+        st.expand_all()
+        self.scope_view = st
+        sw = sunken(st); sw.set_size_request(180, -1)
+        paned.pack1(sw, False, False)
+        self.tv, self.store = list_view(columns, icon_col=True)
+        self.tv.connect('row-activated', lambda tv, path, c: self.activate(self.store[path]))
+        paned.pack2(sunken(self.tv), True, False)
+        self.status = Gtk.Statusbar()
+        v.pack_start(self.status, False, False, 0)
+        st.get_selection().connect('changed', lambda *_: self.load())
+        first = self.scope.iter_children(root) or root
+        st.get_selection().select_iter(first)
+        self.show_all()
+
+    def key(self):
+        m, it = self.scope_view.get_selection().get_selected()
+        return m[it][2] if it else ''
+
+    def load(self):
+        key = self.key()
+        self.store.clear()
+        self.status.push(0, 'Loading...')
+
+        def work():
+            rows = self.fetch(key)
+            GLib.idle_add(self.fill, key, rows)
+        threading.Thread(target=work, daemon=True).start()
+
+    def fill(self, key, rows):
+        if key != self.key():
+            return False
+        for r in rows:
+            self.store.append(r)
+        self.status.push(0, '%d event(s)' % len(rows) if isinstance(self, EventViewer)
+                         else '%d service(s)' % len(rows))
+        return False
+
+
+PRIO = {0: ('dialog-error', 'Error'), 1: ('dialog-error', 'Error'), 2: ('dialog-error', 'Error'),
+        3: ('dialog-error', 'Error'), 4: ('dialog-warning', 'Warning')}
+
+
+class EventViewer(MMCWindow):
+    def __init__(self):
+        super().__init__('Event Viewer', 'ment2k-eventvwr', [
+            'Event Viewer (Local)',
+            ('ment2k-eventvwr', 'Application Log', 'app'),
+            ('ment2k-eventvwr', 'Security Log', 'sec'),
+            ('ment2k-eventvwr', 'System Log', 'sys')],
+            [('Type', 100), ('Date', 78), ('Time', 76), ('Source', 140), ('Category', 64),
+             ('Event', 50), ('User', 70), ('Computer', 90)])
+
+    def fetch(self, key):
+        base = ['journalctl', '-o', 'json', '-n', '1500', '--no-pager', '-r']
+        if key == 'app':
+            cmd = base + ['--user']
+        elif key == 'sec':
+            cmd = base + ['SYSLOG_FACILITY=4', 'SYSLOG_FACILITY=10']
+        else:
+            cmd = base + ['-b']
+        rows = []
+        host = socket.gethostname().upper()
+        for line in run(cmd, 20).splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            try:
+                prio = int(e.get('PRIORITY', 6))
+            except (TypeError, ValueError):
+                prio = 6
+            ic, typ = PRIO.get(prio, ('dialog-information', 'Information'))
+            t = int(e.get('__REALTIME_TIMESTAMP', 0)) / 1e6
+            lt = time.localtime(t)
+            src = e.get('SYSLOG_IDENTIFIER') or e.get('_COMM') or e.get('_SYSTEMD_UNIT', 'kernel')
+            uid = e.get('_UID')
+            try:
+                user = 'SYSTEM' if uid in (None, '0') else pwd.getpwuid(int(uid)).pw_name
+            except (KeyError, ValueError):
+                user = 'N/A'
+            msg = e.get('MESSAGE', '')
+            if isinstance(msg, list):
+                msg = bytes(msg).decode('utf-8', 'replace')
+            rows.append([ic, typ, time.strftime('%-m/%-d/%Y', lt), time.strftime('%-I:%M:%S %p', lt),
+                         str(src), 'None', str(e.get('SYSLOG_PID', e.get('_PID', ''))), user, host,
+                         dict(e, MESSAGE=msg)])
+        return rows
+
+    def activate(self, row):
+        d = Gtk.Dialog(title='Event Properties', transient_for=self, modal=True)
+        d.add_button('OK', Gtk.ResponseType.OK)
+        d.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        b = d.get_content_area()
+        b.set_border_width(8); b.set_spacing(6)
+        g = Gtk.Grid(column_spacing=12, row_spacing=4)
+        for i, (k, val) in enumerate((('Date:', row[2]), ('Time:', row[3]), ('Type:', row[1]),
+                                      ('User:', row[7]), ('Computer:', row[8]), ('Source:', row[4]),
+                                      ('Category:', row[5]), ('Event ID:', row[6]))):
+            g.attach(label(k), i % 2 * 2, i // 2, 1, 1)
+            g.attach(label(val, selectable=True), i % 2 * 2 + 1, i // 2, 1, 1)
+        b.pack_start(g, False, False, 0)
+        b.pack_start(label('Description:'), False, False, 0)
+        tv = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD)
+        tv.get_buffer().set_text(row[9].get('MESSAGE', ''))
+        sw = sunken(tv); sw.set_size_request(380, 160)
+        b.pack_start(sw, True, True, 0)
+        d.show_all()
+        d.run()
+        d.destroy()
+
+
+class Services(MMCWindow):
+    def __init__(self):
+        super().__init__('Services', 'ment2k-services', ['Services (Local)'],
+                         [('Name', 200), ('Description', 220), ('Status', 60), ('Startup Type', 80),
+                          ('Log On As', 90)], root_key='svc')
+
+    def fetch(self, key):
+        try:
+            units = json.loads(run(['systemctl', 'list-units', '--type=service', '--all', '-o', 'json',
+                                    '--no-pager'], 15) or '[]')
+            files = json.loads(run(['systemctl', 'list-unit-files', '--type=service', '-o', 'json',
+                                    '--no-pager'], 15) or '[]')
+        except ValueError:
+            return []
+        state = {f.get('unit_file'): f.get('state') for f in files}
+        rows = []
+        for u in units:
+            name = u.get('unit', '')
+            if '@' in name and name.split('@')[1] == '.service':
+                continue
+            st = state.get(name, 'static')
+            startup = {'enabled': 'Automatic', 'enabled-runtime': 'Automatic', 'disabled': 'Disabled',
+                       'masked': 'Disabled'}.get(st, 'Manual')
+            rows.append(['ment2k-services', u.get('description') or name, name,
+                         'Started' if u.get('sub') == 'running' else '', startup, 'LocalSystem', u])
+        rows.sort(key=lambda r: r[1].lower())
+        return rows
+
+    def activate(self, row):
+        u = row[6]
+        s = Sheet('%s Properties (Local Computer)' % row[1], 'ment2k-services', parent=self)
+        p = s.page('General')
+        g = Gtk.Grid(column_spacing=14, row_spacing=8)
+        for i, (k, val) in enumerate((('Service name:', row[2]), ('Display name:', row[1]),
+                                      ('Description:', u.get('description', '')),
+                                      ('Startup type:', row[4]),
+                                      ('Service status:', 'Started' if row[3] else 'Stopped'))):
+            g.attach(label(k), 0, i, 1, 1)
+            g.attach(label(val, selectable=True, wrap=True, width=34), 1, i, 1, 1)
+        p.pack_start(g, False, False, 6)
+        br = Gtk.Box(spacing=6)
+        for t in ('_Start', 'S_top', '_Pause', '_Resume'):
+            br.pack_start(button(t, None), False, False, 0)
+        p.pack_start(br, False, False, 6)
+        s.show_all()
+
+
+
+# ----------------------------------------------------------------------------- Game Controllers
+def joysticks():
+    out = []
+    for block in read('/proc/bus/input/devices').split('\n\n'):
+        nm = re.search(r'N: Name="(.*)"', block)
+        h = re.search(r'H: Handlers=(.*)', block)
+        # joydev also claims absolute pointers (QEMU/VM tablets, some pens): those have a
+        # mouseN handler too and are not game controllers (Win2K lists none for them)
+        if nm and h and re.search(r'\bjs\d+', h.group(1)) and not re.search(r'\bmouse\d+', h.group(1)):
+            out.append((nm.group(1), re.search(r'\bjs\d+', h.group(1)).group(0)))
+    return out
+
+
+class GameControllers(Sheet):
+    def __init__(self):
+        super().__init__('Game Controllers', 'input-gaming')
+        p = self.page('General')
+        p.pack_start(label('These settings help you configure the game controllers installed on your '
+                           'computer.', wrap=True, width=52), False, False, 4)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        tv, store = list_view([('Controller', 230), ('Status', 90)])
+        for name, dev in joysticks():
+            store.append([name, 'OK', dev])
+        sw = sunken(tv); sw.set_size_request(-1, 190)
+        v.pack_start(sw, True, True, 0)
+        br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+        for t in ('A_dd...', '_Remove', 'P_roperties'):
+            br.pack_start(button(t, None), False, False, 0)
+        v.pack_start(br, False, False, 0)
+        p.pack_start(group('Game Controllers', v), True, True, 0)
+        tb = Gtk.Box(); tb.set_halign(Gtk.Align.START)
+        tb.pack_start(button('_Troubleshoot...', None), False, False, 0)
+        p.pack_start(tb, False, False, 0)
+        a = self.page('Advanced')
+        a.pack_start(label('Controller IDs', bold=False), False, False, 0)
+        tv2, st2 = list_view([('Controller ID', 100), ('Controller', 220)])
+        for i, (name, dev) in enumerate(joysticks()):
+            st2.append([str(i + 1), name, dev])
+        sw2 = sunken(tv2); sw2.set_size_request(-1, 150)
+        a.pack_start(sw2, False, False, 0)
+        self.show_all()
+
+
+# ----------------------------------------------------------------------------- Phone and Modem Options
+class PhoneModem(Sheet):
+    def __init__(self):
+        super().__init__('Phone and Modem Options', 'phone')
+        p = self.page('Dialing Rules')
+        p.pack_start(label('The list below displays the locations you have specified. Select the location '
+                           'from which you are dialing.', wrap=True, width=52), False, False, 4)
+        p.pack_start(label('Locations:'), False, False, 0)
+        tv, st = list_view([('Location', 220), ('Area Code', 100)])
+        tv.set_sensitive(False)                             # nothing here dials by location: no made-up entry
+        sw = sunken(tv); sw.set_size_request(-1, 200)
+        p.pack_start(sw, False, False, 0)
+        br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+        for t in ('Ne_w...', '_Edit...', '_Delete'):
+            br.pack_start(button(t, None), False, False, 0)
+        p.pack_start(br, False, False, 0)
+        m = self.page('Modems')
+        m.pack_start(label('The following modems are installed:'), False, False, 4)
+        tv2, st2 = list_view([('Modem', 220), ('Attached To', 100)])
+        for line in run(['mmcli', '-L'], 5).splitlines():
+            mm = re.search(r'/Modem/(\d+)\s+\[[^\]]*\]\s*(.*)', line)
+            if mm:
+                st2.append([mm.group(2).strip(), 'Modem %s' % mm.group(1), None])
+        sw2 = sunken(tv2); sw2.set_size_request(-1, 220)
+        m.pack_start(sw2, False, False, 0)
+        br2 = Gtk.Box(spacing=6); br2.set_halign(Gtk.Align.END)
+        for t in ('A_dd...', '_Remove', '_Properties'):
+            br2.pack_start(button(t, None), False, False, 0)
+        m.pack_start(br2, False, False, 0)
+        a = self.page('Advanced')
+        a.pack_start(label('The following telephony providers are installed on this computer:'), False, False, 4)
+        tv3, st3 = list_view([('Providers', 320)])
+        # what really handles modems here: ModemManager, with the modem families it knows
+        if run(['systemctl', 'is-active', 'ModemManager'], 5).strip() == 'active':
+            ver = (run(['mmcli', '--version'], 5).split('\n')[0].split() or [''])[-1]
+            st3.append([('ModemManager Service Provider ' + ver).strip(), None])
+        sw3 = sunken(tv3); sw3.set_size_request(-1, 220)
+        a.pack_start(sw3, False, False, 0)
+        self.show_all()
+
+
+# ----------------------------------------------------------------------------- Scheduled Tasks
+def fmt_usec(us):
+    try:
+        us = int(us or 0)
+    except (TypeError, ValueError):
+        return 'Never'
+    if us <= 0:
+        return 'Never'
+    lt = time.localtime(us / 1e6)
+    return time.strftime('%-I:%M %p %-m/%-d/%Y', lt)
+
+
+class ScheduledTasks(MMCWindow):
+    """Win2K 'Scheduled Tasks' folder: Add Scheduled Task + one row per systemd timer."""
+
+    def __init__(self):
+        super().__init__('Scheduled Tasks', 'ment2k-schedtasks', ['Scheduled Tasks'],
+                         [('Name', 190), ('Schedule', 200), ('Next Run Time', 130), ('Last Run Time', 130),
+                          ('Status', 70)], root_key='tasks')
+
+    def fetch(self, key):
+        rows = [['ment2k-schedtasks', 'Add Scheduled Task', '', '', '', '', None]]
+        for scope in ([], ['--user']):
+            try:
+                timers = json.loads(run(['systemctl'] + scope + ['list-timers', '--all', '-o', 'json',
+                                                                 '--no-pager'], 10) or '[]')
+            except ValueError:
+                continue
+            names = [t.get('unit') for t in timers if t.get('unit')]
+            cal = {}
+            if names:
+                out = run(['systemctl'] + scope + ['show', '-p', 'Id,Description,TimersCalendar,TimersMonotonic']
+                          + names, 10)
+                for blk in out.split('\n\n'):
+                    d = dict(l.split('=', 1) for l in blk.splitlines() if '=' in l)
+                    m = re.search(r'OnCalendar=([^;]*)', d.get('TimersCalendar', ''))
+                    mono = re.search(r'(On\w+Sec)=([^;]*)', d.get('TimersMonotonic', ''))
+                    sched = ('At ' + m.group(1).strip()) if m else (
+                        '%s %s' % (mono.group(1), mono.group(2).strip()) if mono else '')
+                    cal[d.get('Id')] = (d.get('Description') or d.get('Id', ''), sched)
+            for t in timers:
+                desc, sched = cal.get(t.get('unit'), (t.get('unit', ''), ''))
+                running = run(['systemctl'] + scope + ['is-active', t.get('activates', '')], 3).strip() == 'active'
+                rows.append(['ment2k-schedtasks', desc, sched, fmt_usec(t.get('next')), fmt_usec(t.get('last')),
+                             'Running' if running else '', t])
+        return rows
+
+    def fill(self, key, rows):
+        r = super().fill(key, rows)
+        self.status.push(0, '%d object(s)' % len(rows))
+        return r
+
+    def activate(self, row):
+        if row[6] is None:
+            spawn(['ment2k-cpl2', 'taskwizard'])
+
+
+# ----------------------------------------------------------------------------- native applets
+def xfq(channel, prop, default=''):
+    out = run(['xfconf-query', '-c', channel, '-p', prop], 3).strip()
+    return out if out else default
+
+
+def xfq_set(channel, prop, typ, value):
+    run(['xfconf-query', '-c', channel, '-p', prop, '--create', '-t', typ, '-s', str(value)], 3)
+
+
+def xfq_list(channel):
+    return [l.strip() for l in run(['xfconf-query', '-c', channel, '-l'], 3).splitlines() if l.strip()]
+
+
+def pointer_devices():
+    """xinput slave pointers (name) minus virtual/XTEST ones; xfconf key = name canonicalised."""
+    out = []
+    for name in run(['xinput', 'list', '--name-only'], 3).splitlines():
+        n = name.strip()
+        if n and 'XTEST' not in n and 'Virtual core' not in n and 'keyboard' not in n.lower() \
+                and 'button' not in n.lower() and 'video bus' not in n.lower():
+            out.append(n)
+    return out
+
+
+def xfce_dev_key(name):
+    """Exactly xfsettingsd's own rule: a space becomes "_", any other special character is dropped. With another key it ignores
+    the setting (the Pixelbook's "ACPI0C50:00 18D1:5028 Touchpad" is ACPI0C5000_18D15028_Touchpad)."""
+    return re.sub(r'[^A-Za-z0-9_-]', '', re.sub(r'\s', '_', name))
+
+
+# Win2K's Speed and Acceleration on libinput, which has one speed (-1..1) and a profile: None is the flat profile;
+# Low, Medium and High are the adaptive one, a step slower or faster. xfsettingsd applies both at every logon and when
+# a mouse is plugged in. Never write xfce's Threshold: xfsettingsd answers by setting the slowest speed.
+ACCEL_STEP = {1: -1.0, 2: 0.0, 3: 1.0}      # Low, Medium, High
+
+
+def libinput_motion(device):
+    """(speed -1..1, [profile switches]) of an xinput device; None without a libinput speed (touch screen, pen)."""
+    out = run(['xinput', 'list-props', device], 3)
+    s = re.search(r'libinput Accel Speed \(\d+\):\s*(-?[\d.]+)', out)
+    p = re.search(r'libinput Accel Profile Enabled \(\d+\):\s*([\d, ]+)', out)
+    return (float(s.group(1)), [int(x) for x in p.group(1).split(',')]) if s and p else None
+
+
+def pointer_motion(devices):
+    """What the first mouse or touchpad does now, as (speed 0..10, acceleration 0..3)."""
+    for d in devices:
+        m = libinput_motion(d)
+        if m:
+            speed = 5 * (1 + m[0])
+            if len(m[1]) > 1 and m[1][1]:
+                return speed, 0
+            level = int(xfq('pointers', '/%s/Ment2kAcceleration' % xfce_dev_key(d), '2'))
+            level = level if level in ACCEL_STEP else 2
+            return min(10.0, max(0.0, (speed - 1 - ACCEL_STEP[level]) / 0.8)), level
+    return 5.0, 2
+
+
+def set_pointer_motion(devices, speed, level):
+    for d in devices:
+        m = libinput_motion(d)
+        if not m:
+            continue
+        k = '/' + xfce_dev_key(d)
+        for p in ('/Threshold', '/Acceleration'):       # reset first: writing the same value again changes nothing
+            run(['xfconf-query', '-c', 'pointers', '-p', k + p, '-r'], 3)
+        profile = [0] * len(m[1])
+        profile[1 if level == 0 and len(profile) > 1 else 0] = 1
+        run(['xfconf-query', '-c', 'pointers', '-p', k + '/Properties/libinput_Accel_Profile_Enabled', '--create', '--force-array']
+            + [x for v in profile for x in ('-t', 'int', '-s', str(v))], 3)
+        xfq_set('pointers', k + '/Ment2kAcceleration', 'int', level)
+        xfq_set('pointers', k + '/Acceleration', 'double',
+                '%.2f' % (speed if level == 0 else min(10.0, max(0.0, 1 + 0.8 * speed + ACCEL_STEP[level]))))
+
+
+def hscale(lo, hi, value, left, right, inverted=False, ticks=11):
+    box = Gtk.Box(spacing=8)
+    adj = Gtk.Adjustment(value=value, lower=lo, upper=hi, step_increment=(hi - lo) / 10.0,
+                         page_increment=(hi - lo) / 5.0)
+    sc = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=adj)
+    sc.set_draw_value(False)
+    sc.set_inverted(inverted)
+    sc.set_size_request(170, -1)
+    for i in range(ticks):
+        sc.add_mark(lo + (hi - lo) * i / float(max(1, ticks - 1)), Gtk.PositionType.BOTTOM, None)
+    box.pack_start(label(left), False, False, 0)
+    box.pack_start(sc, True, True, 0)
+    box.pack_start(label(right), False, False, 0)
+    return box, sc
+
+
+class MouseProperties(Sheet):
+    def __init__(self):
+        super().__init__('Mouse Properties', 'input-mouse', apply_cb=self.save)
+        self.devs = pointer_devices()
+        known = [p.split('/')[1] for p in xfq_list('pointers') if p.count('/') >= 2]
+        self.keys = sorted(set([xfce_dev_key(d) for d in self.devs] + known))
+        k0 = self.keys[0] if self.keys else None
+        right = xfq('pointers', '/%s/RightHanded' % k0, 'true') != 'false' if k0 else True
+        accel, level = pointer_motion(self.devs)
+        single = xfq('thunar', '/misc-single-click', 'false') == 'true'
+        dct = int(xsetting('/Net/DoubleClickTime', '400') or 400)
+
+        # Buttons
+        p = self.page('Buttons')
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        hb = Gtk.Box(spacing=24)
+        self.rh = Gtk.RadioButton.new_with_mnemonic(None, '_Right-handed')
+        self.lh = Gtk.RadioButton.new_with_mnemonic_from_widget(self.rh, '_Left-handed')
+        (self.rh if right else self.lh).set_active(True)
+        hb.pack_start(self.rh, False, False, 0); hb.pack_start(self.lh, False, False, 0)
+        v.pack_start(hb, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        self.lbl_left = label(''); self.lbl_right = label('')
+        row.pack_start(self.lbl_left, True, True, 0)
+        row.pack_start(icon('input-mouse', 64), False, False, 0)
+        row.pack_start(self.lbl_right, True, True, 0)
+        v.pack_start(row, False, False, 0)
+        p.pack_start(group('Button configuration', v), False, False, 0)
+        self.rh.connect('toggled', self.update_buttons)
+        self.update_buttons()
+
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        h = Gtk.Box(spacing=10)
+        h.pack_start(icon('ment2k-mouse-click', 32), False, False, 0)
+        vv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.sc1 = Gtk.RadioButton.new_with_mnemonic(None, '_Single-click to open an item (point to select)')
+        self.dc1 = Gtk.RadioButton.new_with_mnemonic_from_widget(self.sc1, '_Double-click to open an item (single-click to select)')
+        (self.sc1 if single else self.dc1).set_active(True)
+        vv.pack_start(self.sc1, False, False, 0); vv.pack_start(self.dc1, False, False, 0)
+        h.pack_start(vv, True, True, 0)
+        v.pack_start(h, False, False, 0)
+        p.pack_start(group('Files and Folders', v), False, False, 0)
+
+        h = Gtk.Box(spacing=10)
+        sb, self.dcs = hscale(200, 900, 1100 - dct, 'Slow', 'Fast', ticks=2)
+        sb.set_valign(Gtk.Align.CENTER)
+        h.pack_start(sb, True, True, 0)
+        ta = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        ta.pack_start(label('Test area:'), False, False, 0)
+        self.test_img = icon('folder', 32)
+        ev = Gtk.EventBox(); ev.add(self.test_img)
+        ev.connect('button-press-event', self.on_test)
+        fr = sunken(ev, white=False); fr.set_size_request(80, 70)
+        fr.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
+        ta.pack_start(fr, False, False, 0)
+        h.pack_start(ta, False, False, 0)
+        p.pack_start(group('Double-click speed', h), False, False, 0)
+
+        # Pointers
+        p = self.page('Pointers')
+        p.pack_start(label('Scheme'), False, False, 0)
+        self.scheme = Gtk.ComboBoxText()
+        cur = xsetting('/Gtk/CursorThemeName', 'default')
+        themes = sorted({d for base in ('/usr/share/icons', os.path.expanduser('~/.icons'),
+                                         os.path.expanduser('~/.local/share/icons'))
+                         if os.path.isdir(base) for d in os.listdir(base)
+                         if os.path.isdir(os.path.join(base, d, 'cursors'))})
+        for t in themes:
+            self.scheme.append(t, '(None)' if t == 'default' else t)
+        self.scheme.set_active_id(cur if cur in themes else (themes[0] if themes else None))
+        hb = Gtk.Box(spacing=6)
+        hb.pack_start(self.scheme, True, True, 0)
+        hb.pack_start(button('Sa_ve As...', None), False, False, 0)
+        hb.pack_start(button('_Delete', None), False, False, 0)
+        p.pack_start(hb, False, False, 0)
+        p.pack_start(label('Customize:'), False, False, 0)
+        store = Gtk.ListStore(str, GdkPixbuf.Pixbuf)
+        tv = Gtk.TreeView(model=store); tv.set_headers_visible(False)
+        col = Gtk.TreeViewColumn(); tr = Gtk.CellRendererText(); pr = Gtk.CellRendererPixbuf()
+        col.pack_start(tr, True); col.pack_end(pr, False)
+        col.add_attribute(tr, 'text', 0); col.add_attribute(pr, 'pixbuf', 1)
+        tv.append_column(col)
+        disp = Gdk.Display.get_default()
+        for title, name in (('Normal Select', 'left_ptr'), ('Help Select', 'question_arrow'),
+                            ('Working In Background', 'left_ptr_watch'), ('Busy', 'watch'),
+                            ('Precision Select', 'crosshair'), ('Text Select', 'xterm'),
+                            ('Handwriting', 'pencil'), ('Unavailable', 'circle'),
+                            ('Vertical Resize', 'sb_v_double_arrow'), ('Horizontal Resize', 'sb_h_double_arrow'),
+                            ('Diagonal Resize 1', 'bottom_right_corner'), ('Diagonal Resize 2', 'bottom_left_corner'),
+                            ('Move', 'fleur'), ('Alternate Select', 'center_ptr')):
+            pb = None
+            try:
+                c = Gdk.Cursor.new_from_name(disp, name)
+                pb = c.get_image() if c else None
+            except (TypeError, GLib.Error):
+                pb = None
+            store.append([title, pb])
+        sw = sunken(tv); sw.set_size_request(-1, 230)
+        p.pack_start(sw, True, True, 0)
+        hb = Gtk.Box(spacing=6); hb.set_halign(Gtk.Align.END)
+        hb.pack_start(button('Use _Default', None), False, False, 0)
+        hb.pack_start(button('_Browse...', None), False, False, 0)
+        p.pack_start(hb, False, False, 0)
+
+        # Motion
+        p = self.page('Motion')
+        h = Gtk.Box(spacing=10)
+        h.pack_start(icon('ment2k-mouse-speed', 32), False, False, 0)
+        sb, self.speed = hscale(0, 10, accel, 'Slow', 'Fast')
+        h.pack_start(sb, True, True, 0)
+        p.pack_start(group('Speed', h), False, False, 0)
+        h = Gtk.Box(spacing=12)
+        self.acc = []
+        prev = None
+        for t, val in (('_None', 0), ('_Low', 1), ('_Medium', 2), ('_High', 3)):
+            r = Gtk.RadioButton.new_with_mnemonic_from_widget(prev, t)
+            prev = r
+            self.acc.append((r, val))
+            h.pack_start(r, False, False, 0)
+        self.acc[level][0].set_active(True)
+        self.motion0 = (accel, level)
+        p.pack_start(group('Acceleration', h), False, False, 0)
+        snap = Gtk.CheckButton.new_with_mnemonic('Move pointer to the default button in dialog boxes')
+        snap.set_sensitive(False)
+        sh = Gtk.Box(spacing=10); sh.pack_start(icon('ment2k-mouse-snap', 32), False, False, 0); sh.pack_start(snap, False, False, 0)
+        p.pack_start(group('Snap to default', sh), False, False, 0)
+
+        # Hardware
+        p = self.page('Hardware')
+        p.pack_start(label('Devices:'), False, False, 0)
+        tv, st = list_view([('Name', 230), ('Type', 120)], icon_col=True)
+        for d in self.devs or ['PS/2 Compatible Mouse']:
+            st.append(['input-mouse', d, 'Mice and other pointing devices', None])
+        sw = sunken(tv); sw.set_size_request(-1, 110)
+        p.pack_start(sw, False, False, 0)
+        p.pack_start(group('Device Properties', label('Manufacturer: (Standard mouse types)\nLocation: plugged into PS/2 or USB port\nDevice status: This device is working properly.', wrap=True)), False, False, 0)
+        hb = Gtk.Box(spacing=6); hb.set_halign(Gtk.Align.END)
+        hb.pack_start(button('_Troubleshoot...', None), False, False, 0)
+        hb.pack_start(button('P_roperties', lambda: spawn(['ment2k-cpl', 'devmgr'])), False, False, 0)
+        p.pack_start(hb, False, False, 0)
+
+        for w in (self.rh, self.sc1, self.scheme, snap):
+            w.connect('toggled' if isinstance(w, Gtk.ToggleButton) else 'changed', self.changed)
+        for s in (self.dcs, self.speed):
+            s.connect('value-changed', self.changed)
+        for r, _ in self.acc:
+            r.connect('toggled', self.changed)
+        self.show_all()
+
+    def update_buttons(self, *_):
+        r = self.rh.get_active()
+        a = 'Left Button:\n - Normal Select\n - Normal Drag'
+        b = 'Right Button:\n - Context Menu\n - Special Drag'
+        self.lbl_left.set_text(a.replace('Left', 'Right' if not r else 'Left') if r else 'Left Button:\n - Context Menu\n - Special Drag')
+        self.lbl_right.set_text(b if r else 'Right Button:\n - Normal Select\n - Normal Drag')
+
+    def on_test(self, w, ev):
+        if ev.type == Gdk.EventType._2BUTTON_PRESS:
+            cur = self.test_img.get_icon_name()[0]
+            self.test_img.set_from_icon_name('folder-open' if cur == 'folder' else 'folder', Gtk.IconSize.DIALOG)
+        return True
+
+    def save(self):
+        right = self.rh.get_active()
+        for k in self.keys:
+            xfq_set('pointers', '/%s/RightHanded' % k, 'bool', 'true' if right else 'false')
+        motion = (self.speed.get_value(), next(v for r, v in self.acc if r.get_active()))
+        if motion != self.motion0:
+            set_pointer_motion(self.devs, *motion)
+            self.motion0 = motion
+        single = self.sc1.get_active()
+        xfq_set('thunar', '/misc-single-click', 'bool', 'true' if single else 'false')
+        xfq_set('xfce4-desktop', '/desktop-icons/single-click', 'bool', 'true' if single else 'false')
+        xfq_set('xsettings', '/Net/DoubleClickTime', 'int', int(1100 - self.dcs.get_value()))
+        if self.scheme.get_active_id():
+            xfq_set('xsettings', '/Gtk/CursorThemeName', 'string', self.scheme.get_active_id())
+
+
+class KeyboardProperties(Sheet):
+    def __init__(self):
+        super().__init__('Keyboard Properties', 'input-keyboard', apply_cb=self.save)
+        delay = int(xfq('keyboards', '/Default/KeyRepeat/Delay', '500') or 500)
+        rate = int(xfq('keyboards', '/Default/KeyRepeat/Rate', '20') or 20)
+        blink = xsetting('/Net/CursorBlink', 'true') != 'false'
+        btime = int(xsetting('/Net/CursorBlinkTime', '1200') or 1200)
+
+        p = self.page('Speed')
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        h = Gtk.Box(spacing=10)
+        h.pack_start(icon('ment2k-kbd-delay', 32), False, False, 0)
+        vv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        vv.pack_start(label('Repeat _delay:'.replace('_', '')), False, False, 0)
+        sb, self.delay = hscale(250, 1000, 1250 - delay, 'Long', 'Short')
+        vv.pack_start(sb, False, False, 0)
+        h.pack_start(vv, True, True, 0)
+        v.pack_start(h, False, False, 0)
+        h = Gtk.Box(spacing=10)
+        h.pack_start(icon('ment2k-kbd-rate', 32), False, False, 0)
+        vv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        vv.pack_start(label('Repeat rate:'), False, False, 0)
+        sb, self.rate = hscale(2, 30, rate, 'Slow', 'Fast', ticks=29)
+        vv.pack_start(sb, False, False, 0)
+        h.pack_start(vv, True, True, 0)
+        v.pack_start(h, False, False, 0)
+        v.pack_start(label('Click here and hold down a key to test repeat rate:'), False, False, 0)
+        v.pack_start(Gtk.Entry(), False, False, 0)
+        p.pack_start(group('Character repeat', v), False, False, 0)
+        h = Gtk.Box(spacing=10)
+        self.caret = Gtk.DrawingArea(); self.caret.set_size_request(12, 24)
+        self.caret_on = True
+        self.caret.connect('draw', self.draw_caret)
+        h.pack_start(self.caret, False, False, 0)
+        sb, self.blink = hscale(0, 2000, (2600 - btime) if blink else 0, 'Slow', 'Fast')
+        h.pack_start(sb, True, True, 0)
+        p.pack_start(group('Cursor blink rate', h), False, False, 0)
+        self.blink.connect('value-changed', self.restart_blink)
+        self.blink_id = None
+        self.restart_blink()
+
+        p = self.page('Input Locales')
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        tv, st = list_view([('Language', 160), ('Layout', 180)])
+        layouts = xfq('keyboard-layout', '/Default/XkbLayout', '') or \
+            (re.search(r'layout:\s*(\S+)', run(['setxkbmap', '-query'], 3)) or [None, 'us'])[1]
+        for lay in layouts.split(','):
+            st.append(['English (United States)' if lay == 'us' else lay.upper(), {'us': 'US'}.get(lay, lay), None])
+        sw = sunken(tv); sw.set_size_request(-1, 120)
+        v.pack_start(sw, False, False, 0)
+        hb = Gtk.Box(spacing=6); hb.set_halign(Gtk.Align.END)
+        kb = lambda: spawn(['xfce4-keyboard-settings'])
+        for t in ('A_dd...', '_Remove', '_Properties'):
+            hb.pack_start(button(t, kb), False, False, 0)
+        v.pack_start(hb, False, False, 0)
+        v.pack_start(label('Default input locale: English (United States) - US'), False, False, 0)
+        p.pack_start(group('Installed input locales', v), False, False, 0)
+        tv, st = list_view([('Item', 200), ('Key sequence', 130)])
+        st.append(['Switch between input locales', 'Left Alt+Shift', None])
+        sw = sunken(tv); sw.set_size_request(-1, 70)
+        p.pack_start(group('Hot keys for input locales', sw), False, False, 0)
+
+        p = self.page('Hardware')
+        p.pack_start(label('Devices:'), False, False, 0)
+        tv, st = list_view([('Name', 230), ('Type', 120)], icon_col=True)
+        names = [re.search(r'N: Name="(.*)"', b).group(1) for b in read('/proc/bus/input/devices').split('\n\n')
+                 if re.search(r'H: Handlers=.*\bkbd\b', b) and re.search(r'N: Name="(.*)"', b)
+                 and re.search(r'B: EV=12001[3f]', b)]
+        for n in names or ['Standard 101/102-Key or Microsoft Natural PS/2 Keyboard']:
+            st.append(['input-keyboard', n, 'Keyboards', None])
+        sw = sunken(tv); sw.set_size_request(-1, 110)
+        p.pack_start(sw, False, False, 0)
+        p.pack_start(group('Device Properties', label('Manufacturer: (Standard keyboards)\nLocation: plugged into keyboard port\nDevice status: This device is working properly.', wrap=True)), False, False, 0)
+        hb = Gtk.Box(spacing=6); hb.set_halign(Gtk.Align.END)
+        hb.pack_start(button('_Troubleshoot...', None), False, False, 0)
+        hb.pack_start(button('P_roperties', lambda: spawn(['ment2k-cpl', 'devmgr'])), False, False, 0)
+        p.pack_start(hb, False, False, 0)
+        for s in (self.delay, self.rate, self.blink):
+            s.connect('value-changed', self.changed)
+        self.connect('destroy', lambda *_: self.blink_id and GLib.source_remove(self.blink_id))
+        self.show_all()
+
+    def draw_caret(self, w, cr):
+        if self.caret_on:
+            cr.set_source_rgb(0, 0, 0)
+            cr.rectangle(5, 2, 1, 20)
+            cr.fill()
+
+    def restart_blink(self, *_):
+        if self.blink_id:
+            GLib.source_remove(self.blink_id)
+            self.blink_id = None
+        v = self.blink.get_value()
+        self.caret_on = True
+        self.caret.queue_draw()
+        if v > 50:
+            def tick():
+                self.caret_on = not self.caret_on
+                self.caret.queue_draw()
+                return True
+            self.blink_id = GLib.timeout_add(int((2600 - v) / 2), tick)
+
+    def save(self):
+        xfq_set('keyboards', '/Default/KeyRepeat', 'bool', 'true')
+        xfq_set('keyboards', '/Default/KeyRepeat/Delay', 'int', int(1250 - self.delay.get_value()))
+        xfq_set('keyboards', '/Default/KeyRepeat/Rate', 'int', int(self.rate.get_value()))
+        v = self.blink.get_value()
+        xfq_set('xsettings', '/Net/CursorBlink', 'bool', 'true' if v > 50 else 'false')
+        if v > 50:
+            xfq_set('xsettings', '/Net/CursorBlinkTime', 'int', int(2600 - v))
+
+
+# Display Properties ------------------------------------------------------------
+WALLPAPER_DIRS = ['/usr/share/backgrounds', '/usr/share/ment2k/wallpapers', '/usr/share/wallpapers',
+                  os.path.expanduser('~/Pictures')]
+IMG_EXT = ('.jpg', '.jpeg', '.png', '.bmp', '.gif', '.svg', '.webp')
+
+
+def wallpapers():
+    seen, out = set(), []
+    for d in WALLPAPER_DIRS:
+        for root, dirs, files in os.walk(d):
+            dirs[:] = [x for x in dirs if not x.startswith('.')]
+            for f in files:
+                if f.lower().endswith(IMG_EXT) and f not in seen:
+                    seen.add(f)
+                    out.append((os.path.splitext(f)[0].replace('_', ' ').replace('-', ' '), os.path.join(root, f)))
+            if root.count(os.sep) - d.count(os.sep) >= 2:
+                dirs[:] = []
+    return sorted(out, key=lambda x: x[0].lower())
+
+
+def monitor_preview(draw_screen):
+    """Win2K display-properties monitor: 186x142 beige CRT with a screen callback."""
+    da = Gtk.DrawingArea()
+    da.set_size_request(190, 162)
+
+    def draw(w, cr):
+        x0 = (w.get_allocated_width() - 184) // 2
+        def rect(x, y, ww, hh, rgb):
+            cr.set_source_rgb(*[c / 255.0 for c in rgb]); cr.rectangle(x0 + x, y, ww, hh); cr.fill()
+        rect(0, 0, 184, 142, (64, 64, 64)); rect(0, 0, 183, 141, (255, 255, 255))
+        rect(1, 1, 182, 140, (128, 128, 128)); rect(1, 1, 181, 139, (232, 232, 228)); rect(2, 2, 180, 138, (212, 208, 200))
+        rect(14, 12, 156, 118, (128, 128, 128)); rect(15, 13, 155, 117, (255, 255, 255)); rect(15, 13, 154, 116, (0, 0, 0))
+        cr.save(); cr.rectangle(x0 + 16, 14, 152, 114); cr.clip()
+        draw_screen(cr, x0 + 16, 14, 152, 114)
+        cr.restore()
+        rect(160, 133, 6, 3, (0, 255, 0))
+        rect(62, 142, 60, 8, (128, 128, 128)); rect(63, 142, 58, 7, (232, 232, 228))
+        rect(40, 150, 104, 10, (128, 128, 128)); rect(41, 150, 102, 9, (212, 208, 200)); rect(41, 150, 102, 1, (255, 255, 255))
+        return False
+    da.connect('draw', draw)
+    return da
+
+
+def xrandr_outputs():
+    outs, cur = [], None
+    for line in run(['xrandr', '--query'], 5).splitlines():
+        m = re.match(r'(\S+) connected(?: primary)?(?: (\d+)x(\d+)\+\d+\+\d+)?', line)
+        if m:
+            cur = {'name': m.group(1), 'modes': [], 'cur': (int(m.group(2)), int(m.group(3))) if m.group(2) else None}
+            outs.append(cur)
+        elif re.match(r'\S', line):
+            cur = None
+        elif cur is not None:
+            mm = re.match(r'\s+(\d+)x(\d+)\S*\s', line)
+            if mm:
+                wh = (int(mm.group(1)), int(mm.group(2)))
+                if wh not in cur['modes']:
+                    cur['modes'].append(wh)
+    return outs
+
+
+class DisplayProperties(Sheet):
+    STYLES = [('Center', 1), ('Tile', 2), ('Stretch', 3)]
+
+    def __init__(self, tab=0):
+        super().__init__('Display Properties', 'preferences-desktop-display', apply_cb=self.save)
+        self.tabs = []
+        keys = [k for k in xfq_list('xfce4-desktop') if k.endswith('/last-image')]
+        self.bg_keys = keys or ['/backdrop/screen0/monitor%s/workspace0/last-image' % o['name']
+                                for o in xrandr_outputs()] or ['/backdrop/screen0/monitor0/workspace0/last-image']
+        cur = xfq('xfce4-desktop', self.bg_keys[0], '')
+        style = xfq('xfce4-desktop', self.bg_keys[0].replace('last-image', 'image-style'), '0')
+        rgba = xfq('xfce4-desktop', self.bg_keys[0].replace('last-image', 'rgba1'), '')
+        self.bgcolor = (58 / 255., 110 / 255., 165 / 255.)       # Win2K desktop blue
+        nums = re.findall(r'[\d.]+', rgba)
+        if len(nums) >= 3:
+            self.bgcolor = tuple(float(x) for x in nums[:3])
+        self.pix_cache = {}
+
+        # Background
+        p = self.page('Background')
+        self.preview = monitor_preview(self.draw_screen)
+        p.pack_start(self.preview, False, False, 0)
+        p.pack_start(label('Select a background picture or HTML document as Wallpaper:'), False, False, 0)
+        h = Gtk.Box(spacing=8)
+        self.store = Gtk.ListStore(str, str, str)        # icon, name, path
+        tv = Gtk.TreeView(model=self.store); tv.set_headers_visible(False)
+        col = Gtk.TreeViewColumn(); pr = Gtk.CellRendererPixbuf(); tr = Gtk.CellRendererText()
+        col.pack_start(pr, False); col.pack_start(tr, True)
+        col.add_attribute(pr, 'icon-name', 0); col.add_attribute(tr, 'text', 1)
+        tv.append_column(col)
+        self.store.append(['action-unavailable', '(None)', ''])
+        sel_iter = None
+        for name, path in wallpapers():
+            it = self.store.append(['image-x-generic', name, path])
+            if path == cur:
+                sel_iter = it
+        if cur and not sel_iter and os.path.exists(cur) and style != '0':
+            sel_iter = self.store.append(['image-x-generic', os.path.splitext(os.path.basename(cur))[0], cur])
+        self.tv = tv
+        sw = sunken(tv); sw.set_size_request(250, 110)
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
+        h.pack_start(sw, True, True, 0)
+        r = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        r.pack_start(button('_Browse...', self.browse), False, False, 0)
+        r.pack_start(label('Picture Display:'), False, False, 0)
+        self.style = Gtk.ComboBoxText()
+        for t, v in self.STYLES:
+            self.style.append(str(v), t)
+        self.style.set_active_id(style if style in ('1', '2', '3') else '3')
+        r.pack_start(self.style, False, False, 0)
+        r.pack_start(Gtk.Box(), True, True, 0)
+        r.pack_start(button('_Pattern...', None), False, False, 0)
+        h.pack_start(r, False, False, 0)
+        p.pack_start(h, True, True, 0)
+        tv.get_selection().select_iter(sel_iter or self.store.get_iter_first())
+        self.style.set_sensitive(bool(sel_iter))
+        GLib.idle_add(tv.grab_focus)
+        tv.get_selection().connect('changed', self.on_sel)
+        self.style.connect('changed', self.on_sel)
+        self.tabs.append(None)
+
+        # Screen Saver / Appearance: hosted Xfce dialogs
+        for t, cmd in (('Screen Saver', 'xfce4-screensaver-preferences'), ('Appearance', 'xfce4-appearance-settings')):
+            et = EmbedTab(self, t, cmd)
+            self.tabs.append(et)
+            self.page(t, et.box)
+
+        # Settings
+        p = self.page('Settings')
+        self.outs = xrandr_outputs()
+        p.pack_start(monitor_preview(lambda cr, x, y, w, h: (cr.set_source_rgb(*self.bgcolor), cr.rectangle(x, y, w, h), cr.fill())), False, False, 0)
+        out = self.outs[0] if self.outs else None
+        name = edid_name_for(out['name']) if out else ''
+        p.pack_start(label('Display:'), False, False, 0)
+        p.pack_start(label('%s on %s' % (name or 'Default Monitor', gpu_name() or 'Standard VGA Graphics Adapter')), False, False, 0)
+        h = Gtk.Box(spacing=8, homogeneous=True)
+        cb = Gtk.ComboBoxText(); cb.append_text('True Color (32 bit)'); cb.set_active(0)
+        h.pack_start(group('Colors', cb), True, True, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.modes = sorted(out['modes']) if out and out['modes'] else [(800, 600)]
+        cur_mode = out['cur'] if out and out['cur'] in self.modes else self.modes[-1]
+        sb, self.res = hscale(0, max(1, len(self.modes) - 1), self.modes.index(cur_mode), 'Less', 'More')
+        self.res.get_adjustment().set_step_increment(1)
+        self.res.set_round_digits(0)
+        self.res.connect('value-changed', self.on_res)
+        self.res_lbl = label('', xalign=0.5)
+        v.pack_start(sb, False, False, 0); v.pack_start(self.res_lbl, False, False, 0)
+        h.pack_start(group('Screen area', v), True, True, 0)
+        p.pack_start(h, False, False, 0)
+        hb = Gtk.Box(spacing=6); hb.set_halign(Gtk.Align.END)
+        hb.pack_start(button('_Troubleshoot...', None), False, False, 0)
+        hb.pack_start(button('Ad_vanced...', lambda: spawn(['xfce4-display-settings'])), False, False, 0)
+        p.pack_start(hb, False, False, 0)
+        self.on_res(changed=False)
+        self.tabs.append(None)
+
+        self.notebook.connect('switch-page', lambda nb, pg, n: self.tabs[n] and self.tabs[n].start())
+        self.connect('destroy', lambda *_: [t.stop() for t in self.tabs if t])
+        self.show_all()
+        self.notebook.set_current_page(tab)
+
+    def selected_path(self):
+        m, it = self.tv.get_selection().get_selected()
+        return m[it][2] if it else ''
+
+    def draw_screen(self, cr, x, y, w, h):
+        cr.set_source_rgb(*self.bgcolor); cr.rectangle(x, y, w, h); cr.fill()
+        path = self.selected_path() if hasattr(self, 'tv') else ''
+        if not path:
+            return
+        style = self.style.get_active_id() if hasattr(self, 'style') else '3'
+        try:
+            pb = self.pix_cache.get(path) or GdkPixbuf.Pixbuf.new_from_file(path)
+        except GLib.Error:
+            return
+        self.pix_cache[path] = pb
+        sw, sh = Gdk.Screen.get_default().get_width() or 1024, Gdk.Screen.get_default().get_height() or 768
+        k = w / float(sw)
+        if style == '3':
+            s = pb.scale_simple(w, h, GdkPixbuf.InterpType.BILINEAR)
+            Gdk.cairo_set_source_pixbuf(cr, s, x, y); cr.paint()
+        else:
+            pw, ph = max(1, int(pb.get_width() * k)), max(1, int(pb.get_height() * k))
+            s = pb.scale_simple(pw, ph, GdkPixbuf.InterpType.BILINEAR)
+            if style == '2':
+                for yy in range(y, y + h, ph):
+                    for xx in range(x, x + w, pw):
+                        Gdk.cairo_set_source_pixbuf(cr, s, xx, yy); cr.paint()
+            else:
+                Gdk.cairo_set_source_pixbuf(cr, s, x + (w - pw) // 2, y + (h - ph) // 2); cr.paint()
+
+    def on_sel(self, *_):
+        self.style.set_sensitive(bool(self.selected_path()))
+        self.preview.queue_draw()
+        self.changed()
+
+    def browse(self):
+        d = Gtk.FileChooserDialog(title='Browse', transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.ACCEPT)
+        f = Gtk.FileFilter(); f.set_name('Background Files'); f.add_pixbuf_formats(); d.add_filter(f)
+        if d.run() == Gtk.ResponseType.ACCEPT:
+            path = d.get_filename()
+            it = self.store.append(['image-x-generic', os.path.splitext(os.path.basename(path))[0], path])
+            self.tv.get_selection().select_iter(it)
+        d.destroy()
+
+    def on_res(self, *_, changed=True):
+        i = int(round(self.res.get_value()))
+        w, h = self.modes[min(i, len(self.modes) - 1)]
+        self.res_lbl.set_text('%d by %d pixels' % (w, h))
+        if changed:
+            self.changed()
+
+    def save(self):
+        path = self.selected_path()
+        style = self.style.get_active_id() or '3'
+        for k in self.bg_keys:
+            if path:
+                xfq_set('xfce4-desktop', k, 'string', path)
+            xfq_set('xfce4-desktop', k.replace('last-image', 'image-style'), 'int', style if path else 0)
+        if self.outs:
+            out = self.outs[0]
+            new = self.modes[min(int(round(self.res.get_value())), len(self.modes) - 1)]
+            if out['cur'] and new != out['cur']:
+                old = out['cur']
+                run(['xrandr', '--output', out['name'], '--mode', '%dx%d' % new], 10)
+                d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                      buttons=Gtk.ButtonsType.YES_NO,
+                                      text='Your desktop has been reconfigured. Do you want to keep these settings?')
+                d.set_title('Monitor Settings')
+                GLib.timeout_add_seconds(15, lambda: d.response(Gtk.ResponseType.NO) or False)
+                if d.run() == Gtk.ResponseType.YES:
+                    out['cur'] = new
+                else:
+                    run(['xrandr', '--output', out['name'], '--mode', '%dx%d' % old], 10)
+                    self.res.set_value(self.modes.index(old))
+                d.destroy()
+
+
+def edid_name_for(output):
+    for p in glob_drm():
+        if p.endswith(output) or output.replace('-', '') in p.replace('-', ''):
+            n = edid_name(os.path.join(p, 'edid'))
+            if n:
+                return n
+    return ''
+
+
+def glob_drm():
+    base = '/sys/class/drm'
+    try:
+        return [os.path.join(base, d) for d in os.listdir(base) if '-' in d]
+    except OSError:
+        return []
+
+
+def gpu_name():
+    for line in run(['lspci', '-mm'], 5).splitlines():
+        f = shlex.split(line)
+        if len(f) >= 4 and ('VGA' in f[1] or 'Display' in f[1] or '3D' in f[1]):
+            return re.sub(r'\s*\[.*?\]', '', '%s %s' % (f[2].replace(' Corporation', ''), f[3])).strip()
+    return ''
+
+
+# ----------------------------------------------------------------------------- main
+# Administrative tools: a dedicated MENT2K tool wins when installed. /etc/ment2k/cpl-tools.conf
+# lines "devmgr=<command>", "eventvwr=", "services=", "compmgmt=", "perfmon=" override; else the
+# built-in viewer (devmgr/eventvwr/services) or the listed Xubuntu program is used.
+# admintools/ ships devmgmt, eventvwr, services, compmgmt (1:1 MMC consoles).
+DELEGATE = {'devmgr': ['devmgmt'], 'eventvwr': ['eventvwr'], 'services': ['services'],
+            'compmgmt': ['compmgmt', 'gnome-disks'], 'perfmon': ['perfmon', 'ment2k-taskmgr']}
+
+
+def delegate(what):
+    cmd = None
+    for line in read('/etc/ment2k/cpl-tools.conf').splitlines():
+        if line.startswith(what + '='):
+            cmd = line.split('=', 1)[1].strip()
+    if not cmd:
+        for c in DELEGATE[what]:
+            if GLib.find_program_in_path(c):
+                cmd = c
+                break
+    if not cmd:
+        return False
+    argv = shlex.split(cmd)
+    try:
+        os.execvp(argv[0], argv)
+    except OSError:
+        return False
+
+
+def main():
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    GLib.set_prgname('ment2k-cpl')
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    args = ARGV[1:]
+    what = args.pop(0) if args else 'system'
+    if what == 'sheet':
+        cmd_sheet(args)
+    elif what == 'display' and GLib.find_program_in_path('ment2k-cpl2'):
+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'display'] + list(args))   # cpl2: all six Win2K tabs
+    elif what == 'display':
+        cmd_display(args)
+    elif what == 'system':
+        SystemProperties(int(args[0]) if args and args[0].isdigit() else 0)
+    elif what in ('sounds', 'joy') and os.path.exists('/usr/lib/ment2k/cpl2/mmsys.py'):
+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', what] + list(args))         # cpl2: the original pages
+    elif what == 'sounds':
+        SoundsProperties()
+    elif what == 'hdwwiz' and os.path.exists('/usr/lib/ment2k/cpl2/hdwwiz.py'):
+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'hdwwiz'])
+    elif what == 'hdwwiz':
+        os.execvp(ARGV[0], [ARGV[0], 'devmgr'])
+    elif what in DELEGATE and delegate(what):
+        return
+    elif what == 'devmgr':
+        DeviceManager()
+    elif what == 'eventvwr':
+        EventViewer()
+    elif what == 'services':
+        Services()
+    elif what == 'mouse' and GLib.find_program_in_path('ment2k-cpl2'):
+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'mouse'] + list(args))     # cpl2: original Buttons artwork
+    elif what == 'mouse':
+        MouseProperties()
+    elif what == 'keyboard' and GLib.find_program_in_path('ment2k-cpl2'):
+        os.execvp('ment2k-cpl2', ['ment2k-cpl2', 'keyboard'] + list(args))
+    elif what == 'keyboard':
+        KeyboardProperties()
+    elif what == 'joy':
+        GameControllers()
+    elif what == 'telephon':
+        PhoneModem()
+    elif what == 'schedtasks':
+        ScheduledTasks()
+    else:
+        sys.exit(__doc__)
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

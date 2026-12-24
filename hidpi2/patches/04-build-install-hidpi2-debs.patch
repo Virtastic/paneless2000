@@ -1,0 +1,38 @@
+--- a/build.sh
++++ b/build.sh
+@@ -78,6 +78,8 @@
+ cp -a "$HERE/sounds" "$STAGE/sounds"
+ mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
+ mkdir -p "$STAGE/games2/marco" && cp -a "$HERE/games2/marco/debs" "$STAGE/games2/marco/"   # marco +ment2k3
++mkdir -p "$STAGE/hidpi2/marco" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE/hidpi2/marco/debs" "$STAGE/hidpi2/marco/" \
++  && cp -a "$HERE/hidpi2/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k4, xfce4-panel +ment2k1
+ mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude "marco/source" "$HERE/helpbtn/" "$STAGE/helpbtn/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/filedlg/" "$STAGE/filedlg/"
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -174,14 +174,22 @@
+ bash "$S/theme-fixes/apply.sh"
+ 
+ log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
+-# games2/: +ment2k3 = wmpolish +ment2k2 plus patch 1003 (no "(as superuser)" on Flatpak windows)
+-if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/games2/marco/debs/*.deb >/dev/null; then
++# hidpi2/: +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
++# Flatpak windows) plus patch 1004 (caption icon at 2x = 16 px mini icon pixel-doubled)
++if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/marco/debs/*.deb >/dev/null; then
+   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
+ else
+   echo "  !! patched marco not installed; stock marco draws dialogs without the ? button"
+ fi
+ cp -a "$S/helpbtn/rootfs/." /
+ python3 "$S/helpbtn/make-theme3.py" "/usr/share/themes/Redmond97 Millennium"
++log "hidpi2: xfce4-panel +ment2k1 (2x taskbar icons = 16 px doubled, no tray arrow), crisp-bitmap helper"
++if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/xfce4-panel/debs/*.deb >/dev/null; then
++  apt-mark hold xfce4-panel libxfce4panel-2.0-4 >/dev/null   # keep the patched panel across updates
++else
++  echo "  !! patched xfce4-panel not installed; 2x taskbar icons stay the 32 px art, tray keeps a gap"
++fi
++cp -a "$S/hidpi2/rootfs/." /   # /usr/lib/python3/dist-packages/ment2k_crisp.py
+ python3 "$S/wmpolish/fix-frames.py" "/usr/share/themes/Redmond97 Millennium"   # Win2K 3 px dialog frames, 18 px captions
+ cp -a "$S/whatsthis/rootfs/." /    # authentic Win2K What's This? texts (whatsthis/)
+ glib-compile-schemas /usr/share/glib-2.0/schemas

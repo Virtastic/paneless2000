@@ -1,0 +1,10 @@
+# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Authenticate VPN"
+msgstr "Connect Virtual Private Connection"
+
+#, c-format
+msgid "You need to authenticate to access the Virtual Private Network “%s”."
+msgstr "Type your password to connect to \"%s\"."

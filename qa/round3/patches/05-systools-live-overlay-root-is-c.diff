@@ -1,0 +1,13 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/st_common.py	2026-12-22 02:38:02.631895737 -0500
++++ b/systools/rootfs/usr/lib/ment2k-systools/st_common.py	2026-12-22 02:38:02.642537052 -0500
+@@ -150,7 +150,9 @@
+         if len(parts) < 3:
+             continue
+         dev, mnt, fs = parts[0], _unescape(parts[1]), parts[2]
+-        if fs not in REAL_FS or not dev.startswith('/dev/'):
++        # the live session's / is an overlay (dev "/cow"): still C:, or Disk Cleanup,
++        # Disk Defragmenter and Backup find no drive at all and exit without a window
++        if (fs not in REAL_FS or not dev.startswith('/dev/')) and mnt != '/':
+             continue
+         if mnt != '/' and any(mnt == h.rstrip('/') or mnt.startswith(h) for h in HIDDEN_MOUNTS):
+             continue

@@ -1,0 +1,226 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-help
++++ b/everyday/rootfs/usr/local/bin/ment2k-help
+@@ -315,7 +315,7 @@
+ class HelpWindow(Gtk.Window):
+     def __init__(self, start="start.htm"):
+         super().__init__(title="Windows 2000")
+-        self.set_default_size(550, 450)
++        self.set_default_size(544, 425)     # 550x450 with the frame
+         self.set_wmclass("hh", "HH")
+         self.set_icon_name("help-browser")
+         self.topics = scan_topics()
+@@ -330,13 +330,13 @@
+         vb.pack_start(self.paned, True, True, 0)
+         self.nav = self.build_nav()
+         self.paned.pack1(self.nav, False, False)
+-        self.paned.set_position(256)
++        self.paned.set_position(248)
+ 
+         frame = Gtk.Frame()
+         frame.set_shadow_type(Gtk.ShadowType.IN)
+-        frame.set_margin_top(2)
+-        frame.set_margin_end(2)
+-        frame.set_margin_bottom(2)
++        frame.set_margin_top(1)
++        frame.set_margin_end(0)
++        frame.set_margin_bottom(0)
+         if WebKit2:
+             self.web = WebKit2.WebView()
+             self.web.connect("decide-policy", self.on_policy)
+@@ -363,7 +363,7 @@
+         lab = Gtk.Label.new_with_mnemonic(label)
+         box.pack_start(lab, False, False, 0)
+         b.add(box)
+-        b.set_size_request(52, 40)
++        b.set_size_request(52, 35)
+         b.connect("enter-notify-event", lambda *_: set_img(img, hot or cold))
+         b.connect("leave-notify-event", lambda *_: set_img(img, cold))
+         b.connect("clicked", cb)
+@@ -384,7 +384,7 @@
+         bar.set_margin_start(6)
+         sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+-        box.pack_start(bar, False, False, 2)
++        box.pack_start(bar, False, False, 0)
+         box.pack_start(sep, False, False, 0)
+         return box
+ 
+@@ -422,7 +422,7 @@
+         nb = Gtk.Notebook()
+         nb.get_style_context().add_class("ment2k-help-tabs")
+         nb.set_margin_start(4)
+-        nb.set_margin_top(4)
++        nb.set_margin_top(5)
+         nb.set_margin_bottom(4)
+         nb.set_margin_end(2)
+         nb.append_page(self.build_contents(), Gtk.Label.new_with_mnemonic("Co_ntents"))
+@@ -439,7 +439,9 @@
+ 
+         def add(parent, nodes):
+             for n in nodes:
+-                it = self.tree_store.append(parent, [self.page if n["file"] else self.book,
++                # Win2K: a topic at the top level ("Start Here") has the open book
++                img = self.book if not n["file"] else self.page if parent else self.book_open
++                it = self.tree_store.append(parent, [img,
+                                                      n["title"], n["file"] or ""])
+                 add(it, n["kids"])
+         add(None, load_contents())
+@@ -448,21 +450,47 @@
+         tv.set_enable_tree_lines(False)
+         tv.set_show_expanders(False)          # hh.exe: books open/close, no [+] boxes
+         tv.set_level_indentation(18)
++        tv.get_style_context().add_class("ment2k-help-tree")
+         col = Gtk.TreeViewColumn()
+         r1 = Gtk.CellRendererPixbuf()
+         r2 = Gtk.CellRendererText()
++        for r in (r1, r2):                    # hh.exe: rows of 16 px, only the text is highlighted
++            r.set_property("ypad", 0)
++            r.set_fixed_size(-1, 16)
++
++        def text_cell(_c, r, model, it, _d):
++            sel = tv.get_selection().iter_is_selected(it)
++            t = html.escape(model[it][1])
++            r.set_property("markup", '<span background="#0a246a" foreground="#ffffff">%s</span>' % t if sel else t)
++        col.set_cell_data_func(r2, text_cell)
+         col.pack_start(r1, False)
+         col.pack_start(r2, True)
+         if ment2k_crisp is not None:
+             ment2k_crisp.pixbuf_cells(col, r1, 0)
+         else:
+             col.add_attribute(r1, "pixbuf", 0)
+-        col.add_attribute(r2, "text", 1)
++        col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++        col.set_expand(True)
+         tv.append_column(col)
++
++        def fit(*_a):                         # as wide as the widest row that is open, else GTK
++            rows, st = [tv.create_pango_layout("")], self.tree_store     # shows a needless scroll bar
++
++            def width(it, depth, w=0):
++                while it:
++                    rows[0].set_text(st[it][1], -1)
++                    w = max(w, 18 * depth + 22 + rows[0].get_pixel_size()[0])
++                    if tv.row_expanded(st.get_path(it)):
++                        w = max(w, width(st.iter_children(it), depth + 1))
++                    it = st.iter_next(it)
++                return w
++            col.set_fixed_width(width(st.get_iter_first(), 0))
+         tv.connect("row-activated", self.on_row)
+         tv.get_selection().connect("changed", self.on_select)
+         tv.connect("row-expanded", lambda t, it, p: self.tree_store.set_value(it, 0, self.book_open))
+         tv.connect("row-collapsed", lambda t, it, p: self.tree_store.set_value(it, 0, self.book))
++        for sig in ("row-expanded", "row-collapsed", "realize"):
++            tv.connect_after(sig, fit)
+         tv.set_activate_on_single_click(True)
+         self.tree = tv
+         sw = Gtk.ScrolledWindow()
+@@ -735,6 +763,8 @@
+ .ment2k-hh-tool:hover { border-color: #ffffff #808080 #808080 #ffffff; }
+ .ment2k-hh-tool:active { border-color: #808080 #ffffff #ffffff #808080; }
+ .ment2k-hh-tool:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
++treeview.view.ment2k-help-tree:selected, treeview.view.ment2k-help-tree:selected:focus {
++    background-color: #ffffff; color: #000000; }
+ .ment2k-help-topic, .ment2k-help-topic text { background-color: #ffffff; color: #000000; }
+ """
+ 
+--- a/everyday/rootfs/usr/share/ment2k/help/contents.txt
++++ b/everyday/rootfs/usr/share/ment2k/help/contents.txt
+@@ -6,6 +6,7 @@
+   Register Windows 2000|register.htm
+ Files and Folders
+   Windows Explorer and My Computer|explorer.htm
++  Searching for files and folders|search.htm
+ Internet, E-mail, and Communications
+   Connect to the Internet|internet.htm
+   Windows Update|update.htm
+@@ -28,3 +29,34 @@
+ Hardware
+   Using the keyboard on your Pixelbook|keyboard.htm
+   Volume and power on the taskbar|tray.htm
++Printing
++  Installing a printer|printer-add.htm
++  Checking or canceling print jobs|printjobs.htm
++Troubleshooting and Maintenance
++  Closing a program that is not responding|notresponding.htm
++  Freeing space on your hard disk|diskspace.htm
++  Backing up and restoring files|backup.htm
++  Starting in safe mode|safemode.htm
++Networking
++  Connecting to a wireless network|wireless.htm
++  Viewing your network connections|connections.htm
++  Using files on other computers|netplaces.htm
++Accessibility for Special Needs
++  Making the computer easier to use|access.htm
++  Magnifier, Narrator, and On-Screen Keyboard|accesstools.htm
++Mobile Users
++  Making the battery last longer|battery.htm
++  Putting the computer on standby|standby.htm
++  Using the Pixelbook as a tablet|tablet.htm
++Security
++  Locking your computer|lock.htm
++  Changing your password|password.htm
++  Adding and removing users|users.htm
++Control Panel
++  Control Panel tools|cpltools.htm
++Glossary
++  Glossary|glossary.htm
++Reference
++  Windows keyboard shortcuts|shortcuts.htm
++  Command Prompt commands|commands.htm
++  Programs you can start with Run|runcommands.htm
+--- a/everyday/rootfs/usr/share/ment2k/help/topics/start.htm
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/start.htm
+@@ -1,11 +1,11 @@
+ <html><head><meta charset="utf-8"><title>Start Here</title><meta name="keywords" content="Start Here;home page;Windows Help"><link rel="stylesheet" href="w2khelp.css"></head>
+-<body class="start"><div class="redbar"></div>
+-<p style="margin:14px 0 0 24px"><img src="images/w2klogo.png" alt="Windows 2000 Professional"></p>
++<body class="start"><div class="redbar"></div><div class="startline"></div>
++<p class="startlogo"><img src="images/w2klogo.png" alt="Windows 2000 Professional"></p>
+ <div class="starthere">Start Here</div>
+ <ul class="startlinks">
+ <li><a href="startmenu.htm">Find it fast</a></li>
+ <li><a href="gettingstarted.htm">If you've used Windows before</a></li>
+-<li><a href="keyboard.htm">Troubleshooting</a></li>
++<li><a href="notresponding.htm">Troubleshooting</a></li>
+ <li><a href="https://docs.xubuntu.org/">Information and support on the Web</a></li>
+ </ul>
+ <p class="copyright">&copy; 1985-1999 Microsoft Corporation.<br>All rights reserved.</p>
+--- a/everyday/rootfs/usr/share/ment2k/help/topics/w2khelp.css
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/w2khelp.css
+@@ -9,12 +9,29 @@
+ .note { margin-left: 16px; }
+ .related { margin-top: 14px; }
+ table.keys td { font-size: 8pt; vertical-align: top; padding: 1px 12px 2px 0; }
+-/* Start Here page */
+-body.start { margin: 0; }
++/* Start Here page, positions measured on the real one (its three photographs are left out) */
++body.start { margin: 0; position: relative; }
+ .redbar { background: #ff3300; height: 13px; }
+-.starthere { color: #ff3300; font-size: 12pt; font-weight: bold; margin: 16px 0 4px 130px; }
+-.startlinks { list-style: none; margin: 0 0 0 130px; padding: 0; }
+-.startlinks li { font-weight: bold; margin-bottom: 4px; }
+-.startlinks li:before { content: "\25A0  "; color: #ff3300; }
++.startlogo { margin: 7px 0 0 16px; height: 179px; }
++.startlogo img { width: 216px; }
++.startline { position: absolute; left: 66px; top: 74px; width: 56px; height: 160px; background: url(images/start-arrow.png) no-repeat; image-rendering: pixelated; }
++.starthere { color: #ff3300; font: bold 19px/20px Arial, sans-serif; margin: 0 0 4px 127px; }
++.startlinks { list-style: none; margin: 0 8px 0 126px; padding: 0; font-size: 11px; line-height: 13px; letter-spacing: .2px; }
++.startlinks li { font-weight: bold; margin-bottom: 4px; padding-left: 16px; background: linear-gradient(#ff3300, #ff3300) 0 3px / 8px 9px no-repeat; }
+ .startlinks a:link, .startlinks a:visited { color: #003366; text-decoration: none; }
+-.copyright { text-align: center; margin-top: 28px; font-size: 8pt; }
++.copyright { text-align: center; margin: 18px 30px 0 0; font-size: 10px; line-height: 12px; letter-spacing: .3px; }
++/* Win2K scroll bar (WebKitGTK draws a modern one by itself); hh.exe always shows it */
++html { overflow-y: scroll; }
++::-webkit-scrollbar { width: 16px; height: 16px; }
++::-webkit-scrollbar-track { background: url(images/sb-track.png); image-rendering: pixelated; }
++::-webkit-scrollbar-thumb, ::-webkit-scrollbar-button:single-button {
++  background-color: #d4d0c8; border: 1px solid; border-color: #d4d0c8 #404040 #404040 #d4d0c8;
++  box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080; }
++::-webkit-scrollbar-thumb { min-height: 8px; }
++::-webkit-scrollbar-button:single-button { display: block; width: 16px; height: 16px; image-rendering: pixelated;
++  background-repeat: no-repeat; background-position: -1px -1px; }
++::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url(images/sb-up.png); }
++::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url(images/sb-down.png); }
++::-webkit-scrollbar-button:single-button:vertical:decrement:disabled { background-image: url(images/sb-up-off.png); }
++::-webkit-scrollbar-button:single-button:vertical:increment:disabled { background-image: url(images/sb-down-off.png); }
++::-webkit-scrollbar-button:single-button:active { border-color: #808080; box-shadow: none; background-position: 0 0; }

@@ -1,0 +1,446 @@
+"""Shared Windows 2000 look-and-feel widgets for the MENT2K admin tools (GTK3).
+
+The MENT2K GTK theme supplies the classic bevels and colours; this module adds the pieces
+GTK has no direct equivalent for: rebar grippers, sunken status-bar panes, property sheets
+with OK/Cancel/Apply, Win2K message boxes, 75x23 push buttons and a background-task helper.
+"""
+import os
+import socket
+import threading
+
+import gi
+
+gi.require_version('Gtk', '3.0')
+from gi.repository import GLib, Gtk, Gdk, Pango  # noqa: E402
+
+import w2kicons  # noqa: E402
+
+CSS = b"""
+.w2k-rebar { border-top: 1px solid #ffffff; border-bottom: 1px solid #808080;
+             box-shadow: inset 0 -1px #ffffff, 0 -1px #808080; padding: 1px 0 2px 0; }
+.w2k-rebar menubar { background: transparent; border: none; box-shadow: none; padding: 0; }
+.w2k-rebar menubar > menuitem { padding: 3px 7px 3px 7px; }
+.w2k-rebar toolbar { background: transparent; border: none; box-shadow: none; padding: 0 2px; }
+.w2k-rebar toolbar button { min-width: 23px; min-height: 22px; padding: 0; margin: 0; }
+.w2k-rebar toolbar separator { margin: 2px 3px; }
+.w2k-statusbar { padding: 2px 0 0 0; }
+.w2k-statusbar frame { margin-right: 2px; }
+.w2k-statusbar frame label { padding: 1px 3px; }
+.w2k-white { background-color: #ffffff; }
+.w2k-msgtext { padding: 0; }
+.w2k-readonly-box { background-color: #d4d0c8; }
+.w2k-header { font-weight: bold; }
+.w2k-tab-tree tab { padding: 1px 6px; }
+.w2k-sheet notebook > stack { padding: 6px; }
+treeview.w2k-tree:selected, treeview.w2k-tree:selected:focus, treeview.w2k-tree:selected:backdrop, treeview.w2k-tree.view:selected, treeview.w2k-tree.view:selected:backdrop { background-color: #ffffff; color: #000000; }
+treeview { -GtkTreeView-tree-line-pattern: "\\001\\001"; -GtkTreeView-tree-line-width: 1; }
+.w2k-value-box { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }
+"""
+
+_css_done = False
+
+
+def init_css():
+    global _css_done
+    if _css_done:
+        return
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    s = Gtk.Settings.get_default()
+    # the tools are meant to look like Win2K even when launched outside the MENT2K session
+    if os.environ.get('MENT2K_ADMIN_FORCE_THEME'):
+        s.set_property('gtk-theme-name', 'MENT2K')
+        s.set_property('gtk-icon-theme-name', 'Win2K')
+        s.set_property('gtk-font-name', 'Tahoma 8')
+    _css_done = True
+
+
+def computer_name():
+    """Win2K shows the NetBIOS computer name: upper case, at most 15 characters."""
+    try:
+        with open('/etc/hostname') as f:
+            n = f.read().strip()
+    except OSError:
+        n = ''
+    n = n or socket.gethostname()
+    return n.split('.')[0].upper()
+
+
+def bg(func, done, *args):
+    """Run func(*args) in a thread, then done(result) in the GTK main loop."""
+    def run():
+        try:
+            res = func(*args)
+        except Exception as e:  # pass errors to the UI as the result
+            res = e
+        GLib.idle_add(lambda: (done(res), False)[1])
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t
+
+
+class Gripper(Gtk.DrawingArea):
+    """Rebar band gripper: one raised vertical bar (3 px), as in Win2K IE/MMC rebars."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_size_request(7, 22)
+        self.connect('draw', self._draw)
+
+    def _draw(self, w, cr):
+        h = w.get_allocated_height()
+        cr.set_line_width(1)
+        cr.set_source_rgb(1, 1, 1)
+        cr.move_to(2.5, 2)
+        cr.line_to(2.5, h - 2)
+        cr.move_to(2, 2.5)
+        cr.line_to(5, 2.5)
+        cr.stroke()
+        cr.set_source_rgb(0.5, 0.5, 0.5)
+        cr.move_to(4.5, 3)
+        cr.line_to(4.5, h - 2)
+        cr.move_to(3, h - 2.5)
+        cr.line_to(5, h - 2.5)
+        cr.stroke()
+        return False
+
+
+class BandSep(Gtk.DrawingArea):
+    """Etched vertical line between rebar bands."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_size_request(4, 22)
+        self.connect('draw', self._draw)
+
+    def _draw(self, w, cr):
+        h = w.get_allocated_height()
+        cr.set_line_width(1)
+        cr.set_source_rgb(0.5, 0.5, 0.5)
+        cr.move_to(1.5, 0)
+        cr.line_to(1.5, h)
+        cr.stroke()
+        cr.set_source_rgb(1, 1, 1)
+        cr.move_to(2.5, 0)
+        cr.line_to(2.5, h)
+        cr.stroke()
+        return False
+
+
+class StatusBar(Gtk.Box):
+    """Win2K status bar: a row of sunken panes, the first one expands."""
+
+    def __init__(self, widths=(0, 120, 120)):
+        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        self.get_style_context().add_class('w2k-statusbar')
+        self.labels = []
+        for i, w in enumerate(widths):
+            fr = Gtk.Frame()
+            fr.set_shadow_type(Gtk.ShadowType.IN)
+            lab = Gtk.Label(xalign=0)
+            lab.set_ellipsize(Pango.EllipsizeMode.END)
+            lab.set_single_line_mode(True)
+            fr.add(lab)
+            if w:
+                fr.set_size_request(w, -1)
+            self.pack_start(fr, i == 0, True, 0)
+            self.labels.append(lab)
+
+    def set(self, i, text):
+        self.labels[i].set_text(text or '')
+
+
+def tree_text_highlight(tv, col, text_renderer):
+    """Win2K tree views highlight only the item's label, not the whole row."""
+    tv.get_style_context().add_class('w2k-tree')
+
+    def func(c, cell, model, it, data):
+        sel = tv.get_selection().iter_is_selected(it)
+        text = model[it][1] or ''
+        if not sel:
+            cell.set_property('text', text)
+            return
+        # paint only behind the label (Pango background), as the Win2K TreeView does
+        focused = tv.has_focus()
+        cell.set_property('markup', '<span background="%s" foreground="%s"> %s </span>' % (
+            '#000080' if focused else '#d4d0c8', '#ffffff' if focused else '#000000',
+            GLib.markup_escape_text(text)))
+    col.set_cell_data_func(text_renderer, func)
+    tv.connect('focus-in-event', lambda *_: tv.queue_draw())
+    tv.connect('focus-out-event', lambda *_: tv.queue_draw())
+
+
+def _rgba(s):
+    c = Gdk.RGBA()
+    c.parse(s)
+    return c
+
+
+_NAVY, _WHITE, _BLACK, _FACE = _rgba('#000080'), _rgba('#ffffff'), _rgba('#000000'), _rgba('#d4d0c8')
+
+
+def surface_attr(col, renderer, idx):
+    """Bind a cairo-surface model column (stored as a Python object) to a pixbuf renderer."""
+    def func(c, cell, model, it, data):
+        cell.set_property('surface', model[it][idx])
+    col.set_cell_data_func(renderer, func)
+
+
+class Combo(Gtk.ComboBoxText):
+    """Win2K drop-down list (CBS_DROPDOWNLIST): white field + arrow button."""
+
+    def __init__(self):
+        Gtk.ComboBoxText.__init__(self, has_entry=True)
+        e = self.get_child()
+        e.set_editable(False)
+        e.set_can_focus(False)
+        e.connect('button-press-event', lambda *_: (self.popup(), True)[1])
+
+    def get_active_text(self):
+        return self.get_child().get_text()
+
+
+def combo():
+    return Combo()
+
+
+def button(label, cb=None, width=75):
+    b = Gtk.Button.new_with_mnemonic(label)
+    b.set_size_request(width, 23)
+    if cb:
+        b.connect('clicked', lambda *_: cb())
+    return b
+
+
+def label(text, xalign=0.0, wrap=False, selectable=False):
+    lab = Gtk.Label(label=text, xalign=xalign)
+    lab.set_line_wrap(wrap)
+    if wrap:
+        lab.set_max_width_chars(60)
+    lab.set_selectable(selectable)
+    return lab
+
+
+def ro_entry(text, width=-1):
+    """Read-only, grey edit box (a disabled Win2K edit control showing a value)."""
+    e = Gtk.Entry()
+    e.set_text(text or '')
+    e.set_editable(False)
+    e.set_can_focus(True)
+    e.get_style_context().add_class('w2k-readonly-box')
+    if width > 0:
+        e.set_size_request(width, -1)
+    return e
+
+
+def groupbox(title, child, border=8):
+    fr = Gtk.Frame(label=title)
+    fr.set_shadow_type(Gtk.ShadowType.ETCHED_IN)
+    child.set_margin_start(border)
+    child.set_margin_end(border)
+    child.set_margin_top(4)
+    child.set_margin_bottom(border)
+    fr.add(child)
+    return fr
+
+
+def hsep():
+    s = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+    s.set_margin_top(6)
+    s.set_margin_bottom(6)
+    return s
+
+
+def white_scroller(child, w=-1, h=-1):
+    sw = Gtk.ScrolledWindow()
+    sw.set_shadow_type(Gtk.ShadowType.IN)
+    sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    sw.add(child)
+    if w > 0 or h > 0:
+        sw.set_size_request(w, h)
+    return sw
+
+
+def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
+    """Win2K MessageBox. Returns the index of the pressed button (-1 if closed)."""
+    d = Gtk.Dialog(title=title or '', transient_for=parent, modal=True)
+    d.set_resizable(False)
+    d.set_skip_taskbar_hint(True)
+    box = d.get_content_area()
+    box.set_spacing(0)
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+    row.set_margin_start(12)
+    row.set_margin_end(14)
+    row.set_margin_top(12)
+    row.set_margin_bottom(14)
+    icon = {'info': 'ev-info', 'warning': 'ev-warning', 'error': 'ev-error',
+            'question': 'ev-warning'}.get(kind)
+    if icon:
+        img = w2kicons.image(icon, 32)
+        img.set_valign(Gtk.Align.START)
+        row.pack_start(img, False, False, 0)
+    lab = Gtk.Label(label=text, xalign=0)
+    lab.set_line_wrap(True)
+    lab.set_max_width_chars(70)
+    lab.set_valign(Gtk.Align.CENTER)
+    row.pack_start(lab, True, True, 0)
+    box.pack_start(row, True, True, 0)
+    bb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    bb.set_halign(Gtk.Align.CENTER)
+    bb.set_margin_bottom(10)
+    res = [-1]
+    for i, t in enumerate(buttons):
+        b = button(t)
+
+        def clicked(_b, i=i):
+            res[0] = i
+            d.response(Gtk.ResponseType.OK)
+        b.connect('clicked', clicked)
+        bb.pack_start(b, False, False, 0)
+        if i == default:
+            b.set_can_default(True)
+            d.set_default(b)
+            GLib.idle_add(b.grab_focus)
+    box.pack_start(bb, False, False, 0)
+    d.get_action_area().hide()
+    d.show_all()
+    d.run()
+    d.destroy()
+    return res[0]
+
+
+class PropertySheet(Gtk.Dialog):
+    """Win2K property sheet: tabs, then OK / Cancel / Apply aligned right."""
+
+    def __init__(self, parent, title, width=403, height=-1, apply_button=True,
+                 buttons=None):
+        super().__init__(title=title, transient_for=parent, modal=False)
+        self.set_resizable(False)
+        self.set_skip_taskbar_hint(False)
+        self.get_style_context().add_class('w2k-sheet')
+        self.set_default_size(width, height)
+        area = self.get_content_area()
+        area.set_spacing(0)
+        self.nb = Gtk.Notebook()
+        self.nb.set_margin_start(7)
+        self.nb.set_margin_end(7)
+        self.nb.set_margin_top(7)
+        area.pack_start(self.nb, True, True, 0)
+        bb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        bb.set_halign(Gtk.Align.END)
+        bb.set_margin_top(7)
+        bb.set_margin_bottom(7)
+        bb.set_margin_end(7)
+        self.on_apply = None
+        if buttons is None:
+            self.ok = button('OK', self._ok)
+            self.cancel = button('Cancel', self.destroy)
+            bb.pack_start(self.ok, False, False, 0)
+            bb.pack_start(self.cancel, False, False, 0)
+            if apply_button:
+                self.apply = button('_Apply', self._apply)
+                self.apply.set_sensitive(False)
+                bb.pack_start(self.apply, False, False, 0)
+            else:
+                self.apply = None
+        else:
+            for t, cb in buttons:
+                bb.pack_start(button(t, cb), False, False, 0)
+        area.pack_start(bb, False, False, 0)
+        self.get_action_area().hide()
+        self.connect('key-press-event', self._key)
+
+    def _key(self, w, ev):
+        if ev.keyval == Gdk.KEY_Escape:
+            self.destroy()
+            return True
+        return False
+
+    def changed(self, *_):
+        if self.apply:
+            self.apply.set_sensitive(True)
+
+    def _apply(self):
+        ok = True
+        if self.on_apply:
+            ok = self.on_apply() is not False
+        if ok and self.apply:
+            self.apply.set_sensitive(False)
+        return ok
+
+    def _ok(self):
+        if self.apply is None or not self.apply.get_sensitive() or self._apply():
+            self.destroy()
+
+    def page(self, title, border=10):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_margin_start(border)
+        box.set_margin_end(border)
+        box.set_margin_top(border)
+        box.set_margin_bottom(border)
+        self.nb.append_page(box, Gtk.Label.new_with_mnemonic(title))
+        return box
+
+
+def header_row(icon, size, text):
+    """Icon + big name at the top of a property page (General tabs)."""
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+    if isinstance(icon, Gtk.Widget):
+        row.pack_start(icon, False, False, 0)
+    else:
+        row.pack_start(w2kicons.image(icon, size), False, False, 0)
+    lab = Gtk.Label(label=text, xalign=0)
+    lab.set_ellipsize(Pango.EllipsizeMode.END)
+    row.pack_start(lab, True, True, 0)
+    return row
+
+
+def grid_rows(rows, col0=110, spacing=6):
+    """Label: value rows in a Gtk.Grid. rows = [(label, widget-or-text)]."""
+    g = Gtk.Grid()
+    g.set_row_spacing(spacing)
+    g.set_column_spacing(8)
+    for i, (k, v) in enumerate(rows):
+        lk = Gtk.Label.new_with_mnemonic(k)
+        lk.set_xalign(0)
+        lk.set_valign(Gtk.Align.START)
+        lk.set_size_request(col0, -1)
+        g.attach(lk, 0, i, 1, 1)
+        if not isinstance(v, Gtk.Widget):
+            v = Gtk.Label(label=str(v), xalign=0)
+            v.set_selectable(True)
+            v.set_line_wrap(True)
+            v.set_max_width_chars(42)
+        v.set_hexpand(True)
+        g.attach(v, 1, i, 1, 1)
+    return g
+
+
+def fmt_size(n):
+    """Win2K style capacity: 476.94 GB / 980 MB / 512 KB."""
+    if n is None:
+        return ''
+    n = float(n)
+    for unit, div in (('GB', 1 << 30), ('MB', 1 << 20), ('KB', 1 << 10)):
+        if n >= div:
+            v = n / div
+            if unit == 'KB':
+                return '%d KB' % round(v)
+            return '%.2f %s' % (v, unit) if v < 1000 or unit == 'GB' else '%d %s' % (v, unit)
+    return '%d bytes' % n
+
+
+def fmt_int(n):
+    return '{:,}'.format(int(n))
+
+
+def win_date(t):
+    """M/D/YYYY like Win2K short date (US)."""
+    return '%d/%d/%d' % (t.tm_mon, t.tm_mday, t.tm_year)
+
+
+def win_time(t):
+    h = t.tm_hour % 12 or 12
+    return '%d:%02d:%02d %s' % (h, t.tm_min, t.tm_sec, 'AM' if t.tm_hour < 12 else 'PM')

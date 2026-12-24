@@ -1,0 +1,15 @@
+# MENT2K branding override of /usr/share/applications/users.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Version=1.0
+Name=Users and Passwords
+Comment=Manages users and passwords for this computer
+Exec=users-admin
+Icon=config-users
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;System;Settings;
+X-GNOME-Bugzilla-Bugzilla=GNOME
+X-GNOME-Bugzilla-Product=gnome-system-tools
+X-GNOME-Bugzilla-Component=users-admin
+X-GNOME-Bugzilla-Version=3.0.0
+StartupNotify=true

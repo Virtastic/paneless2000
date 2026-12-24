@@ -1,0 +1,19 @@
+/* "File Download", dialog 4416 of the CD's shdoclc.dll: 290 x 183 dialog units = 435 x 297 pixels */
+@namespace xul "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+#unknownContentTypeWindow { min-width: 435px !important; width: 435px !important; height: 297px !important; min-height: 297px !important; overflow: hidden !important; }
+#unknownContentType { position: relative !important; display: block !important; width: 435px !important; height: 297px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box !important; }
+#container { display: block !important; }
+#container > :not(#normalBox, .m), #normalBox > :not(#mode), #openHandler, #settingsChange { display: none !important; }
+#normalBox { display: block !important; visibility: visible !important; margin: 0 !important; padding: 0 !important; }
+.m, #mode radio, #modeDeck { position: absolute !important; margin: 0 !important; }
+#mode, #mode > hbox { display: block !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+#mode radio { left: 149px !important; width: 270px !important; height: 15px !important; min-height: 0 !important; }
+#open { top: 109px !important; } #save { top: 129px !important; } #handleInternally { top: 149px !important; }
+#modeDeck { display: none !important; }
+#m-pic { box-sizing: border-box; border: 1px solid; border-color: #808080 #fff #fff #808080; background: url("download.png") no-repeat 0 0 / 118px 226px; image-rendering: pixelated; }
+#m-line { box-sizing: border-box; border-top: 1px solid #808080; border-bottom: 1px solid #fff; }
+#m-a, #m-file, #m-q { line-height: 13px; overflow: hidden; overflow-wrap: anywhere; }
+#m-ask { left: 149px !important; top: 177px !important; width: 273px !important; height: 16px !important; }
+.dialog-button-box { position: absolute !important; display: block !important; left: 0 !important; top: 263px !important; width: 435px !important; height: 23px !important; margin: 0 !important; }
+.dialog-button-box > xul|button { position: absolute !important; top: 0 !important; width: 75px !important; min-width: 75px !important; height: 23px !important; }
+.dialog-button-box > [dlgtype="accept"] { left: 189px !important; } .dialog-button-box > [dlgtype="cancel"] { left: 270px !important; } .dialog-button-box > [dlgtype="extra2"] { left: 350px !important; }

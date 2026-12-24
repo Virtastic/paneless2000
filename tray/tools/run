@@ -1,0 +1,12 @@
+#!/bin/bash
+# run a command inside the test root on this harness' display
+. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+exec bwrap --clearenv --die-with-parent --bind $R / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --bind /tmp/.X11-unix /tmp/.X11-unix \
+  --bind $B/home/xubuntu /home/xubuntu --bind $B/w /w --ro-bind $P /p --unshare-uts --hostname pixelbook \
+  --setenv HOME /home/xubuntu --setenv USER xubuntu --setenv LOGNAME xubuntu --setenv DISPLAY $(cat $B/w/display) --setenv XDG_RUNTIME_DIR /w/rt \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin:/usr/sbin --setenv GTK_THEME MENT2K --setenv LANG ${TLANG:-C.UTF-8} --setenv TZ ${TTZ:-America/New_York} \
+  --setenv DBUS_SESSION_BUS_ADDRESS unix:path=/w/bus --setenv DBUS_SYSTEM_BUS_ADDRESS unix:path=/w/sysbus \
+  --setenv XDG_CURRENT_DESKTOP XFCE --setenv XDG_SESSION_TYPE x11 --setenv SHELL /bin/bash --setenv MENT2K_SCALE "${SC:-1}" \
+  --setenv XDG_CONFIG_DIRS /etc/xdg/xdg-xubuntu:/etc/xdg --setenv XDG_DATA_DIRS /usr/share/xubuntu:/usr/local/share:/usr/share \
+  --setenv GSETTINGS_BACKEND keyfile --setenv PULSE_SERVER unix:/w/no-sound --setenv NO_AT_BRIDGE 1 $TENV \
+  "$@"

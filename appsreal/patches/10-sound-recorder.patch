@@ -1,0 +1,74 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py
+@@ -351,7 +351,6 @@
+                               self.pos * Gst.SECOND // self.snd.rate)
+         self.pipe.set_state(Gst.State.PLAYING)
+         self.start("play")
+-        self.no_device()
+ 
+     def record(self):
+         self.stop()
+@@ -372,14 +371,6 @@
+             self.failed("Your audio hardware does not support recording.")
+             return
+         self.start("rec")
+-        self.no_device()
+-
+-    def no_device(self):
+-        """GStreamer's automatic source and sink only warn when there is no sound device and then use a silent stand-in."""
+-        if self.pipe is None or self.pipe.get_bus().pop_filtered(Gst.MessageType.WARNING) is None:
+-            return False
+-        self.failed(NO_DEVICE)
+-        return True
+ 
+     def failed(self, text):
+         self.stop()
+@@ -437,16 +428,19 @@
+         if self.pipe is None or self.mode == "stop":
+             self.timer = 0
+             return False
+-        if self.no_device():
+-            return False
+         if self.mode == "play":
+             ok, t = self.pipe.query_position(Gst.Format.TIME)
+             if ok:
+                 self.pos = min(self.length, t * self.snd.rate // Gst.SECOND)
+-        msg = self.pipe.get_bus().pop_filtered(Gst.MessageType.EOS | Gst.MessageType.ERROR)
++        # one look for all kinds: pop_filtered throws away what it was not asked for, so the end of the sound could get lost
++        msg = self.pipe.get_bus().pop_filtered(Gst.MessageType.EOS | Gst.MessageType.ERROR | Gst.MessageType.WARNING)
+         if msg:
+             self.timer = 0
+             was = self.mode
++            if msg.type == Gst.MessageType.WARNING:
++                # GStreamer's automatic source and sink only warn when there is no sound device and then use a silent stand-in
++                self.failed(NO_DEVICE)
++                return False
+             if msg.type == Gst.MessageType.ERROR:
+                 self.failed(NO_DEVICE if was == "play" else "Your audio hardware does not support recording.")
+                 return False
+@@ -565,7 +559,7 @@
+             fn += ".wav"
+             # the dialog asked about the name without the extension
+             if os.path.exists(fn) and message(self.win, "Sound Recorder", "%s already exists.\nDo you want to replace it?"
+-                                              % fn, "warning", ("Yes", "No")) != "Yes":
++                                              % fn, "warning", ("Yes", "No"), "No") != "Yes":
+                 return False
+         old, lossy = self.path, self.snd.lossy
+         self.path, self.snd.lossy = fn, False
+--- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/sndwave.py
++++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/sndwave.py
+@@ -1,4 +1,5 @@
+ """Sound Recorder's sound: PCM samples with their own format (no GTK, no audio device; tests in accessories2/tools)."""
++import errno
+ import array
+ import os
+ import struct
+@@ -94,6 +95,8 @@
+     def save(self, path):
+         """Written beside the target and moved over it, so a full disk or a crash never costs the old file."""
+         path = os.path.realpath(path)
++        if os.path.exists(path) and not os.access(path, os.W_OK):
++            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), path)     # moving over it would replace a read-only file
+         fd, tmp = tempfile.mkstemp(suffix=".tmp", prefix=".sndrec-", dir=os.path.dirname(path) or ".")
+         try:
+             with os.fdopen(fd, "wb") as f:

@@ -1,0 +1,9 @@
+DIALOG 0,0 226x202 style=48c00040 title='Devices' font=MS Shell Dlg 8
+  STATIC             id=4294967295    7,   7   20x20   style=50000003 ex=00000000 '#111'
+  STATIC             id=4294967295    7,  30  180x10   style=50020000 ex=00000000 'The following &scanners or cameras are installed :'
+  SysTreeView32      id=1000     7,  46  212x91   style=50810020 ex=00000200 'Tree1'
+  BUTTON             id=1042    38, 148   70x14   style=50010000 ex=00000000 '&Wireless Device...'
+  BUTTON             id=1001   114, 148   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=1003   170, 148   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1015   114, 166   50x14   style=50010000 ex=00000000 '&Troubleshoot'
+  BUTTON             id=1002   170, 166   50x14   style=50010000 ex=00000000 '&Properties'

@@ -1,0 +1,92 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+@@ -6,6 +6,7 @@
+ import locale
+ import os
+ import re
++import subprocess
+ 
+ from cplbase import Gtk, Sheet, DRY, fill, act, xset, xfq, run, read, message, log, pick_tab
+ from gi.repository import PangoCairo
+@@ -42,6 +43,9 @@
+ 
+ 
+ def current_formats():
++    m = re.search(r'^LC_TIME=(\S+)$', read(os.path.expanduser('~/.config/environment.d/90-ment2k-formats.conf')), re.M)
++    if m:                                           # chosen here; programs have it from the next log on
++        return m.group(1)
+     v = os.environ.get('LC_NUMERIC') or os.environ.get('LC_TIME') or os.environ.get('LANG') or 'en_US.UTF-8'
+     return v.replace('.utf8', '.UTF-8')
+ 
+@@ -98,6 +102,41 @@
+         cr.set_source_rgb(0, 0, 0)
+         cr.move_to(x + (16 - w) // 2, y + (16 - h) // 2)
+         PangoCairo.show_layout(cr, lay)
++
++
++def install_locale(name):
++    """A locale programs cannot load would put them back to plain English, so it is built first (asks for the password)."""
++    def there():
++        try:
++            return subprocess.run(['locale', 'charmap'], capture_output=True, text=True, timeout=5,
++                                  env=dict(os.environ, LC_ALL=name)).stdout.strip() == 'UTF-8'
++        except (OSError, subprocess.SubprocessError):
++            return False
++    if there():
++        return True
++    if not re.match(r'[a-z]{2,3}(_[A-Z]{2})?\.UTF-8\Z', name):
++        return False
++    return act(['/usr/sbin/locale-gen', name], root=True, timeout=300)[0] == 0 and (DRY or there())
++
++
++def taskbar_clock(locale):
++    """The taskbar clock takes the new locale's 12 or 24 hours, at once as in Windows."""
++    try:
++        t = subprocess.run(['locale', 't_fmt'], capture_output=True, text=True, timeout=5, env=dict(os.environ, LC_ALL=locale)).stdout
++    except (OSError, subprocess.SubprocessError):
++        return
++    fmt = '%-I:%M %p' if re.search(r'%-?[Ilrp]', t) else '%H:%M'
++    for line in run(['xfconf-query', '-c', 'xfce4-panel', '-lv'], 5).splitlines():
++        m = re.match(r'(/plugins/plugin-\d+)\s+clock$', line)
++        if m:
++            xset('xfce4-panel', m.group(1) + '/digital-time-format', 'string', fmt)
++
++
++def long_date(fmt):
++    """The long date with day and month in this language's own order, taken from its short date."""
++    fmt = fmt.replace('%-', '%').replace('%e', '%d')
++    day, month = fmt.find('%d'), max(fmt.find('%m'), fmt.find('%b'))
++    return '%A, %B %d, %Y' if day < 0 or month < 0 or month < day else '%A %d %B %Y'
+ 
+ 
+ class RegionalOptions(Sheet):
+@@ -156,7 +195,7 @@
+                     'time': d.strftime(locale.nl_langinfo(locale.T_FMT)), 'tfmt': locale.nl_langinfo(locale.T_FMT),
+                     'am': locale.nl_langinfo(locale.AM_STR), 'pm': locale.nl_langinfo(locale.PM_STR),
+                     'dfmt': locale.nl_langinfo(locale.D_FMT), 'date': d.strftime(locale.nl_langinfo(locale.D_FMT)),
+-                    'long': d.strftime('%A, %B %d, %Y')}
++                    'long': d.strftime(long_date(locale.nl_langinfo(locale.D_FMT)))}
+         except (locale.Error, ValueError):
+             info = None
+         finally:
+@@ -337,7 +376,11 @@
+     # ------------------------------------------------------------------ apply
+     def save(self):
+         f = self.fmt()
+-        if f != self.fmt0:
++        if f != self.fmt0 and not install_locale(f):
++            message(self, 'The settings for %s could not be installed, so the regional settings were not changed.' % self.names.get(f, f),
++                    title='Regional Options')
++            self.gen.w[1030].set_active_id(self.fmt0)
++        elif f != self.fmt0:
+             uid = os.getuid()
+             act(['busctl', 'call', 'org.freedesktop.Accounts', '/org/freedesktop/Accounts/User%d' % uid,
+                  'org.freedesktop.Accounts.User', 'SetFormatsLocale', 's', f])
+@@ -350,6 +393,7 @@
+                 with open(path, 'w') as fh:
+                     fh.write(body)
+             self.fmt0 = f
++            taskbar_clock(f)
+             message(self, 'The new regional settings take effect the next time you log on.', title='Regional Options')
+         self.save_input()
+ 

@@ -1,0 +1,47 @@
+--- a/pixelbook/HARDWARE.md
++++ b/pixelbook/HARDWARE.md
+@@ -15,7 +15,7 @@
+ | Component | Hardware / driver | Status | What we do / why | Risk |
+ |---|---|---|---|---|
+ | CPU | i5-7Y57 / i7-7Y75, intel_pstate HWP. Firmware PL1 7 W, PL2 15 W (coreboot) | Config | TLP: EPP `balance_power` on battery, `balance_performance` on AC. **Turbo stays on** on battery: without it the chip is stuck at 1.2 GHz. | L |
+-| Thermals | Fanless. DPTF in firmware (INT3400; CPU passive trip 80 °C, skin sensor 55 °C) | OOB | thermald `--adaptive` reads the firmware DPTF tables. No custom thermal-conf.xml (untested values are riskier than the firmware's). | L |
++| Thermals | Fanless. DPTF in firmware (INT3400; CPU passive trip 80 °C, skin sensor 55 °C) | OOB | thermald `--adaptive` needs a GDDV table, which EVE's firmware does not have, so it falls back to its default engine (the INT3400 trip points stay in use). No custom thermal-conf.xml (untested values are riskier than the firmware's). | L |
+ | GPU | HD 615 (KBL GT2), i915, DMC firmware in linux-firmware | OOB | No i915 options. FBC, PSR and DC6 are already the kernel defaults on gen9. If the panel flickers: `i915.enable_psr=1`, then `0` (documented, not applied). | L |
+ | GuC/HuC | kbl_guc_70.1.1 / kbl_huc_4.0.0 present | OOB (off) | Not enabled. `enable_guc=2` (HuC) only helps hardware *encode* bit-rate control; decode does not need it. Optional. | L |
+ | Video decode | iHD (intel-media-va-driver-non-free) | OOB | H.264 / HEVC (incl. 10-bit) / VP9 decode. pixelbook-check runs `vainfo --display drm`. | L |
+@@ -25,7 +25,7 @@
+ | Pixelbook Pen | Same WCOM50C1 digitizer (AES) | OOB + Config | X's wacom driver (70-wacom.conf `MatchIsTablet`) gives pressure to GTK apps. The barrel button is mapped to right click (setting). The pen is mapped to the internal panel. | L |
+ | Touchpad | Google ACPI0C50 18D1:5028, i2c-hid | OOB + Config | libinput already has an EVE quirk (pressure/thumb). We add tap-to-click, two-finger right click, no natural scrolling, disable-while-typing (`40-pixelbook-touchpad.conf`, matches only this pad). | L |
+ | Keyboard | i8042 AT keyboard, top row sends F1-F10 | Config | keyd with the MENT2K layout: top row = media/brightness keys; Search = Super (tap opens Start); Search+top row = F1-F10; Search+arrows = Home/End/PgUp/PgDn; Search+Backspace = Del; Search+-/= = F11/F12; Ctrl+Alt+Backspace = Ctrl+Alt+Del. | L |
+-| Keyboard backlight | cros_kbd_led_backlight (GOOG0002) | OOB | `chromeos::kbd_backlight`. Alt+F5/F6 send KbdIllumDown/Up, which xfce4-power-manager/upower handle. | L |
++| Keyboard backlight | cros_kbd_led_backlight (GOOG0002) | OOB | `chromeos::kbd_backlight`. Alt+F5/F6 send KbdIllumDown/Up, which xfce4-power-manager/upower handle. pixelbook-tablet turns it off after 30 s without input and while folded (`keyboard_light_timeout`, 0 = never), as ChromeOS does. | L |
+ | Tablet mode switch | chromeos_tbmc (GOOG0006) "Tablet Mode Switch", SW_TABLET_MODE | Config | udev uaccess rule (EVE only) lets the pixelbook-tablet daemon read it. Falls back to cros-ec-lid-angle. | M |
+ | Keyboard in tablet mode | EC stops scanning the keyboard matrix in tablet mode (standard ChromeOS EC behaviour) | OOB (expected) | We keep libinput's `ModelTabletModeNoSuspend` on keyd's virtual keyboard: the side volume buttons arrive through the same i8042 keyboard and must keep working in tablet mode. **Verify on the device**: if folded keys still type, report it. | M |
+ | Touchpad in tablet mode | libinput suspends internal touchpads on SW_TABLET_MODE | OOB + Config | pixelbook-tablet also disables it with `xinput` (setting `disable_touchpad`). | L |
+@@ -36,13 +36,13 @@
+ | Internal mics | rt5514 (4-channel DMIC behind the rt5514 "DSP" codec) | Config | Upstream Eve UCM: 4-channel capture, ADC 55. The always-listening hotword DSP is not used (ChromeOS-only firmware). The level may be low; raise it in the mixer. | M |
+ | HDMI/DP audio over USB-C | i915 + HDA codec on the AVS bus (hdaudioB0D2 UCM, 3 HDMI PCMs) | OOB | Appears as HDMI 1/2/3 outputs when a DP-alt-mode monitor is connected. | L |
+ | USB-C (2 ports) | EC-managed PD + DP alt-mode mux | OOB | Charging, data and DisplayPort alt mode are handled by the EC. cros-ec-typec needs host commands the 2017 EC may lack; the EC handles it anyway. | L |
+-| Wi-Fi | Intel 7265, iwlmvm, iwlwifi-7265D-29 | OOB | TLP turns power save on (battery) / off (AC). | L |
++| Wi-Fi | Intel 7265, iwlmvm, iwlwifi-7265D-29 | OOB | TLP turns power save on (battery) / off (AC). **Needs MrChromebox 2603.0 or newer**: with older firmware and this kernel the card can be missing after a cold start (Intel 100 series PCH erratum 47, github.com/MrChromebox/firmware issue 786, fixed in coreboot 71effade5856). Stopgap: suspend and resume once, or `pcie_aspm=off` (costs battery). | M |
+ | Bluetooth | Intel 7265 BT (USB), ibt-hw-37.8 firmware | OOB | btusb autosuspend (kernel default) + TLP USB autosuspend. | L |
+ | Webcam | USB UVC 720p | OOB | USB autosuspend lets it sleep when idle. | L |
+ | NVMe SSD | NVMe, APST on by default | OOB | `none` scheduler (default, enforced). No `pcie_aspm=force`: the firmware setup menu has its own ASPM/L1SS switches. | L |
+-| Suspend | **S3 / deep**: the coreboot EVE devicetree has no S0ix (`deep_s3_enable_dc`). MrChromebox's setup menu has an S0ix switch | OOB | No `mem_sleep_default` needed: Linux defaults to deep when the firmware offers S3. pixelbook-check shows the mode. | M |
+-| Wake sources | EC: lid, power button, key press, trackpad (EC device event). Touchscreen is not wake-capable in ACPI | OOB | Nothing to disable. **Caveat**: suspending in tablet mode with the power button, then brushing the folded-back trackpad, may wake the device. | L/M |
+-| Lid switch | EC lid via ACPI | OOB | logind / xfce4-power-manager suspend on close. The 360° fold uses the separate tablet switch, not the lid switch (expected; verify). | M |
++| Suspend | **S3 / deep** is what Google shipped (powerd `suspend_to_idle=0`, no S0ix in the EC). MrChromebox 2509 and newer have a setup option "Modern Standby (S0ix)" that is **on by default** on EVE; Linux then picks s2idle, although S3 is still offered | Config | TLP `MEM_SLEEP_ON_AC/BAT=deep` (91-pixelbook-eve.conf). The kernel refuses it if there is no S3. Turning the firmware option off does the same. pixelbook-check shows the mode. | M |
++| Wake sources | EC: lid, power button, key press, trackpad (EC device event). Touchscreen is not wake-capable in ACPI | OOB | Nothing to disable: the EC firmware switches trackpad wake off while the lid is closed or the laptop is folded. | L |
++| Lid switch | EC lid via ACPI | Config | xfce4-power-manager takes the lid over from logind and only **locks the screen** by default. pixelbook-power-defaults sets it to sleep, on battery and plugged in (EVE only). The 360° fold uses the separate tablet switch, not the lid switch (expected; verify). | M |
+ | Hibernate | (none) | **No (by design)** | zram cannot hold a hibernation image. No swap file on the small NVMe. logind reports CanHibernate=na, so XFCE hides it. | L |
+ | Battery info | ACPI battery through the EC (BAT0) | OOB | Capacity, health (charge_full vs charge_full_design) and cycle count in pixelbook-check. | L |
+ | Charge limit | cros_charge-control (kernel module present) | Probably partial | Thresholds need EC_CMD_CHARGE_CONTROL v2+; the 2017 EVE EC is expected to offer v1 only (`charge_behaviour`). The opt-in `pixelbook-charge-limit` service pauses charging at 80 % and resumes at 75 % using `inhibit-charge`. If thresholds exist, use TLP. | M |
+@@ -88,7 +88,7 @@
+ 
+ * No kernel command-line changes: `quiet splash` only. `nowatchdog` (the NMI watchdog is
+   already off via sysctl) and `pcie_aspm=force` give little benefit and carry real risk.
+-  `mem_sleep_default=deep` is unnecessary.
++  `mem_sleep_default=deep` is unnecessary (TLP selects deep on EVE).
+ * No preload (it hurts on NVMe + zram). No systemd-oomd.
+ * No thermald XML. No RAPL changes (the firmware DPTF tables are authoritative).
+ * cups-browsed and avahi stay enabled (printing). apport/whoopsie are already purged.

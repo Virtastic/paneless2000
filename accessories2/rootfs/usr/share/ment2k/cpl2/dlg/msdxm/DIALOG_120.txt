@@ -1,0 +1,10 @@
+DIALOG 0,0 258x210 style=40000050 title='' font=MS Shell Dlg 8
+  STATIC             id=407           8,   6   20x20   style=50000003 ex=00000000 ''
+  EDIT               id=267          40,  12  180x12   style=50010880 ex=00000000 ''
+  STATIC             id=4294967295    8,  32  214x1    style=50000010 ex=00000000 ''
+  STATIC             id=4294967295    8,  42   42x68   style=50020000 ex=00000000 'Filters in\r\nuse:'
+  LISTBOX            id=250          60,  42  160x35   style=58a10103 ex=00000000 ''
+  BUTTON             id=251          60,  81   68x14   style=58010000 ex=00000000 'P&roperties'
+  STATIC             id=4294967295    8, 104   48x68   style=50020000 ex=00000000 'Codecs in\r\nuse:'
+  SysListView32      id=404          60, 102  160x56   style=5081800d ex=00000000 'List1'
+  BUTTON             id=408          60, 162   68x14   style=58010000 ex=00000000 'More &information'

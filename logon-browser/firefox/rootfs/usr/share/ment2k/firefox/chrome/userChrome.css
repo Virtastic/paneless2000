@@ -1,0 +1,676 @@
+/* MENT2K: Firefox as Internet Explorer 5 on Windows 2000.
+ *
+ * Layout (top to bottom), as IE 5.01 on Win2K with its default toolbars (measured pixel by pixel
+ * against a real Win2K screenshot, iefonts/refs/gbg-ie5-win2000pro.png):
+ *   [marco Win2K title bar: page-with-e icon, "<page> - Microsoft Internet Explorer"]
+ *   menu bar  File Edit View Favorites Tools Help ...................... || [flag throbber]
+ *   Standard Buttons (small icons)  Back v Forward v Stop Refresh Home | Search Favorites History | Mail v Print
+ *   Address [ (e) about:blank                       v]  Go || Links >>   (links drop from the chevron)
+ *   page
+ *   status bar  (e) Done ..................................... | (globe) Internet
+ * No tab strip (IE5 had none): links open in new windows (prefs in ment2k.cfg).
+ * Art: ./ie5/*.png at 1x and 2x (image-set), so it stays crisp at GDK scale 2. The toolbar, Go and
+ * throbber art is IE 5.01's own (browseui.dll, Win2K SP4), 2x = nearest-neighbour double (iefonts/).
+ * Font: "MENT2K Tahoma 11" = Win2K's GDI Tahoma 8pt (11 px strike, GDI advances) with a doubled 22 px
+ * strike, so chrome text is the same pixels as the rest of MENT2K at 1x and an exact double at 2x
+ * (Gecko picks families by name, so the fontconfig Tahoma->strike redirect does not reach it).
+ * Written for Firefox 15x/16x DOM ids; see INTEGRATION.md for maintenance notes.
+ */
+
+:root {
+  --ie-face: #d4d0c8;
+  --ie-hilite: #ffffff;
+  --ie-shadow: #808080;
+  --ie-dkshadow: #404040;
+  --ie-select: #0a246a;
+  --ie-font: 11px "MENT2K Tahoma 11", Tahoma, "MS Sans Serif", sans-serif;
+
+  --toolbar-bgcolor: var(--ie-face) !important;
+  --toolbar-color: #000 !important;
+  --toolbox-bgcolor: var(--ie-face) !important;
+  --toolbox-bgcolor-inactive: var(--ie-face) !important;
+  --toolbox-textcolor: #000 !important;
+  --toolbox-textcolor-inactive: #000 !important;
+  --toolbar-field-background-color: #fff !important;
+  --toolbar-field-focus-background-color: #fff !important;
+  --toolbar-field-color: #000 !important;
+  --toolbar-field-focus-color: #000 !important;
+  --toolbar-field-border-color: transparent !important;
+  --toolbar-field-focus-border-color: transparent !important;
+  --toolbarbutton-border-radius: 0 !important;
+  --toolbarbutton-hover-background: transparent !important;
+  --toolbarbutton-active-background: transparent !important;
+  --toolbarbutton-outer-padding: 0 !important;
+  --toolbarbutton-inner-padding: 0 !important;
+  --chrome-content-separator-color: var(--ie-dkshadow) !important;
+  --focus-outline-color: #000 !important;
+  --arrowpanel-background: var(--ie-face) !important;
+  --arrowpanel-color: #000 !important;
+  --arrowpanel-border-color: var(--ie-dkshadow) !important;
+  --arrowpanel-border-radius: 0 !important;
+  --panel-border-radius: 0 !important;
+  --urlbar-icon-border-radius: 0 !important;
+  --border-radius-small: 0 !important;
+  --border-radius-medium: 0 !important;
+  --tab-border-radius: 0 !important;
+  --button-border-radius: 0 !important;
+  font: var(--ie-font) !important;
+  color: #000 !important;
+}
+
+#navigator-toolbox {
+  background: var(--ie-face) !important;
+  appearance: none !important;
+  /* the IE5 rebar: an etched frame (outer shadow/hilite here, inner hilite/shadow on each band),
+     one face-coloured row above it and three below it, as on Win2K */
+  /* 1 px edges drawn as background strips, not borders, so each corner pixel is the colour
+     Win2K's DrawEdge leaves there (CSS borders blend at the corners) */
+  border: none !important;
+  padding: 1px !important;
+  background:
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat right top / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left bottom / 100% 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 1px 100%,
+    var(--ie-face) !important;
+  margin: 1px 0 3px !important;
+}
+/* every band: 22 px of content inside its own etched edges (bands are separated by shadow+hilite) */
+#toolbar-menubar, #ment2k-buttons-bar, #nav-bar {
+  box-sizing: border-box !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  margin: 0 !important;
+  padding: 1px !important;
+  border: none !important;
+  box-shadow: none !important;
+  appearance: none !important;
+  background:
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat right top / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 100% 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left bottom / 100% 1px,
+    var(--ie-face) !important;
+}
+#nav-bar {
+  background:
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat right top / 1px 100%,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left bottom / 100% 1px,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 100% 1px,
+    var(--ie-face) !important;
+}
+
+/* ------------------------------------------------------------------ no tabs */
+#TabsToolbar { visibility: collapse !important; }
+#tabbrowser-tabs, #firefox-view-button, #alltabs-button, #new-tab-button { display: none !important; }
+#sidebar-main, #vertical-tabs { display: none !important; }
+
+/* ------------------------------------------------------------------ IE rebar bands */
+/* gripper: the raised 3px bar at the left edge of every band */
+#toolbar-menubar::before,
+#ment2k-buttons-bar::before,
+#nav-bar-customization-target::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  align-self: stretch;
+  margin: 2px 5px 2px 2px;
+  box-shadow: inset -1px -1px var(--ie-shadow), inset 1px 1px var(--ie-hilite);
+}
+
+/* ------------------------------------------------------------------ menu bar */
+#toolbar-menubar { appearance: none !important; }
+#toolbar-menubar[autohide="true"][inactive] { min-height: 24px !important; height: 24px !important; }
+/* Firefox's flexible spacer after the menus is ordered after ::after, which kept the brand box next to Help */
+#toolbar-menubar > spacer { display: none !important; }
+#menubar-items { margin-inline-start: -1px !important; }
+#toolbar-menubar > .titlebar-buttonbox-container, #toolbar-menubar > .titlebar-spacer { display: none !important; }
+#main-menubar > menu {
+  appearance: none !important;
+  padding: 1px 7px 4px !important;
+  margin: 1px 0 !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #000 !important;
+  font: var(--ie-font) !important;
+}
+#main-menubar > menu[_moz-menuactive="true"]:not([open]) {
+  border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important;
+}
+#main-menubar > menu[open="true"] {
+  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+  padding: 2px 6px 3px 8px !important;
+}
+#main-menubar > menu > .menubar-text { margin: 0 !important; color: #000 !important; }
+/* IE5 menus: File Edit View Favorites Tools Help */
+#history-menu, #profiles-menu { display: none !important; }
+#bookmarksRemoteTabsPromo, #menu_searchBookmarks, #menu_bookmarkThisPage, #menu_bookmarkAllTabs, #organizeBookmarksSeparator,
+#bookmarksMenuPopup .bookmarks-actions-menuseparator ~ #bookmarksMenuItemsSeparator[hidden] { display: none !important; }
+
+/* brand box (throbber) in its own band at the far right end of the menu row: 38x22 black box
+   after an etched band edge, flush with the rebar's right edge; Windows flag, waves while loading */
+#toolbar-menubar::after {
+  content: "";
+  flex: none;
+  margin-inline-start: auto;
+  width: 38px;
+  /* the separator's hilite line runs one row further, over the band's bottom edge, as in IE */
+  height: 23px;
+  margin-bottom: -1px;
+  align-self: flex-start;
+  border-left: 1px solid var(--ie-shadow);
+  padding-left: 1px;
+  background: linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 0 / 1px 100%,
+              image-set(url("ie5/throbber-idle-1x.png") 1x, url("ie5/throbber-idle-2x.png") 2x) no-repeat 1px 0 / 38px 22px;
+}
+:root:has(#tabbrowser-tabs .tabbrowser-tab[selected][busy]) #toolbar-menubar::after {
+  background: linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 0 / 1px 100%,
+              image-set(url("ie5/throbber-busy-1x.png") 1x, url("ie5/throbber-busy-2x.png") 2x) no-repeat 1px 0 / 38px 22px;
+}
+
+/* ------------------------------------------------------------------ Standard Buttons band */
+/* #ment2k-buttons-bar is created by ment2k.cfg (a CustomizableUI toolbar that never overflows) */
+#ment2k-buttons-bar {
+  display: flex !important;
+  align-items: center !important;
+  color: #000 !important;
+}
+#ment2k-buttons-bar::before { align-self: stretch; }
+
+/* ------------------------------------------------------------------ Address + Links band */
+#nav-bar-customization-target { align-items: center !important; padding: 0 !important; }
+#nav-bar-overflow-button, #PanelUI-button, #unified-extensions-button, #fxa-toolbar-menu-button,
+#downloads-button[hidden], #nav-bar .titlebar-buttonbox-container, #vertical-spacer,
+#nav-bar toolbarspring, #reset-pbm-toolbar-button, #ipprotection-button, #fire-button { display: none !important; }
+
+/* IE 5.01 default Standard Buttons (Win2K): small 16x16 icons, one 22 px row, text to the right
+ * only on Back, Search, Favorites and History, split drop-down arrows on Back and Forward, Mail is
+ * a drop-down menu button. Geometry measured on a real Win2K IE 5.01 screenshot (iefonts/refs):
+ *   Back 49+13 | Forward 24+13 | Stop 24 | Refresh 24 | Home 24 || Search 64 | Favorites 76 |
+ *   History 64 || Mail 31 | Print 24   (icon 4 px in, text 1 px after the icon, sep lines 2 px). */
+#ment2k-buttons-bar .toolbarbutton-1,
+#ment2k-buttons-bar #stop-reload-button > toolbarbutton {
+  appearance: none !important;
+  box-sizing: border-box !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-width: 0 !important;
+  width: 24px !important;
+  height: 22px !important;
+  padding: 0 0 0 3px !important;
+  margin: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #000 !important;
+  position: relative;
+}
+#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-icon,
+#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  -moz-context-properties: none !important;
+}
+#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-text { display: none !important; }
+#ment2k-buttons-bar :is(#back-button, #ment2k-search-button, #ment2k-favorites-button, #ment2k-history-button) > .toolbarbutton-text {
+  display: flex !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 1px 2px !important;
+  font: var(--ie-font) !important;
+  color: #000 !important;
+  background: none !important;
+}
+#ment2k-buttons-bar #back-button        { width: 62px !important; }
+#ment2k-buttons-bar #forward-button     { width: 37px !important; }
+#ment2k-buttons-bar #ment2k-search-button    { width: 64px !important; }
+#ment2k-buttons-bar #ment2k-favorites-button { width: 76px !important; }
+#ment2k-buttons-bar #ment2k-history-button   { width: 64px !important; }
+#ment2k-buttons-bar .toolbarbutton-1:not([disabled]):hover {
+  border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important;
+}
+#ment2k-buttons-bar .toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked]) {
+  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+  padding: 1px 0 0 4px !important;
+}
+/* split drop-down part of Back / Forward (12 px + the button's right edge = IE's 13 px part);
+   a click on it opens the history list (ment2k.cfg) */
+#back-button::after, #forward-button::after {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 20px;
+  margin-inline-start: auto;
+  border-left: 1px solid transparent;
+  background: image-set(url("ie5/ddarrow-1x.png") 1x, url("ie5/ddarrow-2x.png") 2x) no-repeat 3px 9px / 5px 3px;
+}
+#back-button[disabled]::after, #forward-button[disabled]::after {
+  background-image: image-set(url("ie5/ddarrow-disabled-1x.png") 1x, url("ie5/ddarrow-disabled-2x.png") 2x);
+  background-size: 6px 4px;
+}
+#back-button:not([disabled]):hover::after, #forward-button:not([disabled]):hover::after {
+  border-left-color: var(--ie-shadow);
+  box-shadow: inset 1px 0 var(--ie-hilite);
+}
+#back-button:not([disabled]):hover:active::after, #forward-button:not([disabled]):hover:active::after { background-position: 3px 9px; }
+/* disabled: comctl32's embossed image (grey shape + white offset), not a faded copy */
+#ment2k-buttons-bar .toolbarbutton-1[disabled], #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 1 !important; }
+#ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-text {
+  color: var(--ie-shadow) !important;
+  text-shadow: 1px 1px 0 var(--ie-hilite) !important;
+  opacity: 1 !important;
+}
+#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-icon { opacity: 1 !important; }
+#ment2k-buttons-bar .toolbarbutton-animatable-box, #ment2k-buttons-bar .toolbarbutton-animatable-image { display: none !important; }
+
+/* Stop and Refresh are separate buttons in IE5 (Firefox shows one at a time) */
+#stop-reload-button { display: flex !important; }
+#stop-reload-button > #reload-button,
+#stop-reload-button > #stop-button { display: flex !important; visibility: visible !important; }
+#stop-reload-button > #stop-button { order: -1 !important; }
+
+/* Mail: one button that drops IE's Mail menu (ment2k.cfg); arrow 2 px after the icon */
+#ment2k-buttons-bar #ment2k-mail-button { width: 31px !important; }
+#ment2k-mail-button > .toolbarbutton-menu-dropmarker { display: none !important; }
+#ment2k-mail-button::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 3px;
+  margin: 1px 0 0 2px;
+  background: image-set(url("ie5/ddarrow-1x.png") 1x, url("ie5/ddarrow-2x.png") 2x) no-repeat 0 0 / 5px 3px;
+}
+#email-link-button { display: none !important; }
+
+/* etched separators: Home || Search, History || Mail (8 px slots, line 2 px in) */
+#ment2k-buttons-bar #ment2k-search-button { margin-inline-start: 7px !important; }
+#ment2k-buttons-bar #ment2k-mail-button   { margin-inline-start: 6px !important; }
+#ment2k-search-button::before, #ment2k-mail-button::before {
+  content: ""; position: absolute; top: 1px; bottom: 1px; width: 0;
+  border-left: 1px solid var(--ie-shadow); border-right: 1px solid var(--ie-hilite);
+}
+#ment2k-search-button::before { left: -6px; }
+#ment2k-mail-button::before   { left: -5px; }
+
+/* button art (browseui.dll 267/268): muted ("cold") at rest, colour ("hot") under the mouse */
+#back-button      { list-style-image: image-set(url("ie5/sm-back-cold-1x.png") 1x, url("ie5/sm-back-cold-2x.png") 2x) !important; }
+#forward-button   { list-style-image: image-set(url("ie5/sm-forward-cold-1x.png") 1x, url("ie5/sm-forward-cold-2x.png") 2x) !important; }
+#stop-button      { list-style-image: image-set(url("ie5/sm-stop-cold-1x.png") 1x, url("ie5/sm-stop-cold-2x.png") 2x) !important; }
+#reload-button    { list-style-image: image-set(url("ie5/sm-refresh-cold-1x.png") 1x, url("ie5/sm-refresh-cold-2x.png") 2x) !important; }
+#home-button      { list-style-image: image-set(url("ie5/sm-home-cold-1x.png") 1x, url("ie5/sm-home-cold-2x.png") 2x) !important; }
+#ment2k-search-button    { list-style-image: image-set(url("ie5/sm-search-cold-1x.png") 1x, url("ie5/sm-search-cold-2x.png") 2x) !important; }
+#ment2k-favorites-button { list-style-image: image-set(url("ie5/sm-favorites-cold-1x.png") 1x, url("ie5/sm-favorites-cold-2x.png") 2x) !important; }
+#ment2k-history-button   { list-style-image: image-set(url("ie5/sm-history-cold-1x.png") 1x, url("ie5/sm-history-cold-2x.png") 2x) !important; }
+#ment2k-mail-button { list-style-image: image-set(url("ie5/sm-mail-cold-1x.png") 1x, url("ie5/sm-mail-cold-2x.png") 2x) !important; }
+#print-button       { list-style-image: image-set(url("ie5/sm-print-cold-1x.png") 1x, url("ie5/sm-print-cold-2x.png") 2x) !important; }
+#back-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-back-hot-1x.png") 1x, url("ie5/sm-back-hot-2x.png") 2x) !important; }
+#forward-button:not([disabled]):hover   { list-style-image: image-set(url("ie5/sm-forward-hot-1x.png") 1x, url("ie5/sm-forward-hot-2x.png") 2x) !important; }
+#stop-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-stop-hot-1x.png") 1x, url("ie5/sm-stop-hot-2x.png") 2x) !important; }
+#reload-button:not([disabled]):hover    { list-style-image: image-set(url("ie5/sm-refresh-hot-1x.png") 1x, url("ie5/sm-refresh-hot-2x.png") 2x) !important; }
+#home-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-home-hot-1x.png") 1x, url("ie5/sm-home-hot-2x.png") 2x) !important; }
+#ment2k-search-button:hover    { list-style-image: image-set(url("ie5/sm-search-hot-1x.png") 1x, url("ie5/sm-search-hot-2x.png") 2x) !important; }
+#ment2k-favorites-button:hover { list-style-image: image-set(url("ie5/sm-favorites-hot-1x.png") 1x, url("ie5/sm-favorites-hot-2x.png") 2x) !important; }
+#ment2k-history-button:hover   { list-style-image: image-set(url("ie5/sm-history-hot-1x.png") 1x, url("ie5/sm-history-hot-2x.png") 2x) !important; }
+#ment2k-mail-button:is(:hover, [open]) { list-style-image: image-set(url("ie5/sm-mail-hot-1x.png") 1x, url("ie5/sm-mail-hot-2x.png") 2x) !important; }
+#print-button:hover      { list-style-image: image-set(url("ie5/sm-print-hot-1x.png") 1x, url("ie5/sm-print-hot-2x.png") 2x) !important; }
+#back-button[disabled]      { list-style-image: image-set(url("ie5/sm-back-disabled-1x.png") 1x, url("ie5/sm-back-disabled-2x.png") 2x) !important; }
+#forward-button[disabled]   { list-style-image: image-set(url("ie5/sm-forward-disabled-1x.png") 1x, url("ie5/sm-forward-disabled-2x.png") 2x) !important; }
+/* IE5 never greys Stop, Refresh or Home (Firefox disables Stop while nothing loads and Refresh on
+   about:blank): they keep their normal image */
+#print-button[disabled]     { list-style-image: image-set(url("ie5/sm-print-disabled-1x.png") 1x, url("ie5/sm-print-disabled-2x.png") 2x) !important; }
+
+/* ---- Address combo */
+#urlbar-container {
+  flex: 1 1 auto !important;
+  min-width: 200px !important;
+  max-width: none !important;
+  height: 22px !important;
+  margin: 0 0 0 -1px !important;
+  padding: 0 !important;
+  position: relative;
+}
+#urlbar-container::before {
+  content: "Address";
+  flex: none;
+  align-self: center;
+  margin-bottom: 1px;
+  padding: 0 4px 0 0;
+  font: var(--ie-font);
+  color: #000;
+}
+#urlbar-container { --urlbar-container-height: 22px !important; --urlbar-min-height: 22px !important; --urlbar-height: 22px !important; }
+#urlbar, #urlbar:is([breakout], [breakout-extend]) {
+  height: 22px !important;
+  top: 0 !important;
+  --urlbar-height: 22px !important;
+  --urlbar-toolbar-height: 22px !important;
+  min-height: 22px !important;
+  font: var(--ie-font) !important;
+  color: #000 !important;
+}
+#urlbar[breakout][breakout-extend] {
+  top: calc((var(--urlbar-toolbar-height) - var(--urlbar-height)) / 2) !important;
+  left: 0 !important;
+  width: 100% !important;
+}
+#urlbar[breakout][breakout-extend] > .urlbar-input-container {
+  height: var(--urlbar-height) !important;
+  padding: 0 !important;
+}
+#urlbar-background, #urlbar[focused] > #urlbar-background, #urlbar[open] > #urlbar-background,
+#urlbar > .urlbar-background, #urlbar:is([focused], [open], :hover, :focus-within) > .urlbar-background {
+  border-radius: 0 !important;
+  border: none !important;
+  /* sunken 2 px combo edge; strips ordered so the corner pixels match Win2K */
+  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow),
+              inset -2px -2px var(--ie-face), inset 2px 2px var(--ie-dkshadow) !important;
+  background: #fff !important;
+  outline: none !important;
+  animation: none !important;
+}
+#urlbar[open] > :is(#urlbar-background, .urlbar-background) {
+  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow),
+              inset -2px -2px var(--ie-face), inset 2px 2px var(--ie-dkshadow) !important;
+}
+/* Firefox rounds this box (24 px) and clips to it, which cut the corner off the drop button */
+.urlbar-input-container { padding: 2px 2px 2px 3px !important; border: none !important; border-radius: 0 !important; }
+#urlbar { background: none !important; border-radius: 0 !important; }
+/* 1px top padding: the text then sits a whole pixel down at every scale (centred in 18 px it was 2.5 px,
+   rounded differently at 1x and 2x) */
+:is(#urlbar-input, .urlbar-input) { font: var(--ie-font) !important; color: #000 !important; padding: 1px 0 0 !important; margin-inline-start: -1px !important; }
+:is(#urlbar-input, .urlbar-input)::placeholder { color: transparent !important; }
+/* page icon in front of the address, drop-down arrow at the end (IE5 address combo) */
+#identity-box { display: none !important; }
+.urlbar-input-container::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  align-self: center;
+  margin: 0;
+  background: image-set(url("ie5/page-1x.png") 1x, url("ie5/page-2x.png") 2x) no-repeat center / 16px 16px;
+}
+#identity-icon-box {
+  padding: 0 2px !important; margin: 0 !important; border-radius: 0 !important; background: none !important;
+}
+#identity-icon {
+  list-style-image: image-set(url("ie5/page-1x.png") 1x, url("ie5/page-2x.png") 2x) !important;
+  width: 16px !important; height: 16px !important;
+  -moz-context-properties: none !important; fill: none !important;
+}
+#identity-icon-label, #identity-permission-box, .urlbar-go-button, #tracking-protection-icon-container, #notification-popup-box,
+#page-action-buttons, #star-button-box, #urlbar-go-button, #urlbar-searchmode-switcher, #urlbar-search-button,
+.urlbar-revert-button, #translations-button, #reader-mode-button, #picture-in-picture-button,
+#urlbar-zoom-button, .searchmode-switcher, #urlbar-label-box, #remote-control-box,
+#urlbar .search-one-offs, #trust-icon-container, .urlbar-page-action { display: none !important; }
+/* the combo's drop-down button: 16x18, raised (face/hilite top-left, shadow/dkshadow bottom-right),
+   edges as strips so the corner pixels match Win2K's DrawFrameControl */
+.urlbar-input-container::after {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 18px;
+  align-self: center;
+  margin: 0 0 0 2px;
+  border: none;
+  background:
+    linear-gradient(var(--ie-dkshadow), var(--ie-dkshadow)) no-repeat right top / 1px 100%,
+    linear-gradient(var(--ie-dkshadow), var(--ie-dkshadow)) no-repeat left bottom / 100% 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat right 1px top 1px / 1px calc(100% - 2px),
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left 1px bottom 1px / calc(100% - 2px) 1px,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left 1px top 1px / 1px calc(100% - 3px),
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left 1px top 1px / calc(100% - 3px) 1px,
+    image-set(url("ie5/arrow-1x.png") 1x, url("ie5/arrow-2x.png") 2x) no-repeat 4px 7px / 7px 4px,
+    var(--ie-face);
+}
+/* results drop-down: plain white list with a black border */
+.urlbarView { margin: 0 !important; width: 100% !important; }
+#urlbar[open] .urlbarView-body-outer { background: #fff !important; border: 1px solid #000 !important; }
+.urlbarView-row { border-radius: 0 !important; padding-block: 0 !important; }
+.urlbarView-row-inner { border-radius: 0 !important; padding-block: 1px !important; min-height: 16px !important; }
+.urlbarView-row[selected] > .urlbarView-row-inner,
+.urlbarView-row:hover > .urlbarView-row-inner { background: var(--ie-select) !important; color: #fff !important; }
+
+/* ---- Go button: green arrow + "Go", flat until hovered */
+#ment2k-go-button {
+  appearance: none !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  border: 1px solid transparent !important;
+  background: none !important;
+  color: #000 !important;
+  min-width: 0 !important;
+  height: 22px !important;
+  margin: 0 7px 0 4px !important;
+  padding: 0 3px 0 2px !important;
+  list-style-image: image-set(url("ie5/go-1x.png") 1x, url("ie5/go-2x.png") 2x) !important;
+}
+#ment2k-go-button > .toolbarbutton-icon { width: 16px !important; height: 16px !important; min-width: 16px !important; }
+#ment2k-go-button > .toolbarbutton-icon { padding: 0 !important; background: none !important; }
+#ment2k-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 2px !important; margin-bottom: 1px !important; font: var(--ie-font) !important; color: #000 !important; }
+#ment2k-go-button:hover { list-style-image: image-set(url("ie5/go-hot-1x.png") 1x, url("ie5/go-hot-2x.png") 2x) !important; }
+#ment2k-go-button:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
+#ment2k-go-button:hover:active { border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important; }
+
+/* ---- Links band: IE 5.01's default layout keeps it collapsed at the right end of the Address row,
+   "Links" and the band chevron; the links themselves drop down from the chevron */
+#personal-bookmarks {
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+  width: 50px !important;
+  min-width: 50px !important;
+  max-width: 50px !important;
+  height: 22px !important;
+  margin: 0 !important;
+  padding: 0 0 0 10px !important;
+  border-left: 1px solid var(--ie-shadow) !important;
+  background:
+    linear-gradient(to right, var(--ie-hilite) 0 2px, var(--ie-shadow) 2px 3px) no-repeat 3px 2px / 3px 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 3px 19px / 3px 1px,
+    linear-gradient(to right, var(--ie-hilite) 0 1px, var(--ie-face) 1px 2px, var(--ie-shadow) 2px 3px) no-repeat 3px 2px / 3px 18px,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 0 / 1px 100% !important;
+  align-items: center !important;
+}
+#personal-bookmarks::before { content: "Links"; padding: 0; margin-bottom: 1px; font: var(--ie-font); color: #000; align-self: center; }
+#PlacesToolbar { min-width: 0 !important; flex: 1 1 auto !important; }
+/* 1 px, not 0: Firefox skips its overflow check for a zero-width items box */
+#PlacesToolbarItems { width: 1px !important; max-width: 1px !important; min-width: 1px !important; overflow: hidden !important; }
+#PlacesChevron, #PlacesChevron[collapsed] {
+  appearance: none !important;
+  visibility: visible !important;
+  box-sizing: border-box !important;
+  width: 12px !important;
+  min-width: 12px !important;
+  height: 22px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  background: image-set(url("ie5/chevron-1x.png") 1x, url("ie5/chevron-2x.png") 2x) no-repeat 1px 4px / 8px 5px !important;
+  list-style-image: none !important;
+}
+#PlacesChevron > .toolbarbutton-icon, #PlacesChevron > .toolbarbutton-text { display: none !important; }
+#PlacesChevron:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
+#PlacesChevron:is(:hover:active, [open]) {
+  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+  background-position: 2px 5px !important;
+}
+/* Back/Forward drop-down lists: page titles only, as IE's (ment2k.cfg keeps one direction) */
+#backForwardMenu[ment2k-dir] > menuitem > .menu-icon { display: none !important; }
+/* the links under the chevron carry IE's Internet shortcut icon, not site favicons
+   (Firefox 162 menus draw icons with an html:img.menu-icon) */
+#PlacesChevronPopup .bookmark-item > .menu-icon {
+  content: image-set(url("ie5/links-1x.png") 1x, url("ie5/links-2x.png") 2x) !important;
+  width: 16px !important; height: 16px !important;
+}
+
+/* ------------------------------------------------------------------ status bar */
+/* Firefox has no status bar since 4.0; the link/progress status panel is turned into one.
+   IE 5.01 (refs/gbg-ie5-win2000pro.png): 2 face rows, then 18 px panes with 2 px gaps, flush to the
+   window edges: [ (page) Done ........ ][22][22][ (zone) Internet  151 px ], size grip in the last pane. */
+#browser { margin-bottom: 20px !important; }
+#statuspanel, #statuspanel[hidden], #statuspanel[inactive] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 20px !important;
+  margin: 0 !important;
+  padding: 2px 0 0 !important;
+  transform: none !important;
+  transition: none !important;
+  background: var(--ie-face) !important;
+  border: none !important;
+  z-index: 10 !important;
+  pointer-events: none;
+  align-items: stretch !important;
+  gap: 2px;
+}
+#statuspanel-label {
+  position: relative;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  padding: 0 4px 0 22px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: var(--ie-face) image-set(url("ie5/page-1x.png") 1x, url("ie5/page-2x.png") 2x) no-repeat 2px 1px / 16px 16px !important;
+  color: #000 !important;
+  font: var(--ie-font) !important;
+  line-height: 17px !important;
+  /* sunken pane: shadow top/left, hilite bottom/right; hilite owns the two mixed corners */
+  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+#statuspanel[inactive] > #statuspanel-label { color: transparent !important; }
+#statuspanel[inactive] > #statuspanel-label::before {
+  content: "Done";
+  position: absolute;
+  left: 22px;
+  top: 0;
+  color: #000;
+}
+/* the two empty 22 px panes (progress, padlock) */
+#statuspanel::before {
+  content: "";
+  order: 2;
+  flex: none;
+  width: 46px;
+  background:
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 21px 0 / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 100% / 22px 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 0 0 / 22px 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 0 0 / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 45px 0 / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 24px 100% / 22px 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 24px 0 / 22px 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 24px 0 / 1px 100%,
+    var(--ie-face);
+}
+/* security zone pane: inetcpl.cpl's Internet zone icon; the size grip sits on top of its corner
+   (comctl32 leaves the grip out while the window is maximized) */
+#statuspanel::after {
+  content: "Internet";
+  order: 3;
+  flex: none;
+  box-sizing: border-box;
+  width: 151px;
+  padding: 0 0 0 22px;
+  border: none;
+  background:
+    var(--ment2k-sizegrip) no-repeat right bottom / 13px 13px,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat right top / 1px 100%,
+    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left bottom / 100% 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
+    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 1px 100%,
+    image-set(url("ie5/zone-internet-1x.png") 1x, url("ie5/zone-internet-2x.png") 2x) no-repeat 2px 1px / 16px 16px,
+    var(--ie-face);
+  font: var(--ie-font);
+  line-height: 17px;
+  color: #000;
+}
+:root { --ment2k-sizegrip: image-set(url("ie5/sizegrip-1x.png") 1x, url("ie5/sizegrip-2x.png") 2x); }
+:root:is([sizemode="maximized"], [sizemode="fullscreen"]) { --ment2k-sizegrip: none; }
+
+/* ------------------------------------------------------------------ content edge */
+#browser, #appcontent, #tabbrowser-tabbox, .browserContainer { background: var(--ie-face) !important; }
+/* sunken client edge round the page (EDGE_SUNKEN): outer shadow/hilite, inner dkshadow/face, the
+   bottom/right colour owning the mixed corners as in GDI. Drawn as inset shadows in 2 px of padding on
+   .browserContainer (tabpanels lays its children out over its own padding). */
+#tabbrowser-tabpanels { border: none !important; padding: 0 !important; background: #fff !important; }
+.browserContainer {
+  border: none !important; padding: 2px !important;
+  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow),
+              inset -2px -2px var(--ie-face), inset 2px 2px var(--ie-dkshadow) !important;
+}
+
+/* ------------------------------------------------------------------ Explorer bar (sidebar) */
+#sidebar-box { background: var(--ie-face) !important; color: #000 !important; border-right: 1px solid var(--ie-shadow) !important; }
+#sidebar-header { background: var(--ie-face) !important; border-bottom: 1px solid var(--ie-shadow) !important; padding: 2px 4px !important; }
+#sidebar-switcher-target { font: var(--ie-font) !important; color: #000 !important; border-radius: 0 !important; }
+#sidebar-splitter { border: none !important; width: 4px !important; background: var(--ie-face) !important; }
+
+/* ------------------------------------------------------------------ menus / context menus (Win2K) */
+menupopup, panel[type="arrow"], :is(menupopup, panel):where(:not([type="arrow"])) {
+  --panel-background-color: var(--ie-face) !important;
+  --panel-text-color: #000 !important;
+  --panel-border-color: var(--ie-dkshadow) !important;
+  --panel-box-shadow: none !important;
+  --panel-box-shadow-margin: 0px !important;
+  --panel-padding-block: 2px !important;
+  --menuitem-padding-block: 2px !important;
+  --menuitem-padding-inline: 4px !important;
+  --menuitem-hover-background-color: var(--ie-select) !important;
+  --panel-background: var(--ie-face) !important;
+  --panel-color: #000 !important;
+  --panel-border-color: var(--ie-dkshadow) !important;
+  --panel-border-radius: 0 !important;
+  --panel-padding: 2px !important;
+  --panel-shadow-margin: 0 !important;
+  --panel-shadow: none !important;
+  --menuitem-hover-background-color: var(--ie-select) !important;
+  --menuitem-disabled-hover-background-color: var(--ie-select) !important;
+  --menu-background-color: var(--ie-face) !important;
+  --menu-color: #000 !important;
+  --menu-border-color: var(--ie-dkshadow) !important;
+  --menuitem-border-radius: 0 !important;
+  --menuitem-padding: 2px 4px !important;
+  --menuitem-margin: 0 !important;
+  font: var(--ie-font) !important;
+}
+menupopup::part(content) {
+  border-radius: 0 !important;
+  border: 1px solid !important;
+  border-color: var(--ie-face) var(--ie-dkshadow) var(--ie-dkshadow) var(--ie-face) !important;
+  box-shadow: inset 1px 1px var(--ie-hilite), inset -1px -1px var(--ie-shadow) !important;
+  background: var(--ie-face) !important;
+  padding: 2px !important;
+}
+menupopup menuitem, menupopup menu { border-radius: 0 !important; color: #000 !important; min-height: 17px !important; }
+menupopup menuitem[_moz-menuactive], menupopup menu[_moz-menuactive] {
+  background: var(--ie-select) !important; color: #fff !important;
+}
+menupopup menuitem[disabled], menupopup menu[disabled] { color: var(--ie-shadow) !important; text-shadow: 1px 1px var(--ie-hilite); }
+menupopup menuitem[disabled][_moz-menuactive] { color: var(--ie-shadow) !important; text-shadow: none; }
+menupopup menuseparator { appearance: none !important; padding: 3px 0 !important; margin: 0 1px !important; }
+menupopup menuseparator::before { border-top: 1px solid var(--ie-shadow) !important; border-bottom: 1px solid var(--ie-hilite) !important; }
+
+/* tooltips: Win2K yellow */
+tooltip { appearance: none !important; background: #ffffe1 !important; color: #000 !important; border: 1px solid #000 !important;
+          border-radius: 0 !important; padding: 1px 2px !important; font: var(--ie-font) !important; box-shadow: none !important; }

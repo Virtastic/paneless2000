@@ -1,0 +1,195 @@
+#!/usr/bin/python3 -I
+# MENT2K Windows Update: describes the pending apt updates as JSON (read-only, runs as the user).
+# PackageKit installs them; this adds what PackageKit does not say: source package, security origin,
+# phased / held / kept-back state, new packages and removals per update, applications, disk space.
+#   aptinfo               the whole list
+#   aptinfo NAME[:ARCH].. also "plan": what exactly installing these packages adds, updates and removes
+import json, os, sys, glob, re
+import apt, apt_pkg
+
+SHOWN = re.compile(r'^(NoDisplay|Hidden|OnlyShowIn|NotShowIn|Terminal|Name|Type|Icon)\s*=\s*(.*)$')
+
+
+def desktop_name(path):
+    """Visible name of an installed program (our own renamed entry wins), or None."""
+    base = os.path.basename(path)
+    for d in ('/usr/local/share/applications/', '/usr/share/applications/'):
+        try:
+            text = open(d + base, encoding='utf-8', errors='replace').read()
+        except OSError:
+            continue
+        k, main = {}, False
+        for line in text.splitlines():
+            if line.startswith('['):
+                main = line.strip() == '[Desktop Entry]'
+            m = main and SHOWN.match(line)
+            if m:
+                k.setdefault(m.group(1), m.group(2).strip())
+        if k.get('Type', 'Application') != 'Application' or 'true' in (k.get('NoDisplay'), k.get('Hidden')):
+            return None
+        if k.get('OnlyShowIn') and 'XFCE' not in k['OnlyShowIn']:
+            return None
+        return {'name': k.get('Name', ''), 'icon': k.get('Icon', ''), 'file': base[:-8]}
+    return None
+
+
+def apps_of(name, arch):
+    out = []
+    for f in ('/var/lib/dpkg/info/%s.list' % name, '/var/lib/dpkg/info/%s:%s.list' % (name, arch)):
+        try:
+            for line in open(f, encoding='utf-8', errors='replace'):
+                line = line.strip()
+                if line.startswith('/usr/share/applications/') and line.endswith('.desktop'):
+                    d = desktop_name(line)
+                    if d and d['name']:
+                        out.append(d)
+        except OSError:
+            pass
+    return out
+
+
+def is_security(ver):
+    for o in ver.origins:
+        if o.archive.endswith('-security') or o.archive.endswith('-infra-security') or o.origin.startswith('UbuntuESM'):
+            return True
+        if o.site == 'packages.mozilla.org':
+            return True
+    return False
+
+
+def vinfo(p):
+    v = p.candidate
+    return {'name': p.shortname, 'arch': v.architecture, 'ver': v.version, 'size': v.size,
+            'summary': v.summary or '', 'source': v.source_name}
+
+
+def removals(cache):
+    return [{'name': p.shortname, 'arch': p.architecture(), 'ver': p.installed.version if p.installed else '',
+             'summary': p.installed.summary if p.installed else '', 'essential': bool(p.essential),
+             'apps': [a['name'] for a in apps_of(p.shortname, p.architecture())]}
+            for p in cache.get_changes() if p.marked_delete]
+
+
+def main(want):
+    r = {'packages': [], 'new': [], 'remove': [], 'interrupted': False, 'broken': 0, 'error': ''}
+    # an interrupted dpkg run leaves its journal here (the same test apt itself makes)
+    try:
+        r['interrupted'] = any(x.isdigit() for x in os.listdir('/var/lib/dpkg/updates'))
+    except OSError:
+        pass
+    half = []
+    try:
+        cache = apt.Cache()
+    except Exception as e:
+        r['error'] = str(e)
+        json.dump(r, sys.stdout)
+        return
+    dc = cache._depcache
+    r['broken'] = dc.broken_count
+    for p in cache:
+        if p._pkg.current_state in (apt_pkg.CURSTATE_UNPACKED, apt_pkg.CURSTATE_HALF_CONFIGURED,
+                                    apt_pkg.CURSTATE_HALF_INSTALLED):
+            half.append(p.shortname)
+    r['half'] = half
+    ups = {}
+    for p in cache:
+        if not p.is_installed or not p.is_upgradable:
+            continue
+        v, old = p.candidate, p.installed
+        i = vinfo(p)
+        i.update(old=old.version, section=v.section, installed_size=v.installed_size,
+                 description=v.description or '', homepage=v.homepage or '',
+                 old_source_ver=old.source_version, source_ver=v.source_version,
+                 origins=sorted({o.origin or o.site for o in v.origins if o.archive != 'now'}),
+                 archives=sorted({o.archive for o in v.origins if o.archive != 'now'}),
+                 security=any(is_security(x) for x in p.versions if x > old and x <= v),
+                 held=p._pkg.selected_state == apt_pkg.SELSTATE_HOLD, phased=False,
+                 auto=p.is_auto_installed, essential=bool(p.essential), needs=[], drops=[], full=False,
+                 apps=apps_of(p.shortname, v.architecture))
+        try:
+            i['phased'] = bool(dc.phasing_applied(p._pkg)) and not i['security']
+        except AttributeError:
+            pass
+        ups[p.fullname] = i
+    # plain upgrade: nothing new, nothing removed
+    simple = set()
+    try:
+        cache.upgrade(False)
+        simple = {p.fullname for p in cache.get_changes() if p.marked_upgrade}
+        cache.clear()
+        cache.upgrade(True)
+        full = {p.fullname for p in cache.get_changes() if p.marked_upgrade}
+        r['new'] = [vinfo(p) for p in cache.get_changes() if p.marked_install]
+        r['remove'] = removals(cache)
+        r['download'] = cache.required_download
+        r['space'] = cache.required_space
+        cache.clear()
+    except Exception as e:
+        r['error'] = str(e)
+        full = simple
+    for n, i in ups.items():
+        i['kept'] = n not in full and not i['held'] and not i['phased']
+        i['full'] = n in full and n not in simple
+    # the updates that need more than a plain upgrade: find out what each one brings or removes
+    odd = {}
+    for n, i in ups.items():
+        if i['full']:
+            odd.setdefault(i['source'], []).append(n)
+    for src, names in list(odd.items())[:60]:
+        try:
+            cache.clear()
+            with cache.actiongroup():
+                for n in names:
+                    if not cache[n].marked_upgrade:
+                        cache[n].mark_upgrade(from_user=False)
+            new = [p.shortname for p in cache.get_changes() if p.marked_install]
+            rem = [p.shortname for p in cache.get_changes() if p.marked_delete]
+            for n in names:
+                ups[n]['needs'], ups[n]['drops'] = new, rem
+        except Exception:
+            pass
+    cache.clear()
+    if want:
+        plan = {'upgrade': [], 'install': [], 'remove': [], 'error': ''}
+        try:
+            with cache.actiongroup():
+                for n in want:
+                    if n in cache:
+                        p = cache[n]
+                        if p.is_installed:
+                            p.mark_upgrade(from_user=False)
+                        else:
+                            p.mark_install(from_user=False)
+            plan['upgrade'] = [p.fullname for p in cache.get_changes() if p.marked_upgrade]
+            plan['install'] = [vinfo(p) for p in cache.get_changes() if p.marked_install]
+            plan['remove'] = removals(cache)
+            plan['download'] = cache.required_download
+            plan['space'] = cache.required_space
+            plan['broken'] = dc.broken_count
+        except Exception as e:
+            plan['error'] = str(e)
+        r['plan'] = plan
+    r['packages'] = sorted(ups.values(), key=lambda i: (i['source'], i['name']))
+    r['reboot'] = os.path.exists('/run/reboot-required')
+    try:
+        r['reboot_pkgs'] = sorted(set(open('/run/reboot-required.pkgs').read().split()))
+    except OSError:
+        r['reboot_pkgs'] = []
+    for key, d in (('free_root', '/'), ('free_cache', '/var/cache/apt/archives'), ('free_boot', '/boot')):
+        try:
+            s = os.statvfs(d)
+            r[key] = s.f_bavail * s.f_frsize
+        except OSError:
+            r[key] = -1
+    r['kernel'] = os.uname().release
+    try:
+        r['updated'] = int(os.stat('/var/lib/apt/periodic/update-success-stamp').st_mtime)
+    except OSError:
+        try:
+            r['updated'] = int(max(os.stat(f).st_mtime for f in glob.glob('/var/lib/apt/lists/*Release')))
+        except (OSError, ValueError):
+            r['updated'] = 0
+    json.dump(r, sys.stdout)
+
+
+main(sys.argv[1:])

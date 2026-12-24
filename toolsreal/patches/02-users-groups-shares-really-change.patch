@@ -1,0 +1,163 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
+@@ -1,10 +1,7 @@
+ """Smaller Computer Management snap-ins: Local Users and Groups, Shared Folders, Logical
+ Drives, Disk Defragmenter, and the stubs (Performance Logs and Alerts, Removable Storage,
+ Indexing Service)."""
+-import grp
+ import os
+-import pwd
+-import subprocess
+ 
+ import gi
+ 
+@@ -16,144 +13,15 @@
+ import w2kui  # noqa: E402
+ 
+ 
+-# ---------------------------------------------------------------- Local Users and Groups
+-def _login_users():
+-    out = []
+-    for p in pwd.getpwall():
+-        if p.pw_uid == 0 or (1000 <= p.pw_uid < 60000):
+-            out.append(p)
+-    return sorted(out, key=lambda p: p.pw_name.lower())
+-
+-
+-class UsersView(mmc.ListView):
+-    def __init__(self, win, node):
+-        super().__init__(win, node, [('Name', 110), ('Full Name', 150), ('Description', 260)])
+-        for p in _login_users():
+-            full = p.pw_gecos.split(',')[0]
+-            desc = ('Built-in account for administering the computer' if p.pw_uid == 0 else
+-                    'Home: %s   Shell: %s' % (p.pw_dir, p.pw_shell))
+-            self.add('user', [p.pw_name, full, desc], p)
+-
+-    def has_properties(self):
+-        return True
+-
+-    def can_properties(self):
+-        return self.selected() is not None
+-
+-    def properties(self):
+-        p = self.selected()
+-        if p is None:
+-            return
+-        groups = sorted(g.gr_name for g in grp.getgrall() if p.pw_name in g.gr_mem)
+-        try:
+-            groups.insert(0, grp.getgrgid(p.pw_gid).gr_name)
+-        except KeyError:
+-            pass
+-        sh = w2kui.PropertySheet(self.win, '%s Properties' % p.pw_name, width=360, height=420,
+-                                 apply_button=True)
+-        g = sh.page('General')
+-        g.pack_start(w2kui.header_row('user', 32, p.pw_name), False, False, 0)
+-        g.pack_start(w2kui.hsep(), False, False, 0)
+-        g.pack_start(w2kui.grid_rows([('Full name:', w2kui.ro_entry(p.pw_gecos.split(',')[0])),
+-                                      ('User ID:', str(p.pw_uid)),
+-                                      ('Home folder:', p.pw_dir), ('Shell:', p.pw_shell)],
+-                                     col0=80), False, False, 0)
+-        for t in ('User must change password at next logon', 'User cannot change password',
+-                  'Password never expires', 'Account is disabled'):
+-            c = Gtk.CheckButton.new_with_label(t)
+-            c.set_sensitive(False)
+-            g.pack_start(c, False, False, 0)
+-        m = sh.page('Member Of')
+-        m.pack_start(w2kui.label('Member of:'), False, False, 0)
+-        lv = Gtk.ListStore(object, str)
+-        tv = Gtk.TreeView(model=lv)
+-        tv.set_headers_visible(False)
+-        col = Gtk.TreeViewColumn()
+-        pr = Gtk.CellRendererPixbuf()
+-        col.pack_start(pr, False)
+-        w2kui.surface_attr(col, pr, 0)
+-        tr = Gtk.CellRendererText()
+-        col.pack_start(tr, True)
+-        col.add_attribute(tr, 'text', 1)
+-        tv.append_column(col)
+-        import w2kicons
+-        for gname in groups:
+-            lv.append([w2kicons.surface('group'), gname])
+-        m.pack_start(w2kui.white_scroller(tv, -1, 220), True, True, 0)
+-        row = Gtk.Box(spacing=6)
+-        for t in ('A_dd...', '_Remove'):
+-            b = w2kui.button(t)
+-            b.set_sensitive(False)
+-            row.pack_start(b, False, False, 0)
+-        m.pack_start(row, False, False, 0)
+-        p2 = sh.page('Profile')
+-        p2.pack_start(w2kui.grid_rows([('Profile path:', w2kui.ro_entry(p.pw_dir)),
+-                                       ('Logon script:', w2kui.ro_entry(''))], col0=90),
+-                      False, False, 0)
+-        sh.show_all()
+-
+-
+-class GroupsView(mmc.ListView):
+-    def __init__(self, win, node):
+-        super().__init__(win, node, [('Name', 150), ('Description', 360)])
+-        users = {p.pw_name for p in _login_users()}
+-        for g in sorted(grp.getgrall(), key=lambda g: g.gr_name.lower()):
+-            members = [m for m in g.gr_mem if m in users]
+-            if g.gr_gid < 1000 and not members and g.gr_name not in ('sudo', 'adm', 'users'):
+-                continue
+-            desc = 'Members: %s' % ', '.join(g.gr_mem) if g.gr_mem else ''
+-            if g.gr_name == 'sudo':
+-                desc = 'Administrators have complete and unrestricted access to the computer'
+-            self.add('group', [g.gr_name, desc], g)
+-
+-
++# ---------------------------------------------------------------- Local Users and Groups, Shared Folders
+ def users_node():
+-    return mmc.Node('Local Users and Groups', 'lusrmgr', children=[
+-        mmc.Node('Users', 'folder', view=UsersView),
+-        mmc.Node('Groups', 'folder', view=GroupsView)])
+-
+-
+-# ---------------------------------------------------------------- Shared Folders
+-def _usershares():
+-    rows = []
+-    try:
+-        out = subprocess.run(['net', 'usershare', 'info', '--long'], capture_output=True,
+-                             text=True, timeout=5).stdout
+-    except (OSError, subprocess.SubprocessError):
+-        return rows
+-    cur = {}
+-    for line in out.splitlines() + ['']:
+-        line = line.strip()
+-        if line.startswith('[') and line.endswith(']'):
+-            cur = {'name': line[1:-1]}
+-        elif '=' in line:
+-            k, _, v = line.partition('=')
+-            cur[k] = v
+-        elif not line and cur.get('name'):
+-            rows.append(cur)
+-            cur = {}
+-    return rows
+-
+-
+-class SharesView(mmc.ListView):
+-    def __init__(self, win, node):
+-        super().__init__(win, node, [('Shared Folder', 110), ('Shared Path', 170),
+-                                     ('Type', 70), ('# Client Redirections', 120),
+-                                     ('Comment', 150)])
+-        for s in _usershares():
+-            self.add('shares', [s['name'], s.get('path', ''), 'Windows', '0',
+-                                s.get('comment', '')], s)
++    import snap_users
++    return snap_users.make_node()
+ 
+ 
+ def shares_node():
+-    cols = [('User', 100), ('Computer', 100), ('Type', 70), ('Open Files', 70),
+-            ('Connected Time', 100), ('Idle Time', 80), ('Guest', 50)]
+-    return mmc.Node('Shared Folders', 'shares', children=[
+-        mmc.Node('Shares', 'folder', view=SharesView),
+-        mmc.Node('Sessions', 'folder', view=lambda w, n: mmc.ListView(w, n, cols)),
+-        mmc.Node('Open Files', 'folder', view=lambda w, n: mmc.ListView(
+-            w, n, [('Open File', 200), ('Accessed By', 100), ('Type', 70), ('# Locks', 60),
+-                   ('Open Mode', 80)]))])
++    import snap_shares
++    return snap_shares.make_node()
+ 
+ 
+ # ---------------------------------------------------------------- Logical Drives

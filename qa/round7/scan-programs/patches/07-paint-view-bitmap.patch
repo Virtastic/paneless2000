@@ -1,0 +1,11 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/mspaint.py
+@@ -1757,7 +1757,7 @@
+         d.destroy()
+ 
+     def view_bitmap(self):
+-        w = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
++        w = Gtk.Window(type=Gtk.WindowType.TOPLEVEL, title='Paint', skip_taskbar_hint=True)
+         w.fullscreen()
+         da = Gtk.DrawingArea()
+ 

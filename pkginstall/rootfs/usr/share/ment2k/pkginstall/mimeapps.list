@@ -1,0 +1,16 @@
+# appended to /etc/xdg/mimeapps.list by chroot-setup (pkginstall/INTEGRATION.md)
+[Default Applications]
+application/vnd.debian.binary-package=ment2k-pkgsetup.desktop
+application/x-debian-package=ment2k-pkgsetup.desktop
+application/vnd.appimage=ment2k-pkgsetup.desktop
+application/x-iso9660-appimage=ment2k-pkgsetup.desktop
+application/vnd.flatpak.ref=ment2k-pkgsetup.desktop
+application/vnd.flatpak=ment2k-pkgsetup.desktop
+application/vnd.snap=ment2k-pkgsetup.desktop
+application/x-makeself=ment2k-pkgsetup.desktop
+x-scheme-handler/snap=ment2k-windowsupdate.desktop
+x-scheme-handler/apt=ment2k-windowsupdate.desktop
+
+[Removed Associations]
+application/vnd.debian.binary-package=gdebi.desktop;snap-store_snap-store.desktop;
+x-scheme-handler/snap=snap-store_snap-store.desktop;

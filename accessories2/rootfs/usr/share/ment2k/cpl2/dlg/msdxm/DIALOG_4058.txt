@@ -1,0 +1,11 @@
+DIALOG 0,0 277x59 style=44000444 title='' font=MS Shell Dlg 8
+  STATIC             id=4081          7,   3   34x8    style=50020000 ex=00000000 'Organize:'
+  BUTTON             id=4059         46,   0   50x14   style=50010000 ex=00000000 'Mo&ve...'
+  BUTTON             id=4060        100,   0   50x14   style=50010000 ex=00000000 'Rena&me'
+  BUTTON             id=4061        154,   0   50x14   style=50010000 ex=00000000 '&Delete'
+  BUTTON             id=4062        220,   0   50x14   style=50010000 ex=00000000 '&Open'
+  BUTTON             id=2           220,  19   50x14   style=50010000 ex=00000000 '&Close'
+  STATIC             id=4110         46,  41   28x8    style=50020000 ex=00000000 'Click the'
+  STATIC             id=4100         76,  39   21x20   style=50000803 ex=00000000 '#4056'
+  STATIC             id=4111         46,  19  154x19   style=50020000 ex=00000000 'Select one or more files from the list above, then click one of the buttons to organize them.'
+  STATIC             id=4112         91,  41  116x8    style=50020000 ex=00000000 'button above to create a new folder.'

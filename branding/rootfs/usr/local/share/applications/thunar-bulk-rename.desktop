@@ -1,0 +1,11 @@
+# MENT2K branding override of /usr/share/applications/thunar-bulk-rename.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Name=Rename
+Comment=Renames multiple files
+Exec=thunar --bulk-rename %F
+Icon=org.xfce.thunar
+Terminal=false
+StartupNotify=true
+Type=Application
+Categories=Utility;Core;GTK;Filesystem;
+NoDisplay=true

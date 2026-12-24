@@ -1,0 +1,961 @@
+--- a/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
++++ b/logon-browser/firefox/rootfs/usr/lib/firefox/ment2k.cfg
+@@ -4,7 +4,8 @@
+ //     classic toolbar layout, local IE5 home page
+ //  2. installs /usr/share/ment2k/firefox/chrome (userChrome.css + IE5 art) into the profile
+ //  3. per window: "<title> - Microsoft Internet Explorer" title, Favorites menu, button labels,
+-//     IE5 Search / Favorites / History buttons (Explorer bar = Firefox sidebar)
++//     IE5 Search / Favorites / History buttons (Explorer bar = Firefox sidebar), the Mail menu
++//     button, split drop-down arrows on Back / Forward, "about:blank" shown in the Address bar
+ // Everything is a defaultPref, so users can still change settings in about:config.
+ try {
+   // MENT2K_ROOT: test-only prefix for the shipped files (unset in the image)
+@@ -71,7 +72,9 @@
+   P("browser.preferences.moreFromMozilla", false);
+   // IE5 on Win2K web-content defaults (Tools > Internet Options > Fonts): Times New Roman for
+   // pages, Courier New for plain text, "Medium" = 16 px / 13 px; CSS sans-serif = Arial.
+-  // The names resolve to the metric-compatible Liberation faces (30-metric-aliases.conf).
++  // These are Win2K's own TrueType files (office/ and iefonts/ install them in
++  // /usr/share/fonts/truetype/ment2k-win2k); fonts/ 54-ment2k-win2k-rendering.conf draws them
++  // without smoothing below 17 px, as Win2K did.
+   for (const lang of ["x-western", "x-unicode"]) {
+     P("font.default." + lang, "serif");
+     P("font.name.serif." + lang, "Times New Roman");
+@@ -90,7 +93,7 @@
+       // IE5 "Standard Buttons" band: a toolbar of our own (registered per window below)
+       "ment2k-buttons-bar": ["back-button", "forward-button", "stop-reload-button", "home-button",
+                              "ment2k-search-button", "ment2k-favorites-button", "ment2k-history-button",
+-                             "email-link-button", "print-button"],
++                             "ment2k-mail-button", "print-button"],
+       // IE5 "Address" band + "Links" band
+       "nav-bar": ["urlbar-container", "ment2k-go-button", "personal-bookmarks"],
+       "toolbar-menubar": ["menubar-items"],
+@@ -99,7 +102,7 @@
+       "PersonalToolbar": [],
+     },
+     seen: ["save-to-pocket-button", "developer-button", "screenshot-button", "ment2k-search-button",
+-           "ment2k-favorites-button", "ment2k-history-button", "ment2k-go-button"],
++           "ment2k-favorites-button", "ment2k-history-button", "ment2k-go-button", "ment2k-mail-button"],
+     dirtyAreaCache: ["nav-bar", "toolbar-menubar", "TabsToolbar", "PersonalToolbar", "ment2k-buttons-bar"],
+     currentVersion: 28,
+     newElementCount: 0,
+@@ -155,7 +158,7 @@
+ 
+   // IE5 Standard Buttons band = a separate, non-overflowing toolbar above the Address band
+   const BUTTONS = ["back-button", "forward-button", "stop-reload-button", "home-button", "ment2k-search-button",
+-                   "ment2k-favorites-button", "ment2k-history-button", "email-link-button", "print-button"];
++                   "ment2k-favorites-button", "ment2k-history-button", "ment2k-mail-button", "print-button"];
+   let areaRegistered = false;
+   function makeButtonsBar(win) {
+     const doc = win.document;
+@@ -176,22 +179,121 @@
+       } catch (e) { console.error(e); }
+     }
+     try { C.registerToolbarNode(tb); } catch (e) { console.error(e); }
+-    // Firefox puts back/forward back into the nav-bar when it builds before our area exists
++  }
++
++  // IE5's fixed button order. Firefox restores the bar from the saved CustomizableUI state and
++  // creates our own widgets later, so after a profile's first run (or after the chrome folder is
++  // re-copied) Mail / Print could end up before Search / Favorites / History. Put every button
++  // into its IE5 slot, both in CustomizableUI's placements and in the DOM, whenever a window is set
++  // up and once more after its delayed startup.
++  function fixButtonOrder(win) {
++    const doc = win.document;
++    const tb = doc.getElementById("ment2k-buttons-bar");
++    const C = CUI();
++    if (!tb || !C) return;
++    try {
++      // Firefox's own Mail button (email-link-button) is replaced by IE's Mail menu button
++      const old = C.getPlacementOfWidget("email-link-button");
++      if (old && old.area === "ment2k-buttons-bar") C.removeWidgetFromArea("email-link-button");
++    } catch (e) { console.error(e); }
+     BUTTONS.forEach((id, i) => {
+       try {
+         const pl = C.getPlacementOfWidget(id);
+-        if (pl && pl.area !== "ment2k-buttons-bar") C.addWidgetToArea(id, "ment2k-buttons-bar", i);
++        if (!pl || pl.area !== "ment2k-buttons-bar") C.addWidgetToArea(id, "ment2k-buttons-bar", i);
++        else if (pl.position !== i) C.moveWidgetWithinArea(id, i);
+       } catch (e) { console.error(e); }
+     });
+     // back/forward are static nodes inside the nav-bar markup: move the DOM nodes too
++    let prev = null;
+     for (const id of BUTTONS) {
+       const n = doc.getElementById(id);
+-      if (n && n.parentNode !== tb) tb.appendChild(n);
++      if (!n) continue;
++      const want = prev ? prev.nextSibling : tb.firstChild;
++      if (n !== want) tb.insertBefore(n, want);
++      prev = n;
+     }
+-    const order = BUTTONS.map(id => doc.getElementById(id)).filter(n => n && n.parentNode === tb);
+-    for (const n of order) tb.appendChild(n);
+   }
+ 
++  // Back / Forward: IE5 split buttons. A click on the 13 px drop-down part opens the history list
++  // (Firefox's own back/forward menu) instead of going back or forward.
++  function splitButtons(win) {
++    const doc = win.document;
++    for (const id of ["back-button", "forward-button"]) {
++      const b = doc.getElementById(id);
++      if (!b || b.__ment2kSplit) continue;
++      b.__ment2kSplit = true;
++      const onArrow = ev => {
++        const r = b.getBoundingClientRect();
++        return ev.button === 0 && ev.clientX >= r.right - 13;
++      };
++      b.addEventListener("mousedown", ev => {
++        if (!onArrow(ev) || b.disabled) return;
++        ev.preventDefault();
++        ev.stopPropagation();
++        b.__ment2kArrow = true;
++        const pop = doc.getElementById("backForwardMenu");
++        if (pop) pop.openPopup(b, "after_start", 0, 0, false, false, ev);
++      }, true);
++      for (const t of ["click", "command"]) {
++        b.addEventListener(t, ev => {
++          if (b.__ment2kArrow || (t === "click" && onArrow(ev))) {
++            ev.preventDefault();
++            ev.stopImmediatePropagation();
++            if (t === "command" || ev.detail) b.__ment2kArrow = false;
++          }
++        }, true);
++      }
++      b.addEventListener("mouseup", () => win.setTimeout(() => { b.__ment2kArrow = false; }, 0), true);
++    }
++    // IE's Back list holds only the pages behind you (nearest first) and Forward's only those ahead;
++    // Firefox's menu lists the whole session history with the current page as a radio item.
++    // Listens on the window so it runs after Firefox fills the menu (main-popupset's handler).
++    const pop = doc.getElementById("backForwardMenu");
++    if (pop && !pop.__ment2kDir) {
++      pop.__ment2kDir = true;
++      win.addEventListener("popupshowing", ev => {
++        if (ev.target !== pop) return;
++        const n = pop.triggerNode || pop.anchorNode;
++        const t = n && n.closest && n.closest("#back-button, #forward-button");
++        const dir = t ? (t.id === "back-button" ? -1 : 1) : 0;
++        if (dir) pop.setAttribute("ment2k-dir", dir < 0 ? "back" : "forward");
++        else pop.removeAttribute("ment2k-dir");
++        for (const it of pop.children) {
++          const h = Number(it.getAttribute("historyindex"));
++          it.hidden = dir !== 0 && !(h * dir > 0);
++          it.style.order = dir ? String(Math.abs(h)) : "";
++        }
++      });
++    }
++  }
++
++  // Links band: IE 5.01 keeps it collapsed to "Links" + chevron. userChrome.css gives the links no
++  // room, so every link overflows; make sure the bookmarks toolbar view has switched its chevron on
++  // (its overflow event can arrive before the view exists).
++  function linksChevron(win) {
++    const tb = win.document.getElementById("PlacesToolbar");
++    const v = tb && tb._placesView;
++    const chev = win.document.getElementById("PlacesChevron");
++    if (v && chev && chev.collapsed && typeof v._onOverflow === "function") v._onOverflow();
++  }
++
++  // run an installed program (no shell): the first of the given paths that exists
++  function run(paths, args) {
++    for (const p of paths) {
++      try {
++        const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
++        f.initWithPath(p);
++        if (!f.exists()) continue;
++        const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
++        proc.init(f);
++        proc.runAsync(args, args.length);
++        return true;
++      } catch (e) { console.error(e); }
++    }
++    return false;
++  }
++  const OE = ["/usr/local/bin/ment2k-outlook-express", "/usr/bin/thunderbird"];
++
+   function makeWidgets(win) {
+     if (widgetsMade) return;
+     widgetsMade = true;
+@@ -217,6 +319,38 @@
+     mk("ment2k-go-button", "Go", "Go to the address in the Address bar", w => {
+       w.gURLBar.handleCommand();
+     });
++    // IE5 Mail button: a menu (Read Mail / New Message... / Send a Link... / Send Page... / Read News)
++    try {
++      CustomizableUI.createWidget({
++        id: "ment2k-mail-button", type: "custom", defaultArea: "ment2k-buttons-bar", removable: true,
++        onBuild(doc) {
++          const b = doc.createXULElement("toolbarbutton");
++          for (const [k, v] of Object.entries({
++            id: "ment2k-mail-button", class: "toolbarbutton-1 chromeclass-toolbar-additional",
++            type: "menu", label: "Mail", tooltiptext: "Mail", removable: "true",
++          })) b.setAttribute(k, v);
++          const pop = doc.createXULElement("menupopup");
++          pop.id = "ment2k-mail-popup";
++          const win = doc.defaultView;
++          const item = (label, key, fn) => {
++            const mi = doc.createXULElement("menuitem");
++            mi.setAttribute("label", label);
++            mi.setAttribute("accesskey", key);
++            mi.addEventListener("command", ev => { ev.stopPropagation(); fn(); });
++            pop.appendChild(mi);
++          };
++          const sendLink = () => win.MailIntegration.sendLinkForBrowser(win.gBrowser.selectedBrowser);
++          item("Read Mail", "M", () => run(OE, []));
++          item("New Message...", "N", () => run(OE, ["-compose"]));
++          item("Send a Link...", "L", sendLink);
++          item("Send Page...", "P", sendLink);
++          pop.appendChild(doc.createXULElement("menuseparator"));
++          item("Read News", "R", () => run(OE, []));
++          b.appendChild(pop);
++          return b;
++        },
++      });
++    } catch (e) { console.error(e); }
+   }
+ 
+   function relabel(doc, id, label, accesskey) {
+@@ -232,14 +366,24 @@
+     if (doc.documentElement.getAttribute("windowtype") !== "navigator:browser") return;
+     if (win.__ment2kDone) return;
+     win.__ment2kDone = true;
+-    makeButtonsBar(win);
+     makeWidgets(win);
++    makeButtonsBar(win);
++    fixButtonOrder(win);
++    splitButtons(win);
++    win.setTimeout(() => { try { fixButtonOrder(win); splitButtons(win); } catch (e) { console.error(e); } }, 0);
++    // window icon: IE 5.01's page-with-e (icon theme name "main-window", installed by iefonts/);
++    // without the attribute Firefox asks the theme for "firefox", the big desktop "e"
++    if (!doc.documentElement.hasAttribute("icon")) doc.documentElement.setAttribute("icon", "main-window");
++    // IE5 shows "about:blank" in the Address bar; Firefox blanks the field for its initial pages
++    if (Array.isArray(win.gInitialPages)) {
++      const i = win.gInitialPages.indexOf("about:blank");
++      if (i >= 0) win.gInitialPages.splice(i, 1);
++    }
+     // menu bar always visible, Bookmarks -> Favorites, IE5 has no History / Profiles menu
+     const mb = doc.getElementById("toolbar-menubar");
+     if (mb && win.setToolbarVisibility) win.setToolbarVisibility(mb, true, false);
+     relabel(doc, "bookmarksMenu", "Favorites", "a");
+     relabel(doc, "reload-button", "Refresh");
+-    relabel(doc, "email-link-button", "Mail");
+     relabel(doc, "print-button", "Print");
+     relabel(doc, "home-button", "Home");
+     relabel(doc, "stop-button", "Stop");
+@@ -281,7 +425,12 @@
+   }, "browser-window-before-show");
+   Svc.obs.addObserver({
+     observe(subject) {
+-      try { setupWindow(subject); } catch (e) { console.error(e); }
++      try {
++        setupWindow(subject);
++        if (subject.document.getElementById("ment2k-buttons-bar")) { fixButtonOrder(subject); splitButtons(subject); }
++        linksChevron(subject);
++        subject.setTimeout(() => { try { linksChevron(subject); } catch (e) { console.error(e); } }, 1500);
++      } catch (e) { console.error(e); }
+     },
+   }, "browser-delayed-startup-finished");
+ } catch (e) {
+--- a/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/ment2k-version
++++ b/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/ment2k-version
+@@ -1 +1 @@
+-ment2k-ie5-2
++ment2k-ie5-3
+--- a/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/userChrome.css
++++ b/logon-browser/firefox/rootfs/usr/share/ment2k/firefox/chrome/userChrome.css
+@@ -1,10 +1,11 @@
+ /* MENT2K: Firefox as Internet Explorer 5 on Windows 2000.
+  *
+- * Layout (top to bottom), as IE5 with default toolbars:
+- *   [marco Win2K title bar: "<page> - Microsoft Internet Explorer"]
+- *   menu bar  File Edit View Favorites Tools Help ........................ [flag throbber]
+- *   Standard Buttons  Back Forward Stop Refresh Home | Search Favorites History | Mail Print
+- *   Address [ (e) http://...                       v] [-> Go]  Links  Free Hotmail ...
++ * Layout (top to bottom), as IE 5.01 on Win2K with its default toolbars (measured pixel by pixel
++ * against a real Win2K screenshot, iefonts/refs/gbg-ie5-win2000pro.png):
++ *   [marco Win2K title bar: page-with-e icon, "<page> - Microsoft Internet Explorer"]
++ *   menu bar  File Edit View Favorites Tools Help ...................... || [flag throbber]
++ *   Standard Buttons (small icons)  Back v Forward v Stop Refresh Home | Search Favorites History | Mail v Print
++ *   Address [ (e) about:blank                       v]  Go || Links >>   (links drop from the chevron)
+  *   page
+  *   status bar  (e) Done ..................................... | (globe) Internet
+  * No tab strip (IE5 had none): links open in new windows (prefs in ment2k.cfg).
+@@ -41,7 +42,7 @@
+   --toolbarbutton-active-background: transparent !important;
+   --toolbarbutton-outer-padding: 0 !important;
+   --toolbarbutton-inner-padding: 0 !important;
+-  --chrome-content-separator-color: var(--ie-shadow) !important;
++  --chrome-content-separator-color: var(--ie-dkshadow) !important;
+   --focus-outline-color: #000 !important;
+   --arrowpanel-background: var(--ie-face) !important;
+   --arrowpanel-color: #000 !important;
+@@ -59,8 +60,46 @@
+ 
+ #navigator-toolbox {
+   background: var(--ie-face) !important;
+-  border-bottom: 1px solid var(--ie-shadow) !important;
+   appearance: none !important;
++  /* the IE5 rebar: an etched frame (outer shadow/hilite here, inner hilite/shadow on each band),
++     one face-coloured row above it and three below it, as on Win2K */
++  /* 1 px edges drawn as background strips, not borders, so each corner pixel is the colour
++     Win2K's DrawEdge leaves there (CSS borders blend at the corners) */
++  border: none !important;
++  padding: 1px !important;
++  background:
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat right top / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left bottom / 100% 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 1px 100%,
++    var(--ie-face) !important;
++  margin: 1px 0 3px !important;
++}
++/* every band: 22 px of content inside its own etched edges (bands are separated by shadow+hilite) */
++#toolbar-menubar, #ment2k-buttons-bar, #nav-bar {
++  box-sizing: border-box !important;
++  height: 24px !important;
++  min-height: 24px !important;
++  max-height: 24px !important;
++  margin: 0 !important;
++  padding: 1px !important;
++  border: none !important;
++  box-shadow: none !important;
++  appearance: none !important;
++  background:
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat right top / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 100% 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left bottom / 100% 1px,
++    var(--ie-face) !important;
++}
++#nav-bar {
++  background:
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat right top / 1px 100%,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left bottom / 100% 1px,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left top / 100% 1px,
++    var(--ie-face) !important;
+ }
+ 
+ /* ------------------------------------------------------------------ no tabs */
+@@ -77,29 +116,20 @@
+   flex: none;
+   width: 3px;
+   align-self: stretch;
+-  margin: 2px 3px 2px 2px;
+-  border-left: 1px solid var(--ie-hilite);
+-  border-top: 1px solid var(--ie-hilite);
+-  border-right: 1px solid var(--ie-shadow);
+-  border-bottom: 1px solid var(--ie-shadow);
++  margin: 2px 5px 2px 2px;
++  box-shadow: inset -1px -1px var(--ie-shadow), inset 1px 1px var(--ie-hilite);
+ }
+ 
+ /* ------------------------------------------------------------------ menu bar */
+-#toolbar-menubar {
+-  appearance: none !important;
+-  background: var(--ie-face) !important;
+-  min-height: 22px !important;
+-  max-height: 24px !important;
+-  padding: 0 !important;
+-  border-bottom: 1px solid var(--ie-shadow) !important;
+-  box-shadow: 0 1px 0 var(--ie-hilite) !important;
+-  margin-bottom: 1px !important;
+-}
+-#toolbar-menubar[autohide="true"][inactive] { min-height: 22px !important; height: auto !important; }
++#toolbar-menubar { appearance: none !important; }
++#toolbar-menubar[autohide="true"][inactive] { min-height: 24px !important; height: 24px !important; }
++/* Firefox's flexible spacer after the menus is ordered after ::after, which kept the brand box next to Help */
++#toolbar-menubar > spacer { display: none !important; }
++#menubar-items { margin-inline-start: -1px !important; }
+ #toolbar-menubar > .titlebar-buttonbox-container, #toolbar-menubar > .titlebar-spacer { display: none !important; }
+ #main-menubar > menu {
+   appearance: none !important;
+-  padding: 2px 6px 3px !important;
++  padding: 1px 7px 4px !important;
+   margin: 1px 0 !important;
+   border: 1px solid transparent !important;
+   background: transparent !important;
+@@ -111,7 +141,7 @@
+ }
+ #main-menubar > menu[open="true"] {
+   border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+-  padding: 3px 5px 2px 7px !important;
++  padding: 2px 6px 3px 8px !important;
+ }
+ #main-menubar > menu > .menubar-text { margin: 0 !important; color: #000 !important; }
+ /* IE5 menus: File Edit View Favorites Tools Help */
+@@ -119,73 +149,70 @@
+ #bookmarksRemoteTabsPromo, #menu_searchBookmarks, #menu_bookmarkThisPage, #menu_bookmarkAllTabs, #organizeBookmarksSeparator,
+ #bookmarksMenuPopup .bookmarks-actions-menuseparator ~ #bookmarksMenuItemsSeparator[hidden] { display: none !important; }
+ 
+-/* brand box (throbber) at the right end of the menu band: Windows flag, waves while loading */
++/* brand box (throbber) in its own band at the far right end of the menu row: 38x22 black box
++   after an etched band edge, flush with the rebar's right edge; Windows flag, waves while loading */
+ #toolbar-menubar::after {
+   content: "";
+   flex: none;
+   margin-inline-start: auto;
+   width: 38px;
+-  height: 22px;
+-  align-self: center;
++  /* the separator's hilite line runs one row further, over the band's bottom edge, as in IE */
++  height: 23px;
++  margin-bottom: -1px;
++  align-self: flex-start;
+   border-left: 1px solid var(--ie-shadow);
+-  box-shadow: inset 1px 0 var(--ie-hilite);
+-  background: image-set(url("ie5/throbber-idle-1x.png") 1x, url("ie5/throbber-idle-2x.png") 2x) no-repeat center / 38px 22px;
++  padding-left: 1px;
++  background: linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 0 / 1px 100%,
++              image-set(url("ie5/throbber-idle-1x.png") 1x, url("ie5/throbber-idle-2x.png") 2x) no-repeat 1px 0 / 38px 22px;
+ }
+ :root:has(#tabbrowser-tabs .tabbrowser-tab[selected][busy]) #toolbar-menubar::after {
+-  background-image: image-set(url("ie5/throbber-busy-1x.png") 1x, url("ie5/throbber-busy-2x.png") 2x);
++  background: linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 0 / 1px 100%,
++              image-set(url("ie5/throbber-busy-1x.png") 1x, url("ie5/throbber-busy-2x.png") 2x) no-repeat 1px 0 / 38px 22px;
+ }
+ 
+ /* ------------------------------------------------------------------ Standard Buttons band */
+ /* #ment2k-buttons-bar is created by ment2k.cfg (a CustomizableUI toolbar that never overflows) */
+ #ment2k-buttons-bar {
+-  appearance: none !important;
+   display: flex !important;
+   align-items: center !important;
+-  background: var(--ie-face) !important;
+   color: #000 !important;
+-  min-height: 42px !important;
+-  padding: 0 !important;
+-  border-top: 1px solid var(--ie-hilite) !important;
+-  border-bottom: 1px solid var(--ie-shadow) !important;
+ }
+ #ment2k-buttons-bar::before { align-self: stretch; }
+ 
+ /* ------------------------------------------------------------------ Address + Links band */
+-#nav-bar {
+-  appearance: none !important;
+-  background: var(--ie-face) !important;
+-  border: none !important;
+-  border-top: 1px solid var(--ie-hilite) !important;
+-  box-shadow: none !important;
+-  padding: 0 !important;
+-  min-height: 0 !important;
+-}
+ #nav-bar-customization-target { align-items: center !important; padding: 0 !important; }
+ #nav-bar-overflow-button, #PanelUI-button, #unified-extensions-button, #fxa-toolbar-menu-button,
+ #downloads-button[hidden], #nav-bar .titlebar-buttonbox-container, #vertical-spacer,
+ #nav-bar toolbarspring, #reset-pbm-toolbar-button, #ipprotection-button, #fire-button { display: none !important; }
+ 
+-/* big buttons with text labels under the icon */
++/* IE 5.01 default Standard Buttons (Win2K): small 16x16 icons, one 22 px row, text to the right
++ * only on Back, Search, Favorites and History, split drop-down arrows on Back and Forward, Mail is
++ * a drop-down menu button. Geometry measured on a real Win2K IE 5.01 screenshot (iefonts/refs):
++ *   Back 49+13 | Forward 24+13 | Stop 24 | Refresh 24 | Home 24 || Search 64 | Favorites 76 |
++ *   History 64 || Mail 31 | Print 24   (icon 4 px in, text 1 px after the icon, sep lines 2 px). */
+ #ment2k-buttons-bar .toolbarbutton-1,
+ #ment2k-buttons-bar #stop-reload-button > toolbarbutton {
+   appearance: none !important;
+-  flex-direction: column !important;
++  box-sizing: border-box !important;
++  flex-direction: row !important;
+   align-items: center !important;
+-  justify-content: center !important;
+-  min-width: 52px !important;
+-  height: 38px !important;
+-  padding: 1px 4px 0 !important;
+-  margin: 2px 0 !important;
++  justify-content: flex-start !important;
++  min-width: 0 !important;
++  width: 24px !important;
++  height: 22px !important;
++  padding: 0 0 0 3px !important;
++  margin: 0 !important;
+   border: 1px solid transparent !important;
+   border-radius: 0 !important;
+   background: transparent !important;
+   color: #000 !important;
++  position: relative;
+ }
+ #ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-icon,
+ #ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
+-  width: 20px !important;
+-  height: 20px !important;
+-  min-width: 20px !important;
++  width: 16px !important;
++  height: 16px !important;
++  min-width: 16px !important;
+   padding: 0 !important;
+   margin: 0 !important;
+   border: none !important;
+@@ -195,31 +222,51 @@
+   outline: none !important;
+   -moz-context-properties: none !important;
+ }
+-#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-text {
++#ment2k-buttons-bar .toolbarbutton-1 > .toolbarbutton-text { display: none !important; }
++#ment2k-buttons-bar :is(#back-button, #ment2k-search-button, #ment2k-favorites-button, #ment2k-history-button) > .toolbarbutton-text {
+   display: flex !important;
+   min-height: 0 !important;
+-  padding: 3px 0 0 !important;
+-  margin: 0 !important;
++  padding: 0 !important;
++  margin: 0 0 1px 2px !important;
+   font: var(--ie-font) !important;
+   color: #000 !important;
+   background: none !important;
+ }
++#ment2k-buttons-bar #back-button        { width: 62px !important; }
++#ment2k-buttons-bar #forward-button     { width: 37px !important; }
++#ment2k-buttons-bar #ment2k-search-button    { width: 64px !important; }
++#ment2k-buttons-bar #ment2k-favorites-button { width: 76px !important; }
++#ment2k-buttons-bar #ment2k-history-button   { width: 64px !important; }
+ #ment2k-buttons-bar .toolbarbutton-1:not([disabled]):hover {
+   border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important;
+ }
+ #ment2k-buttons-bar .toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked]) {
+   border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+-  padding: 2px 3px 0 5px !important;
++  padding: 1px 0 0 4px !important;
++}
++/* split drop-down part of Back / Forward (12 px + the button's right edge = IE's 13 px part);
++   a click on it opens the history list (ment2k.cfg) */
++#back-button::after, #forward-button::after {
++  content: "";
++  flex: none;
++  box-sizing: border-box;
++  width: 12px;
++  height: 20px;
++  margin-inline-start: auto;
++  border-left: 1px solid transparent;
++  background: image-set(url("ie5/ddarrow-1x.png") 1x, url("ie5/ddarrow-2x.png") 2x) no-repeat 3px 9px / 5px 3px;
++}
++#back-button[disabled]::after, #forward-button[disabled]::after {
++  background-image: image-set(url("ie5/ddarrow-disabled-1x.png") 1x, url("ie5/ddarrow-disabled-2x.png") 2x);
++  background-size: 6px 4px;
++}
++#back-button:not([disabled]):hover::after, #forward-button:not([disabled]):hover::after {
++  border-left-color: var(--ie-shadow);
++  box-shadow: inset 1px 0 var(--ie-hilite);
+ }
++#back-button:not([disabled]):hover:active::after, #forward-button:not([disabled]):hover:active::after { background-position: 3px 9px; }
+ /* disabled: comctl32's embossed image (grey shape + white offset), not a faded copy */
+ #ment2k-buttons-bar .toolbarbutton-1[disabled], #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 1 !important; }
+-#back-button[disabled]      { list-style-image: image-set(url("ie5/tb-back-disabled-1x.png") 1x, url("ie5/tb-back-disabled-2x.png") 2x) !important; }
+-#forward-button[disabled]   { list-style-image: image-set(url("ie5/tb-forward-disabled-1x.png") 1x, url("ie5/tb-forward-disabled-2x.png") 2x) !important; }
+-#stop-button[disabled]      { list-style-image: image-set(url("ie5/tb-stop-disabled-1x.png") 1x, url("ie5/tb-stop-disabled-2x.png") 2x) !important; }
+-#reload-button[disabled]    { list-style-image: image-set(url("ie5/tb-refresh-disabled-1x.png") 1x, url("ie5/tb-refresh-disabled-2x.png") 2x) !important; }
+-#home-button[disabled]      { list-style-image: image-set(url("ie5/tb-home-disabled-1x.png") 1x, url("ie5/tb-home-disabled-2x.png") 2x) !important; }
+-#email-link-button[disabled] { list-style-image: image-set(url("ie5/tb-mail-disabled-1x.png") 1x, url("ie5/tb-mail-disabled-2x.png") 2x) !important; }
+-#print-button[disabled]     { list-style-image: image-set(url("ie5/tb-print-disabled-1x.png") 1x, url("ie5/tb-print-disabled-2x.png") 2x) !important; }
+ #ment2k-buttons-bar .toolbarbutton-1[disabled] > .toolbarbutton-text {
+   color: var(--ie-shadow) !important;
+   text-shadow: 1px 1px 0 var(--ie-hilite) !important;
+@@ -234,42 +281,63 @@
+ #stop-reload-button > #stop-button { display: flex !important; visibility: visible !important; }
+ #stop-reload-button > #stop-button { order: -1 !important; }
+ 
+-/* etched separators: Home | Search, History | Mail */
+-#ment2k-search-button, #email-link-button { margin-inline-start: 9px !important; position: relative; }
+-#ment2k-search-button::before, #email-link-button::before {
+-  content: ""; position: absolute; left: -6px; top: 2px; bottom: 2px; width: 0;
++/* Mail: one button that drops IE's Mail menu (ment2k.cfg); arrow 2 px after the icon */
++#ment2k-buttons-bar #ment2k-mail-button { width: 31px !important; }
++#ment2k-mail-button > .toolbarbutton-menu-dropmarker { display: none !important; }
++#ment2k-mail-button::after {
++  content: "";
++  flex: none;
++  width: 5px;
++  height: 3px;
++  margin: 1px 0 0 2px;
++  background: image-set(url("ie5/ddarrow-1x.png") 1x, url("ie5/ddarrow-2x.png") 2x) no-repeat 0 0 / 5px 3px;
++}
++#email-link-button { display: none !important; }
++
++/* etched separators: Home || Search, History || Mail (8 px slots, line 2 px in) */
++#ment2k-buttons-bar #ment2k-search-button { margin-inline-start: 7px !important; }
++#ment2k-buttons-bar #ment2k-mail-button   { margin-inline-start: 6px !important; }
++#ment2k-search-button::before, #ment2k-mail-button::before {
++  content: ""; position: absolute; top: 1px; bottom: 1px; width: 0;
+   border-left: 1px solid var(--ie-shadow); border-right: 1px solid var(--ie-hilite);
+ }
++#ment2k-search-button::before { left: -6px; }
++#ment2k-mail-button::before   { left: -5px; }
+ 
+-/* button art: muted ("cold") at rest, colour ("hot") under the mouse - as IE5 */
+-#back-button      { list-style-image: image-set(url("ie5/tb-back-cold-1x.png") 1x, url("ie5/tb-back-cold-2x.png") 2x) !important; }
+-#forward-button   { list-style-image: image-set(url("ie5/tb-forward-cold-1x.png") 1x, url("ie5/tb-forward-cold-2x.png") 2x) !important; }
+-#stop-button      { list-style-image: image-set(url("ie5/tb-stop-cold-1x.png") 1x, url("ie5/tb-stop-cold-2x.png") 2x) !important; }
+-#reload-button    { list-style-image: image-set(url("ie5/tb-refresh-cold-1x.png") 1x, url("ie5/tb-refresh-cold-2x.png") 2x) !important; }
+-#home-button      { list-style-image: image-set(url("ie5/tb-home-cold-1x.png") 1x, url("ie5/tb-home-cold-2x.png") 2x) !important; }
+-#ment2k-search-button    { list-style-image: image-set(url("ie5/tb-search-cold-1x.png") 1x, url("ie5/tb-search-cold-2x.png") 2x) !important; }
+-#ment2k-favorites-button { list-style-image: image-set(url("ie5/tb-favorites-cold-1x.png") 1x, url("ie5/tb-favorites-cold-2x.png") 2x) !important; }
+-#ment2k-history-button   { list-style-image: image-set(url("ie5/tb-history-cold-1x.png") 1x, url("ie5/tb-history-cold-2x.png") 2x) !important; }
+-#email-link-button { list-style-image: image-set(url("ie5/tb-mail-cold-1x.png") 1x, url("ie5/tb-mail-cold-2x.png") 2x) !important; }
+-#print-button      { list-style-image: image-set(url("ie5/tb-print-cold-1x.png") 1x, url("ie5/tb-print-cold-2x.png") 2x) !important; }
+-#back-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/tb-back-hot-1x.png") 1x, url("ie5/tb-back-hot-2x.png") 2x) !important; }
+-#forward-button:not([disabled]):hover   { list-style-image: image-set(url("ie5/tb-forward-hot-1x.png") 1x, url("ie5/tb-forward-hot-2x.png") 2x) !important; }
+-#stop-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/tb-stop-hot-1x.png") 1x, url("ie5/tb-stop-hot-2x.png") 2x) !important; }
+-#reload-button:not([disabled]):hover    { list-style-image: image-set(url("ie5/tb-refresh-hot-1x.png") 1x, url("ie5/tb-refresh-hot-2x.png") 2x) !important; }
+-#home-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/tb-home-hot-1x.png") 1x, url("ie5/tb-home-hot-2x.png") 2x) !important; }
+-#ment2k-search-button:hover    { list-style-image: image-set(url("ie5/tb-search-hot-1x.png") 1x, url("ie5/tb-search-hot-2x.png") 2x) !important; }
+-#ment2k-favorites-button:hover { list-style-image: image-set(url("ie5/tb-favorites-hot-1x.png") 1x, url("ie5/tb-favorites-hot-2x.png") 2x) !important; }
+-#ment2k-history-button:hover   { list-style-image: image-set(url("ie5/tb-history-hot-1x.png") 1x, url("ie5/tb-history-hot-2x.png") 2x) !important; }
+-#email-link-button:hover { list-style-image: image-set(url("ie5/tb-mail-hot-1x.png") 1x, url("ie5/tb-mail-hot-2x.png") 2x) !important; }
+-#print-button:hover      { list-style-image: image-set(url("ie5/tb-print-hot-1x.png") 1x, url("ie5/tb-print-hot-2x.png") 2x) !important; }
++/* button art (browseui.dll 267/268): muted ("cold") at rest, colour ("hot") under the mouse */
++#back-button      { list-style-image: image-set(url("ie5/sm-back-cold-1x.png") 1x, url("ie5/sm-back-cold-2x.png") 2x) !important; }
++#forward-button   { list-style-image: image-set(url("ie5/sm-forward-cold-1x.png") 1x, url("ie5/sm-forward-cold-2x.png") 2x) !important; }
++#stop-button      { list-style-image: image-set(url("ie5/sm-stop-cold-1x.png") 1x, url("ie5/sm-stop-cold-2x.png") 2x) !important; }
++#reload-button    { list-style-image: image-set(url("ie5/sm-refresh-cold-1x.png") 1x, url("ie5/sm-refresh-cold-2x.png") 2x) !important; }
++#home-button      { list-style-image: image-set(url("ie5/sm-home-cold-1x.png") 1x, url("ie5/sm-home-cold-2x.png") 2x) !important; }
++#ment2k-search-button    { list-style-image: image-set(url("ie5/sm-search-cold-1x.png") 1x, url("ie5/sm-search-cold-2x.png") 2x) !important; }
++#ment2k-favorites-button { list-style-image: image-set(url("ie5/sm-favorites-cold-1x.png") 1x, url("ie5/sm-favorites-cold-2x.png") 2x) !important; }
++#ment2k-history-button   { list-style-image: image-set(url("ie5/sm-history-cold-1x.png") 1x, url("ie5/sm-history-cold-2x.png") 2x) !important; }
++#ment2k-mail-button { list-style-image: image-set(url("ie5/sm-mail-cold-1x.png") 1x, url("ie5/sm-mail-cold-2x.png") 2x) !important; }
++#print-button       { list-style-image: image-set(url("ie5/sm-print-cold-1x.png") 1x, url("ie5/sm-print-cold-2x.png") 2x) !important; }
++#back-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-back-hot-1x.png") 1x, url("ie5/sm-back-hot-2x.png") 2x) !important; }
++#forward-button:not([disabled]):hover   { list-style-image: image-set(url("ie5/sm-forward-hot-1x.png") 1x, url("ie5/sm-forward-hot-2x.png") 2x) !important; }
++#stop-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-stop-hot-1x.png") 1x, url("ie5/sm-stop-hot-2x.png") 2x) !important; }
++#reload-button:not([disabled]):hover    { list-style-image: image-set(url("ie5/sm-refresh-hot-1x.png") 1x, url("ie5/sm-refresh-hot-2x.png") 2x) !important; }
++#home-button:not([disabled]):hover      { list-style-image: image-set(url("ie5/sm-home-hot-1x.png") 1x, url("ie5/sm-home-hot-2x.png") 2x) !important; }
++#ment2k-search-button:hover    { list-style-image: image-set(url("ie5/sm-search-hot-1x.png") 1x, url("ie5/sm-search-hot-2x.png") 2x) !important; }
++#ment2k-favorites-button:hover { list-style-image: image-set(url("ie5/sm-favorites-hot-1x.png") 1x, url("ie5/sm-favorites-hot-2x.png") 2x) !important; }
++#ment2k-history-button:hover   { list-style-image: image-set(url("ie5/sm-history-hot-1x.png") 1x, url("ie5/sm-history-hot-2x.png") 2x) !important; }
++#ment2k-mail-button:is(:hover, [open]) { list-style-image: image-set(url("ie5/sm-mail-hot-1x.png") 1x, url("ie5/sm-mail-hot-2x.png") 2x) !important; }
++#print-button:hover      { list-style-image: image-set(url("ie5/sm-print-hot-1x.png") 1x, url("ie5/sm-print-hot-2x.png") 2x) !important; }
++#back-button[disabled]      { list-style-image: image-set(url("ie5/sm-back-disabled-1x.png") 1x, url("ie5/sm-back-disabled-2x.png") 2x) !important; }
++#forward-button[disabled]   { list-style-image: image-set(url("ie5/sm-forward-disabled-1x.png") 1x, url("ie5/sm-forward-disabled-2x.png") 2x) !important; }
++/* IE5 never greys Stop, Refresh or Home (Firefox disables Stop while nothing loads and Refresh on
++   about:blank): they keep their normal image */
++#print-button[disabled]     { list-style-image: image-set(url("ie5/sm-print-disabled-1x.png") 1x, url("ie5/sm-print-disabled-2x.png") 2x) !important; }
+ 
+ /* ---- Address combo */
+ #urlbar-container {
+   flex: 1 1 auto !important;
+   min-width: 200px !important;
+   max-width: none !important;
+-  height: 26px !important;
+-  margin: 1px 0 !important;
++  height: 22px !important;
++  margin: 0 0 0 -1px !important;
+   padding: 0 !important;
+   position: relative;
+ }
+@@ -277,14 +345,17 @@
+   content: "Address";
+   flex: none;
+   align-self: center;
++  margin-bottom: 1px;
+   padding: 0 4px 0 0;
+   font: var(--ie-font);
+   color: #000;
+ }
+-#urlbar-container { --urlbar-container-height: 26px !important; --urlbar-min-height: 22px !important; --urlbar-height: 22px !important; }
++#urlbar-container { --urlbar-container-height: 22px !important; --urlbar-min-height: 22px !important; --urlbar-height: 22px !important; }
+ #urlbar, #urlbar:is([breakout], [breakout-extend]) {
++  height: 22px !important;
++  top: 0 !important;
+   --urlbar-height: 22px !important;
+-  --urlbar-toolbar-height: 26px !important;
++  --urlbar-toolbar-height: 22px !important;
+   min-height: 22px !important;
+   font: var(--ie-font) !important;
+   color: #000 !important;
+@@ -301,17 +372,24 @@
+ #urlbar-background, #urlbar[focused] > #urlbar-background, #urlbar[open] > #urlbar-background,
+ #urlbar > .urlbar-background, #urlbar:is([focused], [open], :hover, :focus-within) > .urlbar-background {
+   border-radius: 0 !important;
+-  border: 1px solid !important;
+-  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
+-  box-shadow: inset 1px 1px var(--ie-dkshadow), inset -1px -1px var(--ie-face) !important;
++  border: none !important;
++  /* sunken 2 px combo edge; strips ordered so the corner pixels match Win2K */
++  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow),
++              inset -2px -2px var(--ie-face), inset 2px 2px var(--ie-dkshadow) !important;
+   background: #fff !important;
+   outline: none !important;
+   animation: none !important;
+ }
+-#urlbar[open] > :is(#urlbar-background, .urlbar-background) { box-shadow: inset 1px 1px var(--ie-dkshadow), inset -1px -1px var(--ie-face) !important; }
+-.urlbar-input-container { padding: 2px 2px 2px 3px !important; border: none !important; }
++#urlbar[open] > :is(#urlbar-background, .urlbar-background) {
++  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow),
++              inset -2px -2px var(--ie-face), inset 2px 2px var(--ie-dkshadow) !important;
++}
++/* Firefox rounds this box (24 px) and clips to it, which cut the corner off the drop button */
++.urlbar-input-container { padding: 2px 2px 2px 3px !important; border: none !important; border-radius: 0 !important; }
+ #urlbar { background: none !important; border-radius: 0 !important; }
+-:is(#urlbar-input, .urlbar-input) { font: var(--ie-font) !important; color: #000 !important; padding: 0 0 0 2px !important; }
++/* 1px top padding: the text then sits a whole pixel down at every scale (centred in 18 px it was 2.5 px,
++   rounded differently at 1x and 2x) */
++:is(#urlbar-input, .urlbar-input) { font: var(--ie-font) !important; color: #000 !important; padding: 1px 0 0 !important; margin-inline-start: -1px !important; }
+ :is(#urlbar-input, .urlbar-input)::placeholder { color: transparent !important; }
+ /* page icon in front of the address, drop-down arrow at the end (IE5 address combo) */
+ #identity-box { display: none !important; }
+@@ -321,7 +399,7 @@
+   width: 16px;
+   height: 16px;
+   align-self: center;
+-  margin: 0 2px 0 1px;
++  margin: 0;
+   background: image-set(url("ie5/page-1x.png") 1x, url("ie5/page-2x.png") 2x) no-repeat center / 16px 16px;
+ }
+ #identity-icon-box {
+@@ -332,21 +410,31 @@
+   width: 16px !important; height: 16px !important;
+   -moz-context-properties: none !important; fill: none !important;
+ }
+-#identity-icon-label, #identity-permission-box, #tracking-protection-icon-container, #notification-popup-box,
++#identity-icon-label, #identity-permission-box, .urlbar-go-button, #tracking-protection-icon-container, #notification-popup-box,
+ #page-action-buttons, #star-button-box, #urlbar-go-button, #urlbar-searchmode-switcher, #urlbar-search-button,
+ .urlbar-revert-button, #translations-button, #reader-mode-button, #picture-in-picture-button,
+ #urlbar-zoom-button, .searchmode-switcher, #urlbar-label-box, #remote-control-box,
+ #urlbar .search-one-offs, #trust-icon-container, .urlbar-page-action { display: none !important; }
++/* the combo's drop-down button: 16x18, raised (face/hilite top-left, shadow/dkshadow bottom-right),
++   edges as strips so the corner pixels match Win2K's DrawFrameControl */
+ .urlbar-input-container::after {
+   content: "";
+   flex: none;
++  box-sizing: border-box;
+   width: 16px;
+   height: 18px;
++  align-self: center;
+   margin: 0 0 0 2px;
+-  background: var(--ie-face) image-set(url("ie5/arrow-1x.png") 1x, url("ie5/arrow-2x.png") 2x) no-repeat center / 7px 4px;
+-  border: 1px solid;
+-  border-color: var(--ie-face) var(--ie-dkshadow) var(--ie-dkshadow) var(--ie-face);
+-  box-shadow: inset 1px 1px var(--ie-hilite), inset -1px -1px var(--ie-shadow);
++  border: none;
++  background:
++    linear-gradient(var(--ie-dkshadow), var(--ie-dkshadow)) no-repeat right top / 1px 100%,
++    linear-gradient(var(--ie-dkshadow), var(--ie-dkshadow)) no-repeat left bottom / 100% 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat right 1px top 1px / 1px calc(100% - 2px),
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left 1px bottom 1px / calc(100% - 2px) 1px,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left 1px top 1px / 1px calc(100% - 3px),
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left 1px top 1px / calc(100% - 3px) 1px,
++    image-set(url("ie5/arrow-1x.png") 1x, url("ie5/arrow-2x.png") 2x) no-repeat 4px 7px / 7px 4px,
++    var(--ie-face);
+ }
+ /* results drop-down: plain white list with a black border */
+ .urlbarView { margin: 0 !important; width: 100% !important; }
+@@ -365,58 +453,75 @@
+   background: none !important;
+   color: #000 !important;
+   min-width: 0 !important;
+-  height: 24px !important;
+-  margin: 2px 2px 1px 3px !important;
+-  padding: 0 4px 0 2px !important;
++  height: 22px !important;
++  margin: 0 7px 0 4px !important;
++  padding: 0 3px 0 2px !important;
+   list-style-image: image-set(url("ie5/go-1x.png") 1x, url("ie5/go-2x.png") 2x) !important;
+ }
+ #ment2k-go-button > .toolbarbutton-icon { width: 16px !important; height: 16px !important; min-width: 16px !important; }
+ #ment2k-go-button > .toolbarbutton-icon { padding: 0 !important; background: none !important; }
+-#ment2k-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 3px !important; font: var(--ie-font) !important; color: #000 !important; }
++#ment2k-go-button > .toolbarbutton-text { display: flex !important; align-self: center !important; margin: 0 !important; line-height: 16px !important; height: 16px !important; min-height: 0 !important; align-items: center !important; padding: 0 0 0 2px !important; margin-bottom: 1px !important; font: var(--ie-font) !important; color: #000 !important; }
+ #ment2k-go-button:hover { list-style-image: image-set(url("ie5/go-hot-1x.png") 1x, url("ie5/go-hot-2x.png") 2x) !important; }
+ #ment2k-go-button:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
+ #ment2k-go-button:hover:active { border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important; }
+ 
+-/* ---- Links band */
++/* ---- Links band: IE 5.01's default layout keeps it collapsed at the right end of the Address row,
++   "Links" and the band chevron; the links themselves drop down from the chevron */
+ #personal-bookmarks {
+-  flex: 0 1 auto !important;
+-  max-width: 50% !important;
+-  min-width: 40px !important;
+-  height: 26px !important;
+-  margin: 2px 0 1px !important;
+-  padding: 0 0 0 14px !important;
+-  border-left: 1px solid var(--ie-shadow);
+-  box-shadow: inset 1px 0 var(--ie-hilite);
+-  background: linear-gradient(to right, var(--ie-hilite) 0 1px, var(--ie-face) 1px 2px, var(--ie-shadow) 2px 3px)
+-              no-repeat 4px 2px / 3px 22px !important;
++  flex: 0 0 auto !important;
++  box-sizing: border-box !important;
++  width: 50px !important;
++  min-width: 50px !important;
++  max-width: 50px !important;
++  height: 22px !important;
++  margin: 0 !important;
++  padding: 0 0 0 10px !important;
++  border-left: 1px solid var(--ie-shadow) !important;
++  background:
++    linear-gradient(to right, var(--ie-hilite) 0 2px, var(--ie-shadow) 2px 3px) no-repeat 3px 2px / 3px 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 3px 19px / 3px 1px,
++    linear-gradient(to right, var(--ie-hilite) 0 1px, var(--ie-face) 1px 2px, var(--ie-shadow) 2px 3px) no-repeat 3px 2px / 3px 18px,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 0 / 1px 100% !important;
+   align-items: center !important;
+ }
+-#personal-bookmarks::before { content: "Links"; padding: 0 6px 0 0; font: var(--ie-font); color: #000; align-self: center; }
+-#PlacesToolbarItems > .bookmark-item, #PlacesChevron {
++#personal-bookmarks::before { content: "Links"; padding: 0; margin-bottom: 1px; font: var(--ie-font); color: #000; align-self: center; }
++#PlacesToolbar { min-width: 0 !important; flex: 1 1 auto !important; }
++/* 1 px, not 0: Firefox skips its overflow check for a zero-width items box */
++#PlacesToolbarItems { width: 1px !important; max-width: 1px !important; min-width: 1px !important; overflow: hidden !important; }
++#PlacesChevron, #PlacesChevron[collapsed] {
+   appearance: none !important;
+-  margin: 0 !important;
+-  padding: 2px 4px !important;
++  visibility: visible !important;
++  box-sizing: border-box !important;
++  width: 12px !important;
++  min-width: 12px !important;
++  height: 22px !important;
++  margin: 0 0 0 auto !important;
++  padding: 0 !important;
+   border: 1px solid transparent !important;
+   border-radius: 0 !important;
+-  background: none !important;
+-  color: #000 !important;
+-  font: var(--ie-font) !important;
++  background: image-set(url("ie5/chevron-1x.png") 1x, url("ie5/chevron-2x.png") 2x) no-repeat 1px 4px / 8px 5px !important;
++  list-style-image: none !important;
+ }
+-#PlacesToolbarItems > .bookmark-item:hover, #PlacesChevron:hover {
+-  border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important;
+-}
+-#PlacesToolbarItems > .bookmark-item:hover:active, #PlacesToolbarItems > .bookmark-item[open] {
++#PlacesChevron > .toolbarbutton-icon, #PlacesChevron > .toolbarbutton-text { display: none !important; }
++#PlacesChevron:hover { border-color: var(--ie-hilite) var(--ie-shadow) var(--ie-shadow) var(--ie-hilite) !important; }
++#PlacesChevron:is(:hover:active, [open]) {
+   border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
++  background-position: 2px 5px !important;
+ }
+-#PlacesToolbarItems > .bookmark-item > .toolbarbutton-icon {
++/* Back/Forward drop-down lists: page titles only, as IE's (ment2k.cfg keeps one direction) */
++#backForwardMenu[ment2k-dir] > menuitem > .menu-icon { display: none !important; }
++/* the links under the chevron carry IE's Internet shortcut icon, not site favicons
++   (Firefox 162 menus draw icons with an html:img.menu-icon) */
++#PlacesChevronPopup .bookmark-item > .menu-icon {
++  content: image-set(url("ie5/links-1x.png") 1x, url("ie5/links-2x.png") 2x) !important;
+   width: 16px !important; height: 16px !important;
+-  list-style-image: image-set(url("ie5/links-1x.png") 1x, url("ie5/links-2x.png") 2x);
+ }
+-#PlacesToolbarItems > .bookmark-item > .toolbarbutton-text { display: flex !important; margin: 0 0 0 3px !important; }
+ 
+ /* ------------------------------------------------------------------ status bar */
+-/* Firefox has no status bar since 4.0; the link/progress status panel is turned into one. */
+-#browser { margin-bottom: 22px !important; }
++/* Firefox has no status bar since 4.0; the link/progress status panel is turned into one.
++   IE 5.01 (refs/gbg-ie5-win2000pro.png): 2 face rows, then 18 px panes with 2 px gaps, flush to the
++   window edges: [ (page) Done ........ ][22][22][ (zone) Internet  151 px ], size grip in the last pane. */
++#browser { margin-bottom: 20px !important; }
+ #statuspanel, #statuspanel[hidden], #statuspanel[inactive] {
+   display: flex !important;
+   visibility: visible !important;
+@@ -425,13 +530,13 @@
+   inset: auto 0 0 0 !important;
+   width: auto !important;
+   max-width: none !important;
+-  height: 22px !important;
++  height: 20px !important;
+   margin: 0 !important;
+-  padding: 2px 2px 1px !important;
++  padding: 2px 0 0 !important;
+   transform: none !important;
+   transition: none !important;
+   background: var(--ie-face) !important;
+-  border-top: 1px solid var(--ie-hilite) !important;
++  border: none !important;
+   z-index: 10 !important;
+   pointer-events: none;
+   align-items: stretch !important;
+@@ -441,15 +546,15 @@
+   position: relative;
+   flex: 1 1 auto !important;
+   margin: 0 !important;
+-  padding: 0 4px 0 21px !important;
+-  border: 1px solid !important;
+-  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow) !important;
++  padding: 0 4px 0 22px !important;
++  border: none !important;
+   border-radius: 0 !important;
+-  background: var(--ie-face) image-set(url("ie5/page-1x.png") 1x, url("ie5/page-2x.png") 2x) no-repeat 2px center / 16px 16px !important;
++  background: var(--ie-face) image-set(url("ie5/page-1x.png") 1x, url("ie5/page-2x.png") 2x) no-repeat 2px 1px / 16px 16px !important;
+   color: #000 !important;
+   font: var(--ie-font) !important;
+   line-height: 17px !important;
+-  box-shadow: none !important;
++  /* sunken pane: shadow top/left, hilite bottom/right; hilite owns the two mixed corners */
++  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow) !important;
+   max-width: none !important;
+   min-width: 0 !important;
+ }
+@@ -457,39 +562,63 @@
+ #statuspanel[inactive] > #statuspanel-label::before {
+   content: "Done";
+   position: absolute;
+-  left: 21px;
++  left: 22px;
+   top: 0;
+   color: #000;
+ }
+-/* empty panes + the security zone pane */
++/* the two empty 22 px panes (progress, padlock) */
+ #statuspanel::before {
+   content: "";
+   order: 2;
+   flex: none;
+-  width: 160px;
+-  border: 1px solid;
+-  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow);
+-  background: linear-gradient(to right, transparent 0 24px, var(--ie-hilite) 24px 25px, var(--ie-face) 25px 26px,
+-              var(--ie-shadow) 26px 27px, transparent 27px 50px, var(--ie-hilite) 50px 51px, var(--ie-face) 51px 52px,
+-              var(--ie-shadow) 52px 53px, transparent 53px);
++  width: 46px;
++  background:
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 21px 0 / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 0 100% / 22px 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 0 0 / 22px 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 0 0 / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 45px 0 / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat 24px 100% / 22px 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 24px 0 / 22px 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat 24px 0 / 1px 100%,
++    var(--ie-face);
+ }
++/* security zone pane: inetcpl.cpl's Internet zone icon; the size grip sits on top of its corner
++   (comctl32 leaves the grip out while the window is maximized) */
+ #statuspanel::after {
+   content: "Internet";
+   order: 3;
+   flex: none;
+-  width: 150px;
+-  padding: 0 0 0 23px;
+-  border: 1px solid;
+-  border-color: var(--ie-shadow) var(--ie-hilite) var(--ie-hilite) var(--ie-shadow);
+-  background: image-set(url("ie5/globe-1x.png") 1x, url("ie5/globe-2x.png") 2x) no-repeat 3px center / 16px 16px;
++  box-sizing: border-box;
++  width: 151px;
++  padding: 0 0 0 22px;
++  border: none;
++  background:
++    var(--ment2k-sizegrip) no-repeat right bottom / 13px 13px,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat right top / 1px 100%,
++    linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left bottom / 100% 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
++    linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 1px 100%,
++    image-set(url("ie5/zone-internet-1x.png") 1x, url("ie5/zone-internet-2x.png") 2x) no-repeat 2px 1px / 16px 16px,
++    var(--ie-face);
+   font: var(--ie-font);
+   line-height: 17px;
+   color: #000;
+ }
++:root { --ment2k-sizegrip: image-set(url("ie5/sizegrip-1x.png") 1x, url("ie5/sizegrip-2x.png") 2x); }
++:root:is([sizemode="maximized"], [sizemode="fullscreen"]) { --ment2k-sizegrip: none; }
+ 
+ /* ------------------------------------------------------------------ content edge */
+ #browser, #appcontent, #tabbrowser-tabbox, .browserContainer { background: var(--ie-face) !important; }
+-#tabbrowser-tabpanels { border-top: 1px solid var(--ie-dkshadow) !important; background: #fff !important; }
++/* sunken client edge round the page (EDGE_SUNKEN): outer shadow/hilite, inner dkshadow/face, the
++   bottom/right colour owning the mixed corners as in GDI. Drawn as inset shadows in 2 px of padding on
++   .browserContainer (tabpanels lays its children out over its own padding). */
++#tabbrowser-tabpanels { border: none !important; padding: 0 !important; background: #fff !important; }
++.browserContainer {
++  border: none !important; padding: 2px !important;
++  box-shadow: inset -1px -1px var(--ie-hilite), inset 1px 1px var(--ie-shadow),
++              inset -2px -2px var(--ie-face), inset 2px 2px var(--ie-dkshadow) !important;
++}
+ 
+ /* ------------------------------------------------------------------ Explorer bar (sidebar) */
+ #sidebar-box { background: var(--ie-face) !important; color: #000 !important; border-right: 1px solid var(--ie-shadow) !important; }

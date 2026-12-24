@@ -1,0 +1,9 @@
+#!/bin/sh
+# MENT2K pkginstall shim: package files open in the Win2K Setup Wizard, the store in Add/Remove Programs.
+for a in "$@"; do
+  case "$a" in
+    *.deb|*.DEB|*.snap|*.flatpakref|*.flatpak|*.AppImage|*.appimage|*.run) exec /usr/local/bin/ment2k-pkgsetup "$a" ;;
+    file://*) exec /usr/local/bin/ment2k-pkgsetup "$a" ;;
+  esac
+done
+exec /usr/local/bin/ment2k-cpl2 appwiz

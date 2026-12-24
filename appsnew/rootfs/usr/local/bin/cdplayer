@@ -1,0 +1,7 @@
+#!/usr/lib/ment2k/pyrun
+# MENT2K: CD Player (cdplayer.exe of Windows 2000). Code: /usr/lib/ment2k-accessories/w2k/cdplayer.py
+import os
+import sys
+sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
+from w2k.cdplayer import main  # noqa: E402
+sys.exit(main(sys.argv))

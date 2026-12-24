@@ -1,0 +1,12 @@
+MENT2K Tahoma <N> pixel fonts
+=============================
+Derived from Wine's tahoma.ttf / tahomabd.ttf (package fonts-wine; (c) 2004 Larry Snyder,
+based on Bitstream Vera; GNU LGPL 2.1 or later, see the fonts' name table and
+/usr/share/common-licenses/LGPL-2.1).
+
+Each file keeps Wine's hand-made 1-bit bitmap strike for N px (Windows 2000 GDI rendering
+of Tahoma at that size), adds a nearest-neighbour 2x copy (2N px) for HiDPI, sets the
+advance widths and line metrics to the GDI values for N px and drops kerning. Three glyphs
+were corrected against a genuine Win2K screenshot ("1" regular 11px, "S" and "r" bold 11px).
+Applications never ask for these names: /etc/fonts/conf.d/54-ment2k-win2k-rendering.conf
+redirects "Tahoma" at those sizes. Rebuild: fonts/tools/make-ment2k-fonts.py (python3-fonttools).

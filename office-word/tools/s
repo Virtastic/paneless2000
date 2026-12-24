@@ -1,0 +1,3 @@
+#!/bin/sh
+# s NAME : screendump to office-word/shots/NAME.png
+D=/path/to/paneless2000/office-word/tools/../shots; /path/to/paneless2000/office-word/tools/q shot /var/tmp/ment2k-office-word/$1.png >/dev/null && magick /var/tmp/ment2k-office-word/$1.png $D/$1.png && echo $D/$1.png

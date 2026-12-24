@@ -1,0 +1,1 @@
+{"dialogs":{"frame":{"assoc":{},"c":{"1":"Closes the dialog box and saves any changes you have made.","12321":"Saves all the changes you have made without closing the dialog box.","2":"Closes the dialog box without saving any changes you have made."},"own":{"apply":12321,"cancel":2,"ok":1},"title":"property sheet frame"}},"module":"propsheet"}

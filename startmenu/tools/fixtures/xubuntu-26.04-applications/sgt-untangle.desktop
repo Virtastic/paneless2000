@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Untangle
+Comment=Planar graph layout puzzle
+Exec=sgt-untangle
+Icon=sgt-untangle
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

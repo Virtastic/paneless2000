@@ -1,0 +1,10 @@
+DIALOG 0,0 227x215 style=90c800c0 title='Sound' font=MS Shell Dlg 8
+  BUTTON             id=1089     7,   7  213x56   style=50000007 ex=00000000 'SoundSentry'
+  STATIC             id=65535   14,  20   18x20   style=50000003 ex=00000000 '#225'
+  STATIC             id=65535   40,  20  174x19   style=50020000 ex=00000000 'Use SoundSentry if you want Windows to generate visual warnings when your system makes a sound.'
+  BUTTON             id=1077    40,  43   70x10   style=50010003 ex=00000000 'Use &SoundSentry'
+  BUTTON             id=1078   162,  41   50x14   style=50010000 ex=00000000 'S&ettings...'
+  BUTTON             id=1090     7,  66  213x56   style=50000007 ex=00000000 'ShowSounds'
+  STATIC             id=65535   14,  79   18x20   style=50000003 ex=00000000 '#224'
+  STATIC             id=65535   40,  79  166x17   style=50020000 ex=00000000 'Use ShowSounds to tell your programs to display captions for the speech and sounds they make.'
+  BUTTON             id=1079    40, 102   75x10   style=50010003 ex=00000000 'Use S&howSounds'

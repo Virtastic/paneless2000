@@ -1,0 +1,12 @@
+DIALOG 0,0 185x112 style=90c800c0 title='Paragraph' font=MS Shell Dlg 8
+  BUTTON             id=1022          7,   7  114x75   style=50000007 ex=00000000 'Indentation'
+  STATIC             id=65535        13,  21   29x8    style=50020000 ex=00000000 '&Left:'
+  EDIT               id=1000         52,  19   60x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535        13,  42   29x8    style=50000000 ex=00000000 '&Right:'
+  EDIT               id=1001         52,  40   60x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535        13,  63   32x8    style=50000000 ex=00000000 '&First line:'
+  EDIT               id=1002         52,  60   60x14   style=50810080 ex=00000000 ''
+  STATIC             id=1017         13,  91   37x8    style=50020000 ex=00000000 '&Alignment:'
+  COMBOBOX           id=111          52,  89   60x45   style=50210003 ex=00000000 ''
+  BUTTON             id=1           128,  10   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           128,  27   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,3 @@
+/* Parole (playlists, DVDs): solid control bar instead of an 80 % black one */
+@import url("gtk3-common.css");
+.osd { background: #d4d0c8; opacity: 1; }

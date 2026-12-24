@@ -1,0 +1,22 @@
+    1 Accessibility
+    4 Accessibility Options
+    5 Customizes accessibility features for your computer
+    6 [None]
+    7 Flash active caption bar
+    8 Flash active window
+    9 Flash desktop
+   10 [None]
+   11 Flash chars
+   12 Flash border
+   13 Flash display
+   14 [None]
+   15 Flash screen
+   16 COM
+   24 Feature Unavailable...
+   25 The feature you are trying to activate is not available on this system;\nyou may need to install the standard Windows keyboard or mouse drivers.
+   27 High Contrast White (large)
+   28 High Contrast Black (large)
+   29 Accessibility Options
+   30 Accessibility Status
+   32 Default Settings
+   33 Do you want to save the current settings as the default for new users and the login prompt?

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Net
+Comment=Network jigsaw puzzle
+Exec=sgt-net
+Icon=sgt-net
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

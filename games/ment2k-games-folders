@@ -1,0 +1,100 @@
+#!/bin/bash
+# ment2k-games-folders: per-user "Games" folder, run at login (XDG autostart) and by the installer.
+# Creates ~/Games/<Genre>/ with, for every installed game:
+#     ~/Games/<Genre>/<Game Name>.desktop   trusted shortcut (runs ment2k-game <id>)
+#     ~/Games/<Genre>/<Game Name>/          the game's data folder (your files go here)
+# and a "Games" shortcut on the desktop. Safe to run any number of times.
+#
+# Usage: ment2k-games-folders [--no-desktop] [--dry-run]
+# Env:   MENT2K_MANIFEST, MENT2K_GAMES_DIR, MENT2K_INSTALLED (list of installed ids),
+#        MENT2K_GAME_BIN (launcher path written into shortcuts, default /usr/local/bin/ment2k-game)
+set -uo pipefail
+
+SELF_DIR=$(dirname "$(readlink -f "$0")")
+MANIFEST=${MENT2K_MANIFEST:-/usr/share/ment2k-games/games.tsv}
+[ -f "$MANIFEST" ] || MANIFEST="$SELF_DIR/games.tsv"
+GAMES_DIR=${MENT2K_GAMES_DIR:-$HOME/Games}
+INSTALLED=${MENT2K_INSTALLED:-/var/lib/ment2k-games/installed}
+GAME_BIN=${MENT2K_GAME_BIN:-/usr/local/bin/ment2k-game}
+DESKTOP_LINK=1 DRY=0
+for a in "$@"; do
+  case "$a" in
+    --no-desktop) DESKTOP_LINK=0 ;;
+    --dry-run) DRY=1 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+  esac
+done
+[ -f "$MANIFEST" ] || { echo "ment2k-games-folders: no manifest ($MANIFEST)" >&2; exit 1; }
+
+declare -A GENRE_NAME=(
+  [rts]="Real-Time Strategy"
+  [city]="City Builders, Sims & Tycoons"
+  [strategy]="Turn-Based & 4X Strategy"
+  [rpg]="RPGs & Dungeon Crawlers"
+  [shooter]="Shooters & Immersive Sims"
+  [accessory]="Windows Games"
+)
+folder_name() { local n=${1//:/ -}; printf '%s' "${n//\//-}"; }
+do_() { if [ $DRY = 1 ]; then printf '[dry-run]'; printf ' %q' "$@"; echo; else "$@"; fi; }
+
+is_installed() { # no install record -> treat every game as installed
+  [ -f "$INSTALLED" ] || return 0
+  grep -qx "$1" "$INSTALLED"
+}
+
+trust() { # mark a .desktop file as trusted so XFCE launches it without the "untrusted launcher" warning
+  local f=$1 sum
+  do_ chmod 755 "$f"
+  [ $DRY = 1 ] && return 0
+  command -v gio >/dev/null 2>&1 || return 0
+  sum=$(sha256sum "$f" | cut -d' ' -f1)
+  [ "$(gio info -a metadata::xfce-exe-checksum "$f" 2>/dev/null | awk '/xfce-exe-checksum/{print $2}')" = "$sum" ] && return 0
+  gio set -t string "$f" metadata::xfce-exe-checksum "$sum" 2>/dev/null || true
+}
+
+write_if_changed() { # write_if_changed <file> <content>
+  local f=$1 c=$2
+  if [ -f "$f" ] && [ "$(cat "$f")" = "$c" ]; then return 1; fi
+  if [ $DRY = 1 ]; then echo "[dry-run] write $f"; return 0; fi
+  printf '%s\n' "$c" >"$f"
+}
+
+do_ mkdir -p "$GAMES_DIR"
+for g in rts city strategy rpg shooter; do do_ mkdir -p "$GAMES_DIR/${GENRE_NAME[$g]}"; done
+
+while IFS=$'\t' read -r id name genre route _; do
+  [[ -z "$id" || "$id" == \#* ]] && continue
+  gdir="$GAMES_DIR/${GENRE_NAME[$genre]:-Other}"
+  fname=$(folder_name "$name")
+  link="$gdir/$fname.desktop"
+  if ! is_installed "$id"; then
+    # engine not installed (any more): remove our shortcut, never the user's data folder
+    [ -f "$link" ] && grep -q "^Exec=.*ment2k-game $id\$" "$link" && do_ rm -f "$link"
+    continue
+  fi
+  [ "$route" = steam ] || do_ mkdir -p "$gdir/$fname"
+  comment="Play $name"
+  [ "$route" = steam ] || comment="Play $name (your game files go in the \"$fname\" folder)"
+  content="[Desktop Entry]
+Version=1.0
+Type=Application
+Name=$name
+Comment=$comment
+Exec=$GAME_BIN $id
+Icon=ment2k-game-$id
+Terminal=false
+StartupNotify=true
+Categories=Game;"
+  write_if_changed "$link" "$content" || true
+  [ -f "$link" ] && trust "$link"
+done <"$MANIFEST"
+
+# "Games" on the desktop (a folder shortcut, like a Win2K shortcut to a folder)
+if [ $DESKTOP_LINK = 1 ]; then
+  desk=$(xdg-user-dir DESKTOP 2>/dev/null || true)
+  [ -n "$desk" ] && [ "$desk" != "$HOME" ] || desk="$HOME/Desktop"
+  if [ -d "$desk" ] && [ ! -e "$desk/Games" ] && [ ! -L "$desk/Games" ]; then
+    do_ ln -s "$GAMES_DIR" "$desk/Games"
+  fi
+fi
+exit 0

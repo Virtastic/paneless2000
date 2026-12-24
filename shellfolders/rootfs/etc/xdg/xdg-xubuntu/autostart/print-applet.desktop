@@ -1,0 +1,9 @@
+[Desktop Entry]
+# MENT2K: the printer icon beside the clock is ours; ment2k-printwatch starts system-config-printer-applet itself when it cannot run
+Type=Application
+Name=Printer status
+Exec=ment2k-printwatch
+Icon=printer
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Delay=30

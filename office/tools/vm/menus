@@ -1,0 +1,6 @@
+#!/bin/bash
+# menus PREFIX N : open the first menu (File), screenshot it and the next N-1 menus (Right arrow)
+cd "$(dirname "$0")"; p=$1; n=$2
+./q click 14 27 >/dev/null; sleep 1.2
+for ((i=0;i<n;i++)); do ./s $p-$i >/dev/null; ./q key right >/dev/null; sleep 0.9; done
+./q key esc >/dev/null; ./q key esc >/dev/null

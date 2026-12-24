@@ -1,0 +1,132 @@
+--- a/rootfs/usr/local/sbin/pixelbook-setup
++++ b/rootfs/usr/local/sbin/pixelbook-setup
+@@ -29,25 +29,54 @@
+     touch "$STATE/done"; exit 0 ;;
+ esac
+ 
++UCM=/usr/share/alsa/ucm2
++EVE_UCM="avs_max98927 avs_rt5514 avs_rt5663"
+ install_ucm() {
+-  cp -r "$KIT/ucm/ucm2/." /usr/share/alsa/ucm2/
+-  mkdir -p /usr/share/alsa/ucm2/conf.d
+-  cp -r "$KIT/ucm/overrides/." /usr/share/alsa/ucm2/conf.d/
+-  # EVE speaker safety: alsa-ucm-conf (1.2.15) ships Intel's own EVE profiles
+-  # (conf.d/avs_*/Google-Eve-1.0.conf), which alsa-lib prefers over the generic
+-  # <driver>.conf copied above. The generic cros overlay for avs_max98927 is hotter
+-  # (Speaker Volume 5 = +18 dB, 3.00 A, boost voltage untouched) than Intel's EVE profile
+-  # (+12 dB, 1.70 A, lowest boost voltage). If the DMI long name ever differs from
+-  # "Google-Eve-1.0" (other firmware/SMBIOS version), alsa-lib would fall back to the
+-  # hotter overlay, so point the fallbacks at the EVE profiles too.
+-  local d u
+-  for d in avs_max98927 avs_rt5514 avs_rt5663; do
+-    u=/usr/share/alsa/ucm2/Intel/avs/$d/Google-Eve-1.0.conf
+-    [ -e "$u" ] || continue
+-    rm -f "/usr/share/alsa/ucm2/conf.d/$d/HiFi.conf"
+-    ln -sfn "../../Intel/avs/$d/Google-Eve-1.0.conf" "/usr/share/alsa/ucm2/conf.d/$d/$d.conf"
++  # EVE speaker safety: alsa-ucm-conf (1.2.15+) ships Intel's own EVE profiles
++  # (Intel/avs/avs_*/Google-Eve-1.0.conf). The generic cros overlay for avs_max98927 is
++  # hotter (Speaker Volume 5 = +18 dB, 3.00 A, DSP Volume forced up, boost voltage untouched)
++  # than Intel's EVE profile (+12 dB, 1.70 A, lowest boost voltage). alsa-lib only picks the
++  # per-model file when the card long name is "Google-Eve-1.0" (snd-soc-avs
++  # obsolete_card_names=1); with the new AVS card names it falls back to <driver>.conf. So:
++  #  * never install the cros overlay for the EVE codecs when Intel's profile exists, and
++  #  * point the <driver>.conf fallback at Intel's profile.
++  # cp --remove-destination: never write THROUGH an existing symlink. Plain "cp -r" on the
++  # second run (apt Post-Invoke -> --ucm-only) followed our conf.d fallback symlink and
++  # overwrote Intel's Google-Eve-1.0.conf with the hot cros avs_max98927.conf.
++  local o d u
++  cp -r --remove-destination "$KIT/ucm/ucm2/." "$UCM/"
++  mkdir -p "$UCM/conf.d"
++  for o in "$KIT"/ucm/overrides/*/; do
++    [ -d "$o" ] || continue
++    d=$(basename "$o")
++    case " $EVE_UCM " in
++      *" $d "*) [ -e "$UCM/Intel/avs/$d/Google-Eve-1.0.conf" ] && continue ;;
++    esac
++    mkdir -p "$UCM/conf.d/$d"
++    cp -r --remove-destination "$o." "$UCM/conf.d/$d/"
++  done
++  for d in $EVE_UCM; do
++    u=$UCM/Intel/avs/$d/Google-Eve-1.0.conf
++    if [ ! -e "$u" ]; then
++      echo "WARNING: $u missing (old alsa-ucm-conf?): $d uses the cros overlay; pixelbook-amp-guard clamps the amp"
++      continue
++    fi
++    mkdir -p "$UCM/conf.d/$d"
++    rm -f "$UCM/conf.d/$d/HiFi.conf"
++    ln -sfn "../../Intel/avs/$d/Google-Eve-1.0.conf" "$UCM/conf.d/$d/$d.conf"
+     echo "UCM: $d fallback -> Intel EVE profile"
+   done
++  # Self-check: Intel's speaker profile must still carry the safe gains (pixelbook-check reports it).
++  u=$UCM/Intel/avs/avs_max98927/Google-Eve-1.0.conf
++  if [ -e "$u" ]; then
++    if grep -q "Left Speaker Volume' 3\"" "$u" && grep -q "Left Current Limit' 7\"" "$u" \
++       && ! grep -Eq "Speaker Volume' [4-6]" "$u"; then
++      rm -f "$STATE/ucm-suspect"
++    else
++      echo "WARNING: $u is not Intel's safe EVE profile: run 'sudo apt install --reinstall alsa-ucm-conf'"
++      touch "$STATE/ucm-suspect"
++    fi
++  fi
+ }
+ if [ $UCM_ONLY = 1 ]; then install_ucm; echo "UCM re-applied"; exit 0; fi
+ 
+@@ -60,12 +89,17 @@
+   install -Dm644 "$KIT/keyboard/cros-pixel.conf" /etc/keyd/cros.conf
+ fi
+ install -Dm644 "$KIT/keyboard/61-pixel-keyboard.hwdb" /etc/udev/hwdb.d/61-pixel-keyboard.hwdb
++# Pin the top row to F1-F10 for keyd. systemd >= v263 ships an Eve entry in 60-keyboard.hwdb
++# that turns the top row into back/refresh/zoom/... at the kernel level; keyd's layout (and
++# Search+top row = F1-F10, Alt+F4) would then never see F-keys. 62-* sorts after 60-/61-.
++[ -f "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" ] && \
++  install -Dm644 "$KIT/ment2k/62-ment2k-eve-keyboard.hwdb" /etc/udev/hwdb.d/62-ment2k-eve-keyboard.hwdb
+ mkdir -p /etc/libinput
+ if ! grep -qs "keyd virtual keyboard" /etc/libinput/local-overrides.quirks; then
+   cat "$KIT/keyboard/local-overrides.quirks" >> /etc/libinput/local-overrides.quirks
+ fi
+ systemd-hwdb update || true
+-systemctl enable keyd.service || true
++systemctl --no-reload enable keyd.service || true   # no daemon-reload this early in boot
+ # keyd is started by multi-user.target on this boot because we're still early.
+ systemctl start --no-block keyd.service || true
+ 
+@@ -94,13 +128,13 @@
+ #     ModemManager: EVE has no WWAN modem. gpu-manager: single Intel GPU, nothing to switch.
+ #     fwupd-refresh.timer: no LVFS firmware for EVE (MrChromebox firmware updates via its own script).
+ for u in ModemManager.service gpu-manager.service fwupd-refresh.timer; do
+-  systemctl disable "$u" >/dev/null 2>&1 && echo "disabled $u"
++  systemctl --no-reload disable "$u" >/dev/null 2>&1 && echo "disabled $u"
+ done
+ #     snapd: only if no snap is installed or seeded. snapd.socket stays enabled, so the
+ #     first `snap install` still socket-activates snapd.
+ if ! ls /var/lib/snapd/snaps/*.snap /var/lib/snapd/seed/snaps/*.snap >/dev/null 2>&1; then
+   for u in snapd.service snapd.seeded.service snapd.apparmor.service; do
+-    systemctl disable "$u" >/dev/null 2>&1 && echo "disabled $u (no snaps)"
++    systemctl --no-reload disable "$u" >/dev/null 2>&1 && echo "disabled $u (no snaps)"
+   done
+ fi
+ 
+--- /dev/null
++++ b/pixelbook/rootfs/usr/share/pixelbook-kit/ment2k/62-ment2k-eve-keyboard.hwdb
+@@ -0,0 +1,21 @@
++# MENT2K: Pixelbook (EVE) keyboard. Installed by pixelbook-setup into /etc/udev/hwdb.d/ ONLY on EVE.
++#
++# keyd (/etc/keyd/cros.conf) expects the top row to arrive as F1-F10 and maps it to
++# Back/Refresh/.../Volume up, with Search + top row giving real F1-F10 (Alt+F4 etc.).
++# systemd v263+ (commit 0490b976, Oct 2026) maps the Eve top row in 60-keyboard.hwdb to
++# back/refresh/zoom/scale/... directly, which would bypass keyd and make F1-F10 unreachable.
++# This file sorts after 60-keyboard.hwdb and 61-pixel-keyboard.hwdb, so it wins.
++evdev:atkbd:dmi:bvn*:bvr*:bd*:svnGoogle:pnEve:*
++evdev:atkbd:dmi:bvn*:bvr*:bd*:svnGoogle:pnEVE:*
++ KEYBOARD_KEY_3b=f1
++ KEYBOARD_KEY_3c=f2
++ KEYBOARD_KEY_3d=f3
++ KEYBOARD_KEY_3e=f4
++ KEYBOARD_KEY_3f=f5
++ KEYBOARD_KEY_40=f6
++ KEYBOARD_KEY_41=f7
++ KEYBOARD_KEY_42=f8
++ KEYBOARD_KEY_43=f9
++ KEYBOARD_KEY_44=f10
++ KEYBOARD_KEY_5d=f13
++ KEYBOARD_KEY_d8=leftmeta

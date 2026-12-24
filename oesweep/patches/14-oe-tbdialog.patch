@@ -1,0 +1,57 @@
+--- a/rootfs/usr/share/ment2k/oe/skin/tbdialog.css
++++ b/rootfs/usr/share/ment2k/oe/skin/tbdialog.css
+@@ -72,3 +72,54 @@
+ .dialog-button-box:has(xul|button:focus-visible:not([default="true"])) > xul|button[default="true"] { border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite) !important; box-shadow: inset -1px -1px 0 var(--shadow), inset 1px 1px 0 var(--light) !important; }
+ /* our page over a Thunderbird dialog (openatt.xhtml, spelling.xhtml) */
+ :root[oe-over] { min-width: 0 !important; min-height: 0 !important; overflow: hidden !important; } :root[oe-over] > :not(iframe) { visibility: hidden !important; }
++/* one arrow per drop-down list (Thunderbird draws a second one inside the list) */
++[part="dropmarker"], xul|menulist xul|dropmarker { display: none !important; }
++[part="label"], xul|menulist, xul|menulist * { font-weight: normal !important; }
++/* lists with columns: Win2K rows, plus and minus boxes, no wide button at the right end */
++xul|treecolpicker { width: 17px !important; min-width: 17px !important; max-width: 17px !important; padding: 0 !important; overflow: hidden !important; } xul|treecolpicker :is(button, image, .tree-columnpicker-button) { display: none !important; }
++xul|treechildren::-moz-tree-row { min-height: 17px !important; height: 17px !important; border: 0 !important; margin: 0 !important; border-radius: 0 !important; background-color: #fff !important; } xul|treechildren::-moz-tree-row(selected) { background-color: #d4d0c8 !important; } xul|treechildren::-moz-tree-row(selected, focus) { background-color: #0a246a !important; }
++xul|treechildren::-moz-tree-cell-text { color: #000 !important; } xul|treechildren::-moz-tree-cell-text(selected, focus) { color: #fff !important; }
++xul|treechildren::-moz-tree-twisty { list-style-image: url("ctl/tree-plus.svg") !important; padding-inline: 2px 4px !important; width: 9px !important; height: 9px !important; -moz-context-properties: none !important; } xul|treechildren::-moz-tree-twisty(open) { list-style-image: url("ctl/tree-minus.svg") !important; }
++xul|treecol .treecol-sortdirection, xul|treecol xul|image { -moz-context-properties: fill !important; fill: #808080 !important; }
++xul|tree { min-height: 90px !important; }
++/* fields in rows and columns: Thunderbird keeps these rules in the style sheet of its settings page */
++#proxy-grid, #dnsOverHttps-grid { display: grid !important; grid-template-columns: auto 1fr !important; align-items: center !important; } .proxy-grid-row:not([hidden]), .dnsOverHttps-grid-row:not([hidden]) { display: contents !important; } #proxy-grid > .thin { grid-column: span 2 !important; }
++#proxy-grid .input-container > input { flex: 1 1 auto !important; min-width: 0 !important; width: 60px !important; } :is(input.size5, #proxy-grid .input-container > input.size5) { flex: none !important; width: 58px !important; } .input-container > input:not([type="number"]) { min-width: 0 !important; }
++#font-chooser-group { display: grid !important; grid-template-columns: max-content 1fr max-content max-content !important; } #font-chooser-group xul|menulist { min-width: 0 !important; }
++input[type="number"]::-moz-number-spin-box { appearance: none !important; }
++[hidden]:not([hidden="false"], .dialogRow) { display: none !important; }
++/* one font size: the pixel letters of Windows 2000 exist at 8 points only */
++:is(h1, h2, h3, h4, legend, p, span, label, xul|label, xul|description, .wizard-header-label, .wizard-page-header *, .head-title, strong, small) { font-family: "MENT2K Tahoma 11", Tahoma, sans-serif !important; font-size: 11px !important; letter-spacing: normal !important; }
++/* folder pictures of the lists: closed yellow folder and mailbox of Outlook Express instead of Thunderbird's line drawings */
++.folderMenuItem { --fx: -96px; } .folderMenuItem[ServerType="nntp"] { --fx: -240px; } .folderMenuItem[SpecialFolder="Inbox"] { --fx: -112px; } .folderMenuItem[SpecialFolder="Outbox"] { --fx: -128px; } .folderMenuItem[SpecialFolder="Sent"] { --fx: -144px; } .folderMenuItem[SpecialFolder="Trash"] { --fx: -160px; }
++.folderMenuItem[SpecialFolder="Drafts"] { --fx: -176px; } .folderMenuItem[SpecialFolder="Junk"] { --fx: -208px; } .folderMenuItem[IsServer="true"] { --fx: -304px; } .folderMenuItem[IsServer="true"][ServerType="none"] { --fx: -320px; } .folderMenuItem[IsServer="true"][ServerType="nntp"] { --fx: -256px; }
++.folderMenuItem { --ff: none; --menuitem-icon: image-set(url("chrome://ment2k-oe/content/skin/art/folders.png") 1x, url("chrome://ment2k-oe/content/skin/art/folders@2.png") 2x) !important; } [part="icon"], .folderMenuItem > .menu-icon { object-fit: var(--ff, contain) !important; object-position: var(--fx, 0px) 0 !important; } .folderMenuItem > .menu-icon { width: 16px !important; height: 16px !important; }
++/* "New" with a list: one button face with an arrow */
++xul|toolbarbutton[is="toolbarbutton-menu-button"] { appearance: none !important; background: #d4d0c8 !important; border: 1px solid !important; border-color: #fff #404040 #404040 #fff !important; box-shadow: inset -1px -1px 0 #808080 !important; border-radius: 0 !important; min-height: 23px !important; height: 23px !important; padding: 0 !important; margin: 0 0 6px !important; }
++xul|toolbarbutton[is="toolbarbutton-menu-button"] > .toolbarbutton-menubutton-button { appearance: none !important; background: none !important; border: 0 !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; justify-content: center !important; }
++xul|toolbarbutton[is="toolbarbutton-menu-button"] > .toolbarbutton-menubutton-dropmarker, xul|toolbarbutton[is="toolbarbutton-menu-button"] > xul|dropmarker { appearance: none !important; display: flex !important; width: 17px !important; min-width: 17px !important; border: 0 !important; border-left: 1px solid #808080 !important; box-shadow: inset 1px 0 0 #fff !important; background: url("ctl/combo-down.svg") no-repeat center !important; margin: 3px 1px !important; padding: 0 !important; } xul|dropmarker > xul|image, .toolbarbutton-menubutton-dropmarker > * { display: none !important; }
++/* Subscribe */
++#subscribeTree, #searchTree { background: #fff !important; } base-tree-view { border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; box-shadow: inset 1px 1px 0 #404040 !important; } base-tree-view :is(tr, td) { background: none !important; color: #000 !important; border: 0 !important; height: 16px !important; } base-tree-view tr.selected { background: #0a246a !important; } base-tree-view tr.selected td { color: #fff !important; }
++base-tree-view button.twisty, tree-view button.twisty { min-width: 9px !important; width: 9px !important; height: 9px !important; min-height: 9px !important; padding: 0 !important; margin: 0 4px 0 2px !important; border: 0 !important; box-shadow: none !important; background: url("ctl/tree-minus.svg") no-repeat center !important; } :is(base-tree-view, tree-view) .collapsed button.twisty { background-image: url("ctl/tree-plus.svg") !important; } :is(base-tree-view, tree-view) button.twisty > * { display: none !important; }
++.folder-type-icon, base-tree-view td img:not(.twisty-icon), tree-view td img:not(.twisty-icon), base-tree-view .icon-container { content: image-set(url("art/folders.png") 1x, url("art/folders@2.png") 2x) !important; object-fit: none !important; object-position: -96px 0 !important; width: 16px !important; height: 16px !important; }
++/* status bars at the bottom of a dialog */
++.statusbar, #status-bar, .statusbar-resizerpanel { background: #d4d0c8 !important; color: #000 !important; border: 0 !important; }
++/* add exception: the warning at its real size */
++#warningSquare, #exceptiondialog html|img, #exceptiondialog img[srcset] { width: 32px !important; height: 32px !important; }
++/* activity list */
++#activityContainer li img, #activityContainer .activityitem img { content: url("chrome://ment2k-oe/content/skin/art/ico2-32.png") !important; width: 32px !important; height: 32px !important; }
++#permissionsTree { height: 150px !important; } window > xul|vbox.largeDialogContainer, window > xul|vbox.contentPane { flex: 1 !important; }
++fieldset, .groupbox { border-radius: 0 !important; } #subscriptionsEdit, .feeds-details, #locationValidate { background: none !important; }
++xul|window:has(#cookiesChildren) xul|tree { height: 170px !important; min-height: 60px !important; } #savedsignons xul|tree { min-height: 60px !important; }
++/* explanations inside a dialog: plain Windows 2000 information box */
++.inline-notification-container, .info-container, .self-notification, .warning-container, .danger-container, .success-container { background: #ffffe1 !important; color: #000 !important; border: 1px solid #808080 !important; border-radius: 0 !important; box-shadow: none !important; padding: 4px 6px !important; margin: 4px 0 8px !important; } .inline-notification-container * { color: #000 !important; } .inline-notification-container a, a, .text-link { color: #00f !important; text-decoration: underline !important; }
++:is(a, .text-link):focus-visible, :focus-visible { box-shadow: none !important; border-radius: 0 !important; } :is(a, .text-link):focus-visible { outline: 1px dotted #000 !important; outline-offset: 1px !important; }
++.notification-image, .inline-notification-container img { content: image-set(url("art/about-win.png") 1x) !important; display: none !important; }
++xul|window:has(#savedsignons), xul|window:has(#cookiesChildren) { box-sizing: border-box !important; max-height: 100vh !important; }
++:root:has(> body > xul|vbox.contentPane, > body > xul|dialog) > body { margin: 0 !important; box-sizing: border-box !important; } :root:has(> body > xul|vbox.contentPane) > body { padding: 8px !important; }
++dialog > fieldset:first-child, dialog > html|fieldset { margin-top: 6px !important; }
++/* the last icons and boxes that were not Windows 2000's */
++#folderCompactDialog #contentWrapper > img { content: image-set(url("chrome://ment2k-oe/content/skin/art/mb-question.png") 1x, url("chrome://ment2k-oe/content/skin/art/mb-question@2.png") 2x) !important; width: 32px !important; height: 32px !important; fill: none !important; }
++img.infoIcon { content: image-set(url("chrome://ment2k-oe/content/skin/art/mb-warning.png") 1x, url("chrome://ment2k-oe/content/skin/art/mb-warning@2.png") 2x) !important; width: 32px !important; height: 32px !important; }
++.info-box-container { border-radius: 0 !important; background: #d4d0c8 !important; border: 1px solid !important; border-color: #808080 #fff #fff #808080 !important; }
++#resetPasswordDialog .alert-icon, dialog .alert-icon[style] { width: 32px !important; height: 32px !important; }

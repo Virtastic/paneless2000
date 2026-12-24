@@ -1,0 +1,99 @@
+[
+ {
+  "title": "^Taskbar and Start Menu Properties$",
+  "tabs": {
+   "General": [
+    "explorer:6"
+   ],
+   "Advanced": [
+    "explorer:9"
+   ]
+  }
+ },
+ {
+  "title": "^Folder Options$",
+  "tabs": {
+   "General": [
+    "shell32:29957"
+   ],
+   "View": [
+    "shell32:29960"
+   ],
+   "File Types": [
+    "shell32:1099"
+   ],
+   "Offline Files": [
+    "cscui:1315"
+   ]
+  }
+ },
+ {
+  "title": "^Edit File Type$",
+  "tabs": {
+   "*": [
+    "shell32:1100"
+   ]
+  }
+ },
+ {
+  "title": "^Create New Extension$",
+  "tabs": {
+   "*": [
+    "shell32:1111"
+   ]
+  }
+ },
+ {
+  "title": "^Run$",
+  "tabs": {
+   "*": [
+    "shell32:1003"
+   ]
+  }
+ },
+ {
+  "title": "^Mouse Properties$",
+  "tabs": {
+   "Buttons": [
+    "main:100"
+   ],
+   "Pointers": [
+    "main:101"
+   ],
+   "Motion": [
+    "main:103"
+   ],
+   "Hardware": [
+    "devmgr:1410"
+   ]
+  }
+ },
+ {
+  "title": " Properties$",
+  "needs_tab": "Tools",
+  "tabs": {
+   "General": [
+    "shell32:1080"
+   ],
+   "Tools": [
+    "shell32:1081"
+   ],
+   "Hardware": [
+    "devmgr:1410"
+   ],
+   "Sharing": [
+    "ntshrui:1000"
+   ]
+  }
+ },
+ {
+  "title": " Properties$",
+  "class": "PropertiesDialog",
+  "tabs": {
+   "General": [
+    "shell32:1041",
+    "shell32:1044"
+   ]
+  }
+ }
+]

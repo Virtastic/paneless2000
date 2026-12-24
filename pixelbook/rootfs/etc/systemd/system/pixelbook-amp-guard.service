@@ -1,0 +1,17 @@
+[Unit]
+Description=Pixelbook (EVE) speaker amplifier safety clamp
+# Only on the Pixelbook; skipped (not failed) everywhere else, including VMs.
+ConditionFirmware=smbios-field(product_name $= [Ee][Vv][Ee])
+After=alsa-restore.service alsa-state.service sound.target
+Wants=sound.target
+
+[Service]
+# Clamps once at start, then watches the mixer and clamps again whenever an amp control is
+# raised (alsamixer, amixer, a UCM sequence). Idle cost: one process blocked in poll().
+Type=simple
+ExecStart=/usr/local/sbin/pixelbook-amp-guard --watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,114 @@
+[
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "General",
+  "control": "Always on _top",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Ensures that the taskbar is always visible, even when you run a program in a maximized (full-screen) window."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "General",
+  "control": "Auto _hide",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Hides the taskbar. To redisplay the taskbar, point to the area of your screen where the taskbar is located. To assure that your taskbar will be visible whenever you point to it, click Always on top in addition to Auto hide."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "General",
+  "control": "Show _small icons in Start menu",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Reduces the size of the icons in the Start menu."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "General",
+  "control": "Show _clock",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Displays a digital clock on the taskbar. The clock displays the time as specified by your computer's internal clock. You can point to the clock to display the date, and double-click the clock to adjust the time or date."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "General",
+  "control": "Use _Personalized Menus",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Specifies whether to turn on Personalized Menus.\nPersonalized Menus keeps the Programs menu clean by hiding items that you haven't used recently, while still keeping other programs easily accessible.  You can gain access to hidden programs by clicking the down arrow at the bottom of the Programs menu."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "Advanced",
+  "control": "A_dd...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to add a shortcut to the Start menu or the Programs menu."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "Advanced",
+  "control": "_Remove...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Click to remove a shortcut from the Start menu or the Programs menu."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "Advanced",
+  "control": "Ad_vanced...",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Starts Windows Explorer. You can use Windows Explorer to add items to or remove items from the Start menu."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "Advanced",
+  "control": "Re-_sort",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Rearranges the items on the Programs menu so they are displayed in the default order."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "Advanced",
+  "control": "_Clear",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Removes the list of recently accessed documents, programs, and Web sites from the Documents menu."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": "Advanced",
+  "control": "[CheckList] Start Menu Settings:",
+  "template": "",
+  "src": "none",
+  "text": ""
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Taskbar and Start Menu Properties",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

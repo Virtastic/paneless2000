@@ -1,0 +1,59 @@
+# MENT2K games manifest. Tab-separated. Lines starting with # are ignored.
+# id	name	genre	route	package	run	data_files	icon_exe	opts
+#  genre:   rts | city | strategy | rpg | shooter | accessory (Windows 2000's own games: Programs > Accessories > Games)
+#  route + package:
+#           flatpak <flathub-app-id>          (IDs verified against flathub.org/api/v2/appstream, 2026-12-22)
+#           apt     <pkg,pkg,...>
+#           wine    -
+#           steam   <appid>
+#           github  <owner/repo[@tag]:asset-regex>   newest release (or the given tag) from api.github.com
+#           web     <index-url>|<file-regex>          newest matching file in an HTTP directory listing
+#           source  <owner/repo@tag>          git clone of that tag from github.com, built with CMake at install time
+#                                             (build deps from opts builddeps=, program name from opts bin=)
+#           github/web/source results land in /opt/ment2k-games/<id>/; AppImages are unpacked with unsquashfs
+#           (no FUSE needed) and {BIN}/run points at the entry program.
+#  run:     command, run from inside the game's data folder. Placeholders: {DATA} data folder, {BIN} engine dir,
+#           {DATA_LINK} space-free symlink to {DATA} (for DOSBox), {SCREEN_W}/{SCREEN_H} panel size, {FILE:a|b} case-insensitive path of a file under {DATA}.
+#           "wine:<exe>[|<alt exe>]" runs the first exe that exists (relative to {DATA}) in this game's own prefix.
+#           "steam:<appid>" opens the game through Steam.
+#  data_files: comma list of files that must exist in {DATA} (case-insensitive); "a|b" = either; "-" = none needed.
+#  icon_exe:   Windows executable(s) (relative to {DATA}, "a|b" allowed) whose icon becomes the launcher icon; "-" = none.
+#  opts:    ;-separated key=value list.
+#           res=WxH      game's own resolution (Wine: gamescope integer scaling, or Wine virtual desktop of that size)
+#           winver=      winxp | win2k | win98   (64-bit-only prefixes fall back to winxp64)
+#           args=        extra arguments for the Wine exe
+#           winetricks=  verbs installed once into the prefix (e.g. msxml3)
+#           importer=1   the engine has its own importer; offer "let the game find the files itself"
+#           free=<cmd>   a free/demo version that can be played without your files
+#           builddeps=   (source route) comma list of extra -dev packages;  bin= built program name
+#           cdimport=1   offer "Copy from a Windows 2000 / XP CD": expands the compressed (*.??_) files of
+#                        the data_files' basenames + the extra cdfiles= list from the CD's I386 folder (cabextract)
+aoe2	Age of Empires II	rts	wine	-	wine:age2_x1/age2_x1.exe|empires2.exe	empires2.exe	empires2.exe	res=1024x768;winver=winxp
+starcraft	StarCraft	rts	wine	-	wine:StarCraft.exe	StarDat.mpq	StarCraft.exe	res=640x480;winver=winxp
+warcraft3	Warcraft III	rts	wine	-	wine:Frozen Throne.exe|Warcraft III.exe	War3.mpq	Warcraft III.exe|Frozen Throne.exe	res=1200x800;winver=winxp;args=-opengl
+ra2	Red Alert 2	rts	wine	-	wine:gamemd.exe|RA2.exe	ra2.mix	RA2.exe|gamemd.exe	res=800x600;winver=winxp
+warcraft2	Warcraft II	rts	github	Wargus/stratagus@continuous:^Wargus-.*-x86_64\.AppImage$	{BIN}/run	data/rezdat.war|rezdat.war|install.mpq|install.exe	Warcraft II BNE.exe|war2.exe	importer=1
+redalert	Command & Conquer Red Alert	rts	flatpak	net.openra.OpenRA	flatpak run net.openra.OpenRA Game.Mod=ra	-	-	-
+simcity2000	SimCity 2000	city	apt	dosbox-x	dosbox-x -fullscreen -nopromptfolder -c "mount c {DATA_LINK}" -c "c:" -c "SC2000.EXE"	SC2000.EXE	-	-
+simcity3000	SimCity 3000 Unlimited	city	wine	-	wine:Apps/SC3U.exe	Apps/SC3U.exe	Apps/SC3U.exe	res=1024x768;winver=winxp
+simcity4	SimCity 4	city	wine	-	wine:Apps/SimCity 4.exe	Apps/SimCity 4.exe	Apps/SimCity 4.exe	res=1200x800;winver=winxp;args=-CustomResolution:enabled -r1200x800x32 -CPUCount:1 -intro:off
+rct2	RollerCoaster Tycoon 2	city	flatpak	io.openrct2.OpenRCT2	flatpak run --filesystem={DATA} io.openrct2.OpenRCT2	Data/g1.dat	RCT2.exe|rct2.exe	importer=1
+caesar3	Caesar III	city	flatpak	com.github.keriew.augustus	flatpak run --filesystem={DATA} com.github.keriew.augustus {DATA}	c3.eng	c3.exe	-
+thesims	The Sims	city	wine	-	wine:Sims.exe	Sims.exe	Sims.exe	res=1024x768;winver=winxp
+dk2	Dungeon Keeper 2	city	wine	-	wine:DKII-DX.exe|DKII.exe	DKII-DX.exe|DKII.exe	DKII-DX.exe|DKII.exe	res=1024x768;winver=winxp
+homm3	Heroes of Might and Magic III	strategy	flatpak	eu.vcmi.VCMI	flatpak run --filesystem={DATA} eu.vcmi.VCMI	-	Heroes3.exe|HEROES3.EXE	importer=1
+smac	Sid Meier's Alpha Centauri	strategy	wine	-	wine:terranx.exe|terran.exe	terranx.exe|terran.exe	terranx.exe|terran.exe	res=1024x768;winver=winxp
+civ2	Civilization II	strategy	wine	-	wine:civ2.exe	civ2.exe	civ2.exe	res=1024x768;winver=winxp
+civ3	Civilization III	strategy	wine	-	wine:Conquests/Civ3Conquests.exe|Civilization3.exe	Conquests/Civ3Conquests.exe|Civilization3.exe	Conquests/Civ3Conquests.exe|Civilization3.exe	res=1024x768;winver=winxp;winetricks=msxml3
+xcom	X-COM: UFO Defense	strategy	web	https://openxcom.org/oxce/release/|^oxce_git_[0-9_]+_linux\.tar\.gz$	{BIN}/run	GEODATA/WORLD.DAT	-	-
+diablo	Diablo	rpg	flatpak	org.diasurgical.DevilutionX	flatpak run --filesystem={DATA} org.diasurgical.DevilutionX --data-dir {DATA}	DIABDAT.MPQ	Diablo.exe	free=flatpak run org.diasurgical.DevilutionX
+diablo2	Diablo II	rpg	wine	-	wine:Diablo II.exe|Game.exe	d2data.mpq	Diablo II.exe|Game.exe	res=800x600;winver=winxp
+bg2	Baldur's Gate II	rpg	flatpak	org.gemrb.gemrb	flatpak run --filesystem={DATA} org.gemrb.gemrb -c {DATA}/GemRB.cfg	chitin.key	BGMain.exe	-
+fallout2	Fallout 2	rpg	github	alexbatalov/fallout2-ce:^fallout2-ce-linux-x64\.tar\.gz$	{BIN}/run	master.dat,critter.dat	fallout2.exe|FALLOUT2.EXE	-
+morrowind	The Elder Scrolls III: Morrowind	rpg	flatpak	org.openmw.OpenMW	flatpak run --filesystem={DATA} org.openmw.OpenMW	-	Morrowind.exe|Morrowind Launcher.exe	importer=1
+halflife	Half-Life	shooter	steam	70	steam:70	-	-	-
+deusex	Deus Ex	shooter	wine	-	wine:System/DeusEx.exe	System/DeusEx.exe	System/DeusEx.exe	res=1200x800;winver=winxp
+quake3	Quake III Arena	shooter	apt	ioquake3,quake3,openarena	/usr/lib/ioquake3/ioquake3 +set fs_basepath {DATA} +set r_mode -1 +set r_customwidth {SCREEN_W} +set r_customheight {SCREEN_H} +set com_maxfps 60	baseq3/pak0.pk3	quake3.exe	free=openarena
+cs16	Counter-Strike 1.6	shooter	steam	10	steam:10	-	-	-
+doom	Doom	shooter	apt	chocolate-doom,freedoom,doom-wad-shareware	chocolate-doom -iwad {FILE:DOOM.WAD}	DOOM.WAD	DOOM.EXE|doom.exe	free=chocolate-doom -iwad doom1.wad
+pinball	Pinball	accessory	source	k4zmu2a/SpaceCadetPinball@Release_2.1.0	{BIN}/run	PINBALL.DAT	PINBALL.EXE	builddeps=libsdl2-dev,libsdl2-mixer-dev;bin=SpaceCadetPinball;cdimport=1;cdfiles=PINBALL.EXE,PINBALL.MID,PINBALL2.MID,FONT.DAT,WAVEMIX.INI,TABLE.BMP,SOUND*.WAV

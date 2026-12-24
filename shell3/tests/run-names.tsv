@@ -1,0 +1,111 @@
+calc	started	accessories-calculator, Calculator	Calculator	/usr/bin/python3 /usr/local/bin/ment2k-calc
+charmap	started	charmap, Character Map	Character Map	/usr/bin/python3 /usr/local/bin/ment2k-charmap
+edit	started	ment2k-notepad, Ment2k-notepad	Untitled - Notepad	/usr/bin/python3 -I /usr/local/bin/ment2k-notepad
+kodakimg	started	ristretto, Ristretto	Image Viewer	/usr/bin/ristretto
+mspaint	started	org.xfce.ristretto, untitled - Paint	untitled - Paint	/usr/bin/python3 /usr/local/bin/ment2k-mspaint
+notepad	started	ment2k-notepad, Ment2k-notepad	Untitled - Notepad	/usr/bin/python3 -I /usr/local/bin/ment2k-notepad
+pbrush	started	org.xfce.ristretto, untitled - Paint	untitled - Paint	/usr/bin/python3 /usr/local/bin/ment2k-mspaint
+wordpad	started	wordpad, Document - WordPad	Document - WordPad	/usr/bin/python3 /usr/local/bin/ment2k-wordpad
+write	started	wordpad, Document - WordPad	Document - WordPad	/usr/bin/python3 /usr/local/bin/ment2k-wordpad
+freecell	started	aisleriot, FreeCell	FreeCell	/usr/bin/python3 /usr/local/bin/ment2k-freecell
+pinball	NOT FOUND	-	-	-
+sol	started	sgt-solo, Solitaire	Solitaire	/usr/bin/python3 /usr/local/bin/ment2k-sol
+winmine	started	gnome-mines, Minesweeper	Minesweeper	/usr/bin/python3 /usr/local/bin/ment2k-winmine
+mplay32	started	mplayer2, Windows Media Player	Windows Media Player	/usr/bin/python3 /usr/local/bin/ment2k-mplayer2
+mplayer	started	mplayer2, Windows Media Player	Windows Media Player	/usr/bin/python3 /usr/local/bin/ment2k-mplayer2
+mplayer2	started	mplayer2, Windows Media Player	Windows Media Player	/usr/bin/python3 /usr/local/bin/ment2k-mplayer2
+sndrec32	started	sndrec32, Sound - Sound Recorder	Sound - Sound Recorder	/usr/bin/python3 /usr/local/bin/ment2k-sndrec32
+cdplayer	NOT FOUND	-	-	-
+sndvol32	started	ment2k-tray, Ment2k-tray	Volume Control	/usr/bin/python3 /usr/local/bin/ment2k-tray --mixer
+magnify	started	ment2k-magnify, Ment2k-magnify	Microsoft Magnifier	/usr/bin/python3 /usr/local/bin/ment2k-magnify
+narrator	started	-	-	orca | /usr/lib/speech-dispatcher-modules/sd_espeak-ng /etc/speech-dispatcher/modules/espeak-ng.conf | /usr/lib/speech-dispatcher-modules/sd_espeak-ng /etc/speech-dispatcher/modules/ | /usr/bin/speech-dispatcher --spawn --communication-method unix_socket --socket-path /run/speech-dispatcher/speechd.
+osk	started	onboard, Onboard	Onboard	/usr/bin/python3 /usr/bin/onboard
+utilman	started	ment2k-utilman, Ment2k-utilman	Utility Manager	/usr/bin/python3 /usr/local/bin/ment2k-utilman
+cleanmgr	started	ment2k-cleanmgr, Ment2k-cleanmgr	Select Drive	/usr/bin/python3 /usr/local/bin/ment2k-cleanmgr
+cmd	started	cmd.exe, Command Prompt	C:\\WINNT\\System32\\cmd.exe	python3 /usr/local/bin/ment2k-console --title C:\WINNT\System32\cmd.exe -x /usr/local/lib/ment2k/cmd/cmd-shell
+command	started	cmd.exe, Command Prompt	C:\\WINNT\\System32\\cmd.exe	python3 /usr/local/bin/ment2k-console --title C:\WINNT\System32\cmd.exe -x /usr/local/lib/ment2k/cmd/cmd-shell
+control	started	explorer.py, Explorer.py	Control Panel	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py /usr/share/ment2k/Control Panel
+explorer	started	explorer.py, Explorer.py	My Computer	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py
+hh	started	hh, HH	Windows 2000	/usr/bin/python3 /usr/local/bin/ment2k-help
+msinfo32	started	ment2k-msinfo32, Main.py	System Information	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py msinfo32
+ntbackup	started	ment2k-ntbackup, Ment2k-ntbackup	Backup - [Untitled]	/usr/bin/python3 /usr/local/bin/ment2k-ntbackup
+perfmon	started	taskmgr, Taskmgr.py	Windows Task Manager	python3 /usr/local/lib/ment2k/security/taskmgr.py
+regedit	started	ment2k-regedit, Main.py	Registry Editor	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py regedit
+regedt32	started	ment2k-regedit, Main.py	Registry Editor	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py regedit
+taskmgr	started	taskmgr, Taskmgr.py	Windows Task Manager	python3 /usr/local/lib/ment2k/security/taskmgr.py
+winhlp32	started	hh, HH	Windows 2000	/usr/bin/python3 /usr/local/bin/ment2k-help
+winmsd	started	ment2k-msinfo32, Main.py	System Information	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py msinfo32
+winver	started	winver, Winver	About Windows	/usr/bin/python3 /usr/local/bin/winver
+hypertrm	started	gtkterm, Gtkterm		/usr/bin/gtkterm
+iexplore	started	Navigator, firefox	Welcome to Internet Explorer - Microsoft Internet Explorer	/usr/bin/firefox
+msimn	started	Mail, thunderbird-esr	Outlook Express	/opt/thunderbird/thunderbird
+wupdmgr	started	ment2k-windowsupdate, Ment2k-windowsupdate	Windows Update	/usr/bin/python3 /usr/local/bin/ment2k-windowsupdate
+excel	started	libreoffice, libreoffice-calc	Untitled 1 — LibreOffice Calc	/usr/lib/libreoffice/program/soffice.bin --nologo --calc
+powerpnt	started	soffice, Soffice	Select a Template	/usr/lib/libreoffice/program/soffice.bin --nologo --impress
+winword	started	libreoffice, libreoffice-writer	Untitled 1 — LibreOffice Writer	/usr/lib/libreoffice/program/soffice.bin --nologo --writer
+compmgmt.msc	started	ment2k-compmgmt, Main.py	Computer Management	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py compmgmt
+devmgmt.msc	started	ment2k-devmgmt, Main.py	Device Manager	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py devmgmt
+dfrg.msc	started	ment2k-dfrg, Ment2k-dfrg	Disk Defragmenter	/usr/bin/python3 /usr/local/bin/ment2k-dfrg
+diskmgmt.msc	started	ment2k-diskmgmt, Main.py	Disk Management	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py diskmgmt
+eventvwr	started	ment2k-eventvwr, Main.py	Event Viewer	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py eventvwr
+eventvwr.msc	started	ment2k-eventvwr, Main.py	Event Viewer	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py eventvwr
+fsmgmt.msc	started	ment2k-fsmgmt, Console.py	Shared Folders	/usr/bin/python3 /usr/local/lib/ment2k/admintools/console.py fsmgmt
+lusrmgr.msc	started	ment2k-lusrmgr, Console.py	Local Users and Groups	/usr/bin/python3 /usr/local/lib/ment2k/admintools/console.py lusrmgr
+perfmon.msc	started	taskmgr, Taskmgr.py	Windows Task Manager	python3 /usr/local/lib/ment2k/security/taskmgr.py
+services.msc	started	ment2k-services, Main.py	Services	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py services
+access.cpl	started	ment2k-cpl2, Ment2k-cpl2	Accessibility Options	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 access
+appwiz.cpl	started	ment2k-cpl2, Ment2k-cpl2	Add/Remove Programs	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 appwiz
+desk.cpl	started	ment2k-cpl2, Ment2k-cpl2	Display Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 display
+hdwwiz	started	ment2k-cpl2, Ment2k-cpl2	Add/Remove Hardware Wizard	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 hdwwiz
+hdwwiz.cpl	started	ment2k-cpl2, Ment2k-cpl2	Add/Remove Hardware Wizard	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 hdwwiz
+inetcpl.cpl	started	ment2k-inetcpl, Ment2k-inetcpl	Internet Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-inetcpl
+intl.cpl	started	ment2k-cpl2, Ment2k-cpl2	Regional Options	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 intl
+joy.cpl	started	ment2k-cpl, Ment2k-cpl	Game Controllers	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl joy
+main.cpl	started	ment2k-cpl2, Ment2k-cpl2	Mouse Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 mouse
+mmsys.cpl	started	ment2k-cpl, Ment2k-cpl	Sounds and Multimedia Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl sounds
+ncpa.cpl	started	ment2k-ncpa, Ment2k-ncpa	Network and Dial-up Connections	/usr/bin/python3 -I /usr/local/bin/ment2k-ncpa --window
+netplwiz	started	ment2k-cpl2, Ment2k-cpl2	Users and Passwords	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 users
+powercfg.cpl	started	ment2k-cpl2, Ment2k-cpl2	Power Options Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 power
+sticpl.cpl	started	ment2k-cpl2, Ment2k-cpl2	Scanners and Cameras Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 scanners
+sysdm.cpl	started	ment2k-cpl, Ment2k-cpl	System Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl system
+telephon.cpl	started	ment2k-cpl, Ment2k-cpl	Phone and Modem Options	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl telephon
+timedate.cpl	started	ment2k-cpl2, Ment2k-cpl2	Date/Time Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 timedate
+wuaucpl.cpl	NOT FOUND	-	-	-
+fonts	started	explorer.py, Explorer.py	Fonts	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py shell:fonts
+printers	started	explorer.py, Explorer.py	Printers	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py shell:printers
+control admintools	started	explorer.py, Explorer.py	Administrative Tools	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py /usr/share/ment2k/Administrative Tools
+control color	started	ment2k-cpl2, Ment2k-cpl2	Display Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 display 2
+control date/time	started	ment2k-cpl2, Ment2k-cpl2	Date/Time Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 timedate
+control desktop	started	ment2k-cpl2, Ment2k-cpl2	Display Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 display
+control folders	started	ment2k-folderoptions, Ment2k-folderoptions	Folder Options	/usr/bin/python3 -I /usr/local/bin/ment2k-folderoptions
+control fonts	started	explorer.py, Explorer.py	Fonts	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py shell:fonts
+control international	started	ment2k-cpl2, Ment2k-cpl2	Regional Options	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 intl
+control keyboard	started	ment2k-cpl2, Ment2k-cpl2	Keyboard Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 keyboard
+control mouse	started	ment2k-cpl2, Ment2k-cpl2	Mouse Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 mouse
+control netconnections	started	ment2k-ncpa, Ment2k-ncpa	Network and Dial-up Connections	/usr/bin/python3 -I /usr/local/bin/ment2k-ncpa --window
+control printers	started	explorer.py, Explorer.py	Printers	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py shell:printers
+control schedtasks	started	explorer.py, Explorer.py	Scheduled Tasks	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py shell:tasks
+control telephony	started	ment2k-cpl, Ment2k-cpl	Phone and Modem Options	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl telephon
+control userpasswords	started	ment2k-cpl2, Ment2k-cpl2	Users and Passwords	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 users
+control userpasswords2	started	ment2k-cpl2, Ment2k-cpl2	Users and Passwords	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 users
+chkdsk	started	-	-	-
+ipconfig	started	-	-	-
+ping	started	-	-	-
+tlist	started	-	-	-
+tracert	started	-	-	-
+CALC.EXE	started	accessories-calculator, Calculator	Calculator	/usr/bin/python3 /usr/local/bin/ment2k-calc
+NotePad.exe C:\WINNT\win.ini	started	ment2k-notepad, Ment2k-notepad	Notepad	/usr/bin/python3 -I /usr/local/bin/ment2k-notepad /WINNT/win.ini
+mspaint "%USERPROFILE%\My Documents\a b.bmp"	started	ment2k-mspaint, Ment2k-mspaint	Paint	/usr/bin/python3 /usr/local/bin/ment2k-mspaint /home/User/Documents/a b.bmp
+C:\WINNT\system32\calc.exe	started	accessories-calculator, Calculator	Calculator	/usr/bin/python3 /usr/local/bin/ment2k-calc
+%SystemRoot%\regedit.exe	started	ment2k-regedit, Main.py	Registry Editor	/usr/bin/python3 /usr/local/lib/ment2k/admintools/main.py regedit
+notepad "%USERPROFILE%\My Documents\100% new.txt"	started	ment2k-notepad, Ment2k-notepad	Notepad	/usr/bin/python3 -I /usr/local/bin/ment2k-notepad /home/User/Documents/100% new.txt
+explorer C:\WINNT	started	explorer.py, Explorer.py	WINNT	/usr/bin/python3 /usr/lib/ment2k-explorer/explorer.py C:\WINNT
+control main.cpl,1	started	ment2k-cpl2, Ment2k-cpl2	Mouse Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 mouse
+control.exe desk.cpl	started	ment2k-cpl2, Ment2k-cpl2	Display Properties	/usr/bin/python3 -I /usr/local/bin/ment2k-cpl2 display
+dialer	NOT FOUND	-	-	-
+mobsync	NOT FOUND	-	-	-
+cdplayer	NOT FOUND	-	-	-
+secpol.msc	NOT FOUND	-	-	-
+nosuchthing	NOT FOUND	-	-	-
+mmc	NOT FOUND	-	-	-
+END

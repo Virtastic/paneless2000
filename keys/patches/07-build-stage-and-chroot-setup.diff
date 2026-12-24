@@ -1,0 +1,28 @@
+--- a/build.sh
++++ b/build.sh
+@@ -88,6 +88,7 @@
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/filedlg/" "$STAGE/filedlg/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/combos/" "$STAGE/combos/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/deskmenu/" "$STAGE/deskmenu/"
++rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches --exclude prebuilt "$HERE/keys/" "$STAGE/keys/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/linuxapps/" "$STAGE/linuxapps/"
+ mkdir -p "$STAGE/pkginstall" && cp -a "$HERE/pkginstall/rootfs" "$STAGE/pkginstall/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/cpl2/" "$STAGE/cpl2/"
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -489,6 +489,15 @@
+       /usr/local/lib/ment2k/deskmenu/ment2k-deskmenu-module.c $(pkg-config --libs gtk+-3.0) -ldl || true   # prebuilt .so shipped
+ fi
+ 
++log "keys: Windows 2000 keyboard shortcuts, menu/dialog keys, edit menus"
++cp -a "$S/keys/rootfs/." /              # after deskmenu/, everyday/, startmenu/ and security/
++chmod 755 /usr/local/bin/ment2k-winkey /usr/local/bin/ment2k-utilman /usr/local/lib/ment2k/keys/keys-setup
++if command -v gcc >/dev/null && pkg-config --exists gtk+-3.0 2>/dev/null; then
++  gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o /usr/local/lib/ment2k/keys/libment2k-keys.so \
++      /usr/local/lib/ment2k/keys/ment2k-keys-module.c $(pkg-config --libs gtk+-3.0) || true   # prebuilt .so shipped
++fi
++glib-compile-schemas /usr/share/glib-2.0/schemas
++
+ log "office: LibreOffice as Word / Excel / PowerPoint 2000"
+ cp -a "$S/office/rootfs/." /             # after icons/ and every other mimeapps.list addition
+ cp -a "$S/office-excel/rootfs/." /       # Calc menus, toolbars, defaults, Book template

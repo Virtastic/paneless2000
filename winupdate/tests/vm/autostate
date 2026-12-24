@@ -1,0 +1,4 @@
+#!/bin/bash
+# autostate: what Automatic Updates has set in the running test VM
+H=$(cd "$(dirname "$0")" && pwd)
+"$H/g" -r 'cat /etc/apt/apt.conf.d/21ment2k-automatic-updates 2>&1; apt-config dump | grep Periodic; cat /etc/systemd/system/apt-daily-upgrade.timer.d/*.conf 2>&1; systemctl list-timers --all --no-pager | grep apt-daily; snap refresh --time | grep hold; ls /var/lib/ment2k/ 2>&1; tail -2 /var/log/ment2k-winupdate.log'

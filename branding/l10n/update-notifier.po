@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MENT2K update-notifier\n"
+"Language: en_US\n"
+"PO-Revision-Date: 2026-12-22 00:00+0000\n"
+"Last-Translator: MENT2K\n"
+"Language-Team: MENT2K\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: MENT2K branding/tools/build_l10n.py\n"
+
+msgid "An error occured when applying Livepatch updates."
+msgstr "An error occured when applying critical updates."
+
+msgid "An error occured when checking for Livepatch updates."
+msgstr "An error occured when checking for critical updates."
+
+msgid "Do you want to enable Ubuntu Pro?"
+msgstr "Do you want to enable Windows Update?"
+
+msgid "Enable Ubuntu Pro"
+msgstr "Enable Windows Update"
+
+msgid "Livepatch Settings…"
+msgstr "Critical Update Settings…"
+
+msgid "Livepatch is on"
+msgstr "Critical Update is on"
+
+msgid "Notifies user if user has not connected to Ubuntu Advantage."
+msgstr "Notifies user if user has not connected to Windows Update."
+
+msgid "Ubuntu Advantage Notification"
+msgstr "Windows Update Notification"
+
+msgid "Ubuntu Pro is available for this computer."
+msgstr "Windows Update is available for this computer."
+
+msgid "Software Updater"
+msgstr "Windows Update"
+
+msgid "Software Updates"
+msgstr "Windows Update"

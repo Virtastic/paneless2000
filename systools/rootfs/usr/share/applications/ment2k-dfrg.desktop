@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Defragmenter
+Comment=Analyzes volumes and consolidates fragmented files and folders.
+Exec=ment2k-dfrg
+Icon=ment2k-dfrg
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
+X-MENT2K-Owner=systools

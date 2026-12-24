@@ -1,0 +1,106 @@
+--- a/games/ment2k-game
++++ b/games/ment2k-game
+@@ -61,6 +61,21 @@
+   printf '%s' "$a"; say "[test] dialog answer: ${a:-<cancel>}"
+   [ -n "$a" ]
+ }
++wp() { # POSIX path -> the Windows 2000 path shown in dialogs (presentation only): same mapping
++  # as the Command Prompt (cmd/'s wincmd: ~ = C:\Documents and Settings\<user>, removable media =
++  # D:, E:, ..., anything else C:\ + the path). Backslashes are doubled because yad/zenity --text
++  # treat "\n", "\t" ... as escapes ("...\User\nethack" would break the line).
++  local p=$1 r="" w=${MENT2K_WINCMD:-/usr/local/lib/ment2k/cmd/wincmd}
++  [ -x "$w" ] && r=$("$w" winpath "$p" 2>/dev/null)
++  if [ -z "$r" ]; then
++    local h=${HOME%/}
++    if [[ $p == "$h" || $p == "$h"/* ]]; then r="C:/Documents and Settings/$USER${p#"$h"}"
++    elif [[ $p == /home || $p == /home/* ]]; then r="C:/Documents and Settings${p#/home}"
++    else r="C:$p"; fi
++    r=${r//\//\\}; [ "$r" = 'C:' ] && r='C:\'
++  fi
++  printf '%s' "${r//\\/\\\\}"
++}
+ mk_esc() { # escape text for yad/zenity --text (Pango markup): "Shooters & Immersive Sims" otherwise blanks the text
+   local s=${1//&/&amp;}; s=${s//</&lt;}; printf '%s' "${s//>/&gt;}"
+ }
+@@ -236,11 +251,11 @@
+   dir=$(pick_dir "$NAME Setup - Select the game folder or CD") || return 1
+   [ -d "$dir" ] || return 1
+   if ! root=$(find_root "$dir"); then
+-    msg error "$NAME Setup" "Setup could not find the required files in\n$dir\n\nLooking for: $(missing_files | paste -sd, -)"
++    msg error "$NAME Setup" "Setup could not find the required files in\n$(wp "$dir")\n\nLooking for: $(missing_files | paste -sd, -)"
+     return 1
+   fi
+   dry && { say "[dry-run] would copy '$root' -> '$DATA'"; return 0; }
+-  busy "$NAME Setup" "Please wait while Setup copies files from\n$root..." copy_tree_into_data "$root" copy
++  busy "$NAME Setup" "Please wait while Setup copies files from\n$(wp "$root")..." copy_tree_into_data "$root" copy
+ }
+ 
+ import_cd_setup() { # run the CD's own Windows setup inside this game's prefix, then move the result to $DATA
+@@ -248,13 +263,13 @@
+   setup=$(pick_file "$NAME Setup - Select SETUP.EXE on the game CD" "Setup programs" "setup.exe SETUP.EXE Setup.exe autorun.exe AUTORUN.EXE install.exe INSTALL.EXE" "/media/$USER") || return 1
+   dry && { say "[dry-run] would run '$setup' in prefix ${WINEPREFIX:-$STATE/wine/$ID} and move the installed game into '$DATA'"; return 0; }
+   wine_prefix_init || return 1
+-  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, MENT2K moves the game into\n$DATA"
++  msg info "$NAME Setup" "The game's own Setup program will now start.\n\nInstall to the suggested folder. When Setup has finished, MENT2K moves the game into\n$(wp "$DATA")"
+   wine_dpi 192   # readable installer dialogs at 2x
+   (cd "$(dirname "$setup")" && wine "$(basename "$setup")" >>"$LOG/$ID-import.log" 2>&1)
+   wineserver -w 2>/dev/null
+   if root=$(find_root "$WINEPREFIX/drive_c"); then
+     if [ -L "$root" ]; then return 0; fi
+-    data_is_empty || { msg warning "$NAME Setup" "The folder\n$DATA\nis not empty, so the installed game was left in the Wine prefix:\n$root"; return 1; }
++    data_is_empty || { msg warning "$NAME Setup" "The folder\n$(wp "$DATA")\nis not empty, so the installed game was left in the Wine prefix:\n$(wp "$root")"; return 1; }
+     rmdir "$DATA" 2>/dev/null; mkdir -p "$(dirname "$DATA")"
+     mv -- "$root" "$DATA" && ln -s "$DATA" "$root"   # registry paths keep working via the link
+   else
+@@ -285,13 +300,13 @@
+       < <(find "$src" -maxdepth 1 -iname "${base%?}_" 2>/dev/null)
+   done
+   chmod -R u+rwX "$DATA" 2>/dev/null
+-  [ $got = 1 ] || msg error "$NAME Setup" "Setup could not find the $NAME files in\n$src\n\nSelect the root of a Windows 2000 or Windows XP Professional CD."
++  [ $got = 1 ] || msg error "$NAME Setup" "Setup could not find the $NAME files in\n$(wp "$src")\n\nSelect the root of a Windows 2000 or Windows XP Professional CD."
+   return 0
+ }
+ 
+ import_dialog() { # loops until data is present or the user cancels; returns 0 = go ahead and launch
+   local text choice opts ename edata
+-  ename=$(mk_esc "$NAME") edata=$(mk_esc "$DATA")
++  ename=$(mk_esc "$NAME") edata=$(mk_esc "$(wp "$DATA")")
+   while :; do
+     text="Setup cannot find the files needed to run <b>$ename</b>.\n\nTo continue, Setup needs your own copy of the game.\nSelect where Setup should copy the files from, and then click OK.\n\nThe files will be copied to:\n<tt>$edata</tt>"
+     [ "$DLG" = zenity ] && text=${text//<b>/} && text=${text//<\/b>/} && text=${text//<tt>/} && text=${text//<\/tt>/}
+@@ -322,7 +337,7 @@
+     esac
+     dry && return 0
+     have_data && return 0
+-    msg warning "$NAME Setup" "Setup still cannot find:\n$(missing_files)\n\nin $DATA"
++    msg warning "$NAME Setup" "Setup still cannot find:\n$(missing_files)\n\nin $(wp "$DATA")"
+   done
+ }
+ 
+@@ -456,7 +471,7 @@
+       if [ ! -e "$STATE/firstrun-$ID" ]; then
+         local how="VCMI's launcher (Data > Import / install files)"
+         [ "$ID" = morrowind ] && how="the OpenMW installation wizard (choose 'Existing installation')"
+-        msg info "$NAME" "$NAME uses $how to import your game files.\n\nIf you copied your files to\n$DATA\nselect that folder when asked."
++        msg info "$NAME" "$NAME uses $how to import your game files.\n\nIf you copied your files to\n$(wp "$DATA")\nselect that folder when asked."
+         dry || { mkdir -p "$STATE"; : >"$STATE/firstrun-$ID"; }
+       fi ;;
+   esac
+@@ -498,7 +513,7 @@
+ 
+ run_wine() {
+   local spec=${RUN#wine:} exe dir res w h
+-  exe=$(ci_alt "$DATA" "$spec") || { msg error "$NAME" "Cannot find $spec in\n$DATA"; return 1; }
++  exe=$(ci_alt "$DATA" "$spec") || { msg error "$NAME" "Cannot find $spec in\n$(wp "$DATA")"; return 1; }
+   wine_prefix_init || return 1
+   wine_dpi 96
+   dir=$(dirname "$exe")
+@@ -547,7 +562,7 @@
+   esac
+ done
+ [ -n "$ID" ] || { sed -n '2,8p' "$0"; exit 2; }
+-[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($MANIFEST) is missing.\nRun: sudo ment2k-games-install"; exit 1; }
++[ -f "$MANIFEST" ] || { msg error "Games" "The games list ($(wp "$MANIFEST")) is missing.\nRun: sudo ment2k-games-install"; exit 1; }
+ 
+ LINE=$(awk -F'\t' -v id="$ID" '!/^#/ && $1 == id' "$MANIFEST")
+ [ -n "$LINE" ] || { msg error "Games" "Unknown game: $ID"; exit 1; }

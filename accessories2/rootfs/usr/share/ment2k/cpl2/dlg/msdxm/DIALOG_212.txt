@@ -1,0 +1,7 @@
+DIALOG 0,0 250x84 style=80c800d0 title='Busy Dialog' font=MS Shell Dlg 8
+  BUTTON             id=2           202,  63   40x14   style=50010000 ex=00000000 'Cancel'
+  SysAnimate32       id=277           7,   4  190x28   style=50000007 ex=00000000 'Animate1'
+  msctls_progress32  id=278           7,  63  190x8    style=50000000 ex=00000000 'Progress1'
+  STATIC             id=281           7,  38  190x8    style=50020000 ex=00000000 'Message line 1'
+  STATIC             id=280           7,  48  190x8    style=50020000 ex=00000000 'Message line 2'
+  STATIC             id=279           7,  74  190x8    style=50020000 ex=00000000 'Message line 3'

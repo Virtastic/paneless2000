@@ -1,0 +1,11 @@
+DIALOG 0,0 245x175 style=80c838d0 title='Utility Manager' font=MS Shell Dlg 8
+  SysListView32      id=1000     7,   7  231x64   style=5081000d ex=00000000 'List1'
+  BUTTON             id=1008     7,  75  231x62   style=50020007 ex=00000000 'Options'
+  BUTTON             id=1001    15,  89   50x14   style=50010000 ex=00000000 'St&art'
+  BUTTON             id=1002    71,  89   50x14   style=50010000 ex=00000000 'St&op'
+  BUTTON             id=1003    15, 110  155x10   style=50010003 ex=00000000 'Start automatically when &Windows starts'
+  BUTTON             id=1004    15, 122  160x10   style=50010003 ex=00000000 'Start automatically when &Utility Manager starts'
+  BUTTON             id=1005    15, 141   79x10   style=50010003 ex=00000000 '&Run in secure mode'
+  BUTTON             id=57670   72, 154   50x14   style=50010000 ex=00000000 'Help'
+  BUTTON             id=1      130, 154   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      187, 154   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,146 @@
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
+@@ -77,7 +77,7 @@
+     File: () => [...NEW(), 0, m("P&roperties", "properties", "Alt+Enter", "Edit properties for the selected entry."), m("&Delete", "delete", "Del", "Deletes the current selection from the Address Book."), 0, { l: "&Import", sub: [m("&Address Book (WAB)...", "impwab", "", "Imports an Address Book (.wab) file."), m("&Business Card (vCard)...", "impvcf", "", "Imports a Business Card (vCard) from a file."), m("&Other Address Book...", "impother", "", "Imports another Address Book.")] }, { l: "&Export", sub: [m("&Address Book (WAB)...", "expwab", "", "Exports contacts to a new Address Book (.wab) file.", { off: true }), m("&Business Card (vCard)...", "expvcf", "", "Exports a Business Card to a file."), m("&Other Address Book...", "expother", "", "Exports to another Address Book or file.")] }, 0, m("&Print...", "print", "Ctrl+P"), 0, { l: "&Switch Identity...", c: "identity.switch" }, tick("Show &All Contents", bool("all", false), flip("all", false)), 0, m("E&xit", "exit")],
+     Edit: () => [m("&Copy", "copy", "Ctrl+C", "Copies the selected entry."), m("&Paste", "paste", "Ctrl+V", "Pastes the selected entry."), 0, m("Select &All", "all", "Ctrl+A", "Selects all the entries in the Address Book."), 0, m("P&rofile...", "profile", "", "Allows you to create or select a contact to represent your Internet Profile."), 0, m("&Find People...", "find", "Ctrl+F")],
+     View: () => [tick("&Toolbar", bool("toolbar", true), flip("toolbar", true)), tick("Status &Bar", bool("status", true), flip("status", true)), tick("&Folders and Groups", bool("groups", true), flip("groups", true), "Displays or hides the groups list."), 0, ...VIEW.map(([k, l, p]) => tick(l, view == k, () => setView(k), p, true)), 0, { l: "&Sort By", sub: [...SORT.map((l, i) => tick(l, lv.sortCol == i, () => lv.sort(i, lv.sortDir), "", true)), 0, tick("&First Name", byFirst === true, () => order(true), "Sorts entries by given name.", true), tick("&Last Name", byFirst === false, () => order(false), "Sorts entries by last name.", true), 0, tick("&Ascending", lv.sortDir > 0, () => lv.sort(lv.sortCol, 1), "Displays sorted entries in ascending order.", true), tick("&Descending", lv.sortDir < 0, () => lv.sort(lv.sortCol, -1), "Displays sorted entries in descending order.", true)] }, 0, m("&Refresh", "refresh", "F5")],
+-    Tools: () => [m("&Accounts...", "accounts"), 0, { l: "Act&ion", sub: ACT() }, 0, m("&Synchronize Now", "sync"), 0, m("Ad&vanced...", "advanced", "", "Opens Thunderbird's own address book, for pictures, online address books and other settings.")],
++    Tools: () => [m("&Accounts...", "accounts"), 0, { l: "Act&ion", sub: ACT() }, 0, m("&Synchronize Now", "sync"), 0, m("Ad&vanced...", "advanced", "", "Opens the full address book, for pictures, online address books and other settings.")],
+     Help: () => [m("&Contents and Index", "help", "F1", "", { off: !OE.has("help.contents") }), 0, m("&About Address Book", "about")],
+   };
+   let byFirst = true; const order = f => { byFirst = f; for (const r of lv.rows) { const c = r.data, F = c.firstName || "", L = c.lastName || ""; r.sort[0] = (f ? r.cells[0] : c.isMailList ? r.cells[0] : (L + " " + F).trim() || r.cells[0]).toLowerCase(); } lv.sort(0, lv.sortDir); };
+@@ -234,7 +234,7 @@
+ export const makeCsv = cards => { const q = s => (/[",\r\n]/.test(s = String(s)) ? `"${s.replace(/"/g, '""')}"` : s), l = cards.filter(c => !c.isMailList).map(c => { const f = B.read(c); return COLUMNS.map(([, k]) => q(at(f, k))).join(","); }); return [COLUMNS.map(c => c[0]).join(","), ...l].join("\r\n") + "\r\n"; };
+ async function importFile(type, dir) {
+   const f = await chooser(type == "vcard" ? "Import Business Card (vCard)" : "Select Address Book File to Import from", false, "", [[TYPES[type][1], TYPES[type][2]]]); if (!f) return false; const before = dir.childCardCount;
+-  try { if (type == "csv") { const { MailStringUtils } = ChromeUtils.importESModule("resource:///modules/MailStringUtils.sys.mjs"), n = addCsv(await MailStringUtils.readEncoded(f.path), dir); if (n === null) { say("The first line of the file has no column names that the Address Book knows. Thunderbird's own import opens now; there you can match the columns yourself.", { icon: "info" }); const w = Services.wm.getMostRecentWindow("mail:3pane"); w?.toImport?.("addressBook"); return false; } }
++  try { if (type == "csv") { const { MailStringUtils } = ChromeUtils.importESModule("resource:///modules/MailStringUtils.sys.mjs"), n = addCsv(await MailStringUtils.readEncoded(f.path), dir); if (n === null) { say("The first line of the file has no column names that the Address Book knows. The general import window opens now; there you can match the columns yourself.", { icon: "info" }); const w = Services.wm.getMostRecentWindow("mail:3pane"); w?.toImport?.("addressBook"); return false; } }
+     else { const { AddrBookFileImporter } = ChromeUtils.importESModule("resource:///modules/AddrBookFileImporter.sys.mjs"); await new AddrBookFileImporter(type).startImport(f, dir); } } catch (e) { OE.err("import", e); say(type == "vcard" ? `File ${winPath(f.path)} does not seem to be a valid Business Card (vCard).` : "File type incorrect, Please select proper address book file."); return false; }
+   if (type != "vcard" || dir.childCardCount == before) say(dir.childCardCount == before ? "No entries were imported." : "The import process is complete.", { icon: "info" }); return true;
+ }
+--- a/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
+@@ -77,7 +77,7 @@
+     File: () => [...NEW(), 0, m("P&roperties", "properties", "Alt+Enter", "Edit properties for the selected entry."), m("&Delete", "delete", "Del", "Deletes the current selection from the Address Book."), 0, { l: "&Import", sub: [m("&Address Book (WAB)...", "impwab", "", "Imports an Address Book (.wab) file."), m("&Business Card (vCard)...", "impvcf", "", "Imports a Business Card (vCard) from a file."), m("&Other Address Book...", "impother", "", "Imports another Address Book.")] }, { l: "&Export", sub: [m("&Address Book (WAB)...", "expwab", "", "Exports contacts to a new Address Book (.wab) file.", { off: true }), m("&Business Card (vCard)...", "expvcf", "", "Exports a Business Card to a file."), m("&Other Address Book...", "expother", "", "Exports to another Address Book or file.")] }, 0, m("&Print...", "print", "Ctrl+P"), 0, { l: "&Switch Identity...", c: "identity.switch" }, tick("Show &All Contents", bool("all", false), flip("all", false)), 0, m("E&xit", "exit")],
+     Edit: () => [m("&Copy", "copy", "Ctrl+C", "Copies the selected entry."), m("&Paste", "paste", "Ctrl+V", "Pastes the selected entry."), 0, m("Select &All", "all", "Ctrl+A", "Selects all the entries in the Address Book."), 0, m("P&rofile...", "profile", "", "Allows you to create or select a contact to represent your Internet Profile."), 0, m("&Find People...", "find", "Ctrl+F")],
+     View: () => [tick("&Toolbar", bool("toolbar", true), flip("toolbar", true)), tick("Status &Bar", bool("status", true), flip("status", true)), tick("&Folders and Groups", bool("groups", true), flip("groups", true), "Displays or hides the groups list."), 0, ...VIEW.map(([k, l, p]) => tick(l, view == k, () => setView(k), p, true)), 0, { l: "&Sort By", sub: [...SORT.map((l, i) => tick(l, lv.sortCol == i, () => lv.sort(i, lv.sortDir), "", true)), 0, tick("&First Name", byFirst === true, () => order(true), "Sorts entries by given name.", true), tick("&Last Name", byFirst === false, () => order(false), "Sorts entries by last name.", true), 0, tick("&Ascending", lv.sortDir > 0, () => lv.sort(lv.sortCol, 1), "Displays sorted entries in ascending order.", true), tick("&Descending", lv.sortDir < 0, () => lv.sort(lv.sortCol, -1), "Displays sorted entries in descending order.", true)] }, 0, m("&Refresh", "refresh", "F5")],
+-    Tools: () => [m("&Accounts...", "accounts"), 0, { l: "Act&ion", sub: ACT() }, 0, m("&Synchronize Now", "sync"), 0, m("Ad&vanced...", "advanced", "", "Opens Thunderbird's own address book, for pictures, online address books and other settings.")],
++    Tools: () => [m("&Accounts...", "accounts"), 0, { l: "Act&ion", sub: ACT() }, 0, m("&Synchronize Now", "sync"), 0, m("Ad&vanced...", "advanced", "", "Opens the full address book, for pictures, online address books and other settings.")],
+     Help: () => [m("&Contents and Index", "help", "F1", "", { off: !OE.has("help.contents") }), 0, m("&About Address Book", "about")],
+   };
+   let byFirst = true; const order = f => { byFirst = f; for (const r of lv.rows) { const c = r.data, F = c.firstName || "", L = c.lastName || ""; r.sort[0] = (f ? r.cells[0] : c.isMailList ? r.cells[0] : (L + " " + F).trim() || r.cells[0]).toLowerCase(); } lv.sort(0, lv.sortDir); };
+@@ -234,7 +234,7 @@
+ export const makeCsv = cards => { const q = s => (/[",\r\n]/.test(s = String(s)) ? `"${s.replace(/"/g, '""')}"` : s), l = cards.filter(c => !c.isMailList).map(c => { const f = B.read(c); return COLUMNS.map(([, k]) => q(at(f, k))).join(","); }); return [COLUMNS.map(c => c[0]).join(","), ...l].join("\r\n") + "\r\n"; };
+ async function importFile(type, dir) {
+   const f = await chooser(type == "vcard" ? "Import Business Card (vCard)" : "Select Address Book File to Import from", false, "", [[TYPES[type][1], TYPES[type][2]]]); if (!f) return false; const before = dir.childCardCount;
+-  try { if (type == "csv") { const { MailStringUtils } = ChromeUtils.importESModule("resource:///modules/MailStringUtils.sys.mjs"), n = addCsv(await MailStringUtils.readEncoded(f.path), dir); if (n === null) { say("The first line of the file has no column names that the Address Book knows. Thunderbird's own import opens now; there you can match the columns yourself.", { icon: "info" }); const w = Services.wm.getMostRecentWindow("mail:3pane"); w?.toImport?.("addressBook"); return false; } }
++  try { if (type == "csv") { const { MailStringUtils } = ChromeUtils.importESModule("resource:///modules/MailStringUtils.sys.mjs"), n = addCsv(await MailStringUtils.readEncoded(f.path), dir); if (n === null) { say("The first line of the file has no column names that the Address Book knows. The general import window opens now; there you can match the columns yourself.", { icon: "info" }); const w = Services.wm.getMostRecentWindow("mail:3pane"); w?.toImport?.("addressBook"); return false; } }
+     else { const { AddrBookFileImporter } = ChromeUtils.importESModule("resource:///modules/AddrBookFileImporter.sys.mjs"); await new AddrBookFileImporter(type).startImport(f, dir); } } catch (e) { OE.err("import", e); say(type == "vcard" ? `File ${winPath(f.path)} does not seem to be a valid Business Card (vCard).` : "File type incorrect, Please select proper address book file."); return false; }
+   if (type != "vcard" || dir.childCardCount == before) say(dir.childCardCount == before ? "No entries were imported." : "The import process is complete.", { icon: "info" }); return true;
+ }
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/port.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/port.mjs
+@@ -7,7 +7,7 @@
+ const pickDir = async (t, at) => { const f = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker); f.init(window.browsingContext, t, Ci.nsIFilePicker.modeGetFolder); if (at?.exists()) f.displayDirectory = at; return (await new Promise(r => f.open(r))) == Ci.nsIFilePicker.returnOK ? f.file : null; };
+ const home = (...n) => { const f = Services.dirsvc.get("Home", Ci.nsIFile); for (const x of n) f.append(x); return f; };
+ const otherProfile = () => { const s = Cc["@mozilla.org/toolkit/profile-service;1"].getService(Ci.nsIToolkitProfileService), me = Services.dirsvc.get("ProfD", Ci.nsIFile); for (const p of s.profiles) { const m = p.rootDir.clone(); m.append("Mail"); if (!p.rootDir.equals(me) && m.exists()) return p.rootDir; } return null; };
+-const PROGRAMS = [["Eudora Pro or Light", () => null], ["Mozilla Thunderbird", otherProfile], ["Netscape Communicator Mail", () => (home("nsmail").exists() ? home("nsmail") : null)], ["Mail folder files (mbox) or saved messages (*.eml)", () => null], ["Other programs and backups (Thunderbird's own import)", null]];
++const PROGRAMS = [["Eudora Pro or Light", () => null], ["Mozilla Thunderbird", otherProfile], ["Netscape Communicator Mail", () => (home("nsmail").exists() ? home("nsmail") : null)], ["Mail folder files (mbox) or saved messages (*.eml)", () => null], ["Other programs and backups", null]];
+ const why = e => ({ [Cr.NS_ERROR_FILE_READ_ONLY]: "Files cannot be saved in this folder. Please choose another folder.", [Cr.NS_ERROR_FILE_ACCESS_DENIED]: "Files cannot be saved in this folder. Please choose another folder.", [Cr.NS_ERROR_FILE_NO_DEVICE_SPACE]: "The disk is full." })[e?.result] || String(e?.message || e || "");
+ /** "All folders" / "Selected folders:" and the list below them */
+ function choice(p) {
+--- a/rootfs/usr/share/ment2k/oe/dialogs/port.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/port.mjs
+@@ -7,7 +7,7 @@
+ const pickDir = async (t, at) => { const f = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker); f.init(window.browsingContext, t, Ci.nsIFilePicker.modeGetFolder); if (at?.exists()) f.displayDirectory = at; return (await new Promise(r => f.open(r))) == Ci.nsIFilePicker.returnOK ? f.file : null; };
+ const home = (...n) => { const f = Services.dirsvc.get("Home", Ci.nsIFile); for (const x of n) f.append(x); return f; };
+ const otherProfile = () => { const s = Cc["@mozilla.org/toolkit/profile-service;1"].getService(Ci.nsIToolkitProfileService), me = Services.dirsvc.get("ProfD", Ci.nsIFile); for (const p of s.profiles) { const m = p.rootDir.clone(); m.append("Mail"); if (!p.rootDir.equals(me) && m.exists()) return p.rootDir; } return null; };
+-const PROGRAMS = [["Eudora Pro or Light", () => null], ["Mozilla Thunderbird", otherProfile], ["Netscape Communicator Mail", () => (home("nsmail").exists() ? home("nsmail") : null)], ["Mail folder files (mbox) or saved messages (*.eml)", () => null], ["Other programs and backups (Thunderbird's own import)", null]];
++const PROGRAMS = [["Eudora Pro or Light", () => null], ["Mozilla Thunderbird", otherProfile], ["Netscape Communicator Mail", () => (home("nsmail").exists() ? home("nsmail") : null)], ["Mail folder files (mbox) or saved messages (*.eml)", () => null], ["Other programs and backups", null]];
+ const why = e => ({ [Cr.NS_ERROR_FILE_READ_ONLY]: "Files cannot be saved in this folder. Please choose another folder.", [Cr.NS_ERROR_FILE_ACCESS_DENIED]: "Files cannot be saved in this folder. Please choose another folder.", [Cr.NS_ERROR_FILE_NO_DEVICE_SPACE]: "The disk is full." })[e?.result] || String(e?.message || e || "");
+ /** "All folders" / "Selected folders:" and the list below them */
+ function choice(p) {
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/icw.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/icw.mjs
+@@ -193,7 +193,7 @@
+       working(false);
+       if (ab.signal.aborted) return false;
+       OE.log("icw: " + e + "\n" + e.stack);
+-      if (OE.messageBox(window, { ...S1, icon: "error", text: `The account could not be created.\n\n${e.message || e}\n\nDo you want to use Thunderbird's own account setup instead?`, buttons: ["&Yes", "&No"], def: 0 }) === 0) { a.fallback = true; a.onfail?.(e); W.done = true; close(); }
++      if (OE.messageBox(window, { ...S1, icon: "error", text: `The account could not be created.\n\n${e.message || e}\n\nDo you want to use the other account setup window instead?`, buttons: ["&Yes", "&No"], def: 0 }) === 0) { a.fallback = true; a.onfail?.(e); W.done = true; close(); }
+       return false;
+     }
+   }
+--- a/rootfs/usr/share/ment2k/oe/dialogs/icw.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/icw.mjs
+@@ -193,7 +193,7 @@
+       working(false);
+       if (ab.signal.aborted) return false;
+       OE.log("icw: " + e + "\n" + e.stack);
+-      if (OE.messageBox(window, { ...S1, icon: "error", text: `The account could not be created.\n\n${e.message || e}\n\nDo you want to use Thunderbird's own account setup instead?`, buttons: ["&Yes", "&No"], def: 0 }) === 0) { a.fallback = true; a.onfail?.(e); W.done = true; close(); }
++      if (OE.messageBox(window, { ...S1, icon: "error", text: `The account could not be created.\n\n${e.message || e}\n\nDo you want to use the other account setup window instead?`, buttons: ["&Yes", "&No"], def: 0 }) === 0) { a.fallback = true; a.onfail?.(e); W.done = true; close(); }
+       return false;
+     }
+   }
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/rules.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/rules.mjs
+@@ -23,7 +23,7 @@
+     const edit = r => { if (r?.foreign) return foreign(r); const o = child("rules-edit", { kind: k, rule: r ? copy(r) : fresh(k, S.rules), isNew: !r, names: S.rules.filter(x => x != r).map(x => x.name) }); if (o.result) put(r, o.result); };
+     const foreign = r => { const f = Object.values(r.raw)[0], o = { filter: f, filterList: f.filterList }; own().openDialog("chrome://messenger/content/FilterEditor.xhtml", "FilterEditor", "chrome,modal,titlebar,resizable,centerscreen", o); if (o.refresh) { f.filterList.saveToDefaultFile(); S.rules = R.load(k); draw(null); } };
+     L.onselect = up; L.oncheck = x => { x.data.enabled = x.check; S.dirty = true; up(); }; L.ondbl = x => edit(x.data);
+-    p.on(130, () => edit(null)); p.on(132, () => edit(cur())); p.on(138, () => { const c = copy(cur()); if (c.foreign) { msg("Rules that were made in Thunderbird's filter editor are copied there. Click Advanced."); return; } c.name = "Copy of " + c.name; delete c.raw; delete c.key; put(null, c); });
++    p.on(130, () => edit(null)); p.on(132, () => edit(cur())); p.on(138, () => { const c = copy(cur()); if (c.foreign) { msg("Rules that were made in the advanced editor are copied there. Click Advanced."); return; } c.name = "Copy of " + c.name; delete c.raw; delete c.key; put(null, c); });
+     p.on(131, () => { const r = cur(); if (!ask(`Are you sure you want to remove the rule named '${r.name}'?`)) return; const n = S.rules.indexOf(r); S.rules.splice(n, 1); S.dirty = true; draw(S.rules[Math.min(n, S.rules.length - 1)]); });
+     const mv = q => () => { const r = cur(), n = S.rules.indexOf(r); S.rules.splice(n, 1); S.rules.splice(n + q, 0, r); S.dirty = true; draw(r); }; p.on(133, mv(-1)); p.on(134, mv(1));
+     p.on(137, () => child("rules-apply", { kind: k, rules: S.rules, folder: arg.folder })); S.draw = draw; draw(S.rules[0]); S.edit = edit;
+@@ -34,7 +34,7 @@
+     L.onselect = up; const edit = b => { const o = child("rules-block", { item: b ? { ...b } : { a: "", mail: true, news: false } }); if (!o.result) return; const n = S.list.findIndex(x => x != b && x.a.toLowerCase() == o.result.a.toLowerCase()); if (n >= 0) { if (!ask(`The Blocked Sender '${S.list[n].a}' already exists in the list.  Are you sure you want to replace '${S.list[n].a}'`)) return; S.list.splice(n, 1); } b ? S.list.splice(S.list.indexOf(b), 1, o.result) : S.list.push(o.result); S.dirty = true; draw(o.result); };
+     p.on(128, () => edit(null)); p.on(130, () => edit(L.current.data)); p.on(129, () => { const n = S.list.indexOf(L.current.data); S.list.splice(n, 1); S.dirty = true; draw(S.list[Math.min(n, S.list.length - 1)]); }); L.ondbl = r => edit(r.data); draw(S.list[0]); }
+   const show = i => pages.forEach((p, n) => { p.el.hidden = n != i; }); box.strip.onselect = show; box.strip.select(a.tab || 0); ui.tab = q => box.strip.step(q);
+-  const adv = px(el("button", "abs", document.body, { type: "button" }), t.x, d.c[1].y, 75, 23); setText(el("span", "", adv), "Ad&vanced..."); adv.dataset.help = "Opens Thunderbird's own list of message filters for one account: rules at other times, more criteria and actions, and the filter log.";
++  const adv = px(el("button", "abs", document.body, { type: "button" }), t.x, d.c[1].y, 75, 23); setText(el("span", "", adv), "Ad&vanced..."); adv.dataset.help = "Opens the full list of message rules for one account: rules at other times, more criteria and actions, and the filter log.";
+   const save = () => { for (const k of ["mail", "news"]) if (state[k].dirty) { R.save(k, state[k].rules); state[k].dirty = false; } if (state.blocked.dirty) R.saveBlocked(state.blocked.list); };
+   adv.addEventListener("click", () => { save(); const w2 = own(); close(); callAfter(w2, "MsgFilters", null, null); });
+   d.on(1, () => { save(); close(); }); d.on(2, () => close()); focusFirst(pages[a.tab || 0].c[a.tab == 2 ? 131 : 128].el);
+--- a/rootfs/usr/share/ment2k/oe/dialogs/rules.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/rules.mjs
+@@ -23,7 +23,7 @@
+     const edit = r => { if (r?.foreign) return foreign(r); const o = child("rules-edit", { kind: k, rule: r ? copy(r) : fresh(k, S.rules), isNew: !r, names: S.rules.filter(x => x != r).map(x => x.name) }); if (o.result) put(r, o.result); };
+     const foreign = r => { const f = Object.values(r.raw)[0], o = { filter: f, filterList: f.filterList }; own().openDialog("chrome://messenger/content/FilterEditor.xhtml", "FilterEditor", "chrome,modal,titlebar,resizable,centerscreen", o); if (o.refresh) { f.filterList.saveToDefaultFile(); S.rules = R.load(k); draw(null); } };
+     L.onselect = up; L.oncheck = x => { x.data.enabled = x.check; S.dirty = true; up(); }; L.ondbl = x => edit(x.data);
+-    p.on(130, () => edit(null)); p.on(132, () => edit(cur())); p.on(138, () => { const c = copy(cur()); if (c.foreign) { msg("Rules that were made in Thunderbird's filter editor are copied there. Click Advanced."); return; } c.name = "Copy of " + c.name; delete c.raw; delete c.key; put(null, c); });
++    p.on(130, () => edit(null)); p.on(132, () => edit(cur())); p.on(138, () => { const c = copy(cur()); if (c.foreign) { msg("Rules that were made in the advanced editor are copied there. Click Advanced."); return; } c.name = "Copy of " + c.name; delete c.raw; delete c.key; put(null, c); });
+     p.on(131, () => { const r = cur(); if (!ask(`Are you sure you want to remove the rule named '${r.name}'?`)) return; const n = S.rules.indexOf(r); S.rules.splice(n, 1); S.dirty = true; draw(S.rules[Math.min(n, S.rules.length - 1)]); });
+     const mv = q => () => { const r = cur(), n = S.rules.indexOf(r); S.rules.splice(n, 1); S.rules.splice(n + q, 0, r); S.dirty = true; draw(r); }; p.on(133, mv(-1)); p.on(134, mv(1));
+     p.on(137, () => child("rules-apply", { kind: k, rules: S.rules, folder: arg.folder })); S.draw = draw; draw(S.rules[0]); S.edit = edit;
+@@ -34,7 +34,7 @@
+     L.onselect = up; const edit = b => { const o = child("rules-block", { item: b ? { ...b } : { a: "", mail: true, news: false } }); if (!o.result) return; const n = S.list.findIndex(x => x != b && x.a.toLowerCase() == o.result.a.toLowerCase()); if (n >= 0) { if (!ask(`The Blocked Sender '${S.list[n].a}' already exists in the list.  Are you sure you want to replace '${S.list[n].a}'`)) return; S.list.splice(n, 1); } b ? S.list.splice(S.list.indexOf(b), 1, o.result) : S.list.push(o.result); S.dirty = true; draw(o.result); };
+     p.on(128, () => edit(null)); p.on(130, () => edit(L.current.data)); p.on(129, () => { const n = S.list.indexOf(L.current.data); S.list.splice(n, 1); S.dirty = true; draw(S.list[Math.min(n, S.list.length - 1)]); }); L.ondbl = r => edit(r.data); draw(S.list[0]); }
+   const show = i => pages.forEach((p, n) => { p.el.hidden = n != i; }); box.strip.onselect = show; box.strip.select(a.tab || 0); ui.tab = q => box.strip.step(q);
+-  const adv = px(el("button", "abs", document.body, { type: "button" }), t.x, d.c[1].y, 75, 23); setText(el("span", "", adv), "Ad&vanced..."); adv.dataset.help = "Opens Thunderbird's own list of message filters for one account: rules at other times, more criteria and actions, and the filter log.";
++  const adv = px(el("button", "abs", document.body, { type: "button" }), t.x, d.c[1].y, 75, 23); setText(el("span", "", adv), "Ad&vanced..."); adv.dataset.help = "Opens the full list of message rules for one account: rules at other times, more criteria and actions, and the filter log.";
+   const save = () => { for (const k of ["mail", "news"]) if (state[k].dirty) { R.save(k, state[k].rules); state[k].dirty = false; } if (state.blocked.dirty) R.saveBlocked(state.blocked.list); };
+   adv.addEventListener("click", () => { save(); const w2 = own(); close(); callAfter(w2, "MsgFilters", null, null); });
+   d.on(1, () => { save(); close(); }); d.on(2, () => close()); focusFirst(pages[a.tab || 0].c[a.tab == 2 ? 131 : 128].el);
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/rules.sys.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/rules.sys.mjs
+@@ -75,7 +75,7 @@
+     else if (y == T.Delete) r.acts.push({ k: "delete" }); else if (y == T.MarkFlagged) r.acts.push({ k: "flag" }); else if (y == T.MarkRead) r.acts.push({ k: "read" }); else if (y == T.StopExecution) r.acts.push({ k: "stop" }); else if (y == T.DeleteFromPop3Server) r.acts.push({ k: "delserver" });
+     else if (y == T.Forward) { const l = r.acts.find(q => q.k == "forward"); l ? l.v.push(a.strValue) : r.acts.push({ k: "forward", v: [a.strValue] }); }
+     else if (y == T.WatchThread || y == T.KillThread) r.acts.push({ k: "watch", v: y == T.WatchThread ? "watched" : "ignored" }); else if (y == T.AddTag && tagName(a.strValue)) r.acts.push({ k: "color", v: tagName(a.strValue) });
+-    else { bad(`a${y}`); r.acts.push({ k: "other", text: "(Thunderbird action)" }); }
++    else { bad(`a${y}`); r.acts.push({ k: "other", text: "(other action)" }); }
+   }
+   if (!(f.filterType & (FT.InboxRule | FT.NewsRule))) bad("type" + f.filterType);
+   if (new Set(r.acts.map(c => c.k)).size != r.acts.length) bad("twice"); if (!r.acts.length) bad("none"); return r;
+--- a/rootfs/usr/share/ment2k/oe/dialogs/rules.sys.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/rules.sys.mjs
+@@ -75,7 +75,7 @@
+     else if (y == T.Delete) r.acts.push({ k: "delete" }); else if (y == T.MarkFlagged) r.acts.push({ k: "flag" }); else if (y == T.MarkRead) r.acts.push({ k: "read" }); else if (y == T.StopExecution) r.acts.push({ k: "stop" }); else if (y == T.DeleteFromPop3Server) r.acts.push({ k: "delserver" });
+     else if (y == T.Forward) { const l = r.acts.find(q => q.k == "forward"); l ? l.v.push(a.strValue) : r.acts.push({ k: "forward", v: [a.strValue] }); }
+     else if (y == T.WatchThread || y == T.KillThread) r.acts.push({ k: "watch", v: y == T.WatchThread ? "watched" : "ignored" }); else if (y == T.AddTag && tagName(a.strValue)) r.acts.push({ k: "color", v: tagName(a.strValue) });
+-    else { bad(`a${y}`); r.acts.push({ k: "other", text: "(Thunderbird action)" }); }
++    else { bad(`a${y}`); r.acts.push({ k: "other", text: "(other action)" }); }
+   }
+   if (!(f.filterType & (FT.InboxRule | FT.NewsRule))) bad("type" + f.filterType);
+   if (new Set(r.acts.map(c => c.k)).size != r.acts.length) bad("twice"); if (!r.acts.length) bad("none"); return r;

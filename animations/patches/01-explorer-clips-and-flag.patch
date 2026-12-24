@@ -1,0 +1,224 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
+@@ -1,12 +1,14 @@
+ # MENT2K Explorer - window chrome: rebar bands, Standard Buttons, Address bar, throbber, status bar,
+ # web view pane. Geometry measured on real Windows 2000 screenshots (refs/, 1x pixels).
+-import math, re
++import math, re, sys
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, GObject, GLib, Pango, Gio
+ import cairo
+ import w2kdraw as D
+ import shellns as ns
++sys.path.append('/usr/lib/ment2k')          # w2kthrobber, shared with Windows Update
++import w2kthrobber
+ 
+ 
+ class Etched(Gtk.DrawingArea):
+@@ -224,54 +226,38 @@
+         super().__init__()
+         self.set_size_request(38, 22)
+         self.connect('draw', self._draw)
+-        self.phase = 0.0
+-        self._timer = 0
+-        self._busy_since = 0
++        self.moving = w2kthrobber.Throbber(self, D.RES)
++        self._busy_since = self._end = 0
+ 
+     def start(self):
+-        if not self._timer:
+-            self._busy_since = GLib.get_monotonic_time()
+-            self._timer = GLib.timeout_add(60, self._tick)
++        if self._end:                           # the last folder's flag still runs: go on
++            GLib.source_remove(self._end)
++            self._end = 0
++        self._busy_since = GLib.get_monotonic_time()
++        self.moving.start()
+ 
+     def stop(self):
+-        # keep it waving for at least ~0.6 s, like IE5 does
+-        if self._timer:
+-            left = 600 - (GLib.get_monotonic_time() - self._busy_since) // 1000
+-            if left > 0:
+-                GLib.timeout_add(int(left), self._stop_now)
+-            else:
+-                self._stop_now()
++        # a folder on this disk is there at once: the flag moves for at least 0.6 s
++        left = 600 - (GLib.get_monotonic_time() - self._busy_since) // 1000
++        if self._end:
++            return
++        if self.moving.timer and left > 0:
++            self._end = GLib.timeout_add(int(left), self._stop_now)
++        else:
++            self._stop_now()
+ 
+     def _stop_now(self):
+-        if self._timer:
+-            GLib.source_remove(self._timer)
+-            self._timer = 0
+-        self.phase = 0
+-        self.queue_draw()
++        self._end = 0
++        self.moving.stop()
+         return False
+ 
+-    def _tick(self):
+-        self.phase += 0.45
+-        self.queue_draw()
+-        return True
+-
+     def _draw(self, w, cr):
+         a = self.get_allocation()
+         D.fill(cr, 0, 0, a.width, a.height, (0, 0, 0))
+-        surf = D.res_surface('throbber.png', self.get_scale_factor())
+-        if surf is None:
+-            return False
+-        if not self._timer:
+-            D.paint_surface(cr, surf, 0, 0)
+-            return False
+-        # waving: shift each 1-px column vertically along a sine wave
+-        for x in range(38):
+-            dy = round(1.6 * math.sin(self.phase + x * 0.35))
+-            cr.save()
+-            cr.rectangle(x, 0, 1, 22)
+-            cr.clip()
+-            D.paint_surface(cr, surf, 0, dy)
+-            cr.restore()
++        if not self.moving.draw(cr):
++            surf = D.res_surface('throbber.png', self.get_scale_factor())
++            if surf is not None:
++                D.paint_surface(cr, surf, 0, 0)
+         return False
+ 
+ 
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+@@ -1,12 +1,14 @@
+ # MENT2K Explorer - file operations with the Windows 2000 dialogs:
+ # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
+ # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
+-import json, os, threading, time, math
++import json, os, sys, threading, time
+ import gi
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
+ import w2kdraw as D
+ import shellns as ns
++sys.path.append('/usr/lib/ment2k')
++import w2kclip                              # the real clips of shell32.dll
+ 
+ YES, NO, YESALL, CANCEL, OK = 1, 2, 3, 4, 5
+ BTN_LABEL = {YES: '_Yes', NO: '_No', YESALL: 'Yes to _All', CANCEL: 'Cancel', OK: 'OK'}
+@@ -142,7 +144,8 @@
+ 
+ 
+ class ProgressDialog(Gtk.Window):
+-    """'Copying...' / 'Moving...' / 'Deleting...' with the flying papers between two folders."""
++    """'Copying...' / 'Moving...' / 'Deleting...' with Windows 2000's flying papers. kind: copy, move, recycle (into the
++    Recycle Bin), delete (gone at once), empty (the Recycle Bin)"""
+     asking = 0                      # a question or an error of a running job is on the screen: it must not be covered
+     shown = set()
+ 
+@@ -155,12 +158,10 @@
+         self.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
+         self.kind = kind
+         self.cancel = Gio.Cancellable()
+-        self.frame = 0
+         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+         v.set_margin_start(11); v.set_margin_end(11); v.set_margin_top(6); v.set_margin_bottom(11)
+-        self.anim = Gtk.DrawingArea()
+-        self.anim.set_size_request(272, 60)
+-        self.anim.connect('draw', self._draw_anim)
++        self.anim = w2kclip.Clip(kind)
++        self.anim.set_halign(Gtk.Align.START)
+         v.pack_start(self.anim, False, False, 0)
+         self.l1 = Gtk.Label(label=' ', xalign=0)
+         self.l1.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+@@ -183,14 +184,8 @@
+         v.pack_start(self.l3, False, False, 0)
+         self.add(v)
+         self.connect('delete-event', lambda *a: (self.cancel.cancel(), True)[1])
+-        self._t = GLib.timeout_add(60, self._tick)
+         self.start = time.time()
+ 
+-    def _tick(self):
+-        self.frame += 1
+-        self.anim.queue_draw()
+-        return True
+-
+     def show_all(self):
+         if ProgressDialog.asking:
+             GLib.timeout_add(300, self._later)
+@@ -206,14 +201,11 @@
+     def finish(self):
+         self._done = True
+         ProgressDialog.shown.discard(self)
+-        if self._t:
+-            GLib.source_remove(self._t)
+-            self._t = 0
+         self.destroy()
+ 
+     def update(self, name, frm, to, done, total):
+         self.l1.set_text(name)
+-        if self.kind == 'delete':
++        if self.kind in ('delete', 'recycle', 'empty'):
+             self.l2.set_text('From %s' % _quote(frm))
+         else:
+             self.l2.set_text('From %s to %s' % (_quote(frm), _quote(to)))
+@@ -231,26 +223,6 @@
+                     self.l3.set_text('%d Second%s Remaining' % (s, '' if s == 1 else 's'))
+         return False
+ 
+-    def _draw_anim(self, w, cr):
+-        a = w.get_allocation()
+-        D.fill(cr, 0, 0, a.width, a.height, D.FACE)
+-        sc = w.get_scale_factor()
+-        left = D.icon_surface('folder-open', 32, sc)
+-        right = D.icon_surface('folder' if self.kind != 'delete' else 'user-trash-full', 32, sc)
+-        D.paint_icon(cr, left, 12, 20, size=32)
+-        D.paint_icon(cr, right, a.width - 44, 20, size=32)
+-        paper = D.icon_surface('text-x-generic', 16, sc)
+-        # papers fly in an arc from the left folder to the right one (3 papers, staggered)
+-        span = a.width - 44 - 44
+-        for k in range(3):
+-            t = ((self.frame * 0.035) + k / 3.0) % 1.0
+-            x = 36 + t * span
+-            y = 26 - math.sin(t * math.pi) * 22
+-            if self.kind == 'delete':
+-                y = 26 - math.sin(t * math.pi) * 18
+-            D.paint_icon(cr, paper, x, y, size=16)
+-        return False
+-
+ 
+ # ------------------------------------------------------------------------------------------------
+ class Ops(GObject.Object):
+@@ -679,7 +651,7 @@
+                       'user-trash-full', (YES, NO)) == YES
+ 
+     def trash(self, parent, files, undoable=True):
+-        dlg = ProgressDialog(parent, 'Deleting...', 'delete')
++        dlg = ProgressDialog(parent, 'Deleting...', 'recycle')
+         GLib.timeout_add(500, lambda: (not getattr(dlg, '_done', False)) and dlg.show_all() and False)
+         threading.Thread(target=self._trash_worker, args=(parent, dlg, files, undoable), daemon=True).start()
+ 
+@@ -713,8 +685,8 @@
+         if done and undoable:
+             self._set_undo('Undo Delete', lambda: self._restore_paths(done))
+ 
+-    def delete(self, parent, files):
+-        dlg = ProgressDialog(parent, 'Deleting...', 'delete')
++    def delete(self, parent, files, kind='delete'):
++        dlg = ProgressDialog(parent, 'Deleting...', kind)
+         GLib.timeout_add(500, lambda: (not getattr(dlg, '_done', False)) and dlg.show_all() and False)
+ 
+         def work():
+@@ -784,7 +756,7 @@
+         if not ok:
+             return
+         files = [f for f, o, d in self._trash_items()]
+-        self.delete(parent, files)
++        self.delete(parent, files, 'empty')
+ 
+     # ---- rename / new
+     def rename(self, parent, item, new):

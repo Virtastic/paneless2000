@@ -1,0 +1,11 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-notepad
++++ b/apps/rootfs/usr/local/bin/ment2k-notepad
+@@ -574,7 +574,7 @@
+         help_topics(self, 'notepad')
+ 
+     def on_about(self, *_):
+-        for cmd in (['winver', 'Notepad'], ['winver']):
++        for cmd in (['winver', '--app', 'Notepad', '--icon', 'accessories-text-editor'], ['winver']):
+             if GLib.find_program_in_path(cmd[0]):
+                 try:
+                     GLib.spawn_async(cmd, flags=GLib.SpawnFlags.SEARCH_PATH)

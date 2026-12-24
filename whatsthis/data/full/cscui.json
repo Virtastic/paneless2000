@@ -1,0 +1,950 @@
+{
+ "binary": "cscui.dll",
+ "dialogs": {
+  "1315": {
+   "controls": {
+    "2033": {
+     "cls": "BUTTON",
+     "context": "IDH_CBX_ENABLE_CSC",
+     "help_id": 5,
+     "hlp": "cscui.hlp",
+     "label": "&Enable Offline Files",
+     "style": 1342383107,
+     "text": "Specifies whether network files will be available to you while working offline. Use My Computer or My Network Places to select the specific files."
+    },
+    "2096": {
+     "cls": "msctls_trackbar32",
+     "context": "IDH_SLIDER_CACHESIZE_PCT",
+     "help_id": 26,
+     "hlp": "cscui.hlp",
+     "label": "Slider1",
+     "prev_label": "A&mount of disk space to use for temporary offline files:",
+     "prev_labels": [
+      "A&mount of disk space to use for temporary offline files:"
+     ],
+     "style": 1342373905,
+     "text": "Adjusts the maximum amount of disk space on your computer that is used for network files that you did not choose to make available offline. Disk space is always reserved for those files that you make available offline, but some files are automatically made available to you by your administrator."
+    },
+    "2097": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "999.99GB (100% of drive)",
+     "style": 1342177280,
+     "text": null
+    },
+    "2098": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "A&mount of disk space to use for temporary offline files:",
+     "style": 1342177280,
+     "text": null
+    },
+    "2101": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CACHE",
+     "help_id": 1,
+     "hlp": "cscui.hlp",
+     "label": "&Delete Files...",
+     "style": 1342373888,
+     "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+    },
+    "2102": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_VIEW_CACHE",
+     "help_id": 4,
+     "hlp": "cscui.hlp",
+     "label": "Vie&w Files",
+     "style": 1342242816,
+     "text": "Click to view a list of files that are available offline."
+    },
+    "2121": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_ADVANCED",
+     "help_id": 29,
+     "hlp": "cscui.hlp",
+     "label": "Ad&vanced",
+     "style": 1342242816,
+     "text": "Click to change how computers are handled when they become unavailable. If you lose your connection to a computer, you can choose to continue working with the files from that computer or to stop."
+    },
+    "2141": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "2142": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Set up your computer so that files stored on the network are available when working offline (disconnected from the network).",
+     "style": 1342177280,
+     "text": null
+    },
+    "2153": {
+     "cls": "BUTTON",
+     "context": "IDH_RBN_FULLSYNC_AT_LOGOFF",
+     "help_id": 12,
+     "hlp": "cscui.hlp",
+     "label": "&Synchronize all offline files before logging off",
+     "style": 1342252035,
+     "text": "Specifies that all of the network files available to you offline be synchronized when you log off. This ensures that your offline files are the latest versions. If you do not select this check box, synchronization ensures that your offline files are complete, but not necessarily the latest versions. You must have Synchronization Manager scheduled to automatically synchronize Offline Files when you log off."
+    },
+    "2155": {
+     "cls": "BUTTON",
+     "context": "IDH_REMINDERS_ENABLE",
+     "help_id": 31,
+     "hlp": "cscui.hlp",
+     "label": "Enable &reminders",
+     "style": 1342242819,
+     "text": "Specifies that reminder balloons appear over the system tray when computers go offline."
+    },
+    "2157": {
+     "cls": "EDIT",
+     "context": "IDH_REMINDERS_INTERVAL",
+     "help_id": 32,
+     "hlp": "cscui.hlp",
+     "label": "",
+     "prev_label": "Display reminder &balloon every",
+     "prev_labels": [
+      "Display reminder &balloon every"
+     ],
+     "style": 1350770818,
+     "text": "Allows you to set the interval, in minutes, between the appearance of reminder balloons when computers go offline."
+    },
+    "2159": {
+     "cls": "msctls_updown32",
+     "context": "IDH_REMINDERS_INTERVAL",
+     "help_id": 32,
+     "hlp": "cscui.hlp",
+     "label": "Spin1",
+     "style": 1342177462,
+     "text": "Allows you to set the interval, in minutes, between the appearance of reminder balloons when computers go offline."
+    },
+    "2160": {
+     "cls": "STATIC",
+     "context": "IDH_REMINDERS_INTERVAL",
+     "help_id": 32,
+     "hlp": "cscui.hlp",
+     "label": "Display reminder &balloon every",
+     "style": 1342177280,
+     "text": "Allows you to set the interval, in minutes, between the appearance of reminder balloons when computers go offline."
+    },
+    "2161": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "minutes.",
+     "style": 1342177280,
+     "text": null
+    },
+    "2188": {
+     "cls": "BUTTON",
+     "context": "IDH_CBX_LINK_ON_DESKTOP",
+     "help_id": 30,
+     "hlp": "cscui.hlp",
+     "label": "&Place shortcut to Offline Files folder on the desktop",
+     "style": 1342373891,
+     "text": "Specifies that a shortcut to the Offline Files folder is placed on your desktop. You can view the contents of this folder by clicking View Files."
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x5458"
+   ],
+   "title": "Offline Files"
+  },
+  "1323": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "context": "IDH_OK",
+     "help_id": 28443,
+     "hlp": "windows.hlp",
+     "label": "OK",
+     "style": 1342242817,
+     "text": "Closes the dialog box and saves any changes you have made."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_CANCEL",
+     "help_id": 28444,
+     "hlp": "windows.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Closes the dialog box without saving any changes you have made."
+    },
+    "2103": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_EDIT_CUSTGOOFFLINE",
+     "help_id": 3,
+     "hlp": "cscui.hlp",
+     "label": "&Edit",
+     "style": 1476460544,
+     "text": "Click to change how the files on a selected computer are handled when the computer becomes unavailable. If you lose your connection to a computer, you can choose to continue working with the files on that computer, or to stop."
+    },
+    "2104": {
+     "cls": "BUTTON",
+     "help_id": 0,
+     "label": "&Add...",
+     "style": 1342242816,
+     "text": null,
+     "unresolved": true
+    },
+    "2105": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CUSTGOOFFLINE",
+     "help_id": 2,
+     "hlp": "cscui.hlp",
+     "label": "&Remove",
+     "style": 1476460544,
+     "text": "Deletes the selected computer from the list."
+    },
+    "2108": {
+     "cls": "BUTTON",
+     "help_id": 0,
+     "label": "&Notify me and begin working offline",
+     "style": 1342374921,
+     "text": null,
+     "unresolved": true
+    },
+    "2109": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CACHE",
+     "help_id": 1,
+     "hlp": "cscui.hlp",
+     "label": "Ne&ver allow my computer to go offline",
+     "style": 1342178313,
+     "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+    },
+    "2110": {
+     "cls": "SysListView32",
+     "context": "IDH_LV_CUSTGOOFFLINE",
+     "help_id": 11,
+     "hlp": "cscui.hlp",
+     "label": "List1",
+     "prev_label": "E&xception list",
+     "prev_labels": [
+      "E&xception list"
+     ],
+     "style": 1350762505,
+     "text": "Lists the computers that you have customized."
+    },
+    "2114": {
+     "cls": "BUTTON",
+     "context": "IDH_LV_CUSTGOOFFLINE",
+     "help_id": 11,
+     "hlp": "cscui.hlp",
+     "label": "E&xception list",
+     "style": 1342308359,
+     "text": "Lists the computers that you have customized."
+    },
+    "2141": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "2142": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Set up how your computer behaves when the connection to another computer on the network is lost.",
+     "style": 1342177280,
+     "text": null
+    },
+    "2143": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "When a network connection is lost",
+     "style": 1342177287,
+     "text": null
+    }
+   },
+   "style": 2429034696,
+   "tables": [
+    "0x5550",
+    "0x55d0",
+    "0x5648"
+   ],
+   "title": "Offline Files - Advanced Settings"
+  },
+  "1324": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "help_id": 0,
+     "label": "OK",
+     "style": 1342373889,
+     "text": null,
+     "unresolved": true
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_CANCEL",
+     "help_id": 28444,
+     "hlp": "windows.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Closes the dialog box without saving any changes you have made."
+    },
+    "2106": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "When a network connection is lost",
+     "style": 1342177287,
+     "text": null
+    },
+    "2108": {
+     "cls": "BUTTON",
+     "help_id": 0,
+     "label": "&Notify me and begin working offline",
+     "style": 1342374921,
+     "text": null,
+     "unresolved": true
+    },
+    "2109": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CACHE",
+     "help_id": 1,
+     "hlp": "cscui.hlp",
+     "label": "Ne&ver allow my computer to go offline",
+     "style": 1342178313,
+     "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+    },
+    "2111": {
+     "cls": "EDIT",
+     "context": "IDH_EDIT_GOOFFLINE_SHARE",
+     "help_id": 7,
+     "hlp": "cscui.hlp",
+     "label": "",
+     "prev_label": "&Computer:",
+     "prev_labels": [
+      "Set up how your computer behaves when a specific computer  becomes unavailable.  Enter the computer name and select an action.",
+      "&Computer:"
+     ],
+     "style": 1350631552,
+     "text": "Provides a space for you to type the name of the computer ."
+    },
+    "2132": {
+     "cls": "BUTTON",
+     "context": "IDH_BROWSE_FOR_SERVER_BTN",
+     "help_id": 33,
+     "hlp": "cscui.hlp",
+     "label": "&Browse...",
+     "style": 1342242816,
+     "text": "Click to browse for a computer name on the network."
+    },
+    "2141": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "2142": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Set up how your computer behaves when a specific computer  becomes unavailable.  Enter the computer name and select an action.",
+     "style": 1342177280,
+     "text": null
+    },
+    "2143": {
+     "cls": "STATIC",
+     "context": "IDH_EDIT_GOOFFLINE_SHARE",
+     "help_id": 7,
+     "hlp": "cscui.hlp",
+     "label": "&Computer:",
+     "style": 1342177280,
+     "text": "Provides a space for you to type the name of the computer ."
+    }
+   },
+   "style": 2429026504,
+   "tables": [
+    "0x55d0",
+    "0x5648",
+    "0x5550"
+   ],
+   "title": "Offline Files - Add Custom Action"
+  },
+  "1325": {
+   "controls": {
+    "1": {
+     "cls": "BUTTON",
+     "context": "IDH_OK",
+     "help_id": 28443,
+     "hlp": "windows.hlp",
+     "label": "OK",
+     "style": 1342373889,
+     "text": "Closes the dialog box and saves any changes you have made."
+    },
+    "2": {
+     "cls": "BUTTON",
+     "context": "IDH_CANCEL",
+     "help_id": 28444,
+     "hlp": "windows.hlp",
+     "label": "Cancel",
+     "style": 1342242816,
+     "text": "Closes the dialog box without saving any changes you have made."
+    },
+    "2106": {
+     "cls": "BUTTON",
+     "help_id": 4294967295,
+     "label": "When a network connection is lost",
+     "style": 1342177287,
+     "text": null
+    },
+    "2108": {
+     "cls": "BUTTON",
+     "help_id": 0,
+     "label": "&Notify me and begin working offline",
+     "style": 1342374921,
+     "text": null,
+     "unresolved": true
+    },
+    "2109": {
+     "cls": "BUTTON",
+     "context": "IDH_BTN_DELETE_CACHE",
+     "help_id": 1,
+     "hlp": "cscui.hlp",
+     "label": "Ne&ver allow my computer to go offline",
+     "style": 1342178313,
+     "text": "Click to delete files that you have made available offline. This may increase the available disk space on your computer. Files you select will be deleted only from your local computer. They will not be deleted from the network."
+    },
+    "2112": {
+     "cls": "STATIC",
+     "context": "IDH_TXT_GOOFFLINE_Server",
+     "help_id": 28,
+     "hlp": "cscui.hlp",
+     "label": "Static",
+     "style": 1342177280,
+     "text": "The name of the computer that you want to respond differently from the other computers that are available to you offline."
+    },
+    "2141": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "",
+     "style": 1342177283,
+     "text": null
+    },
+    "2142": {
+     "cls": "STATIC",
+     "help_id": 4294967295,
+     "label": "Set up how your computer behaves when the computer becomes unavailable.",
+     "style": 1342177280,
+     "text": null
+    },
+    "2143": {
+     "cls": "STATIC",
+     "context": "IDH_TXT_GOOFFLINE_Server",
+     "help_id": 28,
+     "hlp": "cscui.hlp",
+     "label": "Computer:",
+     "style": 1342177280,
+     "text": "The name of the computer that you want to respond differently from the other computers that are available to you offline."
+    }
+   },
+   "style": 2429026504,
+   "tables": [
+    "0x5648",
+    "0x55d0",
+    "0x5550"
+   ],
+   "title": "Offline Files - Edit Custom Action"
+  },
+  "1328": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "The folder you want to make available offline contains subfolders.  Do you also want to make the subfolders available offline?  ",
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2144": {
+     "cls": "BUTTON",
+     "label": "No,  make only this folder available offline",
+     "style": 1342373897
+    },
+    "2145": {
+     "cls": "BUTTON",
+     "label": "Yes, make this folder and all its subfolders available offline",
+     "style": 1342177289
+    }
+   },
+   "style": 2160591048,
+   "tables": [],
+   "title": "Confirm Offline Subfolders"
+  },
+  "1329": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Reconnecting to the network causes a synchronization to occur. In order to begin synchronizing, all of your files and folders must be closed.",
+      "Please close all of your files and folders then press OK. Any remaining open files will be forcibly closed by Windows."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2133": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    }
+   },
+   "style": 2160593608,
+   "tables": [],
+   "title": "Close Open Files"
+  },
+  "1330": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2150": {
+     "cls": "BUTTON",
+     "label": "Delete only the &temporary offline versions",
+     "style": 1342383113
+    },
+    "2151": {
+     "cls": "BUTTON",
+     "label": "Delete &both the temporary offline versions and the versions that are always available offline.",
+     "style": 1342252041
+    },
+    "2152": {
+     "cls": "STATIC",
+     "label": "You have chosen to delete the offline versions of files stored on your computer.  Versions on the network will not be deleted.",
+     "style": 1342177280
+    },
+    "2195": {
+     "cls": "SysListView32",
+     "label": "List1",
+     "prev_label": "&Delete offline files for the following checked shared folders.",
+     "prev_labels": [
+      "You have chosen to delete the offline versions of files stored on your computer.  Versions on the network will not be deleted.",
+      "&Delete offline files for the following checked shared folders."
+     ],
+     "style": 1350647837
+    },
+    "4301": {
+     "cls": "STATIC",
+     "label": "&Delete offline files for the following checked shared folders.",
+     "style": 1342177280
+    },
+    "4302": {
+     "cls": "STATIC",
+     "label": "Do you want to delete only temporary offline files or do you want to delete temporary offline files as well as offline files that are always available offline?",
+     "style": 1342177280
+    }
+   },
+   "style": 2160591048,
+   "tables": [],
+   "title": "Confirm File Delete"
+  },
+  "1331": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "You have a version of this file available for offline use, however the network version has been deleted."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2133": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "2147": {
+     "cls": "EDIT",
+     "label": "",
+     "style": 1342310528
+    },
+    "2148": {
+     "cls": "BUTTON",
+     "label": "&Keep my offline version and copy it to the network",
+     "style": 1342373897
+    },
+    "2149": {
+     "cls": "BUTTON",
+     "label": "&Delete my version of the file so that it is no longer available offline",
+     "style": 1342177289
+    },
+    "2193": {
+     "cls": "BUTTON",
+     "label": "Do this for e&very deleted file on this network share.",
+     "style": 1342373891
+    }
+   },
+   "style": 2160593608,
+   "tables": [],
+   "title": "Network Version of File Missing"
+  },
+  "1332": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "Offline Files are most useful when you are working on a laptop or remotely over a slow network connection.",
+      "Using Offline Files, you can work with network files when you are not connected to the network.",
+      "To continue, click Next."
+     ],
+     "text": null
+    },
+    "2168": {
+     "cls": "STATIC",
+     "label": "Welcome to the Offline Files Wizard",
+     "style": 1342308352
+    }
+   },
+   "style": 1086324936,
+   "tables": [],
+   "title": "Offline Files Wizard"
+  },
+  "1333": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "Offline files are marked with a visual indicator so they are easy to identify.",
+      "Click Synchronize on the File menu of Windows Explorer to update the files on your computer and on the network.",
+      "",
+      ""
+     ],
+     "text": null
+    },
+    "2165": {
+     "cls": "BUTTON",
+     "label": "&Automatically synchronize the Offline Files when I log on and log off my computer",
+     "style": 1342252035
+    }
+   },
+   "style": 1086324936,
+   "tables": [],
+   "title": "Offline Files Wizard"
+  },
+  "1334": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "While you are offline, a message appears periodically to remind you that you are not connected to the network.",
+      "Whether you are working online or offline, you can access your Offline Files in the same network folders or in the Offline Files folder.",
+      "",
+      ""
+     ],
+     "text": null
+    },
+    "2155": {
+     "cls": "BUTTON",
+     "label": "&Enable reminders",
+     "style": 1342242819
+    },
+    "2166": {
+     "cls": "BUTTON",
+     "label": "&Create a shortcut to the Offline Files folder on my desktop",
+     "style": 1342252035
+    }
+   },
+   "style": 1086324936,
+   "tables": [],
+   "title": "Offline Files Wizard"
+  },
+  "1341": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "You have specified that you no longer want this folder available offline.  Does this include all subfolders?",
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2144": {
+     "cls": "BUTTON",
+     "label": "No,  I still want the subfolders available offline",
+     "style": 1342373897
+    },
+    "2145": {
+     "cls": "BUTTON",
+     "label": "Yes, I no longer want this folder and its subfolders available offline",
+     "style": 1342186505
+    }
+   },
+   "style": 2160591048,
+   "tables": [],
+   "title": "Remove Offline Folders"
+  },
+  "1342": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342242817
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2171": {
+     "cls": "BUTTON",
+     "label": "",
+     "style": 1342242816
+    },
+    "2174": {
+     "cls": "SysListView32",
+     "label": "List1",
+     "style": 1350631429
+    },
+    "2175": {
+     "cls": "BUTTON",
+     "label": "&View Files",
+     "style": 1342242816
+    },
+    "2176": {
+     "cls": "BUTTON",
+     "label": "Se&ttings",
+     "style": 1342242816
+    },
+    "2178": {
+     "cls": "STATIC",
+     "label": "Static",
+     "style": 1342308352
+    },
+    "2179": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342181380
+    },
+    "2183": {
+     "cls": "BUTTON",
+     "label": "&Work online without synchronizing changes",
+     "style": 1342242819
+    },
+    "4299": {
+     "cls": "STATIC",
+     "label": "Place a check next to the items above you wish to synchronize.",
+     "style": 1342308352
+    }
+   },
+   "style": 2160591048,
+   "tables": [],
+   "title": "Offline Files Status"
+  },
+  "1349": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "",
+      "You have chosen to delete the offline versions of the selected files.  Versions on the network will not be deleted.  The deleted files will no longer be available offline."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2186": {
+     "cls": "BUTTON",
+     "label": "&Never show this again.",
+     "style": 1342242819
+    }
+   },
+   "style": 2160591048,
+   "tables": [],
+   "title": "Confirm File Delete"
+  },
+  "1351": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2187": {
+     "cls": "STATIC",
+     "label": "<static>",
+     "style": 1342308352
+    },
+    "5": {
+     "cls": "BUTTON",
+     "label": "No to &All",
+     "style": 1342242816
+    },
+    "6": {
+     "cls": "BUTTON",
+     "label": "&Yes",
+     "style": 1342242816
+    },
+    "7": {
+     "cls": "BUTTON",
+     "label": "&No",
+     "style": 1342242817
+    }
+   },
+   "style": 2160591040,
+   "tables": [],
+   "title": "Confirm File Delete"
+  },
+  "1352": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      ""
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2190": {
+     "cls": "BUTTON",
+     "label": "Skip encrypted files",
+     "style": 1342373891
+    },
+    "2191": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342308352
+    }
+   },
+   "style": 2160591048,
+   "tables": [],
+   "title": "Confirm Offline Encrypted Files"
+  },
+  "1353": {
+   "controls": {
+    "-1": {
+     "cls": "STATIC",
+     "labels": [
+      "You have a version of this folder available for offline use, however the network version has been deleted."
+     ],
+     "text": null
+    },
+    "1": {
+     "cls": "BUTTON",
+     "label": "OK",
+     "style": 1342373889
+    },
+    "2": {
+     "cls": "BUTTON",
+     "label": "Cancel",
+     "style": 1342242816
+    },
+    "2133": {
+     "cls": "STATIC",
+     "label": "",
+     "style": 1342177283
+    },
+    "2147": {
+     "cls": "EDIT",
+     "label": "",
+     "style": 1342310528
+    },
+    "2148": {
+     "cls": "BUTTON",
+     "label": "&Keep my offline version and copy it to the network",
+     "style": 1342373897
+    },
+    "2149": {
+     "cls": "BUTTON",
+     "label": "&Delete my version of the folder so that it and any files it contains are no longer available offline",
+     "style": 1342185481
+    },
+    "2193": {
+     "cls": "BUTTON",
+     "label": "Do this for e&very deleted folder on this network share.",
+     "style": 1342373891
+    }
+   },
+   "style": 2160593608,
+   "tables": [],
+   "title": "Network Version of Folder Missing"
+  }
+ },
+ "module": "cscui"
+}

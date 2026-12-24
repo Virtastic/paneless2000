@@ -1,0 +1,1197 @@
+{
+ "desk": {
+  "150": {
+   "title": "Screen Saver",
+   "controls": 14,
+   "with_text": 11
+  },
+  "151": {
+   "title": "Background",
+   "controls": 10,
+   "with_text": 0
+  },
+  "152": {
+   "title": "Appearance",
+   "controls": 20,
+   "with_text": 20
+  },
+  "153": {
+   "title": "Custom Font Size",
+   "controls": 6,
+   "with_text": 3
+  },
+  "154": {
+   "title": "",
+   "controls": 4,
+   "with_text": 0
+  },
+  "155": {
+   "title": "Pattern Editor",
+   "controls": 9,
+   "with_text": 6
+  },
+  "156": {
+   "title": "Settings ",
+   "controls": 19,
+   "with_text": 19
+  },
+  "157": {
+   "title": "Settings ",
+   "controls": 16,
+   "with_text": 16
+  },
+  "158": {
+   "title": "Monitor Settings",
+   "controls": 4,
+   "with_text": 0
+  },
+  "159": {
+   "title": "Save Scheme",
+   "controls": 4,
+   "with_text": 2
+  },
+  "160": {
+   "title": "Compatibility Warning",
+   "controls": 5,
+   "with_text": 3
+  },
+  "161": {
+   "title": "General",
+   "controls": 9,
+   "with_text": 6
+  },
+  "163": {
+   "title": "Settings",
+   "controls": 13,
+   "with_text": 0
+  },
+  "164": {
+   "title": "",
+   "controls": 8,
+   "with_text": 0
+  }
+ },
+ "plustab": {
+  "2": {
+   "title": "Effects",
+   "controls": 12,
+   "with_text": 12
+  }
+ },
+ "deskperf": {
+  "200": {
+   "title": "Display Troubleshooter",
+   "controls": 4,
+   "with_text": 2
+  },
+  "250": {
+   "title": "Compatibility Warning",
+   "controls": 5,
+   "with_text": 0
+  }
+ },
+ "access": {
+  "201": {
+   "title": "Keyboard",
+   "controls": 10,
+   "with_text": 10
+  },
+  "202": {
+   "title": "Sound",
+   "controls": 5,
+   "with_text": 5
+  },
+  "203": {
+   "title": "General",
+   "controls": 9,
+   "with_text": 8
+  },
+  "204": {
+   "title": "Display",
+   "controls": 4,
+   "with_text": 3
+  },
+  "205": {
+   "title": "Mouse",
+   "controls": 3,
+   "with_text": 3
+  },
+  "206": {
+   "title": "Settings for StickyKeys",
+   "controls": 10,
+   "with_text": 8
+  },
+  "207": {
+   "title": "Settings for FilterKeys",
+   "controls": 13,
+   "with_text": 11
+  },
+  "208": {
+   "title": "Settings for ToggleKeys",
+   "controls": 4,
+   "with_text": 0
+  },
+  "209": {
+   "title": "Advanced Settings for FilterKeys",
+   "controls": 20,
+   "with_text": 17
+  },
+  "210": {
+   "title": "Settings for MouseKeys",
+   "controls": 11,
+   "with_text": 9
+  },
+  "211": {
+   "title": "Settings for SoundSentry",
+   "controls": 5,
+   "with_text": 2
+  },
+  "212": {
+   "title": "Settings for High Contrast",
+   "controls": 9,
+   "with_text": 7
+  },
+  "214": {
+   "title": "Settings for SerialKeys",
+   "controls": 5,
+   "with_text": 2
+  },
+  "217": {
+   "title": "Advanced Settings for FilterKeys",
+   "controls": 7,
+   "with_text": 1
+  }
+ },
+ "timedate": {
+  "1": {
+   "title": "Date && Time",
+   "controls": 16,
+   "with_text": 16
+  },
+  "2": {
+   "title": "Time Zone",
+   "controls": 3,
+   "with_text": 2
+  },
+  "10": {
+   "title": "Date && Time",
+   "controls": 16,
+   "with_text": 16
+  }
+ },
+ "intl": {
+  "102": {
+   "title": "General",
+   "controls": 8,
+   "with_text": 8
+  },
+  "103": {
+   "title": "Numbers",
+   "controls": 22,
+   "with_text": 22
+  },
+  "104": {
+   "title": "Currency",
+   "controls": 12,
+   "with_text": 12
+  },
+  "105": {
+   "title": "Time",
+   "controls": 10,
+   "with_text": 10
+  },
+  "106": {
+   "title": "Date",
+   "controls": 21,
+   "with_text": 21
+  },
+  "107": {
+   "title": "Input Locales",
+   "controls": 20,
+   "with_text": 17
+  },
+  "108": {
+   "title": "Select System Locale",
+   "controls": 5,
+   "with_text": 1
+  },
+  "109": {
+   "title": "Advanced Regional Options",
+   "controls": 4,
+   "with_text": 2
+  },
+  "110": {
+   "title": "Add Input Locale",
+   "controls": 4,
+   "with_text": 2
+  },
+  "111": {
+   "title": "Input Locale Properties",
+   "controls": 5,
+   "with_text": 3
+  },
+  "112": {
+   "title": "Change Key Sequence",
+   "controls": 8,
+   "with_text": 5
+  },
+  "113": {
+   "title": "Change Key Sequence",
+   "controls": 10,
+   "with_text": 7
+  },
+  "114": {
+   "title": "Change Key Sequence",
+   "controls": 8,
+   "with_text": 5
+  },
+  "115": {
+   "title": "Change Key Sequence",
+   "controls": 8,
+   "with_text": 5
+  }
+ },
+ "main": {
+  "99": {
+   "title": "Save Scheme",
+   "controls": 3,
+   "with_text": 0
+  },
+  "100": {
+   "title": "Buttons",
+   "controls": 16,
+   "with_text": 14
+  },
+  "101": {
+   "title": "Pointers",
+   "controls": 9,
+   "with_text": 8
+  },
+  "102": {
+   "title": "",
+   "controls": 2,
+   "with_text": 2
+  },
+  "103": {
+   "title": "Motion",
+   "controls": 12,
+   "with_text": 9
+  },
+  "104": {
+   "title": "Speed",
+   "controls": 8,
+   "with_text": 8
+  },
+  "105": {
+   "title": "Pointer Keys",
+   "controls": 7,
+   "with_text": 7
+  }
+ },
+ "powercfg": {
+  "IDD_UPS_EXT": {
+   "title": "UPS",
+   "controls": 26,
+   "with_text": 16
+  },
+  "100": {
+   "title": "Power Schemes",
+   "controls": 25,
+   "with_text": 17
+  },
+  "101": {
+   "title": "Power Schemes",
+   "controls": 16,
+   "with_text": 13
+  },
+  "102": {
+   "title": "Power Meter",
+   "controls": 3,
+   "with_text": 2
+  },
+  "103": {
+   "title": "Alarms",
+   "controls": 20,
+   "with_text": 16
+  },
+  "104": {
+   "title": "Advanced",
+   "controls": 13,
+   "with_text": 11
+  },
+  "105": {
+   "title": "Hibernate",
+   "controls": 10,
+   "with_text": 8
+  },
+  "106": {
+   "title": "Alarm Actions",
+   "controls": 12,
+   "with_text": 10
+  },
+  "109": {
+   "title": "Save Scheme",
+   "controls": 4,
+   "with_text": 2
+  },
+  "110": {
+   "title": "APM",
+   "controls": 2,
+   "with_text": 0
+  },
+  "111": {
+   "title": "UPS",
+   "controls": 27,
+   "with_text": 16
+  },
+  "112": {
+   "title": "About",
+   "controls": 2,
+   "with_text": 0
+  },
+  "113": {
+   "title": "Detailed UPS Information",
+   "controls": 10,
+   "with_text": 2
+  },
+  "114": {
+   "title": "UPS Selection",
+   "controls": 9,
+   "with_text": 8
+  },
+  "115": {
+   "title": "UPS Interface Configuration",
+   "controls": 14,
+   "with_text": 11
+  },
+  "116": {
+   "title": "UPS Configuration",
+   "controls": 20,
+   "with_text": 17
+  }
+ },
+ "batmeter": {
+  "100": {
+   "title": "",
+   "controls": 43,
+   "with_text": 16
+  },
+  "126": {
+   "title": "Detailed Battery Information",
+   "controls": 15,
+   "with_text": 14
+  }
+ },
+ "shell32": {
+  "1003": {
+   "title": "Run",
+   "controls": 8,
+   "with_text": 6
+  },
+  "1004": {
+   "title": "Missing Shortcut",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1005": {
+   "title": "Disk Full",
+   "controls": 5,
+   "with_text": 0
+  },
+  "1006": {
+   "title": "Disk Low",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1007": {
+   "title": "Run As Other User",
+   "controls": 12,
+   "with_text": 0
+  },
+  "1008": {
+   "title": "Problem with Shortcut",
+   "controls": 5,
+   "with_text": 0
+  },
+  "1009": {
+   "title": "Problem with Shortcut",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1010": {
+   "title": "Select Filename",
+   "controls": 7,
+   "with_text": 0
+  },
+  "1011": {
+   "title": "Confirm File Delete",
+   "controls": 10,
+   "with_text": 0
+  },
+  "1012": {
+   "title": "Confirm Folder Delete",
+   "controls": 8,
+   "with_text": 0
+  },
+  "1013": {
+   "title": "Confirm Multiple File Delete",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1014": {
+   "title": "Confirm File Replace",
+   "controls": 11,
+   "with_text": 0
+  },
+  "1015": {
+   "title": "Confirm Folder Replace",
+   "controls": 5,
+   "with_text": 0
+  },
+  "1016": {
+   "title": "Confirm File Move",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1017": {
+   "title": "Confirm Folder Move",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1018": {
+   "title": "Confirm File Rename",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1019": {
+   "title": "Confirm File Rename",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1020": {
+   "title": "",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1021": {
+   "title": "Confirm Folder Delete",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1022": {
+   "title": "Confirm File Delete",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1023": {
+   "title": "Confirm Stream Loss",
+   "controls": 7,
+   "with_text": 0
+  },
+  "1024": {
+   "title": "Insert disk",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1025": {
+   "title": "Confirm Shortcut Delete",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1026": {
+   "title": "Confirm File Delete",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1027": {
+   "title": "Failed Encryption",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1028": {
+   "title": "Confirm File Delete",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1040": {
+   "title": "Shortcut",
+   "controls": 18,
+   "with_text": 15
+  },
+  "1041": {
+   "title": "General",
+   "controls": 29,
+   "with_text": 24
+  },
+  "1042": {
+   "title": "General",
+   "controls": 17,
+   "with_text": 15
+  },
+  "1043": {
+   "title": "Version",
+   "controls": 5,
+   "with_text": 5
+  },
+  "1044": {
+   "title": "General",
+   "controls": 22,
+   "with_text": 15
+  },
+  "1045": {
+   "title": "Global",
+   "controls": 8,
+   "with_text": 7
+  },
+  "1046": {
+   "title": "General",
+   "controls": 8,
+   "with_text": 7
+  },
+  "1047": {
+   "title": "General",
+   "controls": 20,
+   "with_text": 16
+  },
+  "1048": {
+   "title": "General",
+   "controls": 13,
+   "with_text": 6
+  },
+  "1051": {
+   "title": "Program Not Found",
+   "controls": 6,
+   "with_text": 2
+  },
+  "1053": {
+   "title": "Install Program As Other User",
+   "controls": 10,
+   "with_text": 0
+  },
+  "1054": {
+   "title": "Advanced Attributes ",
+   "controls": 8,
+   "with_text": 4
+  },
+  "1055": {
+   "title": "Advanced Attributes ",
+   "controls": 9,
+   "with_text": 4
+  },
+  "1056": {
+   "title": "Confirm Attribute Changes",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1058": {
+   "title": "Error Applying Attributes",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1060": {
+   "title": "Change Icon",
+   "controls": 5,
+   "with_text": 3
+  },
+  "1062": {
+   "title": "Find File",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1063": {
+   "title": "Open With",
+   "controls": 7,
+   "with_text": 5
+  },
+  "1064": {
+   "title": "Terminal Server Install Failure",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1066": {
+   "title": "Name && Location",
+   "controls": 6,
+   "with_text": 2
+  },
+  "1067": {
+   "title": "Advanced",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1068": {
+   "title": "Date",
+   "controls": 15,
+   "with_text": 0
+  },
+  "1069": {
+   "title": "Computer Name",
+   "controls": 2,
+   "with_text": 0
+  },
+  "1070": {
+   "title": "Open With...",
+   "controls": 9,
+   "with_text": 7
+  },
+  "1071": {
+   "title": "Log Off Windows",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1072": {
+   "title": "General",
+   "controls": 9,
+   "with_text": 6
+  },
+  "1073": {
+   "title": "Details",
+   "controls": 20,
+   "with_text": 10
+  },
+  "1075": {
+   "title": "Spool Settings",
+   "controls": 11,
+   "with_text": 0
+  },
+  "1076": {
+   "title": "Add Port",
+   "controls": 7,
+   "with_text": 3
+  },
+  "1077": {
+   "title": "Delete Port",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1079": {
+   "title": "Browse for Folder",
+   "controls": 6,
+   "with_text": 2
+  },
+  "1080": {
+   "title": "General",
+   "controls": 24,
+   "with_text": 22
+  },
+  "1081": {
+   "title": "Tools",
+   "controls": 7,
+   "with_text": 7
+  },
+  "1082": {
+   "title": "Incompatible Program",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1087": {
+   "title": "Browse For Folder",
+   "controls": 8,
+   "with_text": 3
+  },
+  "1095": {
+   "title": "Out of Disk Space",
+   "controls": 5,
+   "with_text": 3
+  },
+  "1096": {
+   "title": "Column Settings",
+   "controls": 8,
+   "with_text": 5
+  },
+  "1098": {
+   "title": "General",
+   "controls": 19,
+   "with_text": 16
+  },
+  "1099": {
+   "title": "File Types",
+   "controls": 11,
+   "with_text": 11
+  },
+  "1100": {
+   "title": "Edit File Type",
+   "controls": 14,
+   "with_text": 12
+  },
+  "1101": {
+   "title": "New Action",
+   "controls": 12,
+   "with_text": 10
+  },
+  "1102": {
+   "title": "",
+   "controls": 1,
+   "with_text": 0
+  },
+  "1103": {
+   "title": "Caution",
+   "controls": 5,
+   "with_text": 0
+  },
+  "1104": {
+   "title": "Encryption Warning",
+   "controls": 7,
+   "with_text": 0
+  },
+  "1105": {
+   "title": "Search for Files and Folders",
+   "controls": 8,
+   "with_text": 0
+  },
+  "1106": {
+   "title": "Date",
+   "controls": 10,
+   "with_text": 0
+  },
+  "1107": {
+   "title": "Type",
+   "controls": 1,
+   "with_text": 0
+  },
+  "1108": {
+   "title": "Size",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1109": {
+   "title": "Advanced",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1110": {
+   "title": "Indexing Service Settings",
+   "controls": 8,
+   "with_text": 4
+  },
+  "1111": {
+   "title": "Create New Extension",
+   "controls": 7,
+   "with_text": 5
+  },
+  "1113": {
+   "title": "Search for Computers",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1114": {
+   "title": "Options",
+   "controls": 4,
+   "with_text": 4
+  },
+  "1115": {
+   "title": "Rename Warning!",
+   "controls": 5,
+   "with_text": 0
+  },
+  "1116": {
+   "title": "Search Warning",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1117": {
+   "title": "Search Warning",
+   "controls": 3,
+   "with_text": 0
+  },
+  "8226": {
+   "title": "Shut Down Windows",
+   "controls": 5,
+   "with_text": 0
+  },
+  "14352": {
+   "title": "About %s",
+   "controls": 10,
+   "with_text": 0
+  },
+  "14368": {
+   "title": "Program",
+   "controls": 16,
+   "with_text": 14
+  },
+  "14369": {
+   "title": "Windows PIF Settings",
+   "controls": 8,
+   "with_text": 4
+  },
+  "14370": {
+   "title": "Memory",
+   "controls": 19,
+   "with_text": 16
+  },
+  "14371": {
+   "title": "Screen",
+   "controls": 11,
+   "with_text": 10
+  },
+  "14372": {
+   "title": "Font",
+   "controls": 9,
+   "with_text": 8
+  },
+  "14374": {
+   "title": "Misc",
+   "controls": 24,
+   "with_text": 23
+  },
+  "28672": {
+   "title": "Format",
+   "controls": 10,
+   "with_text": 10
+  },
+  "28800": {
+   "title": "Check Disk",
+   "controls": 7,
+   "with_text": 6
+  },
+  "29952": {
+   "title": "Background",
+   "controls": 7,
+   "with_text": 7
+  },
+  "29953": {
+   "title": "Web",
+   "controls": 6,
+   "with_text": 6
+  },
+  "29954": {
+   "title": "New Active Desktop Item",
+   "controls": 5,
+   "with_text": 0
+  },
+  "29955": {
+   "title": "Pattern",
+   "controls": 7,
+   "with_text": 5
+  },
+  "29956": {
+   "title": "Pattern Editor",
+   "controls": 10,
+   "with_text": 10
+  },
+  "29957": {
+   "title": "General",
+   "controls": 16,
+   "with_text": 15
+  },
+  "29960": {
+   "title": "View",
+   "controls": 7,
+   "with_text": 4
+  },
+  "32768": {
+   "title": "Options",
+   "controls": 19,
+   "with_text": 13
+  },
+  "32805": {
+   "title": "Font",
+   "controls": 14,
+   "with_text": 14
+  },
+  "32848": {
+   "title": "Layout",
+   "controls": 24,
+   "with_text": 15
+  },
+  "32885": {
+   "title": "Colors",
+   "controls": 34,
+   "with_text": 30
+  }
+ },
+ "explorer": {
+  "6": {
+   "title": "General",
+   "controls": 10,
+   "with_text": 9
+  },
+  "9": {
+   "title": "Advanced",
+   "controls": 12,
+   "with_text": 7
+  },
+  "20": {
+   "title": "File Name Warning",
+   "controls": 4,
+   "with_text": 0
+  }
+ },
+ "sysdm": {
+  "41": {
+   "title": "Virtual Memory",
+   "controls": 24,
+   "with_text": 21
+  },
+  "42": {
+   "title": "",
+   "controls": 6,
+   "with_text": 4
+  },
+  "100": {
+   "title": "User Profiles",
+   "controls": 6,
+   "with_text": 4
+  },
+  "101": {
+   "title": "General",
+   "controls": 20,
+   "with_text": 16
+  },
+  "102": {
+   "title": "Phone Support",
+   "controls": 2,
+   "with_text": 0
+  },
+  "103": {
+   "title": "Performance Options",
+   "controls": 10,
+   "with_text": 6
+  },
+  "104": {
+   "title": "Startup and Recovery",
+   "controls": 17,
+   "with_text": 15
+  },
+  "105": {
+   "title": "Environment Variables",
+   "controls": 11,
+   "with_text": 8
+  },
+  "106": {
+   "title": "Hardware Profiles",
+   "controls": 18,
+   "with_text": 13
+  },
+  "107": {
+   "title": "Rename Profile",
+   "controls": 6,
+   "with_text": 2
+  },
+  "108": {
+   "title": "Copy Profile",
+   "controls": 6,
+   "with_text": 2
+  },
+  "109": {
+   "title": "General",
+   "controls": 13,
+   "with_text": 11
+  },
+  "110": {
+   "title": "Change Profile Type",
+   "controls": 5,
+   "with_text": 4
+  },
+  "111": {
+   "title": "Copy To",
+   "controls": 8,
+   "with_text": 7
+  },
+  "115": {
+   "title": "Advanced",
+   "controls": 9,
+   "with_text": 9
+  },
+  "116": {
+   "title": "Performance Options",
+   "controls": 14,
+   "with_text": 9
+  },
+  "2000": {
+   "title": "Hardware",
+   "controls": 10,
+   "with_text": 10
+  }
+ },
+ "cscui": {
+  "1315": {
+   "title": "Offline Files",
+   "controls": 16,
+   "with_text": 11
+  },
+  "1323": {
+   "title": "Offline Files - Advanced Settings",
+   "controls": 12,
+   "with_text": 7
+  },
+  "1324": {
+   "title": "Offline Files - Add Custom Action",
+   "controls": 10,
+   "with_text": 5
+  },
+  "1325": {
+   "title": "Offline Files - Edit Custom Action",
+   "controls": 9,
+   "with_text": 5
+  },
+  "1328": {
+   "title": "Confirm Offline Subfolders",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1329": {
+   "title": "Close Open Files",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1330": {
+   "title": "Confirm File Delete",
+   "controls": 8,
+   "with_text": 0
+  },
+  "1331": {
+   "title": "Network Version of File Missing",
+   "controls": 7,
+   "with_text": 0
+  },
+  "1332": {
+   "title": "Offline Files Wizard",
+   "controls": 1,
+   "with_text": 0
+  },
+  "1333": {
+   "title": "Offline Files Wizard",
+   "controls": 1,
+   "with_text": 0
+  },
+  "1334": {
+   "title": "Offline Files Wizard",
+   "controls": 2,
+   "with_text": 0
+  },
+  "1341": {
+   "title": "Remove Offline Folders",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1342": {
+   "title": "Offline Files Status",
+   "controls": 10,
+   "with_text": 0
+  },
+  "1349": {
+   "title": "Confirm File Delete",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1351": {
+   "title": "Confirm File Delete",
+   "controls": 5,
+   "with_text": 0
+  },
+  "1352": {
+   "title": "Confirm Offline Encrypted Files",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1353": {
+   "title": "Network Version of Folder Missing",
+   "controls": 7,
+   "with_text": 0
+  }
+ },
+ "ntshrui": {
+  "1000": {
+   "title": "Sharing",
+   "controls": 22,
+   "with_text": 17
+  },
+  "1018": {
+   "title": "New Share",
+   "controls": 13,
+   "with_text": 12
+  }
+ },
+ "devmgr": {
+  "102": {
+   "title": "Device Manager",
+   "controls": 7,
+   "with_text": 4
+  },
+  "103": {
+   "title": "General",
+   "controls": 13,
+   "with_text": 9
+  },
+  "106": {
+   "title": "Driver",
+   "controls": 14,
+   "with_text": 11
+  },
+  "108": {
+   "title": "General",
+   "controls": 3,
+   "with_text": 0
+  },
+  "110": {
+   "title": "Driver File Details",
+   "controls": 11,
+   "with_text": 7
+  },
+  "207": {
+   "title": "",
+   "controls": 4,
+   "with_text": 4
+  },
+  "210": {
+   "title": "Confirm Device Removal",
+   "controls": 5,
+   "with_text": 0
+  },
+  "327": {
+   "title": "Device Manager",
+   "controls": 1,
+   "with_text": 0
+  },
+  "330": {
+   "title": "Power Management",
+   "controls": 5,
+   "with_text": 2
+  },
+  "1042": {
+   "title": "",
+   "controls": 6,
+   "with_text": 0
+  },
+  "1410": {
+   "title": "",
+   "controls": 9,
+   "with_text": 8
+  },
+  "1500": {
+   "title": "",
+   "controls": 2,
+   "with_text": 0
+  },
+  "1501": {
+   "title": "",
+   "controls": 4,
+   "with_text": 0
+  },
+  "1502": {
+   "title": "",
+   "controls": 3,
+   "with_text": 0
+  },
+  "1538": {
+   "title": "Print",
+   "controls": 29,
+   "with_text": 0
+  },
+  "1539": {
+   "title": "Print Setup",
+   "controls": 24,
+   "with_text": 0
+  },
+  "1546": {
+   "title": "Page Setup",
+   "controls": 24,
+   "with_text": 0
+  },
+  "1549": {
+   "title": "",
+   "controls": 13,
+   "with_text": 0
+  }
+ }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="chrome://ment2k-oe/content/skin/win2k.css"?>
+<!-- Open Attachment Warning: inetres.dll dialog 102 (247x160 units), shown over Thunderbird's own "Opening ..." dialog, which decides and acts -->
+<html xmlns="http://www.w3.org/1999/xhtml" class="w2k">
+<head><title>Open Attachment Warning</title>
+<style>
+  :root, body { width: 371px; height: 260px; overflow: hidden; } body { position: relative; margin: 0; } body > * { position: absolute !important; }
+  .t { left: 57px; width: 296px; } #name { max-height: 28px; overflow: hidden; overflow-wrap: anywhere; }
+  #ico { left: 11px; top: 13px; width: 32px; height: 32px; background: image-set(url("chrome://ment2k-oe/content/skin/art/mb-question.png") 1x, url("chrome://ment2k-oe/content/skin/art/mb-question@2.png") 2x) no-repeat; }
+  hr { left: 57px; width: 296px; top: 62px; height: 2px; margin: 0; border: 0; background: linear-gradient(var(--shadow) 1px, var(--hilite) 1px); }
+</style></head>
+<body>
+<div id="ico"/>
+<div class="t" style="top: 13px">Opening:<div id="name"/></div><hr/>
+<div class="t" style="top: 68px">Some files can contain viruses or otherwise be harmful to your computer. It is important to be certain that this file is from a trustworthy source.</div>
+<div class="t" style="top: 124px">What would you like to do with this file?</div>
+<label class="w2k-check" style="left: 57px; top: 143px"><input type="radio" name="m" id="open"/><span>O<u>p</u>en it</span></label>
+<label class="w2k-check" style="left: 57px; top: 159px"><input type="radio" name="m" id="save"/><span><u>S</u>ave it to disk</span></label>
+<label class="w2k-check" style="left: 57px; top: 192px"><input type="checkbox" id="ask"/><span>Al<u>w</u>ays ask before opening this type of file</span></label>
+<button id="ok" class="default" style="left: 204px; top: 224px">OK</button>
+<button id="no" style="left: 285px; top: 224px">Cancel</button>
+<script src="chrome://ment2k-oe/content/win/openatt.js"></script></body></html>

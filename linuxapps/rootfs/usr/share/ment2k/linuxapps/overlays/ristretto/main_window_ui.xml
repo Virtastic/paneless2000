@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui>
+ <menubar name="main-menu">
+  <menu action="file-menu">
+   <menuitem action="open" />
+   <placeholder name="placeholder-open-recent" />
+   <separator />
+   <menuitem action="save-copy" />
+   <separator />
+   <menuitem action="properties" />
+   <menuitem action="print" />
+   <separator />
+   <menuitem action="close" />
+   <menuitem action="quit" />
+  </menu>
+  <menu action="edit-menu">
+   <menuitem action="copy-image" />
+   <menuitem action="show-containing-folder" />
+   <separator />
+   <menu action="sorting-menu">
+    <menuitem action="sort-filename" />
+    <menuitem action="sort-filetype" />
+    <menuitem action="sort-date" />
+   </menu>
+   <menuitem action="delete" />
+   <separator />
+   <menuitem action="preferences" />
+  </menu>
+  <menu action="view-menu">
+   <menuitem action="show-toolbar" />
+   <menuitem action="show-statusbar" />
+   <menuitem action="show-thumbnailbar" />
+   <menu action="thumbnailbar-position-menu">
+    <menuitem action="pos-left" />
+    <menuitem action="pos-right" />
+    <menuitem action="pos-top" />
+    <menuitem action="pos-bottom" />
+   </menu>
+   <menu action="thumbnailbar-size-menu">
+    <menuitem action="size-very-small" />
+    <menuitem action="size-smaller" />
+    <menuitem action="size-small" />
+    <menuitem action="size-normal" />
+    <menuitem action="size-large" />
+    <menuitem action="size-larger" />
+    <menuitem action="size-very-large" />
+   </menu>
+   <separator />
+   <menuitem action="fullscreen" />
+   <separator />
+   <menuitem action="set-as-wallpaper" />
+   <menu action="zoom-menu" />
+   <menu action="rotation-menu" />
+   <menu action="flip-menu" />
+  </menu>
+  <menu action="go-menu">
+   <menuitem action="back" />
+   <menuitem action="forward" />
+   <menuitem action="first" />
+   <menuitem action="last" />
+   <separator />
+   <placeholder name="placeholder-slideshow" />
+   <separator />
+   <menu action="rotation-menu">
+    <menuitem action="rotate-cw" />
+    <menuitem action="rotate-ccw" />
+   </menu>
+   <menu action="flip-menu">
+    <menuitem action="flip-horizontally" />
+    <menuitem action="flip-vertically" />
+   </menu>
+  </menu>
+  <menu action="zoom-menu">
+   <menuitem action="zoom-in" />
+   <menuitem action="zoom-out" />
+   <menuitem action="zoom-fit" />
+   <menuitem action="zoom-100" />
+   <separator />
+   <menu action="default-zoom-menu">
+    <menuitem action="default-zoom-smart" />
+    <menuitem action="default-zoom-fit" />
+    <menuitem action="default-zoom-100" />
+   </menu>
+  </menu>
+  <menu action="help-menu">
+   <menuitem action="about" />
+  </menu>
+ </menubar>
+ <popup name="navigation-toolbar-menu">
+  <menu action="position-menu">
+   <menuitem action="pos-left" />
+   <menuitem action="pos-right" />
+   <menuitem action="pos-top" />
+   <menuitem action="pos-bottom" />
+  </menu>
+  <menu action="size-menu">
+   <menuitem action="size-very-small" />
+   <menuitem action="size-smaller" />
+   <menuitem action="size-small" />
+   <menuitem action="size-normal" />
+   <menuitem action="size-large" />
+   <menuitem action="size-larger" />
+   <menuitem action="size-very-large" />
+  </menu>
+ </popup>
+ <popup name="image-viewer-menu">
+  <menuitem action="open" />
+  <menuitem action="properties" />
+  <menuitem action="print" />
+  <menuitem action="close" />
+  <menuitem action="copy-image" />
+  <menuitem action="show-containing-folder" />
+  <separator />
+  <menuitem action="zoom-in" />
+  <menuitem action="zoom-out" />
+  <menuitem action="zoom-100" />
+  <menuitem action="zoom-fit" />
+ </popup>
+ <toolbar name="main-toolbar">
+  <toolitem action="open" />
+  <toolitem action="save-copy" />
+  <toolitem action="print" />
+  <separator />
+  <toolitem action="copy-image" />
+  <toolitem action="delete" />
+  <separator />
+  <toolitem action="zoom-in" />
+  <toolitem action="zoom-out" />
+  <toolitem action="zoom-100" />
+  <toolitem action="zoom-fit" />
+  <separator />
+  <toolitem action="back" />
+  <placeholder name="placeholder-slideshow" />
+  <toolitem action="forward" />
+  <separator />
+  <toolitem action="rotate-ccw" />
+  <toolitem action="rotate-cw" />
+  <separator name="separator-1" />
+  <separator name="separator-2" />
+  <placeholder name="placeholder-fullscreen" />
+ </toolbar>
+</ui>

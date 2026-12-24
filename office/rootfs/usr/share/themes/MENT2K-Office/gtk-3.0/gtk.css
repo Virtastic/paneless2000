@@ -1,0 +1,77 @@
+/* MENT2K-Office: the MENT2K GTK3 theme + LibreOffice-only fixes (Office 2000 chrome).
+   Selected for LibreOffice only, by GTK_THEME=MENT2K-Office in /usr/local/bin/ment2k-office. */
+@import url("../../MENT2K/gtk-3.0/gtk.css");
+
+/* LibreOffice's welded combo boxes (vcl/ui/combobox.ui: box.linked > entry.combo +
+   togglebutton.combo > box > image) in toolbars (Style / Font / Size / Zoom / Name boxes): one 2 px
+   sunken white field with a 13x17 raised arrow button inside its right edge, as in Office 2000. */
+box.linked > entry.combo,
+box.linked > entry.combo:focus,
+box.linked > entry.combo:disabled {
+  margin: 0; padding: 2px 2px 2px 4px; min-height: 17px;
+  border: none; border-image: none; border-radius: 0;
+  box-shadow: inset 2px 2px #404040, inset 0 -2px #d4d0c8, inset 1px 1px #808080, inset 0 -1px #ffffff;
+  background-color: #ffffff; outline: none; }
+box.linked > entry.combo + button.combo,
+box.linked > entry.combo + button.combo:hover,
+box.linked > entry.combo + button.combo:active,
+box.linked > entry.combo + button.combo:checked,
+box.linked > entry.combo + button.combo:focus,
+box.linked > entry.combo + button.combo:disabled {
+  margin: 0; padding: 2px 2px 2px 0; min-width: 0; min-height: 17px;
+  border: none; border-image: none; border-radius: 0;
+  box-shadow: inset 0 2px #404040, inset -2px -2px #d4d0c8, inset 0 1px #808080, inset -1px -1px #ffffff;
+  background-color: #ffffff; background-image: none; outline: none; }
+box.linked > entry.combo + button.combo > box { padding: 0; margin: 0; min-width: 0; }
+box.linked > entry.combo + button.combo image {
+  /* 13 px Win2K drop-down button (assets/office-combo-button*.png, made by
+     office/tools/make-combo-assets.py; @2 = exact pixel doubling for 2x) */
+  min-width: 13px; min-height: 17px; padding: 0; margin: 0; color: transparent;
+  -gtk-icon-transform: scale(0); box-shadow: none; background-color: #d4d0c8;
+  background-image: -gtk-scaled(url("assets/office-combo-button.png"), url("assets/office-combo-button@2.png"));
+  background-repeat: no-repeat; background-size: 13px 17px; background-position: 0 0; }
+box.linked > entry.combo + button.combo:active image,
+box.linked > entry.combo + button.combo:checked image {
+  background-image: -gtk-scaled(url("assets/office-combo-button-pressed.png"), url("assets/office-combo-button-pressed@2.png")); }
+
+/* the same boxes in dialogs without a text field (Print, Options...): one sunken white field with the arrow button at its
+   right end, as in every Windows 2000 combo box */
+box.linked > button.combo:only-child, box.linked > button.combo:only-child:hover, box.linked > button.combo:only-child:active,
+box.linked > button.combo:only-child:checked, box.linked > button.combo:only-child:focus, box.linked > button.combo:only-child:disabled {
+  margin: 0; padding: 2px 2px 2px 4px; min-width: 0; min-height: 17px; border: none; border-image: none; border-radius: 0;
+  box-shadow: inset 2px 2px #404040, inset -2px -2px #d4d0c8, inset 1px 1px #808080, inset -1px -1px #ffffff;
+  background-color: #ffffff; background-image: none; color: #000000; outline: none; text-shadow: none; }
+box.linked > button.combo:only-child:disabled { background-color: #d4d0c8; color: #808080; }
+box.linked > button.combo:only-child > box { padding: 0; margin: 0; }
+box.linked > button.combo:only-child image {
+  min-width: 13px; min-height: 17px; padding: 0; margin: 0; color: transparent; -gtk-icon-transform: scale(0); box-shadow: none;
+  background-color: #d4d0c8; background-repeat: no-repeat; background-size: 13px 17px; background-position: 0 0;
+  background-image: -gtk-scaled(url("assets/office-combo-button.png"), url("assets/office-combo-button@2.png")); }
+box.linked > button.combo:only-child:active image {
+  background-image: -gtk-scaled(url("assets/office-combo-button-pressed.png"), url("assets/office-combo-button-pressed@2.png")); }
+
+/* Print: no second frame inside the tab page */
+scrolledwindow.ment2k-flat, scrolledwindow.ment2k-flat.frame, scrolledwindow.ment2k-flat > viewport, scrolledwindow.ment2k-flat > viewport.frame {
+  border: none; border-image: none; box-shadow: none; padding: 0; background-color: transparent; }
+
+/* Office 2000 menus show pictures (New, Open, Save, Print, Cut, Copy, Paste...): undo MENT2K's
+   "no menu icons" rule for LibreOffice. The picture sits in the column left of the text (net
+   width 0), so items with and without one keep the Win2K text position. */
+menu:not(.ment2k-menu) menuitem image {
+  opacity: 1; min-width: 16px; min-height: 16px; padding: 0;
+  margin: 0 -5px 0 -17px; }   /* GtkModelMenuItem puts 6 px between picture and text */
+/* Win2K draws nothing for an unchecked menu item (LibreOffice marks toggle commands such as
+   Print Preview or Find checkable); a checked one keeps its check mark. GTK ignores opacity on
+   the check node, so the picture itself is taken away (the 16 px space stays, so labels and
+   menu pictures keep their place). */
+menu menuitem check:not(:checked),
+menu menuitem check:disabled:not(:checked) {
+  -gtk-icon-source: none; background: none; border-color: transparent; box-shadow: none; }
+
+/* Office 2000 toolbar separators: an etched 2 px line (grey left, white right). LibreOffice's
+   gtk3 backend paints "toolbar separator" with its min-width over 80 % of the toolbar height. */
+toolbar separator, toolbar separator.vertical {
+  min-width: 2px; min-height: 2px; background: none; background-color: transparent;
+  border-style: solid; border-width: 0 1px 0 1px; border-color: #808080 #ffffff #ffffff #808080; }
+toolbar separator.horizontal {
+  border-width: 1px 0 1px 0; border-color: #808080 #ffffff #ffffff #808080; }

@@ -1,0 +1,45 @@
+#!/bin/bash
+# "shutdown" typed in the Command Prompt: ends the session the way Start > Shut Down does (programs are asked first).
+#   /s or -h, -P   shut down      /r or -r   restart      /l   log off      /t:N, /t N, +N (minutes), now   when
+#   /a or -c       cancel a shutdown that waits           /f   do not ask the programs
+# Without an option: the Shut Down Windows dialog. Anything else goes to the system's own command.
+# Windows 2000's was in the Resource Kit (/l /r /t:N /a); /s and -t N are what people type since.
+REAL=/usr/sbin/shutdown
+WAIT="${XDG_RUNTIME_DIR:-$HOME}/ment2k-shutdown-waits"
+what="" secs=0 force=0 abort=0 all=("$@")
+[ -n "${DISPLAY:-}" ] && [ "$(id -u)" != 0 ] && command -v ment2k-shutdown >/dev/null || exec "$REAL" "$@"
+[ $# = 0 ] && { setsid -f ment2k-shutdown </dev/null >/dev/null 2>&1; exit 0; }
+while [ $# -gt 0 ]; do
+  case ${1,,} in
+    /s|-s|-h|-p|--poweroff) what=halt ;;
+    /r|-r|--reboot) what=reboot ;;
+    /l|-l) [ -n "$what" ] || what=logout ;;
+    /f|-f) force=1 ;;
+    /y|/c) ;;
+    /a|-a|-c) abort=1 ;;
+    /t|-t) secs=${2:-x}; shift ;;
+    /t:*|-t:*) secs=${1#*:} ;;
+    "/?"|"-?") echo "SHUTDOWN [/S | /R | /L | /A] [/T:seconds] [/F]"; exit 0 ;;
+    now|+0) secs=0 ;;
+    +[0-9]*) secs=${1#+}; [[ $secs =~ ^[0-9]{1,5}$ ]] && secs=$((10#$secs * 60)) ;;
+    *) exec "$REAL" "${all[@]}" ;;
+  esac
+  [ $# -gt 0 ] && shift
+done
+[[ $secs =~ ^[0-9]{1,7}$ ]] || exec "$REAL" "${all[@]}"
+secs=$((10#$secs))
+if [ $abort = 1 ]; then
+  if exec 9<>"$WAIT" && ! flock -n 9; then read -r p <&9; kill -- "-$p"; exit; fi
+  exec "$REAL" -c
+fi
+[ -n "$what" ] || what=halt
+if [ $force = 1 ]; then
+  case $what in halt) run=(systemctl poweroff) ;; reboot) run=(systemctl reboot) ;; *) run=(xfce4-session-logout --logout --fast) ;; esac
+else run=(ment2k-shutdown "--$what"); fi
+# shellcheck disable=SC2016
+setsid -f bash -c 'w=$1 s=$2; shift 2
+  if [ "$s" -gt 0 ]; then
+    exec 9<>"$w"; flock -n 9 || exit 1
+    : >"$w"; echo $$ >&9; sleep "$s"; : >"$w"; exec 9>&-
+  fi
+  exec "$@"' ment2k-shutdown-waits "$WAIT" "$secs" "${run[@]}" </dev/null >/dev/null 2>&1

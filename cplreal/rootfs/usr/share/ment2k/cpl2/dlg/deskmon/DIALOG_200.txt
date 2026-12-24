@@ -1,0 +1,11 @@
+DIALOG 20,20 252x175 style=90c821cc title='Monitor' font=MS Shell Dlg 8
+  BUTTON             id=201     7,   3  237x52   style=50000007 ex=00000000 'Monitor Type'
+  STATIC             id=100    13,  12   18x20   style=50000003 ex=00000000 ''
+  LISTBOX            id=210    40,  13  196x30   style=50a10001 ex=00000000 ''
+  STATIC             id=202    40,  17  190x20   style=50020080 ex=00000000 ''
+  BUTTON             id=207   161,  35   75x14   style=50010000 ex=00000000 '&Properties'
+  BUTTON             id=203     7,  58  237x96   style=50000007 ex=00000000 'Monitor Settings'
+  STATIC             id=204    13,  73  200x30   style=50020000 ex=00000000 '&Refresh Frequency:'
+  COMBOBOX           id=205    21,  85  215x80   style=50210103 ex=00000000 ''
+  BUTTON             id=208    13, 106  180x10   style=50010003 ex=00000000 '&Hide modes that this monitor cannot display.'
+  STATIC             id=209    13, 118  222x33   style=50020000 ex=00000000 'Unchecking this box will allow you to set your display to modes that this monitor cannot display correctly. This may lead to an unusable display and/or damaged hardware.'

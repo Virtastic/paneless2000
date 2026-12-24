@@ -1,0 +1,69 @@
+#!/usr/bin/python3 -I
+"""MENT2K: Internet Options, the Internet Properties sheet of Windows 2000 for the Firefox behind Internet Explorer.
+
+  ment2k-inetcpl [TAB]             from Control Panel: "Internet Properties"
+  ment2k-inetcpl --from-ie [TAB]   from Internet Explorer: "Internet Options" (MENT2K_IE_URL = the page being viewed)
+  ment2k-inetcpl --ask-default     the "default browser" question (Programs tab)
+  ment2k-inetcpl --browser-settings  Firefox's own settings page
+
+TAB is a 0-based page number or the tab's title.
+"""
+import os
+import signal
+import sys
+
+ARGV = sys.argv[1:]
+sys.path.insert(0, os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2'))
+sys.path.insert(0, os.environ.get('MENT2K_INETCPL_LIB', '/usr/lib/ment2k/inetcpl'))
+
+import cplbase  # noqa: E402  (loads the applet framework and GTK)
+from cplbase import Gtk, Gdk, GLib, cpl  # noqa: E402
+
+CSS = b"""
+.ment2k-sheet > stack { padding: 0; }
+.ment2k-dlgpage .ment2k-button, .ment2k-cpl2-sized { min-width: 0; min-height: 0; padding: 0 2px; }
+entry.ment2k-tight { padding-left: 1px; padding-right: 0; }
+"""
+
+
+def own_by_browser(win):
+    """Opened from the browser's Tools menu: stay in front of that browser window, as the original does."""
+    try:
+        from gi.repository import GdkX11
+        scr = Gdk.Screen.get_default()
+        act = scr.get_active_window()
+        if act and isinstance(act, GdkX11.X11Window):
+            win.realize()
+            win.get_window().set_transient_for(act)
+    except Exception:
+        pass                             # only a nicety
+
+
+def main():
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    GLib.set_prgname('ment2k-inetcpl')
+    for css in (cpl.CSS, CSS):
+        prov = Gtk.CssProvider()
+        prov.load_from_data(css)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    args = list(ARGV)
+    if args[:1] in (['-h'], ['--help']):
+        sys.exit(__doc__)
+    import tabs
+    if args[:1] == ['--browser-settings']:
+        return tabs.browser_settings()
+    if args[:1] == ['--ask-default']:
+        return tabs.ask_default()
+    ie = args[:1] == ['--from-ie']
+    if ie:
+        args.pop(0)
+    win = tabs.InternetOptions('Internet Options' if ie else 'Internet Properties')
+    if ie:
+        own_by_browser(win)
+    win.show_all()
+    cplbase.pick_tab(win, args[0] if args else None)
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

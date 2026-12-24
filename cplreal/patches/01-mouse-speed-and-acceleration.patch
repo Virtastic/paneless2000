@@ -1,0 +1,103 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -1484,6 +1484,51 @@
+     return re.sub(r'[^A-Za-z0-9_-]', '_', name)
+ 
+ 
++# Win2K's Speed and Acceleration on libinput, which has one speed (-1..1) and a profile: None is the flat profile;
++# Low, Medium and High are the adaptive one, a step slower or faster. xfsettingsd applies both at every logon and when
++# a mouse is plugged in. Never write xfce's Threshold: xfsettingsd answers by setting the slowest speed.
++ACCEL_STEP = {1: -1.0, 2: 0.0, 3: 1.0}      # Low, Medium, High
++
++
++def libinput_motion(device):
++    """(speed -1..1, [profile switches]) of an xinput device; None without a libinput speed (touch screen, pen)."""
++    out = run(['xinput', 'list-props', device], 3)
++    s = re.search(r'libinput Accel Speed \(\d+\):\s*(-?[\d.]+)', out)
++    p = re.search(r'libinput Accel Profile Enabled \(\d+\):\s*([\d, ]+)', out)
++    return (float(s.group(1)), [int(x) for x in p.group(1).split(',')]) if s and p else None
++
++
++def pointer_motion(devices):
++    """What the first mouse or touchpad does now, as (speed 0..10, acceleration 0..3)."""
++    for d in devices:
++        m = libinput_motion(d)
++        if m:
++            speed = 5 * (1 + m[0])
++            if len(m[1]) > 1 and m[1][1]:
++                return speed, 0
++            level = int(xfq('pointers', '/%s/Ment2kAcceleration' % xfce_dev_key(d), '2'))
++            level = level if level in ACCEL_STEP else 2
++            return min(10.0, max(0.0, (speed - 1 - ACCEL_STEP[level]) / 0.8)), level
++    return 5.0, 2
++
++
++def set_pointer_motion(devices, speed, level):
++    for d in devices:
++        m = libinput_motion(d)
++        if not m:
++            continue
++        k = '/' + xfce_dev_key(d)
++        for p in ('/Threshold', '/Acceleration'):       # reset first: writing the same value again changes nothing
++            run(['xfconf-query', '-c', 'pointers', '-p', k + p, '-r'], 3)
++        profile = [0] * len(m[1])
++        profile[1 if level == 0 and len(profile) > 1 else 0] = 1
++        run(['xfconf-query', '-c', 'pointers', '-p', k + '/Properties/libinput_Accel_Profile_Enabled', '--create', '--force-array']
++            + [x for v in profile for x in ('-t', 'int', '-s', str(v))], 3)
++        xfq_set('pointers', k + '/Ment2kAcceleration', 'int', level)
++        xfq_set('pointers', k + '/Acceleration', 'double',
++                '%.2f' % (speed if level == 0 else min(10.0, max(0.0, 1 + 0.8 * speed + ACCEL_STEP[level]))))
++
++
+ def hscale(lo, hi, value, left, right, inverted=False, ticks=11):
+     box = Gtk.Box(spacing=8)
+     adj = Gtk.Adjustment(value=value, lower=lo, upper=hi, step_increment=(hi - lo) / 10.0,
+@@ -1508,7 +1553,7 @@
+         self.keys = sorted(set([xfce_dev_key(d) for d in self.devs] + known))
+         k0 = self.keys[0] if self.keys else None
+         right = xfq('pointers', '/%s/RightHanded' % k0, 'true') != 'false' if k0 else True
+-        accel = float(xfq('pointers', '/%s/Acceleration' % k0, '2.0') or 2.0) if k0 else 2.0
++        accel, level = pointer_motion(self.devs)
+         single = xfq('thunar', '/misc-single-click', 'false') == 'true'
+         dct = int(xsetting('/Net/DoubleClickTime', '400') or 400)
+ 
+@@ -1608,19 +1653,19 @@
+         p = self.page('Motion')
+         h = Gtk.Box(spacing=10)
+         h.pack_start(icon('ment2k-mouse-speed', 32), False, False, 0)
+-        sb, self.speed = hscale(0.1, 10.0, accel, 'Slow', 'Fast')
++        sb, self.speed = hscale(0, 10, accel, 'Slow', 'Fast')
+         h.pack_start(sb, True, True, 0)
+         p.pack_start(group('Speed', h), False, False, 0)
+         h = Gtk.Box(spacing=12)
+-        th = int(xfq('pointers', '/%s/Threshold' % k0, '4') or 4) if k0 else 4
+         self.acc = []
+         prev = None
+-        for t, val in (('_None', 0), ('_Low', 8), ('_Medium', 4), ('_High', 1)):
++        for t, val in (('_None', 0), ('_Low', 1), ('_Medium', 2), ('_High', 3)):
+             r = Gtk.RadioButton.new_with_mnemonic_from_widget(prev, t)
+             prev = r
+             self.acc.append((r, val))
+             h.pack_start(r, False, False, 0)
+-        min(self.acc, key=lambda rv: abs(rv[1] - th))[0].set_active(True)
++        self.acc[level][0].set_active(True)
++        self.motion0 = (accel, level)
+         p.pack_start(group('Acceleration', h), False, False, 0)
+         snap = Gtk.CheckButton.new_with_mnemonic('Move pointer to the default button in dialog boxes')
+         snap.set_sensitive(False)
+@@ -1664,11 +1709,12 @@
+ 
+     def save(self):
+         right = self.rh.get_active()
+-        th = next(v for r, v in self.acc if r.get_active())
+         for k in self.keys:
+             xfq_set('pointers', '/%s/RightHanded' % k, 'bool', 'true' if right else 'false')
+-            xfq_set('pointers', '/%s/Acceleration' % k, 'double', '%.1f' % self.speed.get_value())
+-            xfq_set('pointers', '/%s/Threshold' % k, 'int', th)
++        motion = (self.speed.get_value(), next(v for r, v in self.acc if r.get_active()))
++        if motion != self.motion0:
++            set_pointer_motion(self.devs, *motion)
++            self.motion0 = motion
+         single = self.sc1.get_active()
+         xfq_set('thunar', '/misc-single-click', 'bool', 'true' if single else 'false')
+         xfq_set('xfce4-desktop', '/desktop-icons/single-click', 'bool', 'true' if single else 'false')

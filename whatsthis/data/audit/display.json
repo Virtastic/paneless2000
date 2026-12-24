@@ -1,0 +1,394 @@
+[
+ {
+  "window": "Display Properties",
+  "tab": "Background",
+  "control": "[TreeView] Select a background picture or HTML document as Wallpaper:",
+  "template": "shell32:29952:30048",
+  "src": "whatsthis",
+  "text": "Lists the available wallpaper designs you can use to decorate the desktop. When you click a wallpaper name, a preview of your selection is displayed in the monitor graphic above."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Background",
+  "control": "_Browse...",
+  "template": "shell32:29952:30049",
+  "src": "whatsthis",
+  "text": "Click to search for wallpaper on other drives or in other folders. You can use many file extensions as wallpaper: .bmp, .gif, .jpg, .dib, .png, .htm."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Background",
+  "control": "[ComboBoxText] Picture Display:",
+  "template": "shell32:29952:30051",
+  "src": "whatsthis",
+  "text": "Lists wallpaper display options. Center will display the image in the center of your screen; Tile will repeat the image over your entire screen; Stretch will stretch the image to cover your entire screen."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Background",
+  "control": "_Pattern...",
+  "template": "shell32:29952:30050",
+  "src": "whatsthis",
+  "text": "Click to select a pattern to use on your desktop or create a new one. If you did not select a wallpaper, the pattern will cover your entire desktop. If a wallpaper is selected and you chose Center under Picture Display, the pattern fills the space around the wallpaper. If this button is unavailable, you have selected a setting under Picture Display that displays the wallpaper across your entire desktop."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Background",
+  "control": "Monitor",
+  "template": "shell32:29952:30053",
+  "src": "whatsthis",
+  "text": "Displays how a pattern or wallpaper will look on your screen. To preview a wallpaper, click its name in the list of background pictures, or click the Pattern button to view available patterns."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "[ComboBoxText] Background",
+  "template": "desk:150:1000",
+  "src": "whatsthis",
+  "text": "Lists the available screen savers. A screen saver displays moving images that prevent damage to your screen. The screen saver starts automatically if your computer is idle for a specified amount of time."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "Se_ttings...",
+  "template": "desk:150:1003",
+  "src": "whatsthis",
+  "text": "Click to change settings for the selected screen saver."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "Pre_view",
+  "template": "desk:150:1004",
+  "src": "whatsthis",
+  "text": "Click to preview the selected screen saver. Move your mouse or press any key to end the test."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "_Password protected",
+  "template": "desk:150:1020",
+  "src": "whatsthis",
+  "text": "Specifies whether to assign your logon password to the screen saver when the Wait time has elapsed. This is a security feature that locks your workstation until you type in your password to unlock it and begin working again."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "[Entry] Wait:",
+  "template": "desk:150:1006",
+  "src": "whatsthis",
+  "text": "Provides a space for you to set how much time will elapse before the selected screen saver is displayed."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "UpDown",
+  "template": "desk:150:1007",
+  "src": "whatsthis",
+  "text": "Provides a space for you to set how much time will elapse before the selected screen saver is displayed."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Screen Saver",
+  "control": "P_ower...",
+  "template": "desk:150:1014",
+  "src": "whatsthis",
+  "text": "Click to open the Power Options Properties dialog box that allows you to adjust the power settings for your monitor."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "LookPreview",
+  "template": "desk:152:1470",
+  "src": "whatsthis",
+  "text": "Displays how the current settings will look on the desktop."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "[ComboBoxText] Scheme:",
+  "template": "desk:152:1400",
+  "src": "whatsthis",
+  "text": "Lists schemes that you can use to change the appearance of many screen elements simultaneously. The screen elements in each scheme are different colors, sizes, and formats. You can use existing schemes or create and save your own schemes."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "Sa_ve As...",
+  "template": "desk:152:1401",
+  "src": "whatsthis",
+  "text": "Click to save your current screen settings. The name you specify will appear in Scheme, so you can easily restore these settings later."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "_Delete",
+  "template": "desk:152:1402",
+  "src": "whatsthis",
+  "text": "Click to delete the scheme that is selected in Scheme."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "[ComboBoxText] Item:",
+  "template": "desk:152:1403",
+  "src": "whatsthis",
+  "text": "Lists the screen elements for which you can change settings."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "[Entry] Size:",
+  "template": "desk:152:1404",
+  "src": "whatsthis",
+  "text": "Provides a space for you to set the size (in pixels) of the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "UpDown",
+  "template": "desk:152:1411",
+  "src": "whatsthis",
+  "text": "Provides a space for you to set the size (in pixels) of the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "ColorButton",
+  "template": "desk:152:1412",
+  "src": "whatsthis",
+  "text": "Lists the background colors you can use for the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "ColorButton",
+  "template": "desk:152:1600",
+  "src": "whatsthis",
+  "text": "Lists the gradient colors (smooth shading of one color to another color) you can use for selected items, such as title bars. If this option is unavailable, you cannot change the item's gradient color."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "[ComboBoxText] Font:",
+  "template": "desk:152:1407",
+  "src": "whatsthis",
+  "text": "Lists the fonts you can use for the text in the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "[ComboBoxText] Size:",
+  "template": "desk:152:1408",
+  "src": "whatsthis",
+  "text": "Lists the point sizes you can specify for the text in the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "ColorButton",
+  "template": "desk:152:1413",
+  "src": "whatsthis",
+  "text": "Lists the colors you can use for the text in the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "B",
+  "template": "desk:152:1409",
+  "src": "whatsthis",
+  "text": "Click to apply bold text to the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Appearance",
+  "control": "I",
+  "template": "desk:152:1410",
+  "src": "whatsthis",
+  "text": "Click to apply italic text to the selected window component."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Web",
+  "control": "Show _Web content on my Active Desktop",
+  "template": "shell32:29953:30071",
+  "src": "whatsthis",
+  "text": "Specifies whether you want Web content on your Active Desktop. When this check box is selected, you can add active content, such as a stock ticker, to your desktop."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Web",
+  "control": "[TreeView] Appearance",
+  "template": "shell32:29953:30064",
+  "src": "whatsthis",
+  "text": "Lists the available Active Desktop items. If a check box is not selected, the item will not appear on the desktop.\nMy Current Home Page displays the home page selected in your browser."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Web",
+  "control": "_New...",
+  "template": "shell32:29953:30065",
+  "src": "whatsthis",
+  "text": "Click to add an Active Desktop item, and then follow the instructions on your screen. The new item will be added to the list of Active Desktop items."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Web",
+  "control": "_Delete",
+  "template": "shell32:29953:30066",
+  "src": "whatsthis",
+  "text": "Click to remove the selected Active Desktop item. When My Current Home Page is selected, this button is not available."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Web",
+  "control": "_Properties",
+  "template": "shell32:29953:30067",
+  "src": "whatsthis",
+  "text": "Click to view and change properties for the selected Active Desktop item and to make the page available offline."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Web",
+  "control": "Monitor",
+  "template": "shell32:29953:30069",
+  "src": "whatsthis",
+  "text": "Displays how the Active Desktop items you have chosen will appear on your desktop."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "ScrolledWindow",
+  "template": "plustab:2:1005",
+  "src": "whatsthis",
+  "text": "Displays the icons used for items on your desktop. To change the icon for a particular item, click the item, and then click Change Icon."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "_Change Icon...",
+  "template": "plustab:2:1004",
+  "src": "whatsthis",
+  "text": "Click to change the icon for the selected desktop item."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "D_efault Icon",
+  "template": "plustab:2:1009",
+  "src": "whatsthis",
+  "text": "Click to change the selected desktop icon back to its default icon."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "Use _transition effects for menus and tooltips",
+  "template": "plustab:2:1006",
+  "src": "whatsthis",
+  "text": "Specifies whether to activate animations for menu and file commands. Animations change the appearance of menus and windows when you open and close them."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "[ComboBoxText] Web",
+  "template": "plustab:2:1012",
+  "src": "whatsthis",
+  "text": "Lists the available transition effects. Click Scroll effect for menus to slide in and out, or click Fade effect to allow them to fade-in when you open them and dissolve when you close them."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "_Smooth edges of screen fonts",
+  "template": "plustab:2:1007",
+  "src": "whatsthis",
+  "text": "Specifies whether to smooth edges of large fonts to make screen fonts more readable. To use this option, you must have a video card and monitor that support 256-color. For best results, your video card and monitor should support high color (16-bit color)."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "Use _large icons",
+  "template": "plustab:2:1010",
+  "src": "whatsthis",
+  "text": "Specifies whether to use large icons to represent files, folders, and shortcuts on your desktop. Large icons require more memory than smaller icons. If you notice a decrease in performance, clear this check box."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "Show _icons using all possible colors",
+  "template": "plustab:2:1002",
+  "src": "whatsthis",
+  "text": "Specifies whether to display desktop icons using all the colors supported by your current display and your color-palette settings."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "Show _window contents while dragging",
+  "template": "plustab:2:1008",
+  "src": "whatsthis",
+  "text": "Specifies whether to display window contents as you move or size it. When this check box is cleared, you can see only the outline when you move a window."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Effects",
+  "control": "_Hide keyboard navigation indicators until I use the Alt key",
+  "template": "plustab:2:1011",
+  "src": "whatsthis",
+  "text": "Specifies whether to suppress the drawing of keyboard shortcuts (the underlined characters in menus and controls) and input focus indicators (the dotted rectangles around objects), until you actually start using the keyboard to navigate in Windows, generally with the ALT, TAB, or arrow keys."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Settings",
+  "control": "[ComboBoxText] (Default Monitor) on NVIDIA AD104M",
+  "template": "desk:157:1807",
+  "src": "whatsthis",
+  "text": "Displays the current color settings for the monitor attached to the video adapter that appears in Display. To use a different color setting, click the arrow, and then click a setting."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Settings",
+  "control": "Trackbar",
+  "template": "desk:157:1808",
+  "src": "whatsthis",
+  "text": "Displays the current screen area settings for the monitor whose video adapter appears in Display. Drag the slider to specify the screen area you want. The higher the number of pixels, the more information you can display on your screen."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Settings",
+  "control": "_Troubleshoot...",
+  "template": "desk:157:1821",
+  "src": "whatsthis",
+  "text": "Click to start the Display Troubleshooter."
+ },
+ {
+  "window": "Display Properties",
+  "tab": "Settings",
+  "control": "Ad_vanced...",
+  "template": "desk:157:1802",
+  "src": "whatsthis",
+  "text": "Click to open the Properties dialog box for the monitor and video adapter that appears under Display."
+ },
+ {
+  "window": "Display Properties",
+  "tab": null,
+  "control": "OK",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box and saves any changes you have made."
+ },
+ {
+  "window": "Display Properties",
+  "tab": null,
+  "control": "Cancel",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Closes the dialog box without saving any changes you have made."
+ },
+ {
+  "window": "Display Properties",
+  "tab": null,
+  "control": "_Apply",
+  "template": "",
+  "src": "whatsthis",
+  "text": "Saves all the changes you have made without closing the dialog box."
+ }
+]

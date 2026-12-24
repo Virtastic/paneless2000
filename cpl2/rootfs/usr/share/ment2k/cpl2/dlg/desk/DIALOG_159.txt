@@ -1,0 +1,5 @@
+DIALOG 132,64 233x57 style=80c820cc title='Save Scheme' font=MS Shell Dlg 8
+  STATIC             id=200      7,   7   88x9    style=50020000 ex=00000000 'Save this color scheme as:'
+  EDIT               id=1401     7,  16  217x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1      121,  36   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      175,  36   50x14   style=50030000 ex=00000000 'Cancel'

@@ -1,0 +1,70 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 11:26:39.530145376 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py	2026-12-22 11:35:59.113923079 -0500
+@@ -395,20 +395,27 @@
+             entries += [(cu, 3 + d) for d, cu in enumerate(chain[1:])]
+         entries.append((ns.NETWORK, 1))
+         entries.append((ns.TRASH, 1))
++        here = None
+         for uri, depth in entries:
+             mi = Gtk.MenuItem()
+-            box = Gtk.Box(spacing=4)
++            box = Gtk.Box(spacing=2)
+             box.set_margin_start(depth * 10)
+             img = Gtk.Image.new_from_gicon(Gio.ThemedIcon.new(ns.location_icon(uri)), Gtk.IconSize.MENU)
+             img.set_pixel_size(16)
+             box.pack_start(img, False, False, 0)
+-            box.pack_start(Gtk.Label(label=ns.display_name(uri), xalign=0), True, True, 0)
++            lbl = Gtk.Label(label=ns.display_name(uri), xalign=0)
++            lbl.set_valign(Gtk.Align.CENTER)
++            box.pack_start(lbl, False, False, 0)           # only the text is highlighted, as in Win2K's list
+             mi.add(box)
++            if self.uri and (uri == self.uri or ns.norm_uri(uri) == ns.norm_uri(self.uri)):
++                here = mi
+             mi.connect('activate', lambda m, u=uri: self.emit('navigate', u))
+             menu.append(mi)
+         menu.show_all()
+         menu.set_size_request(self.frame.get_allocation().width, -1)
+         menu.popup_at_widget(self.frame, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
++        if here is not None:
++            menu.select_item(here)
+ 
+ 
+ class StatusBar(Gtk.DrawingArea):
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 11:26:39.520985097 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py	2026-12-22 11:35:59.115857733 -0500
+@@ -35,6 +35,11 @@
+ .ment2k-explorer .ment2k-band { background-color: #d4d0c8; }
+ .ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 0 0 0 1px;
+     margin: 0; min-height: 16px; outline: none; }
++menu.ment2k-address-list { background-color: #ffffff; background-image: none; border-image: none; border-style: solid; border-width: 1px; border-color: #000000; padding: 1px; margin: 0; box-shadow: none; }
++menu.ment2k-address-list menuitem { background-color: #ffffff; background-image: none; border: none; padding: 0 2px; margin: 0; min-height: 17px; }
++menu.ment2k-address-list menuitem image { opacity: 1; margin: 0; min-width: 16px; min-height: 16px; }
++menu.ment2k-address-list menuitem label { color: #000000; padding: 0 2px; min-height: 13px; }
++menu.ment2k-address-list menuitem:hover label { color: #ffffff; background-color: #0a246a; }
+ entry.ment2k-rename { border: 1px solid #000000; border-radius: 0; padding: 0 1px; margin: 0; min-height: 13px;
+     background: #ffffff; box-shadow: none; }
+ .ment2k-explorer label.ment2k-plain { padding: 0; }
+@@ -1472,6 +1477,10 @@
+ 
+     def _drop(self, uris, dest, act):
+         A = Gdk.DragAction
++        if dest in ns.VFOLDERS:
++            import shellfolders
++            shellfolders.get(dest).drop(self, uris)
++            return
+         if act == int(A.ASK):
+             m = Gtk.Menu()
+             for label, a, bold in (('_Move Here', 'move', True), ('_Copy Here', 'copy', False),
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 10:31:03.997089886 -0500
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py	2026-12-22 11:35:59.117617272 -0500
+@@ -932,8 +932,8 @@
+ 
+ def choose_action(ctx, dest_uri):
+     """Win2K rules: same drive = move, other drive = copy; Ctrl copy, Shift move, Ctrl+Shift link."""
+-    if dest_uri in ns.VFOLDERS:
+-        return Gdk.DragAction(0)
++    if dest_uri in ns.VFOLDERS:             # only a folder that says so takes files (Fonts: installs them)
++        return ctx.get_actions() & Gdk.DragAction.COPY if ns.VFOLDERS[dest_uri].get('drop') else Gdk.DragAction(0)
+     acts = ctx.get_actions()
+     if acts & Gdk.DragAction.ASK and ctx.get_suggested_action() == Gdk.DragAction.ASK:
+         return Gdk.DragAction.ASK

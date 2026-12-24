@@ -1,0 +1,13 @@
+diff -ruN a/games/ment2k-games-install b/games/ment2k-games-install
+--- a/games/ment2k-games-install	2026-12-22 03:30:41.805137229 -0500
++++ b/games/ment2k-games-install	2026-12-22 03:30:41.822413850 -0500
+@@ -33,6 +33,9 @@
+ done
+ [ -f "$MANIFEST" ] || { echo "games.tsv not found (looked in $SRC)" >&2; exit 1; }
+ if [ $DRY = 0 ] && [ "$(id -u)" != 0 ]; then exec sudo "$0" "${ARGS[@]}"; fi
++# sudo's secure_path has no /usr/games, where steam-installer (steam), chocolate-doom etc. live:
++# without it "command -v steam" fails right after installing Steam and Half-Life/CS 1.6 are reported as failed.
++case ":$PATH:" in *:/usr/games:*) ;; *) PATH="$PATH:/usr/games" ;; esac
+ 
+ say()  { printf '\n== %s\n' "$*"; }
+ info() { printf '   %s\n' "$*"; }

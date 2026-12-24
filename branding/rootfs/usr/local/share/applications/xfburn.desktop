@@ -1,0 +1,22 @@
+# MENT2K branding override of /usr/share/applications/xfburn.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Xfburn
+GenericName=Disk Burning
+Comment=CD and DVD burning application
+Exec=xfburn
+TryExec=xfburn
+Icon=stock_xfburn
+MimeType=application/x-cd-image;
+Terminal=false
+Categories=X-XFCE;GTK;DiscBurning;Archiving;AudioVideo;Utility;
+StartupNotify=true
+
+Actions=BurnImage;
+
+NoDisplay=true
+[Desktop Action BurnImage]
+Icon=stock_xfburn
+Exec=xfburn -i %f
+Name=Burn Image (xfburn)

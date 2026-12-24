@@ -1,0 +1,12 @@
+DIALOG 0,28 170x75 style=80c82040 title='Fastest Mine Sweepers' font=MS Shell Dlg 8
+  BUTTON             id=1           115,  55   30x12   style=50010001 ex=00000000 'OK'
+  BUTTON             id=707          25,  55   50x12   style=50010000 ex=00000000 '&Reset Scores'
+  STATIC             id=708          10,  15   48x8    style=50000000 ex=00000000 'Beginner:'
+  STATIC             id=701          60,  15   44x8    style=50000000 ex=00000000 ''
+  STATIC             id=702         115,  15   60x8    style=50000000 ex=00000000 ''
+  STATIC             id=709          10,  25   48x8    style=50000000 ex=00000000 'Intermediate:'
+  STATIC             id=703          60,  25   44x8    style=50000000 ex=00000000 ''
+  STATIC             id=704         115,  25   60x8    style=50000000 ex=00000000 ''
+  STATIC             id=710          10,  35   48x8    style=50000000 ex=00000000 'Expert:'
+  STATIC             id=705          60,  35   44x8    style=50000000 ex=00000000 ''
+  STATIC             id=706         115,  35   60x8    style=50000000 ex=00000000 ''

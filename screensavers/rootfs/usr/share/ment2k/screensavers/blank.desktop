@@ -1,0 +1,14 @@
+[Desktop Entry]
+# MENT2K screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+Type=Application
+Name=Default Screen Saver
+Comment=A blank screen
+# xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+Exec=/usr/local/bin/ment2k-ssaver blank
+X-Ment2k-Id=blank
+X-Ment2k-Theme=screensavers-ment2k-blank
+X-Ment2k-Configure=/usr/local/bin/ment2k-ssaver blank /c
+X-Ment2k-HasSettings=false
+X-Ment2k-Preview=/usr/local/bin/ment2k-ssaver blank --preview %w
+X-Ment2k-Fullscreen=/usr/local/bin/ment2k-ssaver blank /s
+NoDisplay=false

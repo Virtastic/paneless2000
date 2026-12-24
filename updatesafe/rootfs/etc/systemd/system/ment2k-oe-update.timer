@@ -1,0 +1,10 @@
+[Unit]
+Description=Windows 2000: daily check for Outlook Express (Thunderbird) security updates
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

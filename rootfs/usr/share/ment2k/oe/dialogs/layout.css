@@ -1,0 +1,3 @@
+/* MENT2K: View > Layout, parts of the main window that are switched off (attributes set by modules/65-more.sys.mjs) */
+:root[oe-no-toolbar] :is(#oe-toolbar, #oe-toolbar-end), :root[oe-no-folderbar] #oe-folderbar, :root[oe-no-status] #oe-status { display: none !important; }
+:root[oe-no-header][ment2k-oe="preview"] #oe-header { display: none !important; }

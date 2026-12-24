@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+# stand-in for the root helper
+import json, os, sys, time
+m = os.environ.get('MOCK', 'ok')
+if sys.argv[1] == 'repair':
+    for k in range(0, 60, 10): print('P %d Installing cups...' % k, flush=True); time.sleep(.15)
+    if m == 'repairremove':
+        print('REMOVE [{"name": "printer-driver-gutenprint", "ver": "5.3.4"}]', flush=True)
+        if sys.stdin.readline().strip() != 'yes': print('FAIL refused'); sys.exit(1)
+    open(os.environ['MOCK_STATE'], 'w').write(json.dumps({'done': [], 'half': [], 'repaired': True}))
+print('OK')

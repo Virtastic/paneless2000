@@ -1,0 +1,64 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -182,21 +182,34 @@
+   margin-left: 2px; margin-right: -6px; padding: 0;
+   border-style: solid; border-width: 0 0 0 11px; border-image: url("assets/handle.png") 1 2 2 11; }
+ 
++/* Toolbars > Quick Launch off: the task buttons follow the Start button directly. Their handle is pulled 10 px to
++   the left to sit against the last Quick Launch icon; here it needs the same place Quick Launch's handle had. */
++#launcher-5 + #tasklist-3 > box { margin-left: 2px; }
++
+ /* Notification area (plugin-1 systray). network/ hides the nm-applet and blueman icons via
+    hidden-items, and xfce4-panel then adds a ">" expand arrow: Windows 2000 has no such button
+    (that is XP's "hide inactive icons"). It cannot be removed, so collapse it to 0 px.
+    The tray's sunken frame (apps/xfce.css) only draws top/bottom lines: add Win2K's 1 px
+-   ButtonShadow left edge (rows 4..24 of the 28 px taskbar) and 3 px before the first icon. */
++   ButtonShadow left edge (rows 4..24 of the 28 px taskbar) and 3 px (4 px from the frame) before
++   the first icon. Icons are 18 px cells (xfce4-panel patch 2003), so the box is 76 + 18 n px wide. */
+ #XfcePanelWindowWrapper #systray-1 > box > button, #systray-1 > box > button {
+   min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none;
+   background: none; opacity: 0; -gtk-icon-source: none; }
+ #systray-1 > box {
+   background-image: linear-gradient(#808080, #808080); background-size: 1px 21px;
+-  background-position: 0px 4px; background-repeat: no-repeat; padding-left: 3px; }
++  background-position: 0px 4px; background-repeat: no-repeat; padding-left: 4px; }
++/* AppIndicator icons: the same 16 px as the others (apps/xfce.css asks for 21 px + padding) */
++#XfcePanelWindowWrapper #systray-1 #sn-button, #systray-1 #sn-button {
++  min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; background: none; outline: none; }
++/* "Show clock" off: the clock no longer draws the right end of the sunken frame, so the tray does */
++#systray-1 > box.taskbar-end {
++  background-image: linear-gradient(#808080, #808080), linear-gradient(#ffffff, #ffffff);
++  background-size: 1px 21px, 1px 22px; background-position: 0px 4px, 100% 4px;
++  margin-right: 2px; padding-right: 2px; }
+ /* Clock (plugin-12): Win2K centres the time in a fixed-width area sized for the widest time, so
+-   "1:15 PM" and "12:12 PM" give the same 73 px from the last tray icon to the box edge
++   "1:15 PM" and "12:12 PM" give the same 72 px from the last 18 px icon cell to the box edge
+    (guidebookgallery desktop shots: text 20 px after the speaker, 16 px before the edge). */
+-#clock-12 label { min-width: 46px; margin-left: 3px; }
++#clock-12 label { min-width: 46px; margin-left: 2px; }
+ 
+ /* Win2K trackbar thumb: pointed 11x21 thumb (ticks below), 4 px sunken channel through rows 7-10 */
+ scale.horizontal slider,
+--- a/theme-fixes/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
++++ b/theme-fixes/rootfs/etc/xdg/xdg-xubuntu/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
+@@ -77,7 +77,20 @@
+         <value type="string" value="nm-applet"/>
+         <value type="string" value="blueman"/>
+       </property>
++      <!-- tray/: left-to-right order as on a Windows 2000 notebook; anything new lands at the right end -->
+       <property name="known-legacy-items" type="array">
++        <value type="string" value="power meter"/>
++        <value type="string" value="unplug or eject hardware"/>
++        <value type="string" value="ment2k-tray"/>
++        <value type="string" value="volume"/>
++        <value type="string" value="local area connection"/>
++        <value type="string" value="local area connection 2"/>
++        <value type="string" value="local area connection 3"/>
++        <value type="string" value="wireless network connection"/>
++        <value type="string" value="wireless network connection 2"/>
++        <value type="string" value="bluetooth devices"/>
++        <value type="string" value="automatic updates"/>
++        <value type="string" value="ment2k-update-notifier"/>
+         <value type="string" value="polkit-mate-authentication-agent-1"/>
+         <value type="string" value="update-notifier"/>
+         <value type="string" value="network"/>

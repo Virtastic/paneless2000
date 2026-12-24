@@ -1,0 +1,102 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 09:11:28.267814188 -0500
++++ b/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 09:59:47.743740761 -0500
+@@ -194,15 +194,21 @@
+                 self._run("set-sink-input-mute", idx, flag)
+ 
+     def master(self):
+-        for ln in self.lines():
+-            if ln["key"] == "master":
+-                return ln
++        if self.demo:
++            return dict(self._demo["master"])
++        dsink = self.default_sink()             # only the output device: two pactl calls, not four
++        for s in self._json("list", "sinks"):
++            if s.get("name") == dsink:
++                self.device = s.get("description", "")
++                return {"key": "master", "title": "Volume Control", "kind": "sink", "name": dsink,
++                        "volume": self._pct(s["volume"]), "mute": s.get("mute", False)}
+         return None
+ 
+-    def watch(self, callback):
+-        """Call callback() on the main loop whenever the sound server reports a change."""
++    def watch(self, callback, what=("sink", "sink-input", "source", "server", "card")):
++        """Call callback() on the main loop whenever the sound server reports a change to one of what."""
+         if self.demo:
+             return
++        words = tuple(" on %s" % w for w in what)
+ 
+         def run():
+             try:
+@@ -220,7 +226,9 @@
+                 # pactl subscribe reports as "new"/"remove" on client #N. Reacting to those
+                 # re-runs lines() -> more clients -> a tight loop (~250 events/s, 200 % CPU
+                 # across pipewire, pipewire-pulse, wireplumber and this process).
+-                if " on client " in line:
++                # Streams count only for the mixer window: every sound an application plays adds and
++                # removes a sink-input, which cannot change the tray speaker.
++                if not any(w + " " in line or line.rstrip().endswith(w) for w in words):
+                     continue
+                 if ("change" in line or "new" in line or "remove" in line) and not pending.is_set():
+                     pending.set()                       # coalesce bursts into one refresh
+@@ -485,6 +493,9 @@
+                     self.client = UPowerGlib.Client.new()
+                 except Exception:  # noqa: BLE001
+                     self.client = None
++        # one display-device proxy, kept: UPower's getter makes a new one (with its own blocking D-Bus
++        # calls) every time, and a proxy nobody holds is freed together with its "notify" handler
++        self.display = self.client.get_display_device() if self.client else None
+ 
+     def batteries(self):
+         if DEMO:
+@@ -508,7 +519,7 @@
+             return True, 87, 0, True
+         if not self.client:
+             return True, None, 0, False
+-        d = self.client.get_display_device()
++        d = self.display
+         on_batt = self.client.get_on_battery()
+         if not d or not d.props.is_present:
+             return True, None, 0, False
+@@ -518,11 +529,20 @@
+                 st == UPowerGlib.DeviceState.CHARGING)
+ 
+     def watch(self, cb):
++        pending = []
++
++        def fire():
++            pending.clear()
++            cb()
++            return False
++
++        def changed(*_):                        # one UPower update sets several properties: refresh once
++            if not pending:
++                pending.append(GLib.timeout_add(200, fire))
+         if self.client:
+-            self.client.connect("notify::on-battery", lambda *_: cb())
+-            d = self.client.get_display_device()
+-            if d:
+-                d.connect("notify", lambda *_: cb())
++            self.client.connect("notify::on-battery", changed)
++            if self.display:
++                self.display.connect("notify", changed)
+ 
+ 
+ def hms(sec):
+@@ -676,15 +696,14 @@
+             self.vol_icon.connect("popup-menu", self.on_vol_menu)
+             self.vol_icon.connect("size-changed", lambda *_: (self.update_vol_icon(), True)[1])
+             self.update_vol_icon()
+-            self.audio.watch(self.update_vol_icon)
++            self.audio.watch(self.update_vol_icon, ("sink", "server"))
+         if pwr and self.power.summary()[1] is not None:
+             self.pwr_icon = Gtk.StatusIcon()
+             self.pwr_icon.set_title("Power Meter")
+             self.pwr_icon.connect("button-press-event", self.on_pwr_press)
+             self.pwr_icon.connect("size-changed", lambda *_: (self.update_pwr_icon(), True)[1])
+             self.update_pwr_icon()
+-            self.power.watch(self.update_pwr_icon)
+-            GLib.timeout_add_seconds(60, lambda: (self.update_pwr_icon(), True)[1])
++            self.power.watch(self.update_pwr_icon)      # UPower signals every change: no polling
+ 
+     @staticmethod
+     def set_icon(icon, name, fallback):

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Discord (its own web app, https://discord.com/app) in a program window of its own with the Windows 2000 look.
+# Uses the installed Firefox with a separate profile; see /usr/lib/ment2k/discord/discord-window.js.
+P="${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/discord"
+# removed in Add/Remove Programs: ask before it comes back
+if grep -qs '^Hidden=true' "${XDG_DATA_HOME:-$HOME/.local/share}/applications/discord-win2k.desktop"; then
+  [ "$(/usr/lib/ment2k/discord/discord_dialogs.py restore)" = yes ] || exit 0
+fi
+if [ ! -d "$P" ]; then (umask 077; mkdir -p "$P" && cp /usr/share/ment2k/discord/xulstore.json "$P/" 2>/dev/null); fi
+export MENT2K_APP=discord MOZ_ENABLE_WAYLAND=0 MOZ_CRASHREPORTER_DISABLE=1
+exec firefox --name discord --class Discord --profile "$P" "${MENT2K_DISCORD_URL:-https://discord.com/app}" "$@"

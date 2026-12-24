@@ -1,0 +1,34 @@
+100 Solitaire
+101 Score: 
+102 Time: 
+103 CardDraw
+104 Deal Again?
+105 sol.chm
+106 Press Esc or a mouse button to stop...
+107 Bonus: 
+108 Developed for Microsoft by Wes Cherry
+200 Back
+201 Options
+202 Bitmap
+203 iCurrency
+204 sCurrency
+205 intl
+300 Out of memory
+301 Unable load Windows Help application
+302 Unable to load bitmap; do you want to use a green background?
+303 Insufficient memory to display card faces when cards move;\n\nselect the Outline dragging box from the Options menu.
+1000 Deal a new game
+1001 Undo last action
+1002 Choose new deck back
+1003 Change Solitaire options
+1004 Exit Solitaire
+1005 Set game number
+1006 Print # of cards in each col
+1007 Assertion failure
+1008 Heck, I don\'t know
+1009 Configure Solitaire for screen shots
+1010 Force a win
+2000 About Solitaire
+65506 Index of Solitaire help topics
+65507 Search the Help Engine for a specific topic
+65508 Help using help

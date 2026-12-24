@@ -1,0 +1,93 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Windows 2000 texts\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "Error opening file “%s”: %s"
+msgstr "Cannot open the file '%s'. %s"
+
+#, c-format
+msgid "Error opening file %s: %s"
+msgstr "Cannot open the file '%s'. %s"
+
+#, c-format
+msgid "Error opening directory “%s”: %s"
+msgstr "Cannot open the folder '%s'. %s"
+
+#, c-format
+msgid "Error creating directory “%s”: %s"
+msgstr "Cannot create the folder '%s'. %s"
+
+#, c-format
+msgid "Error creating directory %s: %s"
+msgstr "Cannot create the folder '%s'. %s"
+
+#, c-format
+msgid "Error reading file “%s”: %s"
+msgstr "Cannot read the file '%s'. %s"
+
+#, c-format
+msgid "Error reading file %s: %s"
+msgstr "Cannot read the file '%s'. %s"
+
+#, c-format
+msgid "Error removing file %s: %s"
+msgstr "Cannot delete '%s'. %s"
+
+#, c-format
+msgid "Error moving file %s: %s"
+msgstr "Cannot move '%s'. %s"
+
+#, c-format
+msgid "Error renaming file %s: %s"
+msgstr "Cannot rename '%s'. %s"
+
+#, c-format
+msgid "Error trashing file %s: %s"
+msgstr "Cannot move '%s' to the Recycle Bin. %s"
+
+#, c-format
+msgid "Unable to trash file %s: %s"
+msgstr "Cannot move '%s' to the Recycle Bin. %s"
+
+#, c-format
+msgid "Failed to create file “%s”: %s"
+msgstr "Cannot create the file '%s'. %s"
+
+#, c-format
+msgid "Failed to open file “%s”: %s"
+msgstr "Cannot open the file '%s'. %s"
+
+#, c-format
+msgid "Failed to read from file “%s”: %s"
+msgstr "Cannot read the file '%s'. %s"
+
+#, c-format
+msgid "Error writing to file: %s"
+msgstr "Cannot write to the file. %s"
+
+#, c-format
+msgid "Error reading from file: %s"
+msgstr "Cannot read the file. %s"
+
+msgid "Trash not supported"
+msgstr "This drive has no Recycle Bin."
+
+msgid "Trashing on system internal mounts is not supported"
+msgstr "This drive has no Recycle Bin."
+
+#, c-format
+msgid "Error resolving “%s”: %s"
+msgstr "Windows cannot find '%s'. %s"
+
+#, c-format
+msgid "Temporarily unable to resolve “%s”"
+msgstr "Windows cannot find '%s' at the moment."
+
+#, c-format
+msgid "Failed to find default application for content type ‘%s’"
+msgstr "There is no program associated with files of type '%s'."

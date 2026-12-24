@@ -1,0 +1,18 @@
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 02:22:47.383483443 -0500
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css	2026-12-22 02:22:47.385483484 -0500
+@@ -150,3 +150,15 @@
+ #showdesktop-button {
+   margin-left: 2px; margin-right: -6px; padding: 0;
+   border-style: solid; border-width: 0 0 0 11px; border-image: url("assets/handle.png") 1 2 2 11; }
++
++/* Notification area (plugin-1 systray). network/ hides the nm-applet and blueman icons via
++   hidden-items, and xfce4-panel then adds a ">" expand arrow: Windows 2000 has no such button
++   (that is XP's "hide inactive icons"). It cannot be removed, so collapse it to 0 px.
++   The tray's sunken frame (apps/xfce.css) only draws top/bottom lines: add Win2K's 1 px
++   ButtonShadow left edge (rows 4..24 of the 28 px taskbar) and 3 px before the first icon. */
++#XfcePanelWindowWrapper #systray-1 > box > button, #systray-1 > box > button {
++  min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none;
++  background: none; opacity: 0; -gtk-icon-source: none; }
++#systray-1 > box {
++  background-image: linear-gradient(#808080, #808080); background-size: 1px 21px;
++  background-position: 0px 4px; background-repeat: no-repeat; padding-left: 3px; }

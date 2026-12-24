@@ -1,0 +1,9 @@
+DIALOG 0,0 255x252 style=80cc2840 title='Items to Synchronize' font=MS Shell Dlg 8
+  BUTTON             id=1013   80, 231   60x14   style=50010001 ex=00000000 '&Synchronize'
+  BUTTON             id=1009  144, 231   50x14   style=50010000 ex=00000000 'S&etup...'
+  BUTTON             id=1010  198, 231   50x14   style=50010000 ex=00000000 '&Close'
+  STATIC             id=65535   6,  50  219x10   style=50020000 ex=00000000 'Se&lect the check box for any items you want to synchronize.'
+  SysListView32      id=1       7,  62  241x129  style=5081400d ex=00000000 ''
+  BUTTON             id=1007  198, 195   50x14   style=58010000 ex=00000000 '&Properties'
+  STATIC             id=1501    7,   8   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1502   36,   8  210x36   style=50020000 ex=00000000 'To ensure that you have the most current data when working offline, you can have Windows synchronize the data on your computer and the data on the network so that both are up to date.'

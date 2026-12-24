@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MENT2K catfish\n"
+"Language: en_US\n"
+"PO-Revision-Date: 2026-12-22 00:00+0000\n"
+"Last-Translator: MENT2K\n"
+"Language-Team: MENT2K\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: MENT2K branding/tools/build_l10n.py\n"
+
+msgid "\"%s\" - results | Catfish"
+msgstr "\"%s\" - results | Search"
+
+msgid "\"%s\" - searching | Catfish"
+msgstr "\"%s\" - searching | Search"
+
+msgid "Catfish"
+msgstr "Search"
+
+msgid "Catfish File Search"
+msgstr "Search for Files or Folders"
+
+msgid "Catfish Preferences"
+msgstr "Search Preferences"
+
+msgid "Catfish is a small, fast, and powerful file search utility. Featuring a minimal interface with an emphasis on results, it helps users find the files they need without a file manager. With powerful filters such as modification date, file type, and file contents, users will no longer be dependent on the file manager or organization skills."
+msgstr "Search is a small, fast, and powerful file search utility. Featuring a minimal interface with an emphasis on results, it helps users find the files they need without a file manager. With powerful filters such as modification date, file type, and file contents, users will no longer be dependent on the file manager or organization skills."
+
+msgid "Catfish is a versatile file searching tool."
+msgstr "Search is a versatile file searching tool."
+
+msgid "The main Catfish window displaying available filters and filtered search results"
+msgstr "The main Search window displaying available filters and filtered search results"
+
+msgid "The main Catfish window displaying image search results"
+msgstr "The main Search window displaying image search results"
+
+msgid "Your new window layout will be applied after restarting Catfish."
+msgstr "Your new window layout will be applied after restarting Search."

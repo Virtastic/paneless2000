@@ -1,0 +1,12 @@
+#!/bin/bash
+# offcheck: for each choice in Automatic Updates, what Ubuntu's daily scripts, updatesafe's Outlook Express timer and snapd then do
+H=$(cd "$(dirname "$0")" && pwd)
+for m in "off 0 -1" "notify 0 -1" "download 0 -1" "install 3 3" "install 0 -1"; do
+  "$H/g" -r "/usr/lib/ment2k/winupdate/helper set-auto $m | tail -1; echo '== $m'
+  apt-config shell U APT::Periodic::Unattended-Upgrade L APT::Periodic::Update-Package-Lists D APT::Periodic::Download-Upgradeable-Packages | tr '\n' ' '
+  echo oe-timer \$(systemctl is-enabled ment2k-oe-update.timer) \$(systemctl is-active ment2k-oe-update.timer), snap \$(snap refresh --time | grep hold || echo 'not held')
+  rm -f /var/lib/apt/periodic/*stamp; : > /var/log/unattended-upgrades/unattended-upgrades.log
+  /usr/lib/apt/apt.systemd.daily update >/dev/null 2>&1; echo lists refreshed: \$(ls /var/lib/apt/periodic/ | tr '\n' ' ')
+  /usr/lib/apt/apt.systemd.daily install >/dev/null 2>&1; echo unattended-upgrades ran: \$(grep -c 'Starting unattended upgrades' /var/log/unattended-upgrades/unattended-upgrades.log)
+  grep 'Allowed origins' /var/log/unattended-upgrades/unattended-upgrades.log | tail -1"
+done

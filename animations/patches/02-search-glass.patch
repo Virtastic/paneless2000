@@ -1,0 +1,46 @@
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+@@ -8,6 +8,7 @@
+ # "Search" explorer bar and the results list are ours.  explorer/ exposes no embeddable pane API
+ # yet, so this runs as its own process (single instance per FOLDER is not enforced, like Win2K).
+ import os
++import sys
+ import time
+ import calendar
+ from gi.repository import GObject
+@@ -16,6 +17,8 @@
+                    explorer_modules, have, spawn, fmt_kb, fmt_date, win_path, type_name, link_label,
+                    bitmap_surface, no_min_max)
+ import searchengine as se
++sys.path.append('/usr/lib/ment2k')
++import w2kclip                              # the real clips of shell32.dll
+ 
+ EXM = explorer_modules()
+ if EXM:
+@@ -589,7 +592,9 @@
+         # title
+         th = Gtk.Box(spacing=8)
+         th.set_margin_top(6)
+-        th.pack_start(Bitmap('search-files-16', 16, 'system-search'), False, False, 0)
++        self.glass = w2kclip.Clip('find-files', play=False)      # moves while the search runs (shell32 dialog 1105)
++        self.glass.set_valign(Gtk.Align.CENTER)
++        th.pack_start(self.glass, False, False, 0)
+         tl = label('Search for Files and Folders', bold=True)
+         th.pack_start(tl, False, False, 0)
+         v.pack_start(th, False, False, 0)
+@@ -963,6 +968,7 @@
+         self.banner.queue_draw()
+         if chrome:
+             self.throbber.start()
++        self.glass.start()
+         self.t0 = time.monotonic()
+         self.timer = GLib.timeout_add(150, self.poll)
+         return False
+@@ -1010,6 +1016,7 @@
+         self.b_stop.set_sensitive(False)
+         if chrome:
+             self.throbber.stop()
++        self.glass.stop()
+         n = len(self.store)
+         if n == 0:
+             self.msg.set_text('Search is complete. There are no results to display.')

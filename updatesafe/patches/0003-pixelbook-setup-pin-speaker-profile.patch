@@ -1,0 +1,120 @@
+--- a/rootfs/usr/local/sbin/pixelbook-setup	2026-12-22 09:36:28.113650320 -0500
++++ b/rootfs/usr/local/sbin/pixelbook-setup	2026-12-22 09:50:58.166719632 -0500
+@@ -10,27 +10,80 @@
+ # --ucm-only: re-apply the ChromeOS UCM profiles (called after apt upgrades
+ # alsa-ucm-conf, which would otherwise overwrite them and silence the speakers).
+ UCM_ONLY=0; [ "${1:-}" = "--ucm-only" ] && UCM_ONLY=1
++# --ucm-check: change nothing; exit 1 and say why if the speaker profile is not the reviewed one
++UCM_CHECK=0; [ "${1:-}" = "--ucm-check" ] && UCM_CHECK=1
+ KIT=/usr/share/pixelbook-kit
+ STATE=/var/lib/pixelbook-kit
+ LOG=$STATE/setup.log
+-mkdir -p "$STATE"
+-exec >>"$LOG" 2>&1
+-echo "== $(date -Is) pixelbook-setup"
++if [ $UCM_CHECK = 0 ]; then
++  mkdir -p "$STATE"
++  exec >>"$LOG" 2>&1
++  echo "== $(date -Is) pixelbook-setup"
++fi
+ 
+ product=$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)
+ family=$(cat /sys/class/dmi/id/product_family 2>/dev/null || true)
+ vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null || true)
+-echo "vendor='$vendor' product='$product' family='$family'"
++[ $UCM_CHECK = 1 ] || echo "vendor='$vendor' product='$product' family='$family'"
+ 
+ case "${product,,}" in
+   eve) ;;
+   *)
++    [ $UCM_CHECK = 1 ] && exit 0
+     echo "not a Pixelbook (EVE): nothing to do"
+     touch "$STATE/done"; exit 0 ;;
+ esac
+ 
+ UCM=/usr/share/alsa/ucm2
+ EVE_UCM="avs_max98927 avs_rt5514 avs_rt5663"
++
++# --- Speaker amplifier (max98927): the profile alsa-lib uses is a reviewed copy of Intel's, and
++# dpkg-divert keeps package updates away from every file name alsa-lib can pick for it, whatever
++# program installs them (apt, plain dpkg, ...). A changed package version lands in *.distrib.
++SAFE=$KIT/ucm-eve-safe
++SPK_DIR=$UCM/Intel/avs/avs_max98927
++SPK_CONF=$UCM/conf.d/avs_max98927
++# true if every amp gain in the given profiles is explicit and within pixelbook-amp-guard's limits
++ucm_gains_safe() {
++  awk '/cset/ && /(Left|Right) (Speaker Volume|Digital Volume|Current Limit|Boost Output Voltage)/ {
++         v = $0; sub(/^.*\047[ \t]*/, "", v); sub(/".*$/, "", v); gsub(/[ \t]/, "", v)
++         max = /Speaker Volume/ ? 3 : /Digital Volume/ ? 60 : /Current Limit/ ? 7 : 0
++         if (v !~ /^[0-9]+$/ || v + 0 > max) bad = 1
++         if (/Speaker Volume/) s++
++         if (/Current Limit/) c++
++       } END { exit !(s >= 2 && c >= 2 && !bad) }' "$@" 2>/dev/null
++}
++pin_speaker_ucm() {
++  local f n
++  [ -e "$SAFE/Google-Eve-1.0.conf" ] && ucm_gains_safe "$SAFE"/*.conf || { echo "WARNING: no reviewed speaker profile in $SAFE"; return 1; }
++  mkdir -p "$SPK_DIR" "$SPK_CONF"
++  for f in "$SPK_DIR/Google-Eve-1.0.conf" "$SPK_DIR/Google-Eve-1.0-HiFi.conf" \
++           "$SPK_CONF/Google-Eve-1.0.conf" "$SPK_CONF/avs_max98927.conf" "$SPK_CONF/HiFi.conf"; do
++    grep -qxF "$f" /var/lib/dpkg/diversions 2>/dev/null && continue
++    command -v dpkg-divert >/dev/null && dpkg-divert --local --no-rename --divert "$f.distrib" --add "$f"
++  done
++  for n in Google-Eve-1.0.conf Google-Eve-1.0-HiFi.conf; do
++    cmp -s "$SAFE/$n" "$SPK_DIR/$n" && [ ! -L "$SPK_DIR/$n" ] && continue
++    [ -e "$SPK_DIR/$n" ] && echo "UCM: $SPK_DIR/$n was not the reviewed speaker profile: replaced"
++    cp --remove-destination "$SAFE/$n" "$SPK_DIR/$n"
++  done
++  rm -f "$SPK_CONF/HiFi.conf"
++  for n in Google-Eve-1.0.conf avs_max98927.conf; do
++    ln -sfn "../../Intel/avs/avs_max98927/Google-Eve-1.0.conf" "$SPK_CONF/$n"
++  done
++}
++check_speaker_ucm() {   # prints the reason and fails if alsa-lib could load anything else
++  local n
++  for n in Google-Eve-1.0.conf avs_max98927.conf; do
++    [ "$(readlink -f "$SPK_CONF/$n")" = "$(readlink -f "$SPK_DIR/Google-Eve-1.0.conf")" ] \
++      || { echo "speaker profile $SPK_CONF/$n does not lead to the reviewed one"; return 1; }
++  done
++  for n in Google-Eve-1.0.conf Google-Eve-1.0-HiFi.conf; do
++    cmp -s "$SAFE/$n" "$SPK_DIR/$n" || { echo "speaker profile $SPK_DIR/$n is not the reviewed one"; return 1; }
++  done
++}
++if [ $UCM_CHECK = 1 ]; then check_speaker_ucm; exit; fi
++
+ install_ucm() {
+   # EVE speaker safety: alsa-ucm-conf (1.2.15+) ships Intel's own EVE profiles
+   # (Intel/avs/avs_*/Google-Eve-1.0.conf). The generic cros overlay for avs_max98927 is
+@@ -44,6 +97,7 @@
+   # second run (apt Post-Invoke -> --ucm-only) followed our conf.d fallback symlink and
+   # overwrote Intel's Google-Eve-1.0.conf with the hot cros avs_max98927.conf.
+   local o d u
++  pin_speaker_ucm
+   cp -r --remove-destination "$KIT/ucm/ucm2/." "$UCM/"
+   mkdir -p "$UCM/conf.d"
+   for o in "$KIT"/ucm/overrides/*/; do
+@@ -66,16 +120,14 @@
+     ln -sfn "../../Intel/avs/$d/Google-Eve-1.0.conf" "$UCM/conf.d/$d/$d.conf"
+     echo "UCM: $d fallback -> Intel EVE profile"
+   done
+-  # Self-check: Intel's speaker profile must still carry the safe gains (pixelbook-check reports it).
+-  u=$UCM/Intel/avs/avs_max98927/Google-Eve-1.0.conf
+-  if [ -e "$u" ]; then
+-    if grep -q "Left Speaker Volume' 3\"" "$u" && grep -q "Left Current Limit' 7\"" "$u" \
+-       && ! grep -Eq "Speaker Volume' [4-6]" "$u"; then
+-      rm -f "$STATE/ucm-suspect"
+-    else
+-      echo "WARNING: $u is not Intel's safe EVE profile: run 'sudo apt install --reinstall alsa-ucm-conf'"
+-      touch "$STATE/ucm-suspect"
+-    fi
++  # Self-check: whatever alsa-lib can load for the speakers must carry the safe gains
++  # (pixelbook-check reports the marker).
++  if ucm_gains_safe "$SPK_CONF/avs_max98927.conf" && ucm_gains_safe "$SPK_CONF/Google-Eve-1.0.conf" \
++     && check_speaker_ucm; then
++    rm -f "$STATE/ucm-suspect"
++  else
++    echo "WARNING: the speaker profile is not the safe EVE one"
++    touch "$STATE/ucm-suspect"
+   fi
+ }
+ if [ $UCM_ONLY = 1 ]; then install_ucm; echo "UCM re-applied"; exit 0; fi

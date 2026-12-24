@@ -1,0 +1,49 @@
+--- a/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
++++ b/cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+@@ -484,6 +484,7 @@
+   fi
+   local w; w=$(_m2k_winapp "$1")
+   if [[ -n $w ]]; then ( setsid "$w" "${@:2}" >/dev/null 2>&1 & ); return 0; fi
++  if _m2k_winfile "$1"; then ( setsid "$_M2K_WINE" open "$REPLY" "${@:2}" >/dev/null 2>&1 & ); return 0; fi
+   if [[ -e $1 || $1 == *://* ]] && ! [[ -x $1 && -f $1 ]]; then ( setsid xdg-open "$1" >/dev/null 2>&1 & ); return 0; fi
+   if command -v "$1" >/dev/null; then
+     ( setsid ment2k-console --title "$1" --working-directory "$PWD" -x "$@" >/dev/null 2>&1 & )
+@@ -515,6 +516,26 @@
+ done
+ unset _a
+ 
++# ---- Windows programs (wine/): setup.exe, install.bat, x.msi, "C:\Program Files\X\x.exe", .\tool ----
++_M2K_WINE=/usr/lib/ment2k/wine/ment2k-wine
++_m2k_winfile() {   # command -> REPLY = the Windows program/batch file it names, found like cmd.exe does
++  local n=$1 p d b x e bn
++  [[ -x $_M2K_WINE ]] || return 1
++  if [[ $n == ?:* || $n == *\\* ]]; then p=$("$_M2K_W" unixpath "$n" 2>/dev/null) || p=${n//\\//}; else p=$n; fi
++  if [[ $p == */* ]]; then d=${p%/*}; b=${p##*/}; [[ -z $d ]] && d=/; else d=.; b=$p; fi
++  [[ -d $d ]] || return 1
++  for e in "" .com .exe .bat .cmd; do      # PATHEXT order; a typed extension is used as is
++    [[ -n $e && ${b,,} == *.* && ${b,,} =~ \.(com|exe|bat|cmd|msi|lnk|pif)$ ]] && break
++    for x in "$d"/*; do
++      bn=${x##*/}
++      [[ -f $x && ${bn,,} == "${b,,}$e" ]] || continue
++      [[ ${x,,} =~ \.(com|exe|bat|cmd|msi|lnk|pif|scr)$ ]] || continue
++      REPLY=$x; return 0
++    done
++  done
++  return 1
++}
++
+ # ---- unknown commands ----------------------------------------------------------------------------
+ _m2k_notfound() {
+   printf "'%s' is not recognized as an internal or external command,\noperable program or batch file.\n" "$1"
+@@ -529,6 +550,11 @@
+     "$lc" "$@"
+     return
+   fi
++  if _m2k_winfile "$n"; then
++    shift
++    "$_M2K_WINE" cmd "$REPLY" "$@"
++    return
++  fi
+   _m2k_notfound "$n"
+ }
+ 

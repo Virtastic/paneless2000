@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- MENT2K keys/: the Windows 2000 shortcuts and nothing else (see keys/INTEGRATION.md). Replaces Xubuntu's file:
+     its Alt+F1/F2/F3, Win+L/P/T/W, Ctrl+Alt+Esc (xkill)/F/L/T and Shift+Print did not exist in Windows 2000.
+     The xfwm4 section is omitted: the window manager is marco. -->
+<channel name="xfce4-keyboard-shortcuts" version="1.0">
+  <property name="commands" type="empty">
+    <property name="default" type="empty">
+      <property name="Super_L" type="string" value="ment2k-startmenu-toggle --keyboard"/>
+      <property name="Super_R" type="string" value="ment2k-startmenu-toggle --keyboard"/>
+      <property name="&lt;Primary&gt;Escape" type="string" value="ment2k-startmenu-toggle --keyboard"/>
+      <property name="&lt;Super&gt;e" type="string" value="ment2k-explorer -e mycomputer"/>
+      <property name="&lt;Super&gt;r" type="string" value="ment2k-run"/>
+      <property name="&lt;Super&gt;f" type="string" value="ment2k-search"/>
+      <property name="&lt;Primary&gt;&lt;Super&gt;f" type="string" value="ment2k-explorer network:///"/>
+      <property name="&lt;Super&gt;F1" type="string" value="ment2k-help"/>
+      <property name="&lt;Super&gt;d" type="string" value="ment2k-winkey desktop"/>
+      <property name="&lt;Super&gt;m" type="string" value="ment2k-winkey minimize"/>
+      <property name="&lt;Shift&gt;&lt;Super&gt;m" type="string" value="ment2k-winkey undo"/>
+      <property name="&lt;Super&gt;Tab" type="string" value="ment2k-winkey next"/>
+      <property name="&lt;Shift&gt;&lt;Super&gt;ISO_Left_Tab" type="string" value="ment2k-winkey prev"/>
+      <property name="&lt;Super&gt;Pause" type="string" value="ment2k-cpl system"/>
+      <property name="&lt;Super&gt;u" type="string" value="ment2k-utilman"/>
+      <property name="&lt;Alt&gt;F4" type="string" value="ment2k-winkey close"/>
+      <property name="Print" type="string" value="xfce4-screenshooter -f -c"/>
+      <property name="&lt;Alt&gt;Print" type="string" value="xfce4-screenshooter -w -c"/>
+      <property name="&lt;Primary&gt;&lt;Alt&gt;Delete" type="string" value="ment2k-security"/>
+      <property name="&lt;Primary&gt;&lt;Alt&gt;KP_Delete" type="string" value="ment2k-security"/>
+      <property name="&lt;Primary&gt;&lt;Shift&gt;Escape" type="string" value="ment2k-taskmgr"/>
+      <property name="XF86PowerOff" type="string" value="ment2k-powerbutton"/>
+      <property name="XF86AudioRaiseVolume" type="string" value="ment2k-tray --volume-up"/>
+      <property name="XF86AudioLowerVolume" type="string" value="ment2k-tray --volume-down"/>
+      <property name="XF86AudioMute" type="string" value="ment2k-tray --mute-toggle"/>
+      <property name="XF86WWW" type="string" value="exo-open --launch WebBrowser"/>
+      <property name="XF86HomePage" type="string" value="exo-open --launch WebBrowser"/>
+      <property name="HomePage" type="string" value="exo-open --launch WebBrowser"/>
+      <property name="XF86Mail" type="string" value="exo-open --launch MailReader"/>
+      <property name="XF86Explorer" type="string" value="ment2k-explore mycomputer"/>
+      <property name="XF86Calculator" type="string" value="ment2k-calc"/>
+      <property name="XF86Music" type="string" value="ment2k-mplayer2"/>
+      <property name="XF86Display" type="string" value="ment2k-cpl2 display 5"/>
+    </property>
+  </property>
+</channel>

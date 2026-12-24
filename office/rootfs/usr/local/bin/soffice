@@ -1,0 +1,14 @@
+#!/bin/sh
+# MENT2K office/: LibreOffice started without ment2k-office (a plain `soffice`/`libreoffice`
+# command, another program's "Open with") still gets the Office 2000 GTK theme, so its
+# combo boxes and menus match. ment2k-office itself calls /usr/bin/soffice directly.
+# The session exports GTK_THEME=MENT2K (Xsession.d/90ment2k-gtk-theme); another theme the
+# user picked is left alone.
+case "${GTK_THEME:-MENT2K}" in
+  MENT2K) [ -d /usr/share/themes/MENT2K-Office/gtk-3.0 ] && export GTK_THEME=MENT2K-Office ;;
+esac
+export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-gtk3}"
+# officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
+dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
+case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac
+exec /usr/bin/soffice "$@"

@@ -1,0 +1,45 @@
+diff --color -ru a/startmenu/rootfs/usr/local/bin/ment2k-startmenu b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 15:29:21.154536243 -0500
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 15:34:19.395603618 -0500
+@@ -980,7 +980,7 @@
+     # --- Accessories ---
+     ab = addressbook_target()
+     if ab:
+-        add(A, Item("Address Book", ["x-office-address-book", "address-book-new",
++        add(A, Item("Address Book", ["ment2k-wab", "x-office-address-book", "address-book-new",
+                                      "contact-new", "internet-mail"], ab,
+                     "Manages your contacts."))
+     w(A, "calc", "Calculator", ["accessories-calculator"],
+@@ -992,7 +992,7 @@
+       "Creates and edits text files using basic text formatting.")
+     w(A, "paint", "Paint", ["image-viewer", "applications-graphics"],
+       "Creates and edits drawings.")
+-    w(A, "sync", "Synchronize", ["emblem-synchronizing", "view-refresh", "folder-remote"])
++    w(A, "sync", "Synchronize", ["ment2k-mobsync", "emblem-synchronizing", "view-refresh", "folder-remote"])
+     w(A, "explorer", "Windows Explorer", ["system-file-manager"],
+       "Displays the files and folders on your computer.")
+     w(A, "wordpad", "WordPad", ["wordpad", "x-office-document"],
+@@ -1000,18 +1000,18 @@
+     # Accessibility (Win2K: Accessibility Wizard has no backend)
+     w(AX, "magnifier", "Magnifier", ["ment2k-magnify", "zoom-in", "accessories-magnifier"],
+       "Enlarges selected text and other on-screen items for easier viewing.")
+-    w(AX, "narrator", "Narrator", ["preferences-desktop-accessibility"],
++    w(AX, "narrator", "Narrator", ["ment2k-narrator", "preferences-desktop-accessibility"],
+       "Reads on-screen text, dialog boxes, menus, and buttons aloud.")
+-    w(AX, "osk", "On-Screen Keyboard", ["input-keyboard", "onboard"],
++    w(AX, "osk", "On-Screen Keyboard", ["ment2k-osk", "input-keyboard", "onboard"],
+       "Displays a keyboard that is controlled by a mouse or switch input device.")
+-    w(AX, "utilman", "Utility Manager", ["preferences-desktop-accessibility"],
++    w(AX, "utilman", "Utility Manager", ["ment2k-utilman", "preferences-desktop-accessibility"],
+       "Starts and stops accessibility tools.")
+     # Communications
+-    w(AC, "hyperterm", "HyperTerminal", ["utilities-terminal", "network-wired"])
++    w(AC, "hyperterm", "HyperTerminal", ["ment2k-hypertrm", "utilities-terminal", "network-wired"])
+     w(AC, "network", "Network and Dial-up Connections",
+       ["preferences-system-network", "network-workgroup"])
+     # Entertainment
+-    w(AE, "cdplayer", "CD Player", ["media-optical-audio", "audio-x-generic"])
++    w(AE, "cdplayer", "CD Player", ["ment2k-cdplayer", "media-optical-audio", "audio-x-generic"])
+     w(AE, "sndrec", "Sound Recorder", ["sndrec32", "audio-input-microphone", "audio-x-generic"])
+     w(AE, "volume", "Volume Control", ["audio-volume-high", "multimedia-volume-control"])
+     w(AE, "mediaplayer", "Windows Media Player", ["mplayer2", "applications-multimedia",

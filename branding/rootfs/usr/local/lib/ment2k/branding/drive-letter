@@ -1,0 +1,65 @@
+#!/bin/sh
+# drive-letter add|remove <kernel-name>  (udev helper, see 99-ment2k-drive-letters.rules)
+# Windows 2000 drive names for GVfs/Thunar "My Computer": prints udev properties
+#   UDISKS_NAME="Local Disk (C:)" / "Removable Disk (D:)" / "Compact Disc (E:)" / "<LABEL> (D:)"
+#   UDISKS_ICON_NAME, MENT2K_DRIVE_LETTER, MENT2K_DRIVE_KIND
+# GVfs' udisks2 volume monitor shows UDISKS_NAME (Block.HintName) as the volume name.
+# Letters: C: = the filesystem mounted at /, others get the lowest free letter from D:
+# in order of arrival and give it back on removal (like Win2K's mount manager for
+# removable media). State is in /run, so nothing persistent is touched.
+set -u
+STATE=${MENT2K_DRIVE_STATE:-/run/ment2k-drives}
+action=${1:-add}; dev=${2:-${DEVNAME##*/}}
+mkdir -p "$STATE" 2>/dev/null || exit 0
+exec 9>"$STATE/.lock"; flock 9 2>/dev/null || true
+
+if [ "$action" = remove ]; then
+  for f in "$STATE"/?; do [ -e "$f" ] && [ "$(cat "$f")" = "$dev" ] && rm -f "$f"; done
+  exit 0
+fi
+
+# Snap packages and the live CD's system image are squashfs files: with a letter each, a USB stick would be W: or get none.
+# The EFI system partition has no letter in Windows either.
+[ "${ID_FS_TYPE:-}" = squashfs ] && exit 0
+[ "${ID_PART_ENTRY_TYPE:-}" = c12a7328-f81f-11d2-ba4b-00a0c93ec93b ] && exit 0
+
+# --- what kind of drive is it? ---
+kind="Local Disk"; icon=drive-harddisk
+disk=${MENT2K_PARENT:-}
+if [ -z "$disk" ]; then
+  # partition -> parent disk name via sysfs
+  p=$(readlink -f "${MENT2K_SYSFS:-/sys}/class/block/$dev" 2>/dev/null)
+  if [ -n "$p" ] && [ -e "$p/partition" ]; then disk=$(basename "$(dirname "$p")"); else disk=$dev; fi
+fi
+removable=$(cat "${MENT2K_SYSFS:-/sys}/block/$disk/removable" 2>/dev/null || echo 0)
+if [ "${ID_CDROM:-}" = 1 ]; then
+  kind="Compact Disc"; icon=drive-optical
+  [ -n "${ID_FS_TYPE:-}" ] && icon=media-optical
+elif [ "$removable" = 1 ] || [ "${ID_DRIVE_FLASH_SD:-}" = 1 ] || [ "${ID_DRIVE_MEDIA_FLASH_SD:-}" = 1 ] || \
+     case "$disk" in mmcblk*) [ "${ID_BUS:-}" != "" ] || [ -e "${MENT2K_SYSFS:-/sys}/block/$disk/device/type" ] && \
+       [ "$(cat "${MENT2K_SYSFS:-/sys}/block/$disk/device/type" 2>/dev/null)" = SD ];; *) false;; esac; then
+  kind="Removable Disk"; icon=drive-removable-media
+fi
+
+# --- letter ---
+rootmm=${MENT2K_ROOT_MAJMIN:-$(findmnt -n -o MAJ:MIN / 2>/dev/null | tr -d ' ')}
+letter=""
+if [ -n "${MAJOR:-}" ] && [ "${MAJOR}:${MINOR:-}" = "$rootmm" ]; then
+  letter=C
+else
+  for f in "$STATE"/?; do [ -e "$f" ] && [ "$(cat "$f")" = "$dev" ] && letter=${f##*/}; done
+  if [ -z "$letter" ]; then
+    for l in D E F G H I J K L M N O P Q R S T U V W X Y Z; do
+      [ -e "$STATE/$l" ] || { letter=$l; echo "$dev" > "$STATE/$l"; break; }
+    done
+  fi
+fi
+[ -n "$letter" ] || exit 0
+
+label=${ID_FS_LABEL:-}
+# udev escapes the label as ID_FS_LABEL_ENC; ID_FS_LABEL is already safe for display
+name="${label:-$kind} ($letter:)"
+echo "UDISKS_NAME=$name"
+echo "UDISKS_ICON_NAME=$icon"
+echo "MENT2K_DRIVE_LETTER=$letter"
+echo "MENT2K_DRIVE_KIND=$kind"

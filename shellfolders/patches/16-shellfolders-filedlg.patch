@@ -1,0 +1,27 @@
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py	2026-12-22 04:07:58.073026015 -0500
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/printdlg.py	2026-12-22 11:35:59.118779632 -0500
+@@ -87,6 +87,14 @@
+     return False
+ 
+ 
++def preferences(queue):
++    """Properties of the selected printer: Printing Preferences (shellfolders/), else system-config-printer"""
++    ours = queue and os.path.exists('/usr/lib/ment2k/cpl2/printerprops.py') and GLib.find_program_in_path('ment2k-cpl2')
++    cmd = ['ment2k-cpl2', 'printerprefs', queue] if ours else ['system-config-printer']
++    if GLib.find_program_in_path(cmd[0]):
++        GLib.spawn_async(cmd, flags=GLib.SpawnFlags.SEARCH_PATH)
++
++
+ # --------------------------------------------------------------------------------------- widgets
+ class GroupBox(Gtk.DrawingArea):
+     """BS_GROUPBOX: etched frame, caption over the top edge at x+6 (refs: 'Select Printer')."""
+@@ -886,8 +894,7 @@
+         cb.connect('changed', upd)
+         upd()
+         props = w2k.push_button('P_roperties...')
+-        props.connect('clicked', lambda b: GLib.find_program_in_path('system-config-printer') and
+-                      GLib.spawn_async(['system-config-printer'], flags=GLib.SpawnFlags.SEARCH_PATH))
++        props.connect('clicked', lambda b: preferences(printers[cb.active].name if 0 <= cb.active < len(printers) else ''))
+         fx.put(props, 298, 32)
+         net = w2k.push_button('Net_work...')
+         fx.put(net, 10, 154)

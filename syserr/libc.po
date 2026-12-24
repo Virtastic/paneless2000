@@ -1,0 +1,115 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Windows 2000 texts\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# error 5
+msgid "Operation not permitted"
+msgstr "Access is denied."
+
+# error 5
+msgid "Permission denied"
+msgstr "Access is denied."
+
+# error 2
+msgid "No such file or directory"
+msgstr "The system cannot find the file specified."
+
+# error 1117
+msgid "Input/output error"
+msgstr "The request could not be performed because of an I/O device error."
+
+# error 20
+msgid "No such device or address"
+msgstr "The system cannot find the device specified."
+
+# error 20
+msgid "No such device"
+msgstr "The system cannot find the device specified."
+
+# error 11
+msgid "Exec format error"
+msgstr "An attempt was made to load a program with an incorrect format."
+
+# error 8
+msgid "Cannot allocate memory"
+msgstr "Not enough storage is available to process this command."
+
+# error 170
+msgid "Device or resource busy"
+msgstr "The requested resource is in use."
+
+# error 32
+msgid "Text file busy"
+msgstr "The process cannot access the file because it is being used by another process."
+
+# error 183
+msgid "File exists"
+msgstr "Cannot create a file when that file already exists."
+
+# error 17
+msgid "Invalid cross-device link"
+msgstr "The system cannot move the file to a different disk drive."
+
+# error 267
+msgid "Not a directory"
+msgstr "The directory name is invalid."
+
+# error 87
+msgid "Invalid argument"
+msgstr "The parameter is incorrect."
+
+# error 4
+msgid "Too many open files"
+msgstr "The system cannot open the file."
+
+# error 112
+msgid "No space left on device"
+msgstr "There is not enough space on the disk."
+
+# error 19
+msgid "Read-only file system"
+msgstr "The media is write protected."
+
+# error 109
+msgid "Broken pipe"
+msgstr "The pipe has been ended."
+
+# error 206
+msgid "File name too long"
+msgstr "The filename or extension is too long."
+
+# error 145
+msgid "Directory not empty"
+msgstr "The directory is not empty."
+
+# error 1816
+msgid "Disk quota exceeded"
+msgstr "Not enough quota is available to process this command."
+
+# error 10051
+msgid "Network is unreachable"
+msgstr "A socket operation was attempted to an unreachable network."
+
+# error 10065
+msgid "No route to host"
+msgstr "A socket operation was attempted to an unreachable host."
+
+# error 10054
+msgid "Connection reset by peer"
+msgstr "An existing connection was forcibly closed by the remote host."
+
+# error 10060
+msgid "Connection timed out"
+msgstr "A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."
+
+# error 10061
+msgid "Connection refused"
+msgstr "No connection could be made because the target machine actively refused it."
+
+# error 11001
+msgid "Name or service not known"
+msgstr "No such host is known."

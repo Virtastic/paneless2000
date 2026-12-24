@@ -1,0 +1,18 @@
+#!/usr/bin/python3
+# stand-in for sources: one snap, one game, one firmware and one Outlook Express entry
+import json, sys, time, os
+m = os.environ.get('MOCK', 'ok')
+if sys.argv[1] == 'list':
+    u = [] if m == 'none' or os.path.exists(os.environ['MOCK_STATE']) else [
+        {'id': 'snap:sample', 'kind': 'snap', 'title': 'Update for Sample Snap', 'desc': 'This update installs version 2.0 of this program (sample).', 'size': 34091008, 'items': [['sample', '', '1.0', '2.0', 'Sample']], 'names': ['sample']},
+        {'id': 'flatpak:user:app/net.openttd.OpenTTD/x86_64/stable', 'kind': 'flatpak', 'title': 'Update for OpenTTD', 'desc': 'This update installs version 15.1 of OpenTTD (Transport simulation).', 'size': 21400000, 'items': [['net.openttd.OpenTTD', '', '15.0', '15.1', 'OpenTTD']], 'names': ['--user', 'app/net.openttd.OpenTTD/x86_64/stable']},
+        {'id': 'firmware:abc', 'kind': 'firmware', 'title': 'Firmware Update for Sample Touchpad', 'desc': 'This update changes the software built into this device. Connect the power adapter, and do not turn off your computer while it is being installed.', 'size': 131072, 'items': [['Sample Touchpad', '', '1.2', '1.3', 'Sample']], 'names': ['abc'], 'log': 'Improves the detection of two fingers.'},
+        {'id': 'oe:oe', 'kind': 'oe', 'title': 'Security Update for Outlook Express', 'desc': 'Security issues have been identified that could allow an attacker to read files on your computer.', 'size': 72000000, 'security': True, 'items': [['Outlook Express', '', '140.6.0', '140.7.0', '']], 'names': ['oe']}]
+    json.dump({'updates': u, 'errors': ['Windows Update could not look for updates for snap programs: the snap service did not answer.'] if m == 'snapdown' else []}, sys.stdout)
+elif sys.argv[1] == 'install':
+    for k in range(0, 101, 10):
+        if sys.argv[2] == 'snap': print('D %d' % (34091008 * min(100, k * 2) // 100), flush=True)
+        print('P %d working' % k, flush=True); time.sleep(.08)
+    print('FAIL the snap service reported an error' if m == 'partial' else 'OK')
+    sys.exit(m == 'partial')
+else: print('[]')

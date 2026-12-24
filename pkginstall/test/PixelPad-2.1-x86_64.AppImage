@@ -1,0 +1,24 @@
+#!/bin/sh
+# AppImage-like test executable (MENT2K pkginstall QA)
+if [ "$1" = --appimage-extract ]; then mkdir -p squashfs-root; sed -n '/^__PAYLOAD__$/,$p' "$0" | tail -n +2 | base64 -d | tar -xz -C squashfs-root; exit 0; fi
+exec zenity --info --title=PixelPad --text='PixelPad 2.1 (AppImage) is running.'
+exit 0
+__PAYLOAD__
+H4sIAO5+KmsC/9PTD8isSM0JSEzRS0ktzi7JL2CgOjAAAjMTEzANBOi0gZGROYOhqbGhkYm5ubGp
+GYOBoaGRkQGDggEDHUBpcUlikYICwwgF0S6QWFdwzSspqozlCqksSLV1LCjIyUxOLMnMz+PyS8xN
+tYWlES7n/Nzc1LwSW19XvxAjbwWgQs/cxPRUhZLU4hIu14rUZLhSBVU3Ls/k/DzbApBAAUhvYklq
+en5RZmqxrXtRYkFGZnKxNVeELswM3bDUomKgjbZGeoZcDKOAPkBPHxY/egV56bSxg0D+NzQ0M0XL
+/wYmxqaj+Z8eoDPAz52XSwqU4Xg9PVyCQNEFwhxsQDKc6Wc7AwOTjaeLY0jFrbeRuZOaFXhqbz6M
+KzA+dPbRyU32R/q1uEJWlV0/Y/HU3euzx6dPSw5MlzbcfE9VIo2NYdXPvpf7f+yV/GH52D3E1kWG
+4V7MfSmH66U3v+5OO8fwYM7pdfm8Dzw6RRhfvP6wI/L1hdIihWB2o4S1cze/vlDHfWnpQu3gnjk3
+nu+1y7xw5JfUBxf1lw8ymT9sNZnF4LiFrTTxQ6VUaOz0czbMu1VL+2Y2aU6x+6l64jbTjY0HeFou
+RHFn9u6XfJG/KvkVZ6rFT8vgDgeXB4srkthEeJicpzoeMdS8/Ms/Y6F/lvrl4g1nfkQvV9GbdcOK
+3XqT3f66c35/Xry8nrF8e3WCxtzVW4PlDszRejzrwIUfNWws5kkLeeeJF75Q2HDO8eALF72Xos/L
+GFWawl05GPMu2BhqX9t5+lmjJp9d2hF3K1++XdwOM9aIRfncVWR+nenDsKJdjuHr7YQMwz9Xft/l
+6ksWXrUvqFet7Iu0OUNIdYnzhTlLrRucFzsuu3W63VhXOfTVM4dV7AwBCx7p9DydzNmjIZJ6IiRd
+4SLzK9EtIavrkrnfL39gVJS0NT0p+LLf/oyp1zK3Ptc9eufldS3FwPN1zVLetd5/fbI/Xj21/cr5
+LTv5N50F8U9Xn/KuatBmv7zMfirv5337MgNvd82ZxsFQ0zS1zk0w+N+bD3JH5bldvQ5ZalYWW010
+89SOk+a+r/iCR2ppgOPOlkncTx1a/P/2L1Va5N19Um6+rfbXsz8ZL3QvaXk0Uah/SsUSF+n9/28z
+l1/0+3Jt64vk/t5v3IUSVXVRIhWzQYnN09XPZZ1TQtNosTuIyn89l8wiUEVNOztILv8NzE1MDUfL
+/9Hyf7T8Hy3/R8EoGAWjYBSMglEwCkbBKBgFo2AUjIJRMApGwSgYBaNgFIyCUTAKRgEpAACq4Pvv
+ACgAAA==

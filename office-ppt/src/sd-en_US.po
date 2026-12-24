@@ -1,0 +1,70 @@
+# MENT2K office-ppt: PowerPoint 2000 placeholder prompts for Impress (en-US override of built-in strings).
+# Compile: msgfmt -o rootfs/usr/lib/libreoffice/program/resource/en_US/LC_MESSAGES/sd.mo src/sd-en_US.po
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_US\n"
+
+msgctxt "STR_PRESOBJ_TITLE"
+msgid "Click to add Title"
+msgstr "Click to add title"
+
+msgctxt "STR_PRESOBJ_OUTLINE"
+msgid "Click to add Text"
+msgstr "Click to add text"
+
+msgctxt "STR_PRESOBJ_TEXT"
+msgid "Click to add Text"
+msgstr "Click to add subtitle"
+
+msgctxt "STR_PRESOBJ_NOTESTEXT"
+msgid "Click to add Notes"
+msgstr "Click to add notes"
+
+msgctxt "STR_PRESOBJ_GRAPHIC"
+msgid "Double-click to add an Image"
+msgstr "Double click to add clip art"
+
+msgctxt "STR_PRESOBJ_OBJECT"
+msgid "Double-click to add an Object"
+msgstr "Double click to add object"
+
+msgctxt "STR_PRESOBJ_CHART"
+msgid "Double-click to add a Chart"
+msgstr "Double click to add chart"
+
+msgctxt "STR_PRESOBJ_ORGCHART"
+msgid "Double-click to add an Organization Chart"
+msgstr "Double click to add org chart"
+
+msgctxt "STR_PRESOBJ_TABLE"
+msgid "Double-click to add a Spreadsheet"
+msgstr "Double click to add table"
+
+msgctxt "STR_PRESOBJ_MPTITLE"
+msgid "Click to edit the title text format"
+msgstr "Click to edit Master title style"
+
+msgctxt "STR_PRESOBJ_MPOUTLINE"
+msgid "Click to edit the outline text format"
+msgstr "Click to edit Master text styles"
+
+msgctxt "STR_PRESOBJ_MPOUTLLAYER2"
+msgid "Second Outline Level"
+msgstr "Second level"
+
+msgctxt "STR_PRESOBJ_MPOUTLLAYER3"
+msgid "Third Outline Level"
+msgstr "Third level"
+
+msgctxt "STR_PRESOBJ_MPOUTLLAYER4"
+msgid "Fourth Outline Level"
+msgstr "Fourth level"
+
+msgctxt "STR_PRESOBJ_MPOUTLLAYER5"
+msgid "Fifth Outline Level"
+msgstr "Fifth level"
+
+msgctxt "STR_PRESOBJ_MPNOTESTEXT"
+msgid "Click to edit the notes format"
+msgstr "Click to edit Master text styles"

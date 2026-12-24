@@ -1,0 +1,17 @@
+--- a/chroot-setup.sh	2026-12-22 10:27:39.585926262 -0500
++++ b/chroot-setup.sh	2026-12-22 10:28:00.414618369 -0500
+@@ -658,5 +658,14 @@
+ # after the last install/removal: Add/Remove Programs lists only what the user adds later
+ mkdir -p /usr/share/ment2k/pkginstall; dpkg-query -W -f '${Package}\n' | sort -u > /usr/share/ment2k/pkginstall/base-packages.txt
+ apt-get clean
++
++log "updatesafe: keep our changes across Ubuntu updates (must stay after the last apt run and the last file edit)"
++cp -a "$S/updatesafe/rootfs/." /
++chmod 755 /usr/local/sbin/ment2k-reapply /usr/local/sbin/ment2k-oe-update /usr/lib/ment2k/reapply.d/*
++rm -f /etc/apt/apt.conf.d/99ment2k-notepad          # now the recipe /usr/lib/ment2k/reapply.d/10-notepad
++systemctl enable ment2k-reapply.timer ment2k-oe-update.timer >/dev/null 2>&1
++# writes the manifest, diverts what we replaced, and turns the "apt-mark hold"s above into pins that let security fixes in
++/usr/local/sbin/ment2k-reapply --build --stage "$S" || echo "  !! updatesafe: no manifest, package updates can undo our changes"
++
+ rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/log/apt/* /var/log/dpkg.log
+ echo "  -- chroot setup finished"

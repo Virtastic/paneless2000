@@ -1,0 +1,42 @@
+#!/usr/bin/python3 -I
+"""Start > Settings > Network and Dial-up Connections, expanded (ment2k-startmenu).
+  startmenu-connections --list        one line per connection: key <TAB> name <TAB> icon
+  startmenu-connections --open KEY    what double-clicking it in the folder does: its Status window, the
+                                      wireless network list when Wi-Fi is not connected, or Enable
+Same names, icons and order as the folder (network/: ment2knet)."""
+import os
+import sys
+
+sys.path.insert(0, os.environ.get('MENT2K_NET_LIB', '/usr/lib/ment2k/network'))
+
+
+def main():
+    from ment2knet import nm_backend, folder
+    try:
+        be = nm_backend.backend()
+        adapters = be.adapters()
+    except Exception as e:  # noqa: BLE001  (NetworkManager not running: only Make New Connection)
+        print('startmenu-connections: %s' % e, file=sys.stderr)
+        return 1
+    if '--open' not in sys.argv:
+        for a in adapters:
+            print('%s\t%s\t%s' % (a.key, a.name.replace('\t', ' '), folder.conn_icon(a)))
+        return 0
+    key = sys.argv[-1]
+    a = next((x for x in adapters if x.key == key), None)
+    if a is None:
+        os.execvp('ment2k-ncpa', ['ment2k-ncpa'])
+    if a.state == 'disabled':
+        from gi.repository import GLib
+        from ment2knet.status import toggle_enabled
+        loop = GLib.MainLoop()
+        toggle_enabled(be, a, None, lambda ok: loop.quit())
+        GLib.timeout_add_seconds(30, loop.quit)
+        loop.run()
+        return 0
+    tool = 'ment2k-wireless' if a.kind == 'wifi' and a.state != 'connected' else 'ment2k-netstatus'
+    os.execvp(tool, [tool, key])
+
+
+if __name__ == '__main__':
+    sys.exit(main())

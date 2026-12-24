@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=48c00048 title='Users' font=MS Shell Dlg 8
+  STATIC             id=1060    35,   7  210x18   style=50020000 ex=00000000 'Use the list below to grant or deny users access to your computer, and to change passwords and other settings.'
+  BUTTON             id=1022     7,  34  238x10   style=50012403 ex=00000000 'Users must &enter a user name and password to use this computer.'
+  STATIC             id=1033     7,  49   98x8    style=50020000 ex=00000000 '&Users for this computer:'
+  SysListView32      id=1001     7,  60  238x72   style=5081001d ex=00000000 'Users for this computer:'
+  BUTTON             id=1014    87, 137   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1003   141, 137   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1017   195, 137   50x14   style=50010000 ex=00000000 'Pr&operties'
+  BUTTON             id=1015     7, 157  238x54   style=50000007 ex=00000000 'Password for <user>'
+  STATIC             id=1034    16, 171   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1019    42, 171  196x16   style=50020000 ex=00000000 'To change the password for <user>, click Set Password.'
+  BUTTON             id=1021   163, 189   74x14   style=50010000 ex=00000000 'Set &Password...'
+  STATIC             id=1032     7,   7   20x20   style=50000003 ex=00000000 '#102'

@@ -1,0 +1,7 @@
+/* MENT2K Outlook Express: message window (messageWindow.xhtml). */
+#status-bar, unified-toolbar, #notification-popup-box { display: none !important; }
+#mail-toolbox { background: var(--face) !important; border: 0 !important; margin: 1px 0 0 !important; padding: 0 !important; appearance: none !important; }
+#mail-toolbox > toolbar.oe-band { height: 24px !important; min-height: 0 !important; background: var(--face) !important; margin: 0 !important; padding: 2px 2px 0 2px !important; display: flex !important; border: 0 !important; appearance: none !important; }
+#mail-menubar { padding-left: 4px !important; }
+#messageBrowser, #messagesBox { background: var(--face) !important; margin: 0 !important; border: 0 !important; }
+#mail-toolbox > toolbar:not(.oe-band), #mail-toolbox > toolbarpalette { display: none !important; }

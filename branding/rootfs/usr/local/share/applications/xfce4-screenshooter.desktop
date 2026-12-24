@@ -1,0 +1,12 @@
+# MENT2K branding override of /usr/share/applications/xfce4-screenshooter.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Version=1.0
+Name=Screenshot
+Comment=Take screenshots of the entire screen, of the active window or of a region
+Icon=org.xfce.screenshooter
+Exec=xfce4-screenshooter
+Type=Application
+StartupNotify=true
+Terminal=false
+Categories=GTK;Utility;
+NoDisplay=true

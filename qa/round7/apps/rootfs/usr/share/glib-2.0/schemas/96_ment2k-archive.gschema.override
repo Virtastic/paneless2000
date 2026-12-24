@@ -1,0 +1,8 @@
+# The archive program as such programs were in 2000: one list with a Path column (View > View as a Folder still works) and new archives are .zip.
+[org.mate.engrampa.listing]
+list-mode='all-files'
+show-path=true
+name-column-width=180
+
+[org.mate.engrampa.dialogs.batch-add]
+default-extension='.zip'

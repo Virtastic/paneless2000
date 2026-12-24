@@ -1,0 +1,6 @@
+#!/bin/bash
+R=/var/tmp/ment2k-tray/broot
+exec unshare --map-root-user --map-auto --mount --pid --fork --kill-child sh -c "
+mount --rbind /dev $R/dev; mount -t proc proc $R/proc; mount --bind /etc/resolv.conf $R/etc/resolv.conf
+mkdir -p $R/w; mount --bind /var/tmp/ment2k-tray $R/w; mkdir -p $R/p; mount --bind /path/to/paneless2000 $R/p; mount -o remount,bind,ro $R/p || exit 1; mount -t tmpfs tmpfs $R/tmp
+exec chroot $R env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive \"\$@\"" sh "$@"

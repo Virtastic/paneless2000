@@ -1,0 +1,92 @@
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py	2026-12-22 00:14:51.260214417 -0500
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/tray.py	2026-12-22 09:59:47.742385191 -0500
+@@ -3,8 +3,10 @@
+ XEmbed tray icons (Gtk.StatusIcon), which the xfce4-panel systray plugin hosts.
+ One icon per network adapter like Win2K ("Show icon in taskbar when connected"):
+ two monitors whose screens light up on send/receive (netshell 190-193, polled every
+-500 ms like Win2K), the red-X icon (netshell 195) when the cable is unplugged / not
+-connected, no balloons, plain tooltips.  Double-click = Status, right-click = menu.
++500 ms like Win2K while there is traffic), the red-X icon (netshell 195) when the cable is
++unplugged / not connected, no balloons, plain tooltips.  Double-click = Status, right-click
++= menu.  Battery: after 3 s without a packet the counters are read once a second, and not
++at all while nothing is connected; connection changes arrive as NetworkManager signals.
+ """
+ import time
+ 
+@@ -94,21 +96,44 @@
+ 
+ 
+ class NetTray:
++    BUSY_MS, CALM_TICKS = 500, 6      # 6 x 500 ms without traffic -> one wakeup a second
++
+     def __init__(self, net, bt, launch, host=None):
+         self.net, self.bt, self.launch, self.host = net, bt, launch, host
+         self.items = {}            # adapter key -> TrayItem
+         self.prev = {}             # adapter key -> (tx, rx)
+         self.adapters = []
+         self.bt_item = None
+-        net.subscribe(lambda: GLib.idle_add(self.rebuild))
++        self.timer = self.rate = None
++        self.calm = 0
++        self.pending = {}
++        # a Wi-Fi scan reports every access point on its own: one refresh per burst
++        net.subscribe(lambda: self.soon(self.rebuild))
+         self.rebuild()
+-        GLib.timeout_add(500, self.tick)
+         if bt is not None:
+             from .bluetooth import AgentUI
+-            bt.subscribe(lambda: GLib.idle_add(self.update_bt))
++            bt.subscribe(lambda: self.soon(self.update_bt))
+             bt.register_agent(AgentUI(), default=True)
+             self.update_bt()
+ 
++    def soon(self, fn):
++        def run():
++            self.pending.pop(fn, None)
++            fn()
++            return False
++        if fn not in self.pending:
++            self.pending[fn] = GLib.timeout_add(150, run)
++
++    def pace(self, rate):
++        """rate: 'busy' (500 ms), 'calm' (1 s, shared with other whole-second timers) or None (stopped)"""
++        if rate == self.rate:
++            return
++        if self.timer:
++            GLib.source_remove(self.timer)
++        self.rate = rate
++        self.timer = (GLib.timeout_add(self.BUSY_MS, self.tick) if rate == 'busy' else
++                      GLib.timeout_add_seconds(1, self.tick) if rate == 'calm' else None)
++
+     # ---------------------------------------------------------------- network
+     def visible_adapters(self):
+         vis = [a for a in self.adapters if a.state != 'disabled']
+@@ -151,6 +176,7 @@
+         return '\n'.join(lines)
+ 
+     def tick(self, force=False):
++        connected = traffic = False
+         for a in self.visible_adapters():
+             it = self.items.get(a.key)
+             if not it:
+@@ -159,7 +185,9 @@
+                 tx, rx = self.net.packets(a)
+                 p = self.prev.get(a.key)
+                 self.prev[a.key] = (tx, rx)
++                connected = True
+                 st, sr = (tx > p[0], rx > p[1]) if p else (False, False)
++                traffic = traffic or st or sr
+                 name = ('ment2k-net-txrx' if st and sr else 'ment2k-net-tx' if st else
+                         'ment2k-net-rx' if sr else 'ment2k-net-idle')
+             elif a.state == 'connecting':
+@@ -168,7 +196,9 @@
+                 name = 'ment2k-net-disabled'
+             else:
+                 name = 'ment2k-net-offline'
+-            it.set(name, self.tooltip(a))
++            it.set(name, self.tooltip(a) if force else it.tip)
++        self.calm = 0 if traffic or force else self.calm + 1
++        self.pace(None if not connected else 'busy' if self.calm < self.CALM_TICKS else 'calm')
+         return True
+ 
+     def find(self, key):

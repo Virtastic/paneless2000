@@ -1,0 +1,8 @@
+08-calculator accessories/rootfs/usr/lib/ment2k-accessories/w2k/calc.py accessories/rootfs/usr/lib/ment2k-accessories/w2k/calcengine.py
+09-games accessories/rootfs/usr/lib/ment2k-accessories/w2k/sol.py accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
+10-sound-recorder accessories/rootfs/usr/lib/ment2k-accessories/w2k/sndrec32.py accessories2/rootfs/usr/lib/ment2k-accessories/w2k/sndwave.py
+11-media-player accessories/rootfs/usr/lib/ment2k-accessories/w2k/mplayer2.py linuxapps/rootfs/etc/xdg/xfce-mimeapps.list accessories/rootfs/usr/share/applications/ment2k-mplayer2.desktop
+12-character-map accessories/rootfs/usr/lib/ment2k-accessories/w2k/charmap.py
+13-help-contents everyday/rootfs/usr/share/ment2k/help/contents.txt
+14-command-prompt-if-and-for cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+15-explorer-dead-and-modern-items explorer/rootfs/usr/lib/ment2k-explorer/explorer.py explorer/rootfs/usr/lib/ment2k-explorer/props.py explorer/rootfs/usr/lib/ment2k-explorer/views.py

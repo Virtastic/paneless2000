@@ -1,0 +1,6 @@
+#!/bin/bash
+# sync pkginstall rootfs (+ patched appwiz.py) into the guest
+P=/path/to/paneless2000; S=/var/tmp/ment2k-pkginstall/share
+rm -rf $S/pk; mkdir -p $S/pk; cp -a $P/pkginstall/rootfs $P/pkginstall/test $S/pk/
+cp /tmp/ment2k-scratch/pkgpatch/b/cpl2/rootfs/usr/lib/ment2k/cpl2/appwiz.py $S/pk/appwiz.py
+T=30 $P/pkginstall/qa/g "${SUDO:-sudo} cp -a /mnt/s/pk/rootfs/. / && ${SUDO:-sudo} cp /mnt/s/pk/appwiz.py /usr/lib/ment2k/cpl2/appwiz.py && echo synced"

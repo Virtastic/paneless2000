@@ -1,0 +1,8 @@
+#!/bin/bash
+# launch $@ in the session, wait, grab the active window into shots/$NAME.png
+cd /var/tmp/ment2k-hidpi2
+(DISP=:61 bin/run "$@" > app.log 2>&1 &)
+sleep ${WAIT:-5}
+w=$(DISPLAY=:61 xdotool getactivewindow 2>/dev/null)
+DISPLAY=:61 import -window root shots/$NAME-root.png
+[ -n "$w" ] && DISPLAY=:61 xwininfo -id $(DISPLAY=:61 xdotool getactivewindow) 2>/dev/null | grep -E "Absolute|Width|Height" | tr -s ' ' | tr '\n' ' '; echo

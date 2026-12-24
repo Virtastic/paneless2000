@@ -1,0 +1,3 @@
+#!/bin/bash
+# cs X Y WAIT NAME : click, wait, half-size shot to scratchpad/v.png
+D=$(dirname $0); $D/q click $1 $2 >/dev/null; sleep ${3:-3}; $D/s ${4:-tmp} >/dev/null; magick $D/shots/${4:-tmp}.png -resize 50% /tmp/ment2k-scratch/v.png

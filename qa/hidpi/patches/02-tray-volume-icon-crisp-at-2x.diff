@@ -1,0 +1,25 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 05:31:27.328518676 -0500
++++ b/everyday/rootfs/usr/local/bin/ment2k-tray	2026-12-22 05:31:27.338962343 -0500
+@@ -688,9 +688,19 @@
+         if not pb:
+             icon.set_from_icon_name(fallback)
+             return
+-        size = icon.get_size() or 16
+-        scale = max(1, size // 16)
+-        icon.set_from_pixbuf(pb.scale_simple(16 * scale, 16 * scale, GdkPixbuf.InterpType.NEAREST))
++        # GtkStatusIcon shrinks any pixbuf to its *logical* size and GTK then draws it
++        # bilinear at the window scale (blurry speaker at 2x). A file GIcon is loaded at
++        # size x scale instead, so hand it a nearest-doubled copy of the bitmap.
++        scale = max(1, Gdk.Screen.get_default().get_monitor_scale_factor(0))
++        if scale == 1:
++            icon.set_from_pixbuf(pb)
++            return
++        d = os.path.join(GLib.get_user_cache_dir(), "ment2k-tray")
++        f = os.path.join(d, "%s@%d.png" % (name[:-4], scale))
++        if not os.path.exists(f):
++            os.makedirs(d, exist_ok=True)
++            pb.scale_simple(16 * scale, 16 * scale, GdkPixbuf.InterpType.NEAREST).savev(f, "png", [], [])
++        icon.set_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(f)))
+ 
+     def update_vol_icon(self, *_):
+         m = self.audio.master()

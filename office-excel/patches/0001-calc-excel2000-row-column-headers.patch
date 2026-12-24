@@ -1,0 +1,97 @@
+--- a/sc/source/ui/view/hdrcont.cxx
++++ b/sc/source/ui/view/hdrcont.cxx
+@@ -87,6 +87,9 @@
+ 
+     aNormFont = GetFont();
+     aNormFont.SetTransparent( true );       //! hard-set WEIGHT_NORMAL ???
++    // MENT2K: Excel 2000 headers use the workbook's Normal font, Arial 10 (UI font is 8 pt Tahoma)
++    aNormFont.SetFamilyName(u"Arial"_ustr);
++    aNormFont.SetFontHeight(aNormFont.GetFontHeight() * 10 / 8);
+ 
+     mnDefaultFontHeight = aNormFont.GetFontHeight();
+ 
+@@ -246,19 +249,18 @@
+     aAFilterTextColor.Merge(COL_LIGHTBLUE, bDark ? 150 : 10); // color of filtered row numbers
+     aNormFont.SetColor( aTextColor );
+     aAutoFilterFont.SetColor(aAFilterTextColor);
+-    if ( bHighContrast )
+-        aBoldFont.SetColor( aTextColor );
+-    else
+-        aBoldFont.SetColor( aSelTextColor );
++    // MENT2K: Excel 2000 marks the active row/column header with bold text only
++    (void)aSelTextColor;
++    aBoldFont.SetColor( aTextColor );
+ 
+     if (bAutoFilterSet)
+         SetTextColor(aAFilterTextColor);
+     else
+-        SetTextColor((bBoldSet && !bHighContrast) ? aSelTextColor : aTextColor);
++        SetTextColor(aTextColor);
+ 
+     ScModule* mod = ScModule::get();
+-    Color aSelLineColor = mod->GetColorConfig().GetColorValue(svtools::CALCCELLFOCUS).nColor;
+-    aSelLineColor.Merge( COL_BLACK, 0xe0 );        // darken just a little bit
++    // MENT2K: no accent-coloured separator next to the selection (Excel 2000 look)
++    Color aSelLineColor = rStyleSettings.GetShadowColor();
+ 
+     bool bLayoutRTL = IsLayoutRTL();
+     tools::Long nLayoutSign = bLayoutRTL ? -1 : 1;
+@@ -348,10 +350,7 @@
+                     aFaceColor.Merge(COL_LIGHTRED, 220);
+             }
+         }
+-        if (bDark)
+-            aFaceColor.IncreaseLuminance(20);
+-        else
+-            aFaceColor.DecreaseLuminance(20);
++        // MENT2K: Excel 2000 headers are plain 3D-face buttons (no darkening)
+         GetOutDev()->SetFillColor(aFaceColor);
+         if ( bVertical )
+             aFillRect = tools::Rectangle( 0, nInitScrPos, nBarSize-1, nLineEnd );
+@@ -390,7 +389,7 @@
+                     GetOutDev()->DrawRect( aFillRect );
+                 }
+             }
+-            else
++            else if (false) // MENT2K: Excel 2000 draws no selection fill in the headers
+             {
+                 // background for selection
+                 GetOutDev()->SetLineColor();
+@@ -406,17 +405,17 @@
+             }
+         }
+ 
++        // MENT2K: Excel 2000 raised header buttons: light top/left, shadow bottom/right
+         GetOutDev()->SetLineColor( rStyleSettings.GetShadowColor() );
+         if (bVertical)
+-        {
+-            GetOutDev()->DrawLine( Point( 0, nPStart ), Point( 0, nLineEnd ) ); //left
+             GetOutDev()->DrawLine( Point( nBarSize-1, nPStart ), Point( nBarSize-1, nLineEnd ) ); //right
+-        }
+         else
+-        {
+             GetOutDev()->DrawLine( Point( nPStart, nBarSize-1 ), Point( nLineEnd, nBarSize-1 ) ); //bottom
++        GetOutDev()->SetLineColor( rStyleSettings.GetLightColor() );
++        if (bVertical)
++            GetOutDev()->DrawLine( Point( 0, nPStart ), Point( 0, nLineEnd ) ); //left
++        else
+             GetOutDev()->DrawLine( Point( nPStart, 0 ), Point( nLineEnd, 0 ) ); //top
+-        }
+     }
+ 
+     // tdf#89841 Use blue row numbers when Autofilter selected
+@@ -572,6 +571,14 @@
+                             break;
+ 
+                         case HeaderPaintPass::Text:
++                            if ( nSizePix > 2 )     // MENT2K: light edge at the start of each button
++                            {
++                                GetOutDev()->SetLineColor( rStyleSettings.GetLightColor() );
++                                if (bVertical)
++                                    GetOutDev()->DrawLine( Point( 0, aScrPos.Y() ), Point( aEndPos.X()-1, aScrPos.Y() ) );
++                                else
++                                    GetOutDev()->DrawLine( Point( aScrPos.X(), 0 ), Point( aScrPos.X(), aEndPos.Y()-1 ) );
++                            }
+                             if ( nSizePix > 1 )     // minimal check for small columns/rows
+                             {
+                                 sal_Int32 nCurrentFontHeight = std::min(aEndPos.Y() - aScrPos.Y() + 1, mnDefaultFontHeight);

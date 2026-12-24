@@ -1,0 +1,12 @@
+--- a/rootfs/etc/tlp.d/90-ment2k-pixelbook.conf
++++ b/rootfs/etc/tlp.d/90-ment2k-pixelbook.conf
+@@ -9,7 +9,8 @@
+ PLATFORM_PROFILE_ON_BAT=low-power
+ WIFI_PWR_ON_AC=off
+ WIFI_PWR_ON_BAT=on
+-PCIE_ASPM_ON_BAT=powersupersave
++# PCIe ASPM stays at TLP's default (what the firmware set). "powersupersave" forces L1 substates on any PC
++# this image runs on, whether or not its links can take them.
+ RUNTIME_PM_ON_BAT=auto
+ # USB autosuspend can make keyboards/mice lag on resume; leave it to the kernel.
+ USB_AUTOSUSPEND=0

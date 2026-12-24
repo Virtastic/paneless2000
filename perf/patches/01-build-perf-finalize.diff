@@ -1,0 +1,24 @@
+--- a/build.sh	2026-12-22 09:50:32.450998113 -0500
++++ b/build.sh	2026-12-22 09:59:47.740500835 -0500
+@@ -108,6 +108,7 @@
+ rsync -a --exclude screenshots --exclude research "$HERE/fonts/" "$STAGE/fonts/"
+ rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/startmenu/" "$STAGE/startmenu/"
+ rsync -a "$HERE/installer/rootfs" "$STAGE/installer/"
++mkdir -p "$STAGE/perf" && cp -a "$HERE/perf/rootfs" "$STAGE/perf/"
+ cp -a "$HERE/gtk4/theme/gtk-4.0" "$STAGE/gtk-4.0"
+ rsync -a --exclude screenshots --exclude tools "$HERE/logon-browser/" "$STAGE/logon-browser/"
+ for d in iefonts winelook office office-excel office-ppt office-word wine; do mkdir -p "$STAGE/$d" && cp -a "$HERE/$d/rootfs" "$STAGE/$d/"; done   # rootfs only
+--- a/chroot-setup.sh	2026-12-22 09:50:32.452562583 -0500
++++ b/chroot-setup.sh	2026-12-22 09:59:47.741001007 -0500
+@@ -600,6 +600,11 @@
+ MIME
+ update-desktop-database -q /usr/share/applications || true
+ 
++log "perf: PNG colour profiles, cached bytecode, quick Python start (keep last: works on every file of ours)"
++cp -a "$S/perf/rootfs/." /
++chmod 755 /usr/lib/ment2k/pyrun /usr/local/lib/ment2k/perf/finalize.py
++python3 -B /usr/local/lib/ment2k/perf/finalize.py
++
+ log "cleanup"
+ apt-get "${APT[@]}" autoremove -y -qq >/dev/null
+ # after the last install/removal: Add/Remove Programs lists only what the user adds later

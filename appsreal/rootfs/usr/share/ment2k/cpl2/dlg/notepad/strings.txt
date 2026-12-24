@@ -1,0 +1,40 @@
+1 Cannot open the %% file.\n\nMake sure a disk is in the drive you specified.
+3 Cannot find the %% file.\n\nDo you want to create a new file?
+5 The %% file already exists.\n\nDo you want to overwrite it?
+10 The text in the %% file has changed.\n\nDo you want to save the changes?
+11 Untitled
+12  - Notepad
+16 Cannot find "%%"
+17 Not enough memory available to complete this operation. Quit one or more applications to increase available memory, and then try again.
+18 The %% file is too large for Notepad.\n\nUse another editor to edit the file.
+19 Notepad
+23 Failed to Initialize File Dialogs. Change the Filename and try again.
+24 Failed to Initialize Print Dialogs. Make sure that your printer is connected properly and use Control Panel to verify that the printer is configured properly.
+25 Cannot print the %% file. Be sure that your printer is connected properly and use Control Panel to verify that the printer is configured properly.
+26 Not a valid file name.
+30 Cannot create the %% file.\n\nMake sure that the path and filename are correct.
+31 Cannot carry out the Word Wrap command because there is too much text in the file.
+32 %%
+33 \*.txt
+34 notepad.hlp
+35 The Margin values are not correct. Either they are not numeric characters or they don\'t fit the dimensions of the page. Try either entering a number or decreasing the margins.
+36 &f
+37 Page &p
+42 fFpPtTdDcCrRlL
+43 Cannot open the %% file.\n\nCannot print the file because it can\'t be found or is currently being used by another application.  Be sure that the path and filename are correct, or wait until the application is finished, and then try again
+44 Text Documents (*.txt)
+45 All Files 
+46 Open
+47 Save As
+48 You cannot quit Windows because the Save As dialog\nbox in Notepad is open.  Switch to Notepad, close this\ndialog box, and then try quitting Windows again.
+50 Cannot access your printer.\nBe sure that your printer is connected properly and use Control Panel to verify that the printer is configured properly.
+51 %%\nYou do not have permission to open this file.  See the owner of the file or an administrator to obtain permission.
+52 %%\nThis file contains characters in Unicode format which will be lost if you save this file as a text document. To keep the Unicode information, select the Unicode encoding in the Save As dialog box. Continue? \n
+62 Page too small to print one line.\nTry printing using smaller font.
+63 Common Dialog error (0x%04x)
+70 Notepad - Goto Line
+71 Line number out of range
+80 ANSI
+81 Unicode
+82 Unicode big endian
+83 UTF-8

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Tracks
+Comment=Path-finding railway track puzzle
+Exec=sgt-tracks
+Icon=sgt-tracks
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,60 @@
+--- a/installer/rootfs/usr/local/bin/ment2k-setup	2026-12-22 05:58:19.788549185 -0500
++++ b/installer/rootfs/usr/local/bin/ment2k-setup	2026-12-22 09:28:43.011773607 -0500
+@@ -3,9 +3,12 @@
+ # (ubuntu-desktop-bootstrap snap), raised and focused. Safe by construction: if the welcome page
+ # can't run or fails for any reason, the installer is started directly.
+ #   MENT2K_SETUP_NO_WELCOME=1   skip the welcome page
++#   MENT2K_SETUP_NO_BACKDROP=1  no Setup background and no caption bar on the installer (installer3/)
++#   MENT2K_SETUP_NO_CAPTION=1   background only
+ #   any argument                passed to the installer as-is (welcome page skipped)
+ REAL=/snap/bin/ubuntu-desktop-bootstrap
+ WELCOME=/usr/local/lib/ment2k/installer/setup-welcome.py
++BACKDROP=/usr/local/lib/ment2k/installer/setup-backdrop-run
+ 
+ if [ ! -x "$REAL" ]; then
+   # installed system (the installer only exists in the live session)
+@@ -14,6 +17,17 @@
+   exit 0
+ fi
+ 
++# Setup background under everything, from the welcome page until the installer is gone (installer3/).
++# Detached (not a child of the installer) and never waited for: if it fails, nothing else changes.
++# It watches this PID, which becomes the installer's at the exec below.
++if [ "${MENT2K_SETUP_NO_BACKDROP:-0}" != 1 ] && [ -x "$BACKDROP" ] && command -v setsid >/dev/null; then
++  if setsid -f "$BACKDROP" $$ </dev/null >/dev/null 2>&1; then
++    # the background program gives the installer a normal Win2K caption, so GTK's own border goes
++    [ "${MENT2K_SETUP_NO_CAPTION:-0}" != 1 ] && [ "${GTK_THEME:-}" = MENT2K ] \
++      && [ -r /usr/share/themes/MENT2K/gtk-3.0/gtk-setup.css ] && SETUP_THEME=MENT2K:setup
++  fi
++fi
++
+ if [ $# -eq 0 ] && [ "${MENT2K_SETUP_NO_WELCOME:-0}" != 1 ] && [ -r "$WELCOME" ] && command -v python3 >/dev/null; then
+   python3 "$WELCOME"
+   rc=$?
+@@ -38,4 +52,5 @@
+     done
+   ) &
+ fi
++[ -n "${SETUP_THEME:-}" ] && export GTK_THEME="$SETUP_THEME"
+ exec "$REAL" "$@"
+--- a/chroot-setup.sh	2026-12-22 09:26:50.367273899 -0500
++++ b/chroot-setup.sh	2026-12-22 09:28:43.035489177 -0500
+@@ -376,6 +376,9 @@
+ cp -a "$S/installer/rootfs/." /
+ chmod 755 /usr/local/bin/ment2k-setup /usr/local/lib/ment2k/installer/setup-welcome.py \
+           /usr/local/lib/ment2k/installer/setup-launcher-user
++# installer3/: Setup background + Win2K caption behind/around the live installer
++chmod 755 /usr/local/lib/ment2k/installer/setup-backdrop-run /usr/local/lib/ment2k/installer/setup-backdrop.py
++chmod 644 /usr/share/themes/MENT2K/gtk-3.0/gtk-setup.css
+ chmod 644 /etc/systemd/system/ment2k-installer-branding.service
+ systemctl enable ment2k-installer-branding.service >/dev/null   # live-only (ConditionPath*), inert when installed
+ # installer2/: "Windows 2000" names inside the live installer (checksum-guarded, /run bind mounts)
+@@ -384,7 +387,7 @@
+ # not enabled: its After=snapd.seeded + Before=display-manager would make every login screen of the
+ # installed system wait for snapd, condition or not. The ISO's kernel line starts it (build.sh).
+ gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
+-python3 -m py_compile /usr/local/lib/ment2k/installer/setup-welcome.py || true
++python3 -m py_compile /usr/local/lib/ment2k/installer/setup-welcome.py /usr/local/lib/ment2k/installer/setup-backdrop.py || true
+ 
+ # Branding runs LAST: its .desktop fallbacks use cp -n so every other workstream's files win.
+ log "Control Panel round 2: Display tabs, Power, Accessibility, Date/Time, Regional, Users, Add/Remove, Fonts, Printers (cpl2/)"

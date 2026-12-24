@@ -1,0 +1,41 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 07:05:20.470119471 -0500
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu	2026-12-22 07:05:20.481310672 -0500
+@@ -532,15 +532,24 @@
+ GAMES_MENU = "/etc/xdg/menus/applications-merged/ment2k-games.menu"
+ 
+ 
++_ENGINE_CACHE = [None, set()]
++
++
+ def game_engine_ids():
++    # Re-read whenever the file changes: the Start menu runs for the whole session, and
++    # `sudo ment2k-games-install` writes this file after login (the menu is rebuilt on the
++    # AppInfoMonitor "changed" signal, so the engine list must be fresh at that point too).
+     try:
+-        with open(GAMES_MENU) as f:
+-            return set(re.findall(r"<Filename>([^<]+)</Filename>", f.read()))
++        mtime = os.stat(GAMES_MENU).st_mtime_ns
+     except OSError:
+         return set()
+-
+-
+-GAME_ENGINE_IDS = game_engine_ids()
++    if _ENGINE_CACHE[0] != mtime:
++        try:
++            with open(GAMES_MENU) as f:
++                _ENGINE_CACHE[:] = [mtime, set(re.findall(r"<Filename>([^<]+)</Filename>", f.read()))]
++        except OSError:
++            return set()
++    return _ENGINE_CACHE[1]
+ 
+ 
+ def explicit_place(app):
+@@ -564,7 +573,7 @@
+     ep = explicit_place(app)
+     if ep is not None:
+         return ep
+-    if aid in GAME_ENGINE_IDS:
++    if aid in game_engine_ids():
+         return ("Games", "Game Engines")
+     if cs & {"X-XFCE-SettingsDialog", "X-XFCE-SettingsManager", "Accessibility"} or \
+             "Settings" in cs and not cs & {"System", "PackageManager"}:

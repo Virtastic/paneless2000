@@ -1,0 +1,59 @@
+#! /bin/sh
+set -e
+# MENT2K: F8 = "Windows 2000 Advanced Options Menu".
+# Emitted last (after os-prober and "UEFI Firmware Settings") as an untitled
+# row, so the visible list matches NTLDR; `--hotkey=f8` opens it from anywhere.
+# GRUB has no truly hidden entries ("--hidden" is silently taken as an argument).
+# Each choice returns to the OS list with the red footer (NTLDR behaviour);
+# "Boot Normally" boots at once.  Functions come from 09_ment2k.
+
+MENT2K_NTLDR=true
+MENT2K_F8_TITLE=" "
+MENT2K_LOCK=true
+R="${MENT2K_TEST_ROOT:-}"   # test harness only
+for f in "$R/etc/default/grub.d/90-ment2k.cfg"; do
+  [ -r "$f" ] && . "$f"
+done
+[ "$MENT2K_NTLDR" = true ] && [ -x "$R/etc/grub.d/09_ment2k" ] || exit 0
+
+sq() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
+
+cat <<EOT
+### MENT2K: F8 Advanced Options Menu ###
+if [ -n "\${ment2k_ready}" ]; then
+# Dual boot (30_os-prober turned the menu on with 10 s): use NTLDR's 30 s.
+if [ "\${timeout_style}" = menu -a "\${timeout}" = 10 -a -z "\${ment2k_back}" ]; then
+	set timeout=30
+fi
+submenu $(sq "$MENT2K_F8_TITLE") --hotkey=f8 --unrestricted --id ment2k-f8 {
+	if [ -n "\${ntldr_ok}" ]; then set theme="\${ntldr_dir}/\${ntldr_res}/advanced.txt"; fi
+	menuentry 'Safe Mode' --unrestricted --id ment2k-safe { ment2k_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
+	menuentry 'Safe Mode with Networking' --unrestricted --id ment2k-safenet { ment2k_select safenet 'systemd.unit=multi-user.target nomodeset' 1 }
+	menuentry 'Safe Mode with Command Prompt' --unrestricted --id ment2k-safecmd { ment2k_select safecmd 'systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1' 1 }
+	menuentry ' ' --unrestricted --id ment2k-sep1 { true }
+	menuentry 'Enable Boot Logging' --unrestricted --id ment2k-bootlog { ment2k_select bootlog 'systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on' 1 }
+	menuentry 'Enable VGA Mode' --unrestricted --id ment2k-vga { ment2k_select vga 'nomodeset' '' }
+	menuentry 'Last Known Good Configuration' --unrestricted --id ment2k-lkg { ment2k_select lkg '' '' }
+	menuentry 'Directory Services Restore Mode (Windows 2000 domain controllers only)' --unrestricted --id ment2k-dsrm { ment2k_select dsrm '' '' }
+	menuentry 'Debugging Mode' --unrestricted --id ment2k-debug { ment2k_select debug 'debug systemd.log_level=debug' 1 }
+	menuentry ' ' --unrestricted --id ment2k-sep2 { true }
+	menuentry 'Boot Normally' --unrestricted --id ment2k-normal {
+		set ment2k_mode=
+		set ment2k_args=
+		set ment2k_verbose=
+		ment2k_boot
+	}
+	menuentry 'Return to OS Choices Menu' --unrestricted --id ment2k-return { ment2k_select '' '' '' }
+EOT
+# With the lock (09_ment2k), leaving a nested menu asks "Enter username:".  So
+# show the entries just defined at GRUB's top level instead (Esc is then
+# ignored here, as in the OS list; "Return to OS Choices Menu" goes back).
+if [ "$MENT2K_LOCK" = true ]; then
+  cat <<'EOT'
+	if [ -f "${ntldr_dir}/menu0.cfg" ]; then normal "${ntldr_dir}/menu0.cfg"; fi
+EOT
+fi
+cat <<'EOT'
+}
+fi
+EOT

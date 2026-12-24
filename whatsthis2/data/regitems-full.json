@@ -1,0 +1,222 @@
+[
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder",
+  "text": "Files and Folders",
+  "type": "group",
+  "help_id": "shell.hlp#51140",
+  "context": "IDH_FILES_FOLDERS_ICON",
+  "help": "Specifies various display options for file, folder, and desktop content.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\Hidden",
+  "text": "Hidden files and folders",
+  "type": "group",
+  "help_id": "shell.hlp#51131",
+  "context": "IDH_HIDDEN_FILES_GROUP",
+  "help": "Specifies whether to hide or display files and folders that have the Hidden attribute.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\Hidden\\SHOWALL",
+  "text": "Show hidden files and folders",
+  "type": "radio",
+  "help_id": "shell.hlp#51105",
+  "context": "IDH_SHOW_ALL",
+  "help": "Specifies that hidden and system files appear in the list of files in Windows Explorer.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\Hidden\\NOHIDDEN",
+  "text": "Do not show hidden files and folders",
+  "type": "radio",
+  "help_id": "shell.hlp#51104",
+  "context": "IDH_HIDE_HIDDEN_ONLY",
+  "help": "Specifies that hidden files do not appear in the list of files in this folder. Generally, hidden files are program or system files that should not be changed or deleted. To find out whether a file is designated as hidden, right-click the file, and then click Properties. Selecting this check box also reduces clutter in your folder windows.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\ShowInfoTip",
+  "text": "Show pop-up description for folder and desktop items",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51102",
+  "context": "IDH_SHOW_TIPS",
+  "help": "Specifies that a description of a selected folder or desktop item is displayed in a pop-up window. When you select this check box, the pop-up description appears even if Web content is not enabled on your desktop or in folders. If Web content is displayed in the folder, selecting this check box has no effect because the same information already appears in the left pane of the folder.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\HideFileExt",
+  "text": "Hide file extensions for known file types",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51101",
+  "context": "IDH_HIDE_EXTENSIONS",
+  "help": "Hides the three-letter file-name extensions for certain files, reducing clutter in folder windows.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\ShowFullPath",
+  "text": "Display the full path in title bar",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51100",
+  "context": "IDH_FULL_PATH",
+  "help": "Specifies that the complete path of the open file or folder is displayed in the title bar of the window.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\ShowFullPathAddress",
+  "text": "Display the full path in the address bar",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51107",
+  "context": "IDH_FULL_PATH_ADDRESSBAR",
+  "help": "Specifies that the complete path of the open file or folder is displayed in the address bar of the window.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\ClassicViewState",
+  "text": "Remember each folder's view settings",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51076",
+  "context": "IDH_VIEW_STATE",
+  "help": "Specifies that the individual folder settings are retained whenever you close and then reopen the folder. When this box is not selected, all folder settings return to the default.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\DesktopProcess",
+  "text": "Launch folder windows in a separate process",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51079",
+  "context": "IDH_FOLDERS_IN_SEP_PROCESS",
+  "help": "Specifies that each folder is opened in a separate part of memory. When you open each folder in a separate part of memory, the stability of Windows 2000 can be increased. However, your computer's performance might decrease slightly.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\SuperHidden",
+  "text": "Hide protected operating system files (Recommended)",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51103",
+  "context": "IDH_HIDE_HIDDEN_SYSTEM",
+  "help": "Specifies that operating system files do not appear in the list of files in this folder in order to protect them from being deleted or changed accidentally.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu",
+  "text": "Start Menu Settings",
+  "type": "group",
+  "help_id": "windows.hlp#51132",
+  "context": "IDH_TRAY_START_MENU_SETTINGS",
+  "help": "Displays a list of optional settings for the Start menu.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\StartMenuFavorites",
+  "text": "Display Favorites",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51134",
+  "context": "IDH_TRAY_DISPLAY_FAVORITES",
+  "help": "Specifies whether to add the Favorites menu to the Start menu.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\StartMenuLogoff",
+  "text": "Display Logoff",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51133",
+  "context": "IDH_TRAY_DISPLAY_LOGOFF",
+  "help": "Specifies whether to add the Logoff command to the Start menu.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\CascadeControlPanel",
+  "text": "Expand Control Panel",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51135",
+  "context": "IDH_TRAY_EXPAND_CPANEL",
+  "help": "Specifies whether to display the contents of Control Panel in a menu instead of a window.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\CascadeMyDocuments",
+  "text": "Expand My Documents",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51136",
+  "context": "IDH_TRAY_EXPAND_MYDOCS",
+  "help": "Specifies whether to display the contents of the My Documents folder in a menu instead of a window.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\CascadePrinters",
+  "text": "Expand Printers",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51137",
+  "context": "IDH_TRAY_EXPAND_PRINTERS",
+  "help": "Specifies whether to display the contents of the Printers folder in a menu instead of a window.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\StartMenuScrollPrograms",
+  "text": "Scroll the Programs menu",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51138",
+  "context": "IDH_TRAY_SCROLL_PROGRAMS",
+  "help": "Specifies whether to display the contents of the Programs menu in a scrolling menu instead of columns.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\AdminTools",
+  "text": "Display Administrative Tools",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51140",
+  "context": "IDH_TRAY_DISPLAY_ADMIN_TOOLS",
+  "help": "Specifies whether to add the Administrative Tools menu to the Programs menu",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Start Menu Settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartMenu\\NetConnect",
+  "text": "Expand Network and Dial-Up Connections",
+  "type": "checkbox",
+  "help_id": "windows.hlp#51141",
+  "context": "IDH_TRAY_EXPAND_NETDIALUP",
+  "help": "Specifies whether to display the contents of the Network & Dial-up Connections folder in a menu instead of a window.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\ShowCompColor",
+  "text": "Display compressed files and folders with alternate color",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51130",
+  "context": "IDH_COMPRESSED_FILE_COLOR",
+  "help": "Specifies that compressed files and folders are displayed in a different color than files and folders that are not compressed.",
+  "inf": "shell32.dll"
+ },
+ {
+  "list": "Advanced settings",
+  "key": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Folder\\MyDocsOnDesktop",
+  "text": "Show My Documents on the Desktop",
+  "type": "checkbox",
+  "help_id": "shell.hlp#51141",
+  "context": "IDH_SHOW_MY_DOCUMENTS",
+  "help": "Specifies that the My Documents folder is displayed on the desktop. My Documents is the default storage location for most documents that you create. My Documents also contains the My Pictures folder, which is the default storage location for your pictures and scanned images.",
+  "inf": "mydocs.dll"
+ }
+]

@@ -1,0 +1,18 @@
+#!/bin/sh
+# MENT2K: Firefox is the Mozilla .deb (restyled as IE5) and Outlook Express is Mozilla's Thunderbird in
+# /opt. The base image still brings both snaps (preinstalled in snapd's state, not only in the seed);
+# remove them once, on the first boot. Never again after that: a snap the owner installs later is
+# theirs, with a profile in it.
+MARK=/var/lib/ment2k/firefox-snap-cleanup.done
+[ -e "$MARK" ] && exit 0
+if command -v snap >/dev/null 2>&1; then
+  snap list >/dev/null 2>&1 || exit 0          # snapd not ready: next boot
+  if snap list firefox >/dev/null 2>&1; then
+    snap remove firefox || exit 0
+  fi
+  if [ -x /opt/thunderbird/thunderbird ] && snap list thunderbird >/dev/null 2>&1; then
+    snap remove thunderbird || exit 0
+  fi
+fi
+mkdir -p "${MARK%/*}" && : > "$MARK"
+exit 0

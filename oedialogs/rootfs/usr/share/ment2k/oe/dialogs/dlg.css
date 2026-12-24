@@ -1,0 +1,192 @@
+/* MENT2K: Outlook Express dialogs (oedialogs/). Uses the shared controls of skin/win2k.css; adds absolute placement from the
+ * dialog templates, property sheets, the Internet Connection Wizard, list and tree views.
+ * OE 5's dialogs use MS Sans Serif 8 pt ("MS Shell Dlg" on Windows 2000), not Tahoma. */
+:root.oedlg { --font: 11px "MENT2K MS Sans Serif", "MS Sans Serif", "MENT2K Tahoma 11", Tahoma, sans-serif; }
+:root.oedlg [hidden] { display: none !important; }
+:root.oedlg body { position: relative; overflow: hidden; }
+:root.oedlg .abs, :root.oedlg .pg > * { position: absolute !important; }
+.pg { position: relative; }
+.pg.abs { position: absolute; }
+.st { white-space: pre-wrap; line-height: 13px; overflow: visible; }
+.st.one { white-space: pre; }
+.st.mid { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.st.box, .st.sunk { box-sizing: border-box; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); padding: 0 2px; background: var(--window); }
+.st.sunk { background: none; }
+:root.oedlg .st[disabled], :root.oedlg .ck[disabled] { color: var(--gray); text-shadow: 1px 1px 0 var(--hilite); }
+.ic, .lvi, .tvi { background-repeat: no-repeat; image-rendering: pixelated; }
+.ln { height: 2px; background: linear-gradient(var(--shadow) 1px, var(--hilite) 1px); }
+.vl { width: 2px; background: linear-gradient(90deg, var(--shadow) 1px, var(--hilite) 1px); }
+.fr { box-sizing: border-box; border: 1px solid #000; }
+.ef, .gb::before { box-sizing: border-box; border: 1px solid var(--shadow); box-shadow: inset 1px 1px 0 var(--hilite), 1px 1px 0 var(--hilite); }
+.gb::before { content: ""; position: absolute; inset: 6px 1px 1px 0; }
+.gb { pointer-events: none; }
+.gb > span { position: absolute; left: 7px; top: 0; padding: 0 2px; background: var(--face); line-height: 13px; white-space: nowrap; }
+:root.oedlg button { font: var(--font); padding: 0; }
+:root.oedlg button > span { pointer-events: none; white-space: pre; }
+:root.oedlg button[disabled] { color: var(--gray) !important; }
+/* check boxes and radio buttons: 13 px box, text 18 px from the left, both centred in the control */
+:root.oedlg .ck { display: flex; align-items: center; line-height: 13px; white-space: pre; }
+:root.oedlg .ck input { margin: 0 5px 0 0; position: static; }
+:root.oedlg .ck.ml { align-items: flex-start; white-space: pre-wrap; }
+:root.oedlg .ck > span { padding: 0 1px 0 0; }
+:root.oedlg .ck:has(input:focus-visible) > span { outline: 1px dotted #000; outline-offset: 0; }
+:root.oedlg input.ed { height: auto; }
+:root.oedlg textarea.ed { white-space: pre-wrap; }
+:root.oedlg input.spin { padding-right: 18px; }
+:root.oedlg input[type="password"].ed { font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif; }
+/* up-down control inside its buddy edit */
+.ud { z-index: 2; }
+.ud span { position: absolute; left: 0; right: 0; height: 50%; box-sizing: border-box; background: var(--face); border: 1px solid; border-color: var(--light) var(--dkshadow) var(--dkshadow) var(--light);
+  box-shadow: inset 1px 1px 0 var(--hilite), inset -1px -1px 0 var(--shadow); }
+.ud .u { top: 0; } .ud .d { bottom: 0; }
+.ud span::after { content: ""; position: absolute; left: 4px; top: calc(50% - 1px); width: 5px; height: 3px; background: #000; clip-path: polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 0 3px, 0 2px, 1px 2px, 1px 1px, 2px 1px); }
+.ud .d::after { transform: scaleY(-1); }
+.ud span:active { border-color: var(--dkshadow) var(--light) var(--light) var(--dkshadow); box-shadow: none; }
+.ud[disabled] span::after { background: var(--shadow); }
+/* combo boxes */
+:root.oedlg menulist.cb { margin: 0; }
+:root.oedlg menulist.cb > menupopup, .cbx > menupopup { appearance: none; }
+menupopup.cbp { --panel-padding: 0; margin: 0; }
+menupopup.cbp > menuitem { appearance: none; font: var(--font); min-height: 13px; padding: 0 3px; margin: 0; background: var(--window); color: var(--text); border: 0; }
+menupopup.cbp > menuitem[_moz-menuactive] { background: var(--sel); color: var(--seltext); }
+menupopup.cbp > menuitem > :is(.menu-iconic-left, .menu-accel-container, .menu-icon) { display: none; }
+.cbx { box-sizing: border-box; }
+:root.oedlg .cbx > input { position: absolute; inset: 0; width: 100%; height: 100% !important; padding-right: 20px; }
+.cbx > .cbb { position: absolute; right: 2px; top: 2px; width: 16px; height: 17px; background: url("chrome://ment2k-oe/content/skin/ctl/combo.svg") 0 0 / 16px 17px no-repeat; }
+
+/* ---- keyboard cues appear when the keyboard is used */
+:root.oedlg:not([kbd]) u { text-decoration: none; }
+:root.oedlg .keep u { text-decoration: underline !important; }
+:root.oedlg:not([kbdfocus]) :is(button:focus::after, .tabs .tab.sel::after) { display: none; }
+:root.oedlg:not([kbdfocus]) .ck:has(input:focus-visible) > span { outline: 0; }
+/* ---- menus */
+menupopup.w2kmenu { appearance: none; margin: 0; --panel-background: var(--face); --panel-border-color: transparent; --panel-border-radius: 0; --panel-shadow: none; --panel-padding: 3px;
+  background: var(--face); border: 0; padding: 3px; box-shadow: inset 1px 1px 0 var(--light), inset -1px -1px 0 var(--dkshadow), inset 2px 2px 0 var(--hilite), inset -2px -2px 0 var(--shadow); font: 11px "MENT2K Tahoma 11", Tahoma, sans-serif; }
+menupopup.w2kmenu::part(content) { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0; border-radius: 0; }
+menupopup.w2kmenu :is(menuitem, menu) { appearance: none; min-height: 17px; height: 17px; margin: 0; padding: 0 18px 0 17px; font: inherit; color: var(--text); background: none; border-radius: 0; }
+menupopup.w2kmenu :is(menuitem, menu)[_moz-menuactive] { background: var(--sel); color: var(--seltext); }
+menupopup.w2kmenu :is(menuitem, menu)[disabled] { color: var(--gray); text-shadow: 1px 1px 0 var(--hilite); }
+menupopup.w2kmenu .bold { font-weight: bold; }
+menupopup.w2kmenu menuseparator { appearance: none; margin: 4px 1px; height: 2px; min-height: 0; padding: 0; border: 0; background: linear-gradient(var(--shadow) 1px, var(--hilite) 1px); }
+menupopup.w2kmenu menuseparator::before { display: none; }
+/* ---- property sheet */
+.tabbox, .tabpage, .tab, .tabbox > .tabs { position: absolute; }
+.tabs { left: 0; right: 0; top: 0; outline: none; }
+.tabpage { box-sizing: border-box; border: 1px solid; border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite); box-shadow: inset -1px -1px 0 var(--shadow); background: var(--face); z-index: 2; }
+.tabpage > .pg.in { position: absolute; left: 3px; top: 3px; }
+.tab { box-sizing: border-box; background: var(--face); line-height: 13px; white-space: nowrap; text-align: center; padding-top: 3px; }
+.tab.sel { padding-top: 3px; }
+.tab::before { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(var(--hilite), var(--hilite)) 2px 0 / calc(100% - 4px) 1px, linear-gradient(var(--hilite), var(--hilite)) 1px 1px / 1px 1px,
+  linear-gradient(var(--hilite), var(--hilite)) 0 2px / 1px 100%, linear-gradient(var(--dkshadow), var(--dkshadow)) calc(100% - 1px) 1px / 1px 1px,
+  linear-gradient(var(--dkshadow), var(--dkshadow)) 100% 2px / 1px 100%, linear-gradient(var(--shadow), var(--shadow)) calc(100% - 1px) 2px / 1px 100%; background-repeat: no-repeat; }
+.tabs:focus-visible .tab.sel::after { content: ""; position: absolute; inset: 3px 3px 3px 3px; border: 1px dotted #000; }
+
+/* ---- wizard */
+.wzh { position: absolute; background: #fff; }
+.wzt { position: absolute; left: 23px; top: 10px; line-height: 13px; }
+/* MS Sans Serif has no bold face: Windows prints it twice, one pixel apart, and makes every letter one pixel wider */
+.b, .wzt { letter-spacing: 1px; text-shadow: 1px 0 0 currentColor; }
+.wza { position: absolute; right: 5px; top: 5px; width: 49px; height: 49px; background: url("art/icw-header.png") no-repeat; image-rendering: pixelated; }
+:root.oedlg .ln { position: absolute; }
+:root[busy], :root[busy] * { cursor: wait !important; }
+
+/* ---- list view */
+.lv { box-sizing: border-box; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); box-shadow: var(--sunken); background: var(--window);
+  padding: 1px; outline: none; display: flex; flex-direction: column; overflow: hidden; }
+.lvh { display: flex; flex: none; height: 17px; overflow: hidden; background: var(--face); }
+.lvhc { position: relative; box-sizing: border-box; flex: none; height: 17px; padding: 1px 6px 0; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--face); border: 1px solid; border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite); box-shadow: inset -1px -1px 0 var(--shadow); }
+.lvhc.rest { flex: 1 0 0; padding: 0; min-width: 0; }
+.lvhc .grip { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; cursor: col-resize; }
+.lvhc.sorted > span::after { content: ""; display: inline-block; width: 7px; height: 4px; margin: 0 0 2px 8px; background: var(--shadow); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.lvhc.sorted.desc > span::after { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.lvb { flex: 1; overflow: auto; min-height: 0; }
+.lvr { display: flex; height: 17px; width: max-content; min-width: 100%; }
+.lvt { box-sizing: border-box; flex: none; display: flex; align-items: center; height: 17px; overflow: hidden; padding: 0 4px; white-space: nowrap; }
+.lvt:first-child { padding-left: 2px; padding-right: 0; }
+.lvi { flex: none; width: 16px; height: 16px; margin-right: 2px; }
+.lvl { line-height: 13px; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; }
+.lvt:not(:first-child) > .lvl { padding: 1px 0; margin-left: 2px; }
+.lvr.gray { color: var(--gray); }
+.lvr.sel > .lvt:first-child > .lvl, .full .lvr.sel { background: var(--face); }
+.lv:focus .lvr.sel > .lvt:first-child > .lvl, .lv.full:focus .lvr.sel, .lv.show .lvr.sel > .lvt:first-child > .lvl { background: var(--sel); color: var(--seltext); }
+.lv:focus .lvr.sel > .lvt:first-child > .lvl { outline: 1px dotted #f5db95; outline-offset: -1px; }
+.lv:focus .lvr.sel > .lvt:first-child > .lvl:empty { outline: none; }
+.lvc { flex: none; width: 13px; height: 13px; margin: 0 3px 0 1px; box-sizing: border-box; border: 1px solid #000; background: #fff; }
+.lvc.on { background: #fff url("chrome://ment2k-oe/content/dialogs/art/tick.svg") center no-repeat; }
+/* ---- tree view */
+.tv { box-sizing: border-box; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); box-shadow: var(--sunken); background: var(--window); padding: 2px; outline: none; overflow: auto; }
+.tvr { display: flex; height: 16px; width: max-content; min-width: 100%; align-items: center; }
+.tvx { flex: none; position: relative; width: 19px; height: 16px; }
+.tvx.v::before, .tvx.j::before { content: ""; position: absolute; left: 9px; top: 0; bottom: 0; width: 1px; background: repeating-linear-gradient(var(--shadow) 0 1px, transparent 1px 2px); }
+.tvx.j.last::before { bottom: 8px; } .tvx.j.first::before { top: 8px; }
+.tvx.j::after { content: ""; position: absolute; left: 9px; right: 0; top: 8px; height: 1px; background: repeating-linear-gradient(90deg, var(--shadow) 0 1px, transparent 1px 2px); }
+.tvb { position: absolute; left: 5px; top: 4px; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--shadow); background: #fff; z-index: 1; }
+.tvb::before { content: ""; position: absolute; left: 1px; right: 1px; top: 3px; height: 1px; background: #000; }
+.tvb:not(.open)::after { content: ""; position: absolute; top: 1px; bottom: 1px; left: 3px; width: 1px; background: #000; }
+.tvi { flex: none; width: 16px; height: 16px; margin-right: 3px; }
+.tvl { line-height: 13px; padding: 1px 2px; white-space: pre; }
+.tvr.sel > .tvl { background: var(--face); }
+.tv:focus .tvr.sel > .tvl, .tv.show .tvr.sel > .tvl { background: var(--sel); color: var(--seltext); }
+/* ---- slider */
+:root.oedlg input.tb { appearance: none; background: none; margin: 0; padding: 0; outline: none; }
+input.tb::-moz-range-track { height: 4px; box-sizing: border-box; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); background: var(--dkshadow); }
+input.tb::-moz-range-thumb { width: 11px; height: 18px; border: 0; border-radius: 0; background: var(--face); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); box-shadow: inset 1px 1px 0 var(--hilite), inset -1px -1px 0 var(--dkshadow), inset -2px -2px 0 var(--shadow); }
+/* ---- What's This? */
+:root[whatsthis], :root[whatsthis] * { cursor: help !important; }
+.wt { position: absolute; z-index: 99; max-width: 300px; width: max-content; box-sizing: border-box; border: 1px solid #000; box-shadow: inset 0 0 0 1px #c0c0c0, 6px 6px 0 rgba(0,0,0,.35); background: #ffffe1; color: #000; padding: 8px 9px 8px 18px; white-space: pre-wrap; line-height: 13px; }
+button > i.arrow { position: absolute; right: 7px; top: 6px; width: 4px; height: 7px; background: #000; clip-path: polygon(0 0, 1px 0, 1px 1px, 2px 1px, 2px 2px, 3px 2px, 3px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 6px, 1px 6px, 1px 7px, 0 7px); }
+/* passwords are asterisks, as in every Windows 2000 edit control; the "show password" eye is removed in engine.mjs */
+@font-face { font-family: "MENT2K OE Password"; src: url("chrome://ment2k-oe/content/dialogs/art/password.ttf"); }
+input[type="password"].ed { font-family: "MENT2K OE Password", "MENT2K MS Sans Serif" !important; }
+/* ---- in-place rename, always-open list (Font dialog), colour swatches */
+.lve { font: inherit; border: 1px solid #000; background: #fff; color: #000; height: 16px; padding: 0 1px; margin: -1px 0 0 -1px; outline: 0; }
+.sc { position: absolute !important; }
+.sc > .ed { position: absolute !important; }
+.lb { position: absolute !important; box-sizing: border-box; background: var(--window); overflow-y: scroll; padding: 0; border: 2px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); box-shadow: inset 1px 1px 0 var(--dkshadow), inset -1px -1px 0 var(--light); }
+.lbi { height: 13px; line-height: 13px; padding: 0 3px; white-space: nowrap; overflow: hidden; }
+.lbi.sel { background: var(--sel); color: var(--seltext); }
+.smp { display: flex !important; align-items: center; justify-content: center; overflow: hidden; background: var(--face); border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); }
+menulist.sw[value=""]::part(label) { background: none !important; padding-left: 4px !important; }
+menulist.sw::part(label) { background: linear-gradient(var(--sw), var(--sw)) 3px 50% / 16px 9px no-repeat, linear-gradient(#000, #000) 2px 50% / 18px 11px no-repeat; padding-left: 24px !important; }
+menuitem.sw { background-image: linear-gradient(var(--sw), var(--sw)), linear-gradient(#000, #000) !important; background-size: 16px 9px, 18px 11px !important; background-position: 3px 50%, 2px 50% !important; background-repeat: no-repeat !important; padding-left: 24px !important; }
+.wait { position: absolute !important; background: var(--face); border: 1px solid #000; display: flex; align-items: center; justify-content: center; z-index: 9; }
+.lv.big .lvr { flex-direction: column; height: 52px; }
+.lv.big .lvr .lvt { display: flex; flex-direction: column; align-items: center; width: 100% !important; height: 50px; padding: 2px 0 0; }
+.lv.big .lvi { width: 32px; height: 32px; background-size: auto; margin: 0; }
+.lv.big .lvl { margin-top: 2px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
+/* ---- tabs along the lower edge */
+.btb { position: absolute !important; border: 1px solid; border-color: var(--hilite) var(--dkshadow) var(--dkshadow) var(--hilite); box-shadow: inset -1px -1px 0 var(--shadow); }
+.bts { position: absolute !important; display: flex; padding-left: 2px; z-index: 6; }
+.bt { box-sizing: border-box; height: 19px; margin-top: 2px; width: 76px; padding: 1px 0 0 6px; border: 1px solid; border-color: transparent var(--dkshadow) var(--dkshadow) var(--hilite); border-top: 0; border-radius: 0 0 2px 2px; box-shadow: inset -1px -1px 0 var(--shadow); }
+.bt.sel { height: 22px; margin: 0 -2px 0 -2px; width: 80px; padding: 3px 0 0 8px; background: var(--face); z-index: 1; position: relative; }
+/* ---- rule description */
+.rd { position: absolute !important; box-sizing: border-box; background: var(--window, #fff); border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); box-shadow: inset 1px 1px 0 var(--dkshadow), inset -1px -1px 0 var(--light, #d4d0c8); padding: 3px 4px; overflow-y: auto; white-space: pre-wrap; line-height: 13px; }
+.rd .lk { color: #0000ff; text-decoration: underline; cursor: pointer; }
+.lvr.gray .lvc { background-color: var(--face); }
+/* ---- scroll bars */
+.sb { position: absolute !important; z-index: 7; background-color: #fff; background-image: conic-gradient(var(--face) 25%, #fff 0 50%, var(--face) 0 75%, #fff 0); background-size: 2px 2px; }
+.sb span { position: absolute; box-sizing: border-box; background: var(--face) no-repeat center; border: 1px solid; border-color: var(--light) var(--dkshadow) var(--dkshadow) var(--light); box-shadow: inset 1px 1px 0 var(--hilite), inset -1px -1px 0 var(--shadow); }
+.sb.v span { left: 0; width: 16px; } .sb.h span { top: 0; height: 16px; } .sb .sba { width: 16px; height: 16px; }
+.sba.up { top: 0; } .sba.dn { bottom: 0; } .sba.lf { left: 0; } .sba.rt { right: 0; }
+.sba::after { content: ""; position: absolute; left: 3px; top: 3px; width: 7px; height: 7px; background: #000; }
+.sba.up::after { clip-path: polygon(3px 2px, 4px 2px, 4px 3px, 5px 3px, 5px 4px, 6px 4px, 6px 5px, 7px 5px, 7px 6px, 0 6px, 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px); }
+.sba.dn::after { clip-path: polygon(0 2px, 7px 2px, 7px 3px, 6px 3px, 6px 4px, 5px 4px, 5px 5px, 4px 5px, 4px 6px, 3px 6px, 3px 5px, 2px 5px, 2px 4px, 1px 4px, 1px 3px, 0 3px); }
+.sba.lf::after { clip-path: polygon(1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0, 5px 0, 5px 7px, 4px 7px, 4px 6px, 3px 6px, 3px 5px, 2px 5px, 2px 4px, 1px 4px); }
+.sba.rt::after { clip-path: polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 6px 3px, 6px 4px, 5px 4px, 5px 5px, 4px 5px, 4px 6px, 3px 6px, 3px 7px, 2px 7px); }
+.sb .sba:active { border-color: var(--shadow); box-shadow: none; } .sba:active::after { transform: translate(1px, 1px); }
+.lv.sbv { padding-right: 16px; } .lv.sbh { padding-bottom: 16px; } .tv.sbv, .rd.sbv, textarea.sbv { padding-right: 18px; } .tv.sbh, textarea.sbh { padding-bottom: 18px; }
+/* ---- list boxes and lists without LVS_SHOWSELALWAYS */
+.lv.lbx .lvr { height: 16px; } .lv.lbx .lvt { line-height: 16px; }
+/* a standard list box: rows as high as the font, the selection over the whole row, also without the focus */
+.lv.lbx.std .lvr { height: 13px; } .lv.lbx.std .lvt { height: 13px; padding: 0; } .lv.lbx.std .lvl { padding: 0 2px; line-height: 13px; } .lv.lbx.std .lvr.sel { background: var(--sel); color: var(--seltext); }
+.lv.lbx.std:focus .lvr.sel { outline: 1px dotted #f5db95; outline-offset: -1px; } .lv.lbx.std:focus .lvr.sel > .lvt:first-child > .lvl { outline: none; }
+.lv.hidesel:not(:focus-within, :focus) .lvr.sel, .lv.hidesel:not(:focus-within, :focus) .lvr.sel .lvl { background: transparent !important; color: inherit !important; }
+/* ---- date field, bold rows in MS Sans Serif, progress bar */
+.dtp { position: absolute !important; } :root.oedlg .dtp > .ed { position: absolute; inset: 0; width: 100%; height: 100% !important; padding-left: 21px; } :root.oedlg .dtp > input[type="checkbox"] { position: absolute; left: 4px; top: 4px; margin: 0; z-index: 1; }
+:root.oedlg:not(.oebook) .lvl.bold { letter-spacing: 1px; text-shadow: 1px 0 0 currentColor; } :root.oebook .lvl.bold { font-weight: bold; }
+.prog { box-sizing: border-box; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); }
+
+/* ---- progress bar: blocks of 10 x 19 with a gap of 2 */
+.pbar { box-sizing: border-box; border: 1px solid; border-color: var(--shadow) var(--hilite) var(--hilite) var(--shadow); padding: 1px; display: flex; gap: 2px; }
+.pbar > i { flex: none; width: 10px; height: 100%; background: var(--sel); }

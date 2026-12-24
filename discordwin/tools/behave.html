@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset=utf-8><title>Discord | #general | Quiet Harbor</title>
+<style>body{margin:0;font:12px sans-serif}button,a{position:absolute;left:20px;width:220px;height:24px}#out{position:absolute;left:260px;top:20px;white-space:pre}</style>
+<!-- test page for the window's behaviour: permission requests, links (tools/behave.sh presses the buttons) -->
+<button style=top:20px onclick="gum({audio:true})">mic</button>
+<button style=top:50px onclick="gum({audio:true,video:true})">mic and camera</button>
+<button style=top:80px onclick="say('screen',navigator.mediaDevices.getDisplayMedia({video:true}))">screen</button>
+<button style=top:110px onclick="say('notify',Notification.requestPermission())">notify</button>
+<button style=top:140px onclick="new Notification('Juniper',{body:'Are you coming on Saturday?'})">show a notice</button>
+<a style=top:170px href="http://links.example/same">other site, same window</a>
+<a style=top:200px href="http://links.example/blank" target=_blank>other site, new window</a>
+<button style=top:230px onclick="window.open('server.html','pop','width=500,height=300')">own pop-up</button>
+<button style=top:260px onclick="location='http://127.0.0.1:28499/dead'">dead address</button>
+<div id=out></div>
+<script>
+const out=document.getElementById('out'),say=(n,p)=>p.then(r=>{out.textContent+=n+': '+(r.getTracks?r.getTracks().map(t=>t.kind+' '+t.label).join(', '):r)+'\n'},e=>{out.textContent+=n+': '+e.name+'\n'});
+const gum=c=>say(Object.keys(c).join('+'),navigator.mediaDevices.getUserMedia(c));
+</script>

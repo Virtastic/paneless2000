@@ -1,0 +1,2777 @@
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/common.py	2026-12-22 01:48:01.035201769 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/common.py	2026-12-22 10:08:33.359732230 -0500
+@@ -28,6 +28,11 @@
+     return os.path.join(base, "ment2k", "screensavers", sid + ".ini")
+ 
+ 
++def step10(v, hi=100):
++    """A slider value of the original's Setup (0 to hi) as 1..10."""
++    return 1 + 9.0 * max(0, min(hi, v)) / hi
++
++
+ def load_cfg(sid, defaults):
+     cp = configparser.ConfigParser(interpolation=None)
+     cp.optionxform = str
+@@ -204,7 +209,8 @@
+                 break
+             if surf.resized:
+                 surf.resized = False
+-                saver.resize(surf.w, surf.h)
++                if not n or (surf.w, surf.h) != (saver.w, saver.h):     # not when a covered window is only uncovered
++                    saver.resize(surf.w, surf.h)
+                 saver.dirty = True
+             now = time.monotonic()
+             if a["snapshot"]:
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/gfx2d.py	2026-12-22 01:25:43.180386737 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/gfx2d.py	2026-12-22 10:04:36.895481968 -0500
+@@ -25,8 +25,11 @@
+ class ColorWalk:
+     """Smoothly drifting random colour (Mystify/Beziers "random colours")."""
+ 
+-    def __init__(self, period=2.5):
++    def __init__(self, period=2.5, two=None):
+         self.period = period
++        if two:                                        # back and forth between two chosen colours
++            turn = [[v / 255.0 for v in c] for c in two]
++            self.rand = lambda: turn.reverse() or turn[0]
+         self.a = self.rand()
+         self.b = self.rand()
+         self.t = 0.0
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/gl3d.py	2026-12-22 01:29:56.647469154 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/gl3d.py	2026-12-22 09:51:43.344963886 -0500
+@@ -1,8 +1,33 @@
+ """Shared 3-D helpers (fixed-function OpenGL 1.x): projection, lighting, primitive display lists."""
+ import math
+ import ctypes as C
++from array import array
+ from xgl import *
+ 
++# The 24 materials of the original OpenGL savers (sspipes.scr and sstext3d.scr hold the same table): ambient, diffuse,
++# specular, shininess / 128. They only ever use the ones in GOOD.
++TEA = [(.0215, .1745, .0215, .07568, .61424, .07568, .633, .7278, .633, .6), (.135, .2225, .1575, .54, .89, .63, .3162, .3162, .3162, .1),
++       (.0538, .05, .0663, .1828, .17, .2253, .3327, .3286, .3464, .3), (.25, .2073, .2073, 1, .829, .829, .2966, .2966, .2966, .088),
++       (.1745, .0118, .0118, .6142, .0414, .0414, .7278, .627, .627, .6), (.1, .1873, .1745, .396, .7415, .691, .2973, .3083, .3067, .1),
++       (.3294, .2235, .0275, .7804, .5686, .1137, .9922, .9412, .8078, .2179), (.2125, .1275, .054, .714, .4284, .1814, .3935, .2719, .1667, .2),
++       (.25, .25, .25, .4, .4, .4, .7746, .7746, .7746, .6), (.1913, .0735, .0225, .7038, .2705, .0828, .2568, .1376, .086, .1),
++       (.2473, .1995, .0745, .7516, .6065, .2265, .6283, .5558, .3661, .4), (.1923, .1923, .1923, .5075, .5075, .5075, .5083, .5083, .5083, .4),
++       (0, 0, 0, .01, .01, .01, .5, .5, .5, .25), (0, .1, .06, 0, .5098, .5098, .502, .502, .502, .25),
++       (0, 0, 0, .1, .35, .1, .45, .55, .45, .25), (0, 0, 0, .5, 0, 0, .7, .6, .6, .25), (0, 0, 0, .55, .55, .55, .7, .7, .7, .25),
++       (0, 0, 0, .5, .5, 0, .6, .6, .5, .25), (.02, .02, .02, .01, .01, .01, .4, .4, .4, .0781), (0, .05, .05, .4, .5, .5, .04, .7, .7, .0781),
++       (0, .05, 0, .4, .5, .4, .04, .7, .04, .0781), (.05, 0, 0, .5, .4, .4, .7, .04, .04, .0781),
++       (.05, .05, .05, .5, .5, .5, .7, .7, .7, .0781), (.05, .05, 0, .5, .5, .4, .7, .7, .04, .0781)]
++GOOD = (0, 1, 3, 4, 5, 6, 7, 9, 10, 11, 13, 16, 17, 19, 20, 22)
++WHITE = (.2, .2, .2, .9, .9, .9, .9, .9, .9, .5)           # under a texture
++
++
++def tea(m):
++    """Use a material of the table (ten numbers, so two of them can be blended)."""
++    gl.glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, fv(m[0], m[1], m[2], 1))
++    gl.glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, fv(m[3], m[4], m[5], 1))
++    gl.glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, fv(m[6], m[7], m[8], 1))
++    gl.glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, m[9] * 128)
++
+ 
+ def perspective(w, h, fovy=45.0, znear=0.5, zfar=200.0):
+     gl.glViewport(0, 0, w, h)
+@@ -39,6 +64,109 @@
+         gl.glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, fv(*emission, 1))
+ 
+ 
++class Mesh:
++    """Vertex arrays: v and n are flat lists of x, y, z, t of s, t; tris is a flat list of vertex numbers."""
++
++    def __init__(self, tris):
++        self.idx = array("H", tris)
++
++    @staticmethod
++    def grid(nu, nv, first=0):
++        """Vertex numbers of an (nu+1) x (nv+1) grid stored row by row (v outside, u inside)."""
++        out = []
++        for j in range(nv):
++            for i in range(nu):
++                a = first + j * (nu + 1) + i
++                b = a + nu + 1
++                out += [a, a + 1, b + 1, a, b + 1, b]
++        return out
++
++    def draw(self, v, n=None, t=None, c=None, idx=None):
++        idx = self.idx if idx is None else idx
++        keep = []
++        for name, state, size, data in (("glVertexPointer", GL_VERTEX_ARRAY, 3, v), ("glNormalPointer", GL_NORMAL_ARRAY, 0, n),
++                                        ("glTexCoordPointer", GL_TEXTURE_COORD_ARRAY, 2, t),
++                                        ("glColorPointer", GL_COLOR_ARRAY, 3, c)):
++            if data is None:
++                gl.glDisableClientState(state)
++                continue
++            data = data if isinstance(data, array) else array("f", data)
++            keep.append(data)
++            gl.glEnableClientState(state)
++            args = (size, GL_FLOAT, 0, data.buffer_info()[0]) if size else (GL_FLOAT, 0, data.buffer_info()[0])
++            getattr(gl, name)(*args)
++        gl.glDrawElements(GL_TRIANGLES, len(idx), GL_UNSIGNED_SHORT, idx.buffer_info()[0])
++
++
++class Keep:
++    """An off-screen picture that stays between frames, so a saver only draws what is new (like the single-buffered
++    originals) and the graphics chip has nothing to redo. ok is False when the driver has no frame buffer objects."""
++
++    def __init__(self, w, h):
++        self.w, self.h = w, h
++        self.fb, self.rb = C.c_uint(0), (C.c_uint * 2)()
++        try:
++            gl.glGenFramebuffers(1, C.byref(self.fb))
++            gl.glGenRenderbuffers(2, self.rb)
++            gl.glBindFramebuffer(GL_FRAMEBUFFER, self.fb.value)
++            for rb, fmt, at in ((self.rb[0], GL_RGBA8, GL_COLOR_ATTACHMENT0), (self.rb[1], GL_DEPTH_COMPONENT24, GL_DEPTH_ATTACHMENT)):
++                gl.glBindRenderbuffer(GL_RENDERBUFFER, rb)
++                gl.glRenderbufferStorage(GL_RENDERBUFFER, fmt, w, h)
++                gl.glFramebufferRenderbuffer(GL_FRAMEBUFFER, at, GL_RENDERBUFFER, rb)
++            self.ok = gl.glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE
++            gl.glBindFramebuffer(GL_FRAMEBUFFER, 0)
++        except AttributeError:
++            self.ok = False
++
++    def begin(self):
++        if self.ok:
++            gl.glBindFramebuffer(GL_FRAMEBUFFER, self.fb.value)
++
++    def show(self):
++        """Copy the picture to the window's back buffer."""
++        if self.ok:
++            gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, self.fb.value)
++            gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)
++            gl.glBlitFramebuffer(0, 0, self.w, self.h, 0, 0, self.w, self.h, GL_COLOR_BUFFER_BIT, GL_NEAREST)
++            gl.glBindFramebuffer(GL_FRAMEBUFFER, 0)
++
++    def free(self):
++        if self.ok:
++            gl.glDeleteFramebuffers(1, C.byref(self.fb))
++            gl.glDeleteRenderbuffers(2, self.rb)
++            self.ok = False
++
++
++def load_texture(path, mipmap=False, wrap=True, linear=True, preview=False):
++    """A picture file as a texture, or None. A bare name is one of the original textures."""
++    import cairo
++    import os
++    from common import DATA
++    if os.sep not in path:
++        path = os.path.join(DATA, "textures", path + ".png")
++    try:
++        if path.lower().endswith(".png"):
++            src = cairo.ImageSurface.create_from_png(path)
++            s = cairo.ImageSurface(cairo.FORMAT_ARGB32, src.get_width(), src.get_height())
++            cr = cairo.Context(s)
++            cr.set_source_surface(src)
++            cr.paint()
++            s.flush()
++            return texture_from_bgra(bytes(s.get_data()), s.get_width(), s.get_height(), linear, wrap, mipmap)
++        import gi
++        gi.require_version("GdkPixbuf", "2.0")
++        from gi.repository import GdkPixbuf
++        p = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 512, 512, False)
++        p = p if p.get_has_alpha() else p.add_alpha(False, 0, 0, 0)
++        w, h, st, px = p.get_width(), p.get_height(), p.get_rowstride(), p.get_pixels()
++        rgba = b"".join(px[y * st:y * st + w * 4] for y in range(h))
++        out = bytearray(rgba)
++        out[0::4], out[2::4] = rgba[2::4], rgba[0::4]
++        return texture_from_bgra(bytes(out), w, h, linear, wrap, mipmap)
++    except Exception:                                # missing or damaged file: the saver runs without it
++        return None
++
++
+ def list_cylinder(slices):
+     """Open tube, radius 1, along +Z from z=0 to z=1."""
+     lid = gl.glGenLists(1)
+@@ -48,7 +176,9 @@
+         a = 2 * math.pi * i / slices
+         x, y = math.cos(a), math.sin(a)
+         gl.glNormal3f(x, y, 0)
++        gl.glTexCoord2f(i / slices, 0.5)
+         gl.glVertex3f(x, y, 1)
++        gl.glTexCoord2f(i / slices, 0)
+         gl.glVertex3f(x, y, 0)
+     gl.glEnd()
+     gl.glEndList()
+@@ -68,6 +198,7 @@
+             for t in (t1, t0):
+                 x, y, z = math.cos(t) * math.cos(a), math.cos(t) * math.sin(a), math.sin(t)
+                 gl.glNormal3f(x, y, z)
++                gl.glTexCoord2f(i / slices, t / math.pi)
+                 gl.glVertex3f(x, y, z)
+         gl.glEnd()
+     gl.glEndList()
+@@ -92,12 +223,14 @@
+             ox, oy, oz = nx * math.cos(a), math.sin(a), nz * math.cos(a)
+             ring.append(((px + tube_r * ox, tube_r * oy, pz + tube_r * oz), (ox, oy, oz)))
+         rings.append(ring)
+-    for r0, r1 in zip(rings, rings[1:]):
++    for k, (r0, r1) in enumerate(zip(rings, rings[1:])):
+         gl.glBegin(GL_QUAD_STRIP)
+-        for (v0, n0), (v1, n1) in zip(r0, r1):
++        for i, ((v0, n0), (v1, n1)) in enumerate(zip(r0, r1)):
+             gl.glNormal3f(*n1)
++            gl.glTexCoord2f(i / slices, (k + 1) / steps / 2)
+             gl.glVertex3f(*v1)
+             gl.glNormal3f(*n0)
++            gl.glTexCoord2f(i / slices, k / steps / 2)
+             gl.glVertex3f(*v0)
+         gl.glEnd()
+     gl.glEndList()
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/settings.py	2026-12-22 01:55:49.152260603 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/settings.py	2026-12-22 10:12:35.053440672 -0500
+@@ -1,386 +1,448 @@
+-"""Win2K-style "<Name> Setup" dialogs (GTK3; the system MENT2K theme gives the Win2K look).
+-Laid out after the Windows 2000 originals: Marquee Setup, 3D Pipes Setup, 3D Text Setup, and
+-smaller Setup dialogs for the other savers. Savers without options show the Win2K message
+-"This screen saver has no options that you can set."."""
+-import gi
+-gi.require_version("Gtk", "3.0")
+-from gi.repository import Gtk, GLib, Pango
+-import cairo
++"""The savers' Setup dialogs, laid out from the templates in the original .scr files (accessories2/ ships the templates and
++the code that draws them). Savers without options show the original message box."""
++import os
++import sys
++
+ import common
+ 
+-WIN16 = [("Black", (0, 0, 0)), ("Maroon", (128, 0, 0)), ("Green", (0, 128, 0)), ("Olive", (128, 128, 0)),
+-         ("Navy", (0, 0, 128)), ("Purple", (128, 0, 128)), ("Teal", (0, 128, 128)), ("Gray", (128, 128, 128)),
+-         ("Silver", (192, 192, 192)), ("Red", (255, 0, 0)), ("Lime", (0, 255, 0)), ("Yellow", (255, 255, 0)),
+-         ("Blue", (0, 0, 255)), ("Fuchsia", (255, 0, 255)), ("Aqua", (0, 255, 255)), ("White", (255, 255, 255))]
+-
+-
+-def colour_combo(value):
+-    cb = Gtk.ComboBoxText()
+-    idx = 0
+-    for i, (name, rgb) in enumerate(WIN16):
+-        cb.append_text(name)
+-        if tuple(rgb) == tuple(value):
+-            idx = i
+-    cb.set_active(idx)
+-    return cb
+-
+-
+-def combo_rgb(cb):
+-    return WIN16[max(0, cb.get_active())][1]
+-
+-
+-def text_combo(options, value):
+-    cb = Gtk.ComboBoxText()
+-    for o in options:
+-        cb.append_text(o)
+-    low = [o.lower() for o in options]
+-    cb.set_active(low.index(value.lower()) if value.lower() in low else 0)
+-    return cb
+-
+-
+-def slider(lo, hi, value, left, right, width=130):
+-    box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+-    box.pack_start(Gtk.Label(label=left), False, False, 0)
+-    sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, 1)
+-    sc.set_draw_value(False)
+-    sc.set_value(value)
+-    sc.set_size_request(width, -1)
+-    for v in range(lo, hi + 1, max(1, (hi - lo) // 10)):
+-        sc.add_mark(v, Gtk.PositionType.BOTTOM, None)
+-    box.pack_start(sc, True, True, 0)
+-    box.pack_start(Gtk.Label(label=right), False, False, 0)
+-    return box, sc
+-
+-
+-def radios(options, value, vertical=True):
+-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=4)
+-    group, out = None, []
+-    for o in options:
+-        rb = Gtk.RadioButton.new_with_mnemonic_from_widget(group, o)
+-        group = group or rb
+-        rb.set_active(o.replace("_", "").lower() == str(value).lower())
+-        box.pack_start(rb, False, False, 0)
+-        out.append(rb)
+-    return box, out
+-
+-
+-def radio_value(rbs, options):
+-    for rb, o in zip(rbs, options):
+-        if rb.get_active():
+-            return o.replace("_", "")
+-    return options[0].replace("_", "")
+-
+-
+-def frame(title, child):
+-    fr = Gtk.Frame(label=title)
+-    child.set_border_width(8)
+-    fr.add(child)
+-    return fr
+-
+-
+-class SetupDialog(Gtk.Dialog):
+-    def __init__(self, cls):
+-        super().__init__(title=f"{cls.NAME} Setup")
++sys.path.insert(0, os.environ.get("MENT2K_ACC_LIB", "/usr/lib/ment2k-accessories"))
++from w2k import res                                                                    # noqa: E402
++from w2k.common import Gtk, Gdk, GLib, message                                         # noqa: E402
++from w2k.fontdlg import COLOURS, choose as choose_font                                 # noqa: E402
++import cairo                                                                           # noqa: E402
++
++RGB = [c for _, c in COLOURS]
++
++
++def swatches(value, changed=lambda *_: None):
++    """An owner-drawn colour list: the entries are only blocks of colour."""
++    def make(c):
++        w = max(12, c.px()[2] - 27)
++        store = Gtk.ListStore(cairo.Surface.__gtype__ if hasattr(cairo.Surface, "__gtype__") else object)
++        cb = Gtk.ComboBox(model=store)
++        cell = Gtk.CellRendererPixbuf()
++        cb.pack_start(cell, False)
++        cb.set_cell_data_func(cell, lambda _l, r, m, it: r.set_property("surface", m[it][0]))
++        for r, g, b in RGB:
++            s = cairo.ImageSurface(cairo.FORMAT_RGB24, w, 13)
++            cr = cairo.Context(s)
++            cr.set_source_rgb(r / 255, g / 255, b / 255)
++            cr.paint()
++            store.append((s,))
++        cb.set_active(RGB.index(tuple(value)) if tuple(value) in RGB else 0)
++        cb.connect("changed", changed)
++        cb._fixed_h = 21                                   # the template gives the height of the open list
++        return cb
++    return make
++
++
++def scrollbar(value, lo, hi):
++    def make(_c):
++        return Gtk.Scrollbar(orientation=Gtk.Orientation.HORIZONTAL,
++                             adjustment=Gtk.Adjustment(value=value, lower=lo, upper=hi + 1, step_increment=1, page_increment=2, page_size=1))
++    return make
++
++
++def open_textures(parent, many=False):
++    d = Gtk.FileChooserDialog(title="Choose Texture File", transient_for=parent, action=Gtk.FileChooserAction.OPEN)
++    d.add_button("Cancel", Gtk.ResponseType.CANCEL)
++    d.add_button("Open", Gtk.ResponseType.OK)
++    f = Gtk.FileFilter()
++    f.set_name("Texture files (*.bmp)")
++    f.add_pattern("*.bmp")
++    f.add_pattern("*.BMP")
++    d.add_filter(f)
++    d.set_select_multiple(many)
++    names = d.get_filenames() if d.run() == Gtk.ResponseType.OK else []
++    d.destroy()
++    from gi.repository import GdkPixbuf
++    for n in names:
++        try:
++            GdkPixbuf.Pixbuf.new_from_file(n)
++        except GLib.Error:
++            message(parent, "Warning", "The texture you selected is not valid.", "warning")
++            return []
++    return names
++
++
++class Setup:
++    RADIOS = ()                                            # the originals group these in code (CheckRadioButton), not in the template
++
++    def __init__(self, cls, module):
+         self.cls = cls
+-        self.cfg = common.load_cfg(cls.ID, cls.DEFAULTS)
+-        self.set_resizable(False)
+-        self.set_border_width(8)
+-        # Win2K screen saver Setup dialogs stack OK / Cancel at the top right (not a bottom row)
+-        outer = Gtk.Box(spacing=10)
+-        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-        outer.pack_start(self.body, True, True, 0)
+-        btns = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        for label, resp in (("OK", Gtk.ResponseType.OK), ("Cancel", Gtk.ResponseType.CANCEL)):
+-            b = Gtk.Button(label=label)
+-            b.set_size_request(75, 23)
+-            b.connect("clicked", lambda _b, r=resp: self.response(r))
+-            btns.pack_start(b, False, False, 0)
+-            if resp == Gtk.ResponseType.OK:
+-                b.set_can_default(True)
+-                self.ok_button = b
+-        outer.pack_start(btns, False, False, 0)
+-        self.get_content_area().pack_start(outer, True, True, 0)
+-        self.get_action_area().hide() if self.get_action_area() else None
+-        getattr(self, "build_" + cls.ID, self.build_generic)()
+-        self.show_all()
+-        self.ok_button.grab_default()
+-
+-    def put(self, w):
+-        self.body.pack_start(w, False, False, 0)
+-
+-    # ---------------------------------------------------------------- Marquee
+-    def build_marquee(self):
+-        c = self.cfg
+-        top = Gtk.Box(spacing=8)
+-        pb, self.pos = radios(["_Centered", "_Random"], c["Position"])
+-        top.pack_start(frame("Position", pb), True, True, 0)
+-        sb, self.speed = slider(1, 20, c["Speed"], "Slow", "Fast")
+-        top.pack_start(frame("Speed", sb), True, True, 0)
+-        self.put(top)
+-        row = Gtk.Box(spacing=6)
+-        row.pack_start(Gtk.Label(label="Background Color:"), False, False, 0)
+-        self.bg = colour_combo(c["BackgroundColor"])
+-        row.pack_start(self.bg, False, False, 0)
+-        self.put(row)
+-        row = Gtk.Box(spacing=6)
+-        row.pack_start(Gtk.Label(label="Text:"), False, False, 0)
+-        self.text = Gtk.Entry()
+-        self.text.set_text(c["Text"])
+-        self.text.set_width_chars(34)
+-        row.pack_start(self.text, True, True, 0)
+-        fmt = Gtk.Button(label="Format Text...")
+-        fmt.connect("clicked", self.format_text)
+-        row.pack_start(fmt, False, False, 0)
+-        self.put(row)
+-        self.put(Gtk.Label(label="Text Test:", xalign=0))
+-        self.test = Gtk.DrawingArea()
+-        self.test.set_size_request(360, 48)
+-        self.test.connect("draw", self.draw_test)
+-        fr = Gtk.Frame()
+-        fr.set_shadow_type(Gtk.ShadowType.IN)
+-        fr.add(self.test)
+-        self.put(fr)
+-        self.tx = 0.0
+-        self.font = dict(Font=c["Font"], Size=c["Size"], Bold=c["Bold"], Italic=c["Italic"],
+-                         Underline=c["Underline"], TextColor=c["TextColor"])
+-        for w in (self.bg,):
+-            w.connect("changed", lambda *_: self.test.queue_draw())
++        self.cfg = c = common.load_cfg(cls.ID, cls.DEFAULTS)
++        self.d = res.dialog(None, module, 2003, custom=self.custom(c))
++        self.p = self.d.page
++        for first, *rest in self.RADIOS:
++            for cid in rest:
++                self.p.w[cid].join_group(self.p.w[first])
++        self.build(self.p, c)
++
++    def custom(self, c):
++        return {}
++
++    def slider(self, cid, value, lo=0, hi=100):
++        t = self.p.w[cid]
++        t.set_range(lo, hi)
++        t.set_increments(1, max(1, (hi - lo) // 10))
++        t.set_value(value)
++        return t
++
++    def value(self, cid):
++        return int(round(self.p.w[cid].get_adjustment().get_value()))
++
++    def number(self, cid, lo, hi):
++        try:
++            return max(lo, min(hi, int(self.p.text(cid))))
++        except ValueError:
++            return lo
++
++    def listing(self, cid, items, value):
++        self.p.combo(cid, items)
++        low = [i.lower() for i in items]
++        self.p.w[cid].set_active(low.index(value.lower()) if value.lower() in low else 0)
++
++    def when(self, cid, fn):
++        """fn(is checked) now and at every change."""
++        self.p.w[cid].connect("toggled", lambda w: fn(w.get_active()))
++        fn(self.p.check(cid))
++
++    def run(self):
++        self.d.show_all()
++        ok = self.d.run() == Gtk.ResponseType.OK
++        if ok:
++            self.save(self.p, self.cfg)
++            common.save_cfg(self.cls.ID, self.cfg)
++        self.d.destroy()
++        return 0 if ok else 1
++
++
++class Pipes(Setup):
++    RADIOS = ((3000, 3001), (3100, 3101), (2111, 2112))
++
++    def build(self, p, c):
++        p.check(3001 if c["Multiple"] else 3000, True)
++        flex = c["PipeStyle"].lower().startswith("f")
++        p.check(3101 if flex else 3100, True)
++        self.listing(2200, ["Elbow", "Ball", "Mixed", "Cycle"], c["Joints"])
++        self.slider(2001, c["Resolution"], 0, 200)
++        p.check(2112 if c["Surface"].lower().startswith("t") else 2111, True)
++        self.when(3100, lambda on: (p.sensitive(2200, on), p.sensitive(2106, on)))
++        p.click(2002, self.textures)
++        self.when(2112, lambda on: p.sensitive(2002, on))
++
++    def textures(self):
++        names = open_textures(self.d, many=True)
++        if names:
++            self.cfg["Textures"] = "|".join(names[:8])
++
++    def save(self, p, c):
++        c["Multiple"] = p.check(3001)
++        c["PipeStyle"] = "Flex" if p.check(3101) else "Traditional"
++        c["Joints"] = p.w[2200].get_active_text()
++        c["Resolution"] = self.value(2001)
++        c["Surface"] = "Textured" if p.check(2112) else "Solid"
++
++
++class Text3D(Setup):
++    RADIOS = ((5000, 5001), (2030, 2031))
++
++    def build(self, p, c):
++        self.font = {k: c[k] for k in ("Font", "Bold", "Italic")}
++        p.check(5001 if c["Display"].lower().startswith("t") and c["Display"].lower() != "text" else 5000, True)
++        p.text(3020, c["Text"])
++        p.w[3020].set_max_length(20)
++        p.check(2031 if c["Surface"].lower().startswith("t") else 2030, True)
++        self.slider(2014, c["Size"])
++        self.slider(2023, c["Speed"])
++        self.slider(2012, c["Resolution"])
++        self.listing(4100, ["None", "See-Saw", "Wobble", "Random"], c["Rotation"] if c["Rotation"].lower() != "spin" else "Random")
++        self.when(5000, lambda on: p.sensitive(3020, on))
++        p.click(2016, self.texture)
++        self.when(2031, lambda on: p.sensitive(2016, on))
++        p.click(2022, self.choose)
++
++    def texture(self):
++        names = open_textures(self.d)
++        if names:
++            self.cfg["Texture"] = names[0]
++
++    def choose(self):
++        self.font = choose_font(self.d, self.font, "sstext3d", 6001) or self.font
++
++    def save(self, p, c):
++        c.update(self.font)
++        c["Display"] = "Time" if p.check(5001) else "Text"
++        c["Text"] = p.text(3020)
++        c["Surface"] = "Textured" if p.check(2031) else "Solid"
++        c["Size"], c["Speed"], c["Resolution"] = self.value(2014), self.value(2023), self.value(2012)
++        c["Rotation"] = p.w[4100].get_active_text()
++
++
++class FlyingObjects(Setup):
++    def build(self, p, c):
++        self.listing(2002, ["Windows Logo", "Explode", "Ribbon", "Two Ribbons", "Splash", "Twist", "Textured Flag"], c["Style"])
++        p.check(2006, c["Color"])
++        p.check(2005, c["Smooth"])
++        self.slider(2008, c["Resolution"], 0, 200)
++        self.slider(2009, c["Size"])
++        p.click(2010, self.texture)
++
++        def style(*_):
++            flag = p.w[2002].get_active_text() == "Textured Flag"
++            p.sensitive(2010, flag)
++            p.sensitive(2006, not flag)
++        p.w[2002].connect("changed", style)
++        style()
++
++    def texture(self):
++        names = open_textures(self.d)
++        if names:
++            self.cfg["Texture"] = names[0]
++
++    def save(self, p, c):
++        c["Style"] = p.w[2002].get_active_text()
++        c["Color"], c["Smooth"] = p.check(2006), p.check(2005)
++        c["Resolution"], c["Size"] = self.value(2008), self.value(2009)
++
++
++class Maze(Setup):
++    PARTS = (("Walls", 3100, 3300, 3200), ("Floor", 3101, 3301, 3201), ("Ceiling", 3102, 3302, 3202))
++
++    def custom(self, c):
++        self.tex = {k: c[k] for k, *_ in self.PARTS}
++        return {area: (lambda _c, k=k: self.preview(k)) for k, _b, _u, area in self.PARTS}
++
++    def preview(self, key):
++        """The picture box: the texture at its own size, as far as it fits."""
++        da = Gtk.DrawingArea()
++
++        def draw(w, cr):
++            from gi.repository import GdkPixbuf
++            f = self.tex[key]
++            f = f if os.sep in f else os.path.join(common.DATA, "textures", f + ".png")
++            W, H = w.get_allocated_width(), w.get_allocated_height()
++            try:
++                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, W - 2, H - 2, False)
++                Gdk.cairo_set_source_pixbuf(cr, pb, 1, 1)
++                cr.paint()
++            except GLib.Error:
++                pass
++            cr.set_source_rgb(0, 0, 0)
++            cr.set_line_width(1)
++            cr.rectangle(0.5, 0.5, W - 1, H - 1)
++            cr.stroke()
++        da.connect("draw", draw)
++        return da
++
++    def build(self, p, c):
++        for key, button, spin, _area in self.PARTS:
++            p.click(button, lambda k=key: self.configure(k))
++            p.w[spin].cb = lambda d, k=key: self.step(k, d)
++        p.check(2008, c["Overlay"])
++        p.check(2009, c["FullScreen"])
++        self.slider(2000, c["Size"])
++        self.listing(3500, ["Default", "High"], c["ImageQuality"])
++        self.when(2009, lambda on: [p.sensitive(i, not on) for i in (2000, 2001, 2002, 2003)])
++
++    def step(self, key, d):
++        from ss_maze import TEXTURES
++        k = TEXTURES.index(self.tex[key]) if self.tex[key] in TEXTURES else 0
++        self.tex[key] = TEXTURES[(k + d) % len(TEXTURES)]
++        self.d.queue_draw()
++
++    def configure(self, key):
++        """Configure Texture: the built-in one, or a file of the user's."""
++        t = res.dialog(self.d, "ssmaze", 4000)
++        p = t.page
++        p.w[4011].join_group(p.w[4010])
++        std = self.cls.DEFAULTS[key]
++        own = [self.tex[key] if os.sep in self.tex[key] else ""]
++
++        def pick():
++            names = open_textures(t)
++            if names:
++                own[0] = names[0]
++        p.check(4011 if own[0] else 4010, True)
++        p.click(4012, pick)
++        p.w[4011].connect("toggled", lambda w: p.sensitive(4012, w.get_active()))
++        p.sensitive(4012, p.check(4011))
++        t.show_all()
++        if t.run() == Gtk.ResponseType.OK:
++            if p.check(4011) and own[0]:
++                self.tex[key] = own[0]
++            elif os.sep in self.tex[key]:
++                self.tex[key] = std
++        t.destroy()
++        self.d.queue_draw()
++
++    def save(self, p, c):
++        c.update(self.tex)
++        c["Overlay"], c["FullScreen"] = p.check(2008), p.check(2009)
++        c["Size"] = self.value(2000)
++        c["ImageQuality"] = p.w[3500].get_active_text()
++
++
++class FlowerBox(Setup):
++    RADIOS = ((500, 501, 502),)
++
++    def build(self, p, c):
++        p.check({"c": 500, "p": 501, "o": 502}.get(c["Coloring"].lower()[:1], 501), True)
++        for cid, key in ((550, "Smooth"), (551, "Slanted"), (552, "Cycle"), (600, "Spin"), (601, "Bloom"), (602, "TwoSided")):
++            p.check(cid, c[key])
++        self.slider(401, c["Resolution"], 2, 10)
++        self.slider(402, c["Size"], 10, 100)
++        self.listing(650, ["Cube", "Tetrahedron", "Pyramids", "Cylinder", "Spring"], c["Geometry"])
++
++    def save(self, p, c):
++        c["Coloring"] = "Checkerboard" if p.check(500) else "One Color" if p.check(502) else "Per Side"
++        for cid, key in ((550, "Smooth"), (551, "Slanted"), (552, "Cycle"), (600, "Spin"), (601, "Bloom"), (602, "TwoSided")):
++            c[key] = p.check(cid)
++        c["Resolution"], c["Size"], c["Geometry"] = self.value(401), self.value(402), p.w[650].get_active_text()
++
++
++class Mystify(Setup):
++    RADIOS = ((102, 103),)
++
++    def custom(self, c):
++        self.poly = [dict(Active=c["Active%d" % n], Lines=c["Lines%d" % n], Random=c["Random%d" % n],
++                          A=c["ColorA%d" % n], B=c["ColorB%d" % n]) for n in (1, 2)]
++        return {122: swatches(self.poly[0]["A"], lambda *_: self.keep()), 123: swatches(self.poly[0]["B"], lambda *_: self.keep())}
++
++    def build(self, p, c):
++        self.busy, self.cur = True, 0
++        self.listing(100, ["Polygon 1", "Polygon 2"], "Polygon 1")
++        p.updown(105, 104, 1, 15)
++        p.check(121, c["ClearScreen"])
++        self.show()
++        p.w[100].connect("changed", lambda w: (setattr(self, "cur", max(0, w.get_active())), self.show()))
++        for cid in (102, 106):
++            p.w[cid].connect("toggled", lambda *_: self.keep())
++        p.w[104].connect("changed", lambda *_: self.keep())
++
++    def show(self):
++        p, q = self.p, self.poly[self.cur]
++        self.busy = True
++        p.check(106, q["Active"])
++        p.text(104, str(q["Lines"]))
++        p.check(103 if q["Random"] else 102, True)
++        for cid, k in ((122, "A"), (123, "B")):
++            p.w[cid].set_active(RGB.index(tuple(q[k])) if tuple(q[k]) in RGB else 0)
++        self.busy = False
++        self.keep()
++
++    def keep(self):
++        if not getattr(self, "busy", True):
++            p, q = self.p, self.poly[self.cur]
++            q.update(Active=p.check(106), Lines=self.number(104, 1, 15), Random=p.check(103),
++                     A=RGB[p.w[122].get_active()], B=RGB[p.w[123].get_active()])
++            for cid in (102, 103, 104, 105, 129):
++                p.sensitive(cid, q["Active"])
++            for cid in (122, 123):
++                p.sensitive(cid, q["Active"] and not q["Random"])
++
++    def save(self, p, c):
++        self.keep()
++        for n, q in enumerate(self.poly, 1):
++            for k, name in (("Active", "Active"), ("Lines", "Lines"), ("Random", "Random"), ("A", "ColorA"), ("B", "ColorB")):
++                c[name + str(n)] = q[k]
++        c["ClearScreen"] = p.check(121)
++
++
++class Beziers(Setup):
++    def custom(self, c):
++        return {100: scrollbar(c["Velocity"], 2, 20)}
++
++    def build(self, p, c):
++        p.text(2004, str(c["Curves"]))
++        p.text(2006, str(c["Repeat"]))
++        p.updown(2005, 2004, 1, 10)
++        p.updown(2007, 2006, 1, 100)
++
++    def save(self, p, c):
++        c["Curves"], c["Repeat"], c["Velocity"] = self.number(2004, 1, 10), self.number(2006, 1, 100), self.value(100)
++
++
++class Stars(Setup):
++    def custom(self, c):
++        return {100: scrollbar(c["WarpSpeed"], 0, 10)}
++
++    def build(self, p, c):
++        p.text(101, str(c["Density"]))
++        p.updown(102, 101, 10, 200)
++
++    def save(self, p, c):
++        c["WarpSpeed"], c["Density"] = self.value(100), self.number(101, 10, 200)
++
++
++class Marquee(Setup):
++    RADIOS = ((105, 106),)
++
++    def custom(self, c):
++        self.font = {k: c[k] for k in ("Font", "Size", "Bold", "Italic", "Underline", "TextColor")}
++        self.x = 0.0
++        return {104: swatches(c["BackgroundColor"], lambda *_: self.area.queue_draw()), 107: scrollbar(c["Speed"], 1, 30), 108: self.example}
++
++    def example(self, _c):
++        self.area = Gtk.DrawingArea()
++        self.area.connect("draw", self.draw)
++        return self.area
++
++    def build(self, p, c):
++        p.check(106 if c["Position"].lower().startswith("r") else 105, True)
++        p.text(102, c["Text"])
++        p.w[102].set_max_length(255)
++        p.click(109, self.format)
+         GLib.timeout_add(40, self.tick)
+ 
+     def tick(self):
+-        if not self.test.get_window():
+-            return self.get_visible()
+-        self.tx += 0.6 + self.speed.get_value() * 0.35
+-        self.test.queue_draw()
++        if not self.area.get_mapped():
++            return self.d.get_visible() or not self.d.get_realized()
++        self.x += 0.6 + self.value(107) * 0.35
++        self.area.queue_draw()
+         return True
+ 
+-    def draw_test(self, area, cr):
++    def draw(self, area, cr):
++        from gi.repository import Pango, PangoCairo
+         import textimg
+-        w, h = area.get_allocated_width(), area.get_allocated_height()
+-        cr.set_source_rgb(*[v / 255.0 for v in combo_rgb(self.bg)])
++        W, H = area.get_allocated_width(), area.get_allocated_height()
++        cr.set_source_rgb(0.5, 0.5, 0.5)
++        cr.paint()
++        cr.rectangle(1, 1, W - 2, H - 2)
++        cr.clip()
++        cr.set_source_rgb(*(v / 255 for v in RGB[max(0, self.p.w[104].get_active())]))
+         cr.paint()
+-        lay = area.create_pango_layout(self.text.get_text())
+         f = self.font
+-        fd = textimg.font_desc(f["Font"], min(h * 0.7, f["Size"] * 96 / 72.0), f["Bold"], f["Italic"])
+-        lay.set_font_description(fd)
++        lay = area.create_pango_layout(self.p.text(102))
++        lay.set_font_description(textimg.font_desc(f["Font"], min(H * 0.75, f["Size"] * 96 / 72), f["Bold"], f["Italic"]))
++        if f["Underline"]:
++            al = Pango.AttrList()
++            al.insert(Pango.attr_underline_new(Pango.Underline.SINGLE))
++            lay.set_attributes(al)
+         tw, th = lay.get_pixel_size()
+-        x = w - (self.tx % (w + tw))
+-        cr.set_source_rgb(*[v / 255.0 for v in f["TextColor"]])
+-        cr.move_to(x, (h - th) / 2)
+-        from gi.repository import PangoCairo
++        cr.set_source_rgb(*(v / 255 for v in f["TextColor"]))
++        cr.move_to(int(W - self.x % (W + tw)), (H - th) // 2)
+         PangoCairo.show_layout(cr, lay)
+ 
+-    def format_text(self, *_):
+-        d = Gtk.Dialog(title="Format Text", transient_for=self, modal=True)
+-        d.add_button("OK", Gtk.ResponseType.OK)
+-        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+-        box = d.get_content_area()
+-        box.set_spacing(6)
+-        box.set_border_width(8)
+-        f = self.font
+-        fb = Gtk.FontButton()
+-        fb.set_font(f"{f['Font']}{' Bold' if f['Bold'] else ''}{' Italic' if f['Italic'] else ''} {f['Size']}")
+-        fb.set_use_font(True)
+-        grid = Gtk.Grid(column_spacing=8, row_spacing=6)
+-        grid.attach(Gtk.Label(label="Font:", xalign=0), 0, 0, 1, 1)
+-        grid.attach(fb, 1, 0, 1, 1)
+-        grid.attach(Gtk.Label(label="Color:", xalign=0), 0, 1, 1, 1)
+-        cc = colour_combo(f["TextColor"])
+-        grid.attach(cc, 1, 1, 1, 1)
+-        ul = Gtk.CheckButton(label="_Underline", use_underline=True)
+-        ul.set_active(f["Underline"])
+-        grid.attach(frame("Effects", ul), 0, 2, 2, 1)
+-        box.pack_start(grid, False, False, 0)
+-        d.show_all()
+-        if d.run() == Gtk.ResponseType.OK:
+-            desc = fb.get_font_desc()
+-            f["Font"] = desc.get_family() or f["Font"]
+-            f["Size"] = max(6, round(desc.get_size() / Pango.SCALE)) if desc.get_size() else f["Size"]
+-            f["Bold"] = desc.get_weight() >= Pango.Weight.BOLD
+-            f["Italic"] = desc.get_style() != Pango.Style.NORMAL
+-            f["Underline"] = ul.get_active()
+-            f["TextColor"] = combo_rgb(cc)
+-        d.destroy()
+-        self.test.queue_draw()
++    def format(self):
++        self.font.update(choose_font(self.d, self.font) or {})
++        self.font.pop("Strikeout", None)
+ 
+-    def save_marquee(self):
+-        c = dict(self.cfg)
++    def save(self, p, c):
+         c.update(self.font)
+-        c["Position"] = radio_value(self.pos, ["Centered", "Random"])
+-        c["Speed"] = int(self.speed.get_value())
+-        c["BackgroundColor"] = combo_rgb(self.bg)
+-        c["Text"] = self.text.get_text()
+-        return c
+-
+-    # ---------------------------------------------------------------- 3D Pipes
+-    def build_pipes(self):
+-        c = self.cfg
+-        grid = Gtk.Grid(column_spacing=8, row_spacing=8)
+-        b, self.ptype = radios(["_Multiple", "_Single"], "Multiple" if c["Multiple"] else "Single")
+-        grid.attach(frame("Pipe Type", b), 0, 0, 1, 1)
+-        b, self.surf = radios(["S_olid", "_Textured"], c["Surface"])
+-        grid.attach(frame("Surface Style", b), 1, 0, 1, 1)
+-        b, self.pstyle = radios(["St_andard", "_Flex"], c["PipeStyle"])
+-        grid.attach(frame("Pipe Style", b), 0, 1, 1, 1)
+-        jb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+-        self.joint = text_combo(["Elbow", "Ball", "Mixed", "Cycle"], c["Joints"])
+-        jb.pack_start(self.joint, False, False, 0)
+-        grid.attach(frame("Joint Type", jb), 1, 1, 1, 1)
+-        b, self.res = slider(1, 10, c["Resolution"], "Min", "Max")
+-        grid.attach(frame("Resolution", b), 0, 2, 1, 1)
+-        b, self.spd = slider(1, 10, c["Speed"], "Slow", "Fast")
+-        grid.attach(frame("Speed", b), 1, 2, 1, 1)
+-        self.put(grid)
+-
+-    def save_pipes(self):
+-        c = dict(self.cfg)
+-        c["Multiple"] = radio_value(self.ptype, ["Multiple", "Single"]) == "Multiple"
+-        c["Surface"] = radio_value(self.surf, ["Solid", "Textured"])
+-        c["PipeStyle"] = radio_value(self.pstyle, ["Standard", "Flex"])
+-        c["Joints"] = self.joint.get_active_text()
+-        c["Resolution"] = int(self.res.get_value())
+-        c["Speed"] = int(self.spd.get_value())
+-        return c
+-
+-    # ---------------------------------------------------------------- 3D Text
+-    def build_text3d(self):
+-        c = self.cfg
+-        g = Gtk.Grid(column_spacing=6, row_spacing=6)
+-        self.r_text = Gtk.RadioButton.new_with_mnemonic(None, "_Text")
+-        self.r_time = Gtk.RadioButton.new_with_mnemonic_from_widget(self.r_text, "Ti_me")
+-        (self.r_time if c["Display"].lower().startswith("time") else self.r_text).set_active(True)
+-        self.text = Gtk.Entry()
+-        self.text.set_text(c["Text"])
+-        self.text.set_width_chars(22)
+-        g.attach(self.r_text, 0, 0, 1, 1)
+-        g.attach(self.text, 1, 0, 1, 1)
+-        g.attach(self.r_time, 0, 1, 1, 1)
+-        self.put(frame("Display", g))
+-        row = Gtk.Box(spacing=8)
+-        b, self.surf = radios(["_Solid Color", "Te_xture", "_Reflection"], c["Surface"] if c["Surface"] != "Solid" else "Solid Color")
+-        row.pack_start(frame("Surface Style", b), True, True, 0)
+-        rb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-        rb.pack_start(Gtk.Label(label="Rotation Style:", xalign=0), False, False, 0)
+-        self.rot = text_combo(["None", "Spin", "See-Saw", "Wobble", "Random"], c["Rotation"])
+-        self.rot.set_halign(Gtk.Align.START)
+-        rb.pack_start(self.rot, False, False, 0)
+-        fb = Gtk.Button(label="Choose Font...")
+-        fb.set_halign(Gtk.Align.START)
+-        fb.connect("clicked", self.choose_font)
+-        rb.pack_end(fb, False, False, 0)
+-        row.pack_start(rb, True, True, 0)
+-        self.put(row)
+-        row = Gtk.Box(spacing=8)
+-        b, self.res = slider(1, 10, c["Resolution"], "Low", "High", 60)
+-        row.pack_start(frame("Resolution", b), True, True, 0)
+-        b, self.size = slider(1, 10, c["Size"], "Small", "Large", 60)
+-        row.pack_start(frame("Size", b), True, True, 0)
+-        b, self.spd = slider(1, 10, c["Speed"], "Slow", "Fast", 60)
+-        row.pack_start(frame("Speed", b), True, True, 0)
+-        self.put(row)
+-        self.font = dict(Font=c["Font"], Bold=c["Bold"], Italic=c["Italic"])
++        c["Position"] = "Random" if p.check(106) else "Centered"
++        c["Speed"], c["Text"] = self.value(107), p.text(102)
++        c["BackgroundColor"] = RGB[max(0, p.w[104].get_active())]
+ 
+-    def choose_font(self, *_):
+-        d = Gtk.FontChooserDialog(title="Font", transient_for=self)
+-        f = self.font
+-        d.set_font(f"{f['Font']}{' Bold' if f['Bold'] else ''}{' Italic' if f['Italic'] else ''} 20")
+-        d.set_preview_text(self.text.get_text() or "Windows 2000")
+-        if d.run() == Gtk.ResponseType.OK:
+-            desc = d.get_font_desc()
+-            f["Font"] = desc.get_family() or f["Font"]
+-            f["Bold"] = desc.get_weight() >= Pango.Weight.BOLD
+-            f["Italic"] = desc.get_style() != Pango.Style.NORMAL
+-        d.destroy()
+ 
+-    def save_text3d(self):
+-        c = dict(self.cfg)
+-        c.update(self.font)
+-        c["Display"] = "Time" if self.r_time.get_active() else "Text"
+-        c["Text"] = self.text.get_text()
+-        s = radio_value(self.surf, ["Solid Color", "Texture", "Reflection"])
+-        c["Surface"] = "Solid" if s.startswith("Solid") else s
+-        c["Rotation"] = self.rot.get_active_text()
+-        c["Resolution"] = int(self.res.get_value())
+-        c["Size"] = int(self.size.get_value())
+-        c["Speed"] = int(self.spd.get_value())
+-        return c
+-
+-    # ---------------------------------------------------------------- the others
+-    GENERIC = {
+-        "starfield": [("WarpSpeed", "Warp speed", 0, 20, "Slow", "Fast"), ("Density", "Starfield density", 10, 200, "Low", "High")],
+-        "mystify": [("Lines1", "Lines (polygon 1)", 1, 50, "Few", "Many"), ("Lines2", "Lines (polygon 2)", 1, 50, "Few", "Many"),
+-                    ("Active1", "Polygon 1 active", None), ("Active2", "Polygon 2 active", None), ("ClearScreen", "Clear screen", None)],
+-        "beziers": [("Curves", "Curves", 1, 4, "Few", "Many"), ("Length", "Length", 2, 200, "Short", "Long"),
+-                    ("Velocity", "Velocity", 1, 10, "Slow", "Fast"), ("ClearScreen", "Clear screen", None)],
+-        "flowerbox": [("Size", "Size", 1, 10, "Small", "Large"), ("Speed", "Speed", 1, 10, "Slow", "Fast"),
+-                      ("Resolution", "Resolution", 1, 10, "Low", "High"), ("Spin", "Spin", None), ("Bloom", "Bloom", None)],
+-        "flyingobjects": [("Resolution", "Resolution", 1, 10, "Low", "High"), ("Size", "Size", 1, 10, "Small", "Large"),
+-                          ("Speed", "Speed", 1, 10, "Slow", "Fast"), ("Color", "Color-cycling", None)],
+-        "maze": [("Size", "Maze size", 5, 20, "Small", "Large"), ("Speed", "Speed", 1, 10, "Slow", "Fast")],
+-    }
+-
+-    def build_generic(self):
+-        spec = self.GENERIC.get(self.cls.ID)
+-        self.widgets = {}
+-        if not spec:
+-            return
+-        grid = Gtk.Grid(column_spacing=8, row_spacing=6)
+-        for r, item in enumerate(spec):
+-            key, label = item[0], item[1]
+-            if item[2] is None:
+-                cb = Gtk.CheckButton(label=label)
+-                cb.set_active(bool(self.cfg[key]))
+-                grid.attach(cb, 0, r, 2, 1)
+-                self.widgets[key] = cb
+-            else:
+-                lo, hi, l, rr = item[2:]
+-                grid.attach(Gtk.Label(label=label + ":", xalign=0), 0, r, 1, 1)
+-                b, sc = slider(lo, hi, self.cfg[key], l, rr)
+-                grid.attach(b, 1, r, 1, 1)
+-                self.widgets[key] = sc
+-        self.put(grid)
+-
+-    def save_generic(self):
+-        c = dict(self.cfg)
+-        for k, w in self.widgets.items():
+-            c[k] = w.get_active() if isinstance(w, Gtk.CheckButton) else int(w.get_value())
+-        return c
+-
+-    def save(self):
+-        c = getattr(self, "save_" + self.cls.ID, self.save_generic)()
+-        common.save_cfg(self.cls.ID, c)
+-
+-
+-def no_options(cls):
+-    """Win2K message box: 32x32 information icon, one line of text, centred 75x23 OK button."""
+-    d = Gtk.Dialog(title=cls.NAME)
+-    d.set_resizable(False)
+-    d.set_border_width(6)
+-    box = Gtk.Box(spacing=14)
+-    box.set_border_width(6)
+-    img = Gtk.Image.new_from_icon_name("dialog-information", Gtk.IconSize.DIALOG)
+-    img.set_pixel_size(32)
+-    img.set_valign(Gtk.Align.START)
+-    box.pack_start(img, False, False, 0)
+-    box.pack_start(Gtk.Label(label="This screen saver has no options that you can set.", xalign=0), False, False, 0)
+-    d.get_content_area().pack_start(box, False, False, 0)
+-    area = d.get_action_area()
+-    area.set_halign(Gtk.Align.CENTER)
+-    ok = d.add_button("OK", Gtk.ResponseType.OK)
+-    ok.set_size_request(75, 23)
+-    d.set_default_response(Gtk.ResponseType.OK)
+-    d.show_all()
+-    d.run()
+-    d.destroy()
+-    return 0
++SETUPS = {"pipes": (Pipes, "sspipes"), "text3d": (Text3D, "sstext3d"), "flyingobjects": (FlyingObjects, "ss3dfo"),
++          "maze": (Maze, "ssmaze"), "flowerbox": (FlowerBox, "ssflwbox"), "mystify": (Mystify, "ssmyst"),
++          "beziers": (Beziers, "ssbezier"), "starfield": (Stars, "ssstars"), "marquee": (Marquee, "ssmarque")}
+ 
+ 
+ def run_dialog(cls):
+-    if cls.ID in ("logon", "blank"):
+-        return no_options(cls)
+-    d = SetupDialog(cls)
+-    ok = d.run() == Gtk.ResponseType.OK
+-    if ok:
+-        d.save()
+-    d.destroy()
+-    return 0 if ok else 1
++    if cls.ID not in SETUPS:
++        message(None, cls.NAME, "This screen saver has no options that you can set.")
++        return 0
++    setup, module = SETUPS[cls.ID]
++    return setup(cls, module).run()
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_beziers.py	2026-12-22 01:52:27.614292473 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_beziers.py	2026-12-22 10:06:09.178962135 -0500
+@@ -17,8 +17,8 @@
+ 
+ class Beziers(Saver):
+     ID, NAME = "beziers", "Beziers"
+-    # Win2K "Bezier Setup": Curves (number of loops), Length (lines per loop), Velocity, Clear screen
+-    DEFAULTS = {"Curves": 1, "Length": 50, "Velocity": 5, "ClearScreen": True}
++    # the original's settings, limits and defaults: beziers in each loop 1-10 (4), repeat each loop 1-100 (30), speed 2-20 (10)
++    DEFAULTS = {"Curves": 4, "Repeat": 30, "Velocity": 10}
+     FPS = 30
+     TICK = 1 / 30.0
+ 
+@@ -26,33 +26,28 @@
+         self.k = pixel_scale(self.w, self.h, self.preview)
+         ortho(self.w, self.h)
+         gl.glLineWidth(max(1.0, self.k * 0.5) if self.k >= 2 else 1.0)
+-        self.loops = []
+-        for _ in range(max(1, min(4, self.cfg["Curves"]))):
+-            # 6 moving points: anchors A,B and handles; curve A->B->A (two cubic segments)
+-            cx, cy = self.w / 2, self.h / 2
+-            pts = [[cx + random.uniform(-0.25, 0.25) * self.w, cy + random.uniform(-0.3, 0.3) * self.h] for _ in range(6)]
+-            vel = [[random.choice((-1, 1)) * random.uniform(1, 3), random.choice((-1, 1)) * random.uniform(1, 3)] for _ in range(6)]
+-            self.loops.append({"pts": pts, "vel": vel, "hist": [], "col": ColorWalk(6.0)})
++        # two free handles for each curve; neighbouring curves meet halfway between their handles, so the loop stays smooth
++        n = 2 * max(1, min(10, self.cfg["Curves"]))
++        self.pts = [[random.uniform(0.15, 0.85) * self.w, random.uniform(0.15, 0.85) * self.h] for _ in range(n)]
++        self.vel = [[random.choice((-1, 1)) * random.uniform(0.5, 1), random.choice((-1, 1)) * random.uniform(0.5, 1)] for _ in range(n)]
++        self.hist, self.col = [], ColorWalk(6.0)
+         self.acc = 0.0
+ 
+     def tick(self):
+-        sp = (1.4 + 0.55 * self.cfg["Velocity"]) * self.k
+-        n = max(2, min(200, self.cfg["Length"]))
+-        if not self.cfg["ClearScreen"]:
+-            n *= 4
+-        seg = 24 if not self.preview else 10
+-        for L in self.loops:
+-            for p, v in zip(L["pts"], L["vel"]):
+-                for a, lim in ((0, self.w), (1, self.h)):
+-                    p[a] += v[a] * sp
+-                    if p[a] < 0 or p[a] >= lim:
+-                        p[a] = min(max(p[a], 0), lim - 1)
+-                        v[a] = -v[a]
+-            P = L["pts"]
+-            A, H1, H2, B, H3, H4 = P
+-            curve = bez(A, H1, H2, B, seg) + bez(B, H3, H4, A, seg)[1:]
+-            L["hist"].append((curve, L["col"].step(self.TICK)))
+-            del L["hist"][:-n]
++        sp = max(2, min(20, self.cfg["Velocity"])) * self.k
++        for p, v in zip(self.pts, self.vel):
++            for a, lim in ((0, self.w), (1, self.h)):
++                p[a] += v[a] * sp
++                if p[a] < 0 or p[a] >= lim:
++                    p[a] = min(max(p[a], 0), lim - 1)
++                    v[a] = -v[a] / abs(v[a]) * random.uniform(0.5, 1)
++        P, n = self.pts, len(self.pts)
++        mid = [((P[i - 1][0] + P[i][0]) / 2, (P[i - 1][1] + P[i][1]) / 2) for i in range(0, n, 2)]
++        curve = []
++        for i in range(0, n, 2):
++            curve += bez(mid[i // 2], P[i], P[i + 1], mid[(i // 2 + 1) % len(mid)], 8 if self.preview else 16)
++        self.hist.append((curve, self.col.step(self.TICK)))
++        del self.hist[:-max(1, min(100, self.cfg["Repeat"]))]
+ 
+     def frame(self, t, dt):
+         self.acc += dt
+@@ -65,13 +60,12 @@
+             return False
+         self.dirty = False
+         gl.glClear(GL_COLOR_BUFFER_BIT)
+-        for L in self.loops:
+-            v, c = [], []
+-            for curve, col in L["hist"]:
+-                for a, b in zip(curve, curve[1:]):
+-                    v += [a[0], a[1], b[0], b[1]]
+-                c += col * (2 * (len(curve) - 1))
+-            draw_lines(v, c)
++        v, c = [], []
++        for curve, col in self.hist:
++            for a, b in zip(curve, curve[1:]):
++                v += [a[0], a[1], b[0], b[1]]
++            c += col * (2 * (len(curve) - 1))
++        draw_lines(v, c)
+         return True
+ 
+ 
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_blank.py	2026-12-22 01:25:43.183386798 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_blank.py	2026-12-22 09:54:21.770409339 -0500
+@@ -1,10 +1,10 @@
+-"""Blank Screen (scrnsave.scr): plain black. Draws once, then only on expose (no CPU/GPU load)."""
++"""Default Screen Saver (scrnsave.scr): plain black. Draws once, then only on expose (no CPU/GPU load)."""
+ from common import Saver
+ from xgl import *
+ 
+ 
+ class Blank(Saver):
+-    ID, NAME = "blank", "Blank Screen"
++    ID, NAME = "blank", "Default Screen Saver"
+     FPS = 2
+ 
+     def setup(self):
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flowerbox.py	2026-12-22 01:52:58.148743262 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flowerbox.py	2026-12-22 10:09:54.781615610 -0500
+@@ -1,56 +1,146 @@
+-"""3D FlowerBox (ssflwbox.scr): a spinning cube, one colour per face, whose faces morph between
+-concave cushions and a spiky star. Gouraud-shaded, centred, on black."""
++"""3D FlowerBox (ssflwbox.scr): a spinning solid whose sides swell into petals and sink in again. Win2K "3D FlowerBox
++Setup": Coloring (Checkerboard, Per Side, One Color; Smooth, Slanted, Cycle), Spin, Bloom, Two-sided, Shape, Complexity,
++Size. The shapes are worked out once; a frame only blends two vertex lists."""
+ import math
+-from common import Saver
++from array import array
++from common import Saver, step10
+ from xgl import *
+ from gl3d import *
+ 
+-FACES = [  # normal, u axis, v axis, colour
+-    ((0, 0, 1), (1, 0, 0), (0, 1, 0), (1.0, 0.0, 1.0)),     # magenta
+-    ((0, 0, -1), (-1, 0, 0), (0, 1, 0), (0.0, 0.55, 0.55)), # teal
+-    ((0, 1, 0), (1, 0, 0), (0, 0, -1), (0.0, 1.0, 0.0)),    # green
+-    ((0, -1, 0), (1, 0, 0), (0, 0, 1), (1.0, 0.0, 0.0)),    # red
+-    ((1, 0, 0), (0, 0, -1), (0, 1, 0), (0.0, 0.0, 1.0)),    # blue
+-    ((-1, 0, 0), (0, 0, 1), (0, 1, 0), (1.0, 1.0, 0.0)),    # yellow
+-]
++COLOURS = [(1.0, 0.0, 1.0), (0.0, 0.55, 0.55), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (1.0, 1.0, 0.0),
++           (1.0, 0.5, 0.0), (0.7, 0.7, 0.7)]
++SHAPES = ["Cube", "Tetrahedron", "Pyramids", "Cylinder", "Spring"]
++sin, cos, pi, sqrt = math.sin, math.cos, math.pi, math.sqrt
++
++
++def unit(v):
++    m = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) or 1
++    return (v[0] / m, v[1] / m, v[2] / m)
++
++
++def quad(n, a, b):
++    """A flat side: centre n, half edges a and b; it grows along n."""
++    return lambda u, v: (tuple(n[k] + a[k] * u + b[k] * v for k in range(3)), n)
++
++
++def tri(p, q, r):
++    """A flat triangle, u and v from -1 to 1 squeezed towards r."""
++    n = unit(cross(tuple(q[k] - p[k] for k in range(3)), tuple(r[k] - p[k] for k in range(3))))
++
++    def f(u, v):
++        h = (v + 1) / 2
++        s = (u + 1) / 2
++        return tuple((p[k] * (1 - s) + q[k] * s) * (1 - h) + r[k] * h for k in range(3)), n
++    return f
++
++
++def sides(shape):
++    if shape == "Tetrahedron":
++        c = [(1.25 * x, 1.25 * y, 1.25 * z) for x, y, z in ((1, 1, 1), (-1, 1, -1), (1, -1, -1), (-1, -1, 1))]
++        return [tri(c[a], c[b], c[d]) for a, b, d in ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3))]
++    if shape == "Pyramids":                                  # two of them, base to base
++        ring = [(1, 0, 1), (-1, 0, 1), (-1, 0, -1), (1, 0, -1)]
++        return [tri(ring[(i + 1) % 4], ring[i], (0, 1.5, 0)) for i in range(4)] + \
++               [tri(ring[i], ring[(i + 1) % 4], (0, -1.5, 0)) for i in range(4)]
++    if shape == "Cylinder":
++        def part(k):
++            def f(u, v):
++                a = pi / 2 * (k + (1 - u) / 2)
++                return (cos(a), v * 1.1, sin(a)), (cos(a), 0, sin(a))
++            return f
++
++        def cap(s):
++            return lambda u, v: ((cos(pi * u * s) * (v + 1) / 2, 1.1 * s, -sin(pi * u * s) * (v + 1) / 2 * s), (0, s, 0))
++        return [part(k) for k in range(4)] + [cap(1), cap(-1)]
++    if shape == "Spring":
++        def coil(k):
++            def f(u, v):
++                a = 1.25 * pi * (k + (u + 1) / 2)            # two and a half turns in four coloured parts
++                q = pi * v
++                y = -1.05 + 2.1 * (k + (u + 1) / 2) / 4
++                d = (cos(q) * cos(a), sin(q), cos(q) * sin(a))
++                return (0.85 * cos(a) + 0.24 * d[0], y + 0.24 * d[1], 0.85 * sin(a) + 0.24 * d[2]), (d[0] * .4, d[1] * .4, d[2] * .4)
++            return f
++        return [coil(k) for k in range(4)]
++    return [quad((0, 0, 1), (1, 0, 0), (0, 1, 0)), quad((0, 0, -1), (-1, 0, 0), (0, 1, 0)), quad((0, 1, 0), (1, 0, 0), (0, 0, -1)),
++            quad((0, -1, 0), (1, 0, 0), (0, 0, 1)), quad((1, 0, 0), (0, 0, -1), (0, 1, 0)), quad((-1, 0, 0), (0, 0, 1), (0, 1, 0))]
+ 
+ 
+ class FlowerBox(Saver):
+     ID, NAME = "flowerbox", "3D FlowerBox"
+-    DEFAULTS = {"Size": 5, "Speed": 5, "Resolution": 5, "Spin": True, "Bloom": True, "Geometry": "Cube"}
++    DEFAULTS = {"Size": 55, "Speed": 50, "Resolution": 10, "Spin": True, "Bloom": True, "Geometry": "Cube", "Coloring": "Per Side",
++                "Smooth": True, "Slanted": False, "Cycle": False, "TwoSided": False}
+     FPS = 30
++    LOW, HIGH = -0.35, 1.5
+ 
+     def setup(self):
+-        self.n = 6 + max(1, min(10, self.cfg["Resolution"])) if not self.preview else 6
+         gl.glClearColor(0, 0, 0, 1)
+-
+-    def shape(self, f):
+-        n = self.n
+-        out = []
+-        for (nn, a, b, col) in FACES:
+-            grid = []
++        n = self.n = 6 + max(2, min(10, self.cfg["Resolution"])) if not self.preview else 6
++        mode = self.cfg["Coloring"].lower()[0]
++        base, soft, spiky, self.colour, self.parts = [], [], [], [], []
++        for s, f in enumerate(sides(self.cfg["Geometry"])):
++            first = len(base) // 3
++            (p, d), q, r = f(0, 0), f(0.1, 0)[0], f(0, 0.1)[0]
++            c = cross([b - a for a, b in zip(p, q)], [b - a for a, b in zip(p, r)])
++            if sum(a * b for a, b in zip(c, d)) < 0:         # every side is wound the same way, seen from outside
++                f = lambda u, v, g=f: g(-u, v)
++            for j in range(n + 1):
++                for i in range(n + 1):
++                    u, v = -1 + 2.0 * i / n, -1 + 2.0 * j / n
++                    p, d = f(u, v)
++                    g0, g1 = (1 - u * u) * (1 - v * v), ((1 - abs(u)) * (1 - abs(v))) ** 1.6
++                    base += p
++                    soft += (d[0] * g0, d[1] * g0, d[2] * g0)
++                    spiky += (d[0] * g1, d[1] * g1, d[2] * g1)
++                    self.colour.append((s + (i + j) % 2) % len(COLOURS) if mode == "c" else 0 if mode == "o" else s % len(COLOURS))
++            if mode == "c" and not self.cfg["Smooth"]:       # squares (Slanted: triangles) in two colours
++                sets = ([], [])
++                for j in range(n):
++                    for i in range(n):
++                        a = first + j * (n + 1) + i
++                        b = a + n + 1
++                        t1, t2, k = [a, a + 1, b + 1], [a, b + 1, b], (i + j) % 2
++                        sets[0 if self.cfg["Slanted"] else k].extend(t1)
++                        sets[1 if self.cfg["Slanted"] else k].extend(t2)
++                self.parts += [(s % len(COLOURS), Mesh(sets[0])), ((s + 1) % len(COLOURS), Mesh(sets[1]))]
++            else:
++                self.parts.append((0 if mode == "o" else s % len(COLOURS), Mesh(Mesh.grid(n, n, first))))
++        self.base, self.soft, self.spiky = base, soft, spiky
++        self.faces = len(sides(self.cfg["Geometry"]))
++        self.nflat = self.normals(base)
++        self.nlow = self.normals([b + self.LOW * d for b, d in zip(base, soft)])
++        self.nhigh = self.normals([b + self.HIGH * d for b, d in zip(base, spiky)])
++        self.all = Mesh([i for _, m in self.parts for i in m.idx])
++
++    def normals(self, p):
++        n, out = self.n, []
++        for s in range(self.faces):
++            o = s * (n + 1) * (n + 1)
+             for j in range(n + 1):
+-                row = []
+-                v = -1 + 2.0 * j / n
+                 for i in range(n + 1):
+-                    u = -1 + 2.0 * i / n
+-                    g = ((1 - abs(u)) * (1 - abs(v))) ** 1.6 if f > 0 else (1 - u * u) * (1 - v * v)
+-                    d = 1 + f * g
+-                    row.append(tuple(nn[k] * d + a[k] * u + b[k] * v for k in range(3)))
+-                grid.append(row)
+-            out.append((grid, col))
++                    def at(x, y):
++                        k = 3 * (o + y * (n + 1) + x)
++                        return p[k:k + 3]
++                    l, r, d, u = at(max(0, i - 1), j), at(min(n, i + 1), j), at(i, max(0, j - 1)), at(i, min(n, j + 1))
++                    c = cross([b - a for a, b in zip(l, r)], [b - a for a, b in zip(d, u)])
++                    if max(map(abs, c)) < 1e-9:              # the point of a triangle: as the row next to it
++                        k = min(max(j, 1), n - 1)
++                        c = cross([b - a for a, b in zip(at(max(0, i - 1), k), at(min(n, i + 1), k))],
++                                  [b - a for a, b in zip(at(i, k - 1), at(i, k + 1))])
++                    out += unit(c)
+         return out
+ 
+     def frame(self, t, dt):
+-        sp = 0.4 + 0.12 * max(1, min(10, self.cfg["Speed"]))
++        sp = 0.4 + 0.12 * step10(self.cfg["Speed"])
+         tt = t * sp
+-        f = (0.55 + 0.95 * math.sin(tt * 0.45)) if self.cfg["Bloom"] else -0.25
+-        f = max(-0.35, f)
++        f = (0.55 + 0.95 * sin(tt * 0.45)) if self.cfg["Bloom"] else -0.25
++        f = max(self.LOW, min(self.HIGH, f))
++        two = self.cfg["TwoSided"]
+         perspective(self.w, self.h, fovy=40.0, znear=1.0, zfar=50.0)
+-        std_lighting(pos=(0.2, 0.4, 1.0, 0.0), ambient=0.2, diffuse=0.85, specular=0.5)
++        std_lighting(pos=(0.2, 0.4, 1.0, 0.0), ambient=0.2, diffuse=0.85, specular=0.5, two_side=two)
+         gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+         gl.glLoadIdentity()
+-        size = 0.9 + 0.1 * max(1, min(10, self.cfg["Size"]))
++        size = 0.35 + 0.1 * step10(self.cfg["Size"] - 10, 90)
+         gl.glTranslatef(0, 0, -9.0)
+         if self.cfg["Spin"]:
+             gl.glRotatef(tt * 37, 1, 0, 0)
+@@ -58,27 +148,23 @@
+             gl.glRotatef(tt * 23, 0, 0, 1)
+         s = size / (1 + max(0, f) * 0.45)
+         gl.glScalef(s, s, s)
+-        n = self.n
+-        for grid, col in self.shape(f):
+-            material(col, shininess=30.0, spec=0.4)
+-            # vertex normals from neighbouring grid points
+-            norms = []
+-            for j in range(n + 1):
+-                row = []
+-                for i in range(n + 1):
+-                    p_l, p_r = grid[j][max(0, i - 1)], grid[j][min(n, i + 1)]
+-                    p_d, p_u = grid[max(0, j - 1)][i], grid[min(n, j + 1)][i]
+-                    du = [p_r[k] - p_l[k] for k in range(3)]
+-                    dv = [p_u[k] - p_d[k] for k in range(3)]
+-                    row.append(cross(du, dv))
+-                norms.append(row)
+-            for j in range(n):
+-                gl.glBegin(GL_QUAD_STRIP)
+-                for i in range(n + 1):
+-                    for jj in (j + 1, j):
+-                        gl.glNormal3f(*norms[jj][i])
+-                        gl.glVertex3f(*grid[jj][i])
+-                gl.glEnd()
++        (gl.glDisable if two else gl.glEnable)(GL_CULL_FACE)
++        gl.glCullFace(GL_BACK)
++        grow, to, q = (self.spiky, self.nhigh, f / self.HIGH) if f > 0 else (self.soft, self.nlow, f / self.LOW)
++        v = array("f", [b + f * d for b, d in zip(self.base, grow)])
++        nv = array("f", [a + q * (b - a) for a, b in zip(self.nflat, to)])
++        shift = int(t * 2) if self.cfg["Cycle"] else 0
++        if self.cfg["Smooth"]:
++            material((1, 1, 1), shininess=30.0, spec=0.4)
++            gl.glEnable(GL_COLOR_MATERIAL)
++            gl.glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
++            self.all.draw(v, nv, c=[x for k in self.colour for x in COLOURS[(k + shift) % len(COLOURS)]])
++            gl.glDisable(GL_COLOR_MATERIAL)
++        else:
++            for col, mesh in self.parts:
++                material(COLOURS[(col + shift) % len(COLOURS)], shininess=30.0, spec=0.4)
++                mesh.draw(v, nv)
++        gl.glDisable(GL_CULL_FACE)
+         return True
+ 
+ 
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flyingobjects.py	2026-12-22 01:34:54.975501922 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_flyingobjects.py	2026-12-22 10:08:33.366119087 -0500
+@@ -1,56 +1,250 @@
+-"""3D Flying Objects (ss3dfo.scr), default "Windows logo" style: the four-pane Windows flag with its
+-trail of little coloured squares, waving like cloth while it floats and tumbles; the colour of the
+-flag's backing tile changes every few seconds."""
++"""3D Flying Objects (ss3dfo.scr). The default "Windows Logo" is the waving four-pane flag with its trail of little
++rounded squares; the other styles are Explode, Ribbon, Two Ribbons, Splash, Twist and Textured Flag. Every object floats
++about, tumbles and, with Color-cycling, changes colour."""
++import colorsys
+ import math
+ import random
+-from common import Saver
++from array import array
++from common import Saver, step10
+ from xgl import *
+ from gl3d import *
+ 
+-PANES = [((0.85, 0.12, 0.05), 0, 1), ((0.1, 0.65, 0.1), 1, 1), ((0.05, 0.3, 0.9), 0, 0), ((1.0, 0.8, 0.0), 1, 0)]
++# ss3dfo.scr's own logo colours
++RED, BLUE, GREEN, YELLOW = (0.94, 0.37, 0.13), (0.22, 0.42, 0.78), (0.35, 0.71, 0.35), (0.95, 0.82, 0.12)
++PANES = [(RED, 0, 1), (GREEN, 1, 1), (BLUE, 0, 0), (YELLOW, 1, 0)]
+ TILE_COLOURS = [(0.85, 0.85, 0.85), (0.85, 0.15, 0.05), (0.2, 0.7, 0.2), (0.95, 0.75, 0.1), (0.55, 0.55, 0.6)]
++STYLES = ["Windows Logo", "Explode", "Ribbon", "Two Ribbons", "Splash", "Twist", "Textured Flag"]
++sin, cos, pi = math.sin, math.cos, math.pi
++
++
++def hue(h):
++    return colorsys.hsv_to_rgb(h % 1.0, 0.85, 1.0)
+ 
+ 
+ class FlyingObjects(Saver):
+     ID, NAME = "flyingobjects", "3D Flying Objects"
+-    DEFAULTS = {"Style": "Windows logo", "Resolution": 5, "Size": 5, "Speed": 5, "Color": True}
++    DEFAULTS = {"Style": "Windows Logo", "Resolution": 100, "Size": 50, "Speed": 50, "Color": False, "Smooth": True, "Texture": ""}
+     FPS = 30
+ 
+     def setup(self):
+         gl.glClearColor(0, 0, 0, 1)
+-        self.pos = [0.0, 0.0]
+-        self.vel = [random.choice((-1, 1)) * 0.5, random.choice((-1, 1)) * 0.35]
++        low = [s.lower() for s in STYLES]
++        self.style = low.index(self.cfg["Style"].lower()) if self.cfg["Style"].lower() in low else 0
++        self.pos = getattr(self, "pos", [0.0, 0.0])
++        self.vel = getattr(self, "vel", [random.choice((-1, 1)) * 0.5, random.choice((-1, 1)) * 0.35])
+         self.ph = random.random() * 10
+         self.ci = 0
+         self.ctime = 0.0
++        self.res = 5 if self.preview else 3 + round(step10(self.cfg["Resolution"], 200))
++        if self.style == 6 and not hasattr(self, "tex"):
++            f = self.cfg["Texture"]
++            self.tex = (load_texture(f, mipmap=True) if f else None) or load_texture("ss3dfo-3000", mipmap=True)
++        getattr(self, "make_" + ("logo", "explode", "ribbon", "ribbon", "splash", "twist", "flag")[self.style])()
++
++    # ------------------------------------------------------------ the waving surface of the two flags
++    def wave(self, pts, t, dz=0.0, tilt=None):
++        """Points (x, y) of the flat flag -> vertices and normals on the wave; tilt leans the normals outwards."""
++        v, n = [], []
++        a1, a2, b2 = 3.2 * t, 2.0 * t, 0.04
++        for k, (x, y) in enumerate(pts):
++            amp = 0.10 + 0.08 * (1.0 - x) / 2.4         # travels from the trail to the tile, higher towards the left
++            p, q = 2.4 * x - a1, 1.7 * y + 1.3 * x - a2
++            cq = b2 * cos(q)
++            v += (x, y, amp * sin(p) + b2 * sin(q) + dz)
++            nx, ny = -(2.4 * amp * cos(p) - 0.0333 * sin(p) + 1.3 * cq), -1.7 * cq
++            if tilt:
++                nx, ny = nx + tilt[k][0], ny + tilt[k][1]
++            n += (nx, ny, 1.0)
++        return v, n
++
++    @staticmethod
++    def pillow(x0, y0, x1, y1, ring=12, lean=0.75):
++        """A square with round corners: rim, inner ring and centre; the leaning normals shade it like a cushion."""
++        cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
++        pts, tilt = [(cx, cy)], [(0, 0)]
++        for k, m in ((0.72, 0.15), (1.0, lean)):
++            for i in range(ring):
++                a = 2 * pi * (i + 0.5) / ring
++                c, s = cos(a), sin(a)
++                e = k * (abs(c) ** 5 + abs(s) ** 5) ** (-1 / 5.0)
++                pts.append((cx + rx * e * c, cy + ry * e * s))
++                tilt.append((c * m, s * m))
++        tris = []
++        for i in range(ring):
++            j = (i + 1) % ring
++            tris += [0, 1 + i, 1 + j, 1 + i, 1 + ring + i, 1 + ring + j, 1 + i, 1 + ring + j, 1 + j]
++        return pts, tilt, tris
++
++    # ------------------------------------------------------------ Windows Logo
++    def make_logo(self):
++        n = self.res
++        self.tile = [(1.3 * i / n, -0.65 + 1.3 * j / n) for j in range(n + 1) for i in range(n + 1)]
++        self.tile_mesh = Mesh(Mesh.grid(n, n))
++        groups = {c: ([], [], []) for c in (RED, GREEN, BLUE, YELLOW)}
++
++        def put(col, x0, y0, x1, y1, ring, lean):
++            pts, tilt, tris = groups[col]
++            p, q, r = self.pillow(x0, y0, x1, y1, ring, lean)
++            tris += [i + len(pts) for i in r]
++            pts += p
++            tilt += q
++        m, g = 0.13, 0.08
++        pw = (1.3 - 2 * m - g) / 2
++        for col, cx, cy in PANES:
++            x0, y0 = m + cx * (pw + g), -0.65 + m + cy * (pw + g)
++            put(col, x0, y0, x0 + pw, y0 + pw, 24 if self.res > 5 else 12, 0.35)
++        for c in range(7):                                  # the trail: columns get smaller towards the left
++            size = 0.16 * (1 - c / 8.5)
++            x1 = -0.08 - c * 0.2
++            for r in range(6):
++                col = (RED if c % 2 == 0 else GREEN) if r < 3 else (BLUE if c % 2 == 0 else YELLOW)
++                yc = 0.65 - 0.11 - r * 0.215
++                put(col, x1 - size, yc - size / 2, x1, yc + size / 2, 12 if self.res > 5 else 8, 0.8)
++        self.groups = [(c, p, q, Mesh(r)) for c, (p, q, r) in groups.items()]
++        self.half = (1.4, 1.0)
++
++    def draw_logo(self, t):
++        material(TILE_COLOURS[self.ci], shininess=50.0, spec=0.6)
++        self.tile_mesh.draw(*self.wave(self.tile, t))
++        for col, pts, tilt, mesh in self.groups:
++            material(col, shininess=50.0, spec=0.6)
++            mesh.draw(*self.wave(pts, t, 0.014, tilt))
++
++    # ------------------------------------------------------------ Textured Flag
++    def make_flag(self):
++        nx, ny = self.res * 2, self.res
++        self.tile = [(-1.2 + 2.4 * i / nx, -0.8 + 1.6 * j / ny) for j in range(ny + 1) for i in range(nx + 1)]
++        self.tc = array("f", [c for j in range(ny + 1) for i in range(nx + 1) for c in (i / nx, 1 - j / ny)])
++        self.tile_mesh = Mesh(Mesh.grid(nx, ny))
++        self.half = (1.3, 0.9)
++
++    def draw_flag(self, t):
++        if self.tex:
++            gl.glEnable(GL_TEXTURE_2D)
++            gl.glBindTexture(GL_TEXTURE_2D, self.tex)
++            gl.glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
++        material((1, 1, 1), shininess=30.0, spec=0.2)
++        v, n = self.wave(self.tile, t)
++        for k in range(2, len(v), 3):
++            v[k] *= 1.6
++        self.tile_mesh.draw(v, n, self.tc)
++        gl.glDisable(GL_TEXTURE_2D)
+ 
+-    def z(self, x, y, t):
+-        # travelling wave from the trail toward the tile (flag waving), amplitude grows leftwards
+-        amp = 0.10 + 0.08 * (1.0 - x) / 2.4
+-        return amp * math.sin(2.4 * x - 3.2 * t) + 0.04 * math.sin(1.7 * y + 1.3 * x - 2.0 * t)
+-
+-    def quad(self, x0, y0, x1, y1, t, sub, dz=0.0):
+-        for j in range(sub):
+-            ya, yb = y0 + (y1 - y0) * j / sub, y0 + (y1 - y0) * (j + 1) / sub
+-            gl.glBegin(GL_QUAD_STRIP)
+-            for i in range(sub + 1):
+-                x = x0 + (x1 - x0) * i / sub
+-                for y in (yb, ya):
+-                    zz = self.z(x, y, t)
+-                    dzx = (self.z(x + 0.01, y, t) - zz) / 0.01
+-                    dzy = (self.z(x, y + 0.01, t) - zz) / 0.01
+-                    gl.glNormal3f(-dzx, -dzy, 1)
+-                    gl.glVertex3f(x, y, zz + dz)
+-            gl.glEnd()
++    # ------------------------------------------------------------ Explode: a faceted ball that bursts and closes
++    def make_explode(self):
++        nv = max(4, self.res)
++        nu = nv * 2
++        self.parts = []
++        for j in range(nv):
++            for i in range(nu):
++                c = [(cos(pi * (y / nv - 0.5)) * cos(2 * pi * x / nu), sin(pi * (y / nv - 0.5)),
++                      cos(pi * (y / nv - 0.5)) * sin(2 * pi * x / nu)) for x, y in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
++                mid = [sum(p[k] for p in c) / 4 for k in range(3)]
++                m = math.sqrt(sum(a * a for a in mid)) or 1
++                self.parts.append((c, [a / m for a in mid], random.uniform(0.6, 1.4), i / nu))
++        self.mesh = Mesh([4 * k + q for k in range(len(self.parts)) for q in (0, 2, 1, 0, 3, 2)])
++        self.half = (1.3, 1.1)
++
++    def draw_explode(self, t):
++        burst = max(0.0, sin(t * 0.9)) ** 2 * 1.3
++        v, n, c = [], [], []
++        base = t * 0.05
++        for corners, d, k, h in self.parts:
++            o = burst * k
++            for p in corners:
++                v += (p[0] * 0.8 + d[0] * o, p[1] * 0.8 + d[1] * o, p[2] * 0.8 + d[2] * o)
++            n += d * 4
++            c += (hue(h + base) if self.cfg["Color"] else (0.22, 0.42, 0.78)) * 4
++        self.coloured(self.mesh, v, n, c)
++
++    # ------------------------------------------------------------ Ribbon, Two Ribbons
++    def make_ribbon(self):
++        self.seg = 12 + 6 * self.res
++        self.mesh = Mesh(Mesh.grid(1, self.seg)[::-1])
++        self.half = (1.5, 1.1)
++
++    def path(self, s, turn):
++        return (1.15 * sin(1.3 * s + turn), 0.75 * sin(1.7 * s + 0.8 + turn), 0.75 * sin(2.1 * s + 2.0 * turn))
++
++    def draw_ribbon(self, t):
++        for turn in ((0.0, pi) if self.style == 3 else (0.0,)):
++            v, n, c = [], [], []
++            for k in range(self.seg + 1):
++                s = t * 0.9 + 3.6 * k / self.seg
++                p, q = self.path(s, turn), self.path(s + 0.02, turn)
++                a = s * 1.4 + turn
++                w = (0.16 * cos(a), 0.16 * sin(a), 0.16 * sin(a * 0.7))
++                for f in (-1, 1):
++                    v += (p[0] + f * w[0], p[1] + f * w[1], p[2] + f * w[2])
++                n += cross((q[0] - p[0], q[1] - p[1], q[2] - p[2]), w) * 2
++                c += (hue(k / self.seg * 0.6 + t * 0.08 + turn / 9) if self.cfg["Color"] else
++                      ((0.94, 0.37, 0.13) if not turn else (0.22, 0.42, 0.78))) * 2
++            self.coloured(self.mesh, v, n, c)
++
++    # ------------------------------------------------------------ Splash: rings running over a round sheet
++    def make_splash(self):
++        self.nr, self.na = 6 + self.res, 12 + 2 * self.res
++        self.cs = [(cos(2 * pi * i / self.na), sin(2 * pi * i / self.na)) for i in range(self.na + 1)]
++        self.mesh = Mesh(Mesh.grid(self.na, self.nr)[::-1])
++        self.half = (1.3, 1.0)
++
++    def draw_splash(self, t):
++        v, n, c = [], [], []
++        for j in range(self.nr + 1):
++            r = 1.25 * j / self.nr
++            fade = 0.32 / (1 + 2.2 * r)
++            p = 9.0 * r - 5.0 * t
++            z = fade * cos(p)
++            sl = -9.0 * fade * sin(p)
++            col = (hue(r * 0.45 - t * 0.12) if self.cfg["Color"] else (0.22, 0.42, 0.78))
++            for ca, sa in self.cs:
++                v += (r * ca, r * sa, z)
++                n += (-sl * ca, -sl * sa, 1.0)
++            c += col * (self.na + 1)
++        gl.glRotatef(-50, 1, 0, 0)
++        self.coloured(self.mesh, v, n, c)
++
++    # ------------------------------------------------------------ Twist: a closed square band that winds itself up
++    def make_twist(self):
++        self.seg = 16 + 4 * self.res
++        self.mesh = Mesh([i + 2 * (self.seg + 1) * f for f in range(4) for i in Mesh.grid(1, self.seg)[::-1]])
++        self.half = (1.3, 1.1)
++
++    def draw_twist(self, t):
++        v, n, c = [], [], []
++        wind = 4 * pi * sin(t * 0.5)
++        rows = []
++        for k in range(self.seg + 1):
++            a = 2 * pi * k / self.seg
++            tw = wind * (0.5 - 0.5 * cos(a)) + t
++            rows.append((cos(a), sin(a), tw))
++        for f in range(4):
++            for k, (ca, sa, tw) in enumerate(rows):
++                for e in (-1, 1):
++                    q = tw + pi / 2 * f + e * pi / 4
++                    r = 0.95 + 0.34 * cos(q)
++                    v += (r * ca, r * sa, 0.34 * sin(q))
++                q = tw + pi / 2 * f
++                n += (cos(q) * ca, cos(q) * sa, sin(q)) * 2
++                c += (hue(f / 4 + t * 0.05) if self.cfg["Color"] else (GREEN, BLUE, RED, YELLOW)[f]) * 2
++        self.coloured(self.mesh, v, n, c)
++
++    def coloured(self, mesh, v, n, c):
++        material((1, 1, 1), shininess=40.0, spec=0.6)
++        gl.glEnable(GL_COLOR_MATERIAL)
++        gl.glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE)
++        mesh.draw(v, n, c=c)
++        gl.glDisable(GL_COLOR_MATERIAL)
+ 
+     def frame(self, t, dt):
+-        sp = 0.5 + 0.1 * max(1, min(10, self.cfg["Speed"]))
++        sp = 0.5 + 0.1 * step10(self.cfg["Speed"])
+         tt = t * sp + self.ph
+         aspect = self.w / float(max(1, self.h))
+         perspective(self.w, self.h, fovy=40.0, znear=1.0, zfar=50.0)
+         std_lighting(pos=(0.3, 0.6, 1.0, 0.0), ambient=0.3, diffuse=0.8, specular=0.5, two_side=True)
++        gl.glShadeModel(GL_SMOOTH if self.cfg["Smooth"] else GL_FLAT)
+         gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+-        lim = (3.6 * aspect * 0.8 - 1.4, 3.6 * 0.8 - 1.0)
++        lim = (3.6 * aspect * 0.8 - self.half[0], 3.6 * 0.8 - self.half[1])
+         for a in (0, 1):
+             self.pos[a] += self.vel[a] * sp * dt
+             if abs(self.pos[a]) > lim[a]:
+@@ -62,36 +256,12 @@
+             self.ci = (self.ci + 1) % len(TILE_COLOURS)
+         gl.glLoadIdentity()
+         gl.glTranslatef(self.pos[0], self.pos[1], -10.0)
+-        gl.glRotatef(30 * math.sin(tt * 0.37), 0, 1, 0)
+-        gl.glRotatef(18 * math.sin(tt * 0.29 + 1), 1, 0, 0)
+-        gl.glRotatef(12 * math.sin(tt * 0.23 + 2), 0, 0, 1)
+-        s = 0.55 + 0.08 * max(1, min(10, self.cfg["Size"]))
++        gl.glRotatef(30 * sin(tt * 0.37), 0, 1, 0)
++        gl.glRotatef(18 * sin(tt * 0.29 + 1), 1, 0, 0)
++        gl.glRotatef(12 * sin(tt * 0.23 + 2), 0, 0, 1)
++        s = 0.55 + 0.08 * step10(self.cfg["Size"])
+         gl.glScalef(s, s, s)
+-        sub = 6 if self.preview else 4 + max(1, min(10, self.cfg["Resolution"]))
+-        # backing tile
+-        material(TILE_COLOURS[self.ci], shininess=50.0, spec=0.6)
+-        self.quad(0.0, -0.65, 1.3, 0.65, tt, sub)
+-        # four panes
+-        m, g = 0.13, 0.08
+-        pw = (1.3 - 2 * m - g) / 2
+-        ph = (1.3 - 2 * m - g) / 2
+-        for col, cx, cy in PANES:
+-            material(col, shininess=50.0, spec=0.6)
+-            x0 = m + cx * (pw + g)
+-            y0 = -0.65 + m + cy * (ph + g)
+-            self.quad(x0, y0, x0 + pw, y0 + ph, tt, max(2, sub // 2), dz=0.012)
+-        # trail of little squares (columns shrink toward the left)
+-        cols = 7
+-        for c in range(cols):
+-            size = 0.16 * (1 - c / (cols + 1.5))
+-            x1 = -0.08 - c * 0.2
+-            for r in range(6):
+-                top = r < 3
+-                left = (c % 2 == 0)
+-                col = PANES[0][0] if top and left else PANES[1][0] if top else PANES[2][0] if left else PANES[3][0]
+-                yc = 0.65 - 0.11 - r * 0.215
+-                material(col, shininess=40.0, spec=0.4)
+-                self.quad(x1 - size, yc - size / 2, x1, yc + size / 2, tt, 1)
++        getattr(self, "draw_" + ("logo", "explode", "ribbon", "ribbon", "splash", "twist", "flag")[self.style])(tt)
+         return True
+ 
+ 
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_marquee.py	2026-12-22 01:26:24.544857204 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_marquee.py	2026-12-22 10:28:01.295777260 -0500
+@@ -1,6 +1,7 @@
+ """Marquee (ssmarque.scr): a line of text scrolling right to left across a solid background.
+-Defaults from the Win2K registry (Control Panel\\Screen Saver.Marquee): BackgroundColor=0 0 128,
+-TextColor=255 0 255, Font=Times New Roman, Size=24, Speed=14, Text="Your text goes here."."""
++Defaults from the Win2K default user hive (Control Panel\\Screen Saver.Marquee): BackgroundColor=0 0 128,
++TextColor=255 0 255, Font=Tahoma, Size=24, Speed=14, Text="Your text goes here.". Its Mode=1 is never read by
++ssmarque.scr: the position is the 4th character of Attributes, "00000" when absent, so Centered."""
+ import random
+ from common import Saver
+ from gfx2d import ortho, pixel_scale
+@@ -10,7 +11,7 @@
+ 
+ class Marquee(Saver):
+     ID, NAME = "marquee", "Marquee"
+-    DEFAULTS = {"Text": "Your text goes here.", "Font": "Times New Roman", "Size": 24,
++    DEFAULTS = {"Text": "Your text goes here.", "Font": "Tahoma", "Size": 24,
+                 "Bold": False, "Italic": False, "Underline": False,
+                 "TextColor": (255, 0, 255), "BackgroundColor": (0, 0, 128),
+                 "Speed": 14, "Position": "Centered"}
+@@ -39,7 +40,7 @@
+             self.y = (self.h - self.th) / 2.0
+ 
+     def frame(self, t, dt):
+-        sp = max(1, min(20, self.cfg["Speed"]))
++        sp = max(1, min(30, self.cfg["Speed"]))
+         # speed 1..20 -> crossing a 640-px-wide screen in ~25 s .. ~2.5 s (scaled to this width)
+         self.x -= dt * self.w / (25.0 / (1 + (sp - 1) * 0.47))
+         if self.x < -self.tw:
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_maze.py	2026-12-22 01:52:58.148441033 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_maze.py	2026-12-22 10:13:19.392328387 -0500
+@@ -1,14 +1,12 @@
+-"""3D Maze (ssmaze.scr): first-person walk through a random maze with red brick walls, a white
+-stippled tile ceiling and a wooden floor, starting behind the translucent "Start" sign; the walker
+-follows the right-hand wall to the exit, then a new maze is generated.
+-Textures are generated procedurally at start-up (no image files)."""
++"""3D Maze (ssmaze.scr): first-person walk through a random maze with ssmaze.scr's own textures (brick, wood, ceiling
++tiles). The walker follows the right-hand wall from the translucent "Start" sign to the smiling face, past OpenGL signs, a
++picture on some walls, a rat, and grey solids that turn the world upside down; then a new maze rises. Win2K "Maze Setup":
++Textures, Maze Overlay (map), Full Screen or a smaller Size, Image Quality."""
+ import math
+ import random
+-import cairo
+-from common import Saver
++from common import Saver, step10
+ from xgl import *
+-from gl3d import perspective
+-import textimg
++from gl3d import perspective, std_lighting, material, load_texture, cross
+ 
+ N, E, S, W = 0, 1, 2, 3
+ DX = [0, 1, 0, -1]
+@@ -35,132 +33,72 @@
+     return walls
+ 
+ 
+-def surface_bytes(surf):
+-    surf.flush()
+-    return bytes(surf.get_data()), surf.get_width(), surf.get_height()
+-
+-
+-def tex_brick(n=256):
+-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, n, n)
+-    cr = cairo.Context(s)
+-    cr.set_source_rgb(0.80, 0.78, 0.74)            # mortar
+-    cr.paint()
+-    rows, mort = 4, n * 0.035
+-    bh = n / rows
+-    for r in range(rows):
+-        off = 0 if r % 2 == 0 else n / 4
+-        for c in range(-1, 3):
+-            x0 = c * n / 2 + off + mort / 2
+-            y0 = r * bh + mort / 2
+-            bw, bhh = n / 2 - mort, bh - mort
+-            g = cairo.LinearGradient(x0, y0, x0, y0 + bhh)
+-            base = random.uniform(0.50, 0.60)
+-            g.add_color_stop_rgb(0, base + 0.06, 0.06, 0.07)
+-            g.add_color_stop_rgb(0.5, base, 0.04, 0.05)
+-            g.add_color_stop_rgb(1, base * 0.75, 0.02, 0.03)
+-            cr.set_source(g)
+-            cr.rectangle(x0, y0, bw, bhh)
+-            cr.fill()
+-            e = n * 0.018                                   # bevel: light top/left, dark bottom/right
+-            cr.set_source_rgba(1, 0.75, 0.72, 0.6)
+-            cr.rectangle(x0, y0, bw, e)
+-            cr.rectangle(x0, y0, e, bhh)
+-            cr.fill()
+-            cr.set_source_rgba(0.15, 0, 0, 0.6)
+-            cr.rectangle(x0, y0 + bhh - e, bw, e)
+-            cr.rectangle(x0 + bw - e, y0, e, bhh)
+-            cr.fill()
+-    # speckle
+-    for _ in range(n * 40):                         # mottled brick surface
+-        x, y = random.random() * n, random.random() * n
+-        a = random.uniform(0.05, 0.22)
+-        cr.set_source_rgba(0, 0, 0, a) if random.random() < 0.6 else cr.set_source_rgba(1, 1, 1, a * 0.6)
+-        cr.rectangle(x, y, 1.5, 1.5)
+-        cr.fill()
+-    return surface_bytes(s)
+-
+-
+-def tex_ceiling(n=256):
+-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, n, n)
+-    cr = cairo.Context(s)
+-    cr.set_source_rgb(0.93, 0.93, 0.93)
+-    cr.paint()
+-    for _ in range(n * 30):                         # stipple
+-        x, y = random.random() * n, random.random() * n
+-        v = random.uniform(0.55, 0.85)
+-        cr.set_source_rgb(v, v, v)
+-        cr.rectangle(x, y, 1.2, 1.2)
+-        cr.fill()
+-    for i in range(4):                              # 4x4 tiles per cell, grey grout with bevel
+-        p = i * n / 4
+-        cr.set_source_rgb(0.55, 0.55, 0.58)
+-        cr.rectangle(p, 0, n * 0.018, n)
+-        cr.rectangle(0, p, n, n * 0.018)
+-        cr.fill()
+-        cr.set_source_rgb(1, 1, 1)
+-        cr.rectangle(p + n * 0.025, 0, n * 0.01, n)
+-        cr.rectangle(0, p + n * 0.025, n, n * 0.01)
+-        cr.fill()
+-    return surface_bytes(s)
+-
+-
+-def tex_floor(n=256):
+-    data = bytearray(n * n * 4)
+-    ph = [random.uniform(0, 6.28) for _ in range(4)]
+-    for y in range(n):
+-        for x in range(n):
+-            g = math.sin(x * 0.9 + 2.0 * math.sin(y * 0.05 + ph[0]) + ph[1] * math.sin(x * 0.07))
+-            v = 0.5 + 0.18 * g + random.uniform(-0.3, 0.3)
+-            r, gg, b = 0.72 + 0.2 * v, 0.47 + 0.2 * v, 0.12 + 0.12 * v
+-            i = (y * n + x) * 4
+-            data[i:i + 4] = bytes((int(b * 255), int(gg * 255), int(min(1, r) * 255), 255))
+-    return bytes(data), n, n
+-
+-
+-def tex_start(n=512):
+-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, n, n // 2)
+-    cr = cairo.Context(s)
+-    h = n // 2
+-    cr.set_source_rgba(0.95, 0.85, 0.75, 0.45)
+-    cr.paint()
+-    cr.set_source_rgba(0.35, 0.3, 0.3, 0.9)
+-    cr.set_line_width(n * 0.02)
+-    cr.rectangle(n * 0.01, n * 0.01, n * 0.98, h - n * 0.02)
+-    cr.stroke()
+-    # Windows flag (four panes with a trail), drawn simply
+-    cols = [(0.9, 0.15, 0.05), (0.1, 0.65, 0.1), (0.1, 0.3, 0.9), (1.0, 0.8, 0.0)]
+-    fx, fy, fs = n * 0.08, h * 0.25, h * 0.5
+-    for k, (r, g, b) in enumerate(cols):
+-        cx, cy = k % 2, k // 2
+-        cr.set_source_rgba(r, g, b, 0.95)
+-        cr.rectangle(fx + cx * fs * 0.52, fy + cy * fs * 0.52, fs * 0.46, fs * 0.46)
+-        cr.fill()
+-    cr.set_source_rgba(0.15, 0.1, 0.1, 0.95)
+-    cr.move_to(n * 0.36, h * 0.74)
+-    textimg.layout_path(cr, "Start", "Arial", h * 0.5, bold=True)
+-    cr.fill()
+-    return surface_bytes(s)
++TEXTURES = ["ssmaze-100", "ssmaze-101", "ssmaze-102", "ssmaze-120", "ssmaze-121", "ssmaze-125", "ssmaze-127"]
++_G = (1 + math.sqrt(5)) / 2
++
++
++def solid(kind):
++    """Display list of a small grey solid: tetrahedron, octahedron or icosahedron, one flat normal per side."""
++    if kind == 0:
++        pts, faces = [(1, 1, 1), (-1, 1, -1), (1, -1, -1), (-1, -1, 1)], [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]
++    else:
++        pts = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] if kind == 1 else \
++              [q for i in (-1, 1) for j in (-_G, _G) for q in ((i, j, 0), (0, i, j), (j, 0, i))]
++        d2 = lambda a, b: sum((x - y) ** 2 for x, y in zip(a, b))
++        e = min(d2(a, b) for a in pts for b in pts if a != b) * 1.01
++        n = len(pts)
++        faces = [(i, j, k) for i in range(n) for j in range(i + 1, n) for k in range(j + 1, n)
++                 if d2(pts[i], pts[j]) < e and d2(pts[j], pts[k]) < e and d2(pts[i], pts[k]) < e]
++    r = math.sqrt(sum(v * v for v in pts[0]))
++    pts = [tuple(v / r for v in q) for q in pts]
++    lid = gl.glGenLists(1)
++    gl.glNewList(lid, GL_COMPILE)
++    gl.glBegin(GL_TRIANGLES)
++    for f in faces:
++        a, b, c = (pts[i] for i in f)
++        n = cross([y - x for x, y in zip(a, b)], [y - x for x, y in zip(a, c)])
++        if sum(x * y for x, y in zip(n, a)) < 0:
++            n = [-x for x in n]
++        gl.glNormal3f(*n)
++        for q in (a, b, c):
++            gl.glVertex3f(*q)
++    gl.glEnd()
++    gl.glEndList()
++    return lid
+ 
+ 
+ class Maze(Saver):
+     ID, NAME = "maze", "3D Maze"
+-    DEFAULTS = {"Size": 10, "Speed": 5, "ImageQuality": "High", "FullScreen": True}
++    DEFAULTS = {"Size": 0, "Speed": 50, "ImageQuality": "Default", "FullScreen": True, "Overlay": False, "Rats": 1,
++                "Walls": "ssmaze-100", "Floor": "ssmaze-101", "Ceiling": "ssmaze-102"}
+     FPS = 30
++    CELLS = 12
+ 
+     def setup(self):
+         if not getattr(self, "texs", None):
++            hq = self.cfg["ImageQuality"].lower().startswith("h")
+             self.texs = {}
+-            for name, fn in (("wall", tex_brick), ("ceil", tex_ceiling), ("floor", tex_floor), ("start", tex_start)):
+-                d, w, h = fn()
+-                self.texs[name] = texture_from_bgra(d, w, h, wrap=(name != "start"), mipmap=True)
++            for key, name, std in (("wall", "Walls", "ssmaze-100"), ("floor", "Floor", "ssmaze-101"), ("ceil", "Ceiling", "ssmaze-102")):
++                self.texs[key] = load_texture(self.cfg[name] or std, mipmap=hq) or load_texture(std, mipmap=hq) or 0
++            for key, name in (("start", "103"), ("end", "104"), ("rat", "105"), ("sign", "106"), ("picture", "107")):
++                self.texs[key] = load_texture("ssmaze-" + name, mipmap=True, wrap=False) or 0
++            self.solids = [solid(k) for k in range(3)]
+         gl.glClearColor(0, 0, 0, 1)
+-        self.new_maze()
++        if getattr(self, "walls", None) is None:             # a change of size keeps the walk going
++            self.new_maze()
+ 
+     def new_maze(self):
+-        n = max(5, min(20, self.cfg["Size"]))
++        n = self.CELLS
+         self.mw = self.mh = n
+         self.walls = gen_maze(n, n)
+         self.exit = (n - 1, n - 1)
++        cells = [(x, y) for x in range(n) for y in range(n) if (x, y) not in ((0, 0), self.exit)]
++        random.shuffle(cells)
++        self.signs = [cells.pop() for _ in range(3)]
++        self.turners = [[cells.pop(), random.randrange(3)] for _ in range(3)]
++        self.rats = [{"cell": cells.pop(), "dir": None, "f": 0.0} for _ in range(max(0, min(10, self.cfg["Rats"])))]
++        inner = [(x, y, d) for x in range(n) for y in range(n) for d in (N, W) if self.walls[y][x][d]]
++        self.pictures = set(random.sample(inner, 4))
+         if getattr(self, "lst", None):
+             gl.glDeleteLists(self.lst, 1)
+         self.lst = gl.glGenLists(1)
+@@ -173,6 +111,8 @@
+         self.angle = self.heading * 90.0
+         self.px, self.py = 0.5 - DX[self.heading] * 0.4, 0.5 - DY[self.heading] * 0.4
+         self.start_cell, self.start_heading = (0, 0), self.heading
++        self.grow, self.leaving = 0.0, False
++        self.roll, self.rolling = 0.0, 0.0
+ 
+     def compile(self):
+         gl.glEnable(GL_TEXTURE_2D)
+@@ -186,15 +126,25 @@
+                         continue
+                     if d in (S, E) and 0 <= x + DX[d] < self.mw and 0 <= y + DY[d] < self.mh:
+                         continue     # shared wall: drawn once (by the neighbour's N/W side), no z-fighting
++                    if (x, y, d) in self.pictures:
++                        continue
+                     for (u, v, px, py, pz) in ((0, 1, ax, ay, 0), (1, 1, bx, by, 0), (1, 0, bx, by, 1), (0, 0, ax, ay, 1)):
+                         gl.glTexCoord2f(u, v)
+                         gl.glVertex3f(px, pz, py)
+         gl.glEnd()
+-        for name, z in (("floor", 0.0), ("ceil", 1.0)):
++        gl.glBindTexture(GL_TEXTURE_2D, self.texs["picture"])
++        gl.glBegin(GL_QUADS)
++        for x, y, d in self.pictures:
++            bx, by = (x + 1, y) if d == N else (x, y + 1)
++            for (u, v, px, py, pz) in ((0, 1, x, y, 0), (1, 1, bx, by, 0), (1, 0, bx, by, 1), (0, 0, x, y, 1)):
++                gl.glTexCoord2f(u, v)
++                gl.glVertex3f(px, pz, py)
++        gl.glEnd()
++        for name, z, n in (("floor", 0.0, 4), ("ceil", 1.0, 3)):    # n pictures side by side in a cell
+             gl.glBindTexture(GL_TEXTURE_2D, self.texs[name])
+             gl.glBegin(GL_QUADS)
+             for (u, v) in ((0, 0), (1, 0), (1, 1), (0, 1)):
+-                gl.glTexCoord2f(u * self.mw, v * self.mh)
++                gl.glTexCoord2f(u * self.mw * n, v * self.mh * n)
+                 gl.glVertex3f(u * self.mw, z, v * self.mh)
+             gl.glEnd()
+         gl.glDisable(GL_TEXTURE_2D)
+@@ -210,8 +160,135 @@
+             return ("move", None)
+         return ("turn", -1)
+ 
++    def walk_rats(self, dt):
++        for r in self.rats:
++            r["f"] += dt * 0.9
++            if r["dir"] is None or r["f"] >= 1.0:
++                x, y = r["cell"]
++                if r["dir"] is not None:
++                    x, y = r["cell"] = (x + DX[r["dir"]], y + DY[r["dir"]])
++                ways = [d for d in range(4) if not self.walls[y][x][d]]
++                on = [d for d in ways if r["dir"] is None or d != (r["dir"] + 2) % 4]
++                r["dir"], r["f"] = random.choice(on or ways), 0.0
++
++    def board(self, tex, x, y, low, high, half, u0=0.0, u1=1.0, v0=0.0, v1=1.0, see=1.0):
++        """An upright picture at x, y that faces the walker."""
++        a = math.radians(self.angle)
++        rx, ry = math.cos(a) * half, math.sin(a) * half
++        gl.glColor4f(see, see, see, see)
++        gl.glBindTexture(GL_TEXTURE_2D, self.texs[tex])
++        gl.glBegin(GL_QUADS)
++        for u, v, k, z in ((u0, v1, -1, low), (u1, v1, 1, low), (u1, v0, 1, high), (u0, v0, -1, high)):
++            gl.glTexCoord2f(u, v)
++            gl.glVertex3f(x + rx * k, z, y + ry * k)
++        gl.glEnd()
++
++    def objects(self, t):
++        """Everything that stands in the corridors; the far ones first, because the pictures are see-through."""
++        seen = []
++        x, y = self.start_cell
++        h = self.start_heading
++        seen.append((x + 0.5 + DX[h] * 0.5, y + 0.5 + DY[h] * 0.5, "start", None))
++        seen.append((self.exit[0] + 0.5, self.exit[1] + 0.5, "end", None))
++        seen += [(x + 0.5, y + 0.5, "sign", None) for x, y in self.signs]
++        for r in self.rats:
++            d = r["dir"] or 0
++            seen.append((r["cell"][0] + 0.5 + DX[d] * r["f"], r["cell"][1] + 0.5 + DY[d] * r["f"], "rat", d))
++        a = math.radians(self.angle)
++        fx, fy = math.sin(a), -math.cos(a)
++        near = []
++        for x, y, what, arg in seen:
++            depth = (x - self.px) * fx + (y - self.py) * fy
++            if depth > 0.06:
++                near.append((-depth, x, y, what, arg))
++        gl.glEnable(GL_TEXTURE_2D)
++        gl.glEnable(GL_BLEND)
++        gl.glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
++        gl.glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
++        gl.glDepthMask(0)
++        for _, x, y, what, arg in sorted(near):
++            if what == "start":
++                self.board("start", x, y, 0.16, 0.84, 0.45, see=0.62)
++            elif what == "end":
++                self.board("end", x, y, 0.25, 0.75, 0.25)
++            elif what == "sign":
++                self.board("sign", x, y, 0.36, 0.64, 0.42, 0.12, 0.98, 0.33, 0.67)
++            else:                                            # the picture shows the rat walking to the right
++                left = math.cos(a) * DX[arg] + math.sin(a) * DY[arg] < 0
++                self.board("rat", x, y, 0.0, 0.17, 0.17, *((1.0, 0.0) if left else (0.0, 1.0)))
++        gl.glDepthMask(1)
++        gl.glDisable(GL_BLEND)
++        gl.glDisable(GL_TEXTURE_2D)
++        gl.glPushMatrix()
++        gl.glLoadIdentity()
++        std_lighting(pos=(0.4, 0.7, 1.0, 0.0), ambient=0.3, diffuse=0.8, specular=0.6)
++        gl.glPopMatrix()
++        material((0.6, 0.6, 0.6), shininess=40.0, spec=0.6)
++        for (x, y), kind in self.turners:
++            gl.glPushMatrix()
++            gl.glTranslatef(x + 0.5, 0.5, y + 0.5)
++            gl.glRotatef(t * 70, 0.3, 1, 0.2)
++            gl.glScalef(0.17, 0.17, 0.17)
++            gl.glCallList(self.solids[kind])
++            gl.glPopMatrix()
++        gl.glDisable(GL_LIGHTING)
++
++    def map(self, w, h):
++        """Maze Overlay: the plan of the maze and the walker's arrow over the picture."""
++        gl.glMatrixMode(GL_PROJECTION)
++        gl.glLoadIdentity()
++        a = w / float(h)
++        m = self.mh * 0.56
++        gl.glOrtho(self.mw / 2 - m * a, self.mw / 2 + m * a, self.mh / 2 + m, self.mh / 2 - m, -1, 1)
++        gl.glMatrixMode(GL_MODELVIEW)
++        gl.glLoadIdentity()
++        gl.glDisable(GL_DEPTH_TEST)
++        gl.glLineWidth(max(1.0, h / 700.0))
++        gl.glColor3f(0.75, 0.75, 0.75)
++        gl.glBegin(GL_LINES)
++        for y in range(self.mh):
++            for x in range(self.mw):
++                wl = self.walls[y][x]
++                for on, x0, y0, x1, y1 in ((wl[N], x, y, x + 1, y), (wl[W], x, y, x, y + 1),
++                                           (wl[S] and y == self.mh - 1, x, y + 1, x + 1, y + 1),
++                                           (wl[E] and x == self.mw - 1, x + 1, y, x + 1, y + 1)):
++                    if on:
++                        gl.glVertex2f(x0, y0)
++                        gl.glVertex2f(x1, y1)
++        gl.glEnd()
++        gl.glBegin(GL_TRIANGLES)
++        a = math.radians(self.angle)
++        fx, fy = math.sin(a), -math.cos(a)
++        marks = [(self.px, self.py, fx, fy, 0.38, (0, 0.6, 1)), (self.exit[0] + .5, self.exit[1] + .5, 0, -1, 0.3, (1, 1, 0))]
++        marks += [(r["cell"][0] + .5 + DX[r["dir"] or 0] * r["f"], r["cell"][1] + .5 + DY[r["dir"] or 0] * r["f"], 0, -1, 0.2,
++                   (0.6, 0.4, 0.2)) for r in self.rats]
++        for x, y, ux, uy, k, col in marks:
++            gl.glColor3f(*col)
++            gl.glVertex2f(x + ux * k, y + uy * k)
++            gl.glVertex2f(x - ux * k - uy * k * .7, y - uy * k + ux * k * .7)
++            gl.glVertex2f(x - ux * k + uy * k * .7, y - uy * k - ux * k * .7)
++        gl.glEnd()
++        gl.glEnable(GL_DEPTH_TEST)
++
+     def frame(self, t, dt):
+-        sp = 0.4 + 0.16 * max(1, min(10, self.cfg["Speed"]))
++        self.walk_rats(dt)
++        if self.leaving:                                     # the maze sinks away and the next one rises
++            self.grow -= dt / 1.2
++            if self.grow <= 0:
++                self.new_maze()
++        elif self.grow < 1.0:
++            self.grow = min(1.0, self.grow + dt / 1.2)
++        else:
++            self.walk(dt)
++        if self.rolling:
++            k = min(self.rolling, dt * 150.0)
++            self.roll = (self.roll + k) % 360.0
++            self.rolling -= k
++        self.draw(t)
++        return True
++
++    def walk(self, dt):
++        sp = 0.4 + 0.16 * step10(self.cfg["Speed"])
+         if self.anim is None:
+             kind, arg = self.next_move()
+             if kind == "turn":
+@@ -244,41 +321,38 @@
+                 self.cell = (self.cell[0] + DX[self.heading], self.cell[1] + DY[self.heading])
+                 self.px, self.py = self.cell[0] + 0.5, self.cell[1] + 0.5
+                 self.anim = None
++                for turner in self.turners:
++                    if turner[0] == self.cell:               # touched: the view turns over, the solid goes elsewhere
++                        self.rolling += 180.0
++                        turner[:] = [(random.randrange(self.mw), random.randrange(self.mh)), random.randrange(3)]
+                 if self.cell == self.exit:
+-                    self.new_maze()
++                    self.leaving = True
+             else:
+                 self.anim[1] = prog
+-        # ------------------------------------------------ draw
+-        perspective(self.w, self.h, fovy=72.0, znear=0.05, zfar=40.0)
++
++    def draw(self, t):
++        w, h, x, y = self.w, self.h, 0, 0
++        gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
++        if not self.cfg["FullScreen"] and not self.preview:
++            k = 0.333 + 0.00667 * max(0, min(100, self.cfg["Size"]))
++            w, h = max(8, int(w * k)), max(8, int(h * k))
++            x, y = (self.w - w) // 2, (self.h - h) // 2
++        perspective(w, h, fovy=72.0, znear=0.05, zfar=40.0)
++        gl.glViewport(x, y, w, h)
+         gl.glDisable(GL_LIGHTING)
+         gl.glEnable(GL_DEPTH_TEST)
+         gl.glDepthFunc(GL_LEQUAL)
+         gl.glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE)
+-        gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+-        gl.glLoadIdentity()
++        gl.glRotatef(self.roll, 0, 0, 1)
+         # heading E (angle 90) looks toward +x; N (0) toward -z (our y axis maps to GL z)
+         gl.glRotatef(self.angle, 0, 1, 0)
+         gl.glTranslatef(-self.px, -0.5, -self.py)
++        gl.glScalef(1, max(0.01, self.grow), 1)
+         gl.glCallList(self.lst)
+-        # translucent Start sign standing across the start corridor
+-        sx, sy = self.start_cell
+-        h = self.start_heading
+-        cx, cy = sx + 0.5 + DX[h] * 0.5, sy + 0.5 + DY[h] * 0.5
+-        px, py = -DY[h], DX[h]           # perpendicular to the heading
+-        gl.glEnable(GL_TEXTURE_2D)
+-        gl.glEnable(GL_BLEND)
+-        gl.glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+-        gl.glDepthMask(0)
+-        gl.glBindTexture(GL_TEXTURE_2D, self.texs["start"])
+-        gl.glBegin(GL_QUADS)
+-        for (u, v, a, z) in ((0, 1, -0.34, 0.33), (1, 1, 0.34, 0.33), (1, 0, 0.34, 0.67), (0, 0, -0.34, 0.67)):
+-            gl.glTexCoord2f(u, v)
+-            gl.glVertex3f(cx + px * a, z, cy + py * a)
+-        gl.glEnd()
+-        gl.glDepthMask(1)
+-        gl.glDisable(GL_BLEND)
+-        gl.glDisable(GL_TEXTURE_2D)
+-        return True
++        self.objects(t)
++        if self.cfg["Overlay"]:
++            self.map(w, h)
++        gl.glViewport(0, 0, self.w, self.h)
+ 
+ 
+ SAVER = Maze
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_mystify.py	2026-12-22 01:25:43.181386758 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_mystify.py	2026-12-22 10:06:09.179456040 -0500
+@@ -8,13 +8,13 @@
+ 
+ 
+ class Poly:
+-    def __init__(self, w, h, lines, k):
++    def __init__(self, w, h, lines, k, two=None):
+         self.lines = lines
+         self.pts = [[random.uniform(0, w), random.uniform(0, h)] for _ in range(4)]
+         self.vel = [[random.choice((-1, 1)) * random.uniform(2, 7) * k,
+                      random.choice((-1, 1)) * random.uniform(2, 7) * k] for _ in range(4)]
+         self.hist = []
+-        self.color = ColorWalk(3.0)
++        self.color = ColorWalk(3.0, two)
+ 
+     def tick(self, w, h, k, dt):
+         for p, v in zip(self.pts, self.vel):
+@@ -29,7 +29,8 @@
+ 
+ class Mystify(Saver):
+     ID, NAME = "mystify", "Mystify"
+-    DEFAULTS = {"Active1": True, "Active2": True, "Lines1": 7, "Lines2": 12, "ClearScreen": True}
++    DEFAULTS = {"Active1": True, "Active2": True, "Lines1": 7, "Lines2": 12, "ClearScreen": True, "Random1": True, "Random2": True,
++                "ColorA1": (0, 0, 0), "ColorB1": (255, 255, 255), "ColorA2": (0, 0, 0), "ColorB2": (255, 255, 255)}
+     FPS = 30
+     TICK = 1 / 30.0
+ 
+@@ -39,9 +40,11 @@
+         gl.glLineWidth(max(1.0, self.k))
+         lines = [self.cfg["Lines1"], self.cfg["Lines2"]]
+         if not self.cfg["ClearScreen"]:
+-            lines = [n * 12 for n in lines]          # no erase: long persistent trails
++            lines = [min(15, n) * 12 for n in lines]          # no erase: long persistent trails
+         act = [self.cfg["Active1"], self.cfg["Active2"]]
+-        self.polys = [Poly(self.w, self.h, max(1, min(50, n)), self.k) for n, a in zip(lines, act) if a]
++        two = [None if self.cfg["Random%d" % n] else (self.cfg["ColorA%d" % n], self.cfg["ColorB%d" % n]) for n in (1, 2)]
++        self.polys = [Poly(self.w, self.h, max(1, min(600 if not self.cfg["ClearScreen"] else 15, n)), self.k, t)
++                      for n, a, t in zip(lines, act, two) if a]
+         self.acc = 0.0
+ 
+     def frame(self, t, dt):
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_pipes.py	2026-12-22 02:04:18.179708875 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_pipes.py	2026-12-22 10:09:54.779859117 -0500
+@@ -1,59 +1,89 @@
+-"""3D Pipes (sspipes.scr): shiny pipes growing through a 3-D grid with right-angle turns, ball or
+-elbow joints, a new colour per pipe; when the space fills up the screen dissolves to black and a new
+-set starts from another viewpoint.
+-Win2K "3D Pipes Setup": Pipe Type (Multiple/Single), Joint Type (Elbow/Ball/Mixed/Cycle),
+-Surface Style (Solid/Textured), Pipe Style (Standard/Flex), Resolution, Speed."""
++"""3D Pipes (sspipes.scr): shiny pipes growing through a 3-D grid with right-angle turns, several at once in
++"Multiple" mode, a new material per pipe; when the space fills up the screen dissolves to black and a new set starts
++from another viewpoint. Win2K "3D Pipes Setup": Pipes (Single/Multiple), Pipe Style (Traditional with Elbow, Ball, Mixed
++or Cycle joints / Flex), Resolution, Surface Style (Solid/Textured)."""
+ import math
+ import random
+-import ctypes as C
+-from common import Saver
++from common import Saver, step10
+ from xgl import *
+ from gl3d import *
+ 
+-COLOURS = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 1.0, 1.0), (1.0, 1.0, 0.0),   # sspipes.scr: saturated primaries
+-           (0.0, 0.0, 1.0), (1.0, 0.0, 1.0), (0.6, 0.6, 0.68)]
+ DIRS = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+-PR = 0.16            # pipe radius (cell = 1)
++PR = 1 / 7.0         # pipe radius (cell = 1; the original's cells are 7 wide, its pipes have radius 1)
+ BALL = PR * 1.5      # corner ball
+ BULGE = PR * 1.22    # ball on straight runs (Ball joint style)
+ BEND = PR * 1.3      # elbow bend radius
++FLEX = PR * 1.55     # radius of flex pipes
++
++
++def add(a, b, k=1.0):
++    return (a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k)
++
++
++def section(kind, n):
++    """Outline of a flex pipe: (x, y, normal x, normal y), n + 1 points."""
++    out = []
++    for i in range(n + 1):
++        a = 2 * math.pi * i / n
++        if kind == 0:                                       # oval
++            p, q = (1.25 * math.cos(a), 0.62 * math.sin(a)), (0.62 * math.cos(a), 1.25 * math.sin(a))
++        else:                                               # two or four lobes
++            k = 2 * kind
++            r, d = 0.88 + 0.2 * math.cos(k * a), -0.2 * k * math.sin(k * a)
++            p = (r * math.cos(a), r * math.sin(a))
++            q = (d * math.sin(a) + r * math.cos(a), r * math.sin(a) - d * math.cos(a))
++        m = math.hypot(*q)
++        out.append((p[0], p[1], q[0] / m, q[1] / m))
++    return out
+ 
+ 
+ class Pipes(Saver):
+     ID, NAME = "pipes", "3D Pipes"
+-    DEFAULTS = {"Multiple": True, "Joints": "Mixed", "Surface": "Solid", "PipeStyle": "Standard",
+-                "Resolution": 5, "Speed": 6}
++    # the original's defaults; Resolution is 0-200. Speed (0-100) has no control in the Setup dialog
++    DEFAULTS = {"Multiple": False, "Joints": "Elbow", "Surface": "Solid", "PipeStyle": "Traditional",
++                "Resolution": 0, "Speed": 50, "Textures": ""}
+     FPS = 30
+ 
+     def setup(self):
+-        res = max(1, min(10, self.cfg["Resolution"]))
+-        slices = 6 + res * 2 if not self.preview else 8
+-        if getattr(self, "prims", None):
+-            for lid in self.prims:
+-                gl.glDeleteLists(lid, 1)
++        res = step10(self.cfg["Resolution"], 200)
++        self.slices = slices = round(6 + res * 2) if not self.preview else 8
++        self.flex = self.cfg["PipeStyle"].lower().startswith("f")
++        for lid in getattr(self, "prims", None) or []:
++            gl.glDeleteLists(lid, 1)
+         self.cyl = list_cylinder(slices)
+         self.sph = list_sphere(slices)
+         self.elb = list_elbow(slices, PR, BEND)
+         self.prims = [self.cyl, self.sph, self.elb]
++        if not hasattr(self, "texs"):
++            self.texs = []
++            if self.cfg["Surface"].lower().startswith("t"):
++                self.texs = [t for t in (load_texture(f) for f in self.cfg["Textures"].split("|") if f) if t] or \
++                            [t for t in [load_texture("sspipes-99")] if t]
++        if getattr(self, "keep", None):
++            self.keep.free()
++        self.keep = Keep(self.w, self.h)
+         gl.glClearColor(0, 0, 0, 1)
+         self.cycle = 0
++        self.lists = []                   # only for drivers without frame buffer objects: everything drawn so far
+         self.reset()
+ 
+     # ----------------------------------------------------------------- state
+     def reset(self):
+-        for lid in getattr(self, "lists", []):
++        for lid in self.lists:
+             gl.glDeleteLists(lid, 1)
+         self.lists = []
+-        self.ny = 14
++        self.ny = 15                      # 16 divisions, as the original
+         self.nx = max(8, round(self.ny * self.w / max(1, self.h)))
+-        self.nz = 14
++        self.nz = 15
+         self.used = set()
+-        self.pipe = None
++        self.pipes = []                   # the ones growing now
+         self.npipes = 0
++        self.turn = 0
+         self.dissolve = None
+         self.yaw = random.uniform(-15, 15)
+         self.pitch = random.uniform(-8, 8)
+         self.acc = 0.0
++        self.fresh = True
+         self.dirty = True
+ 
+     def free(self, p):
+@@ -77,12 +107,14 @@
+         else:
+             joint = random.choice(("elbow", "ball"))
+         self.used.add(p)
+-        self.pipe = {"pos": p, "dir": None, "col": random.choice(COLOURS), "joint": joint,
+-                     "len": 0, "max": random.randint(80, 250)}
++        self.pipes.append({"pos": p, "dir": None, "mat": TEA[random.choice(GOOD)], "joint": joint, "len": 0,
++                           "max": random.randint(200, 500), "tex": random.choice(self.texs) if self.texs else 0,
++                           "sec": section(random.randrange(3), self.slices), "ang": 0.0, "v": 0.0,
++                           "twist": random.choice((-1, 1)) * random.uniform(0.4, 1.6), "side": None})
+         self.npipes += 1
+         return True
+ 
+-    # ----------------------------------------------------------------- geometry emitters (in a list)
++    # ----------------------------------------------------------------- geometry
+     def w2(self, p):
+         return (p[0] - (self.nx - 1) / 2.0, p[1] - (self.ny - 1) / 2.0, p[2] - (self.nz - 1) / 2.0)
+ 
+@@ -111,14 +143,90 @@
+         gl.glCallList(self.elb)
+         gl.glPopMatrix()
+ 
++    def emit_flex(self, pp, c, din, dout):
++        """One cell of a flex pipe: straight on, a wide bend, or a rounded end; the outline twists along the way."""
++        rings = []                                          # centre, tangent, side vector, size, length so far
++        if din is None or dout is None:
++            d = dout or din
++            side = pp["side"] or any_perp(d)
++            for k in range(7):
++                f = k / 6.0
++                if din is None:                             # a round start at the centre of the cell
++                    rings.append((add(c, d, 0.5 * f), d, side, math.sin(min(1.0, f * 2) * math.pi / 2)))
++                else:
++                    rings.append((add(c, d, 0.5 * f - 0.5), d, side, math.sin(min(1.0, (1 - f) * 2) * math.pi / 2)))
++            length = 0.5
++        elif din == dout:
++            side = pp["side"]
++            rings = [(add(c, din, k / 4.0 - 0.5), din, side, 1.0) for k in range(5)]
++            length = 1.0
++        else:                                               # quarter circle round the corner of the cell
++            axis = cross(din, dout)
++            s0 = pp["side"]
++            k_ax = sum(s0[i] * axis[i] for i in range(3))
++            flat = add(s0, axis, -k_ax)
++            k_in, k_out = (sum(flat[i] * d[i] for i in range(3)) for d in (din, dout))
++            mid = add(add(c, din, -0.5), dout, 0.5)
++            for k in range(9):
++                a = math.pi / 2 * k / 8
++                ca, sa = math.cos(a), math.sin(a)
++                pos = add(add(mid, dout, -0.5 * ca), din, 0.5 * sa)
++                t = add((din[0] * ca, din[1] * ca, din[2] * ca), dout, sa)
++                o = add((dout[0] * ca, dout[1] * ca, dout[2] * ca), din, -sa)        # turns with the tangent
++                side = add(add((axis[0] * k_ax, axis[1] * k_ax, axis[2] * k_ax), t, k_in), o, k_out)
++                rings.append((pos, t, side, 1.0))
++            length = math.pi / 4
++        v, n, tc = [], [], []
++        last = len(rings) - 1
++        for k, (p, t, side, size) in enumerate(rings):
++            f = k / last
++            a = pp["ang"] + pp["twist"] * length * f
++            b = cross(t, side)
++            x = add((side[0] * math.cos(a), side[1] * math.cos(a), side[2] * math.cos(a)), b, math.sin(a))
++            y = cross(t, x)
++            r = FLEX * size
++            for i, (px, py, qx, qy) in enumerate(pp["sec"]):
++                px, py = px * r, py * r
++                v += [p[0] + x[0] * px + y[0] * py, p[1] + x[1] * px + y[1] * py, p[2] + x[2] * px + y[2] * py]
++                n += [x[0] * qx + y[0] * qy, x[1] * qx + y[1] * qy, x[2] * qx + y[2] * qy]
++                tc += [i / self.slices, pp["v"] + length * f]
++        pp["side"] = rings[-1][2]
++        pp["ang"] += pp["twist"] * length
++        pp["v"] += length
++        Mesh(Mesh.grid(self.slices, last)).draw(v, n, tc if pp["tex"] else None)
++
++    def emit_joints(self, pp, c, din, dout):
++        if din is not None:
++            trim = BEND if (pp["joint"] == "elbow" and dout is not None and dout != din) else 0.0
++            # incoming half segment: from the previous mid-point to this node
++            self.emit_cyl(add(c, din, -0.5), din, 0.5 - trim)
++        if dout is None:
++            self.emit_ball(c, BALL if din is not None else PR * 1.05)
++            return
++        if din is None:
++            self.emit_ball(c, BALL)                         # pipe start
++        elif dout != din:
++            if pp["joint"] == "elbow":
++                self.emit_elbow(c, din, dout)
++            else:
++                self.emit_ball(c, BALL)
++        elif pp["joint"] == "ball":
++            self.emit_ball(c, BULGE)
++        trim = BEND if (pp["joint"] == "elbow" and din is not None and dout != din) else 0.0
++        self.emit_cyl(add(c, dout, trim), dout, 0.5 - trim)
++
+     def step(self):
+-        """Grow the current pipe by one cell, compile the new geometry into a display list."""
+-        if self.pipe is None:
+-            full = len(self.used) > 0.33 * self.nx * self.ny * self.nz
+-            if self.npipes >= (40 if self.cfg["Multiple"] else 1) or full or not self.start_pipe():
+-                self.dissolve = 0.0
+-                return
+-        pp = self.pipe
++        """Grow one pipe by one cell; the growing pipes take turns."""
++        full = len(self.used) > 0.33 * self.nx * self.ny * self.nz
++        many = self.cfg["Multiple"]
++        while len(self.pipes) < (4 if many else 1):          # one after the other, or several at once
++            if full or self.npipes >= (7 if many else 5) or not self.start_pipe():
++                break
++        if not self.pipes:
++            self.dissolve = 0.0
++            return
++        self.turn = (self.turn + 1) % len(self.pipes)
++        pp = self.pipes[self.turn]
+         cur, din = pp["pos"], pp["dir"]
+         options = [d for d in DIRS if self.free((cur[0] + d[0], cur[1] + d[1], cur[2] + d[2]))]
+         if din in options and random.random() < 0.55:
+@@ -130,71 +238,64 @@
+             dout = None
+         if pp["len"] >= pp["max"]:
+             dout = None
+-        c = self.w2(cur)
+-        lid = gl.glGenLists(1)
+-        gl.glNewList(lid, GL_COMPILE)
+-        material(pp["col"], shininess=60.0, spec=1.0)
+-        if din is not None:
+-            back = (-din[0], -din[1], -din[2])
+-            trim = BEND if (pp["joint"] == "elbow" and dout is not None and dout != din) else 0.0
+-            # incoming half segment: from the previous mid-point to this node
+-            start = (c[0] + back[0] * 0.5, c[1] + back[1] * 0.5, c[2] + back[2] * 0.5)
+-            self.emit_cyl(start, din, 0.5 - trim)
++        if not self.keep.ok:
++            self.lists.append(gl.glGenLists(1))
++            gl.glNewList(self.lists[-1], GL_COMPILE)
++        if pp["tex"]:
++            gl.glEnable(GL_TEXTURE_2D)
++            gl.glBindTexture(GL_TEXTURE_2D, pp["tex"])
++            gl.glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
++        else:
++            gl.glDisable(GL_TEXTURE_2D)
++        tea(WHITE if pp["tex"] else pp["mat"])
++        if self.flex:
++            if din is not None or dout is not None:
++                self.emit_flex(pp, self.w2(cur), din, dout)
++        else:
++            self.emit_joints(pp, self.w2(cur), din, dout)
++        if not self.keep.ok:
++            gl.glEndList()
+         if dout is None:
+-            self.emit_ball(c, BALL if din is not None else PR * 1.05)
+-            self.pipe = None
++            self.pipes.remove(pp)
+         else:
+-            if din is None:
+-                self.emit_ball(c, BALL)                         # pipe start
+-            elif dout != din:
+-                if pp["joint"] == "elbow":
+-                    self.emit_elbow(c, din, dout)
+-                else:
+-                    self.emit_ball(c, BALL)
+-            elif pp["joint"] == "ball":
+-                self.emit_ball(c, BULGE)
+-            trim = BEND if (pp["joint"] == "elbow" and din is not None and dout != din) else 0.0
+-            a = (c[0] + dout[0] * trim, c[1] + dout[1] * trim, c[2] + dout[2] * trim)
+-            self.emit_cyl(a, dout, 0.5 - trim)
+             nxt = (cur[0] + dout[0], cur[1] + dout[1], cur[2] + dout[2])
+             self.used.add(nxt)
+             pp["pos"], pp["dir"] = nxt, dout
+             pp["len"] += 1
+-        gl.glEndList()
+-        self.lists.append(lid)
+ 
+     # ----------------------------------------------------------------- drawing
+-    def draw_scene(self):
+-        perspective(self.w, self.h, fovy=50.0, znear=1.0, zfar=100.0)
+-        std_lighting(pos=(-0.5, 0.7, 1.0, 0.0), ambient=0.25, diffuse=0.9, specular=1.0)
+-        gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+-        gl.glLoadIdentity()
+-        gl.glTranslatef(0, 0, -self.ny * 1.2)
++    def view(self):
++        perspective(self.w, self.h, fovy=90.0, znear=0.5, zfar=60.0)
++        std_lighting(pos=(-0.5, 0.7, 1.0, 0.0), ambient=0.9, diffuse=1.2, specular=1.0)
++        gl.glTranslatef(0, 0, -75 / 7.0)
+         gl.glRotatef(self.pitch, 1, 0, 0)
+         gl.glRotatef(self.yaw, 0, 1, 0)
+-        if self.lists:
+-            arr = (C.c_uint * len(self.lists))(*self.lists)
+-            gl.glCallLists(len(self.lists), GL_UNSIGNED_INT, arr)
+ 
+-    def draw_dissolve(self, f):
++    def cover(self, tiles):
+         """Win2K-style dissolve: black squares cover the picture in random order."""
+-        gl.glDisable(GL_LIGHTING)
+-        gl.glDisable(GL_DEPTH_TEST)
++        for cap in (GL_LIGHTING, GL_DEPTH_TEST, GL_TEXTURE_2D):
++            gl.glDisable(cap)
+         gl.glMatrixMode(GL_PROJECTION)
+         gl.glLoadIdentity()
+         gl.glOrtho(0, 1, 1, 0, -1, 1)
+         gl.glMatrixMode(GL_MODELVIEW)
+         gl.glLoadIdentity()
+-        n = len(self.tiles)
+         gl.glColor3f(0, 0, 0)
+         gl.glBegin(GL_QUADS)
+-        for (x, y) in self.tiles[:int(n * f)]:
++        for (x, y) in tiles:
+             gl.glVertex2f(x, y)
+             gl.glVertex2f(x + self.ts[0], y)
+             gl.glVertex2f(x + self.ts[0], y + self.ts[1])
+             gl.glVertex2f(x, y + self.ts[1])
+         gl.glEnd()
+ 
++    def redraw(self):
++        """Without frame buffer objects: the whole picture again."""
++        gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
++        self.view()
++        for lid in self.lists:
++            gl.glCallList(lid)
++
+     def frame(self, t, dt):
+         if self.dissolve is not None:
+             if self.dissolve == 0.0:
+@@ -202,25 +303,34 @@
+                 self.ts = (1.0 / gx, 1.0 / gy)
+                 self.tiles = [(i / gx, j / gy) for i in range(gx) for j in range(gy)]
+                 random.shuffle(self.tiles)
+-            self.dissolve += dt / 1.2
++            done = int(len(self.tiles) * self.dissolve)
++            self.dissolve = min(1.0, self.dissolve + dt / 1.2)
++            if not self.keep.ok:
++                self.redraw()
++                done = 0
++            self.keep.begin()
++            gl.glViewport(0, 0, self.w, self.h)
++            self.cover(self.tiles[done:int(len(self.tiles) * self.dissolve)])
++            self.keep.show()
+             if self.dissolve >= 1.0:
+                 self.reset()
+-                gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+-                return True
+-            self.draw_scene()
+-            self.draw_dissolve(self.dissolve)
+             return True
+-        rate = 4.0 + 4.0 * max(1, min(10, self.cfg["Speed"]))       # cells per second
++        rate = 4.0 + 4.0 * step10(self.cfg["Speed"])       # cells per second
+         self.acc += dt * rate
+-        grew = False
++        if self.acc < 1.0 and not self.dirty:
++            return False
++        self.dirty = False
++        self.keep.begin()
++        if self.fresh:
++            gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
++            self.fresh = False
++        self.view()
+         while self.acc >= 1.0 and self.dissolve is None:
+             self.acc -= 1.0
+             self.step()
+-            grew = True
+-        if not grew and not self.dirty:
+-            return False
+-        self.dirty = False
+-        self.draw_scene()
++        self.keep.show()
++        if not self.keep.ok:
++            self.redraw()
+         return True
+ 
+ 
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_starfield.py	2026-12-22 01:52:27.614543802 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_starfield.py	2026-12-22 10:06:09.179231338 -0500
+@@ -1,5 +1,5 @@
+ """Starfield (ssstars.scr): white/grey square stars flying out of the centre of a black screen.
+-Settings (Win2K "Starfield Setup"): Warp speed 0..20 (default 10), Starfield density 10..200 (default 50)."""
++Settings (Win2K "Starfield Setup"): Warp speed 0..10 (default 10: the default user hive), Starfield density 10..200 (default 50)."""
+ import random
+ import ctypes as C
+ from common import Saver
+@@ -32,7 +32,7 @@
+         return [random.uniform(-1, 1), random.uniform(-1, 1), z]
+ 
+     def frame(self, t, dt):
+-        speed = 0.08 + 0.045 * max(0, min(20, self.cfg["WarpSpeed"]))   # depth units per second
++        speed = 0.08 + 0.045 * max(0, min(10, self.cfg["WarpSpeed"]))   # depth units per second
+         cx, cy = self.w / 2.0, self.h / 2.0
+         sc = max(self.w, self.h) * 0.5
+         verts, cols = [], []
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_text3d.py	2026-12-22 01:54:09.470630041 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/ss_text3d.py	2026-12-22 10:21:19.415996494 -0500
+@@ -1,27 +1,27 @@
+-"""3D Text (sstext3d.scr): extruded, lit text drifting around a black screen while it spins,
+-see-saws or wobbles. Win2K "3D Text Setup": Display (Text / Time), Rotation Style (None, Spin,
+-See-Saw, Wobble, Random), Surface Style (Solid Color, Texture, Reflection), Size, Resolution, Speed,
+-Font."""
++"""3D Text (sstext3d.scr): extruded, lit text drifting around a black screen while it see-saws, wobbles or tumbles.
++Win2K "3D Text Setup": Display (Text / Time), Surface Style (Solid Color, Textured), Size, Speed, Resolution, Spin Style
++(None, See-Saw, Wobble, Random), Choose Font. The default text "OpenGL" and font Tahoma are the ones in sstext3d.scr; the
++colours are its material table."""
++import locale
+ import math
+ import random
+ import time
+-from common import Saver
++from common import Saver, step10
+ from xgl import *
+ from gl3d import *
+ from text3d_geom import Text3D
+ 
+ 
+-def hsv(h, s, v):
+-    i = int(h * 6) % 6
+-    f = h * 6 - int(h * 6)
+-    p, q, t = v * (1 - s), v * (1 - f * s), v * (1 - (1 - f) * s)
+-    return [(v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q)][i]
++try:
++    CLOCK = locale.setlocale(locale.LC_TIME, "") not in ("C", "POSIX", "C.UTF-8")
++except locale.Error:
++    CLOCK = False
+ 
+ 
+ class Text3DSaver(Saver):
+     ID, NAME = "text3d", "3D Text"
+-    DEFAULTS = {"Display": "Text", "Text": "Windows 2000", "Font": "Arial", "Bold": False, "Italic": False,
+-                "Rotation": "Random", "Surface": "Solid", "Size": 5, "Resolution": 5, "Speed": 5}
++    DEFAULTS = {"Display": "Text", "Text": "OpenGL", "Font": "Tahoma", "Bold": False, "Italic": False,
++                "Rotation": "Random", "Surface": "Solid", "Size": 50, "Resolution": 10, "Speed": 50, "Texture": ""}
+     FPS = 30
+     STENCIL = True
+ 
+@@ -30,27 +30,32 @@
+         self.pos = getattr(self, "pos", [0.0, 0.0])
+         self.vel = getattr(self, "vel", [random.choice((-1, 1)) * 0.11, random.choice((-1, 1)) * 0.08])
+         self.ang = getattr(self, "ang", [0.0, 0.0, 0.0])
+-        self.hue = getattr(self, "hue", random.random())
++        if not hasattr(self, "mat"):
++            self.mat, self.next, self.mix = TEA[random.choice(GOOD)], TEA[random.choice(GOOD)], 0.0
++            self.tex = None
++            if self.cfg["Surface"].lower().startswith("t"):
++                f = self.cfg["Texture"]
++                self.tex = (load_texture(f, mipmap=True) if f else None) or load_texture("sstext3d-7000", mipmap=True)
+         self.phase = random.random() * 10
+ 
+     def text(self):
+         if self.cfg["Display"].lower().startswith("time"):
+-            return time.strftime("%H:%M:%S")
++            return time.strftime("%X").lstrip("0") if CLOCK else time.strftime("%H:%M:%S")      # the user's time format
+         return self.cfg["Text"] or " "
+ 
+     def build(self):
+         self.shown = self.text()
+         if getattr(self, "geom", None) and self.geom.list:
+             gl.glDeleteLists(self.geom.list, 1)
+-        q = max(1, min(10, self.cfg["Resolution"])) if not self.preview else 3
++        q = round(step10(self.cfg["Resolution"])) if not self.preview else 3
+         self.geom = Text3D(self.shown, self.cfg["Font"], self.cfg["Bold"], self.cfg["Italic"], depth=0.45, quality=q)
+         self.geom.compile()
+ 
+     def frame(self, t, dt):
+         if self.cfg["Display"].lower().startswith("time") and self.text() != self.shown:
+             self.build()
+-        sp = 0.3 + 0.14 * max(1, min(10, self.cfg["Speed"]))
+-        size = 0.03 + 0.008 * max(1, min(10, self.cfg["Size"]))    # letter height as a fraction of the view
++        sp = 0.3 + 0.14 * step10(self.cfg["Speed"])
++        size = 0.06 + 0.012 * step10(self.cfg["Size"])    # letter height as a fraction of the view
+         aspect = self.w / float(max(1, self.h))
+         dist = 10.0
+         perspective(self.w, self.h, fovy=40.0, znear=1.0, zfar=50.0)
+@@ -79,15 +84,24 @@
+             rx = 40 * math.sin(tt * 0.53) + 15 * math.sin(tt * 1.7)
+             ry = 55 * math.sin(tt * 0.41 + 2) + 20 * math.sin(tt * 1.3)
+             rz = 35 * math.sin(tt * 0.29 + 4)
+-        self.hue = (self.hue + dt * 0.02) % 1.0
+-        col = hsv(self.hue, 0.75, 1.0)
++        self.mix += dt / 5.0                         # five seconds in a colour, one second to the next
++        if self.mix >= 1.2:
++            self.mat, self.next, self.mix = self.next, TEA[random.choice(GOOD)], 0.0
+         gl.glClearColor(0, 0, 0, 1)
+         gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)
+-        std_lighting(pos=(0.3, 0.5, 1.0, 0.0), ambient=0.18, diffuse=0.9, specular=0.6, two_side=True)
+-        if self.cfg["Surface"].lower().startswith("r"):
+-            material(col, shininess=20.0, spec=1.0)
++        std_lighting(pos=(0.3, 0.5, 1.0, 0.0), ambient=1.2, diffuse=1.7, specular=0.7, two_side=True)
++        if self.tex:
++            tea(WHITE)
++            gl.glEnable(GL_TEXTURE_2D)
++            gl.glBindTexture(GL_TEXTURE_2D, self.tex)
++            gl.glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
++            for axis, mode, plane in ((GL_S, GL_TEXTURE_GEN_S, (1.4, 0, 0.3, 0)), (GL_T, GL_TEXTURE_GEN_T, (0, 1.4, 0.3, 0))):
++                gl.glTexGeni(axis, GL_TEXTURE_GEN_MODE, GL_OBJECT_LINEAR)
++                gl.glTexGenfv(axis, GL_OBJECT_PLANE, fv(*plane))
++                gl.glEnable(mode)
+         else:
+-            material(col, shininess=40.0, spec=0.35)
++            k = max(0.0, self.mix - 1.0) * 5
++            tea([a + (b - a) * k for a, b in zip(self.mat, self.next)])
+         gl.glLoadIdentity()
+         gl.glTranslatef(self.pos[0], self.pos[1], -dist)
+         gl.glRotatef(rz, 0, 0, 1)
+--- a/screensavers/rootfs/usr/lib/ment2k/screensavers/xgl.py	2026-12-22 01:22:24.350334245 -0500
++++ b/screensavers/rootfs/usr/lib/ment2k/screensavers/xgl.py	2026-12-22 09:51:43.344140369 -0500
+@@ -146,16 +146,27 @@
+     "glDrawArrays": (None, u, i, i), "glReadPixels": (None, i, i, i, i, u, u, vp),
+     "glMultMatrixf": (None, vp), "glFogi": (None, u, i), "glFogf": (None, u, f), "glFogfv": (None, u, vp),
+     "glTexGeni": (None, u, u, i), "glGetError": (u,), "glLineStipple": (None, i, C.c_ushort),
+-    "glRasterPos2f": (None, f, f), "glPolygonOffset": (None, f, f), "glNormal3fv": (None, vp),
++    "glRasterPos2f": (None, f, f), "glDrawElements": (None, u, i, u, vp), "glTexGenfv": (None, u, u, vp),
++    # frame buffer objects (see gl3d.Keep)
++    "glGenFramebuffers": (None, i, vp), "glDeleteFramebuffers": (None, i, vp), "glBindFramebuffer": (None, u, u),
++    "glGenRenderbuffers": (None, i, vp), "glDeleteRenderbuffers": (None, i, vp), "glBindRenderbuffer": (None, u, u),
++    "glRenderbufferStorage": (None, u, u, i, i), "glFramebufferRenderbuffer": (None, u, u, u, u),
++    "glCheckFramebufferStatus": (u, u), "glBlitFramebuffer": (None, i, i, i, i, i, i, i, i, u, u), "glPolygonOffset": (None, f, f), "glNormal3fv": (None, vp),
+ }
+ 
+ 
+ class _GL:
+     def __getattr__(self, name):
+-        fn = getattr(GL, name)
+         sig = GLSIG[name]
+-        fn.restype = sig[0]
+-        fn.argtypes = list(sig[1:])
++        try:
++            fn = getattr(GL, name)
++            fn.restype = sig[0]
++            fn.argtypes = list(sig[1:])
++        except AttributeError:                       # newer than libGL's own exports
++            adr = glXGetProcAddress(name.encode())
++            if not adr:
++                raise
++            fn = C.CFUNCTYPE(sig[0], *sig[1:])(adr)
+         setattr(self, name, fn)
+         return fn
+ 
+@@ -187,6 +198,10 @@
+ GL_FOG_MODE, GL_FOG_START, GL_FOG_END, GL_FOG_COLOR, GL_FOG_DENSITY, GL_EXP = 0x0B65, 0x0B63, 0x0B64, 0x0B66, 0x0B62, 0x0800
+ GL_S, GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP, GL_TEXTURE_GEN_S, GL_TEXTURE_GEN_T = 0x2000, 0x2001, 0x2500, 0x2402, 0x0C60, 0x0C61
+ GL_POLYGON_OFFSET_FILL = 0x8037
++GL_FRAMEBUFFER, GL_READ_FRAMEBUFFER, GL_DRAW_FRAMEBUFFER, GL_RENDERBUFFER = 0x8D40, 0x8CA8, 0x8CA9, 0x8D41
++GL_COLOR_ATTACHMENT0, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_COMPLETE = 0x8CE0, 0x8D00, 0x8CD5
++GL_RGBA8, GL_DEPTH_COMPONENT24, GL_UNSIGNED_SHORT = 0x8058, 0x81A6, 0x1403
++GL_OBJECT_LINEAR, GL_OBJECT_PLANE = 0x2401, 0x2501
+ 
+ 
+ def fv(*vals):
+--- a/screensavers/rootfs/usr/share/applications/screensavers/ment2k-blank.desktop	2026-12-22 01:45:33.645211572 -0500
++++ b/screensavers/rootfs/usr/share/applications/screensavers/ment2k-blank.desktop	2026-12-22 09:54:21.773915299 -0500
+@@ -1,5 +1,5 @@
+ [Desktop Entry]
+-Name=Blank Screen
++Name=Default Screen Saver
+ Comment=A blank screen
+ Exec=/usr/libexec/xfce4-screensaver/ment2k-ssaver blank
+ TryExec=/usr/libexec/xfce4-screensaver/ment2k-ssaver
+--- a/screensavers/rootfs/usr/share/ment2k/screensavers/blank.desktop	2026-12-22 01:43:37.176792251 -0500
++++ b/screensavers/rootfs/usr/share/ment2k/screensavers/blank.desktop	2026-12-22 09:54:21.774304412 -0500
+@@ -1,7 +1,7 @@
+ [Desktop Entry]
+ # MENT2K screen saver descriptor, read by Display Properties > Screen Saver (cpl2/).
+ Type=Application
+-Name=Blank Screen
++Name=Default Screen Saver
+ Comment=A blank screen
+ # xscreensaver-style hack: append "-window-id 0xWID" (or set XSCREENSAVER_WINDOW); /s for full screen
+ Exec=/usr/local/bin/ment2k-ssaver blank

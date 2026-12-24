@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Twiddle
+Comment=Rotational sliding block puzzle
+Exec=sgt-twiddle
+Icon=sgt-twiddle
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

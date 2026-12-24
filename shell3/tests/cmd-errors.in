@@ -1,0 +1,14 @@
+echo x > C:\WINNT\ro\x.txt
+echo x > C:\WINNT\ro
+type C:\WINNT\ro\nosuch 2>nul
+del nosuch.txt 2>nul
+dir nosuch.txt 2>nul
+nosuchcmd 2>nul
+cd nosuch 2>nul
+type nosuch
+copy nosuch x.txt
+dir nosuch.txt | find "File"
+dir nosuch.txt > o.txt 2>&1
+type o.txt & del o.txt
+set nosuch 2>nul
+nosuchcmd > o2.txt 2>&1 & type o2.txt & del o2.txt

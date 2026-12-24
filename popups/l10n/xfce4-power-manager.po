@@ -1,0 +1,12 @@
+# MENT2K: Windows 2000 wording (popups/tools/build_l10n.py)
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "An application is currently disabling the automatic sleep. Doing this action now may damage the working state of this application.\nAre you sure you want to hibernate the system?"
+msgstr "A program has asked Windows not to go on standby or hibernate. If you continue, you may lose unsaved work in that program.\n\nDo you want to continue?"
+
+msgid "None of the screen lock tools ran successfully, the screen will not be locked."
+msgstr "This computer could not be locked."
+
+msgid "None of the screen lock tools ran successfully, the screen will not be locked.\nDo you still want to continue to suspend the system?"
+msgstr "This computer could not be locked. Do you want it to go on standby anyway?"

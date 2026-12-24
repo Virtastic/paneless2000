@@ -1,0 +1,12 @@
+DIALOG 10,20 225x100 style=90c800c0 title='Sound Selection' font=MS Shell Dlg 8
+  STATIC             id=65535         5,   5  115x8    style=50000000 ex=00000000 '&Name:'
+  COMBOBOX           id=100           5,  15  115x60   style=50210103 ex=00000000 ''
+  BUTTON             id=103         125,  14   45x14   style=50010000 ex=00000000 '&Save As...'
+  BUTTON             id=104         175,  14   45x14   style=50010000 ex=00000000 '&Remove'
+  STATIC             id=65535         5,  41   44x8    style=50000000 ex=00000000 '&Format:'
+  COMBOBOX           id=101          50,  39  170x60   style=50210103 ex=00000000 ''
+  STATIC             id=65535         5,  59   44x8    style=50000000 ex=00000000 '&Attributes:'
+  COMBOBOX           id=102          50,  57  170x60   style=50210213 ex=00000000 ''
+  BUTTON             id=1            48,  80   40x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2            92,  80   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=9           136,  80   40x14   style=50010000 ex=00000000 '&Help'

@@ -1,0 +1,6 @@
+# MENT2K branding override of /usr/share/xubuntu/applications/feh.desktop (owner: branding). Presentation only.
+[Desktop Entry]
+Name=feh
+Type=Application
+Exec=feh %F
+NoDisplay=true

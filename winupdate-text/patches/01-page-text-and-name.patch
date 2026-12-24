@@ -1,0 +1,169 @@
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/page.py
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/page.py
+@@ -1,7 +1,7 @@
+ # MENT2K Windows Update - the page: a small retained layout engine drawn with cairo and Pango.
+ # There is no web engine here on purpose: descriptions and changelogs are text from outside, and
+ # nothing in them can become a link, a script or a button. Only code in app.py makes those.
+-import os, sys
++import os, re, sys
+ import gi
+ gi.require_version('Gtk', '3.0')
+ gi.require_version('PangoCairo', '1.0')
+@@ -22,12 +22,37 @@
+ HEADING = '#5a7edc'; RULE = rgb('0148b2'); SILVER = rgb('c0c0c0'); FACE = rgb('d4d0c8'); WHITE = (1, 1, 1); BLACK = (0, 0, 0)
+ TABLEHEAD = rgb('6681d9'); TABLEALT = rgb('d6dff5')
+ 
+-TAHOMA = ('Tahoma', 11); VERDANA = ('MENT2K Verdana 10', 10); FRANKLIN = ('MENT2K Franklin Medium', 19)
++# The site asked for Tahoma 8pt, Verdana 10 px and, for headings, Franklin Gothic Medium at 175% (19 px) with no second choice.
++# Windows 2000 has no Franklin Gothic (XP brought it), so its Internet Explorer drew headings in Arial, hard-edged as all its text.
++# Both fonts are the CD's letters as pixels, with GDI's widths (winupdate-text/tools/make-page-font.py); font lists hide 'MENT2K ' names.
++TAHOMA = ('Tahoma', 11); VERDANA = ('MENT2K Update Text', 10); ARIAL = ('MENT2K Update Heading', 19)
++OURS = (('wine-ment2k-look', 'Windows program support'), ('marco-common', 'Window frames'), ('libmarco-private', 'Window frames'), ('marco', 'Window frames'),
++        ('xfce4-panel', 'Taskbar'), ('libxfce4panel', 'Taskbar'))        # packages rebuilt for this system: what they are, in Windows terms
++
++
++def plain(t):
++    """Text as people may read it: a package rebuilt for this system goes by its Windows name, without our version mark."""
++    if 'ment2k' not in t.lower():
++        return t
++    out = []
++    for l in t.split('\n'):
++        l = l.replace(OURS[0][0], OURS[0][1])
++        if '+ment2k' in l.lower():
++            name, _, rest = l.partition(' ')
++            l = next((n for p, n in OURS if name.startswith(p)), name) + ' ' + rest
++            l = re.sub(r'\s*\S+\s*\u2192\s*\S+', '', l) if '\u2192' in l else re.sub(r'(?i)\s*\S*\+ment2k[\w.+~-]*\)?', '', l)
++        l = re.sub(r'(?i)(?<![\w/.-])ment2k(?![\w/.-])', 'Paneless 2000', l); out.append(re.sub(r'(?i)ment2k', 'paneless', l))
++    return '\n'.join(out)
++
++
++def clean(t):
++    """control characters dropped, tabs as spaces, no internal names"""
++    return plain(''.join(c for c in str(t) if c >= ' ' or c in '\n\t').replace('\t', '    '))
+ 
+ 
+ def esc(t):
+-    """Outside text -> Pango markup: control characters dropped, everything escaped."""
+-    return GLib.markup_escape_text(''.join(c for c in str(t) if c >= ' ' or c in '\n\t').replace('\t', '    '))
++    """Outside text -> Pango markup, everything escaped."""
++    return GLib.markup_escape_text(clean(t))
+ 
+ 
+ def fill(cr, x, y, w, h, c):
+@@ -82,8 +107,8 @@
+ 
+ class A:
+     """A link inside Text. cb runs on click; tip shows as a tooltip and in the status bar."""
+-    def __init__(self, text, cb, tip='', enabled=True):
+-        self.text, self.cb, self.tip, self.enabled = text, cb, tip, enabled
++    def __init__(self, text, cb, tip='', enabled=True, bold=False):
++        self.text, self.cb, self.tip, self.enabled, self.bold = text, cb, tip, enabled, bold
+ 
+ 
+ class B(str):
+@@ -148,12 +173,12 @@
+                 else:
+                     hot = r is self.hot
+                     u = hot if self.underline == 'hover' else self.underline
+-                    t = '<span foreground="%s">%s</span>' % (self.hotcolour if hot else self.linkcolour, esc(r.text))
++                    t = '<span foreground="%s">%s</span>' % (self.hotcolour if hot else self.linkcolour, esc(r.text)); t = '<b>%s</b>' % t if r.bold else t
+                     out.append('<u>%s</u>' % t if u else t)
+             elif isinstance(r, B):
+                 out.append('<b>%s</b>' % esc(r))
+             elif isinstance(r, tuple):
+-                out.append('<span %s>%s</span>' % (('letter_spacing="%d"' % r[0]) if isinstance(r[0], int) else 'foreground="%s"' % r[0], esc(r[1])))
++                out.append('<span foreground="%s">%s</span>' % (r[0], esc(r[1])))
+             else:
+                 out.append(esc(r))
+         m = ''.join(out)
+@@ -201,8 +226,7 @@
+         out, pos = [], 0
+         for r in self.runs:
+             s = r.text if isinstance(r, A) else r[1] if isinstance(r, tuple) else r
+-            s = ''.join(c for c in str(s) if c >= ' ' or c in '\n\t').replace('\t', '    ')
+-            n = len(s.encode())
++            n = len(clean(s).encode())
+             if isinstance(r, A) and n:
+                 it = self.lo.get_iter()
+                 while True:
+@@ -384,7 +408,7 @@
+ 
+ 
+ def Heading(t):
+-    return Text(t, font=FRANKLIN, colour=HEADING)
++    return Text(t, font=ARIAL, colour=HEADING)
+ 
+ 
+ # ------------------------------------------------------------------------------------------------ canvas
+@@ -460,7 +484,7 @@
+         win = self.get_window()
+         if win:
+             win.set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'pointer') if o is not None and not isinstance(o, Button) else None)
+-        self.status(getattr(o, 'tip', '') or '')
++        self.status(plain(getattr(o, 'tip', '') or ''))
+         self.queue_draw()
+ 
+     def _motion(self, w, ev):
+@@ -495,7 +519,7 @@
+         t = getattr(self.hover, 'tip', '') if self.hover is not None else ''
+         if not t:
+             return False
+-        tip.set_text(t)
++        tip.set_text(plain(t))
+         return True
+ 
+     def step_focus(self, d):
+@@ -513,7 +537,7 @@
+         r = order[i][0]; v, p = self.adj.get_value(), self.adj.get_page_size()
+         if r[1] < v or r[1] + r[3] > v + p:
+             self.adj.set_value(max(0, r[1] - p / 3))
+-        self.status(getattr(self.focused, 'tip', '') or '')
++        self.status(plain(getattr(self.focused, 'tip', '') or ''))
+         self.queue_draw()
+         return True
+ 
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/site_.py
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/site_.py
+@@ -18,9 +18,9 @@
+             runs = []
+             for t, c, tip in items:
+                 if runs:
+-                    runs.append((820, '  |  ') if bold else ' | ')
+-                runs.append(A(t, lambda c=c: go(c), tip))
+-            return Text(*runs, bold=bold, **kw)
++                    runs.append('  |  ' if bold else ' | ')       # the bars are never bold on the site: only the links are
++                runs.append(A(t, lambda c=c: go(c), tip, bold=bold))
++            return Text(*runs, **kw)
+         self.menu, self.nav = row(self.MENU, False), row(self.NAV, True)
+         self.set(HeaderBlock(self.menu, self.nav))
+ 
+--- a/winupdate/rootfs/usr/lib/ment2k/winupdate/dialogs.py
++++ b/winupdate/rootfs/usr/lib/ment2k/winupdate/dialogs.py
+@@ -36,7 +36,7 @@
+ 
+ def message(parent, title, text, icon='info', buttons=('OK',), default=0):
+     """Win2K message box: 32 px icon, text, centred 75x23 buttons. Returns the button text (Cancel/No/last when closed)."""
+-    lo = Gtk.Label().create_pango_layout(text); fd = Pango.FontDescription('Tahoma'); fd.set_absolute_size(11 * Pango.SCALE); lo.set_font_description(fd)
++    lo = Gtk.Label().create_pango_layout(plain(text)); fd = Pango.FontDescription('Tahoma'); fd.set_absolute_size(11 * Pango.SCALE); lo.set_font_description(fd)
+     m = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)      # Windows wraps at 5/8 of the screen
+     tw = min(m.get_geometry().width * 5 // 8, lo.get_pixel_size()[0] + 4); w = max(tw + 65, 86 * len(buttons) + 30)
+     d = Dialog(parent, title, w, 10); out = []
+@@ -87,7 +87,7 @@
+     """names every package that would go; default is No"""
+     apps = [a for i in items for a in i.get('apps', ())]
+     head = [H((Img(icon='dialog-warning'), 42), (V(Text('To install these updates, Windows Update must remove the following items from your computer:', bold=True), *([Gap(6), Text('Programs that will no longer be available: ' + ', '.join(apps) + '.')] if apps else [])), None))]
+-    r = boxed(parent, 'Windows Update' + WEB, 420, head, [V(Text(B(i['name'] + '  ' + i.get('ver', ''))), Text(i.get('summary', '') or ' '), pad=(0, 0, 5, 0)) for i in items], 150, ('Remove', 'Cancel'), default=1)
++    r = boxed(parent, 'Windows Update' + WEB, 420, head, [V(Text(B(plain('%s  %s' % (i['name'], i.get('ver', ''))))), Text(i.get('summary', '') or ' '), pad=(0, 0, 5, 0)) for i in items], 150, ('Remove', 'Cancel'), default=1)
+     return r == 'Remove'
+ 
+ 
+@@ -131,7 +131,8 @@
+             n = len(u.items); t = A(('Hide' if self.more else 'Show') + ' the %d component%s in this update' % (n, '' if n == 1 else 's'), self.toggle)
+             b += [H((Img('minus' if self.more else 'plus', cb=self.toggle), 17), (Text(t), None))]
+             if self.more:
+-                b += [V(*[V(Text(B(i[0]), '  %s \u2192 %s' % (i[2] or 'new', i[3])), Text(i[4], colour='#808080'), pad=(0, 0, 3, 0)) for i in u.items], pad=(4, 0, 0, 17))]
++                part = lambda i: plain('%s  %s \u2192 %s' % (i[0], i[2] or 'new', i[3])).partition('  ')
++                b += [V(*[V(Text(B(part(i)[0]), ''.join(part(i)[1:])), Text(i[4], colour='#808080'), pad=(0, 0, 3, 0)) for i in u.items], pad=(4, 0, 0, 17))]
+             b.append(Gap(12))
+         for t, names in (('The following items will be installed automatically when you install this update:', u.needs), ('Installing this update removes:', u.drops)):
+             if names:

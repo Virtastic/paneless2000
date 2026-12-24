@@ -1,0 +1,13 @@
+# MENT2K branding override of /usr/share/applications/simple-scan.desktop (owner: apps). Presentation only.
+[Desktop Entry]
+Name=Scanners and Cameras
+Comment=Adds, removes, and configures scanners and cameras
+# Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+Exec=simple-scan
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.SimpleScan
+Terminal=false
+Type=Application
+StartupNotify=true
+Categories=GNOME;GTK;Graphics;Scanning;
+X-Ubuntu-Gettext-Domain=simple-scan

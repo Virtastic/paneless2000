@@ -1,0 +1,10 @@
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -77,6 +77,7 @@
+ log "rootfs overlay (session setup, login screen, power, Pixelbook kit)"
+ cp -a "$S/rootfs/." /
+ chmod 755 /usr/local/bin/ment2k-session-setup /usr/local/lib/ment2k/logon-cover /usr/local/sbin/pixelbook-setup
++chmod 755 /usr/local/lib/ment2k/end_session.py /usr/local/lib/ment2k/x-first-paint      # log off / shut down, first paint of every X server
+ glib-compile-schemas /usr/share/glib-2.0/schemas
+ 
+ log "Windows 2000 screen savers (screensavers/)"

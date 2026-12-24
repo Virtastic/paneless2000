@@ -1,0 +1,28 @@
+--- a/chroot-setup.sh	2026-12-22 00:13:35.129983301 -0500
++++ b/chroot-setup.sh	2026-12-22 00:14:08.308940062 -0500
+@@ -22,6 +22,7 @@
+   keyd                                                   # Pixelbook top-row keys (only enabled on EVE)
+   tlp thermald systemd-zram-generator                    # battery + thermals + zram
+   intel-media-va-driver-non-free vainfo                  # hardware video decode on HD 615
++  iio-sensor-proxy onboard                               # Pixelbook auto-rotation + on-screen keyboard (tablet mode)
+   python3-pil                                            # renders boot artwork; used by the art importer
+   libcanberra-gtk3-module gnome-session-canberra sound-theme-freedesktop   # Win2K event sounds
+   pulseaudio-utils pipewire-bin alsa-utils python3-gi gir1.2-gtk-3.0 libglib2.0-bin   # players, Shut Down dialog, gdbus
+@@ -156,10 +157,17 @@
+ for r in cros-keyboard-map chromebook-linux-audio alsa-ucm-conf-cros; do
+   install -d "$K/licenses/$r"; cp -a "$S/$r"/LICENSE* "$K/licenses/$r/" 2>/dev/null || true
+ done
++# MENT2K Pixelbook layer (pixelbook/rootfs): keyd layout, TLP/WirePlumber overrides, tablet daemon,
++# amp guard, pixelbook-check. Every piece is gated on DMI product_name EVE.
++cp -a "$S/pixelbook-rootfs/." /
++chmod 755 /usr/local/bin/pixelbook-check /usr/local/bin/pixelbook-tablet \
++          /usr/local/sbin/pixelbook-amp-guard /usr/local/sbin/pixelbook-tune /usr/local/sbin/pixelbook-charge-limit
+ ls /usr/lib/firmware/intel/avs >/dev/null 2>&1 && log "AVS DSP firmware present" || echo "  !! no /usr/lib/firmware/intel/avs (Pixelbook audio may need linux-firmware update)"
+ 
+ log "services"
+ systemctl enable pixelbook-setup.service >/dev/null
++# ConditionFirmware=smbios-field(product_name...EVE): skipped on every other machine
++systemctl enable pixelbook-amp-guard.service pixelbook-tune.service >/dev/null
+ systemctl disable keyd.service >/dev/null 2>&1 || true   # pixelbook-setup enables it on EVE only
+ systemctl enable tlp.service thermald.service >/dev/null 2>&1 || true
+ systemctl mask systemd-rfkill.service systemd-rfkill.socket >/dev/null 2>&1 || true  # TLP manages radios

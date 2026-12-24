@@ -1,0 +1,8 @@
+  300 Date/Time
+  301 Sets the date, time, and time zone for your computer
+  302 Windows has updated your clock as a result of Daylight Saving Time.  Please verify that your new clock settings are correct.
+  303 New clock settings
+  304 Date/Time Properties
+  305 You do not have the proper privilege level to change the System Time.
+  306 Israel Standard Time
+  307 Jerusalem Standard Time

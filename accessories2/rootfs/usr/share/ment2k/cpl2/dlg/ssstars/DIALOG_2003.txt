@@ -1,0 +1,11 @@
+DIALOG 8,16 202x80 style=80c820c0 title='Starfield Simulation Setup' font=MS Shell Dlg 8
+  BUTTON             id=1           158,   8   40x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           158,  26   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=65535         4,   4  150x36   style=50000007 ex=00000000 '&Warp Speed'
+  STATIC             id=104           8,  16   32x14   style=50020000 ex=00000000 'Slow'
+  STATIC             id=105         114,  16   32x14   style=50020002 ex=00000000 'Fast'
+  SCROLLBAR          id=100           8,  24  138x12   style=50030000 ex=00000000 ''
+  BUTTON             id=65535         4,  43  150x30   style=50000007 ex=00000000 'Starfield &Density'
+  STATIC             id=106           8,  57   92x14   style=50020000 ex=00000000 'Number of stars (10-200)'
+  EDIT               id=101         106,  54   26x12   style=50810000 ex=00000000 ''
+  msctls_updown32    id=102         124,  54    8x12   style=50010027 ex=00000000 ''

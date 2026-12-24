@@ -1,0 +1,31 @@
+--- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
++++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
+@@ -2,7 +2,7 @@
+ 
+ choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz") -> the changed font dict, or None.
+ A font is {"Font": family, "Size": points, "Bold", "Italic", "Underline", "Strikeout": bools, "TextColor": (r, g, b)};
+-parts the dialog has no control for come back as they were.
++parts the dialog has no control for come back as they were. effects=False: without Strikeout, Underline and Color (Notepad).
+ """
+ from .common import Gtk, Gdk, Pango, message
+ from .res import dialog
+@@ -78,7 +78,7 @@
+             self.changed()
+ 
+ 
+-def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz"):
++def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effects=True):
+     font = dict(font)
+     fams = {f.get_name(): f for f in (parent or Gtk.Window()).get_pango_context().list_families()}
+     names = sorted((n for n in fams if not n.startswith((".", "MENT2K "))), key=str.lower)
+@@ -134,8 +134,8 @@
+             if cid in p.outer:
+                 p.outer[cid].set_no_show_all(True)
+                 p.outer[cid].hide()
+-    for cid in (1026, 1038):                               # Apply and Help exist only when the program asks for them
+-        if cid in p.outer:
++    for cid in (1026, 1038) + (() if effects else (1072, 1040, 1041, 1091, 1139)):     # Apply, Help and the effects exist
++        if cid in p.outer:                                                          # only when the program asks for them
+             p.outer[cid].set_no_show_all(True)
+             p.outer[cid].hide()
+     if 1139 in p.w:

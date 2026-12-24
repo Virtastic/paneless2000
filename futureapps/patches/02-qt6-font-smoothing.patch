@@ -1,0 +1,11 @@
+--- a/fonts/rootfs/usr/local/bin/ment2k-hidpi
++++ b/fonts/rootfs/usr/local/bin/ment2k-hidpi
+@@ -141,7 +141,7 @@
+ sleep 1
+ xrdb -merge <<EOF
+ Xft.dpi: $((96 * S))
+-Xft.antialias: 1
++Xft.antialias: -1
+ Xft.hinting: 1
+ Xft.hintstyle: hintfull
+ Xft.rgba: none

@@ -1,0 +1,97 @@
+#!/usr/bin/python3
+# Stand-in for PackageKit on a private session bus. Installs nothing. MOCK = scenario:
+#   ok nonet lock space cancel remove eula interrupted configfail phased partial authfail downloadfail
+import json, os, sys
+import gi
+from gi.repository import Gio, GLib
+HERE = os.path.dirname(os.path.abspath(__file__)); MOCK = os.environ.get('MOCK', 'ok'); STEP = int(os.environ.get('MOCK_STEP', '25')); STATE = os.environ['MOCK_STATE']
+info = json.load(open(os.environ['MOCK_FIXTURE'])); PK = {(p['name'], p['arch']): p for p in info['packages']}
+T = 'org.freedesktop.PackageKit.Transaction'
+XML = '''<node><interface name="org.freedesktop.PackageKit"><method name="CreateTransaction"><arg type="o" direction="out"/></method></interface></node>'''
+TXML = '''<node><interface name="%s"><method name="SetHints"><arg type="as" direction="in"/></method><method name="RefreshCache"><arg type="b" direction="in"/></method><method name="GetUpdates"><arg type="t" direction="in"/></method>
+<method name="UpdatePackages"><arg type="t" direction="in"/><arg type="as" direction="in"/></method><method name="GetUpdateDetail"><arg type="as" direction="in"/></method><method name="AcceptEula"><arg type="s" direction="in"/></method><method name="Cancel"/></interface></node>''' % T
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None); n = [0]; accepted = []; tid = lambda p: '%s;%s;%s;mock' % (p['name'], p['ver'], p['arch'])
+
+
+class Tx:
+    def __init__(self, path):
+        self.path, self.stop, self.can = path, False, True
+
+    def sig(self, name, v): bus.emit_signal(None, self.path, T, name, v)
+
+    def props(self, **k):
+        t = {'Status': 'u', 'Percentage': 'u', 'AllowCancel': 'b', 'DownloadSizeRemaining': 't'}
+        bus.emit_signal(None, self.path, 'org.freedesktop.DBus.Properties', 'PropertiesChanged', GLib.Variant('(sa{sv}as)', (T, {a: GLib.Variant(t[a], b) for a, b in k.items()}, [])))
+
+    def fin(self, code=1, err=None):
+        if err: self.sig('ErrorCode', GLib.Variant('(us)', err))
+        self.sig('Finished', GLib.Variant('(uu)', (code, 1)))
+
+    def run(self, steps):
+        it = iter(steps)
+        def go():
+            if self.stop:
+                self.fin(3, (17, 'The transaction was cancelled')); return False
+            try:
+                next(it)
+            except StopIteration:
+                return False
+            return True
+        GLib.timeout_add(STEP, go)
+
+    def call(self, c, s, p, i, m, a, inv):
+        inv.return_value(None); a = a.unpack()
+        if m == 'Cancel':
+            if self.can: self.stop = True
+        elif m == 'RefreshCache': self.run(self.refresh())
+        elif m == 'GetUpdates':
+            for p_ in PK.values(): self.sig('Package', GLib.Variant('(uss)', (6, tid(p_), p_['summary'])))
+            self.fin()
+        elif m == 'GetUpdateDetail': self.run(self.detail(a[0]))
+        elif m == 'AcceptEula': accepted.append(a[0]); self.fin()
+        elif m == 'UpdatePackages': self.run(self.simulate(a[1]) if a[0] & 4 else self.update(a[1]))
+
+    def refresh(self):
+        self.props(Status=8)
+        for k in range(0, 101, 5):
+            if MOCK == 'nonet' and k > 20:
+                self.fin(2, (2, 'Cannot refresh cache whilst offline')); return
+            self.props(Percentage=k); yield
+        self.fin()
+
+    def detail(self, ids):
+        for i in ids:
+            yield; k = i.split(';'); e = []
+            self.sig('UpdateDetail', GLib.Variant('(sasasasasasussuss)', (i, e, e, e, e, e, 0, '', '%s (%s) resolute-security; urgency=medium\n\n  * SECURITY UPDATE: sample changelog text from the mock.\n    - debian/patches/sample.patch: check the length first.' % (k[0], k[1]), 0, '', '')))
+        self.fin()
+
+    def simulate(self, ids):
+        yield
+        if MOCK == 'remove':
+            self.sig('Package', GLib.Variant('(uss)', (13, 'gimp;3.0.4-1;amd64;installed', 'GNU Image Manipulation Program'))); self.sig('Package', GLib.Variant('(uss)', (13, 'libgegl-0.4-0t64;1:0.4.62-1;amd64;installed', 'Generic Graphics Library')))
+        if MOCK == 'lock': self.fin(2, (26, 'Could not get lock /var/lib/dpkg/lock-frontend')); return
+        self.fin()
+
+    def update(self, ids):
+        if MOCK == 'authfail': self.fin(2, (48, 'Failed to obtain authentication.')); return
+        if MOCK == 'eula' and not accepted:
+            self.sig('EulaRequired', GLib.Variant('(ssss)', ('sample-eula', ids[0], 'Sample vendor', 'SAMPLE LICENSE AGREEMENT (test only)\n\n' + '\n\n'.join('%d. This is sample text that only exists in the test of this window. No update in the Ubuntu archive has needed an agreement so far.' % x for x in range(1, 12))))); self.fin(5); return
+        ps = [PK[i.split(';')[0], i.split(';')[2]] for i in ids]; total = sum(p['size'] for p in ps) or 1; got = 0; self.props(Status=31); yield; self.props(Status=8, AllowCancel=True)
+        for k, p in enumerate(ps):
+            got += p['size']; self.sig('Package', GLib.Variant('(uss)', (10, tid(p), p['summary']))); self.props(Percentage=int(100 * got / total), DownloadSizeRemaining=total - got); yield
+            if MOCK == 'downloadfail' and k > len(ps) // 3: self.fin(2, (10, 'Failed to fetch http://archive.ubuntu.com/... Temporary failure resolving')); return
+            if MOCK == 'space' and k > len(ps) // 2: self.fin(2, (46, "You don't have enough free space in /var/cache/apt/archives/")); return
+        self.can = False; self.props(Status=3, AllowCancel=False); yield; self.props(Status=9)
+        for k, p in enumerate(ps):
+            self.sig('Package', GLib.Variant('(uss)', (12, tid(p), p['summary']))); self.props(Percentage=int(100 * (k + 1) / len(ps))); yield
+            if MOCK in ('configfail', 'partial') and k == len(ps) // 2:
+                open(STATE, 'w').write(json.dumps({'done': [q['name'] for q in ps[:k]], 'half': [p['name']] if MOCK == 'configfail' else []})); self.fin(2, (56 if MOCK == 'configfail' else 58, 'Sub-process /usr/bin/dpkg returned an error code (1)')); return
+        open(STATE, 'w').write(json.dumps({'done': [q['name'] for q in ps], 'half': []})); self.props(Status=18, AllowCancel=True); self.fin()
+
+
+def create(c, s, p, i, m, a, inv):
+    n[0] += 1; t = Tx('/%d_mock' % n[0]); bus.register_object(t.path, Gio.DBusNodeInfo.new_for_xml(TXML).interfaces[0], t.call, None, None); inv.return_value(GLib.Variant('(o)', (t.path,)))
+
+
+bus.register_object('/org/freedesktop/PackageKit', Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], create, None, None)
+Gio.bus_own_name_on_connection(bus, 'org.freedesktop.PackageKit', 0, None, None); GLib.MainLoop().run()

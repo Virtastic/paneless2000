@@ -1,0 +1,139 @@
+#!/usr/bin/python3
+"""zenity-w2k - Windows 2000 boxes for programs that ask zenity to show one (called by /usr/local/bin/zenity).
+
+  * marco's "<window> is not responding" question  ->  the Win2K "End Program" dialog (winsrv.dll dialog 10).
+    marco passes the window in $WINDOWID and reads the exit status: 1 = end the program, anything else = leave it.
+    marco also passes --display, which zenity 4 rejects, so without this the question never appears at all.
+  * plain --info/--warning/--error/--question      ->  a Win2K message box (same exit status as zenity)
+  * everything else (lists, entries, progress...)  ->  the real zenity, without --display
+"""
+import html
+import os
+import re
+import sys
+
+REAL = '/usr/bin/zenity'
+FLAGS = {'--info', '--warning', '--error', '--question', '--no-wrap', '--ellipsize', '--default-cancel', '--modal', '--no-markup'}
+VALUES = {'--title', '--text', '--ok-label', '--cancel-label', '--width', '--height', '--class', '--name', '--icon',
+          '--window-icon', '--icon-name', '--timeout', '--display', '--attach'}
+
+
+def parse(argv):
+    """-> (flags, values) or None when an option is not one of ours."""
+    flags, vals, i = set(), {}, 0
+    while i < len(argv):
+        a = argv[i]
+        key, eq, val = a.partition('=')
+        if a in FLAGS:
+            flags.add(a)
+        elif key in VALUES:
+            if not eq:
+                i += 1
+                if i >= len(argv):
+                    return None
+                val = argv[i]
+            vals[key] = val
+        else:
+            return None
+        i += 1
+    return flags, vals
+
+
+def real_zenity(argv):
+    out, skip = [], False
+    for a in argv:
+        if skip:
+            skip = False
+        elif a == '--display':
+            skip = True
+        elif not a.startswith('--display='):
+            out.append(a)
+    os.execv(REAL, [REAL] + out)
+
+
+def plain(markup):
+    return html.unescape(re.sub(r'<[^>]*>', '', markup)).replace('\\n', '\n').strip()
+
+
+def window_icon(xid):
+    """The hung window's own icon, 32 x 32 (read from the X server: the program itself no longer answers)."""
+    try:
+        import gi
+        gi.require_version('Wnck', '3.0')
+        from gi.repository import Wnck
+        Wnck.set_default_icon_size(32)
+        Wnck.Screen.get_default().force_update()
+        w = Wnck.Window.get(xid)
+        return w.get_icon() if w and not w.get_icon_is_fallback() else None
+    except Exception:
+        return None
+
+
+def end_program(text):
+    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+    import popdlg
+    from popdlg import Gtk
+    m = re.search(r'<tt>(.*?)</tt>', text, re.S)
+    name = html.unescape(m.group(1)) if m else plain(text).split('\n')[0]
+    xid = int(os.environ.get('WINDOWID') or 0)
+    res = {'rc': 0}
+
+    def answer(what):
+        res['rc'] = 1 if what == 'end' else 0
+        Gtk.main_quit()
+    d = popdlg.Dialog('End Program - ' + name, 232, 134, answer)
+    popdlg.no_letters(d)
+    d.icon(window_icon(xid) or 'application-x-executable', 7, 8)
+    d.text(36, 8, 185, 16, 'This program is not responding.')
+    d.text(36, 32, 185, 16, 'To return to Windows and check the status of the program, click Cancel.')
+    d.text(36, 60, 185, 30, 'If you choose to end the program immediately, you will lose any unsaved data. '
+                            'To end the program now, click End Now.')
+    d.button(123, 112, 46, 14, '_End Now', 'end')
+    d.button(175, 112, 46, 14, 'Cancel', 'cancel', default=True)
+    d.popup()
+    Gtk.main()
+    return res['rc']
+
+
+def box(flags, vals):
+    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+    import popdlg
+    from popdlg import Gtk
+    from gi.repository import GLib
+    kind = next(k for k in ('question', 'error', 'warning', 'info') if '--' + k in flags)
+    text = vals.get('--text', '')
+    text = text.replace('\\n', '\n') if '--no-markup' in flags else plain(text)
+    res = {'rc': 1}
+
+    def answer(what):
+        res['rc'] = 0 if what == 'ok' or kind != 'question' else 1
+        Gtk.main_quit()
+    if kind == 'question':
+        buttons = ((vals.get('--ok-label', '_Yes'), 'ok'), (vals.get('--cancel-label', '_No'), 'cancel'))
+    else:
+        buttons = ((vals.get('--ok-label', 'OK'), 'ok'),)
+    popdlg.message(vals.get('--title') or {'question': 'Question', 'error': 'Error', 'warning': 'Warning', 'info': 'Information'}[kind],
+                   text, kind, buttons, 1 if kind == 'question' and '--default-cancel' in flags else 0, answer)
+    if vals.get('--timeout', '').isdigit():
+        GLib.timeout_add_seconds(int(vals['--timeout']), lambda: (res.update(rc=5), Gtk.main_quit()))
+    Gtk.main()
+    return res['rc']
+
+
+def main():
+    argv = sys.argv[1:]
+    p = parse(argv)
+    if not p or len(p[0] & {'--info', '--warning', '--error', '--question'}) != 1:
+        real_zenity(argv)
+    flags, vals = p
+    try:
+        if vals.get('--class') == 'marco-dialog' and '--question' in flags and os.environ.get('WINDOWID'):
+            return end_program(vals.get('--text', ''))
+        return box(flags, vals)
+    except Exception as e:                      # never lose a question because our drawing failed
+        print('zenity-w2k:', e, file=sys.stderr)
+        real_zenity(argv)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

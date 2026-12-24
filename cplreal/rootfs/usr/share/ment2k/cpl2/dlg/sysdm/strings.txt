@@ -1,0 +1,13 @@
+    8 &User variables for %s
+   75 (none)
+   76 Small Memory Dump (64 KB)
+   77 Kernel Memory Dump
+   78 Complete Memory Dump
+   79 Dump File:
+   80 Small Dump Directory:
+  160 Variable
+  161 Value
+  200 New System Variable
+  201 Edit System Variable
+  202 New User Variable
+  203 Edit User Variable

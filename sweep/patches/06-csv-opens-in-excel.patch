@@ -1,0 +1,14 @@
+diff -ruN a/office/rootfs/usr/local/bin/ment2k-office b/office/rootfs/usr/local/bin/ment2k-office
+--- a/office/rootfs/usr/local/bin/ment2k-office
++++ b/office/rootfs/usr/local/bin/ment2k-office
+@@ -52,6 +52,10 @@
+   /usr/local/lib/ment2k/office-splash "$app" >/dev/null 2>&1 &
+ fi
+ if [ $# -gt 0 ]; then
++  # Excel opens a .csv at once (comma, UTF-8, first row 1); LibreOffice would ask with its Text Import box
++  csv=$app
++  for f in "$@"; do case "$f" in *.[cC][sS][vV]) ;; *) csv= ;; esac; done
++  [ "$csv" = excel ] && set -- "--infilter=Text - txt - csv (StarCalc):44,34,76,1" "$@"
+   # files open in the module that matches their type; --<module> only picks the empty
+   # document when a file cannot be opened
+   exec /usr/bin/soffice --nologo "$@"

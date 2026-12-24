@@ -1,0 +1,354 @@
+cmdpaths/ test transcript (2026-12-22 04:40)
+Patch: patches/01-cmd-winpaths-shared-table.patch (cmd/rootfs wincmd + cmdrc).
+BEFORE = current cmd/rootfs files (work/orig), AFTER = patched (work/new).
+All runs use the project's explorer shellns.py (MENT2K_EXPLORER_DIR) and branding's drive-c
+table (MENT2K_DRIVE_C), a throwaway HOME, USER=user. Host /opt holds containerd, ghidra, splashtop-business.
+
+######## 1. Command Prompt session: tools/run.sh before|after
+# cmdrc runs in a pty (bash --rcfile cmdrc -i), so readline and the Enter rewrite (backslashes,
+# %VAR%) are active as in the console window. Host has no /WINNT symlink (the image does; see 3).
+
+======== BEFORE
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\user>cd /usr/bin
+
+C:\usr\bin>cd ..
+
+C:\usr>cd C:\WINNT\system32
+The system cannot find the path specified.
+
+C:\usr>cd
+C:\usr
+
+C:\usr>cd c:\winnt\SYSTEM32
+The system cannot find the path specified.
+
+C:\usr>cd ..
+
+C:\>cd %SystemRoot%\system32
+The system cannot find the path specified.
+
+C:\>dir C:\WINNT\system32\bash
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+The system cannot find the path specified.
+
+C:\>cd "C:\Program Files"
+The system cannot find the path specified.
+
+C:\>dir /ad
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\
+
+12/21/2026  11:05p      <DIR>          .snapshots
+12/21/2026  10:46p      <DIR>          bin
+12/31/1969  07:00p      <DIR>          boot
+12/21/2026  10:49p      <DIR>          dev
+12/21/2026  10:46p      <DIR>          etc
+10/29/2026  03:44p      <DIR>          home
+12/21/2026  10:46p      <DIR>          lib
+12/21/2026  10:46p      <DIR>          lib64
+10/12/2025  12:21p      <DIR>          mnt
+11/12/2026  01:09p      <DIR>          opt
+12/14/2026  07:42p      <DIR>          proc
+12/18/2026  03:53a      <DIR>          root
+12/22/2026  04:06a      <DIR>          run
+12/21/2026  10:46p      <DIR>          sbin
+10/29/2026  03:43p      <DIR>          srv
+11/01/2026  10:52a      <DIR>          swap
+12/14/2026  07:42p      <DIR>          sys
+12/22/2026  04:41a      <DIR>          tmp
+12/21/2026  10:46p      <DIR>          usr
+12/14/2026  07:42p      <DIR>          var
+               0 File(s)              0 bytes
+              20 Dir(s) 198,657,990,656 bytes free
+
+C:\>cd /var/tmp
+
+C:\var\tmp>cd %SystemRoot%\Temp
+The system cannot find the path specified.
+
+C:\var\tmp>cd %USERPROFILE%
+
+C:\Documents and Settings\user>cd Application Data
+The system cannot find the path specified.
+
+C:\Documents and Settings\user>cd ..\My Documents
+The system cannot find the path specified.
+
+C:\Documents and Settings\user>cd ..\Application Data
+The system cannot find the path specified.
+
+C:\Documents and Settings\user>cd ..\..\..\WINNT\Fonts
+The system cannot find the path specified.
+
+C:\Documents and Settings\user>cd nosuchdir
+The system cannot find the path specified.
+
+C:\Documents and Settings\user>cd C:\Documents and Settings\%USERNAME%\Application Data
+The system cannot find the path specified.
+
+C:\Documents and Settings\user>echo %SystemRoot% %USERPROFILE% %ProgramFiles%
+C:\WINNT C:\Documents and Settings\user C:\Program Files
+
+C:\Documents and Settings\user>cd \
+
+C:\>cd ..
+
+C:\>exit
+
+
+======== AFTER
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\user>cd /usr/bin
+
+C:\WINNT\system32>cd ..
+
+C:\WINNT>cd C:\WINNT\system32
+
+C:\WINNT\system32>cd
+C:\WINNT\system32
+
+C:\WINNT\system32>cd c:\winnt\SYSTEM32
+
+C:\WINNT\system32>cd ..
+
+C:\WINNT>cd %SystemRoot%\system32
+
+C:\WINNT\system32>dir C:\WINNT\system32\bash
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\WINNT\system32
+
+12/06/2026  05:07a           1,346,680 bash
+               1 File(s)      1,346,680 bytes
+               0 Dir(s) 198,657,990,656 bytes free
+
+C:\WINNT\system32>cd "C:\Program Files"
+
+C:\Program Files>dir /ad
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\Program Files
+
+11/12/2026  01:09p      <DIR>          .
+11/01/2026  10:52a      <DIR>          ..
+10/29/2026  04:45p      <DIR>          containerd
+12/10/2026  04:38p      <DIR>          ghidra
+11/12/2026  01:14p      <DIR>          splashtop-business
+               0 File(s)              0 bytes
+               5 Dir(s) 198,657,990,656 bytes free
+
+C:\Program Files>cd /var/tmp
+
+C:\WINNT\Temp>cd %SystemRoot%\Temp
+
+C:\WINNT\Temp>cd %USERPROFILE%
+
+C:\Documents and Settings\user>cd Application Data
+
+C:\Documents and Settings\user\Application Data>cd ..\My Documents
+
+C:\Documents and Settings\user\My Documents>cd ..\Application Data
+
+C:\Documents and Settings\user\Application Data>cd ..\..\..\WINNT\Fonts
+
+C:\WINNT\Fonts>cd nosuchdir
+The system cannot find the path specified.
+
+C:\WINNT\Fonts>cd C:\Documents and Settings\%USERNAME%\Application Data
+
+C:\Documents and Settings\user\Application Data>echo %SystemRoot% %USERPROFILE% %ProgramFiles%
+C:\WINNT C:\Documents and Settings\user C:\Program Files
+
+C:\Documents and Settings\user\Application Data>cd \
+
+C:\>cd ..
+
+C:\>exit
+
+
+######## 2. wincmd vs Explorer (shellns.to_win / from_win), both directions + games' wp(): tools/crosscheck.sh
+
+======== BEFORE
+real path                    wincmd winpath                                       Explorer to_win
+/usr/bin                     C:\usr\bin                                           C:\WINNT\system32   <-- DIFFERS
+/usr/bin/bash                C:\usr\bin\bash                                      C:\WINNT\system32\bash   <-- DIFFERS
+/opt                         C:\opt                                               C:\Program Files   <-- DIFFERS
+/opt/ghidra                  C:\opt\ghidra                                        C:\Program Files\ghidra   <-- DIFFERS
+/var/tmp                     C:\var\tmp                                           C:\WINNT\Temp   <-- DIFFERS
+/usr/share/fonts             C:\usr\share\fonts                                   C:\WINNT\Fonts   <-- DIFFERS
+/usr/share/backgrounds       C:\usr\share\backgrounds                             C:\WINNT\Web\Wallpaper   <-- DIFFERS
+~                            C:\Documents and Settings\user                       C:\Documents and Settings\user
+~/My Documents               C:\Documents and Settings\user\My Documents          C:\Documents and Settings\user\My Documents
+~/.config/xfce4              C:\Documents and Settings\user\.config\xfce4         C:\Documents and Settings\user\Application Data\xfce4   <-- DIFFERS
+/home                        C:\Documents and Settings                            C:\Documents and Settings
+/etc                         C:\etc                                               C:\etc
+/                            C:\                                                  C:\
+
+typed                                            wincmd unixpath              Explorer from_win
+C:\WINNT\system32                                /WINNT/system32              /usr/bin   <-- DIFFERS
+c:\winnt\SYSTEM32\bash                           /winnt/SYSTEM32/bash         /usr/bin/bash   <-- DIFFERS
+C:\Program Files\ghidra                          /Program Files/ghidra        /opt/ghidra   <-- DIFFERS
+C:\WINNT\Temp                                    /WINNT/Temp                  /var/tmp   <-- DIFFERS
+C:\WINNT\Fonts                                   /WINNT/Fonts                 /usr/share/fonts   <-- DIFFERS
+C:\WINNT\Web\Wallpaper                           /WINNT/Web/Wallpaper         /usr/share/backgrounds   <-- DIFFERS
+C:\Documents and Settings\user\Application Data\xfce4 ~/Application Data/xfce4     ~/.config/xfce4   <-- DIFFERS
+C:\Documents and Settings\user\My Documents      ~/My Documents               ~/My Documents
+C:\etc                                           /etc                         /etc
+C:\WINNT\system32\..                             /WINNT/system32/..           <branding>/usr/share/ment2k/drive-c/WINNT   <-- DIFFERS
+
+mismatches: 16
+
+games/ment2k-game wp() (calls wincmd winpath, no session env):
+  /opt/ghidra -> C:\\opt\\ghidra
+  ~/Games/RPG -> C:\\Documents and Settings\\user\\Games\\RPG
+  /var/tmp/x -> C:\\var\\tmp\\x
+
+======== AFTER
+real path                    wincmd winpath                                       Explorer to_win
+/usr/bin                     C:\WINNT\system32                                    C:\WINNT\system32
+/usr/bin/bash                C:\WINNT\system32\bash                               C:\WINNT\system32\bash
+/opt                         C:\Program Files                                     C:\Program Files
+/opt/ghidra                  C:\Program Files\ghidra                              C:\Program Files\ghidra
+/var/tmp                     C:\WINNT\Temp                                        C:\WINNT\Temp
+/usr/share/fonts             C:\WINNT\Fonts                                       C:\WINNT\Fonts
+/usr/share/backgrounds       C:\WINNT\Web\Wallpaper                               C:\WINNT\Web\Wallpaper
+~                            C:\Documents and Settings\user                       C:\Documents and Settings\user
+~/My Documents               C:\Documents and Settings\user\My Documents          C:\Documents and Settings\user\My Documents
+~/.config/xfce4              C:\Documents and Settings\user\Application Data\xfce4 C:\Documents and Settings\user\Application Data\xfce4
+/home                        C:\Documents and Settings                            C:\Documents and Settings
+/etc                         C:\etc                                               C:\etc
+/                            C:\                                                  C:\
+
+typed                                            wincmd unixpath              Explorer from_win
+C:\WINNT\system32                                /usr/bin                     /usr/bin
+c:\winnt\SYSTEM32\bash                           /usr/bin/bash                /usr/bin/bash
+C:\Program Files\ghidra                          /opt/ghidra                  /opt/ghidra
+C:\WINNT\Temp                                    /var/tmp                     /var/tmp
+C:\WINNT\Fonts                                   /usr/share/fonts             /usr/share/fonts
+C:\WINNT\Web\Wallpaper                           /usr/share/backgrounds       /usr/share/backgrounds
+C:\Documents and Settings\user\Application Data\xfce4 ~/.config/xfce4              ~/.config/xfce4
+C:\Documents and Settings\user\My Documents      ~/My Documents               ~/My Documents
+C:\etc                                           /etc                         /etc
+C:\WINNT\system32\..                             <branding>/usr/share/ment2k/drive-c/WINNT <branding>/usr/share/ment2k/drive-c/WINNT
+
+mismatches: 0
+
+games/ment2k-game wp() (calls wincmd winpath, no session env):
+  /opt/ghidra -> C:\\Program Files\\ghidra
+  ~/Games/RPG -> C:\\Documents and Settings\\user\\Games\\RPG
+  /var/tmp/x -> C:\\WINNT\\Temp\\x
+
+######## 3. Image layout (bwrap sandbox: /WINNT, /Program Files, /Documents and Settings symlinks
+# into drive-c, as branding installs them): tools/run-image.sh before|after
+
+======== BEFORE
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\user>cd C:\WINNT\system32
+
+C:\WINNT\system32>cd ..
+
+C:\WINNT>cd system32
+
+C:\WINNT\system32>cd /usr/bin
+
+C:\usr\bin>cd ..
+
+C:\usr>cd "C:\Program Files"
+
+C:\Program Files>cd %SystemRoot%\Temp
+
+C:\WINNT\Temp>cd ..\Fonts
+The system cannot find the path specified.
+
+C:\WINNT\Temp>dir C:\WINNT\system32\bash
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\WINNT\system32
+
+12/06/2026  05:07a           1,346,680 bash
+               1 File(s)      1,346,680 bytes
+               0 Dir(s) 198,073,753,600 bytes free
+
+C:\WINNT\Temp>exit
+
+
+======== AFTER
+Microsoft Windows 2000 [Version 5.00.2195]
+(C) Copyright 1985-2000 Microsoft Corp.
+
+C:\Documents and Settings\user>cd C:\WINNT\system32
+
+C:\WINNT\system32>cd ..
+
+C:\WINNT>cd system32
+
+C:\WINNT\system32>cd /usr/bin
+
+C:\WINNT\system32>cd ..
+
+C:\WINNT>cd "C:\Program Files"
+
+C:\Program Files>cd %SystemRoot%\Temp
+
+C:\WINNT\Temp>cd ..\Fonts
+
+C:\WINNT\Fonts>dir C:\WINNT\system32\bash
+ Volume in drive C has no label.
+ Volume Serial Number is C3F3-20AF
+
+ Directory of C:\WINNT\system32
+
+12/06/2026  05:07a           1,346,680 bash
+               1 File(s)      1,346,680 bytes
+               0 Dir(s) 198,073,753,600 bytes free
+
+C:\WINNT\Fonts>exit
+
+
+######## 4. Cost and fallback
+wincmd winpath /usr/bin, no session env (games; imports shellns):
+C:\WINNT\system32
+   (109 ms)
+same with MENT2K_CMD_ALIASES (inside cmd; no GIO import):
+C:\WINNT\system32
+   (39 ms)
+BEFORE wincmd for comparison:
+C:\usr\bin
+   (39 ms)
+no explorer installed (MENT2K_EXPLORER_DIR=/nonexistent): old mapping, no error:
+C:\usr\bin
+wincmd aliases (the table cmdrc loads once per session; paths shortened):
+#~
+<project>/branding/rootfs/usr/share/ment2k/drive-c/WINNT/Web	C:\WINNT\Web
+<project>/branding/rootfs/usr/share/ment2k/drive-c/WINNT	C:\WINNT
+~/.config	C:\Documents and Settings\user\Application Data
+/usr/share/backgrounds	C:\WINNT\Web\Wallpaper
+/usr/share/fonts	C:\WINNT\Fonts
+/var/tmp	C:\WINNT\Temp
+/usr/bin	C:\WINNT\system32
+/opt	C:\Program Files
+
+######## 5. Syntax
+$ patch -p1 --dry-run < cmdpaths/patches/01-cmd-winpaths-shared-table.patch   (from project root)
+checking file cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+checking file cmd/rootfs/usr/share/ment2k/cmd/cmdrc
+bash -n work/new/cmdrc: OK
+bash -n tools/run.sh: OK
+bash -n tools/run-image.sh: OK
+bash -n tools/crosscheck.sh: OK
+py_compile work/new/wincmd: OK
+py_compile tools/drive.py: OK

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Flip
+Comment=Tile inversion puzzle
+Exec=sgt-flip
+Icon=sgt-flip
+StartupNotify=false
+Categories=Game;LogicGame;
+Terminal=false
+NoDisplay=true

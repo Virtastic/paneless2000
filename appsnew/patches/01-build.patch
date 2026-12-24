@@ -1,0 +1,26 @@
+--- a/build.sh
++++ b/build.sh
+@@ -85,4 +85,5 @@
+   && cp -a "$HERE/taskbar2/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k5 (hidpi2's +ment2k4 and 1005), xfce4-panel +ment2k3 (tray's +ment2k2 and 2006): system menu on taskbar buttons
+ mkdir -p "$STAGE/tray" && cp -a "$HERE/tray/rootfs" "$STAGE/tray/"
++mkdir -p "$STAGE/appsnew" && rsync -a --exclude __pycache__ "$HERE/appsnew/rootfs" "$STAGE/appsnew/"
+ mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
+ rsync -a --exclude screenshots --exclude tools --exclude refs --exclude "marco/source" "$HERE/helpbtn/" "$STAGE/helpbtn/"
+--- a/chroot-setup.sh
++++ b/chroot-setup.sh
+@@ -600,4 +600,15 @@
+ chmod 755 /usr/local/bin/ment2k-taskbar
+ 
++log "appsnew: Volume Control and the other Windows 2000 accessories that were still missing"
++apt-get "${APT[@]}" install -y -qq --no-install-recommends speech-dispatcher speech-dispatcher-espeak-ng gir1.2-atspi-2.0 gir1.2-vte-2.91 >/dev/null || echo "  !! some appsnew packages missing"
++cp -a "$S/appsnew/rootfs/." /            # after accessories2/ (same package), everyday/ (its launchers are replaced) and tray/
++find "$S/appsnew/rootfs/usr/local/bin" -type f -printf '/usr/local/bin/%f\n' | xargs -r chmod 755
++f=/usr/share/ment2k/help/contents.txt    # Windows Help > Contents: under Sound Recorder
++grep -q 'sndvol32.htm' $f || sed -i 's/^\( *\)Sound Recorder|sndrec32.htm$/\1CD Player|cdplayer.htm\n\1HyperTerminal|hypertrm.htm\n&\n\1Volume Control|sndvol32.htm/' $f
++grep -q 'narrator.htm' $f || sed -i 's/^\( *\)Magnifier, Narrator, and On-Screen Keyboard|accesstools.htm$/&\n\1Using Narrator|narrator.htm/' $f
++python3 -m compileall -q /usr/lib/ment2k-accessories/w2k
++fc-cache -f >/dev/null 2>&1 || true
++gtk-update-icon-cache -qf /usr/share/icons/Win2K || true
++
+ log "winupdate: Windows Update web site over PackageKit, snaps, Flatpaks and firmware; Automatic Updates in Control Panel"
+ for p in python3-apt packagekit fwupd unattended-upgrades; do       # all in the stock layers; only a missing one is added
