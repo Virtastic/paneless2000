@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "ea31fa4c"           # first 8 characters of the checksum of the build described here
+BUILD = "20cc29de"           # first 8 characters of the checksum of the build described here
 UPDATED = "23 December 2026"
 
 

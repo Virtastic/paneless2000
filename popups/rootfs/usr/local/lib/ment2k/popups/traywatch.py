@@ -447,4 +447,9 @@ def start(tray):
         w.crashes = crashwatch.Crashes()
     except Exception as e:                                # noqa: BLE001
         print('traywatch: crashwatch: %r' % e, file=sys.stderr)
+    try:
+        import shellkeep                                  # taskbar and desktop come back by themselves
+        w.keeper = shellkeep.Keeper()
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: shellkeep: %r' % e, file=sys.stderr)
     return w

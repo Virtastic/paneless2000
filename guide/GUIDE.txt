@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `ea31fa4c`. Your
+   It was written for the build whose checksum starts with `20cc29de`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1022,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build ea31fa4c
+Known faults in build 20cc29de
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1034,8 +1034,11 @@ Known faults in build ea31fa4c
   this.
 - Outlook Express: invitations to meetings are shown, but have no Accept and
   Decline buttons.
-- Colour schemes: Display Properties offers only Windows Standard in three
-  sizes. High Contrast is grey because it would change nothing.
+- Colour schemes: all of Windows 2000's schemes are there and can be
+  changed. Outlook Express, Word and Excel were not checked in schemes other
+  than Windows Standard.
+- Sharing folders: checked between test computers only, not with a real
+  Windows PC. Nothing is shared until you share something.
 - Log off and shut down: Notepad and similar programs ask before unsaved
   text is lost. Not every program does, so save your work first.
 - Try-out from the stick: the first Windows program or `.bat` file needs
