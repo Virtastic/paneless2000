@@ -49,7 +49,7 @@ case "${1:-sync}" in
   sync) sync ;;
   commit) [ -n "${2:-}" ] || { echo 'give a message: repo/sync.sh commit "message"'; exit 1; }
     sync; git -C "$CLONE" diff --cached --quiet && { echo "nothing to commit"; exit 0; }
-    git -C "$CLONE" commit -q -m "$2"; git -C "$CLONE" log --oneline -1 ;;
+    git -C "$CLONE" commit -q -m "$2" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"; git -C "$CLONE" log --oneline -1 ;;
   push) python3 -I "$HERE/repo/check.py" "$CLONE"; private; git -C "$CLONE" push -u origin "$BRANCH" ;;      # never forced
   *) sed -n '2,7p' "$0"; exit 1 ;;
 esac

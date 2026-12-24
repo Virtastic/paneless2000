@@ -1,0 +1,762 @@
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/chrome.py
+@@ -60,8 +60,10 @@
+     PAD_R = 9          # right padding after a label
+     DROP_W = 13        # split-button arrow part
+ 
+-    def __init__(self, icon, label=None, tip=None, split=False, arrow=False, toggle=False):
++    def __init__(self, icon, label=None, tip=None, split=False, arrow=False, toggle=False, dx=0, dw=0):
+         super().__init__()
++        self.dx, self.dw = dx, dw      # the CD's pictures and spaces are not all the same: measured on refs/gbg-trashcan.png
++        self.drop_w = self.DROP_W if label else self.DROP_W - 1
+         self.icon = icon
+         self.label = label
+         self.tip = tip
+@@ -98,13 +100,13 @@
+ 
+     def main_w(self):
+         if self.label:
+-            return 4 + 16 + 2 + self._text_w() + (4 if self.split else self.PAD_R)
++            return 4 + 16 + 2 + self._text_w() + (5 if self.split else self.PAD_R) + self.dw
+         if self.arrow:
+-            return 4 + 16 + 3 + 5 + 4
+-        return 24 if not self.split else 23
++            return 4 + 16 + 2 + 5 + 4
++        return 24 + self.dw
+ 
+     def _size(self):
+-        w = self.main_w() + (self.DROP_W if self.split else 0)
++        w = self.main_w() + (self.drop_w if self.split else 0)
+         self.set_size_request(w, self.H)
+ 
+     def set_sensitive_(self, s):
+@@ -185,13 +187,13 @@
+             D.raised_thin(cr, 0, 0, mw, H)
+         if self.split:
+             if self.pressed == 2:
+-                D.sunken_thin(cr, mw, 0, self.DROP_W, H)
++                D.sunken_thin(cr, mw, 0, self.drop_w, H)
+             elif self.hot and self.sensitive:
+-                D.raised_thin(cr, mw, 0, self.DROP_W, H)
++                D.raised_thin(cr, mw, 0, self.drop_w, H)
+         off = 1 if down else 0
+         st = 'disabled' if not self.sensitive else ('hot' if (self.hot or self.checked or self.pressed) else 'cold')
+         surf = D.res_surface('tb/%s-%s.png' % (self.icon, st), self.get_scale_factor())
+-        D.paint_surface(cr, surf, 4 + off, 3 + off)
++        D.paint_surface(cr, surf, 4 + self.dx + off, 3 + off)
+         if self.label:
+             tx = 4 + 16 + 2 + off
+             lo = self._lo or D.layout(self, self.label)
+@@ -206,17 +208,17 @@
+         if self.split:
+             ax = mw + 6 + (1 if self.pressed == 2 else 0)
+             if not self.sensitive:
+-                D.arrow_down(cr, ax + 1, 10, D.HILIGHT)
+-            D.arrow_down(cr, ax, 9 + (1 if self.pressed == 2 else 0), col)
++                D.arrow_down(cr, ax + 1, 11, D.HILIGHT)
++            D.arrow_down(cr, ax, 10 + (1 if self.pressed == 2 else 0), col)
+         elif self.arrow:
+-            D.arrow_down(cr, 4 + 16 + 3 + 2 + off, 9 + off, col)
++            D.arrow_down(cr, 4 + 16 + 2 + 2 + off, 10 + off, col)
+         return False
+ 
+ 
+ class TbSeparator(Gtk.DrawingArea):
+-    def __init__(self):
++    def __init__(self, w=8):
+         super().__init__()
+-        self.set_size_request(8, 22)
++        self.set_size_request(w, 22)
+         self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, 22, D.FACE), D.etched_v(cr, 3, 2, 18)) and False)
+ 
+ 
+@@ -274,7 +276,7 @@
+         lbl = Gtk.Label(label='Address')
+         lbl.set_use_underline(False)
+         lbl.set_margin_start(1)
+-        lbl.set_margin_end(5)
++        lbl.set_margin_end(4)
+         lbl.get_style_context().add_class('ment2k-plain')
+         self.pack_start(lbl, False, False, 0)
+         self.field = Gtk.EventBox()
+@@ -307,11 +309,11 @@
+         self.frame.set_size_request(-1, 22)
+         self.frame.set_valign(Gtk.Align.CENTER)
+         self.pack_start(self.frame, True, True, 0)
+-        self.go = TbButton('go', 'Go', tip='Go to "%s"')
++        self.go = TbButton('go', 'Go', tip='Go to "%s"', dx=1)
+         self.go.connect('clicked', lambda b: self.emit('go-text', self.entry.get_text()))
+-        self.pack_start(Spacer(1), False, False, 0)
++        self.pack_start(Spacer(3), False, False, 0)
+         self.pack_start(self.go, False, False, 0)
+-        self.pack_start(Spacer(1), False, False, 0)
++        self.pack_start(Spacer(2), False, False, 0)
+ 
+     def set_location(self, uri):
+         self.uri = uri
+@@ -330,7 +332,7 @@
+     def _draw_icon(self, w, cr):
+         if self.uri:
+             s = D.icon_surface(ns.location_icon(self.uri), 16, w.get_scale_factor())
+-            D.paint_icon(cr, s, 2, 1, size=16)
++            D.paint_icon(cr, s, 1, 1, size=16)
+         return False
+ 
+     def _draw_drop(self, w, cr):
+@@ -343,7 +345,7 @@
+         else:
+             D.raised_button(cr, 0, 0, a.width, a.height)
+             o = 0
+-        D.arrow_down(cr, a.width // 2 + o, a.height // 2 - 1 + o, D.TEXT, 4)
++        D.arrow_down(cr, a.width // 2 + o, a.height // 2 - 2 + o, D.TEXT, 4)
+         return False
+ 
+     def _set_drop_pressed(self, p):
+@@ -406,7 +408,7 @@
+ 
+ class StatusBar(Gtk.DrawingArea):
+     """Three sunken panes: text | size (76 px) | zone (153 px, icon + 'My Computer') + size grip."""
+-    H = 22
++    H = 20
+ 
+     def __init__(self):
+         super().__init__()
+@@ -453,23 +455,24 @@
+             x3 = W - zw
+             x2 = x3 - 2 - sw
+             p1w = x2 - 2
+-            D.sunken_thin(cr, 0, y, p1w + 1, h)
+-            D.sunken_thin(cr, x2 - 1, y, sw + 1, h)
+-            D.sunken_thin(cr, x3 - 1, y, zw + 1, h)
++            D.sunken_thin(cr, 0, y, p1w, h)              # 2 px between the panes, as comctl32 draws them
++            D.sunken_thin(cr, x2, y, sw, h)
++            D.sunken_thin(cr, x3, y, zw, h)
+             lo = D.layout(self, D.win_ellipsize(self, self.text, None, p1w - 6))
+             D.draw_layout(cr, lo, 2, y + 2)
+             if self.size:
+                 lo = D.layout(self, self.size)
+-                D.draw_layout(cr, lo, x2 + 1, y + 2)
++                D.draw_layout(cr, lo, x2 + 2, y + 2)
+             if self.zone:   # empty for the Recycle Bin (refs/gbg-trashcan.png)
+                 s = D.icon_surface('computer', 16, self.get_scale_factor())
+-                D.paint_icon(cr, s, x3, y + 1, size=16)
++                D.paint_icon(cr, s, x3 + 2, y + 1, size=16)
+                 lo = D.layout(self, self.zone)
+-                D.draw_layout(cr, lo, x3 + 21, y + 2)
++                D.draw_layout(cr, lo, x3 + 22, y + 2)
+         # size grip (three diagonal ridges)
+         if not (self.get_toplevel().get_window() and
+                 self.get_toplevel().get_window().get_state() & Gdk.WindowState.MAXIMIZED):
+-            _size_grip(cr, W - 13, self.H - 13)
++            D.fill(cr, W - 13, self.H - 13, 13, 13, D.FACE)      # the grip covers the pane's corner
++            _size_grip(cr, W - 14, self.H - 13)
+         return False
+ 
+ 
+@@ -480,9 +483,9 @@
+         for i, col in enumerate((D.HILIGHT, D.SHADOW, D.SHADOW)):
+             d = start + i
+             cr.set_source_rgb(*col)
+-            for k in range(12 - d + 1):
++            for k in range(14 - d):
+                 px, py = x + d + k - 1, y + 12 - k - 1
+-                if 0 <= px - x < 12 and 0 <= py - y < 12:
++                if 0 <= px - x <= 12 and 0 <= py - y < 12:
+                     cr.rectangle(px, py, 1, 1)
+             cr.fill()
+ 
+@@ -551,11 +554,11 @@
+         RE = max(40, min(W - 6, 184))
+         tw = max(40, RE - 13)
+         lo, th = D.title_layout(self, self.title, tw)
+-        D.draw_title(cr, lo, 12.5, 49.5)
++        D.draw_title(cr, lo, 12, 48)
+         ly = 51 + th
+         D.fill(cr, 0, ly, RE, 2, D.WVLINE)
+         y = ly + 2 + 15
+-        x = 11
++        x = 12
+         bw = max(40, RE - x)
+         self._links = []
+         for b in self.blocks:
+@@ -572,11 +575,11 @@
+                 y += self._draw_markup(cr, b[1], x, y, bw)
+             elif kind == 'info':
+                 # yellow note box with a 1 px light grey border (measured: #D3D3D3)
+-                lo = D.layout(self, b[1], width=bw - 5, wrap=True)
++                lo = D.layout(self, b[1], width=bw - 3, wrap=True)
+                 h = D.text_size(lo)[1] + 2
+-                D.fill(cr, x + 1, y, bw - 1, h, (211 / 255, 211 / 255, 211 / 255))
+-                D.fill(cr, x + 2, y + 1, bw - 3, h - 2, D.INFOBK)
+-                D.draw_layout(cr, lo, x + 3, y + 1)
++                D.fill(cr, x, y, bw, h, (211 / 255, 211 / 255, 211 / 255))
++                D.fill(cr, x + 1, y + 1, bw - 2, h - 2, D.INFOBK)
++                D.draw_layout(cr, lo, x + 1, y + 1)
+                 y += h
+             elif kind == 'link':
+                 lo = D.layout(self, b[1], width=bw, wrap=True)
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+@@ -38,10 +38,10 @@
+ CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k-explorer')
+ 
+ CSS = b"""
+-.ment2k-explorer menubar { padding: 0; margin: 0; border: none; background: #d4d0c8; min-height: 22px; box-shadow: none; }
+-.ment2k-explorer menubar > menuitem { padding: 3px 6px 3px 7px; margin: 0; min-height: 14px; }
++.ment2k-explorer menubar { padding: 0 0 0 1px; margin: 0; border: none; background: #d4d0c8; min-height: 22px; box-shadow: none; }
++.ment2k-explorer menubar > menuitem { padding: 3px 8px; margin: 0; min-height: 14px; }
+ .ment2k-explorer .ment2k-band { background-color: #d4d0c8; }
+-.ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 0 0 0 1px;
++.ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 2px 0 0 1px;
+     margin: 0; min-height: 16px; outline: none; }
+ menu.ment2k-address-list { background-color: #ffffff; background-image: none; border-image: none; border-style: solid; border-width: 1px; border-color: #000000; padding: 1px; margin: 0; box-shadow: none; }
+ menu.ment2k-address-list menuitem { background-color: #ffffff; background-image: none; border: none; padding: 0 2px; margin: 0; min-height: 17px; }
+@@ -297,9 +297,6 @@
+         self._undo_sig = self.ops.connect('undo-changed', lambda o: self._ops_done())
+         self.connect('destroy', lambda *a: self.ops.disconnect(self._undo_sig))
+ 
+-        gap2 = FaceBox()
+-        gap2.set_size_request(-1, 2)
+-        root.pack_start(gap2, False, False, 0)
+         self.status = StatusBar()
+         root.pack_start(self.status, False, False, 0)
+ 
+@@ -627,15 +624,15 @@
+         add('up', 'up', None, tip='Up').connect('clicked', lambda b: self.go_up())
+         box.pack_start(TbSeparator(), False, False, 0)
+         add('search', 'search', 'Search', tip='Search').connect('clicked', lambda b: self._search())
+-        add('folders', 'folders', 'Folders', tip='Folders', toggle=True).connect(
++        add('folders', 'folders', 'Folders', tip='Folders', toggle=True, dx=-1).connect(
+             'clicked', lambda b: self.set_folders(not self.folders_on))
+-        add('history', 'history', 'History', tip='History', toggle=True).connect('clicked', lambda b: self._history_bar())
+-        box.pack_start(TbSeparator(), False, False, 0)
++        add('history', 'history', 'History', tip='History', toggle=True, dw=-2).connect('clicked', lambda b: self._history_bar())
++        box.pack_start(TbSeparator(7), False, False, 0)
+         add('moveto', 'moveto', None, tip='Move To').connect('clicked', lambda b: self.move_to())
+-        add('copyto', 'copyto', None, tip='Copy To').connect('clicked', lambda b: self.copy_to())
++        add('copyto', 'copyto', None, tip='Copy To', dw=-1).connect('clicked', lambda b: self.copy_to())
+         add('delete', 'delete', None, tip='Delete').connect('clicked', lambda b: self.delete_selected())
+         add('undo', 'undo', None, tip='Undo').connect('clicked', lambda b: self.ops.do_undo(self))
+-        box.pack_start(TbSeparator(), False, False, 0)
++        box.pack_start(TbSeparator(7), False, False, 0)
+         add('views', 'views', None, tip='Views', arrow=True).connect('dropdown', self._views_menu)
+ 
+     def _views_menu(self, b, ev):
+@@ -790,10 +787,9 @@
+             return
+         avail = width - 4
+         show = avail >= 400 and self.app.webview_on
+-        # measured: My Computer 190 of 540 (refs/gbg-filemanager.png); folders 155 of 466 (wh-win2000_03.png);
+-        # Recycle Bin 202 of 725 (gbg-trashcan.png) -> folders a third, capped at 202
+-        ratio = 0.353 if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK) else 0.333
+-        pw = max(120, min(202, int(avail * ratio)))
++        # measured: My Computer 191 of 540 (refs/gbg-filemanager.png), a folder 168 of 464 (wh-win2000_03.png),
++        # Control Panel 200 of 595 and Recycle Bin 200 of 725 (gbg-trashcan.png): 30 % + 29, never more than 200
++        pw = max(120, min(200, int(avail * 0.3) + 29))
+         if self.uri in ns.VFOLDERS:
+             pw = 200        # refs/reskit-ncpa-folder.gif and wh_win2000_fax.png: 200 at 500 and 466 px
+         if show:
+@@ -1224,7 +1220,7 @@
+         else:
+             if uri == ns.MYCOMPUTER:
+                 B += [('text', 'Select an item to view its description.'), ('gap', 12),
+-                      ('info', 'Displays the files and folders on your computer'), ('gap', 15), ('text', 'See also:'),
++                      ('info', 'Displays the files and folders on your computer'), ('gap', 13), ('text', 'See also:'),
+                       ('gap', 4), ('link', 'My Documents', 'mydocs'), ('link', 'My Network Places', 'network'),
+                       ('link', 'Network and Dial-up Connections', 'ncpa')]
+             elif uri == ns.CONTROLPANEL:
+@@ -1232,7 +1228,7 @@
+                 links = wv.get('links') or [{'text': 'Windows Update', 'exec': 'ment2k-windowsupdate'},
+                                             {'text': 'Windows 2000 Support', 'exec': 'ment2k-help'}]
+                 B += [('text', wv.get('description') or 'Use the settings in Control Panel to personalize your computer.'),
+-                      ('gap', 12), ('text', wv.get('hint') or 'Select an item to view its description.'), ('gap', 16)]
++                      ('gap', 13), ('text', wv.get('hint') or 'Select an item to view its description.'), ('gap', 12)]
+                 for l in links:
+                     B.append(('link', l.get('text', ''), 'exec:' + json.dumps([l.get('exec'), l.get('fallback_exec')])))
+             elif uri.startswith('trash:'):
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+@@ -410,23 +410,24 @@
+         rects = []
+         if self.mode in (LARGE, THUMBS):
+             cw, ch = (CELL_W, CELL_H) if self.mode == LARGE else (TH_CELL_W, TH_CELL_H)
+-            cols = max(1, (W - 2) // cw)
++            o = 0 if self.mode == LARGE else 2           # large icons start in the corner (refs/gbg-controlpanel)
++            cols = max(1, (W - o) // cw)
+             # like the list view control: if the icons fit without a vertical scrollbar at the full
+             # width, lay out for the full width (GTK would otherwise keep a scrollbar-wide layout)
+             par = self.get_parent()
+             if isinstance(par, Gtk.ScrolledWindow):
+                 pa = par.get_allocation()
+-                fcols = max(1, (pa.width - 2) // cw)
++                fcols = max(1, (pa.width - o) // cw)
+                 # the list view only needs room for the last row's icon + two label lines, not a full cell
+                 last = 2 + 32 + 4 + 28 if self.mode == LARGE else ch
+-                if fcols > cols and 2 + (max(1, (n + fcols - 1) // fcols) - 1) * ch + last <= pa.height:
++                if fcols > cols and o + (max(1, (n + fcols - 1) // fcols) - 1) * ch + last <= pa.height:
+                     cols = fcols
+             for i in range(n):
+                 r, c = divmod(i, cols)
+-                rects.append((2 + c * cw, 2 + r * ch, cw, ch))
++                rects.append((o + c * cw, o + r * ch, cw, ch))
+             rows = (n + cols - 1) // cols
+             last = 2 + 32 + 4 + 28 if self.mode == LARGE else ch
+-            self.content_w, self.content_h = W, 2 + max(0, rows - 1) * ch + last + 2
++            self.content_w, self.content_h = W, o + max(0, rows - 1) * ch + last + 2
+         elif self.mode == SMALL:
+             maxw = max([self._label_w(it) for it in self.items] + [40])
+             cw = min(max(maxw, 30), 230) + 16 + 3 + 4 + 18
+@@ -494,6 +495,12 @@
+             if not full:
+                 lo.set_ellipsize(Pango.EllipsizeMode.END)
+                 lo.set_height(-2)
++                if self.mode == LARGE and lo.is_ellipsized():               # a cut second line is 6 px shorter ("Dial-up Co...")
++                    a = lo.get_line_readonly(0).length
++                    raw = it.name.encode()
++                    one, two = raw[:a].decode('utf-8', 'ignore').rstrip(), raw[a:].decode('utf-8', 'ignore').lstrip()
++                    lo = D.layout(self, one + '\n' + D.win_ellipsize(self, two, None, CELL_W - 9), width=lw, wrap=True,
++                                  align=Pango.Alignment.CENTER)
+             return lo
+         if self.mode == DETAILS:
+             colw = self._name_col()[1] - 22
+@@ -507,7 +514,7 @@
+         if self.mode in (LARGE, THUMBS):
+             ink, log = lo.get_pixel_extents()
+             lw = log.width
+-            iy = y + 2 + (32 if self.mode == LARGE else TH_BOX) + 2
++            iy = y + 2 + (32 + 4 if self.mode == LARGE else TH_BOX + 2)
+             return (x + (w - lw) // 2 - 2 + (log.x if log.x < 0 else 0), iy, lw + 4, th + 2)
+         if self.mode == DETAILS:
+             return (x + 19, y + 1, tw + 4, ROW_H - 2)
+@@ -650,7 +657,7 @@
+         if self.mode in (LARGE, THUMBS):
+             ink, log = lo.get_pixel_extents()
+             D.draw_layout(cr, lo, lx + 2 - log.x - (self.rects[i][2] - log.width) // 2 +
+-                          (self.rects[i][2] - log.width) // 2, ly + 1, tc)
++                          (self.rects[i][2] - log.width) // 2, ly + (0 if self.mode == LARGE else 1), tc)
+         else:
+             D.draw_layout(cr, lo, lx + 2, ly + 1, tc)
+         if drag:
+@@ -1218,6 +1225,7 @@
+         self.connect('button-release-event', self._release)
+         self.connect('motion-notify-event', self._motion)
+         self._drag = None               # an edge is being dragged
++        self._clicked = False           # the Recycle Bin shows no arrow until a heading was clicked (refs/gbg-trashcan.png)
+         self._pressed = -1
+         self._x0 = self._x = 0          # where the button went down, where the pointer is
+         self._moving = False            # a whole heading is being dragged
+@@ -1231,9 +1239,9 @@
+         if down:
+             D.edge(cr, x, 0, cw, self.H, D.SHADOW, D.SHADOW)
+         else:
+-            D.raised_button(cr, x, 0, cw, self.H)
++            D.edge(cr, x, 0, cw, self.H, D.HILIGHT, D.DKSHADOW); D.edge(cr, x + 1, 1, cw - 2, self.H - 2, D.FACE, D.SHADOW)
+         dx = 1 if down else 0
+-        arrow = self.view.sort[0] == key and cw >= 34
++        arrow = self.view.sort[0] == key and cw >= 34 and (self._clicked or self.view.folder_uri != ns.TRASH)
+         lo = D.layout(self, D.win_ellipsize(self, title, None, cw - (28 if arrow else 12)))
+         tw = D.text_size(lo)[0]
+         tx = x + cw - 6 - tw - (16 if arrow else 0) if right else x + 6
+@@ -1261,7 +1269,8 @@
+             x += c[2]
+         left[len(self.view.columns)] = x
+         if x < alloc.width:
+-            D.raised_button(cr, x, 0, alloc.width - x + 2, self.H)
++            D.edge(cr, x, 0, alloc.width - x + 2, self.H, D.HILIGHT, D.DKSHADOW)
++            D.edge(cr, x + 1, 1, alloc.width - x, self.H - 2, D.FACE, D.SHADOW)
+         if self._moving:
+             cr.push_group()
+             self._heading(cr, left[self._pressed] + self._x - self._x0, self._pressed)
+@@ -1320,6 +1329,7 @@
+             idx, self._pressed = self._pressed, -1
+             self.queue_draw()
+             if self._col_at(ev.x)[0] == idx and 0 <= ev.y < self.H:     # let go elsewhere: nothing happens
++                self._clicked = True
+                 self.view.resort(self.view.columns[idx][0])
+                 self.view.emit('columns-changed')
+         return True
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/w2kdraw.py
+@@ -285,23 +285,28 @@
+     cr.restore()
+ 
+ 
+-TITLE_SX, TITLE_LINE = .9, 21
++TITLE_SX, TITLE_LINE = 1, 21
+ 
+ 
+ def title_layout(widget, text, width=None):
+-    """The big title of a web view ("My Computer", "Search Results").  Win2K uses Tahoma Bold 17 px; no font
+-    in the image has it.  Verdana Bold has the same letters but wider, so it is drawn at 90 % width, and
+-    unhinted: the best fit to the real pixels (shell3/).  Returns (layout, height)."""
+-    fd = Pango.FontDescription('Verdana Bold')
+-    fd.set_absolute_size(16.5 * Pango.SCALE)
++    """The big title of a web view ("My Computer", "Search Results"): Tahoma Bold, 13 point = 17 px, with the CD
++    file's own instructions, as in Win2K (the letters are pixel for pixel those of the real screenshots).
++    Returns (layout, height)."""
++    fd = Pango.FontDescription()
++    fd.set_family('Tahoma')
++    fd.set_weight(Pango.Weight.BOLD)
++    fd.set_absolute_size(17 * Pango.SCALE)
+     lo = layout(widget, text, fd, width=width and width / TITLE_SX, wrap=True)
+     o = cairo.FontOptions()
+     o.set_antialias(cairo.ANTIALIAS_NONE)
+-    o.set_hint_style(cairo.HINT_STYLE_NONE)
+-    o.set_hint_metrics(cairo.HINT_METRICS_OFF)
++    o.set_hint_style(cairo.HINT_STYLE_FULL)
++    o.set_hint_metrics(cairo.HINT_METRICS_ON)
+     PangoCairo.context_set_font_options(lo.get_context(), o)
+     lo.context_changed()
+-    return lo, TITLE_LINE * lo.get_line_count()
++    n = lo.get_line_count()
++    if n > 1:                                        # 13 point type on 13 point lines (folder.htt): the lines of a longer title stand 17 px apart
++        lo.set_spacing(17 * Pango.SCALE - lo.get_line_readonly(0).get_height())
++    return lo, TITLE_LINE + 17 * (n - 1)
+ 
+ 
+ def draw_title(cr, lo, x, y):
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/folderoptions.py
+@@ -195,6 +195,7 @@
+ class FolderOptionsSheet(Sheet):
+     def __init__(self, tab=0, folder_view=None, parent=None):
+         super().__init__('Folder Options', 'ment2k-folder-options', DIALOG_W, apply_cb=self.save, parent=parent)
++        self.get_style_context().add_class('w2k-mssans')
+         self.fo = FolderOptions()
+         self.folder_view = folder_view          # explorer passes its current view mode
+         exm = explorer_modules()
+@@ -301,12 +302,15 @@
+         def put(w, x, y, width=-1, height=-1):
+             w.set_size_request(width, height)
+             fixed.put(w, x - 16, y - 56)
+-        put(group('Folder views', Gtk.Box()), 28, 59, 330, 89)
++        put(group('Folder views', Gtk.Box()), 26, 56, 332, 92)
+         put(Bitmap('fo-folderviews', 32), 43, 84)
+         put(label('You can set all of your folders to the same view.'), 103, 84)
+         self.b_like = button('_Like Current Folder', self.like_current, sensitive=self.folder_view is not None)
+         put(self.b_like, 103, 108, 113, 24)
+-        put(button('_Reset All Folders', self.reset_all), 231, 108, 113, 24)
++        b_reset = button('_Reset All Folders', self.reset_all)
++        put(b_reset, 231, 108, 113, 24)
++        for b in (self.b_like, b_reset):
++            b.get_style_context().add_class('w2k-h24')
+         lb = label('Advanced settings:')
+         put(lb, 28, 165)
+         self.adv = CheckList(on_change=self.changed)
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+@@ -35,11 +35,21 @@
+ 
+ FACE, WINDOW, TEXT, SEL = color('ButtonFace'), color('Window'), color('WindowText'), color('Hilight')
+ CSS = b"""
++.ment2k-search menubar { padding: 0 0 0 1px; margin: 0; border: none; background: #d4d0c8; min-height: 22px; box-shadow: none; }
++.ment2k-search menubar > menuitem { padding: 3px 8px; margin: 0; min-height: 14px; }
++.ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 2px 0 0 1px;
++    margin: 0; min-height: 16px; outline: none; }
++.ment2k-search label.ment2k-plain { padding: 0; }
++.ment2k-search paned { padding: 0; margin: 0; }
++.ment2k-search paned > separator { min-width: 4px; margin: 0; padding: 0; background-image: none; border-image: none; border: none; box-shadow: none; -gtk-icon-source: none; background-color: #d4d0c8; }
++.ment2k-search-pane label, .ment2k-search-pane entry, .ment2k-search-pane button, .ment2k-search-pane cellview { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
++.ment2k-search-pane button.ment2k-button { padding-bottom: 2px; }
+ .ment2k-search-pane, .ment2k-search-pane viewport { background-color: #ffffff; }
+ .ment2k-search-frame { background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
+   box-shadow: inset -1px -1px #808080; padding: 0 1px 1px 0; }
+-.ment2k-search-pane entry { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
+-.ment2k-search-title { font-weight: bold; }
++.ment2k-search-pane entry { min-height: 15px; padding-top: 1px; padding-bottom: 1px; }
++/* there is no bold Microsoft Sans Serif: Windows draws every letter twice, 1 px apart */
++.ment2k-search-pane label.ment2k-search-title { font-weight: normal; letter-spacing: 1px; text-shadow: 1px 0 #000000; }
+ .ment2k-banner-title { font-family: Verdana, Tahoma, sans-serif; font-weight: bold; font-size: 12pt; }
+ .ment2k-optbox-head label { color: #ffffff; }
+ treeview.ment2k-results { background-color: #ffffff; }
+@@ -94,6 +104,41 @@
+         cr.fill()
+ 
+ 
++class BoldTitle(Gtk.DrawingArea):
++    """Bold 8 point MS Shell Dlg as GDK makes it: the font has no bold letters, so every letter is drawn twice, 1 px apart, and takes 1 px more."""
++
++    def __init__(self):
++        super().__init__()
++        self.text = ''
++        self.connect('draw', self.draw)
++
++    def set_title(self, text):
++        self.text = text
++        self.set_size_request(sum(w for _l, w in self.letters()), 13)
++        acc = self.get_accessible()
++        if acc:
++            acc.set_name(text)
++        self.queue_draw()
++
++    def letters(self):
++        fd = Pango.FontDescription('MENT2K MS Shell Dlg 8')
++        for c in self.text:
++            lo = self.create_pango_layout(c)
++            lo.set_font_description(fd)
++            yield lo, lo.get_pixel_size()[0] + 1
++
++    def draw(self, w, cr):
++        from gi.repository import PangoCairo
++        Gdk.cairo_set_source_rgba(cr, self.get_style_context().get_color(self.get_state_flags()))
++        x = 0
++        for lo, adv in self.letters():
++            for dx in (0, 1):
++                cr.move_to(x + dx, 0)
++                PangoCairo.show_layout(cr, lo)
++            x += adv
++        return True
++
++
+ class PaneHeader(Gtk.DrawingArea):
+     """'Search' explorer-bar caption with the flat X close button (same as Explorer's)."""
+ 
+@@ -111,7 +156,7 @@
+         self.connect('leave-notify-event', lambda *a: self._set(hot=False))
+ 
+     def _x(self):
+-        return self.get_allocated_width() - 20, 3, 16, 14
++        return self.get_allocated_width() - 19, 4, 16, 14
+ 
+     def _in(self, e):
+         x, y, w, h = self._x()
+@@ -136,7 +181,7 @@
+         band(cr, self.get_allocated_width(), self.get_allocated_height())
+         lo = self.create_pango_layout(self.title)
+         cr.set_source_rgb(0, 0, 0)
+-        cr.move_to(5, 4)
++        cr.move_to(7, 4)
+         from gi.repository import PangoCairo
+         PangoCairo.show_layout(cr, lo)
+         x, y, ww, hh = self._x()
+@@ -208,7 +253,7 @@
+ 
+ class Banner(Gtk.DrawingArea):
+     """Right pane web-view header: search art, 'Search Results' (bold), blue rule, hint text."""
+-    H = 123
++    H = 127
+ 
+     def __init__(self):
+         super().__init__()
+@@ -226,7 +271,7 @@
+             cr.set_source_surface(s, 0, 0)
+             cr.paint()
+         if D is not None:
+-            D.draw_title(cr, D.title_layout(w, 'Search Results')[0], 12.5, 51.5)
++            D.draw_title(cr, D.title_layout(w, 'Search Results')[0], 12, 50)
+         cr.set_source_rgb(0x66 / 255., 0x99 / 255., 0xcc / 255.)
+         cr.rectangle(0, 74, 160, 2)
+         cr.fill()
+@@ -391,6 +436,7 @@
+ 
+     def __init__(self, start_dir=None, named='', containing='', now=False, computer=None):
+         super().__init__(title='Search Results')
++        self.get_style_context().add_class('ment2k-search')
+         self.set_icon_name('system-search')
+         self.set_default_size(766, 519)
+         self.fo = FolderOptions()
+@@ -414,11 +460,11 @@
+         self.pane = self.build_pane()
+         self.paned.pack1(self.pane, False, False)
+         self.paned.pack2(self.build_results(), True, False)
+-        self.paned.set_position(250)
++        self.paned.set_position(251)
+ 
+         if chrome:
+             self.status = chrome.StatusBar()
+-            self.status.set('0 object(s)', '', '')
++            self.status.set_fixed_simple('0 object(s)')      # one part, until something is found (refs/gbg-search)
+         else:
+             self.status = Gtk.Statusbar()
+         root.pack_start(self.status, False, False, 0)
+@@ -498,14 +544,14 @@
+         s = add('search', 'search', 'Search', tip='Search', toggle=True)
+         s.set_checked(True)
+         s.connect('clicked', lambda b: self.toggle_pane())
+-        add('folders', 'folders', 'Folders', tip='Folders').connect('clicked', lambda b: self.open_explorer(True))
+-        add('history', 'history', 'History', tip='History').set_sensitive_(False)
+-        tb.pack_start(chrome.TbSeparator(), False, False, 0)
++        add('folders', 'folders', 'Folders', tip='Folders', dx=-1).connect('clicked', lambda b: self.open_explorer(True))
++        add('history', 'history', 'History', tip='History', dw=-2).set_sensitive_(False)
++        tb.pack_start(chrome.TbSeparator(7), False, False, 0)
+         add('moveto', 'moveto', None, tip='Move To').set_sensitive_(False)
+-        add('copyto', 'copyto', None, tip='Copy To').set_sensitive_(False)
++        add('copyto', 'copyto', None, tip='Copy To', dw=-1).set_sensitive_(False)
+         add('delete', 'delete', None, tip='Delete').connect('clicked', lambda b: self.delete_selected())
+         add('undo', 'undo', None, tip='Undo').set_sensitive_(False)
+-        tb.pack_start(chrome.TbSeparator(), False, False, 0)
++        tb.pack_start(chrome.TbSeparator(7), False, False, 0)
+         add('views', 'views', None, tip='Views', arrow=True).set_sensitive_(False)
+         rebar.pack_start(tb, False, False, 0)
+         rebar.pack_start(chrome.Etched(), False, False, 0)
+@@ -535,7 +581,7 @@
+     def _addr_icon(self, w, cr):
+         s = bitmap_surface('search-files-16', w.get_scale_factor())
+         if s:
+-            cr.set_source_surface(s, 2, 1)
++            cr.set_source_surface(s, 1, 1)
+             cr.paint()
+         return False
+ 
+@@ -639,7 +685,7 @@
+                 w.connect('draw', lambda w, cr: [(cr.set_source_rgb(c, c, c), cr.rectangle(x, 0, 1, 18), cr.fill())
+                                                  for x, c in ((0, 0.502), (1, 1))] and False)
+             w.set_valign(Gtk.Align.CENTER)
+-            w.set_margin_start(3 if n == 0 else 5 if n == 2 else 2)
++            w.set_margin_start(4 if n == 0 else 5 if n == 2 else 2)
+             tr.pack_start(w, False, False, 0)
+         outer.pack_start(tr, False, False, 0)
+         sw = Gtk.ScrolledWindow()
+@@ -648,7 +694,7 @@
+         outer.pack_start(sw, True, True, 0)
+         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+         v.set_margin_start(12)
+-        v.set_margin_end(12)
++        v.set_margin_end(11)
+         sw.add(v)
+         # title
+         th = Gtk.Box(spacing=8)
+@@ -656,7 +702,9 @@
+         self.glass = w2kclip.Clip('find-files', play=False)      # moves while the search runs (shell32 dialog 1105)
+         self.glass.set_valign(Gtk.Align.CENTER)
+         th.pack_start(self.glass, False, False, 0)
+-        tl = self.title_label = label('Search for Files and Folders', bold=True)
++        tl = self.title_label = BoldTitle()
++        tl.set_title('Search for Files and Folders')
++        tl.set_margin_start(1)
+         th.pack_start(tl, False, False, 0)
+         v.pack_start(th, False, False, 0)
+         e2 = Rule(2)
+@@ -680,7 +728,7 @@
+         field('Search for files or folders _named:', self.e_named, 14, 5)
+         self.e_text = Gtk.Entry()
+         self.e_text.connect('activate', lambda e: self.search_now())
+-        field('Containing te_xt:', self.e_text)
++        field('Containing te_xt:', self.e_text, 8, 5)
+         self.look = Gtk.ComboBox()
+         self.look_store = Gtk.ListStore(str, str, str)     # icon, label, key/path
+         self.look.set_model(self.look_store)
+@@ -694,11 +742,11 @@
+         for key, text, ic in LOOK_IN:
+             self.look_store.append([ic or '', text, key])
+         self.look.connect('changed', self.on_look)
+-        field('_Look in:', self.look)
++        field('_Look in:', self.look, 8, 5)
+         self.e_comp = Gtk.Entry()                        # shell32's own dialog "Search for Computers"
+         self.e_comp.connect('activate', lambda e: self.search_now())
+         field('Computer Na_me:', self.e_comp, 14, 5, self.comp_box)
+-        br = Gtk.Box(spacing=19)
++        br = Gtk.Box(spacing=18)
+         br.set_margin_top(14)
+         self.b_now = button('Search _Now', self.search_now)
+         self.b_stop = button('Sto_p Search', self.stop)
+@@ -711,13 +759,13 @@
+         v.pack_start(br, False, False, 0)
+         # Search Options >> / box
+         self.opt_link = link_label('Search Options  >>', self.toggle_options)
+-        self.opt_link.set_margin_top(10)
++        self.opt_link.set_margin_top(9)
+         v.pack_start(self.opt_link, False, False, 0)
+         self.opt_body = self.build_options()
+         self.opt_body.set_margin_top(13)
+         v.pack_start(self.opt_body, False, False, 0)
+         e3 = Rule()
+-        e3.set_margin_top(9)
++        e3.set_margin_top(10)
+         v.pack_start(e3, False, False, 0)
+         l = label('Search for other items:')
+         l.set_margin_top(4)
+@@ -727,11 +775,11 @@
+                                ('Computers', self.search_computers, False), ('Computers', self.search_computers, True),
+                                ('People', self.search_people, False)):
+             ll = link_label(text, None if here else cb, not here)      # the kind that is searched for now is grey
+-            ll.set_margin_top(6 if text[0] == 'F' else 5)
++            ll.set_margin_top(5)
+             self.others[text, here] = ll
+             v.pack_start(ll, False, False, 0)
+         e4 = Rule()
+-        e4.set_margin_top(6)
++        e4.set_margin_top(7)
+         v.pack_start(e4, False, False, 0)
+         il = link_label('Internet', self.search_internet)
+         il.set_margin_top(2)
+@@ -894,7 +942,7 @@
+         self.tv.get_style_context().add_class('ment2k-results')
+         self.tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+         self.tv.set_rubber_banding(True)
+-        for i, (title, w, col, sort) in enumerate((('Name', 120, 1, 1), ('In Folder', 118, 2, 2),
++        for i, (title, w, col, sort) in enumerate((('Name', 120, 1, 1), ('In Folder', 120, 2, 2),
+                                                    ('Relevance', 60, 3, 3), ('Size', 60, 4, 8),
+                                                    ('Type', 120, 5, 5), ('Modified', 120, 6, 9))):
+             c = Gtk.TreeViewColumn(title)
+@@ -915,6 +963,13 @@
+             if title == 'Size':
+                 c.set_alignment(1.0)
+             self.tv.append_column(c)
++            if D is not None:                       # a heading that does not fit ends in three dots ("Releva...")
++                hl = Gtk.Label(label=title)
++                hl.show()
++                hl.set_margin_start(2 if i == 0 else 0)
++                c.set_widget(hl)
++                c.connect('notify::width', lambda c, p, hl=hl, t=title: GLib.idle_add(
++                    lambda: hl.set_text(D.win_ellipsize(hl, t, None, c.get_width() - 12)) or False))
+         self.tv.connect('row-activated', lambda *a: self.open_selected())
+         self.tv.connect('button-press-event', self.on_button)
+         self.tv.get_selection().connect('changed', self.on_selection)
+@@ -924,7 +979,7 @@
+         ov = Gtk.Overlay()
+         ov.add(self.list_sw)
+         self.msg = Gtk.Label(xalign=0, yalign=0)
+-        self.msg.set_margin_start(2)
++        self.msg.set_margin_start(4)
+         self.msg.set_margin_top(22)
+         self.msg.set_text('Enter your search criteria to begin.')
+         self.msg.set_halign(Gtk.Align.START)
+@@ -932,7 +987,8 @@
+         ov.add_overlay(self.msg)
+         ov.set_overlay_pass_through(self.msg, True)
+         v.pack_start(ov, True, True, 0)
+-        v.connect('draw', lambda w, cr: (cr.set_source_rgb(*WINDOW), cr.paint()) and False)
++        v.connect('draw', lambda w, cr: (cr.set_source_rgb(*WINDOW), cr.rectangle(0, 0, w.get_allocated_width(), w.get_allocated_height()),
++                                         cr.fill()) and False)      # not paint(): it would reach over the client edge
+         if chrome:
+             # Explorer's client edge around the right side
+             frame = Gtk.Box()
+@@ -1113,7 +1169,7 @@
+     def set_mode(self, mode):
+         self.mode = mode
+         comp = mode == 'computers'
+-        self.title_label.set_markup('<b>%s</b>' % ('Search for Computers' if comp else 'Search for Files and Folders'))
++        self.title_label.set_title('Search for Computers' if comp else 'Search for Files and Folders')
+         self.comp_box.set_visible(comp)
+         self.files_box.set_visible(not comp)
+         self.opt_link.set_visible(not comp)
+@@ -1167,6 +1223,7 @@
+ 
+     def set_status(self, text, size=''):
+         if chrome and isinstance(self.status, chrome.StatusBar):
++            self.status.set_fixed_simple(None if size else text)
+             self.status.set(text, size, 'My Computer' if size else '')
+         elif self.status is not None:
+             self.status.remove_all(0)
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/w2kui.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/w2kui.py
+@@ -46,6 +46,9 @@
+ .ment2k-link { color: #0000ff; }
+ .ment2k-link-disabled { color: #808080; }
+ .ment2k-pad0 { padding: 0; }
++/* windows whose CD template says "MS Shell Dlg" without the shell font: Microsoft Sans Serif */
++.ment2k-button.w2k-h24 { padding-top: 2px; padding-bottom: 2px; }
++.w2k-mssans, .w2k-mssans * { font-family: "MENT2K MS Shell Dlg", "Tahoma"; font-size: 8pt; }
+ """
+ 
+ 
+@@ -270,7 +273,7 @@
+         self.image = Gtk.CellRendererPixbuf()
+         self.image.set_fixed_size(16, 16)
+         txt = LabelRenderer()
+-        txt.set_padding(6, 0)
++        txt.set_padding(5, 0)
+         txt.set_fixed_size(16, 16)                # as narrow as the box; it gets the rest of the row
+         col.pack_start(self.image, False)
+         col.pack_start(txt, True)

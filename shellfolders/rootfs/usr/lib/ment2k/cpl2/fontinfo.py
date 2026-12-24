@@ -72,6 +72,37 @@ def icon_for(path):
     return {'truetype': 'fontext-2-32', 'opentype': 'fontext-6-32', 'type1': 'fontext-5-32'}.get(kind_of(path), 'fontext-3-32')
 
 
+def panose(path):
+    """the ten PANOSE numbers that describe how a TrueType font looks (OS/2 table), or None"""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(16)
+            at = int.from_bytes(head[12:16], 'big') if head[:4] == b'ttcf' else 0
+            f.seek(at)
+            head = f.read(12)
+            if head[:4] not in (b'\0\1\0\0', b'OTTO', b'true'):
+                return None
+            for _ in range(min(int.from_bytes(head[4:6], 'big'), 200)):
+                t = f.read(16)
+                if t[:4] == b'OS/2':
+                    f.seek(int.from_bytes(t[8:12], 'big') + 32)
+                    v = tuple(f.read(10))
+                    return v if len(v) == 10 and v[0] else None         # 0: the maker did not say
+    except OSError:
+        pass
+    return None
+
+
+def likeness(a, b):
+    """how far two fonts are from each other: 0 = the same numbers; None = one of them has none. Other kinds of fonts
+    (text, script, decoration, symbols) are never similar."""
+    if a is None or b is None:
+        return None
+    if a[0] != b[0]:
+        return 1000 + abs(a[0] - b[0])
+    return sum((x - y) ** 2 for x, y in zip(a[1:], b[1:]) if x > 1 and y > 1)       # 0 any, 1 no fit: says nothing
+
+
 def install(path):
     """copy one font file into the user's fonts folder -> '' or what is wrong with it. The caller runs fc-cache."""
     name = os.path.basename(path)

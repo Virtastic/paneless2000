@@ -4,7 +4,7 @@ that has a problem, a real eject for one that is to be unplugged. Page geometry:
 (refs/reskit-add-printer-welcome.gif, technet-hdwwiz-*.gif). The artwork is drawn here."""
 import threading
 
-from cplbase import Gtk, Gdk, GLib, cpl, dry_spawn, message, sunken, DRY, log
+from cplbase import Gtk, Gdk, GLib, cpl, dry_spawn, message, sunken, DRY, log, rgb, WINDOW
 from gi.repository import Gio
 from w2kdlg import mx, my, Etched
 
@@ -56,7 +56,8 @@ def _header_art(w, cr):
 
 
 def _white(w, cr):
-    cr.set_source_rgb(*WHITE); cr.paint()
+    """the colour of windows: white, black in High Contrast Black (white letters on white otherwise)"""
+    rgb(cr, WINDOW); cr.paint()
     return True
 
 

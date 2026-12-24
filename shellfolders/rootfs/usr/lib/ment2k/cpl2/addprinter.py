@@ -299,8 +299,8 @@ class AddPrinterWizard(Wizard):
 
     def pages(self):
         p = self.exterior('welcome', 'Welcome to the Add Printer Wizard')
-        p.at(text('This wizard helps you install a printer or make printer connections.'), 174, 58, 290)
-        p.at(text('To continue, click Next.'), 174, 97)
+        p.at(text('This wizard helps you install a printer or make printer connections.'), 174, 65, 290)
+        p.at(text('To continue, click Next.'), 174, 102)
 
         p = self.interior('where', 'Local or Network Printer', 'Is the printer attached to your computer?')
         p.at(text('If the printer is directly attached to your computer, click Local printer.  If it is attached to another computer, or '

@@ -13,6 +13,7 @@ import time
 
 from cplbase import Gtk, Gdk, GLib, Pango, dry_spawn, edge, fill, FACE, message, sunken, surface, cpl
 from gi.repository import Gio
+import ment2k_region as region
 import cupsinfo
 import cupsipp
 import printadmin as pa
@@ -36,7 +37,7 @@ def size_text(k):
 
 
 def when(t):
-    return time.strftime('%-I:%M:%S %p %-m/%-d/%Y', time.localtime(t)) if t else ''
+    return '%s %s' % (region.clock(t), region.short_date(t)) if t else ''
 
 
 class Job:
@@ -472,7 +473,7 @@ class DocumentProperties(QSheet):
         m = SCHEDULED.match(j.hold)
         if m:                                                # CUPS keeps these times in UTC
             t = time.localtime(calendar.timegm(time.gmtime()[:3] + (int(m.group(1)), int(m.group(2)), 0)))
-            p.text(4509, time.strftime('%-I:%M %p', t))
+            p.text(4509, region.clock(t, False))
         self.timed = j.scheduled
         p.check(4201, j.scheduled); p.check(4232, not j.scheduled)
         if j.state not in (PENDING, HELD):                   # CUPS changes nothing on a document that is being printed

@@ -1,0 +1,166 @@
+[
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Remove Documents menu from Start Menu",
+  "explain": "Removes the Documents menu from the Start menu.\n\nThe Documents menu contains links to the non-program files that users have most recently opened. It appears so that users can easily reopen the documents.\n\nYou can use this policy, in coordination with the \"Do not keep history of recently opened documents\" and \"Clear history of recently opened documents on exit\" policies in this folder, to customize your policy for managing access to recently opened files.\n\nAlso, see the Maximum number of Recent documents\" policy located in User Configuration\\Administrative Templates\\Windows Components\\Windows Explorer.",
+  "name": "NoRecentDocsMenu"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Remove Favorites menu from Start Menu",
+  "explain": "Prevents users from adding the Favorites menu to the Start menu.\n\nThe Favorites menu does not appear on the Start menu by default. To display the Favorites menu, click Start, point to Settings, click Taskbar & Start Menu, click the Start Menu Options tab, and then, under Start Menu Settings, select Display Favorites. If you enable this policy, the Display Favorites item does not appear in the Start Menu Settings box.\n\nThe items that appear in the Favorites menu when you install Windows are preconfigured by the system to appeal to most users. However, users can add and remove items from this menu, and system administrators can create a customized Favorites menu for a user group.\n\nThis policy only affects the Start menu. The Favorites item still appears in Windows Explorer and in Internet Explorer.",
+  "name": "NoFavoritesMenu"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Remove Help menu from Start Menu",
+  "explain": "Removes the Help command from the Start menu.\n\nThis policy only affects the Start menu. It does not remove the Help menu from Windows Explorer and does not prevent users from running Windows 2000 Help.",
+  "name": "NoSMHelp"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Remove Run menu from Start Menu",
+  "explain": "Removes the Run command from the Start menu and removes the New Task (Run) command from Task Manager. Also, users with extended keyboards can no longer display the Run dialog box by pressing Application key (the key with the Windows logo) + R.\n\nThis policy affects the specified interface only. It does not prevents users from using other methods to run programs.",
+  "name": "NoRun"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Add Logoff to the Start Menu",
+  "explain": "Adds the \"Log Off <username>\" item to the Start menu and prevents users from removing it.\n\nIf you enable this policy, the Log Off <username> item appears in the Start menu. This policy also removes the Display Logoff item from Start Menu Options. As a result, users cannot remove the Log Off <username> item from the Start Menu.\n\nIf you disable this policy or do not configure it, users can use the Display Logoff item to add and remove the Log Off item.\n\nThis policy affects the Start menu only. It does not affect the Log Off item on the Windows Security dialog box that appears when you press Ctrl+Alt+Del.\n\nTip: To add or remove the Log Off item on a computer, click Start, click Settings, click Taskbar & Start Menu, click the Start Menu Options tab and, in the Start Menu Settings box, click Display Logoff.\n\nSee also: \"Disable Logoff\" in User Configuration\\Administrative Templates\\System\\Logon/Logoff.",
+  "name": "ForceStartMenuLogOff"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Disable Logoff on the Start Menu",
+  "explain": "Removes the \"Log Off <username>\" item from the Start menu and prevents users from restoring it.\n\nIf you enable this policy, the Log Off <username> item does not appear in the Start menu. This policy also removes the Display Logoff item from Start Menu Options. As a result, users cannot restore the Log Off <username> item to the Start Menu.\n\nIf you disable this policy or do not configure it, users can use the Display Logoff item to add and remove the Log Off item.\n\nThis policy affects the Start menu only. It does not affect the Log Off item on the Windows Security dialog box that appears when you press Ctrl+Alt+Del, and it does not prevent users from using other methods to log off.\n\nTip: To add or remove the Log Off item on a computer, click Start, click Settings, click Taskbar & Start Menu, click the Start Menu Options tab and, in the Start Menu Settings box, click Display Logoff.\n\nSee also: \"Disable Logoff\" in User Configuration\\Administrative Templates\\System\\Logon/Logoff.",
+  "name": "StartMenuLogOff"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Disable and remove the Shut Down command",
+  "explain": "Prevents users from shutting down or restarting Windows.\n\nThis policy removes the Shut Down option from the Start menu and disables the Shut Down button on the Windows Security dialog box, which appears when you press CTRL+ALT+DEL.\n\nThis policy prevents users from using the Windows user interface to shut down the system, although it does not prevent them from running programs that shut down Windows.\n\nIf you disable this policy or do not configure it, the Shut Down menu option appears, and the Shut Down button is enabled.",
+  "name": "NoClose"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Disable changes to Taskbar and Start Menu Settings",
+  "explain": "Removes the Taskbar & Start Menu item from Settings on the Start menu. This policy also prevents the user from opening the Taskbar Properties dialog box.\n\nIf the user right-clicks the taskbar and then clicks Properties, a message appears explaining that a policy prevents the action.",
+  "name": "NoSetTaskbar"
+ },
+ {
+  "path": [
+   "Start Menu & Taskbar"
+  ],
+  "title": "Disable personalized menus",
+  "explain": "Disables personalized menus.\n\nWindows 2000 personalizes long menus by moving recently used items to the top of the menu and hiding items that have not been used recently. Users can display the hidden items by clicking an arrow to extend the menu.\n\nIf you enable this policy, the system does not personalize menus. All menu items appear and remain in standard order. Also, this policy removes the \"Use Personalized Menus\" option so users do not try to change the setting while a policy is in effect.\n\nNote: Personalized menus require user tracking. If you enable the \"Disable user tracking\" policy, the system disables user tracking and personalized menus, and ignores this policy.\n\nTip: To disable personalized menus without setting a policy, click Start, click Settings, click Taskbar & Start Menu, and, on the General tab, clear the \"Use Personalized Menus\" option.",
+  "name": "Intellimenus"
+ },
+ {
+  "path": [
+   "Control Panel",
+   "Display"
+  ],
+  "title": "Disable Display in Control Panel",
+  "explain": "Disables Display in Control Panel.\n\nIf you enable this policy, Display in Control Panel does not run. When users try to start Display, a message appears explaining that a policy prevents the action.\n\nAlso, see the \"Disable Control Panel\" and \"Disable programs on Settings menu\" policies.",
+  "name": "NoDispCPL"
+ },
+ {
+  "path": [
+   "System"
+  ],
+  "title": "Disable the command prompt",
+  "explain": "Prevents users from running the interactive command prompt, Cmd.exe. This policy also determines whether batch files (.cmd and .bat) can run on the computer.\n\nIf you enable this policy and the user tries to open a command window, the system displays a message explaining that a policy prevents the action.\n\nNote: Do not prevent the computer from running batch files if the computer uses logon, logoff, startup, or shutdown batch file scripts, or for users that use Terminal Services.",
+  "name": "DisableCMD",
+  "choice": [
+   "Disable the command prompt script processing also?",
+   [
+    [
+     2,
+     "No"
+    ],
+    [
+     1,
+     "Yes"
+    ]
+   ]
+  ]
+ },
+ {
+  "path": [
+   "System"
+  ],
+  "title": "Disable registry editing tools",
+  "explain": "Disables the Windows registry editors, Regedt32.exe and Regedit.exe.\n\nIf this policy is enabled and the user tries to start a registry editor, a message appears explaining that a policy prevents the action.\n\nTo prevent users from using other administrative tools, use the \"Run only allowed Windows applications\" policy.",
+  "name": "DisableRegistryTools"
+ },
+ {
+  "path": [
+   "System",
+   "Logon/Logoff"
+  ],
+  "title": "Disable Task Manager",
+  "explain": "Prevents users from starting Task Manager (Taskmgr.exe).\n\nIf this policy is enabled and users try to start Task Manager, a message appears explaining that a policy prevents the action.\n\nTask Manager lets users start and stop programs; monitor the performance of their computers; view and monitor all programs running on their computers, including system services; find the executable names of programs; and change the priority of the process in which programs run.",
+  "name": "DisableTaskMgr"
+ },
+ {
+  "path": [
+   "Windows Components",
+   "Microsoft Management Console"
+  ],
+  "title": "Restrict the user from entering author mode",
+  "explain": "Prevents users from entering author mode.\n\nThis policy prevents users from opening the MMC in author mode, from explicitly opening console files in author mode, and from opening any console files that open in author mode by default.\n\nAs a result, users cannot create console files or add or remove snap-ins. Also, because they cannot open author-mode console files, they cannot use the tools that the files contain.\n\nThis policy permits users to open MMC user-mode console files, such as those on the Administrative Tools menu in Windows 2000 Server. However, users cannot open a blank MMC console window, on the Start menu. (To open the MMC, click Start, click Run, and type MMC.) Users also cannot open a blank MMC console window from a command prompt.\n\nIf you disable this policy or do not configure it, users can enter author mode and open author-mode console files.",
+  "name": "RestrictAuthorMode"
+ },
+ {
+  "path": [
+   "Windows Components",
+   "Task Scheduler"
+  ],
+  "title": "Hide Property Pages",
+  "explain": "Prevents users from viewing and changing the properties of an existing task.\n\nThis policy removes the Properties item from the File menu in Scheduled Tasks and from the context menu that appears when you right-click a task. As a result, users cannot change any properties of a task. They can only see the properties that appear in Detail view and in the task preview.\n\nThis policy prevents users from viewing and changing characteristics such as the program the task runs, its schedule details, idle time and power management settings, and its security context.\n\nNote: This policy appears in the Computer Configuration and User Configuration folders. if both policies are configured, the setting in Computer Configuration takes precedence over the setting in User Configuration.\n\nTip: This policy affects existing tasks only. To prevent users from changing the properties of newly created tasks, use the \"Disable Advanced Menu\" policy.",
+  "name": "TaskPropertyPages"
+ },
+ {
+  "path": [
+   "Windows Components",
+   "Task Scheduler"
+  ],
+  "title": "Prevent Task Run or End",
+  "explain": "Prevents users from starting and stopping tasks manually.\n\nThis policy removes the Run and End Task items from the context menu that appears when you right-click a task. As a result, users cannot start tasks manually or force tasks to end before they are finished.\n\nNote: This policy appears in the Computer Configuration and User Configuration folders. if both policies are configured, the setting in Computer Configuration takes precedence over the setting in User Configuration.",
+  "name": "TaskExecution"
+ },
+ {
+  "path": [
+   "Windows Components",
+   "Task Scheduler"
+  ],
+  "title": "Disable New Task Creation",
+  "explain": "Prevents users from creating new tasks.\n\nThis policy removes the Add Scheduled Task item that starts the New Task wizard. Also, the system does not respond when users try to move, paste, or drag programs or documents into the Scheduled Tasks folder.\n\nNote: This policy appears in the Computer Configuration and User Configuration folders. if both policies are configured, the setting in Computer Configuration takes precedence over the setting in User Configuration.\n\nImportant: This policy does not prevent administrators of a computer from using At.exe to create new tasks or prevent administrators from submitting tasks from remote computers.",
+  "name": "TaskCreation"
+ },
+ {
+  "path": [
+   "Windows Components",
+   "Task Scheduler"
+  ],
+  "title": "Disable Task Deletion",
+  "explain": "Prevents users from deleting tasks from the Scheduled Tasks folder.\n\nThis policy removes the Delete item from the Edit menu in the Scheduled Tasks folder and from the menu that appears when you right-click a task. Also, the system does not respond when users try to cut or drag a task from the Scheduled Tasks folder.\n\nNote: This policy appears in the Computer Configuration and User Configuration folders. if both policies are configured, the setting in Computer Configuration takes precedence over the setting in User Configuration.\n\nImportant: This policy does not prevent administrators of a computer from using At.exe to delete tasks.",
+  "name": "TaskDeletion"
+ }
+]

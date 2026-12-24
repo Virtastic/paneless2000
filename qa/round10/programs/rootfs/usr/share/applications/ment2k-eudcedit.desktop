@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Private Character Editor
+Comment=Creates characters of your own for the fonts on this computer
+Exec=ment2k-eudcedit
+Icon=ment2k-eudcedit
+Terminal=false
+StartupNotify=true
+StartupWMClass=ment2k-eudcedit
+NoDisplay=true

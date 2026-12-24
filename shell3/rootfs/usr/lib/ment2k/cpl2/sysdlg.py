@@ -1,16 +1,18 @@
 """System Properties' dialogs on their original templates: Performance Options, Startup and Recovery
 (sysdm.cpl) and Driver Signing Options (sigtab.dll).
 
-They show this computer's real settings. As for a Windows 2000 user who is not an administrator, the
-settings themselves are greyed: Linux keeps them in system files that these dialogs do not write."""
+They show this computer's real settings. Startup and Recovery changes how long the list of operating systems is
+shown and whether the computer restarts after a system failure (the administrators' helper asks for the password);
+what this system does not have, or what is not for these dialogs to write, is greyed."""
 import glob
 import re
+import subprocess
 
 import gi
 gi.require_version('GdkX11', '3.0')
-from gi.repository import GdkX11, Gdk, Gtk  # noqa: E402
+from gi.repository import GdkX11, Gdk, GLib, Gtk  # noqa: E402
 
-from cplbase import read, spawn  # noqa: E402,F401
+from cplbase import message, read, spawn  # noqa: E402,F401
 from w2kdlg import S, dialog  # noqa: E402
 
 
@@ -32,13 +34,43 @@ def startup(d):
     title = grub.get('MENT2K_TITLE') or 'Microsoft Windows 2000 Professional'
     p.combo(300, [('0', '"%s"' % title)], '0')
     secs = grub.get('GRUB_TIMEOUT', '0')
-    p.check(303, secs != '0')
-    p.w[301].set_text(secs if secs.isdigit() else '30')
+    on = secs.isdigit() and secs != '0'
+    p.updown(302, 301, 0, 500)
+    p.w[301].set_text(secs if on else '30')
+    p.w[303].connect('toggled', lambda w: [p.sensitive(c, w.get_active()) for c in (301, 302)])
+    p.check(303, on)
+    for c in (301, 302):
+        p.sensitive(c, on)
     p.check(603, True)                                                          # the journal always has it
     p.check(608, read('/proc/sys/kernel/panic').strip() not in ('', '0'))
     p.combo(610, [('0', S('sysdm', 75, '(none)'))], '0')
     p.w[606].set_text('%SystemRoot%\\MEMORY.DMP')
-    return 65535, 300, 303, 305, 301, 302, 603, 604, 608, 610, 611, 606, 607
+    was = (secs if on else '0', p.check(608))
+
+    def save():
+        n = p.w[301].get_text().strip() if p.check(303) else '0'
+        if not n.isdigit() or int(n) > 500:
+            message(d, 'You must enter a value between 0 and 500 for the number of seconds to wait for a user selection.',
+                    Gtk.MessageType.ERROR, title='Startup and Recovery')
+            return False
+        now = (str(int(n)), p.check(608))
+        return now == was or admin(d, 'startup-options', now[0], 'true' if now[1] else 'false')
+    d.save = save
+    return 65535, 300, 603, 604, 610, 611, 606, 607
+
+
+def admin(d, *args):
+    """the Administrative Tools' helper, with the password question; True when it is done"""
+    loop = GLib.MainLoop()
+    d.page.set_sensitive(False)
+    p = subprocess.Popen(['pkexec', '/usr/local/libexec/ment2k-admintools-helper'] + list(args), stderr=subprocess.PIPE,
+                         stdin=subprocess.DEVNULL, text=True)
+    GLib.timeout_add(100, lambda: p.poll() is None or bool(loop.quit()))
+    loop.run()
+    d.page.set_sensitive(True)
+    if p.returncode and p.returncode not in (126, 127):      # those two: the question was cancelled
+        message(d, p.stderr.read().strip() or 'Access is denied.', Gtk.MessageType.ERROR, title=d.get_title())
+    return p.returncode == 0
 
 
 def signing(d):
@@ -63,5 +95,6 @@ def show(which='performance', parent='0', *_):
         top = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(parent, 0))
         if top is not None:
             d.get_window().set_transient_for(top)
-    d.run()
+    while d.run() == Gtk.ResponseType.OK and not getattr(d, 'save', lambda: True)():
+        pass
     d.destroy()

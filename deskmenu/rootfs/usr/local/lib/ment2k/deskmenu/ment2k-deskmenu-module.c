@@ -172,6 +172,19 @@ static const gchar *(*orig_peek_label) (gpointer icon);
 static GIcon *(*orig_get_gicon) (gpointer icon);
 static gboolean hide_ext = TRUE;     /* Folder Options default, like Explorer */
 
+/* what Folder Options > File Types and Open With keep for a type (Explorer's openlist.py) */
+static GKeyFile *
+type_list (void)
+{
+  gchar *p = g_build_filename (g_get_user_config_dir (), "ment2k", "openwith.list", NULL);
+  GKeyFile *k = g_key_file_new ();
+  g_key_file_load_from_file (k, p, 0, NULL);
+  g_free (p);
+  return k;
+}
+
+static GKeyFile *types;              /* read at the start and whenever Folder Options were saved */
+
 /* the content type Win2K would show: an empty regular file is typed by its name */
 static gchar *
 effective_ctype (GFileInfo *info)
@@ -198,6 +211,8 @@ hidden_ext (gpointer icon, const gchar *name)
     return NULL;
   const gchar *ct = g_file_info_get_content_type (i);
   if (!ct || g_content_type_is_unknown (ct))
+    return NULL;
+  if (types && g_key_file_has_key (types, "Always Show Extension", ct, NULL))
     return NULL;
   const gchar *a = name, *b = name + strlen (name);
   while (*a == '.') a++;
@@ -1174,13 +1189,15 @@ created (Ctx *c, const gchar *path)
   g_timeout_add (100, new_wait_tick, w);
 }
 
+#include "ment2k-scraps.h"
+
 /* ---- actions */
 enum {
   A_OPEN = 1, A_EXPLORE, A_SEARCH, A_MANAGE, A_MAPDRIVE, A_DISCONNECT, A_SHORTCUT, A_RENAME, A_PROPS,
   A_EMPTYTRASH, A_FINDCOMP, A_SENDTO_DESK, A_SENDTO_MAIL, A_SENDTO_DOCS, A_CUT, A_COPY, A_PASTE,
   A_PASTE_SHORTCUT, A_DELETE, A_OPENWITH, A_ARR_NAME, A_ARR_TYPE, A_ARR_SIZE, A_ARR_DATE, A_AUTOARRANGE,
   A_LINEUP, A_REFRESH, A_NEW_FOLDER, A_NEW_SHORTCUT, A_NEW_BRIEFCASE, A_NEW_BMP, A_NEW_WORDPAD, A_NEW_TXT,
-  A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS, A_SENDTO, A_UNDO, A_SHARING
+  A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS, A_SENDTO, A_UNDO, A_SHARING, A_RUNAS, A_OPENBY
 };
 
 static const gchar *
@@ -1438,6 +1455,24 @@ on_activate (GtkMenuItem *mi, gpointer data)
   case A_DELETE:
     fm_call ("org.xfce.Trash", "MoveToTrash", g_variant_new ("(@asss)", uri_array (c->files), display_name (), ""));
     break;
+  case A_RUNAS: {
+    gchar *p = g_file_get_path (f0);
+    if (p)
+      spawn ((const gchar *const[]) { "ment2k-cpl2", "runas", p, NULL });
+    g_free (p);
+    break;
+  }
+  case A_OPENBY: {
+    GDesktopAppInfo *app = g_desktop_app_info_new (g_object_get_data (G_OBJECT (mi), "ment2k-entry"));
+    if (app) {
+      GdkAppLaunchContext *lc = gdk_display_get_app_launch_context (gdk_display_get_default ());
+      gdk_app_launch_context_set_timestamp (lc, gtk_get_current_event_time ());
+      g_app_info_launch (G_APP_INFO (app), c->files, G_APP_LAUNCH_CONTEXT (lc), NULL);
+      g_object_unref (lc);
+      g_object_unref (app);
+    }
+    break;
+  }
   case A_OPENWITH: {
     gchar *u = g_file_get_uri (f0);
     fm_call ("org.xfce.FileManager", "DisplayChooserDialog", g_variant_new ("(sbss)", u, TRUE, display_name (), ""));
@@ -1583,7 +1618,7 @@ pic (GtkWidget *menu, const gchar *win_label, gint act, Ctx *c, gboolean sensiti
   }
   GString *s = g_string_new (NULL);
   for (const gchar *p = win_label; *p; p++)
-    if (*p == '&' && act != A_SENDTO)      /* a file's name keeps it */
+    if (*p == '&' && act != A_SENDTO && act != A_OPENBY)      /* a file's name keeps it */
       g_string_append_c (s, '_');
     else if (*p == '_')
       g_string_append (s, "__");
@@ -1717,6 +1752,126 @@ can_print (Ctx *c)
   return ok;
 }
 
+/* Shift was held for the right click: shell32's "Extended" verbs appear */
+static gboolean
+shift_held (void)
+{
+  GdkModifierType st = 0;
+  gdk_window_get_device_position (gdk_get_default_root_window (), gdk_seat_get_pointer (gdk_display_get_default_seat (gdk_display_get_default ())), NULL, NULL, &st);
+  return (st & GDK_SHIFT_MASK) != 0;
+}
+
+/* a shortcut to a program, or a Windows program */
+static gboolean
+is_program (Ctx *c)
+{
+  gchar *p = g_file_get_path (c->files->data);
+  gboolean ok = FALSE;
+  if (p && c->kind == K_LAUNCHER) {
+    GKeyFile *k = g_key_file_new ();
+    ok = g_key_file_load_from_file (k, p, 0, NULL) && g_key_file_has_key (k, "Desktop Entry", "Exec", NULL);
+    g_key_file_free (k);
+  } else if (p) {
+    gchar *low = g_ascii_strdown (p, -1);
+    ok = g_str_has_suffix (low, ".exe") || g_str_has_suffix (low, ".msi") || g_str_has_suffix (low, ".bat");
+    g_free (low);
+  }
+  g_free (p);
+  return ok;
+}
+
+static gint
+by_app_name (gconstpointer a, gconstpointer b)
+{
+  return g_utf8_collate (g_app_info_get_display_name ((GAppInfo *) a), g_app_info_get_display_name ((GAppInfo *) b));
+}
+
+/* the programs this kind of file was opened with before (openlist.py keeps them); none: only "Open With..." */
+static void
+open_with (GtkWidget *menu, Ctx *c)
+{
+  GKeyFile *k = type_list ();
+  GFileInfo *i = g_file_query_info (c->files->data, "standard::*", 0, NULL, NULL);
+  gchar *ct = effective_ctype (i), **ids = NULL;
+  if (ct)
+    ids = g_key_file_get_string_list (k, "Open With", ct, NULL, NULL);
+  GList *apps = NULL;
+  if (ids && *ids) {
+    GAppInfo *usual = g_app_info_get_default_for_type (ct, FALSE);
+    gchar **own = g_key_file_get_string_list (k, "Actions", ct, NULL, NULL);
+    if (usual && own && g_strv_contains ((const gchar *const *) own, g_app_info_get_id (usual))) {      /* an action, not a program */
+      gchar *open = g_key_file_get_string (k, "Open", ct, NULL);
+      g_object_unref (usual);
+      usual = open ? G_APP_INFO (g_desktop_app_info_new (open)) : NULL;
+      g_free (open);
+    }
+    g_strfreev (own);
+    if (usual)
+      apps = g_list_append (apps, usual);
+    for (gchar **s = ids; *s; s++) {
+      gboolean had = FALSE;
+      for (GList *l = apps; l; l = l->next)
+        had = had || g_strcmp0 (g_app_info_get_id (l->data), *s) == 0;
+      GDesktopAppInfo *a = had ? NULL : g_desktop_app_info_new (*s);
+      if (a)
+        apps = g_list_append (apps, a);
+    }
+  }
+  if (apps) {
+    GtkWidget *m = sub (menu, "Open Wit&h");
+    apps = g_list_sort (apps, by_app_name);
+    for (GList *l = apps; l; l = l->next) {
+      GIcon *g = g_app_info_get_icon (l->data);
+      GtkWidget *mi = pic (m, g_app_info_get_display_name (l->data), A_OPENBY, c, TRUE,
+                           g ? gtk_image_new_from_gicon (g, GTK_ICON_SIZE_MENU) : icon ("application-x-executable"));
+      g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", g_strdup (g_app_info_get_id (l->data)), g_free);
+    }
+    sep (m);
+    item (m, "Choose Program...", A_OPENWITH, c, FALSE, TRUE);
+  } else
+    item (menu, "Open Wit&h...", A_OPENWITH, c, FALSE, TRUE);
+  g_list_free_full (apps, g_object_unref);
+  g_strfreev (ids);
+  g_free (ct);
+  g_clear_object (&i);
+  g_key_file_free (k);
+}
+
+/* Open, then the actions made in Folder Options > File Types > Advanced; the usual one is bold */
+static void
+open_verbs (GtkWidget *m, Ctx *c)
+{
+  GKeyFile *k = type_list ();
+  GFileInfo *i = g_file_query_info (c->files->data, "standard::*", 0, NULL, NULL);
+  gchar *ct = effective_ctype (i), **ids = ct ? g_key_file_get_string_list (k, "Actions", ct, NULL, NULL) : NULL;
+  GAppInfo *usual = ids && *ids ? g_app_info_get_default_for_type (ct, FALSE) : NULL;
+  gchar *open = ids && *ids ? g_key_file_get_string (k, "Open", ct, NULL) : NULL;
+  gboolean own = FALSE;
+  for (gchar **s = ids; usual && s && *s; s++)
+    own = own || !g_strcmp0 (*s, g_app_info_get_id (usual));
+  GtkWidget *mi = item (m, "&Open", own && open ? A_OPENBY : A_OPEN, c, !own, TRUE);
+  if (own && open)
+    g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", g_strdup (open), g_free);
+  for (gchar **s = ids; s && *s; s++) {
+    GDesktopAppInfo *a = g_desktop_app_info_new (*s);
+    if (!a)
+      continue;
+    gchar *n = g_strdup (g_app_info_get_name (G_APP_INFO (a)));
+    if (*n)
+      *n = g_ascii_toupper (*n);
+    mi = item (m, n, A_OPENBY, c, usual && !g_strcmp0 (*s, g_app_info_get_id (usual)), TRUE);
+    g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", g_strdup (*s), g_free);
+    g_free (n);
+    g_object_unref (a);
+  }
+  g_free (open);
+  g_clear_object (&usual);
+  g_strfreev (ids);
+  g_free (ct);
+  g_clear_object (&i);
+  g_key_file_free (k);
+}
+
 static void
 send_to (GtkWidget *menu, Ctx *c)
 {
@@ -1768,7 +1923,7 @@ build_desktop (GtkWidget *m, Ctx *c)
   item (m, "R&efresh", A_REFRESH, c, FALSE, TRUE);
   sep (m);
   item (m, "&Paste", A_PASTE, c, FALSE, can_paste);
-  item (m, "Paste &Shortcut", A_PASTE_SHORTCUT, c, FALSE, can_paste);
+  item (m, "Paste &Shortcut", A_PASTE_SHORTCUT, c, FALSE, files_can (X.clip_get (gdk_display_get_default ())));
   GVariant *r = ask_explorer (FALSE);
   if (r) {
     const gchar *undo;
@@ -1889,11 +2044,16 @@ build (GtkWidget *m, Ctx *c)
   case K_LAUNCHER:
   case K_FILE:
   case K_MULTI:
-    item (m, "&Open", A_OPEN, c, TRUE, TRUE);
+    if (c->kind == K_FILE)
+      open_verbs (m, c);
+    else
+      item (m, "&Open", A_OPEN, c, TRUE, TRUE);
+    if (c->kind != K_MULTI && shift_held () && g_file_test ("/usr/lib/ment2k/cpl2/runas.py", G_FILE_TEST_EXISTS) && is_program (c))
+      item (m, "Run &as...", A_RUNAS, c, FALSE, TRUE);
     if (c->kind == K_FILE) {
       if (can_print (c))
         g_object_set_data (G_OBJECT (item (m, "&Print", A_SENDTO, c, FALSE, TRUE)), "ment2k-entry", (gpointer) "print:");
-      item (m, "Open Wit&h...", A_OPENWITH, c, FALSE, TRUE);
+      open_with (m, c);
     }
     sep (m);
     send_to (m, c);
@@ -2183,6 +2343,7 @@ realize_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer dat
       g_signal_connect (o, "notify::model", G_CALLBACK (view_model_notify), NULL);
       g_signal_connect_swapped (o, "icon-moved", G_CALLBACK (view_icon_moved), NULL);
       g_signal_connect (o, "event", G_CALLBACK (icon_view_event), NULL);
+      scrap_watch (GTK_WIDGET (o));
     }
     hook_model (last_iv);
   }
@@ -2307,7 +2468,14 @@ folder_options_reload (gpointer data)
 {
   fo_idle = 0;
   gboolean v = read_hide_ext ();
-  if (v == hide_ext)
+  GKeyFile *now = type_list ();
+  gchar **a = types ? g_key_file_get_keys (types, "Always Show Extension", NULL, NULL) : NULL, **b = g_key_file_get_keys (now, "Always Show Extension", NULL, NULL);
+  gchar *sa = a ? g_strjoinv (" ", a) : g_strdup (""), *sb = b ? g_strjoinv (" ", b) : g_strdup ("");
+  gboolean same = v == hide_ext && !strcmp (sa, sb);
+  g_free (sa); g_free (sb); g_strfreev (a); g_strfreev (b);
+  g_clear_pointer (&types, g_key_file_unref);
+  types = now;
+  if (same)
     return G_SOURCE_REMOVE;
   hide_ext = v;
   GtkWidget *iv = last_iv && gtk_widget_get_mapped (last_iv) ? last_iv : current_icon_view ();
@@ -2350,6 +2518,7 @@ install_name_rules (void)
   orig_get_gicon = k->get_gicon;
   k->get_gicon = w2k_get_gicon;
   hide_ext = read_hide_ext ();
+  types = type_list ();
   gchar *user = g_build_filename (g_get_user_config_dir (), "ment2k", "folder-options.ini", NULL);
   const gchar *files[] = { "/etc/ment2k/folder-options.ini", user };
   for (guint n = 0; n < G_N_ELEMENTS (files); n++) {

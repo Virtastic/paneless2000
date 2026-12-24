@@ -61,9 +61,8 @@ def names_view(store, columns):
 
 def _look_in(_c):
     cb = Gtk.ComboBoxText.new_with_entry()
-    cb.get_child().set_editable(False)
-    cb.get_child().set_can_focus(False)
-    cb._w2k_list, cb._fixed_h = True, w2kdlg.COMBO_H
+    w2kdlg.list_only(cb)
+    cb._fixed_h = w2kdlg.COMBO_H
     return cb
 
 

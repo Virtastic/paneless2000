@@ -25,6 +25,8 @@ def _lib(path):
 
 
 def msg(win, title, text, icon='dialog-warning', buttons=None):
+    from ment2k_words import plain
+    text = plain(text)
     from fileops import msgbox, OK
     return msgbox(win, title, text, icon, buttons or (OK,))
 
@@ -667,6 +669,7 @@ class Fonts(Provider):
         self.fi = fontinfo
         self.hidden = 0
         self.everything = self.novar = False
+        self.pan = {}                                      # font -> PANOSE numbers
 
     def fetch(self):
         fonts, others = self.fi.fonts(self.everything)
@@ -680,6 +683,8 @@ class Fonts(Provider):
                 out.append((f, st.st_size, st.st_mtime))
             except OSError:
                 out.append((f, 0, 0))
+            if f.name not in self.pan:                  # Modern, Small Fonts ...: another font stands in for them here
+                self.pan[f.name] = self.fi.panose(f.path) if f.kind in ('truetype', 'opentype') else None
         return out, hidden
 
     def build(self, data):
@@ -747,10 +752,66 @@ class Fonts(Provider):
         self.fill_view(win, m)
 
     def fill_view(self, win, m):
+        on = getattr(win, 'font_bar', None) is not None
+        win._mi(m, 'List Fonts By _Similarity', lambda: self.similar(win, not on), check=on, help='Displays object by similarity.')
         win._mi(m, '_Hide Variations (Bold, Italic, etc.)', lambda: self._flip('novar'), check=self.novar,
                 help='Shows one icon for each font family.')
         win._mi(m, 'Show _All Fonts', lambda: self._flip('everything'), check=self.everything,
                 help='Shows every font on this computer, not only the Windows fonts and the ones you installed.')
+
+    # ---- "List Fonts By Similarity": the fonts nearest to a chosen one come first (their PANOSE numbers, as on Windows 2000)
+    def similar(self, win, on):
+        bar, view = getattr(win, 'font_bar', None), win.view
+        if not on:
+            if bar is not None:
+                win.font_bar = None
+                for o, h in bar.hooks:
+                    o.disconnect(h)
+                bar.destroy()
+                if win.vf is self:
+                    view.set_columns(list(self.columns))
+                    view.resort('name', True)
+            return
+        names = [it.name for it in view.items if self.pan.get(it.name)]
+        if bar is not None or not names:
+            return
+        sel = [it.name for it in view.selected() if it.name in names]
+        win.font_bar = bar = Gtk.Box(spacing=6)
+        bar.set_border_width(4)
+        lab = Gtk.Label(label='_List fonts by similarity to:', use_underline=True)
+        bar.combo = cb = Gtk.ComboBoxText()
+        for n in names:
+            cb.append(n, n)
+        cb.set_active_id(sel[0] if sel else 'Arial' if 'Arial' in names else names[0])
+        lab.set_mnemonic_widget(cb)
+        bar.pack_start(lab, False, False, 0)
+        bar.pack_start(cb, False, False, 0)
+        box = win.header.get_parent()
+        box.pack_start(bar, False, False, 0)
+        box.reorder_child(bar, 0)
+        bar.show_all()
+        from views import DETAILS
+        win.set_mode(DETAILS)
+        cb.connect('changed', lambda *_: self.compare(win))
+        # another folder or another view ends it; new and removed fonts are compared again
+        off = lambda *_: GLib.idle_add(lambda: self.similar(win, False) and False)
+        bar.hooks = [(view, view.connect('selection-changed', lambda *_: off() if win.vf is not self else self.compare(win, True))),
+                     (win.header, win.header.connect('notify::visible', lambda h, _p: None if h.get_visible() else off()))]
+        self.compare(win)
+
+    def compare(self, win, fresh=False):
+        view, name = win.view, win.font_bar.combo.get_active_text()
+        if fresh and all('sim' in it.extra for it in view.items):
+            return
+        one = next((it for it in view.items if it.name == name), None)
+        base = self.pan.get(one.name) if one else None
+        for it in view.items:
+            d = 0 if it is one else self.fi.likeness(base, self.pan.get(it.name))
+            it.extra['sim'] = 'No Panose information available' if d is None else 'Very similar' if d < 25 else \
+                'Fairly similar' if d < 60 else 'Not similar'
+            it.extra['sort']['x:sim'] = 1 << 30 if d is None else d
+        view.set_columns([('name', 'Name', 200, 0), ('x:sim', 'Similarity to %s' % name, 230, 0)])
+        view.resort('x:sim', True)
 
     def _flip(self, k):
         setattr(self, k, not getattr(self, k))
@@ -860,7 +921,20 @@ class Tasks(Provider):
         return [('text', detail(l, v)) for l, v in (('Schedule', t.schedule), ('Next Run Time', t.next_text), ('Last Run Time', t.last_text),
                                                     ('Status', t.status), ('Last Result', t.result), ('Creator', t.creator)) if v]
 
+    @staticmethod
+    def _policy(name):
+        """Group Policy, Task Scheduler: TaskCreation, TaskDeletion, TaskExecution, TaskPropertyPages"""
+        try:
+            with open('/etc/ment2k/policies.json', encoding='utf-8') as f:
+                return bool(json.load(f).get(name))
+        except (OSError, ValueError, AttributeError):
+            return False
+
     def _new(self, win):
+        if self._policy('TaskCreation'):
+            msg(win, 'Restrictions', 'This operation has been cancelled due to restrictions in effect on this computer. Please contact your '
+                'system administrator.', 'dialog-error')
+            return
         self.spawn(win, ['ment2k-cpl2', 'taskwizard'])
 
     def activate(self, win, it):
@@ -883,17 +957,20 @@ class Tasks(Provider):
             win._mi(m, '_Open', lambda: self._new(win), bold=True, help='Creates a new task.')
             return
         run = any(i.extra['t'].status == 'Running' for i in sel if 't' in i.extra)
-        win._mi(m, 'R_un', lambda: self._do(win, sel, self.t.run_now), help='Runs the selected tasks now.')
-        win._mi(m, '_End Task', lambda: self._do(win, sel, self.t.end), sensitive=run, help='Ends the selected tasks.')
-        win._sep(m)
+        if not self._policy('TaskExecution'):
+            win._mi(m, 'R_un', lambda: self._do(win, sel, self.t.run_now), help='Runs the selected tasks now.')
+            win._mi(m, '_End Task', lambda: self._do(win, sel, self.t.end), sensitive=run, help='Ends the selected tasks.')
+            win._sep(m)
         win._mi(m, 'Cu_t', None, sensitive=False)
         win._mi(m, '_Copy', None, sensitive=False)
         win._sep(m)
-        win._mi(m, '_Delete', lambda: self.delete(win, sel), sensitive=self.can_delete(sel), help='Deletes the selected items.')
-        win._mi(m, 'Rena_me', None, sensitive=False)
-        win._sep(m)
-        win._mi(m, 'P_roperties', lambda: self.properties(win, sel), bold=True, sensitive=len(sel) == 1,
-                help='Displays the properties of the selected items.')
+        if not self._policy('TaskDeletion'):
+            win._mi(m, '_Delete', lambda: self.delete(win, sel), sensitive=self.can_delete(sel), help='Deletes the selected items.')
+        win._mi(m, 'Rena_me', win.rename_selected, sensitive=len(sel) == 1 and self.can_rename(it), help='Renames the selected item.')
+        if not self._policy('TaskPropertyPages'):
+            win._sep(m)
+            win._mi(m, 'P_roperties', lambda: self.properties(win, sel), bold=True, sensitive=len(sel) == 1,
+                    help='Displays the properties of the selected items.')
 
     def empty_file_menu(self, win, m):
         sub = win._sub(m, 'Ne_w', 'Contains commands for creating new items.')
@@ -915,19 +992,39 @@ class Tasks(Provider):
         self.changed()
 
     def fill_advanced(self, win, m):
-        win._mi(m, '_Stop Using Task Scheduler', None, sensitive=False)
-        win._mi(m, '_Pause Task Scheduler', None, sensitive=False)
+        now = self.t.service()
+
+        def turn(to):
+            err = self.t.set_service(to)
+            if err:
+                msg(win, 'Task Scheduler', err, 'dialog-error')
+        if now == 'stopped':
+            win._mi(m, '_Start Using Task Scheduler', lambda: turn('running'), help='Starts the Task Scheduler service so that scheduled programs will be run.')
+        else:
+            win._mi(m, '_Stop Using Task Scheduler', lambda: turn('stopped'), help='Quits the Task Scheduler service. None of the scheduled programs will be run.')
+        if now == 'paused':
+            win._mi(m, '_Continue Task Scheduler', lambda: turn('running'), help='When continued, Task Scheduler will run all scheduled programs.')
+        else:
+            win._mi(m, '_Pause Task Scheduler', lambda: turn('paused'), sensitive=now == 'running',
+                    help='When paused, temporarily prevents Task Scheduler from running all scheduled programs.')
         win._mi(m, '_Notify Me of Missed Tasks', None, sensitive=False)
         win._mi(m, 'A_T Service Account', None, sensitive=False)
-        win._mi(m, '_View Log', lambda: self.spawn(win, ['ment2k-cpl', 'eventvwr']), help='Displays the log of the Task Scheduler.')
+        win._mi(m, '_View Log', lambda: self.spawn(win, ['ment2k-notepad', self.t.LOG]), sensitive=os.path.exists(self.t.LOG),
+                help='Displays a log of the programs that Task Scheduler has run recently.')
+
+    def can_rename(self, it):
+        return 't' in it.extra and it.extra['t'].own
+
+    def rename(self, win, it, new):
+        self.busy(win, lambda: self.t.rename(it.extra['t'], new), error_title='Task Scheduler')
 
     def properties(self, win, items):
         t = items[0].extra.get('t') if items else None
-        if t is not None:
+        if t is not None and not self._policy('TaskPropertyPages'):
             self.spawn(win, ['ment2k-cpl2', 'taskprops', 'user' if t.user else 'system', t.unit])
 
     def can_delete(self, sel):
-        return bool(sel) and all('t' in i.extra and i.extra['t'].own for i in sel)
+        return bool(sel) and all('t' in i.extra and i.extra['t'].own for i in sel) and not self._policy('TaskDeletion')
 
     def delete(self, win, sel):
         if self.can_delete(sel):

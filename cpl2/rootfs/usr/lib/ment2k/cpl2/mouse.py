@@ -115,10 +115,44 @@ def clear_pages(sheet):
         sheet.notebook.remove_page(-1)
 
 
+class BareCell(Gtk.CellRendererPixbuf):
+    """A cell that the blue bar leaves out, as in a real list view: the icon (only tinted) and the room behind the last column."""
+    __gtype_name__ = 'Ment2kBareCell'
+
+    def do_render(self, cr, widget, bg, cell, flags):
+        cr.set_source_rgb(1, 1, 1)
+        cr.rectangle(bg.x, bg.y, bg.width, bg.height)
+        cr.fill()
+        if not self.get_property('icon-name'):
+            return
+        cr.push_group()
+        Gtk.CellRendererPixbuf.do_render(self, cr, widget, bg, cell, flags & ~Gtk.CellRendererState.SELECTED)
+        if flags & Gtk.CellRendererState.SELECTED:
+            cr.set_operator(cairo.OPERATOR_ATOP)
+            cr.set_source_rgba(10 / 255, 36 / 255, 106 / 255, .5)
+            cr.paint()
+        cr.pop_group_to_source()
+        cr.paint()
+
+
 def hardware_page(sheet, devices, kind, icon_name, maker):
     """devmgr.dll's Hardware page (Mouse, Keyboard)."""
     def devlist(c):
-        tv, st = list_view([('Name', 252), ('Type', 84)], icon_col=True)
+        tv, st = list_view([('Name', 252), ('Type', 85)], icon_col=True)
+        name = tv.get_column(0)
+        text = name.get_cells()[1]
+        name.clear()                                                 # the same two cells, the icon outside the blue bar
+        bare = BareCell()
+        name.pack_start(bare, False)
+        name.add_attribute(bare, 'icon-name', 0)
+        name.pack_start(text, True)
+        name.add_attribute(text, 'text', 1)
+        rest = Gtk.TreeViewColumn('')
+        rest.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        rest.set_fixed_width(1)
+        rest.set_expand(True)
+        rest.pack_start(BareCell(), True)
+        tv.append_column(rest)
         for d in devices:
             st.append([icon_name, d, kind, None])
         sheet.dev_view = tv
@@ -129,12 +163,20 @@ def hardware_page(sheet, devices, kind, icon_name, maker):
         p.text(cid, p.ctrl[cid].text + ' ' + t)
     p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
     p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
+    for cid, dy, dh in ((1413, -1, 1), (1414, 1, 0), (1415, 1, 0), (1416, 1, 0), (1417, 1, 0)):      # measured: frame from 1 px higher, texts 1 px lower
+        if cid in p.outer:
+            r = p.outer[cid]._w2k_rect
+            p.move_ctrl(cid, y=r[1] + dy, h=r[3] + dh)
+    sheet.dev_view.get_style_context().add_class('w2k-flathead')
     sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
     return p
 
 
 # cursor themes on the image -> Win2K's scheme names ('' = not offered: duplicates and X11's own sets)
-SCHEMES = {'Chicago95_Standard_Cursors': '(None)', 'DMZ-Black': 'Windows Black', 'DMZ-White': '3D-White',
+SCHEMES = {'Chicago95_Standard_Cursors': '(None)', 'DMZ-Black': '', 'DMZ-White': '3D-White',
+           'Windows-Standard-large': 'Windows Standard (large)', 'Windows-Standard-extra-large': 'Windows Standard (extra large)',
+           'Windows-Black': 'Windows Black', 'Windows-Black-large': 'Windows Black (large)',
+           'Windows-Black-extra-large': 'Windows Black (extra large)',
            'default': '', 'Adwaita': '', 'handhelds': '', 'redglass': '', 'whiteglass': ''}
 
 
@@ -212,7 +254,7 @@ class CursorCell(Gtk.CellRenderer):
         return 34, 34
 
     def do_render(self, cr, widget, bg, cell, flags):
-        paint_cursor(cr, self.cursor, bg.x + bg.width - 28, bg.y + 11)
+        paint_cursor(cr, self.cursor, bg.x + bg.width - 27, bg.y + 11)
 
 
 CURSORS = {'Normal Select': 'left_ptr', 'Help Select': 'question_arrow', 'Working In Background': 'left_ptr_watch',
@@ -243,6 +285,9 @@ class MouseProperties2(cpl.MouseProperties):
             113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
             111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
         p.move_ctrl(111, w=32, h=32)
+        for r in (self.rh, self.lh):                       # measured: 3 px between the circle and the text more than elsewhere
+            r.get_child().set_margin_start(r.get_child().get_margin_start() + 3)
+            r.get_child().set_margin_bottom(2)
         self.rh.connect('toggled', lambda *_: self.btn.w[103].queue_draw())
         self.dcs = Slider(p.w[105], 14, lambda v: (v - 200) / 50, lambda n: 200 + 50 * n, dct, self.changed, ticks=14)
         self.update_buttons()
@@ -306,7 +351,7 @@ class MouseProperties2(cpl.MouseProperties):
         tv = Gtk.TreeView(model=store)
         tv.set_headers_visible(False)
         tv.set_enable_search(False)
-        col, text, pix = Gtk.TreeViewColumn(), Gtk.CellRendererText(xpad=5), CursorCell()
+        col, text, pix = Gtk.TreeViewColumn(), Gtk.CellRendererText(xpad=4), CursorCell()
         col.pack_start(text, True); col.pack_end(pix, False)
         col.add_attribute(text, 'text', 0)
         col.set_cell_data_func(pix, lambda c, r, m, it, d: setattr(r, 'cursor', cursors[m[it][1]]))

@@ -1,0 +1,6 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,  13  210x8    style=50020000 ex=00000000 'You can use Microsoft On Screen Keyboard to BLAH BLAH BLAH'
+  STATIC             id=65535  21,  47  203x8    style=50020000 ex=00000000 'Do you want to use Microsoft On Screen Keyboard:'
+  BUTTON             id=1042   21,  62  193x10   style=50000009 ex=00000000 'When Windows starts, before anyone has logged on'
+  BUTTON             id=1043   21,  78  137x10   style=50000009 ex=00000000 'When you log on to Windows'
+  BUTTON             id=1044   21,  94  165x10   style=50000009 ex=00000000 'Only when I launch it from the Start Menu'

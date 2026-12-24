@@ -8,6 +8,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 import devices  # noqa: E402
+import devpages  # noqa: E402
 import mmc  # noqa: E402
 import privileged  # noqa: E402
 import w2kicons  # noqa: E402
@@ -27,8 +28,10 @@ class DevMgrView(mmc.ResultView):
         self.devs = []
         self.store = Gtk.TreeStore(object, str, object)
         self.tv = Gtk.TreeView(model=self.store)
+        self.tv.set_search_column(1)
         self.tv.set_headers_visible(False)
         self.tv.set_enable_tree_lines(True)
+        self.tv.set_level_indentation(3)
         col = Gtk.TreeViewColumn()
         pr = Gtk.CellRendererPixbuf()
         pr.set_padding(1, 0)
@@ -42,6 +45,7 @@ class DevMgrView(mmc.ResultView):
         self.tv.append_column(col)
         self.tv.connect('row-activated', self._activated)
         self.tv.connect('button-press-event', self._button)
+        mmc.tree_keys(self.tv)
         self.tv.get_selection().connect('changed', lambda *_: self.selection_changed())
         self.widget = w2kui.white_scroller(self.tv)
         self.rescan()
@@ -198,12 +202,17 @@ class DevMgrView(mmc.ResultView):
                 ('Resources by co_nnection', None, False, 'radio'),
                 mmc.SEP,
                 ('Sho_w hidden devices', self._toggle_hidden, True,
-                 'check-on' if self.show_hidden else 'check')]
+                 'check-on' if self.show_hidden else 'check'),
+                mmc.SEP,
+                ('_Print', self.print_, True)]
 
     def _set_mode(self, m):
         if m != self.mode:
             self.mode = m
             self.populate()
+
+    def print_(self):
+        devpages.print_report(self.win, self.devs, self.selected())
 
     def _toggle_hidden(self, on):
         self.show_hidden = on
@@ -345,6 +354,8 @@ class DeviceProperties(w2kui.PropertySheet):
             cv.set_editable(False)
             cv.get_buffer().set_text('No conflicts.')
             p.pack_start(w2kui.white_scroller(cv, -1, 50), False, False, 0)
+        devpages.add_usb_pages(self, d)
+        self.apply_power = devpages.add_power_page(self, d)
         self.show_all()
 
     def _apply_usage(self):
@@ -354,7 +365,7 @@ class DeviceProperties(w2kui.PropertySheet):
             view = self.win.view
             if isinstance(view, DevMgrView):
                 view.set_enabled(self.d, want_enabled)
-        return True
+        return self.apply_power() if self.apply_power else True
 
     def _enable(self):
         view = self.win.view
@@ -384,8 +395,9 @@ class DeviceProperties(w2kui.PropertySheet):
         p.pack_start(w2kui.label('Driver files:'), False, False, 0)
         store = Gtk.ListStore(object, str)
         for f in mi['files'] + mi.get('firmware', []):
-            store.append([w2kicons.surface('appwindow'), f])
+            store.append([w2kicons.surface('appwindow'), devpages.shown(f)])
         tv = Gtk.TreeView(model=store)
+        tv.set_search_column(1)
         tv.set_headers_visible(False)
         c = Gtk.TreeViewColumn()
         pr = Gtk.CellRendererPixbuf()

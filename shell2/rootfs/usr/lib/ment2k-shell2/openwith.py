@@ -22,6 +22,13 @@ try:
 except (ImportError, ValueError, AttributeError):
     DesktopAppInfo = Gio.DesktopAppInfo
 
+import sys
+sys.path.append('/usr/lib/ment2k-explorer')
+try:
+    import openlist                     # what Explorer's menu Open With > offers next time
+except ImportError:
+    openlist = None
+
 STRIP = ('Xfce4 ', 'Xfce ', 'XFCE ', 'Xubuntu ', 'Ubuntu ')
 # MENT2K replicas carry the Win2K names already; a few stock ones get them here
 W2K_NAMES = {'org.xfce.mousepad.desktop': 'Notepad', 'mousepad.desktop': 'Notepad',
@@ -244,6 +251,8 @@ class OpenWithDialog(Gtk.Dialog):
         if not app:
             return
         self.result = app
+        if self.files and openlist and self.ctype != 'application/octet-stream':
+            openlist.remember(self.ctype, app)
         if self.always.get_active() or self.association:
             try:
                 app.set_as_default_for_type(self.ctype)
@@ -260,6 +269,8 @@ class OpenWithDialog(Gtk.Dialog):
                     app.launch_uris([f.get_uri() for f in self.files], ctx)
                 else:
                     app.launch(self.files, ctx)
+                if openlist:
+                    openlist.opened(self.files)
             except GLib.Error as e:
                 message(self, e.message, Gtk.MessageType.ERROR)
 

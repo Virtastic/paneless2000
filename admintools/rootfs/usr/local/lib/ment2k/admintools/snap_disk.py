@@ -11,9 +11,10 @@ import gi
 
 gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
-from gi.repository import Gdk, Gtk, Pango, PangoCairo  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 import diskops  # noqa: E402
+import diskpages  # noqa: E402
 import mmc  # noqa: E402
 import volumes  # noqa: E402
 import w2kicons  # noqa: E402
@@ -27,10 +28,7 @@ HELP = ('Disk Management\n\nShows the disks and partitions of this computer. '
 COLS = [('Volume', 110), ('Layout', 70), ('Type', 50), ('File System', 75), ('Status', 120),
         ('Capacity', 80), ('Free Space', 80), ('% Free', 50), ('Fault Tolerance', 90),
         ('Overhead', 60)]
-PRIMARY = (0, 0, 0.5)       # dark blue header: primary partition
-LOGICAL = (0, 0, 1.0)       # blue: logical drive
-EXTENDED = (0, 0.5, 0)      # green frame: extended partition
-UNALLOC = (0, 0, 0)         # black: unallocated
+DISK_COLS = [('Disk', 90), ('Type', 80), ('Capacity', 80), ('Unallocated Space', 105), ('Status', 90)]
 ROW_H = 68
 LABEL_W = 96
 
@@ -84,7 +82,9 @@ class DiskGraph(Gtk.DrawingArea):
         self.hits = []
         y = 2
         sel = self.view.sel_volume
-        for disk in getattr(self, 'disks', []):
+        opt, disks = self.view.opt, getattr(self, 'disks', [])
+        wide = diskpages.shares([sum(p['size'] for p in d['parts']) for d in disks], opt['disks'])
+        for n, disk in enumerate(disks):
             # label box
             self._bevel(cr, 2, y, LABEL_W, ROW_H, True)
             icon = w2kicons.surface('disk-cd' if disk['cdrom'] else 'disk')
@@ -98,22 +98,20 @@ class DiskGraph(Gtk.DrawingArea):
                 yy += self._text(cr, 6, yy, LABEL_W - 8, line)
             # partition area
             ax, aw = LABEL_W + 6, W - LABEL_W - 10
+            if opt['disks'] != 'same':
+                aw = max(min(aw, 70 * max(1, len(disk['parts']))), int(aw * wide[n] / max(wide)))
             self._bevel(cr, ax - 1, y, aw + 2, ROW_H, False)
             parts = disk['parts']
-            total = sum(p['size'] for p in parts) or 1
+            part = diskpages.shares([p['size'] for p in parts], opt['regions'])
             minw = 64
             free_w = max(0, aw - minw * len(parts))
             x = ax + 2
-            for p in parts:
-                pw = int(minw + free_w * p['size'] / total)
+            for i, p in enumerate(parts):
+                pw = int(minw + free_w * part[i])
                 if p is parts[-1]:
                     pw = ax + aw - 2 - x
                 bx, by, bw, bh = x, y + 3, pw - 3, ROW_H - 6
-                color = {'primary': PRIMARY, 'logical': LOGICAL,
-                         'unalloc': UNALLOC}.get(p['kind'], PRIMARY)
-                cr.set_source_rgb(*color)
-                cr.rectangle(bx, by, bw, 9)
-                cr.fill()
+                diskpages.fill(cr, bx, by, bw, 9, opt, p['kind'])
                 cr.set_source_rgb(1, 1, 1)
                 cr.rectangle(bx, by + 9, bw, bh - 9)
                 cr.fill()
@@ -165,7 +163,10 @@ class DiskView(mmc.ResultView):
         super().__init__(win, node)
         self.sel_volume = self.sel_free = None
         self.busy = False
+        self.opt = diskpages.load()
+        self.vols, self.disks = [], []
         self.list = mmc.ListView(win, node, COLS)
+        self.dlist = mmc.ListView(win, node, DISK_COLS)
         self.list.selection_changed = self._list_sel
         self.list.activate = lambda payload: self.properties()
         self.list.tv.connect('button-press-event', self._list_button)
@@ -176,20 +177,16 @@ class DiskView(mmc.ResultView):
         gsw.add(self.graph)
         legend = Gtk.Box(spacing=4)
         legend.set_margin_start(4)
-        for color, text in (('#000000', 'Unallocated'), ('#000080', 'Primary Partition')):
+        for kind, text in (('unalloc', 'Unallocated'), ('primary', 'Primary Partition')):
             sw = Gtk.DrawingArea()
             sw.set_size_request(11, 11)
             sw.set_valign(Gtk.Align.CENTER)
-            c = Gdk.RGBA()
-            c.parse(color)
 
-            def d(w, cr, c=c):
+            def d(w, cr, kind=kind):
                 cr.set_source_rgb(0, 0, 0)
                 cr.rectangle(0, 0, 11, 11)
                 cr.fill()
-                cr.set_source_rgba(c.red, c.green, c.blue, 1)
-                cr.rectangle(1, 1, 9, 9)
-                cr.fill()
+                diskpages.fill(cr, 1, 1, 9, 9, self.opt, kind)
             sw.connect('draw', d)
             legend.pack_start(sw, False, False, 0)
             legend.pack_start(Gtk.Label(label=text), False, False, 4)
@@ -199,12 +196,70 @@ class DiskView(mmc.ResultView):
         bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         bottom.pack_start(gsw, True, True, 0)
         bottom.pack_start(lf, False, False, 0)
-        paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
-        paned.pack1(self.list.widget, False, False)
-        paned.pack2(bottom, True, False)
-        paned.set_position(96)
-        self.widget = paned
+        self.parts = {'disks': self.dlist.widget, 'volumes': self.list.widget, 'graph': bottom}
+        self.widget = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.paned = None
+        self.arrange()
         self.refresh()
+        self.watch()
+
+    def watch(self):
+        """A disk that comes or goes shows by itself, as in Windows"""
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+        except GLib.Error:
+            return
+        soon = [0]
+
+        def later(*_):
+            if not soon[0]:
+                soon[0] = GLib.timeout_add(1000, now)
+
+        def now():
+            if Gtk.grab_get_current() is not None:             # not under an open menu or dialog
+                return True
+            soon[0] = 0
+            self.refresh()
+            return False
+
+        def stop(_w):
+            bus.signal_unsubscribe(sub)
+            if soon[0]:
+                GLib.source_remove(soon[0])
+                soon[0] = 0
+        sub = bus.signal_subscribe('org.freedesktop.UDisks2', 'org.freedesktop.DBus.ObjectManager', None, None, None, Gio.DBusSignalFlags.NONE, later)
+        self.widget.connect('destroy', stop)
+
+    def arrange(self):
+        """View > Top and Bottom"""
+        for w in list(self.parts.values()):
+            if w.get_parent():
+                w.get_parent().remove(w)
+        if self.paned:
+            self.paned.destroy()
+        top, low = self.parts[self.opt['top']], self.parts.get(self.opt['bottom'])
+        if low is None or low is top:
+            self.paned = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self.paned.pack_start(top, True, True, 0)
+        else:
+            self.paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
+            self.paned.pack1(top, False, False)
+            self.paned.pack2(low, True, False)
+            self.paned.set_position(96 if self.opt['top'] != 'graph' else 190)
+        self.widget.pack_start(self.paned, True, True, 0)
+        self.widget.show_all()
+
+    def put(self, where, what):
+        o = self.opt
+        old, o[where] = o[where], what
+        other = 'bottom' if where == 'top' else 'top'
+        if o['top'] == o['bottom']:                # both halves never show the same: they change places
+            o[other] = old if old else 'volumes'
+        diskpages.save(o)
+        self.arrange()
+
+    def relook(self):
+        self.widget.queue_draw()
 
     def refresh(self):
         w2kui.bg(volumes.scan, self._loaded)
@@ -226,6 +281,14 @@ class DiskView(mmc.ResultView):
                                     if v.free is not None and v.size else '',
                                     'No', '0%'], v))
         self.list.set_rows(rows)
+        out = []
+        for d in disks:
+            whole = sum(p['size'] for p in d['parts'])
+            free = sum(p['size'] for p in d['parts'] if p['kind'] == 'unalloc')
+            out.append(('disk-cd' if d['cdrom'] else 'disk', [
+                d['title'], d['lines'][0], w2kui.fmt_size(whole) if whole else '', w2kui.fmt_size(free) if whole and not d['cdrom'] else '',
+                d['lines'][-1]], None))
+        self.dlist.set_rows(out)
         self.graph.set_disks(disks)
         self.win.update_ui()
 
@@ -284,7 +347,7 @@ class DiskView(mmc.ResultView):
                 ('E_xplore', lambda: volumes.open_mount(v), mounted),
                 mmc.SEP,
                 ('_Mark Partition Active', lambda: diskops.mark_active(self, v), can and part and v.pttype == 'dos'),
-                ('Change Drive _Letter and Path...', None, False),
+                ('Ch_ange Drive Letter and Path...', lambda: diskpages.change(self, v), diskpages.can_change(v)),
                 ('_Format...', lambda: diskops.format_volume(self, v), can),
                 mmc.SEP,
                 ('_Delete Partition...', lambda: diskops.delete_partition(self, v), can and part),
@@ -295,14 +358,11 @@ class DiskView(mmc.ResultView):
         return []
 
     def view_menu(self):
-        return [('_Top', [('_Disk List', None, False, 'radio'),
-                          ('_Volume List', None, True, 'radio-on'),
-                          ('_Graphical View', None, False, 'radio')], True),
-                ('_Bottom', [('_Disk List', None, False, 'radio'),
-                             ('_Volume List', None, False, 'radio'),
-                             ('_Graphical View', None, True, 'radio-on'), mmc.SEP,
-                             ('_Hidden', None, False, 'radio')], True),
-                mmc.SEP, ('_Settings...', None, False), ('A_ll Drive Paths...', None, False)]
+        def items(where):
+            kinds = (('disks', '_Disk List' if where == 'top' else 'Di_sk List'), ('volumes', '_Volume List'), ('graph', '_Graphical View'), ('', 'Hidde_n'))[:3 if where == 'top' else 4]
+            return [(t, lambda k=k: self.put(where, k), True, 'radio-on' if self.opt[where] == k else 'radio') for k, t in kinds]
+        return [('T_op', items('top'), True), ('Botto_m', items('bottom'), True), mmc.SEP,
+                ('S_ettings...', lambda: diskpages.Settings(self), True), ('_All Drive Paths...', lambda: diskpages.all_paths(self), True)]
 
     def export_rows(self):
         return self.list.export_rows()

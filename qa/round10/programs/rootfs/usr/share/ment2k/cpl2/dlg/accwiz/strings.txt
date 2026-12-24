@@ -1,0 +1,159 @@
+4 No Options Selected
+5 You did not select any options.
+6 Generic Title
+7 Generic Sub-Title.
+8 BounceKeys
+9 You can set Windows to ignore repeated keystrokes.
+10 StickyKeys
+11 You do not have to hold down two keys at once.
+12 ToggleKeys
+13 You can set Windows to play a sound when you press CAPS LOCK, NUM LOCK, or SCROLL LOCK.
+14 Extra Keyboard Help
+15 Some programs offer ToolTip and other instructions that help you use the keyboard to complete tasks.
+18 Shortcut keys
+19 Shortcuts allow you to quickly turn on or off accessibility features at any time by typing certain key combinations.
+20 Default Accessibility Settings
+21 You can make your accessibility settings the default for new users.
+22 Set Automatic Timeouts
+23 You can set certain accessibility features to turn off if the computer is idle for a specified amount of time.
+24 Save Settings to File
+25 You can apply these accessibility settings to another computer.
+26 Set Wizard Options
+27 You can configure Windows for your vision, hearing, and mobility needs.
+90 MouseKeys
+91 You can use your keyboard instead of a mouse, to move the mouse pointer.
+92 Mouse Cursor
+93 You can choose the size and color of your mouse cursor.
+94 Mouse Button Settings
+95 You can change how the mouse buttons function.
+96 Mouse Speed
+97 You can change the speed of your mouse pointer.
+98 Mouse Trails
+99 Your mouse pointer can leave a trail.
+110 Sound Sentry and Show Sounds
+111 Change Sound Sentry and Show Sounds options.
+112 SoundSentry
+113 Windows can display visual warnings for system sounds.
+114 ShowSounds
+115 In some software programs, you can display captions for speech and sounds.
+300 [None]
+301 Flash active caption bar
+302 Flash active window
+303 Flash desktop
+304 [None]
+305 Flash chars
+306 Flash border
+307 Flash display
+400 Welcome to the Accessibility Wizard
+1450 Active Window
+1451 Inactive Window
+1452 Minimized Window
+1453 Very Long Icon Title
+1454 Normal
+1455 Disabled
+1456 Selected
+1457 Message Box
+1458 OK
+1459 Miniature Title Bar
+1460 Window Text
+1461 Message Text
+1501 Save Changes
+1502 Do you want to keep the changes you have made so far?\r\n\r\nClick Yes to keep the changes.\r\nClick No to undo any changes.\r\n
+1503 Accessibility Wizard
+1504 There was a problem loading the file specified when running the Accessibility Wizard.
+1505 Accessibility Wizard
+1506 You must have administrative priveleges on this machine to make changes to the logon screen settings.  Contact your system administrator for assistance.
+1507 Accessibility Wizard
+1508 There was a problem saving the specified file.
+1509 Accessibility Wizard
+1510 These changes are going to take effect immediately.\r\nIf you don\'t like the new settings, you will be given an opportunity to undo the changes.\r\n\r\nIf for some reason your display becomes illegible, press the ESCAPE key once.
+1511 Accessibility Wizard
+1512 Click OK to accept these settings, or Cancel to restore the original settings.
+1600 Normal
+1601 Large
+1602 Extra Large
+1700 MySettings.acw
+1701 Accessibility Wizard Settings (*.acw)
+1702 *.acw
+1709 You are currently at %i x %i.  By switching to %i x %i, the text on screen will be more readable.
+2000 High Contrast Black
+2001 High Contrast White
+2002 High Contrast #1
+2003 High Contrast #2
+2004 Default Windows Colors
+2005 Current Color Scheme
+2006 !!! THE SCHEMES ABOVE MUST MATCH WHAT IS INSTALLED BY DEFAULT IN CONTROL PANEL !!!
+3000 16 20 25 30
+3001 8 10 12 14 16 18 20 22 24
+3002 1 2 3 4 5 6
+3003 8 10 14
+3100 Display Size
+3101 You can select the size of text, graphics, and buttons that display on your screen.
+3102 Display Color Settings
+3103 You can choose high contrast display colors that make text easier to read.
+3104 Scroll Bar and Window Border Size
+3105 You can select the size of scroll bars and window borders.
+3106 Border Size
+3107 Scroll Bar and Window Border Size.
+3108 Icon Size
+3109 You can choose the size of the icons on your desktop.
+3110 Display Settings
+3111 The following options determine the size of text and other items on your screen.
+3112 3½ Floppy (A:)
+3113 Jeff_CDrive (C:)
+3114 Atlas 97 (D:)
+3115 Control Panel
+3116 Printers
+3117 Dial-Up Networking
+4000 16
+4001 MS Shell Dlg
+4002 16
+4003 MS Shell Dlg
+4004 12
+4005 Verdana Bold
+4006 MS Shell Dlg
+4100 0
+4200 1 16 16 18 18 -11 700 15 15 -8 700 18 18 -11 400 -11 400 -11 400 -11 400
+4501   File   Edit   Help
+5002 Windows Standard (large)
+5003 Windows Standard (extra large)
+5004 Windows Black 
+5005 Windows Black (large)
+5006 Windows Black (extra large)
+5007 Windows Inverted
+5008 Windows Inverted (large)
+5009 Windows Inverted (extra large)
+6001 Use usual text size for Windows.
+6002 Use large window titles and menus.
+6003 Use Microsoft Magnifier, and large titles and menus.
+6004 Large window titles and menus, and reduce screen resolution.
+7000 FilterKeys
+7001 MouseKeys
+7002 SerialKeys
+7003 StickyKeys
+7004 ToggleKeys
+7005 SoundSentry
+7006 Accessibility Time Out option
+7007 High Contrast
+7008 ShowSounds
+7009 Show Extra Keyboard Help
+7010 Swap Mouse Buttons
+7011 Color Schemes
+7012 Sizes of Window Elements
+7013 Mouse Speed
+7014 Mouse Trails
+7015 Icon Size
+7016 Mouse Cursor Scheme
+7017 Scroll Bar Size
+7018 Window Border Width
+7019 Changes 4
+7020 Changes 4
+7021 Changes 4
+7022 Changes 4
+7023 No changes have been made.
+8001 Magnifier
+8002 BounceKeys Settings
+8003 MouseKeys Settings
+8004 Windows can alter the size of the items on your screen.
+8005 Text Size
+8006 http://www.microsoft.com/enable/

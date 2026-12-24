@@ -1,0 +1,76 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -1349,6 +1349,32 @@
+                   + "    [" + what + "]")
+ 
+ 
++def tree():
++    """What the user can change of the menu, for the windows of Taskbar and Start Menu Properties (JSON)."""
++    def one(e):
++        d = {"name": smedit.plain(e.label), "icon": resolve_icon(e.icons)}
++        if isinstance(e, Folder):
++            d["children"] = [one(c) for c in e.children if not isinstance(c, Sep)]
++        return d
++    root = Folder("")
++    programs = build_programs()
++    build_start(programs, root)
++    return [one(e) for e in root.children + [programs] if not isinstance(e, Sep)]
++
++
++def resolve_icon(icons):
++    """GIcon or list of names -> names a themed icon can be made of, or one path."""
++    if isinstance(icons, Gio.Icon):
++        return [icons.to_string()]
++    out = []
++    for n in icons or ():
++        n = str(n)
++        if n.startswith("bundled:"):
++            continue
++        out.append(n[5:] if n.startswith("file:") else n)
++    return out or ["application-x-executable"]
++
++
+ # ----------------------------------------------------------------------------------
+ # GTK widgets
+ # ----------------------------------------------------------------------------------
+@@ -2236,6 +2262,9 @@
+         a = Gio.SimpleAction.new("drop", GLib.VariantType.new("as"))         # files dropped on the Start button
+         a.connect("activate", lambda _a, v: self.sm.ed.drop_on_button(v.unpack()))
+         self.add_action(a)
++        a = Gio.SimpleAction.new("remove", GLib.VariantType.new("as"))       # Taskbar Properties > Remove...: names from the top
++        a.connect("activate", lambda _a, v: self._remove(v.unpack()))
++        self.add_action(a)
+         a = Gio.SimpleAction.new("open-text", GLib.VariantType.new("s"))     # the Address toolbar of the taskbar
+         a.connect("activate", lambda _a, v: self._open_text(v.unpack()))
+         self.add_action(a)
+@@ -2247,6 +2276,20 @@
+         else:
+             show_error(None, text, "Cannot find '%s'. Make sure the path or Internet address is correct." % text)
+ 
++    def _remove(self, names):
++        """What Delete in the entry's right-click menu does."""
++        root = Folder("")
++        programs = build_programs()
++        build_start(programs, root)
++        at, e = root.children + [programs], None
++        for n in names:
++            e = next((c for c in at if not isinstance(c, Sep) and smedit.plain(c.label) == n), None)
++            if e is None:
++                return
++            at = getattr(e, "children", [])
++        if e is not None and e is not programs:
++            self.sm.ed.delete(e)
++
+     def _resort(self):
+         """Taskbar and Start Menu Properties > Re-sort: everything in its default order again."""
+         self.sm.ed.layout.order.clear()
+@@ -2317,6 +2360,9 @@
+     if "--dump" in sys.argv:
+         dump(build_start(build_programs()))
+         return 0
++    if "--tree" in sys.argv:
++        print(json.dumps(tree()))
++        return 0
+     if "-h" in sys.argv or "--help" in sys.argv:
+         print(__doc__)
+         return 0

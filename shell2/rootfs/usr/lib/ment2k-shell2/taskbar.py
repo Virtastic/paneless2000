@@ -13,11 +13,13 @@
 import os
 import re
 import configparser
-import subprocess
+import sys
 
 from w2kui import (Gtk, Gdk, GLib, Gio, Pango, W2KSheet as Sheet, button, group, sunken, label, message,
                    Bitmap, CheckList, xfq, xfq_set, have, run_quiet, CONF_DIR, spawn)
+import smtree
 
+EXPLORER = '/usr/lib/ment2k-explorer'
 DIALOG_W = 380
 SM_SHARE = os.environ.get('MENT2K_STARTMENU_SHARE', '/usr/share/ment2k/startmenu')
 SM_USER = os.path.join(CONF_DIR, 'startmenu.conf')
@@ -39,6 +41,19 @@ SM_SETTINGS = [
 
 
 # ----------------------------------------------------------------------------- Start menu config
+def policy_on(*names):
+    """policies of gpedit.msc; what they decide is not offered here"""
+    import sys
+    sys.path.append('/usr/local/lib/ment2k')
+    try:
+        import policy
+        return any(policy.on(n) for n in names)
+    except ImportError:
+        return False
+    finally:
+        sys.path.pop()
+
+
 def sm_config():
     cp = configparser.ConfigParser(interpolation=None)
     cp.read_dict({'menu': {}})
@@ -68,11 +83,11 @@ def sm_save(values):
     startmenu_action('rebuild')
 
 
-def startmenu_action(name):
+def startmenu_action(name, names=None):
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         bus.call_sync('org.ment2k.StartMenu', '/org/ment2k/StartMenu', 'org.gtk.Actions', 'Activate',
-                      GLib.Variant('(sava{sv})', (name, [], {})), None,
+                      GLib.Variant('(sava{sv})', (name, [GLib.Variant('as', names)] if names else [], {})), None,
                       Gio.DBusCallFlags.NO_AUTO_START, 800, None)
     except GLib.Error:
         pass
@@ -354,10 +369,13 @@ class TaskbarSheet(Sheet):
             v.pack_start(c, False, False, 0)
             return c
         self.c_ontop = cb('Always on _top', self.panel['always_on_top'])
-        self.c_autohide = cb('Auto _hide', self.panel['auto_hide'])
+        self.c_autohide = cb('A_uto hide', self.panel['auto_hide'])
         self.c_small = cb('Show _small icons in Start menu', self.smb('small_icons'))
         self.c_clock = cb('Show _clock', self.panel['show_clock'])
         self.c_pers = cb('Use _Personalized Menus', self.smb('personalized_menus'))
+        if policy_on('Intellimenus'):
+            self.c_pers.set_no_show_all(True)
+            self.c_pers.hide()
         p.pack_start(v, False, False, 0)
         p.pack_start(Gtk.Box(), True, True, 0)
 
@@ -391,6 +409,8 @@ class TaskbarSheet(Sheet):
         p.pack_start(lb, False, False, 0)
         self.sm = CheckList(on_change=self.changed)
         for text, key, dflt in SM_SETTINGS:
+            if key == 'show_favorites' and policy_on('NoFavoritesMenu') or key == 'show_logoff' and policy_on('ForceStartMenuLogOff', 'StartMenuLogOff'):
+                continue
             self.sm.add(None, 'check', text, key=key, active=self.smb(key, dflt))
         lb.set_mnemonic_widget(self.sm)
         sw = sunken(self.sm)
@@ -400,10 +420,16 @@ class TaskbarSheet(Sheet):
 
     # ---------------------------------------------------------------- Advanced buttons
     def add_item(self):
-        CreateShortcut(self).run_and_destroy()
+        if EXPLORER not in sys.path:
+            sys.path.append(EXPLORER)
+        import newlink
+        if newlink.run(self, os.path.join(smtree.MENU, 'Programs'), smtree.FolderPage):
+            startmenu_action('rebuild')
 
     def remove_item(self):
-        RemoveShortcuts(self).run_and_destroy()
+        d = smtree.Remove(self, lambda names: startmenu_action('remove', names))
+        d.run()
+        d.destroy()
 
     def advanced(self):
         """Win2K: Explorer on the user's Start Menu folder, with the Folders tree."""
@@ -437,156 +463,6 @@ class TaskbarSheet(Sheet):
         vals['personalized_menus'] = self.c_pers.get_active()
         sm_save(vals)
         write_panel(self.c_ontop.get_active(), self.c_autohide.get_active(), self.c_clock.get_active())
-
-
-class CreateShortcut(Gtk.Dialog):
-    """Win2K 'Create Shortcut' wizard, reduced to its two pages in one dialog:
-    'Type the location of the item' + 'Type a name for this shortcut'.  Writes a .desktop entry
-    to ~/.local/share/applications (the Start menu lists it under Programs)."""
-
-    def __init__(self, parent):
-        super().__init__(title='Create Shortcut', transient_for=parent, modal=True)
-        self.set_resizable(False)
-        b = self.get_content_area()
-        b.set_border_width(11)
-        b.set_spacing(6)
-        b.pack_start(label('This wizard helps you to create shortcuts to local or network programs, files, '
-                           'folders, computers, or Internet addresses.', wrap=True, width=52), False, False, 0)
-        b.pack_start(label('Type the location of the item:'), False, False, 6)
-        h = Gtk.Box(spacing=6)
-        self.loc = Gtk.Entry()
-        self.loc.set_width_chars(40)
-        h.pack_start(self.loc, True, True, 0)
-        h.pack_start(button('B_rowse...', self.browse), False, False, 0)
-        b.pack_start(h, False, False, 0)
-        b.pack_start(label('Type a name for this shortcut:'), False, False, 6)
-        self.name = Gtk.Entry()
-        b.pack_start(self.name, False, False, 0)
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.END)
-        row.pack_start(button('Finish', lambda: self.response(Gtk.ResponseType.OK)), False, False, 8)
-        row.pack_start(button('Cancel', lambda: self.response(Gtk.ResponseType.CANCEL)), False, False, 0)
-        b.pack_start(row, False, False, 4)
-        self.show_all()
-
-    def browse(self):
-        fc = Gtk.FileChooserDialog(title='Browse', transient_for=self, action=Gtk.FileChooserAction.OPEN)
-        fc.add_buttons('OK', Gtk.ResponseType.ACCEPT, 'Cancel', Gtk.ResponseType.CANCEL)
-        if fc.run() == Gtk.ResponseType.ACCEPT:
-            p = fc.get_filename()
-            self.loc.set_text(p)
-            if not self.name.get_text():
-                self.name.set_text(os.path.splitext(os.path.basename(p))[0])
-        fc.destroy()
-
-    def run_and_destroy(self):
-        if self.run() == Gtk.ResponseType.OK:
-            loc = self.loc.get_text().strip()
-            name = self.name.get_text().strip() or os.path.basename(loc)
-            if loc:
-                d = os.path.join(GLib.get_user_data_dir(), 'applications')
-                os.makedirs(d, exist_ok=True)
-                fn = os.path.join(d, 'ment2k-shortcut-%s.desktop' % re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-'))
-                if os.path.isfile(loc) and os.access(loc, os.X_OK):
-                    body = 'Type=Application\nExec=%s\n' % GLib.shell_quote(loc)
-                    icon = 'application-x-executable'
-                elif '://' in loc or os.path.exists(loc):
-                    uri = loc if '://' in loc else Gio.File.new_for_path(loc).get_uri()
-                    body = 'Type=Application\nExec=xdg-open %s\n' % GLib.shell_quote(uri)
-                    icon = 'folder' if os.path.isdir(loc) else 'text-x-generic'
-                else:
-                    body = 'Type=Application\nExec=%s\n' % loc
-                    icon = 'application-x-executable'
-                with open(fn, 'w') as f:
-                    f.write('[Desktop Entry]\n%sName=%s\nIcon=%s\nTerminal=false\n' % (body, name, icon))
-                startmenu_action('rebuild')
-        self.destroy()
-
-
-def start_menu_items():
-    """Names and .desktop ids of what the Start menu shows; empty when it cannot be asked (then everything is listed)"""
-    out = set()
-    for line in run_quiet(['ment2k-startmenu', '--dump'], 15).splitlines():
-        m = re.match(r'\s*(\S.*?)\s{2,}\[(.*)\]$', line)
-        if m:
-            out.update(m.groups())
-    return out
-
-
-class RemoveShortcuts(Gtk.Dialog):
-    """Win2K 'Remove Shortcuts/Folders': pick a Start menu item, Remove hides it for this user."""
-
-    def __init__(self, parent):
-        super().__init__(title='Remove Shortcuts/Folders', transient_for=parent, modal=True)
-        self.set_resizable(False)
-        b = self.get_content_area()
-        b.set_border_width(11)
-        b.set_spacing(6)
-        b.pack_start(label('To remove an item from the Start menu, select the item and click Remove.',
-                           wrap=True, width=46), False, False, 0)
-        self.store = Gtk.ListStore(object, str, object)
-        tv = Gtk.TreeView(model=self.store)
-        tv.set_headers_visible(False)
-        col = Gtk.TreeViewColumn()
-        pr = Gtk.CellRendererPixbuf()
-        tr = Gtk.CellRendererText()
-        col.pack_start(pr, False)
-        col.pack_start(tr, True)
-        col.add_attribute(pr, 'gicon', 0)
-        col.add_attribute(tr, 'text', 1)
-        tv.append_column(col)
-        self.tv = tv
-        sw = sunken(tv)
-        sw.set_size_request(300, 220)
-        b.pack_start(sw, True, True, 0)
-        shown, listed = start_menu_items(), set()
-        for a in sorted((a for a in Gio.AppInfo.get_all() if a.should_show()),
-                        key=lambda a: GLib.utf8_casefold(a.get_display_name(), -1)):
-            aid, name = a.get_id() or '', a.get_display_name()
-            if shown and (name in listed or not (aid in shown or aid.startswith('ment2k-') and name in shown)):
-                continue                       # installed, but not in the Start menu: nothing to remove
-            listed.add(name)
-            self.store.append([a.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
-                               a.get_display_name(), a])
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.END)
-        row.pack_start(button('_Remove', self.remove), False, False, 0)
-        row.pack_start(button('Close', lambda: self.response(Gtk.ResponseType.CLOSE)), False, False, 0)
-        b.pack_start(row, False, False, 0)
-        self.show_all()
-
-    def remove(self):
-        m, it = self.tv.get_selection().get_selected()
-        if not it:
-            return
-        a = m[it][2]
-        d = os.path.join(GLib.get_user_data_dir(), 'applications')
-        os.makedirs(d, exist_ok=True)
-        aid = a.get_id() or ''
-        src = a.get_filename() if hasattr(a, 'get_filename') else None
-        dst = os.path.join(d, aid)
-        if src and os.path.dirname(src) == d and os.path.basename(src).startswith('ment2k-shortcut-'):
-            try:
-                os.remove(src)
-            except OSError:
-                pass
-        elif aid:
-            # a per-user copy with NoDisplay hides the system entry (XDG menu rules)
-            try:
-                with open(src or dst) as f:
-                    txt = f.read()
-            except OSError:
-                txt = '[Desktop Entry]\nType=Application\nName=%s\n' % a.get_display_name()
-            txt = re.sub(r'(?m)^NoDisplay=.*\n?', '', txt)
-            txt = txt.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1)
-            with open(dst, 'w') as f:
-                f.write(txt)
-        self.store.remove(it)
-        startmenu_action('rebuild')
-
-    def run_and_destroy(self):
-        self.run()
-        self.destroy()
 
 
 def main(argv):

@@ -713,9 +713,143 @@ radio_step (GtkWidget *f, gint dir)
   return TRUE;
 }
 
+/* ---- menus: Esc and Left go back one step (GTK closes everything on Esc and leaves the submenu standing on Left), and a letter also
+ * finds an entry that has no underlined letter, by its first one: a single one is chosen, several are gone through */
+static const gchar *
+item_text (GtkWidget *w)
+{
+  if (GTK_IS_LABEL (w))
+    return gtk_label_get_text (GTK_LABEL (w));
+  const gchar *t = NULL;
+  if (GTK_IS_CONTAINER (w)) {
+    GList *l = gtk_container_get_children (GTK_CONTAINER (w));
+    for (GList *i = l; i && !t; i = i->next)
+      t = item_text (i->data);
+    g_list_free (l);
+  }
+  return t;
+}
+
+static gboolean
+menu_key (GtkMenuShell *s, GdkEventKey *ev)
+{
+  guint k = ev->keyval;
+  GtkWidget *p;
+  if (ev->type != GDK_KEY_PRESS || ev->is_modifier || (ev->state & MODS & ~GDK_SHIFT_MASK))
+    return FALSE;
+  while (!gtk_menu_shell_get_selected_item (s) && (p = gtk_menu_shell_get_parent_shell (s)) && GTK_IS_MENU_SHELL (p))
+    s = GTK_MENU_SHELL (p);                              /* a submenu that only hangs open: the keys are for the menu before it */
+  if (!GTK_IS_MENU (s))
+    return FALSE;
+  p = gtk_menu_shell_get_parent_shell (s);
+  gboolean left = k == GDK_KEY_Left || k == GDK_KEY_KP_Left;
+  if (k == GDK_KEY_Escape || left) {
+    if (p && GTK_IS_MENU (p)) {
+      gtk_menu_shell_deselect (s);
+      gtk_menu_popdown (GTK_MENU (s));
+      return TRUE;
+    }
+    if (left || !p || !GTK_IS_MENU_BAR (p))
+      return FALSE;
+    /* below a menu bar: the menu closes, its title stays chosen */
+    GtkWidget *win = gtk_widget_get_toplevel (p), *title = gtk_menu_shell_get_selected_item (GTK_MENU_SHELL (p));
+    gtk_menu_shell_cancel (GTK_MENU_SHELL (p));
+    if (title && GTK_IS_WINDOW (win) && menu_mode_begin (win) && M.bar == p)
+      menu_mode_highlight (title);
+    return TRUE;
+  }
+  gunichar c = g_unichar_tolower (gdk_keyval_to_unicode (k));
+  if (!c || c == ' ' || !g_unichar_isgraph (c))
+    return FALSE;
+  GList *l = gtk_container_get_children (GTK_CONTAINER (s)), *hits = NULL;
+  for (GList *i = l; i; i = i->next) {
+    GtkWidget *w = i->data;
+    if (!gtk_widget_get_visible (w) || GTK_IS_SEPARATOR_MENU_ITEM (w))
+      continue;
+    guint m = item_mnemonic (w);
+    if (m == gdk_keyval_to_lower (k)) {                  /* underlined: GTK does it */
+      g_list_free (l);
+      g_list_free (hits);
+      return FALSE;
+    }
+    const gchar *t = m == GDK_KEY_VoidSymbol && gtk_widget_is_sensitive (w) ? item_text (w) : NULL;
+    if (t && *t && g_unichar_tolower (g_utf8_get_char (t)) == c)
+      hits = g_list_append (hits, w);
+  }
+  g_list_free (l);
+  if (!hits)
+    return FALSE;
+  GList *cur = g_list_find (hits, gtk_menu_shell_get_selected_item (s));
+  GtkWidget *w = cur && cur->next ? cur->next->data : hits->data;
+  gboolean one = !hits->next;
+  g_list_free (hits);
+  gtk_menu_shell_select_item (s, w);
+  if (one && gtk_menu_item_get_submenu (GTK_MENU_ITEM (w)))
+    gtk_menu_shell_select_first (GTK_MENU_SHELL (gtk_menu_item_get_submenu (GTK_MENU_ITEM (w))), TRUE);
+  else if (one)
+    gtk_menu_shell_activate_item (s, w, TRUE);
+  return TRUE;
+}
+
+/* Enter presses the button with the thick edge (OK), also from a check box, an option button, a text field or a list that has no use for Enter itself.
+ * GTK would change the box, and swallow the key in a list. */
+static gboolean
+enter_is_ok (GtkWidget *top, GtkWidget *f)
+{
+  GtkWidget *d = gtk_window_get_default_widget (GTK_WINDOW (top));
+  if (!d || d == f || !gtk_widget_is_sensitive (d) || !gtk_widget_get_mapped (d))
+    return FALSE;
+  if (GTK_IS_TREE_VIEW (f)) {
+    static guint sig;
+    if (!sig)
+      sig = g_signal_lookup ("row-activated", GTK_TYPE_TREE_VIEW);
+    if (g_signal_has_handler_pending (f, sig, 0, TRUE))
+      return FALSE;
+    gboolean edits = FALSE;
+    GList *cols = gtk_tree_view_get_columns (GTK_TREE_VIEW (f));
+    for (GList *c = cols; c; c = c->next) {
+      GList *cells = gtk_cell_layout_get_cells (GTK_CELL_LAYOUT (c->data));
+      for (GList *i = cells; i; i = i->next) {
+        GtkCellRendererMode mode;
+        g_object_get (i->data, "mode", &mode, NULL);
+        edits = edits || mode == GTK_CELL_RENDERER_MODE_EDITABLE;
+      }
+      g_list_free (cells);
+    }
+    g_list_free (cols);
+    if (edits)
+      return FALSE;
+  } else if (GTK_IS_ENTRY (f)) {                         /* a field nobody gave a use for Enter: neither GTK's own nor the program's */
+    static guint act, key;
+    if (!act) {
+      act = g_signal_lookup ("activate", GTK_TYPE_ENTRY);
+      key = g_signal_lookup ("key-press-event", GTK_TYPE_WIDGET);
+    }
+    g_signal_handlers_block_by_func (f, edit_key, NULL);  /* our own does not count */
+    gboolean used = gtk_entry_get_activates_default (GTK_ENTRY (f)) || g_signal_has_handler_pending (f, act, 0, TRUE) ||
+                    g_signal_has_handler_pending (f, key, 0, FALSE);
+    g_signal_handlers_unblock_by_func (f, edit_key, NULL);
+    if (used)
+      return FALSE;
+    if (GTK_IS_SPIN_BUTTON (f))
+      gtk_spin_button_update (GTK_SPIN_BUTTON (f));
+  } else if (!GTK_IS_CHECK_BUTTON (f))
+    return FALSE;
+  return gtk_window_activate_default (GTK_WINDOW (top));
+}
+
 static gboolean
 snoop (GtkWidget *grab, GdkEventKey *ev, gpointer data)
 {
+  static gint own = -1;                                 /* the Start menu has its own rules */
+  if (own < 0)
+    own = !g_strcmp0 (g_get_prgname (), "ment2k-startmenu");
+  if (GTK_IS_MENU_SHELL (grab) && !own && menu_key (GTK_MENU_SHELL (grab), ev)) {
+    alt_win = NULL;
+    return TRUE;
+  }
+  if (data)                                             /* the desktop: menus only */
+    return FALSE;
   gpointer ud = NULL;
   if (ev->window)
     gdk_window_get_user_data (ev->window, &ud);
@@ -753,6 +887,8 @@ snoop (GtkWidget *grab, GdkEventKey *ev, gpointer data)
   GtkWidget *f = gtk_window_get_focus (GTK_WINDOW (top));
   if (k == GDK_KEY_F10 && m == 0)
     return menu_mode_begin (top);
+  if ((k == GDK_KEY_Return || k == GDK_KEY_KP_Enter || k == GDK_KEY_ISO_Enter) && m == 0 && f && enter_is_ok (top, f))
+    return TRUE;
 
   gint dir = 0;
   if ((m & ~GDK_SHIFT_MASK) == GDK_CONTROL_MASK && (k == GDK_KEY_Tab || k == GDK_KEY_ISO_Left_Tab || k == GDK_KEY_KP_Tab))
@@ -881,6 +1017,11 @@ gtk_module_init (gint *argc, gchar ***argv)
     gtk_style_context_add_provider_for_screen (gdk_screen_get_default (), GTK_STYLE_PROVIDER (p), GTK_STYLE_PROVIDER_PRIORITY_USER);
     g_object_unref (p);
     done = TRUE;
+    return;
+  }
+  if (prg && g_str_has_prefix (prg, "xfdesktop")) {
+    done = TRUE;
+    gtk_key_snooper_install ((GtkKeySnoopFunc) snoop, GINT_TO_POINTER (1));
     return;
   }
   for (gint i = 0; skip[i]; i++)

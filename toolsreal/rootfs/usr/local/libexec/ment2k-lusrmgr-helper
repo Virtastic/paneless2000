@@ -6,7 +6,11 @@ every time). One request as JSON on standard input, so that no password is ever 
   {"do": "user-set", "name", "full", "desc", "fixed", "disabled"}      fixed = user cannot change the password,
                                                                        null = leave it as it is
   {"do": "user-password", "name", "password"}
+  {"do": "user-rename", "name", "new"}                                  the home folder keeps its name; not while logged on
+  {"do": "user-home", "name", "home"}                                   move the home folder: /home/<new folder>; not while logged on
   {"do": "user-delete", "name"}                                         the home folder stays
+  {"do": "profile-delete", "name"}                                      everything in the home folder goes, a new empty one is
+                                                                        made; not while logged on, never one's own
   {"do": "group-add" | "group-delete", "name"}
   {"do": "members", "add": [[user, group], ...], "remove": [[user, group], ...]}
 
@@ -18,10 +22,12 @@ import json
 import os
 import pwd
 import re
+import shutil
 import subprocess
 import sys
 
 NAME = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
+HOME = re.compile(r'/home/[A-Za-z0-9_][A-Za-z0-9._-]{0,63}')
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
 ADMINS = 'sudo'
 
@@ -124,6 +130,68 @@ def not_me(u, what):
         die('You cannot %s the account that you are logged on with.' % what)
 
 
+def idle(p):
+    if running(p.pw_uid):
+        die('%s is logged on or still has programs running. Log the user off and try again.' % p.pw_name)
+
+
+def rename(p, new):
+    """The account and its own group get the new name; number, password, groups and home folder stay."""
+    for db in (pwd.getpwnam, grp.getgrnam):
+        try:
+            db(new)
+        except KeyError:
+            continue
+        die('The account already exists.')
+    conf = ['/etc/lightdm/lightdm.conf'] + ['/etc/lightdm/lightdm.conf.d/' + n for n in
+                                             (os.listdir('/etc/lightdm/lightdm.conf.d') if os.path.isdir('/etc/lightdm/lightdm.conf.d') else ())]
+    for c in conf:
+        try:
+            with open(c) as f:
+                if re.search(r'^\s*autologin-user\s*=\s*%s\s*$' % re.escape(p.pw_name), f.read(), re.M):
+                    die('This user is logged on automatically when the computer starts. Turn that off first.')
+        except OSError:
+            pass
+    network(p.pw_name)                               # that password is kept under the name: it has to be set again
+    g = grp.getgrgid(p.pw_gid)
+    run(['usermod', '-l', new, p.pw_name])
+    if g.gr_name == p.pw_name and 1000 <= g.gr_gid < 60000:
+        run(['groupmod', '-n', new, g.gr_name])
+    for f in ('/etc/subuid', '/etc/subgid'):
+        try:
+            with open(f) as h:
+                old = h.read()
+        except OSError:
+            continue
+        text = re.sub(r'^%s:' % re.escape(p.pw_name), new + ':', old, flags=re.M)
+        if text != old:
+            with open(f + '.new', 'w') as h:
+                h.write(text)
+            os.chmod(f + '.new', 0o644)
+            os.replace(f + '.new', f)
+    try:                                             # the picture and the last session of the logon screen
+        os.rename('/var/lib/AccountsService/users/' + p.pw_name, '/var/lib/AccountsService/users/' + new)
+    except OSError:
+        pass
+
+
+def fresh_profile(p):
+    """As after "Delete" in System > User Profiles: the user starts with a new profile at the next logon."""
+    if not HOME.fullmatch(p.pw_dir) or os.path.islink(p.pw_dir) or not os.path.isdir(p.pw_dir) or os.stat(p.pw_dir).st_uid != p.pw_uid:
+        die('The profile of this user is not in the usual place and cannot be deleted here.')
+    if os.stat(p.pw_dir).st_dev != os.stat('/home').st_dev or [q for q in pwd.getpwall() if q.pw_dir == p.pw_dir and q.pw_name != p.pw_name]:
+        die('The folder of this profile is a drive of its own or is used by somebody else.')
+    if not shutil.rmtree.avoids_symlink_attacks:
+        die('Access is denied.')
+    with open('/proc/self/mountinfo') as f:
+        if any((line.split()[4] + '/').startswith(p.pw_dir + '/') for line in f):
+            die('A drive is connected inside this profile. Disconnect it first.')
+    shutil.rmtree(p.pw_dir)
+    shutil.copytree('/etc/skel', p.pw_dir, symlinks=True)
+    run(['chown', '-R', '-h', '%d:%d' % (p.pw_uid, p.pw_gid), p.pw_dir])
+    os.chmod(p.pw_dir, 0o750)
+
+
 def gecos(full, desc, old=''):
     f = (old.split(',') + [''] * 5)[:5]
     return ','.join([full] + f[1:4] + [desc])
@@ -202,12 +270,33 @@ def main():
         network(p.pw_name, r['password'])
         if off:                                      # chpasswd unlocks: a disabled account stays disabled
             run(['usermod', '-L', p.pw_name])
+    elif act == 'user-rename':
+        p, new = user(r.get('name')), name(r.get('new'))
+        not_me(p.pw_name, 'rename')
+        idle(p)
+        rename(p, new)
+    elif act == 'user-home':
+        p, home = user(r.get('name')), r.get('home')
+        if not isinstance(home, str) or not HOME.fullmatch(home):
+            die('The home folder must be a folder in C:\\home, for example C:\\home\\%s.' % p.pw_name)
+        not_me(p.pw_name, 'move the home folder of')
+        idle(p)
+        if home != p.pw_dir:
+            if os.path.lexists(home):
+                die('%s already exists. Type the name of a new folder.' % ('C:' + home.replace('/', '\\')))
+            if not HOME.fullmatch(p.pw_dir) or os.path.islink(p.pw_dir) or not os.path.isdir(p.pw_dir):
+                die('The present home folder of this user cannot be moved.')
+            run(['usermod', '-d', home, '-m', p.pw_name])
+    elif act == 'profile-delete':
+        p = user(r.get('name'))
+        not_me(p.pw_name, 'delete the profile of')
+        idle(p)
+        fresh_profile(p)
     elif act == 'user-delete':
         p = user(r.get('name'))
         not_me(p.pw_name, 'delete')
         keep_admin(p.pw_name)
-        if running(p.pw_uid):
-            die('%s is logged on or still has programs running. Log the user off and try again.' % p.pw_name)
+        idle(p)
         network(p.pw_name)                           # first: Samba looks the name up in /etc/passwd
         run(['userdel', p.pw_name])
     elif act == 'group-add':

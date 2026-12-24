@@ -5,6 +5,7 @@ import os
 import platform
 import re
 import sys
+import xml.etree.ElementTree as ET
 import zoneinfo
 
 import gi
@@ -210,7 +211,7 @@ def tasks():
         name = procnames.image(pid, _read(d + '/comm'))
         try:
             began = datetime.datetime.fromtimestamp(boot + int(st[19]) / tick)
-            began = '%d/%d/%d %s' % (began.month, began.day, began.year, began.strftime('%I:%M %p').lstrip('0'))
+            began = w2kui.region.stamp(began)
         except (ValueError, OverflowError):
             began = ''
         rows.append((name, procnames.FOLDERS.get(name, 'C:\\WINNT\\System32\\') + name if name in own else 'Not Available', str(pid),
@@ -291,30 +292,104 @@ def devs(classes=None, problem=False):
             if classes and d.cls not in classes:
                 continue
             rows = [('Name', d.name), ('Manufacturer', d.manufacturer or ''),
-                    ('Status', 'OK' if d.status == 'ok' else 'Error'),
-                    ('Driver', d.driver or d.module or 'Not Available'),
-                    ('Location', d.location or '')]
-            rows += [(t, s) for t, s in d.resources]
+                    ('Status', 'OK' if d.status == 'ok' else 'Error')]
+            rows += [Advanced(r) for r in [('Driver', d.driver or d.module or 'Not Available'), ('Location', d.location or '')] + [(t, s) for t, s in d.resources]]
             out.append(rows)
         return out
     return f
 
 
-def report(node):
+class Advanced(tuple):
+    """A line that only the Advanced view has"""
+
+
+def shown(rows, advanced=True):
+    """The lines of a page, with an empty one behind every device"""
+    if rows and isinstance(rows[0], list):
+        rows = [r for rec in rows for r in rec + [('', '')]]
+    return [r for r in rows if advanced or not isinstance(r, Advanced)]
+
+
+def read(n):
+    """What a page says; one page that cannot be read must not lose the others"""
+    try:
+        return n.source() if getattr(n, 'source', None) else []
+    except Exception as e:
+        return [('Error', str(e))]
+
+
+# ---------------------------------------------------------------- System Information files (.nfo)
+def nfo(node):
+    """The items from `node` down as an .nfo file, in the form of Microsoft's own later System Information"""
+    top = ET.Element('MsInfo')
+    m = ET.SubElement(top, 'Metadata')
+    ET.SubElement(m, 'Version').text = '5.0'
+    ET.SubElement(m, 'CreationUTC').text = datetime.datetime.now(datetime.timezone.utc).strftime('%m/%d/%y %H:%M:%S')
+
+    def clean(s):
+        return re.sub('[^\t\n\r -\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]', '', str(s))
+
+    def add(up, n):
+        c = ET.SubElement(up, 'Category', name=n.title)
+        if getattr(n, 'source', None):
+            for r in shown(read(n)):
+                d = ET.SubElement(c, 'Data', {'view': 'advanced'} if isinstance(r, Advanced) else {})
+                for (t, _w), v in zip(n.columns, r):
+                    ET.SubElement(d, re.sub('[^A-Za-z0-9_]', '_', t) or 'Item', title=t).text = clean(v)
+            if c.find('Data') is None:
+                ET.SubElement(c, 'Columns').text = '\t'.join(t for t, _w in n.columns)
+        for k in n.children():
+            add(c, k)
+    add(top, node)
+    ET.indent(top, ' ')
+    return b'<?xml version="1.0" encoding="utf-8"?>\r\n' + ET.tostring(top, encoding='utf-8')
+
+
+def open_nfo(path):
+    """The items of an .nfo file; ValueError when it is something else"""
+    with open(path, 'rb') as f:
+        raw = f.read(1 << 25)
+    head = raw[:200].decode('utf-16', 'replace') if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else raw[:200].decode('utf-8', 'replace')
+    if '<!DOCTYPE' in raw.replace(b'\0', b'').decode('latin-1')[:4096]:       # no .nfo has one: entities could blow it up
+        raise ValueError(path)
+    try:
+        top = ET.fromstring(raw)
+    except (ET.ParseError, ValueError):
+        raise ValueError('damaged' if '<MsInfo' in head else path) from None
+    if top.tag != 'MsInfo':
+        raise ValueError(path)
+
+    def make(c):
+        rows, cols = [], []
+        for d in c.findall('Data'):
+            cols = cols or [(x.get('title') or x.tag.replace('_', ' '), 260 if i else 200) for i, x in enumerate(d)]
+            r = [x.text or '' for x in d]
+            rows.append(Advanced(r) if d.get('view') == 'advanced' else tuple(r))
+        if not cols and c.findtext('Columns'):
+            cols = [(t, 160) for t in c.findtext('Columns').split('\t')]
+        n = InfoNode(c.get('name') or '', (lambda: rows) if cols else None, cols or (('Item', 200), ('Value', 300)), [make(k) for k in c.findall('Category')])
+        n.saved = True
+        return n
+    got = [make(c) for c in top.findall('Category')]
+    if not got:
+        raise ValueError('damaged')
+    return got[0].children() if len(got) == 1 and got[0].title.startswith('System Information') and got[0].children() else got
+
+
+def report(node, advanced=True, paper=False):
     """The text of "Save As Text File": this item and everything below it"""
     out = []
 
     def add(n):
         out.append('\n[%s]\n' % n.title)
         if getattr(n, 'source', None):
-            try:
-                rows = n.source()
-            except Exception as e:                      # one page that cannot be read must not lose the others
-                rows = [('Error', str(e))]
-            if rows and isinstance(rows[0], list):
-                rows = [r for rec in rows for r in rec + [('', '')]]
-            out.append('\t'.join(c[0] for c in n.columns))
-            out.extend('\t'.join(str(x) for x in r) for r in rows)
+            rows = shown(read(n), advanced)
+            if paper:
+                import mmcprint
+                out.append(mmcprint.table([c[0] for c in n.columns], rows))
+            else:
+                out.append('\t'.join(c[0] for c in n.columns))
+                out.extend('\t'.join(str(x) for x in r) for r in rows)
         for c in n.children():
             add(c)
     add(node)
@@ -323,33 +398,237 @@ def report(node):
 
 
 class Info:
-    """Action > All Tasks > Save As Text File, on every page"""
-    def actions(self):
-        return super().actions() + [('All Tas_ks', [('Save As _Text File...', self.save_text, True)], True)]
+    """The Action and View menus of every page"""
+    advanced = True             # of the whole snap-in: View > Basic, Advanced
 
-    def save_text(self):
-        d = Gtk.FileChooserDialog(title='Save As', transient_for=self.win, action=Gtk.FileChooserAction.SAVE)
-        d.add_buttons('_Save', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+    def top(self):
+        n = self.node
+        while n.parent is not None and not getattr(n, 'sysinfo', False):
+            n = n.parent
+        return n
+
+    def actions(self):
+        return super().actions() + [
+            ('All Tas_ks', [('Save As _Text File...', self.save_text, True), ('_Open System Information File...', self.open_file, True)] +
+             ([('_Close', self.close_file, True)] if getattr(self.top(), 'live', None) else []), True), mmc.SEP,
+            ('Save As System _Information File...', self.save_nfo, True), ('_Find...', self.find, True), ('Print...', self.print_, True)]
+
+    def view_menu(self):
+        return super().view_menu() + [('_Advanced', lambda: self.set_view(True), True, 'radio-on' if Info.advanced else 'radio'),
+                                      ('_Basic', lambda: self.set_view(False), True, 'radio' if Info.advanced else 'radio-on')]
+
+    def set_view(self, on):
+        if on != Info.advanced:
+            Info.advanced = on
+            if self.can_refresh:
+                self.refresh()
+
+    def ask(self, title, name, kind, pattern, action):
+        d = Gtk.FileChooserDialog(title=title, transient_for=self.win, action=action)
+        d.add_buttons('_Save' if action == Gtk.FileChooserAction.SAVE else '_Open', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+        d.set_default_response(Gtk.ResponseType.OK)
         d.set_do_overwrite_confirmation(True)
         f = Gtk.FileFilter()
-        f.set_name('Text File (*.txt)')
-        f.add_pattern('*.txt')
+        f.set_name(kind)
+        f.add_pattern(pattern)
         d.add_filter(f)
-        d.set_current_name('System Info.txt')
+        if name:
+            d.set_current_name(name)
         ok, fn = d.run() == Gtk.ResponseType.OK, d.get_filename()
         d.destroy()
-        if not ok or not fn:
-            return
+        return fn if ok else None
 
-        def write():
-            text = report(self.node)
-            with open(fn, 'w', encoding='utf-8', newline='\r\n') as out:
-                out.write(text)
+    def write(self, fn, make):
+        """In the background: some pages take a moment"""
+        win, node = self.win, self.node
+
+        def work():
+            data = make(node)
+            with open(fn, 'wb') as out:
+                out.write(data)
 
         def done(res):
+            if win.get_window() is not None:
+                win.get_window().set_cursor(None)
             if isinstance(res, Exception):
-                w2kui.msgbox(self.win, getattr(res, 'strerror', None) or str(res), 'System Information', 'error')
-        w2kui.bg(write, done)
+                w2kui.msgbox(win, '%s\n\n%s' % (fn, getattr(res, 'strerror', None) or str(res)), 'System Information', 'error')
+        win.get_window().set_cursor(Gdk.Cursor.new_from_name(win.get_display(), 'wait'))
+        w2kui.bg(work, done)
+
+    def save_text(self):
+        fn = self.ask('Save As', 'System Info.txt', 'Text File (*.txt)', '*.txt', Gtk.FileChooserAction.SAVE)
+        if fn:
+            adv = Info.advanced
+            self.write(fn, lambda n: report(n, adv).replace('\n', '\r\n').encode('utf-8'))
+
+    def save_nfo(self):
+        fn = self.ask('Save As', 'System Info.nfo', 'System Info File (*.nfo)', '*.nfo', Gtk.FileChooserAction.SAVE)
+        if fn:
+            top = self.top()
+            self.write(fn if fn.lower().endswith('.nfo') else fn + '.nfo', lambda _n: nfo(top))
+
+    def open_file(self):
+        fn = self.ask('Open', None, 'System Info Files (*.nfo)', '*.nfo', Gtk.FileChooserAction.OPEN)
+        if fn:
+            show_file(self.win, self.top(), fn)
+
+    def close_file(self):
+        top, win = self.top(), self.win
+        top._children, top.live = top.live, None
+        win.refill_node(top)
+        win.rename_node(top, 'System Information')
+
+    def print_(self):
+        import mmcprint
+        node, top = self.node, self.top()
+        mmcprint.print_text(self.win, 'System Information', lambda: report(top, Info.advanced, True), lambda: report(node, Info.advanced, True))
+
+    def find(self):
+        Find.show(self.win, self.top())
+
+
+def show_file(win, top, fn):
+    """All Tasks > Open System Information File"""
+    try:
+        kids = open_nfo(fn)
+    except (OSError, ValueError) as e:
+        import devpages
+        w2kui.msgbox(win, '%s\n\n%s' % (devpages.shown(fn), e.strerror) if isinstance(e, OSError) else
+                     'The System Information file is corrupted or unrecognized.  Select another System Information file.' if str(e) == 'damaged' else
+                     'File %s is not a System Information file.  Select a System Information file.' % devpages.shown(fn), 'System Information', 'error')
+        return False
+    if not getattr(top, 'live', None):
+        top.live = top.children()
+    top._children = kids
+    win.refill_node(top)
+    win.rename_node(top, 'System Information (%s)' % os.path.basename(fn))
+    return True
+
+
+class Find:
+    """Find in System Information (msinfo32.dll, dialog 101). It stays open while one works in the console."""
+    now = None
+
+    @classmethod
+    def show(cls, win, top):
+        if cls.now is None:
+            cls.now = cls(win, top)
+        cls.now.d.present()
+
+    def __init__(self, win, top):
+        import tpl
+        self.win, self.top, self.gen, self.busy, self.at = win, top, 0, False, None
+        d = self.d = tpl.dlg(win, 'msinfo32', 101)
+        d.set_modal(False)
+        p = self.p = d.page
+        p.click(202, self.next)
+        p.click(211, self.stop)
+        p.click(204, self.new)
+        p.w[202].set_can_default(True)
+        d.set_default(p.w[202])
+        p.w[206].connect('changed', lambda *_: self.again())
+        for c in (207, 210):
+            p.w[c].connect('toggled', lambda *_: self.again())
+        d.connect('response', lambda *_: d.destroy())
+        d.connect('destroy', self.gone)
+        d.show_all()
+        self.state()
+        p.w[206].grab_focus()
+
+    def gone(self, *_):
+        self.gen += 1
+        Find.now = None
+
+    def state(self):
+        self.p.sensitive(202, not self.busy and bool(self.p.text(206).strip()))
+        self.p.sensitive(211, self.busy)
+
+    def again(self):
+        """Other words: the search begins from the top"""
+        self.at = None
+        self.state()
+
+    def new(self):
+        self.stop()
+        self.p.text(206, '')
+        self.p.check(207, False)
+        self.p.check(210, False)
+        self.p.w[206].grab_focus()
+
+    def stop(self):
+        self.gen += 1
+        self.busy = False
+        self.state()
+
+    def nodes(self):
+        out = []
+
+        def add(n):
+            out.append(n)
+            for c in n.children():
+                add(c)
+        add(self.start)
+        return out
+
+    def next(self):
+        words = self.p.text(206).strip().lower()
+        if not words or self.busy:
+            return
+        only = self.p.check(207)
+        if self.at is None:
+            self.start = self.win.node if self.p.check(210) else self.top
+            self.at = (-1, 0)
+        self.gen += 1
+        self.busy, gen, (i0, j0), adv = True, self.gen, self.at, Info.advanced
+        self.state()
+        nodes = self.nodes()
+
+        def look():
+            """(item, line or None for its name)"""
+            for i in range(max(0, i0), len(nodes)):
+                if gen != self.gen:
+                    return None
+                n = nodes[i]
+                if i > i0 and words in n.title.lower():
+                    return i, None, 0
+                if not only and getattr(n, 'source', None):
+                    rows = shown(read(n), adv)
+                    for j in range(j0 if i == i0 else 0, len(rows)):
+                        if any(words in str(x).lower() for x in rows[j]):
+                            return i, j, j + 1
+            return 'end'
+
+        def done(res):
+            if gen != self.gen:
+                return
+            self.busy = False
+            self.state()
+            if isinstance(res, Exception) or res == 'end' or res is None:
+                found, self.at = self.at != (-1, 0), None
+                w2kui.msgbox(self.d, 'Search for %s complete.' % self.p.text(206) if found else
+                             'Data item %s not found.  Recheck your spelling or start your search from the beginning and retry.' % self.p.text(206),
+                             'System Information', 'info')
+                return
+            i, j, nxt = res
+            self.at = (i, nxt)
+            n = nodes[i]
+            if self.win.node is not n:
+                self.win.select_node(n)
+            if j is not None:
+                self.mark(n, j)
+        w2kui.bg(look, done)
+
+    def mark(self, n, j, tries=0):
+        """Select line j; the page may still be reading"""
+        v = self.win.view
+        if v is None or v.node is not n:
+            return False
+        if getattr(v, 'filled', False) and j < len(v.store):
+            v.tv.set_cursor(Gtk.TreePath(j), None, False)
+            v.tv.scroll_to_cell(Gtk.TreePath(j), None, True, 0.5, 0)
+        elif tries < 100:
+            GLib.timeout_add(100, lambda: self.mark(n, j, tries + 1))
+        return False
 
 
 class FolderView(Info, mmc.ChildrenView):
@@ -367,21 +646,15 @@ class DataView(Info, mmc.ListView):
         self.refresh()
 
     def refresh(self):
+        self.filled = False
         self.set_rows([(None, ['Refreshing...'] + [''] * (len(self.columns) - 1), None)])
         w2kui.bg(self.node.source, self._done)
 
     def _done(self, rows):
         if isinstance(rows, Exception):
             rows = [('Error', str(rows))]
-        out = []
-        if rows and isinstance(rows[0], list):        # device records: blank line between
-            for rec in rows:
-                for r in rec:
-                    out.append((None, list(r), None))
-                out.append((None, [''] * len(self.columns), None))
-        else:
-            out = [(None, list(r), None) for r in rows]
-        self.set_rows(out)
+        self.set_rows([(None, list(r), None) for r in shown(rows, Info.advanced)])
+        self.filled = True
 
 
 class InfoNode(mmc.Node):
@@ -470,12 +743,22 @@ def tools():
 def make_node(standalone=False):
     n = mmc.Node('System Information', 'sysinfo', children=make_tree(),
                  view=lambda win, node: FolderView(win, node, [('Category', 220)]), help_text=HELP)
-    n.tools = tools
+    n.tools, n.sysinfo = tools, True
     return n
 
 
-def main():
+def main(*args):
+    """msinfo32 [FILE.nfo] [/report FILE] [/nfo FILE]"""
+    low = [a.lower() for a in args]
     root = make_node(True)
+    for sw, make in (('/report', lambda: report(root).replace('\n', '\r\n').encode('utf-8')), ('/nfo', lambda: nfo(root)), ('/s', lambda: nfo(root))):
+        if sw in low[:-1]:                              # without a window, as in Windows
+            with open(args[low.index(sw) + 1], 'wb') as f:
+                f.write(make())
+            return
+    fn = next((a[13:] if a.lower().startswith('/msinfo_file=') else a for a in args if a.lower().startswith('/msinfo_file=') or os.path.isfile(a)), None)
     win = mmc.MMCWindow('System Information', 'msinfo32', [root], show_tree=True,
                         size=(640, 451), select=root.children()[0], help_text=HELP)
+    if fn:
+        GLib.idle_add(lambda: (show_file(win, root, fn), False)[1])
     mmc.run_console(win)

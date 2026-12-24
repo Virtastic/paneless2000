@@ -671,7 +671,8 @@ class Configure(Gtk.Window):
             else:
                 txt = 'An error occurred while trying to remove %s. It may have already been uninstalled.' % self.name
                 if err.strip():
-                    txt += '\n\n' + err.strip()[-300:]
+                    from ment2k_words import plain
+                    txt += '\n\n' + plain(err.strip()[-300:])
             d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
                                   buttons=Gtk.ButtonsType.OK, title=self.name, text=txt)
             d.run(); d.destroy()
@@ -682,6 +683,8 @@ class Configure(Gtk.Window):
 
 
 def error_box(title, text):
+    from ment2k_words import plain
+    text = plain(text)
     d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
                           title=title, text=text)
     d.run(); d.destroy()

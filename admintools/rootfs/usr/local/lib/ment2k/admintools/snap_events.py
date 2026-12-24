@@ -521,12 +521,12 @@ class FilterDialog(w2kui.PropertySheet):
 
     def moment(self, day, clock):
         """Seconds of a date and time field; None = not a date"""
-        for f in ('%m/%d/%Y %I:%M:%S %p', '%m/%d/%Y %H:%M:%S', '%m/%d/%Y %I:%M %p', '%m/%d/%Y %H:%M', '%m/%d/%Y '):
-            try:
-                return time.mktime(time.strptime('%s %s' % (self.fil.text(day).strip(), self.fil.text(clock).strip()), f))
-            except (ValueError, OverflowError):
-                pass
-        return None
+        d, c = w2kui.region.parse_date(self.fil.text(day)), self.fil.text(clock).strip()
+        c = w2kui.region.parse_time(c) if c else (0, 0, 0)
+        try:
+            return time.mktime(d + c + (0, 0, -1)) if d and c else None
+        except (ValueError, OverflowError):
+            return None
 
     def general(self):
         """General (dialog 103 of els.dll): where the log is and how large it may get"""

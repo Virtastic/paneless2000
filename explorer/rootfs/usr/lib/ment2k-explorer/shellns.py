@@ -5,12 +5,14 @@ import json, os, re, time, pwd, configparser
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib
+import ment2k_region as region
 import netdrives
 
 DESKTOP = 'shell:desktop'
 MYCOMPUTER = 'shell:mycomputer'
 CONTROLPANEL = 'shell:controlpanel'
 NETWORK = 'shell:network'
+FOUND = 'shell:found'                 # Search Results: what the Search bar of the window found
 NEARME = 'shell:computersnearme'      # My Network Places > Computers Near Me: those that share folders
 ENTIRENET = 'shell:entirenetwork'      # My Network Places > Entire Network: what the network answers
 TRASH = 'trash:///'
@@ -413,7 +415,7 @@ DRIVES = Drives()
 
 
 def norm_uri(uri):
-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS:
+    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS:
         return uri
     if uri.startswith('trash:'):
         return uri if uri != 'trash:' and uri != 'trash://' else TRASH
@@ -442,7 +444,7 @@ def gfile_for(uri):
         return Gio.File.new_for_path(CPL_DIR)
     if uri in (NETWORK, ENTIRENET, NEARME):
         return Gio.File.new_for_uri('network:///')
-    if uri == MYCOMPUTER or uri in VFOLDERS:
+    if uri in (MYCOMPUTER, FOUND) or uri in VFOLDERS:
         return None
     if uri.startswith('file:///Program%20Files'):
         p = Gio.File.new_for_uri(uri).get_path()
@@ -452,7 +454,7 @@ def gfile_for(uri):
 
 
 def path_of(uri):
-    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS or uri.startswith('trash:'):
+    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS or uri.startswith('trash:'):
         return None
     f = gfile_for(uri)
     return f.get_path() if f else None
@@ -472,6 +474,8 @@ def display_name(uri):
         return 'Entire Network'
     if uri == NEARME:
         return 'Computers Near Me'
+    if uri == FOUND:
+        return 'Search Results'
     if uri in VFOLDERS:
         return VFOLDERS[uri]['title']
     if uri.startswith('trash:'):
@@ -509,7 +513,7 @@ def display_name(uri):
 
 def win_path(uri, full=False):
     """Address bar text (full=True: always the C:\\... path, as Properties > Location shows)."""
-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS or \
+    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS or \
             uri.rstrip('/') in ('trash:', 'trash://'):
         return display_name(uri)
     if not uri.startswith('file:'):
@@ -639,11 +643,11 @@ def to_win(path):
 def from_win(text):
     """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
     u = parse_address(text)
-    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME) and u not in VFOLDERS and not u.startswith('trash:') else None
+    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, FOUND) and u not in VFOLDERS and not u.startswith('trash:') else None
 
 
 def parent_of(uri):
-    if uri == DESKTOP:
+    if uri in (DESKTOP, FOUND):
         return None
     if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
         return DESKTOP if uri not in (ENTIRENET, NEARME) else NETWORK
@@ -686,6 +690,8 @@ def location_icon(uri):
         return 'ment2k-entire-network'
     if uri == NEARME:
         return 'ment2k-computers-near-me'
+    if uri == FOUND:
+        return 'system-search'
     if uri in VFOLDERS:
         return VFOLDERS[uri].get('icon') or 'folder'
     if uri.rstrip('/') in ('trash:', 'trash://'):
@@ -735,22 +741,28 @@ TYPE_NAMES = {
     'application/x-shellscript': 'SH File', 'text/x-python': 'PY File', 'text/x-python3': 'PY File',
     'application/x-msdos-program': 'MS-DOS Batch File', 'application/x-bat': 'MS-DOS Batch File',
     'font/ttf': 'TrueType Font file', 'application/x-font-ttf': 'TrueType Font file',
-    'text/x-log': 'Text Document', 'application/x-zerosize': None,
+    'application/x-msinfo': 'MSInfo Document', 'text/x-log': 'Text Document', 'application/x-zerosize': None,
     'inode/symlink': 'Shortcut',
 }
-EXT_NAMES = {'ini': 'Configuration Settings', 'inf': 'Setup Information', 'log': 'Text Document',
+EXT_NAMES = {'msc': 'Microsoft Common Console Document',
+             'ini': 'Configuration Settings', 'inf': 'Setup Information', 'log': 'Text Document',
              'txt': 'Text Document', 'bat': 'MS-DOS Batch File', 'cmd': 'Windows NT Command Script',
              'exe': 'Application', 'dll': 'Application Extension', 'sys': 'System file',
              'lnk': 'Shortcut', 'url': 'Internet Shortcut', 'reg': 'Registration Entries',
              'hlp': 'Help File', 'chm': 'Compiled HTML Help file', 'cab': 'Cabinet File',
              'wri': 'Write Document', 'doc': 'Microsoft Word Document', 'bmp': 'Bitmap Image',
              'desktop': 'Shortcut', 'css': 'Cascading Style Sheet Document', 'avi': 'Video Clip',
-             'csv': 'Microsoft Excel Comma Separated Values File'}
+             'csv': 'Microsoft Excel Comma Separated Values File', 'shs': 'Scrap object',
+             'vcf': 'vCard File', 'mht': 'Microsoft MHTML Document 5.0', 'mhtml': 'Microsoft MHTML Document 5.0'}
 
 
 def type_name(content_type, name, is_dir=False):
     if is_dir:
         return 'File Folder'
+    import openlist
+    own = openlist.own_name(content_type)             # Folder Options > File Types > Advanced
+    if own:
+        return own
     ext = name.rsplit('.', 1)[1].lower() if '.' in name.lstrip('.') else ''
     if ext in EXT_NAMES:
         return EXT_NAMES[ext]
@@ -769,7 +781,7 @@ def fmt_kb(size):
     kb = (size + 1023) // 1024
     if size > 0 and kb == 0:
         kb = 1
-    return '{:,} KB'.format(kb)
+    return region.number(kb) + ' KB'
 
 
 def fmt_bytes(n):
@@ -780,35 +792,30 @@ def fmt_bytes(n):
         n /= 1024.0
         if n < 1024 or unit == 'TB':
             if n < 10:
-                s = '%.2f' % (int(n * 100) / 100.0)
+                s = region.number(int(n * 100) / 100.0, 2)
             elif n < 100:
-                s = '%.1f' % (int(n * 10) / 10.0)
+                s = region.number(int(n * 10) / 10.0, 1)
             else:
                 s = '%d' % int(n)
             return '%s %s' % (s, unit)
 
 
 def fmt_bytes_exact(n):
-    return '{:,} bytes'.format(n)
+    return region.number(n) + ' bytes'
 
 
 def fmt_date(ts):
     """'12/22/2026 4:15 PM'"""
     if not ts:
         return ''
-    t = time.localtime(ts)
-    h = t.tm_hour % 12 or 12
-    return '%d/%d/%d %d:%02d %s' % (t.tm_mon, t.tm_mday, t.tm_year, h, t.tm_min, 'AM' if t.tm_hour < 12 else 'PM')
+    return region.stamp(ts)
 
 
 def fmt_date_long(ts):
-    """Properties dialog: 'Tuesday, December 22, 2026, 4:15:07 PM'"""
+    """Properties dialog: 'Friday, December 04, 2026, 4:15:07 PM'"""
     if not ts:
         return ''
-    t = time.localtime(ts)
-    h = t.tm_hour % 12 or 12
-    return time.strftime('%A, %B ', t) + '%d, %d, %d:%02d:%02d %s' % (
-        t.tm_mday, t.tm_year, h, t.tm_min, t.tm_sec, 'AM' if t.tm_hour < 12 else 'PM')
+    return region.full(ts)
 
 
 # ---------------------------------------------------------------------------------------------

@@ -1,0 +1,244 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl
+@@ -611,8 +611,12 @@
+         sw.set_size_request(-1, 150)
+         p.pack_start(sw, False, False, 0)
+         br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
+-        for t in ('_Delete', 'C_hange Type...', '_Copy To...'):
+-            br.pack_start(button(t, None), False, False, 0)
++        delete = button('_Delete', lambda: self.delete_profile(tv, store))
++        delete.set_sensitive(False)
++        for b in (delete, button('C_hange Type...', None), button('_Copy To...', None)):
++            br.pack_start(b, False, False, 0)
++        tv.get_selection().connect('changed', lambda s: delete.set_sensitive(     # never the one in use, as in Windows 2000
++            s.get_selected()[1] is not None and store[s.get_selected()[1]][4] != os.path.expanduser('~')))
+         p.pack_start(br, False, False, 0)
+         link = Gtk.Label(xalign=0, wrap=True, max_width_chars=50)
+         link.set_markup('To create new user accounts, open <a href="cpl">Users and Passwords</a> '
+@@ -622,18 +626,50 @@
+         host = socket.gethostname().upper()
+         users = []
+         for pw in pwd.getpwall():
+-            if pw.pw_uid >= 1000 and pw.pw_uid < 60000 and os.path.isdir(pw.pw_dir):
++            if pw.pw_uid >= 1000 and pw.pw_uid < 60000 and os.path.isdir(pw.pw_dir) and not pw.pw_shell.endswith('/subiquity-shell'):
+                 users.append(pw)
+         for pw in users:
+             mtime = time.strftime('%-m/%-d/%Y', time.localtime(os.stat(pw.pw_dir).st_mtime))
+             it = store.append(['%s\\%s' % (host, pw.pw_name), '', 'Local', mtime, pw.pw_dir])
+ 
+             def fill(it=it, d=pw.pw_dir):
+-                kb = dir_size_kb(d)
++                kb = dir_size_kb(d) if os.access(d, os.R_OK) else None      # not ours to look into: no number instead of a wrong one
+                 txt = '' if kb is None else ('%s MB' % '{:,}'.format(round(kb / 1024)) if kb >= 1024
+                                              else '%d KB' % kb)
+                 GLib.idle_add(lambda: store.set_value(it, 1, txt) and False)
+             threading.Thread(target=fill, daemon=True).start()
++
++    def delete_profile(self, tv, store):
++        it = tv.get_selection().get_selected()[1]
++        name = store[it][0]
++        user = name.rpartition('\\')[2]
++        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO,
++                              title='Confirm Delete', text="Are you sure you want to delete %s's profile?" % name)
++        d.set_default_response(Gtk.ResponseType.NO)
++        ok = d.run() == Gtk.ResponseType.YES
++        d.destroy()
++        if not ok:
++            return
++
++        def work():
++            try:
++                p = subprocess.run(['pkexec', '/usr/local/libexec/ment2k-lusrmgr-helper'], capture_output=True, text=True,
++                                   input=json.dumps({'do': 'profile-delete', 'name': user}))
++                err = '' if p.returncode in (0, 126, 127) else p.stderr.strip() or 'Access is denied.'
++            except OSError as e:
++                err = str(e)
++            GLib.idle_add(done, err)
++
++        def done(err):
++            if err:
++                m = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
++                                      title='Profile Error', text=err)
++                m.run()
++                m.destroy()
++            for r in store:
++                if r[0] == name and os.path.isdir(r[4]):
++                    r[3] = time.strftime('%-m/%-d/%Y', time.localtime(os.stat(r[4]).st_mtime))
++        threading.Thread(target=work, daemon=True).start()
+ 
+     def build_advanced(self):
+         p = self.page('Advanced')
+--- a/grub/rootfs/etc/grub.d/42_ment2k_f8
++++ b/grub/rootfs/etc/grub.d/42_ment2k_f8
+@@ -10,6 +10,7 @@
+ MENT2K_NTLDR=true
+ MENT2K_F8_TITLE=" "
+ MENT2K_LOCK=true
++SECONDS_SET=${GRUB_TIMEOUT:-0}   # from grub-mkconfig; the file read below sets it back to 0
+ R="${MENT2K_TEST_ROOT:-}"   # test harness only
+ for f in "$R/etc/default/grub.d/90-ment2k.cfg"; do
+   [ -r "$f" ] && . "$f"
+@@ -18,13 +19,17 @@
+ 
+ sq() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
+ 
++# Dual boot (30_os-prober turned the menu on with 10 s): use NTLDR's 30 s. Not when somebody chose the seconds in
++# System > Startup and Recovery.
++ntldr_30=
++[ "$SECONDS_SET" = 0 ] && ntldr_30='if [ "${timeout_style}" = menu -a "${timeout}" = 10 -a -z "${ment2k_back}" ]; then
++	set timeout=30
++fi'
++
+ cat <<EOT
+ ### MENT2K: F8 Advanced Options Menu ###
+ if [ -n "\${ment2k_ready}" ]; then
+-# Dual boot (30_os-prober turned the menu on with 10 s): use NTLDR's 30 s.
+-if [ "\${timeout_style}" = menu -a "\${timeout}" = 10 -a -z "\${ment2k_back}" ]; then
+-	set timeout=30
+-fi
++$ntldr_30
+ submenu $(sq "$MENT2K_F8_TITLE") --hotkey=f8 --unrestricted --id ment2k-f8 {
+ 	if [ -n "\${ntldr_ok}" ]; then set theme="\${ntldr_dir}/\${ntldr_res}/advanced.txt"; fi
+ 	menuentry 'Safe Mode' --unrestricted --id ment2k-safe { ment2k_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
+--- a/shell3/rootfs/usr/lib/ment2k/cpl2/sysdlg.py
++++ b/shell3/rootfs/usr/lib/ment2k/cpl2/sysdlg.py
+@@ -1,16 +1,18 @@
+ """System Properties' dialogs on their original templates: Performance Options, Startup and Recovery
+ (sysdm.cpl) and Driver Signing Options (sigtab.dll).
+ 
+-They show this computer's real settings. As for a Windows 2000 user who is not an administrator, the
+-settings themselves are greyed: Linux keeps them in system files that these dialogs do not write."""
++They show this computer's real settings. Startup and Recovery changes how long the list of operating systems is
++shown and whether the computer restarts after a system failure (the administrators' helper asks for the password);
++what this system does not have, or what is not for these dialogs to write, is greyed."""
+ import glob
+ import re
++import subprocess
+ 
+ import gi
+ gi.require_version('GdkX11', '3.0')
+-from gi.repository import GdkX11, Gdk, Gtk  # noqa: E402
++from gi.repository import GdkX11, Gdk, GLib, Gtk  # noqa: E402
+ 
+-from cplbase import read, spawn  # noqa: E402,F401
++from cplbase import message, read, spawn  # noqa: E402,F401
+ from w2kdlg import S, dialog  # noqa: E402
+ 
+ 
+@@ -32,13 +34,43 @@
+     title = grub.get('MENT2K_TITLE') or 'Microsoft Windows 2000 Professional'
+     p.combo(300, [('0', '"%s"' % title)], '0')
+     secs = grub.get('GRUB_TIMEOUT', '0')
+-    p.check(303, secs != '0')
+-    p.w[301].set_text(secs if secs.isdigit() else '30')
++    on = secs.isdigit() and secs != '0'
++    p.updown(302, 301, 0, 500)
++    p.w[301].set_text(secs if on else '30')
++    p.w[303].connect('toggled', lambda w: [p.sensitive(c, w.get_active()) for c in (301, 302)])
++    p.check(303, on)
++    for c in (301, 302):
++        p.sensitive(c, on)
+     p.check(603, True)                                                          # the journal always has it
+     p.check(608, read('/proc/sys/kernel/panic').strip() not in ('', '0'))
+     p.combo(610, [('0', S('sysdm', 75, '(none)'))], '0')
+     p.w[606].set_text('%SystemRoot%\\MEMORY.DMP')
+-    return 65535, 300, 303, 305, 301, 302, 603, 604, 608, 610, 611, 606, 607
++    was = (secs if on else '0', p.check(608))
++
++    def save():
++        n = p.w[301].get_text().strip() if p.check(303) else '0'
++        if not n.isdigit() or int(n) > 500:
++            message(d, 'You must enter a value between 0 and 500 for the number of seconds to wait for a user selection.',
++                    Gtk.MessageType.ERROR, title='Startup and Recovery')
++            return False
++        now = (str(int(n)), p.check(608))
++        return now == was or admin(d, 'startup-options', now[0], 'true' if now[1] else 'false')
++    d.save = save
++    return 65535, 300, 603, 604, 610, 611, 606, 607
++
++
++def admin(d, *args):
++    """the Administrative Tools' helper, with the password question; True when it is done"""
++    loop = GLib.MainLoop()
++    d.page.set_sensitive(False)
++    p = subprocess.Popen(['pkexec', '/usr/local/libexec/ment2k-admintools-helper'] + list(args), stderr=subprocess.PIPE,
++                         stdin=subprocess.DEVNULL, text=True)
++    GLib.timeout_add(100, lambda: p.poll() is None or bool(loop.quit()))
++    loop.run()
++    d.page.set_sensitive(True)
++    if p.returncode and p.returncode not in (126, 127):      # those two: the question was cancelled
++        message(d, p.stderr.read().strip() or 'Access is denied.', Gtk.MessageType.ERROR, title=d.get_title())
++    return p.returncode == 0
+ 
+ 
+ def signing(d):
+@@ -63,5 +95,6 @@
+         top = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(parent, 0))
+         if top is not None:
+             d.get_window().set_transient_for(top)
+-    d.run()
++    while d.run() == Gtk.ResponseType.OK and not getattr(d, 'save', lambda: True)():
++        pass
+     d.destroy()
+--- a/toolsreal/rootfs/usr/local/lib/ment2k/admintools/snap_users.py
++++ b/toolsreal/rootfs/usr/local/lib/ment2k/admintools/snap_users.py
+@@ -15,6 +15,7 @@
+ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+ 
+ import mmc  # noqa: E402
++import tpl  # noqa: E402
+ import w2kicons  # noqa: E402
+ import w2kui  # noqa: E402
+ 
+@@ -143,7 +144,12 @@
+         p = self.selected()
+         own = p is not None and p.pw_uid != 0
+         return [('_New User...', lambda: NewUser(self), True), mmc.SEP, ('_Set Password...', self.set_password, own), mmc.SEP,
+-                ('_Delete', self.delete, own)]
++                ('_Delete', self.delete, own), ('Rena_me', self.rename, own)]
++
++    def rename(self):
++        p = self.selected()
++        if p is not None and p.pw_uid:
++            self.begin_rename(lambda new: new and new != p.pw_name and self.job({'do': 'user-rename', 'name': p.pw_name, 'new': new}))
+ 
+     def properties(self):
+         p = self.selected()
+@@ -254,6 +260,7 @@
+ 
+ def names_list(icon):
+     tv = Gtk.TreeView(model=Gtk.ListStore(object, str), headers_visible=False)
++    tv.set_search_column(1)
+     col, pr, tr = Gtk.TreeViewColumn(), Gtk.CellRendererPixbuf(), Gtk.CellRendererText()
+     col.pack_start(pr, False)
+     w2kui.surface_attr(col, pr, 0)
+@@ -379,10 +386,14 @@
+         row.pack_start(self.b_rem, False, False, 0)
+         m.pack_start(row, False, False, 0)
+         self.tv.get_selection().connect('changed', lambda *_: self.b_rem.set_sensitive(own and bool({REAL.get(n, n) for n in self.tv.chosen()} & self.now)))
+-        q = self.page('Profile')
+-        q.pack_start(w2kui.groupbox('User profile', w2kui.grid_rows([('Profile path:', w2kui.ro_entry('')), ('Logon script:', w2kui.ro_entry(''))],
+-                                                                    col0=80)), False, False, 0)
+-        q.pack_start(w2kui.groupbox('Home folder', w2kui.grid_rows([('Local path:', w2kui.ro_entry('C:' + p.pw_dir.replace('/', '\\')))], col0=80)), False, False, 0)
++        q = self.prof = tpl.page(self, 'localsec', 116)
++        q.check(1013, True)
++        q.text(1032, 'C:' + p.pw_dir.replace('/', '\\'))
++        for c in (1031, 1033, 1012, 1001, 1034):         # profiles on a server, logon scripts: nothing of this system reads them
++            q.sensitive(c, False)
++        for c in (1013, 1032):
++            q.sensitive(c, own)
++        q.watch(self.changed)
+         self.fill()
+         self.on_apply = self.commit
+         self.show_all()
+@@ -413,6 +424,10 @@
+                self.c_off.get_active())
+         if self.p.pw_uid and new != old:
+             jobs.append({'do': 'user-set', 'name': n, 'full': new[0], 'desc': new[1], 'fixed': new[2], 'disabled': new[3]})
++        path = self.prof.text(1032).strip().rstrip('\\/')
++        home = re.sub(r'^[Cc]:', '', path).replace('\\', '/')
++        if self.p.pw_uid and home != self.p.pw_dir:
++            jobs.append({'do': 'user-home', 'name': n, 'home': home})
+         if self.now != self.was:
+             jobs.append({'do': 'members', 'add': [[n, g] for g in sorted(self.now - self.was)], 'remove': [[n, g] for g in sorted(self.was - self.now)]})
+         for j in jobs:

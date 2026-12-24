@@ -7,8 +7,11 @@
 # Letters: C: = the filesystem mounted at /, others get the lowest free letter from D:
 # in order of arrival and give it back on removal (like Win2K's mount manager for
 # removable media). State is in /run, so nothing persistent is touched.
+# Disk Management > Change Drive Letter gives a volume its own letter: /etc/ment2k/drive-letters.conf, "<volume> <letter>" per
+# line (written by ment2k-admintools-helper). Such a letter is kept free for its volume.
 set -u
 STATE=${MENT2K_DRIVE_STATE:-/run/ment2k-drives}
+CONF=${MENT2K_DRIVE_CONF:-/etc/ment2k/drive-letters.conf}
 action=${1:-add}; dev=${2:-${DEVNAME##*/}}
 mkdir -p "$STATE" 2>/dev/null || exit 0
 exec 9>"$STATE/.lock"; flock 9 2>/dev/null || true
@@ -48,8 +51,23 @@ if [ -n "${MAJOR:-}" ] && [ "${MAJOR}:${MINOR:-}" = "$rootmm" ]; then
   letter=C
 else
   for f in "$STATE"/?; do [ -e "$f" ] && [ "$(cat "$f")" = "$dev" ] && letter=${f##*/}; done
+  # what this volume is called in the list: its file system's number, or the place of a CD drive
+  own="" kept=""
+  if [ -r "$CONF" ]; then
+    if [ "${ID_CDROM:-}" = 1 ]; then me="cdrom:${ID_PATH:-$dev}"; else me="${ID_FS_UUID:-}"; fi
+    while read -r who l _; do
+      case "$l" in [D-Z]) ;; *) continue;; esac
+      if [ -n "$me" ] && [ "$who" = "$me" ]; then own=$l; else kept="$kept$l"; fi
+    done < "$CONF"
+  fi
+  if [ -n "$own" ] && [ "$own" != "$letter" ] && [ ! -e "$STATE/$own" ]; then
+    # the letter it had takes the new name, so the old one is free
+    if [ -n "$letter" ]; then mv "$STATE/$letter" "$STATE/$own"; else echo "$dev" > "$STATE/$own"; fi
+    letter=$own
+  fi
   if [ -z "$letter" ]; then
     for l in D E F G H I J K L M N O P Q R S T U V W X Y Z; do
+      case "$kept" in *$l*) continue;; esac
       [ -e "$STATE/$l" ] || { letter=$l; echo "$dev" > "$STATE/$l"; break; }
     done
   fi

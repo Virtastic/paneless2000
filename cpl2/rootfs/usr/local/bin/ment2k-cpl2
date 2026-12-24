@@ -7,6 +7,7 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
   ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+  ment2k-cpl2 accwiz [FILE]   Accessibility Wizard (FILE: settings it saved, .acw)
   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
   ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
   ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
@@ -36,6 +37,9 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
                               Explorer's Add Favorite and Organize Favorites
   ment2k-cpl2 sync            Items to Synchronize
   ment2k-cpl2 format LETTER [DEVICE]   Format a drive
+  ment2k-cpl2 recyclebin      Recycle Bin Properties
+  ment2k-cpl2 runas SHORTCUT | runas -- COMMAND ...
+                              Run As Other User
   ment2k-cpl2 drivelabel FOLDER LABEL | customize FOLDER
   ment2k-cpl2 driveprops FOLDER [PAGE] | sharing FOLDER [NAME]
                               Properties of the drive a folder is on / share a folder on the network
@@ -61,6 +65,9 @@ sys.path.insert(0, os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2'))
 
 import cplbase  # noqa: E402  (loads the apps/ framework and GTK)
 from cplbase import Gtk, Gdk, GLib, cpl  # noqa: E402
+import gi  # noqa: E402
+gi.require_version('GdkX11', '3.0')
+from gi.repository import GdkX11, Gio  # noqa: E402
 import signal  # noqa: E402
 
 CSS2 = b"""
@@ -92,6 +99,7 @@ APPLETS = {
     'power': ('power', 'PowerProperties'),
     'powercfg': ('power', 'PowerProperties'),
     'access': ('access', 'AccessibilityOptions'),
+    'accwiz': ('accwiz', 'AccessibilityWizard'),
     'timedate': ('timedate', 'DateTimeProperties'),
     'wuaucpl': ('wuaucpl', 'AutomaticUpdates'),
     'intl': ('intl', 'RegionalOptions'),
@@ -128,6 +136,8 @@ APPLETS = {
     'addfavorite': ('favorites', 'add'),
     'organizefavorites': ('favorites', 'Organize'),
     'sync': ('mobsync', 'Synchronize'),
+    'runas': ('runas', 'show'),
+    'recyclebin': ('recycle', 'RecycleBin'),
     'format': ('format', 'Format'),
     'customize': ('foldercust', 'FolderWizard'),
     'driveprops': ('driveprops', 'DriveProperties'),
@@ -150,7 +160,46 @@ FALLBACK = {
 }
 
 
+def refused(what):
+    """Display can be switched off for this computer (gpedit.msc)"""
+    sys.path.append('/usr/local/lib/ment2k')
+    try:
+        import policy
+        if what in ('display', 'desk') and policy.on('NoDispCPL'):
+            policy.refuse('NoDispCPL')
+            return True
+    except ImportError:
+        pass
+    finally:
+        sys.path.pop()
+    return False
+
+
+def only_one(what):
+    """Add/Remove Programs opens once (singleInstance=yes in its page on the CD): a second start shows the first window"""
+    name, path = 'org.ment2k.cpl2.' + what, '/org/ment2k/cpl2/' + what
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        r = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus', 'RequestName',
+                          GLib.Variant('(su)', (name, 4)), None, 0, 2000, None).unpack()[0]
+        if r != 1:                                          # a signal: the first one may still be busy reading the list
+            bus.emit_signal(None, path, name, 'Show', None)
+            bus.flush_sync(None)
+            return False
+
+        def show(*_a):
+            for w in Gtk.Window.list_toplevels():
+                if w.get_visible() and w.get_type_hint() == Gdk.WindowTypeHint.NORMAL:
+                    w.present_with_time(GdkX11.x11_get_server_time(w.get_window()))
+        bus.signal_subscribe(None, name, 'Show', path, None, Gio.DBusSignalFlags.NONE, show)
+    except GLib.Error:
+        pass
+    return True
+
+
 def start(what, args):
+    if refused(what):
+        sys.exit(1)
     mod, cls = APPLETS[what]
     try:
         return getattr(__import__(mod), cls)(*args)
@@ -175,6 +224,8 @@ def main():
     what = args.pop(0) if args else ''
     if what not in APPLETS:
         sys.exit(__doc__)
+    if what == 'appwiz' and not only_one(what):
+        return
     win = start(what, args)
     if win is None:
         return

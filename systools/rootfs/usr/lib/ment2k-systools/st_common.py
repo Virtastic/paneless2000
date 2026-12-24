@@ -26,6 +26,7 @@ if LIB not in sys.path:
 
 import sticons  # noqa: E402
 import w2kui  # noqa: E402
+import ment2k_region as region  # noqa: E402
 
 MOCK = bool(os.environ.get('MENT2K_SYSTOOLS_MOCK'))
 HELPER = os.environ.get('MENT2K_SYSTOOLS_HELPER', '/usr/libexec/ment2k-systools-helper')
@@ -43,21 +44,19 @@ def window_icons(name):
 
 def fmt_kb(nbytes):
     """Win2K Disk Cleanup style: '53,064 KB' (rounded up like Windows)."""
-    return '{:,} KB'.format((int(nbytes) + 1023) // 1024)
+    return region.number((int(nbytes) + 1023) // 1024) + ' KB'
 
 
 def fmt_mb(nbytes):
-    return '{:,} MB'.format(int(round(nbytes / 1048576.0)))
+    return region.number(int(round(nbytes / 1048576.0))) + ' MB'
 
 
 def fmt_bytes(n):
-    return '{:,}'.format(int(n))
+    return region.number(int(n))
 
 
 def now_label():
-    t = time.localtime()
-    return '%d/%d/%d at %d:%02d %s' % (t.tm_mon, t.tm_mday, t.tm_year, t.tm_hour % 12 or 12,
-                                        t.tm_min, 'AM' if t.tm_hour < 12 else 'PM')
+    return '%s at %s' % (region.short_date(), region.clock(None, False))
 
 
 # ------------------------------------------------------------------------------ volumes

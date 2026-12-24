@@ -49,13 +49,14 @@ CSS = b"""
 /* Win2K 3D client edge (WS_EX_CLIENTEDGE): grey/white outer, dark/face inner */
 .ment2k-sunken {
   margin: 0; padding: 1px;
-  border-style: solid; border-width: 1px; border-image: none; border-radius: 0;
+  border-style: solid; border-width: 1px; border-radius: 0;
+  border-image: -gtk-scaled(url("/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-sunken.png"), url("/usr/share/themes/MENT2K/gtk-3.0/assets/ment2k-sunken@2.png")) 2 / 2px;
   border-color: #808080 #ffffff #ffffff #808080;
   box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8;
   background-color: #ffffff; }
 .ment2k-white, .ment2k-white text, .ment2k-white viewport { background-color: #ffffff; }
 treeview.ment2k-white:selected, treeview.ment2k-white:selected:backdrop { background-color: #0a246a; color: #ffffff; }
-.ment2k-button { min-width: 67px; min-height: 17px; padding: 2px 3px; }
+.ment2k-button { min-width: 67px; min-height: 17px; padding: 1px 3px 3px 3px; }
 .ment2k-sheet > stack { padding: 6px; }
 /* Win2K group box: etched line (shadow grey + highlight white) */
 frame.ment2k-group > border {
@@ -94,6 +95,8 @@ def read(path, default=''):
 
 
 def message(parent, text, kind=Gtk.MessageType.INFO, title=None):
+    from ment2k_words import plain
+    text = plain(text)
     d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=kind,
                           buttons=Gtk.ButtonsType.OK, text=text)
     d.set_title(title or (parent.get_title() if parent else 'Control Panel'))
@@ -215,6 +218,32 @@ class Sheet(Gtk.Window):
         self.ok.grab_default()
         self.connect('key-press-event', self.on_key)
         self.connect('show', self._tight_focus)
+        self.connect('map', lambda *_: GLib.idle_add(self._first_control))
+        self.notebook.connect_after('switch-page', self._switched)
+
+    def _switched(self, nb, *_):
+        ev = Gtk.get_current_event()
+        if ev is not None and ev.type == Gdk.EventType.KEY_PRESS and nb.is_focus():
+            return                                      # arrow keys on the tabs: the tab keeps the focus
+        if self.get_mapped():
+            GLib.idle_add(self._first_control)
+
+    def _first_control(self):
+        """As in the original, a page that opens gives the focus to its first control: a drop-down list is blue then, the text of
+        an edit field selected.  Windows 2000 shows no dotted rectangle before a key is pressed; GTK would, so a page that begins
+        with a check box, an option button or a slider keeps the focus where it was."""
+        page = self.notebook.get_nth_page(self.notebook.get_current_page())
+        if page is not None and self.get_mapped() and not isinstance(page, Gtk.Socket):
+            old = self.get_focus()
+            if (old is None or not old.is_ancestor(page)) and page.child_focus(Gtk.DirectionType.TAB_FORWARD):
+                w = self.get_focus()
+                if not (isinstance(w, (Gtk.Entry, Gtk.TreeView)) or w is not None and w.get_ancestor(Gtk.ComboBox)):
+                    self.set_focus(old)
+                    if isinstance(w, Gtk.Label):
+                        w.select_region(0, 0)
+                elif isinstance(w, Gtk.Entry):
+                    w.select_region(0, -1)
+        return False
 
     def _tight_focus(self, *_):
         """Win2K draws the dotted focus rectangle round a check box's / radio button's text, not across the
@@ -249,7 +278,7 @@ class Sheet(Gtk.Window):
     def page(self, title, child=None):
         box = child or Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_border_width(6)
-        self.notebook.append_page(box, Gtk.Label(label=title))
+        self.notebook.append_page(box, Gtk.Label(label=title, xalign=0.0))      # short names stand at the left of the narrowest tab
         return box
 
 
@@ -611,8 +640,12 @@ class SystemProperties(Sheet):
         sw.set_size_request(-1, 150)
         p.pack_start(sw, False, False, 0)
         br = Gtk.Box(spacing=6); br.set_halign(Gtk.Align.END)
-        for t in ('_Delete', 'C_hange Type...', '_Copy To...'):
-            br.pack_start(button(t, None), False, False, 0)
+        delete = button('_Delete', lambda: self.delete_profile(tv, store))
+        delete.set_sensitive(False)
+        for b in (delete, button('C_hange Type...', None), button('_Copy To...', None)):
+            br.pack_start(b, False, False, 0)
+        tv.get_selection().connect('changed', lambda s: delete.set_sensitive(     # never the one in use, as in Windows 2000
+            s.get_selected()[1] is not None and store[s.get_selected()[1]][4] != os.path.expanduser('~')))
         p.pack_start(br, False, False, 0)
         link = Gtk.Label(xalign=0, wrap=True, max_width_chars=50)
         link.set_markup('To create new user accounts, open <a href="cpl">Users and Passwords</a> '
@@ -622,18 +655,50 @@ class SystemProperties(Sheet):
         host = socket.gethostname().upper()
         users = []
         for pw in pwd.getpwall():
-            if pw.pw_uid >= 1000 and pw.pw_uid < 60000 and os.path.isdir(pw.pw_dir):
+            if pw.pw_uid >= 1000 and pw.pw_uid < 60000 and os.path.isdir(pw.pw_dir) and not pw.pw_shell.endswith('/subiquity-shell'):
                 users.append(pw)
         for pw in users:
             mtime = time.strftime('%-m/%-d/%Y', time.localtime(os.stat(pw.pw_dir).st_mtime))
             it = store.append(['%s\\%s' % (host, pw.pw_name), '', 'Local', mtime, pw.pw_dir])
 
             def fill(it=it, d=pw.pw_dir):
-                kb = dir_size_kb(d)
+                kb = dir_size_kb(d) if os.access(d, os.R_OK) else None      # not ours to look into: no number instead of a wrong one
                 txt = '' if kb is None else ('%s MB' % '{:,}'.format(round(kb / 1024)) if kb >= 1024
                                              else '%d KB' % kb)
                 GLib.idle_add(lambda: store.set_value(it, 1, txt) and False)
             threading.Thread(target=fill, daemon=True).start()
+
+    def delete_profile(self, tv, store):
+        it = tv.get_selection().get_selected()[1]
+        name = store[it][0]
+        user = name.rpartition('\\')[2]
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO,
+                              title='Confirm Delete', text="Are you sure you want to delete %s's profile?" % name)
+        d.set_default_response(Gtk.ResponseType.NO)
+        ok = d.run() == Gtk.ResponseType.YES
+        d.destroy()
+        if not ok:
+            return
+
+        def work():
+            try:
+                p = subprocess.run(['pkexec', '/usr/local/libexec/ment2k-lusrmgr-helper'], capture_output=True, text=True,
+                                   input=json.dumps({'do': 'profile-delete', 'name': user}))
+                err = '' if p.returncode in (0, 126, 127) else p.stderr.strip() or 'Access is denied.'
+            except OSError as e:
+                err = str(e)
+            GLib.idle_add(done, err)
+
+        def done(err):
+            if err:
+                m = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
+                                      title='Profile Error', text=err)
+                m.run()
+                m.destroy()
+            for r in store:
+                if r[0] == name and os.path.isdir(r[4]):
+                    r[3] = time.strftime('%-m/%-d/%Y', time.localtime(os.stat(r[4]).st_mtime))
+        threading.Thread(target=work, daemon=True).start()
 
     def build_advanced(self):
         p = self.page('Advanced')

@@ -1,0 +1,211 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-welcome
++++ b/everyday/rootfs/usr/local/bin/ment2k-welcome
+@@ -8,7 +8,7 @@
+ 
+ Layout, strings and artwork come from the original welcome.exe (Windows 2000 SP4):
+ client area 476x322, banner 93 px, link column 179 px (#A6CAF0) with #336699 rules
+-every 25 px, title in 16 px Tahoma #336699, body 11 px Tahoma, rotating tip pictures,
++every 25 px, title in 17 px Verdana #336699, body 11 px Tahoma, rotating tip pictures,
+ "Show this screen at startup." check box and Exit button. Everything is drawn in
+ logical pixels, so at the Pixelbook's 2x scale it stays pixel-exact (bitmaps are
+ doubled with nearest-neighbour filtering, text is rendered natively).
+@@ -40,27 +40,27 @@
+ 
+ SHARE = os.environ.get("MENT2K_WELCOME_SHARE", "/usr/share/ment2k/welcome")
+ 
+-CW, CH = 476, 322          # client size (Win2K)
++CW, CH = 478, 322          # client size (Win2K)
+ BANNER_H = 93
+ LEFT_W = 179
+ ROW = 25                   # 24 px item + 1 px rule
+ BLUE = (0xA6 / 255, 0xCA / 255, 0xF0 / 255)
+ RULE = (0x33 / 255, 0x66 / 255, 0x99 / 255)
+ TITLE = RULE
+-TEXT_X = 194
++TEXT_X = 195
+ FONT = "Tahoma"
+ 
+ # welcome.exe string table (ids 1000-1305)
+ ITEMS = [
+-    ("<u>R</u>egister Now", "r", "Register Windows 2000",
++    ("<span underline='low'>R</span>egister Now", "r", "Register Windows 2000",
+      "Register your copy of Windows 2000 Professional and help Microsoft give you:\n\n"
+      "• The best possible product support\n• The right software upgrades\n"
+      "• The most relevant new product information", "wm-register.png", "register"),
+-    ("<u>D</u>iscover Windows", "d", "Discover Windows 2000",
++    ("<span underline='low'>D</span>iscover Windows", "d", "Discover Windows 2000",
+      "Windows 2000 Professional is easier to use, easier to manage, more compatible, and "
+      "more powerful. The Discover Windows 2000 Professional tour highlights all the newest "
+      "and coolest features.", "wm-discover.png", "discover"),
+-    ("<u>C</u>onnect to the Internet", "c", "Connect to the Internet",
++    ("<span underline='low'>C</span>onnect to the Internet", "c", "Connect to the Internet",
+      "• Read the latest news and financial information\n• Visit Web sites around the "
+      "world\n• Get e-mail\n\nWe make it quick and simple for you to connect to the Internet.",
+      "wm-connect.png", "connect"),
+@@ -166,11 +166,13 @@
+         self.area.connect("button-release-event", self.on_click)
+         fixed.put(self.area, 0, 0)
+ 
+-        self.check = Gtk.CheckButton.new_with_mnemonic("_Show this screen at startup.")
++        self.check = Gtk.CheckButton()
++        self.check.add(Gtk.Label())
++        self.check.get_child().set_markup("<span underline='low'>S</span>how this screen at startup.")
+         self.check.get_style_context().add_class("ment2k-welcome-check")
+         self.check.set_active(load_show())
+         self.check.connect("toggled", lambda b: save_show(b.get_active()))
+-        fixed.put(self.check, 6, 300)
++        fixed.put(self.check, 6, 301)
+ 
+         self.exit = Gtk.Button()
+         lbl = Gtk.Label()
+@@ -186,7 +188,7 @@
+         css = Gtk.CssProvider()
+         css.load_from_data(b"""
+             .ment2k-welcome-check { background: transparent; }
+-            .ment2k-welcome-check label { color: #000000; }
++            .ment2k-welcome-check label { color: #000000; font-family: Tahoma; font-size: 9px; margin-left: -2px; margin-top: -1px; }
+             .ment2k-welcome-exit { min-width: 0; min-height: 0; padding: 0; border-image: none;
+                 box-shadow: none; background-image: none; background-color: #ffffff;
+                 border: 1px solid #808080; border-radius: 0;
+@@ -199,6 +201,7 @@
+         for i, it in enumerate(ITEMS):
+             accel.connect(Gdk.keyval_from_name(it[1]), Gdk.ModifierType.MOD1_MASK, 0,
+                           lambda *a, k=it[5]: (do_action(k), True)[1])
++        accel.connect(Gdk.KEY_s, Gdk.ModifierType.MOD1_MASK, 0, lambda *a: (self.check.clicked(), True)[1])
+         accel.connect(Gdk.KEY_Escape, 0, 0, lambda *a: (self.destroy(), True)[1])
+         accel.connect(Gdk.KEY_e, Gdk.ModifierType.MOD1_MASK, 0, lambda *a: (self.destroy(), True)[1])
+         self.add_accel_group(accel)
+@@ -238,10 +241,10 @@
+         if ev.button == 1 and i >= 0:
+             do_action(ITEMS[i][5])
+ 
+-    def layout(self, cr, text, px, bold=False, width=None, markup=False):
++    def layout(self, cr, text, px, bold=False, width=None, markup=False, font=FONT):
+         lay = PangoCairo.create_layout(cr)
+-        fd = Pango.FontDescription(FONT)
+-        fd.set_absolute_size(px * Pango.SCALE)
++        fd = Pango.FontDescription(font)
++        fd.set_absolute_size(int(px * Pango.SCALE))
+         if bold:
+             fd.set_weight(Pango.Weight.BOLD)
+         lay.set_font_description(fd)
+@@ -275,7 +278,7 @@
+             lay = self.layout(cr, it[0], 11, bold=True, markup=True)
+             _ink, log = lay.get_pixel_extents()
+             cr.set_source_rgb(0, 0, 0)
+-            cr.move_to(9, y + (ROW - 1 - log.height) // 2)
++            cr.move_to(10, y + (ROW - 1 - log.height) // 2)
+             PangoCairo.show_layout(cr, lay)
+         # right pane: hovered item or the rotating "Getting Started" tips
+         if self.hover >= 0:
+@@ -288,17 +291,17 @@
+             text, pic = TIPS[self.tip]
+             title, body, picture = "Getting Started", text, self.tips[pic]
+         cr.set_source_rgb(*TITLE)
+-        lay = self.layout(cr, title, 16)
+-        cr.move_to(TEXT_X, 105)
++        lay = self.layout(cr, title, 16.6, font="Verdana")
++        cr.move_to(TEXT_X, 104)
+         PangoCairo.show_layout(cr, lay)
+         cr.set_source_rgb(0, 0, 0)
+         lay = self.layout(cr, body, 11, width=CW - TEXT_X - 18)
+-        cr.move_to(TEXT_X, 135)
++        cr.move_to(TEXT_X, 130)
+         PangoCairo.show_layout(cr, lay)
+         _ink, log = lay.get_pixel_extents()
+         if picture:
+-            x = TEXT_X + (CW - TEXT_X - picture.get_width()) // 2 - 8
+-            y = max(135 + log.height + 10, 164)
++            x = TEXT_X + (CW - TEXT_X - picture.get_width()) // 2 - 32
++            y = max(130 + log.height + 7, 158)
+             paint_pixbuf(cr, picture, x, min(y, CH - picture.get_height() - 30))
+         return False
+ 
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -1533,8 +1533,14 @@
+             c.destroy()
+         if not entries and placeholder:
+             entries = [Item("(Empty)", [None], sensitive=False)]
+-        for e in entries:
+-            menu.append(self.make_item(e, large))
++        seps = [i for i, e in enumerate(entries) if isinstance(e, Sep)]
++        for i, e in enumerate(entries):
++            it = self.make_item(e, large)
++            if large and seps and seps[0] < i < seps[-1]:      # Programs ... Run: names 1 px higher than in the other rows
++                box = it.get_child()
++                if isinstance(box, Gtk.Box):
++                    box.get_children()[-1].set_margin_top(0)
++            menu.append(it)
+         menu.show_all()
+ 
+     def _fill_dynamic(self, item, sub, folder):
+@@ -2123,7 +2129,7 @@
+ 
+ 
+ class RunDialog(Gtk.Window):
+-    """Start > Run...  Geometry copied from the native Win2K dialog (client 339x154)."""
++    """Start > Run...  Geometry copied from the native Win2K dialog (client 341x154)."""
+ 
+     TEXT = ("Type the name of a program, folder, document, or\n"
+             "Internet resource, and Windows will open it for you.")
+@@ -2141,8 +2147,8 @@
+         self.set_icon_name("system-run")
+         self.set_keep_above(True)
+         self.get_style_context().add_class("ment2k-run")
+-        self.set_default_size(339, 154)
+-        self.set_size_request(339, 154)
++        self.set_default_size(341, 154)
++        self.set_size_request(341, 154)
+ 
+         fx = Gtk.Fixed()
+         self.add(fx)
+@@ -2152,16 +2158,16 @@
+         if icon is None:
+             icon = Gtk.Image.new_from_icon_name("system-run", Gtk.IconSize.DIALOG)
+             icon.set_pixel_size(32)
+-        fx.put(icon, 10, 19)
++        fx.put(icon, 11, 18)
+ 
+         text = Gtk.Label(label=self.TEXT)
+         text.set_xalign(0)
+         text.set_yalign(0)
+         text.set_justify(Gtk.Justification.LEFT)
+-        fx.put(text, 53, 21)
++        fx.put(text, 54, 18)
+ 
+         self.combo = Gtk.ComboBoxText.new_with_entry()
+-        self.combo.set_size_request(276, 21)
++        self.combo.set_size_request(275, 21)
+         # Win2K: the arrow stays black with no history; an empty list then just doesn't drop
+         self.combo.set_button_sensitivity(Gtk.SensitivityType.ON)
+         self.combo.connect("notify::popup-shown", lambda c, _p: c.get_property("popup-shown") and
+@@ -2174,21 +2180,24 @@
+         mru = read_mru()
+         if mru:
+             self.entry.set_text(mru[0])
+-        fx.put(self.combo, 53, 61)
++        fx.put(self.combo, 54, 60)
+ 
+         open_lbl = Gtk.Label()
+         open_lbl.set_text_with_mnemonic("_Open:")
+         open_lbl.set_mnemonic_widget(self.entry)
+         open_lbl.set_size_request(-1, 21)
+         open_lbl.set_yalign(0.5)
+-        fx.put(open_lbl, 10, 62)
++        fx.put(open_lbl, 11, 59)
+ 
+         self.ok = Gtk.Button(label="OK")
+         cancel = Gtk.Button(label="Cancel")
+         browse = Gtk.Button.new_with_mnemonic("_Browse...")
+-        for b, x in ((self.ok, 92), (cancel, 173), (browse, 254)):
++        for b, x in ((self.ok, 93), (cancel, 174), (browse, 255)):
+             b.set_size_request(75, 23)
+-            fx.put(b, x, 115)
++            css = Gtk.CssProvider()
++            css.load_from_data(b"button { padding: 0 0 2px; min-width: 0; min-height: 0; }")     # USER32 centres the text in the button less its lower edge
++            b.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
++            fx.put(b, x, 114)
+         self.ok.set_can_default(True)
+         self.ok.grab_default()
+         self.ok.connect("clicked", self._on_ok)

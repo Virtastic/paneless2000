@@ -204,6 +204,8 @@ def safe_to_remove(text, on_answer=None, parent=None):
 
 def message(title, text, kind='warning', buttons=(('OK', 'ok'),), default=0, on_answer=None, above=False, parent=None):
     """A user32 MessageBox that does not block: returns the dialog; on_answer(id) runs when it closes."""
+    from ment2k_words import plain
+    text = plain(text)
     d = Gtk.MessageDialog(transient_for=parent, message_type=getattr(Gtk.MessageType, kind.upper()),
                           buttons=Gtk.ButtonsType.NONE, text=text)
     d.set_title(title)

@@ -13,25 +13,33 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk, Gdk, Pango  # noqa: E402
 
+import ment2k_region as region  # noqa: E402
 import w2kicons  # noqa: E402
 
 CSS = b"""
-.w2k-rebar { border-top: 1px solid #ffffff; border-bottom: 1px solid #808080;
-             box-shadow: inset 0 -1px #ffffff, 0 -1px #808080; padding: 1px 0 2px 0; }
+.w2k-rebar { border: 1px solid #808080; box-shadow: inset 1px 1px #ffffff, 1px 1px #ffffff;
+             margin: 0 1px 3px 0; padding: 1px 0 0 1px; }
 .w2k-rebar menubar { background: transparent; border: none; box-shadow: none; padding: 0; }
-.w2k-rebar menubar > menuitem { padding: 3px 7px 3px 7px; }
+.w2k-rebar menubar > menuitem { padding: 3px 8px; }
 .w2k-rebar toolbar { background: transparent; border: none; box-shadow: none; padding: 0 2px; }
-.w2k-rebar toolbar button { min-width: 23px; min-height: 22px; padding: 0; margin: 0; }
-.w2k-rebar toolbar separator { margin: 2px 3px; }
+.w2k-rebar toolbar button { min-width: 21px; min-height: 20px; padding: 0; margin: 0; }
+.w2k-rebar toolbar separator { margin: 2px 4px 3px 2px; }
+.w2k-console-body { padding: 0; }
+.w2k-console-body treeview header button label { margin: -1px 0 -1px 0; }
+.w2k-console-body treeview header button image { color: #808080; }
 .w2k-statusbar { padding: 2px 0 0 0; }
-.w2k-statusbar frame { margin-right: 2px; }
-.w2k-statusbar frame label { padding: 1px 3px; }
+.w2k-statusbar frame { margin-right: 2px; padding: 0; }
+.w2k-statusbar frame > border { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; border-image: none; box-shadow: none; }
+.w2k-statusbar frame label { margin: 0; padding: 1px 0 2px 1px; }
 .w2k-white { background-color: #ffffff; }
 .w2k-msgtext { padding: 0; }
 .w2k-readonly-box { background-color: #d4d0c8; }
 .w2k-header { font-weight: bold; }
 .w2k-tab-tree tab { padding: 1px 6px; }
-.w2k-sheet notebook > stack { padding: 6px; }
+.w2k-sheet notebook > stack { padding: 0; }
+.w2k-sheet, .w2k-sheet * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
+.w2k-sheet button { padding: 0 2px 2px 2px; }
+.w2k-sheet entry.w2k-tall { padding-bottom: 4px; }          /* the text of a tall edit field stays at its top */
 treeview.w2k-tree:selected, treeview.w2k-tree:selected:focus, treeview.w2k-tree:selected:backdrop, treeview.w2k-tree.view:selected, treeview.w2k-tree.view:selected:backdrop { background-color: #ffffff; color: #000000; }
 treeview { -GtkTreeView-tree-line-pattern: "\\001\\001"; -GtkTreeView-tree-line-width: 1; }
 .w2k-value-box { border: 1px solid; border-color: #808080 #ffffff #ffffff #808080; padding: 1px 3px; }
@@ -49,6 +57,7 @@ def init_css():
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     s = Gtk.Settings.get_default()
+    s.set_property('gtk-alternative-sort-arrows', True)         # a list sorted from A to Z has its arrow pointing up
     # the tools are meant to look like Win2K even when launched outside the MENT2K session
     if os.environ.get('MENT2K_ADMIN_FORCE_THEME'):
         s.set_property('gtk-theme-name', 'MENT2K')
@@ -86,11 +95,12 @@ class Gripper(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
-        self.set_size_request(7, 22)
+        self.set_size_request(7, 21)
         self.connect('draw', self._draw)
 
     def _draw(self, w, cr):
         h = w.get_allocated_height()
+        h = min(h, 22)
         cr.set_line_width(1)
         cr.set_source_rgb(1, 1, 1)
         cr.move_to(2.5, 2)
@@ -112,7 +122,7 @@ class BandSep(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__()
-        self.set_size_request(4, 22)
+        self.set_size_request(3, 22)
         self.connect('draw', self._draw)
 
     def _draw(self, w, cr):
@@ -265,6 +275,8 @@ def white_scroller(child, w=-1, h=-1):
 
 def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
     """Win2K MessageBox. Returns the index of the pressed button (-1 if closed)."""
+    from ment2k_words import plain
+    text = plain(text)
     d = Gtk.Dialog(title=title or '', transient_for=parent, modal=True)
     d.set_resizable(False)
     d.set_skip_taskbar_hint(True)
@@ -305,6 +317,7 @@ def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
             GLib.idle_add(b.grab_focus)
     box.pack_start(bb, False, False, 0)
     d.get_action_area().hide()
+    d.get_action_area().set_no_show_all(True)      # show_all() would bring its empty margins back
     d.show_all()
     d.run()
     d.destroy()
@@ -332,6 +345,8 @@ class PropertySheet(Gtk.Dialog):
         self.set_default_size(width, height)
         area = self.get_content_area()
         area.set_spacing(0)
+        area.set_border_width(0)
+        self.set_border_width(0)
         self.nb = Gtk.Notebook()
         self.nb.set_margin_start(7)
         self.nb.set_margin_end(7)
@@ -341,7 +356,7 @@ class PropertySheet(Gtk.Dialog):
         bb.set_halign(Gtk.Align.END)
         bb.set_margin_top(7)
         bb.set_margin_bottom(7)
-        bb.set_margin_end(7)
+        bb.set_margin_end(6)
         self.on_apply = None
         if buttons is None:
             self.ok = button('OK', self._ok)
@@ -360,14 +375,31 @@ class PropertySheet(Gtk.Dialog):
             for t, cb in buttons:
                 bb.pack_start(button(t, cb), False, False, 0)
         area.pack_start(bb, False, False, 0)
+        self.get_action_area().set_no_show_all(True)       # show_all() brought it back: 13 empty rows below the buttons
         self.get_action_area().hide()
         self.connect('key-press-event', self._key)
+        self.connect('map', lambda *_: GLib.idle_add(self._first_control))
+
+    def _first_control(self):
+        """A sheet opens with the focus on the first control of its page, not on the tab"""
+        page = self.nb.get_nth_page(self.nb.get_current_page())
+        if page is not None and self.get_mapped():
+            old = self.get_focus()
+            if (old is None or not old.is_ancestor(page)) and page.child_focus(Gtk.DirectionType.TAB_FORWARD):
+                w = self.get_focus()
+                if not (isinstance(w, Gtk.Entry) and w.get_has_frame() or isinstance(w, Gtk.TreeView) or w is not None and w.get_ancestor(Gtk.ComboBox)):
+                    self.set_focus(old)
+                    if isinstance(w, Gtk.Label):
+                        w.select_region(0, 0)
+                elif isinstance(w, Gtk.Entry):
+                    w.select_region(0, -1)
+        return False
 
     def _key(self, w, ev):
         if ev.keyval == Gdk.KEY_Escape:
             self.destroy()
             return True
-        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and enter_is_ok(self) and getattr(self, 'ok', None):
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (enter_is_ok(self) or isinstance(self.get_focus(), Gtk.TreeView)) and getattr(self, 'ok', None):
             self._ok()
             return True
         return False
@@ -389,6 +421,7 @@ class PropertySheet(Gtk.Dialog):
             self.destroy()
 
     def page(self, title, border=10):
+        border += 6 if border else 0            # a page laid out like the original's template has its own margins
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.set_margin_start(border)
         box.set_margin_end(border)
@@ -447,14 +480,13 @@ def fmt_size(n):
 
 
 def fmt_int(n):
-    return '{:,}'.format(int(n))
+    return region.number(int(n))
 
 
 def win_date(t):
-    """M/D/YYYY like Win2K short date (US)."""
-    return '%d/%d/%d' % (t.tm_mon, t.tm_mday, t.tm_year)
+    """The short date of Regional Options, M/d/yyyy in the United States."""
+    return region.short_date(t)
 
 
 def win_time(t):
-    h = t.tm_hour % 12 or 12
-    return '%d:%02d:%02d %s' % (h, t.tm_min, t.tm_sec, 'AM' if t.tm_hour < 12 else 'PM')
+    return region.clock(t)

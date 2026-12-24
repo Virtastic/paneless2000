@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   8  303x16   style=50020000 ex=00000000 'Select the options you want.  The preselected options are based on the font size you selected on the previous screen.'
+  BUTTON             id=1054   11,  30  223x10   style=50010003 ex=00000000 '&Change the font size'
+  STATIC             id=65535  23,  42  287x19   style=50020000 ex=00000000 'Changes the font size for window title bars, menus, and other features.  This option does not increase the size of text inside windows.'
+  BUTTON             id=1053   11,  66  234x10   style=50010003 ex=00000000 '&Switch to a lower screen resolution'
+  STATIC             id=1056   23,  78  287x8    style=50020000 ex=00000000 'Increases the size of items on screen, including the text inside windows.'
+  BUTTON             id=1055   11,  95  185x10   style=50010003 ex=00000000 '&Use Microsoft Magnifier'
+  STATIC             id=65535  23, 106  287x8    style=50020000 ex=00000000 'Opens a floating window that displays an enlarged view of part of the screen.'
+  BUTTON             id=1010   11, 124  275x10   style=50010003 ex=00000000 '&Disable personalized menus'

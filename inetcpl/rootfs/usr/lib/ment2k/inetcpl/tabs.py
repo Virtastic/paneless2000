@@ -1,10 +1,11 @@
 """The six tabs of Internet Options / Internet Properties."""
 import os
 import re
+import shutil
 import subprocess
 
 from cplbase import Gtk, Gdk, Sheet, spawn, edge, fill, rgb, WINDOW, SELBG, FACE
-from gi.repository import Gio, Pango, PangoCairo
+from gi.repository import Gio, GLib, Pango, PangoCairo
 import w2kdlg
 import dialogs as D
 import store as S
@@ -318,6 +319,28 @@ class Connections(Page):
             self.sheet.st.put(dial=m)
 
 
+def set_mail_program(a):
+    """Mail links, the Start menu and the mail key go through the desktop's own setting (helpers.rc), not through the file types"""
+    conf = os.path.join(GLib.get_user_config_dir(), 'xfce4', 'helpers.rc')
+    name = a.get_id().removesuffix('.desktop')
+    if name != 'ment2k-outlook-express':
+        name, run = 'custom-MailReader', 'gio launch "%s"' % a.get_filename()
+        d = os.path.join(GLib.get_user_data_dir(), 'xfce4', 'helpers')
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, name + '.desktop'), 'w', encoding='utf-8') as f:
+            f.write('[Desktop Entry]\nNoDisplay=true\nVersion=1.0\nType=X-XFCE-Helper\nX-XFCE-Category=MailReader\nName=%s\n'
+                    'X-XFCE-Commands=%s\nX-XFCE-CommandsWithParameter=gio open "mailto:%%s"\n' % (a.get_name(), run))
+    try:
+        with open(conf, encoding='utf-8') as f:
+            lines = [l for l in f.read().splitlines() if not l.startswith('MailReader=')]
+    except OSError:
+        lines = []
+    os.makedirs(os.path.dirname(conf), exist_ok=True)
+    with open(conf + '.new', 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines + ['MailReader=' + name]) + '\n')
+    os.replace(conf + '.new', conf)
+
+
 class Programs(Page):
     # (combo, stored key, handler types, desktop categories that count as such a program)
     ROLES = [(1610, 'html_editor', (), ('TextEditor', 'WebDevelopment')), (301, 'mail', ('x-scheme-handler/mailto',), ()),
@@ -396,6 +419,8 @@ class Programs(Page):
             for t in types if a else ():
                 try:
                     a.set_as_default_for_type(t)
+                    if key == 'mail':
+                        set_mail_program(a)
                 except Exception as e:
                     tell(self.sheet, 'The program could not be made the default: %s' % e, Gtk.MessageType.WARNING)
                     break
@@ -485,31 +510,43 @@ def advanced_prefs():
 
 
 def desktop_icon(show=None):
-    """The Internet Explorer icon: hidden through ~/Desktop/.hidden, so the shortcut itself stays."""
+    """The Internet Explorer icon: the shortcut is put away in ~/.local/share/ment2k/desktop and brought back.
+    (A line in ~/Desktop/.hidden did nothing while hidden files are shown.)"""
     try:
         d = subprocess.run(['xdg-user-dir', 'DESKTOP'], capture_output=True, text=True, timeout=5).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         d = ''
     d = d or os.path.expanduser('~/Desktop')
     name, path = 'Internet Explorer.desktop', os.path.join(d, '.hidden')
+    here = os.path.join(d, name)
+    away = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'ment2k', 'desktop', name)
     try:
         with open(path, encoding='utf-8') as f:
             lines = f.read().splitlines()
     except OSError:
         lines = []
-    there = os.path.exists(os.path.join(d, name))
     if show is None:
-        return there and name not in lines
-    if show == (name not in lines):
-        return there
-    lines = [x for x in lines if x != name] + ([] if show else [name])
-    if lines:
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write('\n'.join(lines) + '\n')
-    else:
-        os.unlink(path)
-    os.utime(d)                                         # the desktop watches the folder
-    return there
+        return os.path.exists(here) and name not in lines
+    try:
+        if name in lines:                               # written by an earlier release
+            lines = [x for x in lines if x != name]
+            if lines:
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write('\n'.join(lines) + '\n')
+            else:
+                os.unlink(path)
+        if not show and os.path.exists(here):
+            os.makedirs(os.path.dirname(away), exist_ok=True)
+            shutil.move(here, away)
+        elif show and not os.path.exists(here):
+            if os.path.exists(away):
+                shutil.move(away, here)
+            elif os.path.exists('/etc/skel/Desktop/' + name):
+                shutil.copy('/etc/skel/Desktop/' + name, here)
+                os.chmod(here, 0o755)
+    except OSError:
+        pass
+    return os.path.exists(here)
 
 
 class Advanced(Page):

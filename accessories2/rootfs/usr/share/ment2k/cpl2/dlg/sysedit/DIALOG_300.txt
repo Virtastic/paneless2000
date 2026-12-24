@@ -1,0 +1,7 @@
+DIALOG 25,23 184x78 style=80c800c0 title='About SysEdit' font=MS Shell Dlg 8
+  STATIC             id=65535   0,  5  184x8    style=50020001 ex=00000000 'Microsoft Windows'
+  STATIC             id=65535   0, 12  184x8    style=50020001 ex=00000000 'System Configuration Editor'
+  STATIC             id=65535   0, 38  184x8    style=50020001 ex=00000000 'Version 1.0'
+  STATIC             id=65535   0, 47  184x9    style=50020001 ex=00000000 'Copyright © 1989,1990 Microsoft Corp.'
+  BUTTON             id=1      76, 60  32x14    style=50030001 ex=00000000 'OK'
+  STATIC             id=9001   25, 14  22x20    style=50000003 ex=00000000 ''

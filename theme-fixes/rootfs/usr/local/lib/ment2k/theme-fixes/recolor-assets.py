@@ -16,7 +16,7 @@ mark = os.path.join(theme, ".ment2k-theme-fixes-assets")
 G, K, D, F, W = (128,128,128,255), (0,0,0,255), (64,64,64,255), (212,208,200,255), (255,255,255,255)
 MAP = {(192,192,192): (212,208,200), (223,223,223): (212,208,200), (148,145,140): (128,128,128), (0,0,128): (10,36,106)}
 SKIP = ("branding", "status_badge", "hglass", "Wait", "folders", "test.png", "Untitled", "thumbnail", "expander",
-        "arrow-", "combobox-arrow", "vcl-combobox-arrow", "icon-")
+        "arrow-", "combobox-arrow", "vcl-combobox-arrow", "icon-", "ment2k-btn", "ment2k-tab")   # the last two are finished: measured on real pictures
 
 def fix(path):
     im = Image.open(path).convert("RGBA"); px = im.load(); w, h = im.size
@@ -56,8 +56,8 @@ for i in range(16):
 px[14, 0] = G; px[0, 14] = G; px[15, 0] = W; px[0, 15] = W; px[15, 14] = W; px[14, 15] = W
 im.save(os.path.join(theme, "gtk-3.0/assets/frame_inset.png"))
 
-# sunken edge of lists and text boxes with scroll bars (WS_EX_CLIENTEDGE)
-im = Image.new("RGBA", (8, 8), W); px = im.load()
+# sunken edge of lists and text boxes with scroll bars (WS_EX_CLIENTEDGE); see-through inside, so greyed boxes keep their colour
+im = Image.new("RGBA", (8, 8), (0, 0, 0, 0)); px = im.load()
 for a, b, tl, br in ((0, 7, G, W), (1, 6, D, F)):
     for i in range(a, b + 1): px[i, a] = tl; px[a, i] = tl
     for i in range(a, b + 1): px[i, b] = br; px[b, i] = br

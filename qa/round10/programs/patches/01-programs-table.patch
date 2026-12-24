@@ -1,0 +1,45 @@
+--- a/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt
++++ b/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt
+@@ -31,6 +31,7 @@
+ sndvol32	/usr/local/bin/sndvol32	/usr/local/bin/sndvol32
+ sndvol32	ment2k-tray --mixer
+ # accessibility (the same programs as Start > Programs > Accessories > Accessibility)
++accwiz	ment2k-cpl2 accwiz
+ magnify	ment2k-magnify
+ narrator	/usr/local/bin/narrator	/usr/local/bin/narrator
+ narrator	orca
+@@ -51,6 +52,8 @@
+ regedit	regedit
+ regedt32	regedt32
+ sigverif	/usr/local/lib/ment2k/admintools/main.py sigverif
++eudcedit	ment2k-eudcedit
++sysedit	ment2k-sysedit
+ taskman	ment2k-taskmgr
+ taskmgr	ment2k-taskmgr
+ winhlp32	/usr/local/lib/ment2k/winprogs winhlp32
+--- a/linuxapps/rootfs/etc/xdg/xfce-mimeapps.list
++++ b/linuxapps/rootfs/etc/xdg/xfce-mimeapps.list
+@@ -2,6 +2,13 @@
+ # the user's own choices (Open With > Always use, ~/.config/mimeapps.list) still win over it.
+ # Only types owned by nobody else are listed: Office documents, .exe/.msi, packages, HTML and mail stay in their own lists.
+ [Default Applications]
++application/x-mimearchive=ment2k-mht.desktop;
++application/x-ms-shs=ment2k-scrap.desktop;
++application/x-ment2k-acw=ment2k-accwiz.desktop;
++multipart/related=ment2k-mht.desktop;
++text/vcard=ment2k-wab.desktop;
++text/x-vcard=ment2k-wab.desktop;
++text/directory=ment2k-wab.desktop;
+ # rare types: Windows Media Player, Word and Notepad, not the programs behind them (qa/round7 scan-events)
+ text/x-google-video-pointer=ment2k-mplayer2.desktop
+ application/vnd.adobe.flash.movie=ment2k-mplayer2.desktop
+--- a/everyday/rootfs/usr/share/ment2k/help/contents.txt
++++ b/everyday/rootfs/usr/share/ment2k/help/contents.txt
+@@ -16,6 +16,7 @@
+   Accessories
+     Calculator|calc.htm
+     Character Map|charmap.htm
++    Private Character Editor|eudcedit.htm
+     ClipBook Viewer|clipbrd.htm
+     Imaging|imgtasks.htm
+     Notepad|notepad.htm

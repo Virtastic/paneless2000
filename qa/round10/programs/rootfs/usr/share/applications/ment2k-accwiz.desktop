@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Accessibility Wizard
+Comment=Use the Accessibility Wizard to configure your system to meet your vision, hearing, and mobility needs.
+Exec=ment2k-cpl2 accwiz %f
+TryExec=ment2k-cpl2
+Icon=ment2k-accwiz
+MimeType=application/x-ment2k-acw;
+Categories=Utility;Accessibility;
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+X-MENT2K-StartMenu=Programs/Accessories/Accessibility

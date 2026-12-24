@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import time
+import types
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(1, "/usr/local/lib/ment2k/admintools")
@@ -377,26 +378,24 @@ class StatusBar(Gtk.DrawingArea):
     def _draw(self, w, cr):
         W = self.get_allocated_width()
         w2k.fill(cr, 0, 0, W, 20, w2k.FACE)
-        panes = [(0, 96), (98, 118), (218, max(40, W - 218 - 2))]
+        panes = [(0, 96), (98, 118), (218, max(40, W - 218))]
         for (x, pw), t in zip(panes, self.texts):
             w2k.thin_sunken(cr, x, 2, pw, 18)
             cr.save()
             cr.rectangle(x + 1, 3, pw - 2, 16)
             cr.clip()
-            w2k.text(cr, w, x + 2, 5, t)
+            w2k.text(cr, w, x + 2, 4, t)
             cr.restore()
         # size grip
-        gx, gy = W - 13, 7
-        for i in range(3):
-            for k in range(3 - i):
-                pass
-        cr.set_line_width(1)
-        for off in (0, 4, 8):
-            for c, d in ((w2k.WHITE, 0), (w2k.SHADOW, 1), (w2k.SHADOW, 2)):
+        w2k.fill(cr, W - 13, 7, 13, 13, w2k.FACE)      # the grip covers the pane's corner
+        # three ridges, drawn point by point (a slanted line of cairo's is soft)
+        for k in range(3):
+            for j, c in enumerate((w2k.WHITE, w2k.SHADOW, w2k.SHADOW)):
+                d = 12 - 4 * k - j
                 cr.set_source_rgb(*c)
-                cr.move_to(gx + off + d + 0.5, gy + 12.5)
-                cr.line_to(gx + 12.5, gy + off + d + 0.5)
-                cr.stroke()
+                for t in range(d):
+                    cr.rectangle(W - 2 - t, 18 - (d - 1 - t), 1, 1)
+                cr.fill()
         return True
 
 
@@ -432,43 +431,43 @@ class PerfPage(Gtk.DrawingArea):
         dx, dy = max(0, W - self.BW), max(0, H - self.BH)
         hy = dy // 2                      # extra height split between the two graph rows
         s = self.app.stats
-        o = -2                            # page content origin vs. the measured page frame
+        o = -4                            # page content origin vs. the measured page frame
         X = lambda v: v + o               # noqa: E731
         # --- CPU row
         gh1 = 84 + hy
         w2k.groupbox(cr, w, X(16), X(10), 90, gh1 + 6, "CPU Usage")
-        w2k.groupbox(cr, w, X(121), X(10), 250 + dx, gh1 + 6, "CPU Usage History")
+        w2k.groupbox(cr, w, X(121), X(10), 249 + dx, gh1 + 6, "CPU Usage History")
         self.meter(cr, X(24), X(30), 72, 62 + hy, s.cpu, f"{int(round(s.cpu))}%",
                    kernel=s.kernel if self.app.opt["kernel"] else None)
         self.graph_cpu(cr, X(129), X(30), 233 + dx, 62 + hy)
         # --- MEM row
         y2 = 110 + hy
         w2k.groupbox(cr, w, X(16), X(y2 - 6), 90, gh1 + 6, "MEM Usage")
-        w2k.groupbox(cr, w, X(121), X(y2 - 6), 250 + dx, gh1 + 6, "Memory Usage History")
+        w2k.groupbox(cr, w, X(121), X(y2 - 6), 249 + dx, gh1 + 6, "Memory Usage History")
         self.meter(cr, X(25), X(y2 + 14), 72, 62 + hy, s.commit / max(1, s.limit) * 100,
                    f"{s.commit}K", mem=True)
         self.graph(cr, X(129), X(y2 + 14), 233 + dx, 62 + hy, [s.mem_hist], [YELLOW])
         # --- totals
         y3 = 207 + dy
         hw = dx // 2
-        self.box(cr, w, X(16), X(y3), 171 + hw, "Totals",
-                 [("Handles", s.handles()), ("Threads", s.threads()), ("Processes", self.app.nproc)])
-        self.box(cr, w, X(199 + hw), X(y3), 172 + dx - hw, "Physical Memory (K)",
-                 [("Total", s.phys_total), ("Available", s.phys_avail), ("System Cache", s.cache)])
-        self.box(cr, w, X(16), X(y3 + 71), 171 + hw, "Commit Charge (K)",
+        self.box(cr, w, X(16), X(y3), 170 + hw, "Totals",
+                 [("Handles", s.handles()), ("Threads", s.threads()), ("Processes", self.app.nproc)], True)
+        self.box(cr, w, X(199 + hw), X(y3), 171 + dx - hw, "Physical Memory (K)",
+                 [("Total", s.phys_total), ("Available", s.phys_avail), ("System Cache", s.cache)], True)
+        self.box(cr, w, X(16), X(y3 + 71), 170 + hw, "Commit Charge (K)",
                  [("Total", s.commit), ("Limit", s.limit), ("Peak", s.peak)])
-        self.box(cr, w, X(199 + hw), X(y3 + 71), 172 + dx - hw, "Kernel Memory (K)",
+        self.box(cr, w, X(199 + hw), X(y3 + 71), 171 + dx - hw, "Kernel Memory (K)",
                  [("Total", s.k_total), ("Paged", s.k_paged), ("Nonpaged", s.k_nonpaged)])
         return True
 
-    def box(self, cr, w, x, y, bw, title, rows):
-        w2k.groupbox(cr, w, x, y - 6, bw, 64, title)
+    def box(self, cr, w, x, y, bw, title, rows, upper=False):
+        w2k.groupbox(cr, w, x, y - 6, bw, 63, title)
         for i, (k, v) in enumerate(rows):
-            ty = y + 10 + i * 15 - 1
+            ty = y + 10 + i * 15 - (i == 2 and upper)               # measured: the last row of the two upper boxes stands 1 px higher
             w2k.text(cr, w, x + 9, ty, k)
             sv = str(int(v))
             tw, _ = w2k.text_size(w, sv)
-            w2k.text(cr, w, x + bw - 13 - tw + 1, ty, sv)
+            w2k.text(cr, w, x + bw - 12 - tw + 1, ty, sv)
 
     def meter(self, cr, x, y, mw, mh, pct, label, kernel=None, mem=False):
         w2k.sunken(cr, x, y, mw, mh)
@@ -482,7 +481,7 @@ class PerfPage(Gtk.DrawingArea):
             lit = 1
         klit = int((kernel or 0) / 100 * nseg + 0.5) if kernel is not None else 0
         for i in range(nseg):
-            yy = bottom - (i + 1) * 3 + 1
+            yy = bottom - (i + 1) * 3
             if i < lit:
                 cr.set_source_rgb(*(RED if i < klit else GREEN))
                 cr.rectangle(bx, yy, 16, 2)
@@ -504,7 +503,7 @@ class PerfPage(Gtk.DrawingArea):
     def _grid(self, cr, ix, iy, iw, ih):
         cr.set_source_rgb(*GRID)
         off = self.scroll % 12
-        x = ix + iw - 1 - off
+        x = ix + iw - 2 - off
         while x >= ix:
             cr.rectangle(x, iy, 1, ih)
             x -= 12
@@ -595,7 +594,7 @@ class TaskManager(Gtk.ApplicationWindow):
         self.nb = Gtk.Notebook()
         self.nb.set_margin_start(5)
         self.nb.set_margin_end(5)
-        self.nb.set_margin_top(1)
+        self.nb.set_margin_top(3)
         self.nb.set_margin_bottom(5)
         self.nb.set_scrollable(False)
         v.pack_start(self.nb, True, True, 0)
@@ -651,7 +650,7 @@ class TaskManager(Gtk.ApplicationWindow):
     # ------------------------------------------------------------ pages
     def _list(self, cols, store, row_h, icon=False):
         tv = Gtk.TreeView(model=store)
-        tv.set_enable_search(False)
+        tv.set_search_column(1)                          # a letter goes to the next name with it, as in every list
         tv.set_headers_clickable(True)
         for i, (title, width, align, idx) in enumerate(cols):
             col = Gtk.TreeViewColumn(title)
@@ -694,8 +693,15 @@ class TaskManager(Gtk.ApplicationWindow):
         self.app_store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, GObject.TYPE_ULONG, GdkPixbuf.Pixbuf)
         sw, self.app_tv = self._list([("Task", 250, 0.0, 1), ("Status", 97, 0.0, 2)],
                                      self.app_store, 17, icon=True)
+        rest = Gtk.TreeViewColumn("")
+        rest.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        rest.set_fixed_width(1)
+        self.app_tv.append_column(rest)
+        ctx = self.app_tv.get_style_context()       # one pixel left behind Status: only the white edge of that heading shows
+        self.app_tv.connect('size-allocate', lambda tv, al: (ctx.add_class if rest.get_width() < 3 else ctx.remove_class)('w2k-line'))
         self.app_tv.connect("row-activated", lambda *_: self.switch_to())
         self.app_tv.connect("button-press-event", self.app_menu)
+        self.app_tv.connect("popup-menu", self._key_menu, self.app_menu)
         # View > Large Icons and Small Icons: the same list; what is selected there is selected here
         self.app_iv = Gtk.IconView(model=self.app_store, text_column=1, pixbuf_column=0)
         self.app_iv.set_selection_mode(Gtk.SelectionMode.BROWSE)
@@ -708,7 +714,7 @@ class TaskManager(Gtk.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.set_margin_start(14)
         box.set_margin_end(12)
-        box.set_margin_top(14)
+        box.set_margin_top(13)
         box.set_margin_bottom(11)
         box.pack_start(sw, True, True, 0)
         box.pack_start(self.app_icons, True, True, 0)
@@ -717,7 +723,8 @@ class TaskManager(Gtk.ApplicationWindow):
         for lbl, cb in (("_End Task", self.end_task), ("_Switch To", self.switch_to),
                         ("_New Task...", self.new_task)):
             b = Gtk.Button.new_with_mnemonic(lbl)
-            b.set_size_request(80, 23)
+            b.set_size_request(80, 24)
+            b.get_style_context().add_class("w2k-low")
             b.connect("clicked", lambda _b, cb=cb: cb())
             bb.pack_start(b, False, False, 0)
             if lbl == "_Switch To":
@@ -767,6 +774,7 @@ class TaskManager(Gtk.ApplicationWindow):
         self.proc_text = text
         self.numeric = {n for k, n in sort.items() if k not in ("name", "pid", "user")}
         sw, self.proc_tv = self._list([(c[2], c[3], float(c[4]), text[c[0]]) for c in COLUMNS], self.proc_store, 14)
+        self.proc_tv.get_style_context().add_class("w2k-gap")
         # numeric sorting for numeric columns (Win2K header: no sort arrows)
         self.proc_cols = dict(zip((c[0] for c in COLUMNS), self.proc_tv.get_columns()))
         for key, col in self.proc_cols.items():
@@ -781,14 +789,16 @@ class TaskManager(Gtk.ApplicationWindow):
         self.show_columns()
         self.proc_store.set_sort_column_id(0, Gtk.SortType.ASCENDING)
         self.proc_tv.connect("button-press-event", self.proc_menu)
+        self.proc_tv.connect("popup-menu", self._key_menu, self.proc_menu)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.set_margin_start(14)
         box.set_margin_end(12)
-        box.set_margin_top(14)
+        box.set_margin_top(13)
         box.set_margin_bottom(11)
         box.pack_start(sw, True, True, 0)
         b = Gtk.Button.new_with_mnemonic("_End Process")
-        b.set_size_request(99, 23)
+        b.set_size_request(99, 24)
+        b.get_style_context().add_class("w2k-low")
         b.connect("clicked", lambda *_: self.end_process())
         al = Gtk.Box()
         al.set_margin_top(6)
@@ -1007,10 +1017,16 @@ class TaskManager(Gtk.ApplicationWindow):
         try:
             self.cpu_icon = Gtk.StatusIcon()
             self.cpu_icon.set_visible(False)
-            self.cpu_icon.connect("activate", lambda *_: self.restore())
-            self.cpu_icon.connect("popup-menu", self.tray_menu)
+            self.cpu_icon.connect("button-press-event", self.tray_press)
         except Exception:
             self.cpu_icon = None
+
+    def tray_press(self, icon, ev):
+        if ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
+            self.tray_menu(icon, ev.button, ev.time)
+        elif ev.button == 1 and ev.type == Gdk.EventType.DOUBLE_BUTTON_PRESS:
+            self.restore()
+        return True
 
     def tray_menu(self, icon, button, when):
         """Menu 128: the right mouse button on the CPU meter by the clock"""
@@ -1039,10 +1055,13 @@ class TaskManager(Gtk.ApplicationWindow):
     def on_state(self, _w, ev):
         if ev.changed_mask & Gdk.WindowState.ICONIFIED and ev.new_window_state & Gdk.WindowState.ICONIFIED:
             if self.opt["hidemin"] and self.cpu_icon is not None and self.cpu_icon.is_embedded():
-                self.hide()
+                self.set_skip_taskbar_hint(True)        # stays minimized: withdrawing it here races with the window manager,
+                self.set_skip_pager_hint(True)          # and it came back without a frame
         return False
 
     def restore(self):
+        self.set_skip_taskbar_hint(False)
+        self.set_skip_pager_hint(False)
         self.show()
         self.deiconify()
         self.present()
@@ -1212,8 +1231,28 @@ class TaskManager(Gtk.ApplicationWindow):
         if self.ptable.ncpu > 1:                        # as in Windows 2000: only with more than one processor
             self._item(m, "Set _Affinity...", self.set_affinity, sensitive=bool(pid) and pid in self.ptable.stat)
         m.show_all()
-        m.popup_at_pointer(ev)
+        self._popup(m, tv, ev)
         return True
+
+    def _key_menu(self, tv, build):
+        """Shift+F10 and the menu key: the menu of the selected line, at that line"""
+        path = tv.get_selection().get_selected_rows()[1]
+        cell = tv.get_cell_area(path[0], tv.get_column(0)) if path else None
+        area = tv.get_visible_rect()
+        ev = types.SimpleNamespace(button=3, x=-1, y=-1, rect=None)
+        if cell is not None and 0 <= cell.y < area.height:
+            ev.x, ev.y, ev.rect = cell.x + 1, cell.y + cell.height // 2, cell
+        return build(tv, ev)
+
+    def _popup(self, m, tv, ev):
+        if not isinstance(ev, types.SimpleNamespace):
+            m.popup_at_pointer(ev)
+            return
+        rect = Gdk.Rectangle()
+        rect.width = rect.height = 1
+        if ev.rect is not None:
+            rect.x, rect.y = ev.rect.x + 20, ev.rect.y + ev.rect.height // 2
+        m.popup_at_rect(tv.get_bin_window(), rect, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
     def set_affinity(self):
         pid, _ = self.selected_pid()
@@ -1233,7 +1272,7 @@ class TaskManager(Gtk.ApplicationWindow):
             for lbl, how in (("Lar_ge Icons", "large"), ("S_mall Icons", "small"), ("_Details", "details")):
                 self._item(m, lbl, lambda how=how: self.set_view(how), check=self.opt["view"] == how, radio_group=grp)
             m.show_all()
-            m.popup_at_pointer(ev)
+            self._popup(m, tv, ev)
             return True
         (tv.select_path if tv is self.app_iv else tv.get_selection().select_path)(p if tv is self.app_iv else p[0])
         self._item(m, "_Switch To", self.switch_to)
@@ -1248,7 +1287,7 @@ class TaskManager(Gtk.ApplicationWindow):
         self._item(m, "_End Task", self.end_task)
         self._item(m, "_Go To Process", self.goto_process)
         m.show_all()
-        m.popup_at_pointer(ev)
+        self._popup(m, tv, ev)
         return True
 
     def goto_process(self):
@@ -1299,6 +1338,16 @@ class TaskManager(Gtk.ApplicationWindow):
                 w.set_geometry(Wnck.WindowGravity.NORTHWEST, mask, *geo)
 
     def new_task(self):
+        sys.path.append("/usr/local/lib/ment2k")
+        try:
+            import policy                      # gpedit.msc
+            if policy.on("NoRun"):
+                policy.refuse("NoRun", self if isinstance(self, Gtk.Window) else None)
+                return
+        except ImportError:
+            pass
+        finally:
+            sys.path.pop()
         NewTaskDialog(self)
 
     def select_columns(self):

@@ -1,0 +1,125 @@
+21	Under construction	Barrier, beta, construction, stop, warning
+22	Access, permissions	Keys, security
+23	Add	Button
+24	Alert	Monitor, warning
+25	Backup	Tape, memory, storage
+26	Work in progress, trash	Toilet, uninstall
+27	Delete, close	Button, disable, uninstall, disconnect
+28	Compress	Tool, vice, clamp, vise
+29	Computer	Client, cpu, disconnected, monitor
+2a	Connected user	User, network, share
+2b	Database	Cylinder, database
+2c	Clock	Schedule, time
+2d	Disk mirror	Hard drive
+2e	Edit	Document, file, list, pencil, rename
+2f	Email	Address, letter, mail
+30	Email distribution list	Email group
+31	Fax	Document, file, phone
+32	Fax jobs	Document, file, phone, job, jobs
+33	Documents, files	Document, file
+34	Files and folders	Document, file, container, folder
+35	Folders	Container, folder, open
+36	Erase, format	Drive, eraser
+37	Hard drive	External, drive
+38	Hardware	Pci card, upgrade
+39	Laptop	Computer, keyboard, monitor
+3a	Internet	Internet, web, globe, world
+3b	Modem	Phone
+3c	Modem pool	Modem
+3d	Move	Arrow, move...
+3e	Play	Button, start
+3f	Password	Access, key, monitor, set password
+40	Pause	Button, resume
+41	Connected users	User, network, share
+42	Printer	Document, file, print
+43	Printer jobs	Printer, job, jobs
+44	Publish	Network, share
+45	Cancel, remove	Button
+46	Reports	Log, notebook, view reports
+47	Create a plan	Checklist, inventory, pencil, tasks
+48	Remove media	Disc, disk, zip disk
+49	Small Business Server product symbol	
+4a	Find, search	Explore, Magnifying glass, find...
+4b	Security	Lock
+4c	Receive, send	Arrow, refresh
+4d	Properties, settings	Monitor
+4e	Download	Arrow
+4f	Shared folders	Container, folder
+50	Mouse	Click
+51	Software	Disc, disk, floppy disk, memory, storage
+52	Table	Calendar
+53	Tape drive	Tape, memory, storage
+54	Help, troubleshoot	Document, file
+55	Expand, uncompress	Tool, clamp, vise
+56	BackOffice product symbol	
+57	Upload	Arrow, up
+58	User	Person
+59	Group	Users, people
+5a	View, show	Monitor
+5b	Stop	Button
+5c	Setup	Hammer, CD
+5d	Information, alert	Message
+60	Change membership in group	Users, arrow
+64	Schedule	Date, pencil, calendar
+67	Link, shortcut	Button
+68	Bell	Ring, service
+69	Grouped	Users, group, arrow
+6a	Desktop	Pencil, write
+6b	Server	Computer
+6c	Setup	CD, CD-ROM, storage
+72	Services	Gears, automate administrative tasks, cog
+73	Books online	Help, online help, shared publication
+74	Configure replication	Arrow, book, publication
+75	Create a job	Server, job, jobs
+76	Code	Create a stored procedure, document, file
+77	Application window	New window from here, create a view, monitor
+78	Import	Arrow, inject, pull subscription
+79	Export	Arrow, eject, push subscription
+7a	Search database	Find, magnifying glass, query analyzer, search
+7b	Book	Publication
+7c	Databases	
+7e	Adjust, tune	Tool, tune an index, wrench
+7f	Backup	Arrow, backup database, memory, storage, tape
+80	MMC symbol	
+81	Exchange Server product symbol	
+82	Team Central Server product symbol	
+83	Proxy Server product symbol	
+84	Site Server product symbol	
+85	Systems Management Server product symbol	
+86	SNA Server product symbol	
+87	SQL Server product symbol	
+88	Inbox	Files, container
+89	Finished	Complete, finish, flag, winner
+8a	Off	Switch off
+8b	On	Switch on
+8c	View performance	Performance graph, graph control, monitor
+8d	Restart	Button
+8e	Network connection	Cable, network
+8f	Accessibility	Equal, monitor
+90	Briefcase	Container, storage, offline
+91	Camera	Capture, shot, peripheral
+92	Certificate	License
+93	Component	Puzzle
+94	Expenses	Money
+95	Home	House
+96	Midi	Keys, music, piano
+97	Network access	Network, share, router, hub, connection
+98	New	Button, sparkle
+99	News	Article, newspaper
+9a	Outlook product symbol	
+9b	Site	Building
+9c	Floppy Disks	Save, save as, disk, storage
+9d	Mainframe	
+9e	Shaking hands	Agreement, hands, peace
+9f	Internet Information Server product symbol	
+a0	Wizard	Stairs, Steps
+a1	Delete, close	Button, disable, uninstall, disconnect
+a2	Check server	Performance, monitor, search
+a3	Restore	Data, restore database, storage
+a4	Cluster	Failover, server
+a5	Cubes	Olap concepts
+a6	Book	DSS tutorial, publication
+a7	Cube	DSS online
+a8	Gear	Cog, import/export using dts, service, settings
+a9	Register	Address, checklist, letter, mail, pencil, task
+aa	Export	Arrow, export using dts

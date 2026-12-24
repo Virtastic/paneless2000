@@ -5,6 +5,7 @@
 # which Windows shows under "My Computer". Nothing of its own is written down.
 import configparser, datetime, os, shutil, sqlite3, tempfile, threading, time
 from urllib.parse import urlsplit, unquote
+import ment2k_region as region
 from gi.repository import Gtk, Gdk, GLib, GObject, Gio, Pango
 
 import shellns as ns
@@ -102,10 +103,10 @@ def day_groups(visits, today):
         if week:
             start = monday - datetime.timedelta(days=7 * week)
             name = 'Last Week' if week == 1 else '%d Weeks Ago' % week
-            tip = 'Pages visited in week starting ' + start.strftime('%x')
+            tip = 'Pages visited in week starting ' + region.short_date(start)
         elif back:
             d = today - datetime.timedelta(days=back)
-            name, tip = d.strftime('%A'), 'Pages visited ' + d.strftime('%x')
+            name, tip = region.picture('dddd', d), 'Pages visited ' + region.short_date(d)
         else:
             name, tip = 'Today', 'Pages visited Today'
         out.append((name, tip, names[(week, back)]))

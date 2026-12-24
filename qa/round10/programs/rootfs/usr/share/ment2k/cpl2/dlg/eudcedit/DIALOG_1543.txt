@@ -1,0 +1,10 @@
+DIALOG 13,54 229x130 style=80c800c0 title='Font' font=MS Shell Dlg 8
+  STATIC             id=1088    6,   3   40x9    style=50020000 ex=00000000 '&Font'
+  COMBOBOX           id=1136    6,  13   94x54   style=50210b51 ex=00000000 ''
+  STATIC             id=1089  107,   3   44x9    style=50020000 ex=00000000 'Font St&yle'
+  COMBOBOX           id=1137  106,  13   64x54   style=50210801 ex=00000000 ''
+  BUTTON             id=1     175,  13   50x15   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     175,  31   50x15   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1073    6,  68  164x55   style=50000007 ex=00000000 'Sample'
+  STATIC             id=1092    9,  77  158x42   style=40020081 ex=00000000 'AaBbYyZz'
+  COMBOBOX           id=1138  177,  73   37x49   style=48200b11 ex=00000000 ''

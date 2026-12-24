@@ -2,10 +2,19 @@
 # the user's own choices (Open With > Always use, ~/.config/mimeapps.list) still win over it.
 # Only types owned by nobody else are listed: Office documents, .exe/.msi, packages, HTML and mail stay in their own lists.
 [Default Applications]
+application/x-mimearchive=ment2k-mht.desktop;
+application/x-ms-shs=ment2k-scrap.desktop;
+application/x-ment2k-acw=ment2k-accwiz.desktop;
+multipart/related=ment2k-mht.desktop;
+text/vcard=ment2k-wab.desktop;
+text/x-vcard=ment2k-wab.desktop;
+text/directory=ment2k-wab.desktop;
 # rare types: Windows Media Player, Word and Notepad, not the programs behind them (qa/round7 scan-events)
 text/x-google-video-pointer=ment2k-mplayer2.desktop
 application/vnd.adobe.flash.movie=ment2k-mplayer2.desktop
 application/x-mif=msoffice-winword.desktop
+application/x-ms-msc=ment2k-mmc.desktop
+application/x-msinfo=ment2k-msinfo32.desktop
 application/x-kword=msoffice-winword.desktop
 application/x-applix-word=msoffice-winword.desktop
 # Text files: Notepad (its entry keeps the file name org.xfce.mousepad.desktop)

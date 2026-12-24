@@ -1,0 +1,8 @@
+DIALOG 0,0 252x218 style=48c00040 title='Tasks' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   7   64x8    style=50020000 ex=00000000 'Display these &tasks:'
+  SysListView32      id=4036    7,  17  182x148  style=5081000d ex=00000000 'List3'
+  BUTTON             id=1014    7, 174   58x14   style=50010000 ex=00000000 '&New...'
+  BUTTON             id=1015   69, 174   58x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1017  131, 174   58x14   style=50010000 ex=00000000 '&Modify'
+  BUTTON             id=1020  195,  17   50x14   style=50010000 ex=00000000 'Move &Up'
+  BUTTON             id=1021  195,  35   50x14   style=50010000 ex=00000000 'Move &Down'

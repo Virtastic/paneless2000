@@ -1,0 +1,11 @@
+DIALOG 0,70 252x144 style=80c821c4 title='Pattern Editor' font=MS Shell Dlg 8
+  STATIC             id=30043   7,   7   23x9    style=50020000 ex=00000000 '&Name:'
+  COMBOBOX           id=30037   7,  17  182x64   style=50210102 ex=00000000 ''
+  STATIC             id=30044 104,  36   44x9    style=50020000 ex=00000000 'Sample:'
+  STATIC             id=30038 104,  47   85x90   style=50000007 ex=00000000 ''
+  STATIC             id=30045   7,  36   36x9    style=50020000 ex=00000000 'Pattern:'
+  STATIC             id=30039   7,  47   90x90   style=50000007 ex=00000000 ''
+  BUTTON             id=2     195,   7   50x14   style=50030001 ex=00000000 '&Done'
+  BUTTON             id=30040 195,  24   50x14   style=50010000 ex=00000000 '&Add'
+  BUTTON             id=30041 195,  42   50x14   style=50010000 ex=00000000 '&Change'
+  BUTTON             id=30042 196,  60   49x14   style=50010000 ex=00000000 '&Remove'

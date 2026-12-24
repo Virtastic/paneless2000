@@ -1,0 +1,6 @@
+DIALOG 0,0 317x193 style=80c800c0 title='New Taskpad View Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,   7  275x16   style=50020000 ex=00000000 'Select whether this taskpad view will apply to the current tree item only, or to all tree items of this type.'
+  BUTTON             id=4146   21,  51  275x10   style=50032509 ex=00000000 '&Selected tree item'
+  BUTTON             id=4128   21,  67  275x10   style=50002509 ex=00000000 '&All tree items that are the same type as the selected tree item'
+  BUTTON             id=4129   33,  83  263x10   style=50032503 ex=00000000 '&Change default display to this taskpad view for these tree items'
+  STATIC             id=65535  21,  35  246x8    style=50020000 ex=00000000 'Apply this taskpad view to:'

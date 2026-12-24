@@ -8,7 +8,7 @@ export { LAYOUT };
 export const ART = "chrome://ment2k-oe/content/dialogs/art/";
 export const X = v => Math.floor(v * 1.5 + 0.5), Y = v => Math.floor(v * 1.625 + 0.5);   // MapDialogRect, 6x13 base units
 const doc = document, root = doc.documentElement, XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
-export const arg = window.arguments?.[0] || {};
+export const arg = window.arguments?.[0]?.wrappedJSObject || window.arguments?.[0] || {};
 export const prefs = Services.prefs;
 
 export function el(tag, cls, parent, props) {

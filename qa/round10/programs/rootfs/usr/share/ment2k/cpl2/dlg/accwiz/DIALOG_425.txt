@@ -1,0 +1,6 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,   8  275x16   style=50020000 ex=00000000 'If you have difficulty positioning the mouse pointer to select items on the screen, you can adjust the speed of the pointer.'
+  STATIC             id=65535  21,  44   88x8    style=50020000 ex=00000000 '&Mouse pointer speed:'
+  STATIC             id=65535 119,  44   16x8    style=50020000 ex=00000000 'Slow'
+  msctls_trackbar32  id=1105  140,  42  100x18   style=50010001 ex=00000000 'Slider1'
+  STATIC             id=65535 242,  44   14x8    style=50020000 ex=00000000 'Fast'

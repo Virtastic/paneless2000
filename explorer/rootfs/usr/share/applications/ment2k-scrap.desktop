@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Scrap object
+Exec=ment2k-scrap %f
+Icon=application-x-ms-shs
+NoDisplay=true
+MimeType=application/x-ms-shs;

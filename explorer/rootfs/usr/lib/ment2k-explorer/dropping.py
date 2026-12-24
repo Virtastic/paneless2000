@@ -82,6 +82,8 @@ class DropSide:
         self._edge_timer = self._hover_timer = 0
         self._hover_on = None
         A = Gdk.DragAction
+        import scraps
+        scraps.install(self)                           # text: before the handlers for files
         self.drag_dest_set(0, [Gtk.TargetEntry.new(URI_LIST, 0, 0)], A.COPY | A.MOVE | A.LINK | A.ASK)
         self.connect('drag-motion', self._drag_motion)
         self.connect('drag-leave', self._drag_leave)
@@ -113,6 +115,10 @@ class DropSide:
         self._drop_action = act = 0
         if dest:
             act = Gdk.DragAction.COPY if dest.startswith('open:') else self._choose(ctx, dest, uris)
+            if mark == -1 and self._dnd_own(ctx) and not accepts(dest):                       # My Computer and the like: icons only move
+                act = Gdk.DragAction.MOVE
+            elif mark == -1 and self._dnd_own(ctx) and act == Gdk.DragAction.LINK and not self._link_keys(ctx):
+                act = Gdk.DragAction.MOVE
             if self._dnd_allowed(ctx, mark, dest, act):
                 self._drop_action = act
         Gdk.drag_status(ctx, act, time)         # over its own folder the pointer still says Move, as in Windows
@@ -131,6 +137,17 @@ class DropSide:
 
     def _dnd_allowed(self, ctx, mark, dest, act):
         return True
+
+    def _dnd_own(self, ctx):
+        return False
+
+    @staticmethod
+    def _link_keys(ctx):
+        try:
+            st = ctx.get_dest_window().get_device_position(ctx.get_device())[3]
+        except (AttributeError, TypeError):
+            return False
+        return bool(st & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK))
 
     def _dnd_hover(self, mark):
         pass
@@ -178,9 +195,9 @@ class DropSide:
         Gtk.drag_finish(ctx, bool(uris), False, time)
         if uris and Gtk.drag_get_source_widget(ctx) is not self:
             self.get_toplevel().present_with_time(time)         # its questions must not hide behind the other window
-        if uris and not self._dnd_place(ctx, dest, act, bx, by):
+        if uris and not self._dnd_place(ctx, dest, act, bx, by, uris):
             self.emit('drop-files', uris, dest, int(act))
 
-    def _dnd_place(self, ctx, dest, act, x, y):
+    def _dnd_place(self, ctx, dest, act, x, y, uris):
         """the widget did it itself (icons moved about in their own window)"""
         return False

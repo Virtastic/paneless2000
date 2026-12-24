@@ -5,14 +5,23 @@ section, which systemd ignores; the history is in ~/.local/share/ment2k/tasks/.
 
   schedtasks.py exec UNIT    what the service runs: checks the date rules systemd cannot express, starts the
                              program, records when it ran and its result
+  schedtasks.py idle UNIT    runs from logon on for a task with a schedule "When idle": starts it when nobody has used the
+                             keyboard or mouse for that long
+
+A task can have several schedules: the first one in the settings themselves, the others in 'more'. The log that Advanced > View Log
+shows is SchedLgU.Txt beside the history, 32 KB at most, as in Windows 2000.
 """
 import datetime as dt
 import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import time
+
+import ment2k_region as region
 
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -23,7 +32,23 @@ UNITS = os.path.join(os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config', 'sy
 STATE = os.path.join(os.environ.get('XDG_DATA_HOME') or HOME + '/.local/share', 'ment2k/tasks')
 DEFAULTS = {'name': '', 'run': '', 'dir': '', 'comments': '', 'enabled': True, 'kind': 'daily', 'time': '09:00', 'start': '',
             'every': 1, 'weekdays': False, 'days': [], 'day': 1, 'nth': '', 'months': list(range(1, 13)), 'end': '',
-            'delete': False, 'limit': 72 * 60, 'ac_only': True, 'creator': ''}
+            'delete': False, 'limit': 72 * 60, 'ac_only': True, 'creator': '',
+            'idle': 10, 'repeat': 0, 'span': 0, 'cut': False,       # When idle: minutes; every so many minutes, for how long, end it then
+            'more': [], 'idle_only': False, 'idle_for': 10, 'idle_retry': 60, 'idle_stop': False, 'ac_stop': False, 'made': 0}
+TRIGGER = ('kind', 'time', 'start', 'every', 'weekdays', 'days', 'day', 'nth', 'months', 'end', 'idle', 'repeat', 'span', 'cut')
+EVENTS = ('startup', 'logon', 'idle')
+IDLE = 'ment2k-taskidle-'
+LOG = os.path.join(STATE, 'SchedLgU.Txt')
+
+
+def triggers(s):
+    """all schedules of a task"""
+    return [{k: s[k] for k in TRIGGER}] + [dict({k: DEFAULTS[k] for k in TRIGGER}, **t) for t in s.get('more') or ()]
+
+
+def offsets(t):
+    """the minutes after its start at which a trigger fires ("Repeat task")"""
+    return range(0, max(1, t['span'] or 1), t['repeat']) if t['repeat'] else (0,)
 
 
 # ------------------------------------------------------------------------------------------- dates
@@ -33,11 +58,11 @@ def hm(t):
 
 
 def ftime(t):
-    return '%d:%02d %s' % ((t.hour + 11) % 12 + 1, t.minute, 'AM' if t.hour < 12 else 'PM')
+    return region.clock(dt.datetime.combine(dt.date.today(), t.time() if isinstance(t, dt.datetime) else t), False)
 
 
 def fdate(d):
-    return '%d/%d/%d' % (d.month, d.day, d.year)
+    return region.short_date(d)
 
 
 def day(s):
@@ -72,29 +97,47 @@ def runs_on(t, d):
     return False
 
 
-def next_run(t, now=None):
-    """datetime or None"""
-    now = now or dt.datetime.now()
-    if not t['enabled'] or t['kind'] in ('startup', 'logon'):
+def next_of(t, now):
+    """when a trigger fires next: datetime or None"""
+    if t['kind'] in EVENTS:
         return None
-    d = max(now.date(), day(t['start']) or now.date())
+    off = offsets(t)
+    d = max(now.date() - dt.timedelta(off[-1] // 1440 + 1), day(t['start']) or dt.date.min)
     for _ in range(366 * 9):                    # 29 February comes within eight years
-        if runs_on(t, d) and dt.datetime.combine(d, hm(t)) > now:
-            return dt.datetime.combine(d, hm(t))
-        if t['kind'] == 'once' or (t['end'] and d > day(t['end'])):
+        if runs_on(t, d):
+            first = dt.datetime.combine(d, hm(t))
+            if first + dt.timedelta(minutes=off[-1]) > now:
+                return next(x for x in (first + dt.timedelta(minutes=o) for o in off) if x > now)
+        if t['kind'] == 'once' and d >= (day(t['start']) or d) or (t['end'] and d > day(t['end'])):
             return None
         d += dt.timedelta(1)
     return None
 
 
+def next_run(s, now=None):
+    """datetime or None"""
+    if not s['enabled']:
+        return None
+    now = now or dt.datetime.now()
+    return min((x for x in (next_of(t, now) for t in triggers(s)) if x), default=None)
+
+
 def text(t):
     """the Schedule column, in Windows 2000's words"""
+    if t.get('more'):
+        return 'Multiple schedule times'
     k, start = t['kind'], day(t['start'])
+    if k == 'idle':
+        return 'Run when idle'
     if k == 'startup':
         return 'Run at system startup'
     if k == 'logon':
         return 'Run at user logon'
     at = 'At ' + ftime(hm(t))
+    if t.get('repeat'):
+        n, u = (t['repeat'] // 60, 'hour(s)') if t['repeat'] % 60 == 0 else (t['repeat'], 'minute(s)')
+        last = dt.datetime.combine(start or dt.date.today(), hm(t)) + dt.timedelta(minutes=t['span'])
+        at = 'Every %d %s from %s ' % (n, u, ftime(hm(t))) + ('to %s' % ftime(last.time()) if t['span'] < 1440 else 'for %d hour(s)' % (t['span'] // 60))
     if k == 'once':
         return '%s on %s' % (at, fdate(start)) if start else at
     if k == 'daily':
@@ -109,6 +152,17 @@ def text(t):
             'on day %d of %s' % (t['day'], ms)
     return '%s %s' % (at, w) + (', starting %s' % fdate(start) if start else '') + \
         (' and ending %s' % fdate(day(t['end'])) if t['end'] else '')
+
+
+def calendars(t):
+    """OnCalendar= lines of a trigger; a repeated one gets a line for each time of day"""
+    if not t['repeat']:
+        return [calendar(t)]
+    h = hm(t)
+    mins = sorted({(h.hour * 60 + h.minute + o) % 1440 for o in offsets(t)})
+    if h.hour * 60 + h.minute + offsets(t)[-1] < 1440:             # all on the day it starts
+        return [calendar(dict(t, time='%02d:%02d' % divmod(m, 60))) for m in mins]
+    return ['*-*-* %02d:%02d:00' % divmod(m, 60) for m in mins]
 
 
 def calendar(t):
@@ -200,8 +254,11 @@ def own_tasks():
         run = state.get(n + '.service', {}).get('ActiveState') in ('active', 'activating')
         t.status = 'Running' if run else 'Could not start' if h.get('failed') else ''
         t.result = '0x%x' % (h.get('result', 0) & 0xffffffff)
-        if s['kind'] in ('startup', 'logon') and s['enabled']:
-            t.next_text = text(s)
+        if h.get('missed') and not run and s['enabled']:
+            t.status = 'Missed'
+        events = [k for k in triggers(s) if k['kind'] in EVENTS]
+        if events and not nx and s['enabled']:
+            t.next_text = text(events[0])
         out.append(t)
     return out
 
@@ -277,28 +334,41 @@ def write(path, data):
 def save(spec, unit=None):
     """create or change a task -> (unit, error text)"""
     s = dict(DEFAULTS, **spec)
+    s['made'] = int(time.time())
     unit = unit or unit_for(s['name'])
     esc = lambda v: re.sub(r'[\x00-\x1f\x7f]', ' ', v).replace('%', '%%')
-    # user units start with the user's session: "computer starts" and "log on" are the same moment here
-    when = 'OnStartupSec=20s' if s['kind'] in ('startup', 'logon') else 'OnCalendar=%s\nAccuracySec=1s' % calendar(s)
+    ts = triggers(s)
+    idle = [t['idle'] for t in ts if t['kind'] == 'idle']
+    when = ['OnCalendar=' + c for t in ts if t['kind'] not in EVENTS for c in calendars(t)]
+    if any(t['kind'] in ('startup', 'logon') for t in ts):  # user units start with the user's session: both are the same moment here
+        when.insert(0, 'OnStartupSec=20s')
+    watcher = os.path.join(UNITS, IDLE + unit[len(PREFIX):] + '.service')
     try:
         os.makedirs(UNITS, exist_ok=True)
         write(os.path.join(UNITS, unit + '.service'),
-              '# written by Scheduled Tasks\n[Unit]\nDescription=%s\n%s\n[Service]\nType=exec\n'
-              'ExecStart=/usr/bin/python3 -I /usr/lib/ment2k/schedtasks.py exec %s\n%s' % (
-                  esc(s['name']), 'ConditionACPower=true\n' if s['ac_only'] else '', unit,
-                  'RuntimeMaxSec=%dmin\n' % s['limit'] if s['limit'] else ''))
+              '# written by Scheduled Tasks\n[Unit]\nDescription=%s\n\n[Service]\nType=exec\n'
+              'ExecStart=/usr/bin/python3 -I /usr/lib/ment2k/schedtasks.py exec %s\n' % (esc(s['name']), unit))
         write(os.path.join(UNITS, unit + '.timer'),
               '# written by Scheduled Tasks\n[Unit]\nDescription=%s\n\n[Timer]\n%s\n\n[Install]\nWantedBy=timers.target\n\n'
-              '[X-Ment2k]\nTask=%s\n' % (esc(s['name']), when, json.dumps(s)))
+              '[X-Ment2k]\nTask=%s\n' % (esc(s['name']), '\n'.join(when + ['AccuracySec=1s'] if when else ['OnCalendar=1970-01-01']), json.dumps(s)))
+        if idle:
+            write(watcher, '# written by Scheduled Tasks\n[Unit]\nDescription=%s (when idle)\nPartOf=graphical-session.target\n\n[Service]\nType=exec\n'
+                  'ExecStart=/usr/bin/python3 -I /usr/lib/ment2k/schedtasks.py idle %s\nRestart=on-failure\nRestartSec=30\n\n'
+                  '[Install]\nWantedBy=default.target\n' % (esc(s['name']), unit))
     except OSError as e:
         return unit, e.strerror or str(e)
+    if os.path.exists(watcher) and not (idle and s['enabled']):
+        ctl(True, 'disable', '--now', os.path.basename(watcher))
+        if not idle:
+            os.unlink(watcher)
     rc, _, err = ctl(True, 'daemon-reload')
     if rc == 0:
         ctl(True, 'disable', '--now', unit + '.timer')
-        if s['enabled']:
-            # a logon task starts at the next logon, not at once: enable without --now
-            rc, _, err = ctl(True, 'enable', *([] if s['kind'] in ('startup', 'logon') else ['--now']), unit + '.timer')
+        if s['enabled']:                    # a logon task starts at the next logon, not at once: execute() sees that it is newer than the logon
+            rc, _, err = ctl(True, 'enable', '--now', unit + '.timer')
+            if idle and rc == 0:
+                ctl(True, 'enable', os.path.basename(watcher))
+                rc, _, err = ctl(True, 'restart', os.path.basename(watcher))
     return unit, err if rc else ''
 
 
@@ -316,8 +386,11 @@ def delete(t):
     if not t.own:
         return 'Access is denied.'
     ctl(True, 'disable', '--now', t.unit + '.timer')
+    watcher = os.path.join(UNITS, IDLE + t.unit[len(PREFIX):] + '.service')
+    if os.path.exists(watcher):
+        ctl(True, 'disable', '--now', os.path.basename(watcher))
     err = ''
-    for p in (os.path.join(UNITS, t.unit + '.timer'), os.path.join(UNITS, t.unit + '.service'),
+    for p in (os.path.join(UNITS, t.unit + '.timer'), os.path.join(UNITS, t.unit + '.service'), watcher,
               os.path.join(STATE, t.unit + '.json')):
         try:
             os.unlink(p)
@@ -329,7 +402,168 @@ def delete(t):
     return err
 
 
+def rename(t, name):
+    """a new name for an own task -> error text"""
+    name = name.strip()
+    if not t.own:
+        return 'Access is denied.'
+    if not name or any(c in BAD_NAME for c in name):
+        return 'The task name may not contain the characters <, >, :, /, \\, or |.'
+    if any(o.name.casefold() == name.casefold() and o.unit != t.unit for o in own_tasks()):
+        return 'A task with the name %s already exists.' % name
+    return save(dict(t.spec, name=name), t.unit)[1]
+
+
+# ------------------------------------------------------------------------------------------- the scheduler as a whole
+SERVICE = os.path.join(STATE, 'service')         # 'stopped' (until it is started again) or 'paused N' (N = this logon)
+
+
+def session_start():
+    """when this user's services started, seconds since 1970"""
+    return epoch(ctl(True, 'show', '--timestamp=unix', '-p', 'UserspaceTimestamp')[1].partition('=')[2].strip())
+
+
+def service():
+    """'running', 'stopped' or 'paused'"""
+    try:
+        with open(SERVICE, encoding='utf-8') as f:
+            w = f.read().split()
+    except OSError:
+        return 'running'
+    if w[:1] == ['paused']:
+        return 'paused' if w[1:] == [str(session_start())] else 'running'
+    return 'stopped' if w == ['stopped'] else 'running'
+
+
+def set_service(state):
+    old = service()
+    try:
+        os.makedirs(STATE, exist_ok=True)
+        write(SERVICE, 'paused %d' % session_start() if state == 'paused' else state)
+    except OSError as e:
+        return e.strerror or str(e)
+    now = dt.datetime.now()
+    word = {'stopped': 'Exited', 'paused': 'Paused'}.get(state, 'Continued' if old == 'paused' else 'Started')
+    note('"Task Scheduler Service"\n\t%s at %s %s\n' % (word, fdate(now), stamp(now)))
+    return ''
+
+
+MARK = '[ ***** Most recent entry is above this line ***** ]\n\n'
+
+
+def stamp(t):
+    return '%d:%02d:%02d %s' % ((t.hour + 11) % 12 + 1, t.minute, t.second, 'AM' if t.hour < 12 else 'PM')
+
+
+def note(entry):
+    """add to SchedLgU.Txt; when it is full, the oldest lines go"""
+    try:
+        with open(LOG, encoding='utf-8', newline='') as f:
+            old = f.read().replace('\r\n', '\n').replace(MARK, '')
+    except OSError:
+        old = ''
+    new = old + entry
+    while len(new) + new.count('\n') > 32000:
+        new = new[new.index('\n"', 1) + 1:] if '\n"' in new[1:] else new[-32000:]
+    try:
+        os.makedirs(STATE, exist_ok=True)
+        write(LOG, (new + MARK).replace('\n', '\r\n'))
+    except OSError:
+        pass
+
+
 # ------------------------------------------------------------------------------------------- the service
+def idle_seconds():
+    """how long nobody has used keyboard or mouse; None = cannot be known"""
+    import ctypes
+    import ctypes.util
+
+    class Info(ctypes.Structure):
+        _fields_ = [('window', ctypes.c_ulong), ('state', ctypes.c_int), ('kind', ctypes.c_int), ('since', ctypes.c_ulong),
+                    ('idle', ctypes.c_ulong), ('mask', ctypes.c_ulong)]
+    if not hasattr(idle_seconds, 'd'):
+        try:
+            x, xss = ctypes.CDLL('libX11.so.6'), ctypes.CDLL('libXss.so.1')
+        except OSError:
+            return None
+        x.XOpenDisplay.restype = xss.XScreenSaverAllocInfo.restype = ctypes.c_void_p
+        x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+        x.XDefaultRootWindow.restype = ctypes.c_ulong
+        xss.XScreenSaverQueryInfo.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
+        d = x.XOpenDisplay(None)
+        if not d:
+            return None
+        idle_seconds.d, idle_seconds.root, idle_seconds.xss, idle_seconds.info = d, x.XDefaultRootWindow(d), xss, Info()
+    if not idle_seconds.xss.XScreenSaverQueryInfo(idle_seconds.d, idle_seconds.root, ctypes.byref(idle_seconds.info)):
+        return None
+    return idle_seconds.info.idle / 1000
+
+
+def on_battery():
+    """True only when there is a power supply and it is out"""
+    base, seen = '/sys/class/power_supply', []
+    try:
+        for n in os.listdir(base):
+            with open(os.path.join(base, n, 'type')) as f:
+                kind = f.read().strip()
+            if kind in ('Mains', 'USB') and os.path.exists(os.path.join(base, n, 'online')):
+                with open(os.path.join(base, n, 'online')) as f:
+                    seen.append(f.read().strip() != '0')
+    except OSError:
+        pass
+    return bool(seen) and not any(seen)
+
+
+def wait_idle(need, wait):
+    """True once the computer has been idle for `need` seconds, False when that does not happen within `wait` seconds"""
+    end = time.monotonic() + wait
+    while True:
+        idle = idle_seconds()
+        if idle is None or idle >= need:
+            return idle is not None
+        if time.monotonic() >= end:
+            return False
+        time.sleep(max(1, min(need - idle, end - time.monotonic()) + .2))
+
+
+def watch_idle(unit):
+    """the watcher of a task with a schedule "When idle": sleeps nearly all the time"""
+    s = spec_of(os.path.join(UNITS, unit + '.timer'))
+    needs = [max(1, t['idle']) * 60 for t in triggers(s) if t['kind'] == 'idle'] if s else []
+    if not needs:
+        return 0
+    need = min(needs)
+    while True:
+        idle = idle_seconds()
+        if idle is None:
+            return 1                          # no screen yet: systemd tries again
+        if idle < need:
+            time.sleep(need - idle + .2)
+            continue
+        if service() == 'running':
+            ctl(True, 'start', '--no-block', unit + '.service')
+        while (idle_seconds() or 0) >= need:      # once for each time the computer is idle
+            time.sleep(20)
+
+
+def due(s, now):
+    """did one of the schedules bring the task here? (None, or the minutes after which "stop it at this time" ends it)"""
+    mixed = any(t['kind'] in ('startup', 'logon') for t in triggers(s))
+    for t in triggers(s):
+        if t['kind'] in ('startup', 'logon'):
+            began = session_start()
+            if began > s['made'] and now.timestamp() - began < 180:
+                return 0
+        elif t['kind'] != 'idle':
+            for o in offsets(t):
+                at = now - dt.timedelta(minutes=o)
+                late = (at - dt.datetime.combine(at.date(), hm(t))).total_seconds()     # after a sleep a task may come late
+                if runs_on(t, at.date()) and 0 <= late < (55 if t['repeat'] else 600 if mixed else 86400):
+                    return max(1, t['span'] - o) if t['repeat'] and t['cut'] else 0
+    return None
+
+
 def execute(unit):
     path = os.path.join(UNITS, unit + '.timer')
     s = spec_of(path)
@@ -337,27 +571,81 @@ def execute(unit):
         return 1
     now = dt.datetime.now()
     # started by the timer (systemd says so since v254; else assume it) on a day the rules leave out?
-    by_timer = 'TRIGGER_UNIT' in os.environ
-    if by_timer and s['kind'] not in ('startup', 'logon') and not runs_on(s, now.date()):
-        return 0
-    h = {'last': int(now.timestamp()), 'result': 0, 'failed': False}
-    os.makedirs(STATE, exist_ok=True)
+    by_timer, cut = 'TRIGGER_UNIT' in os.environ, 0
+    try:
+        prog = os.path.basename(shlex.split(s['run'])[0])
+    except (ValueError, IndexError):
+        prog = s['run']
+    head = '"%s.job" (%s)' % (s['name'], prog)
     state = os.path.join(STATE, unit + '.json')
+    os.makedirs(STATE, exist_ok=True)
+
+    def skip(why):
+        note('%s %s %s ** WARNING **\n\t%s.\n' % (head, fdate(now), stamp(now), why))
+        write(state, json.dumps(dict(history(unit), missed=True)))
+        return 0
+    if by_timer:
+        cut = due(s, now)
+        if cut is None or service() != 'running':
+            return 0
+        if s['ac_only'] and on_battery():
+            return skip('The scheduled run was not started because the system was running on batteries')
+        if s['idle_only'] and not wait_idle(max(1, s['idle_for']) * 60, s['idle_retry'] * 60):
+            return skip('The run was not started because the system was not idle')
+        now = dt.datetime.now()
+    h = {'last': int(now.timestamp()), 'result': 0, 'failed': False}
     write(state, json.dumps(h))
+    note('%s\n\tStarted %s %s\n' % (head, fdate(now), stamp(now)))
+    why = ''
     try:
         d = s['dir'] if s['dir'] and os.path.isdir(s['dir']) else HOME
-        h['result'] = subprocess.run(shlex.split(s['run']), cwd=d, stdin=subprocess.DEVNULL).returncode
+        p = subprocess.Popen(shlex.split(s['run']), cwd=d, stdin=subprocess.DEVNULL, start_new_session=True)
+        ends = [(time.monotonic() + m * 60, w) for m, w in ((s['limit'], 'The task was forced to close since its execution time exceeded the configured maximum'),
+                                                          (cut, 'The task was terminated')) if m]
+        idle = 0
+        while not why:
+            step = min([e - time.monotonic() for e, _w in ends] + ([5] if s['idle_stop'] or s['ac_stop'] else []), default=None)
+            try:
+                h['result'] = p.wait(None if step is None else max(.1, step))
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            why = next((w for e, w in ends if time.monotonic() >= e), '')
+            new = idle_seconds() if s['idle_stop'] else None
+            if new is not None and new < idle or s['ac_stop'] and on_battery():
+                why = 'The task was terminated. This action was initiated either by an administrator or by the Task Scheduler service ' \
+                      '(because, for example, the computer is now non idle)'
+            idle = new or 0
+        if why:
+            for sig, wait in ((signal.SIGTERM, 10), (signal.SIGKILL, 5)):
+                try:
+                    os.killpg(p.pid, sig)
+                    p.wait(wait)
+                    break
+                except ProcessLookupError:
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+            h['result'] = 0x80041306
     except (OSError, ValueError) as e:
         h.update(result=0x80070002 if isinstance(e, FileNotFoundError) else 0x80070005, failed=True)
+    now = dt.datetime.now()
+    if h['failed']:
+        note('%s %s %s ** ERROR **\n\tUnable to start task.\n\tThe specific error is:\n\t0x%08x: %s\n\tTry using the Task page Browse button to '
+             'locate the application.\n' % (head, fdate(now), stamp(now), h['result'],
+                                             'The system cannot find the file specified.' if h['result'] == 0x80070002 else 'Access is denied.'))
+    else:
+        note('%s\n\tFinished %s %s\n\tResult: %s.\n' % (head, fdate(now), stamp(now),
+                                                       why or 'The task completed with an exit code of (%x)' % (h['result'] & 0xffffffff)))
     if os.path.exists(path):
         write(state, json.dumps(h))
-        if s['delete'] and s['kind'] not in ('startup', 'logon') and next_run(s) is None:
+        if s['delete'] and not any(t['kind'] in EVENTS for t in triggers(s)) and next_run(s) is None:
             t = Task(); t.unit = unit
             delete(t)
     return 1 if h['failed'] else 0
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == 'exec' and re.fullmatch(PREFIX + r'[a-z0-9-]+', sys.argv[2]):
-        sys.exit(execute(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ('exec', 'idle') and re.fullmatch(PREFIX + r'[a-z0-9-]+', sys.argv[2]):
+        sys.exit((execute if sys.argv[1] == 'exec' else watch_idle)(sys.argv[2]))
     sys.exit(__doc__)

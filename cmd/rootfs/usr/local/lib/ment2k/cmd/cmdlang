@@ -546,7 +546,7 @@ def internal(*names):
 
 # commands that are functions of the modules: name -> module. The ones in BUILTIN are cmd's own, the others are programs (.exe, .com)
 BUILTIN = {n: "wincmd" for n in "dir vol copy del erase ren rename move type md mkdir rd rmdir date time".split()}
-TOOLS = {n: "wincmd" for n in "attrib xcopy find more sort tree ipconfig ping tracert chkdsk tlist help".split()}
+TOOLS = {n: "wincmd" for n in "attrib xcopy find more sort tree ipconfig ping tracert chkdsk tlist kill help".split()}
 TOOLS.update({n: "winnet" for n in ("net", "net1", "netstat")})
 # names that mean something else to the other programs of the system: with -options these are asked for
 BOTH = set("find sort more tree date mkdir rmdir rename hostname expand ftp telnet nslookup route arp print at edlin ping dir comp replace format mode".split())
@@ -562,6 +562,8 @@ class Cmd:
         self.delayed = False
         self.ext = True
         self.dirs = []                                   # PUSHD
+        self.lent = {}                                   # letters that PUSHD gave to a share: {depth: letter}
+        self.views = {}                                  # the letter the prompt showed before PUSHD: {depth: letter or None}
         self.drivecwd = {}
         self.title = os.environ.get("MENT2K_CMD_TITLE") or TITLE
         self.macros = {}
@@ -593,9 +595,9 @@ class Cmd:
         if u == "CD":
             return W.winpath(self.cwd)
         if u == "DATE":
-            return now.strftime("%a %m/%d/%Y")
+            return W.dos_day(now)
         if u == "TIME":
-            return "%2d:%s.%02d" % (now.hour, now.strftime("%M:%S"), now.microsecond // 10000)
+            return W.dos_clock(now)
         if u == "RANDOM":
             return str(random.randrange(32768))
         if u == "ERRORLEVEL":
@@ -940,7 +942,7 @@ class Cmd:
             os.close(w)
             os.dup2(r, 0)
             os.setsid()
-            os.execvp("lp", ["lp", "-s"])
+            os.execvp("lp", ["lp", "-s", "-t", "Local Downlevel Document"])
         os.close(r)
         return w
 
@@ -1390,7 +1392,7 @@ class Cmd:
                 return self.detached(["xdg-open", name])
             m = re.match(r"(?i)([a-z]):", name)
             if m and W.unixpath(name) is None:
-                err("The system cannot find the drive specified.")
+                err(W.no_drive())
             elif re.search(r"[\\/]", name) and not os.path.isdir(os.path.dirname(W.userpath(name) or "") or "."):
                 err("The system cannot find the path specified.")
             else:
@@ -1584,6 +1586,9 @@ class Cmd:
         if not shutil.which(argv[0]):
             err("The system cannot find the file %s." % argv[0])
             return 1
+        if os.environ.get("MENT2K_RUNAS"):                  # RUNAS: another user's programs cannot open windows on this desktop
+            err("Access is denied.")
+            return 5
         pid = os.fork()
         if pid == 0:
             try:
@@ -1741,7 +1746,7 @@ class Cmd:
             return 0
         root = W.drive_root(l)
         if root is None or not os.path.isdir(root):
-            err("The system cannot find the drive specified.")
+            err(W.no_drive())
             return 1
         d = self.drivecwd.get(l)
         return self.go(d if d and os.path.isdir(d) else root, l)
@@ -1768,7 +1773,7 @@ class Cmd:
         d = d.rstrip(" ") or d
         p = os.path.expanduser(d) if d[:1] == "~" and not os.path.exists(d) else W.userpath(d)
         if p is None:
-            err("The system cannot find the drive specified.")
+            err(W.no_drive())
         elif W.wild(os.path.basename(p)) and not os.path.isdir(p):
             hit = next(iter(sorted(W.walk_files(os.path.dirname(p) or ".", os.path.basename(p), False, "", True))), None)
             if hit:
@@ -2012,7 +2017,7 @@ def c_cd(c, rest):
             return c.drive(l)
         root = W.drive_root(l)
         if root is None:
-            err("The system cannot find the drive specified.")
+            err(W.no_drive())
             return 1
         out(W.winpath(c.cwd if l == here else c.drivecwd.get(l, root)))
         return 0
@@ -2037,34 +2042,52 @@ def c_pushd(c, rest):
     if t.startswith("\\\\"):                                    # \\server\share that is connected already
         p = share_folder(t)
         if p is None:
-            err("The network path was not found.")
+            err(W._neterr or "The system cannot find the path specified.")
             return 1
+        sub = W.substituted()                                   # the share gets a drive letter until POPD: Z:, Y: ...
+        used = set(W.drives()) | set(sub)
+        let = next((x for x in "ZYXWVUTSRQPONMLKJIHGFED" if x not in used), None)
+        if let:
+            srv, name = re.match(r"\\\\([^\\]+)\\([^\\]+)", t).groups()
+            sub[let] = W.share_mount(srv, name)
+            W.save_substituted(sub)
+            old, view = c.cwd, W.VIEW
+            rc = c.go(p, let)
+            if rc:
+                sub.pop(let)
+                W.save_substituted(sub)
+                return rc
+            c.dirs.append(old)
+            c.lent[len(c.dirs)], c.views[len(c.dirs)] = let, view
+            return 0
     p = p or c.folder(t)
     if p is None:
         return 1
-    old = c.cwd
+    old, view = c.cwd, W.VIEW
     rc = c.go(p)
     if not rc:
         c.dirs.append(old)
+        c.views[len(c.dirs)] = view
     return rc
 
 
 def share_folder(t):
     """\\\\server\\share\\x, when Explorer or NET USE has opened it"""
-    m = re.match(r"\\\\([^\\]+)\\([^\\]+)(.*)", t)
-    base = "/run/user/%d/gvfs" % os.getuid()
-    if m and os.path.isdir(base):
-        for n in os.listdir(base):
-            x = re.match(r"smb-share:.*server=([^,]+).*share=([^,]+)", n)
-            if x and (x.group(1).lower(), x.group(2).lower()) == (m.group(1).lower(), m.group(2).lower()):
-                p = W.resolve_ci(os.path.join(base, n) + m.group(3).replace("\\", "/"))
-                return p if os.path.isdir(p) else None
-    return None
+    p = W.share_path(t)
+    return p if p and os.path.isdir(p) else None
 
 
 @internal("popd")
 def c_popd(c, rest):
-    return c.go(c.dirs.pop()) if c.dirs else None
+    if not c.dirs:
+        return None
+    let, view = c.lent.pop(len(c.dirs), None), c.views.pop(len(c.dirs), None)
+    rc = c.go(c.dirs.pop(), view)
+    if let:
+        sub = W.substituted()
+        if sub.pop(let, None):
+            W.save_substituted(sub)
+    return rc
 
 
 @internal("shift")
@@ -2404,6 +2427,8 @@ def c_start(c, rest):
     name, args = unquote(t[:i]), t[i:]
     if re.match(r"(?i)[a-z][a-z0-9+.-]+:(//|[^\\/])", name) and not re.match(r"[A-Za-z]:", name):
         return c.detached(["xdg-open", name])
+    if re.match(r"(?i)www\.[^\\/]+\.", name) and not os.path.exists(W.userpath(name) or ""):
+        return c.detached(["xdg-open", "http://" + name])
     base = re.match(r"[A-Za-z]*", name).group().lower()
     old = c.cwd
     if folder != old:
@@ -2934,6 +2959,35 @@ def parents(p):
         yield p
 
 
+def policy(name):
+    """a policy of gpedit.msc: 0, 1, 2 or None"""
+    try:
+        with open("/etc/ment2k/policies.json", encoding="utf-8") as f:
+            return json.load(f).get(name)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def switched_off(batch):
+    """"Disable the command prompt": 1 = batch files, too"""
+    v = policy("DisableCMD")
+    if not (v == 1 or v and not batch):
+        return False
+    print("The command prompt has been disabled by your administrator.")
+    if os.isatty(0):
+        print("Press any key to continue . . . ", end="", flush=True)
+        import termios
+        import tty
+        old = termios.tcgetattr(0)
+        try:
+            tty.setcbreak(0)
+            os.read(0, 1)
+        finally:
+            termios.tcsetattr(0, termios.TCSADRAIN, old)
+        print()
+    return True
+
+
 def start(c, rest):
     """cmd's own command line: /C, /K, /Q, /V:ON ... -> exit code"""
     t, run, keep, keepq = rest.strip(), None, True, False
@@ -3017,6 +3071,8 @@ def main():
         if not (os.isatty(0) or os.isatty(1) or stat.S_ISFIFO(os.fstat(1).st_mode)):
             os.execvp("ment2k-console", ["ment2k-console", "--title", TITLE, "-x", os.path.join(LIB, "cmd-shell")] + argv)
     c = Cmd()
+    if switched_off(argv[:1] == ["--run"] or bool(re.search(r"(?i)(^|\s)/[cr]", " ".join(argv)))):
+        return 1
     if argv[:1] == ["--run"] and len(argv) > 1:       # a batch file by its real name: nothing in it is read as a command
         p = os.path.abspath(argv[1])
         rest = "".join(' "%s"' % a if re.search(r"[\s,;=&|<>^()]", a) else " " + a for a in argv[2:])

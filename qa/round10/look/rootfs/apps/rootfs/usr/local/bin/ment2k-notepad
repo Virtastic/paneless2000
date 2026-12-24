@@ -1,0 +1,619 @@
+#!/usr/bin/python3 -I
+"""Windows 2000 Notepad for MENT2K (GTK3).
+
+Exact Win2K menus (File, Edit, Format, Help), title "<name> - Notepad" with the extension hidden
+like Explorer does, white edit area with a sunken client edge and both scroll bars, Lucida Console
+10 (fontconfig maps it to DejaVu Sans Mono), single-level Undo that toggles like Notepad 5.0,
+Time/Date (F5), Word Wrap.  Page Setup (with header and footer), Find, Replace, Goto line and Font are laid
+out from notepad.exe's and comdlg32's own templates (w2k/notepad_dlg.py, loaded on first use); Save As has
+the Encoding list (w2k/filetools.py).  Line endings and encoding of a file stay as they are.
+Settings: ~/.config/ment2k/notepad.ini
+
+usage: ment2k-notepad [FILE]
+"""
+import sys as _sys
+ARGV = list(_sys.argv)          # before GTK strips options at import time
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+gi.require_version('Pango', '1.0')
+from gi.repository import Gtk, Gdk, GLib, Gio, Pango  # noqa: E402
+import configparser, os, signal, sys, time  # noqa: E402
+sys.path.insert(0, os.environ.get('MENT2K_ACC_LIB', '/usr/lib/ment2k-accessories'))
+from w2k import filetools  # noqa: E402
+
+APP = 'Notepad'
+CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'notepad.ini')
+CSS = b"""
+menubar > menuitem { min-height: 16px; padding-top: 1px; padding-bottom: 1px; }   /* 18 + the line shared with the client area */
+.ment2k-notepad-edge { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; padding: 1px; margin-top: 1px; background: #ffffff; }
+.ment2k-notepad-edge textview, .ment2k-notepad-edge textview text { background-color: #ffffff; color: #000000; }
+.ment2k-notepad-edge textview text selection { background-color: #0a246a; color: #ffffff; }
+.ment2k-notepad-edge scrollbar { border: none; }
+.ment2k-notepad-edge junction { background-color: #d4d0c8; }
+.ment2k-np-button { min-width: 69px; }
+"""
+
+
+def load_conf():
+    c = configparser.ConfigParser(interpolation=None)
+    try:
+        c.read(CONF)
+    except (configparser.Error, UnicodeDecodeError):
+        pass
+    if 'notepad' not in c:
+        c['notepad'] = {}
+    return c
+
+
+def display_name(path):
+    if not path:
+        return 'Untitled'
+    base = os.path.basename(path)
+    stem, ext = os.path.splitext(base)
+    return stem if (stem and ext) else base    # "Hide file extensions for known file types"
+
+
+def shown_path(path):
+    """/home/user/a.txt as the rest of the desktop shows it: C:\\home\\user\\a.txt"""
+    return 'C:' + os.path.abspath(path).replace('/', '\\')
+
+
+def create_file(path):
+    """Yes to "create a new file?" makes the file at once, as Notepad does."""
+    try:
+        with open(path, 'xb'):
+            return True
+    except OSError:
+        return False
+
+
+TIME_DATE = '%-I:%M %p %-m/%-d/%Y'        # F5 and .LOG files
+
+
+def message(parent, text, buttons=Gtk.ButtonsType.OK, kind=Gtk.MessageType.WARNING, extra=(), default=None):
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=kind, buttons=buttons, text=text)
+    d.add_buttons(*(x for b in extra for x in b))
+    d.set_title(APP)
+    if default is not None:
+        d.set_default_response(default)
+    r = d.run()
+    d.destroy()
+    return r
+
+
+class Notepad(Gtk.Window):
+    def __init__(self, path=None):
+        super().__init__(title=APP)
+        self.set_icon_name('org.xfce.mousepad')
+        self.conf = load_conf()
+        c = self.conf['notepad']
+        filetools.restore_place(self, c, 640, 420)
+        self.path, self.eol, self.encoding = None, '\r\n', 'ansi'
+        self.last_undo = None            # what Undo puts back: [offset, deleted text, inserted length] or (whole text, cursor)
+        self.in_undo = False
+        self.finder = {'text': '', 'repl': '', 'case': False, 'down': True}
+        self.find_win = None
+        self.header, self.footer, self.page = c.get('header', '&f'), c.get('footer', 'Page &p'), None
+
+        vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(vb)
+        self.accel = Gtk.AccelGroup()
+        self.add_accel_group(self.accel)
+        vb.pack_start(self.build_menus(), False, False, 0)
+
+        self.buf = Gtk.TextBuffer()
+        self.view = Gtk.TextView(buffer=self.buf)
+        self.view.set_left_margin(1)
+        self.view.set_top_margin(1)
+        self.sw = Gtk.ScrolledWindow()
+        self.sw.set_overlay_scrolling(False)
+        self.sw.set_shadow_type(Gtk.ShadowType.NONE)
+        self.sw.add(self.view)
+        self.sw.connect_after('draw', self.draw_grip)
+        edge = Gtk.Box()
+        edge.get_style_context().add_class('ment2k-notepad-edge')
+        edge.pack_start(self.sw, True, True, 0)
+        vb.pack_start(edge, True, True, 0)
+
+        self.apply_font(c.get('font', 'Lucida Console 10'))
+        self.set_wrap(c.getboolean('wordwrap', False))
+        self.buf.connect('insert-text', self.on_insert)
+        self.buf.connect('delete-range', self.on_delete_range)
+        self.buf.connect('modified-changed', lambda *_: self.update_title())
+        self.connect('delete-event', self.on_delete)
+        filetools.accept_files(self.view, self.on_dropped)
+        self.view.connect('button-press-event', lambda _w, ev: ev.button == 3 and self.popup(ev))
+        self.view.connect('popup-menu', lambda *_: self.popup(None))
+        if path:
+            self.open_path(path)
+        self.update_title()
+        self.show_all()
+        self.view.grab_focus()
+
+    # ------------------------------------------------------------------ menus
+    def build_menus(self):
+        mb = Gtk.MenuBar()
+
+        def menu(label, items):
+            top = Gtk.MenuItem.new_with_mnemonic(label)
+            m = Gtk.Menu()
+            m.set_accel_group(self.accel)
+            top.set_submenu(m)
+            mb.append(top)
+            for it in items:
+                if it is None:
+                    m.append(Gtk.SeparatorMenuItem())
+                    continue
+                text, accel, cb = it[:3]
+                if len(it) > 3 and it[3] == 'check':
+                    mi = Gtk.CheckMenuItem.new_with_mnemonic(text)
+                    mi.connect('toggled', cb)
+                else:
+                    mi = Gtk.MenuItem.new_with_mnemonic(text)
+                    mi.connect('activate', cb)
+                if accel:
+                    key, mod = Gtk.accelerator_parse(accel)
+                    mi.add_accelerator('activate', self.accel, key, mod, Gtk.AccelFlags.VISIBLE)
+                m.append(mi)
+                if len(it) > 3 and it[3] != 'check':
+                    setattr(self, it[3], mi)
+                elif len(it) > 4:
+                    setattr(self, it[4], mi)
+            m.connect('show', self.on_menu_show)
+            return m
+
+        menu('_File', [('_New', '<Control>n', self.on_new), ('_Open...', '<Control>o', self.on_open),
+                       ('_Save', '<Control>s', self.on_save), ('Save _As...', None, self.on_save_as), None,
+                       ('Page Set_up...', None, self.on_page_setup), ('_Print...', '<Control>p', self.on_print),
+                       None, ('E_xit', None, lambda *_: self.close())])
+        menu('_Edit', [('_Undo', '<Control>z', self.on_undo, 'mi_undo'), None,
+                       ('Cu_t', '<Control>x', lambda *_: self.buf.cut_clipboard(self.clip(), True), 'mi_cut'),
+                       ('_Copy', '<Control>c', lambda *_: self.buf.copy_clipboard(self.clip()), 'mi_copy'),
+                       ('_Paste', '<Control>v', lambda *_: self.buf.paste_clipboard(self.clip(), None, True), 'mi_paste'),
+                       ('De_lete', 'Delete', lambda *_: self.buf.delete_selection(True, True), 'mi_delete'), None,
+                       ('_Find...', '<Control>f', self.on_find), ('Find _Next', 'F3', self.on_find_next),
+                       ('_Replace...', '<Control>h', self.on_replace), ('_Go To...', '<Control>g', self.on_goto, 'mi_goto'),
+                       None, ('Select _All', '<Control>a', lambda *_: self.buf.select_range(*self.buf.get_bounds())),
+                       ('Time/_Date', 'F5', self.on_timedate)])
+        menu('F_ormat', [('_Word Wrap', None, self.on_wrap_toggled, 'check', 'mi_wrap'),
+                         ('_Font...', None, self.on_font)])
+        menu('_Help', [('_Help Topics', None, self.on_help), None, ('_About Notepad', None, self.on_about)])
+        return mb
+
+    def clip(self):
+        return Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+
+    def on_menu_show(self, *_):
+        sel = self.buf.get_has_selection()
+        for mi in (self.mi_cut, self.mi_copy, self.mi_delete):
+            mi.set_sensitive(sel)
+        self.mi_undo.set_sensitive(self.last_undo is not None)
+        self.mi_paste.set_sensitive(self.clip().wait_is_text_available())
+        self.mi_goto.set_sensitive(self.view.get_wrap_mode() == Gtk.WrapMode.NONE)
+
+    # ------------------------------------------------------------------ state
+    def update_title(self):
+        self.set_title('%s - %s' % (display_name(self.path), APP))
+
+    def apply_font(self, desc):
+        self.font = desc
+        prov = Gtk.CssProvider()
+        fd = Pango.FontDescription.from_string(desc)
+        size = fd.get_size() / Pango.SCALE or 10
+        weight = 'bold' if fd.get_weight() >= Pango.Weight.BOLD else 'normal'
+        style = 'italic' if fd.get_style() != Pango.Style.NORMAL else 'normal'
+        css = 'textview { font-family: "%s"; font-size: %gpt; font-weight: %s; font-style: %s; }' % (
+            fd.get_family() or 'Lucida Console', size, weight, style)
+        prov.load_from_data(css.encode())
+        self.view.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+
+    def draw_grip(self, sw, cr):
+        """The size grip in the corner between the scroll bars (DFCS_SCROLLSIZEGRIP), as in every overlapped window."""
+        h, v = sw.get_hscrollbar(), sw.get_vscrollbar()
+        win = self.get_window()
+        if not (h.get_mapped() and v.get_mapped()) or not win or win.get_state() & Gdk.WindowState.MAXIMIZED:
+            return
+        W, H = sw.get_allocated_width(), sw.get_allocated_height()
+        for k in range(3):
+            for j, c in enumerate((1.0, 128 / 255, 128 / 255)):
+                d = 12 - 4 * k - j
+                cr.set_source_rgb(c, c, c)
+                for t in range(d):
+                    cr.rectangle(W - 1 - t, H - d + t, 1, 1)
+                cr.fill()
+
+    def set_wrap(self, on):
+        self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR if on else Gtk.WrapMode.NONE)
+        # Notepad drops the horizontal scroll bar when Word Wrap is on
+        self.sw.set_policy(Gtk.PolicyType.NEVER if on else Gtk.PolicyType.ALWAYS, Gtk.PolicyType.ALWAYS)
+        if hasattr(self, 'mi_wrap') and self.mi_wrap.get_active() != on:
+            self.mi_wrap.set_active(on)
+
+    def save_conf(self):
+        c = self.conf['notepad']
+        c['font'] = self.font
+        c['wordwrap'] = str(self.view.get_wrap_mode() != Gtk.WrapMode.NONE)
+        c['header'], c['footer'] = self.header, self.footer
+        filetools.remember_place(self, c)
+        try:
+            os.makedirs(os.path.dirname(CONF), exist_ok=True)
+            with open(CONF, 'w') as fh:
+                self.conf.write(fh)
+        except OSError:
+            pass
+
+    def text(self):
+        return self.buf.get_text(*self.buf.get_bounds(), True)
+
+    # Undo works like the Windows edit box: one step, and Undo again brings the change back. Only the change is kept, not a
+    # copy of the text, so large files stay quick.
+    def on_insert(self, _buf, it, text, _n):
+        if self.in_undo:
+            return
+        at, u = it.get_offset(), None if self.sealed else self.last_undo
+        if isinstance(u, list) and at == u[0] + u[2] and (u[2] or not u[1] or self.replacing == at):
+            u[2] += len(text)
+        else:
+            self.last_undo = [at, '', len(text)]
+        self.replacing, self.sealed = -1, False
+
+    replacing, sealed = -1, False                          # sealed: after Undo the next change is a new step
+
+    def on_delete_range(self, _buf, a, b):
+        if self.in_undo:
+            return
+        s, e, u = a.get_offset(), b.get_offset(), None if self.sealed else self.last_undo
+        gone = self.buf.get_slice(a, b, True)
+        if isinstance(u, list) and u[2] and s >= u[0] and e == u[0] + u[2]:
+            u[2] -= e - s                                  # rubbing out what was just typed
+        elif isinstance(u, list) and not u[2] and u[1] and e == u[0]:
+            u[0], u[1] = s, gone + u[1]                    # Backspace again
+        elif isinstance(u, list) and not u[2] and u[1] and s == u[0]:
+            u[1] += gone                                   # Delete again
+        else:
+            self.last_undo = [s, gone, 0]
+        self.replacing, self.sealed = s, False             # typing over a selection is one step
+
+    def on_undo(self, *_):
+        u = self.last_undo
+        if u is None:
+            return
+        self.in_undo = True
+        if isinstance(u, tuple):
+            back = (self.text(), self.buf.get_iter_at_mark(self.buf.get_insert()).get_offset())
+            self.buf.set_text(u[0])
+            self.buf.place_cursor(self.buf.get_iter_at_offset(u[1]))
+        else:
+            a, b = self.buf.get_iter_at_offset(u[0]), self.buf.get_iter_at_offset(u[0] + u[2])
+            back = [u[0], self.buf.get_slice(a, b, True), len(u[1])]
+            self.buf.delete(a, b)
+            self.buf.insert(self.buf.get_iter_at_offset(u[0]), u[1])
+            a, b = self.buf.get_iter_at_offset(u[0]), self.buf.get_iter_at_offset(u[0] + len(u[1]))
+            self.buf.select_range(b, a)
+        self.in_undo = False
+        self.buf.set_modified(True)
+        self.last_undo, self.sealed = back, True           # Undo again = redo
+        self.view.scroll_to_mark(self.buf.get_insert(), 0.1, False, 0, 0)
+
+    # ------------------------------------------------------------------ files
+    def confirm_discard(self):
+        if not self.buf.get_modified():
+            return True
+        name = shown_path(self.path) if self.path else 'Untitled'
+        if not self.path and not self.buf.get_char_count():
+            return True                                    # nothing was ever there to save
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
+                              buttons=Gtk.ButtonsType.NONE,
+                              text='The text in the %s file has changed.\n\nDo you want to save the changes?' % name)
+        d.set_title(APP)
+        # GTK's order: the message box module (theme-fixes/) turns it round into Yes, No, Cancel
+        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_No', Gtk.ResponseType.NO, '_Yes', Gtk.ResponseType.YES)
+        d.set_default_response(Gtk.ResponseType.YES)
+        r = d.run()
+        d.destroy()
+        if r == Gtk.ResponseType.YES:
+            return self.on_save()
+        return r == Gtk.ResponseType.NO
+
+    def open_path(self, path):
+        path = os.path.abspath(path)
+        if not os.path.exists(path):
+            r = message(self, 'Cannot find the %s file.\n\nDo you want to create a new file?' % shown_path(path), Gtk.ButtonsType.NONE,
+                        extra=(('Cancel', Gtk.ResponseType.CANCEL), ('_No', Gtk.ResponseType.NO), ('_Yes', Gtk.ResponseType.YES)),
+                        default=Gtk.ResponseType.YES)
+            if r == Gtk.ResponseType.CANCEL and not self.get_visible():
+                sys.exit(0)                                # asked at the start: Cancel ends Notepad
+            if r != Gtk.ResponseType.YES:
+                return
+            self.eol, self.encoding = '\r\n', 'ansi'
+            self.fill('', path)
+            if not create_file(path):
+                message(self, 'Cannot create the %s file.\n\nMake sure that the path and filename are correct.' % shown_path(path))
+                self.path = None
+                self.update_title()
+            return
+        try:
+            with open(path, 'rb') as fh:
+                raw = fh.read()
+        except PermissionError:
+            message(self, '%s\nYou do not have permission to open this file.  See the owner of the file or an administrator '
+                    'to obtain permission.' % shown_path(path))
+            return
+        except OSError as e:
+            message(self, 'Cannot open the %s file.\n\n%s' % (shown_path(path), e.strerror))
+            return
+        text, self.encoding, self.eol = filetools.decode_text(raw)
+        self.fill(text, path)
+        if text.startswith('.LOG'):                     # a diary: each opening adds the time and date at the end
+            self.buf.place_cursor(self.buf.get_end_iter())
+            self.buf.insert_at_cursor('\n%s\n' % time.strftime(TIME_DATE))
+            GLib.idle_add(lambda: self.view.scroll_to_mark(self.buf.get_insert(), 0.1, False, 0, 0) and False)
+
+    def fill(self, text, path):
+        self.in_undo = True
+        # GtkTextBuffer stops at a NUL: the rest would be missing, and gone after Save (Notepad shows a space)
+        self.buf.set_text(text.replace('\0', ' '))
+        self.in_undo = False
+        self.buf.place_cursor(self.buf.get_start_iter())
+        self.buf.set_modified(False)
+        self.last_undo, self.path = None, path
+        self.update_title()
+
+    def popup(self, ev):
+        """The right-click menu of a Windows edit box in place of GTK's."""
+        menu = Gtk.Menu()
+        sel = self.buf.get_has_selection()
+        clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        for e in (('_Undo', self.on_undo, self.last_undo is not None), None,
+                  ('Cu_t', lambda *_: self.buf.cut_clipboard(clip, True), sel), ('_Copy', lambda *_: self.buf.copy_clipboard(clip), sel),
+                  ('_Paste', lambda *_: self.buf.paste_clipboard(clip, None, True), clip.wait_is_text_available()),
+                  ('_Delete', lambda *_: self.buf.delete_selection(True, True), sel), None,
+                  ('Select _All', lambda *_: self.buf.select_range(*self.buf.get_bounds()), self.buf.get_char_count() > 0)):
+            it = Gtk.MenuItem.new_with_mnemonic(e[0]) if e else Gtk.SeparatorMenuItem()
+            if e:
+                it.connect('activate', e[1])
+                it.set_sensitive(e[2])
+            menu.append(it)
+        menu.attach_to_widget(self.get_child())            # not to the text: its font would come along
+        menu.show_all()
+        if ev:
+            menu.popup_at_pointer(ev)
+        else:
+            menu.popup_at_widget(self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+        return True
+
+    def on_dropped(self, path):
+        if self.confirm_discard():
+            self.open_path(path)
+
+    def write(self, path):
+        data = filetools.encode_text(self.text(), self.encoding, self.eol)
+        try:
+            filetools.write_file(path, data)
+        except PermissionError:
+            message(self, 'Cannot create the %s file.\n\nMake sure that the path and filename are correct.' % shown_path(path))
+            return False
+        except OSError as e:
+            message(self, 'Cannot create the %s file.\n\n%s' % (shown_path(path), e.strerror))
+            return False
+        self.path = path
+        self.buf.set_modified(False)
+        self.update_title()
+        return True
+
+    def file_dialog(self, save):
+        enc = 'ansi' if self.encoding == 'cp1252' else self.encoding
+        a = filetools.file_dialog(self, save, (('Text Documents (*.txt)', ['*.txt']), ('All Files', ['*'])),
+                                  folder=self.path and os.path.dirname(self.path),
+                                  name=os.path.basename(self.path) if self.path else '*.txt',
+                                  choices=[('encoding', '_Encoding:', enc, filetools.ENCODINGS)] if save else ())
+        if a is None:
+            return None
+        fn = a.path
+        if save and a.index == 0 and not os.path.splitext(fn)[1]:
+            fn += '.txt'
+            if os.path.exists(fn) and message(      # the dialog asked about the name without .txt
+                    self, '%s already exists.\n\nDo you want to replace it?' % fn,
+                    Gtk.ButtonsType.YES_NO, Gtk.MessageType.WARNING, default=Gtk.ResponseType.NO) != Gtk.ResponseType.YES:
+                return None
+        if save and a.choices.get('encoding', enc) != enc:
+            self.encoding = a.choices['encoding']
+        return fn
+
+    def on_new(self, *_):
+        if self.confirm_discard():
+            self.eol, self.encoding = '\r\n', 'ansi'
+            self.fill('', None)
+
+    def on_open(self, *_):
+        if self.confirm_discard():
+            fn = self.file_dialog(False)
+            if fn:
+                self.open_path(fn)
+
+    def on_save(self, *_):
+        return self.write(self.path) if self.path else self.on_save_as()
+
+    def on_save_as(self, *_):
+        enc = self.encoding
+        fn = self.file_dialog(True)
+        if fn and self.write(fn):
+            return True
+        self.encoding = enc
+        return False
+
+    def on_delete(self, *_):
+        if not self.confirm_discard():
+            return True
+        self.save_conf()
+        Gtk.main_quit()
+        return False
+
+    # ------------------------------------------------------------------ print
+    def setup(self):
+        if self.page is None:
+            c, self.page = self.conf['notepad'], Gtk.PageSetup()
+            for k, d in (('left', 750), ('right', 750), ('top', 1000), ('bottom', 1000)):      # iMarginLeft and so on
+                try:
+                    v = int(c.get('margin' + k, d))
+                except ValueError:
+                    v = d
+                getattr(self.page, 'set_%s_margin' % k)(v / 1000, Gtk.Unit.INCH)
+        return self.page
+
+    def on_page_setup(self, *_):
+        from w2k import notepad_dlg
+        r = notepad_dlg.page_setup(self, self.setup(), self.header, self.footer)
+        if r:
+            self.page, self.header, self.footer, self.printer = r[0], r[1], r[2], r[3] or self.printer
+            for k in ('left', 'right', 'top', 'bottom'):
+                self.conf['notepad']['margin' + k] = '%d' % round(getattr(self.page, 'get_%s_margin' % k)(Gtk.Unit.INCH) * 1000)
+            self.save_conf()
+
+    printer = None
+
+    def on_print(self, *_):
+        from w2k import notepad_dlg
+        name = os.path.basename(self.path) if self.path else 'Untitled'
+        op = notepad_dlg.print_operation(self.text(), self.font, self.setup(), self.header, self.footer, name,
+                                         '%s - %s' % (name, APP))
+        if self.printer:
+            ps = Gtk.PrintSettings()
+            ps.set_printer(self.printer)
+            op.set_print_settings(ps)
+        try:
+            op.run(Gtk.PrintOperationAction.PRINT_DIALOG, self)
+        except GLib.Error:
+            message(self, notepad_dlg.S(25, name))
+
+    # ------------------------------------------------------------------ edit helpers
+    def find(self, over=None):
+        f = self.finder
+        if not f['text']:
+            return False
+        flags = Gtk.TextSearchFlags.TEXT_ONLY | (0 if f['case'] else Gtk.TextSearchFlags.CASE_INSENSITIVE)
+        s, e = (self.buf.get_selection_bounds() or (self.buf.get_iter_at_mark(self.buf.get_insert()),) * 2)
+        res = e.forward_search(f['text'], flags, None) if f['down'] else s.backward_search(f['text'], flags, None)
+        if res:
+            self.buf.select_range(res[1], res[0])
+            self.view.scroll_to_mark(self.buf.get_insert(), 0.1, False, 0, 0)
+            return True
+        message(over or self, 'Cannot find "%s"' % f['text'], kind=Gtk.MessageType.INFO)
+        return False
+
+    def replace_one(self, over=None):
+        f, sel = self.finder, self.buf.get_selection_bounds()
+        if sel:
+            cur = self.buf.get_text(sel[0], sel[1], True)
+            if (cur == f['text']) if f['case'] else (cur.lower() == f['text'].lower()):
+                self.buf.begin_user_action(); self.buf.delete(*sel)
+                self.buf.insert_at_cursor(f['repl']); self.buf.end_user_action()
+        self.find(over)
+
+    def replace_all(self, _over=None):
+        f = self.finder
+        if not f['text']:
+            return
+        flags = Gtk.TextSearchFlags.TEXT_ONLY | (0 if f['case'] else Gtk.TextSearchFlags.CASE_INSENSITIVE)
+        before = (self.text(), self.buf.get_iter_at_mark(self.buf.get_insert()).get_offset())
+        out, it, n = [], self.buf.get_start_iter(), 0
+        while True:
+            res = it.forward_search(f['text'], flags, None)
+            if not res:
+                break
+            out += [self.buf.get_slice(it, res[0], True), f['repl']]
+            it, n = res[1], n + 1
+        if n:
+            out.append(self.buf.get_slice(it, self.buf.get_end_iter(), True))
+            self.in_undo = True
+            self.buf.set_text(''.join(out))
+            self.in_undo = False
+            self.buf.set_modified(True)
+            self.last_undo = before
+        self.buf.place_cursor(self.buf.get_start_iter())
+
+    def find_dialog(self, replace):
+        from w2k import notepad_dlg
+        if self.find_win:
+            self.find_win.destroy()                        # one at a time, like FindText
+        sel = self.buf.get_selection_bounds()
+        if sel and sel[0].get_line() == sel[1].get_line():
+            self.finder['text'] = self.buf.get_text(sel[0], sel[1], True)
+        self.find_win = notepad_dlg.find_dialog(self, replace, self.finder, self.find, self.replace_one, self.replace_all)
+        self.find_win.connect('destroy', lambda *_: setattr(self, 'find_win', None))
+
+    def on_find(self, *_):
+        self.find_dialog(False)
+
+    def on_replace(self, *_):
+        self.find_dialog(True)
+
+    def on_find_next(self, *_):
+        if self.finder['text']:
+            self.find()
+        else:
+            self.on_find()
+
+    def on_goto(self, *_):
+        from w2k import notepad_dlg
+        n = notepad_dlg.goto(self, self.buf.get_iter_at_mark(self.buf.get_insert()).get_line() + 1, self.buf.get_line_count())
+        if n:
+            self.buf.place_cursor(self.buf.get_iter_at_line(n - 1))
+            self.view.scroll_to_mark(self.buf.get_insert(), 0.1, False, 0, 0)
+
+    def on_timedate(self, *_):
+        # Win2K Notepad inserts the short time then the short date, e.g. "3:47 PM 12/22/2026"
+        self.buf.delete_selection(True, True)
+        self.buf.insert_at_cursor(time.strftime(TIME_DATE))
+
+    def on_wrap_toggled(self, mi):
+        self.set_wrap(mi.get_active())
+
+    def on_font(self, *_):
+        from w2k import fontdlg
+        fd = Pango.FontDescription.from_string(self.font)
+        f = fontdlg.choose(self, {'Font': fd.get_family() or 'Lucida Console', 'Size': round(fd.get_size() / Pango.SCALE) or 10,
+                                  'Bold': fd.get_weight() >= Pango.Weight.BOLD, 'Italic': fd.get_style() != Pango.Style.NORMAL},
+                           effects=False)
+        if f:
+            fd = Pango.FontDescription()
+            fd.set_family(f['Font'])
+            fd.set_size(f['Size'] * Pango.SCALE)
+            fd.set_weight(Pango.Weight.BOLD if f['Bold'] else Pango.Weight.NORMAL)
+            fd.set_style(Pango.Style.ITALIC if f['Italic'] else Pango.Style.NORMAL)
+            self.apply_font(fd.to_string())
+
+    def on_help(self, *_):
+        from w2k.common import help_topics
+        help_topics(self, 'notepad')
+
+    def on_about(self, *_):
+        for cmd in (['winver', '--app', 'Notepad', '--icon', 'accessories-text-editor'], ['winver']):
+            if GLib.find_program_in_path(cmd[0]):
+                try:
+                    GLib.spawn_async(cmd, flags=GLib.SpawnFlags.SEARCH_PATH)
+                    return
+                except GLib.Error:
+                    pass
+        message(self, 'Notepad\nVersion 5.0 (Build 2195: Service Pack 4)', kind=Gtk.MessageType.INFO)
+
+
+def main():
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    GLib.set_prgname('ment2k-notepad')
+    GLib.set_application_name(APP)
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    args = [a for a in ARGV[1:] if a != '--']
+    path = args[0] if args else None
+    if path and path.startswith('file://'):
+        path = Gio.File.new_for_uri(path).get_path()
+    Notepad(path)
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

@@ -16,6 +16,8 @@ BTN_LABEL = {YES: '_Yes', NO: '_No', YESALL: 'Yes to _All', CANCEL: 'Cancel', OK
 
 def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=None, extra=None):
     """A Win2K MessageBox: 32 px icon on the left, text, centred 75x23 buttons."""
+    from ment2k_words import plain
+    text = plain(text)
     dlg = Gtk.Dialog(title=title, transient_for=parent, modal=True)
     dlg.set_resizable(False)
     dlg.set_skip_taskbar_hint(True)
@@ -189,12 +191,25 @@ def ready_drive(win, uri, name, icon, obj, then):
 
 
 def bin_setting(key, default):
-    """Recycle Bin Properties (deskmenu/ writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
+    """Recycle Bin Properties (cpl2's recycle.py writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
     try:
         with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
             return bool(json.load(f).get(key, default))
     except (OSError, ValueError, AttributeError):
         return default
+
+
+def no_bin(files):
+    """these files are removed at once: set for all drives, or for the drive they are on"""
+    try:
+        with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
+            d = json.load(f)
+        if d.get('global', True):
+            return bool(d.get('nuke', False))
+        p = next((f.get_path() for f in files if f is not None and f.get_path()), None)
+        return bool(p and (d.get('drives') or {}).get(ns.DRIVES.for_path(p)[0], False))
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 class ProgressDialog(Gtk.Window):
@@ -1133,7 +1148,12 @@ class Clip:
                 return u, False
         return [], False
 
-    def has(self):
+    def has(self, files=False):
+        """something to paste: files, or text for a scrap (not for a shortcut)"""
+        import scraps
+        return self._has_files() or not files and scraps.available(self.cb)
+
+    def _has_files(self):
         if self._uris:
             return True
         try:

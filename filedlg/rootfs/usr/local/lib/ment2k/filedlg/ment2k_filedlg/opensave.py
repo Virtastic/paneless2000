@@ -19,7 +19,7 @@ except ImportError:
     ment2k_helpbtn = None
 
 HISTORY = 'shell:history'
-W0, H0 = 555, 321
+W0, H0 = 555, 320
 MRU_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'filedlg-mru.json')
 
 
@@ -203,6 +203,8 @@ class FileDialog(FileCommands, Gtk.Window):
                 ck.set_active(default == 'true')
                 fx.put(ck, 0, 0)
                 self.choice_widgets.append((cid, None, ck))
+        for wdg in (self.view, self.header):
+            wdg.get_style_context().add_class('ment2k-filedlg-icontitle')
         self._laid = None
         fx.connect('size-allocate', self._on_alloc)
         self.connect('key-press-event', self._key)
@@ -246,7 +248,7 @@ class FileDialog(FileCommands, Gtk.Window):
         GLib.idle_add(self._layout, W, H)
 
     def _place(self, w, x, y, ww, hh):
-        self.fx.move(w, x, y)
+        self.fx.move(w, x, y - 1 if w is not self.grip else y)       # the numbers count from the line above the client area
         w.set_size_request(ww, hh)
 
     def _layout(self, W, H):
@@ -266,7 +268,7 @@ class FileDialog(FileCommands, Gtk.Window):
         y1, y2 = 264 + ex, 292 + ex
         for lbl, y, off in ((self.name_lbl, y1, 5), (self.type_lbl, y2, 3)):
             h = lbl.get_preferred_height()[1]
-            self._place(lbl, 102, y + off - (h - 13) // 2, 90, h)
+            self._place(lbl, 101, y + off - (h - 13) // 2, 90, h)
         self._place(self.name, 195, y1, 246 + dx, 22)
         self._place(self.types, 195, y2, 246 + dx, 21)
         self._place(self.ok, 474 + dx, y1, 75, 23)

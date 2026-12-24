@@ -1,0 +1,11 @@
+look	Control Panel property sheets (Mouse, Keyboard, Power, Date/Time, Regional, Accessibility, Display)	Control Panel	main.cpl, powercfg.cpl, timedate.cpl, intl.cpl, access.cpl, desk.cpl templates	cpl2 on the CD templates	works	TABLE.tsv, compare/: 5 pages 0 px, the others see there; 1x and 2x	drawing only, functions as in round 9
+look	Mouse > Pointers: list, preview, default arrow and help pointer	Control Panel > Mouse > Pointers	real picture (guidebookgallery)	Chicago95_Standard_Cursors theme	partial	compare/mouse-2.png	arrow now the 12x21 one of Windows 2000; Working in Background and Busy stay the moving ones of the CD
+look	Task Manager: three pages	Ctrl+Alt+Del, taskbar	taskmgr.exe, real pictures	/proc	works	compare/taskmgr-1..3.png; screenshots/2x-late-fixes-2.png	only names, numbers and curves differ
+look	Open	File menus	comdlg32.dll, real picture	filedlg	works	compare/open.png	229 px
+look	Font and Color boxes	Format menus	comdlg32.dll, real pictures	accessories2	partial	compare/font.png, compare/colour.png	steps of the colour field differ
+look	Explorer windows: My Computer, Control Panel, Recycle Bin, Network and Dial-up Connections	My Computer	shell32.dll, real pictures	explorer	works	compare/mycomputer.png, control.png, recycle.png, ncpa.png	lines of a two-line title now 17 px apart
+look	Search pane	Start > Search	real picture	shell2	works	compare/search.png	title now bold; measure again after area shell
+look	Start menu, Run, Shut Down, Log Off, taskbar, Getting Started	Start	real pictures	startmenu, sounds, everyday	works	compare/startmenu.png (0 px), run.png, shutdown.png, logoff.png, taskbar.png, welcome.png	
+look	Calculator, Notepad, WordPad, Paint, Sound Recorder, Media Player, CD Player	Start > Programs > Accessories	real pictures	accessories, apps, apps2	works	compare/	greyed Maximize of Calculator and Sound Recorder needs marco
+look	Consoles: Services, Device Manager, System Information, Registry Editor, service Properties	Administrative Tools	Resource Kit pictures	admintools	works	compare/	looks measured only
+look	Local Area Connection Properties	Network and Dial-up Connections	Resource Kit picture	network	partial	compare/lanprops.png	14 px less high than the original, rows 3 px too high: open

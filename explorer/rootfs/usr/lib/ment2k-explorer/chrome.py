@@ -60,8 +60,10 @@ class TbButton(Gtk.DrawingArea):
     PAD_R = 9          # right padding after a label
     DROP_W = 13        # split-button arrow part
 
-    def __init__(self, icon, label=None, tip=None, split=False, arrow=False, toggle=False):
+    def __init__(self, icon, label=None, tip=None, split=False, arrow=False, toggle=False, dx=0, dw=0):
         super().__init__()
+        self.dx, self.dw = dx, dw      # the CD's pictures and spaces are not all the same: measured on refs/gbg-trashcan.png
+        self.drop_w = self.DROP_W if label else self.DROP_W - 1
         self.icon = icon
         self.label = label
         self.tip = tip
@@ -98,13 +100,13 @@ class TbButton(Gtk.DrawingArea):
 
     def main_w(self):
         if self.label:
-            return 4 + 16 + 2 + self._text_w() + (4 if self.split else self.PAD_R)
+            return 4 + 16 + 2 + self._text_w() + (5 if self.split else self.PAD_R) + self.dw
         if self.arrow:
-            return 4 + 16 + 3 + 5 + 4
-        return 24 if not self.split else 23
+            return 4 + 16 + 2 + 5 + 4
+        return 24 + self.dw
 
     def _size(self):
-        w = self.main_w() + (self.DROP_W if self.split else 0)
+        w = self.main_w() + (self.drop_w if self.split else 0)
         self.set_size_request(w, self.H)
 
     def set_sensitive_(self, s):
@@ -185,13 +187,13 @@ class TbButton(Gtk.DrawingArea):
             D.raised_thin(cr, 0, 0, mw, H)
         if self.split:
             if self.pressed == 2:
-                D.sunken_thin(cr, mw, 0, self.DROP_W, H)
+                D.sunken_thin(cr, mw, 0, self.drop_w, H)
             elif self.hot and self.sensitive:
-                D.raised_thin(cr, mw, 0, self.DROP_W, H)
+                D.raised_thin(cr, mw, 0, self.drop_w, H)
         off = 1 if down else 0
         st = 'disabled' if not self.sensitive else ('hot' if (self.hot or self.checked or self.pressed) else 'cold')
         surf = D.res_surface('tb/%s-%s.png' % (self.icon, st), self.get_scale_factor())
-        D.paint_surface(cr, surf, 4 + off, 3 + off)
+        D.paint_surface(cr, surf, 4 + self.dx + off, 3 + off)
         if self.label:
             tx = 4 + 16 + 2 + off
             lo = self._lo or D.layout(self, self.label)
@@ -206,17 +208,17 @@ class TbButton(Gtk.DrawingArea):
         if self.split:
             ax = mw + 6 + (1 if self.pressed == 2 else 0)
             if not self.sensitive:
-                D.arrow_down(cr, ax + 1, 10, D.HILIGHT)
-            D.arrow_down(cr, ax, 9 + (1 if self.pressed == 2 else 0), col)
+                D.arrow_down(cr, ax + 1, 11, D.HILIGHT)
+            D.arrow_down(cr, ax, 10 + (1 if self.pressed == 2 else 0), col)
         elif self.arrow:
-            D.arrow_down(cr, 4 + 16 + 3 + 2 + off, 9 + off, col)
+            D.arrow_down(cr, 4 + 16 + 2 + 2 + off, 10 + off, col)
         return False
 
 
 class TbSeparator(Gtk.DrawingArea):
-    def __init__(self):
+    def __init__(self, w=8):
         super().__init__()
-        self.set_size_request(8, 22)
+        self.set_size_request(w, 22)
         self.connect('draw', lambda w, cr: (D.fill(cr, 0, 0, 8, 22, D.FACE), D.etched_v(cr, 3, 2, 18)) and False)
 
 
@@ -274,7 +276,7 @@ class AddressBar(Gtk.Box):
         lbl = Gtk.Label(label='Address')
         lbl.set_use_underline(False)
         lbl.set_margin_start(1)
-        lbl.set_margin_end(5)
+        lbl.set_margin_end(4)
         lbl.get_style_context().add_class('ment2k-plain')
         self.pack_start(lbl, False, False, 0)
         self.field = Gtk.EventBox()
@@ -307,11 +309,11 @@ class AddressBar(Gtk.Box):
         self.frame.set_size_request(-1, 22)
         self.frame.set_valign(Gtk.Align.CENTER)
         self.pack_start(self.frame, True, True, 0)
-        self.go = TbButton('go', 'Go', tip='Go to "%s"')
+        self.go = TbButton('go', 'Go', tip='Go to "%s"', dx=1)
         self.go.connect('clicked', lambda b: self.emit('go-text', self.entry.get_text()))
-        self.pack_start(Spacer(1), False, False, 0)
+        self.pack_start(Spacer(3), False, False, 0)
         self.pack_start(self.go, False, False, 0)
-        self.pack_start(Spacer(1), False, False, 0)
+        self.pack_start(Spacer(2), False, False, 0)
 
     def set_location(self, uri):
         self.uri = uri
@@ -330,7 +332,7 @@ class AddressBar(Gtk.Box):
     def _draw_icon(self, w, cr):
         if self.uri:
             s = D.icon_surface(ns.location_icon(self.uri), 16, w.get_scale_factor())
-            D.paint_icon(cr, s, 2, 1, size=16)
+            D.paint_icon(cr, s, 1, 1, size=16)
         return False
 
     def _draw_drop(self, w, cr):
@@ -343,7 +345,7 @@ class AddressBar(Gtk.Box):
         else:
             D.raised_button(cr, 0, 0, a.width, a.height)
             o = 0
-        D.arrow_down(cr, a.width // 2 + o, a.height // 2 - 1 + o, D.TEXT, 4)
+        D.arrow_down(cr, a.width // 2 + o, a.height // 2 - 2 + o, D.TEXT, 4)
         return False
 
     def _set_drop_pressed(self, p):
@@ -406,7 +408,7 @@ class AddressBar(Gtk.Box):
 
 class StatusBar(Gtk.DrawingArea):
     """Three sunken panes: text | size (76 px) | zone (153 px, icon + 'My Computer') + size grip."""
-    H = 22
+    H = 20
 
     def __init__(self):
         super().__init__()
@@ -453,23 +455,24 @@ class StatusBar(Gtk.DrawingArea):
             x3 = W - zw
             x2 = x3 - 2 - sw
             p1w = x2 - 2
-            D.sunken_thin(cr, 0, y, p1w + 1, h)
-            D.sunken_thin(cr, x2 - 1, y, sw + 1, h)
-            D.sunken_thin(cr, x3 - 1, y, zw + 1, h)
+            D.sunken_thin(cr, 0, y, p1w, h)              # 2 px between the panes, as comctl32 draws them
+            D.sunken_thin(cr, x2, y, sw, h)
+            D.sunken_thin(cr, x3, y, zw, h)
             lo = D.layout(self, D.win_ellipsize(self, self.text, None, p1w - 6))
             D.draw_layout(cr, lo, 2, y + 2)
             if self.size:
                 lo = D.layout(self, self.size)
-                D.draw_layout(cr, lo, x2 + 1, y + 2)
+                D.draw_layout(cr, lo, x2 + 2, y + 2)
             if self.zone:   # empty for the Recycle Bin (refs/gbg-trashcan.png)
                 s = D.icon_surface('computer', 16, self.get_scale_factor())
-                D.paint_icon(cr, s, x3, y + 1, size=16)
+                D.paint_icon(cr, s, x3 + 2, y + 1, size=16)
                 lo = D.layout(self, self.zone)
-                D.draw_layout(cr, lo, x3 + 21, y + 2)
+                D.draw_layout(cr, lo, x3 + 22, y + 2)
         # size grip (three diagonal ridges)
         if not (self.get_toplevel().get_window() and
                 self.get_toplevel().get_window().get_state() & Gdk.WindowState.MAXIMIZED):
-            _size_grip(cr, W - 13, self.H - 13)
+            D.fill(cr, W - 13, self.H - 13, 13, 13, D.FACE)      # the grip covers the pane's corner
+            _size_grip(cr, W - 14, self.H - 13)
         return False
 
 
@@ -480,9 +483,9 @@ def _size_grip(cr, x, y):
         for i, col in enumerate((D.HILIGHT, D.SHADOW, D.SHADOW)):
             d = start + i
             cr.set_source_rgb(*col)
-            for k in range(12 - d + 1):
+            for k in range(14 - d):
                 px, py = x + d + k - 1, y + 12 - k - 1
-                if 0 <= px - x < 12 and 0 <= py - y < 12:
+                if 0 <= px - x <= 12 and 0 <= py - y < 12:
                     cr.rectangle(px, py, 1, 1)
             cr.fill()
 
@@ -551,11 +554,11 @@ class WebViewPane(Gtk.DrawingArea):
         RE = max(40, min(W - 6, 184))
         tw = max(40, RE - 13)
         lo, th = D.title_layout(self, self.title, tw)
-        D.draw_title(cr, lo, 12.5, 49.5)
+        D.draw_title(cr, lo, 12, 48)
         ly = 51 + th
         D.fill(cr, 0, ly, RE, 2, D.WVLINE)
         y = ly + 2 + 15
-        x = 11
+        x = 12
         bw = max(40, RE - x)
         self._links = []
         for b in self.blocks:
@@ -572,11 +575,11 @@ class WebViewPane(Gtk.DrawingArea):
                 y += self._draw_markup(cr, b[1], x, y, bw)
             elif kind == 'info':
                 # yellow note box with a 1 px light grey border (measured: #D3D3D3)
-                lo = D.layout(self, b[1], width=bw - 5, wrap=True)
+                lo = D.layout(self, b[1], width=bw - 3, wrap=True)
                 h = D.text_size(lo)[1] + 2
-                D.fill(cr, x + 1, y, bw - 1, h, (211 / 255, 211 / 255, 211 / 255))
-                D.fill(cr, x + 2, y + 1, bw - 3, h - 2, D.INFOBK)
-                D.draw_layout(cr, lo, x + 3, y + 1)
+                D.fill(cr, x, y, bw, h, (211 / 255, 211 / 255, 211 / 255))
+                D.fill(cr, x + 1, y + 1, bw - 2, h - 2, D.INFOBK)
+                D.draw_layout(cr, lo, x + 1, y + 1)
                 y += h
             elif kind == 'link':
                 lo = D.layout(self, b[1], width=bw, wrap=True)

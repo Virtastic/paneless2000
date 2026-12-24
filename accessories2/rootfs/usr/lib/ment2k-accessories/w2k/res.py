@@ -73,7 +73,7 @@ class SysFont:
 
 _dlg = None
 _DLG_CSS = b"""
-.ment2k-dlgpage .ment2k-button { min-width: 0; min-height: 0; padding: 0 2px; }
+.ment2k-dlgpage button.ment2k-button { min-width: 0; min-height: 0; padding: 0 2px 2px 2px; }
 .ment2k-dlgpage entry.w2k-plain, .ment2k-dlgpage entry.w2k-plain:focus { background: none; background-color: transparent;
   border: none; box-shadow: none; border-image: none; padding: 0; min-height: 0; }
 """

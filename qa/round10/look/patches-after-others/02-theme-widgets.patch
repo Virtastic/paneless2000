@@ -1,0 +1,87 @@
+--- a/combos/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-combos.css
++++ b/combos/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-combos.css
+@@ -52,6 +52,10 @@
+ combobox:disabled arrow, combobox arrow:disabled {
+   background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png")); }
+ 
++/* the base theme laid a second, scaled arrow over a disabled one */
++combobox:disabled arrow:disabled { -gtk-icon-source: none; margin-bottom: 0; min-height: 17px; }
++combobox:disabled entry.combo:disabled { text-shadow: none; }
++
+ /* ---------- editable combo (GtkComboBoxText with entry): entry + arrow share ONE sunken frame.
+    gtk-combobox.css slid the button over the entry with negative margins; undo that and split
+    the 2 px frame: the entry draws left/top/bottom, the button top/right/bottom. ---------- */
+--- a/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
++++ b/theme-fixes/rootfs/usr/share/themes/MENT2K/gtk-3.0/ment2k-fixes.css
+@@ -81,7 +81,7 @@
+   -GtkButtonBox-child-internal-pad-x: 0; -GtkButtonBox-child-internal-pad-y: 0; }
+ button {
+   border: 1px solid; border-color: #ffffff #404040 #404040 #ffffff;
+-  box-shadow: inset -1px -1px #808080, inset 1px 1px #d4d0c8;
++  box-shadow: inset 1px 1px #d4d0c8, inset -1px -1px #808080;
+   outline-color: #000000; outline-style: dotted; outline-width: 1px; outline-offset: -5px; }
+ button:active, button:checked {
+   border-color: #404040 #ffffff #ffffff #404040;
+@@ -96,11 +96,21 @@
+   padding: 2px 6px; margin: 0; }
+ .dialog-action-area button:not(.default), buttonbox > button.text-button:not(.default) {
+   border: 1px solid; border-color: #ffffff #404040 #404040 #ffffff;
+-  box-shadow: inset -1px -1px #808080, inset 1px 1px #d4d0c8; }
++  box-shadow: inset 1px 1px #d4d0c8, inset -1px -1px #808080; }
+ .dialog-action-area button:focus, .dialog-action-area button:active, .dialog-action-area button:checked { border-image: none; }
+ .dialog-action-area button:active:not(.default) {
+   border-color: #000000; box-shadow: inset 1px 1px #808080, inset -1px -1px #808080; }
+ button:disabled label { color: #808080; text-shadow: 1px 1px #ffffff; }
++/* The corners bottom left and top right of a push button belong to its dark edge; GTK mixes the two colours of a border there.
++   The same edges as a picture: 0 pixels different from the real Shut Down window. Pressed buttons keep the lines above. */
++.dialog-action-area button:not(:active):not(:checked), buttonbox > button.text-button:not(:active):not(:checked),
++button.ment2k-button:not(:active):not(:checked) {
++  border-image-source: -gtk-scaled(url("assets/ment2k-btn.png"), url("assets/ment2k-btn@2.png"));
++  border-image-slice: 2; border-image-width: 2px; }
++.dialog-action-area button.default:not(:active):not(:checked), buttonbox > button.text-button.default:not(:active):not(:checked),
++button.ment2k-button.default:not(:active):not(:checked) {
++  border-image-source: -gtk-scaled(url("assets/ment2k-btn-default.png"), url("assets/ment2k-btn-default@2.png"));
++  border-image-slice: 3; border-image-width: 3px; }
+ 
+ /* ---------- progress bar: Win2K chunky blocks ---------- */
+ progressbar progress {
+@@ -251,15 +261,15 @@
+    next separator 8 px after the last one. The rules of apps/xfce.css count children (nth-child) and squeezed the
+    third and fourth together: taken back here for every icon but Start. */
+ #showdesktop-button, #showdesktop-button:hover, #showdesktop-button:active, #showdesktop-button:checked {
+-  margin-left: 2px; margin-right: -1px; padding: 0; background: none; box-shadow: none;
++  margin-left: 1px; margin-right: 0; padding: 0 0 0 2px; background: none; box-shadow: none;
+   border-style: solid; border-width: 0 0 0 11px; border-image: url("assets/handle.png") 1 2 2 11; }
+ #XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow {
+   border: none; border-image: none; background: none; margin: 0; padding: 0; }
+ /* flat buttons, 22x22: raised under the pointer, sunken with the picture moved by 1 px while pressed */
+ #showdesktop-button image,
+ #XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow image,
+-#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow:active image { padding: 0 3px 1px 3px; margin: 2px -1px 1px 0; transition: none; }
+-#showdesktop-button image, #showdesktop-button:active image { margin-right: 0; }
++#XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow:active image { padding: 0 3px 1px 3px; margin: 3px -1px 0 0; transition: none; }
++#showdesktop-button image, #showdesktop-button:active image { margin-left: 1px; margin-right: -1px; }
+ #showdesktop-button:hover image,
+ #XfcePanelWindow widget > widget:nth-child(n):not(#launcher-5) box #launcher-arrow:hover image {
+   -gtk-icon-effect: none; box-shadow: inset 1px 1px #ffffff, inset -1px -1px #808080; }
+@@ -328,11 +338,17 @@
+ notebook > header.top,
+ notebook.frame > header.top { margin-left: 2px; margin-right: 2px; }
+ notebook > header.top > tabs > tab {
+-  margin-top: 2px; padding: 0px 1px 1px 1px;
++  margin-top: 2px; padding: 1px 1px 0px 1px; min-width: 30px;
+   border-width: 2px 5px 2px 5px;
+-  border-image: -gtk-scaled(url("assets/notebook_top_checked.png"), url("assets/notebook_top_checked@2.png")) 2 5 2 5; }
++  border-image: -gtk-scaled(url("assets/ment2k-tab.png"), url("assets/ment2k-tab@2.png")) 2 5 2 5; }
++/* the page's edge: the corners top right and bottom left are dark */
++notebook > stack:not(:only-child) {
++  border-image: -gtk-scaled(url("assets/ment2k-btn.png"), url("assets/ment2k-btn@2.png")) 2 / 2px; }
++.ment2k-sunken { border-image: -gtk-scaled(url("assets/ment2k-sunken.png"), url("assets/ment2k-sunken@2.png")) 2 / 2px; }
++/* wider by the 2 px it grows on each side: without that the tabs after it moved 4 px to the left */
+ notebook > header.top > tabs > tab:checked {
+-  margin: 0px -2px -1px -2px; padding-bottom: 3px; }
++  margin: 0px -2px -1px -2px; padding: 1px 3px 2px 3px;
++  border-image: -gtk-scaled(url("assets/ment2k-tab.png"), url("assets/ment2k-tab@2.png")) 2 5 2 5; }
+ 
+ /* message boxes: the base theme draws a second raised frame inside the window frame; Windows has only the outer one */
+ messagedialog .dialog-vbox { border-color: transparent; box-shadow: none; }

@@ -3,7 +3,7 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation
 
-from .common import (Gtk, Gdk, GLib, W2KButton, MenuBuilder, RED, BLUE, MAGENTA, TEXT, FACE,
+from .common import (Gtk, Gdk, GLib, W2KButton, DLG_FONT, MenuBuilder, RED, BLUE, MAGENTA, TEXT, FACE,
                      fill, sunken, thin_sunken, etched, draw_text, about, help_topics,
                      load_ini, save_ini, app_window)
 from .calcengine import Engine
@@ -13,16 +13,16 @@ ICON = "accessories-calculator"
 PURPLE = MAGENTA
 
 # Standard view, client coordinates measured from a Windows 2000 screenshot
-# (client 252 x 208 below the menu bar).
-STD_W, STD_H = 252, 208
-STD_DISPLAY = (7, 1, 239, 26)
-STD_MEMBOX = (11, 40, 27, 26)
-STD_TOP = [("Backspace", 54, 62), ("CE", 120, 61), ("Clear", 185, 60)]
-STD_TOP_Y, STD_TOP_H = 39, 28
-STD_ROWS = [75, 108, 140, 173]
+# (client 254 x 209 below the menu bar).
+STD_W, STD_H = 254, 209
+STD_DISPLAY = (8, 1, 239, 26)
+STD_MEMBOX = (12, 40, 27, 26)
+STD_TOP = [("Backspace", 54, 63), ("CE", 120, 62), ("Clear", 185, 62)]
+STD_TOP_Y, STD_TOP_H = 38, 29
+STD_ROWS = [74, 107, 139, 172]
 STD_COLS_MEM = 8
 STD_COLS = [54, 93, 132, 171, 210]
-BTN_W, BTN_H = 35, 28
+BTN_W, BTN_H = 36, 29
 STD_GRID = [
     ["MC", "7", "8", "9", "/", "sqrt"],
     ["MR", "4", "5", "6", "*", "%"],
@@ -30,20 +30,20 @@ STD_GRID = [
     ["M+", "0", "+/-", ".", "+", "="],
 ]
 
-# Scientific view: calc.exe's own dialog template 101 at 96 dpi, shifted like the measured standard view is against
-# its template 102 (controls 1 px left and 1 down of the template; buttons are painted 1 px inside their window).
-SCI_W, SCI_H = 472, 265
-SCI_DISPLAY = (7, 1, 458, 26)
-SCI_ROWS = [100, 132, 165, 197, 230]
+# Scientific view: calc.exe's own dialog template 101 at 96 dpi, placed like the measured standard view is against
+# its template 102 (controls 1 down of the template).
+SCI_W, SCI_H = 474, 266
+SCI_DISPLAY = (8, 1, 458, 26)
+SCI_ROWS = [99, 131, 164, 196, 229]
 SCI_COLS = [8, 57, 96, 135, 185, 234, 273, 312, 351, 390, 429]
-SCI_TOP = [("Backspace", 266, 64), ("CE", 333, 64), ("Clear", 401, 64)]
-SCI_TOP_Y = 64
-SCI_FRAMES = [(7, 30, 212, 27), (220, 30, 245, 27), (7, 62, 126, 27)]
-SCI_PAREN, SCI_MEM = (139, 63, 27, 26), (188, 63, 27, 26)
-SCI_RADIX = [("Hex", 16, 11), ("Dec", 10, 61), ("Oct", 8, 110), ("Bin", 2, 160)]
-SCI_ANGLE = [("Degrees", "deg", 224), ("Radians", "rad", 305), ("Grads", "grad", 386)]
-SCI_WORD = [("Qword", "qword", 224), ("Dword", "dword", 284), ("Word", "word", 344), ("Byte", "byte", 404)]
-SCI_RADIO_Y, SCI_INV, SCI_HYP = 35, (11, 68), (73, 68)
+SCI_TOP = [("Backspace", 266, 65), ("CE", 333, 65), ("Clear", 401, 65)]
+SCI_TOP_Y = 63
+SCI_FRAMES = [(8, 30, 212, 27), (221, 30, 245, 27), (8, 62, 126, 27)]
+SCI_PAREN, SCI_MEM = (140, 63, 27, 26), (189, 63, 27, 26)
+SCI_RADIX = [("Hex", 16, 12), ("Dec", 10, 62), ("Oct", 8, 111), ("Bin", 2, 161)]
+SCI_ANGLE = [("Degrees", "deg", 225), ("Radians", "rad", 306), ("Grads", "grad", 387)]
+SCI_WORD = [("Qword", "qword", 225), ("Dword", "dword", 285), ("Word", "word", 345), ("Byte", "byte", 405)]
+SCI_RADIO_Y, SCI_INV, SCI_HYP = 35, (12, 68), (74, 68)
 SCI_GRID = [
     ["Sta", "F-E", "(", ")", "MC", "7", "8", "9", "/", "Mod", "And"],
     ["Ave", "dms", "Exp", "ln", "MR", "4", "5", "6", "*", "Or", "Xor"],
@@ -211,19 +211,19 @@ class Calculator:
         fill(cr, 0, 0, a.width, a.height, FACE)
         x, y, dw, dh = SCI_DISPLAY if self.sci else STD_DISPLAY
         sunken(cr, x, y, dw, dh)
-        draw_text(cr, w, self.eng.display(), x + 2, y + 2, TEXT, align="right", w=dw - 7, h=dh - 4)
+        draw_text(cr, w, self.eng.display(), x + 2, y + 2, TEXT, DLG_FONT, align="right", w=dw - 7, h=dh - 4)
         mem = "M" if self.eng.memory != 0 else ""
         if not self.sci:
             mx, my, mw, mh = STD_MEMBOX
             sunken(cr, mx, my, mw, mh, None)
-            draw_text(cr, w, mem, mx, my, TEXT, align="center", w=mw, h=mh)
+            draw_text(cr, w, mem, mx, my, TEXT, DLG_FONT, align="center", w=mw, h=mh)
         else:
             for r in SCI_FRAMES:
                 etched(cr, *r)
             for (px, py, pw, ph), t in ((SCI_PAREN, "(=%d" % len(self.eng.parens) if self.eng.parens else ""),
                                         (SCI_MEM, mem)):
                 sunken(cr, px, py, pw, ph, None)
-                draw_text(cr, w, t, px, py, TEXT, align="center", w=pw, h=ph)
+                draw_text(cr, w, t, px, py, TEXT, DLG_FONT, align="center", w=pw, h=ph)
         return True
 
     # ------------------------------------------------------------ state

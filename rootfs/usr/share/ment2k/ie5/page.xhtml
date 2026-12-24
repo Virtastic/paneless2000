@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="chrome://ment2k-oe/content/skin/win2k.css"?>
+<html xmlns="http://www.w3.org/1999/xhtml" class="w2k" windowtype="ment2k-ie5:page" style="width:387px;height:379px;overflow:hidden"><head><title>Page Setup</title><script src="page.js"></script></head>
+<body style="margin:0"><style>body > * { position: absolute !important; margin: 0; box-sizing: border-box; } fieldset { padding: 0; } label { white-space: nowrap; } #paper { background: #fff; border: 1px solid #000; } #paper i { position: absolute; border: 1px dotted #808080; background: repeating-linear-gradient(#a0a0a0 0 1px, #fff 1px 3px); background-clip: content-box; padding: 1px; } .shade { background: #000; }</style>
+<div class="shade" id="shade"></div><div id="paper"><i id="text"></i></div>
+<fieldset style="left:11px;top:11px;width:200px;height:112px"><legend>Paper</legend></fieldset>
+<label for="size" style="left:18px;top:28px">Si<u>z</u>e:</label><select id="size" accesskey="z" style="left:18px;top:47px;width:183px;height:21px"></select>
+<label for="source" class="w2k-disabled" style="left:18px;top:73px" disabled="disabled"><u>S</u>ource:</label><select id="source" disabled="disabled" style="left:18px;top:93px;width:183px;height:21px"><option>Automatically Select</option></select>
+<fieldset style="left:11px;top:135px;width:366px;height:112px"><legend>Headers and Footers</legend></fieldset>
+<label for="head" style="left:18px;top:151px"><u>H</u>eader</label><input type="text" id="head" accesskey="h" style="left:18px;top:172px;width:351px;height:20px"/>
+<label for="foot" style="left:18px;top:200px"><u>F</u>ooter</label><input type="text" id="foot" accesskey="f" style="left:18px;top:219px;width:351px;height:20px"/>
+<fieldset style="left:11px;top:258px;width:98px;height:75px"><legend>Orientation</legend></fieldset>
+<label class="w2k-check" style="left:18px;top:276px"><input type="radio" name="o" id="tall" accesskey="o"/><span>P<u>o</u>rtrait</span></label>
+<label class="w2k-check" style="left:18px;top:306px"><input type="radio" name="o" id="wide" accesskey="a"/><span>L<u>a</u>ndscape</span></label>
+<fieldset style="left:120px;top:258px;width:257px;height:75px"><legend id="unit">Margins (inches)</legend></fieldset>
+<label for="left" style="left:128px;top:278px"><u>L</u>eft:</label><input type="text" id="left" accesskey="l" style="left:177px;top:275px;width:60px;height:20px"/>
+<label for="right" style="left:260px;top:278px"><u>R</u>ight:</label><input type="text" id="right" accesskey="r" style="left:309px;top:275px;width:60px;height:20px"/>
+<label for="top" style="left:128px;top:309px"><u>T</u>op:</label><input type="text" id="top" accesskey="t" style="left:177px;top:306px;width:60px;height:20px"/>
+<label for="bottom" style="left:260px;top:309px"><u>B</u>ottom:</label><input type="text" id="bottom" accesskey="b" style="left:309px;top:306px;width:60px;height:20px"/>
+<button id="go" class="default" style="left:149px;top:345px;width:72px;height:23px">OK</button><button id="no" style="left:227px;top:345px;width:72px;height:23px">Cancel</button><button id="printer" accesskey="p" disabled="disabled" style="left:305px;top:345px;width:72px;height:23px"><u>P</u>rinter...</button>
+</body></html>

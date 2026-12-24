@@ -12,3 +12,4 @@ dialout	Modem Users	Members can use serial ports and modems
 cdrom	CD-ROM Users	Members can use CD drives
 dip	Dial-up Users	Members can use dial-up connections
 backup	Backup Operators	Members can read and write every file to back it up
+lxd	Virtual Machine Operators	Members can run virtual machines, which gives them full control of this computer

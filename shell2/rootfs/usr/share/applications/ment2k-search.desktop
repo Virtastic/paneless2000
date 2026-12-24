@@ -7,4 +7,5 @@ Icon=system-search
 Terminal=false
 StartupNotify=true
 NoDisplay=true
+MimeType=application/x-ms-fnd;
 Categories=Utility;Core;

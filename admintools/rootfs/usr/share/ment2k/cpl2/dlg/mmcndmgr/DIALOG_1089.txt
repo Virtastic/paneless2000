@@ -1,0 +1,8 @@
+DIALOG 0,0 317x143 style=80c800c0 title='New Task Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,   7  159x8    style=50020000 ex=00000000 'Choose the type of command you want to use for this task:'
+  BUTTON             id=4115   31,  22  259x10   style=50000009 ex=00000000 '&Menu command'
+  BUTTON             id=4116   31,  52   64x10   style=50000009 ex=00000000 '&Shell command'
+  BUTTON             id=4155   31,  82  265x10   style=50000009 ex=00000000 'Na&vigation'
+  STATIC             id=65535  43,  37  173x8    style=50020000 ex=00000000 'Run a command from a menu.'
+  STATIC             id=65535  43,  67  253x8    style=50020000 ex=00000000 'Run a script, start a program, or open a Web page.'
+  STATIC             id=65535  43,  97  224x8    style=50020000 ex=00000000 'Navigate to a view selected from your Favorites tab.'

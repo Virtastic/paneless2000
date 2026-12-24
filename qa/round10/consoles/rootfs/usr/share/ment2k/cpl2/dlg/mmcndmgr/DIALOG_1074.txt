@@ -1,0 +1,6 @@
+DIALOG 0,0 317x143 style=80c800c0 title='New Task Wizard' font=MS Shell Dlg 8
+  STATIC             id=4072   21,  34   38x8    style=50020000 ex=00000000 '&Task name:'
+  EDIT               id=4071   83,  32  184x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535  21,   7  275x19   style=50020000 ex=00000000 'The description is displayed as an InfoTip or as text, depending upon which option you selected for the taskpad view.'
+  STATIC             id=65535  21,  50   55x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=4130   83,  48  184x36   style=50810044 ex=00000000 ''

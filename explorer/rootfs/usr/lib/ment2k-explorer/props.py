@@ -126,7 +126,7 @@ class Shortcut(Gtk.Box):
         self.set_margin_start(12); self.set_margin_end(12); self.set_margin_top(12); self.set_margin_bottom(12)
         self.path = it.path
         self.kf = None
-        self.run0, self.icon = 'normal', None
+        self.run0, self.as0, self.icon = 'normal', False, None
         self.codes, self.real, self.head, self.place, self.name = '', [], '', None, it.name
         top = Gtk.Box(spacing=0)
         img = Gtk.Image.new_from_gicon(it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
@@ -151,6 +151,7 @@ class Shortcut(Gtk.Box):
                 target = it.extra.get('url') or ''
             else:
                 self.run0, cmd = launching.split_run(self._get('Exec') or it.extra.get('exec', ''))
+                self.as0, cmd = launching.split_as(cmd)
                 target = self._command(cmd)
         else:
             self.file = os.path.realpath(self.path)
@@ -168,15 +169,18 @@ class Shortcut(Gtk.Box):
         self._row('Target location:', Gtk.Label(label=place, xalign=0))
         self.target = self._entry(dlg, '_Target:', target, edit and not fixed)
         self.pack_start(_sep(), False, False, 0)
-        opts = Gtk.Box(spacing=12)                       # both are grey for an ordinary program in Win2K too
-        for text in ('Run in separate _memory space', 'Run as different _user'):
+        opts = Gtk.Box(spacing=12)
+        prog = edit and it.extra.get('type') != 'Link'
+        for text in ('Run in separate _memory space', 'Run as different _user'):        # the first is for 16-bit programs only
             c = Gtk.CheckButton.new_with_mnemonic(text)
-            c.set_sensitive(False)
+            c.set_sensitive(prog and text.endswith('user'))
             opts.pack_start(c, True, True, 0)
+        self.other = c
+        c.set_active(self.as0)
+        c.connect('toggled', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
         self.pack_start(opts, False, False, 0)
         self.pack_start(_sep(), False, False, 0)
         self.start = self._entry(dlg, '_Start in:', start, edit and it.extra.get('type') != 'Link')
-        prog = edit and it.extra.get('type') != 'Link'
         self.key = launching.KeyBox(self._get(launching.KEY) if self.kf is not None else '', self.path)
         self.key.set_sensitive(edit)
         self.key.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
@@ -278,7 +282,7 @@ class Shortcut(Gtk.Box):
 
     def _values(self):
         return (self.target.get_text().strip(), self.start.get_text().strip(), self.comment.get_text(), self.key.accel,
-                launching.RUN[self.run.get_active()], self.icon)
+                launching.RUN[self.run.get_active()], self.icon, self.other.get_active())
 
     def apply(self):
         """True when there is nothing (more) to save"""
@@ -296,8 +300,9 @@ class Shortcut(Gtk.Box):
                 return False
             self.kf.set_string('Desktop Entry', 'URL' if link else 'Exec',
                                new[0] if link else ' '.join([_exec_word(w) for w in real] + ([self.codes] if self.codes else [])))
-        if new[4] != self.orig[4] or new[0] != self.orig[0] and new[4] != 'normal':
-            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1]))
+        if new[4] != self.orig[4] or new[6] != self.orig[6] or new[0] != self.orig[0] and (new[4] != 'normal' or new[6]):
+            cmd = launching.split_as(launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1])[1]
+            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], (launching.AS if new[6] else '') + cmd))
         for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2]), (launching.KEY, new[3], self.orig[3]),
                           ('Icon', new[5], None)):
             if key == 'Icon' and not a:
@@ -320,7 +325,7 @@ class Shortcut(Gtk.Box):
         if new[3] != self.orig[3]:
             launching.set_key(self.path, self.orig[3], new[3])
         self.icon = None
-        self.orig = new[:5] + (None,)
+        self.orig = new[:5] + (None, new[6])
         return True
 
 

@@ -12,6 +12,7 @@ import importlib.machinery
 import importlib.util
 import subprocess
 
+import ment2k_region as region
 import cairo
 import gi
 gi.require_version('Gtk', '3.0')
@@ -46,6 +47,9 @@ treeview.view.ment2k-checklist:selected:focus { background-color: transparent; c
 .ment2k-link { color: #0000ff; }
 .ment2k-link-disabled { color: #808080; }
 .ment2k-pad0 { padding: 0; }
+/* windows whose CD template says "MS Shell Dlg" without the shell font: Microsoft Sans Serif */
+.ment2k-button.w2k-h24 { padding-top: 2px; padding-bottom: 2px; }
+.w2k-mssans, .w2k-mssans * { font-family: "MENT2K MS Shell Dlg", "Tahoma"; font-size: 8pt; }
 """
 
 
@@ -150,14 +154,11 @@ def fmt_kb(size):
     if size <= 0:
         return '0 KB'
     kb = (size + 1023) // 1024
-    return '{:,} KB'.format(kb)
+    return region.number(kb) + ' KB'
 
 
 def fmt_date(ts):
-    import time
-    t = time.localtime(ts)
-    h = t.tm_hour % 12 or 12
-    return '%d/%d/%d %d:%02d %s' % (t.tm_mon, t.tm_mday, t.tm_year, h, t.tm_min, 'AM' if t.tm_hour < 12 else 'PM')
+    return region.stamp(ts)
 
 
 def win_path(path, ns=None):
@@ -270,7 +271,7 @@ class CheckList(Gtk.TreeView):
         self.image = Gtk.CellRendererPixbuf()
         self.image.set_fixed_size(16, 16)
         txt = LabelRenderer()
-        txt.set_padding(6, 0)
+        txt.set_padding(5, 0)
         txt.set_fixed_size(16, 16)                # as narrow as the box; it gets the rest of the row
         col.pack_start(self.image, False)
         col.pack_start(txt, True)
@@ -315,6 +316,8 @@ class CheckList(Gtk.TreeView):
             if it:
                 self._toggled(None, m.get_path(it).to_string())
             return True
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):       # Enter is OK, whatever is selected here
+            return self.get_toplevel().activate_default()
         return False
 
     def _toggled(self, cell, path):

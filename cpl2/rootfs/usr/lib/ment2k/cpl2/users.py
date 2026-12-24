@@ -377,7 +377,7 @@ class UsersAndPasswords(Sheet):
                 pass
         for cid in (1031, 1049):                            # no personal certificate store here: programs keep their own
             p.sensitive(cid, False)
-        p.click(1005, lambda: dry_spawn(['compmgmt']))
+        p.click(1005, lambda: dry_spawn(['/usr/local/lib/ment2k/admintools/console.py', 'lusrmgr']))
         p.check(1048, False)
         p.sensitive(1048, False)
         p.w[1048].set_tooltip_text('The Log On to Windows screen always asks for a user name and password.')

@@ -80,6 +80,18 @@ def raised(cr, x, y, w, h, face=True):
     edge(cr, x + 1, y + 1, w - 2, h - 2, LIGHT, SHADOW)
 
 
+def push_button(cr, x, y, w, h):
+    """The push button of USER32 as programs of the time show it (measured in the real Calculator and Sound Recorder):
+    the dark line takes the whole right and bottom side, white and grey lie one pixel inside, grey over white."""
+    fill(cr, x, y, w, h, FACE)
+    hline(cr, x + 1, x + w - 2, y + 1, HILIGHT)
+    vline(cr, x + 1, y + 1, y + h - 2, HILIGHT)
+    hline(cr, x + 1, x + w - 2, y + h - 2, SHADOW)
+    vline(cr, x + w - 2, y + 1, y + h - 2, SHADOW)
+    hline(cr, x, x + w - 1, y + h - 1, DKSHADOW)
+    vline(cr, x + w - 1, y, y + h - 1, DKSHADOW)
+
+
 def sunken(cr, x, y, w, h, inner=WINDOW):
     """DrawEdge(EDGE_SUNKEN): edit-box / client-edge style border."""
     if inner is not None:
@@ -147,6 +159,10 @@ def layout(widget_or_ctx, text, font=None, bold=False):
     attrs.insert(Pango.attr_font_features_new("liga=0, clig=0, dlig=0, hlig=0, rlig=0, kern=0"))
     lay.set_attributes(attrs)
     return lay
+
+
+# "MS Shell Dlg" of programs whose dialog templates do not ask for the shell font: Microsoft Sans Serif, not Tahoma
+DLG_FONT = Pango.FontDescription.from_string("MENT2K MS Shell Dlg, Tahoma 8")
 
 
 def draw_text(cr, widget, text, x, y, color=TEXT, font=None, bold=False, align=None, w=None, h=None,
@@ -221,12 +237,12 @@ class W2KButton(Gtk.DrawingArea):
         if down:
             pushed(cr, 0, 0, W, H)
         else:
-            raised(cr, 0, 0, W, H)
+            push_button(cr, 0, 0, W, H)
         off = 1 if down else 0
         if self.painter:
             self.painter(cr, off, off, W, H, self)
         else:
-            draw_text(cr, self, self.label, off, off, self.color, align="center", w=W, h=H,
+            draw_text(cr, self, self.label, off, off, self.color, DLG_FONT, align="center", w=W, h=H,
                       disabled=not self.sensitive_)
         return True
 
@@ -410,6 +426,8 @@ def about(parent, app_title, icon_name, extra=""):
 
 def message(parent, title, text, kind="info", buttons=("OK",), default=None):
     """MessageBox look-alike. Returns the label of the clicked button. "default" is the one that Enter presses (else the first)."""
+    from ment2k_words import plain
+    text = plain(text)
     icon = {"info": "dialog-information", "warning": "dialog-warning",
             "error": "dialog-error", "question": "dialog-question"}[kind]
     d = Gtk.Dialog(title=title, transient_for=parent, modal=True)
@@ -472,8 +490,8 @@ def save_ini(app, c):
 
 
 APP_CSS = b"""
-/* Windows 2000: menu bar is SM_CYMENU = 19px: 17 + 1px padding above and below (theme-fixes) */
-menubar > menuitem { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }
+/* Windows 2000: menu bar is 18 px high (SM_CYMENU 19 with the line it shares with the client area) */
+menubar > menuitem { min-height: 16px; padding-top: 1px; padding-bottom: 1px; }
 /* GDI never kerns or forms ligatures */
 * { font-feature-settings: "liga=0, clig=0, dlig=0, rlig=0, kern=0"; }
 """

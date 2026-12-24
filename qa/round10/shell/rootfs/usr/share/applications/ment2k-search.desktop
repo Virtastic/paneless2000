@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Search for Files or Folders
+Comment=Search for files or folders by name, content, date, type or size
+Exec=ment2k-search %f
+Icon=system-search
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+MimeType=application/x-ms-fnd;
+Categories=Utility;Core;

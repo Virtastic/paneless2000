@@ -20,6 +20,14 @@ DY = 18
 
 def ms_deal(seed):
     """Microsoft FreeCell deal: returns 8 columns of (rank, suit)."""
+    if seed in (-1, -2):                # freecell.exe's two hidden games nobody can win, dealt by its own two loops
+        if seed == -1:
+            left = [range(i, i + 4) for i in range(0, 56, 8)]
+            right = [range(i, i + 4) for i in range(44, 0, -8)]
+        else:
+            left = [range(3, -1, -1)] + [range(i, i - 4, -1) for i in range(51, 27, -4)]
+            right = [range(i, i - 4, -1) for i in range(27, 3, -4)]
+        return [[divmod(row[c], 4) for row in half] for half in (left, right) for c in range(4)]
     state = seed
 
     def rnd():
@@ -147,16 +155,21 @@ class FreeCell:
         e.select_region(0, -1)
         e.grab_focus()
         d.show_all()
-        r = d.run()
-        text = e.get_text().strip()
+        while True:                     # a number that is no game: the box asks again, as freecell.exe does
+            r = d.run()
+            text = e.get_text().strip()
+            if r != Gtk.ResponseType.OK:
+                n = None
+                break
+            n = int(text) if text.lstrip("-").isdecimal() and text.isascii() else 0
+            if n in (-1, -2) or 1 <= n <= 32000:
+                break
+            e.set_text(str(random.randint(1, 32000)))
+            e.select_region(0, -1)
+            e.grab_focus()
         d.destroy()
-        if r == Gtk.ResponseType.OK:
-            try:
-                n = int(text)
-            except ValueError:
-                return
-            if 1 <= n <= 32000 or n in (-1, -2):
-                self.start_game(n if n > 0 else 1)
+        if n is not None:
+            self.start_game(n)
 
     def update_left(self):
         n = 52 - sum(len(h) for h in self.home)
@@ -609,7 +622,7 @@ class FreeCell:
 def main(argv=None):
     app = FreeCell()
     if len(argv or []) > 1 and argv[1].lstrip("-").isdigit():
-        app.start_game(int(argv[1].lstrip("-")))
+        app.start_game(int(argv[1]) if argv[1] in ("-1", "-2") else int(argv[1].lstrip("-")))
     Gtk.main()
 
 

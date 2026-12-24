@@ -6,7 +6,7 @@ import shutil
 import sys
 
 from gi.repository import Gio
-from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn
+from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn, surface, edge
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 sys.path.append('/usr/local/lib/ment2k/tray')
@@ -66,6 +66,22 @@ def minutes_label(m):
 
 def nearest(m):
     return min(MINUTES, key=lambda v: (abs(v - m), v)) if m else 0
+
+
+class UpsPicture(Gtk.DrawingArea):
+    """powercfg.cpl's picture of a UPS (icon 204, 32 x 36) in a raised frame"""
+
+    def __init__(self):
+        super().__init__()
+        self.connect('draw', self.draw)
+
+    def draw(self, w, cr):
+        s = surface('powercfg-204-32', 'ico')
+        if s is not None:
+            cr.set_source_surface(s, 0, 0)
+            cr.paint()
+        edge(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), 'raised')
+        return True
 
 
 class PowerProperties(Sheet):
@@ -326,9 +342,12 @@ class PowerProperties(Sheet):
             l.set_line_wrap(True); l.set_max_width_chars(1)
             return l
         p = DlgPage('powercfg', '111', custom={1932: lbl, 1931: lambda c: Gtk.Image.new_from_icon_name('dialog-warning', Gtk.IconSize.DND),
-                                                                                              1942: lambda c: Gtk.Image.new_from_icon_name('battery', Gtk.IconSize.LARGE_TOOLBAR)})
+                                                                                              1942: lambda c: UpsPicture()})
         add_page(self, p)
         p.icon(1901, 'powercfg-200-32')
+        for cid in (1901, 1931):                                     # 1 px further right than the template says
+            p.move_ctrl(cid, x=p.outer[cid]._w2k_rect[0] + 1)
+        p.move_ctrl(1942, h=36)                                      # measured: the frame takes the size of the picture
         for cid in (1902, 1904, 1906, 1908):
             p.sensitive(cid, False)
         p.text(1922, S('powercfg', 151, '(None)') if False else '(None)')

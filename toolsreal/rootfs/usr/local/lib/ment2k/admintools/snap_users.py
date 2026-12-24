@@ -15,6 +15,7 @@ gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 import mmc  # noqa: E402
+import tpl  # noqa: E402
 import w2kicons  # noqa: E402
 import w2kui  # noqa: E402
 
@@ -143,7 +144,12 @@ class UsersView(_View):
         p = self.selected()
         own = p is not None and p.pw_uid != 0
         return [('_New User...', lambda: NewUser(self), True), mmc.SEP, ('_Set Password...', self.set_password, own), mmc.SEP,
-                ('_Delete', self.delete, own)]
+                ('_Delete', self.delete, own), ('Rena_me', self.rename, own)]
+
+    def rename(self):
+        p = self.selected()
+        if p is not None and p.pw_uid:
+            self.begin_rename(lambda new: new and new != p.pw_name and self.job({'do': 'user-rename', 'name': p.pw_name, 'new': new}))
 
     def properties(self):
         p = self.selected()
@@ -254,6 +260,7 @@ def check(text, on=False, sensitive=True, tip=None):
 
 def names_list(icon):
     tv = Gtk.TreeView(model=Gtk.ListStore(object, str), headers_visible=False)
+    tv.set_search_column(1)
     col, pr, tr = Gtk.TreeViewColumn(), Gtk.CellRendererPixbuf(), Gtk.CellRendererText()
     col.pack_start(pr, False)
     w2kui.surface_attr(col, pr, 0)
@@ -379,10 +386,14 @@ class UserProperties(w2kui.PropertySheet):
         row.pack_start(self.b_rem, False, False, 0)
         m.pack_start(row, False, False, 0)
         self.tv.get_selection().connect('changed', lambda *_: self.b_rem.set_sensitive(own and bool({REAL.get(n, n) for n in self.tv.chosen()} & self.now)))
-        q = self.page('Profile')
-        q.pack_start(w2kui.groupbox('User profile', w2kui.grid_rows([('Profile path:', w2kui.ro_entry('')), ('Logon script:', w2kui.ro_entry(''))],
-                                                                    col0=80)), False, False, 0)
-        q.pack_start(w2kui.groupbox('Home folder', w2kui.grid_rows([('Local path:', w2kui.ro_entry('C:' + p.pw_dir.replace('/', '\\')))], col0=80)), False, False, 0)
+        q = self.prof = tpl.page(self, 'localsec', 116)
+        q.check(1013, True)
+        q.text(1032, 'C:' + p.pw_dir.replace('/', '\\'))
+        for c in (1031, 1033, 1012, 1001, 1034):         # profiles on a server, logon scripts: nothing of this system reads them
+            q.sensitive(c, False)
+        for c in (1013, 1032):
+            q.sensitive(c, own)
+        q.watch(self.changed)
         self.fill()
         self.on_apply = self.commit
         self.show_all()
@@ -413,6 +424,10 @@ class UserProperties(w2kui.PropertySheet):
                self.c_off.get_active())
         if self.p.pw_uid and new != old:
             jobs.append({'do': 'user-set', 'name': n, 'full': new[0], 'desc': new[1], 'fixed': new[2], 'disabled': new[3]})
+        path = self.prof.text(1032).strip().rstrip('\\/')
+        home = re.sub(r'^[Cc]:', '', path).replace('\\', '/')
+        if self.p.pw_uid and home != self.p.pw_dir:
+            jobs.append({'do': 'user-home', 'name': n, 'home': home})
         if self.now != self.was:
             jobs.append({'do': 'members', 'add': [[n, g] for g in sorted(self.now - self.was)], 'remove': [[n, g] for g in sorted(self.was - self.now)]})
         for j in jobs:

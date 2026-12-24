@@ -1,0 +1,493 @@
+--- /dev/null
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/recycle.py
+@@ -0,0 +1,92 @@
++"""Recycle Bin Properties: Global (shell32 dialog 1045) and a page for each hard disk (1046).
++
++Kept in ~/.config/ment2k/recyclebin.json, read by Explorer (fileops.bin_setting): global, nuke, confirm, drives {letter: nuke}.
++The size of the bin is not limited here, so its slider is grey."""
++import json
++import os
++import sys
++
++from cplbase import GLib, Sheet
++import w2kdlg
++
++sys.path.append('/usr/lib/ment2k-explorer')
++CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json')
++PAGE = (212, 188)
++
++
++def load():
++    try:
++        with open(CONF, encoding='utf-8') as f:
++            d = json.load(f)
++        return d if isinstance(d, dict) else {}
++    except (OSError, ValueError):
++        return {}
++
++
++def size_text(n):
++    for unit, d in (('GB', 1 << 30), ('MB', 1 << 20)):
++        if n >= d:
++            v = n / d
++            return ('%.2f' if v < 10 else '%.1f' if v < 100 else '%d') % v + ' ' + unit
++    return '%d KB' % (n >> 10)
++
++
++class RecycleBin(Sheet):
++    def __init__(self, *_):
++        super().__init__('Recycle Bin Properties', 'user-trash', width=w2kdlg.mx(PAGE[0]) + 16, apply_cb=self.save)
++        self.conf = load()
++        g = self.glob = self.page_of('1045')
++        self.drives = {}
++        import shellns
++        old = self.conf.get('drives') if isinstance(self.conf.get('drives'), dict) else {}
++        w2kdlg.add_page(self, g, 'Global')
++        for letter, name, root, _icon, kind, _obj in shellns.DRIVES.list():
++            p = root.get_path() if root is not None else '/' if letter == 'C' else None
++            if not p or letter != 'C' and kind != 'Local Disk':
++                continue
++            pg = self.drives[letter] = self.page_of('1046')
++            for cid in (1003, 1004):
++                pg.move_ctrl(cid, w=w2kdlg.mx(80))
++            try:
++                st = os.statvfs(p)
++                pg.text(1003, size_text(st.f_blocks * st.f_frsize))
++            except OSError:
++                pass
++            pg.text(1004, 'Not limited')
++            pg.check(1006, bool(old.get(letter, False)))
++            w2kdlg.add_page(self, pg, name)
++        g.check(1009, not self.conf.get('global', True))
++        g.check(1010, self.conf.get('global', True))
++        g.check(1006, self.conf.get('nuke', False))
++        g.check(1012, self.conf.get('confirm', True))
++        self.sync()
++        g.w[1010].connect('toggled', lambda *_: self.sync())
++        for pg in [g] + list(self.drives.values()):
++            pg.watch(self.changed)
++        self.show_all()
++
++    @staticmethod
++    def page_of(did):
++        pg = w2kdlg.DlgPage('shell32', did)
++        pg.dw, pg.dh = PAGE
++        pg.set_size_request(w2kdlg.mx(PAGE[0]), w2kdlg.my(PAGE[1]))
++        for cid in (1007, 1008, 1011):
++            pg.sensitive(cid, False)
++        return pg
++
++    def sync(self):
++        one = self.glob.check(1010)
++        self.glob.sensitive(1006, one)
++        for pg in self.drives.values():
++            pg.sensitive(1006, not one)
++
++    def save(self):
++        d = dict(load())
++        d.pop('percent', None)
++        drives = d.get('drives') if isinstance(d.get('drives'), dict) else {}
++        drives.update({k: pg.check(1006) for k, pg in self.drives.items()})
++        d.update({'global': self.glob.check(1010), 'nuke': self.glob.check(1006), 'confirm': self.glob.check(1012), 'drives': drives})
++        os.makedirs(os.path.dirname(CONF), exist_ok=True)
++        with open(CONF + '.new', 'w', encoding='utf-8') as f:
++            json.dump(d, f)
++        os.replace(CONF + '.new', CONF)
+--- /dev/null
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/runas.py
+@@ -0,0 +1,278 @@
++"""Run as...: another user of this computer runs a program on this desktop (shell32 dialog 1007, "Run As Other User").
++
++  ment2k-cpl2 runas SHORTCUT            the program of a .desktop file, or a Windows program (.exe)
++  ment2k-cpl2 runas -- COMMAND ...      a shortcut whose "Run as different user" is ticked
++
++`su` checks the password against the system, as at logon; it goes to su's own terminal, never on a command line, into the
++environment or into a file.  The program gets the other user's folders and rights and a key to this screen (xauth), which is
++thrown away when the program ends."""
++import base64
++import grp
++import json
++import os
++import pty
++import pwd
++import re
++import select
++import shlex
++import signal
++import subprocess
++import sys
++import tempfile
++import threading
++import time
++
++WINE_RUN = '/usr/lib/ment2k/wine/ment2k-wine'
++READY = b'ment2k-runas-ready'
++KEEP = re.compile(r'(DISPLAY|LANG|LC_\w+|LANGUAGE|GTK\w*|GDK_\w+|XCURSOR_\w+|QT_\w+|XDG_(DATA|CONFIG)_DIRS|XDG_CURRENT_DESKTOP|XDG_MENU_PREFIX|'
++                  r'DESKTOP_SESSION|SAL_\w+|NO_AT_BRIDGE|MOZ_\w+)$')
++
++
++# ------------------------------------------------------------------ the other user's side
++def child():
++    """started by su as the other user: takes the program over the terminal and runs it"""
++    import termios
++    fd = sys.stdin.fileno()
++    a = termios.tcgetattr(fd)
++    a[3] &= ~termios.ECHO
++    termios.tcsetattr(fd, termios.TCSANOW, a)
++    os.write(1, READY + b'\n')
++    text = ''
++    while True:
++        line = sys.stdin.readline().strip()
++        if not line or line == '.':
++            break
++        text += line
++    job = json.loads(base64.b64decode(text))
++    def end(*_):                                                         # logged off: tidy up, then go
++        signal.signal(signal.SIGHUP, signal.SIG_IGN)
++        signal.signal(signal.SIGTERM, signal.SIG_IGN)
++        sys.exit(0)
++    signal.signal(signal.SIGHUP, end)
++    signal.signal(signal.SIGTERM, end)
++    null = os.open('/dev/null', os.O_RDWR)
++    with tempfile.TemporaryDirectory(prefix='runas-', ignore_cleanup_errors=True) as d:              # only for this user
++        run = os.path.join(d, 'run')
++        os.mkdir(run, 0o700)
++        env = {k: v for k, v in os.environ.items() if k in ('HOME', 'USER', 'LOGNAME', 'SHELL', 'PATH')}
++        env.update(job['env'])
++        env.update(XAUTHORITY=os.path.join(d, 'key'), XDG_RUNTIME_DIR=run, GVFS_DISABLE_FUSE='1')       # a mount would keep the folder
++        subprocess.run(['xauth', '-q', 'nmerge', '-'], input=job['key'], text=True, env=env, stdout=null, stderr=null)
++        cwd = job['cwd'] if job['cwd'] and os.access(job['cwd'], os.X_OK) else env.get('HOME', '/')
++        p = subprocess.Popen(['dbus-run-session', '--'] + job['argv'], env=env, cwd=cwd if os.path.isdir(cwd) else '/',
++                             stdin=null, stdout=null, stderr=null, start_new_session=True)
++        os.write(1, b'started\n')
++        try:
++            p.wait()                    # su and its session last as long as the program: at the end of a session its programs are ended
++        finally:
++            if p.poll() is None:
++                p.terminate()
++
++
++# ------------------------------------------------------------------ this user's side
++def run_as(user, password, argv, cwd=None):
++    """su's terminal (a number): it runs, for as long as somebody holds this. Else why not."""
++    env = {k: v for k, v in os.environ.items() if KEEP.match(k)}
++    key = subprocess.run(['xauth', 'nlist', os.environ.get('DISPLAY', ':0')], capture_output=True, text=True).stdout
++    job = base64.b64encode(json.dumps({'argv': argv, 'env': env, 'key': key, 'cwd': cwd}).encode())
++    pid, fd = pty.fork()
++    if pid == 0:
++        for s in (signal.SIGCHLD, signal.SIGINT, signal.SIGPIPE):
++            signal.signal(s, signal.SIG_DFL)
++        os.chdir('/')
++        os.execve('/usr/bin/su', ['su', '-l', '-s', '/bin/sh', '-c', 'exec /usr/bin/python3 -I -B %s --child' % shlex.quote(os.path.abspath(__file__)),
++                                  '--', user], {'LC_ALL': 'C', 'PATH': '/usr/bin:/bin', 'TERM': 'dumb'})
++    got, asked, sent, end = b'', False, False, time.monotonic() + 25
++    try:
++        while time.monotonic() < end:
++            if not select.select([fd], [], [], .5)[0]:
++                continue
++            try:
++                b = os.read(fd, 4096)
++            except OSError:
++                break
++            if not b:
++                break
++            got += b
++            if READY in got and not sent:
++                sent = True
++                for i in range(0, len(job), 900):
++                    os.write(fd, job[i:i + 900] + b'\n')
++                os.write(fd, b'.\n')
++            elif sent and b'started' in got:
++                return fd
++            elif not asked and re.search(rb'assword:\s*$', got):
++                asked, got = True, b''
++                os.write(fd, password.encode() + b'\n')
++        if b'xpired' in got or b'New password' in got or b'urrent password' in got:
++            why = 'Logon failure: the specified account password has expired.'
++        else:
++            why = 'Logon failure: unknown user name or bad password.'
++    except OSError as e:
++        why = e.strerror
++    os.close(fd)
++    try:
++        os.kill(pid, signal.SIGHUP)
++        os.waitpid(pid, 0)
++    except OSError:
++        pass
++    return why
++
++
++def hold(fd):
++    """wait for the program's end in as little memory as possible"""
++    null = os.open('/dev/null', os.O_RDWR)
++    os.dup2(fd, 0)
++    os.dup2(null, 1)
++    os.dup2(null, 2)
++    os.execv('/usr/bin/cat', ['cat'])
++
++
++def accounts():
++    return [p.pw_name for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000 and not p.pw_shell.endswith(('nologin', 'false'))]
++
++
++def administrators():
++    out = []
++    for g in ('sudo', 'admin', 'wheel'):
++        try:
++            out += [m for m in grp.getgrnam(g).gr_mem if m not in out]
++        except KeyError:
++            pass
++    return [u for u in out if u in accounts()]
++
++
++def account(text):
++    """what was typed -> a user of this computer.  Administrator stands for the first account that may administer it."""
++    n = text.strip().split('\\')[-1].split('@')[0]
++    if n.lower() == 'administrator' and not any(a.lower() == 'administrator' for a in accounts()):
++        return next(iter(administrators()), None)
++    return next((a for a in accounts() if a.lower() == n.lower()), None)
++
++
++def command(path):
++    """-> (words, folder to start in)"""
++    if not path.endswith('.desktop'):
++        return ([WINE_RUN, 'open', os.path.realpath(path)] if os.path.exists(WINE_RUN) else [os.path.realpath(path)]), os.path.dirname(path)
++    from cplbase import GLib
++    kf = GLib.KeyFile()
++    kf.load_from_file(path, GLib.KeyFileFlags.NONE)
++    have = kf.get_keys('Desktop Entry')[0]
++    get = lambda k: kf.get_string('Desktop Entry', k) if k in have else ''
++    words = [w.replace('%%', '%') for w in shlex.split(get('Exec')) if not re.fullmatch(r'%[a-zA-Z]', w)]
++    if words[:2] == ['ment2k-cpl2', 'runas'] and '--' in words:
++        words = words[words.index('--') + 1:]
++    if get('Terminal').lower() == 'true':
++        words = ['ment2k-console', '-x'] + words
++    return words, get('Path') or None
++
++
++def show(*argv):
++    from cplbase import Gtk, Gdk, GLib, cpl
++    import w2kdlg
++    if argv[:1] == ('--',):
++        words, cwd, name = list(argv[1:]), None, os.path.basename(argv[1])
++    else:
++        name = os.path.splitext(os.path.basename(argv[0]))[0]
++        try:
++            words, cwd = command(argv[0]) if os.path.exists(argv[0]) else ([], None)
++        except (GLib.Error, ValueError):
++            words = []
++        if not words:
++            d = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK, title=name,
++                                  text="Cannot find the file '%s' (or one of its components). Make sure the path and filename are correct "
++                                       'and that all required libraries are available.' % name)               # shell32 8449
++            d.run()
++            d.destroy()
++            raise SystemExit(1)
++    import socket
++    machine = socket.gethostname().split('.')[0].upper()
++    me = '%s\\%s' % (machine, pwd.getpwuid(os.getuid()).pw_name)
++    win = Gtk.Window(title='Run As Other User')
++    win.set_resizable(False)
++    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
++    win.set_position(Gtk.WindowPosition.CENTER)
++    win.set_icon_name('dialog-password')
++    pg = w2kdlg.DlgPage('shell32', '1007')
++    box = Gtk.EventBox()
++    box.add(pg)
++    win.add(box)
++    pg.text(256, pg.ctrl[256].text.replace('%s', me))
++    pg.w[259].set_label(pg.w[259].get_label().replace('%s', me))
++    for rid in (259, 260):
++        lab = pg.w[rid].get_child()
++        if isinstance(lab, Gtk.Label):
++            lab.set_line_wrap(False)
++            lab.set_max_width_chars(-1)
++    pg.w[260].set_active(True)
++    pg.w[257].set_text('Administrator')
++    pg.w[261].set_text(machine)
++
++    def sync(*_):
++        for cid in (257, 258, 261, 262, 263, 264):
++            pg.outer[cid].set_sensitive(pg.w[260].get_active())
++
++    def failed(why):
++        d = Gtk.MessageDialog(transient_for=win, modal=True, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.OK,
++                              title=name, text='Unable to logon:\n' + why)                                    # shell32 6442
++        d.run()
++        d.destroy()
++        pg.w[258].set_text('')
++        pg.w[258].grab_focus()
++
++    def done(why):
++        busy[0] = False
++        win.get_window().set_cursor(None)
++        box.set_sensitive(True)
++        if isinstance(why, str):
++            failed(why)
++        else:
++            win.destroy()
++            Gdk.Display.get_default().close()
++            hold(why)
++        return False
++    busy = [False]
++
++    def ok(*_):
++        if busy[0]:
++            return
++        if not pg.w[260].get_active():
++            GLib.spawn_async(words, working_directory=cwd if cwd and os.path.isdir(cwd) else GLib.get_home_dir(), flags=GLib.SpawnFlags.SEARCH_PATH)
++            win.destroy()
++            return
++        user, pw = account(pg.w[257].get_text()), pg.w[258].get_text()
++        dom = pg.w[261].get_text().strip()
++        busy[0] = True
++        box.set_sensitive(False)
++        win.get_window().set_cursor(Gdk.Cursor.new_from_name(win.get_display(), 'wait'))
++
++        def work():
++            if user is None or dom and dom.upper() not in (machine, '.', 'LOCALHOST'):
++                time.sleep(1)
++                why = 'Logon failure: unknown user name or bad password.'
++            else:
++                why = run_as(user, pw, words, cwd)
++            GLib.idle_add(done, why)
++        threading.Thread(target=work, daemon=False).start()
++    for rid in (259, 260):
++        pg.w[rid].connect('toggled', sync)
++    pg.click(1, ok)
++    pg.click(2, lambda *_: win.destroy())
++    pg.w[258].set_activates_default(True)
++    pg.w[257].set_activates_default(True)
++    pg.w[261].set_activates_default(True)
++    pg.w[1].set_can_default(True)
++    win.connect('key-press-event', lambda w, ev: ev.keyval == Gdk.KEY_Escape and not busy[0] and (win.destroy(), True)[1])
++    win.connect('delete-event', lambda *_: busy[0])
++    win.connect('destroy', lambda *_: Gtk.main_quit() if Gtk.main_level() else None)
++    win.realize()
++    win.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE)             # no minimize box
++    win.show_all()
++    pg.w[1].grab_default()
++    pg.w[258].grab_focus()
++    sync()
++    return win
++
++
++if __name__ == '__main__' and sys.argv[1:] == ['--child']:
++    child()
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+@@ -459,6 +459,19 @@
+                     self.move_ctrl(prev.id, x=bx + uw, w=bw - uw)
+             prev = c
+ 
++    def do_focus(self, direction):
++        """Tab goes through the controls in the order of the template, as in Windows; GTK would go by their places.  What an applet
++        has added comes after the control above it."""
++        if direction in (Gtk.DirectionType.TAB_FORWARD, Gtk.DirectionType.TAB_BACKWARD):
++            kids = self.get_children()
++            at = lambda w: (self.child_get_property(w, 'y'), self.child_get_property(w, 'x'))
++            chain = [self.outer[c.id] for c in self.ctrls if c.id in self.outer and self.outer[c.id] in kids]
++            for w in sorted((k for k in kids if k not in chain), key=at):
++                before = [i for i, o in enumerate(chain) if at(o) <= at(w)]
++                chain.insert(before[-1] + 1 if before else 0, w)
++            self.set_focus_chain(chain)
++        return Gtk.Fixed.do_focus(self, direction)
++
+     # -- exact Win2K geometry: every control gets its template rectangle, whatever GTK's minimum
+     def do_get_preferred_width(self):
+         w = mx(self.dw)
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -36,6 +36,9 @@
+                               Explorer's Add Favorite and Organize Favorites
+   ment2k-cpl2 sync            Items to Synchronize
+   ment2k-cpl2 format LETTER [DEVICE]   Format a drive
++  ment2k-cpl2 recyclebin      Recycle Bin Properties
++  ment2k-cpl2 runas SHORTCUT | runas -- COMMAND ...
++                              Run As Other User
+   ment2k-cpl2 drivelabel FOLDER LABEL | customize FOLDER
+   ment2k-cpl2 driveprops FOLDER [PAGE] | sharing FOLDER [NAME]
+                               Properties of the drive a folder is on / share a folder on the network
+@@ -128,6 +131,8 @@
+     'addfavorite': ('favorites', 'add'),
+     'organizefavorites': ('favorites', 'Organize'),
+     'sync': ('mobsync', 'Synchronize'),
++    'runas': ('runas', 'show'),
++    'recyclebin': ('recycle', 'RecycleBin'),
+     'format': ('format', 'Format'),
+     'customize': ('foldercust', 'FolderWizard'),
+     'driveprops': ('driveprops', 'DriveProperties'),
+--- /dev/null
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1045.txt
+@@ -0,0 +1,9 @@
++DIALOG 0,0 145x155 style=90c800cc title='Global' font=MS Shell Dlg 8
++  BUTTON             id=13091   7,  21  197x103  style=50000007 ex=00000000 ''
++  BUTTON             id=1009   13,   7  118x10   style=50020009 ex=00000000 '&Configure drives independently'
++  BUTTON             id=1010   13,  20  104x10   style=50000009 ex=00000000 '&Use one setting for all drives:'
++  BUTTON             id=1006   13,  38  154x20   style=50032403 ex=00000000 'Do not move files to the &Recycle Bin. Remove files immediately when deleted'
++  STATIC             id=1011   24, 103  177x18   style=50020000 ex=00000000 '&Maximum size of Recycle Bin (percent of each drive)'
++  msctls_trackbar32  id=1007   24,  68  151x20   style=50010401 ex=00000000 ''
++  STATIC             id=1008   24,  90  151x10   style=50020001 ex=00000000 ''
++  BUTTON             id=1012   13, 130  137x10   style=50030003 ex=00000000 '&Display delete confirmation dialog'
+--- /dev/null
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1046.txt
+@@ -0,0 +1,9 @@
++DIALOG 0,0 212x188 style=90c800cc title='General' font=MS Shell Dlg 8
++  STATIC             id=1000    7,   7   75x10   style=50020000 ex=00000000 'Size of drive:'
++  STATIC             id=1003   95,   7   26x8    style=50020000 ex=00000000 ''
++  STATIC             id=1001    7,  20   75x10   style=50020000 ex=00000000 'Space reserved:'
++  STATIC             id=1004   95,  20   30x8    style=50020000 ex=00000000 ''
++  BUTTON             id=1006    7,  38  154x20   style=50032403 ex=00000000 '&Do not move files to the Recycle Bin. Remove files immediately when deleted'
++  STATIC             id=1011   18, 103  181x18   style=50020000 ex=00000000 '&Maximum size of Recycle Bin (percent of drive)'
++  msctls_trackbar32  id=1007   18,  68  151x20   style=50010401 ex=00000000 ''
++  STATIC             id=1008   18,  90  151x10   style=50020001 ex=00000000 ''
+--- /dev/null
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1100.txt
+@@ -0,0 +1,15 @@
++DIALOG 32,20 227x176 style=90c821cc title='Edit File Type' font=MS Shell Dlg 8
++  STATIC             id=1100    7,  11   21x20   style=50000003 ex=00000000 ''
++  EDIT               id=1103   36,  14  119x14   style=50810080 ex=00000000 ''
++  BUTTON             id=1101  159,  14   60x14   style=50010000 ex=00000000 'Change &Icon...'
++  STATIC             id=1106    8,  36   52x8    style=50020000 ex=00000000 '&Actions:'
++  SysListView32      id=1107    7,  46  157x66   style=50814417 ex=00000000 ''
++  BUTTON             id=1108  169,  46   50x14   style=50010000 ex=00000000 '&New...'
++  BUTTON             id=1109  169,  63   50x14   style=58010000 ex=00000000 '&Edit...'
++  BUTTON             id=1110  169,  80   50x14   style=58010000 ex=00000000 '&Remove'
++  BUTTON             id=1111  169,  97   50x14   style=58010000 ex=00000000 '&Set Default'
++  BUTTON             id=1119    7, 119  110x8    style=50010003 ex=00000000 ' Confirm &open after download'
++  BUTTON             id=1113    7, 131   90x8    style=50010003 ex=00000000 ' Al&ways show extension'
++  BUTTON             id=1120    7, 143   92x8    style=58010003 ex=00000000 ' &Browse in same window'
++  BUTTON             id=1     116, 155   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2     170, 155   50x14   style=50010000 ex=00000000 'Cancel'
+--- /dev/null
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1101.txt
+@@ -0,0 +1,18 @@
++DIALOG 5,0 227x207 style=90c820cc title='New Action' font=MS Shell Dlg 8
++  STATIC             id=65535   7,   7   63x8    style=50020000 ex=00000000 '&Action:'
++  EDIT               id=1200    7,  16  155x14   style=50810080 ex=00000000 ''
++  STATIC             id=1201    7,  41  150x8    style=50020000 ex=00000000 'App&lication used to perform action:'
++  EDIT               id=1202    7,  50  155x14   style=50810080 ex=00000000 ''
++  BUTTON             id=1203  169,  50   50x14   style=50010000 ex=00000000 'B&rowse...'
++  BUTTON             id=1204    7,  73  155x125  style=50000007 ex=00000000 '                     '
++  BUTTON             id=1205   14,  73   45x8    style=50010003 ex=00000000 '&Use DDE'
++  STATIC             id=65535  13,  88   67x8    style=50020000 ex=00000000 '&DDE Message:'
++  EDIT               id=1206   13,  97  143x14   style=50810080 ex=00000000 ''
++  STATIC             id=65535  13, 115   40x8    style=50020000 ex=00000000 'Appli&cation:'
++  EDIT               id=1209   13, 124  143x14   style=50810080 ex=00000000 ''
++  STATIC             id=65535  13, 142  104x8    style=50020000 ex=00000000 'DDE Application &Not Running:'
++  EDIT               id=1207   13, 151  143x14   style=50810080 ex=00000000 ''
++  STATIC             id=65535  13, 169   39x8    style=50020000 ex=00000000 '&Topic:'
++  EDIT               id=1208   13, 178  143x14   style=50810080 ex=00000000 ''
++  BUTTON             id=1     169,  16   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2     169,  33   50x14   style=50010000 ex=00000000 'Cancel'
+--- /dev/null
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_1111.txt
+@@ -0,0 +1,8 @@
++DIALOG 0,0 240x49 style=90c821c4 title='Create New Extension' font=MS Shell Dlg 8
++  STATIC             id=1027    7,  10   80x8    style=50020000 ex=00000000 '&File Extension:'
++  EDIT               id=1023   91,   7   37x14   style=50810080 ex=00000000 ''
++  BUTTON             id=1024  183,   7   50x14   style=50010000 ex=00000000 'Ad&vanced >>'
++  STATIC             id=1026    7,  31   80x8    style=40020000 ex=00000000 '&Associated File Type:'
++  COMBOBOX           id=1025   91,  28  142x230  style=40210103 ex=00000000 ''
++  BUTTON             id=1     129,  28   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2     183,  28   50x14   style=50010000 ex=00000000 'Cancel'

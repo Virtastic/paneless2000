@@ -16,8 +16,8 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "20cc29de"           # first 8 characters of the checksum of the build described here
-UPDATED = "23 December 2026"
+BUILD = "276daa9e"           # first 8 characters of the checksum of the build described here
+UPDATED = "24 December 2026"
 
 
 def H3(t, i=None): return ("h3", t, i)
@@ -665,7 +665,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Network:** Wi-Fi networks that need a user name and password (802.1X), and the certificates of an OpenVPN connection, open a modern settings window.",
         "**Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. "
         "Copy-protected DVDs do not play.",
-        "**Left out:** Accessibility Wizard, Fax, NetMeeting and Phone Dialer.",
+        "**Left out:** Fax, NetMeeting and Phone Dialer.",
         "**Windows programs:** updates of Wine wait until we have rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.",
         "A few games show a general icon until you import your files.",
     ]),
@@ -714,7 +714,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-4.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-6.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     STEPS("rollup", [
         "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",

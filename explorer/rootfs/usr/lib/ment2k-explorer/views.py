@@ -13,6 +13,7 @@ import dropping
 import columns
 import docprops
 import folderlook
+import places
 
 LARGE, SMALL, LIST, DETAILS, THUMBS = 'icons', 'smallicons', 'list', 'details', 'thumbnails'
 
@@ -23,6 +24,9 @@ TH_CELL_W, TH_CELL_H = 112, 128
 
 
 def default_columns(kind):
+    if kind == ns.FOUND:
+        import searchbar
+        return list(searchbar.COLUMNS)
     if kind in ns.VFOLDERS:
         import shellfolders
         return list(shellfolders.get(kind).columns)
@@ -202,7 +206,12 @@ def item_icon(it, size, scale, redraw=None):
     return g or it.gicon or 'text-x-generic'
 
 
-class ShellView(dropping.DropSide, Gtk.Layout):
+def _again(typed):
+    """the same letter several times goes on to the next name with it"""
+    return typed[0] if typed == typed[0] * len(typed) else typed
+
+
+class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
     look = {}                 # folderlook: background picture and colours of the names
 
     __gsignals__ = {
@@ -244,6 +253,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         self._cut = set()
         self.header = None
         self.list_col_w = 120
+        self.places_init()
         self.connect('draw', self._draw)
         self.connect('size-allocate', self._on_alloc)
         self.single_click = False      # Folder Options: single-click to open an item
@@ -410,23 +420,27 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         rects = []
         if self.mode in (LARGE, THUMBS):
             cw, ch = (CELL_W, CELL_H) if self.mode == LARGE else (TH_CELL_W, TH_CELL_H)
-            cols = max(1, (W - 2) // cw)
+            o = 0 if self.mode == LARGE else 2           # large icons start in the corner (refs/gbg-controlpanel)
+            cols = max(1, (W - o) // cw)
             # like the list view control: if the icons fit without a vertical scrollbar at the full
             # width, lay out for the full width (GTK would otherwise keep a scrollbar-wide layout)
             par = self.get_parent()
             if isinstance(par, Gtk.ScrolledWindow):
                 pa = par.get_allocation()
-                fcols = max(1, (pa.width - 2) // cw)
+                fcols = max(1, (pa.width - o) // cw)
                 # the list view only needs room for the last row's icon + two label lines, not a full cell
                 last = 2 + 32 + 4 + 28 if self.mode == LARGE else ch
-                if fcols > cols and 2 + (max(1, (n + fcols - 1) // fcols) - 1) * ch + last <= pa.height:
+                if fcols > cols and o + (max(1, (n + fcols - 1) // fcols) - 1) * ch + last <= pa.height:
                     cols = fcols
             for i in range(n):
                 r, c = divmod(i, cols)
-                rects.append((2 + c * cw, 2 + r * ch, cw, ch))
+                rects.append((o + c * cw, o + r * ch, cw, ch))
             rows = (n + cols - 1) // cols
             last = 2 + 32 + 4 + 28 if self.mode == LARGE else ch
-            self.content_w, self.content_h = W, 2 + max(0, rows - 1) * ch + last + 2
+            self.content_w, self.content_h = W, o + max(0, rows - 1) * ch + last + 2
+            rects = self.place(rects, cw, ch, cols)
+            if rects and self.loose() and not self.auto:
+                self.content_w, self.content_h = max(r[0] + cw for r in rects), max(r[1] for r in rects) + last + 2
         elif self.mode == SMALL:
             maxw = max([self._label_w(it) for it in self.items] + [40])
             cw = min(max(maxw, 30), 230) + 16 + 3 + 4 + 18
@@ -436,6 +450,9 @@ class ShellView(dropping.DropSide, Gtk.Layout):
                 rects.append((2 + c * cw, 1 + r * ROW_H, cw, ROW_H))
             rows = (n + cols - 1) // cols
             self.content_w, self.content_h = W, 2 + rows * ROW_H + 2
+            rects = self.place(rects, cw, ROW_H, cols)
+            if rects and self.loose() and not self.auto:
+                self.content_w, self.content_h = max(r[0] + cw for r in rects), max(r[1] for r in rects) + ROW_H + 3
         elif self.mode == LIST:
             maxw = max([self._label_w(it) for it in self.items] + [40])
             cw = min(maxw, 260) + 16 + 3 + 4 + 18
@@ -451,7 +468,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
                 rects.append((nx, i * ROW_H, tw, ROW_H))
             self.content_w, self.content_h = max(W, tw), n * ROW_H + 2
         self.rects = rects
-        self.set_size(max(1, self.content_w if self.mode in (LIST, DETAILS) else W), max(1, self.content_h))
+        self.set_size(max(1, self.content_w if self.mode in (LIST, DETAILS) or self.loose() else W), max(1, self.content_h))
         self.queue_draw()
         if self.header:
             self.header.queue_draw()
@@ -465,6 +482,8 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             a = max(0, int(clip.y // ROW_H) - 1)
             b = min(n, int((clip.y + clip.height) // ROW_H) + 2)
             return range(a, b)
+        if self.loose():
+            return range(n)
         if self.mode in (LARGE, THUMBS, SMALL):
             ch = CELL_H if self.mode == LARGE else (TH_CELL_H if self.mode == THUMBS else ROW_H)
             cols = 1
@@ -494,6 +513,12 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             if not full:
                 lo.set_ellipsize(Pango.EllipsizeMode.END)
                 lo.set_height(-2)
+                if self.mode == LARGE and lo.is_ellipsized():               # a cut second line is 6 px shorter ("Dial-up Co...")
+                    a = lo.get_line_readonly(0).length
+                    raw = it.name.encode()
+                    one, two = raw[:a].decode('utf-8', 'ignore').rstrip(), raw[a:].decode('utf-8', 'ignore').lstrip()
+                    lo = D.layout(self, one + '\n' + D.win_ellipsize(self, two, None, CELL_W - 9), width=lw, wrap=True,
+                                  align=Pango.Alignment.CENTER)
             return lo
         if self.mode == DETAILS:
             colw = self._name_col()[1] - 22
@@ -507,7 +532,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         if self.mode in (LARGE, THUMBS):
             ink, log = lo.get_pixel_extents()
             lw = log.width
-            iy = y + 2 + (32 if self.mode == LARGE else TH_BOX) + 2
+            iy = y + 2 + (32 + 4 if self.mode == LARGE else TH_BOX + 2)
             return (x + (w - lw) // 2 - 2 + (log.x if log.x < 0 else 0), iy, lw + 4, th + 2)
         if self.mode == DETAILS:
             return (x + 19, y + 1, tw + 4, ROW_H - 2)
@@ -517,9 +542,14 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         return self.mode in (LARGE, THUMBS) and i == self.focus and i in self.sel and self.has_focus()
 
     def hit(self, x, y, labels_too=True):
-        for i in self._visible_range(Gdk.Rectangle() if False else _R(x, y, 1, 1)):
+        near = self._visible_range(_R(x, y, 1, 1))
+        for i in reversed(near) if self.loose() else near:             # icons can lie on one another: the last one painted is on top
             if i >= len(self.rects):
                 break
+            if self.loose():
+                rx, ry, rw, rh = self.rects[i]
+                if not (rx <= x < rx + rw and ry <= y < ry + rh + (200 if i == self.focus else 0)):
+                    continue
             if self.mode == DETAILS:
                 rx, ry, rw, rh = self.rects[i]
                 if ry <= y < ry + rh and rx <= x < rx + 23 + self._label_rect(i)[2]:
@@ -529,7 +559,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             if ix <= x < ix + iw and iy <= y < iy + ih:
                 return i
             lx, ly, lw, lh = self._label_rect(i)
-            if lx <= x < lx + lw and ly <= y < ly + lh:
+            if (ix if self.mode in (SMALL, LIST) else lx) <= x < lx + lw and ly <= y < ly + lh:       # no gap between picture and name
                 return i
         return -1
 
@@ -543,7 +573,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             va.set_value(y)
         elif y + h > va.get_value() + va.get_page_size():
             va.set_value(y + h - va.get_page_size())
-        if self.mode == LIST:
+        if self.mode == LIST or self.loose():
             if x < ha.get_value():
                 ha.set_value(x)
             elif x + w > ha.get_value() + ha.get_page_size():
@@ -579,7 +609,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             if i >= len(self.rects):
                 break
             x, y, cw, ch = self.rects[i]
-            if x > clip.x + clip.width or x + cw < clip.x or y > clip.y + clip.height or y + ch < clip.y:
+            if x > clip.x + clip.width or x + cw < clip.x or y > clip.y + clip.height or y + ch < clip.y and i != self.focus:
                 continue
             self._paint_item(cr, i, scale, focused)
         if self._band:
@@ -650,7 +680,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         if self.mode in (LARGE, THUMBS):
             ink, log = lo.get_pixel_extents()
             D.draw_layout(cr, lo, lx + 2 - log.x - (self.rects[i][2] - log.width) // 2 +
-                          (self.rects[i][2] - log.width) // 2, ly + 1, tc)
+                          (self.rects[i][2] - log.width) // 2, ly + (0 if self.mode == LARGE else 1), tc)
         else:
             D.draw_layout(cr, lo, lx + 2, ly + 1, tc)
         if drag:
@@ -734,8 +764,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             return True
         if i >= 0:
             if shift and self.anchor >= 0:
-                a, b = sorted((self.anchor, i))
-                rng = set(range(a, b + 1))
+                rng = self.span(self.anchor, i)
                 self.sel = (self.sel | rng) if ctrl else rng
             elif ctrl:
                 self.sel ^= {i}
@@ -771,8 +800,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
                 p[2] in self.sel and getattr(self, '_late', None) == p[4]:
             i = p[2]
             if ev.state & Gdk.ModifierType.SHIFT_MASK and self.anchor >= 0:
-                a, b = sorted((self.anchor, i))
-                rng = set(range(a, b + 1))
+                rng = self.span(self.anchor, i)
                 self.sel = (self.sel | rng) if ev.state & Gdk.ModifierType.CONTROL_MASK else rng
             else:
                 self.sel ^= {i}
@@ -884,6 +912,8 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             per_col = max(1, (self.get_allocation().height - 4) // ROW_H)
             j = i + dy + dx * per_col
             return max(0, min(n - 1, j))
+        if self.loose():
+            return self._near(i, dx, dy)
         cols = sum(1 for r in self.rects if r[1] == self.rects[0][1])
         j = i + dx + dy * cols
         if j < 0 or j >= n:
@@ -940,10 +970,11 @@ class ShellView(dropping.DropSide, Gtk.Layout):
                 self._typeahead = ''
             self._ta_time = now
             self._typeahead += ev.string.casefold()
-            start = self.focus + (1 if len(self._typeahead) == 1 else 0)
+            what = _again(self._typeahead)
+            start = self.focus + (1 if len(what) == 1 else 0)
             order = list(range(max(0, start), n)) + list(range(0, max(0, start)))
             for j in order:
-                if self.items[j].sortname.startswith(self._typeahead):
+                if self.items[j].sortname.startswith(what):
                     target = j
                     break
             if target is None:
@@ -953,8 +984,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         if target is None or target < 0 or n == 0:
             return True
         if shift and self.anchor >= 0:
-            a, b = sorted((self.anchor, target))
-            self.sel = set(range(a, b + 1))
+            self.sel = self.span(self.anchor, target)
         elif ctrl:
             pass
         else:
@@ -1077,7 +1107,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             target, dest = dropping.item_dest(self.items[i])
             if target:
                 return i, dest
-        return -1, self.folder_uri if dropping.accepts(self.folder_uri) else None
+        return -1, self.folder_uri if dropping.accepts(self.folder_uri) or self._dnd_own(ctx) else None
 
     def _dnd_mark(self, i):
         i = -1 if i is None else i
@@ -1087,7 +1117,11 @@ class ShellView(dropping.DropSide, Gtk.Layout):
 
     def _dnd_allowed(self, ctx, mark, dest, act):
         # onto its own folder: nothing to move, but Ctrl makes a copy, Ctrl+Shift a shortcut, right-drag asks
-        return act != Gdk.DragAction.MOVE or mark >= 0 or Gtk.drag_get_source_widget(ctx) is not self
+        return act != Gdk.DragAction.MOVE or mark >= 0 or Gtk.drag_get_source_widget(ctx) is not self or self._dnd_own(ctx)
+
+    def _dnd_own(self, ctx):
+        """icons moved about in their own window"""
+        return self.mode in places.ROWS and Gtk.drag_get_source_widget(ctx) is self
 
 
 _given = (set(), 0, 0)
@@ -1155,6 +1189,8 @@ def dropped_how(uri, dest_dir):
 
 def choose_action(ctx, dest_uri, uris=None):
     """Win2K rules: same drive = move, other drive = copy; Ctrl copy, Shift move, Ctrl+Shift or Alt shortcut."""
+    if dest_uri == ns.FOUND:
+        return Gdk.DragAction(0)
     if dest_uri in ns.VFOLDERS:             # only a folder that says so takes files (Fonts: installs them)
         return ctx.get_actions() & Gdk.DragAction.COPY if ns.VFOLDERS[dest_uri].get('drop') else Gdk.DragAction(0)
     acts = ctx.get_actions()
@@ -1218,6 +1254,7 @@ class DetailsHeader(Gtk.DrawingArea):
         self.connect('button-release-event', self._release)
         self.connect('motion-notify-event', self._motion)
         self._drag = None               # an edge is being dragged
+        self._clicked = False           # the Recycle Bin shows no arrow until a heading was clicked (refs/gbg-trashcan.png)
         self._pressed = -1
         self._x0 = self._x = 0          # where the button went down, where the pointer is
         self._moving = False            # a whole heading is being dragged
@@ -1231,9 +1268,9 @@ class DetailsHeader(Gtk.DrawingArea):
         if down:
             D.edge(cr, x, 0, cw, self.H, D.SHADOW, D.SHADOW)
         else:
-            D.raised_button(cr, x, 0, cw, self.H)
+            D.edge(cr, x, 0, cw, self.H, D.HILIGHT, D.DKSHADOW); D.edge(cr, x + 1, 1, cw - 2, self.H - 2, D.FACE, D.SHADOW)
         dx = 1 if down else 0
-        arrow = self.view.sort[0] == key and cw >= 34
+        arrow = self.view.sort[0] == key and cw >= 34 and (self._clicked or self.view.folder_uri != ns.TRASH)
         lo = D.layout(self, D.win_ellipsize(self, title, None, cw - (28 if arrow else 12)))
         tw = D.text_size(lo)[0]
         tx = x + cw - 6 - tw - (16 if arrow else 0) if right else x + 6
@@ -1261,7 +1298,8 @@ class DetailsHeader(Gtk.DrawingArea):
             x += c[2]
         left[len(self.view.columns)] = x
         if x < alloc.width:
-            D.raised_button(cr, x, 0, alloc.width - x + 2, self.H)
+            D.edge(cr, x, 0, alloc.width - x + 2, self.H, D.HILIGHT, D.DKSHADOW)
+            D.edge(cr, x + 1, 1, alloc.width - x, self.H - 2, D.FACE, D.SHADOW)
         if self._moving:
             cr.push_group()
             self._heading(cr, left[self._pressed] + self._x - self._x0, self._pressed)
@@ -1320,6 +1358,7 @@ class DetailsHeader(Gtk.DrawingArea):
             idx, self._pressed = self._pressed, -1
             self.queue_draw()
             if self._col_at(ev.x)[0] == idx and 0 <= ev.y < self.H:     # let go elsewhere: nothing happens
+                self._clicked = True
                 self.view.resort(self.view.columns[idx][0])
                 self.view.emit('columns-changed')
         return True
@@ -1431,7 +1470,7 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
         if u == ns.CONTROLPANEL:
             node.children = [TreeNode(c, ns.display_name(c), ns.location_icon(c), d, node, False) for c in ns.cpl_folders()]
             return
-        if u in (ns.TRASH, ns.ENTIRENET, ns.NEARME) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
+        if u in (ns.TRASH, ns.ENTIRENET, ns.NEARME, ns.FOUND) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
             return
         if u == ns.NETWORK:
             node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
@@ -1894,9 +1933,10 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
             if ev.time - getattr(self, '_ta_time', 0) > 1000:
                 self._ta = ''
             self._ta_time, self._ta = ev.time, self._ta + ev.string.casefold()
-            first = i + (1 if len(self._ta) == 1 else 0)
+            what = _again(self._ta)
+            first = i + (1 if len(what) == 1 else 0)
             hit = [j for j in list(range(first, len(self.rows))) + list(range(first))
-                   if self.rows[j].name.casefold().startswith(self._ta)]
+                   if self.rows[j].name.casefold().startswith(what)]
             if not hit:
                 return True
             i = hit[0]

@@ -1,0 +1,9 @@
+DIALOG 0,0 222x85 style=90c822c0 title='Find in System Information' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   7   52x11   style=50020000 ex=00000000 'Find &What:'
+  EDIT               id=206    63,   7   93x12   style=50830080 ex=00000000 ''
+  BUTTON             id=202   168,   7   47x15   style=58010001 ex=00000000 '&Find Next'
+  BUTTON             id=211   168,  25   47x15   style=58010000 ex=00000000 '&Stop Find'
+  BUTTON             id=207     7,  46  149x8    style=50010023 ex=00000000 'Search Categories &Only'
+  BUTTON             id=204   168,  43   47x16   style=50010000 ex=00000000 '&New Search'
+  BUTTON             id=2     168,  62   47x15   style=50010000 ex=00000000 '&Cancel'
+  BUTTON             id=210     7,  28  149x11   style=50010023 ex=00000000 '&Restrict Search to Selected Category'

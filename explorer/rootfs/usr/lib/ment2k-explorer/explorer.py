@@ -16,7 +16,9 @@ from model import FolderModel, Item
 from views import ShellView, DetailsHeader, FolderTree, LARGE, SMALL, LIST, DETAILS, THUMBS, default_columns
 from chrome import (Etched, Grip, Spacer, TbButton, TbSeparator, Throbber, AddressBar, StatusBar,
                     WebViewPane)
+import discs
 import dropping
+import scraps
 import columns
 import docprops
 import fileops
@@ -25,9 +27,12 @@ import shortcuts
 import launching
 import sendto
 import model as M
+import openlist
 import views as V
 from fileops import msgbox, YES, NO, OK
 import pages
+import places
+import searchbar
 from props import PropertiesDialog
 
 APP_ID = 'org.ment2k.Explorer'
@@ -38,10 +43,10 @@ WINE_EXT = _re.compile(r'\.(exe|com|pif|scr|msi|bat|cmd|lnk)$', _re.I)
 CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k-explorer')
 
 CSS = b"""
-.ment2k-explorer menubar { padding: 0; margin: 0; border: none; background: #d4d0c8; min-height: 22px; box-shadow: none; }
-.ment2k-explorer menubar > menuitem { padding: 3px 6px 3px 7px; margin: 0; min-height: 14px; }
+.ment2k-explorer menubar { padding: 0 0 0 1px; margin: 0; border: none; background: #d4d0c8; min-height: 22px; box-shadow: none; }
+.ment2k-explorer menubar > menuitem { padding: 3px 8px; margin: 0; min-height: 14px; }
 .ment2k-explorer .ment2k-band { background-color: #d4d0c8; }
-.ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 0 0 0 1px;
+.ment2k-address, .ment2k-address:focus { border: none; box-shadow: none; background: #ffffff; padding: 2px 0 0 1px;
     margin: 0; min-height: 16px; outline: none; }
 menu.ment2k-address-list { background-color: #ffffff; background-image: none; border-image: none; border-style: solid; border-width: 1px; border-color: #000000; padding: 1px; margin: 0; box-shadow: none; }
 menu.ment2k-address-list menuitem { background-color: #ffffff; background-image: none; border: none; padding: 0 2px; margin: 0; min-height: 17px; }
@@ -87,8 +92,10 @@ def load_conf():
 def save_conf(c):
     try:
         os.makedirs(CONF, exist_ok=True)
-        with open(os.path.join(CONF, 'views.json'), 'w') as f:
+        p = os.path.join(CONF, 'views.json')
+        with open(p + '.new', 'w') as f:
             json.dump(c, f)
+        os.replace(p + '.new', p)
     except OSError:
         pass
 
@@ -180,7 +187,7 @@ class PaneHeader(Gtk.DrawingArea):
 
 
 # =================================================================================================
-class ExplorerWindow(Gtk.ApplicationWindow):
+class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     def __init__(self, app, uri, explore=False, select=None):
         super().__init__(application=app)
         self.app = app
@@ -275,14 +282,16 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self.wv_sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.wv_sw.add(self.webview)
         right.pack_start(self.wv_sw, False, False, 0)
-        lbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        lbox = self.lbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.view = ShellView()
         self.header = DetailsHeader(self.view)
         self.view.connect('columns-changed', lambda *a: self._save_view_state())
         lbox.pack_start(self.header, False, False, 0)
         self.view_sw = Gtk.ScrolledWindow()
         self.view_sw.add(self.view)
-        lbox.pack_start(self.view_sw, True, True, 0)
+        self.view_over = Gtk.Overlay()
+        self.view_over.add(self.view_sw)
+        lbox.pack_start(self.view_over, True, True, 0)
         right.pack_start(lbox, True, True, 0)
         self.right = Sunken(right)
         self.right.connect('size-allocate', self._on_right_alloc)
@@ -297,9 +306,6 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._undo_sig = self.ops.connect('undo-changed', lambda o: self._ops_done())
         self.connect('destroy', lambda *a: self.ops.disconnect(self._undo_sig))
 
-        gap2 = FaceBox()
-        gap2.set_size_request(-1, 2)
-        root.pack_start(gap2, False, False, 0)
         self.status = StatusBar()
         root.pack_start(self.status, False, False, 0)
 
@@ -430,10 +436,21 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             if any(it.is_dir for it in sel):
                 self._mi(m, 'E_xplore', lambda: self.app.open_window(sel[0].location, explore=True),
                          help='Explores the selected items.')
+            it = sel[0]
+            ct = it.info.get_content_type() if len(sel) == 1 and it.info and not it.is_dir and it.kind != 'launcher' and it.gfile is not None else None
+            if ct and self._has_files():                                    # the same as in the item's own menu
+                if ct.startswith(('text/', 'image/')):
+                    self._mi(m, '_Print', lambda: self.app.print_file(it))
+                if ct.startswith('image/'):
+                    self._mi(m, 'Set as _Wallpaper', lambda: self.app.set_wallpaper(it))
+                if not (it.path and dropping.PROGRAM.search(os.path.realpath(it.path))):
+                    self._open_with_menu(m, it, ct, sel)
+            if self.uri == ns.FOUND:
+                self._mi(m, 'Open Containing _Folder', lambda: self._open_container(sel), help='Opens the folder that contains the item.')
             self._sep(m)
             self._fill_sendto(self._sub(m, 'Se_nd To', 'Sends the selected items to the specified place.'), sel)
             self._sep(m)
-        else:
+        elif self.uri != ns.FOUND:
             nm = self._sub(m, '_New', 'Contains commands for creating new items.')
             self._fill_new(nm)
             self._sep(m)
@@ -443,8 +460,12 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(m, '_Delete', self.delete_selected, help='Deletes the selected items.', sensitive=can)
         self._mi(m, 'Rena_me', self.rename_selected, help='Renames the selected item.',
                  sensitive=len(sel) == 1 and (can or sel[0].kind == 'drive' and self._can_label(sel[0])))
-        self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.')
+        self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.',
+                 sensitive=bool(sel) or self.uri != ns.FOUND)
         self._sep(m)
+        if self.uri == ns.FOUND and self.find is not None:
+            self._mi(m, '_Save Search', self._save_search, sensitive=self.find.mode == 'files')
+            self._sep(m)
         if self.uri and self.uri.startswith('trash:'):
             self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self),
                      help='Empties the Recycle Bin', sensitive=ns.trash_count() > 0)
@@ -466,19 +487,19 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(m, '_Work Offline', None, check=False, sensitive=False, help='Allows you to view Web pages without connecting to the Internet.')
         self._mi(m, '_Close', self.close, help='Closes the window.')
 
-    def _fill_new(self, m):
+    def _fill_new(self, m, at=lambda cmd: cmd):
         ic = lambda n: Gio.ThemedIcon.new(n)
-        self._mi(m, '_Folder', self.new_folder, help='Creates a new, empty folder.', icon=ic('folder'))
-        self._mi(m, '_Shortcut', self.new_shortcut, help='Creates a new, empty shortcut.', icon='shortcut')
+        self._mi(m, '_Folder', at(self.new_folder), help='Creates a new, empty folder.', icon=ic('folder'))
+        self._mi(m, '_Shortcut', at(self.new_shortcut), help='Creates a new, empty shortcut.', icon='shortcut')
         self._sep(m)
-        self._mi(m, 'Bitmap Image', lambda: self._new_file('New Bitmap Image', '.bmp', _empty_bmp()),
+        self._mi(m, 'Bitmap Image', at(lambda: self._new_file('New Bitmap Image', '.bmp', _empty_bmp())),
                  help='Creates a new, empty Bitmap Image.', icon=ic('image-bmp'))
-        self._mi(m, 'WordPad Document', lambda: self._new_file('New WordPad Document', '.rtf',
-                                                               b'{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Times New Roman;}}\\f0\\fs20 \\par}'),
+        self._mi(m, 'WordPad Document', at(lambda: self._new_file('New WordPad Document', '.rtf',
+                                                                  b'{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Times New Roman;}}\\f0\\fs20 \\par}')),
                  help='Creates a new, empty WordPad Document.', icon=ic('application-rtf'))
-        self._mi(m, 'Text Document', lambda: self._new_file('New Text Document', '.txt', b''),
+        self._mi(m, 'Text Document', at(lambda: self._new_file('New Text Document', '.txt', b'')),
                  help='Creates a new, empty Text Document.', icon=ic('text-x-generic'))
-        self._mi(m, 'Wave Sound', lambda: self._new_file('New Wave Sound', '.wav', _empty_wav()),
+        self._mi(m, 'Wave Sound', at(lambda: self._new_file('New Wave Sound', '.wav', _empty_wav())),
                  help='Creates a new, empty Wave Sound.', icon=ic('audio-x-wav'))
         self._mi(m, 'Briefcase', None, help='Creates a new, empty Briefcase.', sensitive=False)
 
@@ -492,14 +513,14 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(m, 'Cu_t', self.cut, '<Control>x', help='Removes the selected items and copies them onto the Clipboard.',
                  sensitive=can)
         self._mi(m, '_Copy', self.copy, '<Control>c', help='Copies the selected items to the Clipboard. To put them in the new location, use the Paste command.',
-                 sensitive=bool(sel) and self._is_fs())
+                 sensitive=bool(sel) and self._has_files())
         self._mi(m, '_Paste', self.paste, '<Control>v', help='Inserts the items you have copied or cut into the selected location.',
                  sensitive=self._is_fs() and self.app.clip.has())
         self._mi(m, 'Paste _Shortcut', self.paste_shortcut, help='Creates shortcuts to the items you have copied or cut.',
-                 sensitive=self._is_fs() and self.app.clip.has())
+                 sensitive=self._is_fs() and self.app.clip.has(True))
         self._sep(m)
         self._mi(m, 'Copy To _Folder...', self.copy_to, help='Copies the selected items to another location.',
-                 sensitive=bool(sel) and self._is_fs())
+                 sensitive=bool(sel) and self._has_files())
         self._mi(m, 'Mo_ve To Folder...', self.move_to, help='Moves the selected items to another location.',
                  sensitive=can)
         self._sep(m)
@@ -520,10 +541,10 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(m, 'Status _Bar', lambda: self._toggle_bar('status'), check=self.app.bars['status'],
                  help='Shows or hides the status bar.')
         eb = self._sub(m, '_Explorer Bar', 'Shows or hides an Explorer bar.')
-        self._mi(eb, '_Search', lambda: self._search(), '<Control>e', check=False,
+        self._mi(eb, '_Search', lambda: self.set_search(not self.find_on), '<Control>e', check=self.find_on,
                  help='Shows the Search bar.')
-        self._mi(eb, '_Favorites', lambda: self.navigate(Gio.File.new_for_path(ns.FAVORITES).get_uri())
-                 if self._ensure_favorites() else None, '<Control>i', check=False, help='Shows the Favorites bar.')
+        self._mi(eb, '_Favorites', lambda: self.set_favorites(not self.fav_on), '<Control>i', check=self.fav_on,
+                 help='Shows the Favorites bar.')
         self._mi(eb, '_History', self._history_bar, '<Control>h', check=self.hist_on, help='Shows the History bar.')
         self._mi(eb, 'F_olders', lambda: self.set_folders(not self.folders_on), check=self.folders_on,
                  help='Shows the Folders bar.')
@@ -542,7 +563,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._sep(m)
         ar = self._sub(m, 'Arrange _Icons', 'Contains commands for arranging items in the window.')
         self._fill_arrange(ar)
-        self._mi(m, 'Line _Up Icons', lambda: self.view.resort(), help='Arranges icons in a grid.')
+        self._mi(m, 'Line _Up Icons', self._line_up, sensitive=self.view.mode in places.ROWS, help='Arranges icons in a grid.')
         self._sep(m)
         if self.vf is not None and self.vf.has_view:
             self.vf.fill_view(self, m)
@@ -561,15 +582,28 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(m, '_Refresh', lambda: self.refresh(keep=True), 'F5', help='Refreshes the contents of the current page.')
 
     def _arrange(self, key):
+        self.view.rows_again()
         self.view.resort(key, True)
+        self._save_view_state()
+
+    def _auto_arrange(self):
+        self.view.set_auto(not self.view.auto)
+        self._save_view_state()
+        self.menus_dirty()
+
+    def _line_up(self):
+        self.view.line_up()
         self._save_view_state()
 
     def _fill_arrange(self, m):
         for label, key in self.vf.arrange if self.vf is not None else (
                 ('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')):
-            self._mi(m, label, lambda k=key: self._arrange(k), help='Sorts items %s.' % label.replace('_', ''))
+            self._mi(m, label, lambda k=key: self._arrange(k), help={                      # shell32 4656-4659
+                'name': 'Sorts items alphabetically by name.', 'type': 'Sorts items by type.', 'size': 'Sorts items by size, from smallest to largest.',
+                'mtime': 'Sorts items by date, from oldest to most recent.'}.get(key, 'Sorts items %s.' % label.replace('_', '')))
         self._sep(m)
-        self._mi(m, '_Auto Arrange', None, check=True, sensitive=False, help='Arranges the icons automatically.')
+        self._mi(m, '_Auto Arrange', self._auto_arrange, check=self.view.auto, sensitive=self.view.mode in places.ROWS,
+                 help='Arranges the icons automatically.')
 
     def _fill_favorites(self, m):
         self._mi(m, '_Add to Favorites...', self._add_favorite, help='Adds the current page to your Favorites list.')
@@ -626,16 +660,16 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self.tb['fwd'].connect('dropdown', lambda b, ev: self._history_menu(b, ev, self.fwd, 1))
         add('up', 'up', None, tip='Up').connect('clicked', lambda b: self.go_up())
         box.pack_start(TbSeparator(), False, False, 0)
-        add('search', 'search', 'Search', tip='Search').connect('clicked', lambda b: self._search())
-        add('folders', 'folders', 'Folders', tip='Folders', toggle=True).connect(
+        add('search', 'search', 'Search', tip='Search', toggle=True).connect('clicked', lambda b: self.set_search(not self.find_on))
+        add('folders', 'folders', 'Folders', tip='Folders', toggle=True, dx=-1).connect(
             'clicked', lambda b: self.set_folders(not self.folders_on))
-        add('history', 'history', 'History', tip='History', toggle=True).connect('clicked', lambda b: self._history_bar())
-        box.pack_start(TbSeparator(), False, False, 0)
+        add('history', 'history', 'History', tip='History', toggle=True, dw=-2).connect('clicked', lambda b: self._history_bar())
+        box.pack_start(TbSeparator(7), False, False, 0)
         add('moveto', 'moveto', None, tip='Move To').connect('clicked', lambda b: self.move_to())
-        add('copyto', 'copyto', None, tip='Copy To').connect('clicked', lambda b: self.copy_to())
+        add('copyto', 'copyto', None, tip='Copy To', dw=-1).connect('clicked', lambda b: self.copy_to())
         add('delete', 'delete', None, tip='Delete').connect('clicked', lambda b: self.delete_selected())
         add('undo', 'undo', None, tip='Undo').connect('clicked', lambda b: self.ops.do_undo(self))
-        box.pack_start(TbSeparator(), False, False, 0)
+        box.pack_start(TbSeparator(7), False, False, 0)
         add('views', 'views', None, tip='Views', arrow=True).connect('dropdown', self._views_menu)
 
     def _views_menu(self, b, ev):
@@ -689,11 +723,12 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self.tb['up'].set_sensitive_(bool(self.uri and ns.parent_of(self.uri)))
         can = self._can_modify(sel)
         self.tb['moveto'].set_sensitive_(can)
-        self.tb['copyto'].set_sensitive_(bool(sel) and self._is_fs())
+        self.tb['copyto'].set_sensitive_(bool(sel) and self._has_files())
         self.tb['delete'].set_sensitive_(self.vf.can_delete(sel) if self.vf is not None else can)
         self.tb['undo'].set_sensitive_(bool(self.ops.undo) or True)
         self.tb['folders'].set_checked(self.folders_on)
         self.tb['history'].set_checked(self.hist_on)
+        self.tb['search'].set_checked(self.find_on)
 
     # ------------------------------------------------------------------------------ bars / panes
     def _apply_bars(self):
@@ -716,6 +751,8 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             return
         if on:
             self.set_history(False)          # one Explorer bar at a time
+            self.set_favorites(False)
+            self.set_search(False)
         self.folders_on = on
         if on:
             if self.paned.get_child1() is None:
@@ -741,6 +778,8 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             return
         if on:
             self.set_folders(False)
+            self.set_favorites(False)
+            self.set_search(False)
             if self.hist_bar is None:
                 from history import HistoryBar
                 self.hist_bar = FaceBox(orientation=Gtk.Orientation.VERTICAL)
@@ -760,6 +799,34 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._update_webview_visibility()
         self.menus_dirty()
 
+    fav_on, fav_bar = False, None
+
+    def set_favorites(self, on):
+        if on == self.fav_on or on and not self._ensure_favorites():
+            return
+        if on:
+            self.set_folders(False)
+            self.set_history(False)
+            self.set_search(False)
+            if self.fav_bar is None:
+                from favbar import FavoritesBar
+                self.fav_bar = FaceBox(orientation=Gtk.Orientation.VERTICAL)
+                self.fav_bar.pack_start(PaneHeader('Favorites', lambda: self.set_favorites(False)), False, False, 0)
+                self.fav = FavoritesBar(Sunken, self._add_favorite, lambda: self.app.run_cmd(['ment2k-cpl2', 'organizefavorites']))
+                self.fav.tree.connect('open-item', lambda t, p: self._open_favorite(p))
+                self.fav_bar.pack_start(self.fav, True, True, 0)
+                self.fav_bar.set_size_request(150, -1)
+                self.fav_bar.show_all()
+            self.fav_on = True
+            self._pack_bar(self.fav_bar)
+            self.fav.opened()
+        else:
+            self.fav_on = False
+            self.paned.remove(self.fav_bar)
+        self._update_tb()
+        self._update_webview_visibility()
+        self.menus_dirty()
+
     def _open_visited(self, uri):
         if not uri.startswith('file:'):
             self.app.open_uri_external(uri)
@@ -772,7 +839,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
 
     def _on_win_alloc(self, w, alloc):
         # keep the Folders bar at its default proportion until the user drags the splitter
-        if getattr(self, '_tree_auto', False) and (self.folders_on or self.hist_on) and alloc.width > 100:
+        if getattr(self, '_tree_auto', False) and (self.folders_on or self.hist_on or self.fav_on or self.find_on) and alloc.width > 100:
             pos = max(150, int(alloc.width * 0.29))
             if self.paned.get_position() != pos:
                 GLib.idle_add(lambda: self.paned.set_position(pos) or False)
@@ -789,11 +856,13 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         if width <= 1:
             return
         avail = width - 4
-        show = avail >= 400 and self.app.webview_on
-        # measured: My Computer 190 of 540 (refs/gbg-filemanager.png); folders 155 of 466 (wh-win2000_03.png);
-        # Recycle Bin 202 of 725 (gbg-trashcan.png) -> folders a third, capped at 202
-        ratio = 0.353 if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK) else 0.333
-        pw = max(120, min(202, int(avail * ratio)))
+        found = self.uri == ns.FOUND
+        if found or getattr(self, 'banner', None) is not None:
+            self._find_banner().set_visible(found and self.app.webview_on)
+        show = avail >= 400 and self.app.webview_on and not found
+        # measured: My Computer 191 of 540 (refs/gbg-filemanager.png), a folder 168 of 464 (wh-win2000_03.png),
+        # Control Panel 200 of 595 and Recycle Bin 200 of 725 (gbg-trashcan.png): 30 % + 29, never more than 200
+        pw = max(120, min(200, int(avail * 0.3) + 29))
         if self.uri in ns.VFOLDERS:
             pw = 200        # refs/reskit-ncpa-folder.gif and wh_win2000_fax.png: 200 at 500 and 466 px
         if show:
@@ -847,15 +916,19 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self.address.set_location(uri)
         mode = self.app.mode_for(uri)
         kind = 'trash' if uri.startswith('trash:') else (
-            uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or uri in ns.VFOLDERS else None)
+            uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.FOUND) or uri in ns.VFOLDERS else None)
         self._adv_top.set_visible(self.vf is not None and bool(self.vf.advanced))
         self.view.set_columns(default_columns(kind))
         st = self.conf.get(uri) if self.app.opt_remember_views else None
         st = st if isinstance(st, dict) else {}
-        columns.restore(self.view, st.get('cols'))
+        if uri == ns.FOUND:
+            self._find_columns()
+        if len(self.view.columns) > 2:                       # not the two of Search for Computers
+            columns.restore(self.view, st.get('cols'))
         sort = st.get('sort')
         ok = isinstance(sort, list) and len(sort) == 2 and sort[0] in self.view.column_order
         self.view.sort = (sort[0], bool(sort[1])) if ok else ('name', True)
+        self.view.places_restore(st)
         self.view.mode = mode
         self.header.set_visible(mode == DETAILS)
         self.view.set_cut(self.app.clip.cut_uris)
@@ -981,9 +1054,12 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             keep = getattr(self, '_refresh_keep', None)
             if keep is not None:
                 self._refresh_keep = None
+            loaded = not getattr(self, '_replace', False)
             if getattr(self, '_replace', False):     # reload found nothing
                 self._replace = False
                 self.view.set_items([])
+            if loaded:
+                self.view.places_loaded()
             if self._pending_select:
                 if self.view.select_uri(ns.norm_uri(self._pending_select)):
                     pass
@@ -1110,8 +1186,12 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         return bool(self.uri) and (self.uri.startswith('file:') or self.uri in (ns.DESKTOP,)) and \
             self.uri not in (ns.CONTROLPANEL,)
 
+    def _has_files(self):
+        """what is shown can be copied: the files of a folder, or those that were found"""
+        return self._is_fs() or self.uri == ns.FOUND
+
     def _can_modify(self, sel):
-        return bool(sel) and all(it.kind in ('file', 'launcher', 'trashitem') for it in sel) and \
+        return bool(sel) and not (self.uri == ns.FOUND and any(it.path is None for it in sel)) and all(it.kind in ('file', 'launcher', 'trashitem') for it in sel) and \
             self.uri != ns.CONTROLPANEL
 
     def _update_status(self):
@@ -1136,7 +1216,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             size = sum(it.size for it in sel if not it.is_dir and it.size > 0)
             stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) and uri != ns.NETWORK else ''
         else:
-            text = '%d object(s)' % len(items)
+            text = '%d object(s)' % len(items) if uri != ns.FOUND else self._find_status()
             if self.model.hidden_count and not self.app.show_hidden and uri != ns.ADMIN_URI:
                 text += ' (plus %d hidden)' % self.model.hidden_count
             p = ns.path_of(uri) if uri.startswith('file:') else None
@@ -1147,7 +1227,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
                 except OSError:
                     pass
             fsize = sum(it.size for it in items if not it.is_dir and it.size > 0)
-            if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK) or (uri == ns.DESKTOP):
+            if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK, ns.FOUND) or (uri == ns.DESKTOP):
                 stext = ''
             else:
                 stext = ns.fmt_bytes(fsize)
@@ -1169,6 +1249,10 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         if not uri:
             return
         sel = self.view.selected()
+        if uri == ns.FOUND or getattr(self, 'banner', None) is not None:
+            self._find_pane(sel)
+            if uri == ns.FOUND:
+                return
         title = ns.display_name(uri)
         gicon = Gio.ThemedIcon.new(ns.location_icon(uri))
         if self.vf is not None:
@@ -1217,14 +1301,14 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             B.append(('text', '%d items selected.' % len(sel)))
             total = sum(i.size for i in sel if not i.is_dir and i.size > 0)
             if total and len(sel) <= 100:                            # folder.htt: ManySelected
-                B += [('gap', 12), ('text', 'Total File Size: {:,} bytes'.format(total))]
+                B += [('gap', 12), ('text', 'Total File Size: ' + ns.fmt_bytes_exact(total))]
             if len(sel) <= 16:
                 B.append(('gap', 12))
                 B += [('text', i.name) for i in sel]
         else:
             if uri == ns.MYCOMPUTER:
                 B += [('text', 'Select an item to view its description.'), ('gap', 12),
-                      ('info', 'Displays the files and folders on your computer'), ('gap', 15), ('text', 'See also:'),
+                      ('info', 'Displays the files and folders on your computer'), ('gap', 13), ('text', 'See also:'),
                       ('gap', 4), ('link', 'My Documents', 'mydocs'), ('link', 'My Network Places', 'network'),
                       ('link', 'Network and Dial-up Connections', 'ncpa')]
             elif uri == ns.CONTROLPANEL:
@@ -1232,7 +1316,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
                 links = wv.get('links') or [{'text': 'Windows Update', 'exec': 'ment2k-windowsupdate'},
                                             {'text': 'Windows 2000 Support', 'exec': 'ment2k-help'}]
                 B += [('text', wv.get('description') or 'Use the settings in Control Panel to personalize your computer.'),
-                      ('gap', 12), ('text', wv.get('hint') or 'Select an item to view its description.'), ('gap', 16)]
+                      ('gap', 13), ('text', wv.get('hint') or 'Select an item to view its description.'), ('gap', 12)]
                 for l in links:
                     B.append(('link', l.get('text', ''), 'exec:' + json.dumps([l.get('exec'), l.get('fallback_exec')])))
             elif uri.startswith('trash:'):
@@ -1327,16 +1411,18 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             return
         self.view.set_mode(mode)
         self._save_view_state()
+        self.menus_dirty()                   # what is grey depends on the view
 
     def _save_view_state(self):
         if self.uri and self.app.opt_remember_views:
             st = self.conf.setdefault(self.uri, {})
             kind = 'trash' if self.uri.startswith('trash:') else (
-                self.uri if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or self.uri in ns.VFOLDERS else None)
+                self.uri if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.FOUND) or self.uri in ns.VFOLDERS else None)
             cols, sort = columns.state(self.view), list(self.view.sort)
             new = {'mode': self.view.mode,
-                   'cols': cols if cols != [[c[0], c[2]] for c in default_columns(kind)] else None,
-                   'sort': sort if sort != ['name', True] else None}
+                   'cols': st.get('cols') if self.uri == ns.FOUND and self.find is not None and self.find.mode == 'computers' else
+                   cols if cols != [[c[0], c[2]] for c in default_columns(kind)] else None,
+                   'sort': sort if sort != ['name', True] else None, **self.view.places_state()}
             for k, v in new.items():
                 if st.get(k) != v:
                     if v is None:
@@ -1350,7 +1436,16 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         for it in items[:16]:
             self._activate(it, len(items) == 1)
 
-    def _activate(self, it, single):
+    def _play(self, what):
+        """AutoPlay of a disc"""
+        path, args = what
+        if WINE_EXT.search(path):
+            if os.path.exists(WINE_RUN):
+                self.app.run_cmd([WINE_RUN, 'open', path] + args)
+        else:
+            self.app.launch_file(Gio.File.new_for_path(path), self)
+
+    def _activate(self, it, single, play=True):
         if it.kind == 'trashitem':
             PropertiesDialog(self, [it], self.uri)
             return
@@ -1370,7 +1465,10 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         if it.is_dir or it.kind in ('special', 'drive'):
             loc = it.location
             if it.kind == 'drive' and it.gfile is None:
-                self._mount_and_open(it)
+                self._mount_and_open(it, play)
+                return
+            if it.kind == 'drive' and play and single and discs.play(it):
+                self._play(discs.play(it))
                 return
             if it.tname == 'Network Drive' and it.extra.get('obj') is None:      # mapped, but not connected now
                 self.app.run_cmd(['ment2k-cpl2', 'netdrives', it.extra['letter']])
@@ -1382,8 +1480,11 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             return
         self.app.launch_file(it.gfile, self)
 
-    def _mount_and_open(self, it):
-        fileops.ready_drive(self, it.uri, it.name, it.gicon.get_names()[0], it.extra.get('obj'), self.navigate)
+    def _mount_and_open(self, it, play=True):
+        def then(uri):
+            what = discs.at(ns.path_of(uri)) if play and it.tname == 'Compact Disc' and ns.path_of(uri) else None
+            self._play(what) if what else self.navigate(uri)
+        fileops.ready_drive(self, it.uri, it.name, it.gicon.get_names()[0], it.extra.get('obj'), then)
 
     # ------------------------------------------------------------------------------ commands
     def _item_at(self, uri):
@@ -1447,10 +1548,13 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self.app.clip.set([it.gfile.get_uri() for it in sel], False)
 
     def paste(self, dest=None):
+        if not self.app.clip.has(True) and scraps.paste(self.app.clip.cb, self, dest or self.uri):
+            return
         uris, cut = self.app.clip.get()
         if not uris:
             return
         dest = dest or self.uri
+        self._expect([Gio.File.new_for_uri(u).get_basename() for u in uris])
         if dest == ns.DESKTOP:
             dest = Gio.File.new_for_path(ns.DESKDIR).get_uri()
         self.ops.transfer(self, uris, dest, 'move' if cut else 'copy', paste=True)
@@ -1460,6 +1564,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
     def paste_shortcut(self):
         uris, cut = self.app.clip.get()
         if uris:
+            self._expect([Gio.File.new_for_uri(u).get_basename() for u in uris])
             self.ops.transfer(self, uris, self.uri, 'link')
 
     def create_shortcut(self, sel=None):
@@ -1490,7 +1595,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._delete_items(sel, permanent)
 
     def _delete_items(self, sel, permanent=False):
-        if self.uri.startswith('trash:') and sel[0].kind == 'trashitem' or fileops.bin_setting('nuke', False):
+        if self.uri.startswith('trash:') and sel[0].kind == 'trashitem' or fileops.no_bin([it.gfile for it in sel]):
             permanent = True
         sel = self.ops.confirm_delete(self, sel, permanent)
         if not sel:
@@ -1533,6 +1638,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         nf = self.ops.rename(self, it, new)
         if nf and nf is not True:
             self._pending_select = nf.get_uri()
+            self.view.places_renamed(it.uri, nf.get_uri())
         elif nf is False and it in self.view.items:           # as in Windows: correct it, or leave with Esc
             self.view.begin_edit(it, typed if typed.strip() else None)
 
@@ -1600,6 +1706,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         dest = self.uri if self.uri != ns.DESKTOP else Gio.File.new_for_path(ns.DESKDIR).get_uri()
         t = self.ops.new_folder(dest)
         if t:
+            self._expect([t.get_basename()])
             self._select_then_rename(t.get_uri())
 
     def _new_file(self, base, ext, content):
@@ -1608,12 +1715,14 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         dest = self.uri if self.uri != ns.DESKTOP else Gio.File.new_for_path(ns.DESKDIR).get_uri()
         t = self.ops.new_file(dest, base, ext, content)
         if t:
+            self._expect([t.get_basename()])
             self._select_then_rename(t.get_uri())
 
     def new_shortcut(self):
         import newlink
         f = newlink.run(self, ns.path_of(self.uri) or ns.DESKDIR)
         if f:
+            self._expect([f.get_basename()])
             self._pending_select = f.get_uri()
             self.refresh(keep=True)
 
@@ -1672,6 +1781,8 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             m.popup_at_pointer(None)
             return
         action = 'copy' if act == int(A.COPY) else ('link' if act == int(A.LINK) else 'move')
+        if action == 'move' and self.view.move_here(uris, dest):
+            return
         if dest == ns.DESKTOP:
             dest = Gio.File.new_for_path(ns.DESKDIR).get_uri()
         self.ops.transfer(self, uris, dest, action)
@@ -1681,7 +1792,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         m = Gtk.Menu()
         sel = self.view.selected()
         if item is None:
-            self._background_menu(m)
+            self._background_menu(m, (ev.x, ev.y) if ev is not None else None)
         elif self.vf is not None:
             self.vf.item_menu(self, m, sel or [item])
         elif item.kind == 'trashitem':
@@ -1693,7 +1804,10 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._sep(m)
             self._mi(m, 'P_roperties', self.properties, bold=False)
         elif item.kind == 'drive':
-            self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
+            what = discs.play(item)
+            if what:
+                self._mi(m, 'Auto_Play', lambda: self._play(what), bold=True)
+            self._mi(m, '_Open', lambda: self._activate(item, True, False), bold=not what)
             self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True) if item.location else None)
             self._mi(m, 'S_earch...', lambda: self._search(item.location))
             self._sep(m)
@@ -1742,19 +1856,27 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'Create _Shortcut', self.create_shortcut)
         else:
             # files and folders
-            self._mi(m, '_Open', lambda: self.activate_items(sel), bold=True)
+            ct = item.info.get_content_type() if item.info and not item.is_dir and item.kind != 'launcher' else None
+            self._fill_verbs(m, ct, sel)
+            shift = ev is not None and bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
+            prog = item.kind == 'launcher' and item.extra.get('type') != 'Link' or \
+                bool(item.path and dropping.PROGRAM.search(os.path.realpath(item.path) if item.link else item.path))
+            if prog and shift and len(sel) == 1 and os.path.exists('/usr/lib/ment2k/cpl2/runas.py'):        # shell32: runas is an "Extended" verb
+                self._mi(m, 'Run _as...', lambda: self.app.run_cmd(['ment2k-cpl2', 'runas', item.path]))
             if item.is_dir:
                 self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True))
                 self._mi(m, 'S_earch...', lambda: self._search(item.location))
                 self._sep(m)
                 self._mi(m, 'S_haring...', lambda: PropertiesDialog(self, [item], self.uri, 'Sharing'), sensitive=pages.can_share(item))
             else:
-                ct = item.info.get_content_type() if item.info else None
                 if ct and (ct.startswith('text/') or ct.startswith('image/')):
                     self._mi(m, '_Print', lambda: self.app.print_file(item))
                 if ct and ct.startswith('image/'):
                     self._mi(m, 'Set as _Wallpaper', lambda: self.app.set_wallpaper(item))
-                self._mi(m, 'Open Wit_h...', lambda: self.app.open_with(item, self))
+                if item.kind != 'launcher' and (not prog or shift):
+                    self._open_with_menu(m, item, ct, sel)
+            if self.uri == ns.FOUND:
+                self._mi(m, 'Open Containing _Folder', lambda: self._open_container(sel))
             self._sep(m)
             self._fill_sendto(self._sub(m, 'Se_nd To'), sel)
             self._sep(m)
@@ -1775,7 +1897,49 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         else:
             m.popup_at_rect(self.view.get_bin_window(), self.view.menu_rect(item), Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
-    def _background_menu(self, m):
+    def _fill_verbs(self, m, ct, sel, **kw):
+        """Open and the actions made in Folder Options > File Types; bold is what a double click does"""
+        own = openlist.actions(ct) if ct else []
+        dflt, app = openlist.usual(ct) if own else (None, None)
+        special = any(a.get_id() == dflt for _n, a in own)
+        self._mi(m, '_Open', (lambda: self._open_by(app, None, sel)) if special and app else lambda: self.activate_items(sel), bold=not special, **kw)
+        for name, a in own:
+            self._mi(m, name[:1].upper() + name[1:].replace('&', '_'), lambda a=a: self._open_by(a, None, sel), bold=a.get_id() == dflt)
+
+    def _open_with_menu(self, m, item, ct, sel):
+        known = openlist.programs(ct)
+        if not known:                                               # shell32 5377
+            self._mi(m, 'Open Wit_h...', lambda: self.app.open_with(item, self))
+            return
+        sub = self._sub(m, 'Open Wit_h')
+        for name, app in known:
+            self._mi(sub, name.replace('_', '__'), lambda a=app: self._open_by(a, ct, sel), icon=app.get_icon() or Gio.ThemedIcon.new('application-x-executable'))
+        self._sep(sub)
+        self._mi(sub, 'Choose Program...', lambda: self.app.open_with(item, self))
+
+    def _open_by(self, app, ct, sel):
+        if ct:
+            openlist.remember(ct, app)
+        try:
+            app.launch([it.gfile for it in sel if it.gfile is not None], self.app.launch_context())
+            openlist.opened([it.gfile for it in sel])
+        except GLib.Error as e:
+            msgbox(self, app.get_display_name(), e.message, 'dialog-error')
+
+    def _at(self, spot, cmd):
+        """what the menu of the background makes goes where the menu was opened (not with Auto Arrange)"""
+        self._menu_at = spot
+        try:
+            cmd()
+        finally:
+            self._menu_at = None
+
+    def _expect(self, names):
+        at = getattr(self, '_menu_at', None)
+        if at:
+            self.view.expect(names, *at)
+
+    def _background_menu(self, m, spot=None):
         vm = self._sub(m, '_View')
         grp = []
         for label, mode in (('Lar_ge Icons', LARGE), ('S_mall Icons', SMALL), ('_List', LIST), ('_Details', DETAILS),
@@ -1785,7 +1949,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             mi.connect('toggled', lambda w, md=mode: w.get_active() and self.set_mode(md))
         self._sep(m)
         self._fill_arrange(self._sub(m, 'Arrange _Icons'))
-        self._mi(m, '_Line Up Icons', lambda: self.view.resort())
+        self._mi(m, '_Line Up Icons', self._line_up, sensitive=self.view.mode in places.ROWS)
         self._sep(m)
         self._mi(m, 'R_efresh', lambda: self.refresh(keep=True))
         if self.vf is not None:
@@ -1793,6 +1957,8 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self.vf.background_extra(self, m)
             self._sep(m)
             self._mi(m, 'P_roperties', lambda: self.properties([]), sensitive=self.vf.has_props)
+            return
+        if self.uri == ns.FOUND:
             return
         if self.uri and self.uri.startswith('trash:'):
             self._sep(m)
@@ -1803,15 +1969,18 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         if self._is_fs():
             self._sep(m)
             has = self.app.clip.has()
-            self._mi(m, '_Paste', self.paste, sensitive=has)
-            self._mi(m, 'Paste _Shortcut', self.paste_shortcut, sensitive=has)
+            self._mi(m, '_Paste', lambda: self._at(spot, self.paste), sensitive=has)
+            self._mi(m, 'Paste _Shortcut', lambda: self._at(spot, self.paste_shortcut), sensitive=has)
             undo = self.ops.undo
             if undo:
                 self._mi(m, '_' + undo[0], lambda: self.ops.do_undo(self))
             self._sep(m)
-            self._fill_new(self._sub(m, 'Ne_w'))
+            self._fill_new(self._sub(m, 'Ne_w'), lambda cmd: lambda: self._at(spot, cmd))
         self._sep(m)
         self._mi(m, 'P_roperties', lambda: self.properties([]))
+        for mi in m.get_children():                      # text on the Clipboard: a scrap, but no shortcut
+            if mi.get_label() == 'Paste _Shortcut' and not self.app.clip.has(True):
+                mi.set_sensitive(False)
 
     def _tree_menu(self, ev, uri):
         m = Gtk.Menu()
@@ -1871,12 +2040,11 @@ class ExplorerWindow(Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------------------ misc tools
     def _search(self, where=None):
-        where = where or self.uri
-        p = ns.path_of(where) if where else None
-        for cmd in (['ment2k-search', p or ns.HOME], ['catfish', '--path=' + (p or ns.HOME)]):
-            if GLib.find_program_in_path(cmd[0]):
-                self.app.run_cmd(cmd)
-                return
+        """F3: the Search bar of this window. Search... of a folder's menu: a window of its own that looks in that folder"""
+        if where is None:
+            self.set_search(True)
+        else:
+            self.app.open_search(folder=ns.path_of(where))
 
     def _history_bar(self):
         self.set_history(not self.hist_on)
@@ -1994,6 +2162,12 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self.properties(); return True
         if alt and k == Gdk.KEY_d:
             self.address.entry.grab_focus(); self.address.entry.select_region(0, -1); return True
+        if self.find_on and focus is not None and focus.is_ancestor(self.find_bar):
+            if k == Gdk.KEY_Escape and not st and self.find.searcher is not None:
+                self.find.stop()
+                return True
+            if not in_entry and (not st or shift) and k not in (Gdk.KEY_F3, Gdk.KEY_F5, Gdk.KEY_F6, Gdk.KEY_F11):
+                return self.propagate_key_event(ev)       # its boxes and buttons: nothing here is for the files
         if (k in (Gdk.KEY_F6, Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab) and (not st or shift) and
                 (not in_entry or focus is self.address.entry)):
             # Tab / F6: Address bar -> Folders -> files (Shift: backwards)
@@ -2160,6 +2334,11 @@ class ExplorerApp(Gtk.Application):
         self.add_main_option('shortcut', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Start a shortcut', 'FILE')
         self.add_main_option('properties', ord('p'), GLib.OptionFlags.NONE, GLib.OptionArg.STRING, 'Properties of FILE', 'FILE')
         self.add_main_option('explore', ord('e'), GLib.OptionFlags.NONE, GLib.OptionArg.NONE, 'Show the Folders tree', None)
+        self.add_main_option('search', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, 'Search Results', None)
+        self.add_main_option('now', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, 'Search at once', None)
+        self.add_main_option('computers', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, 'Search for computers', None)
+        for o in ('named', 'containing'):
+            self.add_main_option(o, 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Search', 'TEXT')
         self.add_main_option('daemon', 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE, 'Run in the background', None)
         self.add_main_option('folder-options', 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              'Show Tools > Folder Options (Control Panel applet)', None)
@@ -2224,7 +2403,7 @@ class ExplorerApp(Gtk.Application):
         st = (self.conf.get(uri) or {}) if self.opt_remember_views else {}
         if st.get('mode'):
             return st['mode']
-        if trash:
+        if trash or uri == ns.FOUND:
             return DETAILS
         return self.opt_like_view or ns.VFOLDERS.get(uri, {}).get('view') or LARGE
 
@@ -2264,11 +2443,17 @@ class ExplorerApp(Gtk.Application):
 
     def conf_dirty(self):
         if not self._conf_timer:
-            self._conf_timer = GLib.timeout_add_seconds(2, self._flush_conf)
+            self._conf_timer = GLib.timeout_add(300, self._flush_conf)
 
     def _flush_conf(self):
         self._conf_timer = 0
         save_conf(self.conf)
+        return False
+
+    def _ending(self):
+        if self._conf_timer:
+            save_conf(self.conf)
+        self.quit()
         return False
 
     def windows(self):
@@ -2299,6 +2484,8 @@ class ExplorerApp(Gtk.Application):
         self._drives_timer = 0
         for sig in ns.DRIVES.SIGNALS:
             ns.DRIVES.monitor.connect(sig, self._drives_event)
+        self._drives_event()
+        GLib.unix_signal_add(GLib.PRIORITY_HIGH, 15, self._ending)              # log off right after a change: it is still kept
 
     def _clip_changed(self):
         for w in self.windows():                # what is cut is pale in every window
@@ -2318,6 +2505,7 @@ class ExplorerApp(Gtk.Application):
 
     def _drives_changed(self):
         self._drives_timer = 0
+        discs.look()
         for w in self.windows():
             w.tree.refresh_drives()
         return False
@@ -2371,6 +2559,14 @@ class ExplorerApp(Gtk.Application):
             p = launching.find_shortcut(opts['shortcut'])
             if p:
                 self.launch_desktop(p, None)
+            return 0
+        if opts.get('search'):
+            a = args[0] if args else None
+            if opts.get('computers'):
+                self.open_search(computers=a or '')
+            else:
+                f = cmdline.create_file_for_arg(a).get_path() if a else None
+                self.open_search(folder=f, named=opts.get('named', ''), containing=opts.get('containing', ''), now=bool(opts.get('now')))
             return 0
         if opts.get('properties'):
             f = cmdline.create_file_for_arg(opts['properties'])
@@ -2465,6 +2661,12 @@ class ExplorerApp(Gtk.Application):
         w.present()
         return w
 
+    def open_search(self, **how):
+        w = ExplorerWindow(self, ns.FOUND)
+        w.present()
+        w.set_search(True, **{'folder': None, **how})
+        return w
+
     def virtual_ready(self, uri):
         """Can this virtual folder be shown? If not, its stand-alone window is started instead."""
         try:
@@ -2537,7 +2739,7 @@ class ExplorerApp(Gtk.Application):
             files = [Gio.File.new_for_uri(u) for u in uris]
             items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
                      for f in files]
-            gone = fileops.bin_setting('nuke', False)
+            gone = fileops.no_bin(files)
             files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
             if files:
                 (self.ops.delete if gone else self.ops.trash)(win, files)
@@ -2630,6 +2832,7 @@ class ExplorerApp(Gtk.Application):
         ctx = self.launch_context()
         try:
             app.launch([gf], ctx)
+            openlist.opened([gf])
         except GLib.Error as e:
             msgbox(parent, gf.get_basename(), e.message, 'dialog-error')
 
@@ -2856,7 +3059,7 @@ class ExplorerApp(Gtk.Application):
                 for it, f in zip(items, files):
                     it.link = ns.own_link(f.get_path())
                     it.kind = 'launcher' if (f.get_path() or '').endswith('.desktop') else it.kind
-                gone = fileops.bin_setting('nuke', False)
+                gone = fileops.no_bin(files)
                 files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
                 if files:
                     (self.ops.delete if gone else self.ops.trash)(win, files)

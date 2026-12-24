@@ -2,6 +2,7 @@
 # MENT2K: Outlook Express = Thunderbird with the OE 5.5 skin (autoconfig in its install dir).
 # Prefers the tarball install in /opt/thunderbird; falls back to the snap/deb "thunderbird" command,
 # copying the OE userChrome.css into the snap profile first (the snap cannot read /opt autoconfig).
+case "${1:-}" in -addressbook|-oe-people|-oe-vcard) export MENT2K_OE_NOSPLASH=1 ;; esac    # wab.exe has no start picture
 if [ -x /opt/thunderbird/thunderbird ]; then
   # A second start while the first is still loading (or closing) made the program put up its own "already running" box:
   # wait until the running one has a window or is gone, 40 s at most.  Then start as before.

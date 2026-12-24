@@ -11,7 +11,9 @@ from w2kdlg import Etched
 W, H = 497, 313
 
 css = Gtk.CssProvider()
-css.load_from_data(b'treeview.w2k-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 14; } '
+# the templates of these wizards say "MS Shell Dlg": Microsoft Sans Serif in Windows 2000
+css.load_from_data(b'.w97-face, .w97-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; } '
+                   b'treeview.w2k-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 14; } '
                    b'textview.w2k-grey text { background-color: #d4d0c8; }')
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
@@ -117,7 +119,7 @@ class Exterior(PPage):
             return True
         self.put(_area(W, H, _white), 0, 0)
         self.put(_area(164, H, mark), 0, 0)
-        self.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288">%s</span>' % GLib.markup_escape_text(title)), 174, 12)
+        self.at(text('', 300, markup='<span font_family="Verdana" weight="bold" size="12288" line_height="18432">%s</span>' % GLib.markup_escape_text(title)), 174, 13)
 
 
 class Interior(PPage):
@@ -173,6 +175,7 @@ class Wizard(Gtk.Window):
 
     def __init__(self, parent=None):
         super().__init__(title=self.title)
+        self.get_style_context().add_class('w97-face')
         if self.icon_name:
             self.set_icon_name(self.icon_name)
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
@@ -197,7 +200,7 @@ class Wizard(Gtk.Window):
         self.next = sized('_Next >', self.go_next)
         self.cancel = sized('Cancel', self.on_cancel)
         for b, x in ((self.back, 252), (self.next, 327), (self.cancel, 412)):
-            root.put(b, x, H + 13)
+            root.put(b, x, H + 14)
         pad = Gtk.Box(); pad.set_size_request(W, 1); root.put(pad, 0, H + 46)
         self.next.set_can_default(True)
         self.pages()
@@ -312,6 +315,7 @@ class PDialog(Gtk.Dialog):
 
     def __init__(self, parent, title, w, h, check=None):
         super().__init__(title=title, transient_for=parent, modal=True)
+        self.get_style_context().add_class('w97-face')
         self.set_resizable(False)
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         self.connect('realize', lambda x: x.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))

@@ -164,6 +164,8 @@ class MessageBox(Gtk.Window):
 
 
 def message(parent, text, kind=Gtk.MessageType.INFO, title=None, buttons=('OK',)):
+    from ment2k_words import plain
+    text = plain(text)
     return MessageBox(parent, text, kind, title, buttons).run()
 
 

@@ -6,16 +6,28 @@ No GUI code here, so it is also used headless by scheduled jobs (`ment2k-ntbacku
   list_members(archive)          -> [(name, size, isdir, mtime)]
   restore(archive, members, target, progress, cancel) -> report dict (never overwrites existing files)
 Paths are stored relative to '/', so "Original location" restores to the same place.
-Other mount points under a selected folder are not crossed (like Win2K, a drive is its own selection).
+Other mount points under a selected folder are not crossed (like Win2K, a drive is its own selection), unless the option
+"Back up the contents of mounted drives" is on.
+
+The five types of backup need Windows' archive attribute ("changed since it was last backed up"). Nothing on this system keeps
+one, so a normal or incremental backup writes down what each file looked like (size, time of change, inode) in archive.db; a file
+that is not in there or looks different now has the attribute.
 """
+import fnmatch
 import json
 import os
+import re
 import shutil
+import sqlite3
 import stat
 import subprocess
 import tarfile
 import time
 
+STATE = '::systemstate'          # "System State": the settings and start files of this computer, as far as this user may read them
+STATE_PATHS = ('/etc', '/boot/grub', '/var/lib/dpkg/status', '/var/lib/dpkg/diversions', '/var/lib/apt/extended_states')
+TYPES = ('Normal', 'Copy', 'Differential', 'Incremental', 'Daily')
+OPTIONS = {'estimate': True, 'verify': False, 'mounted': False, 'restore': 'never', 'type': 'Normal', 'log': 'summary', 'exclude': []}
 DEFAULT_EXCLUDES = ['~/.cache', '~/.local/share/Trash', '/swapfile', '/swap.img']
 
 
@@ -28,6 +40,60 @@ def data_dir():
                      'ment2k', 'ntbackup')
     os.makedirs(d, exist_ok=True)
     return d
+
+
+def load_options():
+    try:
+        with open(os.path.join(data_dir(), 'options.json')) as f:
+            got = json.load(f)
+        out = {k: got[k] if type(got.get(k)) is type(v) else v for k, v in OPTIONS.items()}
+    except (OSError, ValueError, AttributeError):
+        out = dict(OPTIONS, exclude=[])
+    out['type'] = out['type'] if out['type'] in TYPES else 'Normal'
+    out['exclude'] = [e for e in out['exclude'] if isinstance(e, dict) and e.get('mask')]
+    return out
+
+
+def save_options(o):
+    p = os.path.join(data_dir(), 'options.json')
+    with open(p + '.new', 'w') as f:
+        json.dump(o, f, indent=1)
+    os.replace(p + '.new', p)
+
+
+class Archive:
+    """The archive attribute of the files of this user, see above"""
+
+    def __init__(self):
+        self.db = sqlite3.connect(os.path.join(data_dir(), 'archive.db'), timeout=30)
+        self.db.execute('CREATE TABLE IF NOT EXISTS saved (path TEXT PRIMARY KEY, size INTEGER, mtime INTEGER, ino INTEGER)')
+
+    @staticmethod
+    def key(path):
+        return os.fsencode(path).decode('utf-8', 'backslashreplace')        # names need not be valid text
+
+    def is_set(self, path, ls):
+        row = self.db.execute('SELECT size, mtime, ino FROM saved WHERE path = ?', (self.key(path),)).fetchone()
+        return row != (ls.st_size, ls.st_mtime_ns, ls.st_ino)
+
+    def clear(self, seen):
+        with self.db:
+            self.db.executemany('INSERT OR REPLACE INTO saved VALUES (?, ?, ?, ?)',
+                                ((self.key(p), ls.st_size, ls.st_mtime_ns, ls.st_ino) for p, ls in seen))
+
+    def close(self):
+        self.db.close()
+
+
+def chooser(kind, archive):
+    """wanted(path, lstat) of a type of backup, for files"""
+    if kind in ('Incremental', 'Differential'):
+        return archive.is_set
+    if kind == 'Daily':
+        t = time.localtime()
+        start = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
+        return lambda p, ls: ls.st_mtime >= start
+    return lambda p, ls: True
 
 
 def catalog_path():
@@ -54,11 +120,37 @@ def _excluded(path, excludes):
     return any(path == e or path.startswith(e.rstrip('/') + '/') for e in excludes)
 
 
-def walk(roots, excludes):
-    """Yield (abs path, lstat) for everything to back up (dirs first), not crossing mounts."""
+def masked(path, masks):
+    """Options > Exclude Files: {'mask': '*.tmp', 'path': '/' or a folder, 'sub': also its subfolders}"""
+    d, n = os.path.split(path)
+    for m in masks:
+        top = m.get('path') or '/'
+        if fnmatch.fnmatchcase(n.lower(), m['mask'].lower()) and (d == top or m.get('sub', True) and (d + '/').startswith(top.rstrip('/') + '/')):
+            return True
+    return False
+
+
+def mounted_drives():
+    """Mount points of real drives and network drives (never /proc and the like)"""
+    out = set()
+    try:
+        with open('/proc/self/mountinfo') as f:
+            for ln in f:
+                a, b = ln.split(' - ', 1)
+                kind, src = b.split()[:2]
+                if src.startswith('/dev/') and kind != 'squashfs' or kind in ('cifs', 'nfs', 'nfs4', 'fuse.sshfs', 'davfs'):
+                    out.add(re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), a.split()[4]))
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def walk(roots, excludes, masks=(), mounted=False):
+    """Yield (abs path, lstat) for everything to back up (dirs first); other mounts only with `mounted`."""
     excludes = [expand(e) for e in excludes]
+    drives = mounted_drives() if mounted else set()
     seen = set()
-    for root in roots:
+    for root in [p for r in roots for p in (STATE_PATHS if r == STATE else (r,))]:
         root = expand(root)
         if root in seen or _excluded(root, excludes):
             continue
@@ -79,14 +171,14 @@ def walk(roots, excludes):
                     ls = os.lstat(p)
                 except OSError:
                     continue
-                if ls.st_dev != dev or _excluded(p, excludes):
+                if ls.st_dev != dev and p not in drives and not (mounted and ls.st_dev == os.lstat(dp).st_dev) or _excluded(p, excludes):
                     continue
                 keep.append(d)
                 yield p, ls
             dns[:] = keep
             for fn in sorted(fns):
                 p = os.path.join(dp, fn)
-                if _excluded(p, excludes):
+                if _excluded(p, excludes) or masked(p, masks):
                     continue
                 try:
                     ls = os.lstat(p)
@@ -96,14 +188,21 @@ def walk(roots, excludes):
                     yield p, ls
 
 
-def plan(roots, excludes, cancel=None):
+def plan(roots, excludes, cancel=None, kind='Normal', masks=(), mounted=False):
     files = size = 0
-    for p, ls in walk(roots, excludes):
-        if cancel is not None and cancel.is_set():
-            break
-        files += 1
-        if stat.S_ISREG(ls.st_mode):
-            size += ls.st_size
+    ar = Archive()
+    try:
+        wanted = chooser(kind, ar)
+        for p, ls in walk(roots, excludes, masks, mounted):
+            if cancel is not None and cancel.is_set():
+                break
+            if not stat.S_ISDIR(ls.st_mode) and not wanted(p, ls):
+                continue
+            files += not stat.S_ISDIR(ls.st_mode)
+            if stat.S_ISREG(ls.st_mode):
+                size += ls.st_size
+    finally:
+        ar.close()
     return files, size
 
 
@@ -141,21 +240,26 @@ class _Exact:
         return data
 
 
-def backup(dest, roots, excludes, label, progress=None, cancel=None):
-    """progress(files_done, bytes_done, current_path)."""
+def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Normal', masks=(), mounted=False, names=False):
+    """progress(files_done, bytes_done, current_path); names: the report lists every file (a detailed log)."""
     dest = expand(dest)
     excludes = list(excludes) + [dest]
     t0 = time.time()
     rep = {'label': label, 'file': dest, 'roots': roots, 'started': t0, 'files': 0, 'bytes': 0,
-           'skipped': [], 'cancelled': False}
+           'skipped': [], 'cancelled': False, 'type': kind, 'names': [], 'detailed': names}
+    ar = Archive()
+    wanted, stored = chooser(kind, ar), []
     tmp = dest + '.part'
     tf, proc = _open_write(tmp)
     done = False
     try:
-        for p, ls in walk(roots, excludes):
+        for p, ls in walk(roots, excludes, masks, mounted):
             if cancel is not None and cancel.is_set():
                 rep['cancelled'] = True
                 break
+            isdir = stat.S_ISDIR(ls.st_mode)
+            if not isdir and not wanted(p, ls):
+                continue
             f = None
             try:
                 ti = tf.gettarinfo(p, p.lstrip('/') or '.')
@@ -175,7 +279,11 @@ def backup(dest, roots, excludes, label, progress=None, cancel=None):
                     tf.addfile(ti, src)
                 if src.error:
                     rep['skipped'].append('%s (%s)' % (p, src.error))
-            rep['files'] += 1
+                elif kind in ('Normal', 'Incremental'):
+                    stored.append((p, ls))
+            if names:
+                rep['names'].append((p, isdir))
+            rep['files'] += not stat.S_ISDIR(ls.st_mode)       # as in Windows 2000: folders are no files
             if stat.S_ISREG(ls.st_mode):
                 rep['bytes'] += ls.st_size
             if progress:
@@ -194,12 +302,49 @@ def backup(dest, roots, excludes, label, progress=None, cancel=None):
         finally:
             if not done:                # the previous backup in dest stays as it was
                 os.unlink(tmp)
+                ar.close()
     if rep['cancelled']:
         os.unlink(tmp)
+        ar.close()
     else:
         os.replace(tmp, dest)
-        add_catalog({'file': dest, 'label': label, 'created': t0, 'roots': roots,
+        ar.clear(stored)                # only now: the files are really in the backup
+        ar.close()
+        add_catalog({'type': kind, 'file': dest, 'label': label, 'created': t0, 'roots': roots,
                      'files': rep['files'], 'bytes': rep['bytes']})
+    rep['ended'] = time.time()
+    return rep
+
+
+def verify(archive, progress=None, cancel=None):
+    """Compares every file of a backup with the one on disk"""
+    rep = {'files': 0, 'bytes': 0, 'different': [], 'started': time.time(), 'cancelled': False}
+    mode = 'r:zst' if 'zst' in getattr(tarfile.TarFile, 'OPEN_METH', {}) else 'r:*'
+    with tarfile.open(archive, mode) as tf:
+        for m in tf:
+            if cancel is not None and cancel.is_set():
+                rep['cancelled'] = True
+                break
+            p = '/' + m.name
+            rep['files'] += not m.isdir()
+            try:
+                if m.isreg():
+                    a = tf.extractfile(m)
+                    with open(p, 'rb') as b:
+                        while True:
+                            x, y = a.read(1 << 20), b.read(1 << 20)
+                            if x != y:
+                                rep['different'].append(p)
+                                break
+                            if not x:
+                                break
+                    rep['bytes'] += m.size
+                elif m.issym() and os.readlink(p) != m.linkname:
+                    rep['different'].append(p)
+            except OSError:
+                rep['different'].append(p)
+            if progress:
+                progress(rep['files'], rep['bytes'], p)
     rep['ended'] = time.time()
     return rep
 
@@ -213,9 +358,10 @@ def list_members(archive):
     return out
 
 
-def restore(archive, names, target, progress=None, cancel=None):
-    """Extract the selected member names (a name selects its whole subtree) under target ('/' = the
-    original location).  Existing files are never replaced (Win2K default)."""
+def restore(archive, names, target, progress=None, cancel=None, replace='never', flat=False):
+    """Extract the selected member names (a name selects its whole subtree) under target ('/' = the original location).
+    replace: 'never' (Win2K's default), 'older' (only when the file on disk is older) or 'always'. A file that is replaced
+    is swapped in one step, so it is never lost half way. flat: all files straight into the target (Single folder)."""
     target = expand(target)
     sel = [n.rstrip('/') for n in names]
     rep = {'file': archive, 'target': target, 'files': 0, 'bytes': 0, 'existing': [], 'skipped': [],
@@ -229,16 +375,27 @@ def restore(archive, names, target, progress=None, cancel=None):
             if cancel is not None and cancel.is_set():
                 rep['cancelled'] = True
                 break
-            if not chosen(m.name):
+            if not chosen(m.name) or flat and m.isdir():
                 continue
-            dst = os.path.join(target, m.name)
+            name = os.path.basename(m.name) if flat else m.name
+            dst = os.path.join(target, name)
+            swap = None
             if os.path.lexists(dst) and not m.isdir():
-                rep['existing'].append(dst)
-                continue
+                ls = os.lstat(dst)
+                if stat.S_ISDIR(ls.st_mode) or replace == 'never' or replace == 'older' and int(ls.st_mtime) >= int(m.mtime):
+                    rep['existing'].append(dst)
+                    continue
+                swap = '%s.~restore%d' % (name, os.getpid())
             try:
-                tf.extract(m, target, filter='data')
-            except (OSError, tarfile.TarError) as e:
+                if swap:
+                    tf.extract(m.replace(name=swap, deep=False), target, filter='data')
+                    os.replace(os.path.join(target, swap), dst)
+                else:
+                    tf.extract(m.replace(name=name, deep=False) if flat else m, target, filter='data')
+            except (OSError, tarfile.TarError, KeyError) as e:
                 rep['skipped'].append('%s (%s)' % (dst, e))
+                if swap and os.path.lexists(os.path.join(target, swap)):
+                    os.unlink(os.path.join(target, swap))
                 continue
             if not m.isdir():
                 rep['files'] += 1
@@ -247,6 +404,15 @@ def restore(archive, names, target, progress=None, cancel=None):
                 progress(rep['files'], rep['bytes'], dst)
     rep['ended'] = time.time()
     return rep
+
+
+def shown(path):
+    """C:\\... as everywhere else (a scheduled job has no windows, but the same names)"""
+    try:
+        import st_common
+        return st_common.win(path)
+    except Exception:
+        return path
 
 
 def write_log(rep, kind='Backup'):
@@ -264,12 +430,12 @@ def write_log(rep, kind='Backup'):
     if kind == 'Backup':
         lines += ['Backup Status', 'Operation: Backup', 'Active backup destination: File',
                   'Media name: "%s"' % os.path.basename(rep['file']), '',
-                  'Backup of "%s"' % ', '.join(rep['roots']),
+                  'Backup of "%s"' % ', '.join('System State' if r == STATE else shown(r) for r in rep['roots']),
                   'Backup set #1 on media #1', 'Backup description: "%s"' % rep['label'],
-                  'Backup Type: Normal', '', 'Backup started on %s.' % ts]
+                  'Backup Type: %s' % rep.get('type', 'Normal'), '', 'Backup started on %s.' % ts]
     else:
         lines += ['Restore Status', 'Operation: Restore', 'Backup Identification Label: "%s"' %
-                  os.path.basename(rep['file']), 'Restored to "%s"' % rep['target'], '',
+                  os.path.basename(rep['file']), 'Restored to "%s"' % ('Original location' if rep['target'] == '/' else shown(rep['target'])), '',
                   'Restore started on %s.' % ts]
     if rep['cancelled']:
         lines.append('The operation was ended by the user.')
@@ -277,10 +443,19 @@ def write_log(rep, kind='Backup'):
         lines.append('%s completed on %s.' % (kind, ts if el < 60 else time.strftime('%m/%d/%Y')))
     lines += ['Directories/Files: {:,}'.format(rep['files']), 'Bytes: {:,}'.format(rep['bytes']),
               'Time:  %d minutes and %d seconds' % (el // 60, el % 60)]
+    for p, isdir in rep.get('names') or ():
+        lines.append('Folder %s' % shown(p) if isdir else '    ' + os.path.basename(p))
     for s in rep.get('skipped', []):
-        lines.append('Warning: %s was skipped.' % s)
+        path, _sep, why = s.partition(' (')
+        lines.append('Warning: %s was skipped.' % (shown(path) + _sep + why))
     for s in rep.get('existing', [])[:200]:
-        lines.append('File "%s" already exists and was not replaced.' % s)
+        lines.append('File "%s" already exists and was not replaced.' % shown(s))
+    v = rep.get('verify')
+    if v:
+        lines += ['', '----------------------', '', 'Verify Status', 'Operation: Verify After Backup', '', 'Verified %d files.' % v['files']]
+        lines += ['The file %s is different.' % shown(p) for p in v['different']]
+        if v['different']:
+            lines.append('%d file%s different.' % (len(v['different']), ' was' if len(v['different']) == 1 else 's were'))
     lines.append('----------------------')
     with open(path, 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('\n'.join(lines) + '\n')

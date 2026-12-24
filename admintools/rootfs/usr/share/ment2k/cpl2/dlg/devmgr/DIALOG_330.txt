@@ -1,0 +1,6 @@
+DIALOG 0,0 252x218 style=48c00040 title='Power Management' font=MS Shell Dlg 8
+  STATIC             id=331     7,   7   21x20   style=50000003 ex=00000000 ''
+  STATIC             id=332    37,   9  208x17   style=50020080 ex=00000000 'Device description'
+  BUTTON             id=333     7,  38  237x10   style=50010003 ex=00000000 'Allow this device to bring the computer out of standby.'
+  BUTTON             id=338     7,  50  237x10   style=50010003 ex=00000000 'Allow the computer to turn off this device to save power.'
+  STATIC             id=343     7,  75  238x103  style=50020000 ex=00000000 ''

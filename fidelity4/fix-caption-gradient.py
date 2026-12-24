@@ -206,6 +206,11 @@ def main(theme_dir):
         text_ops = []
         if tpiece is not None:
             text_ops = [copy.deepcopy(o) for o in tpiece.findall('draw_ops/title')]
+            if has_icon(s) and geom != 'borderless_geometry':
+                for o in text_ops:   # beside an icon the text lies 1 px further left and higher (14 real screenshots)
+                    if (o.get('x'), o.get('y')) == ('3', '(height-title_height)/2'):
+                        o.set('x', '2')
+                        o.set('y', '(height-title_height)/2-1')
         if not text_ops:             # dialog styles: the title is drawn in the titlebar piece
             for o in tbpiece.findall('draw_ops/title'):
                 o2 = copy.deepcopy(o)

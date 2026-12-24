@@ -15,7 +15,9 @@ import subprocess
 import sys
 import time
 
-from cplbase import (Gtk, Gdk, GLib, Pango, SHARE, DRY, act, log, run, read, message, image, win_icon, dry_spawn,
+import packages
+import ment2k_region as region
+from cplbase import (Gtk, Gdk, GLib, Pango, SHARE, DRY, log, run, read, message, image, win_icon, dry_spawn,
                      fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, SELBG, SELTEXT, WINDOW, WINTEXT, cpl)
 import w2kdlg
 from w2kdlg import S
@@ -301,7 +303,7 @@ class ProgramRow(Gtk.EventBox):
         self.props = []
         r = 0
         for lab, val in (('Size', human(app['kb'])), ('Used', used_label(app['last'])),
-                         ('Last Used On', time.strftime('%-m/%-d/%Y', time.localtime(app['last'])) if app['last'] else S('appwiz', 12304, 'Unknown'))):
+                         ('Last Used On', region.short_date(app['last']) if app['last'] else S('appwiz', 12304, 'Unknown'))):
             l1 = Gtk.Label(label=lab, xalign=1); l1.set_size_request(80, -1)
             l2 = Gtk.Label(label=val, xalign=1); l2.set_size_request(85, -1); l2.set_margin_end(7)
             self.ext.attach(l1, 1, r, 1, 1); self.ext.attach(l2, 2, r, 1, 1)
@@ -351,7 +353,7 @@ class ProgramRow(Gtk.EventBox):
             self.plabel.set_text('Used'); self.pvalue.set_text(used_label(self.app['last']))
         elif key == 'lastused':
             self.plabel.set_text('Last Used On')
-            self.pvalue.set_text(time.strftime('%-m/%-d/%Y', time.localtime(self.app['last'])) if self.app['last'] else '')
+            self.pvalue.set_text(region.short_date(self.app['last']) if self.app['last'] else '')
         else:
             self.plabel.set_text('Size'); self.pvalue.set_text(human(self.app['kb']))
 
@@ -374,6 +376,17 @@ class ProgramRow(Gtk.EventBox):
     def paint_bg(self, w, cr):
         fill(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), NAVY if getattr(self, 'on', False) else WINDOW)
         return False
+
+
+def ask_more(parent, names):
+    """other packages go with it: say which, ask first"""
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=Gtk.MessageType.WARNING,
+                          buttons=Gtk.ButtonsType.YES_NO, title='Add/Remove Programs',
+                          text='These programs need it and will be removed too:\n\n%s\n\nDo you want to continue?'
+                          % ', '.join(names))
+    d.set_default_response(Gtk.ResponseType.NO)
+    r = d.run(); d.destroy()
+    return r == Gtk.ResponseType.YES
 
 
 # ----------------------------------------------------------------------------- main window
@@ -453,13 +466,13 @@ class AddRemovePrograms(Gtk.Window):
         head = Gtk.Box()
         head.pack_start(Gtk.Label(label='Currently installed programs:', xalign=0), False, False, 0)
         self.sort = Gtk.ComboBoxText.new_with_entry()
-        self.sort.get_child().set_editable(False); self.sort.get_child().set_can_focus(False)
+        w2kdlg.list_only(self.sort)
         self.sort.get_child().set_width_chars(1)
         for k, t in (('displayname', 'Name'), ('size', 'Size'), ('timesused', 'Frequency Of Use'), ('lastused', 'Date Last Used')):
             self.sort.append(k, t)
         self.sort.set_active_id('displayname')
         self.sort.set_size_request(150, 21)
-        sl = Gtk.Label.new_with_mnemonic('_Sort by:'); sl.set_mnemonic_widget(self.sort)
+        sl = Gtk.Label.new_with_mnemonic('_Sort by:'); sl.set_mnemonic_widget(self.sort.get_child())
         head.pack_end(self.sort, False, False, 0)
         head.pack_end(sl, False, False, 3)
         head.set_margin_bottom(5)
@@ -557,7 +570,7 @@ class AddRemovePrograms(Gtk.Window):
         rows = [('Publisher:', app.get('publisher', '')), ('Version:', app.get('version', ''))]
         if app.get('install_date'):
             try:
-                rows.append(('Installed On:', time.strftime('%-m/%-d/%Y', time.strptime(app['install_date'], '%Y-%m-%d'))))
+                rows.append(('Installed On:', region.short_date(time.strptime(app['install_date'], '%Y-%m-%d'))))
             except ValueError:
                 pass
         for i, (a, b) in enumerate(rows):
@@ -586,8 +599,10 @@ class AddRemovePrograms(Gtk.Window):
             self.run_argv(argv)
             return
         self.busy(True)
-        rc, out = act(['pkcon', '-y', 'remove', app['pkg']], timeout=1800)
+        rc, out = packages.change([app['pkg']], False, lambda more: ask_more(self, more))
         self.busy(False)
+        if rc == 1 and not out:
+            return
         if rc == 0:
             if not DRY:
                 self.apps = [a for a in self.apps if a['pkg'] != app['pkg']]
@@ -756,6 +771,7 @@ class ComponentsWizard(Gtk.Dialog):
         self.cancel.connect('clicked', lambda *_: self.destroy())
         self.set_header('Windows Components', 'You can add or remove components of Windows 2000.')
         self.show_all()
+        self.next.set_can_default(True); self.next.grab_default()
 
     def set_header(self, a, b):
         self.h1.set_markup('<b>%s</b>' % GLib.markup_escape_text(a))
@@ -868,7 +884,8 @@ class ComponentsWizard(Gtk.Dialog):
     def page_done(self):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         v.set_margin_start(22); v.set_margin_top(20)
-        v.pack_start(Gtk.Label(xalign=0, label='You have successfully completed the Windows Components Wizard.'), False, False, 0)
+        self.result = Gtk.Label(xalign=0, label='You have successfully completed the Windows Components Wizard.')
+        v.pack_start(self.result, False, False, 0)
         v.pack_start(Gtk.Label(xalign=0, label='To close this wizard, click Finish.'), False, False, 0)
         return v
 
@@ -883,19 +900,25 @@ class ComponentsWizard(Gtk.Dialog):
         self.set_header('Configuring Components', 'Setup is making the configuration changes you requested.')
         self.st.set_visible_child_name('progress')
         self.next.set_sensitive(False); self.back.set_sensitive(False); self.cancel.set_sensitive(False)
-        steps = ([['pkcon', '-y', 'install'] + add] if add else []) + ([['pkcon', '-y', 'remove'] + rem] if rem else [])
-        errors = []
-        for i, argv in enumerate(steps):
-            self.status.set_text('Installing components...' if argv[2] == 'install' else 'Removing components...')
+        steps = ([(True, add)] if add else []) + ([(False, rem)] if rem else [])
+        errors, stopped = [], False
+        for i, (install, names) in enumerate(steps):
+            self.status.set_text('Installing components...' if install else 'Removing components...')
             self.bar.set_fraction(i / float(len(steps)))
             while Gtk.events_pending():
                 Gtk.main_iteration()
-            rc, out = act(argv, timeout=3600)
+            rc, out = packages.change(names, install, lambda more: ask_more(self, more),
+                                      lambda f, i=i: self.bar.set_fraction((i + f) / float(len(steps))))
             if rc != 0:
-                errors.append(out.strip()[-300:])
+                stopped = True
+                if out:
+                    errors.append(out.strip()[-300:])
         self.bar.set_fraction(1.0)
         if errors:
-            message(self, 'Setup could not configure all components.\n\n' + '\n'.join(errors), title='Windows Components Wizard')
+            message(self, 'Setup could not configure all components.\n\n' + '\n'.join(errors), Gtk.MessageType.WARNING, title='Windows Components Wizard')
+        if stopped:
+            self.result.set_text('Some of the components were not changed.')
         self.set_header('Completing the Windows Components Wizard', '')
         self.st.set_visible_child_name('done')
         self.next.set_label('Finish'); self.next.set_sensitive(True)
+        self.next.set_can_default(True); self.next.grab_default(); self.next.grab_focus()

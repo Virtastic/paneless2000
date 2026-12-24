@@ -1,0 +1,165 @@
+--- a/oexpress/rootfs/usr/share/ment2k/oe/modules/45-sendrecv.sys.mjs
++++ b/oexpress/rootfs/usr/share/ment2k/oe/modules/45-sendrecv.sys.mjs
+@@ -254,7 +254,7 @@
+   // ---- the splash screen, while the first window is on its way
+   try { splash(); } catch (e) { OE.err("splash", e); }
+   function splash() {
+-    if (pref.getBoolPref("ment2k.oe.nosplash", false) || Services.appinfo.inSafeMode) return;
++    if (pref.getBoolPref("ment2k.oe.nosplash", false) || Services.appinfo.inSafeMode || Services.env.exists("MENT2K_OE_NOSPLASH")) return;   // the Address Book on its own
+     const f = () => {
+       Services.obs.removeObserver(f, "final-ui-startup");
+       if (OE.plain) return;
+--- a/rootfs/usr/share/ment2k/oe/modules/45-sendrecv.sys.mjs
++++ b/rootfs/usr/share/ment2k/oe/modules/45-sendrecv.sys.mjs
+@@ -254,7 +254,7 @@
+   // ---- the splash screen, while the first window is on its way
+   try { splash(); } catch (e) { OE.err("splash", e); }
+   function splash() {
+-    if (pref.getBoolPref("ment2k.oe.nosplash", false) || Services.appinfo.inSafeMode) return;
++    if (pref.getBoolPref("ment2k.oe.nosplash", false) || Services.appinfo.inSafeMode || Services.env.exists("MENT2K_OE_NOSPLASH")) return;   // the Address Book on its own
+     const f = () => {
+       Services.obs.removeObserver(f, "final-ui-startup");
+       if (OE.plain) return;
+--- a/apps2/rootfs/usr/local/bin/ment2k-outlook-express
++++ b/apps2/rootfs/usr/local/bin/ment2k-outlook-express
+@@ -2,6 +2,7 @@
+ # MENT2K: Outlook Express = Thunderbird with the OE 5.5 skin (autoconfig in its install dir).
+ # Prefers the tarball install in /opt/thunderbird; falls back to the snap/deb "thunderbird" command,
+ # copying the OE userChrome.css into the snap profile first (the snap cannot read /opt autoconfig).
++case "${1:-}" in -addressbook|-oe-people|-oe-vcard) export MENT2K_OE_NOSPLASH=1 ;; esac    # wab.exe has no start picture
+ if [ -x /opt/thunderbird/thunderbird ]; then
+   # A second start while the first is still loading (or closing) made the program put up its own "already running" box:
+   # wait until the running one has a window or is gone, 40 s at most.  Then start as before.
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
+@@ -115,12 +115,16 @@
+   return () => { if (!k.checked) { set(""); return true; } if (t.value.trim() == us(v0)) return true; const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t.value.trim()), d = m && new Date(+m[3], +m[1] - 1, +m[2]); if (!d || d.getMonth() != +m[1] - 1) { say("The date is not valid. Type it as month/day/year, for example 5/1/1970."); t.focus(); return false; } set(`${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`); return true; };
+ }
+ export async function contact(a) {
+-  cap.help = true; const fresh = !a.card, card = a.card || B.newCard(), f = B.read(card), ro = !fresh && B.dirOf(card)?.readOnly; if (a.name) { f.display = a.name; const p = a.name.split(/\s+/); f.first = p.length > 1 ? p.slice(0, -1).join(" ") : a.name; f.last = p.length > 1 ? p.at(-1) : ""; } if (a.email) f.emails = [{ v: a.email, def: true }];
++  cap.help = true; const fresh = !a.card, card = a.card || B.newCard(), f = B.read(card), ro = !!a.vcard || (!fresh && B.dirOf(card)?.readOnly); if (a.name) { f.display = a.name; const p = a.name.split(/\s+/); f.first = p.length > 1 ? p.slice(0, -1).join(" ") : a.name; f.last = p.length > 1 ? p.at(-1) : ""; } if (a.email) f.emails = [{ v: a.email, def: true }];
+   let typed = !!f.display, dates = []; const nm = () => [f.first, f.middle, f.last].filter(Boolean).join(" ");
+   const plain = f.emails.map(e => e.v);
+   const adr = (H, k, D, M, G, W) => (p) => { put(p, H, f[k]); p.set(D, f[k].def); p.on(D, () => { const o = k == "home" ? "work" : "home"; if (p.get(D)) { f[o].def = false; const q = p.sheet.pages.find(x => x && x.c[o == "home" ? 6050 : 6051]); q?.set(o == "home" ? 6050 : 6051, false); } f[k].def = p.get(D); }); p.on(M, () => { take(p, H, f[k]); map(f[k]); }); p.on(G, () => go(p.get(W))); };
++  // a business card (.vcf) that was opened: nothing is stored before "Add to Address Book"
++  const addCard = p => { const n = B.shown(card), dup = B.people(B.main()).some(c => c.displayName && c.displayName.toLowerCase() == n.toLowerCase());
++    if (dup && !sure(`Your Address Book already contains a contact named '${n}'.\nDo you want to add the new contact as well?`, { icon: "question", def: 1 })) return;
++    a.result = B.main().addCard(B.copy(card)); p.enable(2778, false); };
+   const pages = [
+-    ...(fresh ? [] : [{ name: "Summary", key: "w6007", art: art("wab-1915-32"), hide: [2778], init: p => { for (const [i, v] of [[2811, B.shown(card)], [2814, card.primaryEmail], [2812, f.homePhone], [2816, f.pager], [2817, f.mobile], [2823, f.home.web], [2813, f.workPhone], [2815, f.workFax], [2818, f.job], [2819, f.department], [2820, f.office], [2821, f.company], [2822, f.work.web]]) { p.set(i, v); const e = p.$(i).input; e.style.border = "0"; e.style.background = "none"; e.style.boxShadow = "none"; e.tabIndex = -1; } p.enable(2677, !!f.home.web); p.enable(2586, !!f.work.web); p.on(2677, () => go(f.home.web)); p.on(2586, () => go(f.work.web)); } }]),
++    ...(fresh ? [] : [{ name: "Summary", key: "w6007", art: art("wab-1915-32"), hide: a.vcard ? [] : [2778], init: p => { if (a.vcard) p.on(2778, () => addCard(p)); for (const [i, v] of [[2811, B.shown(card)], [2814, card.primaryEmail], [2812, f.homePhone], [2816, f.pager], [2817, f.mobile], [2823, f.home.web], [2813, f.workPhone], [2815, f.workFax], [2818, f.job], [2819, f.department], [2820, f.office], [2821, f.company], [2822, f.work.web]]) { p.set(i, v); const e = p.$(i).input; e.style.border = "0"; e.style.background = "none"; e.style.boxShadow = "none"; e.tabIndex = -1; } p.enable(2677, !!f.home.web); p.enable(2586, !!f.work.web); p.on(2677, () => go(f.home.web)); p.on(2586, () => go(f.work.web)); } }]),
+     { name: "Name", key: "w114", art: art("wab-6043-32"), lists: { 2774: { header: false, icons: true, cols: [{ w: 330 }] } }, init: (p, s) => {
+       put(p, F1, f); const D = p.$(67).combo, names = () => { take(p, F1, f); D.list = [...new Set([[f.first, f.middle, f.last].filter(Boolean).join(" "), [f.last, [f.first, f.middle].filter(Boolean).join(" ")].filter(Boolean).join(", "), f.company, f.nick].filter(Boolean))]; }; names(); D.value = f.display;
+       const cap2 = () => title((D.input.value || nm()) + (D.input.value || nm() ? " Properties" : "Properties")); p.on([2765, 2769, 2766, 2770], () => { names(); if (!typed) D.input.value = nm(); cap2(); }); p.on(67, () => { typed = !!D.input.value; cap2(); }); D.input.addEventListener("input", () => { typed = !!D.input.value; });
+@@ -152,7 +156,7 @@
+   const s = new Sheet({ title: fresh && !f.display ? "Properties" : B.shown(card) || f.display ? (f.display || B.shown(card)) + " Properties" : "Properties", w: 318, h: 203, apply: false, always: true, pages, applied: () => {
+     if (!ro) a.result = B.save(card, f, a.dir);
+   } });
+-  await s.open(a.page ?? 0); if (ro) for (const e of doc.querySelectorAll(".pg input, .pg textarea, .pg button, .pg menulist")) e.disabled = true; if (fresh) focusFirst(s.pages[0].$(2765).input);
++  await s.open(a.page ?? 0); if (ro) for (const e of doc.querySelectorAll(".pg input, .pg textarea, .pg button, .pg menulist")) if (!a.vcard || !s.pages[0].el.contains(e)) e.disabled = true; if (fresh) focusFirst(s.pages[0].$(2765).input);
+ }
+ 
+ /* ---------------------------------------------------------------- group property sheet */
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/book.css
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/book.css
+@@ -19,3 +19,6 @@
+ .lv.v-small .lvb { flex-wrap: wrap; } .lv.v-small .lvr, .lv.v-list .lvr { flex: none; width: 170px; min-width: 0; } .lv.v-small .lvt, .lv.v-list .lvt { width: 100% !important; }
+ .lv.v-list .lvb { flex-direction: column; flex-wrap: wrap; }
+ .lv.vi.full .lvr.sel, .lv.vi.full:focus .lvr.sel { background: none; color: inherit; } .lv.vi .lvr.sel .lvl { background: var(--face); } .lv.vi:focus .lvr.sel .lvl { background: var(--sel); color: var(--seltext); }
++/* these windows do not load Thunderbird's global.css, whose rules these are: every menu text was there twice, with an empty picture in front */
++menupopup > menuitem:not([highlightable]) > .menu-highlightable-text, menupopup > menuitem[highlightable] > .menu-text { display: none !important; }
++menupopup > menuitem:not(.menuitem-iconic, [image]) > .menu-icon, menupopup > menu:not(.menu-iconic) > .menu-icon { display: none !important; }
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/engine.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/engine.mjs
+@@ -8,7 +8,7 @@
+ export const ART = "chrome://ment2k-oe/content/dialogs/art/";
+ export const X = v => Math.floor(v * 1.5 + 0.5), Y = v => Math.floor(v * 1.625 + 0.5);   // MapDialogRect, 6x13 base units
+ const doc = document, root = doc.documentElement, XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+-export const arg = window.arguments?.[0] || {};
++export const arg = window.arguments?.[0]?.wrappedJSObject || window.arguments?.[0] || {};
+ export const prefs = Services.prefs;
+ 
+ export function el(tag, cls, parent, props) {
+--- a/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/host.mjs
++++ b/oedialogs/rootfs/usr/share/ment2k/oe/dialogs/host.mjs
+@@ -1,7 +1,7 @@
+ // Starts the dialog named in window.arguments[0].dlg. A dialog that fails to build closes itself and reports back, so the
+ // caller (modules/50-dialogs.sys.mjs) can open Thunderbird's own dialog instead.
+ import { OE, start } from "chrome://ment2k-oe/content/dialogs/engine.mjs";
+-const arg = window.arguments?.[0] || {};
++const arg = window.arguments?.[0]?.wrappedJSObject || window.arguments?.[0] || {};
+ try {
+   if (!/^[a-z0-9-]+$/.test(arg.dlg || "")) throw new Error("no such dialog: " + arg.dlg);
+   const [file, fn] = arg.dlg.split("-");
+--- a/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/addr.mjs
+@@ -115,12 +115,16 @@
+   return () => { if (!k.checked) { set(""); return true; } if (t.value.trim() == us(v0)) return true; const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t.value.trim()), d = m && new Date(+m[3], +m[1] - 1, +m[2]); if (!d || d.getMonth() != +m[1] - 1) { say("The date is not valid. Type it as month/day/year, for example 5/1/1970."); t.focus(); return false; } set(`${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`); return true; };
+ }
+ export async function contact(a) {
+-  cap.help = true; const fresh = !a.card, card = a.card || B.newCard(), f = B.read(card), ro = !fresh && B.dirOf(card)?.readOnly; if (a.name) { f.display = a.name; const p = a.name.split(/\s+/); f.first = p.length > 1 ? p.slice(0, -1).join(" ") : a.name; f.last = p.length > 1 ? p.at(-1) : ""; } if (a.email) f.emails = [{ v: a.email, def: true }];
++  cap.help = true; const fresh = !a.card, card = a.card || B.newCard(), f = B.read(card), ro = !!a.vcard || (!fresh && B.dirOf(card)?.readOnly); if (a.name) { f.display = a.name; const p = a.name.split(/\s+/); f.first = p.length > 1 ? p.slice(0, -1).join(" ") : a.name; f.last = p.length > 1 ? p.at(-1) : ""; } if (a.email) f.emails = [{ v: a.email, def: true }];
+   let typed = !!f.display, dates = []; const nm = () => [f.first, f.middle, f.last].filter(Boolean).join(" ");
+   const plain = f.emails.map(e => e.v);
+   const adr = (H, k, D, M, G, W) => (p) => { put(p, H, f[k]); p.set(D, f[k].def); p.on(D, () => { const o = k == "home" ? "work" : "home"; if (p.get(D)) { f[o].def = false; const q = p.sheet.pages.find(x => x && x.c[o == "home" ? 6050 : 6051]); q?.set(o == "home" ? 6050 : 6051, false); } f[k].def = p.get(D); }); p.on(M, () => { take(p, H, f[k]); map(f[k]); }); p.on(G, () => go(p.get(W))); };
++  // a business card (.vcf) that was opened: nothing is stored before "Add to Address Book"
++  const addCard = p => { const n = B.shown(card), dup = B.people(B.main()).some(c => c.displayName && c.displayName.toLowerCase() == n.toLowerCase());
++    if (dup && !sure(`Your Address Book already contains a contact named '${n}'.\nDo you want to add the new contact as well?`, { icon: "question", def: 1 })) return;
++    a.result = B.main().addCard(B.copy(card)); p.enable(2778, false); };
+   const pages = [
+-    ...(fresh ? [] : [{ name: "Summary", key: "w6007", art: art("wab-1915-32"), hide: [2778], init: p => { for (const [i, v] of [[2811, B.shown(card)], [2814, card.primaryEmail], [2812, f.homePhone], [2816, f.pager], [2817, f.mobile], [2823, f.home.web], [2813, f.workPhone], [2815, f.workFax], [2818, f.job], [2819, f.department], [2820, f.office], [2821, f.company], [2822, f.work.web]]) { p.set(i, v); const e = p.$(i).input; e.style.border = "0"; e.style.background = "none"; e.style.boxShadow = "none"; e.tabIndex = -1; } p.enable(2677, !!f.home.web); p.enable(2586, !!f.work.web); p.on(2677, () => go(f.home.web)); p.on(2586, () => go(f.work.web)); } }]),
++    ...(fresh ? [] : [{ name: "Summary", key: "w6007", art: art("wab-1915-32"), hide: a.vcard ? [] : [2778], init: p => { if (a.vcard) p.on(2778, () => addCard(p)); for (const [i, v] of [[2811, B.shown(card)], [2814, card.primaryEmail], [2812, f.homePhone], [2816, f.pager], [2817, f.mobile], [2823, f.home.web], [2813, f.workPhone], [2815, f.workFax], [2818, f.job], [2819, f.department], [2820, f.office], [2821, f.company], [2822, f.work.web]]) { p.set(i, v); const e = p.$(i).input; e.style.border = "0"; e.style.background = "none"; e.style.boxShadow = "none"; e.tabIndex = -1; } p.enable(2677, !!f.home.web); p.enable(2586, !!f.work.web); p.on(2677, () => go(f.home.web)); p.on(2586, () => go(f.work.web)); } }]),
+     { name: "Name", key: "w114", art: art("wab-6043-32"), lists: { 2774: { header: false, icons: true, cols: [{ w: 330 }] } }, init: (p, s) => {
+       put(p, F1, f); const D = p.$(67).combo, names = () => { take(p, F1, f); D.list = [...new Set([[f.first, f.middle, f.last].filter(Boolean).join(" "), [f.last, [f.first, f.middle].filter(Boolean).join(" ")].filter(Boolean).join(", "), f.company, f.nick].filter(Boolean))]; }; names(); D.value = f.display;
+       const cap2 = () => title((D.input.value || nm()) + (D.input.value || nm() ? " Properties" : "Properties")); p.on([2765, 2769, 2766, 2770], () => { names(); if (!typed) D.input.value = nm(); cap2(); }); p.on(67, () => { typed = !!D.input.value; cap2(); }); D.input.addEventListener("input", () => { typed = !!D.input.value; });
+@@ -152,7 +156,7 @@
+   const s = new Sheet({ title: fresh && !f.display ? "Properties" : B.shown(card) || f.display ? (f.display || B.shown(card)) + " Properties" : "Properties", w: 318, h: 203, apply: false, always: true, pages, applied: () => {
+     if (!ro) a.result = B.save(card, f, a.dir);
+   } });
+-  await s.open(a.page ?? 0); if (ro) for (const e of doc.querySelectorAll(".pg input, .pg textarea, .pg button, .pg menulist")) e.disabled = true; if (fresh) focusFirst(s.pages[0].$(2765).input);
++  await s.open(a.page ?? 0); if (ro) for (const e of doc.querySelectorAll(".pg input, .pg textarea, .pg button, .pg menulist")) if (!a.vcard || !s.pages[0].el.contains(e)) e.disabled = true; if (fresh) focusFirst(s.pages[0].$(2765).input);
+ }
+ 
+ /* ---------------------------------------------------------------- group property sheet */
+--- a/rootfs/usr/share/ment2k/oe/dialogs/book.css
++++ b/rootfs/usr/share/ment2k/oe/dialogs/book.css
+@@ -19,3 +19,6 @@
+ .lv.v-small .lvb { flex-wrap: wrap; } .lv.v-small .lvr, .lv.v-list .lvr { flex: none; width: 170px; min-width: 0; } .lv.v-small .lvt, .lv.v-list .lvt { width: 100% !important; }
+ .lv.v-list .lvb { flex-direction: column; flex-wrap: wrap; }
+ .lv.vi.full .lvr.sel, .lv.vi.full:focus .lvr.sel { background: none; color: inherit; } .lv.vi .lvr.sel .lvl { background: var(--face); } .lv.vi:focus .lvr.sel .lvl { background: var(--sel); color: var(--seltext); }
++/* these windows do not load Thunderbird's global.css, whose rules these are: every menu text was there twice, with an empty picture in front */
++menupopup > menuitem:not([highlightable]) > .menu-highlightable-text, menupopup > menuitem[highlightable] > .menu-text { display: none !important; }
++menupopup > menuitem:not(.menuitem-iconic, [image]) > .menu-icon, menupopup > menu:not(.menu-iconic) > .menu-icon { display: none !important; }
+--- a/rootfs/usr/share/ment2k/oe/dialogs/engine.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/engine.mjs
+@@ -8,7 +8,7 @@
+ export const ART = "chrome://ment2k-oe/content/dialogs/art/";
+ export const X = v => Math.floor(v * 1.5 + 0.5), Y = v => Math.floor(v * 1.625 + 0.5);   // MapDialogRect, 6x13 base units
+ const doc = document, root = doc.documentElement, XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
+-export const arg = window.arguments?.[0] || {};
++export const arg = window.arguments?.[0]?.wrappedJSObject || window.arguments?.[0] || {};
+ export const prefs = Services.prefs;
+ 
+ export function el(tag, cls, parent, props) {
+--- a/rootfs/usr/share/ment2k/oe/dialogs/host.mjs
++++ b/rootfs/usr/share/ment2k/oe/dialogs/host.mjs
+@@ -1,7 +1,7 @@
+ // Starts the dialog named in window.arguments[0].dlg. A dialog that fails to build closes itself and reports back, so the
+ // caller (modules/50-dialogs.sys.mjs) can open Thunderbird's own dialog instead.
+ import { OE, start } from "chrome://ment2k-oe/content/dialogs/engine.mjs";
+-const arg = window.arguments?.[0] || {};
++const arg = window.arguments?.[0]?.wrappedJSObject || window.arguments?.[0] || {};
+ try {
+   if (!/^[a-z0-9-]+$/.test(arg.dlg || "")) throw new Error("no such dialog: " + arg.dlg);
+   const [file, fn] = arg.dlg.split("-");
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/search.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/search.py
+@@ -1330,7 +1330,7 @@
+ 
+     def search_people(self):
+         if have('thunderbird'):
+-            spawn(['thunderbird', '-addressbook'])
++            spawn(['ment2k-outlook-express', '-oe-people'])
+         else:
+             message(self, 'No address book program is installed.', title='Find People')
+ 

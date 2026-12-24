@@ -26,6 +26,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import w2k  # noqa: E402
 from w2k import Gdk, GLib, Gtk  # noqa: E402
 
+sys.path.append("/usr/local/lib/ment2k")
+try:
+    import policy                      # gpedit.msc (admintools/)
+except ImportError:
+    policy = None
+
 SHUTDOWN_DIALOG = os.environ.get("MENT2K_SHUTDOWN_DIALOG", "/usr/local/lib/ment2k/shutdown-dialog.py")
 
 
@@ -114,9 +120,12 @@ class SecurityApp:
         d.label("Use the Task Manager to close an application that is not responding.", 11, 187)
         lock = d.button("Loc_k Computer", 11, 211, self.on_lock, w=127, default=True)
         d.button("_Log Off...", 145, 211, self.on_logoff, w=127)
-        d.button("_Shut Down...", 279, 211, self.on_shutdown, w=127)
+        off = d.button("_Shut Down...", 279, 211, self.on_shutdown, w=127)
         d.button("_Change Password...", 11, 240, self.on_changepw, w=127)
-        d.button("_Task Manager", 145, 240, self.on_taskmgr, w=127)
+        tm = d.button("_Task Manager", 145, 240, self.on_taskmgr, w=127)
+        if policy:
+            off.set_sensitive(not policy.on("NoClose"))
+            tm.set_sensitive(not policy.on("DisableTaskMgr"))
         d.button("Cancel", 279, 240, self.quit, w=127)
         d.cancel_cb = self.quit
         d.connect("delete-event", lambda *_: (self.quit(), True)[1])

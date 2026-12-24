@@ -1,0 +1,2313 @@
+--- /dev/null
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/discs.py
+@@ -0,0 +1,101 @@
++# MENT2K Explorer - compact discs with an autorun.inf: "AutoPlay" is then the first, bold entry of the drive's menu and what a
++# double click does; "Open" shows the files (shell32 8504).  Nothing is started because a disc was put in, only when asked for.
++# Only programs on the disc itself count, and they go the way of any double-clicked Windows program (wine/), never run directly.
++import os, re, shlex, threading
++import gi
++gi.require_version('Gio', '2.0')
++from gi.repository import Gio, GLib
++import shellns as ns
++
++PROGRAM = re.compile(r'\.(exe|com|pif|scr|msi|bat|cmd)$', re.I)
++PAGE = re.compile(r'\.(html?|txt|pdf|rtf|doc)$', re.I)
++_seen = {}                      # folder of a disc -> (what to open, arguments) or None
++_asked = set()                  # discs made ready once: one that was taken out of use stays so
++
++
++def _find(root, name):
++    """a file of the disc by its Windows name: \\ and /, any case; None for what lies outside"""
++    at = root
++    for part in re.split(r'[\\/]+', re.sub(r'^\.?[\\/]+', '', name)):
++        if part in ('', '.'):
++            continue
++        if part == '..' or ':' in part:
++            return None
++        try:
++            at = next(os.path.join(at, n) for n in sorted(os.listdir(at)) if n.lower() == part.lower())
++        except (StopIteration, OSError):
++            return None
++    r = os.path.realpath(at)
++    return r if os.path.isfile(r) and r.startswith(os.path.realpath(root) + '/') else None
++
++
++def _read(root):
++    inf = _find(root, 'autorun.inf')
++    if inf is None:
++        return None
++    try:
++        with open(inf, 'rb') as f:
++            raw = f.read(65536)
++    except OSError:
++        return None
++    text = raw.decode('utf-16' if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else 'cp1252', 'replace')
++    here, keys = False, {}
++    for line in text.splitlines():
++        line = line.strip()
++        if line.startswith('['):
++            here = line.lower() == '[autorun]'
++        elif here and '=' in line and not line.startswith(';'):
++            k, v = line.split('=', 1)
++            keys.setdefault(k.strip().lower(), v.strip())
++    for key, kinds in (('open', (PROGRAM,)), ('shellexecute', (PROGRAM, PAGE))):
++        try:
++            words = [w.strip('"') for w in shlex.split(keys.get(key, ''), posix=False)]
++        except ValueError:
++            words = []
++        if not words:
++            continue
++        p = _find(root, words[0]) or _find(root, words[0] + '.exe')
++        if p and any(k.search(p) for k in kinds):
++            return p, words[1:]
++    return None
++
++
++def play(item):
++    """what AutoPlay of a drive in My Computer opens: (file, arguments), or None"""
++    root = item.gfile.get_path() if item.gfile is not None else None
++    return at(root) if root and item.tname == 'Compact Disc' else None
++
++
++def at(root):
++    if root not in _seen:
++        _seen[root] = _read(root)
++    return _seen[root]
++
++
++def _optical(o):
++    return '/sr' in (o.get_identifier('unix-device') or '')
++
++
++def look():
++    """discs in a drive are made ready and their autorun.inf is read, so that the menu need not wait for the disc"""
++    mon = ns.DRIVES.monitor
++    vols = [v for v in mon.get_volumes() if _optical(v)]
++    now = {v.get_mount().get_root().get_path() for v in vols if v.get_mount()}
++    for r in set(_seen) - now:
++        del _seen[r]
++    for r in now - set(_seen):
++        if r:
++            threading.Thread(target=at, args=(r,), daemon=True).start()
++    ids = {(v.get_identifier('unix-device'), v.get_identifier('uuid') or v.get_name()): v for v in vols}
++    _asked.intersection_update(ids)
++    for k, v in ids.items():
++        if k not in _asked and v.get_mount() is None and v.can_mount() and v.should_automount():
++            _asked.add(k)
++            v.mount(Gio.MountMountFlags.NONE, None, None, _ready)
++
++
++def _ready(v, res):
++    try:
++        v.mount_finish(res)
++    except GLib.Error:
++        pass                    # opening the drive says what is wrong
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/dropping.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/dropping.py
+@@ -113,6 +113,10 @@
+         self._drop_action = act = 0
+         if dest:
+             act = Gdk.DragAction.COPY if dest.startswith('open:') else self._choose(ctx, dest, uris)
++            if mark == -1 and self._dnd_own(ctx) and not accepts(dest):                       # My Computer and the like: icons only move
++                act = Gdk.DragAction.MOVE
++            elif mark == -1 and self._dnd_own(ctx) and act == Gdk.DragAction.LINK and not self._link_keys(ctx):
++                act = Gdk.DragAction.MOVE
+             if self._dnd_allowed(ctx, mark, dest, act):
+                 self._drop_action = act
+         Gdk.drag_status(ctx, act, time)         # over its own folder the pointer still says Move, as in Windows
+@@ -132,6 +136,17 @@
+     def _dnd_allowed(self, ctx, mark, dest, act):
+         return True
+ 
++    def _dnd_own(self, ctx):
++        return False
++
++    @staticmethod
++    def _link_keys(ctx):
++        try:
++            st = ctx.get_dest_window().get_device_position(ctx.get_device())[3]
++        except (AttributeError, TypeError):
++            return False
++        return bool(st & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK))
++
+     def _dnd_hover(self, mark):
+         pass
+ 
+@@ -178,9 +193,9 @@
+         Gtk.drag_finish(ctx, bool(uris), False, time)
+         if uris and Gtk.drag_get_source_widget(ctx) is not self:
+             self.get_toplevel().present_with_time(time)         # its questions must not hide behind the other window
+-        if uris and not self._dnd_place(ctx, dest, act, bx, by):
++        if uris and not self._dnd_place(ctx, dest, act, bx, by, uris):
+             self.emit('drop-files', uris, dest, int(act))
+ 
+-    def _dnd_place(self, ctx, dest, act, x, y):
++    def _dnd_place(self, ctx, dest, act, x, y, uris):
+         """the widget did it itself (icons moved about in their own window)"""
+         return False
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/explorer.py
+@@ -16,6 +16,7 @@
+ from views import ShellView, DetailsHeader, FolderTree, LARGE, SMALL, LIST, DETAILS, THUMBS, default_columns
+ from chrome import (Etched, Grip, Spacer, TbButton, TbSeparator, Throbber, AddressBar, StatusBar,
+                     WebViewPane)
++import discs
+ import dropping
+ import columns
+ import docprops
+@@ -25,9 +26,12 @@
+ import launching
+ import sendto
+ import model as M
++import openlist
+ import views as V
+ from fileops import msgbox, YES, NO, OK
+ import pages
++import places
++import searchbar
+ from props import PropertiesDialog
+ 
+ APP_ID = 'org.ment2k.Explorer'
+@@ -87,8 +91,10 @@
+ def save_conf(c):
+     try:
+         os.makedirs(CONF, exist_ok=True)
+-        with open(os.path.join(CONF, 'views.json'), 'w') as f:
++        p = os.path.join(CONF, 'views.json')
++        with open(p + '.new', 'w') as f:
+             json.dump(c, f)
++        os.replace(p + '.new', p)
+     except OSError:
+         pass
+ 
+@@ -180,7 +186,7 @@
+ 
+ 
+ # =================================================================================================
+-class ExplorerWindow(Gtk.ApplicationWindow):
++class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
+     def __init__(self, app, uri, explore=False, select=None):
+         super().__init__(application=app)
+         self.app = app
+@@ -275,14 +281,16 @@
+         self.wv_sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+         self.wv_sw.add(self.webview)
+         right.pack_start(self.wv_sw, False, False, 0)
+-        lbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
++        lbox = self.lbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         self.view = ShellView()
+         self.header = DetailsHeader(self.view)
+         self.view.connect('columns-changed', lambda *a: self._save_view_state())
+         lbox.pack_start(self.header, False, False, 0)
+         self.view_sw = Gtk.ScrolledWindow()
+         self.view_sw.add(self.view)
+-        lbox.pack_start(self.view_sw, True, True, 0)
++        self.view_over = Gtk.Overlay()
++        self.view_over.add(self.view_sw)
++        lbox.pack_start(self.view_over, True, True, 0)
+         right.pack_start(lbox, True, True, 0)
+         self.right = Sunken(right)
+         self.right.connect('size-allocate', self._on_right_alloc)
+@@ -430,10 +438,21 @@
+             if any(it.is_dir for it in sel):
+                 self._mi(m, 'E_xplore', lambda: self.app.open_window(sel[0].location, explore=True),
+                          help='Explores the selected items.')
++            it = sel[0]
++            ct = it.info.get_content_type() if len(sel) == 1 and it.info and not it.is_dir and it.kind != 'launcher' and it.gfile is not None else None
++            if ct and self._has_files():                                    # the same as in the item's own menu
++                if ct.startswith(('text/', 'image/')):
++                    self._mi(m, '_Print', lambda: self.app.print_file(it))
++                if ct.startswith('image/'):
++                    self._mi(m, 'Set as _Wallpaper', lambda: self.app.set_wallpaper(it))
++                if not (it.path and dropping.PROGRAM.search(os.path.realpath(it.path))):
++                    self._open_with_menu(m, it, ct, sel)
++            if self.uri == ns.FOUND:
++                self._mi(m, 'Open Containing _Folder', lambda: self._open_container(sel), help='Opens the folder that contains the item.')
+             self._sep(m)
+             self._fill_sendto(self._sub(m, 'Se_nd To', 'Sends the selected items to the specified place.'), sel)
+             self._sep(m)
+-        else:
++        elif self.uri != ns.FOUND:
+             nm = self._sub(m, '_New', 'Contains commands for creating new items.')
+             self._fill_new(nm)
+             self._sep(m)
+@@ -443,8 +462,12 @@
+         self._mi(m, '_Delete', self.delete_selected, help='Deletes the selected items.', sensitive=can)
+         self._mi(m, 'Rena_me', self.rename_selected, help='Renames the selected item.',
+                  sensitive=len(sel) == 1 and (can or sel[0].kind == 'drive' and self._can_label(sel[0])))
+-        self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.')
++        self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.',
++                 sensitive=bool(sel) or self.uri != ns.FOUND)
+         self._sep(m)
++        if self.uri == ns.FOUND and self.find is not None:
++            self._mi(m, '_Save Search', self._save_search, sensitive=self.find.mode == 'files')
++            self._sep(m)
+         if self.uri and self.uri.startswith('trash:'):
+             self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self),
+                      help='Empties the Recycle Bin', sensitive=ns.trash_count() > 0)
+@@ -466,19 +489,19 @@
+         self._mi(m, '_Work Offline', None, check=False, sensitive=False, help='Allows you to view Web pages without connecting to the Internet.')
+         self._mi(m, '_Close', self.close, help='Closes the window.')
+ 
+-    def _fill_new(self, m):
++    def _fill_new(self, m, at=lambda cmd: cmd):
+         ic = lambda n: Gio.ThemedIcon.new(n)
+-        self._mi(m, '_Folder', self.new_folder, help='Creates a new, empty folder.', icon=ic('folder'))
+-        self._mi(m, '_Shortcut', self.new_shortcut, help='Creates a new, empty shortcut.', icon='shortcut')
++        self._mi(m, '_Folder', at(self.new_folder), help='Creates a new, empty folder.', icon=ic('folder'))
++        self._mi(m, '_Shortcut', at(self.new_shortcut), help='Creates a new, empty shortcut.', icon='shortcut')
+         self._sep(m)
+-        self._mi(m, 'Bitmap Image', lambda: self._new_file('New Bitmap Image', '.bmp', _empty_bmp()),
++        self._mi(m, 'Bitmap Image', at(lambda: self._new_file('New Bitmap Image', '.bmp', _empty_bmp())),
+                  help='Creates a new, empty Bitmap Image.', icon=ic('image-bmp'))
+-        self._mi(m, 'WordPad Document', lambda: self._new_file('New WordPad Document', '.rtf',
+-                                                               b'{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Times New Roman;}}\\f0\\fs20 \\par}'),
++        self._mi(m, 'WordPad Document', at(lambda: self._new_file('New WordPad Document', '.rtf',
++                                                                  b'{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Times New Roman;}}\\f0\\fs20 \\par}')),
+                  help='Creates a new, empty WordPad Document.', icon=ic('application-rtf'))
+-        self._mi(m, 'Text Document', lambda: self._new_file('New Text Document', '.txt', b''),
++        self._mi(m, 'Text Document', at(lambda: self._new_file('New Text Document', '.txt', b'')),
+                  help='Creates a new, empty Text Document.', icon=ic('text-x-generic'))
+-        self._mi(m, 'Wave Sound', lambda: self._new_file('New Wave Sound', '.wav', _empty_wav()),
++        self._mi(m, 'Wave Sound', at(lambda: self._new_file('New Wave Sound', '.wav', _empty_wav())),
+                  help='Creates a new, empty Wave Sound.', icon=ic('audio-x-wav'))
+         self._mi(m, 'Briefcase', None, help='Creates a new, empty Briefcase.', sensitive=False)
+ 
+@@ -492,14 +515,14 @@
+         self._mi(m, 'Cu_t', self.cut, '<Control>x', help='Removes the selected items and copies them onto the Clipboard.',
+                  sensitive=can)
+         self._mi(m, '_Copy', self.copy, '<Control>c', help='Copies the selected items to the Clipboard. To put them in the new location, use the Paste command.',
+-                 sensitive=bool(sel) and self._is_fs())
++                 sensitive=bool(sel) and self._has_files())
+         self._mi(m, '_Paste', self.paste, '<Control>v', help='Inserts the items you have copied or cut into the selected location.',
+                  sensitive=self._is_fs() and self.app.clip.has())
+         self._mi(m, 'Paste _Shortcut', self.paste_shortcut, help='Creates shortcuts to the items you have copied or cut.',
+                  sensitive=self._is_fs() and self.app.clip.has())
+         self._sep(m)
+         self._mi(m, 'Copy To _Folder...', self.copy_to, help='Copies the selected items to another location.',
+-                 sensitive=bool(sel) and self._is_fs())
++                 sensitive=bool(sel) and self._has_files())
+         self._mi(m, 'Mo_ve To Folder...', self.move_to, help='Moves the selected items to another location.',
+                  sensitive=can)
+         self._sep(m)
+@@ -520,10 +543,10 @@
+         self._mi(m, 'Status _Bar', lambda: self._toggle_bar('status'), check=self.app.bars['status'],
+                  help='Shows or hides the status bar.')
+         eb = self._sub(m, '_Explorer Bar', 'Shows or hides an Explorer bar.')
+-        self._mi(eb, '_Search', lambda: self._search(), '<Control>e', check=False,
++        self._mi(eb, '_Search', lambda: self.set_search(not self.find_on), '<Control>e', check=self.find_on,
+                  help='Shows the Search bar.')
+-        self._mi(eb, '_Favorites', lambda: self.navigate(Gio.File.new_for_path(ns.FAVORITES).get_uri())
+-                 if self._ensure_favorites() else None, '<Control>i', check=False, help='Shows the Favorites bar.')
++        self._mi(eb, '_Favorites', lambda: self.set_favorites(not self.fav_on), '<Control>i', check=self.fav_on,
++                 help='Shows the Favorites bar.')
+         self._mi(eb, '_History', self._history_bar, '<Control>h', check=self.hist_on, help='Shows the History bar.')
+         self._mi(eb, 'F_olders', lambda: self.set_folders(not self.folders_on), check=self.folders_on,
+                  help='Shows the Folders bar.')
+@@ -542,7 +565,7 @@
+         self._sep(m)
+         ar = self._sub(m, 'Arrange _Icons', 'Contains commands for arranging items in the window.')
+         self._fill_arrange(ar)
+-        self._mi(m, 'Line _Up Icons', lambda: self.view.resort(), help='Arranges icons in a grid.')
++        self._mi(m, 'Line _Up Icons', self._line_up, sensitive=self.view.mode in places.ROWS, help='Arranges icons in a grid.')
+         self._sep(m)
+         if self.vf is not None and self.vf.has_view:
+             self.vf.fill_view(self, m)
+@@ -561,15 +584,28 @@
+         self._mi(m, '_Refresh', lambda: self.refresh(keep=True), 'F5', help='Refreshes the contents of the current page.')
+ 
+     def _arrange(self, key):
++        self.view.rows_again()
+         self.view.resort(key, True)
+         self._save_view_state()
+ 
++    def _auto_arrange(self):
++        self.view.set_auto(not self.view.auto)
++        self._save_view_state()
++        self.menus_dirty()
++
++    def _line_up(self):
++        self.view.line_up()
++        self._save_view_state()
++
+     def _fill_arrange(self, m):
+         for label, key in self.vf.arrange if self.vf is not None else (
+                 ('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')):
+-            self._mi(m, label, lambda k=key: self._arrange(k), help='Sorts items %s.' % label.replace('_', ''))
++            self._mi(m, label, lambda k=key: self._arrange(k), help={                      # shell32 4656-4659
++                'name': 'Sorts items alphabetically by name.', 'type': 'Sorts items by type.', 'size': 'Sorts items by size, from smallest to largest.',
++                'mtime': 'Sorts items by date, from oldest to most recent.'}.get(key, 'Sorts items %s.' % label.replace('_', '')))
+         self._sep(m)
+-        self._mi(m, '_Auto Arrange', None, check=True, sensitive=False, help='Arranges the icons automatically.')
++        self._mi(m, '_Auto Arrange', self._auto_arrange, check=self.view.auto, sensitive=self.view.mode in places.ROWS,
++                 help='Arranges the icons automatically.')
+ 
+     def _fill_favorites(self, m):
+         self._mi(m, '_Add to Favorites...', self._add_favorite, help='Adds the current page to your Favorites list.')
+@@ -626,7 +662,7 @@
+         self.tb['fwd'].connect('dropdown', lambda b, ev: self._history_menu(b, ev, self.fwd, 1))
+         add('up', 'up', None, tip='Up').connect('clicked', lambda b: self.go_up())
+         box.pack_start(TbSeparator(), False, False, 0)
+-        add('search', 'search', 'Search', tip='Search').connect('clicked', lambda b: self._search())
++        add('search', 'search', 'Search', tip='Search', toggle=True).connect('clicked', lambda b: self.set_search(not self.find_on))
+         add('folders', 'folders', 'Folders', tip='Folders', toggle=True).connect(
+             'clicked', lambda b: self.set_folders(not self.folders_on))
+         add('history', 'history', 'History', tip='History', toggle=True).connect('clicked', lambda b: self._history_bar())
+@@ -689,11 +725,12 @@
+         self.tb['up'].set_sensitive_(bool(self.uri and ns.parent_of(self.uri)))
+         can = self._can_modify(sel)
+         self.tb['moveto'].set_sensitive_(can)
+-        self.tb['copyto'].set_sensitive_(bool(sel) and self._is_fs())
++        self.tb['copyto'].set_sensitive_(bool(sel) and self._has_files())
+         self.tb['delete'].set_sensitive_(self.vf.can_delete(sel) if self.vf is not None else can)
+         self.tb['undo'].set_sensitive_(bool(self.ops.undo) or True)
+         self.tb['folders'].set_checked(self.folders_on)
+         self.tb['history'].set_checked(self.hist_on)
++        self.tb['search'].set_checked(self.find_on)
+ 
+     # ------------------------------------------------------------------------------ bars / panes
+     def _apply_bars(self):
+@@ -716,6 +753,8 @@
+             return
+         if on:
+             self.set_history(False)          # one Explorer bar at a time
++            self.set_favorites(False)
++            self.set_search(False)
+         self.folders_on = on
+         if on:
+             if self.paned.get_child1() is None:
+@@ -741,6 +780,8 @@
+             return
+         if on:
+             self.set_folders(False)
++            self.set_favorites(False)
++            self.set_search(False)
+             if self.hist_bar is None:
+                 from history import HistoryBar
+                 self.hist_bar = FaceBox(orientation=Gtk.Orientation.VERTICAL)
+@@ -760,6 +801,34 @@
+         self._update_webview_visibility()
+         self.menus_dirty()
+ 
++    fav_on, fav_bar = False, None
++
++    def set_favorites(self, on):
++        if on == self.fav_on or on and not self._ensure_favorites():
++            return
++        if on:
++            self.set_folders(False)
++            self.set_history(False)
++            self.set_search(False)
++            if self.fav_bar is None:
++                from favbar import FavoritesBar
++                self.fav_bar = FaceBox(orientation=Gtk.Orientation.VERTICAL)
++                self.fav_bar.pack_start(PaneHeader('Favorites', lambda: self.set_favorites(False)), False, False, 0)
++                self.fav = FavoritesBar(Sunken, self._add_favorite, lambda: self.app.run_cmd(['ment2k-cpl2', 'organizefavorites']))
++                self.fav.tree.connect('open-item', lambda t, p: self._open_favorite(p))
++                self.fav_bar.pack_start(self.fav, True, True, 0)
++                self.fav_bar.set_size_request(150, -1)
++                self.fav_bar.show_all()
++            self.fav_on = True
++            self._pack_bar(self.fav_bar)
++            self.fav.opened()
++        else:
++            self.fav_on = False
++            self.paned.remove(self.fav_bar)
++        self._update_tb()
++        self._update_webview_visibility()
++        self.menus_dirty()
++
+     def _open_visited(self, uri):
+         if not uri.startswith('file:'):
+             self.app.open_uri_external(uri)
+@@ -772,7 +841,7 @@
+ 
+     def _on_win_alloc(self, w, alloc):
+         # keep the Folders bar at its default proportion until the user drags the splitter
+-        if getattr(self, '_tree_auto', False) and (self.folders_on or self.hist_on) and alloc.width > 100:
++        if getattr(self, '_tree_auto', False) and (self.folders_on or self.hist_on or self.fav_on or self.find_on) and alloc.width > 100:
+             pos = max(150, int(alloc.width * 0.29))
+             if self.paned.get_position() != pos:
+                 GLib.idle_add(lambda: self.paned.set_position(pos) or False)
+@@ -789,7 +858,10 @@
+         if width <= 1:
+             return
+         avail = width - 4
+-        show = avail >= 400 and self.app.webview_on
++        found = self.uri == ns.FOUND
++        if found or getattr(self, 'banner', None) is not None:
++            self._find_banner().set_visible(found and self.app.webview_on)
++        show = avail >= 400 and self.app.webview_on and not found
+         # measured: My Computer 190 of 540 (refs/gbg-filemanager.png); folders 155 of 466 (wh-win2000_03.png);
+         # Recycle Bin 202 of 725 (gbg-trashcan.png) -> folders a third, capped at 202
+         ratio = 0.353 if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK) else 0.333
+@@ -847,15 +919,19 @@
+         self.address.set_location(uri)
+         mode = self.app.mode_for(uri)
+         kind = 'trash' if uri.startswith('trash:') else (
+-            uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or uri in ns.VFOLDERS else None)
++            uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.FOUND) or uri in ns.VFOLDERS else None)
+         self._adv_top.set_visible(self.vf is not None and bool(self.vf.advanced))
+         self.view.set_columns(default_columns(kind))
+         st = self.conf.get(uri) if self.app.opt_remember_views else None
+         st = st if isinstance(st, dict) else {}
+-        columns.restore(self.view, st.get('cols'))
++        if uri == ns.FOUND:
++            self._find_columns()
++        if len(self.view.columns) > 2:                       # not the two of Search for Computers
++            columns.restore(self.view, st.get('cols'))
+         sort = st.get('sort')
+         ok = isinstance(sort, list) and len(sort) == 2 and sort[0] in self.view.column_order
+         self.view.sort = (sort[0], bool(sort[1])) if ok else ('name', True)
++        self.view.places_restore(st)
+         self.view.mode = mode
+         self.header.set_visible(mode == DETAILS)
+         self.view.set_cut(self.app.clip.cut_uris)
+@@ -981,9 +1057,12 @@
+             keep = getattr(self, '_refresh_keep', None)
+             if keep is not None:
+                 self._refresh_keep = None
++            loaded = not getattr(self, '_replace', False)
+             if getattr(self, '_replace', False):     # reload found nothing
+                 self._replace = False
+                 self.view.set_items([])
++            if loaded:
++                self.view.places_loaded()
+             if self._pending_select:
+                 if self.view.select_uri(ns.norm_uri(self._pending_select)):
+                     pass
+@@ -1110,8 +1189,12 @@
+         return bool(self.uri) and (self.uri.startswith('file:') or self.uri in (ns.DESKTOP,)) and \
+             self.uri not in (ns.CONTROLPANEL,)
+ 
++    def _has_files(self):
++        """what is shown can be copied: the files of a folder, or those that were found"""
++        return self._is_fs() or self.uri == ns.FOUND
++
+     def _can_modify(self, sel):
+-        return bool(sel) and all(it.kind in ('file', 'launcher', 'trashitem') for it in sel) and \
++        return bool(sel) and not (self.uri == ns.FOUND and any(it.path is None for it in sel)) and all(it.kind in ('file', 'launcher', 'trashitem') for it in sel) and \
+             self.uri != ns.CONTROLPANEL
+ 
+     def _update_status(self):
+@@ -1136,7 +1219,7 @@
+             size = sum(it.size for it in sel if not it.is_dir and it.size > 0)
+             stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) and uri != ns.NETWORK else ''
+         else:
+-            text = '%d object(s)' % len(items)
++            text = '%d object(s)' % len(items) if uri != ns.FOUND else self._find_status()
+             if self.model.hidden_count and not self.app.show_hidden and uri != ns.ADMIN_URI:
+                 text += ' (plus %d hidden)' % self.model.hidden_count
+             p = ns.path_of(uri) if uri.startswith('file:') else None
+@@ -1147,7 +1230,7 @@
+                 except OSError:
+                     pass
+             fsize = sum(it.size for it in items if not it.is_dir and it.size > 0)
+-            if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK) or (uri == ns.DESKTOP):
++            if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.NETWORK, ns.FOUND) or (uri == ns.DESKTOP):
+                 stext = ''
+             else:
+                 stext = ns.fmt_bytes(fsize)
+@@ -1169,6 +1252,10 @@
+         if not uri:
+             return
+         sel = self.view.selected()
++        if uri == ns.FOUND or getattr(self, 'banner', None) is not None:
++            self._find_pane(sel)
++            if uri == ns.FOUND:
++                return
+         title = ns.display_name(uri)
+         gicon = Gio.ThemedIcon.new(ns.location_icon(uri))
+         if self.vf is not None:
+@@ -1327,16 +1414,18 @@
+             return
+         self.view.set_mode(mode)
+         self._save_view_state()
++        self.menus_dirty()                   # what is grey depends on the view
+ 
+     def _save_view_state(self):
+         if self.uri and self.app.opt_remember_views:
+             st = self.conf.setdefault(self.uri, {})
+             kind = 'trash' if self.uri.startswith('trash:') else (
+-                self.uri if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL) or self.uri in ns.VFOLDERS else None)
++                self.uri if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.FOUND) or self.uri in ns.VFOLDERS else None)
+             cols, sort = columns.state(self.view), list(self.view.sort)
+             new = {'mode': self.view.mode,
+-                   'cols': cols if cols != [[c[0], c[2]] for c in default_columns(kind)] else None,
+-                   'sort': sort if sort != ['name', True] else None}
++                   'cols': st.get('cols') if self.uri == ns.FOUND and self.find is not None and self.find.mode == 'computers' else
++                   cols if cols != [[c[0], c[2]] for c in default_columns(kind)] else None,
++                   'sort': sort if sort != ['name', True] else None, **self.view.places_state()}
+             for k, v in new.items():
+                 if st.get(k) != v:
+                     if v is None:
+@@ -1350,7 +1439,16 @@
+         for it in items[:16]:
+             self._activate(it, len(items) == 1)
+ 
+-    def _activate(self, it, single):
++    def _play(self, what):
++        """AutoPlay of a disc"""
++        path, args = what
++        if WINE_EXT.search(path):
++            if os.path.exists(WINE_RUN):
++                self.app.run_cmd([WINE_RUN, 'open', path] + args)
++        else:
++            self.app.launch_file(Gio.File.new_for_path(path), self)
++
++    def _activate(self, it, single, play=True):
+         if it.kind == 'trashitem':
+             PropertiesDialog(self, [it], self.uri)
+             return
+@@ -1370,7 +1468,10 @@
+         if it.is_dir or it.kind in ('special', 'drive'):
+             loc = it.location
+             if it.kind == 'drive' and it.gfile is None:
+-                self._mount_and_open(it)
++                self._mount_and_open(it, play)
++                return
++            if it.kind == 'drive' and play and single and discs.play(it):
++                self._play(discs.play(it))
+                 return
+             if it.tname == 'Network Drive' and it.extra.get('obj') is None:      # mapped, but not connected now
+                 self.app.run_cmd(['ment2k-cpl2', 'netdrives', it.extra['letter']])
+@@ -1382,8 +1483,11 @@
+             return
+         self.app.launch_file(it.gfile, self)
+ 
+-    def _mount_and_open(self, it):
+-        fileops.ready_drive(self, it.uri, it.name, it.gicon.get_names()[0], it.extra.get('obj'), self.navigate)
++    def _mount_and_open(self, it, play=True):
++        def then(uri):
++            what = discs.at(ns.path_of(uri)) if play and it.tname == 'Compact Disc' and ns.path_of(uri) else None
++            self._play(what) if what else self.navigate(uri)
++        fileops.ready_drive(self, it.uri, it.name, it.gicon.get_names()[0], it.extra.get('obj'), then)
+ 
+     # ------------------------------------------------------------------------------ commands
+     def _item_at(self, uri):
+@@ -1451,6 +1555,7 @@
+         if not uris:
+             return
+         dest = dest or self.uri
++        self._expect([Gio.File.new_for_uri(u).get_basename() for u in uris])
+         if dest == ns.DESKTOP:
+             dest = Gio.File.new_for_path(ns.DESKDIR).get_uri()
+         self.ops.transfer(self, uris, dest, 'move' if cut else 'copy', paste=True)
+@@ -1460,6 +1565,7 @@
+     def paste_shortcut(self):
+         uris, cut = self.app.clip.get()
+         if uris:
++            self._expect([Gio.File.new_for_uri(u).get_basename() for u in uris])
+             self.ops.transfer(self, uris, self.uri, 'link')
+ 
+     def create_shortcut(self, sel=None):
+@@ -1490,7 +1596,7 @@
+             self._delete_items(sel, permanent)
+ 
+     def _delete_items(self, sel, permanent=False):
+-        if self.uri.startswith('trash:') and sel[0].kind == 'trashitem' or fileops.bin_setting('nuke', False):
++        if self.uri.startswith('trash:') and sel[0].kind == 'trashitem' or fileops.no_bin([it.gfile for it in sel]):
+             permanent = True
+         sel = self.ops.confirm_delete(self, sel, permanent)
+         if not sel:
+@@ -1533,6 +1639,7 @@
+         nf = self.ops.rename(self, it, new)
+         if nf and nf is not True:
+             self._pending_select = nf.get_uri()
++            self.view.places_renamed(it.uri, nf.get_uri())
+         elif nf is False and it in self.view.items:           # as in Windows: correct it, or leave with Esc
+             self.view.begin_edit(it, typed if typed.strip() else None)
+ 
+@@ -1600,6 +1707,7 @@
+         dest = self.uri if self.uri != ns.DESKTOP else Gio.File.new_for_path(ns.DESKDIR).get_uri()
+         t = self.ops.new_folder(dest)
+         if t:
++            self._expect([t.get_basename()])
+             self._select_then_rename(t.get_uri())
+ 
+     def _new_file(self, base, ext, content):
+@@ -1608,12 +1716,14 @@
+         dest = self.uri if self.uri != ns.DESKTOP else Gio.File.new_for_path(ns.DESKDIR).get_uri()
+         t = self.ops.new_file(dest, base, ext, content)
+         if t:
++            self._expect([t.get_basename()])
+             self._select_then_rename(t.get_uri())
+ 
+     def new_shortcut(self):
+         import newlink
+         f = newlink.run(self, ns.path_of(self.uri) or ns.DESKDIR)
+         if f:
++            self._expect([f.get_basename()])
+             self._pending_select = f.get_uri()
+             self.refresh(keep=True)
+ 
+@@ -1672,6 +1782,8 @@
+             m.popup_at_pointer(None)
+             return
+         action = 'copy' if act == int(A.COPY) else ('link' if act == int(A.LINK) else 'move')
++        if action == 'move' and self.view.move_here(uris, dest):
++            return
+         if dest == ns.DESKTOP:
+             dest = Gio.File.new_for_path(ns.DESKDIR).get_uri()
+         self.ops.transfer(self, uris, dest, action)
+@@ -1681,7 +1793,7 @@
+         m = Gtk.Menu()
+         sel = self.view.selected()
+         if item is None:
+-            self._background_menu(m)
++            self._background_menu(m, (ev.x, ev.y) if ev is not None else None)
+         elif self.vf is not None:
+             self.vf.item_menu(self, m, sel or [item])
+         elif item.kind == 'trashitem':
+@@ -1693,7 +1805,10 @@
+             self._sep(m)
+             self._mi(m, 'P_roperties', self.properties, bold=False)
+         elif item.kind == 'drive':
+-            self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
++            what = discs.play(item)
++            if what:
++                self._mi(m, 'Auto_Play', lambda: self._play(what), bold=True)
++            self._mi(m, '_Open', lambda: self._activate(item, True, False), bold=not what)
+             self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True) if item.location else None)
+             self._mi(m, 'S_earch...', lambda: self._search(item.location))
+             self._sep(m)
+@@ -1742,19 +1857,27 @@
+             self._mi(m, 'Create _Shortcut', self.create_shortcut)
+         else:
+             # files and folders
+-            self._mi(m, '_Open', lambda: self.activate_items(sel), bold=True)
++            ct = item.info.get_content_type() if item.info and not item.is_dir and item.kind != 'launcher' else None
++            self._fill_verbs(m, ct, sel)
++            shift = ev is not None and bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
++            prog = item.kind == 'launcher' and item.extra.get('type') != 'Link' or \
++                bool(item.path and dropping.PROGRAM.search(os.path.realpath(item.path) if item.link else item.path))
++            if prog and shift and len(sel) == 1 and os.path.exists('/usr/lib/ment2k/cpl2/runas.py'):        # shell32: runas is an "Extended" verb
++                self._mi(m, 'Run _as...', lambda: self.app.run_cmd(['ment2k-cpl2', 'runas', item.path]))
+             if item.is_dir:
+                 self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True))
+                 self._mi(m, 'S_earch...', lambda: self._search(item.location))
+                 self._sep(m)
+                 self._mi(m, 'S_haring...', lambda: PropertiesDialog(self, [item], self.uri, 'Sharing'), sensitive=pages.can_share(item))
+             else:
+-                ct = item.info.get_content_type() if item.info else None
+                 if ct and (ct.startswith('text/') or ct.startswith('image/')):
+                     self._mi(m, '_Print', lambda: self.app.print_file(item))
+                 if ct and ct.startswith('image/'):
+                     self._mi(m, 'Set as _Wallpaper', lambda: self.app.set_wallpaper(item))
+-                self._mi(m, 'Open Wit_h...', lambda: self.app.open_with(item, self))
++                if item.kind != 'launcher' and (not prog or shift):
++                    self._open_with_menu(m, item, ct, sel)
++            if self.uri == ns.FOUND:
++                self._mi(m, 'Open Containing _Folder', lambda: self._open_container(sel))
+             self._sep(m)
+             self._fill_sendto(self._sub(m, 'Se_nd To'), sel)
+             self._sep(m)
+@@ -1775,7 +1898,49 @@
+         else:
+             m.popup_at_rect(self.view.get_bin_window(), self.view.menu_rect(item), Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+ 
+-    def _background_menu(self, m):
++    def _fill_verbs(self, m, ct, sel, **kw):
++        """Open and the actions made in Folder Options > File Types; bold is what a double click does"""
++        own = openlist.actions(ct) if ct else []
++        dflt, app = openlist.usual(ct) if own else (None, None)
++        special = any(a.get_id() == dflt for _n, a in own)
++        self._mi(m, '_Open', (lambda: self._open_by(app, None, sel)) if special and app else lambda: self.activate_items(sel), bold=not special, **kw)
++        for name, a in own:
++            self._mi(m, name[:1].upper() + name[1:].replace('&', '_'), lambda a=a: self._open_by(a, None, sel), bold=a.get_id() == dflt)
++
++    def _open_with_menu(self, m, item, ct, sel):
++        known = openlist.programs(ct)
++        if not known:                                               # shell32 5377
++            self._mi(m, 'Open Wit_h...', lambda: self.app.open_with(item, self))
++            return
++        sub = self._sub(m, 'Open Wit_h')
++        for name, app in known:
++            self._mi(sub, name.replace('_', '__'), lambda a=app: self._open_by(a, ct, sel), icon=app.get_icon() or Gio.ThemedIcon.new('application-x-executable'))
++        self._sep(sub)
++        self._mi(sub, 'Choose Program...', lambda: self.app.open_with(item, self))
++
++    def _open_by(self, app, ct, sel):
++        if ct:
++            openlist.remember(ct, app)
++        try:
++            app.launch([it.gfile for it in sel if it.gfile is not None], self.app.launch_context())
++            openlist.opened([it.gfile for it in sel])
++        except GLib.Error as e:
++            msgbox(self, app.get_display_name(), e.message, 'dialog-error')
++
++    def _at(self, spot, cmd):
++        """what the menu of the background makes goes where the menu was opened (not with Auto Arrange)"""
++        self._menu_at = spot
++        try:
++            cmd()
++        finally:
++            self._menu_at = None
++
++    def _expect(self, names):
++        at = getattr(self, '_menu_at', None)
++        if at:
++            self.view.expect(names, *at)
++
++    def _background_menu(self, m, spot=None):
+         vm = self._sub(m, '_View')
+         grp = []
+         for label, mode in (('Lar_ge Icons', LARGE), ('S_mall Icons', SMALL), ('_List', LIST), ('_Details', DETAILS),
+@@ -1785,7 +1950,7 @@
+             mi.connect('toggled', lambda w, md=mode: w.get_active() and self.set_mode(md))
+         self._sep(m)
+         self._fill_arrange(self._sub(m, 'Arrange _Icons'))
+-        self._mi(m, '_Line Up Icons', lambda: self.view.resort())
++        self._mi(m, '_Line Up Icons', self._line_up, sensitive=self.view.mode in places.ROWS)
+         self._sep(m)
+         self._mi(m, 'R_efresh', lambda: self.refresh(keep=True))
+         if self.vf is not None:
+@@ -1794,6 +1959,8 @@
+             self._sep(m)
+             self._mi(m, 'P_roperties', lambda: self.properties([]), sensitive=self.vf.has_props)
+             return
++        if self.uri == ns.FOUND:
++            return
+         if self.uri and self.uri.startswith('trash:'):
+             self._sep(m)
+             self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
+@@ -1803,13 +1970,13 @@
+         if self._is_fs():
+             self._sep(m)
+             has = self.app.clip.has()
+-            self._mi(m, '_Paste', self.paste, sensitive=has)
+-            self._mi(m, 'Paste _Shortcut', self.paste_shortcut, sensitive=has)
++            self._mi(m, '_Paste', lambda: self._at(spot, self.paste), sensitive=has)
++            self._mi(m, 'Paste _Shortcut', lambda: self._at(spot, self.paste_shortcut), sensitive=has)
+             undo = self.ops.undo
+             if undo:
+                 self._mi(m, '_' + undo[0], lambda: self.ops.do_undo(self))
+             self._sep(m)
+-            self._fill_new(self._sub(m, 'Ne_w'))
++            self._fill_new(self._sub(m, 'Ne_w'), lambda cmd: lambda: self._at(spot, cmd))
+         self._sep(m)
+         self._mi(m, 'P_roperties', lambda: self.properties([]))
+ 
+@@ -1871,12 +2038,11 @@
+ 
+     # ------------------------------------------------------------------------------ misc tools
+     def _search(self, where=None):
+-        where = where or self.uri
+-        p = ns.path_of(where) if where else None
+-        for cmd in (['ment2k-search', p or ns.HOME], ['catfish', '--path=' + (p or ns.HOME)]):
+-            if GLib.find_program_in_path(cmd[0]):
+-                self.app.run_cmd(cmd)
+-                return
++        """F3: the Search bar of this window. Search... of a folder's menu: a window of its own that looks in that folder"""
++        if where is None:
++            self.set_search(True)
++        else:
++            self.app.open_search(folder=ns.path_of(where))
+ 
+     def _history_bar(self):
+         self.set_history(not self.hist_on)
+@@ -1994,6 +2160,12 @@
+             self.properties(); return True
+         if alt and k == Gdk.KEY_d:
+             self.address.entry.grab_focus(); self.address.entry.select_region(0, -1); return True
++        if self.find_on and focus is not None and focus.is_ancestor(self.find_bar):
++            if k == Gdk.KEY_Escape and not st and self.find.searcher is not None:
++                self.find.stop()
++                return True
++            if not in_entry and (not st or shift) and k not in (Gdk.KEY_F3, Gdk.KEY_F5, Gdk.KEY_F6, Gdk.KEY_F11):
++                return self.propagate_key_event(ev)       # its boxes and buttons: nothing here is for the files
+         if (k in (Gdk.KEY_F6, Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab) and (not st or shift) and
+                 (not in_entry or focus is self.address.entry)):
+             # Tab / F6: Address bar -> Folders -> files (Shift: backwards)
+@@ -2160,6 +2332,11 @@
+         self.add_main_option('shortcut', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Start a shortcut', 'FILE')
+         self.add_main_option('properties', ord('p'), GLib.OptionFlags.NONE, GLib.OptionArg.STRING, 'Properties of FILE', 'FILE')
+         self.add_main_option('explore', ord('e'), GLib.OptionFlags.NONE, GLib.OptionArg.NONE, 'Show the Folders tree', None)
++        self.add_main_option('search', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, 'Search Results', None)
++        self.add_main_option('now', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, 'Search at once', None)
++        self.add_main_option('computers', 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.NONE, 'Search for computers', None)
++        for o in ('named', 'containing'):
++            self.add_main_option(o, 0, GLib.OptionFlags.HIDDEN, GLib.OptionArg.STRING, 'Search', 'TEXT')
+         self.add_main_option('daemon', 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE, 'Run in the background', None)
+         self.add_main_option('folder-options', 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                              'Show Tools > Folder Options (Control Panel applet)', None)
+@@ -2224,7 +2401,7 @@
+         st = (self.conf.get(uri) or {}) if self.opt_remember_views else {}
+         if st.get('mode'):
+             return st['mode']
+-        if trash:
++        if trash or uri == ns.FOUND:
+             return DETAILS
+         return self.opt_like_view or ns.VFOLDERS.get(uri, {}).get('view') or LARGE
+ 
+@@ -2264,13 +2441,19 @@
+ 
+     def conf_dirty(self):
+         if not self._conf_timer:
+-            self._conf_timer = GLib.timeout_add_seconds(2, self._flush_conf)
++            self._conf_timer = GLib.timeout_add(300, self._flush_conf)
+ 
+     def _flush_conf(self):
+         self._conf_timer = 0
+         save_conf(self.conf)
+         return False
+ 
++    def _ending(self):
++        if self._conf_timer:
++            save_conf(self.conf)
++        self.quit()
++        return False
++
+     def windows(self):
+         return [w for w in self.get_windows() if isinstance(w, ExplorerWindow)]
+ 
+@@ -2299,6 +2482,8 @@
+         self._drives_timer = 0
+         for sig in ns.DRIVES.SIGNALS:
+             ns.DRIVES.monitor.connect(sig, self._drives_event)
++        self._drives_event()
++        GLib.unix_signal_add(GLib.PRIORITY_HIGH, 15, self._ending)              # log off right after a change: it is still kept
+ 
+     def _clip_changed(self):
+         for w in self.windows():                # what is cut is pale in every window
+@@ -2318,6 +2503,7 @@
+ 
+     def _drives_changed(self):
+         self._drives_timer = 0
++        discs.look()
+         for w in self.windows():
+             w.tree.refresh_drives()
+         return False
+@@ -2372,6 +2558,14 @@
+             if p:
+                 self.launch_desktop(p, None)
+             return 0
++        if opts.get('search'):
++            a = args[0] if args else None
++            if opts.get('computers'):
++                self.open_search(computers=a or '')
++            else:
++                f = cmdline.create_file_for_arg(a).get_path() if a else None
++                self.open_search(folder=f, named=opts.get('named', ''), containing=opts.get('containing', ''), now=bool(opts.get('now')))
++            return 0
+         if opts.get('properties'):
+             f = cmdline.create_file_for_arg(opts['properties'])
+             self.show_properties([f.get_uri()])
+@@ -2465,6 +2659,12 @@
+         w.present()
+         return w
+ 
++    def open_search(self, **how):
++        w = ExplorerWindow(self, ns.FOUND)
++        w.present()
++        w.set_search(True, **{'folder': None, **how})
++        return w
++
+     def virtual_ready(self, uri):
+         """Can this virtual folder be shown? If not, its stand-alone window is started instead."""
+         try:
+@@ -2537,7 +2737,7 @@
+             files = [Gio.File.new_for_uri(u) for u in uris]
+             items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)
+                      for f in files]
+-            gone = fileops.bin_setting('nuke', False)
++            gone = fileops.no_bin(files)
+             files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+             if files:
+                 (self.ops.delete if gone else self.ops.trash)(win, files)
+@@ -2630,6 +2830,7 @@
+         ctx = self.launch_context()
+         try:
+             app.launch([gf], ctx)
++            openlist.opened([gf])
+         except GLib.Error as e:
+             msgbox(parent, gf.get_basename(), e.message, 'dialog-error')
+ 
+@@ -2856,7 +3057,7 @@
+                 for it, f in zip(items, files):
+                     it.link = ns.own_link(f.get_path())
+                     it.kind = 'launcher' if (f.get_path() or '').endswith('.desktop') else it.kind
+-                gone = fileops.bin_setting('nuke', False)
++                gone = fileops.no_bin(files)
+                 files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+                 if files:
+                     (self.ops.delete if gone else self.ops.trash)(win, files)
+--- /dev/null
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/favbar.py
+@@ -0,0 +1,111 @@
++# The Favorites bar of Windows 2000's Explorer (View > Explorer Bar > Favorites): the Favorites folder as a list. One click opens.
++import os
++from gi.repository import Gtk, GLib, Gio
++
++import shellns as ns
++from history import HistoryTree, ViewButton
++
++
++class FavoritesTree(HistoryTree):
++    def __init__(self):
++        self._watch = {}
++        super().__init__()
++        self._open = set()
++
++    def _load(self, node):
++        node.loaded = True
++        if node is not self.root:
++            return
++        node.children = []
++        self.tips = {}
++        seen = set()
++        self._folder(node, ns.FAVORITES, seen)
++        for p in [p for p in self._watch if p not in seen]:
++            self._watch.pop(p).cancel()
++        for n in self._walk(node):
++            n.expanded = bool(n.children) and self._path(n) in self._open
++
++    def _folder(self, parent, path, seen):
++        seen.add(path)
++        if path not in self._watch:
++            try:
++                mon = Gio.File.new_for_path(path).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
++                mon.connect('changed', lambda *_: self._changed())
++                self._watch[path] = mon
++            except GLib.Error:
++                pass
++        try:
++            names = sorted((n for n in os.listdir(path) if not n.startswith('.')), key=str.casefold)
++        except OSError:
++            return
++        full = [(n, os.path.join(path, n)) for n in names]
++        for n, p in sorted(full, key=lambda x: not os.path.isdir(x[1])):          # folders first
++            if os.path.isdir(p) and not os.path.islink(p):
++                self._folder(self._add(parent, n, 'folder', tip=n), p, seen)
++            else:
++                de = ns.read_desktop(p) if n.endswith('.desktop') else {}
++                name = n[:-8] if n.endswith('.desktop') else n
++                self._add(parent, name, de.get('Icon') or ('text-html' if de.get('URL') else self._file_icon(Gio.File.new_for_path(p).get_uri())),
++                          p, '%s\n%s' % (name, de['URL']) if de.get('URL') else name)
++
++    def _rebuild(self):
++        for n in self._walk(self.root):
++            if n.icon in ('folder', 'folder-open'):
++                n.icon = 'folder-open' if n.expanded else 'folder'
++        super()._rebuild()
++
++    _soon = 0
++
++    def _changed(self):
++        if not self._soon:
++            self._soon = GLib.timeout_add(300, self._again)
++
++    def _again(self):
++        self._soon = 0
++        self._refill()
++        return False
++
++    def reload(self):
++        self._refill()
++
++
++class FavoritesBar(Gtk.Box):
++    """Add... and Organize... above the list. `frame` puts the sunken edge around it."""
++
++    def __init__(self, frame, add, organize):
++        super().__init__(orientation=Gtk.Orientation.VERTICAL)
++        self.tree = FavoritesTree()
++        row = Gtk.Box()
++        for text, fn in (('Add...', add), ('Organize...', organize)):
++            b = WordButton('views', text)
++            b.connect('clicked', lambda b, f=fn: f())
++            row.pack_start(b, False, False, 0)
++        self.pack_start(row, False, False, 1)
++        sw = Gtk.ScrolledWindow()
++        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
++        sw.add(self.tree)
++        self.pack_start(frame(sw), True, True, 0)
++
++    def opened(self):
++        self.tree.reload()
++        self.tree.grab_focus()
++
++
++class WordButton(ViewButton):
++    """a flat button with a word only"""
++
++    def main_w(self):
++        return 6 + self._text_w() + 6
++
++    def _draw(self, w, cr):
++        import w2kdraw as D
++        a = self.get_allocation()
++        D.fill(cr, 0, 0, a.width, a.height, D.FACE)
++        off = 1 if self.pressed else 0
++        if self.pressed:
++            D.sunken_thin(cr, 0, 0, a.width, a.height)
++        elif self.hot:
++            D.raised_thin(cr, 0, 0, a.width, a.height)
++        lo = self._lo or D.layout(self, self.label)
++        D.draw_layout(cr, lo, 6 + off, (a.height - D.text_size(lo)[1]) // 2 + off, D.TEXT)
++        return False
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/fileops.py
+@@ -189,7 +189,7 @@
+ 
+ 
+ def bin_setting(key, default):
+-    """Recycle Bin Properties (deskmenu/ writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
++    """Recycle Bin Properties (cpl2's recycle.py writes them): 'nuke' = do not move files to the bin, 'confirm' = ask before"""
+     try:
+         with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
+             return bool(json.load(f).get(key, default))
+@@ -197,6 +197,19 @@
+         return default
+ 
+ 
++def no_bin(files):
++    """these files are removed at once: set for all drives, or for the drive they are on"""
++    try:
++        with open(os.path.join(GLib.get_user_config_dir(), 'ment2k', 'recyclebin.json'), encoding='utf-8') as f:
++            d = json.load(f)
++        if d.get('global', True):
++            return bool(d.get('nuke', False))
++        p = next((f.get_path() for f in files if f is not None and f.get_path()), None)
++        return bool(p and (d.get('drives') or {}).get(ns.DRIVES.for_path(p)[0], False))
++    except (OSError, ValueError, AttributeError):
++        return False
++
++
+ class ProgressDialog(Gtk.Window):
+     """'Copying...' / 'Moving...' / 'Deleting...' with Windows 2000's flying papers. kind: copy, move, recycle (into the
+     Recycle Bin), delete (gone at once), empty (the Recycle Bin)"""
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/launching.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/launching.py
+@@ -21,6 +21,14 @@
+     return text if mode == 'normal' else '%s%s -- %s' % (START, mode, text)
+ 
+ 
++AS = 'ment2k-cpl2 runas -- '
++
++
++def split_as(text):
++    """a command -> ("Run as different user" is ticked, the command itself)"""
++    return (True, text[len(AS):]) if text.startswith(AS) else (False, text)
++
++
+ def start(app, argv, mode, cwd=None):
+     """run argv and minimize or maximize the first window it opens"""
+     gi.require_version('Wnck', '3.0')
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/model.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/model.py
+@@ -4,6 +4,7 @@
+ gi.require_version('Gtk', '3.0')
+ from gi.repository import Gio, GLib, GObject
+ import shellns as ns
++import openlist
+ 
+ ATTRS = ','.join([
+     'standard::name', 'standard::display-name', 'standard::type', 'standard::size', 'standard::icon',
+@@ -117,7 +118,7 @@
+         tname = 'Control Panel Applet'
+     hidden = info.get_is_hidden() or info.get_is_backup() or name.startswith('.') or name.lower() == 'desktop.ini'
+     if HIDE_EXT and kind in ('file', 'trashitem') and not is_dir and '.' in disp.strip('.') and ctype and \
+-            not Gio.content_type_is_unknown(ctype):
++            not Gio.content_type_is_unknown(ctype) and not openlist.always_ext(ctype):
+         base, ext = disp.rsplit('.', 1)
+         if base and len(ext) <= 8:
+             extra['ext'] = '.' + ext
+@@ -206,6 +207,7 @@
+         'virtual-failed': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
+     }
+     BATCH = 256
++    kept = ()
+ 
+     def __init__(self):
+         super().__init__()
+@@ -217,10 +219,14 @@
+         self._monitor = None
+         self._vm_ids = []
+         self._refresh_pending = 0
++        self.found = None        # Search Results (searchbar.py)
+         self._virtual = None     # provider of the virtual shell folder shown (shellfolders.py)
+ 
+     def load(self, uri):
+         self.cancel()
++        old = self.items if self.uri == uri else self.kept if uri == ns.FOUND else []
++        if self.uri == ns.FOUND:
++            self.kept = self.items
+         self.uri = uri
+         self.items = []
+         self.hidden_count = 0
+@@ -228,6 +234,11 @@
+         if uri in ns.VFOLDERS:
+             self._load_virtual(uri)
+             return
++        if uri == ns.FOUND:
++            self.items = self.found.items(old) if self.found is not None else []
++            self.emit('items-added', list(self.items))
++            self.emit('loading', False)
++            return
+         if uri == ns.NETWORK:                       # Win2K: a short list, the network itself is under Entire Network
+             self.items = network_places()
+             os.makedirs(ns.netdrives.PLACES, exist_ok=True)
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/newlink.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/newlink.py
+@@ -113,7 +113,8 @@
+ 
+ 
+ class NewLink(Gtk.Dialog):
+-    def __init__(self, parent, folder):
++    def __init__(self, parent, folder, middle=None):
++        """middle(put): the page Select Program Folder, when Taskbar and Start Menu Properties asks for the shortcut"""
+         super().__init__(title='Create Shortcut', transient_for=parent, modal=True)
+         self.folder, self.what, self.done = folder, None, None
+         self.set_resizable(False)
+@@ -137,13 +138,18 @@
+         self._put(two, Gtk.Label(label='_Type a name for this shortcut:', use_underline=True, xalign=0, mnemonic_widget=self.name), 100, 7, 187, 10)
+         self._put(two, self.name, 100, 17, 187, 14)
+         self._put(two, Gtk.Label(label='Click Finish to create the shortcut.', xalign=0), 100, 48, 187, 8)
++        self.middle = None
++        if middle is not None:
++            page = self._page('folder')
++            self.middle = middle(lambda *a: self._put(page, *a))
+         area.pack_start(Gtk.Separator(), False, False, 0)
+         bar = Gtk.Box(margin=11)
+         self.back = Gtk.Button(label='< _Back', use_underline=True)
+         self.next = Gtk.Button(label='_Next >', use_underline=True)
+         cancel = Gtk.Button(label='Cancel')
+         cancel.connect('clicked', lambda *a: self.response(Gtk.ResponseType.CANCEL))
+-        self.back.connect('clicked', lambda *a: self._show('one'))
++        self.back.connect('clicked', lambda *a: self._show(
++            'folder' if self.middle is not None and self.stack.get_visible_child_name() == 'two' else 'one'))
+         self.next.connect('clicked', lambda *a: self._next())
+         cancel.set_margin_start(10)
+         for w in (cancel, self.next, self.back):
+@@ -178,15 +184,17 @@
+ 
+     def _show(self, page):
+         self.stack.set_visible_child_name(page)
+-        self.set_title('Create Shortcut' if page == 'one' else 'Select a Title for the Program')
+-        self.next.set_label('_Next >' if page == 'one' else 'Finish')
+-        self.back.set_sensitive(page == 'two')
++        self.set_title({'one': 'Create Shortcut', 'folder': 'Select Program Folder'}.get(page, 'Select a Title for the Program'))
++        self.next.set_label('Finish' if page == 'two' else '_Next >')
++        self.back.set_sensitive(page != 'one')
+         self._buttons()
+         self.next.grab_default()
+-        e = self.where if page == 'one' else self.name
+-        e.grab_focus()
++        (self.middle.tree if page == 'folder' else self.where if page == 'one' else self.name).grab_focus()
+ 
+     def _buttons(self):
++        if self.stack.get_visible_child_name() == 'folder':
++            self.next.set_sensitive(True)
++            return
+         e = self.where if self.stack.get_visible_child_name() == 'one' else self.name
+         self.next.set_sensitive(bool(e.get_text().strip()))
+ 
+@@ -245,6 +253,14 @@
+             if got[0] != (self.what or ('',))[0]:
+                 self.name.set_text(got[0])
+             self.what = got
++            self._show('folder' if self.middle is not None else 'two')
++            return
++        if self.stack.get_visible_child_name() == 'folder':
++            try:
++                self.folder = self.middle.folder()
++            except OSError:
++                self._say('Unable to create shortcut.')
++                return
+             self._show('two')
+             return
+         name = self.name.get_text().strip()
+@@ -270,9 +286,9 @@
+         self.response(Gtk.ResponseType.OK)
+ 
+ 
+-def run(parent, folder):
++def run(parent, folder, middle=None):
+     """the new shortcut (Gio.File), or None"""
+-    d = NewLink(parent, folder)
++    d = NewLink(parent, folder, middle)
+     d.run()
+     f = d.done
+     d.destroy()
+--- /dev/null
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/openlist.py
+@@ -0,0 +1,163 @@
++# MENT2K Explorer - Open With >: the programs somebody has already opened files of a type with (Windows keeps them in
++# FileExts\.xxx\OpenWithList). As long as there are none the menu has only "Open With...".  The desktop's menu
++# (ment2k-deskmenu-module.c) reads the same file.
++import os, re
++import gi
++gi.require_version('Gio', '2.0')
++from gi.repository import Gio, GLib
++
++FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'openwith.list')
++GROUP = 'Open With'
++MOST = 10
++
++
++def _load():
++    kf = GLib.KeyFile()
++    try:
++        kf.load_from_file(FILE, GLib.KeyFileFlags.NONE)
++    except GLib.Error:
++        pass
++    return kf
++
++
++def _ids(kf, ctype):
++    try:
++        return [i for i in kf.get_string_list(GROUP, ctype) if i]
++    except GLib.Error:
++        return []
++
++
++def _app(did):
++    try:
++        try:
++            gi.require_version('GioUnix', '2.0')
++            from gi.repository import GioUnix
++            return GioUnix.DesktopAppInfo.new(did)
++        except (ImportError, ValueError, AttributeError):
++            return Gio.DesktopAppInfo.new(did)
++    except TypeError:                       # removed since then
++        return None
++
++
++def remember(ctype, app):
++    did = app.get_id() if app is not None else None
++    if not did or not ctype:
++        return
++    kf = _load()
++    kf.set_string_list(GROUP, ctype, [did] + [x for x in _ids(kf, ctype) if x != did][:MOST - 1])
++    try:
++        os.makedirs(os.path.dirname(FILE), exist_ok=True)
++        kf.save_to_file(FILE)
++    except (OSError, GLib.Error):
++        pass
++
++
++PROGRAMS = re.compile(r'\.(desktop|exe|com|pif|scr|msi|bat|cmd|lnk)$', re.I)
++
++
++def opened(files):
++    """a file opened from a folder or the desktop comes into Start > Documents and the History bar, whatever program opens it"""
++    paths = [os.path.realpath(p) if os.path.islink(p) else p for p in (f.get_path() for f in files if f is not None and f.has_uri_scheme('file')) if p]
++    paths = [p for p in paths if os.path.isfile(p) and not PROGRAMS.search(p)]
++    if not paths:
++        return
++    name = os.path.join(GLib.get_user_data_dir(), 'recently-used.xbel')
++    bf = GLib.BookmarkFile()
++    try:
++        bf.load_from_file(name)
++    except GLib.Error:
++        if os.path.exists(name) and os.path.getsize(name):
++            return                          # somebody else's trouble: leave it as it is
++    now = GLib.DateTime.new_now_utc()
++    try:
++        for p in paths:
++            uri = GLib.filename_to_uri(p, None)
++            bf.set_mime_type(uri, Gio.content_type_guess(p, None)[0] or 'application/octet-stream')
++            bf.add_application(uri, 'Windows Explorer', 'ment2k-explorer %u')
++            bf.set_modified_date_time(uri, now)
++            bf.set_visited_date_time(uri, now)
++        os.makedirs(os.path.dirname(name), exist_ok=True)
++        bf.to_file(name)
++        os.chmod(name, 0o600)
++    except (OSError, GLib.Error):
++        pass
++
++
++def programs(ctype):
++    """[(name, app)], the usual program among them; [] when nobody has chosen one yet"""
++    ids = _ids(_load(), ctype) if ctype else []
++    out, seen = [], set()
++    if not ids:
++        return out
++    first = usual(ctype)[1]
++    for app in ([first] if first else []) + [_app(i) for i in ids]:
++        if app is None or app.get_id() in seen:
++            continue
++        seen.add(app.get_id())
++        out.append((app.get_display_name() or app.get_name(), app))
++    return sorted(out, key=lambda x: x[0].casefold())
++
++
++# ---- Folder Options > File Types > Advanced: further actions of a type (each is a hidden program entry of the user), the program
++# behind "open" while another action is the usual one, the type's own name, and "Always show extension"
++VERBS, OPEN, NAMES, SHOWN = 'Actions', 'Open', 'Names', 'Always Show Extension'
++_seen = [None, None]
++
++
++def _now():
++    """the file as it is, read again only when it changed"""
++    try:
++        st = os.stat(FILE)
++        key = (st.st_mtime_ns, st.st_ino)
++    except OSError:
++        key = 0
++    if key != _seen[0]:
++        _seen[:] = [key, _load() if key else GLib.KeyFile()]
++    return _seen[1]
++
++
++def _get(group, ctype):
++    try:
++        return _now().get_string(group, ctype)
++    except GLib.Error:
++        return ''
++
++
++def actions(ctype):
++    """[(name, app)] made by the user"""
++    try:
++        ids = _now().get_string_list(VERBS, ctype or '-')
++    except GLib.Error:
++        return []
++    return [(a.get_name(), a) for a in map(_app, filter(None, ids)) if a is not None]
++
++
++def usual(ctype):
++    """(id of what a double click starts, the program behind "open")"""
++    app = Gio.AppInfo.get_default_for_type(ctype, False) if ctype else None
++    did = app.get_id() if app else ''
++    if any(a.get_id() == did for _n, a in actions(ctype)):
++        return did, _app(_get(OPEN, ctype)) if _get(OPEN, ctype) else None
++    return did, app
++
++
++def own_name(ctype):
++    return _get(NAMES, ctype) if ctype else ''
++
++
++def always_ext(ctype):
++    return _get(SHOWN, ctype) == 'true' if ctype else False
++
++
++def put(group, ctype, value):
++    """a word, a list, or None to forget it"""
++    kf = _load()
++    try:
++        if value:
++            (kf.set_string_list if isinstance(value, list) else kf.set_string)(group, ctype, value)
++        else:
++            kf.remove_key(group, ctype)
++    except GLib.Error:
++        return
++    os.makedirs(os.path.dirname(FILE), exist_ok=True)
++    kf.save_to_file(FILE)
+--- /dev/null
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/places.py
+@@ -0,0 +1,261 @@
++# MENT2K Explorer - where the icons stand in Large Icons and Small Icons view: what comctl32's list view does with and without
++# Auto Arrange.  Without it an icon stays where it is put down; with it the icons stand in rows, and dragging changes their order.
++# As long as nobody has moved an icon the rows follow the width of the window.
++import os, re, time
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk, Gdk, Gio, GLib
++
++ROWS = ('icons', 'smallicons')           # the views with places; Thumbnails always stands in rows
++
++
++class Places:
++    def places_init(self):
++        self.auto = False                # Auto Arrange
++        self.placed = {}                 # view: {address of the item: (x, y)}
++        self.order = None                # Auto Arrange with an order of the user's own: [address]
++        self._arrive = None              # dropped, pasted or new items that are on their way, and where they go
++
++    # ---- what is kept for each folder
++    def places_restore(self, st):
++        self.places_init()
++        self.auto = st.get('auto') is True
++        if not self.auto and isinstance(st.get('pos'), dict):
++            for mode, pos in st['pos'].items():
++                if mode in ROWS and isinstance(pos, dict):
++                    self.placed[mode] = {u: (int(p[0]), int(p[1])) for u, p in pos.items()
++                                         if isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) for v in p)}
++        if self.auto and isinstance(st.get('order'), list):
++            self.order = [u for u in st['order'] if isinstance(u, str)]
++
++    def places_state(self):
++        return {'auto': True if self.auto else None, 'order': self.order if self.auto and self.order else None,
++                'pos': {m: {u: list(p) for u, p in pos.items()} for m, pos in self.placed.items() if pos} or None}
++
++    def places_loaded(self):
++        """the folder has been read: forget the places of files that are gone"""
++        now = {it.uri for it in self.items}
++        self.placed = {m: {u: p for u, p in pos.items() if u in now} for m, pos in self.placed.items()}
++        if self.order:
++            self.order = [u for u in self.order if u in now] or None
++        if self.loose() and not self.sel and self.rects and self.focus >= 0:      # the keyboard starts at the first icon
++            self.focus = self.anchor = min(range(len(self.rects)), key=lambda i: (self.rects[i][1], self.rects[i][0]))
++            self.queue_draw()
++
++    def places_renamed(self, old, new):
++        for pos in self.placed.values():
++            if old in pos:
++                pos[new] = pos.pop(old)
++        if self.order:
++            self.order = [new if u == old else u for u in self.order]
++
++    # ---- layout
++    def loose(self):
++        """the items do not simply stand in rows in the order of the list"""
++        return self.mode in ROWS and bool(self.order if self.auto else self.mode in self.placed)
++
++    def place(self, rects, cw, ch, cols):
++        """rects: the plain rows.  Returns where the items really stand."""
++        if self.mode not in ROWS or not rects:
++            return rects
++        if self.auto:
++            if not self.order:
++                return rects
++            rank = {u: k for k, u in enumerate(self.order)}
++            turn = sorted(range(len(rects)), key=lambda i: (rank.get(self.items[i].uri, len(rank)), i))
++            out = list(rects)
++            for slot, i in enumerate(turn):
++                out[i] = rects[slot]
++            return out
++        pos = self.placed.get(self.mode)
++        if self._arrive and time.monotonic() > self._arrive['until']:
++            self._arrive = None
++        if self._arrive:
++            snap = self._arrive['snap'] if pos is None else pos
++            for it in self.items:
++                if it.uri not in snap:
++                    p = self._arrival(it)
++                    if p:
++                        if pos is None:                 # the first one is here: from now on everything stays where it is
++                            pos = self.placed[self.mode] = snap
++                        pos[it.uri] = p
++        if pos is None:
++            return rects
++        taken = set()
++        for x, y in pos.values():
++            for r in range((y - rects[0][1]) // ch, (y - rects[0][1] + ch - 1) // ch + 1):
++                for c in range((x - 2) // cw, (x - 2 + cw - 1) // cw + 1):
++                    taken.add((r, c))
++        out, slot = [], 0
++        for it in self.items:
++            if it.uri not in pos:                       # a new one goes to the first empty place
++                while divmod(slot, cols) in taken:
++                    slot += 1
++                r, c = divmod(slot, cols)
++                slot += 1
++                pos[it.uri] = (2 + c * cw, rects[0][1] + r * ch)
++            x, y = pos[it.uri]
++            out.append((x, y, cw, ch))
++        return out
++
++    # ---- commands
++    def _here(self):
++        return {it.uri: (int(r[0]), int(r[1])) for it, r in zip(self.items, self.rects)}
++
++    def _by_place(self):
++        ch = max(1, self.rects[0][3]) if self.rects else 1
++        return [self.items[i].uri for i in sorted(range(len(self.rects)), key=lambda i: (
++            (self.rects[i][1] + ch // 2) // ch, self.rects[i][0], i))]
++
++    def set_auto(self, on):
++        if on == self.auto:
++            return
++        if on:
++            self.order = self._by_place() if self.loose() else None
++            self.placed = {}
++        elif self.loose():
++            self.placed = {self.mode: self._here()}
++            self.order = None
++        self.auto = on
++        self._relayout()
++
++    def rows_again(self):
++        """Arrange Icons > by ...: every icon back into its row"""
++        self.placed, self.order = {}, None
++
++    def line_up(self):
++        """Line Up Icons: every icon to the nearest place of the grid that is still empty"""
++        if self.auto or not self.loose():
++            return
++        top = 2 if self.mode == 'icons' else 1
++        pos, taken = {}, set()
++        for i in sorted(range(len(self.rects)), key=lambda i: (self.rects[i][1], self.rects[i][0])):
++            x, y, cw, ch = self.rects[i]
++            r0, c0 = max(0, round((y - top) / ch)), max(0, round((x - 2) / cw))
++            ring = 0
++            while True:
++                near = [(r, c) for r in range(max(0, r0 - ring), r0 + ring + 1) for c in range(max(0, c0 - ring), c0 + ring + 1)
++                        if (r, c) not in taken]
++                if near:
++                    break
++                ring += 1
++            r, c = min(near, key=lambda s: ((2 + s[1] * cw - x) ** 2 + (top + s[0] * ch - y) ** 2, s))
++            taken.add((r, c))
++            pos[self.items[i].uri] = (2 + c * cw, top + r * ch)
++        self.placed[self.mode] = pos
++        self._relayout()
++
++    def move_selected(self, dx, dy):
++        """the selected icons were dragged to another place of their own window"""
++        if self.mode not in ROWS or not self.sel or not dx and not dy:
++            return
++        here = self._here()
++        moved = {self.items[i].uri for i in self.sel}
++        if self.auto:
++            ch = self.rects[0][3]
++            turn = sorted(range(len(self.items)), key=lambda i: (
++                (int(self.rects[i][1] + (dy if self.items[i].uri in moved else 0)) + ch // 2) // ch,
++                self.rects[i][0] + (dx if self.items[i].uri in moved else 0), i))
++            self.order = [self.items[i].uri for i in turn]
++        else:
++            # as a group they stop at the upper left corner
++            dx = max(dx, -min(here[u][0] for u in moved))
++            dy = max(dy, -min(here[u][1] for u in moved))
++            for u in moved:
++                here[u] = (int(here[u][0] + dx), int(here[u][1] + dy))
++            self.placed[self.mode] = here
++        self._relayout()
++        self.emit('columns-changed')                    # the window remembers it
++
++    # ---- things that come from outside
++    def expect(self, names, x, y, away=None):
++        """names: files that will turn up in this folder in a moment, put down at (x, y).  away: distance of every icon from the pointer"""
++        if self.auto or self.mode not in ROWS or not names:
++            return
++        cw, ch = self._cell()
++        where = {}
++        for k, name in enumerate(names):
++            dx, dy = (away or {}).get(name, (k * cw, 0) if not away else (0, 0))
++            where[name] = (max(0, int(x + dx - cw // 2)), max(0, int(y + dy - (18 if self.mode == 'icons' else ch // 2))))
++        self._arrive = {'names': where, 'snap': self._here(), 'until': time.monotonic() + 60}
++
++    def _cell(self):
++        return (int(self.rects[0][2]), int(self.rects[0][3])) if self.rects else (75, 75) if self.mode == 'icons' else (120, 17)
++
++    def _arrival(self, it):
++        names = self._arrive['names']
++        name = os.path.basename(it.gfile.get_path() or it.name) if it.gfile is not None else it.name
++        if name in names:
++            return names.pop(name)
++        m = re.match(r'(?:Copy(?: \(\d+\))? of |Shortcut(?: \(\d+\))? to )(.*)$', name)
++        for n in list(names) if m else ():
++            if os.path.splitext(n)[0] and m.group(1).startswith(os.path.splitext(n)[0]):
++                return names.pop(n)
++        return None
++
++    def _dnd_place(self, ctx, dest, act, x, y, uris):
++        if dest != self.folder_uri or self.mode not in ROWS:
++            return False
++        if Gtk.drag_get_source_widget(ctx) is self:
++            if act == Gdk.DragAction.MOVE:
++                self.move_selected(x - self._grab[0], y - self._grab[1])
++                return True
++            if act == Gdk.DragAction.ASK:
++                self._asked = (x - self._grab[0], y - self._grab[1])        # Move Here may be chosen
++        self.expect([os.path.basename(Gio.File.new_for_uri(u).get_path() or u) for u in uris], x, y, _distances(uris))
++        return False
++
++    def move_here(self, uris, dest):
++        """Move Here in the menu of a right-drag inside this window: True when that is what it was"""
++        d, self._asked = getattr(self, '_asked', None), None
++        if not d or dest != self.folder_uri or set(uris) != set(self.drag_uris()):
++            return False
++        self._arrive = None
++        self.move_selected(*d)
++        return True
++
++    # ---- keyboard and Shift
++    def _near(self, i, dx, dy):
++        """the next icon in that direction (arrow keys)"""
++        x, y, w, h = self.rects[i]
++        best, at = None, i
++        far = abs(dy) > 1
++        for j, r in enumerate(self.rects):
++            if j == i:
++                continue
++            ex, ey = r[0] - x, r[1] - y
++            if far:                                     # Page Up, Page Down
++                if ey * dy <= 0:
++                    continue
++                d = ex * ex + (ey - dy * h) ** 2
++            else:
++                along, across = (ex * dx, abs(ey)) if dx else (ey * dy, abs(ex))
++                if along <= 0 or across > along and across >= (h if dx else w):
++                    continue
++                d = along * along + 4 * across * across
++            if best is None or d < best:
++                best, at = d, j
++        return at
++
++    def span(self, a, b):
++        """what Shift selects between two items: the rows of the list, but with icons everything inside the rectangle"""
++        if self.mode in ('list', 'details') or max(a, b) >= len(self.rects):
++            return set(range(min(a, b), max(a, b) + 1))
++        ra, rb = self.rects[a], self.rects[b]
++        x0, y0 = min(ra[0], rb[0]), min(ra[1], rb[1])
++        x1, y1 = max(ra[0] + ra[2], rb[0] + rb[2]), max(ra[1] + ra[3], rb[1] + rb[3])
++        return {i for i, (x, y, w, h) in enumerate(self.rects) if x0 <= x + w // 2 < x1 and y0 <= y + h // 2 < y1}
++
++
++def _distances(uris):
++    """how far every dragged icon was from the pointer: ShellView._drag_begin wrote it down"""
++    out, want = {}, set(uris)
++    try:
++        with open(os.path.join(GLib.get_user_runtime_dir(), 'ment2k-drag-offsets')) as f:
++            for line in f:
++                dx, dy, u = line.rstrip('\n').split(' ', 2)
++                if u in want:
++                    out[os.path.basename(Gio.File.new_for_uri(u).get_path() or u)] = (int(dx), int(dy))
++    except (OSError, ValueError):
++        return None
++    return out if len(out) == len(want) else None
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/props.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/props.py
+@@ -126,7 +126,7 @@
+         self.set_margin_start(12); self.set_margin_end(12); self.set_margin_top(12); self.set_margin_bottom(12)
+         self.path = it.path
+         self.kf = None
+-        self.run0, self.icon = 'normal', None
++        self.run0, self.as0, self.icon = 'normal', False, None
+         self.codes, self.real, self.head, self.place, self.name = '', [], '', None, it.name
+         top = Gtk.Box(spacing=0)
+         img = Gtk.Image.new_from_gicon(it.gicon or Gio.ThemedIcon.new('text-x-generic'), Gtk.IconSize.DIALOG)
+@@ -151,6 +151,7 @@
+                 target = it.extra.get('url') or ''
+             else:
+                 self.run0, cmd = launching.split_run(self._get('Exec') or it.extra.get('exec', ''))
++                self.as0, cmd = launching.split_as(cmd)
+                 target = self._command(cmd)
+         else:
+             self.file = os.path.realpath(self.path)
+@@ -168,15 +169,18 @@
+         self._row('Target location:', Gtk.Label(label=place, xalign=0))
+         self.target = self._entry(dlg, '_Target:', target, edit and not fixed)
+         self.pack_start(_sep(), False, False, 0)
+-        opts = Gtk.Box(spacing=12)                       # both are grey for an ordinary program in Win2K too
+-        for text in ('Run in separate _memory space', 'Run as different _user'):
++        opts = Gtk.Box(spacing=12)
++        prog = edit and it.extra.get('type') != 'Link'
++        for text in ('Run in separate _memory space', 'Run as different _user'):        # the first is for 16-bit programs only
+             c = Gtk.CheckButton.new_with_mnemonic(text)
+-            c.set_sensitive(False)
++            c.set_sensitive(prog and text.endswith('user'))
+             opts.pack_start(c, True, True, 0)
++        self.other = c
++        c.set_active(self.as0)
++        c.connect('toggled', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+         self.pack_start(opts, False, False, 0)
+         self.pack_start(_sep(), False, False, 0)
+         self.start = self._entry(dlg, '_Start in:', start, edit and it.extra.get('type') != 'Link')
+-        prog = edit and it.extra.get('type') != 'Link'
+         self.key = launching.KeyBox(self._get(launching.KEY) if self.kf is not None else '', self.path)
+         self.key.set_sensitive(edit)
+         self.key.connect('changed', lambda *a: dlg.set_response_sensitive(Gtk.ResponseType.APPLY, True))
+@@ -278,7 +282,7 @@
+ 
+     def _values(self):
+         return (self.target.get_text().strip(), self.start.get_text().strip(), self.comment.get_text(), self.key.accel,
+-                launching.RUN[self.run.get_active()], self.icon)
++                launching.RUN[self.run.get_active()], self.icon, self.other.get_active())
+ 
+     def apply(self):
+         """True when there is nothing (more) to save"""
+@@ -296,8 +300,9 @@
+                 return False
+             self.kf.set_string('Desktop Entry', 'URL' if link else 'Exec',
+                                new[0] if link else ' '.join([_exec_word(w) for w in real] + ([self.codes] if self.codes else [])))
+-        if new[4] != self.orig[4] or new[0] != self.orig[0] and new[4] != 'normal':
+-            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1]))
++        if new[4] != self.orig[4] or new[6] != self.orig[6] or new[0] != self.orig[0] and (new[4] != 'normal' or new[6]):
++            cmd = launching.split_as(launching.split_run(self.kf.get_string('Desktop Entry', 'Exec'))[1])[1]
++            self.kf.set_string('Desktop Entry', 'Exec', launching.join_run(new[4], (launching.AS if new[6] else '') + cmd))
+         for key, a, b in (('Path', new[1], self.orig[1]), ('Comment', new[2], self.orig[2]), (launching.KEY, new[3], self.orig[3]),
+                           ('Icon', new[5], None)):
+             if key == 'Icon' and not a:
+@@ -320,7 +325,7 @@
+         if new[3] != self.orig[3]:
+             launching.set_key(self.path, self.orig[3], new[3])
+         self.icon = None
+-        self.orig = new[:5] + (None,)
++        self.orig = new[:5] + (None, new[6])
+         return True
+ 
+ 
+--- /dev/null
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/searchbar.py
+@@ -0,0 +1,258 @@
++# MENT2K Explorer - the Search bar (shell2's SearchPane) and "Search Results", the folder that shows what was found
++import os, sys
++import gi
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk, Gio, GLib
++import shellns as ns
++from model import Item, ATTRS, item_from_info, gicon_named
++from fileops import msgbox
++
++COLUMNS = [('name', 'Name', 120, 0), ('x:infolder', 'In Folder', 118, 0), ('x:relevance', 'Relevance', 68, 0), ('size', 'Size', 60, 1),
++           ('type', 'Type', 120, 0), ('mtime', 'Modified', 120, 0)]
++COMPUTERS = [('name', 'Name', 200, 0), ('x:infolder', 'In Folder', 118, 0)]
++FND = '.fnd'                                    # shell32 9245
++
++
++def _shell2():
++    if '/usr/lib/ment2k-shell2' not in sys.path:
++        sys.path.append('/usr/lib/ment2k-shell2')
++    import search
++    return search
++
++
++def file_item(path):
++    f = Gio.File.new_for_path(path)
++    par = f.get_parent()
++    if par is None:
++        return None
++    try:
++        it = item_from_info(par, f.query_info(ATTRS, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS if os.path.islink(path) and
++                                              not os.path.exists(path) else 0, None), ns.FOUND)
++    except GLib.Error:
++        return None                             # gone meanwhile
++    it.extra['infolder'] = ns.win_path(par.get_uri(), full=True)
++    return it
++
++
++class Found:
++    """What a window found. The model (model.py) asks for items() whenever the folder is shown or something in it changed."""
++    def __init__(self, changed):
++        self.changed, self.list, self.monitors = changed, [], {}
++
++    def clear(self):
++        for m in self.monitors.values():
++            m.cancel()
++        self.list, self.monitors = [], {}
++
++    def add(self, some):
++        out = []
++        for a, b in some:
++            if isinstance(b, str):              # a computer
++                it = Item(b, a, Gio.File.new_for_uri(b), is_dir=True, tname='', gicon=gicon_named('network-server'),
++                          extra={'infolder': 'Entire Network'})
++            else:
++                it = file_item(a)
++            if it is None:
++                continue
++            out.append(it)
++            self.list.append(it.uri)
++            d = os.path.dirname(a) if not isinstance(b, str) else None
++            if d and d not in self.monitors and len(self.monitors) < 200:
++                try:
++                    m = self.monitors[d] = Gio.File.new_for_path(d).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
++                    m.connect('changed', self._event)
++                except GLib.Error:
++                    pass
++        return out
++
++    def _event(self, m, f, other, ev):
++        u = f.get_uri()
++        if u not in self.list:
++            return
++        if ev == Gio.FileMonitorEvent.RENAMED and other is not None:
++            self.list[self.list.index(u)] = other.get_uri()
++        if ev != Gio.FileMonitorEvent.CHANGED:
++            self.changed()
++
++    def items(self, old):
++        """the list as it is now; computers stay as they are"""
++        kept = {it.uri: it for it in old}
++        out = []
++        for u in self.list:
++            p = Gio.File.new_for_uri(u).get_path() if u.startswith('file:') else None
++            it = file_item(p) if p else kept.get(u)
++            if it is not None:
++                out.append(it)
++        return out                              # what is gone keeps its place: Undo brings it back
++
++
++class SearchSide:
++    """the part of an Explorer window that searches"""
++    find_on, find_bar, find, find_text, find_done = False, None, None, None, False
++
++    def set_search(self, on, **how):
++        if on and not self.find_on:
++            try:
++                S = _shell2()
++            except Exception as e:  # noqa: BLE001 - Explorer must open without it
++                print('ment2k-explorer: search: %s: %s' % (type(e).__name__, e), file=sys.stderr, flush=True)
++                return
++            self.set_folders(False)
++            self.set_history(False)
++            self.set_favorites(False)
++            if self.find is None:
++                self.found = self.model.found = Found(lambda: self.uri == ns.FOUND and self.model._schedule_refresh())
++                self.find = self.find_bar = S.SearchPane(lambda: self.set_search(False))
++                self.find.connect('begin', self._find_begin)
++                self.find.connect('found', self._find_more)
++                self.find.connect('progress', self._find_says)
++                self.find.connect('done', self._find_end)
++                self.find.connect('mode', self._find_mode)
++                self.connect('destroy', lambda *a: (self.find.stop(), self.found.clear()))
++            self.find_on = True
++            self._pack_bar(self.find_bar)
++            if 'folder' not in how and self.uri != ns.FOUND:
++                how['folder'] = ns.path_of(self.uri) if self.uri else None
++        elif not on and self.find_on:
++            self.find.stop()
++            self.find_on = False
++            self.paned.remove(self.find_bar)
++        if on:
++            self.find.set_up(**how)
++        self._update_tb()
++        self._update_webview_visibility()
++        self.menus_dirty()
++
++    def _find_begin(self, _p):
++        self.found.clear()
++        self.find_text, self.find_done = 'Searching...', False
++        if self.uri == ns.FOUND:
++            self._replace, self._refresh_keep = False, None
++            self.model.items = []
++            self.view.set_items([])
++            self._find_columns()
++            self._update_status()
++            self._update_pane()
++        else:
++            self.navigate(ns.FOUND)
++        self.throbber.start()
++        self._find_message()
++
++    def _find_more(self, _p, some):
++        out = self.found.add(some)
++        if self.uri == ns.FOUND and out:
++            self.model.items.extend(out)
++            self._on_items(self.model, out)
++
++    def _find_says(self, _p, text):
++        self.find_text = text
++        if self.uri == ns.FOUND:
++            self._update_status()
++
++    def _find_end(self, _p):
++        self.find_text, self.find_done = None, True
++        self.throbber.stop()
++        if self.uri == ns.FOUND:
++            self._update_status()
++            self._update_pane()
++        self._find_message()
++
++    def _find_mode(self, _p):
++        """New, or the other kind of search"""
++        self.found.clear()
++        self.find_done = False
++        if self.uri == ns.FOUND:
++            self.model.items = []
++            self.view.set_items([])
++            self._find_columns()
++            self._update_status()
++            self._update_pane()
++        self._find_message()
++
++    def _find_columns(self):
++        want = COMPUTERS if self.find is not None and self.find.mode == 'computers' else COLUMNS
++        if [c[0] for c in self.view.columns] != [c[0] for c in want]:
++            self.view.set_columns(list(want))
++            self.header.queue_draw()
++
++    # ---- the right side: the picture on top, and what stands in the empty list
++    def _find_banner(self):
++        """made when Search Results is first shown"""
++        if getattr(self, 'banner', None) is None:
++            S = _shell2()
++            self.banner = S.Banner()
++            self.find_msg = Gtk.Label(xalign=0, yalign=0, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=4, margin_top=3)
++            self.lbox.pack_start(self.banner, False, False, 0)
++            self.lbox.reorder_child(self.banner, 0)
++            self.view_over.add_overlay(self.find_msg)
++            self.view_over.set_overlay_pass_through(self.find_msg, True)
++        return self.banner
++
++    def _find_message(self):
++        if getattr(self, 'banner', None) is None:
++            return
++        n = len(self.view.items)
++        here = self.uri == ns.FOUND
++        self.find_msg.set_text('' if n or self.find_text else 'Search is complete. There are no results to display.' if self.find_done else
++                               'Enter your search criteria to begin.')
++        self.find_msg.set_visible(here and bool(self.find_msg.get_text()))
++
++    def _find_pane(self, sel):
++        b = self._find_banner()
++        if len(sel) == 1:
++            it = sel[0]
++            b.set_item(it.name, [('In Folder: ' + it.extra.get('infolder', '')) if it.extra.get('infolder') else '',
++                                 '  '.join(x for x in (('Size: ' + ns.fmt_bytes(it.size)) if not it.is_dir and it.size >= 0 else '',
++                                                       ('Type: ' + it.tname) if it.tname else '') if x),
++                                 ('Modified: ' + ns.fmt_date(it.mtime)) if it.mtime else ''])
++        else:
++            b.set_item(None, ['Select an item to view its description.'] if self.view.items and not sel else
++                       ['%d items selected.' % len(sel)] if sel else [])
++        self._find_message()
++
++    def _find_status(self):
++        n = len(self.view.items)
++        if self.find_text:
++            return self.find_text
++        if not self.find_done:
++            return '%d object(s)' % n
++        return '%d %s(s) found' % (n, 'computer' if self.find is not None and self.find.mode == 'computers' else 'file')
++
++    # ---- File menu and item menu
++    def _open_container(self, sel):
++        par = sel[0].gfile.get_parent() if sel and sel[0].gfile is not None else None
++        if par is not None:
++            self.app.open_window(par.get_uri(), select=sel[0].uri)
++
++    def _save_search(self):
++        d = Gtk.FileChooserDialog(title='Save Search', transient_for=self, action=Gtk.FileChooserAction.SAVE)
++        d.add_buttons('_Save', Gtk.ResponseType.ACCEPT, 'Cancel', Gtk.ResponseType.CANCEL)
++        d.set_do_overwrite_confirmation(True)
++        for name, pat in (('Saved search files', '*' + FND), ('All Files', '*')):        # shell32 9251
++            f = Gtk.FileFilter()
++            f.set_name(name)
++            f.add_pattern(pat)
++            d.add_filter(f)
++        d.set_current_folder(ns.DOCS)
++        d.set_current_name(self._find_name() + FND)
++        p = d.get_filename() if d.run() == Gtk.ResponseType.ACCEPT else None
++        d.destroy()
++        if not p:
++            return
++        if not p.lower().endswith(FND):
++            p += FND
++        try:
++            self.find.save(p)
++        except GLib.Error as e:
++            msgbox(self, 'Save Search', e.message, 'dialog-error')
++
++    def _find_name(self):
++        """shell32 9236-9243"""
++        named, text = self.find.e_named.get_text().strip(), self.find.e_text.get_text().strip()
++        kind = self.find.type_combo.get_active_text() if self.find.opt['type'].get_active() else ''
++        if not (named or text or kind):
++            s = 'All Files'
++        else:
++            s = 'Files' + (' of type %s' % kind if kind else '') + (' named %s' % named if named else '') + \
++                (' containing text %s' % text if text else '')
++        return ''.join('_' if c in '\\/:*?"<>|' else c for c in s)[:120]
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/shellns.py
+@@ -11,6 +11,7 @@
+ MYCOMPUTER = 'shell:mycomputer'
+ CONTROLPANEL = 'shell:controlpanel'
+ NETWORK = 'shell:network'
++FOUND = 'shell:found'                 # Search Results: what the Search bar of the window found
+ NEARME = 'shell:computersnearme'      # My Network Places > Computers Near Me: those that share folders
+ ENTIRENET = 'shell:entirenetwork'      # My Network Places > Entire Network: what the network answers
+ TRASH = 'trash:///'
+@@ -413,7 +414,7 @@
+ 
+ 
+ def norm_uri(uri):
+-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS:
++    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS:
+         return uri
+     if uri.startswith('trash:'):
+         return uri if uri != 'trash:' and uri != 'trash://' else TRASH
+@@ -442,7 +443,7 @@
+         return Gio.File.new_for_path(CPL_DIR)
+     if uri in (NETWORK, ENTIRENET, NEARME):
+         return Gio.File.new_for_uri('network:///')
+-    if uri == MYCOMPUTER or uri in VFOLDERS:
++    if uri in (MYCOMPUTER, FOUND) or uri in VFOLDERS:
+         return None
+     if uri.startswith('file:///Program%20Files'):
+         p = Gio.File.new_for_uri(uri).get_path()
+@@ -452,7 +453,7 @@
+ 
+ 
+ def path_of(uri):
+-    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS or uri.startswith('trash:'):
++    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS or uri.startswith('trash:'):
+         return None
+     f = gfile_for(uri)
+     return f.get_path() if f else None
+@@ -472,6 +473,8 @@
+         return 'Entire Network'
+     if uri == NEARME:
+         return 'Computers Near Me'
++    if uri == FOUND:
++        return 'Search Results'
+     if uri in VFOLDERS:
+         return VFOLDERS[uri]['title']
+     if uri.startswith('trash:'):
+@@ -509,7 +512,7 @@
+ 
+ def win_path(uri, full=False):
+     """Address bar text (full=True: always the C:\\... path, as Properties > Location shows)."""
+-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS or \
++    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS or \
+             uri.rstrip('/') in ('trash:', 'trash://'):
+         return display_name(uri)
+     if not uri.startswith('file:'):
+@@ -639,11 +642,11 @@
+ def from_win(text):
+     """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
+     u = parse_address(text)
+-    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME) and u not in VFOLDERS and not u.startswith('trash:') else None
++    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, FOUND) and u not in VFOLDERS and not u.startswith('trash:') else None
+ 
+ 
+ def parent_of(uri):
+-    if uri == DESKTOP:
++    if uri in (DESKTOP, FOUND):
+         return None
+     if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
+         return DESKTOP if uri not in (ENTIRENET, NEARME) else NETWORK
+@@ -686,6 +689,8 @@
+         return 'ment2k-entire-network'
+     if uri == NEARME:
+         return 'ment2k-computers-near-me'
++    if uri == FOUND:
++        return 'system-search'
+     if uri in VFOLDERS:
+         return VFOLDERS[uri].get('icon') or 'folder'
+     if uri.rstrip('/') in ('trash:', 'trash://'):
+@@ -751,6 +756,10 @@
+ def type_name(content_type, name, is_dir=False):
+     if is_dir:
+         return 'File Folder'
++    import openlist
++    own = openlist.own_name(content_type)             # Folder Options > File Types > Advanced
++    if own:
++        return own
+     ext = name.rsplit('.', 1)[1].lower() if '.' in name.lstrip('.') else ''
+     if ext in EXT_NAMES:
+         return EXT_NAMES[ext]
+--- a/explorer/rootfs/usr/lib/ment2k-explorer/views.py
++++ b/explorer/rootfs/usr/lib/ment2k-explorer/views.py
+@@ -13,6 +13,7 @@
+ import columns
+ import docprops
+ import folderlook
++import places
+ 
+ LARGE, SMALL, LIST, DETAILS, THUMBS = 'icons', 'smallicons', 'list', 'details', 'thumbnails'
+ 
+@@ -23,6 +24,9 @@
+ 
+ 
+ def default_columns(kind):
++    if kind == ns.FOUND:
++        import searchbar
++        return list(searchbar.COLUMNS)
+     if kind in ns.VFOLDERS:
+         import shellfolders
+         return list(shellfolders.get(kind).columns)
+@@ -202,7 +206,12 @@
+     return g or it.gicon or 'text-x-generic'
+ 
+ 
+-class ShellView(dropping.DropSide, Gtk.Layout):
++def _again(typed):
++    """the same letter several times goes on to the next name with it"""
++    return typed[0] if typed == typed[0] * len(typed) else typed
++
++
++class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
+     look = {}                 # folderlook: background picture and colours of the names
+ 
+     __gsignals__ = {
+@@ -244,6 +253,7 @@
+         self._cut = set()
+         self.header = None
+         self.list_col_w = 120
++        self.places_init()
+         self.connect('draw', self._draw)
+         self.connect('size-allocate', self._on_alloc)
+         self.single_click = False      # Folder Options: single-click to open an item
+@@ -427,6 +437,9 @@
+             rows = (n + cols - 1) // cols
+             last = 2 + 32 + 4 + 28 if self.mode == LARGE else ch
+             self.content_w, self.content_h = W, 2 + max(0, rows - 1) * ch + last + 2
++            rects = self.place(rects, cw, ch, cols)
++            if rects and self.loose() and not self.auto:
++                self.content_w, self.content_h = max(r[0] + cw for r in rects), max(r[1] for r in rects) + last + 2
+         elif self.mode == SMALL:
+             maxw = max([self._label_w(it) for it in self.items] + [40])
+             cw = min(max(maxw, 30), 230) + 16 + 3 + 4 + 18
+@@ -436,6 +449,9 @@
+                 rects.append((2 + c * cw, 1 + r * ROW_H, cw, ROW_H))
+             rows = (n + cols - 1) // cols
+             self.content_w, self.content_h = W, 2 + rows * ROW_H + 2
++            rects = self.place(rects, cw, ROW_H, cols)
++            if rects and self.loose() and not self.auto:
++                self.content_w, self.content_h = max(r[0] + cw for r in rects), max(r[1] for r in rects) + ROW_H + 3
+         elif self.mode == LIST:
+             maxw = max([self._label_w(it) for it in self.items] + [40])
+             cw = min(maxw, 260) + 16 + 3 + 4 + 18
+@@ -451,7 +467,7 @@
+                 rects.append((nx, i * ROW_H, tw, ROW_H))
+             self.content_w, self.content_h = max(W, tw), n * ROW_H + 2
+         self.rects = rects
+-        self.set_size(max(1, self.content_w if self.mode in (LIST, DETAILS) else W), max(1, self.content_h))
++        self.set_size(max(1, self.content_w if self.mode in (LIST, DETAILS) or self.loose() else W), max(1, self.content_h))
+         self.queue_draw()
+         if self.header:
+             self.header.queue_draw()
+@@ -465,6 +481,8 @@
+             a = max(0, int(clip.y // ROW_H) - 1)
+             b = min(n, int((clip.y + clip.height) // ROW_H) + 2)
+             return range(a, b)
++        if self.loose():
++            return range(n)
+         if self.mode in (LARGE, THUMBS, SMALL):
+             ch = CELL_H if self.mode == LARGE else (TH_CELL_H if self.mode == THUMBS else ROW_H)
+             cols = 1
+@@ -517,9 +535,14 @@
+         return self.mode in (LARGE, THUMBS) and i == self.focus and i in self.sel and self.has_focus()
+ 
+     def hit(self, x, y, labels_too=True):
+-        for i in self._visible_range(Gdk.Rectangle() if False else _R(x, y, 1, 1)):
++        near = self._visible_range(_R(x, y, 1, 1))
++        for i in reversed(near) if self.loose() else near:             # icons can lie on one another: the last one painted is on top
+             if i >= len(self.rects):
+                 break
++            if self.loose():
++                rx, ry, rw, rh = self.rects[i]
++                if not (rx <= x < rx + rw and ry <= y < ry + rh + (200 if i == self.focus else 0)):
++                    continue
+             if self.mode == DETAILS:
+                 rx, ry, rw, rh = self.rects[i]
+                 if ry <= y < ry + rh and rx <= x < rx + 23 + self._label_rect(i)[2]:
+@@ -529,7 +552,7 @@
+             if ix <= x < ix + iw and iy <= y < iy + ih:
+                 return i
+             lx, ly, lw, lh = self._label_rect(i)
+-            if lx <= x < lx + lw and ly <= y < ly + lh:
++            if (ix if self.mode in (SMALL, LIST) else lx) <= x < lx + lw and ly <= y < ly + lh:       # no gap between picture and name
+                 return i
+         return -1
+ 
+@@ -543,7 +566,7 @@
+             va.set_value(y)
+         elif y + h > va.get_value() + va.get_page_size():
+             va.set_value(y + h - va.get_page_size())
+-        if self.mode == LIST:
++        if self.mode == LIST or self.loose():
+             if x < ha.get_value():
+                 ha.set_value(x)
+             elif x + w > ha.get_value() + ha.get_page_size():
+@@ -579,7 +602,7 @@
+             if i >= len(self.rects):
+                 break
+             x, y, cw, ch = self.rects[i]
+-            if x > clip.x + clip.width or x + cw < clip.x or y > clip.y + clip.height or y + ch < clip.y:
++            if x > clip.x + clip.width or x + cw < clip.x or y > clip.y + clip.height or y + ch < clip.y and i != self.focus:
+                 continue
+             self._paint_item(cr, i, scale, focused)
+         if self._band:
+@@ -734,8 +757,7 @@
+             return True
+         if i >= 0:
+             if shift and self.anchor >= 0:
+-                a, b = sorted((self.anchor, i))
+-                rng = set(range(a, b + 1))
++                rng = self.span(self.anchor, i)
+                 self.sel = (self.sel | rng) if ctrl else rng
+             elif ctrl:
+                 self.sel ^= {i}
+@@ -771,8 +793,7 @@
+                 p[2] in self.sel and getattr(self, '_late', None) == p[4]:
+             i = p[2]
+             if ev.state & Gdk.ModifierType.SHIFT_MASK and self.anchor >= 0:
+-                a, b = sorted((self.anchor, i))
+-                rng = set(range(a, b + 1))
++                rng = self.span(self.anchor, i)
+                 self.sel = (self.sel | rng) if ev.state & Gdk.ModifierType.CONTROL_MASK else rng
+             else:
+                 self.sel ^= {i}
+@@ -884,6 +905,8 @@
+             per_col = max(1, (self.get_allocation().height - 4) // ROW_H)
+             j = i + dy + dx * per_col
+             return max(0, min(n - 1, j))
++        if self.loose():
++            return self._near(i, dx, dy)
+         cols = sum(1 for r in self.rects if r[1] == self.rects[0][1])
+         j = i + dx + dy * cols
+         if j < 0 or j >= n:
+@@ -940,10 +963,11 @@
+                 self._typeahead = ''
+             self._ta_time = now
+             self._typeahead += ev.string.casefold()
+-            start = self.focus + (1 if len(self._typeahead) == 1 else 0)
++            what = _again(self._typeahead)
++            start = self.focus + (1 if len(what) == 1 else 0)
+             order = list(range(max(0, start), n)) + list(range(0, max(0, start)))
+             for j in order:
+-                if self.items[j].sortname.startswith(self._typeahead):
++                if self.items[j].sortname.startswith(what):
+                     target = j
+                     break
+             if target is None:
+@@ -953,8 +977,7 @@
+         if target is None or target < 0 or n == 0:
+             return True
+         if shift and self.anchor >= 0:
+-            a, b = sorted((self.anchor, target))
+-            self.sel = set(range(a, b + 1))
++            self.sel = self.span(self.anchor, target)
+         elif ctrl:
+             pass
+         else:
+@@ -1077,7 +1100,7 @@
+             target, dest = dropping.item_dest(self.items[i])
+             if target:
+                 return i, dest
+-        return -1, self.folder_uri if dropping.accepts(self.folder_uri) else None
++        return -1, self.folder_uri if dropping.accepts(self.folder_uri) or self._dnd_own(ctx) else None
+ 
+     def _dnd_mark(self, i):
+         i = -1 if i is None else i
+@@ -1087,7 +1110,11 @@
+ 
+     def _dnd_allowed(self, ctx, mark, dest, act):
+         # onto its own folder: nothing to move, but Ctrl makes a copy, Ctrl+Shift a shortcut, right-drag asks
+-        return act != Gdk.DragAction.MOVE or mark >= 0 or Gtk.drag_get_source_widget(ctx) is not self
++        return act != Gdk.DragAction.MOVE or mark >= 0 or Gtk.drag_get_source_widget(ctx) is not self or self._dnd_own(ctx)
++
++    def _dnd_own(self, ctx):
++        """icons moved about in their own window"""
++        return self.mode in places.ROWS and Gtk.drag_get_source_widget(ctx) is self
+ 
+ 
+ _given = (set(), 0, 0)
+@@ -1155,6 +1182,8 @@
+ 
+ def choose_action(ctx, dest_uri, uris=None):
+     """Win2K rules: same drive = move, other drive = copy; Ctrl copy, Shift move, Ctrl+Shift or Alt shortcut."""
++    if dest_uri == ns.FOUND:
++        return Gdk.DragAction(0)
+     if dest_uri in ns.VFOLDERS:             # only a folder that says so takes files (Fonts: installs them)
+         return ctx.get_actions() & Gdk.DragAction.COPY if ns.VFOLDERS[dest_uri].get('drop') else Gdk.DragAction(0)
+     acts = ctx.get_actions()
+@@ -1431,7 +1460,7 @@
+         if u == ns.CONTROLPANEL:
+             node.children = [TreeNode(c, ns.display_name(c), ns.location_icon(c), d, node, False) for c in ns.cpl_folders()]
+             return
+-        if u in (ns.TRASH, ns.ENTIRENET, ns.NEARME) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
++        if u in (ns.TRASH, ns.ENTIRENET, ns.NEARME, ns.FOUND) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
+             return
+         if u == ns.NETWORK:
+             node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
+@@ -1894,9 +1923,10 @@
+             if ev.time - getattr(self, '_ta_time', 0) > 1000:
+                 self._ta = ''
+             self._ta_time, self._ta = ev.time, self._ta + ev.string.casefold()
+-            first = i + (1 if len(self._ta) == 1 else 0)
++            what = _again(self._ta)
++            first = i + (1 if len(what) == 1 else 0)
+             hit = [j for j in list(range(first, len(self.rows))) + list(range(first))
+-                   if self.rows[j].name.casefold().startswith(self._ta)]
++                   if self.rows[j].name.casefold().startswith(what)]
+             if not hit:
+                 return True
+             i = hit[0]

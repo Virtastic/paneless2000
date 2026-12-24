@@ -1,0 +1,6 @@
+DIALOG 0,0 317x193 style=80c800c0 title='New Taskpad View Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535   0,   0   95x193  style=5000000e ex=00000000 ''
+  STATIC             id=4099  115,   8  189x24   style=50020000 ex=00000000 'Welcome to the New Taskpad View Wizard'
+  STATIC             id=65535 115,  40  189x19   style=50030000 ex=00000000 'This wizard helps you create a taskpad view for a tree item in this console.'
+  STATIC             id=65535 115, 104  189x8    style=50020000 ex=00000000 'To continue, click Next.'
+  STATIC             id=65535 115,  64  189x32   style=50020000 ex=00000000 'Taskpad views appear in the details pane of a console and display shortcuts to commands. These shortcuts are called tasks and are represented by large, labeled icons.'

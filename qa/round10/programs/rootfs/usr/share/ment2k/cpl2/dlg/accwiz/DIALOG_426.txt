@@ -1,0 +1,5 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,  23  275x8    style=50020000 ex=00000000 'Do you want Windows to ignore repeated keystrokes?'
+  BUTTON             id=1077   21,  38   67x10   style=50000009 ex=00000000 '&Yes'
+  BUTTON             id=1111   21,  53   72x10   style=50000009 ex=00000000 'N&o'
+  STATIC             id=65535  21,   8  275x11   style=50020000 ex=00000000 'If you have motion disabilities, You might accidentally press a key too many times.'

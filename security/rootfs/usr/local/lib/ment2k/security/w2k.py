@@ -42,10 +42,15 @@ DESKTOP = rgb(58, 110, 165)     # Win2K Professional default (also the Winlogon 
 CSS = b"""
 .ment2k-sec button { min-height: 0; min-width: 0; padding: 0; }
 .ment2k-sec button label { padding: 0; margin: 0; }
+.ment2k-sec button.w2k-low label { padding-bottom: 2px; }
 .ment2k-sec entry { min-height: 0; padding-top: 0; padding-bottom: 0; }
 .ment2k-sec menubar { padding: 0; min-height: 0; }
-.ment2k-sec menubar > menuitem { padding-top: 3px; padding-bottom: 4px; min-height: 0; }
-.ment2k-sec treeview.view header button { padding: 0 2px 0 4px; min-height: 0; margin: 0; }
+.ment2k-sec menubar > menuitem { padding-top: 2px; padding-bottom: 4px; min-height: 0; }
+.ment2k-sec treeview.view header button { padding: 1px 2px 1px 5px; min-height: 0; margin: 0; }
+/* Win2K: the first process stands 2 px below the headings */
+.ment2k-sec treeview.view.w2k-line header button:last-child { border: none; border-image: none; box-shadow: none; background-image: none; background-color: #ffffff; padding: 0; }
+.ment2k-sec treeview.view.w2k-gap header { background-color: #ffffff; }
+.ment2k-sec treeview.view.w2k-gap header button { margin-bottom: 2px; }
 .ment2k-sec treeview { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; -GtkWidget-focus-line-width: 0; -GtkTreeView-expander-size: 8; }
 """
 _css_done = False
@@ -208,8 +213,10 @@ def thin_sunken(cr, x, y, w, h):
 
 
 def etched_rect(cr, x, y, w, h):
-    frame(cr, x, y, w - 1, h - 1, SHADOW, SHADOW)
     frame(cr, x + 1, y + 1, w - 1, h - 1, WHITE, WHITE)
+    fill(cr, x + w - 1, y, 1, 1, WHITE)                     # the white line runs on round both corners, the grey one lies on top
+    fill(cr, x, y + h - 1, 1, 1, WHITE)
+    frame(cr, x, y, w - 1, h - 1, SHADOW, SHADOW)
 
 
 def groupbox(cr, widget, x, y, w, h, label, bg=FACE):
@@ -218,9 +225,9 @@ def groupbox(cr, widget, x, y, w, h, label, bg=FACE):
     tw, th = lay.get_pixel_size()
     top = y + th // 2
     etched_rect(cr, x, top, w, h - (top - y))
-    fill(cr, x + 6, y, tw + 4, th, bg)
+    fill(cr, x + 7, y, tw + 4, th, bg)                      # measured: real captions start 9 px from the frame
     cr.set_source_rgb(*BLACK)
-    cr.move_to(x + 8, y)
+    cr.move_to(x + 9, y)
     PangoCairo.show_layout(cr, lay)
 
 

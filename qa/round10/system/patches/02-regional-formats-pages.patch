@@ -1,0 +1,311 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+@@ -1,15 +1,15 @@
+ """Regional Options (intl.cpl): General, Numbers, Currency, Time, Date, Input Locales.
+ Functional: General (per-user formats locale via AccountsService SetFormatsLocale + environment.d;
+ system language via localectl/polkit) and Input Locales (xfconf keyboard-layout: XkbLayout,
+-XkbVariant, group-switch hot key). Numbers/Currency/Time/Date show the locale's real values."""
+-import datetime
+-import locale
++XkbVariant, group-switch hot key). Numbers, Time and Date: what our own programs write (ment2k_region), at once as in Windows, and the
++taskbar clock. Greyed there and on Currency: values that no program here reads; they show the locale's own."""
+ import os
+ import re
+ import subprocess
+ import sys
+ import time
+ 
++import ment2k_region as region
+ from cplbase import Gtk, Sheet, DRY, fill, act, xset, xfq, run, read, message, log, pick_tab
+ from gi.repository import PangoCairo
+ import w2kdlg
+@@ -110,24 +110,28 @@
+     return act(['/usr/sbin/locale-gen', name], root=True, timeout=300)[0] == 0 and (DRY or there())
+ 
+ 
+-def taskbar_clock(locale):
+-    """The taskbar clock takes the new locale's 12 or 24 hours, at once as in Windows."""
+-    try:
+-        t = subprocess.run(['locale', 't_fmt'], capture_output=True, text=True, timeout=5, env=dict(os.environ, LC_ALL=locale)).stdout
+-    except (OSError, subprocess.SubprocessError):
+-        return
+-    fmt = '%-I:%M %p' if re.search(r'%-?[Ilrp]', t) else '%H:%M'
++def taskbar_clock():
++    """The taskbar clock and its tip take the new formats at once, as in Windows."""
++    r = region.get()
+     for line in run(['xfconf-query', '-c', 'xfce4-panel', '-lv'], 5).splitlines():
+         m = re.match(r'(/plugins/plugin-\d+)\s+clock$', line)
+         if m:
+-            xset('xfce4-panel', m.group(1) + '/digital-time-format', 'string', fmt)
++            xset('xfce4-panel', m.group(1) + '/digital-time-format', 'string', region.strftime_of(region.no_seconds(r['time'])))
++            xset('xfce4-panel', m.group(1) + '/tooltip-format', 'string', region.strftime_of(r['ldate']))
++
++
++def currency(loc):
++    """The system's own sign for the locale's money: newer than the CD's (the euro)."""
++    try:
++        return subprocess.run(['locale', 'currency_symbol'], capture_output=True, text=True, timeout=5, env=dict(os.environ, LC_ALL=loc)).stdout.strip()
++    except (OSError, subprocess.SubprocessError):
++        return ''
+ 
+ 
+-def long_date(fmt):
+-    """The long date with day and month in this language's own order, taken from its short date."""
+-    fmt = fmt.replace('%-', '%').replace('%e', '%d')
+-    day, month = fmt.find('%d'), max(fmt.find('%m'), fmt.find('%b'))
+-    return '%A, %B %d, %Y' if day < 0 or month < 0 or month < day else '%A %d %B %Y'
++POSITIVE = ('$1', '1$', '$ 1', '1 $')                                       # LOCALE_ICURRENCY, LOCALE_INEGCURR, LOCALE_INEGNUMBER
++NEGATIVE = ('($1)', '-$1', '$-1', '$1-', '(1$)', '-1$', '1-$', '1$-', '-1 $', '-$ 1', '1 $-', '$ 1-', '$ -1', '1- $', '($ 1)', '(1 $)')
++MINUS = ('(1)', '-1', '- 1', '1-', '1 -')
++GROUPS = ('0', '3;0', '3;2;0')
+ 
+ 
+ class RegionalOptions(Sheet):
+@@ -168,35 +172,12 @@
+         for g in sorted(LANG_GROUPS):                        # all scripts render out of the box (UTF-8 + Noto)
+             store.append([True, g])
+         p.click(1037, lambda: message(self, 'All language groups are installed on this computer.', title='Advanced Regional Options'))
+-        p.w[1030].connect('changed', lambda *_: (self.refresh_samples(), self.changed()))
++        p.w[1030].connect('changed', lambda *_: (self.new_locale(), self.changed()))
+ 
+     def fmt(self):
+         return self.gen.w[1030].get_active_id() or self.fmt0
+ 
+-    def conv(self):
+-        """localeconv() + strftime samples for the selected locale (C fallback)."""
+-        old = locale.setlocale(locale.LC_ALL)
+-        try:
+-            locale.setlocale(locale.LC_ALL, self.fmt())
+-            c = locale.localeconv()
+-            d = datetime.datetime.now()
+-            info = {'c': c, 'num': locale.format_string('%.2f', 123456789, grouping=True),
+-                    'neg': locale.format_string('%.2f', -123456789, grouping=True),
+-                    'cur': locale.currency(123456789, grouping=True), 'curneg': locale.currency(-123456789, grouping=True),
+-                    'time': d.strftime(locale.nl_langinfo(locale.T_FMT).replace('%r', '%I:%M:%S %p').replace('%I', '%-I')), 'tfmt': locale.nl_langinfo(locale.T_FMT),
+-                    'am': locale.nl_langinfo(locale.AM_STR), 'pm': locale.nl_langinfo(locale.PM_STR),
+-                    'dfmt': locale.nl_langinfo(locale.D_FMT), 'date': d.strftime(locale.nl_langinfo(locale.D_FMT)),
+-                    'long': d.strftime(long_date(locale.nl_langinfo(locale.D_FMT)))}
+-        except (locale.Error, ValueError):
+-            info = None
+-        finally:
+-            try:
+-                locale.setlocale(locale.LC_ALL, old)
+-            except locale.Error:
+-                pass
+-        return info
+-
+-    # ------------------------------------------------------------------ Numbers / Currency / Time / Date (display)
++    # ------------------------------------------------------------------ Numbers / Currency / Time / Date
+     def build_numbers(self):
+         self.num = DlgPage('intl', '103'); add_page(self, self.num)
+ 
+@@ -208,50 +189,127 @@
+ 
+     def build_date(self):
+         self.dat = DlgPage('intl', '106'); add_page(self, self.dat)
+-        self.refresh_samples()
+-
+-    def refresh_samples(self):
+-        i = self.conv()
+-        if not i:
+-            return
+-        c = i['c']
+-        n = self.num
+-        for cid, v in ((1004, i['num']), (1005, i['neg']), (1009, i['num']), (1010, i['neg'])):
+-            n.text(cid, v)
+-        for cid, v in ((1070, c['decimal_point'] or '.'), (1072, '2'), (1073, c['thousands_sep'] or ' '),
+-                       (1074, '123,456,789' if c['grouping'] else '123456789'), (1076, '-'),
+-                       (1078, '-1.1'), (1080, '0.7'), (1079, ';' if c['decimal_point'] == ',' else ','),
+-                       (1081, 'U.S.' if 'US' in self.fmt() else 'Metric'), (1083, '0123456789'), (1085, 'Never')):
+-            n.combo(cid, [v], v)
+-        m = self.cur
+-        m.text(1004, i['cur']); m.text(1005, i['curneg'])
+-        for cid, v in ((1071, c['currency_symbol']), (1077, '%s1.1' % c['currency_symbol']), (1078, '-%s1.1' % c['currency_symbol']),
+-                       (1070, c['mon_decimal_point'] or '.'), (1072, str(c['frac_digits'] if c['frac_digits'] < 127 else 2)),
+-                       (1073, c['mon_thousands_sep'] or ' '), (1074, '123,456,789')):
+-            m.combo(cid, [v], v)
+-        t = self.tim
+-        win_t = i['tfmt'].replace('%H', 'HH').replace('%I', 'h').replace('%l', 'h').replace('%M', 'mm').replace('%S', 'ss').replace('%p', 'tt').replace('%r', 'h:mm:ss tt').replace('%T', 'HH:mm:ss')
+-        t.text(1004, i['time']); t.text(1009, '')
+-        for cid, v in ((1090, win_t), (1079, ':'), (1091, i['am']), (1092, i['pm'])):
+-            t.combo(cid, [v], v)
+-        d = self.dat
+-        win_d = i['dfmt'].replace('%m', 'MM').replace('%d', 'dd').replace('%Y', 'yyyy').replace('%y', 'yy')
+-        d.text(1102, '1930'); d.text(1103, '2029')
+-        d.combo(1101, ['Gregorian Calendar'], 'Gregorian Calendar')
+-        d.text(1004, i['date']); d.text(1005, i['long'])
+-        for cid, v in ((1106, win_d), (1079, '/' if '/' in i['date'] else '.'), (1107, 'dddd, MMMM dd, yyyy')):
+-            d.combo(cid, [v], v)
++        n, m, t, d = self.num, self.cur, self.tim, self.dat
+         for page in (n, m, t, d):
+             for cid, w in page.w.items():
+-                if isinstance(w, Gtk.Entry):
++                if isinstance(w, Gtk.Entry) and cid != 1103:
+                     w.set_editable(False); w.set_can_focus(False)
+                     w.get_style_context().add_class('ment2k-cpl2-readonly')
+-        for cid in (1101, 1102, 1103):
+-            d.sensitive(cid, False)
+         for cid in (1009, 1010, 1011, 1012, 1082, 1083, 1084, 1085):
+             n.hide(cid)
+         t.hide(1009)
+-        d.hide(1105); d.hide(1108); d.hide(1011); d.hide(1012); d.hide(1009); d.hide(1010)
++        for cid in (1105, 1108, 1011, 1012, 1009, 1010):
++            d.hide(cid)
++        for page, cids in ((n, (1072, 1076, 1078, 1080, 1079, 1081)), (m, (1071, 1077, 1078, 1070, 1072, 1073, 1074)), (d, (1101, 1102))):
++            for cid in cids:                                            # nothing reads these
++                page.sensitive(cid, False)
++        # key: (page, control, the field's name in the messages)
++        self.fields = {'dec': (n, 1070, 13), 'tho': (n, 1073, 16), 'time': (t, 1090, 25), 'tsep': (t, 1079, 17), 'am': (t, 1091, 18),
++                       'pm': (t, 1092, 19), 'sdate': (d, 1106, 26), 'dsep': (d, 1079, 20), 'ldate': (d, 1107, 27)}
++        self.filling = True
++        for key, (page, cid, _n) in self.fields.items():
++            page.w[cid].connect('changed', lambda w, k=key: self.edited(k))
++        n.w[1074].connect('changed', lambda *_: self.edited('grp'))
++        d.updown(1104, 1103, 99, 9999)
++        d.w[1103].connect('changed', lambda *_: self.edited('year2'))
++        self.show_formats(dict(region.get()) if self.fmt() == self.fmt0 else region.chosen(self.fmt()))
++
++    def new_locale(self):
++        self.show_formats(region.chosen(self.fmt()))
++
++    def show_formats(self, r):
++        """Fill the four pages with the formats R."""
++        self.r = r
++        self.filling, self.gone = True, {}
++        n, m, t, d = self.num, self.cur, self.tim, self.dat
++        for key, more in (('dec', '.,'), ('tho', ',.'), ('time', r['times']), ('tsep', ':'), ('am', [r['am']]), ('pm', [r['pm']]),
++                          ('sdate', r['sdates']), ('dsep', '/-.'), ('ldate', r['ldates'])):
++            page, cid, _n = self.fields[key]
++            page.combo(cid, list(dict.fromkeys([r[key], *more]) if len(key) < 5 and key != 'time' else dict.fromkeys([*more, r[key]])), r[key])
++            page.w[cid].get_child().set_text(r[key])
++        self.groupings()
++        for cid, v in ((1072, r['digits']), (1076, r['neg']), (1080, S('intl', 8 if r['lzero'] == '1' else 7)), (1079, r['list']),
++                       (1078, MINUS[int(r['negnum'])].replace('-', r['neg']).replace('1', '1%s1' % r['dec'])),
++                       (1081, S('intl', 10 if r['measure'] == '1' else 9))):
++            n.combo(cid, [v], v)
++        money = currency(self.fmt()) or r['cur']
++        one = '1%s1' % r['mdec']
++        amount = region.group('123456789', dict(r, grp=r['mgrp'], tho=r['mtho'])) + (r['mdec'] + '0' * int(r['cdig']) if r['cdig'] != '0' else '')
++        pos, neg = POSITIVE[int(r['icur'])], NEGATIVE[int(r['ineg'])]
++        money_in = lambda how, what: how.replace('1', what).replace('$', money)
++        m.text(1004, money_in(pos, amount)); m.text(1005, money_in(neg, amount))
++        for cid, v in ((1071, money), (1077, money_in(pos, one)), (1078, money_in(neg, one)), (1070, r['mdec']), (1072, r['cdig']), (1073, r['mtho']),
++                       (1074, region.group('123456789', dict(r, grp=r['mgrp'], tho=r['mtho'])))):
++            m.combo(cid, [v], v)
++        d.combo(1101, ['Gregorian Calendar'], 'Gregorian Calendar')
++        d.text(1103, r['year2'])
++        self.filling = False
++        self.samples()
++
++    def groupings(self):
++        self.num.combo(1074, [(g, region.group('123456789', dict(self.r, grp=g))) for g in dict.fromkeys([*GROUPS, self.r['grp']])], self.r['grp'])
++
++    def edited(self, key):
++        """A field changed: the samples follow; a separator also changes the format that holds it, and the other way round."""
++        if self.filling:
++            return
++        self.filling = True
++        r, old = self.r, dict(self.r)
++        if key == 'grp':
++            r['grp'] = self.num.w[1074].get_active_id() or r['grp']
++        elif key == 'year2':
++            r['year2'] = self.dat.w[1103].get_text().strip()
++        else:
++            page, cid, _n = self.fields[key]
++            r[key] = page.w[cid].get_child().get_text()
++        for sep, pic in (('tsep', 'time'), ('dsep', 'sdate')):
++            page, cid, _n = self.fields[pic if key == sep else sep]
++            if key == sep:
++                if not r[sep]:                              # emptied to type another one: the format waits for that
++                    self.gone[sep] = old[sep] or self.gone.get(sep, '')
++                    continue
++                was = old[sep] or self.gone.get(sep, '')
++                r[pic] = r[pic].replace(was, r[sep]) if was else r[pic]
++                page.w[cid].get_child().set_text(r[pic])
++            elif key == pic:
++                hit = re.search(r"[hHdMy]+([^\w' ]+)[a-zA-Z]", r[pic])
++                if hit:
++                    r[sep] = hit.group(1)
++                    page.w[cid].get_child().set_text(r[sep])
++        if key == 'tho':
++            self.groupings()
++        self.filling = False
++        self.samples()
++        self.changed()
++
++    def samples(self):
++        r, n = self.r, self.num
++        whole = region.group('123456789', r) + r['dec'] + '0' * int(r['digits'])
++        n.text(1004, whole); n.text(1005, MINUS[int(r['negnum'])].replace('-', r['neg']).replace('1', whole))
++        self.tim.text(1004, region.picture(r['time'], None, r))
++        self.dat.text(1004, region.picture(r['sdate'], None, r)); self.dat.text(1005, region.picture(r['ldate'], None, r))
++        if r['year2'].isdigit():
++            self.dat.text(1102, str(int(r['year2']) - 99))
++
++    def wrong(self):
++        """The first field with something Windows does not take: (page, control, message)"""
++        r = self.r
++        for key in ('dec', 'tho', 'tsep', 'am', 'pm', 'dsep'):
++            page, cid, name = self.fields[key]
++            v = r[key]
++            if re.search(r'\d', v) or (not v and key in ('dec', 'tsep', 'dsep')) or len(v) > (8 if key in ('am', 'pm') else 3) \
++                    or (key in ('tsep', 'dsep') and re.search(r"[a-zA-Z']", v)):
++                return page, cid, S('intl', 12) % S('intl', name)
++        for key, letters, need, err in (('time', 'Hhmst', 'hH', 5), ('sdate', 'dMy', 'd', 6), ('ldate', 'dMy', 'dMy', 6)):
++            page, cid, name = self.fields[key]
++            bare = re.sub(r"'(?:[^']|'')*'", ' ', r[key])
++            if re.search('[^\\W\\d_%s]' % letters, bare):
++                return page, cid, S('intl', err)
++            if not re.search('[%s]' % need, bare) or "'" in bare or len(r[key]) > 79:
++                return page, cid, S('intl', 24) % S('intl', name)
++        if not re.fullmatch(r'\d{2,4}', r['year2']) or int(r['year2']) < 99:
++            return self.dat, 1103, S('intl', 28)
++        return None
+ 
+     # ------------------------------------------------------------------ Input Locales
+     def build_input(self):
+@@ -372,7 +430,21 @@
+         self.render_hotkey(); self.changed()
+ 
+     # ------------------------------------------------------------------ apply
++    def on_apply(self):
++        if self.save():
++            self.apply.set_sensitive(False)
++
++    def on_ok(self):                                        # a wrong entry keeps the window open
++        if not self.apply.get_sensitive() or self.save():
++            self.destroy()
++
+     def save(self):
++        bad = self.wrong()
++        if bad:
++            self.notebook.set_current_page(self.notebook.page_num(bad[0]))
++            message(self, bad[2], title='Regional Options')
++            bad[0].w[bad[1]].grab_focus()
++            return False
+         f = self.fmt()
+         if f != self.fmt0 and not install_locale(f):
+             message(self, 'The settings for %s could not be installed, so the regional settings were not changed.' % self.names.get(f, f),
+@@ -391,9 +463,21 @@
+                 with open(path, 'w') as fh:
+                     fh.write(body)
+             self.fmt0 = f
+-            taskbar_clock(f)
++            self.save_formats()
+             message(self, 'The new regional settings take effect the next time you log on.', title='Regional Options')
++        else:
++            self.save_formats()
+         self.save_input()
++        return True
++
++    def save_formats(self):
++        if DRY:
++            log('would keep the formats', self.r)
++            return
++        before = dict(region.get())
++        region.save(self.r)
++        if region.get() != before:
++            taskbar_clock()
+ 
+     def save_input(self):                                   # also Keyboard Properties' page
+         if self.inputs != self.inputs0:

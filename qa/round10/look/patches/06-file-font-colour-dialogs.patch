@@ -1,0 +1,319 @@
+--- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/colordlg.py
++++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/colordlg.py
+@@ -62,8 +62,7 @@
+         self.connect("button-press-event", self.press)
+ 
+     def cell(self, i):
+-        cw, ch = self.get_allocated_width() / 8, self.get_allocated_height() / self.rows
+-        return int(i % 8 * cw), int(i // 8 * ch), int(cw), int(ch)
++        return i % 8 * 25, i // 8 * 22, 25, 22           # comdlg32: whole pixels, the rest of the frame stays empty
+ 
+     def draw(self, w, cr):
+         for i, c in enumerate(self.colours):
+--- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
++++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/fontdlg.py
+@@ -4,8 +4,10 @@
+ A font is {"Font": family, "Size": points, "Bold", "Italic", "Underline", "Strikeout": bools, "TextColor": (r, g, b)};
+ parts the dialog has no control for come back as they were. effects=False: without Strikeout, Underline and Color (Notepad).
+ """
++import cairo
++
+ from .common import Gtk, Gdk, Pango, message
+-from .res import dialog
++from .res import dialog, surface
+ 
+ COLOURS = [("Black", (0, 0, 0)), ("Maroon", (128, 0, 0)), ("Green", (0, 128, 0)), ("Olive", (128, 128, 0)),
+            ("Navy", (0, 0, 128)), ("Purple", (128, 0, 128)), ("Teal", (0, 128, 128)), ("Gray", (128, 128, 128)),
+@@ -15,10 +17,60 @@
+ SIZES = "8 9 10 11 12 14 16 18 20 22 24 26 28 36 48 72".split()
+ 
+ 
++# comdlg32's own texts
++NOTE = "This is an OpenType font. This same font will be used on both your printer and your screen."
++NOTE_SCREEN = "This is a screen font. The closest matching printer font will be used for printing."
++
++
++def swatches(cb):
++    """The Color list: a box of the colour before its name."""
++    pic = Gtk.CellRendererPixbuf()
++    pic.set_padding(0, 0)
++    pic.set_fixed_size(24, 13)
++    pic.set_alignment(0, 0)
++    made = {}
++
++    def data(_l, r, model, it, _d):
++        i = model.get_path(it).get_indices()[0]
++        if i not in made:
++            s = made[i] = cairo.ImageSurface(cairo.FORMAT_ARGB32, 24, 13)
++            cr = cairo.Context(s)
++            cr.rectangle(0, 0, 21, 13)
++            cr.fill()
++            cr.set_source_rgb(*(v / 255 for v in COLOURS[i][1]))
++            cr.rectangle(1, 1, 19, 11)
++            cr.fill()
++        r.set_property("surface", made[i])
++    cb.pack_start(pic, False)
++    cb.reorder(pic, 0)
++    cb.set_cell_data_func(pic, data)
++    ent = cb.get_child()                                        # the closed list is a read-only field: its box is painted on it
++    ent.get_style_context().add_class("w2k-swatch")
++
++    def box(w, cr):
++        cr.set_source_rgb(0, 0, 0)
++        cr.rectangle(4, 4, 24, 12)
++        cr.fill()
++        cr.set_source_rgb(*(v / 255 for v in COLOURS[max(0, cb.get_active())][1]))
++        cr.rectangle(5, 5, 22, 10)
++        cr.fill()
++    ent.connect_after("draw", box)
++
++
++def simple_combo_css():
++    p = Gtk.CssProvider()
++    p.load_from_data(b"""treeview.w2k-simplecombo { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 2; -GtkTreeView-expander-size: 8; }
++        entry.w2k-simplecombo { min-height: 15px; padding: 0 2px 2px 1px; }
++        treeview.w2k-sizes { -GtkTreeView-horizontal-separator: 0; }
++        .ment2k-dlgpage combobox entry.w2k-ownerdraw { min-height: 14px; padding-bottom: 3px; }
++        .ment2k-dlgpage combobox entry.w2k-swatch { padding-left: 30px; }""")
++    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
++
++
+ class SimpleCombo(Gtk.Box):
+     """CBS_SIMPLE: an edit field with its list always open below; typing selects the first entry that begins that way."""
+ 
+-    def __init__(self, items, value, changed):
++    def __init__(self, items, value, changed, icon=None):
+         super().__init__(orientation=Gtk.Orientation.VERTICAL)
+         self.items, self.changed, self.busy = items, changed, True
+         self.entry = Gtk.Entry()
+@@ -28,15 +80,34 @@
+         self.view = Gtk.TreeView(model=Gtk.ListStore(str))
+         self.view.set_headers_visible(False)
+         self.view.set_enable_search(False)
+-        self.view.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
++        cell = Gtk.CellRendererText()
++        cell.set_padding(0, 0)
++        cell.set_fixed_size(-1, 13)                             # rows as high as the letters (tmHeight)
++        col = Gtk.TreeViewColumn("")
++        if icon:                                                # comdlg32 bitmap 38 (its 2 empty columns left out), another one in the selected row
++            pic = Gtk.CellRendererPixbuf()
++            pic.set_padding(0, 0)
++            pic.set_fixed_size(18, 13)
++            pic.set_alignment(0, 0)
++
++            def data(_col, r, model, it, _d):
++                on = self.view.get_selection().iter_is_selected(it)
++                r.set_property("surface", surface("fontdlg/opentype%s.png" % ("-sel" if on else "")) if icon(model[it][0]) else None)
++            col.pack_start(pic, False)
++            col.set_cell_data_func(pic, data)
++        col.pack_start(cell, True)
++        col.add_attribute(cell, "text", 0)
++        self.view.append_column(col)
++        self.view.get_style_context().add_class("w2k-simplecombo")
++        self.entry.get_style_context().add_class("w2k-simplecombo")
+         for i in items:
+             self.view.get_model().append((i,))
+         sw = Gtk.ScrolledWindow()
+         sw.set_shadow_type(Gtk.ShadowType.IN)
+         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+-        sw.set_margin_start(6)
+         sw.add(self.view)
+-        self.pack_start(sw, True, True, 0)
++        sw.set_size_request(-1, 95)                             # LBS: whole rows only, 7 of them and the edge
++        self.pack_start(sw, False, False, 0)
+         self.view.get_selection().connect("changed", self.picked)
+         self.entry.connect("changed", self.typed)
+         self.set_text(value)
+@@ -79,13 +150,15 @@
+ 
+ 
+ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effects=True):
++    simple_combo_css()
+     font = dict(font)
+     fams = {f.get_name(): f for f in (parent or Gtk.Window()).get_pango_context().list_families()}
+     names = sorted((n for n in fams if not n.startswith((".", "MENT2K "))), key=str.lower)
+     boxes = {}
+-    ready = [False]
++    ready, note = [False], None
+ 
+     def show(*_):
++        nonlocal note
+         if not ready[0]:
+             return
+         b, i = next(((b, i) for n, b, i in STYLES if n.lower() == boxes[1137].text().lower()), (False, False))
+@@ -109,14 +182,24 @@
+             r, g, bl = COLOURS[max(0, p.w[1139].get_active())][1]
+             al.insert(Pango.attr_foreground_new(r * 257, g * 257, bl * 257))
+         lab.set_attributes(al)
++        if note is not None:
++            note.set_text("" if not fam else NOTE if outline(fam) else NOTE_SCREEN)
+ 
+-    def combo(items, value):
++    def outline(n):                                            # letters drawn from outlines: OpenType to Windows 2000
++        faces = fams[n].list_faces() if n in fams else []
++        return bool(faces) and not faces[0].list_sizes()
++
++    def combo(items, value, icon=None):
+         def make(c):
+-            boxes[c.id] = SimpleCombo(items, value, show)
++            boxes[c.id] = SimpleCombo(items, value, show, icon)
++            if items is SIZES:
++                boxes[c.id].view.get_style_context().add_class("w2k-sizes")
+             return boxes[c.id]
+         return make
+ 
+     lab = Gtk.Label(label=sample)
++    lab.set_margin_start(1)
++    lab.set_margin_top(1)
+ 
+     def frame(_c):
+         clip = Gtk.ScrolledWindow()                        # a large sample is cut off, it does not stretch the dialog
+@@ -125,7 +208,7 @@
+         clip.add(lab)
+         return clip
+     style = next(n for n, b, i in STYLES if (b, i) == (bool(font.get("Bold")), bool(font.get("Italic"))))
+-    d = dialog(parent, module, dlg_id, custom={1136: combo(names, font["Font"]), 1137: combo([s[0] for s in STYLES], style),
++    d = dialog(parent, module, dlg_id, custom={1136: combo(names, font["Font"], outline), 1137: combo([s[0] for s in STYLES], style),
+                                                1138: combo(SIZES, str(font.get("Size", 10))), 1092: frame})
+     p = d.page
+     if p.dw < 250:                                         # sstext3d's own template keeps the unused controls off its edge
+@@ -138,11 +221,16 @@
+         if cid in p.outer:                                                          # only when the program asks for them
+             p.outer[cid].set_no_show_all(True)
+             p.outer[cid].hide()
++    for cid in (1139, 1140):                                # drawn by comdlg32 itself: one pixel lower than other lists
++        if cid in p.w:
++            p.move_ctrl(cid, h=20)
++            p.w[cid].get_child().get_style_context().add_class("w2k-ownerdraw")
+     if 1139 in p.w:
+         p.combo(1139, [n for n, _ in COLOURS])
+         rgb = tuple(font.get("TextColor", (0, 0, 0)))
+         p.w[1139].set_active(next((k for k, (_, c) in enumerate(COLOURS) if c == rgb), 0))
+         p.w[1139].connect("changed", show)
++        swatches(p.w[1139])
+     for cid, key in ((1040, "Strikeout"), (1041, "Underline")):
+         if cid in p.w:
+             p.check(cid, bool(font.get(key)))
+@@ -150,6 +238,11 @@
+     if 1140 in p.w:
+         p.combo(1140, ["Western"])
+         p.w[1140].set_active(0)
++    if 1093 in p.w and p.dw >= 250:
++        note = p.w[1093]
++        note.set_line_wrap(True)
++        p.outer[1093].set_no_show_all(False)
++        p.outer[1093].show()
+     ready[0] = True
+     show()
+     d.show_all()
+--- a/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/res.py
++++ b/accessories2/rootfs/usr/lib/ment2k-accessories/w2k/res.py
+@@ -73,7 +73,7 @@
+ 
+ _dlg = None
+ _DLG_CSS = b"""
+-.ment2k-dlgpage .ment2k-button { min-width: 0; min-height: 0; padding: 0 2px; }
++.ment2k-dlgpage button.ment2k-button { min-width: 0; min-height: 0; padding: 0 2px 2px 2px; }
+ .ment2k-dlgpage entry.w2k-plain, .ment2k-dlgpage entry.w2k-plain:focus { background: none; background-color: transparent;
+   border: none; box-shadow: none; border-image: none; padding: 0; min-height: 0; }
+ """
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/opensave.py
+@@ -19,7 +19,7 @@
+     ment2k_helpbtn = None
+ 
+ HISTORY = 'shell:history'
+-W0, H0 = 555, 321
++W0, H0 = 555, 320
+ MRU_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'filedlg-mru.json')
+ 
+ 
+@@ -203,6 +203,8 @@
+                 ck.set_active(default == 'true')
+                 fx.put(ck, 0, 0)
+                 self.choice_widgets.append((cid, None, ck))
++        for wdg in (self.view, self.header):
++            wdg.get_style_context().add_class('ment2k-filedlg-icontitle')
+         self._laid = None
+         fx.connect('size-allocate', self._on_alloc)
+         self.connect('key-press-event', self._key)
+@@ -246,7 +248,7 @@
+         GLib.idle_add(self._layout, W, H)
+ 
+     def _place(self, w, x, y, ww, hh):
+-        self.fx.move(w, x, y)
++        self.fx.move(w, x, y - 1 if w is not self.grip else y)       # the numbers count from the line above the client area
+         w.set_size_request(ww, hh)
+ 
+     def _layout(self, W, H):
+@@ -266,7 +268,7 @@
+         y1, y2 = 264 + ex, 292 + ex
+         for lbl, y, off in ((self.name_lbl, y1, 5), (self.type_lbl, y2, 3)):
+             h = lbl.get_preferred_height()[1]
+-            self._place(lbl, 102, y + off - (h - 13) // 2, 90, h)
++            self._place(lbl, 101, y + off - (h - 13) // 2, 90, h)
+         self._place(self.name, 195, y1, 246 + dx, 22)
+         self._place(self.types, 195, y2, 246 + dx, 21)
+         self._place(self.ok, 474 + dx, y1, 75, 23)
+--- a/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py
++++ b/filedlg/rootfs/usr/local/lib/ment2k/filedlg/ment2k_filedlg/w2k.py
+@@ -284,7 +284,7 @@
+             if self.icons:
+                 s = D.icon_surface(icon, 16, w.get_scale_factor()) if icon else None
+                 D.paint_icon(cr, s, 6, (H - 16) // 2, size=16)
+-                tx = 6 + 16 + 3
++                tx = 6 + 16 + 4
+             else:
+                 tx = 4
+             ty = (H - th) // 2
+@@ -506,10 +506,10 @@
+                 s = D.icon_surface(icon, 32, sc)
+             o = 1 if (sel or self.down == i) else 0
+             paint(cr, s, x + (iw - 32) // 2 + o, y + 3 + o)
+-            text = D.win_ellipsize(w, label, None, iw - 4)
++            text = D.win_ellipsize(w, label, None, iw - 6)
+             lo = D.layout(w, text)
+             tw, th = D.text_size(lo)
+-            D.draw_layout(cr, lo, x + (iw - tw) // 2 + o, y + 35 + o, D.HILIGHT)
++            D.draw_layout(cr, lo, x + (iw - tw) // 2 + o, y + 36 + o, D.HILIGHT)
+         cr.restore()
+         return True
+ 
+@@ -534,19 +534,11 @@
+         a = w.get_allocation()
+         W, H = a.width, a.height
+         # DFCS_SCROLLSIZEGRIP: three diagonal white/grey line pairs
+-        for k in (0, 4, 8):
+-            for i in range(W - k):
+-                pass
+-        for d in (2, 6, 10):
+-            for t in range(d + 1):
+-                x, y = W - 1 - t, H - 1 - (d - t)
+-                if 0 <= x < W and 0 <= y < H:
+-                    D.fill(cr, x, y, 1, 1, D.HILIGHT)
+-            for off in (1, 2):
+-                for t in range(d + off + 1):
+-                    x, y = W - 1 - t, H - 1 - (d + off - t)
+-                    if 0 <= x < W and 0 <= y < H:
+-                        D.fill(cr, x, y, 1, 1, D.SHADOW)
++        for k in range(3):
++            for j, c in enumerate((D.HILIGHT, D.SHADOW, D.SHADOW)):
++                d = 12 - 4 * k - j
++                for t in range(d):
++                    D.fill(cr, W - 1 - t, H - 1 - (d - 1 - t), 1, 1, c)
+         return True
+ 
+ 
+@@ -572,8 +564,11 @@
+ .ment2k-filedlg-entry, .ment2k-filedlg-entry:focus { border: none; box-shadow: none; background: #ffffff;
+   padding: 0; margin: 0; min-height: 0; outline: none; }
+ .ment2k-filedlg-label { padding: 0; margin: 0; }
+-button.ment2k-filedlg-button { margin: 0; padding: 2px 6px; min-width: 61px; min-height: 17px; }
++button.ment2k-filedlg-button { margin: 0; padding: 1px 6px 3px 6px; min-width: 61px; min-height: 17px; }
+ .ment2k-filedlg-face { background-color: #d4d0c8; }
++/* comdlg32's templates say "MS Shell Dlg" without the shell font: Microsoft Sans Serif */
++.ment2k-filedlg-face, .ment2k-filedlg-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
++.ment2k-filedlg-face .ment2k-filedlg-icontitle { font-family: Tahoma; }     /* the list has the icon title font */
+ notebook.ment2k-filedlg-nb > stack { margin: 0; padding: 3px; border-style: solid; border-width: 1px;
+   border-color: #ffffff #000000 #000000 #ffffff; box-shadow: inset -1px -1px #808080; background-color: #d4d0c8; }
+ """

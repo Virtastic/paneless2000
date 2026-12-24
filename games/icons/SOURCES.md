@@ -36,7 +36,7 @@ by doubling the 32x32 pixels) into `~/.local/share/icons/hicolor/`. That icon ov
 | caesar3 | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/517790/e0a3212cfff44264e24cc0b0250b767dc297a2d7.ico | Caesar 3 original exe icon (32x32; 48 scaled, 64 pixel-doubled) |
 | thesims | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/3314060/4b7ae69359c307967f66c04e1567b5537a853826.ico | The Sims Legacy Collection icon, not the 2000 exe icon; replaced on import |
 | dk2 | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/2616460/1759e8391e359e9cac4a26125ed0912000c846a9.ico | Dungeon Keeper 2 (EA 2024 re-release) icon; replaced on import |
-| homm3 | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/297000/8ecb3fcf419093174395b2ddfb571b25851aee08.ico | Heroes III HD Edition icon; replaced on import (Heroes3.exe) |
+| homm3 | https://www.gog.com/upload/forum/2021/03/fec148e4a96eea142375dd68cdafad95a0751e4c.png (GOG forum, thread "original non-gog desktop icons", 2021: "extracted from the game .exe") | the gryphon shield of Heroes3.exe: 64x64, 70 colours, as posted; 48 and 32 scaled (Lanczos). Replaces the HD Edition icon (2026-12-24); replaced on import |
 | smac | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/2204130/7aaeeab85c64f9cf6bd9670566d49b73fa3651b4.ico | SMAC Planetary Pack (2K re-release) icon; replaced on import |
 | xcom | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/7760/57274ccf10558f92a4c11fe440253eae182b4347.ico | X-COM: UFO Defense (Steam) icon |
 | bg2 | https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/257350/e6d260a8108da8748b03ca55027bdddd67849c58.ico | BG2: Enhanced Edition icon; replaced on import (BGMain.exe) |
@@ -53,8 +53,8 @@ by doubling the 32x32 pixels) into `~/.local/share/icons/hicolor/`. That icon ov
 | diablo | https://lutris.net/games/icon/diablo.png | exact 4x of a 16-colour 32x32 frame (red demon head, the Diablo.exe icon); replaced on import |
 | diablo2 | https://lutris.net/games/icon/diablo-ii.png | exact 4x of a 32x32 frame; differs from Diablo's by 2 pixels (the D2 exe reuses the demon head); replaced on import |
 | simcity2000 | https://lutris.net/games/icon/simcity-2000.png | 2x of a 64x64 image (grey tower). Not an exe frame (the DOS game has none); 32 box-scaled, 48 Lanczos. Best available, not verified |
-| warcraft2 | none found (Lutris only has a modern round GOG-style avatar) | generic icon until import (Warcraft II BNE.exe / war2.exe) |
-| civ2 | none found (not sold digitally; no icon on Steam, GOG or Lutris) | generic icon until import (civ2.exe) |
+| warcraft2 | https://gamesdb-images.launchbox-app.com/r2_6d931629-627f-4649-80c3-21aa4c760551.png (LaunchBox Games Database, Warcraft II: Battle.net Edition, type "Icon", 281x281) | an enlargement of a 32x32 frame in the 16 Windows colours (crossed sword and axe); recovered by sampling the middle of its 32x32 squares: every colour is exactly one of the 16. 48 Lanczos, 64 pixel-doubled. Not checked against an original exe (2026-12-24); replaced on import |
+| civ2 | none found (not sold digitally; no icon on Steam, GOG or Lutris; LaunchBox has none; SteamGridDB only a new white "II"; CivFanatics only tells how to take it from civ2.exe; looked again 2026-12-24) | generic icon until import (civ2.exe) |
 
 Lutris sources (the 128 px originals) and their sha256 sums are in `games2/icons/source/` of the project tree.
 

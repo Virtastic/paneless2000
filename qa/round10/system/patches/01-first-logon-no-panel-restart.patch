@@ -1,0 +1,83 @@
+--- a/startmenu/rootfs/usr/local/lib/ment2k/startmenu-panel-setup
++++ b/startmenu/rootfs/usr/local/lib/ment2k/startmenu-panel-setup
+@@ -1,37 +1,46 @@
+ #!/bin/sh
+-# MENT2K: switch the taskbar's Start button from whiskermenu to the classic
+-# Win2K Start menu (ment2k-startmenu).  Per user, idempotent; run it from
+-# ment2k-session-setup right after "xfce4-panel-profiles load".
++# MENT2K: the taskbar's Start button is a launcher for the classic Win2K Start menu (ment2k-startmenu).
++# Per user, idempotent; run from ment2k-session-setup. A new user gets all of it ready made (/etc/xdg/xdg-xubuntu
++# panel layout, /etc/skel launcher-5 and gtk.css); then nothing is changed here and the taskbar is NOT restarted:
++# "xfce4-panel -r" can lose the taskbar (the new process gives up if the old one has not let go of its name yet).
+ set -u
+ CSS=/usr/share/ment2k/startmenu/panel-start-button.css
++changed=""
++q() { xfconf-query -c xfce4-panel "$@" 2>/dev/null; }
+ 
+-# 1. the whiskermenu plugin becomes a launcher with the same id (keeps its position)
+-id=""
+-for p in $(xfconf-query -c xfce4-panel -l | grep -E '^/plugins/plugin-[0-9]+$'); do
++# 1. which plugin is the Start button: our launcher, or the old whiskermenu (becomes a launcher with the same id)
++id=""; old=""
++for p in $(q -l | grep -E '^/plugins/plugin-[0-9]+$'); do
+   n="${p##*-}"
+-  t="$(xfconf-query -c xfce4-panel -p "$p" 2>/dev/null)"
+-  if [ "$t" = whiskermenu ]; then id="$n"; break; fi
+-  # already converted (rerun with --force)
+-  if [ "$t" = launcher ] && [ -f "$HOME/.config/xfce4/panel/launcher-$n/ment2k-startmenu.desktop" ]; then
+-    id="$n"; break
+-  fi
++  case "$(q -p "$p")" in
++    launcher) if [ -f "$HOME/.config/xfce4/panel/launcher-$n/ment2k-startmenu.desktop" ]; then id="$n"; old=""; break; fi ;;
++    whiskermenu) [ -n "$id" ] || { id="$n"; old=yes; } ;;
++  esac
+ done
+ if [ -n "$id" ]; then
+-  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id" -r -R 2>/dev/null
+-  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id" -n -t string -s launcher
+-  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/items" -n -a -t string -s ment2k-startmenu.desktop
+-  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/show-label" -n -t bool -s true
+-  xfconf-query -c xfce4-panel -p "/plugins/plugin-$id/disable-tooltips" -n -t bool -s false
+-  d="$HOME/.config/xfce4/panel/launcher-$id"
+-  mkdir -p "$d"
+-  cp -f /usr/share/applications/ment2k-startmenu.desktop "$d/ment2k-startmenu.desktop"
+-  # 2. Start button look (the CSS targets #launcher-5; follow the real id)
+-  mkdir -p "$HOME/.config/gtk-3.0"
+-  mkdir -p "$HOME/.config/ment2k"
+-  sed "s/#launcher-5/#launcher-$id/g" "$CSS" > "$HOME/.config/ment2k/panel-start-button.css"
+-  g="$HOME/.config/gtk-3.0/gtk.css"
+-  imp="@import url(\"file://$HOME/.config/ment2k/panel-start-button.css\");"
+-  grep -qF "$imp" "$g" 2>/dev/null || printf '%s\n' "$imp" >> "$g"
++  b="/plugins/plugin-$id"; d="$HOME/.config/xfce4/panel/launcher-$id"
++  if [ -n "$old" ] || [ "$(q -p "$b/show-label")" != true ] || ! q -p "$b/items" | grep -qx 'ment2k-startmenu.desktop'; then
++    q -p "$b" -r -R
++    q -p "$b" -n -t string -s launcher
++    q -p "$b/items" -n -a -t string -s ment2k-startmenu.desktop
++    q -p "$b/show-label" -n -t bool -s true
++    q -p "$b/disable-tooltips" -n -t bool -s false
++    changed=yes
++  fi
++  if ! cmp -s /usr/share/applications/ment2k-startmenu.desktop "$d/ment2k-startmenu.desktop"; then
++    mkdir -p "$d"; cp -f /usr/share/applications/ment2k-startmenu.desktop "$d/ment2k-startmenu.desktop"   # the panel watches this file
++  fi
++  # 2. Start button look (the CSS targets #launcher-5; another id gets a copy of its own)
++  g="$HOME/.config/gtk-3.0/gtk.css"; css="$CSS"
++  if [ "$id" != 5 ]; then
++    css="$HOME/.config/ment2k/panel-start-button.css"; mkdir -p "$HOME/.config/ment2k"
++    sed "s/#launcher-5/#launcher-$id/g" "$CSS" > "$css"
++  fi
++  if ! grep -qF "@import url(\"file://$css\");" "$g" 2>/dev/null; then
++    mkdir -p "$HOME/.config/gtk-3.0"
++    { printf '@import url("file://%s");\n' "$css"; grep -v 'panel-start-button\.css' "$g" 2>/dev/null; } > "$g.new"
++    mv -f "$g.new" "$g"; changed=yes          # @import lines only count at the top of the file
++  fi
+ fi
+ 
+ # 3. Windows key / Ctrl+Esc open the Start menu (keyboard mode), Win+R = Run...
+@@ -43,5 +52,5 @@
+ 
+ # 4. make sure the resident menu runs in this first session too
+ pgrep -u "$(id -u)" -f "ment2k-startmenu$" >/dev/null || (ment2k-startmenu >/dev/null 2>&1 &)
+-xfce4-panel -r >/dev/null 2>&1 &
++[ -z "$changed" ] || xfce4-panel -r >/dev/null 2>&1 &
+ exit 0

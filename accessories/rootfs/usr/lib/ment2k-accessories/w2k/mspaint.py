@@ -188,6 +188,7 @@ class Paint:
             mb.items[top].connect("select", lambda w: self.update_menus())
         vb.pack_start(bar, False, False, 0)
         hb = Gtk.Box()
+        hb.set_margin_top(1)
         vb.pack_start(hb, True, True, 0)
         # tool box
         self.toolbox = Gtk.DrawingArea()
@@ -220,14 +221,14 @@ class Paint:
         hb.pack_start(frame, True, True, 0)
         # colour box
         self.colorbox = Gtk.DrawingArea()
-        self.colorbox.set_size_request(-1, 49)
+        self.colorbox.set_size_request(-1, 47)         # its top edge runs under the work area: the tool box draws it
         self.colorbox.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.colorbox.connect("draw", self.draw_colorbox)
         self.colorbox.connect("button-press-event", self.colorbox_press)
         vb.pack_start(self.colorbox, False, False, 0)
         # status bar
         self.status = Gtk.DrawingArea()
-        self.status.set_size_request(-1, 26)
+        self.status.set_size_request(-1, 25)
         self.status.connect("draw", self.draw_status)
         vb.pack_start(self.status, False, False, 0)
         self.status_text = STATUS_HELP
@@ -352,18 +353,21 @@ class Paint:
                     for xx in range(x + 2 + (yy % 2), x + bw - 1, 2):
                         cr.rectangle(xx, yy, 1, 1)
                 cr.fill()
-                edge(cr, x, y, bw, bh, SHADOW, HILIGHT)
-                edge(cr, x + 1, y + 1, bw - 2, bh - 2, DKSHADOW, FACE)
+                edge(cr, x, y, bw, bh, DKSHADOW, HILIGHT)
+                edge(cr, x + 1, y + 1, bw - 2, bh - 2, SHADOW, FACE)
                 self.tool_glyph(cr, i, x + 5, y + 5, t)
             else:
                 raised(cr, x, y, bw, bh)
                 self.tool_glyph(cr, i, x + 4, y + 4, t)
         fill(cr, 0, 0, 57, 1, SHADOW)
+        if self.colorbox.get_visible():
+            fill(cr, 0, H - 2, 57, 1, SHADOW)
+            fill(cr, 0, H - 1, 57, 1, HILIGHT)
         self.draw_options(cr, 8, 203)
         return True
 
     def draw_options(self, cr, x, y):
-        w, h = 42, 66
+        w, h = 41, 66
         thin_sunken(cr, x, y, w, h)
         t = self.tool
         self.opt_hits = []
@@ -501,17 +505,15 @@ class Paint:
     # ------------------------------------------------------------ colour box
     def draw_colorbox(self, w, cr):
         W = w.get_allocated_width()
-        fill(cr, 0, 0, W, 49, FACE)
-        fill(cr, 0, 0, W, 1, SHADOW)
-        fill(cr, 0, 1, W, 1, HILIGHT)
+        fill(cr, 0, 0, W, 47, FACE)
         # current colours: sunken 31x32 with dithered background, foreground over background
-        sunken(cr, 0, 9, 31, 32, WHITE)
+        sunken(cr, 0, 7, 31, 32, WHITE)
         cr.set_source_rgb(*FACE)
-        for yy in range(11, 39):
+        for yy in range(9, 37):
             for xx in range(2 + yy % 2, 29, 2):
                 cr.rectangle(xx, yy, 1, 1)
         cr.fill()
-        for x, y, c in ((11, 21, self.bg), (4, 14, self.fg)):
+        for x, y, c in ((11, 19, self.bg), (4, 12, self.fg)):
             fill(cr, x, y, 15, 15, FACE)
             edge(cr, x, y, 15, 15, HILIGHT, SHADOW)
             fill(cr, x + 2, y + 2, 11, 11, c)
@@ -522,7 +524,7 @@ class Paint:
         return True
 
     def swatch_xy(self, i):
-        return 31 + (i % 14) * 16, 9 + (i // 14) * 16
+        return 31 + (i % 14) * 16, 7 + (i // 14) * 16
 
     def colorbox_press(self, w, ev):
         for i, c in enumerate(self.palette):
@@ -545,17 +547,17 @@ class Paint:
         fill(cr, 0, 0, W, 26, FACE)
         fill(cr, 0, 0, W, 1, SHADOW)
         fill(cr, 0, 1, W, 1, HILIGHT)
-        for x, pw, t in ((0, W - 243, self.help_text or self.status_text), (W - 242, 118, self.pos_text),
-                         (W - 122, 118, self.size_text)):
-            thin_sunken(cr, x, 4, pw, 20)
+        for x, pw, t in ((0, W - 244, self.help_text or self.status_text), (W - 242, 117, self.pos_text),
+                         (W - 123, 117, self.size_text)):
+            thin_sunken(cr, x, 4, pw, 21)
             cr.save()
-            cr.rectangle(x + 1, 5, pw - 2, 18)
+            cr.rectangle(x + 1, 5, pw - 2, 19)
             cr.clip()
             draw_text(cr, w, t, x + 2, 7, TEXT)
             cr.restore()
         for k in range(3):                                      # size grip
             for i in range(12 - 4 * k):
-                x, y = W - 13 + 4 * k + i, 24 - i
+                x, y = W - 12 + 4 * k + i, 24 - i
                 fill(cr, x, y - 1, 1, 1, SHADOW)
                 fill(cr, x + 1, y - 1, 1, 1, SHADOW)
                 fill(cr, x - 1, y - 1, 1, 1, HILIGHT)

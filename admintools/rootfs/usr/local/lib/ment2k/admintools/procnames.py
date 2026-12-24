@@ -72,6 +72,9 @@ def _named(argv, comm):
         if any('ment2k/cmd/cmdrc' in a for a in rest) or not [a for a in rest if not a.startswith('-')]:
             return 'cmd.exe'
     while rest and os.path.basename(path).rstrip('.0123456789') in SHELLS:
+        shell = os.path.basename(path).rstrip('.0123456789')
+        if rest[0].startswith('-') and not rest[0].startswith('--') and rest[0].endswith('c' if shell != 'perl' else 'e') and shell in ('bash', 'sh', 'dash', 'python', 'perl'):
+            return 'cmd.exe' if shell in ('bash', 'sh', 'dash') else shell + '.exe'       # the program is a text, not a file: never show it
         while rest and rest[0].startswith('-') and rest[0] != '-m':
             rest = rest[1:]
         if rest[:1] == ['-m']:

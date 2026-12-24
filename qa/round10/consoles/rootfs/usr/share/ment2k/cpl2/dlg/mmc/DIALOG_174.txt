@@ -1,0 +1,6 @@
+DIALOG 0,0 232x86 style=80c800c0 title='New Favorites Folder' font=MS Shell Dlg 8
+  STATIC             id=65535   9,  38   44x11   style=50020000 ex=00000000 '&Folder name:'
+  EDIT               id=175    54,  36  171x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1     118,  65   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     175,  65   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535   7,   7  218x17   style=50020000 ex=00000000 'Management Console will create the following folder for you. You can use this folder to organize your favorites.'

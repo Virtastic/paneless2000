@@ -9,5 +9,13 @@ from gi.repository import GLib
 GLib.set_prgname('ment2k-taskbar-props')
 import w2kui
 w2kui.setup_css()
+sys.path.append('/usr/local/lib/ment2k')
+try:
+    import policy                      # gpedit.msc
+    if policy.on('NoSetTaskbar'):
+        policy.refuse('NoSetTaskbar')
+        sys.exit(1)
+except ImportError:
+    pass
 import taskbar
 sys.exit(taskbar.main(ARGV))

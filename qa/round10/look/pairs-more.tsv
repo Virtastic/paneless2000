@@ -1,0 +1,14 @@
+taskmgr-2	../../../qa/round4/refs/gbg_system_managers_tasks_win2000pro-1-2.png
+taskmgr-3	../../../qa/round4/refs/gbg_system_managers_tasks_win2000pro-1-3.png
+open	../../../qa/refs/gbg_interface_dialogs_openfile_win2000pro.png
+font	../../../qa/refs/gbg_interface_dialogs_font_win2000pro.png
+about	../../../qa/refs/gbg_interface_dialogs_aboutapplication_win2000pro.png
+colour	../../../qa/refs/gbg_interface_dialogs_colourselector_win2000pro.png
+recycle	../../../qa/refs/gbg_system_features_trashcan_win2000pro.png
+ie	../../../qa/refs/gbg_applications_internet_browser_win2000pro.png
+folderopt-2	../../../shell2/refs/lwc-w2k-folderoptions-view.gif
+services	refs/services.png
+msinfo32	refs/msinfo32.png
+defrag	../../../qa/round4/refs/wh_win2000defrag.gif
+devmgmt	refs/devmgmt.png
+regedit	refs/regedit.png

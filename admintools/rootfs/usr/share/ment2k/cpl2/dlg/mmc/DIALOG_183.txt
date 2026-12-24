@@ -1,0 +1,5 @@
+DIALOG 0,0 167x175 style=80c800c0 title='Select Favorites Folder' font=MS Shell Dlg 8
+  BUTTON             id=1      31, 154   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      88, 154   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535   7,   7  153x9    style=50020000 ex=00000000 'Select the destination folder for your move.'
+  SysTreeView32      id=172     7,  19  153x130  style=50811e20 ex=00000000 'Tree1'

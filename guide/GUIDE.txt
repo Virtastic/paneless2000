@@ -1,7 +1,7 @@
 WINDOWS 2000 ON YOUR PIXELBOOK
 Owner's guide: from USB stick to desktop, for the Google Pixelbook 2017
 (“eve”)
-Updated 23 December 2026
+Updated 24 December 2026
 
 In the text below, `these marks` surround things to type or press exactly.
 Do not type the marks themselves. Commands stand on lines of their own,
@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `20cc29de`. Your
+   It was written for the build whose checksum starts with `276daa9e`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1022,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 20cc29de
+Known faults in build 276daa9e
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1051,7 +1051,7 @@ Known faults in build 20cc29de
   the certificates of an OpenVPN connection, open a modern settings window.
 - Discs: Windows Media Player shows the films on a home-made DVD as single
   files, without the disc's menus. Copy-protected DVDs do not play.
-- Left out: Accessibility Wizard, Fax, NetMeeting and Phone Dialer.
+- Left out: Fax, NetMeeting and Phone Dialer.
 - Windows programs: updates of Wine wait until we have rebuilt its Windows
   2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.
 - A few games show a general icon until you import your files.
@@ -1136,7 +1136,7 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one small file, for example `Windows2000-Update-4.deb`.
+Improvements come as one small file, for example `Windows2000-Update-6.deb`.
 It works on every older version. Your documents, programs, accounts,
 passwords and settings stay, and you don't need the USB stick.
 
@@ -1158,7 +1158,7 @@ replace them.
 
 
 ============================================================================
-SOURCES (checked 23 December 2026)
+SOURCES (checked 24 December 2026)
 ============================================================================
 
 Everything about the image itself comes from its own project notes and

@@ -254,7 +254,7 @@ export function init(OE) {
   // ---- the splash screen, while the first window is on its way
   try { splash(); } catch (e) { OE.err("splash", e); }
   function splash() {
-    if (pref.getBoolPref("ment2k.oe.nosplash", false) || Services.appinfo.inSafeMode) return;
+    if (pref.getBoolPref("ment2k.oe.nosplash", false) || Services.appinfo.inSafeMode || Services.env.exists("MENT2K_OE_NOSPLASH")) return;   // the Address Book on its own
     const f = () => {
       Services.obs.removeObserver(f, "final-ui-startup");
       if (OE.plain) return;

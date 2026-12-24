@@ -6,7 +6,7 @@ import time
 import gi
 
 gi.require_version('Gtk', '3.0')
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 import diskops  # noqa: E402
 import mmc  # noqa: E402
@@ -307,8 +307,8 @@ class ServiceControl(Gtk.Dialog):
 
 class ServiceProperties(w2kui.PropertySheet):
     def __init__(self, win, view, svc):
-        super().__init__(win, '%s Properties (Local Computer)' % svc.display, width=410,
-                         height=448)
+        super().__init__(win, '%s Properties (Local Computer)' % svc.display, width=404,
+                         height=423)
         self.win, self.view, self.svc = win, view, svc
         try:
             self.p = systemd.unit_props(svc.unit)
@@ -317,59 +317,65 @@ class ServiceProperties(w2kui.PropertySheet):
             w2kui.msgbox(win, say(e), 'Services', 'error')
         p = self.p
         # General ---------------------------------------------------------------------
-        g = self.page('General', border=10)
+        # laid out as filemgmt.dll does it (places measured on the Resource Kit's picture of this page)
+        g = self.page('General', border=0)
+        f = Gtk.Fixed()
+        f.set_margin_start(9)
+        f.set_margin_top(7)
+        g.pack_start(f, True, True, 0)
+
+        def at(w, x, y, cx=-1, cy=-1):
+            w.set_size_request(cx, cy)
+            f.put(w, x, y)
+            return w
+
+        def text(t, x, y, target=None):
+            lab = Gtk.Label.new_with_mnemonic(t)
+            lab.set_xalign(0)
+            if target is not None:
+                lab.set_mnemonic_widget(target)
+            return at(lab, x, y)
+
         disp = Gtk.Entry()
         disp.set_text(svc.display)
         disp.set_editable(False)
         desc = Gtk.Entry()
         desc.set_text(svc.description or p.get('Description', ''))
         desc.set_editable(False)
-        g.pack_start(w2kui.grid_rows([('Service name:', svc.name), ('Display _name:', disp),
-                                      ('_Description:', desc)], col0=86, spacing=10),
-                     False, False, 4)
-        g.pack_start(w2kui.label('Path to executable:'), False, False, 4)
-        g.pack_start(w2kui.ro_entry(procnames.program(systemd.exec_line(p) or svc.exec)), False, False, 0)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        lab = Gtk.Label.new_with_mnemonic('Startup t_ype:')
-        lab.set_size_request(86, -1)
-        lab.set_xalign(0)
-        row.pack_start(lab, False, False, 0)
+        e = Gtk.Entry()
+        e.set_sensitive(False)                   # a Linux service has no start parameters
+        path = w2kui.ro_entry(procnames.program(systemd.exec_line(p) or svc.exec))
         self.startup = w2kui.combo()
         for t in ('Automatic', 'Manual', 'Disabled'):
             self.startup.append_text(t)
         self.startup.set_active(('Automatic', 'Manual', 'Disabled').index(svc.startup))
         self.startup.connect('changed', self.changed)
-        row.pack_start(self.startup, True, True, 0)
-        g.pack_start(row, False, False, 10)
-        g.pack_start(w2kui.hsep(), False, False, 0)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        lab = Gtk.Label(label='Service status:', xalign=0)
-        lab.set_size_request(86, -1)
-        row.pack_start(lab, False, False, 0)
-        self.status = Gtk.Label(label=systemd.status_of(p), xalign=0)
-        row.pack_start(self.status, True, True, 0)
-        g.pack_start(row, False, False, 4)
-        bb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        homog = Gtk.Box(homogeneous=True, spacing=8)
+        for w in (disp, desc, path, e):
+            w.get_style_context().add_class('w2k-tall')
+        text('Service name:', 4, 9)
+        name = text('', 94, 9)
+        name.set_text(svc.name)
+        name.set_ellipsize(Pango.EllipsizeMode.END)
+        name.set_size_request(258, -1)
+        text('Display _name:', 4, 40, disp)
+        at(disp, 94, 35, 267, 23)
+        text('_Description:', 4, 69, desc)
+        at(desc, 94, 64, 267, 23)
+        text('Pat_h to executable:', 4, 98, path)
+        at(path, 4, 114, 357, 21)
+        text('Startup typ_e:', 4, 152, self.startup)
+        at(self.startup, 94, 148, 267, 21)
+        at(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), 4, 188, 357, 2)
+        text('Service status:', 4, 204)
+        self.status = text('', 94, 204)
+        self.status.set_text(systemd.status_of(p))
         self.btn = {}
-        for key, t in (('start', '_Start'), ('stop', 'S_top'), ('pause', '_Pause'),
-                       ('resume', '_Resume')):
-            b = w2kui.button(t, lambda k=key: self._control(k), width=83)
-            self.btn[key] = b
-            homog.pack_start(b, True, True, 0)
-        bb.pack_start(homog, True, True, 0)
-        g.pack_start(bb, False, False, 4)
-        g.pack_start(w2kui.label('You can specify the start parameters that apply when you '
-                                 'start the service from here.', wrap=True), False, False, 4)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        lab = Gtk.Label.new_with_mnemonic('Start para_meters:')
-        lab.set_size_request(100, -1)
-        lab.set_xalign(0)
-        row.pack_start(lab, False, False, 0)
-        e = Gtk.Entry()
-        e.set_sensitive(False)                   # a Linux service has no start parameters
-        row.pack_start(e, True, True, 0)
-        g.pack_start(row, False, False, 0)
+        for x, key, t in ((4, 'start', '_Start'), (94, 'stop', 'S_top'), (184, 'pause', '_Pause'), (277, 'resume', '_Resume')):
+            self.btn[key] = b = w2kui.button(t, lambda k=key: self._control(k), width=85)
+            f.put(b, x, 228)
+        at(w2kui.label('You can specify the start parameters that apply when you start the service\nfrom here.'), 4, 262)
+        text('Start para_meters:', 4, 304, e)
+        at(e, 112, 300, 249, 23)
         self._update_buttons()
 
         # Log On ----------------------------------------------------------------------
@@ -459,7 +465,7 @@ class ServiceProperties(w2kui.PropertySheet):
             w2kui.surface_attr(c, pr, 0)
             c.add_attribute(tr, 'text', 1)
             tv.append_column(c)
-            dp.pack_start(w2kui.white_scroller(tv, -1, 110), True, True, 0)
+            dp.pack_start(w2kui.white_scroller(tv, -1, 102), True, True, 0)
         self.on_apply = self.commit
         self.show_all()
 

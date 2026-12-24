@@ -1,0 +1,26 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/magnify.py
++++ b/systools/rootfs/usr/lib/ment2k-systools/magnify.py
+@@ -16,7 +16,7 @@
+ 
+ gi.require_version('Gtk', '3.0')
+ gi.require_version('Gdk', '3.0')
+-from gi.repository import GLib, Gtk, Gdk  # noqa: E402
++from gi.repository import Gio, GLib, Gtk, Gdk  # noqa: E402
+ 
+ import st_common as st  # noqa: E402
+ sys.path.append('/usr/lib/ment2k-accessories')
+@@ -360,6 +360,14 @@
+     if os.environ.get('WAYLAND_DISPLAY') and not os.environ.get('DISPLAY'):
+         st.msgbox(None, 'Magnifier needs an X11 session.', TITLE, 'error')
+         return
++    try:                                                    # as magnify.exe: a second start ends here
++        r = Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(
++            'org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus', 'RequestName',
++            GLib.Variant('(su)', ('org.ment2k.Magnifier', 4)), None, 0, 2000, None).unpack()[0]
++        if r != 1:
++            return
++    except GLib.Error:
++        pass
+     app = App()
+     st.APP = app
+     # Utility Manager and Log Off end the program with SIGTERM

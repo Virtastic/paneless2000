@@ -1,0 +1,12 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,   8  136x8    style=50020000 ex=00000000 '&Ignore keystrokes repeated faster than:'
+  EDIT               id=1056   21,  27   20x14   style=50800880 ex=00000000 ''
+  STATIC             id=1088   43,  30   28x8    style=50020000 ex=00000000 'seconds'
+  STATIC             id=1025   81,  30   17x10   style=50020000 ex=00000000 'Short'
+  msctls_trackbar32  id=1057  102,  27   99x18   style=50010001 ex=00000000 ''
+  STATIC             id=1026  205,  30   18x10   style=50020000 ex=00000000 'Long'
+  BUTTON             id=1113   21,  72   28x10   style=50000009 ex=00000000 '&Yes'
+  BUTTON             id=1114   21,  86   25x10   style=50000009 ex=00000000 'N&o'
+  STATIC             id=65535  21,  57  275x8    style=50020000 ex=00000000 'Do you want Windows to beep when it accepts a keystroke?'
+  STATIC             id=1024   21, 104  275x8    style=50020000 ex=00000000 '&Type here to test BounceKeys settings:'
+  EDIT               id=1049   21, 115  275x14   style=50810080 ex=00000000 ''

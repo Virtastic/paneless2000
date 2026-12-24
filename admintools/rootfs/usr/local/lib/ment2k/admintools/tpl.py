@@ -26,6 +26,8 @@ def dlg(parent, module, number, title=None, custom=None):
         if isinstance(w, Gtk.Entry):            # Enter in a text field presses OK
             w.set_activates_default(True)
 
+    d.page.set_focus_chain(d.page.get_children())       # Tab goes in the template's order, not by position
+
     def key(_w, ev):
         if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and 1 in d.page.w and (
                 isinstance(d.get_focus(), Gtk.TreeView) or isinstance(d.get_focus(), Gtk.ToggleButton) and w2kui.enter_is_ok(d)):
@@ -40,6 +42,7 @@ def page(sheet, module, number, title=None, custom=None):
     p = DlgPage(module, number, custom=custom)
     p.set_valign(Gtk.Align.START)
     p.set_halign(Gtk.Align.START)
+    p.set_focus_chain(p.get_children())
     sheet.nb.append_page(p, Gtk.Label(label=title or p.title))
     return p
 

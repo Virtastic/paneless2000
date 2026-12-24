@@ -284,7 +284,7 @@ class DropCombo(Gtk.DrawingArea):
             if self.icons:
                 s = D.icon_surface(icon, 16, w.get_scale_factor()) if icon else None
                 D.paint_icon(cr, s, 6, (H - 16) // 2, size=16)
-                tx = 6 + 16 + 3
+                tx = 6 + 16 + 4
             else:
                 tx = 4
             ty = (H - th) // 2
@@ -506,10 +506,10 @@ class PlacesBar(Gtk.DrawingArea):
                 s = D.icon_surface(icon, 32, sc)
             o = 1 if (sel or self.down == i) else 0
             paint(cr, s, x + (iw - 32) // 2 + o, y + 3 + o)
-            text = D.win_ellipsize(w, label, None, iw - 4)
+            text = D.win_ellipsize(w, label, None, iw - 6)
             lo = D.layout(w, text)
             tw, th = D.text_size(lo)
-            D.draw_layout(cr, lo, x + (iw - tw) // 2 + o, y + 35 + o, D.HILIGHT)
+            D.draw_layout(cr, lo, x + (iw - tw) // 2 + o, y + 36 + o, D.HILIGHT)
         cr.restore()
         return True
 
@@ -534,19 +534,11 @@ class SizeGrip(Gtk.DrawingArea):
         a = w.get_allocation()
         W, H = a.width, a.height
         # DFCS_SCROLLSIZEGRIP: three diagonal white/grey line pairs
-        for k in (0, 4, 8):
-            for i in range(W - k):
-                pass
-        for d in (2, 6, 10):
-            for t in range(d + 1):
-                x, y = W - 1 - t, H - 1 - (d - t)
-                if 0 <= x < W and 0 <= y < H:
-                    D.fill(cr, x, y, 1, 1, D.HILIGHT)
-            for off in (1, 2):
-                for t in range(d + off + 1):
-                    x, y = W - 1 - t, H - 1 - (d + off - t)
-                    if 0 <= x < W and 0 <= y < H:
-                        D.fill(cr, x, y, 1, 1, D.SHADOW)
+        for k in range(3):
+            for j, c in enumerate((D.HILIGHT, D.SHADOW, D.SHADOW)):
+                d = 12 - 4 * k - j
+                for t in range(d):
+                    D.fill(cr, W - 1 - t, H - 1 - (d - 1 - t), 1, 1, c)
         return True
 
 
@@ -572,8 +564,11 @@ CSS = b"""
 .ment2k-filedlg-entry, .ment2k-filedlg-entry:focus { border: none; box-shadow: none; background: #ffffff;
   padding: 0; margin: 0; min-height: 0; outline: none; }
 .ment2k-filedlg-label { padding: 0; margin: 0; }
-button.ment2k-filedlg-button { margin: 0; padding: 2px 6px; min-width: 61px; min-height: 17px; }
+button.ment2k-filedlg-button { margin: 0; padding: 1px 6px 3px 6px; min-width: 61px; min-height: 17px; }
 .ment2k-filedlg-face { background-color: #d4d0c8; }
+/* comdlg32's templates say "MS Shell Dlg" without the shell font: Microsoft Sans Serif */
+.ment2k-filedlg-face, .ment2k-filedlg-face * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
+.ment2k-filedlg-face .ment2k-filedlg-icontitle { font-family: Tahoma; }     /* the list has the icon title font */
 notebook.ment2k-filedlg-nb > stack { margin: 0; padding: 3px; border-style: solid; border-width: 1px;
   border-color: #ffffff #000000 #000000 #ffffff; box-shadow: inset -1px -1px #808080; background-color: #d4d0c8; }
 """

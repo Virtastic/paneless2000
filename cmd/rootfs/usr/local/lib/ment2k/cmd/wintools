@@ -1401,6 +1401,8 @@ def away(argv):
         for fd in (0, 1, 2):
             os.dup2(nul, fd)
         signal.signal(signal.SIGINT, signal.SIG_DFL)
+        # in front of the Command Prompt it was typed in, as in cmdlang
+        os.environ["DESKTOP_STARTUP_ID"] = "cmd-%d_TIME%d" % (os.getpid(), int(time.monotonic() * 1000) & 0xFFFFFFFF)
         try:
             os.execvp(argv[0], argv)
         finally:
@@ -1516,14 +1518,8 @@ def launcher(name):
 
 @tool("mmc")
 def mmc(args):
-    """MMC FILE.msc: the console of that name; alone: Computer Management, whose tree has all of them"""
-    n = re.split(r"[\\/]", next((a for a in args if a[:1] not in "/-"), "compmgmt.msc"))[-1].lower()
-    r = launcher(n if n.endswith(".msc") else n + ".msc")
-    if r:
-        return away(r)
-    message("Microsoft Management Console", "MMC cannot open the file %s.\n\nThis may be because the file does not exist, is not an MMC console, or was created by a later version of MMC. "
-            "This may also be because you do not have sufficient access rights to the file." % next((a for a in args if a[:1] not in "/-"), n))
-    return 1
+    """MMC [FILE.msc] [/a]: a new console, or this one; the console of the system with that name when there is no such file here"""
+    return away(["/usr/local/bin/ment2k-mmc"] + [a if a[:1] in "/-" else userpath(a) if os.path.exists(userpath(a) or "") else a for a in args])
 
 
 def script_host(args, name):
@@ -1551,6 +1547,7 @@ def script_host(args, name):
     if not os.path.exists(WINE):
         say("Initialization of the Windows Script Host failed.")
         return 1
+    sys.stdout.flush()                                              # the banner comes first in a file or a pipe, too
     return subprocess.run([WINE, "run", name, "//nologo"] + [x for x in o if x.lower() not in ("//nologo", "//logo")] + [windows_name(p)] + rest[1:], stderr=subprocess.DEVNULL).returncode
 
 
@@ -1574,9 +1571,10 @@ def msiexec(args):
     if not os.path.exists(WINE):
         message("Windows Installer", "The Windows Installer service could not be accessed. Contact your support personnel to verify that the Windows Installer service is properly registered.")
         return 1601
-    if len(args) == 2 and low[0] == "/i":
-        return subprocess.run([WINE, "open", p], stderr=subprocess.DEVNULL).returncode
-    return subprocess.run([WINE, "run", "msiexec"] + [windows_name(p) if a is pk else a for a in args], stderr=subprocess.DEVNULL).returncode
+    cmd = [WINE, "open", p] if len(args) == 2 and low[0] == "/i" else [WINE, "run", "msiexec"] + [windows_name(p) if a is pk else a for a in args]
+    if W.IN_BATCH:                                          # as for every program with a window: only a batch file waits for it
+        return subprocess.run(cmd, stderr=subprocess.DEVNULL).returncode
+    return away(cmd)
 
 
 @tool("runas")
@@ -1597,19 +1595,86 @@ def runas(args):
     root = n.lower() in ("administrator", "root")
     real = "root" if root else next((x for x in people() if x.lower() == n.lower()), None)
     line = " ".join(prog)
+    shown = W.USER if root else user                        # an administrator proves himself with his own password here
+    if not sys.stdin.isatty():
+        err("RUNAS ERROR: Unable to acquire user password")
+        return 1
+    fail = lambda n, t: (err("RUNAS ERROR: Unable to run - %s\n%d: %s" % (line, n, t)), 1)[1]
+    sys.stdout.write("Enter password for %s: " % shown)
+    sys.stdout.flush()
+    sock = None
     if real is None:
-        sys.stdout.write("Enter password for %s: " % user)
-        sys.stdout.flush()
         import getpass
         getpass.getpass("")
-        err("RUNAS ERROR: Unable to run - %s\n1326: Logon failure: unknown user name or bad password." % line)
-        return 1
+    else:
+        import shlex
+        title = "%s (running as %s)" % (line, user)
+        inner = "" if line.lower() in ("cmd", "cmd.exe") else line
+        cmd = ["/usr/bin/python3", "-I", "-B", os.path.join(LIB, "runasterm.py"), "run", title, inner]
+        sock = _checked(["sudo", "-k", "-S", "-p", "", "-H", "--"] + cmd if root else ["su", "-l", real, "-c", shlex.join(cmd)])
     out("Attempting to start \"%s\" as user \"%s\"..." % (line, user))
-    con = ["ment2k-console", "--title", "%s (running as %s)" % (line, user), "--working-directory", "/", "-x"]
-    # the system asks for the password in its own window; it never passes through here
-    if root:
-        return away(con + ["sudo", "-p", "Enter password for %s: " % W.USER, "-H", os.path.join(LIB, "cmd-shell"), "/k" if line.lower() in ("cmd", "cmd.exe") else "/c", "ver" if line.lower() in ("cmd", "cmd.exe") else line])
-    return away(con + ["su", "-l", real, "-c", os.path.join(LIB, "cmd-shell") + (" /c " + _quote(line) if line.lower() not in ("cmd", "cmd.exe") else "")])
+    if sock is None:
+        return fail(1326, "Logon failure: unknown user name or bad password.")
+    head = b""
+    while b"\0" not in head[:-1]:                          # what the account's own start files print comes first
+        x = sock.recv(1 << 16)
+        if not x:
+            return fail(1326, "Logon failure: unknown user name or bad password.")
+        head += x
+    head = head[head.index(b"\0") + 1:]
+    if head[:1] != b"K":
+        return fail(5, "Access is denied.")
+    return _window(title, sock, head[1:])
+
+
+def _checked(argv):
+    """su or sudo: they read the password from the keyboard themselves -> socket to the program that runs then, None: refused"""
+    import select
+    import termios
+    a, b = socket.socketpair()
+    old = termios.tcgetattr(0)
+    new = termios.tcgetattr(0)
+    new[3] &= ~termios.ECHO
+    termios.tcsetattr(0, termios.TCSAFLUSH, new)
+    try:
+        p = subprocess.Popen(argv, stdout=b, stderr=subprocess.PIPE, env=C)
+        b.close()
+        said = b""
+        while p.poll() is None:                             # their own prompts are not shown
+            if select.select([p.stderr], [], [], 0.2)[0]:
+                x = os.read(p.stderr.fileno(), 4096)
+                said += x
+                if b"try again" in said:                    # one try, as RUNAS
+                    p.kill()
+                    p.wait()
+                    return None
+                if not x:
+                    p.wait()
+        return a if p.returncode == 0 else None
+    finally:
+        termios.tcsetattr(0, termios.TCSANOW, old)
+        out()
+
+
+def _window(title, sock, first):
+    """A new window for the program behind sock"""
+    d = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+    path = os.path.join(d, "ment2k-runas-%d" % os.getpid())
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(path)
+    srv.listen(1)
+    srv.settimeout(30)
+    away(["ment2k-console", "--title", title, "--working-directory", "/", "-x", "/usr/bin/python3", "-I", "-B", os.path.join(LIB, "runasterm.py"), "show", path])
+    try:
+        c, _a = srv.accept()
+        socket.send_fds(c, [b"\0" + first[-60000:]], [sock.fileno()])   # and what the program has written so far
+        c.close()
+    except OSError:
+        return 1
+    finally:
+        srv.close()
+        os.unlink(path)
+    return 0
 
 
 def _quote(s):
@@ -2742,7 +2807,7 @@ def netsh_ip_show(what, name):
             out(t + "".join("\n" + " " * 42 + x for x in d[1:]))
         if what in ("config", "wins"):
             out("    WINS servers configured through DHCP:   None")
-    if not n:
+    if not n and name:
         err("The filename, directory name, or volume label syntax is incorrect.")
         return 1
     out()
@@ -2763,6 +2828,24 @@ def tags(words, names):
             v[names[i]] = w
             i += 1
     return v
+
+
+def new_profile(con, ch):
+    """Setup describes a wired card in a netplan file of its own, with 'dhcp4: true', and that is added to whatever is saved: a new
+    profile takes the place of the old one (as the TCP/IP properties do, tcpip.py) -> its name, or None"""
+    import uuid
+    name = "Local Area Connection" if con.startswith("netplan-") else con
+    old, new = nm("-g", "connection.uuid", "connection", "show", con)[1], str(uuid.uuid4())
+    tmp = "%s %s" % (name, new[:8])                                 # nmcli gives the copy a UUID of its own
+    if not old or nm("connection", "clone", "uuid", old, tmp)[0]:
+        return None
+    if nm("connection", "modify", tmp, *ch, "connection.autoconnect-priority", "1")[0] or nm("connection", "up", tmp)[0]:
+        nm("connection", "delete", tmp)
+        nm("connection", "up", "uuid", old)
+        return None
+    nm("connection", "delete", "uuid", old)
+    nm("connection", "modify", tmp, "connection.id", name)
+    return name
 
 
 def netsh_set(kind, words):
@@ -2792,7 +2875,12 @@ def netsh_set(kind, words):
             err("'%s' is not an acceptable value for 'addr'." % v["addr"])
             return 1
         ch = ["ipv4.dns", "" if v["addr"].lower() == "none" else v["addr"], "ipv4.ignore-auto-dns", "yes"]
-    if nm("connection", "modify", con, *ch)[0] or nm("device", "reapply", hit[1]["ifname"])[0] and nm("connection", "up", con)[0]:
+    if nm("connection", "modify", con, *ch)[0]:
+        err("Access is denied.")
+        return 1
+    if kind == "address" and nm("-g", "ipv4.method", "connection", "show", con)[1] != ch[1]:
+        con = new_profile(con, ch)
+    if not con or nm("device", "reapply", hit[1]["ifname"])[0] and nm("connection", "up", con)[0]:
         err("Access is denied.")
         return 1
     out("Ok.\n")

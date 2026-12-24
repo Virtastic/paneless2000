@@ -20,7 +20,7 @@ SHARE = os.environ.get("MENT2K_BRANDING_SHARE", "/usr/share/ment2k/branding")
 CSS = b"""
 #winver-body { padding: 0; }
 #winver-body label { font-family: Tahoma, sans-serif; font-size: 8pt; padding: 0; margin: 0; }
-#winver-ok { min-width: 75px; min-height: 23px; padding: 0; }
+#winver-ok { min-width: 0; min-height: 0; margin: 0; padding: 0 0 2px 0; }
 """
 
 
@@ -109,10 +109,10 @@ class Banner(Gtk.DrawingArea):
 
 # Client-area layout in Win2K dialog units at 96 dpi, measured from the real dialogs
 # (refs/gbg_interface_dialogs_about{gui,application}_win2000pro.png): banner 413x77,
-# text column x=105, static lines every 17 px from y=90, licence block from y=173,
-# etched rule at y=224 (x 105-402), memory line y=233 with the value right-aligned in x 293-357,
+# text column x=105, static lines at y 89, 106 and 122, licence block at 171, 187 and 203,
+# etched rule at y=224 (x 105-403), memory line y=231 with the value right-aligned in x 293-357,
 # OK 75x23 at (330,273); client 413x303. GTK scales the whole thing at 2x (HiDPI).
-CLIENT_W, CLIENT_H = 413, 303
+CLIENT_W, CLIENT_H = 413, 304
 TEXT_X, VALUE_X, VALUE_R = 105, 293, 357
 
 
@@ -155,20 +155,20 @@ def build(app_name, icon_name, extra):
     first = "Microsoft (R) Windows" if is_windows else f"Microsoft (R) {app_name}"
     for i, t in enumerate((first, "Version 5.0 (Build 2195: Service Pack 4)",
                            "Copyright (C) 1981-1999 Microsoft Corp.")):
-        label(t, TEXT_X, 90 + 17 * i)
+        label(t, TEXT_X, (89, 106, 122)[i])
     if extra:
-        label(extra, TEXT_X, 90 + 17 * 3)
+        label(extra, TEXT_X, 139)
 
     name, host = licensee()
-    label("This product is licensed to:", TEXT_X, 173)
-    label(name, TEXT_X, 189)
-    label(host, TEXT_X, 205)
+    label("This product is licensed to:", TEXT_X, 171)
+    label(name, TEXT_X, 187)
+    label(host, TEXT_X, 203)
 
     rule = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-    rule.set_size_request(402 - TEXT_X, 2)
+    rule.set_size_request(403 - TEXT_X, 2)
     fx.put(rule, TEXT_X, 224)
 
-    label("Physical memory available to Windows:", TEXT_X, 233)
+    label("Physical memory available to Windows:", TEXT_X, 231)
     val = Gtk.Label(label=f"{memory_kb():,} KB", xalign=1.0)
     # Win2K right-aligns the figure in a fixed box; big-RAM figures would run into the
     # label, so start the box after the label text (plus a space) when needed.
@@ -177,7 +177,7 @@ def build(app_name, icon_name, extra):
     vx = min(VALUE_X, max(TEXT_X + lab_w, VALUE_R - val_w) if TEXT_X + lab_w > VALUE_R - val_w else VALUE_X)
     vr = max(VALUE_R, TEXT_X + lab_w + val_w)
     val.set_size_request(vr - vx, 13)
-    fx.put(val, vx, 233)
+    fx.put(val, vx, 231)
 
     ok = Gtk.Button(label="OK")
     ok.set_name("winver-ok")

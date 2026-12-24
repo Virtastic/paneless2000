@@ -21,6 +21,8 @@ import subprocess
 import sys
 import time
 
+import ment2k_region as region
+
 HOME = os.environ.get("HOME") or pwd.getpwuid(os.getuid()).pw_dir
 USER = os.environ.get("USER") or pwd.getpwuid(os.getuid()).pw_name
 DRIVE_STATE = os.environ.get("MENT2K_DRIVE_STATE", "/run/ment2k-drives")
@@ -30,17 +32,22 @@ def out(s=""):
     sys.stdout.write(s + "\n")
 
 
+_neterr = ""                        # why the last \\\\server\\share could not be reached (share_path)
+
+
 def err(s):
     try:
         sys.stdout.flush()           # in order with what was printed before
     except BrokenPipeError:
         pass
+    if _neterr and s in ("The system cannot find the path specified.", "The system cannot find the file specified."):
+        s = _neterr                  # the share itself was not there
     sys.stderr.write(s + "\n")       # as cmd.exe does: "2>nul" silences it
     sys.stderr.flush()
 
 
 def commas(n):
-    return "{:,}".format(int(n))
+    return region.number(int(n))
 
 
 # ---- path mapping -----------------------------------------------------------------------
@@ -255,6 +262,10 @@ def winpath(p, upper_drive=True, win_home=False):
     if best:
         rest = p[len(best[1].rstrip("/")):]
         return best[0] + ":\\" + rest.lstrip("/").replace("/", "\\")
+    if p.startswith(GVFS + "/"):
+        u = share_name(p)
+        if u:
+            return u
     return "C:\\" + p.lstrip("/").replace("/", "\\")
 
 
@@ -299,11 +310,97 @@ def _relative(s):
     return None
 
 
+GVFS = "/run/user/%d/gvfs" % os.getuid()
+_asked = {}                     # (server, share) -> what was wrong with it
+
+
+def no_drive():
+    """Why unixpath() had no path: no such drive, or a share that is not there"""
+    return _neterr or "The system cannot find the drive specified."
+
+
+def net_problem(text):
+    """What gio says about a share -> number and text of the system error"""
+    t = text.lower()
+    if re.search(r"no such file|cannot find the file|invalid argument|bad network", t):
+        return 67, "The network name cannot be found."
+    if re.search(r"refused|timed out|unreachable|no route|host is down|not resolve", t):
+        return 53, "The network path was not found."
+    if "permission denied" in t:
+        return 5, "Access is denied."
+    return 1326, "Logon failure: unknown user name or bad password."
+
+
+def real_name(host):
+    """The name GVfs can find: computers without a name server answer to NAME.local"""
+    if re.fullmatch(r"[A-Za-z0-9-]{1,63}", host):
+        for h in (host, host + ".local"):
+            try:
+                socket.getaddrinfo(h, 445)
+                return h
+            except (OSError, UnicodeError):
+                continue
+    return host
+
+
+def smb_uri(unc):
+    """\\\\server\\share\\x -> smb://server/share/x"""
+    from urllib.parse import quote
+    srv, _b, rest = unc.lstrip("\\").partition("\\")
+    return "smb://" + quote((real_name(srv) + "/" + rest).replace("\\", "/"), safe="/$:[]")
+
+
+def share_mount(server, share):
+    """The folder where a connected \\\\server\\share is"""
+    try:
+        names = os.listdir(GVFS)
+    except OSError:
+        return None
+    for n in names:
+        x = re.match(r"smb-share:(?:.*,)?server=([^,]+).*,share=([^,]+)", n)
+        if x and (x.group(1).lower().removesuffix(".local"), x.group(2).lower()) == (server.lower().removesuffix(".local"), share.lower()):
+            return os.path.join(GVFS, n)
+    return None
+
+
+def share_path(w):
+    """\\\\server\\share\\x -> POSIX path. A share that is not connected yet is tried once without a password, as cmd does."""
+    m = re.match(r"\\\\([^\\/]+)[\\/]([^\\/]+)(.*)", w)
+    if not m or m.group(1) in (".", "?"):
+        return None
+    global _neterr
+    srv, share = m.group(1), m.group(2)
+    key = (srv.lower(), share.lower())
+    p = share_mount(srv, share)
+    if p is None and key not in _asked:
+        try:
+            r = subprocess.run(["gio", "mount", "-a", smb_uri(srv + "\\" + share)], stdin=subprocess.DEVNULL, capture_output=True,
+                               text=True, timeout=20, env=dict(os.environ, LC_ALL="C", LANGUAGE="C"))
+            _asked[key] = net_problem(r.stderr)[1]
+        except (OSError, subprocess.SubprocessError):
+            _asked[key] = "The network path was not found."
+        p = share_mount(srv, share)
+    if p is None:
+        _neterr = _asked[key]
+        return None
+    rest = os.path.normpath("/" + m.group(3).replace("\\", "/")).lstrip("/")
+    return resolve_ci(os.path.join(p, rest).rstrip("/"))
+
+
+def share_name(p):
+    """The other way: a path below a connected share -> \\\\server\\share\\x"""
+    m = re.match(re.escape(GVFS) + r"/smb-share:(?:[^/]*,)?server=([^,/]+)[^/]*,share=([^,/]+)[^/]*(/.*)?$", p)
+    return "\\\\%s\\%s%s" % (re.sub(r"(?i)\.local$", "", m.group(1)), m.group(2), (m.group(3) or "").rstrip("/").replace("/", "\\")) if m else None
+
+
 def unixpath(w):
     """Windows-style (or POSIX) path typed by the user -> POSIX path."""
     if w is None:
         return None
-    s = w
+    global _neterr
+    s, _neterr = w, ""
+    if re.match(r"\\\\[^\\/.?][^\\/]*[\\/][^\\/]", s):
+        return share_path(s)
     if s and s[0] not in "/\\~" and not re.match(r"^[A-Za-z]:", s):
         s = _relative(s) or s
     m = re.match(r"^([A-Za-z]):(.*)$", s)
@@ -403,6 +500,8 @@ def vol_info(p):
 def vol_header(p):
     label, serial = vol_info(p)
     d = drive_of(p)
+    if d == "\\":
+        d = "\\".join(winpath(p).split("\\")[:4])
     if label:
         out(" Volume in drive %s is %s" % (d, label))
     else:
@@ -415,7 +514,7 @@ def cmd_vol(args):
     if args:
         up = unixpath(args[0] if ":" in args[0] else args[0] + ":")
         if up is None or not os.path.exists(up):
-            err("The system cannot find the drive specified.")
+            err(no_drive())
             return 1
         p = up
     vol_header(p)
@@ -425,7 +524,25 @@ def cmd_vol(args):
 # ---- shared by the commands ---------------------------------------------------------------------
 def wintime(ts, sep="  "):
     t = datetime.datetime.fromtimestamp(ts)
-    return t.strftime("%m/%d/%Y") + sep + t.strftime("%I:%M") + ("a" if t.hour < 12 else "p")
+    return region.dos_date(t) + sep + dos_time(t)
+
+
+def dos_time(t):
+    """05:50a, or 17:50 where the user's formats have 24 hours"""
+    if region.is_12h():
+        return t.strftime("%I" + region.get()["tsep"].replace("%", "") + "%M") + ("a" if t.hour < 12 else "p")
+    return t.strftime("%H" + region.get()["tsep"].replace("%", "") + "%M")
+
+
+def dos_day(t):
+    """Thu 12/24/2026"""
+    return region.picture("ddd ", t) + " " + region.dos_date(t)
+
+
+def dos_clock(t):
+    """ 5:50:12.34"""
+    r = region.get()
+    return "%2d%s%02d%s%02d%s%02d" % (t.hour, r["tsep"], t.minute, r["tsep"], t.second, r["dec"], t.microsecond // 10000)
 
 
 def is_hidden(name):
@@ -969,7 +1086,7 @@ def cmd_copy(args):
     for s in srcs:
         p = userpath(s)
         if p is None:
-            err("The system cannot find the drive specified.")
+            err(no_drive())
             return 1
         if os.path.isdir(p):
             got = [(s.rstrip("\\/") + "\\" + os.path.basename(f), f) for f in walk_files(p, "*")]
@@ -998,7 +1115,9 @@ def cmd_copy(args):
         tail(1 if join else len(files))
         return 0
     if re.fullmatch(r"(?i)(lpt[1-9]|prn):?", dst):
-        return subprocess.run(["lp", "-s", "--"] + [p for _s, p in files]).returncode
+        r = subprocess.run(["lp", "-s", "--"] + [p for _s, p in files]).returncode
+        tail(0 if r else len(files))
+        return r
     if is_con(dst):
         sys.stdout.flush()
         for _s, p in files:
@@ -1009,7 +1128,7 @@ def cmd_copy(args):
         return 0
     dstp = userpath(dst)
     if dstp is None:
-        err("The system cannot find the drive specified.")
+        err(no_drive())
         return 1
     isdir = os.path.isdir(dstp)
     if not isdir and (dst.endswith(("\\", "/")) or not os.path.isdir(os.path.dirname(dstp) or ".")):
@@ -1079,7 +1198,11 @@ def copy_file(f, target):
     """As CopyFile: contents, time of the last change and attributes; the right to write is the new owner's."""
     shutil.copyfile(f, target)
     st = os.stat(f)
-    os.chmod(target, stat.S_IMODE(st.st_mode) & 0o777 | (0o200 if os.access(f, os.W_OK) and st.st_mode & 0o222 else 0))
+    try:
+        os.chmod(target, stat.S_IMODE(st.st_mode) & 0o777 | (0o200 if os.access(f, os.W_OK) and st.st_mode & 0o222 else 0))
+    except OSError as e:
+        if e.errno != 95:                                  # EOPNOTSUPP: network drives keep no mode; the copy itself is complete
+            raise
     os.utime(target, ns=(st.st_atime_ns, st.st_mtime_ns))
     v = dosattr(f)
     if v is not None:
@@ -1181,7 +1304,7 @@ def cmd_move(args):
     dst = userpath(rest[1]) if len(rest) > 1 else "."
     allyes = preset_yes(sw)
     if dst is None:
-        err("The system cannot find the drive specified.")
+        err(no_drive())
         return 1
     items = [i for s in rest[0].split(",") if s for i in expand([s])] if "," in rest[0] and not os.path.exists(rest[0]) else expand(rest[:1])
     if wild(rest[0]):
@@ -1279,7 +1402,7 @@ def cmd_md(args):
     for a in args:
         p = unixpath(a)
         if p is None:
-            err("The system cannot find the drive specified.")
+            err(no_drive())
             rc = 1
             continue
         if any(c in a for c in '*?"<>|'):
@@ -1945,8 +2068,7 @@ def describe(ifname):
 
 def lease_fmt(ts):
     t = datetime.datetime.fromtimestamp(ts)
-    h = t.hour % 12 or 12
-    return t.strftime("%A, %B %d, %Y ") + "%d:%s %s" % (h, t.strftime("%M:%S"), "AM" if t.hour < 12 else "PM")
+    return "%s %s" % (region.long_date(t), region.clock(t))
 
 
 L = "        "
@@ -2240,11 +2362,13 @@ def cmd_ipconfig(args):
 
 
 def resolve4(host):
-    try:
-        infos = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_RAW)
-        return infos[0][4][0]
-    except (socket.gaierror, IndexError, UnicodeError):
-        return None
+    """The address of a name; a computer name without dots is also looked for on the local network, as in Windows"""
+    for h in (host, host + ".local") if re.fullmatch(r"[A-Za-z0-9-]{1,63}", host) else (host,):
+        try:
+            return socket.getaddrinfo(h, None, socket.AF_INET, socket.SOCK_RAW)[0][4][0]
+        except (socket.gaierror, IndexError, UnicodeError):
+            continue
+    return None
 
 
 def is_ip(s):
@@ -2683,14 +2807,8 @@ def set_clock(when):
 
 
 def parse_date(s):
-    m = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})", s.strip())
-    if not m:
-        return None
-    y = int(m.group(3))
-    try:
-        return datetime.date(y + (1900 if 80 <= y < 100 else 2000 if y < 80 else 0), int(m.group(1)), int(m.group(2)))
-    except ValueError:
-        return None
+    v = region.parse_date(s, 2079)
+    return datetime.date(*v) if v else None
 
 
 def parse_time(s):
@@ -2730,25 +2848,26 @@ def date_time(args, now_text, prompt, bad, parse, merge):
 
 def cmd_date(args):
     now = datetime.datetime.now()
-    d = now.strftime("%a %m/%d/%Y")
+    d = dos_day(now)
     if args and args[0].lower() == "/t":
         out(d)
         return 0
-    return date_time(args, "The current date is: " + d, "Enter the new date: (mm-dd-yy) ", "The system cannot accept the date entered.", parse_date,
+    return date_time(args, "The current date is: " + d, "Enter the new date: (%s) " % "-".join({"d": "dd", "M": "mm", "y": "yy"}[c] for c in region.date_order()), "The system cannot accept the date entered.", parse_date,
                      lambda v: datetime.datetime.combine(v, datetime.datetime.now().time()))
 
 
 def cmd_time(args):
     now = datetime.datetime.now()
     if args and args[0].lower() == "/t":
-        out(now.strftime("%I:%M") + ("a" if now.hour < 12 else "p"))
+        out(dos_time(now))
         return 0
-    return date_time(args, "The current time is: %2d:%s.%02d" % (now.hour, now.strftime("%M:%S"), now.microsecond // 10000), "Enter the new time: ",
+    return date_time(args, "The current time is: " + dos_clock(now), "Enter the new time: ",
                      "The system cannot accept the time entered.", parse_time, lambda v: datetime.datetime.combine(datetime.date.today(), v))
 
 
-# ---- tlist (Win2K Support Tools) -------------------------------------------------------------------
-def cmd_tlist(args):
+# ---- tlist, kill (Win2K Support Tools) -------------------------------------------------------------
+def tasks():
+    """-> ([(pid, Windows name)], {pid: real name}, {pid: parent}, {pid: window title})"""
     titles = {}
     o = run(["wmctrl", "-lp"]) if shutil.which("wmctrl") else ""
     for line in o.splitlines():
@@ -2776,7 +2895,67 @@ def cmd_tlist(args):
             real[int(pid)] = comm.lower()
             parent[int(pid)] = int(st[st.rindex(")") + 2:].split()[1])
             procs.append((int(pid), image(pid, comm)))
-    procs.sort()
+    return sorted(procs), real, parent, titles
+
+
+KILL_USAGE = """Microsoft (R) Windows NT (TM) Version 3.5 KILL
+Copyright (C) 1994-1998 Microsoft Corp. All rights reserved
+
+usage: KILL [options] <<pid> | <pattern>>*
+
+           [options]:
+               -f     Force process kill
+
+           <pid>
+              This is the process id for the task
+               to be killed.  Use TLIST to get a
+               valid pid
+
+           <pattern>
+              The pattern can be a complete task
+              name or a regular expression pattern
+              to use as a match.  Kill matches the
+              supplied pattern against the task names
+              and the window titles.
+"""
+
+
+def cmd_kill(args):
+    force = False
+    while args and args[0][:1] in "-/" and len(args[0]) > 1:
+        if args[0][1:].lower() == "f":
+            force = True
+        elif args[0][0] == "-" and args[0][1] != "?":           # kill -9 1234: the system's own
+            sys.stdout.flush()
+            return subprocess.run(["/usr/bin/kill"] + args).returncode
+        else:
+            out(KILL_USAGE)
+            return 0
+        args = args[1:]
+    if not args:
+        out("missing pid or task name\n" + KILL_USAGE)
+        return 1
+    procs, real, _parent, titles = tasks()
+    done = 1
+    for want in args:
+        low = want.lower()
+        for pid, name in procs:
+            if pid in (0, 1, 2, os.getpid(), os.getppid()):
+                continue
+            names = (name.lower(), name.lower().rsplit(".", 1)[0], real.get(pid, ""), titles.get(pid, "").lower())
+            if not (str(pid) == want if want.isdigit() else any(n and fnmatch.fnmatchcase(n, low) for n in names)):
+                continue
+            try:
+                os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
+                word, done = "killed", 0
+            except OSError:
+                word = "could not be killed"
+            out("process %s (%d) - '%s' %s" % (name, pid, titles.get(pid, ""), word))
+    return done
+
+
+def cmd_tlist(args):
+    procs, real, parent, titles = tasks()
     if args and not args[0].startswith("-") and not args[0].startswith("/"):
         want = args[0].lower()
         procs = [p for p in procs if str(p[0]) == want or want in (p[1].lower(), p[1].lower().rsplit(".", 1)[0], real.get(p[0]))]
@@ -2884,7 +3063,7 @@ COMMANDS = {
     "mkdir": cmd_md, "rd": cmd_rd, "rmdir": cmd_rd, "attrib": cmd_attrib, "xcopy": cmd_xcopy,
     "find": cmd_find, "more": cmd_more, "sort": cmd_sort, "tree": cmd_tree,
     "ipconfig": cmd_ipconfig, "ping": cmd_ping, "tracert": cmd_tracert, "chkdsk": cmd_chkdsk,
-    "date": cmd_date, "time": cmd_time, "tlist": cmd_tlist, "help": cmd_help,
+    "date": cmd_date, "time": cmd_time, "tlist": cmd_tlist, "kill": cmd_kill, "help": cmd_help,
     "winpath": cmd_winpath, "unixpath": cmd_unixpath, "aliases": cmd_aliases,
 }
 

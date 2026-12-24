@@ -13,6 +13,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk, Gdk, Pango  # noqa: E402
 
+import ment2k_region as region  # noqa: E402
 import w2kicons  # noqa: E402
 
 CSS = b"""
@@ -265,6 +266,8 @@ def white_scroller(child, w=-1, h=-1):
 
 def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
     """Win2K MessageBox. Returns the index of the pressed button (-1 if closed)."""
+    from ment2k_words import plain
+    text = plain(text)
     d = Gtk.Dialog(title=title or '', transient_for=parent, modal=True)
     d.set_resizable(False)
     d.set_skip_taskbar_hint(True)
@@ -305,10 +308,19 @@ def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
             GLib.idle_add(b.grab_focus)
     box.pack_start(bb, False, False, 0)
     d.get_action_area().hide()
+    d.get_action_area().set_no_show_all(True)      # show_all() would bring its empty margins back
     d.show_all()
     d.run()
     d.destroy()
     return res[0]
+
+
+def enter_is_ok(win):
+    """Enter presses OK from a check box or a field too, as in every dialog of Windows (GTK would tick the box)"""
+    f = win.get_focus()
+    if isinstance(f, Gtk.ToggleButton):
+        return f.get_ancestor(Gtk.ComboBox) is None         # the arrow of a list opens it
+    return f is None or isinstance(f, (Gtk.Entry, Gtk.Notebook))
 
 
 class PropertySheet(Gtk.Dialog):
@@ -320,6 +332,7 @@ class PropertySheet(Gtk.Dialog):
         self.set_resizable(False)
         self.set_skip_taskbar_hint(False)
         self.get_style_context().add_class('w2k-sheet')
+        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
         self.set_default_size(width, height)
         area = self.get_content_area()
         area.set_spacing(0)
@@ -338,6 +351,8 @@ class PropertySheet(Gtk.Dialog):
             self.ok = button('OK', self._ok)
             self.cancel = button('Cancel', self.destroy)
             bb.pack_start(self.ok, False, False, 0)
+            self.ok.set_can_default(True)
+            self.connect('map', lambda *_: self.ok.grab_default())
             bb.pack_start(self.cancel, False, False, 0)
             if apply_button:
                 self.apply = button('_Apply', self._apply)
@@ -350,11 +365,15 @@ class PropertySheet(Gtk.Dialog):
                 bb.pack_start(button(t, cb), False, False, 0)
         area.pack_start(bb, False, False, 0)
         self.get_action_area().hide()
+        self.get_action_area().set_no_show_all(True)      # show_all() would bring its empty margins back
         self.connect('key-press-event', self._key)
 
     def _key(self, w, ev):
         if ev.keyval == Gdk.KEY_Escape:
             self.destroy()
+            return True
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (enter_is_ok(self) or isinstance(self.get_focus(), Gtk.TreeView)) and getattr(self, 'ok', None):
+            self._ok()
             return True
         return False
 
@@ -433,14 +452,13 @@ def fmt_size(n):
 
 
 def fmt_int(n):
-    return '{:,}'.format(int(n))
+    return region.number(int(n))
 
 
 def win_date(t):
-    """M/D/YYYY like Win2K short date (US)."""
-    return '%d/%d/%d' % (t.tm_mon, t.tm_mday, t.tm_year)
+    """The short date of Regional Options, M/d/yyyy in the United States."""
+    return region.short_date(t)
 
 
 def win_time(t):
-    h = t.tm_hour % 12 or 12
-    return '%d:%02d:%02d %s' % (h, t.tm_min, t.tm_sec, 'AM' if t.tm_hour < 12 else 'PM')
+    return region.clock(t)

@@ -1,0 +1,7 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  BUTTON             id=1006   21,  22  275x10   style=50010003 ex=00000000 'I am b&lind or have difficulty seeing things on screen'
+  BUTTON             id=1008   21,  35  275x10   style=50010003 ex=00000000 'I am &deaf or have difficulty hearing sounds from the computer'
+  BUTTON             id=1007   21,  48  275x10   style=50010003 ex=00000000 'I have difficulty using the &keyboard or mouse'
+  BUTTON             id=1009   21,  61  275x10   style=50010003 ex=00000000 'I want to set &administrative options'
+  BUTTON             id=1057   21,  78  100x14   style=50010000 ex=00000000 '&Restore Default Settings'
+  STATIC             id=65535  21,   8  275x8    style=50020000 ex=00000000 'Select the statements that apply to you:'

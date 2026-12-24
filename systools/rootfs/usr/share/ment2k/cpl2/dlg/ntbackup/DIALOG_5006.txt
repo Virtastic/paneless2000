@@ -1,0 +1,12 @@
+DIALOG 0,0 216x221 style=80c800c0 title='Add Excluded Files' font=MS Shell Dlg 8
+  STATIC             id=1001   14,  19   63x8    style=50020000 ex=00000000 '&Registered file type:'
+  SysListView32      id=4019   14,  30  188x70   style=5081c1d9 ex=00000000 ''
+  STATIC             id=1002   14, 106   56x8    style=50020000 ex=00000000 '&Custom file mask:'
+  EDIT               id=4018   14, 117  188x12   style=50810000 ex=00000000 ''
+  STATIC             id=1003    7, 145  202x8    style=50020000 ex=00000000 '&Applies to path:'
+  EDIT               id=1014    7, 157  146x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1222  159, 156   50x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=1363    7, 175  177x10   style=50010003 ex=00000000 'Applies to all &subfolders'
+  BUTTON             id=1     105, 200   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     159, 200   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=65535   7,   6  202x132  style=50000007 ex=00000000 'Do not back up files of these types'

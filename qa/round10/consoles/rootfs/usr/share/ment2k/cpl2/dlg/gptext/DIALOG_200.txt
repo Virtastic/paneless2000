@@ -1,0 +1,10 @@
+DIALOG 0,0 252x218 style=48c00040 title='Policy' font=MS Shell Dlg 8
+  STATIC             id=206     7,   8   16x16   style=50000003 ex=00000000 ''
+  STATIC             id=201    20,  10  225x8    style=50024080 ex=00000000 ''
+  STATIC             id=65535   7,  25  238x1    style=50001007 ex=00000000 ''
+  BUTTON             id=207     7,  34  238x10   style=50030009 ex=00000000 'Not &Configured'
+  BUTTON             id=208     7,  46  238x10   style=50000009 ex=00000000 '&Enabled'
+  BUTTON             id=209     7,  58  238x10   style=50000009 ex=00000000 '&Disabled'
+  ClipClass          id=203     7,  70  238x125  style=50310000 ex=00000000 ''
+  BUTTON             id=204     7, 199   75x14   style=50030000 ex=00000000 '&Previous Policy'
+  BUTTON             id=205    86, 199   75x14   style=50010000 ex=00000000 '&Next Policy'

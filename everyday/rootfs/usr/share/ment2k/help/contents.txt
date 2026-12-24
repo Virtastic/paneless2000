@@ -16,6 +16,7 @@ Working with Programs
   Accessories
     Calculator|calc.htm
     Character Map|charmap.htm
+    Private Character Editor|eudcedit.htm
     ClipBook Viewer|clipbrd.htm
     Imaging|imgtasks.htm
     Notepad|notepad.htm

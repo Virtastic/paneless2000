@@ -10,6 +10,7 @@ set -e
 MENT2K_NTLDR=true
 MENT2K_F8_TITLE=" "
 MENT2K_LOCK=true
+SECONDS_SET=${GRUB_TIMEOUT:-0}   # from grub-mkconfig; the file read below sets it back to 0
 R="${MENT2K_TEST_ROOT:-}"   # test harness only
 for f in "$R/etc/default/grub.d/90-ment2k.cfg"; do
   [ -r "$f" ] && . "$f"
@@ -18,13 +19,17 @@ done
 
 sq() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
 
+# Dual boot (30_os-prober turned the menu on with 10 s): use NTLDR's 30 s. Not when somebody chose the seconds in
+# System > Startup and Recovery.
+ntldr_30=
+[ "$SECONDS_SET" = 0 ] && ntldr_30='if [ "${timeout_style}" = menu -a "${timeout}" = 10 -a -z "${ment2k_back}" ]; then
+	set timeout=30
+fi'
+
 cat <<EOT
 ### MENT2K: F8 Advanced Options Menu ###
 if [ -n "\${ment2k_ready}" ]; then
-# Dual boot (30_os-prober turned the menu on with 10 s): use NTLDR's 30 s.
-if [ "\${timeout_style}" = menu -a "\${timeout}" = 10 -a -z "\${ment2k_back}" ]; then
-	set timeout=30
-fi
+$ntldr_30
 submenu $(sq "$MENT2K_F8_TITLE") --hotkey=f8 --unrestricted --id ment2k-f8 {
 	if [ -n "\${ntldr_ok}" ]; then set theme="\${ntldr_dir}/\${ntldr_res}/advanced.txt"; fi
 	menuentry 'Safe Mode' --unrestricted --id ment2k-safe { ment2k_select safe 'recovery nomodeset dis_ucode_ldr' 1 }

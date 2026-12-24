@@ -113,7 +113,8 @@ class Browse(Gtk.Dialog):
 
 
 class NewLink(Gtk.Dialog):
-    def __init__(self, parent, folder):
+    def __init__(self, parent, folder, middle=None):
+        """middle(put): the page Select Program Folder, when Taskbar and Start Menu Properties asks for the shortcut"""
         super().__init__(title='Create Shortcut', transient_for=parent, modal=True)
         self.folder, self.what, self.done = folder, None, None
         self.set_resizable(False)
@@ -137,13 +138,18 @@ class NewLink(Gtk.Dialog):
         self._put(two, Gtk.Label(label='_Type a name for this shortcut:', use_underline=True, xalign=0, mnemonic_widget=self.name), 100, 7, 187, 10)
         self._put(two, self.name, 100, 17, 187, 14)
         self._put(two, Gtk.Label(label='Click Finish to create the shortcut.', xalign=0), 100, 48, 187, 8)
+        self.middle = None
+        if middle is not None:
+            page = self._page('folder')
+            self.middle = middle(lambda *a: self._put(page, *a))
         area.pack_start(Gtk.Separator(), False, False, 0)
         bar = Gtk.Box(margin=11)
         self.back = Gtk.Button(label='< _Back', use_underline=True)
         self.next = Gtk.Button(label='_Next >', use_underline=True)
         cancel = Gtk.Button(label='Cancel')
         cancel.connect('clicked', lambda *a: self.response(Gtk.ResponseType.CANCEL))
-        self.back.connect('clicked', lambda *a: self._show('one'))
+        self.back.connect('clicked', lambda *a: self._show(
+            'folder' if self.middle is not None and self.stack.get_visible_child_name() == 'two' else 'one'))
         self.next.connect('clicked', lambda *a: self._next())
         cancel.set_margin_start(10)
         for w in (cancel, self.next, self.back):
@@ -178,15 +184,17 @@ class NewLink(Gtk.Dialog):
 
     def _show(self, page):
         self.stack.set_visible_child_name(page)
-        self.set_title('Create Shortcut' if page == 'one' else 'Select a Title for the Program')
-        self.next.set_label('_Next >' if page == 'one' else 'Finish')
-        self.back.set_sensitive(page == 'two')
+        self.set_title({'one': 'Create Shortcut', 'folder': 'Select Program Folder'}.get(page, 'Select a Title for the Program'))
+        self.next.set_label('Finish' if page == 'two' else '_Next >')
+        self.back.set_sensitive(page != 'one')
         self._buttons()
         self.next.grab_default()
-        e = self.where if page == 'one' else self.name
-        e.grab_focus()
+        (self.middle.tree if page == 'folder' else self.where if page == 'one' else self.name).grab_focus()
 
     def _buttons(self):
+        if self.stack.get_visible_child_name() == 'folder':
+            self.next.set_sensitive(True)
+            return
         e = self.where if self.stack.get_visible_child_name() == 'one' else self.name
         self.next.set_sensitive(bool(e.get_text().strip()))
 
@@ -245,6 +253,14 @@ class NewLink(Gtk.Dialog):
             if got[0] != (self.what or ('',))[0]:
                 self.name.set_text(got[0])
             self.what = got
+            self._show('folder' if self.middle is not None else 'two')
+            return
+        if self.stack.get_visible_child_name() == 'folder':
+            try:
+                self.folder = self.middle.folder()
+            except OSError:
+                self._say('Unable to create shortcut.')
+                return
             self._show('two')
             return
         name = self.name.get_text().strip()
@@ -270,9 +286,9 @@ class NewLink(Gtk.Dialog):
         self.response(Gtk.ResponseType.OK)
 
 
-def run(parent, folder):
+def run(parent, folder, middle=None):
     """the new shortcut (Gio.File), or None"""
-    d = NewLink(parent, folder)
+    d = NewLink(parent, folder, middle)
     d.run()
     f = d.done
     d.destroy()

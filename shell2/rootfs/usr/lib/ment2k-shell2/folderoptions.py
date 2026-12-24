@@ -63,26 +63,39 @@ def mirror_to_xfconf(fo):
 
 
 def apply_mydocs_desktop(show):
-    """'Show My Documents on the Desktop': hide/show the desktop icon through ~/Desktop/.hidden."""
+    """'Show My Documents on the Desktop': the shortcut is put away in ~/.local/share/ment2k/desktop and
+    brought back. (A line in ~/Desktop/.hidden did nothing while hidden files are shown.)"""
     desk = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser('~/Desktop')
-    hid = os.path.join(desk, '.hidden')
     name = 'My Documents.desktop'
+    here, away = os.path.join(desk, name), os.path.join(GLib.get_user_data_dir(), 'ment2k', 'desktop', name)
     try:
-        lines = open(hid).read().splitlines() if os.path.exists(hid) else []
-    except OSError:
-        lines = []
-    has = name in lines
-    if show and has:
-        lines = [l for l in lines if l != name]
-    elif not show and not has:
-        lines.append(name)
-    else:
-        return
-    try:
-        with open(hid, 'w') as f:
-            f.write('\n'.join(lines) + ('\n' if lines else ''))
+        unhide(os.path.join(desk, '.hidden'), name)
+        if not show and os.path.exists(here):
+            os.makedirs(os.path.dirname(away), exist_ok=True)
+            shutil.move(here, away)
+        elif show and not os.path.exists(here):
+            if os.path.exists(away):
+                shutil.move(away, here)
+            elif os.path.exists('/etc/skel/Desktop/' + name):
+                shutil.copy('/etc/skel/Desktop/' + name, here)
+                os.chmod(here, 0o755)
     except OSError:
         pass
+
+
+def unhide(path, name):
+    """Take the line of an earlier release out of ~/Desktop/.hidden; an empty list goes away."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().splitlines()
+    if name in lines:
+        lines = [x for x in lines if x != name]
+        if lines:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines) + '\n')
+        else:
+            os.unlink(path)
 
 
 def notify_explorer():
@@ -131,27 +144,50 @@ def registered_extensions():
 USER_MIME_XML = os.path.join(GLib.get_user_data_dir(), 'mime', 'packages', 'ment2k-filetypes.xml')
 
 
-def add_user_extension(ext, mime, comment):
-    """New extension: a user shared-mime-info package + update-mime-database."""
+MIME_NS = 'http://www.freedesktop.org/standards/shared-mime-info'
+
+
+def _own_type(mime, change):
+    """change the user's own entry of a type; update-mime-database makes it count"""
     import xml.etree.ElementTree as ET
-    ns = 'http://www.freedesktop.org/standards/shared-mime-info'
-    ET.register_namespace('', ns)
+    ET.register_namespace('', MIME_NS)
     try:
         root = ET.parse(USER_MIME_XML).getroot()
     except (OSError, ET.ParseError):
-        root = ET.Element('{%s}mime-info' % ns)
-    mt = None
-    for e in root.findall('{%s}mime-type' % ns):
-        if e.get('type') == mime:
-            mt = e
+        root = ET.Element('{%s}mime-info' % MIME_NS)
+    mt = next((e for e in root.findall('{%s}mime-type' % MIME_NS) if e.get('type') == mime), None)
     if mt is None:
-        mt = ET.SubElement(root, '{%s}mime-type' % ns, type=mime)
-        ET.SubElement(mt, '{%s}comment' % ns).text = comment
-    ET.SubElement(mt, '{%s}glob' % ns, pattern='*.' + ext.lower())
+        mt = ET.SubElement(root, '{%s}mime-type' % MIME_NS, type=mime)
+    change(ET, mt)
     os.makedirs(os.path.dirname(USER_MIME_XML), exist_ok=True)
     ET.ElementTree(root).write(USER_MIME_XML, encoding='utf-8', xml_declaration=True)
     subprocess.run(['update-mime-database', os.path.join(GLib.get_user_data_dir(), 'mime')],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def add_user_extension(ext, mime, comment):
+    """New extension: a user shared-mime-info package + update-mime-database.  comment: the name of a new type"""
+    def change(ET, mt):
+        if comment and mt.find('{%s}comment' % MIME_NS) is None:
+            ET.SubElement(mt, '{%s}comment' % MIME_NS).text = comment
+        ET.SubElement(mt, '{%s}glob' % MIME_NS, pattern='*.' + ext.lower())
+    _own_type(mime, change)
+
+
+def set_type_icon(mime, name):
+    def change(ET, mt):
+        for e in mt.findall('{%s}icon' % MIME_NS):
+            mt.remove(e)
+        ET.SubElement(mt, '{%s}icon' % MIME_NS, name=name)
+    _own_type(mime, change)
+
+
+def touch_options():
+    p = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'folder-options.ini')
+    try:
+        os.utime(p) if os.path.exists(p) else open(p, 'a').close()
+    except OSError:
+        pass
 
 
 def remove_user_extension(ext):
@@ -168,7 +204,7 @@ def remove_user_extension(ext):
             if g.get('pattern', '').lower() == '*.' + ext.lower():
                 mt.remove(g)
                 found = True
-        if not mt.findall('{%s}glob' % ns):
+        if found and not mt.findall('{%s}glob' % ns) and mt.find('{%s}icon' % ns) is None:
             root.remove(mt)
     if found:
         ET.ElementTree(root).write(USER_MIME_XML, encoding='utf-8', xml_declaration=True)
@@ -195,6 +231,7 @@ def mlabel(text):
 class FolderOptionsSheet(Sheet):
     def __init__(self, tab=0, folder_view=None, parent=None):
         super().__init__('Folder Options', 'ment2k-folder-options', DIALOG_W, apply_cb=self.save, parent=parent)
+        self.get_style_context().add_class('w2k-mssans')
         self.fo = FolderOptions()
         self.folder_view = folder_view          # explorer passes its current view mode
         exm = explorer_modules()
@@ -301,12 +338,15 @@ class FolderOptionsSheet(Sheet):
         def put(w, x, y, width=-1, height=-1):
             w.set_size_request(width, height)
             fixed.put(w, x - 16, y - 56)
-        put(group('Folder views', Gtk.Box()), 28, 59, 330, 89)
+        put(group('Folder views', Gtk.Box()), 26, 56, 332, 92)
         put(Bitmap('fo-folderviews', 32), 43, 84)
         put(label('You can set all of your folders to the same view.'), 103, 84)
         self.b_like = button('_Like Current Folder', self.like_current, sensitive=self.folder_view is not None)
         put(self.b_like, 103, 108, 113, 24)
-        put(button('_Reset All Folders', self.reset_all), 231, 108, 113, 24)
+        b_reset = button('_Reset All Folders', self.reset_all)
+        put(b_reset, 231, 108, 113, 24)
+        for b in (self.b_like, b_reset):
+            b.get_style_context().add_class('w2k-h24')
         lb = label('Advanced settings:')
         put(lb, 28, 165)
         self.adv = CheckList(on_change=self.changed)
@@ -511,47 +551,18 @@ class FolderOptionsSheet(Sheet):
         self.ft_sel()
 
     def ft_new(self):
-        d = Gtk.Dialog(title='Create New Extension', transient_for=self, modal=True)
-        d.set_resizable(False)
-        box = d.get_content_area()
-        box.set_border_width(11)
-        box.set_spacing(6)
-        h = Gtk.Box(spacing=8)
-        h.pack_start(mlabel('File _Extension:'), False, False, 0)
-        h.get_children()[0].set_use_underline(True)
-        e = Gtk.Entry()
-        e.set_width_chars(18)
-        h.get_children()[0].set_mnemonic_widget(e)
-        h.pack_start(e, True, True, 0)
-        box.pack_start(h, False, False, 0)
-        adv = Gtk.Box(spacing=8)
-        adv.pack_start(label('Associated File Type:'), False, False, 0)
-        cb = Gtk.ComboBoxText()
-        cb.append('', '<New>')
-        seen = set()
+        import filetypes
+        seen, types = set(), []
         for ext, mime in (self._ft_rows if self.ft_loaded else []):
-            if mime in seen:
-                continue
-            seen.add(mime)
-            cb.append(mime, type_name(mime, 'x.' + ext.lower(), False, self.ns))
-        cb.set_active(0)
-        adv.pack_start(cb, True, True, 0)
-        box.pack_start(adv, False, False, 0)
-        adv.set_no_show_all(True)
-        row = Gtk.Box(spacing=6)
-        badv = button('Ad_vanced >>', lambda: (adv.set_no_show_all(False), adv.show_all(), badv.hide()))
-        row.pack_start(badv, False, False, 0)
-        row.pack_end(button('Cancel', lambda: d.response(Gtk.ResponseType.CANCEL)), False, False, 0)
-        row.pack_end(button('OK', lambda: d.response(Gtk.ResponseType.OK)), False, False, 0)
-        box.pack_start(row, False, False, 4)
-        d.show_all()
-        if d.run() == Gtk.ResponseType.OK:
-            ext = e.get_text().strip().lstrip('.')
-            if re.fullmatch(r'[A-Za-z0-9_+~-]{1,16}', ext or ''):
-                mime = cb.get_active_id() or 'application/x-ment2k-%s' % ext.lower()
-                add_user_extension(ext, mime, '%s File' % ext.upper())
-                self.load_types(select=ext.upper())
-        d.destroy()
+            if mime not in seen:
+                seen.add(mime)
+                types.append((mime, type_name(mime, 'x.' + ext.lower(), False, self.ns)))
+        got = filetypes.new_extension(self, sorted(types, key=lambda x: x[1].casefold()),
+                                      {e: type_name(m, 'x.' + e.lower(), False, self.ns) for e, m in (self._ft_rows if self.ft_loaded else [])})
+        if got:
+            ext, mime = got
+            add_user_extension(ext, mime or 'application/x-ment2k-%s' % ext.lower(), None if mime else '%s File' % ext.upper())
+            self.load_types(select=ext.upper())
 
     def ft_delete(self):
         ext, tname, mime = self.ft_current()
@@ -559,7 +570,7 @@ class FolderOptionsSheet(Sheet):
             return
         if self.yesno('File Types', 'If you remove a registered file extension, you will not be able to open '
                                     'files with this extension by double-clicking their icons.\n\n'
-                                    'Are you sure you want to remove this extension?'):
+                                    'Are you sure you want to remove this file extension?'):
             remove_user_extension(ext)
             self.load_types()
 
@@ -567,8 +578,11 @@ class FolderOptionsSheet(Sheet):
         ext, tname, mime = self.ft_current()
         if not mime:
             return
-        EditFileType(self, ext, tname, mime).run_and_destroy()
-        self.ft_sel()
+        import filetypes
+        if filetypes.EditFileType(self, ext, tname, mime, set_type_icon).run_and_destroy():
+            notify_explorer()
+            touch_options()                      # the desktop looks again when this file is written
+            self.load_types(select=ext)
 
     # ---------------------------------------------------------------- Offline Files
     def build_offline(self):
@@ -615,114 +629,17 @@ class FolderOptionsSheet(Sheet):
         fo.set('general', 'browse_new_window', self.r_browse[1].get_active())
         fo.set('general', 'single_click', self.r_click[0].get_active())
         fo.set('general', 'underline_always', self.r_ul1.get_active())
+        docs = fo.get('view', 'show_mydocs_desktop')
         vals = self.adv.values()
         for k in FO_DEFAULTS['view']:
             if k in vals:
                 fo.set('view', k, bool(vals[k]))
         fo.save()
         mirror_to_xfconf(fo)
-        apply_mydocs_desktop(fo.get('view', 'show_mydocs_desktop'))
+        now = fo.get('view', 'show_mydocs_desktop')
+        if now != docs or not now:                      # an icon that the user deleted stays deleted
+            apply_mydocs_desktop(now)
         notify_explorer()
-
-
-class EditFileType(Gtk.Dialog):
-    """Win2K 'Edit File Type' (File Types > Advanced): actions of the type, default in bold."""
-
-    def __init__(self, parent, ext, tname, mime):
-        super().__init__(title='Edit File Type', transient_for=parent, modal=True)
-        self.mime = mime
-        self.set_resizable(False)
-        box = self.get_content_area()
-        box.set_border_width(11)
-        box.set_spacing(8)
-        h = Gtk.Box(spacing=10)
-        img = Gtk.Image.new_from_gicon(Gio.content_type_get_icon(mime), Gtk.IconSize.DIALOG)
-        img.set_pixel_size(32)
-        h.pack_start(img, False, False, 0)
-        e = Gtk.Entry()
-        e.set_text(tname)
-        e.set_width_chars(30)
-        e.set_valign(Gtk.Align.CENTER)
-        h.pack_start(e, True, True, 0)
-        h.pack_start(button('Change _Icon...', None), False, False, 0)
-        box.pack_start(h, False, False, 0)
-        box.pack_start(mlabel('_Actions:'), False, False, 0)
-        self.store = Gtk.ListStore(str, int, object)
-        tv = Gtk.TreeView(model=self.store)
-        tv.set_headers_visible(False)
-        tv.append_column(Gtk.TreeViewColumn('', Gtk.CellRendererText(), text=0, weight=1))
-        sw = sunken(tv)
-        sw.set_size_request(-1, 100)
-        hb = Gtk.Box(spacing=8)
-        hb.pack_start(sw, True, True, 0)
-        bv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self.tv = tv
-        bv.pack_start(button('_New...', None), False, False, 0)
-        bv.pack_start(button('_Edit...', self.edit), False, False, 0)
-        bv.pack_start(button('_Remove', None), False, False, 0)
-        bv.pack_start(button('_Set Default', None), False, False, 0)
-        hb.pack_start(bv, False, False, 0)
-        box.pack_start(hb, True, True, 0)
-        for t in ('Confirm _open after download', 'Al_ways show extension', '_Browse in same window'):
-            cb = Gtk.CheckButton.new_with_mnemonic(t)
-            cb.set_active(t.startswith('Confirm'))
-            box.pack_start(cb, False, False, 0)
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.END)
-        row.pack_start(button('OK', lambda: self.response(Gtk.ResponseType.OK)), False, False, 0)
-        row.pack_start(button('Cancel', lambda: self.response(Gtk.ResponseType.CANCEL)), False, False, 0)
-        box.pack_start(row, False, False, 0)
-        self.fill()
-        self.show_all()
-
-    def fill(self):
-        self.store.clear()
-        app = Gio.AppInfo.get_default_for_type(self.mime, False)
-        self.store.append(['open', Pango.Weight.BOLD, app])
-        if self.mime.startswith(('text/', 'image/', 'application/pdf', 'application/vnd')):
-            self.store.append(['print', Pango.Weight.NORMAL, None])
-
-    def edit(self):
-        app = Gio.AppInfo.get_default_for_type(self.mime, False)
-        d = Gtk.Dialog(title="Editing action for type: %s" % (Gio.content_type_get_description(self.mime) or ''),
-                       transient_for=self, modal=True)
-        b = d.get_content_area()
-        b.set_border_width(11)
-        b.set_spacing(4)
-        b.pack_start(label('Action:'), False, False, 0)
-        a = Gtk.Entry()
-        a.set_text('open')
-        b.pack_start(a, False, False, 0)
-        b.pack_start(label('Application used to perform action:'), False, False, 4)
-        hb = Gtk.Box(spacing=6)
-        cmd = Gtk.Entry()
-        cmd.set_width_chars(40)
-        cmd.set_text((app.get_commandline() or '') if app else '')
-        hb.pack_start(cmd, True, True, 0)
-        b.pack_start(hb, False, False, 0)
-        hb.pack_start(button('B_rowse...', None), False, False, 0)
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.END)
-        row.pack_start(button('OK', lambda: d.response(Gtk.ResponseType.OK)), False, False, 0)
-        row.pack_start(button('Cancel', lambda: d.response(Gtk.ResponseType.CANCEL)), False, False, 0)
-        b.pack_start(row, False, False, 6)
-        d.show_all()
-        if d.run() == Gtk.ResponseType.OK and cmd.get_text().strip():
-            line = cmd.get_text().strip()
-            if not app or line != (app.get_commandline() or ''):
-                if '%' not in line:
-                    line += ' %f'
-                try:
-                    na = Gio.AppInfo.create_from_commandline(line, None, Gio.AppInfoCreateFlags.NONE)
-                    na.set_as_default_for_type(self.mime)
-                except GLib.Error as e:
-                    message(d, e.message, Gtk.MessageType.ERROR)
-        d.destroy()
-        self.fill()
-
-    def run_and_destroy(self):
-        self.run()
-        self.destroy()
 
 
 TAB_NAMES = {'general': 0, 'view': 1, 'filetypes': 2, 'file types': 2, 'types': 2, 'offline': 3}

@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, FACE, WHITE, BLACK,
-                     SHADOW, DKSHADOW, HILIGHT, fill, raised, pushed, thin_sunken, edge, draw_text, focus_rect,
+                     SHADOW, DKSHADOW, HILIGHT, fill, raised, pushed, push_button, vline, DLG_FONT, thin_sunken, edge, draw_text, focus_rect,
                      load_ini, save_ini)
 from . import res
 from .sndwave import Sound, NotWave, Unsupported
@@ -32,9 +32,9 @@ RATES = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
 QUALITY = {"CD Quality": (44100, 2, 2), "Radio Quality": (22050, 1, 1), "Telephone Quality": (11025, 1, 1)}
 NO_DEVICE = ("Sound Recorder cannot record or play back because a sound device is not installed. To install a sound device, "
              "click 'Add/Remove Hardware' in Control Panel.")
-CW_, CH_ = 268, 107
-BTN_X = [9, 60, 111, 162, 213]
-BTN_Y, BTN_W, BTN_H = 80, 47, 23
+CW_, CH_ = 270, 108
+BTN_X = [9, 60, 111, 162, 213]      # 1 px left of the white line
+BTN_Y, BTN_W, BTN_H = 79, 48, 24
 DARKRED = (0.5, 0, 0)
 GREEN = (0, 1, 0)
 
@@ -138,13 +138,15 @@ class SoundRecorder:
     # ------------------------------------------------------------ drawing
     def draw(self, w, cr):
         fill(cr, 0, 0, CW_, CH_, FACE)
-        for x, title, val in ((8, "Position:", self.pos), (200, "Length:", self.length)):
+        for x, title, val in ((9, "Position:", self.pos), (201, "Length:", self.length)):
             thin_sunken(cr, x, 8, 60, 37)
-            draw_text(cr, w, title, x, 12, BLACK, align="center", w=60)
-            draw_text(cr, w, self.secs(val), x, 29, BLACK, align="center", w=60)
+            vline(cr, x, 8, 44, SHADOW)
+            draw_text(cr, w, title, x, 12, BLACK, DLG_FONT, align="center", w=60)
+            draw_text(cr, w, self.secs(val), x, 29, BLACK, DLG_FONT, align="center", w=60)
         # wave display: thin sunken, black, green trace
-        thin_sunken(cr, 77, 8, 114, 37, BLACK)
-        self.draw_wave(cr, 78, 9, 112, 35)
+        thin_sunken(cr, 78, 8, 114, 37, BLACK)
+        vline(cr, 78, 8, 44, SHADOW)
+        self.draw_wave(cr, 79, 9, 112, 35)
         self.draw_track(cr)
         for i in range(5):
             self.draw_button(cr, w, i)
@@ -178,14 +180,14 @@ class SoundRecorder:
         cr.fill()
 
     def thumb_x(self):
-        lo, hi = 16, 252 - 11
+        lo, hi = 17, 253 - 11
         if self.length == 0:
             return lo
         return lo + int((hi - lo) * self.pos / self.length)
 
     def draw_track(self, cr):
         # channel (sunken 4px) and 11x21 thumb
-        x0, x1, y = 16, 252, 60
+        x0, x1, y = 17, 253, 60
         edge(cr, x0, y, x1 - x0, 4, SHADOW, HILIGHT)
         edge(cr, x0 + 1, y + 1, x1 - x0 - 2, 2, DKSHADOW, FACE)
         tx = self.thumb_x()
@@ -197,15 +199,15 @@ class SoundRecorder:
         if down:
             pushed(cr, x, y, BTN_W, BTN_H)
         else:
-            raised(cr, x, y, BTN_W, BTN_H)
+            push_button(cr, x, y, BTN_W, BTN_H)
         if i == self.focus:
-            focus_rect(cr, x + 3, y + 3, BTN_W - 6, BTN_H - 6)
+            focus_rect(cr, x + 3, y + 3, BTN_W - 7, BTN_H - 7)
         on = self.enabled(i)
         o = 1 if down else 0
         cx, cy = x + BTN_W // 2 + o, y + BTN_H // 2 + o
 
         # glyphs measured pixel-by-pixel from sndrec32.exe: flat 11x11 triangles (2px per row step)
-        bx, by = x + o, y + o
+        bx, by = x + o + 1, y + o + 1
 
         def tri(edge_x, right, color):
             cr.set_source_rgb(*color)
@@ -216,7 +218,7 @@ class SoundRecorder:
 
         def glyph(dx, dy, color):
             nonlocal bx, by
-            bx, by = x + o + dx, y + o + dy
+            bx, by = x + o + 1 + dx, y + o + 1 + dy
             if i == 0:
                 tri(bx + 20, False, color)
                 tri(bx + 31, False, color)
@@ -227,11 +229,12 @@ class SoundRecorder:
                 tri(bx + 17, True, color)
             elif i == 3:
                 cr.set_source_rgb(*color)
-                cr.rectangle(bx + 14, by + 6, 13, 10)
+                cr.rectangle(bx + 15, by + 6, 13, 9)
                 cr.fill()
         if i == 4:
             cr.set_source_rgb(*(DARKRED if on else SHADOW))
-            cr.arc(cx + 0.5, cy + 0.5, 6, 0, 6.2832)
+            for r, n in enumerate((4, 8, 10, 10, 12, 12, 12, 12, 10, 10, 8, 4)):      # the round spot, row by row
+                cr.rectangle(x + o + 23 - n // 2, y + o + 6 + r, n, 1)
             cr.fill()
             return
         if on:
@@ -251,7 +254,7 @@ class SoundRecorder:
                 self.focus = i
                 self.da.queue_draw()
                 return True
-        if 50 <= y < 75 and 16 <= x < 252 and self.mode == "stop" and self.length:
+        if 50 <= y < 75 and 17 <= x < 253 and self.mode == "stop" and self.length:
             self.drag_thumb = True
             self.seek_to_x(x)
         return True

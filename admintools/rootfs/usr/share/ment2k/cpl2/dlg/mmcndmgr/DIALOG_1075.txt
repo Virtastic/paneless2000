@@ -1,0 +1,6 @@
+DIALOG 0,0 317x143 style=80c800c0 title='New Task Wizard' font=MS Shell Dlg 8
+  SysListView32      id=4113   21,  42  215x95   style=5081c00c ex=00000000 'List1'
+  STATIC             id=65535  21,   7   66x8    style=50020000 ex=00000000 'Icon symbolizes:'
+  EDIT               id=4003  102,   7  194x12   style=50000880 ex=00000000 ''
+  STATIC             id=65535  21,  19   72x8    style=50020000 ex=00000000 'Alternate meaning:'
+  EDIT               id=4004  102,  19  194x18   style=50000844 ex=00000000 ''

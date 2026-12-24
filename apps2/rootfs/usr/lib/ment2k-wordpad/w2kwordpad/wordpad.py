@@ -171,13 +171,13 @@ class TBButton(Gtk.DrawingArea):
         down = self.pressed and self.inside
         if self.checked and not down:
             dither(cr, 0, 0, W, H)
-            edge(cr, 0, 0, W, H, SHADOW, HILIGHT)
-            edge(cr, 1, 1, W - 2, H - 2, DKSHADOW, FACE)
+            edge(cr, 0, 0, W, H, DKSHADOW, HILIGHT)
+            edge(cr, 1, 1, W - 2, H - 2, SHADOW, FACE)
             off = 1
         elif down:
             fill(cr, 0, 0, W, H, FACE)
-            edge(cr, 0, 0, W, H, SHADOW, HILIGHT)
-            edge(cr, 1, 1, W - 2, H - 2, DKSHADOW, FACE)
+            edge(cr, 0, 0, W, H, DKSHADOW, HILIGHT)
+            edge(cr, 1, 1, W - 2, H - 2, SHADOW, FACE)
             off = 1
         else:
             raised(cr, 0, 0, W, H)
@@ -258,7 +258,7 @@ class Ruler(Gtk.DrawingArea):
         self.left = strip_pixbuf("ruler-left.png")
         self.box = strip_pixbuf("ruler-box.png")
         self.connect("draw", self._draw)
-        self.digit_font = Pango.FontDescription.from_string("Tahoma 8")
+        self.digit_font = Pango.FontDescription.from_string("MENT2K MS Shell Dlg 8")
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK)
         self.connect("button-press-event", self._press)
         self.connect("motion-notify-event", self._motion)
@@ -268,7 +268,7 @@ class Ruler(Gtk.DrawingArea):
         W = self.get_allocated_width()
         fill(cr, 0, 0, W, self.H, FACE)
         x0 = 4 + 2 + TEXT_INSET      # text area client edge (2) + inset, window client x = 4 in Win2K
-        x0 = self.app.text_origin_x()
+        x0 = self.app.text_origin_x() + 1      # measured: the scale starts 1 px right of the text, its marks stand 2 px higher
         # page width for "Wrap to window": the visible text width
         right = W - 2
         # the white scale with a sunken edge; rows 2..17
@@ -292,12 +292,12 @@ class Ruler(Gtk.DrawingArea):
                 lay.set_font_description(self.digit_font)
                 lay.set_text(str(tw // tpu), -1)
                 tw_, th = lay.get_pixel_size()
-                cr.move_to(x - tw_ // 2, y0 + 3 + (11 - th) // 2 + 1)
+                cr.move_to(x - tw_ // 2 - 1, y0 + 2 + (11 - th) // 2 + 1)
                 PangoCairo.show_layout(cr, lay)
             elif tw % medium == 0:
-                cr.rectangle(x, y0 + 8, 1, 5)
+                cr.rectangle(x, y0 + 6, 1, 5)
             else:
-                cr.rectangle(x, y0 + 9, 1, 2)
+                cr.rectangle(x, y0 + 7, 1, 2)
             cr.fill()
         tabs = self.app.current_pf()[5]
         # default tab stops every 1/2 inch, after the paragraph's own ones: grey marks below the scale
@@ -314,9 +314,9 @@ class Ruler(Gtk.DrawingArea):
         cr.fill()
         # indent markers for the current paragraph
         li, fi = self.app.current_indent_px()
-        fx = x0 + li + fi - 4
-        lx = x0 + li - 4
-        rx = x0 + int((self.app.text_width() - self.app.current_pf()[4]) * TWPX) - 4
+        fx = x0 + li + fi - 5
+        lx = x0 + li - 5
+        rx = x0 + int((self.app.text_width() - self.app.current_pf()[4]) * TWPX) - 5
         if rx < right:
             blit(cr, self.left, 0, 0, 9, 8, rx, 11)
         blit(cr, self.first, 0, 0, 9, 8, fx, 1)
@@ -395,7 +395,7 @@ class StatusBar(Gtk.DrawingArea):
     def __init__(self):
         super().__init__()
         self.text = READY
-        self.set_size_request(-1, 20)
+        self.set_size_request(-1, 18)
         self.connect("draw", self._draw)
 
     def set_text(self, t):
@@ -406,11 +406,10 @@ class StatusBar(Gtk.DrawingArea):
         W, H = self.get_allocated_width(), self.get_allocated_height()
         fill(cr, 0, 0, W, H, FACE)
         # Win2K status bar: text pane is flat (SBT_NOBORDERS-like for the simple pane), two indicator panes
-        draw_text(cr, self, self.text, 2, 0, h=H)
-        x = W - 17 - 2 * 32
-        for i in range(2):
-            thin_sunken(cr, x + i * 32, 3, 30, H - 4)
-        self._grip(cr, W, H)
+        draw_text(cr, self, self.text, 2, 2, h=H - 2)
+        for x, w_ in ((W - 74, 26), (W - 46, 28)):
+            thin_sunken(cr, x, 2, w_, H - 2)
+        self._grip(cr, W - 1, H - 1)
         return True
 
     def _grip(self, cr, W, H):
@@ -447,24 +446,26 @@ class WordPad:
         .w2k-wordpad-text { font-family: Arial; font-size: 10pt; }
         .w2k-wordpad-text text { background-color: #ffffff; color: #000000; }
         .w2k-wp-menubar { padding: 0; min-height: 0; }
-        .w2k-wp-menubar > menuitem { min-height: 18px; padding-top: 1px; padding-bottom: 0; }
+        .w2k-wp-menubar > menuitem { min-height: 18px; padding-top: 0; padding-bottom: 1px; }
         scrolledwindow.w2k-client-edge, scrolledwindow.w2k-client-edge.frame {
             border-style: solid; border-width: 2px; border-radius: 0; box-shadow: none;
             border-image: -gtk-scaled(url("file://%(share)s/client-edge.png"), url("file://%(share)s/client-edge@2.png")) 2 2 2 2 stretch; }
         /* Win2K drop-down combo: one sunken white field (2px client edge) holding the text and the
            raised 16x17 arrow button; the theme's own rule styles the non-editable "Western" combo */
+        combobox.w2k-fmtcombo > box > button cellview { margin: 0 1px 2px 0; }
         button.w2k-dlu { min-width: 0; padding: 0 2px; }
+        combobox.w2k-fmtcombo * { font-family: "MENT2K MS Shell Dlg", Tahoma; font-size: 8pt; }
         combobox.w2k-fmtcombo > box > entry {
-            border: 2px solid; border-right-width: 0; border-radius: 0;
+            border: 1px solid; border-right-width: 0; border-radius: 0;
             border-color: #808080 #ffffff #ffffff #808080;
             box-shadow: inset 1px 1px #404040, inset 0 -1px #d4d0c8;
-            background-color: #ffffff; margin: 0; padding: 0 0 0 1px; min-height: 17px; }
-        combobox.w2k-fmtcombo > box > button, combobox.w2k-fmtcombo > box > button:checked,
-        combobox.w2k-fmtcombo > box > button:active {
-            border: 2px solid; border-left-width: 0; border-radius: 0;
+            background-color: #ffffff; margin: 0; padding: 0 0 2px 2px; min-height: 17px; }
+        combobox.w2k-fmtcombo > box > entry + button, combobox.w2k-fmtcombo > box > entry + button:checked,
+        combobox.w2k-fmtcombo > box > entry + button:active {
+            border: 1px solid; border-left-width: 0; border-radius: 0;
             border-color: #808080 #ffffff #ffffff #808080;
             box-shadow: inset -1px -1px #d4d0c8, inset 0 1px #404040;
-            background-color: #ffffff; padding: 0; margin: 0; min-width: 16px; min-height: 17px; }
+            background-color: #ffffff; padding: 1px 1px 1px 0; margin: 0; min-width: 16px; min-height: 17px; }
         """ % {"share": SHARE}).encode())
         self.win = app_window("Document - WordPad", ICON, resizable=True)
         self.win.set_icon_name(WIN_ICON)
@@ -533,9 +534,9 @@ class WordPad:
         vb.pack_start(self.tb_band, False, False, 0)
 
         # ---- Format band
-        self.fmt_band = Band(30, pad_left=6, pad_top=2)
+        self.fmt_band = Band(30, pad_left=6, pad_top=3)
         self.font_combo = self._combo(self._font_names(), 160, entry=True)
-        self.size_combo = self._combo(SIZES, 49, entry=True)
+        self.size_combo = self._combo(SIZES, 50, entry=True)
         self.script_combo = self._combo(SCRIPTS, 120, entry=False)
         self.script_combo.set_active(0)
         for c, gap in ((self.font_combo, 8), (self.size_combo, 8), (self.script_combo, 8)):
@@ -586,6 +587,9 @@ class WordPad:
         self.tv.connect("event-after", self._word_select)
         self.tv.connect("size-allocate", lambda *_: self.wrap_changed())
         self.tv.connect("drag-drop", self._drop_own)
+        for n in rich.RTF_TARGETS[:2]:                       # a selection dragged out of the window takes its formats along
+            self.buf.get_copy_target_list().add(Gdk.Atom.intern(n, False), 0, 0x5254)
+        self.tv.connect("drag-data-get", self._drag_rtf)
         filetools.accept_files(self.tv, self._dropped)
         sw = Gtk.ScrolledWindow()
         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -628,6 +632,9 @@ class WordPad:
             e = c.get_child()
             e.set_width_chars(1)
             e.set_has_frame(True)
+        else:                                                      # 21 px high like the other two, its text 2 px higher
+            for cell in c.get_cells():
+                cell.set_property("ypad", 0); cell.set_property("xpad", 0)
         c.set_focus_on_click(False)
         return c
 
@@ -1980,7 +1987,8 @@ class WordPad:
             self.edit_picture()
             return True
         if ev.button == 1 and ev.type == Gdk.EventType.BUTTON_PRESS and not ev.state & Gdk.ModifierType.SHIFT_MASK:
-            self.anchor = it.get_offset()
+            sel = self.buf.get_selection_bounds()              # pressed on the selection: it will be dragged, not drawn anew
+            self.anchor = None if sel and it.in_range(*sel) else it.get_offset()
         return False
 
     def _word_select(self, _w, ev):
@@ -2009,6 +2017,12 @@ class WordPad:
             self.buf.select_range(hi, lo)
         else:
             self.buf.select_range(lo, hi)
+
+    def _drag_rtf(self, w, _ctx, sd, info, _t):
+        sel = self.buf.get_selection_bounds()
+        if info == 0x5254 and sel:
+            w.stop_emission_by_name("drag-data-get")
+            sd.set(sd.get_target(), 8, rtf.write(self.to_doc(start=sel[0], end=sel[1]), True).encode("latin-1", "replace"))
 
     def _drop_own(self, w, ctx, x, y, t):
         """Text dragged inside the document keeps its formats and pictures."""

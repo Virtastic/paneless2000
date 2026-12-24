@@ -11,12 +11,13 @@ import sys
 
 from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, run_live, xset, xbool, xint, xfq, xfq_list,
                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
-                     no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, log, cpl, win_icon, scale_factor)
+                     no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, SELBG, log, cpl, win_icon, scale_factor)
 import adapter
 import monitors
+import patterns
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S, white_box
-from gi.repository import PangoCairo
+from gi.repository import GObject, PangoCairo
 
 DESK_BLUE = (58, 110, 165)
 SCHEMER = os.environ.get('MENT2K_SCHEMER', '/usr/local/lib/ment2k/schemes/apply')
@@ -165,6 +166,41 @@ def shade(h, light):
     return '#%02x%02x%02x' % tuple(int(v + (255 - v) * .5) if light else int(v * 2 / 3) for v in hexrgb(h))
 
 
+class DesktopIconCell(Gtk.CellRenderer):
+    """One icon of the Effects page as the real list draws it: 75 px wide, the name in up to two lines,
+    chosen = navy dots over the icon and a navy bar as wide as the name."""
+    __gtype_name__ = 'Ment2kDesktopIconCell'
+    pixbuf = GObject.Property(type=GdkPixbuf.Pixbuf)
+    label = GObject.Property(type=str, default='')
+
+    def do_get_preferred_width(self, w):
+        return 75, 75
+
+    def do_get_preferred_height(self, w):
+        return 68, 68
+
+    def do_render(self, cr, widget, bg, cell, flags):
+        x, y, on = bg.x, bg.y, bool(flags & Gtk.CellRendererState.SELECTED)
+        if self.pixbuf is not None:
+            Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, x + 21, y + 2)
+            cr.paint()
+            if on:
+                for j in range(32):
+                    for i in range(j & 1, 32, 2):
+                        cr.rectangle(x + 21 + i, y + 2 + j, 1, 1)
+                Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, x + 21, y + 2)
+                shape = cr.get_source()
+                cr.save(); cr.clip(); rgb(cr, SELBG); cr.mask(shape); cr.restore()
+        lay = widget.create_pango_layout(self.label)
+        lay.set_width(74 * Pango.SCALE); lay.set_wrap(Pango.WrapMode.WORD); lay.set_alignment(Pango.Alignment.CENTER)
+        tw, th = lay.get_pixel_size()
+        if on:
+            fill(cr, x + (75 - tw) // 2 - 2, y + 38, tw + 4, th + 2, SELBG)
+        rgb(cr, HILIGHT if on else TEXT)
+        cr.move_to(x, y + 38)
+        PangoCairo.show_layout(cr, lay)
+
+
 class LookPreview(Gtk.DrawingArea):
     """desk.cpl LookPreview: Inactive Window, Active Window (menu Normal/Disabled/Selected, Window Text,
     scroll bar) and Message Box, painted with the selected scheme's colours and metrics."""
@@ -213,15 +249,16 @@ class LookPreview(Gtk.DrawingArea):
         for i, (tl, br) in enumerate(((light, dk), (hi, sh))):
             fill(cr, x + i, y + i, w - 2 * i, 1, tl); fill(cr, x + i, y + i, 1, h - 2 * i, tl)
             fill(cr, x + i, y + h - 1 - i, w - 2 * i, 1, br); fill(cr, x + w - 1 - i, y + i, 1, h - 2 * i, br)
-        return 2 + b + 1          # inner offset (edge + border + 1 px padding like Win2K)
+        return 3 if box else 2 + b + 1          # inner offset (edge + border + 1 px padding like Win2K)
 
     def caption(self, cr, x, y, w, title, active, buttons=3):
         ch = (self.scheme.get('caption_h', 18) if self.scheme else 18)
         c1 = self.c('ActiveTitle' if active else 'InactiveTitle')
         c2 = self.c('GradientActiveTitle' if active else 'GradientInactiveTitle')
-        hh = ch - 1
-        for i in range(w):                                   # horizontal gradient (Win2K captions)
-            t = i / float(max(1, w - 1))
+        hh = ch
+        span = max(1, w - 4 - (ch - 2) * buttons - (2 if buttons > 1 else 0))      # as in real captions: ends 2 px before the first button
+        for i in range(w):
+            t = min(1.0, i / float(span))
             fill(cr, x + i, y, 1, hh, tuple(int(c1[k] + (c2[k] - c1[k]) * t) for k in range(3)))
         fd = self.font(self.scheme['caption_font'] if self.scheme else {}, bold=True)
         lay = self.create_pango_layout(title); lay.set_font_description(fd)
@@ -238,21 +275,21 @@ class LookPreview(Gtk.DrawingArea):
     def capbutton(self, cr, x, y, w, h, kind):
         fill(cr, x, y, w, h, self.c('ButtonFace'))
         light, hi, sh, dk = self.c('ButtonLight'), self.c('ButtonHilight'), self.c('ButtonShadow'), self.c('ButtonDkShadow')
-        for i, (tl, br) in enumerate(((hi, dk), (light, sh))):
+        for i, (tl, br) in enumerate(((light, dk), (hi, sh)) if kind == 'scroll' else ((hi, dk), (light, sh))):
             fill(cr, x + i, y + i, w - 2 * i, 1, tl); fill(cr, x + i, y + i, 1, h - 2 * i, tl)
             fill(cr, x + i, y + h - 1 - i, w - 2 * i, 1, br); fill(cr, x + w - 1 - i, y + i, 1, h - 2 * i, br)
         col = self.c('ButtonText')
         cx, cy = x + (w - 8) // 2, y + (h - 7) // 2
         if kind == 'close':
-            for i in range(6):
-                fill(cr, cx + 1 + i, cy + i, 2, 1, col); fill(cr, cx + 6 - i, cy + i, 2, 1, col)
-            fill(cr, cx + 1, cy + 6, 2, 1, col); fill(cr, cx + 6, cy + 6, 2, 1, col)
+            for i in range(7):
+                k = min(i, 6 - i)
+                fill(cr, cx + k, cy + i, 2, 1, col); fill(cr, cx + 6 - k, cy + i, 2, 1, col)
         elif kind == 'max':
             rgb(cr, col); cr.set_line_width(1)
-            cr.rectangle(cx + 0.5, cy - 0.5, 8, 7.5 + 0.5); cr.stroke()
-            fill(cr, cx, cy - 1, 9, 2, col)
-        elif kind != 'none':
-            fill(cr, cx + 1, cy + 5, 6, 2, col)
+            cr.rectangle(cx - 0.5, cy - 0.5, 8, 7.5 + 0.5); cr.stroke()
+            fill(cr, cx - 1, cy - 1, 9, 2, col)
+        elif kind == 'min':
+            fill(cr, cx, cy + 6, 6, 2, col)
 
     def draw(self, w, cr):
         no_aa(cr)
@@ -265,34 +302,34 @@ class LookPreview(Gtk.DrawingArea):
         menufd = self.font(self.scheme['menu_font'])
         at = self.parts = []                                        # (x, y, width, height, number in the Item list)
         # inactive window
-        x, y, ww, hh = 10, 12, 317, 150
+        x, y, ww, hh = 10, 10, 317, 152                      # places measured in the real Display Properties
         o = self.frame(cr, x, y, ww, hh, False)
-        ch = self.caption(cr, x + o - 1, y + o - 1, ww - 2 * o + 2, S('desk', 1451, 'Inactive Window'), False)
-        at += [(x, y, ww, hh, 1403), (x + o - 1, y + o - 1, ww - 2 * o + 2, ch, 1402)]
+        ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1451, 'Inactive Window'), False)
+        at += [(x, y, ww, hh, 1403), (x + o, y + o, ww - 2 * o, ch, 1402)]
         # active window
-        x, y, ww, hh = 15, 35, 334, 131
+        x, y, ww, hh = 14, 33, 335, 133
         o = self.frame(cr, x, y, ww, hh, True)
-        ch = self.caption(cr, x + o - 1, y + o - 1, ww - 2 * o + 2, S('desk', 1450, 'Active Window'), True)
-        my = y + o - 1 + ch + 1
+        ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1450, 'Active Window'), True)
+        my = y + o + ch + 1
         mh = self.scheme.get('menu_h', 18)
-        at += [(x, y, ww, hh, 1405), (x + o - 1, y + o - 1, ww - 2 * o + 2, ch, 1404), (x + o - 1, my, ww - 2 * o + 2, mh, 1406)]
-        fill(cr, x + o - 1, my, ww - 2 * o + 2, mh, self.c('Menu'))
-        mx = x + o + 5
-        tw, th = self.text(cr, S('desk', 1454, 'Normal'), mx, my + (mh - 13) // 2, self.c('MenuText'), menufd)
+        at += [(x, y, ww, hh, 1405), (x + o, y + o, ww - 2 * o, ch, 1404), (x + o, my, ww - 2 * o, mh, 1406)]
+        fill(cr, x + o, my, ww - 2 * o, mh, self.c('Menu'))
+        mx = x + o + 6
+        tw, th = self.text(cr, S('desk', 1454, 'Normal'), mx, my + (mh - 13) // 2 - 1, self.c('MenuText'), menufd)
         mx += tw + 12
         dis = S('desk', 1455, 'Disabled')
-        self.text(cr, dis, mx + 1, my + (mh - 13) // 2 + 1, self.c('ButtonHilight'), menufd)
-        tw, th = self.text(cr, dis, mx, my + (mh - 13) // 2, self.c('GrayText'), menufd)
+        self.text(cr, dis, mx + 1, my + (mh - 13) // 2, self.c('ButtonHilight'), menufd)
+        tw, th = self.text(cr, dis, mx, my + (mh - 13) // 2 - 1, self.c('GrayText'), menufd)
         mx += tw + 12
         sel = S('desk', 1456, 'Selected')
         lay = self.create_pango_layout(sel); lay.set_font_description(menufd)
         sw_, _ = lay.get_pixel_size()
-        edge(cr, mx - 6, my + 1, sw_ + 12, mh - 1, 'thin')
-        self.text(cr, sel, mx, my + (mh - 13) // 2, self.c('MenuText'), menufd)
-        at.append((mx - 6, my + 1, sw_ + 12, mh - 1, 1407))
+        edge(cr, mx - 6, my, sw_ + 12, mh - 1, 'thin')
+        self.text(cr, sel, mx + 1, my + (mh - 13) // 2, self.c('MenuText'), menufd)
+        at.append((mx - 6, my, sw_ + 12, mh - 1, 1407))
         # client area: sunken edge, white, scroll bar
-        cy0 = my + mh + 1
-        cx0, cw, chh = x + o - 1, ww - 2 * o + 2, y + hh - o - (my + mh)
+        cy0 = my + mh
+        cx0, cw, chh = x + o, ww - 2 * o, y + hh - o - (my + mh)
         fill(cr, cx0, cy0, cw, chh, self.c('Window'))
         edge(cr, cx0, cy0, cw, chh, 'sunken')
         wfd = self.font(self.scheme['message_font'], bold=True)
@@ -302,8 +339,8 @@ class LookPreview(Gtk.DrawingArea):
         fill(cr, sbx, cy0 + 2, sbw, chh - 4, self.c('Scrollbar'))
         at += [(cx0, cy0, cw, chh, 1408), (sbx, cy0 + 2, sbw, chh - 4, 1409)]
         for yy, up in ((cy0 + 2, True), (cy0 + chh - 2 - sbw, False)):
-            self.capbutton(cr, sbx, yy, sbw, sbw, 'none')
-            col = self.c('ButtonText'); ax, ay = sbx + sbw // 2, yy + sbw // 2
+            self.capbutton(cr, sbx, yy, sbw, sbw, 'scroll')
+            col = self.c('ButtonText'); ax, ay = sbx + sbw // 2 - 1, yy + sbw // 2
             for i in range(4):
                 if up:
                     fill(cr, ax - i, ay - 2 + i, 2 * i + 1, 1, col)
@@ -315,15 +352,15 @@ class LookPreview(Gtk.DrawingArea):
         th = lay.get_pixel_size()[1]
         bh = max(23, th + 6)                                        # the box grows with its title and its text
         hh = 69 + max(0, self.scheme.get('caption_h', 18) - 18) + max(0, th - 13) + bh - 23
-        x, y, ww = 23, min(119, H - 4 - hh), 213
+        x, y, ww = 22, min(118, H - 4 - hh), 213
         o = self.frame(cr, x, y, ww, hh, True, box=True)
-        ch = self.caption(cr, x + o - 1, y + o - 1, ww - 2 * o + 2, S('desk', 1457, 'Message Box'), True, buttons=1)
-        ty = y + o - 1 + ch + 3
+        ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1457, 'Message Box'), True, buttons=1)
+        ty = y + o + ch + 3
         self.text(cr, S('desk', 1461, 'Message Text'), x + o + 3, ty, self.c('WindowText'), msgfd)
-        bx, by, bw = x + 70, y + hh - 7 - bh, 71
-        at += [(x, y, ww, hh, 1415), (x + o - 1, y + o - 1, ww - 2 * o + 2, ch, 1404), (bx, by, bw, bh, 1410)]
+        bx, by, bw = x + 70, y + hh - 7 - bh, 72
+        at += [(x, y, ww, hh, 1415), (x + o, y + o, ww - 2 * o, ch, 1404), (bx, by, bw, bh, 1410)]
         fill(cr, bx, by, bw, bh, self.c('ButtonFace'))
-        self.capbutton(cr, bx, by, bw, bh, 'none')
+        self.capbutton(cr, bx, by, bw, bh + 1, 'none')
         self.text(cr, S('desk', 1458, 'OK'), bx, by + (bh - th) // 2, self.c('ButtonText'), msgfd, w=bw, center=True)
         cr.restore()
         edge(cr, 0, 0, W, H, 'sunken')
@@ -548,6 +585,9 @@ class DisplayProperties(Sheet):
         store = tv.get_model()
         cur = xfq('xfce4-desktop', self.bg_keys[0], '')
         style = xfq('xfce4-desktop', self.bg_keys[0].replace('last-image', 'image-style'), '0')
+        self.pattern = patterns.of(cur) if style == '2' else None
+        if patterns.of(cur) or cur == '/usr/share/ment2k/Background.png':        # that one is the plain blue of a new desktop: no wallpaper
+            cur, style = '', '0'
         store.append(['action-unavailable', S('shell32', 30300, '(None)'), ''])
         sel = None
         for name, path in cpl.wallpapers():
@@ -560,8 +600,7 @@ class DisplayProperties(Sheet):
         p.combo(30051, [('1', S('shell32', 30236, 'Center')), ('2', S('shell32', 30237, 'Tile')),
                         ('3', S('shell32', 30238, 'Stretch'))], style if style in ('1', '2', '3') else '1')
         p.click(30049, self.browse)
-        p.click(30050, lambda: message(self, 'Patterns are drawn by the desktop background colour on this computer.',
-                                       title='Pattern'))
+        p.click(30050, self.choose_pattern)
         tv.get_selection().connect('changed', self.on_wall)
         p.w[30051].connect('changed', self.on_wall)
         self.on_wall(initial=True)
@@ -575,6 +614,8 @@ class DisplayProperties(Sheet):
         fill(cr, x, y, w, h, self.bgcolor)
         path = self.wall_path() if hasattr(self, 'bg') else ''
         if not path:
+            if getattr(self, 'pattern', None):
+                patterns.paint(cr, self.pattern, self.bgcolor, x, y, w, h)
             return
         try:
             pb = self.pix_cache.get(path) or GdkPixbuf.Pixbuf.new_from_file(path)
@@ -607,6 +648,13 @@ class DisplayProperties(Sheet):
         self.bg.sensitive(30050, not has)
         self.bg.w[30053].queue_draw()
         if not initial:
+            self.changed()
+
+    def choose_pattern(self):
+        new = patterns.choose(self, self.pattern, tuple(self.bgcolor))
+        if new is not False and new != self.pattern:
+            self.pattern = new
+            self.bg.w[30053].queue_draw()
             self.changed()
 
     def browse(self):
@@ -648,20 +696,28 @@ class DisplayProperties(Sheet):
         self.on_saver(initial=True)
 
     def colorbar(self):
-        """desk.cpl colour sample (stretched into its sunken static, like SS_BITMAP|SS_CENTERIMAGE off)."""
+        """desk.cpl's colour sample: the middle of the picture, not scaled, in a thin sunken frame."""
         da = Gtk.DrawingArea()
 
         def draw(w, cr):
             W, H = w.get_allocated_width(), w.get_allocated_height()
             mw, mh = logical_size('colorbar-32')
-            cr.save(); cr.scale(W / float(mw or 1), H / float(mh or 1)); paint(cr, 'colorbar-32', 0, 0); cr.restore()
+            cr.save(); cr.rectangle(1, 1, W - 2, H - 2); cr.clip()
+            paint(cr, 'colorbar-32', -((mw - W + 1) // 2) + 1 - (mw - W + 1) % 2, -((mh - H) // 2)); cr.restore()
+            for c, r in (((.502,) * 3, ((0, 0, W, 1), (0, 0, 1, H))), ((1, 1, 1), ((0, H - 1, W, 1), (W - 1, 0, 1, H)))):
+                cr.set_source_rgb(*c)
+                for q in r:
+                    cr.rectangle(*q)
+                cr.fill()
             return True
         da.connect('draw', draw)
         return da
 
     def bitmap_widget(self, name):
         da = Gtk.DrawingArea()
-        da.connect('draw', lambda w, cr: paint(cr, name, 0, 0) or True)
+        # in the middle of its box, as SS_CENTERIMAGE puts it
+        da.connect('draw', lambda w, cr: paint(cr, name, (w.get_allocated_width() - logical_size(name)[0]) // 2,
+                                               (w.get_allocated_height() - logical_size(name)[1]) // 2) or True)
         return da
 
     def make_saver_preview(self):
@@ -781,12 +837,17 @@ class DisplayProperties(Sheet):
         import ment2k_scheme
         self.schemes = load_schemes()
         p = self.ap = DlgPage('desk', '152', custom={
-            1470: lambda c: LookPreview(),
+            1470: lambda c: LookPreview(),                      # moved below: the real one starts 1 px further right and down
             1412: lambda c: ColorButton(lambda col: self.set_item_color(1, col)),
             1600: lambda c: ColorButton(lambda col: self.set_item_color(2, col)),
             1413: lambda c: ColorButton(lambda col: self.set_item_color(5, col)),
         })
         add_page(self, p)
+        x, y, pw, ph = p.outer[1470]._w2k_rect
+        p.move_ctrl(1470, x=x + 1, y=y + 1, w=pw - 2, h=ph - 2)
+        for cid in (1412, 1600, 1413):
+            x, y, pw, ph = p.outer[cid]._w2k_rect
+            p.move_ctrl(cid, x=x + 1, y=y + 1, w=pw - 1, h=ph - 1)
         now = ment2k_scheme.load()
         # "scheme" is what the tab shows; its name is empty once something in it was changed, as in Windows
         self.look = json.loads(json.dumps(now or next((s for s in self.schemes if s['name'] == 'Windows Standard'), {'name': '', 'colors': {}})))
@@ -1024,10 +1085,11 @@ class DisplayProperties(Sheet):
     def desktop_icons(self):
         store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
         iv = Gtk.IconView(model=store)
-        iv.set_pixbuf_column(0); iv.set_text_column(1)
+        cell = DesktopIconCell()
+        iv.pack_start(cell, False); iv.add_attribute(cell, 'pixbuf', 0); iv.add_attribute(cell, 'label', 1)
         iv.set_item_orientation(Gtk.Orientation.VERTICAL)
-        iv.set_columns(10); iv.set_item_width(68); iv.set_spacing(0); iv.set_row_spacing(0); iv.set_margin(2)
-        iv.set_column_spacing(0); iv.set_item_padding(2)
+        iv.set_columns(10); iv.set_item_width(75); iv.set_spacing(0); iv.set_row_spacing(0); iv.set_margin(0)
+        iv.set_column_spacing(0); iv.set_item_padding(0)
         theme = Gtk.IconTheme.get_default()
         for name, ic in (('My Computer', 'computer'), ('My Documents', 'folder-documents'),
                          ('My Network Places', 'network-workgroup'), ('Recycle Bin (full)', 'user-trash-full'),
@@ -1052,7 +1114,7 @@ class DisplayProperties(Sheet):
         if len(outs) > 1:                                           # desk.cpl has a page of its own for this
             p = self.st = DlgPage('desk', '156', custom={1801: lambda c: monitors.Icons(self.many), 1813: lambda c: self.colorbar()},
                                   skip=(1812, 1811))
-            add_page(self, p, 'Settings')
+            add_page(self, p, 'Settings ')
             p.combo(1807, [('32', S('desk', 3053, 'True Color (32 bit)'))], '32')
             self.outs = []
             self.many = p.w[1801].page = monitors.Page(p, outs, self.changed)
@@ -1062,7 +1124,7 @@ class DisplayProperties(Sheet):
         p = self.st = DlgPage('desk', '157', custom={1812: lambda c: Monitor(self.draw_settings_screen),
                                                      1813: lambda c: self.colorbar()},
                               skip=(1819, 1801, 1800))
-        add_page(self, p, 'Settings')
+        add_page(self, p, 'Settings ')
         self.outs = cpl.xrandr_outputs()
         out = self.outs[0] if self.outs else None
         mon = (cpl.edid_name_for(out['name']) if out else '') or S('desk', 105, '(Default Monitor)')
@@ -1117,6 +1179,8 @@ class DisplayProperties(Sheet):
         # Background
         path = self.wall_path()
         style = self.bg.w[30051].get_active_id() or '1'
+        if not path and self.pattern:
+            path, style = patterns.tile(self.pattern, self.bgcolor), 2
         for k in self.bg_keys:
             if path:
                 xset('xfce4-desktop', k, 'string', path)

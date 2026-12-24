@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=48c00040 title='Profile' font=MS Shell Dlg 8
+  BUTTON             id=13      7,   7  238x54   style=50000007 ex=00000000 'User profile'
+  STATIC             id=65535  16,  22   38x10   style=50020000 ex=00000000 '&Profile path:'
+  EDIT               id=1031   73,  19  163x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535  16,  40   53x8    style=50020000 ex=00000000 '&Logon script:'
+  EDIT               id=1033   73,  37  163x14   style=50810080 ex=00000000 ''
+  BUTTON             id=14      7,  68  238x54   style=50000007 ex=00000000 'Home folder'
+  BUTTON             id=1013   16,  83   53x10   style=50000009 ex=00000000 'L&ocal path:'
+  EDIT               id=1032   73,  80  163x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1012   16, 100   45x10   style=50000009 ex=00000000 '&Connect:'
+  COMBOBOX           id=1001   73,  98   26x100  style=50212103 ex=00000000 ''
+  STATIC             id=65535 110, 101   12x8    style=50020000 ex=00000000 '&To:'
+  EDIT               id=1034  128,  98  108x14   style=50810080 ex=00000000 ''

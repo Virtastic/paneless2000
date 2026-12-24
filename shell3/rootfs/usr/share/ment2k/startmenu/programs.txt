@@ -31,6 +31,7 @@ cdplayer	/usr/local/bin/cdplayer	/usr/local/bin/cdplayer
 sndvol32	/usr/local/bin/sndvol32	/usr/local/bin/sndvol32
 sndvol32	ment2k-tray --mixer
 # accessibility (the same programs as Start > Programs > Accessories > Accessibility)
+accwiz	ment2k-cpl2 accwiz
 magnify	ment2k-magnify
 narrator	/usr/local/bin/narrator	/usr/local/bin/narrator
 narrator	orca
@@ -51,6 +52,8 @@ perfmon	ment2k-cpl perfmon
 regedit	regedit
 regedt32	regedt32
 sigverif	/usr/local/lib/ment2k/admintools/main.py sigverif
+eudcedit	ment2k-eudcedit
+sysedit	ment2k-sysedit
 taskman	ment2k-taskmgr
 taskmgr	ment2k-taskmgr
 winhlp32	/usr/local/lib/ment2k/winprogs winhlp32
@@ -76,12 +79,14 @@ powerpnt	ment2k-office powerpoint
 winword	ment2k-office word
 # consoles
 certmgr.msc	/usr/local/lib/ment2k/admintools/console.py certmgr
+ciadv.msc	/usr/local/lib/ment2k/admintools/console.py ciadv
 compmgmt.msc	compmgmt
 devmgmt.msc	devmgmt
 dfrg.msc	ment2k-dfrg
 diskmgmt.msc	diskmgmt
 eventvwr	eventvwr
 eventvwr.msc	eventvwr
+gpedit.msc	/usr/local/lib/ment2k/admintools/console.py gpedit
 fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
 lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
 msinfo32.msc	msinfo32
@@ -198,7 +203,7 @@ tftp	cmd /c tftp
 tree	cmd /c tree
 w32tm	cmd /c w32tm
 xcopy	cmd /c xcopy
-mmc	/usr/local/lib/ment2k/cmd/wintools mmc
+mmc	/usr/local/bin/ment2k-mmc
 msiexec	/usr/local/lib/ment2k/cmd/wintools msiexec
 regsvr32	/usr/local/lib/ment2k/cmd/wintools regsvr32
 rundll32	/usr/local/lib/ment2k/cmd/wintools rundll32

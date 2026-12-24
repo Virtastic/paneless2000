@@ -2,6 +2,8 @@
 import sys
 import time
 
+import ment2k_region as region
+
 from .common import Gtk, Pango, PangoCairo, message, fill, edge, BLACK, WHITE, SHADOW
 from .res import dialog, w2kdlg
 
@@ -124,8 +126,8 @@ def codes(text, name, page, when):
             if k in "lcr":
                 part = "lcr".index(k)
             else:
-                out[part] += {"f": name, "p": str(page), "d": time.strftime("%-m/%-d/%Y", when),
-                              "t": time.strftime("%-I:%M:%S %p", when), "&": "&"}.get(k, "")
+                out[part] += {"f": name, "p": str(page), "d": region.short_date(when),
+                              "t": region.clock(when), "&": "&"}.get(k, "")
             continue
         out[part] += c
         i += 1

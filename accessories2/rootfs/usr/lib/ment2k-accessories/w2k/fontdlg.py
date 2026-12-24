@@ -4,8 +4,10 @@ choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz") -> the c
 A font is {"Font": family, "Size": points, "Bold", "Italic", "Underline", "Strikeout": bools, "TextColor": (r, g, b)};
 parts the dialog has no control for come back as they were. effects=False: without Strikeout, Underline and Color (Notepad).
 """
+import cairo
+
 from .common import Gtk, Gdk, Pango, message
-from .res import dialog
+from .res import dialog, surface
 
 COLOURS = [("Black", (0, 0, 0)), ("Maroon", (128, 0, 0)), ("Green", (0, 128, 0)), ("Olive", (128, 128, 0)),
            ("Navy", (0, 0, 128)), ("Purple", (128, 0, 128)), ("Teal", (0, 128, 128)), ("Gray", (128, 128, 128)),
@@ -15,10 +17,60 @@ STYLES = [("Regular", False, False), ("Italic", False, True), ("Bold", True, Fal
 SIZES = "8 9 10 11 12 14 16 18 20 22 24 26 28 36 48 72".split()
 
 
+# comdlg32's own texts
+NOTE = "This is an OpenType font. This same font will be used on both your printer and your screen."
+NOTE_SCREEN = "This is a screen font. The closest matching printer font will be used for printing."
+
+
+def swatches(cb):
+    """The Color list: a box of the colour before its name."""
+    pic = Gtk.CellRendererPixbuf()
+    pic.set_padding(0, 0)
+    pic.set_fixed_size(24, 13)
+    pic.set_alignment(0, 0)
+    made = {}
+
+    def data(_l, r, model, it, _d):
+        i = model.get_path(it).get_indices()[0]
+        if i not in made:
+            s = made[i] = cairo.ImageSurface(cairo.FORMAT_ARGB32, 24, 13)
+            cr = cairo.Context(s)
+            cr.rectangle(0, 0, 21, 13)
+            cr.fill()
+            cr.set_source_rgb(*(v / 255 for v in COLOURS[i][1]))
+            cr.rectangle(1, 1, 19, 11)
+            cr.fill()
+        r.set_property("surface", made[i])
+    cb.pack_start(pic, False)
+    cb.reorder(pic, 0)
+    cb.set_cell_data_func(pic, data)
+    ent = cb.get_child()                                        # the closed list is a read-only field: its box is painted on it
+    ent.get_style_context().add_class("w2k-swatch")
+
+    def box(w, cr):
+        cr.set_source_rgb(0, 0, 0)
+        cr.rectangle(4, 4, 24, 12)
+        cr.fill()
+        cr.set_source_rgb(*(v / 255 for v in COLOURS[max(0, cb.get_active())][1]))
+        cr.rectangle(5, 5, 22, 10)
+        cr.fill()
+    ent.connect_after("draw", box)
+
+
+def simple_combo_css():
+    p = Gtk.CssProvider()
+    p.load_from_data(b"""treeview.w2k-simplecombo { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 2; -GtkTreeView-expander-size: 8; }
+        entry.w2k-simplecombo { min-height: 15px; padding: 0 2px 2px 1px; }
+        treeview.w2k-sizes { -GtkTreeView-horizontal-separator: 0; }
+        .ment2k-dlgpage combobox entry.w2k-ownerdraw { min-height: 14px; padding-bottom: 3px; }
+        .ment2k-dlgpage combobox entry.w2k-swatch { padding-left: 30px; }""")
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+
+
 class SimpleCombo(Gtk.Box):
     """CBS_SIMPLE: an edit field with its list always open below; typing selects the first entry that begins that way."""
 
-    def __init__(self, items, value, changed):
+    def __init__(self, items, value, changed, icon=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.items, self.changed, self.busy = items, changed, True
         self.entry = Gtk.Entry()
@@ -28,15 +80,34 @@ class SimpleCombo(Gtk.Box):
         self.view = Gtk.TreeView(model=Gtk.ListStore(str))
         self.view.set_headers_visible(False)
         self.view.set_enable_search(False)
-        self.view.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
+        cell = Gtk.CellRendererText()
+        cell.set_padding(0, 0)
+        cell.set_fixed_size(-1, 13)                             # rows as high as the letters (tmHeight)
+        col = Gtk.TreeViewColumn("")
+        if icon:                                                # comdlg32 bitmap 38 (its 2 empty columns left out), another one in the selected row
+            pic = Gtk.CellRendererPixbuf()
+            pic.set_padding(0, 0)
+            pic.set_fixed_size(18, 13)
+            pic.set_alignment(0, 0)
+
+            def data(_col, r, model, it, _d):
+                on = self.view.get_selection().iter_is_selected(it)
+                r.set_property("surface", surface("fontdlg/opentype%s.png" % ("-sel" if on else "")) if icon(model[it][0]) else None)
+            col.pack_start(pic, False)
+            col.set_cell_data_func(pic, data)
+        col.pack_start(cell, True)
+        col.add_attribute(cell, "text", 0)
+        self.view.append_column(col)
+        self.view.get_style_context().add_class("w2k-simplecombo")
+        self.entry.get_style_context().add_class("w2k-simplecombo")
         for i in items:
             self.view.get_model().append((i,))
         sw = Gtk.ScrolledWindow()
         sw.set_shadow_type(Gtk.ShadowType.IN)
         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        sw.set_margin_start(6)
         sw.add(self.view)
-        self.pack_start(sw, True, True, 0)
+        sw.set_size_request(-1, 95)                             # LBS: whole rows only, 7 of them and the edge
+        self.pack_start(sw, False, False, 0)
         self.view.get_selection().connect("changed", self.picked)
         self.entry.connect("changed", self.typed)
         self.set_text(value)
@@ -79,13 +150,15 @@ class SimpleCombo(Gtk.Box):
 
 
 def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effects=True):
+    simple_combo_css()
     font = dict(font)
     fams = {f.get_name(): f for f in (parent or Gtk.Window()).get_pango_context().list_families()}
     names = sorted((n for n in fams if not n.startswith((".", "MENT2K "))), key=str.lower)
     boxes = {}
-    ready = [False]
+    ready, note = [False], None
 
     def show(*_):
+        nonlocal note
         if not ready[0]:
             return
         b, i = next(((b, i) for n, b, i in STYLES if n.lower() == boxes[1137].text().lower()), (False, False))
@@ -109,14 +182,24 @@ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effe
             r, g, bl = COLOURS[max(0, p.w[1139].get_active())][1]
             al.insert(Pango.attr_foreground_new(r * 257, g * 257, bl * 257))
         lab.set_attributes(al)
+        if note is not None:
+            note.set_text("" if not fam else NOTE if outline(fam) else NOTE_SCREEN)
 
-    def combo(items, value):
+    def outline(n):                                            # letters drawn from outlines: OpenType to Windows 2000
+        faces = fams[n].list_faces() if n in fams else []
+        return bool(faces) and not faces[0].list_sizes()
+
+    def combo(items, value, icon=None):
         def make(c):
-            boxes[c.id] = SimpleCombo(items, value, show)
+            boxes[c.id] = SimpleCombo(items, value, show, icon)
+            if items is SIZES:
+                boxes[c.id].view.get_style_context().add_class("w2k-sizes")
             return boxes[c.id]
         return make
 
     lab = Gtk.Label(label=sample)
+    lab.set_margin_start(1)
+    lab.set_margin_top(1)
 
     def frame(_c):
         clip = Gtk.ScrolledWindow()                        # a large sample is cut off, it does not stretch the dialog
@@ -125,7 +208,7 @@ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effe
         clip.add(lab)
         return clip
     style = next(n for n, b, i in STYLES if (b, i) == (bool(font.get("Bold")), bool(font.get("Italic"))))
-    d = dialog(parent, module, dlg_id, custom={1136: combo(names, font["Font"]), 1137: combo([s[0] for s in STYLES], style),
+    d = dialog(parent, module, dlg_id, custom={1136: combo(names, font["Font"], outline), 1137: combo([s[0] for s in STYLES], style),
                                                1138: combo(SIZES, str(font.get("Size", 10))), 1092: frame})
     p = d.page
     if p.dw < 250:                                         # sstext3d's own template keeps the unused controls off its edge
@@ -138,11 +221,16 @@ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effe
         if cid in p.outer:                                                          # only when the program asks for them
             p.outer[cid].set_no_show_all(True)
             p.outer[cid].hide()
+    for cid in (1139, 1140):                                # drawn by comdlg32 itself: one pixel lower than other lists
+        if cid in p.w:
+            p.move_ctrl(cid, h=20)
+            p.w[cid].get_child().get_style_context().add_class("w2k-ownerdraw")
     if 1139 in p.w:
         p.combo(1139, [n for n, _ in COLOURS])
         rgb = tuple(font.get("TextColor", (0, 0, 0)))
         p.w[1139].set_active(next((k for k, (_, c) in enumerate(COLOURS) if c == rgb), 0))
         p.w[1139].connect("changed", show)
+        swatches(p.w[1139])
     for cid, key in ((1040, "Strikeout"), (1041, "Underline")):
         if cid in p.w:
             p.check(cid, bool(font.get(key)))
@@ -150,6 +238,11 @@ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effe
     if 1140 in p.w:
         p.combo(1140, ["Western"])
         p.w[1140].set_active(0)
+    if 1093 in p.w and p.dw >= 250:
+        note = p.w[1093]
+        note.set_line_wrap(True)
+        p.outer[1093].set_no_show_all(False)
+        p.outer[1093].show()
     ready[0] = True
     show()
     d.show_all()

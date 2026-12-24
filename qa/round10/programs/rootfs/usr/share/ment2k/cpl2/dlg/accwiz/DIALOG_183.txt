@@ -1,0 +1,8 @@
+DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
+  BUTTON             id=1077   21,  97   50x10   style=50000009 ex=00000000 '&Yes'
+  BUTTON             id=1111   21, 112   71x10   style=50000009 ex=00000000 'N&o'
+  STATIC             id=65535  21,  82  275x8    style=50020000 ex=00000000 'Do you want to use your numeric keypad instead of the mouse?'
+  STATIC             id=65535  21,   8  275x8    style=50020000 ex=00000000 'If you have difficulty using a mouse, you can use your numeric keypad instead.'
+  STATIC             id=65535  21,  36  275x24   style=50020000 ex=00000000 'To move the mouse pointer, press the arrow keys.\nTo click, press 5.\nTo double-click, press +.'
+  STATIC             id=65535  21,  60  275x16   style=50020000 ex=00000000 'To "hold down" the mouse button, press INS.\r\nTo release the mouse button, press DEL.'
+  STATIC             id=65535  21,  23  192x8    style=50020000 ex=00000000 'On the numeric keypad:'

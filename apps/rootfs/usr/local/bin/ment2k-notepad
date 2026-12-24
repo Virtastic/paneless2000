@@ -21,13 +21,14 @@ from gi.repository import Gtk, Gdk, GLib, Gio, Pango  # noqa: E402
 import configparser, os, signal, sys, time  # noqa: E402
 sys.path.insert(0, os.environ.get('MENT2K_ACC_LIB', '/usr/lib/ment2k-accessories'))
 from w2k import filetools  # noqa: E402
+import ment2k_region as region  # noqa: E402
 
 APP = 'Notepad'
 CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'notepad.ini')
 CSS = b"""
-menubar > menuitem { min-height: 17px; padding-top: 1px; padding-bottom: 1px; }   /* SM_CYMENU = 19 */
+menubar > menuitem { min-height: 16px; padding-top: 1px; padding-bottom: 1px; }   /* 18 + the line shared with the client area */
 .ment2k-notepad-edge { border-style: solid; border-width: 1px; border-color: #808080 #ffffff #ffffff #808080;
-  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; padding: 2px; background: #ffffff; }
+  box-shadow: inset 1px 1px #404040, inset -1px -1px #d4d0c8; padding: 1px; margin-top: 1px; background: #ffffff; }
 .ment2k-notepad-edge textview, .ment2k-notepad-edge textview text { background-color: #ffffff; color: #000000; }
 .ment2k-notepad-edge textview text selection { background-color: #0a246a; color: #ffffff; }
 .ment2k-notepad-edge scrollbar { border: none; }
@@ -69,7 +70,9 @@ def create_file(path):
         return False
 
 
-TIME_DATE = '%-I:%M %p %-m/%-d/%Y'        # F5 and .LOG files
+def time_date():                            # F5 and .LOG files: "3:47 PM 12/22/2026"
+    return '%s %s' % (region.clock(None, False), region.short_date())
+
 
 
 def message(parent, text, buttons=Gtk.ButtonsType.OK, kind=Gtk.MessageType.WARNING, extra=(), default=None):
@@ -106,11 +109,12 @@ class Notepad(Gtk.Window):
         self.buf = Gtk.TextBuffer()
         self.view = Gtk.TextView(buffer=self.buf)
         self.view.set_left_margin(1)
-        self.view.set_top_margin(0)
+        self.view.set_top_margin(1)
         self.sw = Gtk.ScrolledWindow()
         self.sw.set_overlay_scrolling(False)
         self.sw.set_shadow_type(Gtk.ShadowType.NONE)
         self.sw.add(self.view)
+        self.sw.connect_after('draw', self.draw_grip)
         edge = Gtk.Box()
         edge.get_style_context().add_class('ment2k-notepad-edge')
         edge.pack_start(self.sw, True, True, 0)
@@ -207,6 +211,21 @@ class Notepad(Gtk.Window):
             fd.get_family() or 'Lucida Console', size, weight, style)
         prov.load_from_data(css.encode())
         self.view.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+
+    def draw_grip(self, sw, cr):
+        """The size grip in the corner between the scroll bars (DFCS_SCROLLSIZEGRIP), as in every overlapped window."""
+        h, v = sw.get_hscrollbar(), sw.get_vscrollbar()
+        win = self.get_window()
+        if not (h.get_mapped() and v.get_mapped()) or not win or win.get_state() & Gdk.WindowState.MAXIMIZED:
+            return
+        W, H = sw.get_allocated_width(), sw.get_allocated_height()
+        for k in range(3):
+            for j, c in enumerate((1.0, 128 / 255, 128 / 255)):
+                d = 12 - 4 * k - j
+                cr.set_source_rgb(c, c, c)
+                for t in range(d):
+                    cr.rectangle(W - 1 - t, H - d + t, 1, 1)
+                cr.fill()
 
     def set_wrap(self, on):
         self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR if on else Gtk.WrapMode.NONE)
@@ -332,7 +351,7 @@ class Notepad(Gtk.Window):
         self.fill(text, path)
         if text.startswith('.LOG'):                     # a diary: each opening adds the time and date at the end
             self.buf.place_cursor(self.buf.get_end_iter())
-            self.buf.insert_at_cursor('\n%s\n' % time.strftime(TIME_DATE))
+            self.buf.insert_at_cursor('\n%s\n' % time_date())
             GLib.idle_add(lambda: self.view.scroll_to_mark(self.buf.get_insert(), 0.1, False, 0, 0) and False)
 
     def fill(self, text, path):
@@ -550,7 +569,7 @@ class Notepad(Gtk.Window):
     def on_timedate(self, *_):
         # Win2K Notepad inserts the short time then the short date, e.g. "3:47 PM 12/22/2026"
         self.buf.delete_selection(True, True)
-        self.buf.insert_at_cursor(time.strftime(TIME_DATE))
+        self.buf.insert_at_cursor(time_date())
 
     def on_wrap_toggled(self, mi):
         self.set_wrap(mi.get_active())

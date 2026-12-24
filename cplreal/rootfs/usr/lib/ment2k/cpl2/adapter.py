@@ -107,6 +107,7 @@ class Advanced(Sheet):
         self.want = self.cur
         self.build_adapter()
         self.build_monitor()
+        self.build_turn()
         fit_sheet(self)
         self.show_all()
 
@@ -184,7 +185,62 @@ class Advanced(Sheet):
             self.want = self.want[:2] + (float(cb.get_active_id()),)
             self.changed()
 
+    # Rotation: with other adapters its driver adds such a page
+    def build_turn(self):
+        import monitors
+        self.mons = monitors
+        p = self.turn = add_page(self, DlgPage('deskturn', '200'))
+        outs = monitors.query()
+        me = next((o for o in outs if o.name == self.output and o.on), None)
+        self.turn0 = me.turn if me else 'normal'
+        self.same0 = monitors.same_picture(outs)
+        p.check({'normal': 301, 'left': 302, 'inverted': 303, 'right': 304}[self.turn0], True)
+        p.check(310, self.same0)
+        for cid in (301, 302, 303, 304):
+            p.sensitive(cid, me is not None)
+        for cid in (310, 311):
+            p.sensitive(cid, len(outs) > 1 and (self.same0 or bool(monitors.common(outs))))
+        p.watch(self.changed, (301, 302, 303, 304, 310))
+
+    def turned(self):
+        """The picture is turned, or the same on all monitors: at once, taken back without a Yes."""
+        p = self.turn
+        turn = next((t for cid, t in ((302, 'left'), (303, 'inverted'), (304, 'right')) if p.check(cid)), 'normal')
+        same = p.check(310)
+        if (turn, same) == (self.turn0, self.same0):
+            return
+        m = self.mons
+        old, outs = m.query(), m.query()
+        next(o for o in outs if o.name == self.output).turn = turn
+        if same:
+            wh = m.common(outs) if not self.same0 else None
+            for o in outs:
+                o.on, o.x, o.y, o.mode, o.turn = True, 0, 0, wh or o.mode, turn
+        else:
+            x = 0
+            for o in sorted(outs, key=lambda o: not o.primary) if self.same0 else ():       # side by side again, the primary one left
+                o.mode, o.x = o.best, x
+                x += o.size[0]
+            m.tidy(outs)
+        m.same_wallpaper(outs)
+        if act(m.command(outs))[0] == 0 and confirm(self):
+            m.keep(outs)
+            self.turn0, self.same0 = turn, same
+        else:
+            act(m.command(old))
+            p.check({'normal': 301, 'left': 302, 'inverted': 303, 'right': 304}[self.turn0], True)
+            p.check(310, self.same0)
+        self.modes, self.cur = modes(self.output)
+        self.want = self.cur
+        self.fill_rates()
+        if self.cur:
+            self.told(self.cur[:2])
+
     def save(self):
+        self.save_mode()
+        self.turned()
+
+    def save_mode(self):
         if not self.cur or self.want == self.cur:
             return
         ok = set_mode(self.output, *self.want)

@@ -11,6 +11,7 @@ import socket
 import subprocess
 from urllib.parse import quote, unquote, urlsplit
 
+import ment2k_region as region
 import cupsinfo
 from cupsinfo import DRY, _run
 
@@ -426,7 +427,7 @@ def test_page(q, name, model, port):
         line('on %s.' % socket.gethostname().split('.')[0].upper(), 194)
         line('The information below describes your printer driver and port settings.', 218)
         y = 246
-        for k, v in (('Submitted Time:', time.strftime('%-I:%M:%S %p %-m/%-d/%Y')), ('Computer name:', socket.gethostname().split('.')[0].upper()),
+        for k, v in (('Submitted Time:', '%s %s' % (region.clock(), region.short_date())), ('Computer name:', socket.gethostname().split('.')[0].upper()),
                      ('Printer name:', name), ('Printer model:', model), ('Port name(s):', port), ('Data format:', 'PDF')):
             line(k, y); line(v, y, x=180); y += 16
         for k in range(16):                                    # grey steps and colours show missing inks at a glance

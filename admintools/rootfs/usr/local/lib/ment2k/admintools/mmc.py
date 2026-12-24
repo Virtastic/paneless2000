@@ -156,11 +156,14 @@ class ListView(ResultView):
                 pr = Gtk.CellRendererPixbuf()
                 pr.set_padding(1, 0)
                 pr.set_fixed_size(18, -1)      # rows without an icon keep the indent
+                pr.set_property('yalign', 1.0)
                 c.pack_start(pr, False)
                 w2kui.surface_attr(c, pr, 0)
             tr = Gtk.CellRendererText()
             tr.set_property('ellipsize', Pango.EllipsizeMode.END)
             tr.set_padding(2, 0)
+            tr.set_property('height', 17)          # rows of the original's lists are 17 px high
+            tr.set_property('yalign', 1.0)
             c.pack_start(tr, True)
             c.add_attribute(tr, 'text', i + 1)
             if sortable:
@@ -168,6 +171,11 @@ class ListView(ResultView):
                 self.store.set_sort_func(i + 1, self._cmp, i + 1)
             self.tv.append_column(c)
             self.cols.append(c)
+            if i == 0:
+                self.name_cell = tr
+                self.renamed = None
+                tr.connect('edited', self._edited)
+                tr.connect('editing-canceled', lambda r: r.set_property('editable', False))
         filler = Gtk.TreeViewColumn('')
         self.tv.append_column(filler)
         self.tv.connect('row-activated', self._activated)
@@ -224,6 +232,21 @@ class ListView(ResultView):
         path = self.store.get_path(row.iter)
         self.tv.set_cursor(path, None, False)
         self.tv.scroll_to_cell(path, None, False, 0, 0)
+
+    def begin_rename(self, done):
+        """The name of the selected line in a box, as F2 or Rename does; done(new name) after Enter"""
+        it = self.selected_iter()
+        if it is not None and self.mode == 'detail':
+            self.renamed = done
+            self.name_cell.set_property('editable', True)
+            self.tv.grab_focus()
+            self.tv.set_cursor_on_cell(self.store.get_path(it), self.cols[0], self.name_cell, True)
+
+    def _edited(self, cell, _path, new):
+        cell.set_property('editable', False)
+        done, self.renamed = self.renamed, None
+        if done:
+            done(new.strip())
 
     def selected_iter(self):
         return self.tv.get_selection().get_selected()[1]
@@ -497,14 +520,38 @@ class MessageView(ResultView):
         self.widget = fr
 
 
+def tree_keys(tv):
+    """Right opens a branch or goes to its first item, Left closes it or goes to the item above (a tree of Windows)"""
+    def key(_w, ev):
+        path = tv.get_cursor()[0]
+        right = ev.keyval in (Gdk.KEY_Right, Gdk.KEY_KP_Right)
+        if path is None or not right and ev.keyval not in (Gdk.KEY_Left, Gdk.KEY_KP_Left) or ev.state & (
+                Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK):
+            return False
+        to = path.copy()
+        if right:
+            if tv.expand_row(path, False) or not tv.row_expanded(path):
+                return True
+            to.down()
+        elif tv.row_expanded(path):
+            tv.collapse_row(path)
+            return True
+        elif path.get_depth() < 2 or not to.up():
+            return True
+        tv.set_cursor(to, None, False)
+        return True
+    tv.connect('key-press-event', key)
+
+
 def build_menu(items, accel=None, menu=None):
     menu = menu or Gtk.Menu()
     group = None
     for it in items:
         if it is SEP:
             menu.append(Gtk.SeparatorMenuItem())
+            group = None                                    # behind a line another choice begins
             continue
-        label, cb, sens = it[0], it[1], it[2]
+        (label, _t, keys), cb, sens = it[0].partition('\t'), it[1], it[2]
         kind = it[3] if len(it) > 3 else None
         if kind == 'radio' or kind == 'radio-on':
             mi = Gtk.RadioMenuItem.new_with_mnemonic_from_widget(group, label)
@@ -520,6 +567,8 @@ def build_menu(items, accel=None, menu=None):
             cb = None
         else:
             mi = Gtk.MenuItem.new_with_mnemonic(label)
+        if keys and isinstance(mi.get_child(), Gtk.AccelLabel):            # 'Open...\tCtrl+O': the keys stand at the right edge
+            mi.get_child().set_accel(*Gtk.accelerator_parse(keys.replace('Ctrl+', '<Control>').replace('Shift+', '<Shift>')))
         mi.set_sensitive(bool(sens))
         if cb:
             if kind in ('radio', 'radio-on'):
@@ -562,16 +611,18 @@ class ToggleBtn(Gtk.ToggleToolButton):
         self.connect('toggled', lambda *_: cb(self.get_active()))
 
 
-class MMCWindow(Gtk.Window):
-    def __init__(self, title, icon, roots, show_tree=True, size=(640, 480), select=None,
-                 help_text='', show_desc=False):
-        super().__init__(title=title)
+class Console:
+    """One console window without its frame: rebar, tree, result pane, status bar. MMCWindow is a console with a window of its
+    own; an own console of mmc (mmcauthor.py) has several of them in one window. `top` is the window for dialogs, `host` what
+    the snap-ins get as their window."""
+    author = False              # Favorites menu and tab, New Window from Here, taskpads
+
+    def build(self, vb, top, title, roots, show_tree=True, size=(640, 480), select=None, help_text='', show_desc=False):
         w2kui.init_css()
+        self.top = top
+        self.host = top
         self.app_title = title
-        self.icon_name = icon
         self.help_text = help_text
-        self.set_icon_list(w2kicons.window_icons(icon))
-        self.set_default_size(*size)
         self.roots = roots
         self.view = None
         self.node = None
@@ -579,9 +630,6 @@ class MMCWindow(Gtk.Window):
         self.hpos = -1
         self._navigating = False
         self.show_status = True
-
-        vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.add(vb)
 
         # ---- rebar: menu band + toolbar band ----
         self.rebar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
@@ -600,8 +648,14 @@ class MMCWindow(Gtk.Window):
         self.mi_tools.fill = lambda: self.node_tools() or []
         self.mi_tools.set_no_show_all(True)
         self.menubar.append(self.mi_tools)
+        if self.author:
+            self.mi_fav = Gtk.MenuItem.new_with_mnemonic('_Favorites')
+            self.mi_fav.set_submenu(Gtk.Menu())
+            self.mi_fav.fill = self.favorite_items
+            self.menubar.append(self.mi_fav)
         self.menubar.connect('button-press-event', self._fill_menus)
-        self.menuband.pack_start(self.menubar, False, False, 6)
+        self.menubar.set_margin_end(1)
+        self.menuband.pack_start(self.menubar, False, False, 2)
         self.rebar.pack_start(self.menuband, False, False, 0)
         self.rebar.pack_start(w2kui.BandSep(), False, False, 0)
         self.rebar.pack_start(w2kui.Gripper(), False, False, 0)
@@ -633,13 +687,14 @@ class MMCWindow(Gtk.Window):
         # ---- body ----
         self.paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         self.paned.set_wide_handle(False)
-        self.paned.set_margin_top(2)
+        self.paned.get_style_context().add_class('w2k-console-body')
         self.treestore = Gtk.TreeStore(object, str, object)
         self.tree = Gtk.TreeView(model=self.treestore)
+        self.tree.set_search_column(1)
         self.tree.set_headers_visible(False)
         self.tree.set_enable_tree_lines(True)
         self.tree.set_show_expanders(True)
-        self.tree.set_level_indentation(0)
+        self.tree.set_level_indentation(3)              # 19 px a level, as in the original
         col = Gtk.TreeViewColumn()
         pr = Gtk.CellRendererPixbuf()
         pr.set_padding(1, 0)
@@ -654,6 +709,7 @@ class MMCWindow(Gtk.Window):
         self.tree.connect('test-expand-row', self._expand)
         self.tree.get_selection().connect('changed', self._tree_sel)
         self.tree.connect('button-press-event', self._tree_button)
+        tree_keys(self.tree)
         import treekeys
         treekeys.attach(self.tree)
         self.treesw = w2kui.white_scroller(self.tree)
@@ -679,15 +735,14 @@ class MMCWindow(Gtk.Window):
         self.paned.set_position(int(size[0] * 0.36))
         vb.pack_start(self.paned, True, True, 0)
 
-        self.statusbar = w2kui.StatusBar((0, 160, 120))
+        self.statusbar = w2kui.StatusBar((0, 133, 85))
         vb.pack_start(self.statusbar, False, False, 0)
 
         for r in roots:
             self._add_tree_node(None, r)
         self.tree_visible = show_tree
         self.b_tree.set_active(show_tree)
-        self.connect('key-press-event', self._key)
-        self.show_all()
+        vb.show_all()
         self.set_tree_visible(show_tree)
         first = select or roots[0]
 
@@ -699,8 +754,12 @@ class MMCWindow(Gtk.Window):
                 self.tree.grab_focus()           # the arrow keys work at once
             elif hasattr(self.view, 'focus'):
                 self.view.focus()                # services.msc has no tree: the list has the keyboard
+            self.started()
             return False
         GLib.idle_add(start)
+
+    def started(self):
+        """The first item is shown"""
 
     # ---- tree -------------------------------------------------------------------------
     def _add_tree_node(self, parent_iter, node):
@@ -742,6 +801,26 @@ class MMCWindow(Gtk.Window):
             self.treestore.remove(it)
         self.update_ui()
 
+    def refill_node(self, node):
+        """The items below `node` are others now"""
+        for c in node.children():
+            c.parent = node
+        self.history = [n for n in self.history if n is node]
+        self.hpos = len(self.history) - 1
+        it = self._find_iter(node)
+        self.tree.get_selection().unselect_all()
+        while it is not None:
+            child = self.treestore.iter_children(it)
+            if child is None:
+                break
+            self.treestore.remove(child)
+        for c in node.children() if it is not None else ():
+            self._add_tree_node(it, c)
+        self.node = None
+        self.select_node(node)
+        if it is not None:
+            self.tree.expand_row(self.treestore.get_path(it), False)
+
     def rename_node(self, node, title):
         node.title = title
         it = self._find_iter(node)
@@ -754,7 +833,7 @@ class MMCWindow(Gtk.Window):
         n = node
         while n is not None:
             chain.append(n)
-            n = n.parent
+            n = None if n in self.roots else n.parent       # a window can begin further down (New Window from Here)
         chain.reverse()
         it = None
         for i, n in enumerate(chain):
@@ -800,22 +879,29 @@ class MMCWindow(Gtk.Window):
 
     def _show(self, node):
         if self.view:
-            self.right.remove(self.view.widget)
+            self.unplace()
             self.view.destroy()
         self.node = node
         if not self._navigating:
             self.history = self.history[:self.hpos + 1] + [node]
             self.hpos = len(self.history) - 1
         try:
-            self.view = node.create_view(self)
+            self.view = node.create_view(self.host)
         except Exception as e:   # keep the console alive if a snap-in fails
-            self.view = MessageView(self, node, 'This snap-in could not be loaded:\n%s' % e)
+            self.view = MessageView(self.host, node, 'This snap-in could not be loaded:\n%s' % e)
         if isinstance(self.view, ListView):
             self.view.restore_columns()
-        self.right.pack_start(self.view.widget, True, True, 0)
-        self.view.widget.show_all()
+        self.place()
         self._rebuild_snap_toolbar()
         self.update_ui()
+
+    def unplace(self):
+        self.right.remove(self.view.widget)
+
+    def place(self):
+        """The result pane of the selected item goes into the window"""
+        self.right.pack_start(self.view.widget, True, True, 0)
+        self.view.widget.show_all()
 
     # ---- navigation -------------------------------------------------------------------
     def go_back(self):
@@ -837,7 +923,7 @@ class MMCWindow(Gtk.Window):
         self.update_ui()
 
     def go_up(self):
-        if self.node is not None and self.node.parent is not None:
+        if self.node is not None and self.node.parent is not None and self.node not in self.roots:
             self.select_node(self.node.parent)
 
     def set_tree_visible(self, on):
@@ -870,7 +956,7 @@ class MMCWindow(Gtk.Window):
         if not rows:
             return saved
         head, data = rows
-        d = Gtk.FileChooserDialog(title='Export List', transient_for=self,
+        d = Gtk.FileChooserDialog(title='Export List', transient_for=self.top,
                                   action=Gtk.FileChooserAction.SAVE)
         d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Save', Gtk.ResponseType.OK)
         d.set_do_overwrite_confirmation(True)
@@ -893,13 +979,13 @@ class MMCWindow(Gtk.Window):
                     w.writerows(data)
                 saved = True
             except OSError as e:
-                w2kui.msgbox(self, str(e), self.app_title, 'error')
+                w2kui.msgbox(self.top, str(e), self.app_title, 'error')
         d.destroy()
         return saved
 
     def do_help(self):
         text = (self.node.help_text if self.node and self.node.help_text else self.help_text)
-        w2kui.msgbox(self, text or self.app_title, self.app_title, 'info')
+        w2kui.msgbox(self.top, text or self.app_title, self.app_title, 'info')
 
     # ---- menus ------------------------------------------------------------------------
     def _fill_menus(self, *_):
@@ -930,7 +1016,12 @@ class MMCWindow(Gtk.Window):
             own = scope and hasattr(v, 'scope_properties')
             items.append(('P_roperties', v.scope_properties if own else self.do_properties, own or self.scoped() or v.can_properties()))
             items.append(SEP)
+        items = self.author_items(items, scope or self.tree_visible and self.tree.has_focus())
         items.append(('_Help', self.do_help, True))
+        return items
+
+    def author_items(self, items, scope):
+        """What an own console adds to the Action menu (mmcauthor.py)"""
         return items
 
     def view_items(self):
@@ -952,46 +1043,57 @@ class MMCWindow(Gtk.Window):
 
     def popup_action_menu(self, ev, scope=False):
         m = build_menu(self.action_items(scope))
-        m.attach_to_widget(self, None)
+        m.attach_to_widget(self.top, None)
         m.popup_at_pointer(ev)
 
+    PARTS = ((4143, 'tree'), (4144, 'menus'), (4139, 'toolbar'), (4141, 'status'), (4142, 'desc'), (4145, 'tabs'), (4138, 'snapmenus'), (4140, 'snaptools'))
+    snap_menus = snap_tools = True
+    show_tabs = True
+
+    def part(self, name, on=None):
+        """Is this part of the window shown? With `on`: show or hide it."""
+        w = {'menus': self.menubar, 'toolbar': self.toolbar, 'status': self.statusbar, 'desc': self.descbar}.get(name)
+        if on is None:
+            return self.tree_visible if name == 'tree' else w.get_visible() if w is not None else getattr(self, {'tabs': 'show_tabs', 'snapmenus': 'snap_menus', 'snaptools': 'snap_tools'}[name])
+        if name == 'tree':
+            self.b_tree.set_active(on)
+        elif name in ('menus', 'toolbar'):
+            w.set_visible(on)
+            self.menuband.set_visible(self.menubar.get_visible())
+            self.rebar.set_visible(self.menubar.get_visible() or self.toolbar.get_visible())
+        elif w is not None:
+            w.set_visible(on)
+        elif name == 'snaptools':
+            self.snap_tools = on
+            self._rebuild_snap_toolbar()
+            self.update_ui()
+        elif name == 'snapmenus':
+            self.snap_menus = on
+            self.update_ui()
+        else:
+            self.show_tabs = on
+            self.tabs_changed()
+
+    def tabs_changed(self):
+        """The taskpad tabs below the result pane (mmcauthor.py has them)"""
+
     def customize(self):
-        d = w2kui.PropertySheet(self, 'Customize View', width=330, apply_button=False,
-                                buttons=[('OK', lambda: d.destroy())])
-        d.nb.set_show_tabs(False)
-        d.nb.set_show_border(False)
-        box = d.page('x', border=4)
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        opts = [('Console tree', self.tree_visible, self.b_tree.set_active),
-                ('Standard menus (Action and View)', self.menuband.get_visible(),
-                 self.menuband.set_visible),
-                ('Standard toolbar', self.toolbar.get_visible(), self.toolbar.set_visible),
-                ('Status bar', self.statusbar.get_visible(), self.statusbar.set_visible),
-                ('Description bar', self.descbar.get_visible(), self.descbar.set_visible),
-                ('Taskpad navigation tabs', False, None)]
-        for t, on, fn in opts:
-            cb = Gtk.CheckButton.new_with_label(t)
-            cb.set_active(on)
-            cb.set_sensitive(fn is not None)
-            if fn:
-                cb.connect('toggled', lambda c, fn=fn: fn(c.get_active()))
-            inner.pack_start(cb, False, False, 0)
-        box.pack_start(w2kui.groupbox('MMC', inner), False, False, 0)
-        inner2 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        for t in ('Menus', 'Toolbars'):
-            cb = Gtk.CheckButton.new_with_label(t)
-            cb.set_active(True)
-            cb.set_sensitive(False)
-            inner2.pack_start(cb, False, False, 0)
-        box.pack_start(w2kui.groupbox('Snap-in', inner2), False, False, 0)
+        """Customize View (mmcndmgr.dll, dialog 1086): every box works at once"""
+        import tpl
+        d = tpl.dlg(self.top, 'mmcndmgr', 1086)
+        for cid, name in self.PARTS:
+            d.page.check(cid, self.part(name))
+            d.page.w[cid].connect('toggled', lambda c, n=name: self.part(n, c.get_active()))
         d.show_all()
+        d.run()
+        d.destroy()
 
     # ---- UI state ---------------------------------------------------------------------
     def _rebuild_snap_toolbar(self):
         for it in self.snap_items:
             self.toolbar.remove(it)
         self.snap_items = []
-        tb = self.view.toolbar() if self.view else []
+        tb = self.view.toolbar() if self.view and self.snap_tools else []
         if tb:
             sep = Gtk.SeparatorToolItem()
             self.toolbar.insert(sep, -1)
@@ -1014,10 +1116,10 @@ class MMCWindow(Gtk.Window):
 
     def update_ui(self):
         v = self.view
-        self.mi_tools.set_visible(self.node_tools() is not None)
+        self.mi_tools.set_visible(self.snap_menus and self.node_tools() is not None)
         self.b_back.set_sensitive(self.hpos > 0)
         self.b_fwd.set_sensitive(self.hpos < len(self.history) - 1)
-        self.b_up.set_sensitive(bool(self.node and self.node.parent))
+        self.b_up.set_sensitive(bool(self.node and self.node.parent and self.node not in self.roots))
         self.b_props.set_visible(bool(v and v.has_properties()))
         self.b_props.set_sensitive(bool(v and v.can_properties()))
         self.b_refresh.set_visible(bool(v and v.can_refresh))
@@ -1033,11 +1135,19 @@ class MMCWindow(Gtk.Window):
     def _key(self, w, ev):
         if ev.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_F10) or ev.state & Gdk.ModifierType.MOD1_MASK:
             self._fill_menus()
-        if ev.keyval == Gdk.KEY_Delete and not isinstance(self.get_focus(), Gtk.Entry) and self.view:
-            for a in self.view.actions() or []:  # the Delete entry of the Action menu, if there is one
-                if a is not SEP and len(a) > 2 and a[0].replace('_', '').startswith('Delete') and a[2] and callable(a[1]):
+        word = {Gdk.KEY_Delete: 'Delete', Gdk.KEY_F2: 'Rename'}.get(ev.keyval)
+        if word and not isinstance(self.top.get_focus(), Gtk.Entry) and self.view:
+            for a in self.view.actions() or []:  # the entry of the Action menu, if there is one
+                if a is not SEP and len(a) > 2 and a[0].replace('_', '').startswith(word) and a[2] and callable(a[1]):
                     a[1]()
                     return True
+        if (ev.keyval == Gdk.KEY_Menu or ev.keyval == Gdk.KEY_F10 and ev.state & Gdk.ModifierType.SHIFT_MASK) and not isinstance(self.top.get_focus(), Gtk.Entry):
+            w = self.top.get_focus() or self.tree      # the menu of what is selected, by the keyboard
+            m = build_menu(self.action_items(w is self.tree))
+            m.attach_to_widget(self.top, None)
+            m.popup_at_widget(w, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, ev)
+            m.select_first(True)
+            return True
         if ev.keyval == Gdk.KEY_F5:
             self.do_refresh()
             return True
@@ -1051,6 +1161,20 @@ class MMCWindow(Gtk.Window):
             self.go_forward()
             return True
         return False
+
+
+class MMCWindow(Gtk.Window, Console):
+    def __init__(self, title, icon, roots, show_tree=True, size=(640, 480), select=None,
+                 help_text='', show_desc=False):
+        super().__init__(title=title)
+        self.icon_name = icon
+        self.set_icon_list(w2kicons.window_icons(icon))
+        self.set_default_size(*size)
+        vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(vb)
+        self.build(vb, self, title, roots, show_tree, size, select, help_text, show_desc)
+        self.connect('key-press-event', self._key)
+        self.show()
 
 
 def run_console(win):

@@ -11,6 +11,8 @@ import re
 import subprocess
 import time
 
+import ment2k_region as region
+
 SYS = os.environ.get('MENT2K_SYSFS', '/sys')
 STATE_DIR = '/run/ment2k-admintools/disabled'
 
@@ -692,7 +694,7 @@ def modinfo(mod):
         ref = '/boot/vmlinuz-%s' % rel
     try:
         t = time.localtime(os.stat(ref).st_mtime)
-        info['date'] = '%d/%d/%d' % (t.tm_mon, t.tm_mday, t.tm_year)
+        info['date'] = region.short_date(t)
     except OSError:
         info['date'] = 'Not available'
     if builtin:

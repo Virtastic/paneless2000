@@ -52,6 +52,10 @@ combobox > box > button.combo:disabled > box > arrow,
 combobox:disabled arrow, combobox arrow:disabled {
   background-image: -gtk-scaled(url("assets/combo-arrow-disabled.png"), url("assets/combo-arrow-disabled@2.png")); }
 
+/* the base theme laid a second, scaled arrow over a disabled one */
+combobox:disabled arrow:disabled { -gtk-icon-source: none; margin-bottom: 0; min-height: 17px; }
+combobox:disabled entry.combo:disabled { text-shadow: none; }
+
 /* ---------- editable combo (GtkComboBoxText with entry): entry + arrow share ONE sunken frame.
    gtk-combobox.css slid the button over the entry with negative margins; undo that and split
    the 2 px frame: the entry draws left/top/bottom, the button top/right/bottom. ---------- */

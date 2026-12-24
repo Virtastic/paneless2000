@@ -1,0 +1,42 @@
+--- a/panel/main.c	2026-12-24 05:46:48.913681033 -0500
++++ b/panel/main.c	2026-12-24 05:46:48.923890902 -0500
+@@ -224,6 +224,7 @@
+   gboolean succeed = FALSE;
+   gboolean remote_succeed;
+   guint i;
++  guint name_id;
+   const gint signums[] = { SIGINT, SIGQUIT, SIGTERM, SIGABRT, SIGUSR1 };
+   const gchar *error_msg;
+ #ifdef ENABLE_X11
+@@ -344,13 +345,13 @@
+       return EXIT_FAILURE;
+     }
+ 
+-  g_bus_own_name (G_BUS_TYPE_SESSION,
+-                  PANEL_DBUS_NAME,
+-                  G_BUS_NAME_OWNER_FLAGS_NONE,
+-                  NULL,
+-                  panel_dbus_name_acquired,
+-                  panel_dbus_name_lost,
+-                  NULL, NULL);
++  name_id = g_bus_own_name (G_BUS_TYPE_SESSION,
++                            PANEL_DBUS_NAME,
++                            G_BUS_NAME_OWNER_FLAGS_NONE,
++                            NULL,
++                            panel_dbus_name_acquired,
++                            panel_dbus_name_lost,
++                            NULL, NULL);
+ 
+   /* start dbus service */
+   dbus_service = panel_dbus_service_get ();
+@@ -404,6 +405,10 @@
+ 
+   if (panel_dbus_service_get_restart ())
+     {
++      /* let go of the name first (waits for the bus): if the new process asks for it while we
++       * still hold it, it is told "name lost" at once and quits, and no panel is left */
++      g_bus_unown_name (name_id);
++
+       /* spawn ourselfs again */
+       g_print ("%s: %s\n\n", G_LOG_DOMAIN, _("Restarting..."));
+       g_spawn_command_line_async (argv[0], NULL);

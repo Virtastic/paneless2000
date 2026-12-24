@@ -14,7 +14,7 @@ import subprocess
 import sys
 from urllib.parse import unquote, urlparse
 
-from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, load_ini, save_ini,
+from .common import (DLG_FONT, Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, load_ini, save_ini,
                      FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, thin_sunken, thin_raised, draw_text,
                      layout)
 from .res import surface, blit, dialog, w2kdlg
@@ -193,6 +193,7 @@ class MediaPlayer:
         self.nav.connect("button-release-event", self.nav_release)
         self.nav.connect("motion-notify-event", lambda w, ev: self.set_nav_hover(self.nav_hit(ev.x, ev.y)))
         self.nav.connect("leave-notify-event", lambda *a: self.set_nav_hover(None))
+        self.nav.set_margin_top(1)              # one free row under the menu bar, as in every window with a toolbar
         vb.pack_start(self.nav, False, False, 0)
         # video area: the logo (or an X window for overlay sinks), and the gtksink widget while a video plays
         self.video_box = Gtk.EventBox()
@@ -307,7 +308,7 @@ class MediaPlayer:
             row = 0 if not self.nav_enabled(name) else 3 if down else 2 if hot else 1
             blit(cr, strip, x, 2, 24 * NAV_CELL[name], 22 * row, 24, 22)
             if label:
-                draw_text(cr, w, label, x + 25 + down, 6 + down, BLACK)
+                draw_text(cr, w, label, x + 26 + down, 6 + down, BLACK)
             if hot:
                 (thin_sunken if down else thin_raised)(cr, x, 2, bw, 22)
         return True
@@ -396,14 +397,14 @@ class MediaPlayer:
         thin_sunken(cr, 0, 0, W, H)
         y = {"Show": 4, "Clip": 25, "Author": 41, "Copyright": 57}
         for k, ty in y.items():
-            draw_text(cr, w, k + ":", 0, ty, WHITE, align="right", w=80)
-            draw_text(cr, w, self.meta[k], 88, ty, WHITE)
+            draw_text(cr, w, k + ":", 0, ty, WHITE, DLG_FONT, align="right", w=79)
+            draw_text(cr, w, self.meta[k], 88, ty, WHITE, DLG_FONT)
         fill(cr, 1, 21, W - 2, 1, SHADOW)
         fill(cr, 1, 74, W - 2, 1, SHADOW)
         if self.status_on:
-            draw_text(cr, w, self.status, 5, 79, WHITE)
+            draw_text(cr, w, self.status, 5, 79, WHITE, DLG_FONT)
             if self.duration:
-                draw_text(cr, w, "%s / %s" % (fmt_t(self.position), fmt_t(self.duration)), 0, 79, WHITE,
+                draw_text(cr, w, "%s / %s" % (fmt_t(self.position), fmt_t(self.duration)), 0, 79, WHITE, DLG_FONT,
                           align="right", w=W - 6)
         return True
 

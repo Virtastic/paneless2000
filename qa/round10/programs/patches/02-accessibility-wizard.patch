@@ -1,0 +1,99 @@
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -7,6 +7,7 @@
+   ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
+   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+   ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
++  ment2k-cpl2 accwiz [FILE]   Accessibility Wizard (FILE: settings it saved, .acw)
+   ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+   ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
+   ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
+@@ -92,6 +93,7 @@
+     'power': ('power', 'PowerProperties'),
+     'powercfg': ('power', 'PowerProperties'),
+     'access': ('access', 'AccessibilityOptions'),
++    'accwiz': ('accwiz', 'AccessibilityWizard'),
+     'timedate': ('timedate', 'DateTimeProperties'),
+     'wuaucpl': ('wuaucpl', 'AutomaticUpdates'),
+     'intl': ('intl', 'RegionalOptions'),
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+@@ -134,7 +134,10 @@
+ 
+ 
+ # cursor themes on the image -> Win2K's scheme names ('' = not offered: duplicates and X11's own sets)
+-SCHEMES = {'Chicago95_Standard_Cursors': '(None)', 'DMZ-Black': 'Windows Black', 'DMZ-White': '3D-White',
++SCHEMES = {'Chicago95_Standard_Cursors': '(None)', 'DMZ-Black': '', 'DMZ-White': '3D-White',
++           'Windows-Standard-large': 'Windows Standard (large)', 'Windows-Standard-extra-large': 'Windows Standard (extra large)',
++           'Windows-Black': 'Windows Black', 'Windows-Black-large': 'Windows Black (large)',
++           'Windows-Black-extra-large': 'Windows Black (extra large)',
+            'default': '', 'Adwaita': '', 'handhelds': '', 'redglass': '', 'whiteglass': ''}
+ 
+ 
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -378,6 +378,7 @@
+     "narrator": (["ment2k-narrator.desktop", "orca.desktop"], ["orca"]),
+     "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
+     "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
++    "accwiz": (["ment2k-accwiz.desktop"], None),
+     # Accessories > Communications
+     "icw": (["ment2k-icw.desktop"], None),
+     "hyperterm": (["ment2k-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
+@@ -497,8 +498,15 @@
+ 
+ 
+ def addressbook_target():
+-    if have("thunderbird"):
+-        return Target(argv=["thunderbird", "-addressbook"])
++    if have("ment2k-outlook-express"):
++        return Target(argv=["ment2k-outlook-express", "-addressbook"])
++    return None
++
++
++def people_target():
++    """the Find People box itself (oe/modules/62-wabstart)"""
++    if have("ment2k-outlook-express"):
++        return Target(argv=["ment2k-outlook-express", "-oe-people"])
+     return None
+ 
+ 
+@@ -1039,6 +1047,8 @@
+     w(A, "wordpad", "WordPad", ["wordpad", "x-office-document"],
+       "Creates and edits text documents with complex formatting.")
+     # Accessibility (Win2K: Accessibility Wizard has no backend)
++    w(AX, "accwiz", "Accessibility Wizard", ["ment2k-accwiz", "preferences-desktop-accessibility"],
++      "Use the Accessibility Wizard to configure your system to meet your vision, hearing, and mobility needs.")
+     w(AX, "magnifier", "Magnifier", ["ment2k-magnify", "zoom-in", "accessories-magnifier"],
+       "Enlarges selected text and other on-screen items for easier viewing.")
+     w(AX, "narrator", "Narrator", ["ment2k-narrator", "preferences-desktop-accessibility"],
+@@ -1290,7 +1300,7 @@
+     url = CONF.get("search_url")
+     kids.append(Item("On the _Internet...", ["internet-web-browser", "web-browser"],
+                      Target(uri=url), mnemonic=True))
+-    ab = addressbook_target()
++    ab = people_target()
+     kids.append(Item("For _People...", ["x-office-address-book", "contact-new", "system-users"],
+                      ab or Target(func=lambda: open_uri(url)), mnemonic=True))
+     return kids
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/hdwwiz.py
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/hdwwiz.py
+@@ -4,7 +4,7 @@
+ (refs/reskit-add-printer-welcome.gif, technet-hdwwiz-*.gif). The artwork is drawn here."""
+ import threading
+ 
+-from cplbase import Gtk, Gdk, GLib, cpl, dry_spawn, message, sunken, DRY, log
++from cplbase import Gtk, Gdk, GLib, cpl, dry_spawn, message, sunken, DRY, log, rgb, WINDOW
+ from gi.repository import Gio
+ from w2kdlg import mx, my, Etched
+ 
+@@ -56,7 +56,8 @@
+ 
+ 
+ def _white(w, cr):
+-    cr.set_source_rgb(*WHITE); cr.paint()
++    """the colour of windows: white, black in High Contrast Black (white letters on white otherwise)"""
++    rgb(cr, WINDOW); cr.paint()
+     return True
+ 
+ 

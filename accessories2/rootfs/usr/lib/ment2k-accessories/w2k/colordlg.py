@@ -62,8 +62,7 @@ class _Grid(Gtk.DrawingArea):
         self.connect("button-press-event", self.press)
 
     def cell(self, i):
-        cw, ch = self.get_allocated_width() / 8, self.get_allocated_height() / self.rows
-        return int(i % 8 * cw), int(i // 8 * ch), int(cw), int(ch)
+        return i % 8 * 25, i // 8 * 22, 25, 22           # comdlg32: whole pixels, the rest of the frame stays empty
 
     def draw(self, w, cr):
         for i, c in enumerate(self.colours):

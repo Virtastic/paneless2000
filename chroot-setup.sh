@@ -432,7 +432,7 @@ for pkg in python3-gi-cairo packagekit accountsservice cups-client system-config
            xfce4-screensaver xfce4-power-manager; do
   apt-get "${APT[@]}" install -y -qq --no-install-recommends "$pkg" >/dev/null 2>&1 || echo "  !! cpl2 package not installed: $pkg"
 done
-command -v pkcon >/dev/null || apt-get "${APT[@]}" install -y -qq --no-install-recommends packagekit-tools >/dev/null 2>&1 || true
+# Add/Remove Programs talks to PackageKit's library itself (cpl2/packages.py): packagekit-tools (pkcon) is not needed
 cp -a "$S/cpl2/rootfs/." /
 chmod 755 /usr/local/bin/ment2k-cpl2
 python3 -m compileall -q /usr/lib/ment2k/cpl2

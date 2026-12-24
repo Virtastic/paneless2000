@@ -100,6 +100,8 @@ def scan():
         m = _mount(c)
         if m and m != '/' and not m.startswith('/boot') and c['path'] not in letters:
             letters[c['path']] = run.get(c['path']) or next(nxt)
+        elif not m and c['path'] in run:             # not opened yet; My Computer shows its letter already
+            letters[c['path']] = run[c['path']]
     for b in devs:
         if b['type'] == 'rom':
             letters[b['path']] = run.get(b['path']) or next(nxt)

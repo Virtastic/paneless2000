@@ -1,0 +1,7 @@
+DIALOG 0,0 252x218 style=80c800c0 title='Taskpad Options' font=MS Shell Dlg 8
+  BUTTON             id=65535   7,   7  238x65   style=50000007 ex=00000000 'Apply this taskpad view to:'
+  BUTTON             id=4146   13,  21  155x10   style=50032509 ex=00000000 '&Selected tree item'
+  BUTTON             id=4128   13,  37  215x10   style=50002509 ex=00000000 '&All tree items that are the same type as the selected tree item'
+  BUTTON             id=4129   25,  53  220x10   style=50032503 ex=00000000 '&Change default display to this taskpad view for these tree items'
+  BUTTON             id=1     141, 197   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     195, 197   50x14   style=50010000 ex=00000000 'Cancel'

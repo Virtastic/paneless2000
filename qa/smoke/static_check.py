@@ -516,8 +516,11 @@ class Checks:
                 for rf in glob.glob(d + "/**/rootfs", recursive=True):
                     if "/work" in rf or "/stage" in rf:
                         continue
+                    # an area may keep them by module: rootfs/<module>/rootfs/...; those inner folders have a turn of their own
                     gone = [os.path.relpath(os.path.join(r, f), rf) for r, _, fs in os.walk(rf) for f in fs
-                            if self.im.resolve("/" + os.path.relpath(os.path.join(r, f), rf)) is None]
+                            if "/rootfs/" not in os.path.join(os.path.relpath(r, rf), "") and os.path.exists("/" + os.path.relpath(r, rf).split("/")[0])
+                            # (and its build tools, <module>/tools/..., never go to the image)
+                            and self.im.resolve("/" + os.path.relpath(os.path.join(r, f), rf)) is None]
                     if gone:
                         (R.warn if late else R.fail)("%s: marked merged, but %d files from %s are not in the image: %s" %
                                (ws, len(gone), os.path.relpath(rf, self.tree), ", ".join(gone[:4])))

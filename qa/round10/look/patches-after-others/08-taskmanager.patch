@@ -1,0 +1,222 @@
+--- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+@@ -378,26 +378,24 @@
+     def _draw(self, w, cr):
+         W = self.get_allocated_width()
+         w2k.fill(cr, 0, 0, W, 20, w2k.FACE)
+-        panes = [(0, 96), (98, 118), (218, max(40, W - 218 - 2))]
++        panes = [(0, 96), (98, 118), (218, max(40, W - 218))]
+         for (x, pw), t in zip(panes, self.texts):
+             w2k.thin_sunken(cr, x, 2, pw, 18)
+             cr.save()
+             cr.rectangle(x + 1, 3, pw - 2, 16)
+             cr.clip()
+-            w2k.text(cr, w, x + 2, 5, t)
++            w2k.text(cr, w, x + 2, 4, t)
+             cr.restore()
+         # size grip
+-        gx, gy = W - 13, 7
+-        for i in range(3):
+-            for k in range(3 - i):
+-                pass
+-        cr.set_line_width(1)
+-        for off in (0, 4, 8):
+-            for c, d in ((w2k.WHITE, 0), (w2k.SHADOW, 1), (w2k.SHADOW, 2)):
++        w2k.fill(cr, W - 13, 7, 13, 13, w2k.FACE)      # the grip covers the pane's corner
++        # three ridges, drawn point by point (a slanted line of cairo's is soft)
++        for k in range(3):
++            for j, c in enumerate((w2k.WHITE, w2k.SHADOW, w2k.SHADOW)):
++                d = 12 - 4 * k - j
+                 cr.set_source_rgb(*c)
+-                cr.move_to(gx + off + d + 0.5, gy + 12.5)
+-                cr.line_to(gx + 12.5, gy + off + d + 0.5)
+-                cr.stroke()
++                for t in range(d):
++                    cr.rectangle(W - 2 - t, 18 - (d - 1 - t), 1, 1)
++                cr.fill()
+         return True
+ 
+ 
+@@ -433,43 +431,43 @@
+         dx, dy = max(0, W - self.BW), max(0, H - self.BH)
+         hy = dy // 2                      # extra height split between the two graph rows
+         s = self.app.stats
+-        o = -2                            # page content origin vs. the measured page frame
++        o = -4                            # page content origin vs. the measured page frame
+         X = lambda v: v + o               # noqa: E731
+         # --- CPU row
+         gh1 = 84 + hy
+         w2k.groupbox(cr, w, X(16), X(10), 90, gh1 + 6, "CPU Usage")
+-        w2k.groupbox(cr, w, X(121), X(10), 250 + dx, gh1 + 6, "CPU Usage History")
++        w2k.groupbox(cr, w, X(121), X(10), 249 + dx, gh1 + 6, "CPU Usage History")
+         self.meter(cr, X(24), X(30), 72, 62 + hy, s.cpu, f"{int(round(s.cpu))}%",
+                    kernel=s.kernel if self.app.opt["kernel"] else None)
+         self.graph_cpu(cr, X(129), X(30), 233 + dx, 62 + hy)
+         # --- MEM row
+         y2 = 110 + hy
+         w2k.groupbox(cr, w, X(16), X(y2 - 6), 90, gh1 + 6, "MEM Usage")
+-        w2k.groupbox(cr, w, X(121), X(y2 - 6), 250 + dx, gh1 + 6, "Memory Usage History")
++        w2k.groupbox(cr, w, X(121), X(y2 - 6), 249 + dx, gh1 + 6, "Memory Usage History")
+         self.meter(cr, X(25), X(y2 + 14), 72, 62 + hy, s.commit / max(1, s.limit) * 100,
+                    f"{s.commit}K", mem=True)
+         self.graph(cr, X(129), X(y2 + 14), 233 + dx, 62 + hy, [s.mem_hist], [YELLOW])
+         # --- totals
+         y3 = 207 + dy
+         hw = dx // 2
+-        self.box(cr, w, X(16), X(y3), 171 + hw, "Totals",
+-                 [("Handles", s.handles()), ("Threads", s.threads()), ("Processes", self.app.nproc)])
+-        self.box(cr, w, X(199 + hw), X(y3), 172 + dx - hw, "Physical Memory (K)",
+-                 [("Total", s.phys_total), ("Available", s.phys_avail), ("System Cache", s.cache)])
+-        self.box(cr, w, X(16), X(y3 + 71), 171 + hw, "Commit Charge (K)",
++        self.box(cr, w, X(16), X(y3), 170 + hw, "Totals",
++                 [("Handles", s.handles()), ("Threads", s.threads()), ("Processes", self.app.nproc)], True)
++        self.box(cr, w, X(199 + hw), X(y3), 171 + dx - hw, "Physical Memory (K)",
++                 [("Total", s.phys_total), ("Available", s.phys_avail), ("System Cache", s.cache)], True)
++        self.box(cr, w, X(16), X(y3 + 71), 170 + hw, "Commit Charge (K)",
+                  [("Total", s.commit), ("Limit", s.limit), ("Peak", s.peak)])
+-        self.box(cr, w, X(199 + hw), X(y3 + 71), 172 + dx - hw, "Kernel Memory (K)",
++        self.box(cr, w, X(199 + hw), X(y3 + 71), 171 + dx - hw, "Kernel Memory (K)",
+                  [("Total", s.k_total), ("Paged", s.k_paged), ("Nonpaged", s.k_nonpaged)])
+         return True
+ 
+-    def box(self, cr, w, x, y, bw, title, rows):
+-        w2k.groupbox(cr, w, x, y - 6, bw, 64, title)
++    def box(self, cr, w, x, y, bw, title, rows, upper=False):
++        w2k.groupbox(cr, w, x, y - 6, bw, 63, title)
+         for i, (k, v) in enumerate(rows):
+-            ty = y + 10 + i * 15 - 1
++            ty = y + 10 + i * 15 - (i == 2 and upper)               # measured: the last row of the two upper boxes stands 1 px higher
+             w2k.text(cr, w, x + 9, ty, k)
+             sv = str(int(v))
+             tw, _ = w2k.text_size(w, sv)
+-            w2k.text(cr, w, x + bw - 13 - tw + 1, ty, sv)
++            w2k.text(cr, w, x + bw - 12 - tw + 1, ty, sv)
+ 
+     def meter(self, cr, x, y, mw, mh, pct, label, kernel=None, mem=False):
+         w2k.sunken(cr, x, y, mw, mh)
+@@ -483,7 +481,7 @@
+             lit = 1
+         klit = int((kernel or 0) / 100 * nseg + 0.5) if kernel is not None else 0
+         for i in range(nseg):
+-            yy = bottom - (i + 1) * 3 + 1
++            yy = bottom - (i + 1) * 3
+             if i < lit:
+                 cr.set_source_rgb(*(RED if i < klit else GREEN))
+                 cr.rectangle(bx, yy, 16, 2)
+@@ -505,7 +503,7 @@
+     def _grid(self, cr, ix, iy, iw, ih):
+         cr.set_source_rgb(*GRID)
+         off = self.scroll % 12
+-        x = ix + iw - 1 - off
++        x = ix + iw - 2 - off
+         while x >= ix:
+             cr.rectangle(x, iy, 1, ih)
+             x -= 12
+@@ -596,7 +594,7 @@
+         self.nb = Gtk.Notebook()
+         self.nb.set_margin_start(5)
+         self.nb.set_margin_end(5)
+-        self.nb.set_margin_top(1)
++        self.nb.set_margin_top(3)
+         self.nb.set_margin_bottom(5)
+         self.nb.set_scrollable(False)
+         v.pack_start(self.nb, True, True, 0)
+@@ -695,6 +693,12 @@
+         self.app_store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, GObject.TYPE_ULONG, GdkPixbuf.Pixbuf)
+         sw, self.app_tv = self._list([("Task", 250, 0.0, 1), ("Status", 97, 0.0, 2)],
+                                      self.app_store, 17, icon=True)
++        rest = Gtk.TreeViewColumn("")
++        rest.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++        rest.set_fixed_width(1)
++        self.app_tv.append_column(rest)
++        ctx = self.app_tv.get_style_context()       # one pixel left behind Status: only the white edge of that heading shows
++        self.app_tv.connect('size-allocate', lambda tv, al: (ctx.add_class if rest.get_width() < 3 else ctx.remove_class)('w2k-line'))
+         self.app_tv.connect("row-activated", lambda *_: self.switch_to())
+         self.app_tv.connect("button-press-event", self.app_menu)
+         self.app_tv.connect("popup-menu", self._key_menu, self.app_menu)
+@@ -710,7 +714,7 @@
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         box.set_margin_start(14)
+         box.set_margin_end(12)
+-        box.set_margin_top(14)
++        box.set_margin_top(13)
+         box.set_margin_bottom(11)
+         box.pack_start(sw, True, True, 0)
+         box.pack_start(self.app_icons, True, True, 0)
+@@ -719,7 +723,8 @@
+         for lbl, cb in (("_End Task", self.end_task), ("_Switch To", self.switch_to),
+                         ("_New Task...", self.new_task)):
+             b = Gtk.Button.new_with_mnemonic(lbl)
+-            b.set_size_request(80, 23)
++            b.set_size_request(80, 24)
++            b.get_style_context().add_class("w2k-low")
+             b.connect("clicked", lambda _b, cb=cb: cb())
+             bb.pack_start(b, False, False, 0)
+             if lbl == "_Switch To":
+@@ -769,6 +774,7 @@
+         self.proc_text = text
+         self.numeric = {n for k, n in sort.items() if k not in ("name", "pid", "user")}
+         sw, self.proc_tv = self._list([(c[2], c[3], float(c[4]), text[c[0]]) for c in COLUMNS], self.proc_store, 14)
++        self.proc_tv.get_style_context().add_class("w2k-gap")
+         # numeric sorting for numeric columns (Win2K header: no sort arrows)
+         self.proc_cols = dict(zip((c[0] for c in COLUMNS), self.proc_tv.get_columns()))
+         for key, col in self.proc_cols.items():
+@@ -787,11 +793,12 @@
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         box.set_margin_start(14)
+         box.set_margin_end(12)
+-        box.set_margin_top(14)
++        box.set_margin_top(13)
+         box.set_margin_bottom(11)
+         box.pack_start(sw, True, True, 0)
+         b = Gtk.Button.new_with_mnemonic("_End Process")
+-        b.set_size_request(99, 23)
++        b.set_size_request(99, 24)
++        b.get_style_context().add_class("w2k-low")
+         b.connect("clicked", lambda *_: self.end_process())
+         al = Gtk.Box()
+         al.set_margin_top(6)
+--- a/security/rootfs/usr/local/lib/ment2k/security/w2k.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/w2k.py
+@@ -42,10 +42,15 @@
+ CSS = b"""
+ .ment2k-sec button { min-height: 0; min-width: 0; padding: 0; }
+ .ment2k-sec button label { padding: 0; margin: 0; }
++.ment2k-sec button.w2k-low label { padding-bottom: 2px; }
+ .ment2k-sec entry { min-height: 0; padding-top: 0; padding-bottom: 0; }
+ .ment2k-sec menubar { padding: 0; min-height: 0; }
+-.ment2k-sec menubar > menuitem { padding-top: 3px; padding-bottom: 4px; min-height: 0; }
+-.ment2k-sec treeview.view header button { padding: 0 2px 0 4px; min-height: 0; margin: 0; }
++.ment2k-sec menubar > menuitem { padding-top: 2px; padding-bottom: 4px; min-height: 0; }
++.ment2k-sec treeview.view header button { padding: 1px 2px 1px 5px; min-height: 0; margin: 0; }
++/* Win2K: the first process stands 2 px below the headings */
++.ment2k-sec treeview.view.w2k-line header button:last-child { border: none; border-image: none; box-shadow: none; background-image: none; background-color: #ffffff; padding: 0; }
++.ment2k-sec treeview.view.w2k-gap header { background-color: #ffffff; }
++.ment2k-sec treeview.view.w2k-gap header button { margin-bottom: 2px; }
+ .ment2k-sec treeview { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; -GtkWidget-focus-line-width: 0; -GtkTreeView-expander-size: 8; }
+ """
+ _css_done = False
+@@ -208,8 +213,10 @@
+ 
+ 
+ def etched_rect(cr, x, y, w, h):
+-    frame(cr, x, y, w - 1, h - 1, SHADOW, SHADOW)
+     frame(cr, x + 1, y + 1, w - 1, h - 1, WHITE, WHITE)
++    fill(cr, x + w - 1, y, 1, 1, WHITE)                     # the white line runs on round both corners, the grey one lies on top
++    fill(cr, x, y + h - 1, 1, 1, WHITE)
++    frame(cr, x, y, w - 1, h - 1, SHADOW, SHADOW)
+ 
+ 
+ def groupbox(cr, widget, x, y, w, h, label, bg=FACE):
+@@ -218,9 +225,9 @@
+     tw, th = lay.get_pixel_size()
+     top = y + th // 2
+     etched_rect(cr, x, top, w, h - (top - y))
+-    fill(cr, x + 6, y, tw + 4, th, bg)
++    fill(cr, x + 7, y, tw + 4, th, bg)                      # measured: real captions start 9 px from the frame
+     cr.set_source_rgb(*BLACK)
+-    cr.move_to(x + 8, y)
++    cr.move_to(x + 9, y)
+     PangoCairo.show_layout(cr, lay)
+ 
+ 

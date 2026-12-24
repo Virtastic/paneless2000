@@ -115,12 +115,16 @@ function dtp(p, id, get, set) {      // date field: tick box and date, as the Wi
   return () => { if (!k.checked) { set(""); return true; } if (t.value.trim() == us(v0)) return true; const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t.value.trim()), d = m && new Date(+m[3], +m[1] - 1, +m[2]); if (!d || d.getMonth() != +m[1] - 1) { say("The date is not valid. Type it as month/day/year, for example 5/1/1970."); t.focus(); return false; } set(`${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`); return true; };
 }
 export async function contact(a) {
-  cap.help = true; const fresh = !a.card, card = a.card || B.newCard(), f = B.read(card), ro = !fresh && B.dirOf(card)?.readOnly; if (a.name) { f.display = a.name; const p = a.name.split(/\s+/); f.first = p.length > 1 ? p.slice(0, -1).join(" ") : a.name; f.last = p.length > 1 ? p.at(-1) : ""; } if (a.email) f.emails = [{ v: a.email, def: true }];
+  cap.help = true; const fresh = !a.card, card = a.card || B.newCard(), f = B.read(card), ro = !!a.vcard || (!fresh && B.dirOf(card)?.readOnly); if (a.name) { f.display = a.name; const p = a.name.split(/\s+/); f.first = p.length > 1 ? p.slice(0, -1).join(" ") : a.name; f.last = p.length > 1 ? p.at(-1) : ""; } if (a.email) f.emails = [{ v: a.email, def: true }];
   let typed = !!f.display, dates = []; const nm = () => [f.first, f.middle, f.last].filter(Boolean).join(" ");
   const plain = f.emails.map(e => e.v);
   const adr = (H, k, D, M, G, W) => (p) => { put(p, H, f[k]); p.set(D, f[k].def); p.on(D, () => { const o = k == "home" ? "work" : "home"; if (p.get(D)) { f[o].def = false; const q = p.sheet.pages.find(x => x && x.c[o == "home" ? 6050 : 6051]); q?.set(o == "home" ? 6050 : 6051, false); } f[k].def = p.get(D); }); p.on(M, () => { take(p, H, f[k]); map(f[k]); }); p.on(G, () => go(p.get(W))); };
+  // a business card (.vcf) that was opened: nothing is stored before "Add to Address Book"
+  const addCard = p => { const n = B.shown(card), dup = B.people(B.main()).some(c => c.displayName && c.displayName.toLowerCase() == n.toLowerCase());
+    if (dup && !sure(`Your Address Book already contains a contact named '${n}'.\nDo you want to add the new contact as well?`, { icon: "question", def: 1 })) return;
+    a.result = B.main().addCard(B.copy(card)); p.enable(2778, false); };
   const pages = [
-    ...(fresh ? [] : [{ name: "Summary", key: "w6007", art: art("wab-1915-32"), hide: [2778], init: p => { for (const [i, v] of [[2811, B.shown(card)], [2814, card.primaryEmail], [2812, f.homePhone], [2816, f.pager], [2817, f.mobile], [2823, f.home.web], [2813, f.workPhone], [2815, f.workFax], [2818, f.job], [2819, f.department], [2820, f.office], [2821, f.company], [2822, f.work.web]]) { p.set(i, v); const e = p.$(i).input; e.style.border = "0"; e.style.background = "none"; e.style.boxShadow = "none"; e.tabIndex = -1; } p.enable(2677, !!f.home.web); p.enable(2586, !!f.work.web); p.on(2677, () => go(f.home.web)); p.on(2586, () => go(f.work.web)); } }]),
+    ...(fresh ? [] : [{ name: "Summary", key: "w6007", art: art("wab-1915-32"), hide: a.vcard ? [] : [2778], init: p => { if (a.vcard) p.on(2778, () => addCard(p)); for (const [i, v] of [[2811, B.shown(card)], [2814, card.primaryEmail], [2812, f.homePhone], [2816, f.pager], [2817, f.mobile], [2823, f.home.web], [2813, f.workPhone], [2815, f.workFax], [2818, f.job], [2819, f.department], [2820, f.office], [2821, f.company], [2822, f.work.web]]) { p.set(i, v); const e = p.$(i).input; e.style.border = "0"; e.style.background = "none"; e.style.boxShadow = "none"; e.tabIndex = -1; } p.enable(2677, !!f.home.web); p.enable(2586, !!f.work.web); p.on(2677, () => go(f.home.web)); p.on(2586, () => go(f.work.web)); } }]),
     { name: "Name", key: "w114", art: art("wab-6043-32"), lists: { 2774: { header: false, icons: true, cols: [{ w: 330 }] } }, init: (p, s) => {
       put(p, F1, f); const D = p.$(67).combo, names = () => { take(p, F1, f); D.list = [...new Set([[f.first, f.middle, f.last].filter(Boolean).join(" "), [f.last, [f.first, f.middle].filter(Boolean).join(" ")].filter(Boolean).join(", "), f.company, f.nick].filter(Boolean))]; }; names(); D.value = f.display;
       const cap2 = () => title((D.input.value || nm()) + (D.input.value || nm() ? " Properties" : "Properties")); p.on([2765, 2769, 2766, 2770], () => { names(); if (!typed) D.input.value = nm(); cap2(); }); p.on(67, () => { typed = !!D.input.value; cap2(); }); D.input.addEventListener("input", () => { typed = !!D.input.value; });
@@ -152,7 +156,7 @@ export async function contact(a) {
   const s = new Sheet({ title: fresh && !f.display ? "Properties" : B.shown(card) || f.display ? (f.display || B.shown(card)) + " Properties" : "Properties", w: 318, h: 203, apply: false, always: true, pages, applied: () => {
     if (!ro) a.result = B.save(card, f, a.dir);
   } });
-  await s.open(a.page ?? 0); if (ro) for (const e of doc.querySelectorAll(".pg input, .pg textarea, .pg button, .pg menulist")) e.disabled = true; if (fresh) focusFirst(s.pages[0].$(2765).input);
+  await s.open(a.page ?? 0); if (ro) for (const e of doc.querySelectorAll(".pg input, .pg textarea, .pg button, .pg menulist")) if (!a.vcard || !s.pages[0].el.contains(e)) e.disabled = true; if (fresh) focusFirst(s.pages[0].$(2765).input);
 }
 
 /* ---------------------------------------------------------------- group property sheet */

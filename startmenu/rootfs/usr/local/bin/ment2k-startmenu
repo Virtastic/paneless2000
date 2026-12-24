@@ -110,6 +110,18 @@ def load_config():
     return cp["menu"]
 
 
+sys.path.append("/usr/local/lib/ment2k")
+try:
+    import policy                      # gpedit.msc (admintools/)
+except ImportError:
+    policy = None
+
+
+def policy_on(name):
+    """a policy of gpedit.msc that an administrator has set for this computer"""
+    return policy is not None and policy.on(name)
+
+
 CONF = load_config()
 
 
@@ -378,6 +390,7 @@ W2K_APPS = {
     "narrator": (["ment2k-narrator.desktop", "orca.desktop"], ["orca"]),
     "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
     "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
+    "accwiz": (["ment2k-accwiz.desktop"], None),
     # Accessories > Communications
     "icw": (["ment2k-icw.desktop"], None),
     "hyperterm": (["ment2k-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
@@ -497,8 +510,15 @@ def explicit_ids():
 
 
 def addressbook_target():
-    if have("thunderbird"):
-        return Target(argv=["thunderbird", "-addressbook"])
+    if have("ment2k-outlook-express"):
+        return Target(argv=["ment2k-outlook-express", "-addressbook"])
+    return None
+
+
+def people_target():
+    """the Find People box itself (oe/modules/62-wabstart)"""
+    if have("ment2k-outlook-express"):
+        return Target(argv=["ment2k-outlook-express", "-oe-people"])
     return None
 
 
@@ -859,6 +879,7 @@ def disk_stamp():
                 walk(p, depth + 1)
     walk(USER_MENU, 0)
     walk(ALL_MENU, 0)
+    out.append(policy.stamp() if policy else 0)
     return out
 
 
@@ -897,7 +918,8 @@ def merge_disk(folder, d, path=(), hidden=()):
                 folder(path).children.append(f)
             continue
         if os.path.isdir(p):
-            if not path and n in ("Startup", "Administrative Tools") or len(path) > 5:
+            own = n == "Administrative Tools" and d.startswith(USER_MENU) and disk_list(p)      # consoles saved with mmc
+            if not path and n in ("Startup", "Administrative Tools") and not own or len(path) > 5:
                 continue                  # these two have their own code
             if hidden and "/".join(("Programs",) + path + (n,)) in hidden and not os.path.isdir(os.path.join(USER_MENU, "Programs", *path, n)):
                 continue
@@ -1039,6 +1061,8 @@ def build_programs(links=None):
     w(A, "wordpad", "WordPad", ["wordpad", "x-office-document"],
       "Creates and edits text documents with complex formatting.")
     # Accessibility (Win2K: Accessibility Wizard has no backend)
+    w(AX, "accwiz", "Accessibility Wizard", ["ment2k-accwiz", "preferences-desktop-accessibility"],
+      "Use the Accessibility Wizard to configure your system to meet your vision, hearing, and mobility needs.")
     w(AX, "magnifier", "Magnifier", ["ment2k-magnify", "zoom-in", "accessories-magnifier"],
       "Enlarges selected text and other on-screen items for easier viewing.")
     w(AX, "narrator", "Narrator", ["ment2k-narrator", "preferences-desktop-accessibility"],
@@ -1264,6 +1288,8 @@ def settings_children():
              ["ment2k-ncpa-folder", "network-workgroup"]),
             ("printers", "_Printers", ["ment2k-printers", "printer"]),
             ("taskbar", "_Taskbar & Start Menu...", ["org.xfce.panel", "xfce4-panel"])):
+        if key == "taskbar" and policy_on("NoSetTaskbar"):
+            continue
         it = w2k_item(key, label, icons, mnemonic=True)
         expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
                   "printers": ("expand_printers", None), "network": ("expand_network", None)}.get(key)
@@ -1290,7 +1316,7 @@ def search_children():
     url = CONF.get("search_url")
     kids.append(Item("On the _Internet...", ["internet-web-browser", "web-browser"],
                      Target(uri=url), mnemonic=True))
-    ab = addressbook_target()
+    ab = people_target()
     kids.append(Item("For _People...", ["x-office-address-book", "contact-new", "system-users"],
                      ab or Target(func=lambda: open_uri(url)), mnemonic=True))
     return kids
@@ -1315,21 +1341,27 @@ def build_start(programs, root=None):
     if head:
         top += head + [Sep("ment2k-sep-top")]
     top.append(programs)
-    if CONF.getboolean("show_favorites", False):
+    if CONF.getboolean("show_favorites", False) and not policy_on("NoFavoritesMenu"):
         top.append(Folder("F_avorites", ["folder-favorites", "user-bookmarks", "folder"], mnemonic=True,
                           builder=favorites_children))
-    top.append(Folder("_Documents", ["bundled:documents", "document-open-recent", "folder-recent"], mnemonic=True,
-                      builder=documents_children))
+    if not policy_on("NoRecentDocsMenu"):
+        top.append(Folder("_Documents", ["bundled:documents", "document-open-recent", "folder-recent"], mnemonic=True,
+                          builder=documents_children))
     top.append(Folder("_Settings", ["bundled:settings", "preferences-desktop"], settings_children(), mnemonic=True))
     top.append(Folder("Sear_ch", ["bundled:search", "system-search", "edit-find"], search_children(),
                       mnemonic=True))
-    top.append(Item("_Help", ["bundled:help", "help-browser", "help-contents"], help_target(), mnemonic=True))
-    top.append(Item("_Run...", ["bundled:run", "system-run"], run_target(), mnemonic=True))
+    if not policy_on("NoSMHelp"):
+        top.append(Item("_Help", ["bundled:help", "help-browser", "help-contents"], help_target(), mnemonic=True))
+    if not policy_on("NoRun"):
+        top.append(Item("_Run...", ["bundled:run", "system-run"], run_target(), mnemonic=True))
     top.append(Sep("ment2k-sep-bottom"))
-    if CONF.getboolean("show_logoff", False):
+    if (CONF.getboolean("show_logoff", False) or policy_on("ForceStartMenuLogOff")) and not policy_on("StartMenuLogOff"):
         top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["bundled:logoff", "system-log-out"],
                         logoff_target(), mnemonic=True))
-    top.append(Item("Sh_ut Down...", ["bundled:shutdown", "system-shutdown"], shutdown_target(), mnemonic=True))
+    if not policy_on("NoClose"):
+        top.append(Item("Sh_ut Down...", ["bundled:shutdown", "system-shutdown"], shutdown_target(), mnemonic=True))
+    if isinstance(top[-1], Sep):
+        top.pop()
     return top
 
 
@@ -1347,6 +1379,32 @@ def dump(entries, depth=0):
                     t.uri if t and t.uri else "(internal)")
             print("  " * depth + e.label.replace("__", "\0").replace("_", "").replace("\0", "_")
                   + "    [" + what + "]")
+
+
+def tree():
+    """What the user can change of the menu, for the windows of Taskbar and Start Menu Properties (JSON)."""
+    def one(e):
+        d = {"name": smedit.plain(e.label), "icon": resolve_icon(e.icons)}
+        if isinstance(e, Folder):
+            d["children"] = [one(c) for c in e.children if not isinstance(c, Sep)]
+        return d
+    root = Folder("")
+    programs = build_programs()
+    build_start(programs, root)
+    return [one(e) for e in root.children + [programs] if not isinstance(e, Sep)]
+
+
+def resolve_icon(icons):
+    """GIcon or list of names -> names a themed icon can be made of, or one path."""
+    if isinstance(icons, Gio.Icon):
+        return [icons.to_string()]
+    out = []
+    for n in icons or ():
+        n = str(n)
+        if n.startswith("bundled:"):
+            continue
+        out.append(n[5:] if n.startswith("file:") else n)
+    return out or ["application-x-executable"]
 
 
 # ----------------------------------------------------------------------------------
@@ -1475,8 +1533,14 @@ class StartMenu:
             c.destroy()
         if not entries and placeholder:
             entries = [Item("(Empty)", [None], sensitive=False)]
-        for e in entries:
-            menu.append(self.make_item(e, large))
+        seps = [i for i, e in enumerate(entries) if isinstance(e, Sep)]
+        for i, e in enumerate(entries):
+            it = self.make_item(e, large)
+            if large and seps and seps[0] < i < seps[-1]:      # Programs ... Run: names 1 px higher than in the other rows
+                box = it.get_child()
+                if isinstance(box, Gtk.Box):
+                    box.get_children()[-1].set_margin_top(0)
+            menu.append(it)
         menu.show_all()
 
     def _fill_dynamic(self, item, sub, folder):
@@ -1799,7 +1863,7 @@ class ProgramsMenu:
         entries = self.folder.children
         if len(entries) != len(self.items):          # "(Empty)"
             return
-        pers = CONF.getboolean("personalized_menus", False)
+        pers = CONF.getboolean("personalized_menus", False) and not policy_on("Intellimenus")
         rare = [pers and self.sm.usage.rare(e) for e in entries]
         short = any(rare) and not all(rare) and not self.sm.expanded
         if short and self.chevron is None:
@@ -2065,7 +2129,7 @@ def launch(argv):
 
 
 class RunDialog(Gtk.Window):
-    """Start > Run...  Geometry copied from the native Win2K dialog (client 339x154)."""
+    """Start > Run...  Geometry copied from the native Win2K dialog (client 341x154)."""
 
     TEXT = ("Type the name of a program, folder, document, or\n"
             "Internet resource, and Windows will open it for you.")
@@ -2083,8 +2147,8 @@ class RunDialog(Gtk.Window):
         self.set_icon_name("system-run")
         self.set_keep_above(True)
         self.get_style_context().add_class("ment2k-run")
-        self.set_default_size(339, 154)
-        self.set_size_request(339, 154)
+        self.set_default_size(341, 154)
+        self.set_size_request(341, 154)
 
         fx = Gtk.Fixed()
         self.add(fx)
@@ -2094,16 +2158,16 @@ class RunDialog(Gtk.Window):
         if icon is None:
             icon = Gtk.Image.new_from_icon_name("system-run", Gtk.IconSize.DIALOG)
             icon.set_pixel_size(32)
-        fx.put(icon, 10, 19)
+        fx.put(icon, 11, 18)
 
         text = Gtk.Label(label=self.TEXT)
         text.set_xalign(0)
         text.set_yalign(0)
         text.set_justify(Gtk.Justification.LEFT)
-        fx.put(text, 53, 21)
+        fx.put(text, 54, 18)
 
         self.combo = Gtk.ComboBoxText.new_with_entry()
-        self.combo.set_size_request(276, 21)
+        self.combo.set_size_request(275, 21)
         # Win2K: the arrow stays black with no history; an empty list then just doesn't drop
         self.combo.set_button_sensitivity(Gtk.SensitivityType.ON)
         self.combo.connect("notify::popup-shown", lambda c, _p: c.get_property("popup-shown") and
@@ -2116,21 +2180,24 @@ class RunDialog(Gtk.Window):
         mru = read_mru()
         if mru:
             self.entry.set_text(mru[0])
-        fx.put(self.combo, 53, 61)
+        fx.put(self.combo, 54, 60)
 
         open_lbl = Gtk.Label()
         open_lbl.set_text_with_mnemonic("_Open:")
         open_lbl.set_mnemonic_widget(self.entry)
         open_lbl.set_size_request(-1, 21)
         open_lbl.set_yalign(0.5)
-        fx.put(open_lbl, 10, 62)
+        fx.put(open_lbl, 11, 59)
 
         self.ok = Gtk.Button(label="OK")
         cancel = Gtk.Button(label="Cancel")
         browse = Gtk.Button.new_with_mnemonic("_Browse...")
-        for b, x in ((self.ok, 92), (cancel, 173), (browse, 254)):
+        for b, x in ((self.ok, 93), (cancel, 174), (browse, 255)):
             b.set_size_request(75, 23)
-            fx.put(b, x, 115)
+            css = Gtk.CssProvider()
+            css.load_from_data(b"button { padding: 0 0 2px; min-width: 0; min-height: 0; }")     # USER32 centres the text in the button less its lower edge
+            b.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            fx.put(b, x, 114)
         self.ok.set_can_default(True)
         self.ok.grab_default()
         self.ok.connect("clicked", self._on_ok)
@@ -2196,6 +2263,8 @@ class RunDialog(Gtk.Window):
 
 
 def show_error(parent, title, msg):
+    from ment2k_words import plain
+    msg = plain(msg)
     d = Gtk.MessageDialog(transient_for=parent, modal=True,
                           message_type=Gtk.MessageType.ERROR,
                           buttons=Gtk.ButtonsType.OK, text=msg)
@@ -2236,6 +2305,9 @@ class App(Gtk.Application):
         a = Gio.SimpleAction.new("drop", GLib.VariantType.new("as"))         # files dropped on the Start button
         a.connect("activate", lambda _a, v: self.sm.ed.drop_on_button(v.unpack()))
         self.add_action(a)
+        a = Gio.SimpleAction.new("remove", GLib.VariantType.new("as"))       # Taskbar Properties > Remove...: names from the top
+        a.connect("activate", lambda _a, v: self._remove(v.unpack()))
+        self.add_action(a)
         a = Gio.SimpleAction.new("open-text", GLib.VariantType.new("s"))     # the Address toolbar of the taskbar
         a.connect("activate", lambda _a, v: self._open_text(v.unpack()))
         self.add_action(a)
@@ -2246,6 +2318,20 @@ class App(Gtk.Application):
             write_mru(text)
         else:
             show_error(None, text, "Cannot find '%s'. Make sure the path or Internet address is correct." % text)
+
+    def _remove(self, names):
+        """What Delete in the entry's right-click menu does."""
+        root = Folder("")
+        programs = build_programs()
+        build_start(programs, root)
+        at, e = root.children + [programs], None
+        for n in names:
+            e = next((c for c in at if not isinstance(c, Sep) and smedit.plain(c.label) == n), None)
+            if e is None:
+                return
+            at = getattr(e, "children", [])
+        if e is not None and e is not programs:
+            self.sm.ed.delete(e)
 
     def _resort(self):
         """Taskbar and Start Menu Properties > Re-sort: everything in its default order again."""
@@ -2286,6 +2372,9 @@ class App(Gtk.Application):
         return False
 
     def show_run(self):
+        if policy_on("NoRun"):
+            policy.refuse("NoRun")
+            return
         if self.run_dlg is not None:
             self.run_dlg.present()
             return
@@ -2316,6 +2405,9 @@ class App(Gtk.Application):
 def main():
     if "--dump" in sys.argv:
         dump(build_start(build_programs()))
+        return 0
+    if "--tree" in sys.argv:
+        print(json.dumps(tree()))
         return 0
     if "-h" in sys.argv or "--help" in sys.argv:
         print(__doc__)

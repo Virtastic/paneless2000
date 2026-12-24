@@ -26,8 +26,12 @@ def bitmap(c):
     left, right = min([x for x, _ in px] or [0]), max([x for x, _ in px] or [0])
     if left < 0 and right - left < adv:                       # A V W X Y: GDI starts them at 0 (measured), FreeType one pixel before
         px = {(x - left, y) for x, y in px}
+    if px and max(y for _, y in px) == 9 and chr(c) in 'OQ0\u00d8':    # rounded one row too high: OK, 0 and Options stand on the line (measured)
+        px = {(x, y - 1) for x, y in px}
     if c == 0x4D:                                             # one pixel of the M differs from the real window
         px ^= {(3, 2)}
+    if c == 0x37:                                             # the stroke of the 7 turns one row earlier in the real window
+        l = min(x for x, _ in px); px ^= {(l + 4, 6), (l + 3, 6), (l + 3, 4), (l + 2, 4), (l + 2, 2), (l + 1, 2)}
     return adv, px
 
 

@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, padding, rsa
 from cryptography.hazmat.primitives.serialization import pkcs7, pkcs12
 
+import ment2k_region as region
 from cplbase import Gtk, Pango, cpl, edge, fill, log, message, paint, sunken, surface, SHADOW, WINDOW
 from w2kdlg import DlgPage, S, add_page, fit_sheet, mx, my
 
@@ -163,12 +164,12 @@ def short(name):
 
 def day(t):
     t = t.astimezone()
-    return '%d/%d/%d' % (t.month, t.day, t.year)
+    return region.short_date(t)
 
 
 def long_date(t):
     t = t.astimezone()
-    return '%s %d:%s' % (t.strftime('%A, %B %d, %Y'), t.hour % 12 or 12, t.strftime('%M:%S ') + ('AM' if t.hour < 12 else 'PM'))
+    return '%s %s' % (region.long_date(t), region.clock(t))
 
 
 def hexes(b, n=4):

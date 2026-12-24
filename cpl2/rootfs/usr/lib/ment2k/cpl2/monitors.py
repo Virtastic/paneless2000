@@ -90,12 +90,24 @@ def tidy(outs, moved=None):
             o.x, o.y = o.x - x0, o.y - y0
 
 
+def same_picture(outs):
+    """Do all monitors show the same?"""
+    on = [o for o in outs if o.on]
+    return len(on) > 1 and len({(o.x, o.y) for o in on}) == 1
+
+
+def common(outs):
+    """The largest mode that every monitor has, or None"""
+    both = set(outs[0].modes).intersection(*(o.modes for o in outs[1:])) if outs else None
+    return max(both, key=lambda m: m[0] * m[1]) if both else None
+
+
 def command(outs):
     argv = ['xrandr']
     for o in outs:
         argv += ['--output', o.name]
         if o.on:
-            argv += ['--mode', '%dx%d' % o.mode, '--pos', '%dx%d' % (o.x, o.y)] + (['--primary'] if o.primary else [])
+            argv += ['--mode', '%dx%d' % o.mode, '--rotate', o.turn, '--pos', '%dx%d' % (o.x, o.y)] + (['--primary'] if o.primary else [])
         else:
             argv.append('--off')
     return argv
@@ -307,12 +319,14 @@ class Page:
             self.sel.on = on
             self.edit(self.sel if on else None)
 
-    def told(self, wh):
+    def told(self, _wh):
         """The Advanced pages have changed the mode already."""
-        i = self.outs.index(self.sel)
-        self.sel.mode = wh if wh in self.sel.modes else self.sel.mode
-        tidy(self.outs)
-        self.old[i] = self.sel.state()
+        now = {o.name: o for o in query()}
+        for i, o in enumerate(self.outs):
+            n = now.get(o.name)
+            if n:
+                o.on, o.mode, o.x, o.y, o.primary, o.turn = n.on, n.mode, n.x, n.y, n.primary, n.turn
+            self.old[i] = o.state()
         self.show()
 
     def dirty(self):

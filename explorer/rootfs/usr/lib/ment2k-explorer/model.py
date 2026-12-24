@@ -4,6 +4,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib, GObject
 import shellns as ns
+import openlist
 
 ATTRS = ','.join([
     'standard::name', 'standard::display-name', 'standard::type', 'standard::size', 'standard::icon',
@@ -117,7 +118,7 @@ def item_from_info(parent, info, folder_uri=None):
         tname = 'Control Panel Applet'
     hidden = info.get_is_hidden() or info.get_is_backup() or name.startswith('.') or name.lower() == 'desktop.ini'
     if HIDE_EXT and kind in ('file', 'trashitem') and not is_dir and '.' in disp.strip('.') and ctype and \
-            not Gio.content_type_is_unknown(ctype):
+            not Gio.content_type_is_unknown(ctype) and not openlist.always_ext(ctype):
         base, ext = disp.rsplit('.', 1)
         if base and len(ext) <= 8:
             extra['ext'] = '.' + ext
@@ -206,6 +207,7 @@ class FolderModel(GObject.Object):
         'virtual-failed': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
     }
     BATCH = 256
+    kept = ()
 
     def __init__(self):
         super().__init__()
@@ -217,16 +219,25 @@ class FolderModel(GObject.Object):
         self._monitor = None
         self._vm_ids = []
         self._refresh_pending = 0
+        self.found = None        # Search Results (searchbar.py)
         self._virtual = None     # provider of the virtual shell folder shown (shellfolders.py)
 
     def load(self, uri):
         self.cancel()
+        old = self.items if self.uri == uri else self.kept if uri == ns.FOUND else []
+        if self.uri == ns.FOUND:
+            self.kept = self.items
         self.uri = uri
         self.items = []
         self.hidden_count = 0
         self.emit('loading', True)
         if uri in ns.VFOLDERS:
             self._load_virtual(uri)
+            return
+        if uri == ns.FOUND:
+            self.items = self.found.items(old) if self.found is not None else []
+            self.emit('items-added', list(self.items))
+            self.emit('loading', False)
             return
         if uri == ns.NETWORK:                       # Win2K: a short list, the network itself is under Entire Network
             self.items = network_places()

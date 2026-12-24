@@ -285,23 +285,28 @@ def draw_layout(cr, lo, x, y, c=TEXT):
     cr.restore()
 
 
-TITLE_SX, TITLE_LINE = .9, 21
+TITLE_SX, TITLE_LINE = 1, 21
 
 
 def title_layout(widget, text, width=None):
-    """The big title of a web view ("My Computer", "Search Results").  Win2K uses Tahoma Bold 17 px; no font
-    in the image has it.  Verdana Bold has the same letters but wider, so it is drawn at 90 % width, and
-    unhinted: the best fit to the real pixels (shell3/).  Returns (layout, height)."""
-    fd = Pango.FontDescription('Verdana Bold')
-    fd.set_absolute_size(16.5 * Pango.SCALE)
+    """The big title of a web view ("My Computer", "Search Results"): Tahoma Bold, 13 point = 17 px, with the CD
+    file's own instructions, as in Win2K (the letters are pixel for pixel those of the real screenshots).
+    Returns (layout, height)."""
+    fd = Pango.FontDescription()
+    fd.set_family('Tahoma')
+    fd.set_weight(Pango.Weight.BOLD)
+    fd.set_absolute_size(17 * Pango.SCALE)
     lo = layout(widget, text, fd, width=width and width / TITLE_SX, wrap=True)
     o = cairo.FontOptions()
     o.set_antialias(cairo.ANTIALIAS_NONE)
-    o.set_hint_style(cairo.HINT_STYLE_NONE)
-    o.set_hint_metrics(cairo.HINT_METRICS_OFF)
+    o.set_hint_style(cairo.HINT_STYLE_FULL)
+    o.set_hint_metrics(cairo.HINT_METRICS_ON)
     PangoCairo.context_set_font_options(lo.get_context(), o)
     lo.context_changed()
-    return lo, TITLE_LINE * lo.get_line_count()
+    n = lo.get_line_count()
+    if n > 1:                                        # 13 point type on 13 point lines (folder.htt): the lines of a longer title stand 17 px apart
+        lo.set_spacing(17 * Pango.SCALE - lo.get_line_readonly(0).get_height())
+    return lo, TITLE_LINE + 17 * (n - 1)
 
 
 def draw_title(cr, lo, x, y):

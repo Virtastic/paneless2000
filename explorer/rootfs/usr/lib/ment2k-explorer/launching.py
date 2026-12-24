@@ -21,6 +21,14 @@ def join_run(mode, text):
     return text if mode == 'normal' else '%s%s -- %s' % (START, mode, text)
 
 
+AS = 'ment2k-cpl2 runas -- '
+
+
+def split_as(text):
+    """a command -> ("Run as different user" is ticked, the command itself)"""
+    return (True, text[len(AS):]) if text.startswith(AS) else (False, text)
+
+
 def start(app, argv, mode, cwd=None):
     """run argv and minimize or maximize the first window it opens"""
     gi.require_version('Wnck', '3.0')

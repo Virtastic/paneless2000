@@ -1,0 +1,82 @@
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+@@ -14,6 +14,7 @@
+                      no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, log, cpl, win_icon, scale_factor)
+ import adapter
+ import monitors
++import patterns
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S, white_box
+ from gi.repository import PangoCairo
+@@ -548,6 +549,9 @@
+         store = tv.get_model()
+         cur = xfq('xfce4-desktop', self.bg_keys[0], '')
+         style = xfq('xfce4-desktop', self.bg_keys[0].replace('last-image', 'image-style'), '0')
++        self.pattern = patterns.of(cur) if style == '2' else None
++        if patterns.of(cur):
++            cur, style = '', '0'
+         store.append(['action-unavailable', S('shell32', 30300, '(None)'), ''])
+         sel = None
+         for name, path in cpl.wallpapers():
+@@ -560,8 +564,7 @@
+         p.combo(30051, [('1', S('shell32', 30236, 'Center')), ('2', S('shell32', 30237, 'Tile')),
+                         ('3', S('shell32', 30238, 'Stretch'))], style if style in ('1', '2', '3') else '1')
+         p.click(30049, self.browse)
+-        p.click(30050, lambda: message(self, 'Patterns are drawn by the desktop background colour on this computer.',
+-                                       title='Pattern'))
++        p.click(30050, self.choose_pattern)
+         tv.get_selection().connect('changed', self.on_wall)
+         p.w[30051].connect('changed', self.on_wall)
+         self.on_wall(initial=True)
+@@ -575,6 +578,8 @@
+         fill(cr, x, y, w, h, self.bgcolor)
+         path = self.wall_path() if hasattr(self, 'bg') else ''
+         if not path:
++            if getattr(self, 'pattern', None):
++                patterns.paint(cr, self.pattern, self.bgcolor, x, y, w, h)
+             return
+         try:
+             pb = self.pix_cache.get(path) or GdkPixbuf.Pixbuf.new_from_file(path)
+@@ -609,6 +614,13 @@
+         if not initial:
+             self.changed()
+ 
++    def choose_pattern(self):
++        new = patterns.choose(self, self.pattern, tuple(self.bgcolor))
++        if new is not False and new != self.pattern:
++            self.pattern = new
++            self.bg.w[30053].queue_draw()
++            self.changed()
++
+     def browse(self):
+         d = Gtk.FileChooserDialog(title='Browse', transient_for=self, action=Gtk.FileChooserAction.OPEN)
+         d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.ACCEPT)
+@@ -1117,6 +1129,8 @@
+         # Background
+         path = self.wall_path()
+         style = self.bg.w[30051].get_active_id() or '1'
++        if not path and self.pattern:
++            path, style = patterns.tile(self.pattern, self.bgcolor), 2
+         for k in self.bg_keys:
+             if path:
+                 xset('xfce4-desktop', k, 'string', path)
+--- a/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_29955.txt
++++ b/cpl2/rootfs/usr/share/ment2k/cpl2/dlg/shell32/DIALOG_29955.txt
+@@ -1,9 +1,9 @@
+ DIALOG 0,0 208x111 style=80c820c0 title='Pattern' font=MS Shell Dlg 8
+-  STATIC             id=65535    7,   7  137x30   style=50020000 ex=00000000 'You can choose a pattern for your Active Desktop.  The pattern is used to fill any leftover space around your wallpaper.'
+-  STATIC             id=30035    7,  44   80x10   style=50020000 ex=00000000 '&Pattern:'
+-  LISTBOX            id=30032    7,  54   80x50   style=50a10103 ex=00000000 ''
+-  STATIC             id=30036   94,  44   50x10   style=50020000 ex=00000000 'Preview:'
+-  STATIC             id=30033   94,  54   50x50   style=50000007 ex=00000000 ''
+-  BUTTON             id=1      151,   7   50x14   style=50030001 ex=00000000 'OK'
+-  BUTTON             id=2      151,  25   50x14   style=50010000 ex=00000000 'Cancel'
+-  BUTTON             id=30034  151,  43   50x14   style=50010000 ex=00000000 '&Edit Pattern...'
++  STATIC             id=65535   7,   7  137x30   style=50020000 ex=00000000 'You can choose a pattern for your Active Desktop.  The pattern is used to fill any leftover space around your wallpaper.'
++  STATIC             id=30035   7,  44   80x10   style=50020000 ex=00000000 '&Pattern:'
++  LISTBOX            id=30032   7,  54   80x50   style=50a10103 ex=00000000 ''
++  STATIC             id=30036  94,  44   50x10   style=50020000 ex=00000000 'Preview:'
++  STATIC             id=30033  94,  54   50x50   style=50000007 ex=00000000 ''
++  BUTTON             id=1     151,   7   50x14   style=50030001 ex=00000000 'OK'
++  BUTTON             id=2     151,  25   50x14   style=50010000 ex=00000000 'Cancel'
++  BUTTON             id=30034 151,  43   50x14   style=50010000 ex=00000000 '&Edit Pattern...'

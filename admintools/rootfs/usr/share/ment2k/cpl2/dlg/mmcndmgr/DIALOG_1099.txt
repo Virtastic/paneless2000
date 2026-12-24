@@ -1,0 +1,4 @@
+DIALOG 0,0 317x143 style=80c800c0 title='New Task Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,   7  236x8    style=50020000 ex=00000000 'Select the favorite you want this task to navigate to.'
+  STATIC             id=4157   21,  33  197x104  style=48020000 ex=00000000 ''
+  STATIC             id=65535  21,  22   52x8    style=50020000 ex=00000000 'Favorites:'

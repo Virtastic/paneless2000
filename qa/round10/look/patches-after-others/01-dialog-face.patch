@@ -1,0 +1,925 @@
+--- a/appsnew/tools/make-shelldlg-font.py
++++ b/appsnew/tools/make-shelldlg-font.py
+@@ -26,8 +26,12 @@
+     left, right = min([x for x, _ in px] or [0]), max([x for x, _ in px] or [0])
+     if left < 0 and right - left < adv:                       # A V W X Y: GDI starts them at 0 (measured), FreeType one pixel before
+         px = {(x - left, y) for x, y in px}
++    if px and max(y for _, y in px) == 9 and chr(c) in 'OQ0\u00d8':    # rounded one row too high: OK, 0 and Options stand on the line (measured)
++        px = {(x, y - 1) for x, y in px}
+     if c == 0x4D:                                             # one pixel of the M differs from the real window
+         px ^= {(3, 2)}
++    if c == 0x37:                                             # the stroke of the 7 turns one row earlier in the real window
++        l = min(x for x, _ in px); px ^= {(l + 4, 6), (l + 3, 6), (l + 3, 4), (l + 2, 4), (l + 2, 2), (l + 1, 2)}
+     return adv, px
+ 
+ 
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/display.py
+@@ -11,13 +11,13 @@
+ 
+ from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, SHARE, DRY, act, run_live, xset, xbool, xint, xfq, xfq_list,
+                      run, read, message, spawn, dry_spawn, paint, surface, pixbuf, logical_size, edge, fill, rgb,
+-                     no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, log, cpl, win_icon, scale_factor)
++                     no_aa, pick_tab, FACE, SHADOW, HILIGHT, TEXT, SELBG, log, cpl, win_icon, scale_factor)
+ import adapter
+ import monitors
+ import patterns
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S, white_box
+-from gi.repository import PangoCairo
++from gi.repository import GObject, PangoCairo
+ 
+ DESK_BLUE = (58, 110, 165)
+ SCHEMER = os.environ.get('MENT2K_SCHEMER', '/usr/local/lib/ment2k/schemes/apply')
+@@ -166,6 +166,41 @@
+     return '#%02x%02x%02x' % tuple(int(v + (255 - v) * .5) if light else int(v * 2 / 3) for v in hexrgb(h))
+ 
+ 
++class DesktopIconCell(Gtk.CellRenderer):
++    """One icon of the Effects page as the real list draws it: 75 px wide, the name in up to two lines,
++    chosen = navy dots over the icon and a navy bar as wide as the name."""
++    __gtype_name__ = 'Ment2kDesktopIconCell'
++    pixbuf = GObject.Property(type=GdkPixbuf.Pixbuf)
++    label = GObject.Property(type=str, default='')
++
++    def do_get_preferred_width(self, w):
++        return 75, 75
++
++    def do_get_preferred_height(self, w):
++        return 68, 68
++
++    def do_render(self, cr, widget, bg, cell, flags):
++        x, y, on = bg.x, bg.y, bool(flags & Gtk.CellRendererState.SELECTED)
++        if self.pixbuf is not None:
++            Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, x + 21, y + 2)
++            cr.paint()
++            if on:
++                for j in range(32):
++                    for i in range(j & 1, 32, 2):
++                        cr.rectangle(x + 21 + i, y + 2 + j, 1, 1)
++                Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, x + 21, y + 2)
++                shape = cr.get_source()
++                cr.save(); cr.clip(); rgb(cr, SELBG); cr.mask(shape); cr.restore()
++        lay = widget.create_pango_layout(self.label)
++        lay.set_width(74 * Pango.SCALE); lay.set_wrap(Pango.WrapMode.WORD); lay.set_alignment(Pango.Alignment.CENTER)
++        tw, th = lay.get_pixel_size()
++        if on:
++            fill(cr, x + (75 - tw) // 2 - 2, y + 38, tw + 4, th + 2, SELBG)
++        rgb(cr, HILIGHT if on else TEXT)
++        cr.move_to(x, y + 38)
++        PangoCairo.show_layout(cr, lay)
++
++
+ class LookPreview(Gtk.DrawingArea):
+     """desk.cpl LookPreview: Inactive Window, Active Window (menu Normal/Disabled/Selected, Window Text,
+     scroll bar) and Message Box, painted with the selected scheme's colours and metrics."""
+@@ -214,15 +249,16 @@
+         for i, (tl, br) in enumerate(((light, dk), (hi, sh))):
+             fill(cr, x + i, y + i, w - 2 * i, 1, tl); fill(cr, x + i, y + i, 1, h - 2 * i, tl)
+             fill(cr, x + i, y + h - 1 - i, w - 2 * i, 1, br); fill(cr, x + w - 1 - i, y + i, 1, h - 2 * i, br)
+-        return 2 + b + 1          # inner offset (edge + border + 1 px padding like Win2K)
++        return 3 if box else 2 + b + 1          # inner offset (edge + border + 1 px padding like Win2K)
+ 
+     def caption(self, cr, x, y, w, title, active, buttons=3):
+         ch = (self.scheme.get('caption_h', 18) if self.scheme else 18)
+         c1 = self.c('ActiveTitle' if active else 'InactiveTitle')
+         c2 = self.c('GradientActiveTitle' if active else 'GradientInactiveTitle')
+-        hh = ch - 1
+-        for i in range(w):                                   # horizontal gradient (Win2K captions)
+-            t = i / float(max(1, w - 1))
++        hh = ch
++        span = max(1, w - 4 - (ch - 2) * buttons - (2 if buttons > 1 else 0))      # as in real captions: ends 2 px before the first button
++        for i in range(w):
++            t = min(1.0, i / float(span))
+             fill(cr, x + i, y, 1, hh, tuple(int(c1[k] + (c2[k] - c1[k]) * t) for k in range(3)))
+         fd = self.font(self.scheme['caption_font'] if self.scheme else {}, bold=True)
+         lay = self.create_pango_layout(title); lay.set_font_description(fd)
+@@ -239,21 +275,21 @@
+     def capbutton(self, cr, x, y, w, h, kind):
+         fill(cr, x, y, w, h, self.c('ButtonFace'))
+         light, hi, sh, dk = self.c('ButtonLight'), self.c('ButtonHilight'), self.c('ButtonShadow'), self.c('ButtonDkShadow')
+-        for i, (tl, br) in enumerate(((hi, dk), (light, sh))):
++        for i, (tl, br) in enumerate(((light, dk), (hi, sh)) if kind == 'scroll' else ((hi, dk), (light, sh))):
+             fill(cr, x + i, y + i, w - 2 * i, 1, tl); fill(cr, x + i, y + i, 1, h - 2 * i, tl)
+             fill(cr, x + i, y + h - 1 - i, w - 2 * i, 1, br); fill(cr, x + w - 1 - i, y + i, 1, h - 2 * i, br)
+         col = self.c('ButtonText')
+         cx, cy = x + (w - 8) // 2, y + (h - 7) // 2
+         if kind == 'close':
+-            for i in range(6):
+-                fill(cr, cx + 1 + i, cy + i, 2, 1, col); fill(cr, cx + 6 - i, cy + i, 2, 1, col)
+-            fill(cr, cx + 1, cy + 6, 2, 1, col); fill(cr, cx + 6, cy + 6, 2, 1, col)
++            for i in range(7):
++                k = min(i, 6 - i)
++                fill(cr, cx + k, cy + i, 2, 1, col); fill(cr, cx + 6 - k, cy + i, 2, 1, col)
+         elif kind == 'max':
+             rgb(cr, col); cr.set_line_width(1)
+-            cr.rectangle(cx + 0.5, cy - 0.5, 8, 7.5 + 0.5); cr.stroke()
+-            fill(cr, cx, cy - 1, 9, 2, col)
+-        elif kind != 'none':
+-            fill(cr, cx + 1, cy + 5, 6, 2, col)
++            cr.rectangle(cx - 0.5, cy - 0.5, 8, 7.5 + 0.5); cr.stroke()
++            fill(cr, cx - 1, cy - 1, 9, 2, col)
++        elif kind == 'min':
++            fill(cr, cx, cy + 6, 6, 2, col)
+ 
+     def draw(self, w, cr):
+         no_aa(cr)
+@@ -266,34 +302,34 @@
+         menufd = self.font(self.scheme['menu_font'])
+         at = self.parts = []                                        # (x, y, width, height, number in the Item list)
+         # inactive window
+-        x, y, ww, hh = 10, 12, 317, 150
++        x, y, ww, hh = 10, 10, 317, 152                      # places measured in the real Display Properties
+         o = self.frame(cr, x, y, ww, hh, False)
+-        ch = self.caption(cr, x + o - 1, y + o - 1, ww - 2 * o + 2, S('desk', 1451, 'Inactive Window'), False)
+-        at += [(x, y, ww, hh, 1403), (x + o - 1, y + o - 1, ww - 2 * o + 2, ch, 1402)]
++        ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1451, 'Inactive Window'), False)
++        at += [(x, y, ww, hh, 1403), (x + o, y + o, ww - 2 * o, ch, 1402)]
+         # active window
+-        x, y, ww, hh = 15, 35, 334, 131
++        x, y, ww, hh = 14, 33, 335, 133
+         o = self.frame(cr, x, y, ww, hh, True)
+-        ch = self.caption(cr, x + o - 1, y + o - 1, ww - 2 * o + 2, S('desk', 1450, 'Active Window'), True)
+-        my = y + o - 1 + ch + 1
++        ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1450, 'Active Window'), True)
++        my = y + o + ch + 1
+         mh = self.scheme.get('menu_h', 18)
+-        at += [(x, y, ww, hh, 1405), (x + o - 1, y + o - 1, ww - 2 * o + 2, ch, 1404), (x + o - 1, my, ww - 2 * o + 2, mh, 1406)]
+-        fill(cr, x + o - 1, my, ww - 2 * o + 2, mh, self.c('Menu'))
+-        mx = x + o + 5
+-        tw, th = self.text(cr, S('desk', 1454, 'Normal'), mx, my + (mh - 13) // 2, self.c('MenuText'), menufd)
++        at += [(x, y, ww, hh, 1405), (x + o, y + o, ww - 2 * o, ch, 1404), (x + o, my, ww - 2 * o, mh, 1406)]
++        fill(cr, x + o, my, ww - 2 * o, mh, self.c('Menu'))
++        mx = x + o + 6
++        tw, th = self.text(cr, S('desk', 1454, 'Normal'), mx, my + (mh - 13) // 2 - 1, self.c('MenuText'), menufd)
+         mx += tw + 12
+         dis = S('desk', 1455, 'Disabled')
+-        self.text(cr, dis, mx + 1, my + (mh - 13) // 2 + 1, self.c('ButtonHilight'), menufd)
+-        tw, th = self.text(cr, dis, mx, my + (mh - 13) // 2, self.c('GrayText'), menufd)
++        self.text(cr, dis, mx + 1, my + (mh - 13) // 2, self.c('ButtonHilight'), menufd)
++        tw, th = self.text(cr, dis, mx, my + (mh - 13) // 2 - 1, self.c('GrayText'), menufd)
+         mx += tw + 12
+         sel = S('desk', 1456, 'Selected')
+         lay = self.create_pango_layout(sel); lay.set_font_description(menufd)
+         sw_, _ = lay.get_pixel_size()
+-        edge(cr, mx - 6, my + 1, sw_ + 12, mh - 1, 'thin')
+-        self.text(cr, sel, mx, my + (mh - 13) // 2, self.c('MenuText'), menufd)
+-        at.append((mx - 6, my + 1, sw_ + 12, mh - 1, 1407))
++        edge(cr, mx - 6, my, sw_ + 12, mh - 1, 'thin')
++        self.text(cr, sel, mx + 1, my + (mh - 13) // 2, self.c('MenuText'), menufd)
++        at.append((mx - 6, my, sw_ + 12, mh - 1, 1407))
+         # client area: sunken edge, white, scroll bar
+-        cy0 = my + mh + 1
+-        cx0, cw, chh = x + o - 1, ww - 2 * o + 2, y + hh - o - (my + mh)
++        cy0 = my + mh
++        cx0, cw, chh = x + o, ww - 2 * o, y + hh - o - (my + mh)
+         fill(cr, cx0, cy0, cw, chh, self.c('Window'))
+         edge(cr, cx0, cy0, cw, chh, 'sunken')
+         wfd = self.font(self.scheme['message_font'], bold=True)
+@@ -303,8 +339,8 @@
+         fill(cr, sbx, cy0 + 2, sbw, chh - 4, self.c('Scrollbar'))
+         at += [(cx0, cy0, cw, chh, 1408), (sbx, cy0 + 2, sbw, chh - 4, 1409)]
+         for yy, up in ((cy0 + 2, True), (cy0 + chh - 2 - sbw, False)):
+-            self.capbutton(cr, sbx, yy, sbw, sbw, 'none')
+-            col = self.c('ButtonText'); ax, ay = sbx + sbw // 2, yy + sbw // 2
++            self.capbutton(cr, sbx, yy, sbw, sbw, 'scroll')
++            col = self.c('ButtonText'); ax, ay = sbx + sbw // 2 - 1, yy + sbw // 2
+             for i in range(4):
+                 if up:
+                     fill(cr, ax - i, ay - 2 + i, 2 * i + 1, 1, col)
+@@ -316,15 +352,15 @@
+         th = lay.get_pixel_size()[1]
+         bh = max(23, th + 6)                                        # the box grows with its title and its text
+         hh = 69 + max(0, self.scheme.get('caption_h', 18) - 18) + max(0, th - 13) + bh - 23
+-        x, y, ww = 23, min(119, H - 4 - hh), 213
++        x, y, ww = 22, min(118, H - 4 - hh), 213
+         o = self.frame(cr, x, y, ww, hh, True, box=True)
+-        ch = self.caption(cr, x + o - 1, y + o - 1, ww - 2 * o + 2, S('desk', 1457, 'Message Box'), True, buttons=1)
+-        ty = y + o - 1 + ch + 3
++        ch = self.caption(cr, x + o, y + o, ww - 2 * o, S('desk', 1457, 'Message Box'), True, buttons=1)
++        ty = y + o + ch + 3
+         self.text(cr, S('desk', 1461, 'Message Text'), x + o + 3, ty, self.c('WindowText'), msgfd)
+-        bx, by, bw = x + 70, y + hh - 7 - bh, 71
+-        at += [(x, y, ww, hh, 1415), (x + o - 1, y + o - 1, ww - 2 * o + 2, ch, 1404), (bx, by, bw, bh, 1410)]
++        bx, by, bw = x + 70, y + hh - 7 - bh, 72
++        at += [(x, y, ww, hh, 1415), (x + o, y + o, ww - 2 * o, ch, 1404), (bx, by, bw, bh, 1410)]
+         fill(cr, bx, by, bw, bh, self.c('ButtonFace'))
+-        self.capbutton(cr, bx, by, bw, bh, 'none')
++        self.capbutton(cr, bx, by, bw, bh + 1, 'none')
+         self.text(cr, S('desk', 1458, 'OK'), bx, by + (bh - th) // 2, self.c('ButtonText'), msgfd, w=bw, center=True)
+         cr.restore()
+         edge(cr, 0, 0, W, H, 'sunken')
+@@ -660,20 +696,28 @@
+         self.on_saver(initial=True)
+ 
+     def colorbar(self):
+-        """desk.cpl colour sample (stretched into its sunken static, like SS_BITMAP|SS_CENTERIMAGE off)."""
++        """desk.cpl's colour sample: the middle of the picture, not scaled, in a thin sunken frame."""
+         da = Gtk.DrawingArea()
+ 
+         def draw(w, cr):
+             W, H = w.get_allocated_width(), w.get_allocated_height()
+             mw, mh = logical_size('colorbar-32')
+-            cr.save(); cr.scale(W / float(mw or 1), H / float(mh or 1)); paint(cr, 'colorbar-32', 0, 0); cr.restore()
++            cr.save(); cr.rectangle(1, 1, W - 2, H - 2); cr.clip()
++            paint(cr, 'colorbar-32', -((mw - W + 1) // 2) + 1 - (mw - W + 1) % 2, -((mh - H) // 2)); cr.restore()
++            for c, r in (((.502,) * 3, ((0, 0, W, 1), (0, 0, 1, H))), ((1, 1, 1), ((0, H - 1, W, 1), (W - 1, 0, 1, H)))):
++                cr.set_source_rgb(*c)
++                for q in r:
++                    cr.rectangle(*q)
++                cr.fill()
+             return True
+         da.connect('draw', draw)
+         return da
+ 
+     def bitmap_widget(self, name):
+         da = Gtk.DrawingArea()
+-        da.connect('draw', lambda w, cr: paint(cr, name, 0, 0) or True)
++        # in the middle of its box, as SS_CENTERIMAGE puts it
++        da.connect('draw', lambda w, cr: paint(cr, name, (w.get_allocated_width() - logical_size(name)[0]) // 2,
++                                               (w.get_allocated_height() - logical_size(name)[1]) // 2) or True)
+         return da
+ 
+     def make_saver_preview(self):
+@@ -793,12 +837,17 @@
+         import ment2k_scheme
+         self.schemes = load_schemes()
+         p = self.ap = DlgPage('desk', '152', custom={
+-            1470: lambda c: LookPreview(),
++            1470: lambda c: LookPreview(),                      # moved below: the real one starts 1 px further right and down
+             1412: lambda c: ColorButton(lambda col: self.set_item_color(1, col)),
+             1600: lambda c: ColorButton(lambda col: self.set_item_color(2, col)),
+             1413: lambda c: ColorButton(lambda col: self.set_item_color(5, col)),
+         })
+         add_page(self, p)
++        x, y, pw, ph = p.outer[1470]._w2k_rect
++        p.move_ctrl(1470, x=x + 1, y=y + 1, w=pw - 2, h=ph - 2)
++        for cid in (1412, 1600, 1413):
++            x, y, pw, ph = p.outer[cid]._w2k_rect
++            p.move_ctrl(cid, x=x + 1, y=y + 1, w=pw - 1, h=ph - 1)
+         now = ment2k_scheme.load()
+         # "scheme" is what the tab shows; its name is empty once something in it was changed, as in Windows
+         self.look = json.loads(json.dumps(now or next((s for s in self.schemes if s['name'] == 'Windows Standard'), {'name': '', 'colors': {}})))
+@@ -1036,10 +1085,11 @@
+     def desktop_icons(self):
+         store = Gtk.ListStore(GdkPixbuf.Pixbuf, str)
+         iv = Gtk.IconView(model=store)
+-        iv.set_pixbuf_column(0); iv.set_text_column(1)
++        cell = DesktopIconCell()
++        iv.pack_start(cell, False); iv.add_attribute(cell, 'pixbuf', 0); iv.add_attribute(cell, 'label', 1)
+         iv.set_item_orientation(Gtk.Orientation.VERTICAL)
+-        iv.set_columns(10); iv.set_item_width(68); iv.set_spacing(0); iv.set_row_spacing(0); iv.set_margin(2)
+-        iv.set_column_spacing(0); iv.set_item_padding(2)
++        iv.set_columns(10); iv.set_item_width(75); iv.set_spacing(0); iv.set_row_spacing(0); iv.set_margin(0)
++        iv.set_column_spacing(0); iv.set_item_padding(0)
+         theme = Gtk.IconTheme.get_default()
+         for name, ic in (('My Computer', 'computer'), ('My Documents', 'folder-documents'),
+                          ('My Network Places', 'network-workgroup'), ('Recycle Bin (full)', 'user-trash-full'),
+@@ -1064,7 +1114,7 @@
+         if len(outs) > 1:                                           # desk.cpl has a page of its own for this
+             p = self.st = DlgPage('desk', '156', custom={1801: lambda c: monitors.Icons(self.many), 1813: lambda c: self.colorbar()},
+                                   skip=(1812, 1811))
+-            add_page(self, p, 'Settings')
++            add_page(self, p, 'Settings ')
+             p.combo(1807, [('32', S('desk', 3053, 'True Color (32 bit)'))], '32')
+             self.outs = []
+             self.many = p.w[1801].page = monitors.Page(p, outs, self.changed)
+@@ -1074,7 +1124,7 @@
+         p = self.st = DlgPage('desk', '157', custom={1812: lambda c: Monitor(self.draw_settings_screen),
+                                                      1813: lambda c: self.colorbar()},
+                               skip=(1819, 1801, 1800))
+-        add_page(self, p, 'Settings')
++        add_page(self, p, 'Settings ')
+         self.outs = cpl.xrandr_outputs()
+         out = self.outs[0] if self.outs else None
+         mon = (cpl.edid_name_for(out['name']) if out else '') or S('desk', 105, '(Default Monitor)')
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/intl.py
+@@ -329,6 +329,8 @@
+                 col.pack_start(box, False)
+                 col.set_cell_data_func(box, lambda c, r, m, it, d: setattr(r, 'code', lang_code(m[it][2][0])))
+             right = Gtk.CellRendererText(xalign=1.0, height=h)
++            text.set_property('xpad', 0 if cid == 1203 else 1)
++            right.set_property('xpad', 1)
+             col.pack_start(text, True); col.pack_end(right, False)
+             col.add_attribute(text, 'text', 1)
+             col.set_cell_data_func(right, self.right_text)
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+@@ -115,10 +115,44 @@
+         sheet.notebook.remove_page(-1)
+ 
+ 
++class BareCell(Gtk.CellRendererPixbuf):
++    """A cell that the blue bar leaves out, as in a real list view: the icon (only tinted) and the room behind the last column."""
++    __gtype_name__ = 'Ment2kBareCell'
++
++    def do_render(self, cr, widget, bg, cell, flags):
++        cr.set_source_rgb(1, 1, 1)
++        cr.rectangle(bg.x, bg.y, bg.width, bg.height)
++        cr.fill()
++        if not self.get_property('icon-name'):
++            return
++        cr.push_group()
++        Gtk.CellRendererPixbuf.do_render(self, cr, widget, bg, cell, flags & ~Gtk.CellRendererState.SELECTED)
++        if flags & Gtk.CellRendererState.SELECTED:
++            cr.set_operator(cairo.OPERATOR_ATOP)
++            cr.set_source_rgba(10 / 255, 36 / 255, 106 / 255, .5)
++            cr.paint()
++        cr.pop_group_to_source()
++        cr.paint()
++
++
+ def hardware_page(sheet, devices, kind, icon_name, maker):
+     """devmgr.dll's Hardware page (Mouse, Keyboard)."""
+     def devlist(c):
+-        tv, st = list_view([('Name', 252), ('Type', 84)], icon_col=True)
++        tv, st = list_view([('Name', 252), ('Type', 85)], icon_col=True)
++        name = tv.get_column(0)
++        text = name.get_cells()[1]
++        name.clear()                                                 # the same two cells, the icon outside the blue bar
++        bare = BareCell()
++        name.pack_start(bare, False)
++        name.add_attribute(bare, 'icon-name', 0)
++        name.pack_start(text, True)
++        name.add_attribute(text, 'text', 1)
++        rest = Gtk.TreeViewColumn('')
++        rest.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++        rest.set_fixed_width(1)
++        rest.set_expand(True)
++        rest.pack_start(BareCell(), True)
++        tv.append_column(rest)
+         for d in devices:
+             st.append([icon_name, d, kind, None])
+         sheet.dev_view = tv
+@@ -129,6 +163,11 @@
+         p.text(cid, p.ctrl[cid].text + ' ' + t)
+     p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
+     p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
++    for cid, dy, dh in ((1413, -1, 1), (1414, 1, 0), (1415, 1, 0), (1416, 1, 0), (1417, 1, 0)):      # measured: frame from 1 px higher, texts 1 px lower
++        if cid in p.outer:
++            r = p.outer[cid]._w2k_rect
++            p.move_ctrl(cid, y=r[1] + dy, h=r[3] + dh)
++    sheet.dev_view.get_style_context().add_class('w2k-flathead')
+     sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
+     return p
+ 
+@@ -215,7 +254,7 @@
+         return 34, 34
+ 
+     def do_render(self, cr, widget, bg, cell, flags):
+-        paint_cursor(cr, self.cursor, bg.x + bg.width - 28, bg.y + 11)
++        paint_cursor(cr, self.cursor, bg.x + bg.width - 27, bg.y + 11)
+ 
+ 
+ CURSORS = {'Normal Select': 'left_ptr', 'Help Select': 'question_arrow', 'Working In Background': 'left_ptr_watch',
+@@ -246,6 +285,9 @@
+             113: lambda c: radio(c, self.sc1), 112: lambda c: radio(c, self.dc1),
+             111: picture('ment2k-mouse-click'), 106: lambda c: JackInTheBox()}))
+         p.move_ctrl(111, w=32, h=32)
++        for r in (self.rh, self.lh):                       # measured: 3 px between the circle and the text more than elsewhere
++            r.get_child().set_margin_start(r.get_child().get_margin_start() + 3)
++            r.get_child().set_margin_bottom(2)
+         self.rh.connect('toggled', lambda *_: self.btn.w[103].queue_draw())
+         self.dcs = Slider(p.w[105], 14, lambda v: (v - 200) / 50, lambda n: 200 + 50 * n, dct, self.changed, ticks=14)
+         self.update_buttons()
+@@ -309,7 +351,7 @@
+         tv = Gtk.TreeView(model=store)
+         tv.set_headers_visible(False)
+         tv.set_enable_search(False)
+-        col, text, pix = Gtk.TreeViewColumn(), Gtk.CellRendererText(xpad=5), CursorCell()
++        col, text, pix = Gtk.TreeViewColumn(), Gtk.CellRendererText(xpad=4), CursorCell()
+         col.pack_start(text, True); col.pack_end(pix, False)
+         col.add_attribute(text, 'text', 0)
+         col.set_cell_data_func(pix, lambda c, r, m, it, d: setattr(r, 'cursor', cursors[m[it][1]]))
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/power.py
+@@ -6,7 +6,7 @@
+ import sys
+ 
+ from gi.repository import Gio
+-from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn
++from cplbase import Gtk, GLib, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn, surface, edge
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+ sys.path.append('/usr/local/lib/ment2k/tray')
+@@ -68,6 +68,22 @@
+     return min(MINUTES, key=lambda v: (abs(v - m), v)) if m else 0
+ 
+ 
++class UpsPicture(Gtk.DrawingArea):
++    """powercfg.cpl's picture of a UPS (icon 204, 32 x 36) in a raised frame"""
++
++    def __init__(self):
++        super().__init__()
++        self.connect('draw', self.draw)
++
++    def draw(self, w, cr):
++        s = surface('powercfg-204-32', 'ico')
++        if s is not None:
++            cr.set_source_surface(s, 0, 0)
++            cr.paint()
++        edge(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), 'raised')
++        return True
++
++
+ class PowerProperties(Sheet):
+     def __init__(self, tab=None):
+         super().__init__('Power Options Properties', 'preferences-system-power', apply_cb=self.save)
+@@ -326,9 +342,12 @@
+             l.set_line_wrap(True); l.set_max_width_chars(1)
+             return l
+         p = DlgPage('powercfg', '111', custom={1932: lbl, 1931: lambda c: Gtk.Image.new_from_icon_name('dialog-warning', Gtk.IconSize.DND),
+-                                                                                              1942: lambda c: Gtk.Image.new_from_icon_name('battery', Gtk.IconSize.LARGE_TOOLBAR)})
++                                                                                              1942: lambda c: UpsPicture()})
+         add_page(self, p)
+         p.icon(1901, 'powercfg-200-32')
++        for cid in (1901, 1931):                                     # 1 px further right than the template says
++            p.move_ctrl(cid, x=p.outer[cid]._w2k_rect[0] + 1)
++        p.move_ctrl(1942, h=36)                                      # measured: the frame takes the size of the picture
+         for cid in (1902, 1904, 1906, 1908):
+             p.sensitive(cid, False)
+         p.text(1922, S('powercfg', 151, '(None)') if False else '(None)')
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/timedate.py
+@@ -7,6 +7,8 @@
+ import time
+ import zoneinfo
+ 
++import cairo
++
+ from cplbase import (Gtk, Gdk, GLib, Pango, Sheet, SHARE, act, run, read, message, paint, logical_size,
+                      edge, fill, rgb, no_aa, pick_tab, FACE, SELBG, SHADOW, WINDOW, SELTEXT, WINTEXT, log)
+ import w2kdlg
+@@ -94,19 +96,19 @@
+         for i, dn in enumerate('SMTWTFS'):
+             layout.set_text(dn, -1)
+             tw, th = layout.get_pixel_size()
+-            rgb(cr, FACE)
+-            cr.move_to(2 + int(i * cw + (cw - tw) / 2), 2 + (hh - th) // 2)
++            rgb(cr, FACE)                                  # measured: the letters start where a two-digit day starts
++            cr.move_to(7 + int(i * 22.5) - layout.get_pixel_extents()[0].x, 3 + (hh - th) // 2)
+             PangoCairo.show_layout(cr, layout)
+         first, n = self.cells()
+         for day in range(1, n + 1):
+             k = first + day - 1
+             col, row = k % 7, k // 7
+-            x0, y0 = 2 + int(col * cw), 2 + hh + int(row * rh)
++            x0, y0 = 2 + int(col * cw), 3 + hh + int(row * rh)
+             layout.set_text(str(day), -1)
+             tw, th = layout.get_pixel_size()
+             tx, ty = x0 + int((cw - tw) / 2), y0 + int((rh - th) / 2)
+             if day == self.d:
+-                fill(cr, tx - 1, ty, tw + 2, th, SELBG)
++                fill(cr, tx, ty, tw, th, SELBG)
+                 rgb(cr, SELTEXT)
+             else:
+                 rgb(cr, WINTEXT)
+@@ -143,10 +145,19 @@
+ from gi.repository import PangoCairo  # noqa: E402
+ 
+ 
++# timedate.cpl's table: sine and cosine of the 60 positions, times 8000
++_Q = ((0, 7999), (836, 7956), (1663, 7825), (2472, 7608), (3253, 7308), (4000, 6928), (4702, 6472), (5353, 5945),
++      (5945, 5353), (6472, 4702), (6928, 4000), (7308, 3253), (7608, 2472), (7825, 1663), (7956, 836))
++CIRCLE = [(x, -y) for x, y in _Q] + [(y, x) for x, y in _Q] + [(-x, y) for x, y in _Q] + [(-y, -x) for x, y in _Q]
++for _i, _v in ((5, (3999, -6928)), (25, (3999, 6928)), (40, (-6928, 3999)), (55, (-3999, -6928))):
++    CIRCLE[_i] = _v
++
++
+ class Clock(Gtk.DrawingArea):
+-    """ClockWndMain: Win2K analog clock (teal 3D hands, cyan hour marks, grey/white minute dots)."""
++    """ClockWndMain, measured against a real screenshot: hour marks and minute dots are pixel-identical, the hands within single
++    pixels of their edges. The hands stand on whole positions of the table; the second hand turns the colours below it round."""
+ 
+-    TEAL, CYAN, DARK = (0, 128, 128), (0, 255, 255), (0, 0, 0)
++    TEAL, CYAN, DARK, WHITE, GREY = (0, 128, 128), (0, 255, 255), (0, 0, 0), (255, 255, 255), (128, 128, 128)
+ 
+     def __init__(self, get_time):
+         super().__init__()
+@@ -156,52 +167,42 @@
+     def draw(self, w, cr):
+         no_aa(cr)
+         W, H = self.get_allocated_width(), self.get_allocated_height()
+-        cx, cy = W // 2, H // 2
+-        R = min(W, H) // 2 - 4
+-        for i in range(60):
+-            a = i * math.pi / 30
+-            x, y = int(round(cx + R * math.sin(a))), int(round(cy - R * math.cos(a)))
++        cx, cy = W // 2 - 1, H // 2 - 2
++        R = min(W, H) // 2 - 6
++        off = lambda v: (abs(v) * R * 2 + 8000) // 16000 * (1 if v >= 0 else -1)
++        for i, (a, b) in enumerate(CIRCLE):
++            x, y = cx + off(a), cy + off(b)
+             if i % 5 == 0:
+                 fill(cr, x - 2, y - 2, 5, 5, self.DARK)
+-                fill(cr, x - 2, y - 2, 4, 4, self.CYAN)
++                fill(cr, x - 2, y - 2, 4, 1, self.CYAN)
++                fill(cr, x - 2, y - 2, 1, 5, self.CYAN)
+                 fill(cr, x - 1, y - 1, 3, 3, self.TEAL)
+             else:
+-                fill(cr, x, y, 1, 1, (128, 128, 128))
+-                fill(cr, x + 1, y + 1, 1, 1, (255, 255, 255))
++                fill(cr, x - 1, y - 1, 2, 1, self.GREY)
++                fill(cr, x - 1, y, 1, 1, self.GREY)
++                fill(cr, x + 1, y, 1, 1, self.WHITE)
++                fill(cr, x, y + 1, 2, 1, self.WHITE)
+         t = self.get_time()
+-        hrs = (t.hour % 12 + t.minute / 60.0) * math.pi / 6
+-        mins = (t.minute + t.second / 60.0) * math.pi / 30
+-        secs = t.second * math.pi / 30
+-        for ang, ln, wd in ((hrs, R * 0.52, R * 0.075), (mins, R * 0.78, R * 0.06)):
+-            self.hand(cr, cx, cy, ang, ln, wd)
+-        sx, sy = cx + R * 0.80 * math.sin(secs), cy - R * 0.80 * math.cos(secs)
+-        rgb(cr, (255, 255, 255))
+         cr.set_line_width(1)
+-        cr.move_to(cx + 0.5, cy + 0.5); cr.line_to(sx + 0.5, sy + 0.5); cr.stroke()
++        self.hand(cr, cx, cy, R, t.minute, .70, .18, .04)
++        self.hand(cr, cx, cy, R, t.hour % 12 * 5 + t.minute // 12, .61, .13, .06)
++        a, b = CIRCLE[t.second % 60]
++        cr.save()
++        cr.set_operator(cairo.OPERATOR_DIFFERENCE)
++        rgb(cr, self.WHITE)
++        cr.move_to(cx + .5, cy + .5); cr.line_to(cx + a * R * .8 / 8000 + .5, cy + b * R * .8 / 8000 + .5); cr.stroke()
++        cr.restore()
+         return True
+ 
+-    def hand(self, cr, cx, cy, a, ln, wd):
+-        s, c = math.sin(a), math.cos(a)
+-        tip = (cx + ln * s, cy - ln * c)
+-        back = (cx - ln * 0.10 * s, cy + ln * 0.10 * c)
+-        mid = ln * 0.08
+-        left = (cx + mid * s - wd * c, cy - mid * c - wd * s)
+-        right = (cx + mid * s + wd * c, cy - mid * c + wd * s)
+-        pts = [tip, right, back, left]
+-        cr.set_line_width(1)
+-        rgb(cr, (128, 128, 128))                       # drop shadow
+-        cr.move_to(pts[0][0] + 2, pts[0][1] + 2)
+-        for p in pts[1:]:
+-            cr.line_to(p[0] + 2, p[1] + 2)
+-        cr.close_path(); cr.fill()
+-        rgb(cr, self.TEAL)
+-        cr.move_to(*pts[0])
+-        for p in pts[1:]:
+-            cr.line_to(*p)
+-        cr.close_path(); cr.fill()
+-        rgb(cr, (255, 255, 255))                       # lit edges (light from the top left)
+-        cr.move_to(left[0] + .5, left[1] + .5); cr.line_to(tip[0] + .5, tip[1] + .5); cr.stroke()
+-        cr.move_to(left[0] + .5, left[1] + .5); cr.line_to(back[0] + .5, back[1] + .5); cr.stroke()
++    def hand(self, cr, cx, cy, R, pos, tip, tail, side):
++        """a four-cornered hand three times: its shadow 2 px down right, its light 2 px up left, then itself"""
++        (a, b), (c, d) = CIRCLE[pos % 60], CIRCLE[(pos + 15) % 60]
++        pts = [(q * k * R / 8000, r * k * R / 8000) for (q, r), k in (((a, b), tip), ((c, d), side), ((a, b), -tail), ((c, d), -side))]
++        for o, colour in ((2, self.GREY), (-2, self.WHITE), (0, self.TEAL)):
++            rgb(cr, colour)
++            for x, y in pts:
++                cr.line_to(cx + x + o + .5, cy + y + o + .5)
++            cr.close_path(); cr.fill_preserve(); cr.stroke()
+ 
+ 
+ class WorldMap(Gtk.DrawingArea):
+@@ -248,6 +249,18 @@
+         self.set_width_chars(1)
+         self.connect('focus-out-event', lambda *_: self.parse() or False)
+         self.connect('activate', lambda *_: self.parse())
++        self.connect('changed', self.space)
++        css = Gtk.CssProvider(); css.load_from_data(b'entry { padding-left: 3px; } entry.one { padding-left: 6px; }')
++        self.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
++
++    def space(self, *_):
++        """Hour, minutes and seconds are fields of their own in the real control: the hour in the middle of two digits, 1 px more
++        round the colons (measured)."""
++        t = self.get_text(); c1 = t.find(':'); c2 = t.find(':', c1 + 1); at = Pango.AttrList()
++        for i, px in (((c1 - 1, 5 if c1 == 1 else -1), (c1 + 1, 1), (c2, 2)) if 1 <= c1 <= 2 and c2 == c1 + 3 else ()):
++            a = Pango.attr_letter_spacing_new(px * Pango.SCALE); a.start_index, a.end_index = i, i + 1; at.insert(a)
++        ctx = self.get_style_context(); (ctx.add_class if c1 == 1 else ctx.remove_class)('one')
++        self.set_attributes(at)
+ 
+     def show_time(self, t):
+         if self.has_focus() and self.owner.editing:
+@@ -298,6 +311,8 @@
+         self.cal, self.clock, self.tedit = p.w[711], p.w[712], p.w[715]
+         p.combo(713, [(i + 1, n) for i, n in enumerate(MONTHS)])
+         p.updown(714, 706, 1980, 2099, cb=lambda v: self.on_date())
++        css = Gtk.CssProvider(); css.load_from_data(b'entry { padding-left: 4px; }')      # measured: the year stands 2 px further right
++        p.w[706].get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+         p.w[713].connect('changed', lambda *_: self.on_date())
+         p.w[706].connect('changed', lambda *_: self.on_date())
+         p.w[709].cb = self.spin_time
+@@ -305,6 +320,8 @@
+         self.tedit.connect('key-press-event', lambda *_: setattr(self, 'editing', True) or False)
+ 
+         self.p2 = DlgPage('timedate', '2', custom={102: lambda c: WorldMap()})
++        x, y, w, h = self.p2.outer[102]._w2k_rect
++        self.p2.move_ctrl(102, x + 1, y - 2, w - 2, h + 4)            # measured: the frame lies outside the picture's place
+         add_page(self, self.p2)
+         q = self.p2
+         cur = None
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/w2kdlg.py
+@@ -3,7 +3,7 @@
+ The original Windows 2000 DIALOG resources (desk.cpl, powercfg.cpl, timedate.cpl, ...) are shipped
+ as text (one control per line, geometry in dialog units) in /usr/share/ment2k/cpl2/dlg/<module>/.
+ DlgPage lays every control out on a Gtk.Fixed exactly where Windows puts it: MS Shell Dlg 8 has
+-dialog base units 6 x 13 px, so x px = MulDiv(x, 6, 4) and y px = MulDiv(y, 13, 8)
++dialog base units 6 x 13 px, so x px = MulDiv(x, 6, 4) and y px = MulDiv(y, 13, 8), each number for itself
+ (a 252 x 218 DLU property page = 378 x 354 px, like the real one). Text, mnemonics, enabled state
+ and radio groups come from the template; applets attach behaviour by control id.
+ """
+@@ -29,8 +29,54 @@
+ 
+ 
+ def rect(x, y, w, h):
+-    l, t = mx(x), my(y)
+-    return l, t, mx(x + w) - l, my(y + h) - t
++    return mx(x), my(y), mx(w), my(h)       # width and height are rounded by themselves: measured in real screenshots
++
++
++# "MS Shell Dlg" is Microsoft Sans Serif in Windows 2000 (its buttons, tabs and texts have other letters than Tahoma); only templates
++# with DS_SHELLFONT (0x48) get Tahoma. The page decides for itself, the first page also for the sheet's tabs and buttons.
++FONT_CSS = b"""
++.w2k-mssans, .w2k-mssans * { font-family: "MENT2K MS Shell Dlg", "Tahoma"; font-size: 8pt; }
++.w2k-mssans .w2k-tahoma, .w2k-mssans .w2k-tahoma * { font-family: "Tahoma"; font-size: 8pt; }
++/* the 13 x 13 box lies at the control's left edge, centred; the theme's 16 px picture was squeezed into low controls */
++.ment2k-dlgpage checkbutton > check, .ment2k-dlgpage radiobutton > radio { min-width: 13px; min-height: 13px; margin: 0; padding: 0; }
++/* the text of a combo box one can type in stands 1 px higher and further left than that of a drop-down list */
++.ment2k-dlgpage combobox entry.combo:not(.w2k-droplist) { min-height: 15px; padding: 2px 2px 4px 3px; }
++.ment2k-dlgpage entry:disabled { text-shadow: none; }
++/* a list whose headings cannot be clicked: flat, 17 px, a grey and a white line below and between them; 2 px white above the first row */
++.ment2k-dlgpage treeview.w2k-flathead header button { min-height: 12px; padding: 0 6px 2px 1px; margin: -1px 0 2px 0; border: none; border-image: none; background-image: none;
++  background-color: #d4d0c8; box-shadow: inset 0 -2px #808080, inset -2px 0 #808080, inset 0 -1px #ffffff, inset -1px 0 #ffffff; }
++.ment2k-dlgpage treeview.w2k-flathead header button:last-child { box-shadow: inset 0 -2px #808080, inset 0 -1px #ffffff; }
++/* a drop-down list with the focus: blue field, white text, 1 px inside the frame */
++.ment2k-dlgpage combobox entry.combo.w2k-droplist.w2k-lit { background-color: #0a246a; color: #ffffff;
++  box-shadow: inset 3px 3px #ffffff, inset -1px -3px #ffffff, inset 2px 2px #404040, inset 0 -2px #d4d0c8, inset 1px 1px #808080, inset 0 -1px #ffffff; }
++""" + b''.join(b'.ment2k-dlgpage entry.w2k-high%d { padding: 0 3px %dpx 1px; min-height: 0; }\n' % (n, n) for n in range(2, 13)) + b"""
++.ment2k-dlgpage entry.w2k-buddy { padding-right: 17px; }
++.ment2k-dlgpage checkbutton > check:disabled, .ment2k-dlgpage radiobutton > radio:disabled { -gtk-icon-shadow: none; }
++/* the theme leaves 1 px below every button; in a template the button fills its rectangle (75 x 23), the text stays where it was */
++.ment2k-dlgpage button.ment2k-button { margin-bottom: 0; padding-bottom: 1px; }
++"""
++
++
++def _box_css():
++    out = []
++    for node, on, off in (('check', 'checked', 'unchecked'), ('radio', 'selected', 'unselected')):
++        for state, name in ((':checked', on), (':not(:checked)', off), (':indeterminate', 'mixed')):
++            for dis in ('', '-insensitive'):
++                pic = '%s/img/dlg-%s-%s%s' % (SHARE, node, name, dis)
++                out.append('.ment2k-dlgpage %sbutton > %s%s%s { -gtk-icon-source: -gtk-scaled(url("%s.png"), url("%s@2.png")); }' % (
++                    node, node, state, ':disabled' if dis else '', pic, pic))
++    return '\n'.join(out).encode()
++
++
++def _load_font_css():
++    screen = Gdk.Screen.get_default()
++    if screen is not None:
++        prov = Gtk.CssProvider()
++        prov.load_from_data(FONT_CSS + _box_css())
++        Gtk.StyleContext.add_provider_for_screen(screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
++
++
++_load_font_css()
+ 
+ 
+ def unescape(s):
+@@ -75,6 +121,11 @@
+         return rect(self.x, self.y, self.w, self.h)
+ 
+ 
++class Head(tuple):
++    """(width, height, title) of a template, and its style"""
++    style = 0
++
++
+ def load(module, dlg_id):
+     path = os.path.join(SHARE, 'dlg', module, 'DIALOG_%s.txt' % dlg_id)
+     head, ctrls = None, []
+@@ -82,7 +133,8 @@
+         for line in f:
+             m = _HEAD.match(line)
+             if m:
+-                head = (int(m.group(3)), int(m.group(4)), m.group(6).replace('&&', '&'))
++                head = Head((int(m.group(3)), int(m.group(4)), m.group(6).replace('&&', '&')))
++                head.style = int(m.group(5), 16)
+                 continue
+             m = _LINE.match(line.rstrip('\n'))
+             if m:
+@@ -132,13 +184,13 @@
+         for i, (y, hh) in enumerate(((0, h1), (h1, H - h1))):
+             fill(cr, 0, y, W, hh, FACE)
+             edge(cr, 0, y, W, hh, 'pressed' if self.pressed == i else 'raised')
+-            cx, cy = W // 2 + (1 if self.pressed == i else 0), y + hh // 2 + (1 if self.pressed == i else 0)
+-            rgb(cr, TEXT if self.get_sensitive() else GRAY)
+-            if i == 0:
+-                cr.move_to(cx - 2.5, cy + 1.5); cr.line_to(cx + 2.5, cy + 1.5); cr.line_to(cx, cy - 1.5)
+-            else:
+-                cr.move_to(cx - 2.5, cy - 1.5); cr.line_to(cx + 2.5, cy - 1.5); cr.line_to(cx, cy + 1.5)
+-            cr.close_path(); cr.fill()
++            n = 2 if hh < 14 else 3                                  # rows of the arrow: 3 + 1 pixels in low buttons
++            off = 1 if self.pressed == i else 0
++            ax, ay = min((W - 3) // 2, 6) + 1 + off if n == 2 else W // 2 + off, y + ((hh - 1) // 2 if n == 2 else (hh - n) // 2) + off
++            for d, col in ((0, TEXT),) if self.get_sensitive() else ((1, HILIGHT), (0, SHADOW)):
++                for k in range(n):
++                    half = k if i == 0 else n - 1 - k
++                    fill(cr, ax - half + d, ay + k + d, 2 * half + 1, 1, col)
+         return True
+ 
+     def press(self, w, ev):
+@@ -163,7 +215,7 @@
+ 
+ class GroupBox(Gtk.DrawingArea):
+     """BS_GROUPBOX as Win2K draws it: etched frame whose top edge runs through the middle of the
+-    caption (font height / 2), caption at x+10 with the face colour behind it."""
++    caption (font height / 2), caption at x+9 with the face colour behind it."""
+ 
+     def __init__(self, text):
+         super().__init__()
+@@ -206,7 +258,7 @@
+             st = self.get_style_context()
+             col = st.get_color(st.get_state())
+             cr.set_source_rgba(col.red, col.green, col.blue, col.alpha)
+-            cr.move_to(10, 0)
++            cr.move_to(9, 0)
+             from gi.repository import PangoCairo
+             PangoCairo.show_layout(cr, lay)
+         return False
+@@ -276,18 +328,18 @@
+     def _x(self, v):
+         W = self.get_allocated_width()
+         lo, hi = self.adj.get_lower(), self.adj.get_upper()
+-        return 8 + (W - 17) * ((v - lo) / float(hi - lo) if hi > lo else 0)
++        return 13 + (W - 27) * ((v - lo) / float(hi - lo) if hi > lo else 0)
+ 
+     def _v(self, x):
+         W = self.get_allocated_width()
+         lo, hi = self.adj.get_lower(), self.adj.get_upper()
+-        return lo + (x - 8) / float(max(1, W - 17)) * (hi - lo)
++        return lo + (x - 13) / float(max(1, W - 27)) * (hi - lo)
+ 
+     def draw(self, w, cr):
+         W, H = self.get_allocated_width(), self.get_allocated_height()
+-        top = max(0, (H - 26) // 2)
+-        edge(cr, 3, top + 7, W - 6, 4, 'sunken')
+-        fill(cr, 5, top + 9, W - 10, 1, (212, 208, 200))
++        top = 2                                     # thumb, channel and ticks hang on the control's top edge
++        edge(cr, 8, top + 7, W - 16, 4, 'sunken')
++        fill(cr, 10, top + 9, W - 20, 1, FACE)
+         lo, hi = self.adj.get_lower(), self.adj.get_upper()
+         tick = TEXT if self.get_sensitive() else GRAY
+         if self.ticks and hi > lo:
+@@ -300,16 +352,15 @@
+         y = top
+         F, Wt, L, Sh, Dk = FACE, HILIGHT, FACE, SHADOW, DKSHADOW
+         fill(cr, x, y, 11, 16, F)
+-        for i in range(5):
++        for i in range(4):
+             fill(cr, x + 1 + i, y + 16 + i, 9 - 2 * i, 1, F)
+         fill(cr, x, y, 10, 1, Wt); fill(cr, x, y, 1, 16, Wt)                       # light top/left
+         fill(cr, x + 10, y, 1, 16, Dk); fill(cr, x + 9, y + 1, 1, 15, Sh)          # dark right
+-        for i in range(5):                                                         # pointed bottom
+-            fill(cr, x + i, y + 16 + i, 1, 1, Wt)
+-            fill(cr, x + 10 - i, y + 16 + i, 1, 1, Dk)
+-            if i < 4:
+-                fill(cr, x + 9 - i, y + 16 + i, 1, 1, Sh)
+-        fill(cr, x + 5, y + 21, 1, 1, Dk)
++        for i in range(4):                                                         # pointed bottom
++            fill(cr, x + 1 + i, y + 16 + i, 1, 1, Wt)
++            fill(cr, x + 9 - i, y + 16 + i, 1, 1, Dk)
++            fill(cr, x + 8 - i, y + 16 + i, 1, 1, Sh)
++        fill(cr, x + 5, y + 20, 1, 1, Dk)
+         if self.has_focus():
+             cr.set_source_rgb(0, 0, 0); cr.set_line_width(1); cr.set_dash([1, 1])
+             cr.rectangle(0.5, 0.5, W - 1, H - 1); cr.stroke()
+@@ -433,7 +484,10 @@
+ 
+     def __init__(self, module, dlg_id, custom=None, skip=()):
+         super().__init__()
+-        (self.dw, self.dh, self.title), self.ctrls = load(module, dlg_id)
++        head, self.ctrls = load(module, dlg_id)
++        self.dw, self.dh, self.title = head
++        self.font_class = 'w2k-tahoma' if head.style & 0x48 == 0x48 else 'w2k-mssans'
++        self.get_style_context().add_class(self.font_class)
+         self.module = module
+         self.dlg_id = dlg_id             # Win2K template ID: What's This? texts by control ID (whatsthis/)
+         self.get_style_context().add_class('ment2k-dlgpage')
+@@ -472,6 +526,7 @@
+                 h = COMBO_H
+             if getattr(outer, '_fixed_h', None):
+                 h = outer._fixed_h
++            w = getattr(outer, '_fixed_w', w)
+             outer.set_size_request(max(1, w), max(1, h))
+             outer._w2k_rect = (x, y, max(1, w), max(1, h))
+             self.put(outer, x, y)
+@@ -489,9 +544,12 @@
+                     and prev.id in self.outer:
+                 bx, by, bw, bh = self.outer[prev.id]._w2k_rect
+                 uw = min(w, 16)
+-                if c.style & 0x4:
+-                    self.move_ctrl(c.id, bx + bw - uw, by, uw, bh)
+-                    self.move_ctrl(prev.id, w=bw - uw)
++                if c.style & 0x4:                                # inside the edit's sunken edge: the edit keeps its width (measured)
++                    uw = min(uw, 15)
++                    self.remove(outer); self.put(outer, x, y)       # above the edit
++                    self.move_ctrl(c.id, bx + bw - uw - 2, by + 2, uw, bh - 4)
++                    self.outer[prev.id].set_margin_end(0)
++                    self.outer[prev.id].get_style_context().add_class('w2k-buddy')
+                 else:
+                     self.move_ctrl(c.id, bx, by, uw, bh)
+                     self.move_ctrl(prev.id, x=bx + uw, w=bw - uw)
+@@ -557,11 +615,11 @@
+                 b.get_style_context().add_class('ment2k-button')
+                 return b, b
+             if k in (2, 3, 5, 6):                                    # check boxes
+-                b = Gtk.CheckButton.new_with_mnemonic(mnemonic(c.text.strip()))
++                b = Gtk.CheckButton.new_with_mnemonic(mnemonic(c.text.rstrip()))
+                 self.wrap_label(b, w, h)
+                 return b, b
+             if k in (4, 9):                                          # radio buttons
+-                b = Gtk.RadioButton.new_with_mnemonic(None, mnemonic(c.text.strip()))
++                b = Gtk.RadioButton.new_with_mnemonic(None, mnemonic(c.text.rstrip()))
+                 self.wrap_label(b, w, h)
+                 return b, b
+             b = Gtk.Button.new_with_mnemonic(mnemonic(c.text))
+@@ -611,6 +669,7 @@
+                     if sf is not None:
+                         img.set_from_surface(sf)
+                         img.set_halign(Gtk.Align.START); img.set_valign(Gtk.Align.START)
++                        img._fixed_w = img._fixed_h = sz                 # the control takes the icon's size (a narrower one cut its left edge off)
+                 return img, img
+             if ss == 0xE:
+                 img = Gtk.Image(); return img, img
+@@ -633,6 +692,8 @@
+             if c.style & 0x2000:                                     # ES_NUMBER
+                 e.set_input_purpose(Gtk.InputPurpose.DIGITS)
+             e.set_alignment(1.0 if c.style & 0x2 else 0.5 if c.style & 0x1 else 0.0)
++            if 2 <= h - 19 <= 12:                                    # a higher edit keeps its text at the top
++                e.get_style_context().add_class('w2k-high%d' % (h - 19))
+             return e, e
+         if cls == 'COMBOBOX':
+             # every Win2K combo is a sunken white field + arrow button: GTK's entry combo draws exactly
+@@ -644,6 +705,8 @@
+                 ent.set_editable(False)
+                 list_only(cb)
+                 cb._w2k_list = True
++                ent.get_style_context().add_class('w2k-droplist')
++                light_up(cb, ent)
+             cb.set_popup_fixed_width(True) if hasattr(cb, 'set_popup_fixed_width') else None
+             return cb, cb
+         if cls in ('LISTBOX', 'SYSLISTVIEW32', 'SYSTREEVIEW32'):
+@@ -665,6 +728,8 @@
+             return tb, tb
+         if cls == 'MSCTLS_UPDOWN32':
+             ud = UpDown(lambda d: None)
++            if not c.style & 0xC:
++                ud._fixed_w = max(w, 16)                             # never narrower than a scroll bar
+             return ud, ud
+         if cls == 'MSCTLS_PROGRESS32':
+             pb = Gtk.ProgressBar(); return pb, pb
+@@ -677,6 +742,8 @@
+         lab = b.get_child()
+         if isinstance(lab, Gtk.Label):
+             lab.set_xalign(0.0)
++            if h < 16 and h & 1:
++                lab.set_margin_bottom(1)                            # GTK rounds the half pixel down, Windows up
+             if h > 17:
+                 lab.set_line_wrap(True)
+                 lab.set_max_width_chars(1)
+@@ -809,9 +876,37 @@
+                 w.connect('value-changed', lambda *_: cb())
+ 
+ 
++def light_up(cb, ent):
++    """The focus is on the field or the arrow button of such a list: the whole field shows it"""
++    parts = [ent]
++
++    def look(*_):
++        c = ent.get_style_context()
++        (c.add_class if any(p.has_focus() for p in parts) else c.remove_class)('w2k-lit')
++
++    def find(w):
++        if isinstance(w, Gtk.ToggleButton):
++            parts.append(w)
++        elif isinstance(w, Gtk.Container):
++            w.forall(find)
++    cb.forall(find)
++    for p in parts:
++        p.connect('notify::has-focus', look)
++
++
+ def add_page(sheet, page, title=None):
+     """Add a DlgPage to a framework Sheet with Win2K page metrics (no extra GTK border)."""
++    if sheet.notebook.get_n_pages() == 0:
++        sheet.get_style_context().add_class(page.font_class)
++        sheet._w2k_font = page.font_class
++    elif getattr(sheet, '_w2k_font', '') == 'w2k-mssans' and page.font_class != 'w2k-mssans':
++        page.get_style_context().remove_class(page.font_class)      # every page takes the font of the first (real Display Properties)
++        page.font_class = 'w2k-mssans'
++        page.get_style_context().add_class(page.font_class)
+     box = sheet.page(title or page.title.strip(), page)
++    lab = sheet.notebook.get_tab_label(box)
++    if isinstance(lab, Gtk.Label):
++        lab.set_xalign(0.0)                                 # short names stand at the left of the narrowest tab (42 px)
+     box.set_border_width(0)
+     page.set_margin_start(3); page.set_margin_end(1)       # page sits 4 px inside the tab control
+     page.set_margin_top(1); page.set_margin_bottom(3)

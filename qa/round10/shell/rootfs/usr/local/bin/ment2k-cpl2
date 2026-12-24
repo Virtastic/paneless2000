@@ -1,0 +1,190 @@
+#!/usr/bin/python3 -I
+"""MENT2K Control Panel, part 2: native Windows 2000 applets laid out from the original
+Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Linux backends.
+
+  ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
+  ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
+  ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
+  ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
+  ment2k-cpl2 access [TAB]    Accessibility Options (XKB AccessX / xfconf accessibility)
+  ment2k-cpl2 timedate [TAB]  Date/Time Properties (timedatectl via polkit)
+  ment2k-cpl2 wuaucpl         Automatic Updates (apt timers, unattended-upgrades; winupdate/)
+  ment2k-cpl2 intl [TAB]      Regional Options (locale, keyboard layouts)
+  ment2k-cpl2 sounds [TAB]    Sounds and Multimedia (a sound per event, schemes; Audio and Hardware from apps/)
+  ment2k-cpl2 joy [TAB]       Game Controllers, with the live Test page
+  ment2k-cpl2 users [TAB]     Users and Passwords (AccountsService, LightDM autologin)
+  ment2k-cpl2 appwiz [PANE]   Add/Remove Programs (PackageKit)   PANE: change | add | components
+  ment2k-cpl2 hdwwiz          Add/Remove Hardware Wizard (ends in Device Manager)
+  ment2k-cpl2 taskwizard | taskprops user|system UNIT
+                              Scheduled Task Wizard / properties of a task (systemd timers)
+  ment2k-cpl2 fonts | addfonts | fontview FILE [NAME FAMILY] [--print]
+                              Fonts folder / its Add Fonts dialog / Win2K font viewer. fonts and printers open in
+                              Explorer (shellfolders/); with --window, or without Explorer, as a small window
+  ment2k-cpl2 printers        Printers folder (CUPS)
+  ment2k-cpl2 addprinter      Add Printer Wizard (CUPS)
+  ment2k-cpl2 printerprops QUEUE [TAB] | printerprefs QUEUE
+                              Properties / Printing Preferences of a printer
+  ment2k-cpl2 printqueue QUEUE | printserver [TAB]
+                              A printer's documents / Print Server Properties
+  ment2k-cpl2 printwatch      The printer icon in the notification area (started by ment2k-printwatch)
+  ment2k-cpl2 netwizard | netconnect UUID | netprops UUID
+                              Network Connection Wizard / Connect dialog or status of a VPN, PPPoE or direct connection
+  ment2k-cpl2 scanners        Scanners and Cameras
+  ment2k-cpl2 mapdrive [ADDRESS] | disconnectdrive [LETTER] | netdrives | addplace
+                              Map / Disconnect Network Drive, reconnect the mapped drives at logon, Add Network Place Wizard
+  ment2k-cpl2 addfavorite URI NAME | organizefavorites
+                              Explorer's Add Favorite and Organize Favorites
+  ment2k-cpl2 sync            Items to Synchronize
+  ment2k-cpl2 format LETTER [DEVICE]   Format a drive
+  ment2k-cpl2 recyclebin      Recycle Bin Properties
+  ment2k-cpl2 runas SHORTCUT | runas -- COMMAND ...
+                              Run As Other User
+  ment2k-cpl2 drivelabel FOLDER LABEL | customize FOLDER
+  ment2k-cpl2 driveprops FOLDER [PAGE] | sharing FOLDER [NAME]
+                              Properties of the drive a folder is on / share a folder on the network
+  ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
+  ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
+  ment2k-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
+
+TAB is a 0-based page index or the tab title. MENT2K_CPL_DRYRUN=1 never changes the system.
+"""
+import os
+import sys
+
+ARGV = list(sys.argv)
+# Printers and Fonts are Explorer folders (shellfolders/)
+if len(ARGV) == 2 and ARGV[1] in ('printers', 'fonts'):
+    exe = '/usr/local/bin/ment2k-explorer'
+    if os.access(exe, os.X_OK) and os.path.isfile(os.path.join(os.environ.get('MENT2K_SHARE', '/usr/share/ment2k'),
+                                                               'Shell Folders', ARGV[1].title(), '.ment2k-folder.json')):
+        os.execv(exe, [exe, 'shell:' + ARGV[1]])
+if '--window' in ARGV:
+    ARGV.remove('--window')
+sys.path.insert(0, os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2'))
+
+import cplbase  # noqa: E402  (loads the apps/ framework and GTK)
+from cplbase import Gtk, Gdk, GLib, cpl  # noqa: E402
+import signal  # noqa: E402
+
+CSS2 = b"""
+/* cpl2: Win2K dialog-template pages (Gtk.Fixed at dialog-unit positions) */
+.ment2k-sheet > stack { padding: 0; }
+.ment2k-dlgpage .ment2k-button, .ment2k-cpl2-sized { min-width: 0; min-height: 0; padding: 0 2px; }
+.ment2k-cpl2-sized { padding-bottom: 2px; }
+.ment2k-cpl2-flat { background-color: #ffffff; }
+entry.ment2k-cpl2-readonly { background-color: #d4d0c8; }
+treeview.ment2k-cpl2-disabled-list, treeview.ment2k-cpl2-disabled-list:selected { background-color: #d4d0c8; color: #000000; }
+iconview.ment2k-white:selected { background-color: transparent; color: #000000; }
+iconview.ment2k-white text:selected, iconview.ment2k-white:selected text { background-color: #0a246a; color: #ffffff; }
+.ment2k-cpl2-appwiz-bar { background-color: #808080; }
+.ment2k-cpl2-appwiz-bar button { color: #ffffff; background-image: none; background-color: #808080;
+   border: 1px solid #808080; box-shadow: none; padding: 4px; }
+.ment2k-cpl2-appwiz-bar button:checked { background-color: #b5b2a8; color: #000000;
+   border-color: #ffffff #404040 #404040 #ffffff; }
+.ment2k-cpl2-appwiz-row { background-color: #ffffff; }
+.ment2k-cpl2-appwiz-row.selected { background-color: #d4d0c8; }
+"""
+
+APPLETS = {
+    'display': ('display', 'DisplayProperties'),
+    'desk': ('display', 'DisplayProperties'),
+    'connection': ('connprops', 'ConnectionProperties'),
+    'tcpip': ('tcpip', 'show'),
+    'certificate': ('certview', 'show'),
+    'envvars': ('envvars', 'show'),
+    'power': ('power', 'PowerProperties'),
+    'powercfg': ('power', 'PowerProperties'),
+    'access': ('access', 'AccessibilityOptions'),
+    'timedate': ('timedate', 'DateTimeProperties'),
+    'wuaucpl': ('wuaucpl', 'AutomaticUpdates'),
+    'intl': ('intl', 'RegionalOptions'),
+    'sounds': ('mmsys', 'show'),
+    'joy': ('joy', 'GameControllers2'),
+    'users': ('users', 'UsersAndPasswords'),
+    'appwiz': ('appwiz', 'AddRemovePrograms'),
+    'fonts': ('fonts', 'FontsFolder'),
+    'fontview': ('fonts', 'font_view'),
+    'addfonts': ('fonts', 'add_fonts_cmd'),
+    'hdwwiz': ('hdwwiz', 'HardwareWizard'),
+    'taskwizard': ('taskui', 'TaskWizard'),
+    'taskprops': ('taskui', 'TaskSheet'),
+    'printers': ('printers', 'PrintersFolder'),
+    'addprinter': ('addprinter', 'AddPrinterWizard'),
+    'printerprops': ('printerprops', 'properties'),
+    'printerprefs': ('printerprops', 'preferences'),
+    'printqueue': ('printqueue', 'show'),
+    'printserver': ('printserver', 'PrintServerProperties'),
+    'printwatch': ('printwatch', 'PrintWatch'),
+    'netwizard': ('netconwiz', 'NetworkConnectionWizard'),
+    'netconnect': ('netconwiz', 'connect'),
+    'netprops': ('netprops', 'show'),
+    'scanners': ('printers', 'ScannersAndCameras'),
+    'sticpl': ('printers', 'ScannersAndCameras'),
+    'mouse': ('mouse', 'MouseProperties2'),
+    'keyboard': ('keyboard', 'KeyboardProperties2'),
+    'sysdlg': ('sysdlg', 'show'),
+    'mapdrive': ('netdrive', 'MapDrive'),
+    'disconnectdrive': ('netdrive', 'disconnect'),
+    'netdrives': ('netdrive', 'restore'),
+    'openplace': ('netdrive', 'open_place'),
+    'addplace': ('netdrive', 'AddPlace'),
+    'addfavorite': ('favorites', 'add'),
+    'organizefavorites': ('favorites', 'Organize'),
+    'sync': ('mobsync', 'Synchronize'),
+    'runas': ('runas', 'show'),
+    'recyclebin': ('recycle', 'RecycleBin'),
+    'format': ('format', 'Format'),
+    'customize': ('foldercust', 'FolderWizard'),
+    'driveprops': ('driveprops', 'DriveProperties'),
+    'drivelabel': ('driveprops', 'rename'),
+    'sharing': ('sharing', 'FolderSharing'),
+}
+
+# the program that does the same job when one of these cannot be loaded; {} is the first argument
+FALLBACK = {
+    'tcpip': ['nm-connection-editor', '--edit', '{}'],
+    'certificate': ['gcr-viewer', '{}'],
+    'addprinter': ['system-config-printer'],
+    'printerprops': ['system-config-printer', '--configure-printer', '{}'],
+    'printerprefs': ['system-config-printer', '--configure-printer', '{}'],
+    'printqueue': ['system-config-printer', '--show-jobs', '{}'],
+    'printserver': ['system-config-printer'],
+    'netwizard': ['nm-connection-editor', '--create'],
+    'netconnect': ['nm-connection-editor'],
+    'netprops': ['nm-connection-editor', '--edit', '{}'],
+}
+
+
+def start(what, args):
+    mod, cls = APPLETS[what]
+    try:
+        return getattr(__import__(mod), cls)(*args)
+    except Exception as e:
+        alt = FALLBACK.get(what)
+        if not alt:
+            raise
+        alt = [args[0] if a == '{}' else a for a in alt] if args else alt[:1] if '{}' in alt else alt
+        cplbase.log('%s could not be loaded (%s: %s), starting %s' % (what, type(e).__name__, e, alt[0]))
+        os.execvp(alt[0], alt)
+
+
+def main():
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    GLib.set_prgname('ment2k-cpl2')
+    for css in (cpl.CSS, CSS2):
+        prov = Gtk.CssProvider()
+        prov.load_from_data(css)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    args = ARGV[1:]
+    what = args.pop(0) if args else ''
+    if what not in APPLETS:
+        sys.exit(__doc__)
+    win = start(what, args)
+    if win is None:
+        return
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

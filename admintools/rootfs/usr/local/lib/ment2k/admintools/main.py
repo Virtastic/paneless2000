@@ -14,6 +14,9 @@ import gi  # noqa: E402
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk  # noqa: E402
 
+sys.path.append('/usr/local/lib/ment2k')
+import policy  # noqa: E402
+
 TOOLS = {
     'compmgmt': ('snap_compmgmt', 'Computer Management'),
     'devmgmt': ('snap_devmgr', 'Device Manager'),
@@ -81,6 +84,9 @@ def main():
         sys.exit(__doc__)
     GLib.set_prgname('ment2k-' + tool)
     GLib.set_application_name(TOOLS[tool][1])
+    if tool == 'regedit' and policy.on('DisableRegistryTools'):
+        policy.refuse('DisableRegistryTools')
+        sys.exit(1)
     mod = __import__(TOOLS[tool][0])
     autotest()
     mod.main(*args) if args else mod.main()

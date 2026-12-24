@@ -1,0 +1,12 @@
+DIALOG 0,0 259x225 style=48c00040 title='Standalone' font=MS Shell Dlg 8
+  BUTTON             id=65535   7, 153  245x44   style=50000007 ex=00000000 'Description'
+  STATIC             id=65535   7,  24   63x10   style=50020000 ex=00000000 '&Snap-ins added to:'
+  ComboBoxEx32       id=4018   73,  23  155x81   style=50010003 ex=00000000 'Custom1'
+  STATIC             id=1053  235,  21   20x20   style=40020000 ex=00000000 'Static'
+  STATIC             id=4007   15, 166  228x25   style=50020000 ex=00000000 ''
+  SysListView32      id=4011    7,  43  245x106  style=50a14049 ex=00000000 'List1'
+  STATIC             id=65535   7,   7  232x9    style=50020000 ex=00000000 'Use this page to add or remove a standalone Snap-in from the console.'
+  BUTTON             id=4008    7, 204   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=4009   63, 204   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=4014  119, 204   50x14   style=50010000 ex=00000000 'A&bout...'
+  EDIT               id=4021    0,   0    0x0    style=50000000 ex=00000000 ''

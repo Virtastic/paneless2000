@@ -1,0 +1,9 @@
+DIALOG 0,0 290x156 style=80c800c0 title='Add to Favorites' font=MS Shell Dlg 8
+  STATIC             id=65535   8,  28   26x9    style=50020000 ex=00000000 '&Name:'
+  EDIT               id=171    40,  27  179x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535   7,  50   33x12   style=50020000 ex=00000000 'Create &in:'
+  SysTreeView32      id=172    48,  49  172x99   style=50811e20 ex=00000000 'Tree1'
+  BUTTON             id=1     233,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     233,  24   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=173   233,  49   50x14   style=50010000 ex=00000000 'Ne&w Folder...'
+  STATIC             id=65535   7,   7  207x14   style=50020000 ex=00000000 'The current view will be added to your favorites.'

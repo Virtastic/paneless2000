@@ -50,7 +50,7 @@ const MENUS = {
   "menu_FilePopup": [
     ["&New", [["&Window", "Ctrl+N", w => w.OpenBrowserWindow()], ["&InPrivate Window", "Ctrl+Shift+P", w => w.OpenBrowserWindow({ private: true })], S, ["&Message", "", () => start(OE, ["-compose"])], ["&Contact", "", () => start(OE, ["-addressbook"])]]],
     ["&Open...", "Ctrl+O", w => dlg(w, "open", 341, 145)], ["&Save", "Ctrl+S", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], ["Save &As...", "", w => w.saveBrowser(w.gBrowser.selectedBrowser), { off: cmdOff("Browser:SavePage") }], S,
-    ["&Print...", "Ctrl+P", w => RUN(w, "cmd_print"), { off: cmdOff("cmd_print") }], S,
+    ["Page Set&up...", "", w => dlg(w, "page", 387, 379)], ["&Print...", "Ctrl+P", w => RUN(w, "cmd_print"), { off: cmdOff("cmd_print") }], S,
     ["S&end", [["&Page By E-mail...", "", w => RUN(w, "menu_sendLink")], ["&Link By E-mail...", "", w => RUN(w, "menu_sendLink")]]], S,
     ["&Import and Export...", "", importWizard], S,
     ["P&roperties", "", w => RUN(w, "View:PageInfo")], ["&Work Offline", "", w => w.BrowserOffline.toggleOfflineStatus(), { check: () => Services.io.offline }], ["&Close", "", w => RUN(w, "cmd_closeWindow")]],
@@ -238,6 +238,22 @@ function messageBox(win, doc) {
   fit(); const ro = new win.ResizeObserver(fit); for (const r of grid.querySelectorAll(".dialogRow")) ro.observe(r); new win.MutationObserver(fit).observe(box, { attributes: true, attributeFilter: ["style"] }); win.setTimeout(fit, 0);
 }
 
+/** What File > Page Setup set (page.js) holds for every printer, as in IE 5. Firefox by itself takes only header and footer from the general settings
+ *  and margins, direction and paper from what it kept for each printer; the Print box opens with ours and may change them for one job. */
+function pageSetup(win) {
+  const U = win.PrintUtils, get = U.getPrintSettings, P = Services.prefs, str = k => P.getStringPref("print.print_" + k, ""), n = k => { const v = parseFloat(str(k)); return v >= 0 ? v : null; };
+  U.getPrintSettings = function (...a) {
+    const s = get.apply(this, a);
+    try {
+      for (const e of ["Left", "Right", "Top", "Bottom"]) { const v = n("margin_" + e.toLowerCase()); if (v !== null) s["margin" + e] = v; }
+      for (const [k, p] of [["header", "headerStr"], ["footer", "footerStr"]]) for (const e of ["Left", "Center", "Right"]) s[p + e] = str(k + e.toLowerCase());
+      if (P.prefHasUserValue("print.print_orientation")) s.orientation = P.getIntPref("print.print_orientation") ? 1 : 0;
+      if (P.prefHasUserValue("print.print_paper_id") && n("paper_width") && n("paper_height")) { s.paperSizeUnit = 0; s.paperId = str("paper_id"); s.paperWidth = n("paper_width"); s.paperHeight = n("paper_height"); }
+    } catch (e) { err("Page Setup", e); }
+    return s;
+  };
+}
+
 export function begin(dir, own) {
   if (handle) return;
   const uri = p => Services.io.newFileURI(file(p)).spec, list = [["content", "ment2k-oe", uri("/usr/share/ment2k/oe")]];      // the Windows 2000 controls
@@ -253,6 +269,8 @@ export function begin(dir, own) {
   // the user may change these; they are Firefox's own switches
   const d = Services.prefs.getDefaultBranch("");
   d.setBoolPref("print.prefer_system_dialog", true);                      // the Windows 2000 Print dialog instead of the print page
+  // what IE 5 prints when Page Setup was never opened (strings 8403 and 8404 of shdoclc.dll): title and "Page 1 of 3" above, address and date below
+  for (const [k, v] of Object.entries({ headerleft: "&T", headercenter: "", headerright: "Page &PT", footerleft: "&U", footercenter: "", footerright: "&D", margin_left: "0.75", margin_right: "0.75", margin_top: "0.75", margin_bottom: "0.75" })) d.setStringPref("print.print_" + k, v);
   d.setBoolPref("browser.download.always_ask_before_handling_new_types", true);      // "File Download": open or save, as in IE 5
   d.setBoolPref("browser.download.alwaysOpenPanel", false); d.setBoolPref("browser.download.useDownloadDir", false);      // Save asks where, as in IE 5
   d.setBoolPref("browser.urlbar.suggest.openpage", false); d.setBoolPref("browser.urlbar.suggest.engines", false);
@@ -264,6 +282,6 @@ export function begin(dir, own) {
     const url = "chrome://places/locale/places.properties", t = readText(url).replace(/^(\w+)=.*$/gm, (l, k) => Object.hasOwn(words, k) ? k + "=" + words[k] : l);
     handle.push(Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), [["override", url, "data:text/plain;charset=utf-8," + encodeURIComponent(t)]]));
   } catch (e) { err("folder names", e); }
-  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
+  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
   Services.obs.addObserver(watch, "chrome-document-interactive"); Services.obs.addObserver(watch, "content-document-interactive"); Services.obs.addObserver(watch, "browser-delayed-startup-finished");
 }

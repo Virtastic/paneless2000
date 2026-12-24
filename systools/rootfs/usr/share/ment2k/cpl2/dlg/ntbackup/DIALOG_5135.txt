@@ -1,0 +1,6 @@
+DIALOG 0,0 213x151 style=80c800c0 title='Backup Reports' font=MS Shell Dlg 8
+  STATIC             id=1001    7,   7  151x11   style=50020000 ex=00000000 '&Report date, time and backup job name:'
+  LISTBOX            id=1303    7,  19  199x105  style=50a10103 ex=00000000 ''
+  BUTTON             id=1302   48, 130   50x14   style=50030001 ex=00000000 '&View'
+  BUTTON             id=3     102, 130   50x14   style=50010000 ex=00000000 '&Print'
+  BUTTON             id=2     156, 130   50x14   style=50010000 ex=00000000 'Cancel'

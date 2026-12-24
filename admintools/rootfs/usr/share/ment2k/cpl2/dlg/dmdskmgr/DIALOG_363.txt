@@ -1,0 +1,7 @@
+DIALOG 0,0 252x138 style=80c820c0 title='Change Drive Letter and Path' font=MS Shell Dlg 8
+  STATIC             id=1185    7,   7  234x8    style=50020000 ex=00000000 'Allow access to this volume through the drive letter and paths listed below.'
+  SysListView32      id=306     7,  22  238x68   style=50814045 ex=00000000 'List2'
+  BUTTON             id=1090    7,  96   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1091   61,  96   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=1093  115,  96   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1     195, 117   50x14   style=50010001 ex=00000000 '&Close'

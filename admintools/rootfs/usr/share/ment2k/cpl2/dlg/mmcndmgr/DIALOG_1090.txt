@@ -1,0 +1,13 @@
+DIALOG 0,0 317x193 style=40c000c0 title='New Task Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535   0,   0   97x178  style=5000000e ex=00000000 ''
+  STATIC             id=4100  115,   8  189x24   style=50000000 ex=00000000 'Completing the New Task Wizard'
+  STATIC             id=65535 115,  40  189x8    style=50020000 ex=00000000 'You have successfully completed the New Task wizard.'
+  STATIC             id=65535 115,  56  158x8    style=50020000 ex=00000000 '&Tasks on the taskpad:'
+  SysListView32      id=4036  115,  66  189x85   style=50810005 ex=00000000 'List3'
+  BUTTON             id=4124  115, 172  189x10   style=50012403 ex=00000000 '&Run this wizard again'
+  BUTTON             id=1014  259, 107   58x14   style=48010000 ex=00000000 'New...'
+  BUTTON             id=1015  259,  41   58x14   style=48010000 ex=00000000 'Remove'
+  BUTTON             id=1017  259,  56   58x14   style=48010000 ex=00000000 'Modify'
+  BUTTON             id=1020  267,  89   50x14   style=48010000 ex=00000000 'Move Up'
+  BUTTON             id=1021  267,  72   50x14   style=48010000 ex=00000000 'Move Down'
+  STATIC             id=65535 117, 157  187x10   style=50020000 ex=00000000 'To add another task, select the following check box.'

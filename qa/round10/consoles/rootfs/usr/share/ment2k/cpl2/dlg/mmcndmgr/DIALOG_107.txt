@@ -1,0 +1,8 @@
+DIALOG 0,0 212x188 style=48c00040 title='About' font=MS Shell Dlg 8
+  EDIT               id=4003    7,  43  198x61   style=50800844 ex=00000000 ''
+  STATIC             id=4004   39, 173  115x8    style=50020000 ex=00000000 'x.xx'
+  STATIC             id=4000    7,   7   21x20   style=50000003 ex=00000000 ''
+  STATIC             id=4002   40,  20  165x8    style=50020000 ex=00000000 'Company'
+  STATIC             id=4006   40,   7  165x8    style=50020000 ex=00000000 'Name'
+  STATIC             id=65535   7, 173   28x8    style=50020000 ex=00000000 'Version: '
+  STATIC             id=4005    7,  34  198x1    style=50001004 ex=00000000 ''

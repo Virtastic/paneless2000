@@ -1,0 +1,5 @@
+DIALOG 0,0 252x218 style=80c800c0 title='General' font=MS Shell Dlg 8
+  STATIC             id=4072    7,   9   38x8    style=50020000 ex=00000000 '&Task name:'
+  EDIT               id=4071   69,   7  176x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535   7,  27   55x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=4130   69,  25  176x36   style=50810044 ex=00000000 ''

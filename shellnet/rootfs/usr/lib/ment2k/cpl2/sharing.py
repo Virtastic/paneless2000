@@ -271,9 +271,7 @@ class SharingPage(DlgPage):
     def _combo(self, _c):
         self.names = cb = Gtk.ComboBoxText.new_with_entry()
         cb.get_child().set_width_chars(1)
-        cb.get_child().set_editable(False)
-        cb.get_child().set_can_focus(False)
-        cb._w2k_list = True
+        w2kdlg.list_only(cb)
         cb._fixed_h = w2kdlg.COMBO_H               # the template's height includes the open list
         return cb
 

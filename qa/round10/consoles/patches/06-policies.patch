@@ -1,0 +1,303 @@
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/cmdlang
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/cmdlang
+@@ -2934,6 +2934,35 @@
+         yield p
+ 
+ 
++def policy(name):
++    """a policy of gpedit.msc: 0, 1, 2 or None"""
++    try:
++        with open("/etc/ment2k/policies.json", encoding="utf-8") as f:
++            return json.load(f).get(name)
++    except (OSError, ValueError, AttributeError):
++        return None
++
++
++def switched_off(batch):
++    """"Disable the command prompt": 1 = batch files, too"""
++    v = policy("DisableCMD")
++    if not (v == 1 or v and not batch):
++        return False
++    print("The command prompt has been disabled by your administrator.")
++    if os.isatty(0):
++        print("Press any key to continue . . . ", end="", flush=True)
++        import termios
++        import tty
++        old = termios.tcgetattr(0)
++        try:
++            tty.setcbreak(0)
++            os.read(0, 1)
++        finally:
++            termios.tcsetattr(0, termios.TCSADRAIN, old)
++        print()
++    return True
++
++
+ def start(c, rest):
+     """cmd's own command line: /C, /K, /Q, /V:ON ... -> exit code"""
+     t, run, keep, keepq = rest.strip(), None, True, False
+@@ -3017,6 +3046,8 @@
+         if not (os.isatty(0) or os.isatty(1) or stat.S_ISFIFO(os.fstat(1).st_mode)):
+             os.execvp("ment2k-console", ["ment2k-console", "--title", TITLE, "-x", os.path.join(LIB, "cmd-shell")] + argv)
+     c = Cmd()
++    if switched_off(argv[:1] == ["--run"] or bool(re.search(r"(?i)(^|\s)/[cr]", " ".join(argv)))):
++        return 1
+     if argv[:1] == ["--run"] and len(argv) > 1:       # a batch file by its real name: nothing in it is read as a command
+         p = os.path.abspath(argv[1])
+         rest = "".join(' "%s"' % a if re.search(r"[\s,;=&|<>^()]", a) else " " + a for a in argv[2:])
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2
+@@ -150,7 +150,24 @@
+ }
+ 
+ 
++def refused(what):
++    """Display can be switched off for this computer (gpedit.msc)"""
++    sys.path.append('/usr/local/lib/ment2k')
++    try:
++        import policy
++        if what in ('display', 'desk') and policy.on('NoDispCPL'):
++            policy.refuse('NoDispCPL')
++            return True
++    except ImportError:
++        pass
++    finally:
++        sys.path.pop()
++    return False
++
++
+ def start(what, args):
++    if refused(what):
++        sys.exit(1)
+     mod, cls = APPLETS[what]
+     try:
+         return getattr(__import__(mod), cls)(*args)
+--- a/security/rootfs/usr/local/lib/ment2k/security/security_dialog.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/security_dialog.py
+@@ -25,6 +25,12 @@
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import w2k  # noqa: E402
+ from w2k import Gdk, GLib, Gtk  # noqa: E402
++
++sys.path.append("/usr/local/lib/ment2k")
++try:
++    import policy                      # gpedit.msc (admintools/)
++except ImportError:
++    policy = None
+ 
+ SHUTDOWN_DIALOG = os.environ.get("MENT2K_SHUTDOWN_DIALOG", "/usr/local/lib/ment2k/shutdown-dialog.py")
+ 
+@@ -114,9 +120,12 @@
+         d.label("Use the Task Manager to close an application that is not responding.", 11, 187)
+         lock = d.button("Loc_k Computer", 11, 211, self.on_lock, w=127, default=True)
+         d.button("_Log Off...", 145, 211, self.on_logoff, w=127)
+-        d.button("_Shut Down...", 279, 211, self.on_shutdown, w=127)
++        off = d.button("_Shut Down...", 279, 211, self.on_shutdown, w=127)
+         d.button("_Change Password...", 11, 240, self.on_changepw, w=127)
+-        d.button("_Task Manager", 145, 240, self.on_taskmgr, w=127)
++        tm = d.button("_Task Manager", 145, 240, self.on_taskmgr, w=127)
++        if policy:
++            off.set_sensitive(not policy.on("NoClose"))
++            tm.set_sensitive(not policy.on("DisableTaskMgr"))
+         d.button("Cancel", 279, 240, self.quit, w=127)
+         d.cancel_cb = self.quit
+         d.connect("delete-event", lambda *_: (self.quit(), True)[1])
+--- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
++++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py
+@@ -19,6 +19,7 @@
+ import subprocess
+ import sys
+ import time
++import types
+ 
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ sys.path.insert(1, "/usr/local/lib/ment2k/admintools")
+@@ -651,7 +652,7 @@
+     # ------------------------------------------------------------ pages
+     def _list(self, cols, store, row_h, icon=False):
+         tv = Gtk.TreeView(model=store)
+-        tv.set_enable_search(False)
++        tv.set_search_column(1)                          # a letter goes to the next name with it, as in every list
+         tv.set_headers_clickable(True)
+         for i, (title, width, align, idx) in enumerate(cols):
+             col = Gtk.TreeViewColumn(title)
+@@ -696,6 +697,7 @@
+                                      self.app_store, 17, icon=True)
+         self.app_tv.connect("row-activated", lambda *_: self.switch_to())
+         self.app_tv.connect("button-press-event", self.app_menu)
++        self.app_tv.connect("popup-menu", self._key_menu, self.app_menu)
+         # View > Large Icons and Small Icons: the same list; what is selected there is selected here
+         self.app_iv = Gtk.IconView(model=self.app_store, text_column=1, pixbuf_column=0)
+         self.app_iv.set_selection_mode(Gtk.SelectionMode.BROWSE)
+@@ -781,6 +783,7 @@
+         self.show_columns()
+         self.proc_store.set_sort_column_id(0, Gtk.SortType.ASCENDING)
+         self.proc_tv.connect("button-press-event", self.proc_menu)
++        self.proc_tv.connect("popup-menu", self._key_menu, self.proc_menu)
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+         box.set_margin_start(14)
+         box.set_margin_end(12)
+@@ -1007,10 +1010,16 @@
+         try:
+             self.cpu_icon = Gtk.StatusIcon()
+             self.cpu_icon.set_visible(False)
+-            self.cpu_icon.connect("activate", lambda *_: self.restore())
+-            self.cpu_icon.connect("popup-menu", self.tray_menu)
++            self.cpu_icon.connect("button-press-event", self.tray_press)
+         except Exception:
+             self.cpu_icon = None
++
++    def tray_press(self, icon, ev):
++        if ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
++            self.tray_menu(icon, ev.button, ev.time)
++        elif ev.button == 1 and ev.type == Gdk.EventType.DOUBLE_BUTTON_PRESS:
++            self.restore()
++        return True
+ 
+     def tray_menu(self, icon, button, when):
+         """Menu 128: the right mouse button on the CPU meter by the clock"""
+@@ -1039,10 +1048,13 @@
+     def on_state(self, _w, ev):
+         if ev.changed_mask & Gdk.WindowState.ICONIFIED and ev.new_window_state & Gdk.WindowState.ICONIFIED:
+             if self.opt["hidemin"] and self.cpu_icon is not None and self.cpu_icon.is_embedded():
+-                self.hide()
++                self.set_skip_taskbar_hint(True)        # stays minimized: withdrawing it here races with the window manager,
++                self.set_skip_pager_hint(True)          # and it came back without a frame
+         return False
+ 
+     def restore(self):
++        self.set_skip_taskbar_hint(False)
++        self.set_skip_pager_hint(False)
+         self.show()
+         self.deiconify()
+         self.present()
+@@ -1212,8 +1224,28 @@
+         if self.ptable.ncpu > 1:                        # as in Windows 2000: only with more than one processor
+             self._item(m, "Set _Affinity...", self.set_affinity, sensitive=bool(pid) and pid in self.ptable.stat)
+         m.show_all()
+-        m.popup_at_pointer(ev)
++        self._popup(m, tv, ev)
+         return True
++
++    def _key_menu(self, tv, build):
++        """Shift+F10 and the menu key: the menu of the selected line, at that line"""
++        path = tv.get_selection().get_selected_rows()[1]
++        cell = tv.get_cell_area(path[0], tv.get_column(0)) if path else None
++        area = tv.get_visible_rect()
++        ev = types.SimpleNamespace(button=3, x=-1, y=-1, rect=None)
++        if cell is not None and 0 <= cell.y < area.height:
++            ev.x, ev.y, ev.rect = cell.x + 1, cell.y + cell.height // 2, cell
++        return build(tv, ev)
++
++    def _popup(self, m, tv, ev):
++        if not isinstance(ev, types.SimpleNamespace):
++            m.popup_at_pointer(ev)
++            return
++        rect = Gdk.Rectangle()
++        rect.width = rect.height = 1
++        if ev.rect is not None:
++            rect.x, rect.y = ev.rect.x + 20, ev.rect.y + ev.rect.height // 2
++        m.popup_at_rect(tv.get_bin_window(), rect, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+ 
+     def set_affinity(self):
+         pid, _ = self.selected_pid()
+@@ -1233,7 +1265,7 @@
+             for lbl, how in (("Lar_ge Icons", "large"), ("S_mall Icons", "small"), ("_Details", "details")):
+                 self._item(m, lbl, lambda how=how: self.set_view(how), check=self.opt["view"] == how, radio_group=grp)
+             m.show_all()
+-            m.popup_at_pointer(ev)
++            self._popup(m, tv, ev)
+             return True
+         (tv.select_path if tv is self.app_iv else tv.get_selection().select_path)(p if tv is self.app_iv else p[0])
+         self._item(m, "_Switch To", self.switch_to)
+@@ -1248,7 +1280,7 @@
+         self._item(m, "_End Task", self.end_task)
+         self._item(m, "_Go To Process", self.goto_process)
+         m.show_all()
+-        m.popup_at_pointer(ev)
++        self._popup(m, tv, ev)
+         return True
+ 
+     def goto_process(self):
+@@ -1299,6 +1331,16 @@
+                 w.set_geometry(Wnck.WindowGravity.NORTHWEST, mask, *geo)
+ 
+     def new_task(self):
++        sys.path.append("/usr/local/lib/ment2k")
++        try:
++            import policy                      # gpedit.msc
++            if policy.on("NoRun"):
++                policy.refuse("NoRun", self if isinstance(self, Gtk.Window) else None)
++                return
++        except ImportError:
++            pass
++        finally:
++            sys.path.pop()
+         NewTaskDialog(self)
+ 
+     def select_columns(self):
+--- a/security/rootfs/usr/local/bin/ment2k-taskmgr
++++ b/security/rootfs/usr/local/bin/ment2k-taskmgr
+@@ -1,4 +1,5 @@
+ #!/bin/sh
+ # Ctrl+Shift+Esc: Windows 2000 Task Manager (a second start raises the running one).
+ L=${MENT2K_SECURITY_LIB:-/usr/local/lib/ment2k/security}
++[ ! -s /etc/ment2k/policies.json ] || /usr/local/lib/ment2k/policy.py DisableTaskMgr || exit 1
+ exec python3 "$L/taskmgr.py" "$@"
+--- a/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
++++ b/shell2/rootfs/usr/lib/ment2k-shell2/taskbar.py
+@@ -39,6 +39,19 @@
+ 
+ 
+ # ----------------------------------------------------------------------------- Start menu config
++def policy_on(*names):
++    """policies of gpedit.msc; what they decide is not offered here"""
++    import sys
++    sys.path.append('/usr/local/lib/ment2k')
++    try:
++        import policy
++        return any(policy.on(n) for n in names)
++    except ImportError:
++        return False
++    finally:
++        sys.path.pop()
++
++
+ def sm_config():
+     cp = configparser.ConfigParser(interpolation=None)
+     cp.read_dict({'menu': {}})
+@@ -358,6 +371,9 @@
+         self.c_small = cb('Show _small icons in Start menu', self.smb('small_icons'))
+         self.c_clock = cb('Show _clock', self.panel['show_clock'])
+         self.c_pers = cb('Use _Personalized Menus', self.smb('personalized_menus'))
++        if policy_on('Intellimenus'):
++            self.c_pers.set_no_show_all(True)
++            self.c_pers.hide()
+         p.pack_start(v, False, False, 0)
+         p.pack_start(Gtk.Box(), True, True, 0)
+ 
+@@ -391,6 +407,8 @@
+         p.pack_start(lb, False, False, 0)
+         self.sm = CheckList(on_change=self.changed)
+         for text, key, dflt in SM_SETTINGS:
++            if key == 'show_favorites' and policy_on('NoFavoritesMenu') or key == 'show_logoff' and policy_on('ForceStartMenuLogOff', 'StartMenuLogOff'):
++                continue
+             self.sm.add(None, 'check', text, key=key, active=self.smb(key, dflt))
+         lb.set_mnemonic_widget(self.sm)
+         sw = sunken(self.sm)
+--- a/shell2/rootfs/usr/local/bin/ment2k-taskbar-props
++++ b/shell2/rootfs/usr/local/bin/ment2k-taskbar-props
+@@ -9,5 +9,13 @@
+ GLib.set_prgname('ment2k-taskbar-props')
+ import w2kui
+ w2kui.setup_css()
++sys.path.append('/usr/local/lib/ment2k')
++try:
++    import policy                      # gpedit.msc
++    if policy.on('NoSetTaskbar'):
++        policy.refuse('NoSetTaskbar')
++        sys.exit(1)
++except ImportError:
++    pass
+ import taskbar
+ sys.exit(taskbar.main(ARGV))

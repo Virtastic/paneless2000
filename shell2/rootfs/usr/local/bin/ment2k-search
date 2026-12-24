@@ -1,13 +1,4 @@
-#!/usr/bin/python3 -I
-"""MENT2K: Windows 2000 Search Results (Start > Search > For Files or Folders...).  ment2k-search [FOLDER] [--named PATTERN] [--containing TEXT] [--now]"""
-import os, sys
-ARGV = sys.argv[1:]
-sys.path.insert(0, os.environ.get('MENT2K_SHELL2_LIB', '/usr/lib/ment2k-shell2'))
-import signal
-signal.signal(signal.SIGINT, signal.SIG_DFL)
-from gi.repository import GLib
-GLib.set_prgname('ment2k-search')
-import w2kui
-w2kui.setup_css()
-import search
-sys.exit(search.main(ARGV))
+#!/bin/sh
+# Windows 2000 Search Results (Start > Search > For Files or Folders...): Explorer with its Search bar.
+#   ment2k-search [FOLDER | SEARCH.fnd] [--named PATTERN] [--containing TEXT] [--now] | --computers [NAME]
+exec ment2k-explorer --search "$@"

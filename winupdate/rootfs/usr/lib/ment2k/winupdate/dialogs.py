@@ -36,6 +36,8 @@ class Dialog(Gtk.Dialog):
 
 def message(parent, title, text, icon='info', buttons=('OK',), default=0):
     """Win2K message box: 32 px icon, text, centred 75x23 buttons. Returns the button text (Cancel/No/last when closed)."""
+    from ment2k_words import plain
+    text = plain(text)
     lo = Gtk.Label().create_pango_layout(plain(text)); fd = Pango.FontDescription('Tahoma'); fd.set_absolute_size(11 * Pango.SCALE); lo.set_font_description(fd)
     m = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)      # Windows wraps at 5/8 of the screen
     tw = min(m.get_geometry().width * 5 // 8, lo.get_pixel_size()[0] + 4); w = max(tw + 65, 86 * len(buttons) + 30)
