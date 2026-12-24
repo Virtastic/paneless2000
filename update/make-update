@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""make-update [options] OLD... NEW: one update file for installed machines, made from released images. No root needed.
+
+OLD and NEW: image.iso, or a layer that is already unpacked (folder), or for OLD also a release number (its list is in releases/).
+The last one is what the machine will be afterwards. Every OLD is a release the update can start from; give all that may still be in use.
+  --out FILE        default: Windows2000-Update-<N>.deb in the current folder
+  --release N       number of NEW if the image carries none (/usr/share/ment2k/release); same for OLD images: --old-release N, in order
+  --name TEXT       what the owner sees, default "Update Rollup <N-1>"
+  --debs DIR        more folders with .deb files (the project's own */debs are always searched)
+  --work DIR        scratch folder, default /var/tmp/w2k-make-update (kept: a second run is quick)
+  --base DIR        when NEW or OLD is a folder: a work folder's "lower" (package lists of the layers below)
+  --list            also print every path with its class
+See README.md for the steps after each release."""
+import argparse, glob, hashlib, io, json, lzma, os, re, stat, subprocess, sys, tarfile, time
+import xml.etree.ElementTree as ET
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, 'target'))
+import debfile                                                                          # noqa: E402
+PROJECT = os.path.dirname(HERE)
+RELEASES = os.environ.get('W2K_RELEASES', HERE + '/releases')      # tests keep their made-up releases out of the project
+LAYER, LOWER = 'minimal.standard.ment2k', ('minimal.standard', 'minimal')
+RELFILE = '/usr/share/ment2k/release'
+RULES = {k: [re.compile(x) for x in v] for k, v in json.load(open(HERE + '/rules.json')).items() if k != '_'}
+LINE = re.compile(r'^([-dlcbps][-rwxsStT]{9}) (\d+)/(\d+)\s+(?:\d+, *\d+|\d+) \d{4}-\d\d-\d\d \d\d:\d\d squashfs-root(/.*)?$')
+
+
+def say(*a, **k): print(*a, flush=True, **k)
+def die(t): sys.exit('make-update: ' + t)
+def sha(path, algo='sha256'):
+    with open(path, 'rb') as f:
+        return hashlib.file_digest(f, algo).hexdigest()
+
+
+def classify(p):
+    for name, exprs in RULES.items():
+        if any(e.search(p) for e in exprs):
+            return name
+
+
+def canon(p): return re.sub(r'^/(bin|sbin|lib|lib64)/', r'/usr/\1/', p)
+def mode_of(s):
+    m = sum(1 << (8 - i) for i, c in enumerate(s[1:]) if c not in '-ST')
+    return m | (0o4000 if s[3] in 'sS' else 0) | (0o2000 if s[6] in 'sS' else 0) | (0o1000 if s[9] in 'tT' else 0)
+
+
+def run(*cmd):
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+    return r.returncode, r.stdout
+
+
+def paragraphs(text):
+    """dpkg status -> {package: {field: value}} of what is installed."""
+    out = {}
+    for para in text.split('\n\n'):
+        d, key = {}, None
+        for line in para.splitlines():
+            if line[:1] == ' ' and key: d[key] += '\n' + line
+            elif ':' in line: key, v = line.split(':', 1); d[key] = v.strip()
+        if d.get('Status', '').endswith(' installed'): out[d['Package']] = d
+    return out
+
+
+def xfconf(path):
+    """{property: [type, value]} of a channel file; arrays as lists."""
+    out = {}
+    def go(e, pre):
+        for p in e.findall('property'):
+            n, t = pre + '/' + p.get('name'), p.get('type')
+            if t == 'array': out[n] = ['array', [[v.get('type'), v.get('value')] for v in p.findall('value')]]
+            elif t != 'empty': out[n] = [t, p.get('value')]
+            go(p, n)
+    try: go(ET.parse(path).getroot(), '')
+    except (ET.ParseError, OSError): pass
+    return out
+
+
+class Image:
+    """A release as an image: its own layer unpacked, plus what is needed of the layers below."""
+    def __init__(self, src, work):
+        self.src, self.tree = src, None
+        if os.path.isdir(src): self.tree, self.work = os.path.abspath(src), None; lls = self.tree + '.lls'
+        else:
+            st = os.stat(src); self.work = os.path.join(work, '%s-%d-%d' % (os.path.basename(src).removesuffix('.iso'), st.st_size, st.st_mtime))
+            os.makedirs(self.work, exist_ok=True); self.tree, lls = self.work + '/tree', self.work + '/tree.lls'
+            if not os.path.exists(lls):
+                say('  unpacking', os.path.basename(src)); sq = self.layer(LAYER)
+                rc, out = run('unsquashfs', '-q', '-n', '-f', '-no-xattrs', '-ignore-errors', '-d', self.tree, sq)
+                bad = [l for l in out.splitlines() if 'superuser' not in l and 'failed to create hardlink' not in l and l.strip()]
+                if bad: die('unsquashfs: ' + bad[0])
+                with open(lls + '.tmp', 'w') as f: subprocess.run(['unsquashfs', '-lln', '-no-progress', sq], stdout=f, stderr=subprocess.DEVNULL, check=True)
+                os.rename(lls + '.tmp', lls); os.unlink(sq)
+        self.meta = {}
+        for line in open(lls, errors='surrogateescape'):
+            m = LINE.match(line.rstrip('\n'))
+            if m: self.meta[(m[4] or '/').split(' -> ')[0] if m[1][0] == 'l' else m[4] or '/'] = (m[1][0], mode_of(m[1]), int(m[2]), int(m[3]))
+        if len(self.meta) < 1000: die('cannot read the file list of ' + src)
+
+    def layer(self, name):
+        dst = '%s/%s.squashfs' % (self.work, name)
+        if not os.path.exists(dst):
+            rc, out = run('xorriso', '-osirrox', 'on', '-indev', self.src, '-extract', '/casper/%s.squashfs' % name, dst + '.tmp')
+            if not os.path.exists(dst + '.tmp'): die('no layer %s in %s' % (name, self.src))
+            os.rename(dst + '.tmp', dst)
+        return dst
+
+    def lower(self, base):
+        """Folder with the dpkg database, users and defaults of the layers below ours (the same for every image on one Xubuntu release)."""
+        d = base or self.work + '/lower'
+        if not os.path.exists(d + '/done2'):
+            say('  reading the package lists of the layers below'); os.makedirs(d, exist_ok=True)
+            for n in reversed(LOWER):
+                run('unsquashfs', '-q', '-n', '-f', '-no-xattrs', '-ignore-errors', '-d', d, self.layer(n), 'var/lib/dpkg', 'etc/passwd', 'etc/group', 'etc/skel', 'etc/xdg', 'usr/lib/os-release')
+            for n in LOWER: os.unlink('%s/%s.squashfs' % (self.work, n))          # gigabytes, not needed again
+            open(d + '/done2', 'w').close()
+        return d
+
+
+def read_release(img, number, low):
+    """The list of everything of ours in an image: what releases/N.json.xz holds."""
+    t, up = img.tree, lambda p: img.tree + p
+    def text(p):
+        for r in (t, low):
+            if os.path.lexists(r + p): return open(r + p, errors='surrogateescape').read()
+        return ''
+    users = {int(l.split(':')[2]): l.split(':')[0] for l in text('/etc/passwd').splitlines()}
+    groups = {int(l.split(':')[2]): l.split(':')[0] for l in text('/etc/group').splitlines()}
+    pkgs = paragraphs(text('/var/lib/dpkg/status'))
+    div = text('/var/lib/dpkg/diversions').splitlines()
+    div = [[canon(a), canon(b)] for a, b, c in zip(div[::3], div[1::3], div[2::3]) if c == ':']
+    diverted = {a for a, b in div}
+    md5, listed = {}, {}
+    for d in (low, t):                                          # ours last: it has the newer lists
+        for f in glob.glob(d + '/var/lib/dpkg/info/*'):
+            pk, _, kind = os.path.basename(f).rpartition('.'); pk = pk.split(':')[0]
+            if pk not in pkgs or os.path.islink(f): continue
+            if kind == 'md5sums':
+                for l in open(f, errors='surrogateescape'): h, _, n = l.rstrip('\n').partition('  '); md5.setdefault(canon('/' + n), {})[pk] = h
+            elif kind == 'list':
+                for l in open(f, errors='surrogateescape'): listed[canon(l.rstrip('\n'))] = pk
+    for pk, d in pkgs.items():
+        for l in d.get('Conffiles', '').splitlines():
+            w = l.split()
+            if len(w) >= 2: md5.setdefault(canon(w[0]), {})[pk] = w[1]
+    files, skipped = {}, {}
+    for p, (kind, mode, uid, gid) in img.meta.items():
+        c = classify(p)
+        if p == '/' or c in ('never', 'cache'): continue
+        if kind == 'c': files[p] = {'t': 'w'}; continue         # taken out of a layer below
+        if kind == 'd': files[p] = {'t': 'd', 'm': mode, 'u': users.get(uid, str(uid)), 'g': groups.get(gid, str(gid))}; continue
+        q = canon(p)
+        if not os.path.lexists(up(p)): skipped[p] = 1; continue
+        if q in listed and q not in diverted:
+            if kind == 'l': continue
+            if q in md5 and sha(up(p), 'md5') in md5[q].values(): continue
+        e = {'t': 'l', 's': 'link:' + os.readlink(up(p))} if kind == 'l' else {'t': 'f', 's': sha(up(p)), 'n': os.path.getsize(up(p)), 'mt': int(os.lstat(up(p)).st_mtime)}
+        e.update(m=mode, u=users.get(uid, str(uid)), g=groups.get(gid, str(gid)))
+        if q in listed: e['p'] = listed[q]
+        files[p] = e
+    if skipped: say('  !! in the list but not unpacked:', len(skipped), *list(skipped)[:3])
+    alts = {}
+    for f in glob.glob(t + '/var/lib/dpkg/alternatives/*'):
+        l = open(f).read().splitlines(); alts[os.path.basename(f)] = {'mode': l[0], 'link': l[1], 'text': '\n'.join(l), 'now': os.readlink(t + '/etc/alternatives/' + os.path.basename(f)) if os.path.islink(t + '/etc/alternatives/' + os.path.basename(f)) else ''}
+    auto = set(re.findall(r'Package: (\S+)\n(?:.*\n)*?Auto-Installed: 1', text('/var/lib/apt/extended_states')))
+    xf, seen = {}, {}
+    for r in (low, t):                                          # the same file in our layer hides the one below
+        for f in glob.glob(r + '/etc/xdg/**/xfce-perchannel-xml/*.xml', recursive=True): seen[f[len(r):]] = f
+    for q in sorted(seen, key=lambda q: 'xdg-xubuntu' in q): xf.setdefault(os.path.basename(q)[:-4], {}).update(xfconf(seen[q]))     # XDG_CONFIG_DIRS: xdg-xubuntu wins
+    meta = dict(re.findall(r'^(\w+)=(.*)$', open(up(RELFILE)).read(), re.M)) if os.path.exists(up(RELFILE)) else {}
+    num = int(meta.get('RELEASE') or number or 0)
+    if not num: die('%s has no release number, give --release / --old-release' % img.src)
+    if number and meta.get('RELEASE') and int(number) != num: die('%s says release %d, not %s' % (img.src, num, number))
+    try: reapply = [e['path'] for e in json.load(open(up('/usr/share/ment2k/reapply/manifest.json')))['files']]
+    except OSError: reapply = []
+    osr = dict(re.findall(r'^(\w+)="?([^"\n]*)', text('/usr/lib/os-release'), re.M))
+    return {'format': 1, 'release': num, 'name': meta.get('NAME', ''), 'built': meta.get('BUILT') or time.strftime('%Y-%m-%d', time.gmtime(os.stat(t + '/var/lib/dpkg/status').st_mtime)),
+            'image': os.path.basename(img.src), 'files': files, 'pkgs': {k: [d['Version'], d['Architecture'], int(k in auto), debfile.pkgsum([t, low], k)] for k, d in pkgs.items()}, 'divert': div,
+            'alts': alts, 'users': sorted(users.values()), 'groups': sorted(groups.values()), 'xfconf': xf, 'reapply': reapply, 'os': osr.get('VERSION_ID') or die('no VERSION_ID in the image\'s os-release')}
+
+
+def save_release(r):
+    p = '%s/%d.json.xz' % (RELEASES, r['release']); body = json.dumps(r, sort_keys=True, separators=(',', ':')).encode()
+    if os.path.exists(p) and lzma.open(p).read() == body: return
+    with lzma.open(p, 'w', preset=6) as f: f.write(body)
+    say('  list of release %d: %s (%d kB)' % (r['release'], os.path.relpath(p), os.path.getsize(p) // 1024))
+
+
+def same(a, b):
+    """No difference that has to go to the machine."""
+    if a is None or b is None: return a is b
+    return all(a.get(k) == b.get(k) for k in 'tsmug')
+
+
+def find_deb(pk, ver, arch, md5s, debs):
+    for d in debs:
+        for f in sorted(glob.glob('%s/%s_*.deb' % (d, pk))):
+            c = debfile.control(f)
+            if (c['Package'], c['Version'], c['Architecture']) != (pk, ver, arch): continue
+            if debfile.md5sums(f) == md5s: return f
+            say('  !! %s is not the build that is in the image, left alone' % f)
+
+
+def main():
+    a = argparse.ArgumentParser(usage=__doc__); a.add_argument('images', nargs='+')
+    for o in ('--steps', '--out', '--name', '--release', '--base'): a.add_argument(o)
+    a.add_argument('--old-release', action='append', default=[]); a.add_argument('--debs', action='append', default=[]); a.add_argument('--work', default='/var/tmp/w2k-make-update'); a.add_argument('--list', action='store_true')
+    o = a.parse_args()
+    if len(o.images) < 2: die('give at least one OLD and the NEW image')
+    os.makedirs(o.work, exist_ok=True); os.makedirs(RELEASES, exist_ok=True)
+    olds, nums = [], list(o.old_release)
+    for src in o.images[:-1]:
+        say('old:', src)
+        if src.isdigit():
+            f = '%s/%s.json.xz' % (RELEASES, src)
+            if not os.path.exists(f): die('no list of release %s in releases/' % src)
+            olds.append(json.load(lzma.open(f))); continue
+        img = Image(src, o.work); r = read_release(img, nums.pop(0) if nums else None, img.lower(o.base)); save_release(r); olds.append(r)
+    say('new:', o.images[-1]); img = Image(o.images[-1], o.work); low = img.lower(o.base); new = read_release(img, o.release, low); save_release(new)
+    N = new['release']; name = o.name or new['name'] or 'Update Rollup %d' % (N - 1)
+    if len({r['release'] for r in olds}) != len(olds) or max(r['release'] for r in olds) >= N: die('release numbers must be different, and NEW the highest')
+    if any(r['os'] != new['os'] for r in olds): say('  !! the images stand on different Ubuntu versions: check the packages with care')
+
+    # ---- files
+    files, blobs, count = {}, {}, {}
+    for p in sorted(set(new['files']).union(*(r['files'] for r in olds))):
+        c, n, was = classify(p), new['files'].get(p), [r['files'].get(p) for r in olds]
+        if all(same(w, n) for w in was): continue
+        if c == 'live': count.setdefault('live (left out)', []).append(p); continue
+        if n and n['t'] == 'w':
+            if p.startswith(('/usr/share/doc/', '/usr/share/man/', '/usr/share/locale/')): continue
+        e = dict(n) if n else {'t': 'w'}
+        if n is None and all(w is None or w['t'] == 'd' for w in was): e = {'t': 'xd'}      # folder that is gone
+        if n is None and any(w and w.get('p') for w in was): continue                         # the package's own file is back: dpkg and the diversions do it
+        if n is None and canon(p) in owned(new, img, low): continue
+        e['c'] = c; e['old'] = {str(r['release']): (w.get('s') or w['t']) if w else '-' for r, w in zip(olds, was)}
+        files[p] = e; count.setdefault(c, []).append(p)
+        if e['t'] == 'f': blobs[e['s']] = img.tree + p
+    # ---- packages
+    allp = sorted(set(new['pkgs']).union(*(r['pkgs'] for r in olds))); debs, drop = [], []
+    dirs = o.debs + sorted(glob.glob(PROJECT + '/*/debs') + glob.glob(PROJECT + '/*/*/debs'))
+    for pk in allp:
+        n, was = new['pkgs'].get(pk), {str(r['release']): r['pkgs'][pk][0] if pk in r['pkgs'] else '-' for r in olds}
+        if n is None: drop.append(pk); continue
+        if all(pk in r['pkgs'] and (r['pkgs'][pk][0], r['pkgs'][pk][3]) == (n[0], n[3]) for r in olds): continue
+        if n[0] in was.values() and any(pk in r['pkgs'] and r['pkgs'][pk][0] == n[0] and r['pkgs'][pk][3] != n[3] for r in olds): say('  %s %s was built again under the same version: goes in by its contents' % (pk, n[0]))
+        md5s = {}
+        for d in (img.tree, low):
+            f = [x for x in glob.glob(glob.escape(d) + '/var/lib/dpkg/info/%s*.md5sums' % pk) if os.path.basename(x)[:-8].split(':')[0] == pk]
+            if f: md5s = dict(reversed(l.rstrip('\n').split('  ', 1)) for l in open(f[0])); break
+        f = find_deb(pk, n[0], n[1], md5s, dirs)
+        how = 'project'
+        if not f:
+            f = debfile.repack(pk, [img.tree, low], o.work + '/repack', dict(new['divert']), plain=True); how = 'packed again from the image'
+            if not f: die('%s %s: no .deb in the project and it cannot be packed from the image (a file was replaced). Give its folder with --debs' % (pk, n[0]))
+        say('  package %s %s (%s), %d kB' % (pk, n[0], how, os.path.getsize(f) // 1024))
+        h = sha(f); blobs[h] = f; debs.append({'package': pk, 'version': n[0], 'arch': n[1], 'auto': n[2], 'sum': n[3], 's': h, 'n': os.path.getsize(f), 'old': was})
+    # ---- diversions, alternatives, accounts of the system
+    od = {tuple(x) for r in olds for x in r['divert']}; nd = {tuple(x) for x in new['divert']}
+    divs = {'add': sorted(x for x in nd if any(list(x) not in r['divert'] for r in olds)), 'drop': sorted(od - nd)}
+    alts = {k: v for k, v in new['alts'].items() if any(r['alts'].get(k, {}).get('text') != v['text'] or r['alts'].get(k, {}).get('now') != v['now'] for r in olds)}
+    # ---- defaults of accounts
+    steps = []
+    for ch, props in new['xfconf'].items():
+        for prop, v in props.items():
+            was = [r['xfconf'].get(ch, {}).get(prop) for r in olds]
+            if any(w != v for w in was): steps.append({'kind': 'xfconf', 'channel': ch, 'key': prop, 'old': [w for i, w in enumerate(was) if w != v and w not in was[:i]], 'new': v})
+        for prop in {q for r in olds for q in r['xfconf'].get(ch, {})} - set(props):
+            steps.append({'kind': 'xfconf', 'channel': ch, 'key': prop, 'old': [r['xfconf'][ch][prop] for r in olds if prop in r['xfconf'].get(ch, {})], 'new': None})
+    for p, e in files.items():
+        if p.startswith('/etc/skel/') and e['t'] in 'fl': steps.append({'kind': 'skel', 'path': p[10:], 'old': e['old'], 'new': e['s']})
+    first = min(r['release'] for r in olds)
+    steps += [s for s in json.load(open(o.steps or HERE + '/user-steps.json'))['steps'] if first < s['release'] <= N]
+    index = {'format': 1, 'release': N, 'name': name, 'built': new['built'], 'os': new['os'], 'from': sorted(r['release'] for r in olds), 'files': files, 'debs': debs, 'drop': drop,
+             'divert': divs, 'alts': alts, 'users': sorted(set(new['users']) - set.intersection(*(set(r['users']) for r in olds))), 'groups': sorted(set(new['groups']) - set.intersection(*(set(r['groups']) for r in olds))),
+             'reapply': sorted({p for r in olds for p in r['reapply']}), 'steps': steps,
+             'eve': json.load(open(HERE + '/eve-copies.json')), 'bytes': sum(os.path.getsize(f) for f in blobs.values())}
+    # ---- the file
+    say('  %d files, %d packages, %d account settings, %d diversions, %d alternatives' % (len(files), len(debs), len(steps), len(divs['add']) + len(divs['drop']), len(alts)))
+    for c, l in sorted(count.items()):
+        say('    %-16s %4d' % (c, len(l)))
+        if o.list: say(*('      %s %s' % (files[p]['t'] if p in files else '-', p) for p in l), sep='\n')
+    payload = io.BytesIO(); idx = json.dumps(index, sort_keys=True).encode()
+    with tarfile.open(fileobj=payload, mode='w:xz', preset=9 | lzma.PRESET_EXTREME) as t:
+        def put(n, data): i = tarfile.TarInfo(n); i.size = len(data); i.mode = 0o600; t.addfile(i, io.BytesIO(data))
+        put('index.json', idx)
+        for h, f in sorted(blobs.items(), key=lambda x: (os.path.splitext(x[1])[1], x[1])): put('b/' + h, open(f, 'rb').read())      # like beside like: smaller
+    out = o.out or 'Windows2000-Update-%d.deb' % N
+    debfile.build_setup(out, HERE, payload.getvalue(), hashlib.sha256(idx).hexdigest(), index)
+    say('%s: %.1f MB (payload %.1f MB, unpacked %.1f MB)' % (out, os.path.getsize(out) / 1e6, len(payload.getvalue()) / 1e6, index['bytes'] / 1e6)); say('sha256', sha(out))
+    big = sorted(((os.path.getsize(f), f) for f in blobs.values()), reverse=True)[:6]; say('  largest:', *('%s %d kB' % (os.path.basename(f), n // 1024) for n, f in big))
+
+
+_owned = {}
+def owned(rel, img, low):
+    """Paths that packages of the new image own."""
+    if not _owned:
+        for d in (low, img.tree):
+            for f in glob.glob(d + '/var/lib/dpkg/info/*.list'):
+                if os.path.basename(f)[:-5].split(':')[0] in rel['pkgs'] and not os.path.islink(f):
+                    for l in open(f, errors='surrogateescape'): _owned[canon(l.rstrip('\n'))] = 1
+    return _owned
+
+
+if __name__ == '__main__': main()

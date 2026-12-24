@@ -63,5 +63,10 @@
   "check": "python",
   "match": "cpl2/printwatch\\.py:\\d+ imports (applet|statereason),",
   "why": "modules of system-config-printer, whose folder /usr/share/system-config-printer the program adds to its path"
+ },
+ {
+  "check": "desktop-files",
+  "match": "/usr/share/xfce4/panel/plugins/.*\\.desktop has no \\[Desktop Entry\\]",
+  "why": "xfce4-panel plugins have [Xfce Panel] instead, the stock ones too"
  }
 ]

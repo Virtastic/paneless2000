@@ -138,5 +138,8 @@ def register(app, conn):
             entry, files = params.unpack()
             app.hold()                          # no window of its own: do not leave in the middle
             GLib.timeout_add_seconds(600, lambda: app.release() or False)
-            send(app, None, entry, files)
+            if entry == 'print:':               # Print in the desktop's menu
+                app.print_paths([p for p in (Gio.File.new_for_uri(u).get_path() for u in files) if p])
+            else:
+                send(app, None, entry, files)
     return conn.register_object('/org/ment2k/Shell', Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)

@@ -53,8 +53,16 @@ for i in range(16):
     px[i, 0] = G; px[0, i] = G; px[i, 14] = G; px[14, i] = G
     if i >= 1: px[i, 1] = W; px[1, i] = W
     px[i, 15] = W; px[15, i] = W
-px[14, 0] = G; px[0, 14] = G; px[15, 0] = W; px[0, 15] = W
+px[14, 0] = G; px[0, 14] = G; px[15, 0] = W; px[0, 15] = W; px[15, 14] = W; px[14, 15] = W
 im.save(os.path.join(theme, "gtk-3.0/assets/frame_inset.png"))
+
+# sunken edge of lists and text boxes with scroll bars (WS_EX_CLIENTEDGE)
+im = Image.new("RGBA", (8, 8), W); px = im.load()
+for a, b, tl, br in ((0, 7, G, W), (1, 6, D, F)):
+    for i in range(a, b + 1): px[i, a] = tl; px[a, i] = tl
+    for i in range(a, b + 1): px[i, b] = br; px[b, i] = br
+im.save(os.path.join(theme, "gtk-3.0/assets/ment2k-sunken.png"))
+im.resize((16, 16), Image.NEAREST).save(os.path.join(theme, "gtk-3.0/assets/ment2k-sunken@2.png"))
 
 # spin buttons: Win2K up-down control halves, 16x8 each (raised bevel + 5x3 glyph), drawn as
 # background images because GTK3 spin "buttons" are gadgets with a fixed 16px icon slot

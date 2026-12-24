@@ -120,7 +120,7 @@ class FileCommands:
             ar = self._sub(m, 'Arrange _Icons')
             for label, key in (('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'date')):
                 self._mi(ar, label, lambda k=key: self.view.resort(k))
-            self._mi(m, 'Li_ne Up Icons', lambda: self.view.resort())
+            self._mi(m, '_Line Up Icons', lambda: self.view.resort())
             self._sep(m)
             self._mi(m, 'R_efresh', lambda: self.refresh(keep=True))
             if fs:

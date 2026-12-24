@@ -307,7 +307,7 @@ class HistoryTree(FolderTree):
 
     def _menu(self, n, ev):
         m = Gtk.Menu()
-        items = [('_Open', lambda: self._use(n))] if n.uri else [('_Collapse' if n.expanded else '_Expand', lambda: self._use(n))]
+        items = [('_Open', lambda: self._use(n))] if n.uri else [('Coll_apse' if n.expanded else 'Exp_and', lambda: self._use(n))]
         if n.uri:
             items.append(('_Copy', lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(n.uri, -1)))
         for text, fn in items:

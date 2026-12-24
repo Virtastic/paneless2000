@@ -196,15 +196,21 @@ scrollbar.horizontal:not(.ment2k-full) button.up:disabled { box-shadow: none;
 scrollbar.horizontal:not(.ment2k-full) button.down:disabled { box-shadow: none;
   background-image: -gtk-scaled(url("scrollbar/stepper-right.png"), url("scrollbar/stepper-right@2.png")); }
 
+/* a list or text with scroll bars is sunken like a text box; frame_inset.png is the etched line of a group box */
+scrolledwindow.frame, .sidebar viewport.frame {
+  border-image: -gtk-scaled(url("assets/ment2k-sunken.png"), url("assets/ment2k-sunken@2.png")) 2; }
+/* the track: every other pixel white; drawn from gradients it had stray dots at 2x */
+scrollbar trough { background-image: -gtk-scaled(url("assets/ment2k-dither.png"), url("assets/ment2k-dither@2.png"));
+  background-size: 2px 2px; background-repeat: repeat; background-position: 0 0; }
+
 /* nothing to scroll: grey arrows and an empty track, no box (real HyperTerminal) */
 scrollbar.ment2k-full slider, scrollbar.ment2k-full slider:hover, scrollbar.ment2k-full slider:disabled {
   background: none; border-color: transparent; border-image: none; box-shadow: none; }
 
 /* ---------- desktop icons (xfdesktop 4.20) ----------
    xfdesktop 4.20 clamps negative cell-spacing/padding to 0, makes cells square
-   (side = 32 x proportion + 2 x cell-padding) and spreads the rows evenly over the work area:
-   pitch = side + (rest - 16) / (rows - 1). fidelity4: side 75 = Win2K's icon spacing; on the
-   Pixelbook work area (772 px) rest - 16 < rows - 1, so the pitch is exactly 75 (was 84).
+   (side = 32 x proportion + 2 x cell-padding). side 75 = Win2K's icon spacing; our build (dragicons/, patch 3001)
+   puts the squares side by side from the top left corner, stock spreads them over the work area.
    label-radius is also the label's x/y padding: with the default 4 xfdesktop wraps at
    75 - 2 x 4 = 67 px and clips "My Documents" (69 px); 1 leaves 69 px and gives Win2K's
    square 1 px selection pad. cell-padding 2 puts the label 38 px below the icon top, as in Win2K. */

@@ -110,10 +110,19 @@ def quits(name):
     click_x(name); key("alt+n"); click_x(name); click_x("the box")
 
 
+def end():
+    time.sleep(1)
+    note("end of wizard:", *[l for l in open(work + "/wiz.log").read().split("\n") if l.startswith("exit code")] or ["still there: " + state() + " " + say("print([a for i, a in enumerate(started) if a not in started[:i]])")])
+    calls = [l.strip() for l in open(work + "/faults.calls") if "/meta/status" not in l]
+    note("engine:"); note("\n".join("   " + c for i, c in enumerate(calls) if not i or c != calls[i - 1]))
+
+
 for _ in range(100):
     if state().startswith("regional busy=False"):
         break
     time.sleep(0.2)
+say("z.get_scale_factor() > 1 and z.move(20, 150)")      # Xvfb without RandR keeps the pointer in the left half
+time.sleep(1)
 page("regional"); quits("regional")
 key("alt+c"); look(); tabs(3); key("e"); key("Down"); key("Return"); note(say("print(z.page.locale if hasattr(z.page, 'locale') else '')").strip())
 key("alt+u"); key("Escape")
@@ -146,9 +155,12 @@ else:
             if state().split()[0] in ("finish", "failed"):
                 break
             time.sleep(0.2)
-        page("end"); key("Escape"); key("alt+F4"); click_x("end"); note("started", say("print([a for i, a in enumerate(started) if a not in started[:i]])").strip())
+        page("end")
+        try:
+            click_x("end"); key("Escape"); key("alt+F4")
+        except OSError:
+            note("the wizard has ended")
+            raise SystemExit(end())
+        note("started", say("print([a for i, a in enumerate(started) if a not in started[:i]])").strip())
         subprocess.run(["xdotool", "key", "Return"]); time.sleep(2)
-time.sleep(1)
-note("end of wizard:", *[l for l in open(work + "/wiz.log").read().split("\n") if l.startswith("exit code")] or ["still there: " + state() + say("print([a for i, a in enumerate(started) if a not in started[:i]])")])
-calls = [l.strip() for l in open(work + "/faults.calls") if "/meta/status" not in l]
-note("engine:"); note("\n".join("   " + c for i, c in enumerate(calls) if not i or c != calls[i - 1]))
+end()

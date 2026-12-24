@@ -178,10 +178,10 @@ class DevMgrView(mmc.ResultView):
             if d.status == 'disabled':
                 items.append(('_Enable', lambda: self.set_enabled(d, True), True))
             else:
-                items.append(('D_isable', lambda: self.set_enabled(d, False), d.can_disable))
+                items.append(('_Disable', lambda: self.set_enabled(d, False), d.can_disable))
             items.append(('_Uninstall', None, False))
             items.append(mmc.SEP)
-        items.append(('_Scan for hardware changes', self.rescan, True))
+        items.append(('Sc_an for hardware changes', self.rescan, True))
         return items
 
     def toolbar(self):
@@ -190,14 +190,14 @@ class DevMgrView(mmc.ResultView):
     def view_menu(self):
         def mode(m):
             return lambda: self._set_mode(m)
-        return [('Devices by t_ype', mode('type'), True, 'radio-on' if self.mode == 'type' else 'radio'),
-                ('Devices by co_nnection', mode('connection'), True,
+        return [('D_evices by type', mode('type'), True, 'radio-on' if self.mode == 'type' else 'radio'),
+                ('De_vices by connection', mode('connection'), True,
                  'radio-on' if self.mode == 'connection' else 'radio'),
-                ('Resources by typ_e', mode('resources'), True,
+                ('Resources by t_ype', mode('resources'), True,
                  'radio-on' if self.mode == 'resources' else 'radio'),
-                ('Resources by conn_ection', None, False, 'radio'),
+                ('Resources by co_nnection', None, False, 'radio'),
                 mmc.SEP,
-                ('Show hidden de_vices', self._toggle_hidden, True,
+                ('Sho_w hidden devices', self._toggle_hidden, True,
                  'check-on' if self.show_hidden else 'check')]
 
     def _set_mode(self, m):
@@ -257,8 +257,8 @@ class DeviceProperties(w2kui.PropertySheet):
             text += 'To enable this device, click Enable Device.'
         tv.get_buffer().set_text(text)
         st.pack_start(w2kui.white_scroller(tv, -1, 72), False, False, 0)
-        bl = {'ok': '_Troubleshooter...', 'nodriver': '_Reinstall Driver...',
-              'disabled': '_Enable Device'}[d.status]
+        bl = {'ok': '_Troubleshooter...', 'nodriver': 'Re_install Driver...',
+              'disabled': 'E_nable Device'}[d.status]
         b = w2kui.button(bl, width=110)
         b.set_halign(Gtk.Align.END)
         if d.status == 'disabled':
@@ -292,7 +292,7 @@ class DeviceProperties(w2kui.PropertySheet):
             p.pack_start(w2kui.hsep(), False, False, 0)
             for txt, lab, cb in (
                     ('To view details about the driver files loaded for this device, click '
-                     'Driver Details.', 'Driver _Details...', lambda: self._details(mi)),
+                     'Driver Details.', '_Driver Details...', lambda: self._details(mi)),
                     ('To uninstall the driver files for this device, click Uninstall.',
                      '_Uninstall', None),
                     ('To update the driver files for this device, click Update Driver.',

@@ -3,7 +3,7 @@ Author: MENT2K
 ---
 diff -ruN a/src/xfdesktop-application.c b/src/xfdesktop-application.c
 --- a/src/xfdesktop-application.c	2024-10-25 15:10:01.000000000 -0400
-+++ b/src/xfdesktop-application.c	2026-12-23 19:17:47.845594534 -0500
++++ b/src/xfdesktop-application.c	2026-12-23 20:34:58.374395082 -0500
 @@ -1408,7 +1408,7 @@
      update_active_desktop(app, desktop);
  
@@ -32,7 +32,7 @@ diff -ruN a/src/xfdesktop-application.c b/src/xfdesktop-application.c
  
 diff -ruN a/src/xfdesktop-file-icon-manager.c b/src/xfdesktop-file-icon-manager.c
 --- a/src/xfdesktop-file-icon-manager.c	2025-01-28 01:20:44.000000000 -0500
-+++ b/src/xfdesktop-file-icon-manager.c	2026-12-23 19:17:47.844727227 -0500
++++ b/src/xfdesktop-file-icon-manager.c	2026-12-23 20:34:58.373260898 -0500
 @@ -120,6 +120,7 @@
  
      gboolean drag_dropped;
@@ -474,7 +474,7 @@ diff -ruN a/src/xfdesktop-file-icon-manager.c b/src/xfdesktop-file-icon-manager.
      GtkWidget *menu = gtk_menu_new();
 diff -ruN a/src/xfdesktop-file-utils.c b/src/xfdesktop-file-utils.c
 --- a/src/xfdesktop-file-utils.c	2025-02-07 04:01:10.000000000 -0500
-+++ b/src/xfdesktop-file-utils.c	2026-12-23 19:17:47.842685730 -0500
++++ b/src/xfdesktop-file-utils.c	2026-12-23 20:34:58.370877156 -0500
 @@ -2064,18 +2064,42 @@
  static XfdesktopTrash *
  xfdesktop_file_utils_peek_trash_proxy(void)
@@ -561,7 +561,7 @@ diff -ruN a/src/xfdesktop-file-utils.c b/src/xfdesktop-file-utils.c
  #ifdef HAVE_THUNARX
 diff -ruN a/src/xfdesktop-icon-view.c b/src/xfdesktop-icon-view.c
 --- a/src/xfdesktop-icon-view.c	2025-02-07 02:32:40.000000000 -0500
-+++ b/src/xfdesktop-icon-view.c	2026-12-23 19:17:47.847597094 -0500
++++ b/src/xfdesktop-icon-view.c	2026-12-23 20:34:58.379165299 -0500
 @@ -50,6 +50,8 @@
  #include "xfdesktop-cell-renderer-icon-label.h"
  #include "xfdesktop-common.h"
@@ -1135,7 +1135,48 @@ diff -ruN a/src/xfdesktop-icon-view.c b/src/xfdesktop-icon-view.c
      if (icon_view->cursor == item) {
          xfdesktop_icon_view_set_cursor(icon_view, NULL, TRUE);
      }
-@@ -3261,7 +3673,7 @@
+@@ -3074,7 +3486,7 @@
+     item->text_extents.width = MIN(SLOT_SIZE, req->width);
+     item->text_extents.height = req->height;
+     item->text_extents.x = MAX(0, (SLOT_SIZE - item->text_extents.width) / 2);
+-    item->text_extents.y = icon_view->slot_padding + ICON_SIZE + icon_view->slot_padding;
++    item->text_extents.y = icon_view->slot_padding + ICON_SIZE + icon_view->slot_padding + 1;  // as measured in Windows 2000
+ 
+     if (!cairo_region_is_empty(item->icon_slot_region)) {
+         cairo_region_destroy(item->icon_slot_region);
+@@ -3103,7 +3515,7 @@
+                               GtkStyleContext *style_context,
+                               GtkCellRendererState flags)
+ {
+-    if (((flags & (GTK_CELL_RENDERER_SELECTED | GTK_CELL_RENDERER_PRELIT | GTK_CELL_RENDERER_INSENSITIVE)) != 0)) {
++    if (((flags & (GTK_CELL_RENDERER_SELECTED | GTK_CELL_RENDERER_INSENSITIVE)) != 0)) {
+         cairo_surface_t *orig_surface = NULL;
+ 
+         g_object_get(cell,
+@@ -3151,18 +3563,14 @@
+             if ((flags & GTK_CELL_RENDERER_SELECTED) != 0) {
+                 GdkRGBA color;
+ 
+-                gtk_style_context_get_color(style_context, GTK_STATE_FLAG_ACTIVE, &color);
++                if (!gtk_style_context_lookup_color(style_context, "theme_selected_bg_color", &color)) {
++                    gdk_rgba_parse(&color, "#0a246a");
++                }
+                 cairo_set_operator(cr, CAIRO_OPERATOR_ATOP);
+-                cairo_set_source_rgba(cr, color.red, color.green, color.blue, 0.4);
++                cairo_set_source_rgba(cr, color.red, color.green, color.blue, 0.5);
+                 cairo_paint(cr);
+             }
+ 
+-            if ((flags & GTK_CELL_RENDERER_PRELIT) != 0) {
+-                cairo_set_operator(cr, CAIRO_OPERATOR_COLOR_DODGE);
+-                cairo_set_source_rgb(cr, 0.2, 0.2, 0.2);
+-                cairo_mask_surface(cr, surface, 0, 0);
+-            }
+-
+             cairo_destroy(cr);
+ 
+             g_object_set(cell,
+@@ -3261,7 +3669,7 @@
          flags |= GTK_CELL_RENDERER_FOCUSED;
      }
  
@@ -1144,7 +1185,34 @@ diff -ruN a/src/xfdesktop-icon-view.c b/src/xfdesktop-icon-view.c
          state |= GTK_STATE_FLAG_SELECTED;
          flags |= GTK_CELL_RENDERER_SELECTED;
      }
-@@ -4595,14 +5007,18 @@
+@@ -3691,8 +4099,8 @@
+ {
+     DBG("icon view size: %dx%d", allocation->width, allocation->height);
+ 
+-    gint new_nrows = MAX((allocation->height - MIN_MARGIN * 2) / SLOT_SIZE, 0);
+-    gint new_ncols = MAX((allocation->width - MIN_MARGIN * 2) / SLOT_SIZE, 0);
++    gint new_nrows = MAX(allocation->height / SLOT_SIZE, 0);
++    gint new_ncols = MAX(allocation->width / SLOT_SIZE, 0);
+     if (new_nrows <= 0 || new_ncols <= 0) {
+         return FALSE;
+     } else {
+@@ -3700,13 +4108,8 @@
+         grid_params->nrows = new_nrows;
+         grid_params->ncols = new_ncols;
+ 
+-        gint xrest = allocation->width - grid_params->ncols * SLOT_SIZE;
+-        grid_params->xspacing = new_ncols > 1 ? (xrest - MIN_MARGIN * 2) / (new_ncols - 1) : 1;
+-        grid_params->xmargin = (xrest - (grid_params->ncols - 1) * grid_params->xspacing) / 2;
+-
+-        gint yrest = allocation->height - grid_params->nrows * SLOT_SIZE;
+-        grid_params->yspacing = new_nrows > 1 ? (yrest - MIN_MARGIN * 2) / (new_nrows - 1) : 1;
+-        grid_params->ymargin = (yrest - (grid_params->nrows - 1) * grid_params->yspacing) / 2;
++        grid_params->xspacing = grid_params->yspacing = 0;
++        grid_params->xmargin = grid_params->ymargin = 0;
+ 
+         DBG("margin: (%d, %d), spacing: (%d, %d)",
+             grid_params->xmargin, grid_params->ymargin,
+@@ -4595,14 +4998,18 @@
                                                     gint wx,
                                                     gint wy)
  {
@@ -1172,7 +1240,7 @@ diff -ruN a/src/xfdesktop-icon-view.c b/src/xfdesktop-icon-view.c
  gboolean
 diff -ruN a/src/xfdesktop-icon-view.h b/src/xfdesktop-icon-view.h
 --- a/src/xfdesktop-icon-view.h	2024-10-18 03:37:07.000000000 -0400
-+++ b/src/xfdesktop-icon-view.h	2026-12-23 19:17:47.840691117 -0500
++++ b/src/xfdesktop-icon-view.h	2026-12-23 20:34:58.368420437 -0500
 @@ -190,6 +190,16 @@
                                                         gint *last_row,
                                                         gint *last_col);
@@ -1192,7 +1260,7 @@ diff -ruN a/src/xfdesktop-icon-view.h b/src/xfdesktop-icon-view.h
  #endif  /* __XFDESKTOP_ICON_VIEW_H__ */
 diff -ruN a/src/xfdesktop-regular-file-icon.c b/src/xfdesktop-regular-file-icon.c
 --- a/src/xfdesktop-regular-file-icon.c	2024-10-10 00:31:42.000000000 -0400
-+++ b/src/xfdesktop-regular-file-icon.c	2026-12-23 19:17:47.847055349 -0500
++++ b/src/xfdesktop-regular-file-icon.c	2026-12-23 20:34:58.376122383 -0500
 @@ -580,6 +580,28 @@
      return gicon;
  }

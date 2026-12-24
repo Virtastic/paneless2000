@@ -342,7 +342,7 @@ def mark_active(view, v):
 
 def check_now(parent, v):
     fix = Gtk.CheckButton.new_with_mnemonic('_Automatically fix file system errors')
-    scan = Gtk.CheckButton.new_with_mnemonic('_Scan for and attempt recovery of bad sectors')
+    scan = Gtk.CheckButton.new_with_mnemonic('Sca_n for and attempt recovery of bad sectors')
     scan.set_sensitive(False)
     d, run = box(parent, 'Check Disk %s' % (v.letter + ':' if v.letter else name(v)), [], (w2kui.label('Check disk options'), fix, scan), '_Start')
     ok, repair = run(), fix.get_active()

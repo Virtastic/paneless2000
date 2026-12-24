@@ -1032,3 +1032,41 @@ r('''                    if (G_LIKELY(pix != NULL)) {
                     if (G_LIKELY(pix != NULL)) {
                         if (icon_view->icon_opacity_column != -1) {''')
 open(f,'w').write(s)
+
+# ---- the grid: 75 px in both directions from the top left corner, as in Windows 2000 (stock: MIN_MARGIN, rest spread over the rows)
+f='src/src/xfdesktop-icon-view.c'; s=open(f).read()
+r('''    gint new_nrows = MAX((allocation->height - MIN_MARGIN * 2) / SLOT_SIZE, 0);
+    gint new_ncols = MAX((allocation->width - MIN_MARGIN * 2) / SLOT_SIZE, 0);''','''    gint new_nrows = MAX(allocation->height / SLOT_SIZE, 0);
+    gint new_ncols = MAX(allocation->width / SLOT_SIZE, 0);''')
+r('''        gint xrest = allocation->width - grid_params->ncols * SLOT_SIZE;
+        grid_params->xspacing = new_ncols > 1 ? (xrest - MIN_MARGIN * 2) / (new_ncols - 1) : 1;
+        grid_params->xmargin = (xrest - (grid_params->ncols - 1) * grid_params->xspacing) / 2;
+
+        gint yrest = allocation->height - grid_params->nrows * SLOT_SIZE;
+        grid_params->yspacing = new_nrows > 1 ? (yrest - MIN_MARGIN * 2) / (new_nrows - 1) : 1;
+        grid_params->ymargin = (yrest - (grid_params->nrows - 1) * grid_params->yspacing) / 2;
+''','''        grid_params->xspacing = grid_params->yspacing = 0;
+        grid_params->xmargin = grid_params->ymargin = 0;
+''')
+open(f,'w').write(s)
+
+r('''    item->text_extents.y = icon_view->slot_padding + ICON_SIZE + icon_view->slot_padding;''',
+'''    item->text_extents.y = icon_view->slot_padding + ICON_SIZE + icon_view->slot_padding + 1;  // as measured in Windows 2000''')
+# a selected icon is half its own colours, half the selection colour; an icon under the pointer does not change
+r('''                gtk_style_context_get_color(style_context, GTK_STATE_FLAG_ACTIVE, &color);
+                cairo_set_operator(cr, CAIRO_OPERATOR_ATOP);
+                cairo_set_source_rgba(cr, color.red, color.green, color.blue, 0.4);''','''                if (!gtk_style_context_lookup_color(style_context, "theme_selected_bg_color", &color)) {
+                    gdk_rgba_parse(&color, "#0a246a");
+                }
+                cairo_set_operator(cr, CAIRO_OPERATOR_ATOP);
+                cairo_set_source_rgba(cr, color.red, color.green, color.blue, 0.5);''')
+r('''    if (((flags & (GTK_CELL_RENDERER_SELECTED | GTK_CELL_RENDERER_PRELIT | GTK_CELL_RENDERER_INSENSITIVE)) != 0)) {''',
+'''    if (((flags & (GTK_CELL_RENDERER_SELECTED | GTK_CELL_RENDERER_INSENSITIVE)) != 0)) {''')
+r('''            if ((flags & GTK_CELL_RENDERER_PRELIT) != 0) {
+                cairo_set_operator(cr, CAIRO_OPERATOR_COLOR_DODGE);
+                cairo_set_source_rgb(cr, 0.2, 0.2, 0.2);
+                cairo_mask_surface(cr, surface, 0, 0);
+            }
+
+''','')
+open(f,'w').write(s)

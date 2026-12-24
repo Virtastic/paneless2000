@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# Only on the system this belongs to. Nothing is changed before this check.
+[ -d /usr/share/ment2k ] && [ -x /usr/local/sbin/ment2k-reapply ] || { echo "This update is for Windows 2000 only."; exit 1; }
+[ ! -d /run/live ] && [ ! -d /cdrom/casper ] || { echo "Windows 2000 is running from the installation disc. Install it first."; exit 1; }
+if [ -x /usr/lib/ment2k/update/engine ] && [ "$W2K_ENGINE" != 1 ]; then /usr/lib/ment2k/update/engine busy || { echo "Setup is still updating this computer. Restart it, then try again."; exit 1; }; fi
+exit 0

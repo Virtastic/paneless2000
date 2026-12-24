@@ -1,0 +1,45 @@
+diff --color -ru a/usr/lib/ment2k/pkginstall/helper b/usr/lib/ment2k/pkginstall/helper
+--- a/usr/lib/ment2k/pkginstall/helper	2026-12-23 20:32:16.076114116 -0500
++++ b/usr/lib/ment2k/pkginstall/helper	2026-12-23 20:32:29.963930675 -0500
+@@ -116,11 +116,13 @@
+     shutil.copyfile(path, dst)                    # root-owned copy: _apt can read it, user can't swap it
+     os.chmod(dst, 0o644)
+     status(1, 'prepare')
+-    rc = apt(['install', '--no-install-recommends', dst])
++    again = ['--reinstall'] if subprocess.run(['dpkg-deb', '-f', dst, 'Package'], capture_output=True, text=True).stdout.strip() == 'windows-2000-update' else []
++    #                                               an update may be opened a second time, after Cancel or after it was removed
++    rc = apt(['install', '--no-install-recommends'] + again + [dst])
+     if rc != 0:                                    # a stale index: refresh once and retry
+         status(2, 'download')
+         run_logged(['apt-get', '-q', 'update'])
+-        rc = apt(['install', '--no-install-recommends', dst])
++        rc = apt(['install', '--no-install-recommends'] + again + [dst])
+     try:
+         os.unlink(dst)
+     except OSError:
+diff --color -ru a/usr/local/bin/ment2k-pkgsetup b/usr/local/bin/ment2k-pkgsetup
+--- a/usr/local/bin/ment2k-pkgsetup	2026-12-23 20:32:16.076114116 -0500
++++ b/usr/local/bin/ment2k-pkgsetup	2026-12-23 20:32:29.963533769 -0500
+@@ -719,6 +719,22 @@
+         error_box('Windows Installer', pkg.error)
+         pkg.cleanup()
+         return 1
++    if pkg.id == 'windows-2000-update' and not DRY:      # an update of Windows brings its own wizard (update/): only the password, then that opens
++        pkg.cleanup()
++        try:
++            have, new = int(re.search(r'^RELEASE=(\d+)', open('/usr/share/ment2k/release').read(), re.M).group(1)), int(pkg.version)
++        except (OSError, AttributeError, ValueError):
++            have, new = 0, 1
++        if have >= new:
++            error_box('Windows 2000 Update', 'This update is already installed on this computer.' if have == new else 'The version of Windows 2000 on this computer is newer '
++                      'than the update you are trying to install. There is no need to install this update.')
++            return 1
++        r = subprocess.run(['pkexec', HELPER, 'install-deb', path], stdin=subprocess.DEVNULL, capture_output=True, text=True)
++        if r.returncode and not (r.returncode == 126 and 'STATUS' not in r.stdout):
++            err = [l[6:] for l in r.stdout.splitlines() if l.startswith('ERROR ')]
++            error_box('Windows 2000 Update', 'You must be an administrator to install this update.' if r.returncode == 127 else
++                      'Setup could not be started. Your system has not been modified.' + ('\n\n' + err[-1][-300:] if err else ''))
++        return r.returncode
+     w = Setup(pkg)
+     Gtk.main()
+     pkg.cleanup()

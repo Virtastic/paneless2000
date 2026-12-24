@@ -348,7 +348,7 @@ class Printers(Provider):
         win._sep(m)
         win._mi(m, 'Set as De_fault Printer', each(lambda x: c.cmd_set_default(x.queue), 'Printers'), sensitive=one and not p.default,
                 check=True if p.default else None, help='Specifies that the selected printer is the default printer.')
-        win._mi(m, 'Printing Pr_eferences...', lambda: self.spawn(win, c.cmd_preferences(p.queue)), sensitive=one,
+        win._mi(m, 'Prin_ting Preferences...', lambda: self.spawn(win, c.cmd_preferences(p.queue)), sensitive=one,
                 help='Changes the document settings of the selected printer.')
         win._sep(m)
         paused = p.paused and not p.offline

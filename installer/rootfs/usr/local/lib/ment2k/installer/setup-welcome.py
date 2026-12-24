@@ -29,10 +29,11 @@ from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 SHARE = os.environ.get("MENT2K_SETUP_SHARE", "/usr/share/ment2k/installer")
 
-# VGA 16-colour palette entries used by GUI-mode Setup
-TEAL, BLUE, GREY, NAVY = (0, .5, .5), (0, 0, 1), (.5, .5, .5), (0, 0, .5)
-BLACK, WHITE, SILVER = (0, 0, 0), (1, 1, 1), (.75, .75, .75)
-RED, YELLOW, CYAN, MAROON, GREEN = (1, 0, 0), (1, 1, 0), (0, 1, 1), (.5, 0, 0), (0, .5, 0)
+# VGA 16-colour palette entries used by GUI-mode Setup (#c0c0c0 and #808080 exactly: .75 and .5 come out as 191 and 127)
+_H, _C = 128 / 255, 192 / 255
+TEAL, BLUE, GREY, NAVY = (0, _H, _H), (0, 0, 1), (_H, _H, _H), (0, 0, _H)
+BLACK, WHITE, SILVER = (0, 0, 0), (1, 1, 1), (_C, _C, _C)
+RED, YELLOW, CYAN, MAROON, GREEN = (1, 0, 0), (1, 1, 0), (0, 1, 1), (_H, 0, 0), (0, _H, 0)
 
 # Desktop: 4x4 ordered dither of the Setup background (period-4 diagonal hatch)
 BG_TILE = ["tBtg", "Btgt", "tgtB", "gtBt"]
@@ -44,8 +45,8 @@ TITLE = (3, 3, 498, 18)            # x, y, w, h
 CLIENT = (3, 22, 498, 362)
 WATERMARK = (3, 22, 164, 313)
 SEP_Y = 335                        # grey line; white at 336
-BTN_BACK = (254, 349, 75, 23)
-BTN_NEXT = (329, 349, 75, 23)
+BTN_BACK = (255, 349, 75, 23)
+BTN_NEXT = (330, 349, 75, 23)
 CLOSE_BTN = (483, 5, 16, 14)
 
 TITLE_TEXT = "Windows 2000 Professional Setup"
@@ -77,6 +78,24 @@ def text(cr, s, x, y, fd, rgb, width=None, spacing=0):
     cr.move_to(x, y)
     PangoCairo.show_layout(cr, lay)
     return lay.get_pixel_size()
+
+
+def heading(cr, s, x, y):
+    """The large heading: Verdana 12 pt, 18 pixels from line to line, without smoothing (at 2x with it); y is the first base line."""
+    for i, line in enumerate(s.split("\n")):
+        lay = PangoCairo.create_layout(cr)
+        if cr.get_target().get_device_scale()[0] * cr.user_to_device_distance(1, 0)[0] < 1.5:
+            fo = cairo.FontOptions()
+            fo.set_antialias(cairo.ANTIALIAS_NONE)
+            fo.set_hint_style(cairo.HINT_STYLE_FULL)
+            fo.set_hint_metrics(cairo.HINT_METRICS_ON)
+            PangoCairo.context_set_font_options(lay.get_context(), fo)
+            lay.context_changed()
+        lay.set_font_description(font("Verdana", 17))
+        lay.set_text(line, -1)
+        cr.set_source_rgb(*BLACK)
+        cr.move_to(x, y + 18 * i - round(lay.get_baseline() / Pango.SCALE))
+        PangoCairo.show_layout(cr, lay)
 
 
 def text_mnemonic(cr, s, x, y, fd, rgb):
@@ -184,6 +203,9 @@ def draw_background(cr, sw, sh, wx, wy):
 
 def draw_watermark(cr, art, x, y, dev_scale):
     w, h = WATERMARK[2], WATERMARK[3]
+    if int(round(dev_scale)) == 1 and art.get("watermark16", 1)[0]:      # Setup's own picture, pixel for pixel
+        art.paint(cr, "watermark16", 1, x, y, w, h)
+        return
     rect(cr, x, y, w, h, checker(BLACK, NAVY))
     art.paint(cr, "gridmask", dev_scale, x, y, w, h, mask_rgb=NAVY)
     # boxed flag: 79x79 at (71,14), 7 px dithered frame, white inside
@@ -211,10 +233,7 @@ def draw_button(cr, x, y, w, h, label, default=False, disabled=False, pressed=Fa
         rect(cr, x, y, w, h, SILVER)
         cr.set_source_rgb(*GREY); cr.rectangle(x + .5, y + .5, w - 1, h - 1); cr.set_line_width(1); cr.stroke()
     else:
-        bevel(cr, x, y, w, h, WHITE, BLACK if not default else GREY, SILVER, GREY, face=SILVER)
-        if default:
-            rect(cr, x + w - 1, y, 1, h, GREY)
-            rect(cr, x, y + h - 1, w, 1, GREY)
+        bevel(cr, x, y, w, h, WHITE, BLACK, SILVER, GREY, face=SILVER)
     lay = PangoCairo.create_layout(cr)
     lay.set_font_description(fd)
     lay.set_markup_with_accel(GLib.markup_escape_text(label).replace("&amp;", "_"), -1, "_")
@@ -245,10 +264,11 @@ def draw_close(cr, x, y, enabled=True, pressed=False):
         bevel(cr, x, y, w, h, WHITE, BLACK, SILVER, GREY, face=SILVER)
     # the Marlett "r" cross, 8x7, drawn as 2-px diagonals
     ox, oy = x + 4 + (1 if pressed else 0), y + 3 + (1 if pressed else 0)
-    cr.set_source_rgb(*(BLACK if enabled else GREY))
-    for i in range(7):
-        cr.rectangle(ox + i, oy + i, 2, 1); cr.rectangle(ox + 6 - i, oy + i, 2, 1)
-    cr.fill()
+    for o, rgb in ((0, BLACK),) if enabled else ((1, WHITE), (0, GREY)):
+        cr.set_source_rgb(*rgb)
+        for i in range(7):
+            cr.rectangle(ox + o + i, oy + o + i, 2, 1); cr.rectangle(ox + o + 6 - i, oy + o + i, 2, 1)
+        cr.fill()
 
 
 def draw_window(cr, art, wx, wy, dev_scale, state):
@@ -264,9 +284,10 @@ def draw_window(cr, art, wx, wy, dev_scale, state):
     draw_watermark(cr, art, wx + WATERMARK[0], wy + WATERMARK[1], dev_scale)
     rect(cr, wx + cx, wy + SEP_Y, cw, 1, GREY)
     rect(cr, wx + cx, wy + SEP_Y + 1, cw, 1, WHITE)
+    rect(cr, wx + cx + cw - 1, wy + SEP_Y, 1, 1, WHITE)
     # Wizard97 exterior page text
-    text(cr, WELCOME_TITLE, wx + 176, wy + 33, font("Tahoma", 19.5), BLACK, spacing=-1)
-    y = wy + 86
+    heading(cr, WELCOME_TITLE, wx + 176, wy + 50)
+    y = wy + 87
     for para in WELCOME_BODY:
         _, hh = text(cr, para, wx + 176, y, font("Tahoma", 11), BLACK, width=296)
         y += hh + 13

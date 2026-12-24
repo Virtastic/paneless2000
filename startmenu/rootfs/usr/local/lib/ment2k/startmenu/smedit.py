@@ -529,7 +529,7 @@ class Editor:
                    ("", [uri], Gio.File.new_for_path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or self.g.HOME).get_uri()))
             add("_Open", (lambda: self.explore(f, False)) if folder else (lambda: self.activate(it)), bold=True)
             if folder:
-                add("_Explore", lambda: self.explore(f, True))
+                add("E_xplore", lambda: self.explore(f, True))
             sep()
             s = add("Se_nd To")
             sm = Gtk.Menu()
@@ -546,7 +546,7 @@ class Editor:
             add("P_roperties", lambda: self.properties(f))
         elif getattr(e, "place", None):
             add("_Open", lambda: self.explore(e.place, False), bold=True)
-            add("_Explore", lambda: self.explore(e.place, True))
+            add("E_xplore", lambda: self.explore(e.place, True))
             sep()
             add("P_roperties", lambda: self.properties(e.place))
         else:
@@ -559,7 +559,7 @@ class Editor:
             it.get_parent().deselect()
             self.at_once(lambda: it.get_parent().select_item(it))
         m.item = it                     # attached to it GTK would take this menu for one of its submenus (keys)
-        m.connect("deactivate", self.context_done)
+        m.connect("hide", self.context_done)        # not "deactivate": Esc closes it with popdown(), which emits none
         self.open_context = m
         m.connect("key-press-event", lambda w, k: k.keyval == Gdk.KEY_Escape and (m.popdown(), True)[1])
         it.set_has_tooltip(False)
@@ -583,8 +583,11 @@ class Editor:
         GLib.idle_add(go)
 
     def context_done(self, m):
+        if self.open_context is not m:
+            return
+        self.open_context = None
+
         def later():
-            self.open_context = None
             it = m.item
             if getattr(it, "entry", None) is not None and it.entry.tooltip:
                 it.set_has_tooltip(True)

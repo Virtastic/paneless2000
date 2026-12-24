@@ -1032,9 +1032,9 @@ start_rename (GtkWidget *iv, gpointer icon)
   gtk_style_context_add_provider (gtk_widget_get_style_context (r->entry), GTK_STYLE_PROVIDER (css), 801);
   g_object_unref (css);
   gint sw = x1 - x0;
-  r->maxw = MAX (sw - 4, 24);
-  r->cx = ox + tx + x0 + sw / 2 - 2;   /* the label's centre (measured against xfdesktop's label box) */
-  r->top = oy + ty + y0 + 32;          /* the label box starts under the 32 px icon */
+  r->maxw = MAX (sw - 2, 24);
+  r->cx = ox + tx + x0 + sw / 2;       /* the text stays where the label had it (dragicons/ grid, 75 px squares) */
+  r->top = oy + ty + y0 + 35;
   rename_fit (r);
   r->minw = r->curw;
   gtk_widget_get_preferred_height_for_width (r->entry, r->curw, &r->minh, NULL);
@@ -1696,6 +1696,18 @@ send_to_folder (GtkWidget *m, Ctx *c)
   return any;
 }
 
+/* texts and pictures have Print, as in Explorer's own menu (explorer.py) */
+static gboolean
+can_print (Ctx *c)
+{
+  GFileInfo *i = c->files ? g_file_query_info (c->files->data, "standard::*", 0, NULL, NULL) : NULL;
+  gchar *ct = effective_ctype (i);
+  gboolean ok = ct && (g_str_has_prefix (ct, "text/") || g_str_has_prefix (ct, "image/"));
+  g_free (ct);
+  g_clear_object (&i);
+  return ok;
+}
+
 static void
 send_to (GtkWidget *menu, Ctx *c)
 {
@@ -1863,8 +1875,11 @@ build (GtkWidget *m, Ctx *c)
   case K_FILE:
   case K_MULTI:
     item (m, "&Open", A_OPEN, c, TRUE, TRUE);
-    if (c->kind == K_FILE)
+    if (c->kind == K_FILE) {
+      if (can_print (c))
+        g_object_set_data (G_OBJECT (item (m, "&Print", A_SENDTO, c, FALSE, TRUE)), "ment2k-entry", (gpointer) "print:");
       item (m, "Open Wit&h...", A_OPENWITH, c, FALSE, TRUE);
+    }
     sep (m);
     send_to (m, c);
     sep (m);

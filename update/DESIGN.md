@@ -1,0 +1,61 @@
+# Updating an installed machine: design
+
+## The idea
+One **update file** (`Windows2000-Update-N.deb`) made from the released images. It brings every file of our layer that is different in *any*
+supported older release, the packages we build ourselves or added, and an index with the SHA-256 of what each of those files looked like in every
+older release. The machine therefore needs no history: each file is judged by what is really there now.
+
+Why a `.deb`: it is the only installable file type that the fifth image (final11) opens on a double click, with the administrator's password, through
+apt. The package itself holds only the setup program and a payload; it replaces nothing. The real work is done by our own engine afterwards, because
+dpkg cannot ask, archive, undo, or skip a file the owner changed.
+
+    double click -> (final11: its Setup Wizard) -> password -> package unpacked -> its postinst starts the engine (root, a systemd service)
+                 -> Service Pack Setup Wizard (as the user, talks to the engine over a socket that only this user can open) -> restart
+
+The password is asked once: whoever installed the package with it has already allowed root code from this file; the engine only takes fixed words
+(`start`, `cancel`, `undo`, `info`) from that same user. Later releases skip the first wizard (patch for `ment2k-pkgsetup` in INTEGRATION.md).
+
+## Releases
+`/usr/share/ment2k/release` (`RELEASE=`, `NAME=`, `BUILT=`) from the next image on. final11 has none: it is release 1 and recognised by its files
+(`identify`: the known release that most of the machine's files of ours match; below 60 % = "not a Windows 2000 this update knows").
+`update/releases/N.json.xz` keeps every release's list (path, type, mode, owner, SHA-256), so the old ISO is not needed again.
+
+## What goes in, and how each class is treated
+| Class | Example | Machine has the old one | Owner changed it | Owner deleted it |
+|---|---|---|---|---|
+| program | code, themes' CSS, modules, launchers | replaced | replaced, his copy is kept in the archive and named in the log | put back |
+| config | everything in `/etc` | replaced | **kept**; the new one lies beside it as `FILE.dpkg-dist` (ignored by apt, systemd, grub, udev) | stays deleted |
+| art | pictures, sounds, fonts | replaced | **kept** | stays deleted |
+| state | updatesafe's manifest and copies, package lists of the image | replaced (entries the owner took out with `--forget` stay out) | same | put back |
+| package | files dpkg owns | dpkg | dpkg (conf files: owner's stays) | dpkg |
+| live | Setup, installer, try-out session | left out | | |
+| cache | icon, schema, MIME, font, ld caches, bytecode of others | made again on the machine | | |
+| never | `/home`, accounts and passwords, logs, dpkg's database, network profiles, `/opt/thunderbird`'s own files | not looked at | | |
+
+Packages: installed only if the machine's version is older (`dpkg --compare-versions`); a security update that is newer than ours stays. A package
+the owner removed stays removed. The whole set is tried first with `apt-get -s`; if anything would be removed, Setup stops before touching a file.
+Diversions, alternatives, services (links in `/etc/systemd`), system users, udev, hwdb, sysctl, polkit are differences between the images like any
+other and need no hand-written list. Pixelbook pieces: `pixelbook-setup` runs again only if its kit changed and DMI says Eve; it re-pins the speaker
+profile and `--ucm-check` must agree afterwards.
+
+## Order and safety
+1. check (version, space, power, dpkg healthy) 2. unpack the payload to `/var/lib/ment2k/update/stage`, every file against its SHA-256
+3. work out the plan and write it down 4. archive what will be replaced, and pack the installed versions of the packages into .debs
+-- until here nothing is touched and Cancel works --
+5. mark `applying` on disk (fsync) 6. diversions, files, packages, services, caches 7. initrd and boot menu 8. release file, mark `done`.
+
+- Every file: temp file beside it, fsync, rename. Every step looks at the machine first, so doing it twice does no harm.
+- Killed: systemd starts the engine again and it goes on. Power lost: `ment2k-update-resume.service` goes on before the logon screen. Three failed
+  tries: everything is put back from the archive. It never blocks the start (time limit, no dependency).
+- Boot files: dracut and grub-mkconfig write over the live file in stock Ubuntu (a cut there = no start). Here they write to a new file, it is
+  checked, synced and renamed, and the old one stays under a second name until the next good start (GRUB does not read ext4's journal).
+- Undo (Add/Remove Programs): puts back every file that is still the one we installed, removes what we added, puts the old packages back.
+
+## Accounts that exist already
+`make-update` compares the defaults for new users (xfconf files in `/etc/xdg`, `/etc/skel`) between the releases and writes them as
+"was X, is now Y". At each account's next logon `userstep` changes a value only if it is still X. What cannot be derived (values that our first-logon
+scripts set) goes by hand into `update/user-steps.json`. Each account remembers the last release it went through, so a value the owner sets back
+later is left alone.
+
+## Where updates come from
+See `ONLINE.md` (plan only).

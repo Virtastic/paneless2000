@@ -243,23 +243,23 @@ class FolderOptionsSheet(Sheet):
         fo = self.fo
         g, self.r_desktop = self.radio_group(
             'Active Desktop', ('fo-desktop-web', 'fo-desktop-classic'),
-            ['Enable _Web content on my desktop', 'Use Windows c_lassic desktop'],
+            ['_Enable Web content on my desktop', '_Use Windows classic desktop'],
             1)
         self.r_desktop[0].set_sensitive(False)
         p.pack_start(g, False, False, 0)
         g, self.r_web = self.radio_group(
             'Web View', ('fo-webview-on', 'fo-webview-off'),
-            ['_Enable Web content in folders', 'Use Windows classic _folders'],
+            ['Enable Web content in _folders', 'Use Windows class_ic folders'],
             0 if fo.get('general', 'web_view') else 1)
         p.pack_start(g, False, False, 0)
         g, self.r_browse = self.radio_group(
             'Browse Folders', ('fo-browse-same', 'fo-browse-new'),
-            ['Open each folder in the sa_me window', 'Open each folder in its o_wn window'],
+            ['Open each folder in the sa_me window', 'Open each folder in its own _window'],
             1 if fo.get('general', 'browse_new_window') else 0)
         p.pack_start(g, False, False, 0)
         ul = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         ul.set_margin_start(20)
-        self.r_ul1 = Gtk.RadioButton.new_with_mnemonic(None, 'Underl_ine icon titles consistent with my browser')
+        self.r_ul1 = Gtk.RadioButton.new_with_mnemonic(None, 'Underline icon titles consistent with my _browser')
         self.r_ul2 = Gtk.RadioButton.new_with_mnemonic_from_widget(self.r_ul1,
                                                                    'Underline icon titles only when I _point at them')
         (self.r_ul1 if fo.get('general', 'underline_always') else self.r_ul2).set_active(True)
@@ -276,7 +276,7 @@ class FolderOptionsSheet(Sheet):
         ul.set_sensitive(self.r_click[0].get_active())
         p.pack_start(g, False, False, 0)
         row = Gtk.Box()
-        row.pack_end(button('Restore _Defaults', self.general_defaults), False, False, 0)
+        row.pack_end(button('_Restore Defaults', self.general_defaults), False, False, 0)
         row.set_margin_top(4)
         p.pack_start(row, False, False, 0)
 
@@ -590,7 +590,7 @@ class FolderOptionsSheet(Sheet):
         r.pack_start(sp, False, False, 0)
         r.pack_start(label('minutes.'), False, False, 0)
         inner.pack_start(r, False, False, 0)
-        inner.pack_start(Gtk.CheckButton.new_with_mnemonic('Place shortcut to Offline Files folder on the _desktop'),
+        inner.pack_start(Gtk.CheckButton.new_with_mnemonic('_Place shortcut to Offline Files folder on the desktop'),
                          False, False, 0)
         inner.pack_start(label('Amount of disk space to use for temporary offline files:'), False, False, 6)
         sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
@@ -600,7 +600,7 @@ class FolderOptionsSheet(Sheet):
         inner.pack_start(label('0 MB (10% of drive)', xalign=0.5), False, False, 0)
         bb = Gtk.Box(spacing=6)
         bb.set_halign(Gtk.Align.END)
-        for t in ('De_lete Files...', '_View Files...', 'Ad_vanced...'):
+        for t in ('_Delete Files...', 'Vie_w Files', 'Ad_vanced...'):
             bb.pack_start(button(t, None), False, False, 0)
         inner.pack_start(bb, False, False, 10)
         p.pack_start(inner, False, False, 0)
@@ -663,7 +663,7 @@ class EditFileType(Gtk.Dialog):
         bv.pack_start(button('_Set Default', None), False, False, 0)
         hb.pack_start(bv, False, False, 0)
         box.pack_start(hb, True, True, 0)
-        for t in ('Confirm _open after download', 'Al_ways show extension', 'Browse in same _window'):
+        for t in ('Confirm _open after download', 'Al_ways show extension', '_Browse in same window'):
             cb = Gtk.CheckButton.new_with_mnemonic(t)
             cb.set_active(t.startswith('Confirm'))
             box.pack_start(cb, False, False, 0)

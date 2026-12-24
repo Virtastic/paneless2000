@@ -467,7 +467,7 @@ class PropertiesDialog(Gtk.Dialog):
                 ow.pack_start(ai, False, False, 0)
             self.opens_l = Gtk.Label(label=app.get_display_name() if app else 'Unknown application', xalign=0)
             ow.pack_start(self.opens_l, True, True, 0)
-            chg = Gtk.Button(label='C_hange...', use_underline=True)
+            chg = Gtk.Button(label='_Change...', use_underline=True)
             chg.set_size_request(75, 23)
             chg.connect('clicked', lambda *a: self._change_app(ct))
             ow.pack_start(chg, False, False, 0)

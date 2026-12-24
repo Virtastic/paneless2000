@@ -426,7 +426,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, '_Open', lambda: self.activate_items(sel) if sel != [getattr(self, '_tree_it', None)] else
                      self.app.open_window(sel[0].location), help='Opens the selected items.', bold=True)
             if any(it.is_dir for it in sel):
-                self._mi(m, '_Explore', lambda: self.app.open_window(sel[0].location, explore=True),
+                self._mi(m, 'E_xplore', lambda: self.app.open_window(sel[0].location, explore=True),
                          help='Explores the selected items.')
             self._sep(m)
             self._fill_sendto(self._sub(m, 'Se_nd To', 'Sends the selected items to the specified place.'), sel)
@@ -525,7 +525,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(eb, 'F_olders', lambda: self.set_folders(not self.folders_on), check=self.folders_on,
                  help='Shows the Folders bar.')
         self._sep(eb)
-        self._mi(eb, 'Tip of the _Day', None, check=False, sensitive=False)
+        self._mi(eb, '_Tip of the Day', None, check=False, sensitive=False)
         self._sep(m)
         grp = []
         for label, mode, hlp in (('Lar_ge Icons', LARGE, 'Displays items by using large icons.'),
@@ -539,14 +539,14 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._sep(m)
         ar = self._sub(m, 'Arrange _Icons', 'Contains commands for arranging items in the window.')
         self._fill_arrange(ar)
-        self._mi(m, 'Li_ne Up Icons', lambda: self.view.resort(), help='Arranges icons in a grid.')
+        self._mi(m, 'Line _Up Icons', lambda: self.view.resort(), help='Arranges icons in a grid.')
         self._sep(m)
         if self.vf is not None and self.vf.has_view:
             self.vf.fill_view(self, m)
             self._sep(m)
-        self._mi(m, 'Choose _Columns...', lambda: columns.ColumnSettings(self.view), sensitive=self.view.mode == DETAILS,
+        self._mi(m, 'Choose Colum_ns...', lambda: columns.ColumnSettings(self.view), sensitive=self.view.mode == DETAILS,
                  help='Configures the columns displayed in the list.')
-        self._mi(m, 'Customize This _Folder...', None, sensitive=False, help='Customizes the selected folder.')
+        self._mi(m, '_Customize This Folder...', None, sensitive=False, help='Customizes the selected folder.')
         gt = self._sub(m, 'G_o To', 'Contains commands for going to different pages and folders.')
         self._mi(gt, '_Back', self.go_back, '<Alt>Left', help='Goes to the previous page.', sensitive=bool(self.back))
         self._mi(gt, '_Forward', self.go_forward, '<Alt>Right', help='Goes to the next page.', sensitive=bool(self.fwd))
@@ -1629,7 +1629,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'P_roperties', self.properties, bold=False)
         elif item.kind == 'drive':
             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
-            self._mi(m, '_Explore', lambda: self.app.open_window(item.location, explore=True) if item.location else None)
+            self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True) if item.location else None)
             self._mi(m, 'S_earch...', lambda: self._search(item.location))
             self._sep(m)
             self._mi(m, 'S_haring...', None, sensitive=False)
@@ -1641,7 +1641,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
                 self._mi(m, 'E_ject', lambda: self._eject(obj))
             if item.tname not in ('Network Drive', 'Compact Disc'):
                 self._sep(m)
-                self._mi(m, 'F_ormat...', lambda: self.app.run_cmd(['ment2k-cpl2', 'format', item.extra['letter']] +
+                self._mi(m, 'Form_at...', lambda: self.app.run_cmd(['ment2k-cpl2', 'format', item.extra['letter']] +
                                                                    (['/dev/' + ns._dev(obj)] if obj is not None and ns._dev(obj) else [])))
             self._sep(m)
             self._mi(m, 'Create _Shortcut', self.create_shortcut, sensitive=item.gfile is not None)
@@ -1650,7 +1650,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'P_roperties', lambda: self.properties([item]))
         elif item.kind == 'special':
             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
-            self._mi(m, '_Explore', lambda: self.app.open_window(item.location, explore=True))
+            self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True))
             if item.uri == ns.MYCOMPUTER:
                 self._mi(m, 'S_earch...', lambda: self._search())
                 self._sep(m)
@@ -1670,14 +1670,14 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, '_Open', lambda: self.activate_items([item]), bold=True)
             loc = ns.cpl_location(item.path)
             if loc:
-                self._mi(m, '_Explore', lambda: self.app.open_window(loc, explore=True))
+                self._mi(m, 'E_xplore', lambda: self.app.open_window(loc, explore=True))
             self._sep(m)
             self._mi(m, 'Create _Shortcut', self.create_shortcut)
         else:
             # files and folders
             self._mi(m, '_Open', lambda: self.activate_items(sel), bold=True)
             if item.is_dir:
-                self._mi(m, '_Explore', lambda: self.app.open_window(item.location, explore=True))
+                self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True))
                 self._mi(m, 'S_earch...', lambda: self._search(item.location))
                 self._sep(m)
                 self._mi(m, 'S_haring...', None, sensitive=False)
@@ -1718,7 +1718,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             mi.connect('toggled', lambda w, md=mode: w.get_active() and self.set_mode(md))
         self._sep(m)
         self._fill_arrange(self._sub(m, 'Arrange _Icons'))
-        self._mi(m, 'Li_ne Up Icons', lambda: self.view.resort())
+        self._mi(m, '_Line Up Icons', lambda: self.view.resort())
         self._sep(m)
         self._mi(m, 'R_efresh', lambda: self.refresh(keep=True))
         if self.vf is not None:
@@ -1732,7 +1732,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
             return
         self._sep(m)
-        self._mi(m, 'Customize This _Folder...', None, sensitive=False)
+        self._mi(m, '_Customize This Folder...', None, sensitive=False)
         if self._is_fs():
             self._sep(m)
             has = self.app.clip.has()
@@ -1751,7 +1751,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         it = self._item_at(uri)
         can = it is not None and self._can_modify([it]) and uri != ns.CONTROLPANEL
         real = uri.startswith('file:') and it is not None
-        self._mi(m, '_Explore', lambda: self.navigate(uri), bold=True)
+        self._mi(m, 'E_xplore', lambda: self.navigate(uri), bold=True)
         self._mi(m, '_Open', lambda: self.app.open_window(uri))
         if uri not in ns.VFOLDERS:
             self._mi(m, 'S_earch...', lambda: self._search(uri))
@@ -1849,9 +1849,9 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             fr.add(b)
             g.pack_start(fr, False, False, 0)
             return out
-        wv = group('Web View', ['_Enable Web content in folders', 'Use Windows c_lassic folders'],
+        wv = group('Web View', ['Enable Web content in _folders', 'Use Windows class_ic folders'],
                    0 if self.app.webview_on else 1)
-        group('Browse Folders', ['Open each folder in the _same window', 'Open each folder in its own _window'], 0)
+        group('Browse Folders', ['Open each folder in the sa_me window', 'Open each folder in its own _window'], 0)
         group('Click items as follows', ['_Single-click to open an item (point to select)',
                                          '_Double-click to open an item (single-click to select)'], 1)
         nb.append_page(g, Gtk.Label(label='General'))
@@ -2589,8 +2589,32 @@ class ExplorerApp(Gtk.Application):
         d.destroy()
 
     def print_file(self, item):
-        if GLib.find_program_in_path('lp') and item.path:
-            self.run_cmd(['lp', item.path])
+        self.print_paths([item.path] if item.path else [])
+
+    def print_paths(self, paths):
+        """prints on the default printer; without one lp fails silently, Windows says so (texts: comdlg32)"""
+        def ready(p, res):
+            try:
+                out = p.communicate_utf8_finish(res)[1] or ''
+            except GLib.Error:
+                out = ''
+            if 'device for ' in out:
+                for f in paths:
+                    self.run_cmd(['lp', '--', f])
+            else:
+                win = self.windows()[0] if self.windows() else None
+                msgbox(win, 'Printing Error', 'Before you can print, you need to install a printer.\n'
+                       'To do this, click Start, point to Settings, click Printers, and then double-click Add Printer.')
+            self.release()
+        if not paths:
+            return
+        self.hold()
+        la = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+        la.setenv('LC_ALL', 'C', True)
+        try:
+            la.spawnv(['lpstat', '-v']).communicate_utf8_async(None, None, ready)
+        except GLib.Error:
+            self.release()
 
     def set_wallpaper(self, item):
         if item.path and GLib.find_program_in_path('xfconf-query'):

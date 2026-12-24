@@ -31,8 +31,9 @@ scrollbar trough { background-image: -gtk-scaled(url("dither.png"), url("dither@
 progressbar trough { border-width: 0; padding: 2px; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
 button.text-button:not(.default):not(:active):not(:checked) { border-width: 0;
   box-shadow: inset 2px 2px #c0c0c0, inset -2px -2px #808080, inset 1px 1px #ffffff, inset -1px -1px #000000; }
-window:not(.dialog) button.text-button:not(.default):not(:active):not(:checked):not(.ment2k-wizard-button) { padding: 3.6px 22.7px; }
-window:not(.dialog) button.text-button { margin-bottom: 0; }
+window:not(.dialog) button.text-button { margin-bottom: 0; padding-top: 1.6px; padding-bottom: 3.6px; }
+window:not(.dialog) button.text-button:not(.default):not(:active):not(:checked) { padding-top: 2.6px; padding-bottom: 4.6px; }
+window:not(.dialog) button.text-button:not(.default):not(:active):not(:checked):not(.ment2k-wizard-button) { padding-left: 22.7px; padding-right: 22.7px; }
 """
 # above the modules' own style sheets (keys/: the menu of a text box)
 OVER = """menu.ment2k-edit-menu, combobox window menu.ment2k-edit-menu {
@@ -87,6 +88,19 @@ def main():
         o.write(EXTRA)
     with open(os.path.join(new, "gtk-3.0", "over.css"), "w", encoding="utf-8") as o:
         o.write(OVER)
+    box = Image.new("RGB", (16, 16), (192, 192, 192))       # round a list: sunken like a text box (the theme's picture is an etched line)
+    for a, b, tl, br in ((0, 15, (128, 128, 128), (255, 255, 255)), (1, 14, (0, 0, 0), (192, 192, 192))):
+        for i in range(a, b + 1):
+            box.putpixel((i, a), tl)
+            box.putpixel((a, i), tl)
+        for i in range(a, b + 1):
+            box.putpixel((i, b), br)
+            box.putpixel((b, i), br)
+    box.save(os.path.join(new, "gtk-3.0", "assets", "frame_inset.png"))
+    big = Image.open(os.path.join(new, "gtk-3.0", "assets", "frame_inset@2.png")).size
+    box.resize((32, 32), Image.NEAREST).save(os.path.join(new, "gtk-3.0", "assets", "frame_inset@2.png"))
+    if big != (32, 32):
+        raise ValueError("frame_inset@2.png has another size now")
     dots = Image.new("RGB", (2, 2), (255, 255, 255))        # behind the scroll box: the theme's own pattern has a stray dark pixel at 2x
     dots.putpixel((0, 0), (192, 192, 192))
     dots.putpixel((1, 1), (192, 192, 192))
@@ -96,8 +110,13 @@ def main():
     import gi                           # the wizard takes a sheet only if GTK finds no fault in it: better found now
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
-    for f in ("gtk.css", "over.css"):
-        Gtk.CssProvider().load_from_path(os.path.join(new, "gtk-3.0", f))
+    err, null = os.dup(2), os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null, 2)                    # without a screen GTK complains that it has no icons
+    try:
+        for f in ("gtk.css", "over.css"):
+            Gtk.CssProvider().load_from_path(os.path.join(new, "gtk-3.0", f))
+    finally:
+        os.dup2(err, 2)
     for base, sub, files in os.walk(new):
         os.chmod(base, 0o755)
         for f in files:

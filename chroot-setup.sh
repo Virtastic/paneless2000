@@ -187,7 +187,7 @@ chmod 755 /usr/local/lib/ment2k/theme-fixes/*.py /usr/local/lib/ment2k/theme-fix
 bash "$S/theme-fixes/apply.sh"
 
 log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
-# animations/ (staged as hidpi2/marco): +ment2k9 = 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
+# animations/ (staged as hidpi2/marco): +ment2k10 = 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
 # Flatpak windows) plus patch 1004 (caption icon at 2x = 16 px mini icon pixel-doubled)
 if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/marco/debs/*.deb >/dev/null; then
   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
@@ -418,6 +418,8 @@ chmod 644 /etc/systemd/system/ment2k-installer-strings.service /usr/share/ment2k
 # qa/round7/setup: our own Setup pages on the installer's engine (MENT2K_SETUP_STOCK=1 or /etc/ment2k/setup-stock: stock pages)
 chmod 755 /usr/local/lib/ment2k/installer/setup-wizard.py
 chmod 644 /usr/local/lib/ment2k/installer/setup_engine.py /usr/share/ment2k/installer/wizard/*.png
+chmod 755 /usr/local/lib/ment2k/installer/make-theme16
+chmod -R u=rwX,go=rX /usr/share/ment2k/installer/wizard16 /usr/share/ment2k/installer/watermark16-1x.png
 # not enabled: its After=snapd.seeded + Before=display-manager would make every login screen of the
 # installed system wait for snapd, condition or not. The ISO's kernel line starts it (build.sh).
 gtk-update-icon-cache -f -t -q /usr/share/icons/hicolor
@@ -758,6 +760,9 @@ fi
 glib-compile-schemas /usr/share/glib-2.0/schemas
 $FA/prune-icons || echo "  !! futureapps: prune-icons failed"   # Chrome, VLC, Spotify... keep their own icons
 for t in Win2K Idk2k; do gtk-update-icon-cache -f -t -q /usr/share/icons/$t || true; done
+
+log "Windows 2000 Setup: the theme in 16 colours, for Setup only (qa/round8/setup; after every step that edits MENT2K)"
+/usr/local/lib/ment2k/installer/make-theme16 || echo "  !! setup: no 16-colour theme, Setup keeps the desktop's look"
 
 log "perf: PNG colour profiles, cached bytecode, quick Python start (keep last: works on every file of ours)"
 cp -a "$S/perf/rootfs/." /

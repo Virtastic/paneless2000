@@ -12,6 +12,7 @@ Exit codes, read by ment2k-setup:
 """
 import datetime
 import getpass
+import importlib.util
 import math
 import os
 import re
@@ -34,6 +35,9 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
 
 ART = os.environ.get("MENT2K_SETUP_WIZART", "/usr/share/ment2k/installer/wizard")
 ICONS = os.environ.get("MENT2K_SETUP_ICONS", "/usr/share/icons/Win2K/32x32")
+ART16 = ART + "16"                      # the CD's own 16-colour drawings of the pictures that have more colours
+HERE = os.path.dirname(os.path.abspath(__file__))
+THEME16 = os.environ.get("MENT2K_SETUP_THEME16", os.path.join(HERE, "theme16", "gtk-3.0"))      # written by make-theme16
 TITLE = "Windows 2000 Professional Setup"
 QUIT, BACK, STOCK = 10, 11, 20
 W, H, HEAD, SEP = 498, 362, 58, 313     # client area, header band, line above the buttons (measured, installer/refs/)
@@ -75,9 +79,122 @@ def dy(v):
     return int(v * 1.625 + 0.5)
 
 
+def load_welcome():
+    """setup-welcome.py as a module: its drawing code"""
+    s = importlib.util.spec_from_file_location("setup_welcome", os.path.join(HERE, "setup-welcome.py"))
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+LOOK = None                             # setup-welcome.py while the pages have the 16 colours of GUI-mode Setup, else None
+
+
+def look16():
+    """The real GUI-mode Setup runs in 16 colours: a copy of the theme in these colours on top of the theme (for this program only, not for
+    what it starts), a title bar and frame like those of the Welcome page, 16-colour icons. If anything is missing: the normal look."""
+    global LOOK
+    try:
+        if not os.path.exists(os.path.join(THEME16, "gtk.css")):
+            return
+        m, sheets = load_welcome(), []
+        for f, prio in (("gtk.css", Gtk.STYLE_PROVIDER_PRIORITY_SETTINGS + 1), ("over.css", 860)):
+            p = Gtk.CssProvider()
+            p.load_from_path(os.path.join(THEME16, f))
+            sheets.append((p, prio))
+        for p, prio in sheets:
+            Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, prio)
+        LOOK = m
+    except Exception as e:
+        eng.log("normal look: %s: %s" % (type(e).__name__, str(e)[:200]))
+
+
+class Frame:
+    """The title bar and frame of a window, drawn in the window itself (the window manager's has the desktop's colours). They lie in the
+    margins of the window's only child; the window manager still moves the window, and the X asks to close it as its X does."""
+    TOP, SIDE = 22, 3
+
+    def __init__(self, win, bottom=3):
+        self.win, self.live, self.down, self.over = win, True, False, False
+        win.set_decorated(False)
+        c = win.get_child()
+        c.set_margin_top(self.TOP)
+        c.set_margin_bottom(bottom)
+        c.set_margin_start(self.SIDE)
+        c.set_margin_end(self.SIDE)
+        win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK)
+        win.connect_after("draw", self.draw)
+        win.connect("button-press-event", self.press)
+        win.connect("button-release-event", self.release)
+        win.connect("motion-notify-event", self.motion)
+        win.connect("window-state-event", self.active)
+        self.on = True
+
+    def closable(self, live):
+        if live != self.live:
+            self.live, self.down = live, False
+            self.win.queue_draw()
+
+    def active(self, w, ev):
+        """What the window manager says: an open list or menu takes the keyboard for itself, but the title bar stays blue then."""
+        on = bool(ev.new_window_state & Gdk.WindowState.FOCUSED)
+        if on != self.on:
+            self.on = on
+            w.queue_draw()
+        return False
+
+    def draw(self, w, cr):
+        m, fw, fh = LOOK, w.get_allocated_width(), w.get_allocated_height()
+        m.bevel(cr, 0, 0, fw, fh, m.SILVER, m.BLACK, m.WHITE, m.GREY)
+        on = self.on
+        m.rect(cr, 3, 3, fw - 6, 18, m.NAVY if on else m.GREY)
+        cr.save()
+        cr.rectangle(3, 3, fw - 6 - 20, 18)
+        cr.clip()
+        m.text(cr, w.get_title() or "", 5, 5, m.font("Tahoma", 11, bold=True), m.WHITE if on else m.SILVER)
+        cr.restore()
+        m.draw_close(cr, fw - 21, 5, enabled=self.live, pressed=self.down and self.over)
+        return False
+
+    def on_x(self, ev):
+        x = self.win.get_allocated_width() - 21
+        return x <= ev.x < x + 16 and 5 <= ev.y < 19
+
+    def mine(self, ev):
+        """Not in the page: clicks that no control wanted arrive here too, some with the coordinates of the control's own window."""
+        return ev.window == self.win.get_window() and 0 <= ev.y < self.TOP - 1
+
+    def press(self, w, ev):
+        if ev.type != Gdk.EventType.BUTTON_PRESS or not self.mine(ev):
+            return False
+        if ev.button == 1 and self.on_x(ev):
+            self.down = self.over = self.live
+            w.queue_draw()
+        elif ev.button == 1:
+            w.begin_move_drag(1, int(ev.x_root), int(ev.y_root), ev.time)
+        elif ev.button == 3 and self.live:
+            w.get_window().show_window_menu(ev)
+        return True
+
+    def motion(self, w, ev):
+        if self.down and self.over != self.on_x(ev):
+            self.over = not self.over
+            w.queue_draw()
+        return False
+
+    def release(self, w, ev):
+        if ev.button != 1 or not self.down:
+            return False
+        self.down = False
+        w.queue_draw()
+        if self.on_x(ev):
+            w.close()                   # a "delete-event", as from the window manager
+        return True
+
+
 def surface(name, scale):
     """A bitmap of the CD; at 2x every pixel is doubled."""
-    for p in (os.path.join(ART, name + ".png"), os.path.join(ICONS, name + ".png")):
+    for p in ([os.path.join(ART16, name + ".png")] if LOOK else []) + [os.path.join(ART, name + ".png"), os.path.join(ICONS, name + ".png")]:
         if os.path.exists(p):
             pb = GdkPixbuf.Pixbuf.new_from_file(p)
             if scale > 1:
@@ -97,6 +214,9 @@ class Lines(Gtk.DrawingArea):
         for y, c in ((0, 128 / 255), (1, 1)):
             cr.set_source_rgb(c, c, c)
             cr.rectangle(0, y, self.get_allocated_width(), 1)
+            cr.fill()
+        if LOOK:                        # it ends with a white pixel (installer/refs/)
+            cr.rectangle(self.get_allocated_width() - 1, 0, 1, 1)
             cr.fill()
 
 
@@ -779,6 +899,12 @@ class Wizard(Gtk.Window):
         fx = Gtk.Fixed()
         fx.set_size_request(W, H)
         self.add(fx)
+        self.frame = Frame(self, bottom=2) if LOOK else None    # 504 x 386, as measured (installer/refs/); the last line of H is empty
+        if LOOK:                        # exactly where the Welcome page was: the window manager would leave out the taskbar
+            d = Gdk.Display.get_default()
+            g = (d.get_primary_monitor() or d.get_monitor(0)).get_geometry()
+            self.set_position(Gtk.WindowPosition.NONE)
+            self.move(g.x + (g.width - LOOK.WIN_W) // 2, g.y + (g.height - LOOK.WIN_H) // 2)
         self.white = Gtk.EventBox()
         self.white.get_style_context().add_class("ment2k-setup-white")
         self.white.set_size_request(W, HEAD)
@@ -791,7 +917,7 @@ class Wizard(Gtk.Window):
         im.set_from_surface(surface("header", self.scale))
         hf.put(im, W - 54, 5)
         fx.put(self.white, 0, 0)
-        self.hline = Lines(W)
+        self.hline = Lines(W - 1 if LOOK else W)
         fx.put(self.hline, 0, HEAD)
         self.stack = Gtk.Fixed()
         fx.put(self.stack, 0, HEAD + 2)
@@ -807,7 +933,7 @@ class Wizard(Gtk.Window):
             b.set_size_request(75, 23)
             b.set_can_default(True)
             b.connect("clicked", cb)
-            fx.put(b, x, 327)
+            fx.put(b, x + 1 if LOOK else x, 327)
         self.pages = {n: c(self) for n, c in ORDER}
         self.page = None
         self.connect("delete-event", self.on_close)
@@ -825,6 +951,8 @@ class Wizard(Gtk.Window):
             if self.page is None or self.page.can_close:
                 f |= Gdk.WMFunction.CLOSE
             gw.set_functions(f)
+        if self.frame:                  # greyed while nothing can be stopped; it stays so after an error (setup-backdrop.py does the same)
+            self.frame.closable(self.page is None or self.page.can_close and not isinstance(self.page, Failed))
 
     def header(self):
         self.t1.set_markup("<b>%s</b>" % GLib.markup_escape_text(self.page.title))
@@ -834,18 +962,15 @@ class Wizard(Gtk.Window):
         self.t2.set_text("\n".join(b[x.start_index:x.start_index + x.length].decode().strip() for x in lay.get_lines_readonly()))
 
     def draw_finish(self, w, cr):
-        import importlib.util
         if not hasattr(self, "wel"):
-            s = importlib.util.spec_from_file_location("setup_welcome", os.path.join(os.path.dirname(os.path.abspath(__file__)), "setup-welcome.py"))
-            self.wel = importlib.util.module_from_spec(s)
-            s.loader.exec_module(self.wel)
+            self.wel = LOOK or load_welcome()
             self.art = self.wel.Art()
         m = self.wel
         m.rect(cr, 0, 0, W, SEP, m.WHITE)
         m.draw_watermark(cr, self.art, 0, 0, w.get_scale_factor())
-        m.text(cr, "Completing the Windows 2000\nSetup Wizard", 173, 11, m.font("Tahoma", 19.5), m.BLACK, spacing=-1)
+        m.heading(cr, "Completing the Windows 2000\nSetup Wizard", 173, 28)
         m.text(cr, "You have successfully completed Windows 2000 Setup.\n\nIf there is a CD or a USB flash drive in your computer, "
-               "remove it.  Then, to restart your computer, click Finish.", 173, 64, m.font("Tahoma", 11), m.BLACK, width=296)
+               "remove it.  Then, to restart your computer, click Finish.", 173, 65, m.font("Tahoma", 11), m.BLACK, width=296)
         return True
 
     # -- moving
@@ -998,6 +1123,8 @@ class Wizard(Gtk.Window):
     # -- boxes
     def box(self, kind, buttons, text):
         d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=kind, buttons=buttons, text=text, title="Windows 2000 Setup")
+        if LOOK:
+            Frame(d)
 
         def run_and_close():
             r = d.run()
@@ -1021,6 +1148,8 @@ class Wizard(Gtk.Window):
     def choose(self, title, label, rows, current):
         """A list to choose from: rows = [(key, text)]. Returns the key or None."""
         d = Gtk.Dialog(title=title, transient_for=self, modal=True, resizable=False)
+        if LOOK:
+            Frame(d)
         ok, cancel = d.add_button("OK", Gtk.ResponseType.OK), d.add_button("Cancel", Gtk.ResponseType.CANCEL)
         for b in (ok, cancel):
             b.set_size_request(75, 23)
@@ -1102,6 +1231,7 @@ def main():
     p = Gtk.CssProvider()
     p.load_from_data(CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    look16()
     w = Wizard()
     w.show("prepare")
     Gtk.Window.show(w)

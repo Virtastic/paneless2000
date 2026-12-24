@@ -900,6 +900,11 @@ class Wizard(Gtk.Window):
         fx.set_size_request(W, H)
         self.add(fx)
         self.frame = Frame(self, bottom=2) if LOOK else None    # 504 x 386, as measured (installer/refs/); the last line of H is empty
+        if LOOK:                        # exactly where the Welcome page was: the window manager would leave out the taskbar
+            d = Gdk.Display.get_default()
+            g = (d.get_primary_monitor() or d.get_monitor(0)).get_geometry()
+            self.set_position(Gtk.WindowPosition.NONE)
+            self.move(g.x + (g.width - LOOK.WIN_W) // 2, g.y + (g.height - LOOK.WIN_H) // 2)
         self.white = Gtk.EventBox()
         self.white.get_style_context().add_class("ment2k-setup-white")
         self.white.set_size_request(W, HEAD)

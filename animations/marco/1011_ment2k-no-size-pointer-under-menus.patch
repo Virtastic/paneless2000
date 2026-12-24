@@ -1,0 +1,37 @@
+Description: no size pointer while a menu opened by keyboard is up; right border under an entering pointer at scale 2
+ A program that grabs the pointer makes X send its frame an enter event with the pointer's real place, which
+ may lie far outside; get_control() took that for the nearest border, and the frame (from which most GTK
+ windows inherit) kept a size pointer for as long as the menu was open.
+ get_control() wants device pixels, an enter event has GTK's: at scale 2 it looked at half the distance.
+Author: MENT2K
+
+--- a/src/ui/frames.c
++++ b/src/ui/frames.c
+@@ -2713,6 +2713,7 @@
+   MetaUIFrame *frame;
+   MetaFrames *frames;
+   MetaFrameControl control;
++  int scale;
+ 
+   frames = META_FRAMES (widget);
+ 
+@@ -2720,7 +2721,8 @@
+   if (frame == NULL)
+     return FALSE;
+ 
+-  control = get_control (frames, frame, event->x, event->y);
++  scale = gdk_window_get_scale_factor (frame->window);
++  control = get_control (frames, frame, event->x * scale, event->y * scale);
+   meta_frames_update_prelit_control (frames, frame, control);
+ 
+   return TRUE;
+@@ -2837,6 +2839,9 @@
+   meta_frames_calc_geometry (frames, frame, &fgeom);
+   get_client_rect (&fgeom, fgeom.width, fgeom.height, &client);
+ 
++  if (x < 0 || y < 0 || x >= fgeom.width || y >= fgeom.height)
++    return META_FRAME_CONTROL_NONE;
++
+   if (POINT_IN_RECT (x, y, client))
+     return META_FRAME_CONTROL_CLIENT_AREA;
+ 

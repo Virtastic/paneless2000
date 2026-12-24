@@ -501,7 +501,7 @@ class PrintDialog(_Base):
         put(GroupBox('Page Range'), 21, 222, 224, 119)
         self.r_all = _radio('A_ll')
         self.r_sel = _radio('Selec_tion', self.r_all)
-        self.r_cur = _radio('Current Pag_e', self.r_all)
+        self.r_cur = _radio('C_urrent Page', self.r_all)
         self.r_pages = _radio('Pa_ges:', self.r_all)
         self.r_sel.set_sensitive(has_selection)
         self.r_cur.set_sensitive(current_page >= 0)

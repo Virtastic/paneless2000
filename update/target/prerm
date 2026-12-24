@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+[ "$W2K_ENGINE" = 1 ] || /usr/lib/ment2k/update/engine busy || { echo "Setup is still updating this computer."; exit 1; }
+[ "$W2K_ENGINE" = 1 ] || systemctl stop ment2k-update.service >/dev/null 2>&1 || true
+exit 0

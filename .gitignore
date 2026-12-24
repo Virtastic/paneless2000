@@ -46,7 +46,7 @@ refs/
 /qa/*/*/*.png
 /qa/*/*/*.jpg
 
-# rebuilt packages that a newer one replaced (build.sh takes marco +ment2k9 and xfce4-panel +ment2k5 from animations/)
+# rebuilt packages that a newer one replaced (build.sh takes marco +ment2k10 and xfce4-panel +ment2k5 from animations/)
 /games2/marco/debs/
 /hidpi2/marco/debs/
 /hidpi2/xfce4-panel/debs/

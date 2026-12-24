@@ -341,7 +341,7 @@ class VolumeProperties(w2kui.PropertySheet):
         t = self.page('Tools')
         for title, text, btn, cmd in (
                 ('Error-checking', 'This option will check the volume for errors.',
-                 'Check _Now...', lambda: diskops.check_now(self, v)),
+                 '_Check Now...', lambda: diskops.check_now(self, v)),
                 ('Backup', 'This option will back up files on the volume.', '_Backup Now...',
                  ['ment2k-ntbackup', '--tab', 'backup']),
                 ('Defragmentation', 'This option will defragment files on the volume.',
