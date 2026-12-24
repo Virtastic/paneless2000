@@ -8,8 +8,9 @@ import sys
 
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "ment2k", "power-alarms.json")
 RUN = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "ment2k-battery-alarms")
-DEFAULT = {"low": {"on": True, "level": 10, "sound": True, "text": True, "act": False, "action": "suspend", "run": False, "program": ""},
-           "critical": {"on": True, "level": 5, "sound": True, "text": True, "act": False, "action": "suspend", "run": False, "program": ""}}
+# Windows 2000's own: Control Panel\PowerCfg\GlobalPowerPolicy in HIVEDEF.INF (10 % and 3 %, a message, standby at the critical one)
+DEFAULT = {"low": {"on": True, "level": 10, "sound": False, "text": True, "act": False, "action": "suspend", "run": False, "program": ""},
+           "critical": {"on": True, "level": 3, "sound": False, "text": True, "act": True, "action": "suspend", "run": False, "program": ""}}
 SOUND = {"low": "battery-low", "critical": "battery-caution"}
 
 

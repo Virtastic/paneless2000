@@ -8,7 +8,7 @@ import time
 import zoneinfo
 
 from cplbase import (Gtk, Gdk, GLib, Pango, Sheet, SHARE, act, run, read, message, paint, logical_size,
-                     edge, fill, rgb, no_aa, pick_tab, FACE, SELBG, log)
+                     edge, fill, rgb, no_aa, pick_tab, FACE, SELBG, SHADOW, WINDOW, SELTEXT, WINTEXT, log)
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet
 
@@ -88,8 +88,8 @@ class Calendar(Gtk.DrawingArea):
     def draw(self, w, cr):
         no_aa(cr)
         W, H, cw, hh, rh = self.geom()
-        fill(cr, 0, 0, W, H, (255, 255, 255))
-        fill(cr, 2, 2, W - 4, hh, (128, 128, 128))
+        fill(cr, 0, 0, W, H, WINDOW)
+        fill(cr, 2, 2, W - 4, hh, SHADOW)
         layout = self.create_pango_layout('')
         for i, dn in enumerate('SMTWTFS'):
             layout.set_text(dn, -1)
@@ -107,9 +107,9 @@ class Calendar(Gtk.DrawingArea):
             tx, ty = x0 + int((cw - tw) / 2), y0 + int((rh - th) / 2)
             if day == self.d:
                 fill(cr, tx - 1, ty, tw + 2, th, SELBG)
-                rgb(cr, (255, 255, 255))
+                rgb(cr, SELTEXT)
             else:
-                rgb(cr, (0, 0, 0))
+                rgb(cr, WINTEXT)
             cr.move_to(tx, ty)
             PangoCairo.show_layout(cr, layout)
         edge(cr, 0, 0, W, H, 'sunken')

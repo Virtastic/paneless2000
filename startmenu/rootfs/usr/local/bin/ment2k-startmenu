@@ -321,6 +321,7 @@ PREFER = {
     "calc": [["ment2k-calc"]],
     "charmap": [["ment2k-charmap"]],
     "paint": [["ment2k-mspaint"]],
+    "imaging": [["ment2k-imaging"]],
     "freecell": [["ment2k-freecell"]],
     "solitaire": [["ment2k-sol"]],
     "minesweeper": [["ment2k-winmine"]],
@@ -378,6 +379,7 @@ W2K_APPS = {
     "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
     "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
     # Accessories > Communications
+    "icw": (["ment2k-icw.desktop"], None),
     "hyperterm": (["ment2k-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
     # Accessories > Entertainment
     "cdplayer": (["ment2k-cdplayer.desktop", "org.gnome.SoundJuicer.desktop", "xfmpc.desktop"], None),
@@ -1021,7 +1023,7 @@ def build_programs(links=None):
     if ab:
         add(A, Item("Address Book", ["ment2k-wab", "x-office-address-book", "address-book-new",
                                      "contact-new", "internet-mail"], ab,
-                    "Manages your contacts."))
+                    "Manages your contacts and finds people and businesses using directory services."))
     w(A, "calc", "Calculator", ["accessories-calculator"],
       "Performs basic arithmetic tasks with an on-screen calculator.")
     w(A, "terminal", "Command Prompt", ["utilities-terminal"],
@@ -1030,7 +1032,7 @@ def build_programs(links=None):
     w(A, "notepad", "Notepad", ["accessories-text-editor"],
       "Creates and edits text files using basic text formatting.")
     w(A, "paint", "Paint", ["image-viewer", "applications-graphics"],
-      "Creates and edits drawings.")
+      "Creates and edits drawings, and displays and edits scanned photos.")
     w(A, "sync", "Synchronize", ["ment2k-mobsync", "emblem-synchronizing", "view-refresh", "folder-remote"])
     w(A, "explorer", "Windows Explorer", ["system-file-manager"],
       "Displays the files and folders on your computer.")
@@ -1046,28 +1048,42 @@ def build_programs(links=None):
     w(AX, "utilman", "Utility Manager", ["ment2k-utilman", "preferences-desktop-accessibility"],
       "Starts and stops accessibility tools.")
     # Communications
-    w(AC, "hyperterm", "HyperTerminal", ["ment2k-hypertrm", "utilities-terminal", "network-wired"])
+    w(AC, "hyperterm", "HyperTerminal", ["ment2k-hypertrm", "utilities-terminal", "network-wired"],
+      "Connects to other computers, Internet telnet sites, bulletin board systems, online services, and host computers "
+      "using either a modem or a null-modem cable.")
+    w(AC, "icw", "Internet Connection Wizard", ["ment2k-icw", "network-workgroup"],
+      "Sets up your computer to access the Internet")
     w(AC, "network", "Network and Dial-up Connections",
-      ["ment2k-ncpa-folder", "network-workgroup"])
+      ["ment2k-ncpa-folder", "network-workgroup"], "Connects to other computers, networks, or the Internet.")
     # Entertainment
-    w(AE, "cdplayer", "CD Player", ["ment2k-cdplayer", "media-optical-audio", "audio-x-generic"])
-    w(AE, "sndrec", "Sound Recorder", ["sndrec32", "audio-input-microphone", "audio-x-generic"])
-    w(AE, "volume", "Volume Control", ["audio-volume-high", "multimedia-volume-control"])
+    w(AE, "cdplayer", "CD Player", ["ment2k-cdplayer", "media-optical-audio", "audio-x-generic"],
+      "Plays audio compact discs (CDs).")
+    w(AE, "sndrec", "Sound Recorder", ["sndrec32", "audio-input-microphone", "audio-x-generic"],
+      "Records sounds if a microphone and sound card are installed.")
+    w(AE, "volume", "Volume Control", ["audio-volume-high", "multimedia-volume-control"],
+      "Controls the volume level of recorded and play-back sounds.")
     w(AE, "mediaplayer", "Windows Media Player", ["mplayer2", "applications-multimedia",
                                                    "multimedia-player"])
     # Games
-    w(AG, "freecell", "FreeCell", ["aisleriot", "gnome-freecell", "applications-games"])
-    w(AG, "minesweeper", "Minesweeper", ["gnome-mines", "applications-games"])
-    w(AG, "pinball", "Pinball", ["pinball", "applications-games"])
-    w(AG, "solitaire", "Solitaire", ["sgt-solo", "applications-games"])
+    w(AG, "freecell", "Freecell", ["aisleriot", "gnome-freecell", "applications-games"],
+      "Begins the Freecell card game.")
+    w(AG, "minesweeper", "Minesweeper", ["gnome-mines", "applications-games"], "Begins a game of Minesweeper.")
+    w(AG, "pinball", "Pinball", ["pinball", "applications-games"], "Begins a game of 3-D Pinball.")
+    w(AG, "solitaire", "Solitaire", ["sgt-solo", "applications-games"], "Begins the Solitaire card game.")
     # System Tools
     w(AS, "backup", "Backup", ["ment2k-ntbackup", "drive-harddisk", "document-save"])
-    w(AS, "charmap", "Character Map", ["charmap", "accessories-character-map"])
-    w(AS, "cleanup", "Disk Cleanup", ["ment2k-cleanmgr", "user-trash-full", "drive-harddisk"])
-    w(AS, "defrag", "Disk Defragmenter", ["ment2k-dfrg", "drive-harddisk"])
-    w(AS, "welcome", "Getting Started", ["ment2k-welcome", "help-browser"])
-    w(AS, "schedtasks", "Scheduled Tasks", ["ment2k-schedtasks", "x-office-calendar", "folder"])
-    w(AS, "sysinfo", "System Information", ["ment2k-admin-msinfo32", "computer", "dialog-information"])
+    w(AS, "charmap", "Character Map", ["charmap", "accessories-character-map"],
+      "Selects special characters and copies them to your document.")
+    w(AS, "cleanup", "Disk Cleanup", ["ment2k-cleanmgr", "user-trash-full", "drive-harddisk"],
+      "Enables you to clear your disk of unnecessary files.")
+    w(AS, "defrag", "Disk Defragmenter", ["ment2k-dfrg", "drive-harddisk"],
+      "Defragments your volumes so that your computer runs faster and more efficiently.")
+    w(AS, "welcome", "Getting Started", ["ment2k-welcome", "help-browser"],
+      "Provides information about new Windows features and helps you to start using Windows 2000.")
+    w(AS, "schedtasks", "Scheduled Tasks", ["ment2k-schedtasks", "x-office-calendar", "folder"],
+      "Use Task Scheduler to schedule computer tasks to run automatically.")
+    w(AS, "sysinfo", "System Information", ["ment2k-admin-msinfo32", "computer", "dialog-information"],
+      "Displays current system information.")
     if CONF.getboolean("show_admin_tools", False):
         t, _ = resolve("admintools")
         f = folder(("Administrative Tools",))
@@ -1945,7 +1961,7 @@ def windows_program(text):
         return None
     # C:\WINNT\system32\calc.exe, %SystemRoot%\notepad.exe
     name = re.sub(r"^(?:c:\\winnt|%systemroot%|%windir%)\\(?:system32\\)?(?=[^\\]+$)", "", words[0].lower())
-    if name.endswith(".exe"):
+    if name.endswith((".exe", ".com")):
         name = name[:-4]
     args, table = words[1:], programs()
     if name == "control" and args:
@@ -1986,6 +2002,8 @@ def execute(text):
     t = text.strip()
     if not t:
         return False
+    if t in ("\\", "/"):                                            # the root of the drive
+        t = "C:\\"
     low = t.lower()
     if "://" in t.split(" ")[0] or low.startswith("www.") or low.startswith("mailto:"):
         return open_uri(t if ("://" in t or low.startswith("mailto:")) else "http://" + t)
@@ -2004,13 +2022,12 @@ def execute(text):
         m = re.match(r'^"([^"]+)"\s*(.*)$', t) or re.match(r'^(\S+)\s*(.*)$', t)
         prog = win_to_real(m.group(1)) if m else None
         if prog and os.path.isfile(prog):
-            try:
-                rest = GLib.shell_parse_argv(m.group(2))[1] if m.group(2).strip() else []
-            except GLib.Error:
-                rest = m.group(2).split()
+            rest = [a or b for a, b in re.findall(r'"([^"]*)"|([^\s"]+)', m.group(2))]      # a backslash is a backslash here
             rest = [win_to_real(a) or a for a in rest]
             if os.access(prog, os.X_OK):
                 return spawn([prog] + rest)
+            if rest and prog.lower().endswith((".exe", ".com", ".bat", ".cmd", ".msi")) and have(WINE_RUN):
+                return launch([WINE_RUN, "open", prog] + rest)                  # setup.exe /s, a batch file with its words
             return open_path(prog)
     exp = os.path.expandvars(os.path.expanduser(t))
     if os.path.exists(exp) and not (os.path.isfile(exp) and os.access(exp, os.X_OK)):
@@ -2022,7 +2039,19 @@ def execute(text):
     prog = argv[0]
     if os.path.isfile(prog) and os.access(prog, os.X_OK):
         return spawn(argv)
+    if have(prog) and console_program(GLib.find_program_in_path(prog)):
+        return launch(["cmd", "/c", t])                               # Windows opens a console window for such a program
     return have(prog) and launch(argv)
+
+
+def console_program(path):
+    """A compiled program that is linked to no window system: started alone, nobody would ever see it."""
+    try:
+        with open(path, "rb") as f:
+            d = f.read(32 << 20)
+    except OSError:
+        return False
+    return d[:4] == b"\x7fELF" and not re.search(rb"libX11|libgtk-|libgdk|libQt|libSDL|libwayland-client|libxcb|libwx_|libglfw|libEGL", d)
 
 
 def launch(argv):

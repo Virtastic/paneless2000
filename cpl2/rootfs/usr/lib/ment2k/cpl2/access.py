@@ -1,18 +1,27 @@
 """Accessibility Options (access.cpl): Keyboard, Sound, Display, Mouse, General.
 Backends: xfconf 'accessibility' channel (XKB AccessX: StickyKeys, Bounce/SlowKeys = FilterKeys,
-MouseKeys), xsettings (keyboard help underlines, High Contrast theme), marco visual bell (SoundSentry).
-Win2K features with no Linux backend (ToggleKeys, ShowSounds, SerialKey, idle timeout, logon
-desktop) are shown greyed, never as dead switches."""
+MouseKeys), tray/accesskeys.py (the shortcuts, ToggleKeys, the tones, the idle timeout), schemes/apply (High Contrast), marco
+visual bell (SoundSentry). Win2K features with no backend (ShowSounds, SerialKey, logon desktop) are shown greyed, never as dead
+switches."""
 import os
 import sys
 
-from cplbase import Gtk, Sheet, DRY, act, xset, xbool, xint, xfq, run, message, log, pick_tab
+from cplbase import Gtk, Sheet, DRY, act, run_live, xset, xbool, xint, xfq, run, message, log, pick_tab
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 sys.path.append('/usr/local/lib/ment2k/tray')
 import trayconf  # noqa: E402
 
 AX = 'accessibility'
+SCHEMER = os.environ.get('MENT2K_SCHEMER', '/usr/local/lib/ment2k/schemes/apply')
+HC_FILE = os.path.expanduser('~/.config/ment2k/high-contrast')     # the scheme High Contrast uses
+HC_BLACK, HC_WHITE = 'High Contrast Black (large)', 'High Contrast White (large)'      # access.cpl's strings 28 and 27
+# tray.conf: (key of self.v, name there, default)
+TRAY = [('hotsticky', 'hotkey.sticky', True), ('hotfilter', 'hotkey.filter', True), ('hotmouse', 'hotkey.mouse', True),
+        ('hottoggle', 'hotkey.toggle', True), ('hothc', 'hotkey.contrast', True), ('toggle', 'togglekeys', False),
+        ('showsticky', 'status.sticky', True), ('showfilter', 'status.filter', True), ('showmouse', 'status.mouse', True),
+        ('soundsticky', 'sound.sticky', True), ('warn', 'access.warn', True), ('sound', 'access.sound', True),
+        ('timeout', 'timeout', False)]
 # xfsettingsd's own values while these are not set
 SLOW, BOUNCE = 1000, 500            # ms: Win2K's FilterKeys defaults (slow keys 1 s, repeated keys 0.5 s)
 SPEEDS = [50 + round(310 * i / 8.0) for i in range(9)]          # MouseKeys' top speed, pixels a second (Win2K: up to 360)
@@ -38,15 +47,13 @@ class AccessibilityOptions(Sheet):
             'bounce': xbool(AX, '/BounceKeys', False), 'slow': xbool(AX, '/SlowKeys', False),
             'slowdelay': xint(AX, '/SlowKeys/Delay', 0), 'bouncedelay': xint(AX, '/BounceKeys/Delay', 0),
             'mouse': xbool(AX, '/MouseKeys', False),
-            'hotsticky': trayconf.get('hotkey.sticky'), 'hotfilter': trayconf.get('hotkey.filter'),
-            'showsticky': trayconf.get('status.sticky'), 'showfilter': trayconf.get('status.filter'),
-            'showmouse': trayconf.get('status.mouse'),     # tray/accesskeys.py
             'mousemax': xint(AX, '/MouseKeys/MaxSpeed', 0), 'mousetime': xint(AX, '/MouseKeys/TimeToMax', 0),
 
             'bell': gs_get('visual-bell', 'false') == 'true', 'belltype': gs_get('visual-bell-type', 'fullscreen'),
-            'hc': xfq('xsettings', '/Net/ThemeName', 'MENT2K').startswith('HighContrast'),
-            'hctheme': 'HighContrastInverse' if 'Inverse' in xfq('xsettings', '/Net/ThemeName', '') else 'HighContrastInverse',
+            'hc': os.path.exists(os.path.expanduser('~/.config/ment2k/before-high-contrast.json')),
+            'hcname': self.hc_name(), 'minutes': trayconf.number('timeout.minutes', 5),
         }
+        self.v0.update({k: trayconf.get(name, d) for k, name, d in TRAY})
         self.v = dict(self.v0)
         for k, d in (('latch', True), ('twokeys', True), ('slowdelay', SLOW), ('bouncedelay', BOUNCE), ('mousemax', SPEEDS[4]),
                      ('mousetime', TIMES[4])):
@@ -57,12 +64,20 @@ class AccessibilityOptions(Sheet):
         self.show_all()
         pick_tab(self, tab)
 
+    @staticmethod
+    def hc_name():
+        try:
+            with open(HC_FILE, encoding='utf-8') as f:
+                return f.read().strip() or HC_BLACK
+        except OSError:
+            return HC_BLACK
+
     def build(self):
         kb = self.kb = DlgPage('access', '201'); add_page(self, kb)
         kb.check(1031, self.v['sticky']); kb.check(1055, self.v['bounce'] or self.v['slow'])
-        kb.check(1042, False)
-        for cid in (1042, 1033, 1000):                      # GTK has no such setting (since 3.10)
-            kb.sensitive(cid, False)
+        kb.check(1042, self.v['toggle'])
+        kb.sensitive(1000, False)                           # GTK has no such setting (since 3.10)
+        kb.click(1033, self.toggle_settings)
         kb.click(1032, self.sticky_settings)
         kb.click(1050, self.filter_settings)
         snd = self.snd = DlgPage('access', '202'); add_page(self, snd)
@@ -72,17 +87,17 @@ class AccessibilityOptions(Sheet):
         dsp = self.dsp = DlgPage('access', '204'); add_page(self, dsp)
         dsp.check(1034, self.v['hc'])
         dsp.click(1035, self.hc_settings)
-        for cid in (1034, 1035):                            # our windows are unreadable in GTK's high contrast themes
-            dsp.sensitive(cid, bool(self.v['hc']))          # only to switch it off where it is on
         ms = self.ms = DlgPage('access', '205'); add_page(self, ms)
         ms.check(1081, self.v['mouse'])
         ms.click(1003, self.mouse_settings)
         gen = self.gen = DlgPage('access', '203'); add_page(self, gen)
-        gen.combo(1038, ['5', '10', '15', '20', '25', '30'], '5')
-        gen.check(1039, True); gen.check(1040, True)
-        for cid in (1037, 1038, 1010, 1041, 1118, 1119, 1039, 1040):
+        gen.combo(1038, ['5', '10', '15', '20', '25', '30'], str(self.v['minutes']))
+        gen.check(1037, self.v['timeout']); gen.check(1039, self.v['warn']); gen.check(1040, self.v['sound'])
+        gen.w[1037].connect('toggled', lambda w: gen.sensitive(1038, w.get_active()))
+        gen.sensitive(1038, self.v['timeout'])
+        for cid in (1010, 1041, 1118, 1119):
             gen.sensitive(cid, False)
-        for page in (kb, snd, dsp, ms):
+        for page in (kb, snd, dsp, ms, gen):
             page.watch(self.changed)
 
     # ------------------------------------------------------------------ settings dialogs
@@ -91,12 +106,21 @@ class AccessibilityOptions(Sheet):
         p = d.page
         p.check(1043, self.v['hotsticky'])
         p.check(1044, self.v['latch']); p.check(1045, self.v['twokeys'])
-        p.check(1007, True); p.sensitive(1007, False)
+        p.check(1007, self.v['soundsticky'])
         p.check(1011, self.v['showsticky'])
         d.show_all()
         if d.run() == Gtk.ResponseType.OK:
             self.v['latch'], self.v['twokeys'], self.v['hotsticky'] = p.check(1044), p.check(1045), p.check(1043)
-            self.v['showsticky'] = p.check(1011)
+            self.v['showsticky'], self.v['soundsticky'] = p.check(1011), p.check(1007)
+            self.changed()
+        d.destroy()
+
+    def toggle_settings(self):
+        d = w2kdlg.dialog(self, 'access', '208')
+        d.page.check(1076, self.v['hottoggle'])
+        d.show_all()
+        if d.run() == Gtk.ResponseType.OK:
+            self.v['hottoggle'] = d.page.check(1076)
             self.changed()
         d.destroy()
 
@@ -162,21 +186,24 @@ class AccessibilityOptions(Sheet):
     def hc_settings(self):
         d = w2kdlg.dialog(self, 'access', '212')
         p = d.page
-        p.check(1071, True); p.sensitive(1071, False)
-        p.check(1072 if self.v['hctheme'] == 'HighContrastInverse' else 1073, True)
-        p.combo(1075, ['High Contrast Black', 'High Contrast White'], 'High Contrast Black')
-        p.sensitive(1074, False); p.sensitive(1075, False)
+        p.check(1071, self.v['hothc'])
+        name = self.v['hcname']
+        p.check({HC_BLACK: 1072, HC_WHITE: 1073}.get(name, 1074), True)
+        p.combo(1075, run([SCHEMER, '--list'], 10).splitlines() or [HC_BLACK, HC_WHITE], name)
+        p.sensitive(1075, p.check(1074))
+        p.w[1074].connect('toggled', lambda w: p.sensitive(1075, w.get_active()))
         d.show_all()
         if d.run() == Gtk.ResponseType.OK:
-            self.v['hctheme'] = 'HighContrastInverse' if p.check(1072) else 'HighContrast'
+            self.v['hothc'] = p.check(1071)
+            self.v['hcname'] = HC_BLACK if p.check(1072) else HC_WHITE if p.check(1073) else p.w[1075].get_active_id() or HC_BLACK
             self.changed()
         d.destroy()
 
     def mouse_settings(self):
         d = w2kdlg.dialog(self, 'access', '210')
         p = d.page
-        p.check(1001, False); p.check(1018, True); p.check(1004, self.v['showmouse'])
-        for cid in (1001, 1002, 1018, 1019):
+        p.check(1001, self.v['hotmouse']); p.check(1018, True); p.check(1004, self.v['showmouse'])
+        for cid in (1002, 1018, 1019):                      # the X server's MouseKeys have neither
             p.sensitive(cid, False)
         for cid, key, values in ((603, 'mousemax', SPEEDS), (604, 'mousetime', TIMES)):
             p.w[cid].set_range(0, 8)
@@ -185,7 +212,7 @@ class AccessibilityOptions(Sheet):
         if d.run() == Gtk.ResponseType.OK:
             self.v['mousemax'] = SPEEDS[int(p.w[603].get_value())]
             self.v['mousetime'] = TIMES[int(p.w[604].get_value())]
-            self.v['showmouse'] = p.check(1004)
+            self.v['showmouse'], self.v['hotmouse'] = p.check(1004), p.check(1001)
             self.changed()
         d.destroy()
 
@@ -199,6 +226,9 @@ class AccessibilityOptions(Sheet):
         v['bell'] = self.snd.check(1077)
         v['hc'] = self.dsp.check(1034)
         v['mouse'] = self.ms.check(1081)
+        v['toggle'] = self.kb.check(1042)
+        v['timeout'], v['warn'], v['sound'] = self.gen.check(1037), self.gen.check(1039), self.gen.check(1040)
+        v['minutes'] = int(self.gen.w[1038].get_active_id() or 5)
         o = self.v0
         for key, prop in (('latch', '/StickyKeys/LatchToLock'), ('twokeys', '/StickyKeys/TwoKeysDisable'), ('sticky', '/StickyKeys'),
                           ('slowdelay', '/SlowKeys/Delay'), ('bouncedelay', '/BounceKeys/Delay'),
@@ -206,8 +236,7 @@ class AccessibilityOptions(Sheet):
                           ('mousemax', '/MouseKeys/MaxSpeed'), ('mousetime', '/MouseKeys/TimeToMax'), ('mouse', '/MouseKeys')):
             if v[key] != o[key]:
                 xset(AX, prop, 'bool' if isinstance(v[key], bool) else 'int', v[key])
-        for key, name in (('hotsticky', 'hotkey.sticky'), ('hotfilter', 'hotkey.filter'), ('showsticky', 'status.sticky'),
-                          ('showfilter', 'status.filter'), ('showmouse', 'status.mouse')):
+        for key, name in [(k, n) for k, n, _d in TRAY] + [('minutes', 'timeout.minutes')]:
             if v[key] != o[key]:
                 if DRY:
                     log('would set tray.conf', name, '=', v[key])
@@ -217,22 +246,10 @@ class AccessibilityOptions(Sheet):
         if (v['bell'], v['belltype']) != (o['bell'], o['belltype']):
             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell', 'true' if v['bell'] else 'false'])
             act(['gsettings', 'set', 'org.mate.Marco.general', 'visual-bell-type', v['belltype']])
-        if (v['hc'], v['hctheme']) != (o['hc'], o['hctheme']):
-            if v['hc']:
-                if not o['hc']:
-                    prev = xfq('xsettings', '/Net/ThemeName', 'MENT2K')
-                    path = os.path.expanduser('~/.config/ment2k/theme-before-high-contrast')
-                    if DRY:
-                        log('would write', path, prev)
-                    else:
-                        os.makedirs(os.path.dirname(path), exist_ok=True)
-                        with open(path, 'w') as f:
-                            f.write(prev + '\n')
-                xset('xsettings', '/Net/ThemeName', 'string', v['hctheme'])
-            else:
-                try:
-                    prev = open(os.path.expanduser('~/.config/ment2k/theme-before-high-contrast')).read().strip() or 'MENT2K'
-                except OSError:
-                    prev = 'MENT2K'
-                xset('xsettings', '/Net/ThemeName', 'string', prev)
+        if v['hcname'] != o['hcname'] and not DRY:
+            os.makedirs(os.path.dirname(HC_FILE), exist_ok=True)
+            with open(HC_FILE, 'w', encoding='utf-8') as f:
+                f.write(v['hcname'] + '\n')
+        if v['hc'] != o['hc'] or v['hc'] and v['hcname'] != o['hcname']:
+            run_live([SCHEMER, '--high-contrast', 'on' if v['hc'] else 'off'])
         self.v0 = dict(v)

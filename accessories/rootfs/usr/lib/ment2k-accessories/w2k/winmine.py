@@ -116,6 +116,7 @@ def border(cr, x, y, w, h, n, tl, br):
 class Minesweeper:
     def __init__(self):
         self.ini = load_ini("winmine")
+        self.xyzzy, self.pixel = 0, None
         s = self.ini["winmine"]
         self.level = int(s.get("Difficulty", "0"))
         self.rows = int(s.get("Height", "8"))
@@ -389,6 +390,8 @@ class Minesweeper:
         return True
 
     def on_motion(self, w, ev):
+        if self.xyzzy > 5 or self.xyzzy == 5 and ev.state & Gdk.ModifierType.CONTROL_MASK:
+            self.cheat(self.cell_at(ev.x, ev.y))
         if getattr(self, "face_tracking", False):
             d = self.in_face(ev.x, ev.y)
             if d != self.face_down:
@@ -441,8 +444,32 @@ class Minesweeper:
         return True
 
     def on_key(self, w, ev):
-        # xyzzy + Shift: the famous cheat (top-left desktop pixel) is not reproduced
+        # x y z z y, then Shift: the pixel in the top left corner of the screen is white over a safe square and black over
+        # a mine. Without Shift only while Ctrl is held down.
+        k = (Gdk.keyval_name(ev.keyval) or "").lower()
+        if k in ("shift_l", "shift_r"):
+            if self.xyzzy >= 5:
+                self.xyzzy ^= 20
+                if self.xyzzy == 5:
+                    self.cheat(None)
+        elif self.xyzzy < 5:
+            self.xyzzy = self.xyzzy + 1 if k == "xyzzy"[self.xyzzy] else int(k == "x")
         return False
+
+    def cheat(self, cell):
+        if cell is None:
+            if self.pixel:
+                self.pixel.hide()
+            return
+        if self.pixel is None:
+            self.pixel = Gtk.Window(type=Gtk.WindowType.POPUP)
+            self.pixel.set_default_size(1, 1)
+            self.pixel.set_app_paintable(True)
+            self.pixel.move(0, 0)
+            self.pixel.connect("draw", lambda _w, cr: rect(cr, 0, 0, 1, 1, BLACK if self.pixel.mine else WHITE) or True)
+        self.pixel.mine = self.mine[cell[0]][cell[1]]
+        self.pixel.show()
+        self.pixel.queue_draw()
 
     # ------------------------------------------------------------ drawing
     def col(self, c):

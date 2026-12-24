@@ -16,7 +16,13 @@ def surface(name):
     """PNG from the share dir as a cairo surface (1 image pixel = 1 logical pixel), or None."""
     if name not in _cache:
         try:
-            _cache[name] = cairo.ImageSurface.create_from_png(os.path.join(SHARE, name))
+            if name == 'mspaint/tools.png':                 # button pictures take the colours of the scheme
+                import ment2k_scheme
+                from gi.repository import Gdk, GdkPixbuf
+                pb = ment2k_scheme.glyphs(GdkPixbuf.Pixbuf.new_from_file(os.path.join(SHARE, name)))
+                _cache[name] = Gdk.cairo_surface_create_from_pixbuf(pb, 1, None)
+            else:
+                _cache[name] = cairo.ImageSurface.create_from_png(os.path.join(SHARE, name))
         except Exception:
             _cache[name] = None
     return _cache[name]
@@ -80,13 +86,14 @@ def w2kdlg():
         p = os.environ.get("MENT2K_CPL2_LIB", "/usr/lib/ment2k/cpl2")
         if p not in sys.path:
             sys.path.insert(0, p)
+        own = "cplbase" not in sys.modules              # Control Panel has its style sheets already: again they shift its pages
         argv, sys.argv = sys.argv, sys.argv[:1]         # the framework reads sys.argv at import
         try:
             import w2kdlg as m
         finally:
             sys.argv = argv
         import cplbase
-        for css in (cplbase.cpl.CSS, _DLG_CSS):
+        for css in (cplbase.cpl.CSS, _DLG_CSS) if own else (_DLG_CSS,):
             prov = Gtk.CssProvider()
             prov.load_from_data(css)
             Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,

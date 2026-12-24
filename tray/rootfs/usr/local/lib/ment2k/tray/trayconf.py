@@ -5,7 +5,11 @@
   language        "Enable indicator on taskbar"              (Keyboard, Input Locales; only with two or more locales)
   hotkey.sticky   Shift five times turns StickyKeys on       (Accessibility Options, and the question itself)
   hotkey.filter   Shift for eight seconds: FilterKeys        (likewise)
+  hotkey.mouse, hotkey.contrast, hotkey.toggle  the shortcuts of MouseKeys, High Contrast and ToggleKeys
   status.sticky, status.filter, status.mouse   their icons ("Show ... status on screen")
+  togglekeys      ToggleKeys itself                          (off until switched on)
+  timeout         "Turn off accessibility features after idle for" timeout.minutes   (off until switched on)
+  sound.sticky    "Make sounds when modifier key is pressed"; access.warn and access.sound: General, Notification
   net.<adapter>   "Show icon in taskbar when connected"      (<connection> Properties)
 
 All are on until switched off. Used by ment2k-tray, ment2k-nettray and the dialogs named above.
@@ -32,9 +36,15 @@ def get(name, default=True):
     return _load().get(name, "1" if default else "0") not in ("0", "false", "no", "off")
 
 
+def number(name, default):
+    v = _load().get(name, "")
+    return int(v) if v.isdigit() else default
+
+
 def put(name, on):
+    """on: a yes or no, or a number"""
     d = _load()
-    d[name] = "1" if on else "0"
+    d[name] = str(on) if not isinstance(on, bool) and isinstance(on, int) else "1" if on else "0"
     os.makedirs(os.path.dirname(PATH), exist_ok=True)
     tmp = PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

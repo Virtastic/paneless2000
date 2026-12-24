@@ -1,16 +1,21 @@
 # MENT2K shell2 - Windows 2000 Search Assistant: the "Search Results" Explorer window
 # (Start > Search > For Files or Folders..., Win+F, F3, Explorer's Search button).
 #
-#   ment2k-search [FOLDER] [--named PATTERN] [--containing TEXT] [--now]
+#   ment2k-search [FOLDER] [--named PATTERN] [--containing TEXT] [--now] | --computers [NAME]
 #
 # The window is drawn with explorer/'s chrome (rebar, Standard Buttons, Address bar, status bar)
 # when /usr/lib/ment2k-explorer is installed, so it is the same window as Explorer's; the left
 # "Search" explorer bar and the results list are ours.  explorer/ exposes no embeddable pane API
 # yet, so this runs as its own process (single instance per FOLDER is not enforced, like Win2K).
 import os
+import re
 import sys
 import time
 import calendar
+import queue
+import socket
+import subprocess
+import threading
 from gi.repository import GObject
 
 from w2kui import (Gtk, Gdk, GLib, Gio, Pango, button, label, sunken, message, Bitmap, FolderOptions,
@@ -26,7 +31,9 @@ if EXM:
 else:
     chrome = D = ns = None
 
-FACE = (0xd4 / 255., 0xd0 / 255., 0xc8 / 255.)
+from ment2k_scheme import color  # noqa: E402
+
+FACE, WINDOW, TEXT, SEL = color('ButtonFace'), color('Window'), color('WindowText'), color('Hilight')
 CSS = b"""
 .ment2k-search-pane, .ment2k-search-pane viewport { background-color: #ffffff; }
 .ment2k-search-frame { background-color: #d4d0c8; border: 1px solid; border-color: #808080 #ffffff #ffffff #808080;
@@ -212,7 +219,7 @@ class Banner(Gtk.DrawingArea):
     def _draw(self, w, cr):
         from gi.repository import PangoCairo
         W = w.get_allocated_width()
-        cr.set_source_rgb(1, 1, 1)
+        cr.set_source_rgb(*WINDOW)
         cr.paint()
         s = bitmap_surface('search-banner', w.get_scale_factor())
         if s:
@@ -227,7 +234,7 @@ class Banner(Gtk.DrawingArea):
             lo = w.create_pango_layout(self.hint)
             lo.set_width(min(110, max(40, W - 175)) * Pango.SCALE)
             lo.set_wrap(Pango.WrapMode.WORD)
-            cr.set_source_rgb(0, 0, 0)
+            cr.set_source_rgb(*TEXT)
             cr.move_to(175, 14)
             PangoCairo.show_layout(cr, lo)
         return False
@@ -332,8 +339,57 @@ class IndexingSettings(Gtk.Dialog):
         self.destroy()
 
 
+class ComputerSearch(threading.Thread):
+    """Computers whose name has these letters: those that announce themselves (GVfs), and the one that answers to exactly this name.
+    Looks like searchengine.Searcher from outside."""
+    def __init__(self, name):
+        super().__init__(daemon=True)
+        self.name_, self.results, self.done, self.current, self.off = name, queue.Queue(), False, 'network', Gio.Cancellable()
+
+    def cancel(self):
+        self.off.cancel()
+
+    def run(self):
+        want = self.name_.strip().lstrip('\\').lower()
+        seen = set()
+
+        def found(name, uri):
+            if name.upper() not in seen and not self.off.is_cancelled():
+                seen.add(name.upper())
+                self.results.put([(name, uri)])
+        try:
+            en = Gio.File.new_for_uri('network:///').enumerate_children('standard::*', 0, self.off)
+            for info in en:
+                uri = info.get_attribute_string('standard::target-uri') or ''
+                if uri.startswith('smb://') and want.replace('*', '') in info.get_display_name().lower():
+                    found(info.get_display_name(), uri)
+        except GLib.Error:
+            pass
+        try:                                                     # GVfs forgets computers when one of several connections ends
+            out = subprocess.run(['avahi-browse', '-rtpk', '_smb._tcp'], capture_output=True, text=True, timeout=8).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ''
+        for f in (line.split(';') for line in out.splitlines()):
+            if f[0] == '=' and len(f) > 8 and f[8] == '445' and re.fullmatch(r'[A-Za-z0-9.-]+', f[6]):
+                name = re.sub(r'\\(\d{3})', lambda m: chr(int(m.group(1)) & 127), f[3]).replace('\\', '')
+                if want.replace('*', '') in name.lower():
+                    found(name, 'smb://%s/' % f[6])
+        if want and re.fullmatch(r'[a-z0-9][a-z0-9.-]*|[0-9a-f:]*:[0-9a-f:]*', want):
+            for host in (want,) if '.' in want or ':' in want else (want, want + '.local'):
+                try:                                             # it is there when it speaks to other Windows computers
+                    socket.create_connection((host, 445), 4).close()
+                except OSError:
+                    continue
+                found(want.upper(), 'smb://%s/' % ('[%s]' % host if ':' in host else host))
+                break
+        self.done = True
+
+
 class SearchWindow(Gtk.Window):
-    def __init__(self, start_dir=None, named='', containing='', now=False):
+    mode = 'files'
+    rest = []
+
+    def __init__(self, start_dir=None, named='', containing='', now=False, computer=None):
         super().__init__(title='Search Results')
         self.set_icon_name('system-search')
         self.set_default_size(766, 519)
@@ -372,6 +428,7 @@ class SearchWindow(Gtk.Window):
         self.opt_body.hide()
         for k in self.sub:
             self.sub[k].hide()
+        self.set_mode('files')
         self.set_look_in(start_dir)
         if os.environ.get('MENT2K_SEARCH_OPTIONS'):
             self.toggle_options()
@@ -384,6 +441,10 @@ class SearchWindow(Gtk.Window):
         if chrome:
             self.address.entry.select_region(0, 0)
         self.set_status('0 object(s)')
+        if computer is not None:
+            self.search_computers()
+            self.e_comp.set_text(computer)
+            now = now or bool(computer)
         if now:
             GLib.idle_add(self.search_now)
 
@@ -595,14 +656,18 @@ class SearchWindow(Gtk.Window):
         self.glass = w2kclip.Clip('find-files', play=False)      # moves while the search runs (shell32 dialog 1105)
         self.glass.set_valign(Gtk.Align.CENTER)
         th.pack_start(self.glass, False, False, 0)
-        tl = label('Search for Files and Folders', bold=True)
+        tl = self.title_label = label('Search for Files and Folders', bold=True)
         th.pack_start(tl, False, False, 0)
         v.pack_start(th, False, False, 0)
         e2 = Rule(2)
         e2.set_margin_top(4)
         v.pack_start(e2, False, False, 0)
 
-        def field(text, widget, top=7, gap=4):
+        self.files_box, self.comp_box = (Gtk.Box(orientation=Gtk.Orientation.VERTICAL) for _ in range(2))
+        v.pack_start(self.files_box, False, False, 0)
+        v.pack_start(self.comp_box, False, False, 0)
+
+        def field(text, widget, top=7, gap=4, v=self.files_box):
             l = Gtk.Label(xalign=0)
             l.set_text_with_mnemonic(text)
             l.set_mnemonic_widget(widget)
@@ -630,6 +695,9 @@ class SearchWindow(Gtk.Window):
             self.look_store.append([ic or '', text, key])
         self.look.connect('changed', self.on_look)
         field('_Look in:', self.look)
+        self.e_comp = Gtk.Entry()                        # shell32's own dialog "Search for Computers"
+        self.e_comp.connect('activate', lambda e: self.search_now())
+        field('Computer Na_me:', self.e_comp, 14, 5, self.comp_box)
         br = Gtk.Box(spacing=19)
         br.set_margin_top(14)
         self.b_now = button('Search _Now', self.search_now)
@@ -654,10 +722,13 @@ class SearchWindow(Gtk.Window):
         l = label('Search for other items:')
         l.set_margin_top(4)
         v.pack_start(l, False, False, 0)
-        for text, cb, en in (('Files or Folders', None, False), ('Computers', self.search_computers, True),
-                             ('People', self.search_people, True)):
-            ll = link_label(text, cb, en)
-            ll.set_margin_top(5 if cb else 6)
+        self.others = {}
+        for text, cb, here in (('Files or Folders', self.search_files, True), ('Files or Folders', self.search_files, False),
+                               ('Computers', self.search_computers, False), ('Computers', self.search_computers, True),
+                               ('People', self.search_people, False)):
+            ll = link_label(text, None if here else cb, not here)      # the kind that is searched for now is grey
+            ll.set_margin_top(6 if text[0] == 'F' else 5)
+            self.others[text, here] = ll
             v.pack_start(ll, False, False, 0)
         e4 = Rule()
         e4.set_margin_top(6)
@@ -686,10 +757,10 @@ class SearchWindow(Gtk.Window):
         def draw_box(w, cr):
             a = w.get_allocation()
             hh = head.get_allocated_height()
-            cr.set_source_rgb(0x0a / 255., 0x24 / 255., 0x6a / 255.)
+            cr.set_source_rgb(*SEL)
             cr.rectangle(0, 0, a.width, a.height)
             cr.fill()
-            cr.set_source_rgb(1, 1, 1)
+            cr.set_source_rgb(*WINDOW)
             cr.rectangle(1, hh, a.width - 2, a.height - hh - 1)
             cr.fill()
             return False
@@ -818,7 +889,7 @@ class SearchWindow(Gtk.Window):
         self.banner = Banner()
         v.pack_start(self.banner, False, False, 0)
         # icon, name, folder, relevance, size, type, modified, path, size#, mtime#
-        self.store = Gtk.ListStore(object, str, str, str, str, str, str, str, GObject.TYPE_INT64, float)
+        self.store = Gtk.ListStore(Gio.Icon, str, str, str, str, str, str, str, GObject.TYPE_INT64, float)
         self.tv = Gtk.TreeView(model=self.store)
         self.tv.get_style_context().add_class('ment2k-results')
         self.tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
@@ -861,7 +932,7 @@ class SearchWindow(Gtk.Window):
         ov.add_overlay(self.msg)
         ov.set_overlay_pass_through(self.msg, True)
         v.pack_start(ov, True, True, 0)
-        v.connect('draw', lambda w, cr: (cr.set_source_rgb(1, 1, 1), cr.paint()) and False)
+        v.connect('draw', lambda w, cr: (cr.set_source_rgb(*WINDOW), cr.paint()) and False)
         if chrome:
             # Explorer's client edge around the right side
             frame = Gtk.Box()
@@ -954,12 +1025,15 @@ class SearchWindow(Gtk.Window):
     def search_now(self):
         self.stop()
         self.store.clear()
-        q = self.build_query()
-        if not q.named and not q.containing and not q.date and not q.size and not q.ctype:
-            # Win2K lists everything below "Look in" when no criteria are given
-            q.named = '*'
-        self.fo = FolderOptions()
-        self.searcher = se.Searcher(q)
+        if self.mode == 'computers':
+            self.searcher = ComputerSearch(self.e_comp.get_text())
+        else:
+            q = self.build_query()
+            if not q.named and not q.containing and not q.date and not q.size and not q.ctype:
+                # Win2K lists everything below "Look in" when no criteria are given
+                q.named = '*'
+            self.fo = FolderOptions()
+            self.searcher = se.Searcher(q)
         self.searcher.start()
         self.b_now.set_sensitive(False)
         self.b_stop.set_sensitive(True)
@@ -970,30 +1044,37 @@ class SearchWindow(Gtk.Window):
             self.throbber.start()
         self.glass.start()
         self.t0 = time.monotonic()
-        self.timer = GLib.timeout_add(150, self.poll)
+        self.rest = []
+        self.timer = GLib.timeout_add(60, self.poll, priority=GLib.PRIORITY_DEFAULT_IDLE)
         return False
 
     def poll(self):
         s = self.searcher
         if s is None:
             return False
-        rows = 0
-        while rows < 1500:
-            try:
-                batch = s.results.get_nowait()
-            except Exception:  # noqa: BLE001 - queue.Empty
-                break
-            for path, st in batch:
-                self.add_row(path, st)
-            rows += len(batch)
-        if s.done and s.results.empty():
+        self.take(s, 0.05)                               # not longer, or the window stands still while thousands of files are found
+        if s.done and s.results.empty() and not self.rest:
             self.finish()
             return False
-        cur = s.current
+        cur = s.current if self.mode == 'files' else ''
         self.set_status('Searching %s...' % win_path(cur, ns) if cur else 'Searching...')
         return True
 
+    def take(self, s, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if not self.rest:
+                try:
+                    self.rest = s.results.get_nowait()[::-1]
+                except queue.Empty:
+                    break
+            for _ in range(min(25, len(self.rest))):
+                self.add_row(*self.rest.pop())
+
     def add_row(self, path, st):
+        if self.mode == 'computers':
+            self.store.append([Gio.ThemedIcon.new('network-server'), path, 'Entire Network', '', '', '', '', st, 0, 0.0])
+            return
         import stat as S
         name = os.path.basename(path) or path
         isdir = S.ISDIR(st.st_mode) if hasattr(S, 'ISDIR') else S.S_ISDIR(st.st_mode)
@@ -1023,8 +1104,34 @@ class SearchWindow(Gtk.Window):
         else:
             self.banner.hint = 'Select an item to view its description.'
             self.banner.queue_draw()
-        self.set_status('%d file(s) found' % n)
+        self.set_status(self.found(n))
         self.searcher = None
+
+    def found(self, n):
+        return '%d computer(s) found' % n if self.mode == 'computers' else '%d file(s) found' % n
+
+    def set_mode(self, mode):
+        self.mode = mode
+        comp = mode == 'computers'
+        self.title_label.set_markup('<b>%s</b>' % ('Search for Computers' if comp else 'Search for Files and Folders'))
+        self.comp_box.set_visible(comp)
+        self.files_box.set_visible(not comp)
+        self.opt_link.set_visible(not comp)
+        self.opt_body.set_visible(False)
+        for (text, here), w in self.others.items():
+            w.set_visible(here == ((text[0] == 'C') == comp) if text[0] != 'P' else True)
+        for c in self.tv.get_columns()[2:]:
+            c.set_visible(not comp)
+        self.tv.get_column(0).set_fixed_width(200 if comp else 120)
+
+    def switch(self, mode):
+        if self.mode != mode:
+            self.stop()
+            self.set_mode(mode)
+            self.new_search()
+
+    def search_files(self):
+        self.switch('files')
 
     def stop(self):
         if self.searcher is not None:
@@ -1040,15 +1147,15 @@ class SearchWindow(Gtk.Window):
             if self.timer:
                 GLib.source_remove(self.timer)
                 self.timer = 0
-            while not self.searcher.results.empty():
-                for path, st in self.searcher.results.get_nowait():
-                    self.add_row(path, st)
+            self.take(self.searcher, 0.3)
+            self.rest = []
             self.finish()
 
     def new_search(self):
         self.stop()
         self.store.clear()
         self.e_named.set_text('')
+        self.e_comp.set_text('')
         self.e_text.set_text('')
         for c in self.opt.values():
             c.set_active(False)
@@ -1056,7 +1163,7 @@ class SearchWindow(Gtk.Window):
         self.banner.hint = ''
         self.banner.queue_draw()
         self.set_status('0 object(s)')
-        self.e_named.grab_focus()
+        (self.e_comp if self.mode == 'computers' else self.e_named).grab_focus()
 
     def set_status(self, text, size=''):
         if chrome and isinstance(self.status, chrome.StatusBar):
@@ -1067,6 +1174,8 @@ class SearchWindow(Gtk.Window):
 
     # ------------------------------------------------------------------ selection actions
     def selected_paths(self):
+        if self.mode == 'computers':                     # nothing there can be copied or deleted
+            return []
         m, paths = self.tv.get_selection().get_selected_rows()
         return [m[p][7] for p in paths]
 
@@ -1076,7 +1185,7 @@ class SearchWindow(Gtk.Window):
         if self.searcher is not None:
             return
         if n == 0:
-            self.set_status('%d file(s) found' % len(self.store) if len(self.store) else '0 object(s)')
+            self.set_status(self.found(len(self.store)) if len(self.store) else '0 object(s)')
         else:
             total = 0
             for p in self.selected_paths():
@@ -1106,6 +1215,11 @@ class SearchWindow(Gtk.Window):
         it.get_child().set_markup('<b>Open</b>')
         it.connect('activate', lambda *a: self.open_selected())
         m.append(it)
+        if self.mode == 'computers':
+            m.show_all()
+            m.attach_to_widget(self.tv, None)
+            m.popup_at_pointer(ev)
+            return
         self._mi(m, 'Open Containing _Folder', self.open_folder)
         self._mi(m, 'Open Wit_h...', self.open_with)
         m.append(Gtk.SeparatorMenuItem())
@@ -1121,6 +1235,11 @@ class SearchWindow(Gtk.Window):
     def open_selected(self):
         ctx = Gdk.Display.get_default().get_app_launch_context()
         ctx.set_timestamp(Gtk.get_current_event_time())      # else the window opens unfocused
+        if self.mode == 'computers':
+            m, rows = self.tv.get_selection().get_selected_rows()
+            for p in rows:
+                spawn(['ment2k-explorer', m[p][7]])
+            return
         for p in self.selected_paths():
             if os.path.isdir(p) and have('ment2k-explorer'):
                 spawn(['ment2k-explorer', p])
@@ -1207,7 +1326,7 @@ class SearchWindow(Gtk.Window):
         spawn(['ment2k-explorer', '/e,', os.path.expanduser('~')] if have('ment2k-explorer') else ['thunar'])
 
     def search_computers(self):
-        spawn(['ment2k-explorer', 'network:///'] if have('ment2k-explorer') else ['thunar', 'network:///'])
+        self.switch('computers')
 
     def search_people(self):
         if have('thunderbird'):
@@ -1234,13 +1353,13 @@ class SearchWindow(Gtk.Window):
             self.stop()
             return True
         if ev.keyval == Gdk.KEY_F3:
-            self.e_named.grab_focus()
+            (self.e_comp if self.mode == 'computers' else self.e_named).grab_focus()
             return True
         return False
 
 
 def main(argv):
-    start, named, containing, now = None, '', '', False
+    start, named, containing, now, computer = None, '', '', False, None
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -1248,6 +1367,8 @@ def main(argv):
             named = args.pop(0)
         elif a in ('--containing', '-c') and args:
             containing = args.pop(0)
+        elif a == '--computers':
+            computer = args.pop(0) if args else ''
         elif a == '--now':
             now = True
         elif a == '--options':
@@ -1258,7 +1379,7 @@ def main(argv):
             start = Gio.File.new_for_uri(a).get_path()
         elif not a.startswith('-'):
             start = a
-    w = SearchWindow(start, named, containing, now)
+    w = SearchWindow(start, named, containing, now, computer)
     w.connect('destroy', Gtk.main_quit)
     Gtk.main()
     return 0

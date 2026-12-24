@@ -1,0 +1,6 @@
+DIALOG 0,0 402x247 style=00ca0841 title='DirectX Diagnostic Tool' font=MS Shell Dlg 8
+  BUTTON             id=1000  134, 228   85x14   style=50010001 ex=00000000 '&Next Page'
+  BUTTON             id=1001  224, 228   85x14   style=50010000 ex=00000000 '&Save All Information...'
+  BUTTON             id=1055  314, 228   85x14   style=50010000 ex=00000000 'E&xit'
+  BUTTON             id=1085    2, 228   85x14   style=50010000 ex=00000000 '&Help'
+  SysTabControl32    id=1002    2,   0  398x224  style=50010000 ex=00000000 'Tab1'

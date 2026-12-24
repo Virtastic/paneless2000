@@ -1,0 +1,4 @@
+DIALOG 0,0 355x89 style=54010440 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   0,   0    0x1    style=50020001 ex=00000000 'Object &Browser'
+  SysListView32      id=108     0,   0  353x89   style=5001104d ex=00000200 ''
+  STATIC             id=150     0,   0  353x89   style=50020000 ex=00000200 ''

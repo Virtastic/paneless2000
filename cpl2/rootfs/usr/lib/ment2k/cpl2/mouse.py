@@ -2,12 +2,14 @@
 the Win2K mouse picture (left/right-handed variants) and the jack-in-the-box test area (AVI_100,
 32 frames 48x64: first double-click opens the box and holds, second closes it)."""
 import ctypes
+import os
 
 import cairo
 from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
-                     sunken, spawn)
+                     sunken, spawn, message, act)
+import pointers
 import w2kdlg
-from w2kdlg import DlgPage, add_page, fit_sheet
+from w2kdlg import DlgPage, add_page, fit_sheet, S
 
 
 class MousePicture(Gtk.DrawingArea):
@@ -217,7 +219,7 @@ CURSORS = {'Normal Select': 'left_ptr', 'Help Select': 'question_arrow', 'Workin
            'Busy': 'watch', 'Precision Select': 'crosshair', 'Text Select': 'xterm', 'Handwriting': 'pencil',
            'Unavailable': 'circle', 'Vertical Resize': 'sb_v_double_arrow', 'Horizontal Resize': 'sb_h_double_arrow',
            'Diagonal Resize 1': 'bottom_right_corner', 'Diagonal Resize 2': 'bottom_left_corner', 'Move': 'fleur',
-           'Alternate Select': 'center_ptr'}
+           'Alternate Select': 'center_ptr', 'Link Select': 'hand2'}
 
 
 class MouseProperties2(cpl.MouseProperties):
@@ -229,8 +231,11 @@ class MouseProperties2(cpl.MouseProperties):
         old_pages = [self.notebook.get_nth_page(i) for i in range(self.notebook.get_n_pages())]
         accel, dct = self.speed.get_value(), self.dcs.get_value()
         scheme = self.scheme.get_active_id()
-        themes = [(r[1], SCHEMES.get(r[1], r[1])) for r in self.scheme.get_model()
-                  if SCHEMES.get(r[1], r[1]) or r[1] == scheme]
+        self.active, self.own = scheme, {}
+        mine = dict(pointers.saved())
+        themes = [(r[1], mine.get(r[1]) or SCHEMES.get(r[1], r[1])) for r in self.scheme.get_model()
+                  if r[1] not in pointers.OWN and (mine.get(r[1]) or SCHEMES.get(r[1], r[1]) or r[1] == scheme)]
+        self.pick_scheme(scheme)
         clear_pages(self)
 
         p = self.btn = add_page(self, DlgPage('main', '100', custom={
@@ -246,8 +251,15 @@ class MouseProperties2(cpl.MouseProperties):
         p = self.ptr = add_page(self, DlgPage('main', '101', custom={
             101: lambda c: self.pointer_list(old_pages[1]), 110: lambda c: self.preview}))
         self.scheme = p.combo(113, themes, scheme)
+        if scheme in pointers.OWN:                       # changed pointers without a scheme's name
+            self.no_name()
         self.scheme.connect('changed', self.changed)
         self.scheme.connect('changed', self.show_scheme)
+        p.click(111, self.save_scheme)
+        p.click(112, self.delete_scheme)
+        p.click(103, self.use_default)
+        p.click(102, self.browse)
+        self.pointer_buttons()
         p.sensitive(114, False)                          # the cursor themes have their shadow drawn in
 
         p = self.mot = add_page(self, DlgPage('main', '103', custom={
@@ -271,12 +283,22 @@ class MouseProperties2(cpl.MouseProperties):
         tv = next(c for sw in page.get_children() if isinstance(sw, Gtk.ScrolledWindow)
                   for c in [sw.get_child()] if isinstance(c, Gtk.TreeView))
         names = [r[0] for r in tv.get_model()]
+        names += [n for n in CURSORS if n not in names]
         size = Gtk.Settings.get_default().props.gtk_cursor_theme_size or 32      # in device pixels
         cursors = []
 
-        def load(theme):
-            cursors[:] = [ThemeCursor(theme, CURSORS[n], size, self.get_scale_factor()) for n in names]
-        load(self.scheme.get_active_id() or 'default')
+        def picture(n):
+            src, scale = self.own.get(n), self.get_scale_factor()
+            if isinstance(src, str):
+                try:
+                    return pointers.FileCursor(pointers.load(src), size, scale)
+                except ValueError:
+                    pass
+            return ThemeCursor(src['from'] if isinstance(src, dict) else self.base, CURSORS[n], size, scale)
+
+        def load():
+            cursors[:] = [picture(n) for n in names]
+        load()
         take(tv)
         store = Gtk.ListStore(str, int)
         for i, n in enumerate(names):
@@ -293,19 +315,149 @@ class MouseProperties2(cpl.MouseProperties):
 
         def picked(s):
             m, it = s.get_selected()
+            self.pointer = m[it][0] if it else None
             self.preview.cursor = cursors[m[it][1]] if it else None
             self.preview.queue_draw()
-        def scheme_changed(box):
-            load(box.get_active_id() or 'default')
+            self.pointer_buttons()
+
+        def scheme_changed(box=None):
+            if box is not None and box.get_active_id():
+                self.pick_scheme(box.get_active_id())
+            load()
             picked(sel)
             tv.queue_draw()
         self.show_scheme = scheme_changed
         sel.connect('changed', picked)
+        tv.connect('row-activated', lambda *_: self.browse())
         sel.select_path(Gtk.TreePath.new_first())
         picked(sel)
         sw = sunken(tv)
         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         return sw
+
+    # ---- schemes of the user (pointers.py): self.base is the scheme they start from, self.own the changed pointers
+    ptr = pointer = None
+
+    def pick_scheme(self, theme):
+        d = pointers.info(theme or '')
+        self.base = d['base'] if d else theme or 'default'
+        self.own = {k: {'from': theme, 'file': v} for k, v in d['roles'].items() if k in CURSORS} if d else {}
+
+    def pointer_buttons(self):
+        if self.ptr is not None:
+            self.ptr.sensitive(103, self.pointer in self.own)
+            self.ptr.sensitive(112, bool((pointers.info(self.scheme.get_active_id() or '') or {}).get('name')))
+
+    def no_name(self):
+        self.scheme.set_active(-1)
+        if self.scheme.get_has_entry():
+            self.scheme.get_child().set_text('')
+
+    def edited(self):
+        self.no_name()
+        self.show_scheme()
+        self.changed()
+
+    def browse(self):
+        d = Gtk.FileChooserDialog(title='Browse', transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.ACCEPT)
+        for name, pats in (('Cursors (*.ani, *.cur)', ('ani', 'cur')), ('Animated Cursors (*.ani)', ('ani',)),
+                           ('Static Cursors (*.cur)', ('cur',)), ('All Files', ())):
+            f = Gtk.FileFilter()
+            f.set_name(name)
+            for e in pats:
+                f.add_pattern('*.' + ''.join('[%s%s]' % (c, c.upper()) for c in e))
+            if not pats:
+                f.add_pattern('*')
+            d.add_filter(f)
+        path = d.get_filename() if d.run() == Gtk.ResponseType.ACCEPT else None
+        d.destroy()
+        if not path or not self.pointer:
+            return
+        try:
+            pointers.load(path)
+        except ValueError:
+            message(self, "The %s file, which contains the '%s' cursor, is either missing or corrupt." % (os.path.basename(path), self.pointer),
+                    Gtk.MessageType.WARNING)
+            return
+        self.own[self.pointer] = path
+        self.edited()
+
+    def use_default(self):
+        self.own.pop(self.pointer, None)
+        self.edited()
+
+    def ask(self, title, text):
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO, text=text)
+        d.set_title(title)
+        yes = d.run() == Gtk.ResponseType.YES
+        d.destroy()
+        return yes
+
+    def use(self, theme):
+        cpl.xfq_set('xsettings', '/Gtk/CursorThemeName', 'string', theme)
+        self.active = theme
+        self.show_now()
+
+    def show_now(self):
+        """Most windows show the root window's pointer, which nobody else changes before the next log on."""
+        size = Gtk.Settings.get_default().props.gtk_cursor_theme_size or 32
+        act(['env', 'XCURSOR_THEME=' + self.active, 'XCURSOR_SIZE=%d' % size, 'xsetroot', '-cursor_name', 'left_ptr'])
+
+    def save_scheme(self):
+        d = w2kdlg.dialog(self, 'main', '99')
+        e = d.page.w[300]
+        e.set_text(self.scheme.get_active_text() or '')
+        e.set_activates_default(True)
+        d.show_all()
+        name = e.get_text().strip()[:60] if d.run() == Gtk.ResponseType.OK else ''
+        d.destroy()
+        if not name:
+            return
+        have = [(r[1], r[0]) for r in self.scheme.get_model()]
+        old = next((t for t, n in have if n.lower() == name.lower()), None)
+        if old and (pointers.info(old) is None or not self.ask(
+                'Replace Scheme?', 'The Cursor Scheme name you selected is already in use.  Do you want to replace the original scheme?')):
+            return                                       # the schemes that came with Windows stay
+        theme = pointers.folder(name)
+        try:
+            pointers.write(theme, name, self.base, self.own, CURSORS)
+        except (OSError, ValueError) as err:
+            return message(self, str(err), Gtk.MessageType.ERROR)
+        if old:
+            if self.active == old:
+                self.use(theme)
+            pointers.delete(old)
+        self.ptr.combo(113, sorted([h for h in have if h[0] != old] + [(theme, name)], key=lambda h: (h[1] != '(None)', h[1].lower())))
+        self.scheme.set_active_id(theme)
+
+    def delete_scheme(self):
+        theme, name = self.scheme.get_active_id(), self.scheme.get_active_text()
+        if not self.ask('Confirm Scheme Removal', "Are you sure you want to completely remove the scheme '%s' from your system?" % name):
+            return
+        base = self.base
+        if self.active == theme:
+            self.use(base)
+        self.scheme.remove(self.scheme.get_active())
+        pointers.delete(theme)
+        if not self.scheme.set_active_id(base):
+            self.scheme.set_active(0)
+
+    def save(self):
+        super().save()
+        now = self.scheme.get_active_id()
+        if now:
+            if now != self.active:
+                self.active = now
+                self.show_now()
+            return
+        theme = pointers.OWN[self.active == pointers.OWN[0]]          # another name, or running programs keep the old pictures
+        try:
+            pointers.write(theme, '', self.base, self.own, CURSORS)
+        except (OSError, ValueError) as err:
+            return message(self, str(err), Gtk.MessageType.ERROR)
+        self.use(theme)
+        self.pick_scheme(theme)
 
     def update_buttons(self, *_):
         if self.btn is None:

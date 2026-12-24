@@ -1,6 +1,11 @@
 #!/bin/sh
-# "Connect to the Internet" (Getting Started, everyday/): on a laptop that means choosing a
-# wireless network; with no Wi-Fi adapter fall back to Make New Connection.
+# "Connect to the Internet" (Getting Started, Internet Options > Setup): the Internet Connection Wizard, as in Windows 2000.
+#   --network   what the wizard itself opens when there is no connection yet: the wireless networks on a laptop with a
+#               wireless adapter, else the Network Connection Wizard
+if [ "$1" != --network ] && command -v ment2k-icw >/dev/null 2>&1; then
+  exec ment2k-icw
+fi
+[ "$1" = --network ] && shift
 if command -v nmcli >/dev/null 2>&1 && nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
   exec ment2k-wireless "$@"
 fi

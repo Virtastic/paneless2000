@@ -1,7 +1,7 @@
 # MENT2K Explorer - the Windows 2000 shell namespace on top of GIO.
 # Presentation only: real paths are never renamed, they are only *shown* the Windows 2000 way
 # (/ = "Local Disk (C:)" = C:\, /home = C:\Documents and Settings, ~/Documents = My Documents ...).
-import os, re, time, pwd, configparser
+import json, os, re, time, pwd, configparser
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib
@@ -11,6 +11,7 @@ DESKTOP = 'shell:desktop'
 MYCOMPUTER = 'shell:mycomputer'
 CONTROLPANEL = 'shell:controlpanel'
 NETWORK = 'shell:network'
+NEARME = 'shell:computersnearme'      # My Network Places > Computers Near Me: those that share folders
 ENTIRENET = 'shell:entirenetwork'      # My Network Places > Entire Network: what the network answers
 TRASH = 'trash:///'
 MENT2K_SHARE = os.environ.get('MENT2K_SHARE', '/usr/share/ment2k')   # override for tests only
@@ -412,7 +413,7 @@ DRIVES = Drives()
 
 
 def norm_uri(uri):
-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET) or uri in VFOLDERS:
+    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS:
         return uri
     if uri.startswith('trash:'):
         return uri if uri != 'trash:' and uri != 'trash://' else TRASH
@@ -439,7 +440,7 @@ def gfile_for(uri):
         return Gio.File.new_for_path(DESKDIR)
     if uri == CONTROLPANEL:
         return Gio.File.new_for_path(CPL_DIR)
-    if uri in (NETWORK, ENTIRENET):
+    if uri in (NETWORK, ENTIRENET, NEARME):
         return Gio.File.new_for_uri('network:///')
     if uri == MYCOMPUTER or uri in VFOLDERS:
         return None
@@ -451,7 +452,7 @@ def gfile_for(uri):
 
 
 def path_of(uri):
-    if uri in (MYCOMPUTER, NETWORK, ENTIRENET) or uri in VFOLDERS or uri.startswith('trash:'):
+    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS or uri.startswith('trash:'):
         return None
     f = gfile_for(uri)
     return f.get_path() if f else None
@@ -469,11 +470,15 @@ def display_name(uri):
         return 'My Network Places'
     if uri == ENTIRENET:
         return 'Entire Network'
+    if uri == NEARME:
+        return 'Computers Near Me'
     if uri in VFOLDERS:
         return VFOLDERS[uri]['title']
     if uri.startswith('trash:'):
         return 'Recycle Bin' if uri.rstrip('/') in ('trash:', 'trash://') else Gio.File.new_for_uri(uri).get_basename()
     p = path_of(uri)
+    if p and os.path.dirname(p).endswith('/gvfs') and not uri.startswith('file:'):
+        p = None                 # the share itself: its name on the network, not the name of the mount
     if p:
         if p in SPECIAL:
             return SPECIAL[p][0]
@@ -493,19 +498,18 @@ def display_name(uri):
     if d:
         return netdrives.label(d['uri'], d['letter'])
     f = Gio.File.new_for_uri(uri)
+    if uri.startswith('smb://'):                 # server, share or folder: its own name (GVfs says "Windows shares on ...")
+        return win_path(uri).rstrip('\\').rsplit('\\', 1)[-1] or uri
     try:
         info = f.query_info('standard::display-name', 0, None)
         return info.get_display_name()
     except Exception:
-        name = f.get_basename()
-        if name in (None, '', '/') and uri.startswith('smb://'):     # a share that is not connected has no name yet
-            name = win_path(uri).rstrip('\\').rsplit('\\', 1)[-1]
-        return name or uri
+        return f.get_basename() or uri
 
 
 def win_path(uri, full=False):
     """Address bar text (full=True: always the C:\\... path, as Properties > Location shows)."""
-    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET) or uri in VFOLDERS or \
+    if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME) or uri in VFOLDERS or \
             uri.rstrip('/') in ('trash:', 'trash://'):
         return display_name(uri)
     if not uri.startswith('file:'):
@@ -552,7 +556,7 @@ def parse_address(text):
         return None
     low = t.lower()
     names = {'desktop': DESKTOP, 'my computer': MYCOMPUTER, 'control panel': CONTROLPANEL,
-             'my network places': NETWORK, 'entire network': ENTIRENET, 'recycle bin': TRASH, 'my documents': Gio.File.new_for_path(DOCS).get_uri(),
+             'my network places': NETWORK, 'entire network': ENTIRENET, 'computers near me': NEARME, 'recycle bin': TRASH, 'my documents': Gio.File.new_for_path(DOCS).get_uri(),
              'my pictures': Gio.File.new_for_path(PICS).get_uri(),
              'administrative tools': Gio.File.new_for_path(ADMIN_DIR).get_uri()}
     if low in names:
@@ -635,14 +639,14 @@ def to_win(path):
 def from_win(text):
     """Typed Win2K path (or POSIX path) -> real path, or None if it is not a local location."""
     u = parse_address(text)
-    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET) and u not in VFOLDERS and not u.startswith('trash:') else None
+    return wine_redirect(path_of(u)) if u and u not in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME) and u not in VFOLDERS and not u.startswith('trash:') else None
 
 
 def parent_of(uri):
     if uri == DESKTOP:
         return None
-    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
-        return DESKTOP if uri != ENTIRENET else NETWORK
+    if uri in (MYCOMPUTER, NETWORK, ENTIRENET, NEARME, TRASH) or uri.rstrip('/') in ('trash:', 'trash://'):
+        return DESKTOP if uri not in (ENTIRENET, NEARME) else NETWORK
     if uri == CONTROLPANEL:
         return MYCOMPUTER
     if uri in VFOLDERS:
@@ -680,6 +684,8 @@ def location_icon(uri):
         return 'network-workgroup'
     if uri == ENTIRENET:
         return 'ment2k-entire-network'
+    if uri == NEARME:
+        return 'ment2k-computers-near-me'
     if uri in VFOLDERS:
         return VFOLDERS[uri].get('icon') or 'folder'
     if uri.rstrip('/') in ('trash:', 'trash://'):
@@ -827,6 +833,22 @@ def own_link(p):
 
 
 DOS = 'user.DOSATTRIB'           # what Wine and Samba keep a file's Windows attributes in
+
+
+SHARES = '/etc/samba/shares.json'
+_shares = [None, frozenset()]
+
+
+def shared_folders():
+    """paths of the folders shared on the network (Properties > Sharing), re-read when the list changes"""
+    try:
+        now = os.stat(SHARES).st_mtime_ns
+        if now != _shares[0]:
+            with open(SHARES) as f:
+                _shares[:] = [now, frozenset(s['path'] for s in json.load(f)['shares'] if not s['name'].endswith('$'))]
+    except (OSError, ValueError, KeyError, TypeError):
+        _shares[:] = [None, frozenset()]
+    return _shares[1]
 
 
 def read_only(p):

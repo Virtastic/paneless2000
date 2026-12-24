@@ -106,7 +106,7 @@ log "Command Prompt: Win2K console window, cmd mode, DOS commands"
 apt-get "${APT[@]}" install -y -qq --no-install-recommends gir1.2-vte-2.91 python3-gi-cairo gir1.2-pango-1.0 traceroute wmctrl >/dev/null || echo "  !! some cmd packages missing"
 cp -a "$S/cmd/rootfs/." /
 chmod 755 /usr/local/bin/ment2k-console /usr/local/bin/ment2k-cmd /usr/local/bin/cmd \
-          /usr/local/lib/ment2k/cmd/cmd-shell /usr/local/lib/ment2k/cmd/wincmd /usr/local/lib/ment2k/cmd/winnet
+          /usr/local/lib/ment2k/cmd/cmd-shell /usr/local/lib/ment2k/cmd/wincmd /usr/local/lib/ment2k/cmd/cmdlang /usr/local/lib/ment2k/cmd/wintools /usr/local/lib/ment2k/cmd/winnet
 ln -sf cmd /usr/local/bin/cmd.exe
 fc-cache -f /usr/share/fonts/truetype/ment2k
 
@@ -658,6 +658,13 @@ chmod 755 /usr/local/bin/perfmon /usr/local/libexec/ment2k-lusrmgr-helper
 chown root:root /usr/local/bin/perfmon /usr/local/libexec/ment2k-lusrmgr-helper /usr/share/polkit-1/actions/org.ment2k.lusrmgr.policy
 chmod 755 /usr/local/lib/ment2k/startmenu-connections /usr/local/lib/ment2k/admintools/console.py
 cp -a "$S/sweep/rootfs/." /               # Map Network Drive, Add Network Place, Format, Favorites, Synchronize (after cpl2/, explorer/ and toolsreal/: Format uses its diskops.py)
+# Sharing and Security of a folder, Customize This Folder, connection sharing (after cpl2/, explorer/, toolsreal/, shellfolders/).
+# Samba: both services off until a folder is shared; our smb.conf goes in after the package, so its own never runs on a machine.
+apt-get "${APT[@]}" install -y -qq --no-install-recommends samba smbclient >/dev/null || echo "  !! samba missing (no folder sharing)"
+systemctl disable smbd.service nmbd.service samba-ad-dc.service >/dev/null 2>&1 || true
+cp -a "$S/shellnet/rootfs/." /
+chmod 755 /usr/local/libexec/ment2k-share-helper
+chown root:root /usr/local/libexec/ment2k-share-helper /usr/share/polkit-1/actions/org.ment2k.sharing.policy /etc/samba/smb.conf
 
 log "popups: windows and notices that open by themselves (low battery, unplugged drives, End Program, passwords, keyboard)"
 cp -a "$S/popups/rootfs/." /             # after branding/ (two of its catalogs are extended), everyday/ and filedlg/

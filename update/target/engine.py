@@ -16,6 +16,7 @@ STAGE, PLAN, PENDING, CLEANUP = V + '/stage', V + '/plan.json', V + '/pending', 
 RELFILE, LOG, DPKG = '/usr/share/ment2k/release', '/var/log/svcpack.log', '/var/lib/dpkg'
 ENV = dict(PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', LC_ALL='C.UTF-8', HOME='/root', DEBIAN_FRONTEND='noninteractive', NEEDRESTART_MODE='l',
            DPKG_FRONTEND_LOCKED='1', W2K_ENGINE='1', APT_LISTCHANGES_FRONTEND='none')
+QUIET = dict(ENV, SYSTEMD_OFFLINE='1')      # for dpkg: a new package must not start its service with its own settings; the restart afterwards does what is right
 TMP = '.w2k-tmp'
 TRIES = 3
 
@@ -33,7 +34,7 @@ def log(*a):
 
 
 def run(*cmd, timeout=900, quiet=False, **kw):
-    try: r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', timeout=timeout, env=ENV, **kw)
+    try: r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', timeout=timeout, env=QUIET if cmd[0] == 'dpkg' else ENV, **kw)
     except (OSError, subprocess.TimeoutExpired) as e: log('!!', *cmd, repr(e)); return 99, str(e)
     if not quiet: log('run', *cmd, '->', r.returncode, ('| ' + ' | '.join(r.stdout.strip().splitlines()[-4:]))[:600] if r.stdout.strip() else '')
     return r.returncode, r.stdout
@@ -427,7 +428,7 @@ class Engine:
 
     def dpkg(self, files, a, b, *extra):
         r, w = os.pipe(); lf = subprocess.Popen(['sed', '-u', 's/ment2k/windows/gI'], stdin=subprocess.PIPE, stdout=open(LOG, 'a'), stderr=subprocess.DEVNULL, start_new_session=True).stdin; i = 0; own = {os.path.basename(f).split('_')[0] for f in files}; log('dpkg -i', *map(os.path.basename, files))
-        p = subprocess.Popen(['dpkg', '--force-confdef', '--force-confold', *extra, '--status-fd', str(w), '-i', *files], stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, env=ENV, pass_fds=(w,)); os.close(w)
+        p = subprocess.Popen(['dpkg', '--force-confdef', '--force-confold', *extra, '--status-fd', str(w), '-i', *files], stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, env=QUIET, pass_fds=(w,)); os.close(w)
         for line in open(r, errors='replace'):
             m = re.match(r'status: (\S+): (unpacked|installed|half-installed)', line)
             if m and m[1].split(':')[0] in own: i += 1; self.step(min(b, a + (b - a) * i / (3 * len(files))), 'Installing files', 'Installing file ' + pretty(m[1].split(':')[0], True))

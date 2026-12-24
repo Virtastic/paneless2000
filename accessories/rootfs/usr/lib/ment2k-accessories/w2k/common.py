@@ -11,19 +11,23 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo  # noqa: E402
 
-# Windows 2000 "Windows Standard" scheme
-FACE = (0xD4 / 255, 0xD0 / 255, 0xC8 / 255)
-HILIGHT = (1.0, 1.0, 1.0)
-LIGHT = FACE
-SHADOW = (0x80 / 255, 0x80 / 255, 0x80 / 255)
-DKSHADOW = (0x40 / 255, 0x40 / 255, 0x40 / 255)
+from ment2k_scheme import color  # noqa: E402
+
+# the colours of the scheme in use (Display Properties > Appearance)
+FACE = color("ButtonFace")
+HILIGHT = color("ButtonHilight")
+LIGHT = color("ButtonLight")
+SHADOW = color("ButtonShadow")
+DKSHADOW = color("ButtonDkShadow")
+WINDOW = color("Window")
+TEXT = color("WindowText")
 BLACK = (0.0, 0.0, 0.0)
 WHITE = (1.0, 1.0, 1.0)
 RED = (1.0, 0.0, 0.0)
 BLUE = (0.0, 0.0, 1.0)
 MAGENTA = (1.0, 0.0, 1.0)
-NAVY = (0x0A / 255, 0x24 / 255, 0x6A / 255)
-GRAYTEXT = SHADOW
+NAVY = color("Hilight")
+GRAYTEXT = color("GrayText")
 
 UI_FONT = "Tahoma 8"
 
@@ -76,7 +80,7 @@ def raised(cr, x, y, w, h, face=True):
     edge(cr, x + 1, y + 1, w - 2, h - 2, LIGHT, SHADOW)
 
 
-def sunken(cr, x, y, w, h, inner=WHITE):
+def sunken(cr, x, y, w, h, inner=WINDOW):
     """DrawEdge(EDGE_SUNKEN): edit-box / client-edge style border."""
     if inner is not None:
         fill(cr, x, y, w, h, inner)
@@ -145,7 +149,7 @@ def layout(widget_or_ctx, text, font=None, bold=False):
     return lay
 
 
-def draw_text(cr, widget, text, x, y, color=BLACK, font=None, bold=False, align=None, w=None, h=None,
+def draw_text(cr, widget, text, x, y, color=TEXT, font=None, bold=False, align=None, w=None, h=None,
               disabled=False, markup=False):
     lay = layout(widget, "", font, bold)
     if markup:
@@ -422,8 +426,8 @@ def message(parent, title, text, kind="info", buttons=("OK",), default=None):
     lab.set_max_width_chars(60)
     row.pack_start(lab, True, True, 0)
     box.pack_start(row, True, True, 0)
-    for i, b in enumerate(buttons):
-        d.add_button(b, i)
+    for i, b in enumerate(buttons):                                     # user32's letters: Y and N answer, as in Windows
+        d.add_button(b if b in ("OK", "Cancel") or "_" in b else "_" + b, i)
     d.set_default_response(buttons.index(default) if default in buttons else 0)
     d.show_all()
     r = d.run()

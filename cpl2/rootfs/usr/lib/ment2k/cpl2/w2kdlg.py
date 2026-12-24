@@ -10,7 +10,7 @@ and radio groups come from the template; applets attach behaviour by control id.
 import os
 import re
 
-from cplbase import Gtk, Gdk, GLib, Pango, SHARE, edge, fill, rgb, FACE, WINDOW, SELBG, sunken
+from cplbase import Gtk, Gdk, GLib, Pango, SHARE, edge, fill, rgb, FACE, WINDOW, SELBG, SHADOW, DKSHADOW, HILIGHT, TEXT, GRAY, sunken
 
 WS_VISIBLE, WS_DISABLED, WS_GROUP = 0x10000000, 0x08000000, 0x00020000
 WS_BORDER, WS_VSCROLL, WS_HSCROLL = 0x00800000, 0x00200000, 0x00100000
@@ -133,7 +133,7 @@ class UpDown(Gtk.DrawingArea):
             fill(cr, 0, y, W, hh, FACE)
             edge(cr, 0, y, W, hh, 'pressed' if self.pressed == i else 'raised')
             cx, cy = W // 2 + (1 if self.pressed == i else 0), y + hh // 2 + (1 if self.pressed == i else 0)
-            rgb(cr, (0, 0, 0) if self.get_sensitive() else (128, 128, 128))
+            rgb(cr, TEXT if self.get_sensitive() else GRAY)
             if i == 0:
                 cr.move_to(cx - 2.5, cy + 1.5); cr.line_to(cx + 2.5, cy + 1.5); cr.line_to(cx, cy - 1.5)
             else:
@@ -289,7 +289,7 @@ class Trackbar(Gtk.DrawingArea):
         edge(cr, 3, top + 7, W - 6, 4, 'sunken')
         fill(cr, 5, top + 9, W - 10, 1, (212, 208, 200))
         lo, hi = self.adj.get_lower(), self.adj.get_upper()
-        tick = (0, 0, 0) if self.get_sensitive() else (128, 128, 128)
+        tick = TEXT if self.get_sensitive() else GRAY
         if self.ticks and hi > lo:
             v = lo
             while v <= hi + 1e-9:
@@ -298,7 +298,7 @@ class Trackbar(Gtk.DrawingArea):
                 v += self.tick_freq
         x = int(round(self._x(self.adj.get_value()))) - 5
         y = top
-        F, Wt, L, Sh, Dk = (212, 208, 200), (255, 255, 255), (212, 208, 200), (128, 128, 128), (64, 64, 64)
+        F, Wt, L, Sh, Dk = FACE, HILIGHT, FACE, SHADOW, DKSHADOW
         fill(cr, x, y, 11, 16, F)
         for i in range(5):
             fill(cr, x + 1 + i, y + 16 + i, 9 - 2 * i, 1, F)
@@ -352,9 +352,9 @@ class Etched(Gtk.DrawingArea):
     def draw(self, w, cr):
         W, H = self.get_allocated_width(), self.get_allocated_height()
         if self.kind == 'horz':
-            fill(cr, 0, 0, W, 1, (128, 128, 128)); fill(cr, 0, 1, W, 1, (255, 255, 255))
+            fill(cr, 0, 0, W, 1, SHADOW); fill(cr, 0, 1, W, 1, HILIGHT)
         elif self.kind == 'vert':
-            fill(cr, 0, 0, 1, H, (128, 128, 128)); fill(cr, 1, 0, 1, H, (255, 255, 255))
+            fill(cr, 0, 0, 1, H, SHADOW); fill(cr, 1, 0, 1, H, HILIGHT)
         elif self.kind == 'frame':
             edge(cr, 0, 0, W, H, 'etched')
         elif self.kind == 'sunken':

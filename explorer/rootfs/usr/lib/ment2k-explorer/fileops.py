@@ -447,11 +447,11 @@ class Ops(GObject.Object):
         if dest_uri.startswith('trash:'):
             return self.trash(parent, [Gio.File.new_for_uri(u) for u in uris], undoable)
         srcs = [Gio.File.new_for_uri(u) for u in uris]
-        into = [s for s in srcs if self._inside(dest, s)]
+        into = [s for s in srcs if self._inside(dest, s)] if action != 'link' else []      # a shortcut to C: may lie on C:
         srcs = [s for s in srcs if s not in into]
         if not paste:                          # a folder dropped on itself: the mouse only slipped
             into = [s for s in into if not self._same(s, dest)]
-        if into and action != 'link':          # shell32 6017, 6018, 6262, 6269
+        if into:          # shell32 6017, 6018, 6262, 6269
             msgbox(parent, 'Error %s File or Folder' % ('Moving' if action == 'move' else 'Copying'), 'Cannot %s %s: %s' % (
                 action, into[0].get_basename(), 'The destination folder is the same as the source folder.' if self._same(into[0], dest)
                 else 'The destination folder is a subfolder of the source folder.'), 'dialog-error', (OK,))

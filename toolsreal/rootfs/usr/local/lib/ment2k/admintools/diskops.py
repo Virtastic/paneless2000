@@ -145,20 +145,22 @@ def unmount(v):
     return bool(mounted)
 
 
-def fs_options(fs, label, quick):
+def fs_options(fs, label, quick, size=0, bits=32):
     o = {'label': GLib.Variant('s', label), 'update-partition-type': GLib.Variant('b', True)}
     if fs == 'ext4':
         o['take-ownership'] = GLib.Variant('b', True)
+    if fs == 'vfat' and (size >= 33 << 20 or bits == 16):         # by itself mkfs makes FAT16 of a small disk, whatever was chosen
+        o['mkfs-args'] = GLib.Variant('as', ['-F', str(bits)])
     if not quick:
         o['erase'] = GLib.Variant('s', 'zero')
     return o
 
 
-def do_format(v, fs, label, quick):
+def do_format(v, fs, label, quick, bits=32):
     guard(v)
     unmount(v)
     guard(v)
-    call(obj(v.path), 'Block', 'Format', '(sa{sv})', (fs, fs_options(fs, label, quick)))
+    call(obj(v.path), 'Block', 'Format', '(sa{sv})', (fs, fs_options(fs, label, quick, v.size, bits)))
 
 
 def do_delete(v):
@@ -174,7 +176,7 @@ def do_create(v, size, fs, label, quick):
     if v.blank:                                  # a new disk: it gets a partition table first
         call(o, 'Block', 'Format', '(sa{sv})', ('gpt' if v.size > 2 << 40 else 'dos', {}))
     if fs:
-        call(o, 'PartitionTable', 'CreatePartitionAndFormat', '(ttssa{sv}sa{sv})', (v.offset, size, '', '', {}, fs, fs_options(fs, label, quick)))
+        call(o, 'PartitionTable', 'CreatePartitionAndFormat', '(ttssa{sv}sa{sv})', (v.offset, size, '', '', {}, fs, fs_options(fs, label, quick, size)))
     else:
         call(o, 'PartitionTable', 'CreatePartition', '(ttssa{sv})', (v.offset, size, '', '', {}))
 

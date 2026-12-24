@@ -1,0 +1,9 @@
+DIALOG 0,0 200x109 style=48c00044 title='Compression' font=MS Shell Dlg 8
+  BUTTON             id=4024          6,  30  179x69   style=50000007 ex=00000000 'Options'
+  STATIC             id=4021          6,   6   44x8    style=50020000 ex=00000000 '&Compression:'
+  COMBOBOX           id=4001         52,   6  133x50   style=50210003 ex=00000000 ''
+  BUTTON             id=4012         13,  42   73x10   style=50010003 ex=00000000 '&Reversed Bit Order'
+  STATIC             id=4034         13,  64   58x8    style=50020000 ex=00000000 '&JPEG Resolution:'
+  COMBOBOX           id=4018         85,  64   94x46   style=50210003 ex=00000000 ''
+  STATIC             id=4035         13,  80   64x8    style=50020000 ex=00000000 'J&PEG Quality:'
+  COMBOBOX           id=4022         85,  80   94x51   style=50210003 ex=00000000 ''

@@ -8,7 +8,7 @@ import subprocess
 import sys
 import unicodedata
 
-from .common import (Gtk, Gdk, GLib, Pango, PangoCairo, app_window, help_topics, load_ini, save_ini, FACE, WHITE, BLACK,
+from .common import (Gtk, Gdk, GLib, Pango, PangoCairo, app_window, help_topics, load_ini, save_ini, FACE, WINDOW, TEXT,
                      SHADOW, HILIGHT, fill, hline, vline)
 from . import res
 
@@ -367,10 +367,10 @@ class CharMap:
         self.grid.queue_draw()
 
     def draw_grid(self, w, cr):
-        fill(cr, 0, 0, GRID[2], GRID[3], WHITE)
+        fill(cr, 0, 0, GRID[2], GRID[3], WINDOW)
         lay = PangoCairo.create_layout(cr)
         lay.set_font_description(self.fd)
-        cr.set_source_rgb(*BLACK)
+        cr.set_source_rgb(*TEXT)
         for c in range(COLS + 1):
             cr.rectangle(1 + c * CELL_W, 1, 1, ROWS * CELL_H + 1)
         for r in range(ROWS + 1):
@@ -420,9 +420,9 @@ class CharMap:
         if self.zoom is None or self.zoom >= len(self.view):
             return True
         W, H = ZOOM_W, ZOOM_H
-        fill(cr, 0, 0, W - 2, H - 2, BLACK)
-        fill(cr, 1, 1, W - 4, H - 4, WHITE)
-        cr.set_source_rgb(*BLACK)
+        fill(cr, 0, 0, W - 2, H - 2, TEXT)
+        fill(cr, 1, 1, W - 4, H - 4, WINDOW)
+        cr.set_source_rgb(*TEXT)
         for a in ((W - 2, 1, 1, H - 2), (0, H - 2, W - 1, 1), (W - 1, 2, 1, H - 2), (1, H - 1, W - 1, 1)):
             cr.rectangle(*a)
         cr.fill()
@@ -548,7 +548,7 @@ class CharMap:
         lay.set_font_description(fd)
         ch = self.view[self.sel]
         key = self.keystroke(ch)
-        cr.set_source_rgb(*BLACK)
+        cr.set_source_rgb(*TEXT)
         cr.save()
         cr.rectangle(9, 3, (W - 18) if not key else W * 23 // 32, H - 6)
         cr.clip()

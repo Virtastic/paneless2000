@@ -9,10 +9,12 @@ Event: a stable number (MESSAGE_ID, else a hash of source + message with digits 
 Read with `journalctl -o json --reverse`.  A user sees the whole system journal only as a
 member of the adm or systemd-journal group (the first Ubuntu user is in adm).
 """
+import csv
 import json
 import os
 import pwd
 import re
+import struct
 import subprocess
 import time
 import zlib
@@ -22,6 +24,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+import evtfile  # noqa: E402
 import mmc  # noqa: E402
 import privileged  # noqa: E402
 import procnames  # noqa: E402
@@ -54,6 +57,12 @@ LOGS = {
 }
 FAIL_RE = re.compile(r'fail|denied|invalid|incorrect|not authorized|error|refused|'
                      r'authentication failure|bad password', re.I)
+FILES = {'app': 'AppEvent.Evt', 'sec': 'SecEvent.Evt', 'sys': 'SysEvent.Evt'}
+NUMBERS = {'System Event': 1, 'Logon/Logoff': 2, 'Object Access': 3, 'Privilege Use': 4, 'Detailed Tracking': 5, 'Policy Change': 6,
+           'Account Management': 7}                 # the categories of the Security Log in an .evt file
+UNKNOWN = ('The description for Event ID ( %s ) in Source ( %s ) cannot be found. The local computer may not have the necessary '
+           'registry information or message DLL files to display messages from a remote computer. The following information is part '
+           'of the event: %s.')
 HELP = ('Event Viewer\n\nShows the Application, Security and System logs of this computer. '
         'Administrators see every event; other users see only their own.')
 
@@ -186,13 +195,87 @@ def log_size(log):
     return total
 
 
+def to_record(e):
+    """An event as a record of an .evt file"""
+    uid = _text(e.raw.get('_UID')) if e.user != 'N/A' else ''
+    sid = b''
+    if uid == '0':
+        sid = bytes((1, 1, 0, 0, 0, 0, 0, 5)) + struct.pack('<I', 18)
+    elif uid.isdigit():
+        sid = bytes((1, 5, 0, 0, 0, 0, 0, 5)) + struct.pack('<5I', 21, 0, 0, 0, int(uid) & 0xffffffff)
+    return {'time': e.ts, 'type': e.type, 'event': int(e.event), 'category': NUMBERS.get(e.category, 0), 'source': e.source,
+            'computer': e.computer, 'strings': [e.message], 'sid': e.raw.get('_sid', b'') or sid}
+
+
+def from_record(r):
+    ev = Event()
+    sid = r['sid']
+    ev.raw = {'_sid': sid}
+    ev.type = r['type']
+    ev.icon = {'Error': 'ev-error', 'Warning': 'ev-warning', 'Success Audit': 'ev-success', 'Failure Audit': 'ev-failure'}.get(ev.type, 'ev-info')
+    ev.ts = r['time']
+    lt = time.localtime(ev.ts)
+    ev.date, ev.time = w2kui.win_date(lt), w2kui.win_time(lt)
+    ev.source, ev.computer, ev.event = r['source'], r['computer'], str(r['event'])
+    audit = ev.type.endswith('Audit')
+    ev.category = next((k for k, v in NUMBERS.items() if v == r['category']), 'None') if audit else '(%d)' % r['category'] if r['category'] else 'None'
+    ev.message = r['strings'][0] if r['own'] and r['strings'] else UNKNOWN % (ev.event, ev.source, '; '.join(r['strings']))
+    ev.user = 'N/A'
+    if len(sid) >= 12 and len(sid) == 8 + 4 * sid[1]:
+        sub = struct.unpack('<%dI' % sid[1], sid[8:])
+        if sub == (18,):
+            ev.user = 'SYSTEM'
+        elif r['own'] and sub[:4] == (21, 0, 0, 0) and len(sub) == 5:
+            ev.user = _user(str(sub[4]))
+        else:
+            ev.user = 'S-1-%d-%s' % (int.from_bytes(sid[2:8], 'big'), '-'.join(map(str, sub)))
+    return ev
+
+
+def read_file(path):
+    return [from_record(r) for r in reversed(evtfile.read(path))]
+
+
+def journal_config():
+    """(KB, days) the event log is limited to now; the size is journald's own rule when nothing is set"""
+    try:
+        out = subprocess.run(['systemd-analyze', 'cat-config', 'systemd/journald.conf'], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ''
+    size = days = 0
+    for k, v in re.findall(r'^(SystemMaxUse|MaxRetentionSec)=(.*)$', out, re.M):
+        m = re.fullmatch(r'\s*(\d+)\s*([A-Za-z]*)\s*', v)
+        n, unit = (int(m.group(1)), m.group(2).lower()) if m else (0, '')
+        if k == 'SystemMaxUse':
+            size = n * {'k': 1, 'm': 1 << 10, 'g': 1 << 20, 't': 1 << 30}.get(unit[:1], 1 / 1024)
+        else:
+            days = n * {'d': 1, 'w': 7, 'mo': 30, 'y': 365}.get(unit[:2] if unit[:2] == 'mo' else unit[:1], 1 / 86400)
+    if not size:
+        try:
+            st = os.statvfs('/var/log/journal' if os.path.isdir('/var/log/journal') else '/var/log')
+            size = min(st.f_blocks * st.f_frsize // 10, 4 << 30) // 1024
+        except OSError:
+            size = 4 << 20
+    return int(size), int(round(days)) if days >= 1 or not days else 1
+
+
+def long_time(ts):
+    lt = time.localtime(ts)
+    return '%s, %s %d, %d %s' % (time.strftime('%A', lt), time.strftime('%B', lt), lt.tm_mday, lt.tm_year, w2kui.win_time(lt))
+
+
 class LogsRootView(mmc.ChildrenView):
     def __init__(self, win, node):
         super().__init__(win, node, [('Name', 120), ('Type', 50), ('Description', 170),
                                      ('Size', 70)])
 
     def row_values(self, c):
-        name, short, desc = LOGS[c.log]
+        desc = LOGS[c.log][2]
+        if c.path:
+            try:
+                return [c.title, 'Log', 'Saved %s Log' % LOGS[c.log][1], w2kui.fmt_size(os.path.getsize(c.path))]
+            except OSError:
+                return [c.title, 'Log', 'Saved %s Log' % LOGS[c.log][1], '']
         return [c.title, 'Log', desc, w2kui.fmt_size(log_size(c.log))]
 
 
@@ -206,20 +289,26 @@ class LogView(mmc.ListView):
         self.log = node.log
         self.events = []
         self.newest_first = True
-        self.filter = None
+        self.filter = self.filter_state = None
         self.refresh()
 
     def refresh(self):
         w = self.win.get_window()
         if w:
             w.set_cursor(Gdk.Cursor.new_from_name(self.win.get_display(), 'wait'))
-        w2kui.bg(read_log, self._loaded, self.log)
+        if self.node.path:
+            w2kui.bg(read_file, self._loaded, self.node.path)
+        else:
+            w2kui.bg(read_log, self._loaded, self.log)
 
     def _loaded(self, evs):
         w = self.win.get_window()
         if w:
             w.set_cursor(None)
         if isinstance(evs, Exception):
+            if self.node.path:
+                w2kui.msgbox(self.win, 'Unable to open archived event log file %s\n%s' % (
+                    self.node.path, 'The event log file is corrupt.' if isinstance(evs, ValueError) else getattr(evs, 'strerror', '') or str(evs)), 'Event Viewer', 'error')
             evs = []
         self.events = evs
         self.populate()
@@ -255,17 +344,55 @@ class LogView(mmc.ListView):
         return True
 
     def can_properties(self):
-        return self.selected() is not None
+        return True
 
     def properties(self):
         if self.selected() is not None:
             EventProperties(self.win, self)
+        else:
+            self.scope_properties()
+
+    def scope_properties(self):
+        FilterDialog(self.win, self).nb.set_current_page(0)
 
     def actions(self):
-        return [('_Open Log File...', None, False),
-                ('Sa_ve Log File As...', self.do_save, True),
-                ('Ne_w Log View', None, False),
-                ('Clear all Even_ts', self.clear_all, True)]
+        items = [('_Open Log File...', self.do_open, True),
+                 ('Sa_ve Log File As...', self.do_save, True),
+                 ('Ne_w Log View', self.new_view, True),
+                 ('Clear all Even_ts', self.clear_all, not self.node.path)]
+        if self.node.added:
+            items += [mmc.SEP, ('_Delete', lambda: self.win.remove_node(self.node), True)]
+        return items
+
+    def new_view(self):
+        titles = {c.title for c in self.node.parent.children()}
+        n = 2
+        while '%s (%d)' % (self.node.title, n) in titles:
+            n += 1
+        new = LogNode(self.log, path=self.node.path, title='%s (%d)' % (self.node.title, n))
+        self.win.add_node(self.node.parent, new)
+
+    def do_open(self):
+        """Open a saved log.  Windows asks in the same box for its type and name: the type is read from the file, the name can be changed in Properties"""
+        d = Gtk.FileChooserDialog(title='Open', transient_for=self.win, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.OK)
+        for name, pats in (('Event Log (*.evt)', ('*.evt', '*.Evt', '*.EVT')), ('All Files (*.*)', ('*',))):
+            f = Gtk.FileFilter()
+            f.set_name(name)
+            for pat in pats:
+                f.add_pattern(pat)
+            d.add_filter(f)
+        path = d.get_filename() if d.run() == Gtk.ResponseType.OK else None
+        d.destroy()
+        if not path:
+            return
+        try:
+            audit = any(r['type'].endswith('Audit') for r in evtfile.read(path))
+        except (OSError, ValueError) as e:
+            w2kui.msgbox(self.win, 'Unable to open archived event log file %s\n%s' % (path, e if isinstance(e, ValueError) else e.strerror), 'Event Viewer', 'error')
+            return
+        log = 'sec' if audit else 'app' if self.log == 'sec' else self.log
+        self.win.add_node(self.node.parent, LogNode(log, path=path, title='Saved %s' % LOGS[log][0]))
 
     def view_menu(self):
         return [('_All Records', self._all, True, 'radio-on' if not self.filter else 'radio'),
@@ -284,18 +411,56 @@ class LogView(mmc.ListView):
             self.populate()
 
     def _all(self):
-        self.filter = None
+        self.filter = self.filter_state = None
         self.populate()
 
     def do_save(self):
-        self.win.do_export()
+        """Save Log File As: the log itself (.evt), or its list as text.  True when it was written."""
+        d = Gtk.FileChooserDialog(title='Save "%s" As' % self.node.title, transient_for=self.win, action=Gtk.FileChooserAction.SAVE)
+        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Save', Gtk.ResponseType.OK)
+        d.set_do_overwrite_confirmation(True)
+        kinds = {}
+        for label_, ext in (('Event Log (*.evt)', '.evt'), ('Text (Tab delimited) (*.txt)', '.txt'), ('CSV (Comma delimited) (*.csv)', '.csv')):
+            f = Gtk.FileFilter()
+            f.set_name(label_)
+            f.add_pattern('*' + ext)
+            kinds[f] = ext
+            d.add_filter(f)
+        d.set_current_name('%s.evt' % self.node.title)
+
+        def kind(*_):
+            stem = d.get_current_name() or ''
+            base, ext = os.path.splitext(stem)
+            if ext.lower() in ('.evt', '.txt', '.csv') and d.get_filter() in kinds:
+                d.set_current_name(base + kinds[d.get_filter()])
+        d.connect('notify::filter', kind)
+        path = d.get_filename() if d.run() == Gtk.ResponseType.OK else None
+        ext = kinds.get(d.get_filter(), '.evt')
+        d.destroy()
+        if not path:
+            return False
+        if os.path.splitext(path)[1].lower() in ('.evt', '.txt', '.csv'):
+            ext = os.path.splitext(path)[1].lower()
+        try:
+            if ext == '.evt':
+                with open(path, 'w+b') as fh:
+                    evtfile.write(fh, [to_record(e) for e in reversed(self.events)])
+            else:
+                with open(path, 'w', newline='', encoding='utf-8') as fh:
+                    w = csv.writer(fh, delimiter=',' if ext == '.csv' else '\t', lineterminator='\r\n')
+                    for e in self.events:
+                        w.writerow([e.date, e.time, e.source, e.type, e.category, e.event, e.user, e.computer, e.message.replace('\n', ' ')])
+        except OSError as e:
+            w2kui.msgbox(self.win, 'Unable to save event log to file "%s".\n%s' % (path, e.strerror or e), 'Event Viewer', 'error')
+            return False
+        return True
 
     def clear_all(self):
         name = LOGS[self.log][0]
         r = w2kui.msgbox(self.win, 'Do you want to save "%s" before clearing it?\n\nThe Application, Security and System logs are '
                          'kept in one file: all three are cleared.' % name,
                          'Event Viewer', 'question', ('_Yes', '_No', 'Cancel'), 0)
-        if r not in (0, 1) or r == 0 and not self.win.do_export():
+        if r not in (0, 1) or r == 0 and not self.do_save():
             return                               # not saved: nothing is cleared
         ok, err = privileged.run('journal-clear')
         if not ok and err:
@@ -303,7 +468,7 @@ class LogView(mmc.ListView):
         self.refresh()
 
     def do_filter(self):
-        FilterDialog(self.win, self)
+        FilterDialog(self.win, self).nb.set_current_page(1)
 
     def do_find(self):
         FindDialog(self.win, self)
@@ -311,135 +476,242 @@ class LogView(mmc.ListView):
 
 class FilterDialog(w2kui.PropertySheet):
     def __init__(self, win, view):
-        super().__init__(win, '%s Properties' % LOGS[view.log][0], width=380)
+        super().__init__(win, '%s Properties' % (view.node.title if view.node.title.endswith(('Log', ')')) else LOGS[view.log][0]), width=380)
         self.view = view
-        p = self.page('Filter')
-        types = Gtk.Grid()
-        types.set_column_spacing(30)
-        self.checks = {}
-        names = ['Information', 'Warning', 'Error', 'Success audit', 'Failure audit']
-        for i, n in enumerate(names):
-            c = Gtk.CheckButton.new_with_mnemonic(n)
-            c.set_active(True)
-            self.checks[n] = c
-            types.attach(c, i // 3, i % 3, 1, 1)
-        p.pack_start(w2kui.groupbox('Event types', types), False, False, 0)
-        srcs = sorted({e.source for e in view.events}, key=str.lower)
-        self.src = w2kui.combo()
-        self.src.append_text('(All)')
-        for s in srcs:
-            self.src.append_text(s)
-        self.src.set_active(0)
-        self.cat = w2kui.combo()
-        self.cat.append_text('(All)')
-        for c in sorted({e.category for e in view.events}):
-            self.cat.append_text(c)
-        self.cat.set_active(0)
-        self.eid = Gtk.Entry()
-        self.user = Gtk.Entry()
-        self.comp = Gtk.Entry()
-        p.pack_start(w2kui.grid_rows([('E_vent source:', self.src), ('Cate_gory:', self.cat),
-                                      ('Event I_D:', self.eid), ('Us_er:', self.user),
-                                      ('Co_mputer:', self.comp)], col0=90), False, False, 6)
-        self.on_apply = self._apply
-        for w in list(self.checks.values()):
-            w.connect('toggled', self.changed)
-        for w in (self.src, self.cat):
-            w.connect('changed', self.changed)
-        for w in (self.eid, self.user, self.comp):
-            w.connect('changed', self.changed)
-        b = w2kui.button('_Restore Defaults', self._defaults, width=100)
-        b.set_halign(Gtk.Align.END)
-        p.pack_start(b, False, False, 0)
+        self.general()
+        import tpl
+        g = self.fil = tpl.page(self, 'els', 102, custom={c: (lambda _c: Gtk.Entry(width_chars=1)) for c in (112, 113, 116, 117)})
+        for cid in (119, 120, 121, 122, 123):
+            g.check(cid, True)
+        g.combo(125, ['(All)'] + sorted({e.source for e in view.events}, key=str.lower), '(All)')
+        g.combo(127, ['(All)'] + sorted({e.category for e in view.events}), '(All)')
+        g.combo(111, ['First Event', 'Events On'], 'First Event')
+        g.combo(115, ['Last Event', 'Events On'], 'Last Event')
+        self.when()
+        for cid, v in (view.filter_state or {}).items():
+            if isinstance(v, bool):
+                g.check(cid, v)
+            elif isinstance(g.w[cid], Gtk.ComboBox):
+                g.w[cid].set_active_id(v)
+            else:
+                g.text(cid, v)
+
+        def state(*_):
+            for box, cids in ((111, (112, 113)), (115, (116, 117))):
+                for cid in cids:
+                    g.sensitive(cid, g.w[box].get_active() == 1)
+            if _:
+                self.changed()
+        state()
+        for cid, w in g.w.items():
+            if isinstance(w, Gtk.CheckButton):
+                w.connect('toggled', self.changed)
+            elif isinstance(w, (Gtk.ComboBox, Gtk.Entry)):
+                w.connect('changed', state)
+        g.click(134, self._defaults)
+        self.on_apply = self.commit
         self.show_all()
 
-    def _defaults(self):
-        for c in self.checks.values():
-            c.set_active(True)
-        self.src.set_active(0)
-        self.cat.set_active(0)
-        for e in (self.eid, self.user, self.comp):
-            e.set_text('')
+    def when(self):
+        """The first and the last event of the log, as the dates of "Events On" """
+        evs = self.view.events
+        for e, day, clock in ((evs[-1], 112, 113), (evs[0], 116, 117)) if evs else ():
+            self.fil.text(day, e.date)
+            self.fil.text(clock, e.time)
 
-    def _apply(self):
-        want = {n for n, c in self.checks.items() if c.get_active()}
-        tmap = {'Information': 'Information', 'Warning': 'Warning', 'Error': 'Error',
-                'Success Audit': 'Success audit', 'Failure Audit': 'Failure audit'}
-        src = self.src.get_active_text()
-        cat = self.cat.get_active_text()
-        eid = self.eid.get_text().strip()
-        user = self.user.get_text().strip().lower()
-        comp = self.comp.get_text().strip().lower()
+    def moment(self, day, clock):
+        """Seconds of a date and time field; None = not a date"""
+        for f in ('%m/%d/%Y %I:%M:%S %p', '%m/%d/%Y %H:%M:%S', '%m/%d/%Y %I:%M %p', '%m/%d/%Y %H:%M', '%m/%d/%Y '):
+            try:
+                return time.mktime(time.strptime('%s %s' % (self.fil.text(day).strip(), self.fil.text(clock).strip()), f))
+            except (ValueError, OverflowError):
+                pass
+        return None
+
+    def general(self):
+        """General (dialog 103 of els.dll): where the log is and how large it may get"""
+        import tpl
+        g = self.gen = tpl.page(self, 'els', 103)
+        node, saved = self.view.node, bool(self.view.node.path)
+        g.text(116, node.title)
+        g.w[116].set_editable(node.added)
+        g.text(119, procnames.program(node.path) if saved else 'C:\\WINNT\\System32\\config\\' + FILES[node.log])
+        files = [node.path] if saved else [os.path.join(r, f) for d in ('/var/log/journal', '/run/log/journal') for r, _d, fs in os.walk(d) for f in fs]
+        stats = []
+        for f in files:
+            try:
+                stats.append(os.stat(f))
+            except OSError:
+                pass
+        if stats:
+            n = stats[0].st_size if saved else log_size(node.log)
+            g.text(133, '%s (%s bytes)' % (w2kui.fmt_size(n), w2kui.fmt_int(n)))
+            g.text(114, long_time(min(s.st_mtime for s in stats)))
+            g.text(129, long_time(max(s.st_mtime for s in stats)))
+            g.text(111, long_time(max(s.st_atime for s in stats)))
+        if self.view.events and not saved:
+            w2kui.bg(self.oldest, lambda t: g.text(114, long_time(t)) if isinstance(t, float) and g.get_parent() else None)
+        kb, days = journal_config()
+        g.text(125, str(kb // 64 * 64))
+        g.updown(127, 125, 8192, 4194240)
+        step = g.w[127].cb
+        g.w[127].cb = lambda d: [step(d) for _ in range(64)] and None       # 64 KB at a time
+        g.updown(131, 130, 1, 365)
+        g.text(130, str(days or 7))
+        g.check(123 if days else 122, True)
+        g.sensitive(124, False)             # a log that must be cleared by hand would stop recording
+        g.sensitive(121, False)
+
+        def state(*_):
+            for cid in (130, 131):
+                g.sensitive(cid, not saved and g.check(123))
+            if _:
+                self.changed()
+        for cid in (125, 130, 116):
+            g.w[cid].connect('changed', self.changed)
+        for cid in (122, 123):
+            g.w[cid].connect('toggled', state)
+        g.click(135, self.default_size)
+        g.click(112, self.view.clear_all)
+        state()
+        for cid in (134, 126, 125, 127, 118, 122, 123, 130, 131, 115, 135, 112):
+            if saved:
+                g.sensitive(cid, False)
+        self.gen_was = self.gen_now()
+        self.gen_default = False
+
+    @staticmethod
+    def oldest():
+        rows = subprocess.run(['journalctl', '-o', 'json', '--no-pager', '--output-fields=PRIORITY', '-n', '+1'], capture_output=True, text=True, timeout=20).stdout
+        return int(json.loads(rows.splitlines()[0])['__REALTIME_TIMESTAMP']) / 1e6
+
+    def gen_now(self):
+        g = self.gen
+        return g.text(125).strip(), g.text(130).strip() if g.check(123) else '0'
+
+    def default_size(self):
+        if w2kui.msgbox(self, 'Are you sure you want to reset all settings for this log to the default values?', 'Event Viewer', 'question',
+                        ('_Yes', '_No'), 0) == 0:
+            self.gen.check(122, True)
+            st = os.statvfs('/var/log')
+            self.gen.text(125, str(min(st.f_blocks * st.f_frsize // 10, 4 << 30) // 1024 // 64 * 64))
+            self.gen_default = True
+            self.changed()
+
+    def apply_general(self):
+        g, node = self.gen, self.view.node
+        title = g.text(116).strip()
+        if node.added and title and title != node.title:
+            self.view.win.rename_node(node, title)
+        now = self.gen_now()
+        if node.path or now == self.gen_was and not self.gen_default:
+            return True
+        try:
+            kb, days = int(now[0] or 0), int(now[1] or 0)
+        except ValueError:
+            kb, days = 0, 0
+        for wrong, text, value in ((kb < 8192, 'The minimum log size is 8192K.  The size of the log will be set to 8192K.', 8192),
+                                   (kb > 4194240, 'The maximum log size is 4,194,240K.  The size of the log will be set to 4,194,240K.', 4194240),
+                                   (8192 <= kb <= 4194240 and kb % 64 and not self.gen_default,
+                                    'The log size must be a 64K increment.  The log size will be set to the nearest multiple of 64K.', (kb + 32) // 64 * 64)):
+            if wrong:
+                w2kui.msgbox(self, text, 'Event Viewer', 'warning')
+                g.text(125, str(value))
+                return False
+        if g.check(123) and not 1 <= days <= 365:
+            low = days < 1
+            w2kui.msgbox(self, 'The minimum record age is 1 day.  The record age will be set to 1 day.' if low else
+                         'The maximum record age is 365 days.  The record age will be set to 365 days.', 'Event Viewer', 'warning')
+            g.text(130, '1' if low else '365')
+            return False
+        ok, err = privileged.run('journal-limit', 'default') if self.gen_default else privileged.run('journal-limit', kb, days)
+        if not ok:
+            if err:
+                w2kui.msgbox(self, err, 'Event Viewer', 'error')
+            return False
+        self.gen_was, self.gen_default = now, False
+        return True
+
+    def _defaults(self):
+        g = self.fil
+        for cid in (119, 120, 121, 122, 123):
+            g.check(cid, True)
+        for cid in (125, 127, 111, 115):
+            g.w[cid].set_active(0)
+        for cid in (133, 129, 131):
+            g.text(cid, '')
+        self.when()
+
+    def commit(self):
+        if not self.apply_general():
+            return False
+        g = self.fil
+        kinds = {119: 'Information', 120: 'Warning', 121: 'Error', 122: 'Success Audit', 123: 'Failure Audit'}
+        want = {n for cid, n in kinds.items() if g.check(cid)}
+        src, cat = g.w[125].get_active_text(), g.w[127].get_active_text()
+        eid, user, comp = (g.text(c).strip().lower() for c in (133, 129, 131))
+        lo, hi = 0, float('inf')
+        for box, day, clock in ((111, 112, 113), (115, 116, 117)):
+            if g.w[box].get_active() == 1:
+                t = self.moment(day, clock)
+                if t is None:
+                    w2kui.msgbox(self, 'Type the date and the time as in 12/31/2000 and 11:59:00 PM.', 'Event Viewer', 'warning')
+                    self.nb.set_current_page(1)
+                    g.w[day].grab_focus()
+                    return False
+                if box == 111:
+                    lo = t
+                else:
+                    hi = t + 1
+        if lo > hi:
+            w2kui.msgbox(self, 'The date in From must be before the date in To.', 'Event Viewer', 'warning')
+            return False
 
         def f(e):
-            return (tmap.get(e.type) in want and (src in ('(All)', '') or e.source == src) and
+            return (e.type in want and lo <= e.ts < hi and (src in ('(All)', '') or e.source == src) and
                     (cat in ('(All)', '') or e.category == cat) and
                     (not eid or e.event == eid) and (not user or e.user.lower() == user) and
                     (not comp or e.computer.lower() == comp))
-        default = len(want) == 5 and src == '(All)' and cat == '(All)' and not (eid or user or comp)
-        self.view.filter = None if default else f
-        self.view.populate()
+        default = len(want) == 5 and src == '(All)' and cat == '(All)' and not (eid or user or comp) and not lo and hi == float('inf')
+        state = None if default else {cid: g.w[cid].get_active() if isinstance(w, Gtk.CheckButton) else w.get_active_id() if isinstance(w, Gtk.ComboBox) else g.text(cid)
+                                      for cid, w in g.w.items() if isinstance(w, (Gtk.CheckButton, Gtk.ComboBox, Gtk.Entry))}
+        if state != self.view.filter_state:
+            self.view.filter, self.view.filter_state = None if default else f, state
+            self.view.populate()
         return True
 
 
 class FindDialog(Gtk.Dialog):
     """Layout of the Win2K "Find in local <log>" dialog."""
 
-    TYPES = (('_Information', 'Information'), ('_Warning', 'Warning'), ('_Error', 'Error'),
-             ('_Success audit', 'Success Audit'), ('F_ailure audit', 'Failure Audit'))
-
     def __init__(self, win, view):
-        super().__init__(title='Find in local %s' % LOGS[view.log][0], transient_for=win)
+        super().__init__(title='Find in local %s' % view.node.title, transient_for=win)
+        import tpl
         self.view = view
         self.set_resizable(False)
-        box = self.get_content_area()
-        for m in ('set_margin_start', 'set_margin_end', 'set_margin_top', 'set_margin_bottom'):
-            getattr(box, m)(10)
-        box.set_spacing(8)
-        types = Gtk.Grid()
-        types.set_column_spacing(60)
-        types.set_row_spacing(2)
-        self.checks = {}
-        for i, (lab, key) in enumerate(self.TYPES):
-            c = Gtk.CheckButton.new_with_mnemonic(lab)
-            c.set_active(True)
-            self.checks[key] = c
-            types.attach(c, i // 3, i % 3, 1, 1)
-        box.pack_start(w2kui.groupbox('Event types', types), False, False, 0)
-        self.src = w2kui.combo()
-        self.cat = w2kui.combo()
-        for cb, vals in ((self.src, sorted({e.source for e in view.events}, key=str.lower)),
-                         (self.cat, sorted({e.category for e in view.events}))):
-            cb.append_text('(All)')
-            for v in vals:
-                cb.append_text(v)
-            cb.set_active(0)
-        self.eid, self.user, self.comp, self.desc = (Gtk.Entry() for _ in range(4))
-        box.pack_start(w2kui.grid_rows([('Event so_urce:', self.src), ('Cate_gory:', self.cat),
-                                        ('Event I_D:', self.eid), ('Us_er:', self.user),
-                                        ('Co_mputer:', self.comp),
-                                        ('_Description:', self.desc)], col0=90, spacing=5),
-                       False, False, 0)
-        dirs = Gtk.Box(spacing=30)
-        self.up = Gtk.RadioButton.new_with_mnemonic(None, '_Up')
-        self.down = Gtk.RadioButton.new_with_mnemonic_from_widget(self.up, '_Down')
-        self.down.set_active(True)
-        dirs.pack_start(self.up, False, False, 0)
-        dirs.pack_start(self.down, False, False, 0)
-        b = w2kui.button('_Find Next', self.find_next)
-        b.set_valign(Gtk.Align.CENTER)
-        dirs.pack_end(b, False, False, 0)
-        box.pack_start(w2kui.groupbox('Search direction', dirs), False, False, 0)
-        bb = Gtk.Box(spacing=6)
-        bb.set_halign(Gtk.Align.END)
-        bb.pack_start(w2kui.button('_Restore Defaults', self._defaults, width=100), False,
-                      False, 0)
-        bb.pack_start(w2kui.button('Close', self.destroy), False, False, 0)
-        box.pack_start(bb, False, False, 0)
+        g = self.g = tpl.DlgPage('els', 106)
+        self.get_content_area().set_border_width(0)
+        self.get_content_area().pack_start(g, False, False, 0)
+        self.checks = {'Information': g.w[119], 'Warning': g.w[120], 'Error': g.w[121], 'Success Audit': g.w[122], 'Failure Audit': g.w[123]}
+        g.combo(125, ['(All)'] + sorted({e.source for e in view.events}, key=str.lower), '(All)')
+        g.combo(127, ['(All)'] + sorted({e.category for e in view.events}), '(All)')
+        self.src, self.cat, self.eid, self.user, self.comp, self.desc = (g.w[c] for c in (125, 127, 133, 129, 131, 207))
+        self.up, self.down = g.w[209], g.w[210]
+        g.click(212, self._defaults)
+        g.click(8, self.destroy)
+        g.click(211, self.find_next)
+        g.w[211].set_sensitive(True)
+        g.w[211].set_can_default(True)
+        g.w[211].grab_default()
+        for e in (self.eid, self.user, self.comp, self.desc):
+            e.set_activates_default(True)
+        self._defaults()
         self.get_action_area().hide()
         self.show_all()
+        self.get_action_area().hide()
+        self.desc.grab_focus()
 
-    def _defaults(self):
+    def _defaults(self, *_):
         for c in self.checks.values():
             c.set_active(True)
         self.src.set_active(0)
@@ -448,7 +720,7 @@ class FindDialog(Gtk.Dialog):
             e.set_text('')
         self.down.set_active(True)
 
-    def find_next(self):
+    def find_next(self, *_):
         v = self.view
         it = v.selected_iter()
         rows = list(v.store)
@@ -468,8 +740,7 @@ class FindDialog(Gtk.Dialog):
                     src in ('(All)', e.source) and cat in ('(All)', e.category) and \
                     (not eid or eid == e.event) and (not user or user == e.user.lower()) and \
                     (not comp or comp == e.computer.lower()):
-                v.tv.get_selection().select_iter(r.iter)
-                v.tv.scroll_to_cell(r.path, None, False, 0, 0)
+                v.select(r)
                 return
         w2kui.msgbox(self, 'Event Viewer could not find any more matching events.',
                      'Event Viewer', 'info')
@@ -613,11 +884,13 @@ class EventProperties(w2kui.PropertySheet):
 
 
 class LogNode(mmc.Node):
-    def __init__(self, log, standalone=False):
+    def __init__(self, log, standalone=False, path=None, title=None):
         # standalone Event Viewer names its logs "Application Log", ...; Computer
         # Management uses the short names
-        super().__init__(LOGS[log][0] if standalone else LOGS[log][1], 'eventlog-log', children=[], view=LogView, help_text=HELP)
+        super().__init__(title or (LOGS[log][0] if standalone else LOGS[log][1]), 'eventlog-log', children=[], view=LogView, help_text=HELP)
         self.log = log
+        self.path = path                    # a saved log (.evt)
+        self.added = title is not None      # opened or made here: it can be renamed and taken away
 
 
 def make_node(standalone=False):

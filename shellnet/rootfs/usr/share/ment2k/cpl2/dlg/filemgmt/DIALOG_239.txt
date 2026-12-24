@@ -1,0 +1,11 @@
+DIALOG 0,0 273x178 style=80c800c0 title='Caching Settings' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   5   20x20   style=50000003 ex=00000000 '#237'
+  STATIC             id=65535  49,   7  217x25   style=50020000 ex=00000000 'You can specify if and how files within this shared folder are cached locally when accessed by others.'
+  BUTTON             id=65535   7,  38  259x109  style=50000007 ex=00000000 ''
+  BUTTON             id=329    16,  38  145x10   style=50010003 ex=00000000 '&Allow caching of files in this shared folder'
+  STATIC             id=332    15,  58   25x8    style=50020000 ex=00000000 '&Setting:'
+  COMBOBOX           id=330    45,  57  200x55   style=50210103 ex=00000000 ''
+  STATIC             id=331    31,  85  212x58   style=50020000 ex=00000000 '<description of option>'
+  BUTTON             id=1     105, 157   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     160, 157   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=328   216, 157   50x14   style=50010000 ex=00000000 '&Help'

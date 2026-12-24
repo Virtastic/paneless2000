@@ -18,20 +18,25 @@ import cairo  # noqa: E402
 DATA = os.environ.get("MENT2K_SECURITY_DATA", "/usr/share/ment2k/security")
 
 
+from ment2k_scheme import color  # noqa: E402
+
+
 def rgb(r, g, b):
     return (r / 255, g / 255, b / 255)
 
 
-FACE = rgb(212, 208, 200)       # COLOR_3DFACE
-WHITE = rgb(255, 255, 255)      # COLOR_3DHILIGHT
-LIGHT = rgb(212, 208, 200)      # COLOR_3DLIGHT
-SHADOW = rgb(128, 128, 128)     # COLOR_3DSHADOW
-DKSHADOW = rgb(64, 64, 64)      # COLOR_3DDKSHADOW
+# the colours of the scheme in use (Display Properties > Appearance); at the logon box always Windows Standard
+FACE = color("ButtonFace")
+WHITE = color("ButtonHilight")
+LIGHT = color("ButtonLight")
+SHADOW = color("ButtonShadow")
+DKSHADOW = color("ButtonDkShadow")
 BLACK = rgb(0, 0, 0)
-SELECT = rgb(10, 36, 106)       # COLOR_HIGHLIGHT
-CAPTION_A = rgb(10, 36, 106)    # active caption gradient
-CAPTION_B = rgb(166, 202, 240)
-GRAY_TEXT = rgb(128, 128, 128)
+INK = color("ButtonText")
+SELECT = color("Hilight")
+CAPTION_A = color("ActiveTitle")
+CAPTION_B = color("GradientActiveTitle")
+GRAY_TEXT = color("GrayText")
 DESKTOP = rgb(58, 110, 165)     # Win2K Professional default (also the Winlogon desktop)
 
 CSS = b"""
@@ -145,7 +150,7 @@ def layout(widget, s, bold=False, width=None, mnemonic=False, show_mnemonic=True
     return lay
 
 
-def text(cr, widget, x, y, s, bold=False, color=BLACK, width=None, mnemonic=False,
+def text(cr, widget, x, y, s, bold=False, color=INK, width=None, mnemonic=False,
          show_mnemonic=True, align=None):
     """Draw text with its line box top-left at (x, y) (= Win32 DrawText rect top)."""
     lay = layout(widget, s, bold, width, mnemonic, show_mnemonic)
@@ -267,7 +272,7 @@ def banner(cr, widget, x=0, y=0, stripe=True, offset=0, width=411):
         cr.set_source_surface(b, x, y)
         cr.paint()
     else:
-        fill(cr, x, y, 411, 72, WHITE)
+        fill(cr, x, y, 411, 72, rgb(255, 255, 255))
     if stripe:
         s = surface("stripe", scale)
         if s is not None:
@@ -397,7 +402,7 @@ class FixedDialog(Gtk.Window):
         self.ops.append(fn)
         return fn
 
-    def label(self, s, x, y, width=None, bold=False, mnemonic=False, color=BLACK):
+    def label(self, s, x, y, width=None, bold=False, mnemonic=False, color=INK):
         def op(cr, w):
             text(cr, w, x, y, s if not callable(s) else s(), bold=bold, width=width,
                  mnemonic=mnemonic, show_mnemonic=self.show_mnemonics, color=color)

@@ -672,7 +672,7 @@ class TaskSheet(Sheet):
 
         def entry(key, label, y, ly, val, cx=186):
             p.at(text(label), 7, ly)
-            w = self.f[key] = Gtk.Entry(text=val); w.set_width_chars(1); w.connect('changed', ch)
+            w = self.f[key] = Gtk.Entry(text=val); w.set_width_chars(1); w.connect('changed', ch); w.set_activates_default(True)
             return p.at(w, 61, y, cx, 14)
         entry('run', 'Run:', 42, 45, as_windows(s['run']))
         b = p.at(self._b('Browse...', self.browse), 193, 60)

@@ -1,0 +1,293 @@
+1 Kodak Image Edit Control
+2 Kodak Image Edit Property Page
+3 Kodak Image Annotation Control
+4 Kodak Image Annotation Property Page
+5 Valid values for the degrees parameter are 90, 180 or 270.
+6 Unable to allocate the required memory.
+7 Internal control error.
+8 An error has occurred trying to create the image edit control.
+9 Valid values for the annotation fill style are 0 and 1.
+10 The destination image control property has not been specified.
+101 General
+102 Valid values for the annotation line style are 0 and 1.
+103 General
+104 Annotation Property Page
+105 Annotations
+106 Annotation Button Property Page
+107 Annotations
+108 Valid range of values for the annotation line width is 1 to 999, inclusive.
+300 Unable to deselect all annotations.
+301 Unable to select all annotations.
+302 Unable to get the count of annotation marks.
+303 Unable to get the count of annotation groups.
+304 No image is displayed in the specified window.
+305 Cannot save current annotation status.
+306 Valid display magnification values range from 2 to 6554, inclusive.
+307 Unable to repaint the displayed image.
+308 Valid annotation type values range from 0 to 11, inclusive.
+309 Valid display scale values range from 0 to 4, inclusive.
+310 Unable to set the display scale to optimize.
+311 Unable to get the height of the specified image.
+312 Unable to get the modification status of the specified image.
+313 Valid image palette values range from 0 to 4, inclusive.
+314 Unable to set the image palette to the specified value.
+315 Unable to get the horizontal resolution of the specified image.
+316 Unable to convert the displayed image using the specified horizontal resolution.
+317 Unable to get the vertical resolution of the specified image.
+318 Unable to convert the displayed image using the specified vertical resolution.
+319 Unable to get the width of the specified image.
+320 Invalid value for the mouse pointer.
+321 Invalid value for the mouse icon.
+322 Unable to get the mouse icon cursor handle.
+323 Unable to get the current page count.
+324 Unable to enable the image window scroll bars.
+325 Unable to disable the image window scroll bars.
+326 Unable to get the current horizontal scroll position value.
+327 Unable to horizontally scroll the displayed image to the specified position.
+328 Unable to get the vertical scroll position.
+329 Unable to vertically scroll the displayed image to the specified position.
+330 Unable to get the compression type for the specified image.
+331 Unable to get the file type of the specified image.
+332 Unable to get the page type of the specified image.
+333 Unable to get the compression data of the specified image.
+334 Stamp text string length must be from 1 to 256, inclusive.
+335 Invalid border style
+336 The BorderStyle property can be set only at design time.
+337 Annotation Image property value is empty. Supply a valid image filename.
+338 Annotation text file property is empty. Specify the name of the text file for this annotation.
+339 Image property is empty. Specify the name of the image file.
+400 Unable to display image.
+401 Unable to get the name of the annotation group.
+402 Unable to add the annotation group.
+403 Unable to get the line color of the selected annotation.
+404 Unable to size the image to the specified scale.
+405 Unable to clear the image from the display window.
+406 Unable to delete the specified annotation group.
+407 Unable to delete the image data.
+408 Unable to paste the image data to the specified image window.
+409 Unable to copy the image data to the Clipboard.
+410 Unable to cut the image data to the Clipboard.
+411 Unable to delete the selected annotations.
+412 Unable to rotate the image 180 degrees.
+413 Unable to get the background color of the selected annotations.
+414 Unable to get the selected annotation\'s font style.
+415 Unable to get the selected annotation\'s image.
+416 Unable to get the selected annotation\'s line style.
+417 Unable to get the selected annotation\'s line width.
+418 Unable to hide the annotation tool palette.
+419 Unable to determine if there is data in the Clipboard.
+420 Unable to refresh the image window display.
+421 Unable to rotate the image 90 degrees to the left.
+422 Unable to rotate the image 90 degrees to the right.
+423 Unable to save the specified image.
+424 Unable to scroll the specified image.
+425 Unable to select the specified annotation group.
+426 Unable to set current annotation group.
+427 Unable to set the image palette.
+428 Unable to set the fill style for the selected annotation.
+429 Unable to set the font for the selected annotation.
+430 Unable to set the line style for the selected annotation.
+431 Unable to set the line width for the selected annotation.
+432 Unable to display the annotation tool palette.
+433 Unable to zoom to the selection.
+434 Unable to get a count of the annotation marks.
+435 Unable to get the fill color for the selected annotation.
+436 Unable to get the font color for the selected annotation.
+437 Unable to print the specified image.
+438 Unable to display the Attributes dialog box.
+439 Unable to get the name of the current annotation group.
+440 Unable to convert the image page type.
+441 Unable to render the annotation marks.
+442 Unable to draw the annotation on the current image.
+443 Unable to set the line color for the selected annotation.
+444 Unable to set the fill color for the selected annotation.
+445 Unable to hide the specified annotation group.
+446 Unable to show the specified annotation group.
+447 Unable to get the fill style for the selected annotation.
+448 Unable to execute the SaveAs method.
+449 Unable to set the background color for the selected annotation.
+450 Unable to set the font color for the selected annotation.
+451 Unable to display a blank image.
+452 Unable to draw a selection rectangle.
+453 Unable to open dialog box for selecting text file.
+454 Unable to draw the selected annotation.
+455 Unable to show the rubber stamp dialog.
+456 Unable to edit annotation mark.
+457 Unable to cache the specified image file.
+458 Unable to auto deskew the specified image.
+459 Valid values for the rotate left parameter are between 0 and 360.
+460 Valid values for the rotate right parameter are between 0 and 360.
+461 Valid values for despeckle are between 0 and 5.
+462 Cannot remove speckles.
+463 Cannot Crop the image.
+464 Unable to show or set page properties.
+465 Unable to get the type for the selected OCR annotation.
+466 Unable to set the type for the selected OCR annotation.
+467 Unable to load annotations from a separate file.
+468 Unable to save annotations to a separate file.
+500 Invalid parameter value(s) specified for the coordinates of the rectangle.
+501 Specified parameter value must be either True or False.
+502 The tool tips text parameter must be a string value.
+503 Invalid values specified for the starting or ending page range.
+504 Invalid printer name
+505 Invalid print driver
+506 Invalid printer port
+507 Valid option values are 0 or 1.
+508 Invalid annotation group name
+509 Invalid values for the width and/or height parameters
+510 Invalid values for the horizontal or vertical resolution
+511 Invalid value specified for the page type.
+512 Invalid annotation type specified.
+513 Invalid file type specified.
+514 Invalid file compression type specified.
+515 Invalid file compression information specified.
+516 Valid output format values range from 0 to 2, inclusive.
+517 Unable to retrieve the current print options settings.
+518 Unable to set printer options.
+519 Annotation group index value is out of range.
+520 Input parameter string length exceeds the maximum.
+521 Invalid image file name specified.
+523 Approved
+524 Rejected
+525 DRAFT
+526 Received
+527 Invalid value specified for the annotation tool type.
+528 Valid output format values range from 0 to 3, inclusive.
+530 &Properties...
+531 Select Text File
+532 Text Files (*.txt)
+533 All Files (*.*)
+534 *.txt
+535 *.*
+536 Unable to rotate all the pages of the specified image.
+538 Valid values for the degrees parameter are 90, 180 or 270.
+539 Invalid mark option parameter for the current image page type.
+540 Valid values for the mark option parameter range from 0 to 2, inclusive.
+541 Valid values for the option parameter range from 0 to 2, inclusive.
+542 File name has not been specified for the image stamp.
+543 Arial
+544 Select Annotations and Zones
+545 Freehand Line
+546 Highlighter
+547 Straight Line
+548 Hollow Rectangle
+549 Filled Rectangle
+550 Text
+551 Attach-a-Note
+552 Text From File
+553 Rubber Stamp
+554 TEXT Files (*.txt) |*.txt|All Files(*.*)|*.*||
+555 Select a File
+556 *.tif
+557 Image/Edit ERROR
+558 Error burning-in DIB data in Render All Formats
+559 Error burning-in annotated/Image data in Render All Formats
+560 Error burning-in Annotation data in Render All Formats
+561 Error burning-in data in Render All Formats
+562 0 - None
+563 11 - Annotation Selection
+564 2 - Freehand Line
+565 12 - Highlighting Line
+566 1 - Straight Line
+567 3 - Hollow Rect
+568 4 - Filled Rect
+569 7 - Text
+570 10 - Attach-a-Note
+571 9 - Text From File
+572 8 - Text Stamp
+573 5 - Image Embedded
+574 6 - Image Reference
+575 0 - Transparent
+576 1 - Opaque
+577 True
+578 False
+579 0 - Normal Decimation
+580 1 - 16 Shades of Gray
+581 2 - 256 Shades of Gray
+582 3 - Stamp
+583 4 - Optimize
+584 0 - Custom
+585 1 - Common
+586 2 - Gray 8
+587 3 - RGB24
+588 4 - Black and White
+589 0 - Default
+590 1 - Arrow
+591 2 - Cross
+592 3 - IBeam
+593 4 - Icon
+594 5 - Size
+595 6 - Size NE SW
+596 7 - Size NS
+597 8 - Size NW SE
+598 9 - Size WE
+599 10 - Up Arrow
+600 11 - Hour Glass
+601 12 - No Drop
+602 13 - Arrow and Hour Glass
+603 14 - Arrow and Question
+604 15 - Size All
+605 16 - Freehand Line
+606 17 - Hollow Rect
+607 18 - Filled Rect
+608 19 - Text Stamp
+609 20 - Text
+610 21 - Text from File
+611 22 - Attach-a-Note
+612 23 - Hand
+613 99 - Custom
+614 0 - None
+615 1 -  Fixed Single
+616 TIFF Files (*.tif, *.tiff, *.jfx) |*.tif;*.tiff;*.jfx|All Files(*.*)|*.*||
+617 Attach-A-Note Text Edit
+618 Text Edit
+619 Text From File Edit
+620 Tools
+621 24 - Image Selection
+622 Page Properties
+623 OCR Region
+624 Hyperlink
+626 Link To File
+627 25 - Hyperlink
+628 26 - OCR Region
+629 12 - Hyperlink
+630 13 - OCR Region
+631 Rotate Page 
+632 Rotate All Pages
+633 Invalid value specified for the page number.
+634 Untitled
+635 The item "" that this hyperlink refers to cannot be opened. It has been changed, moved or deleted.
+636 0 - Text
+637 1 - Picture
+638 0 - None
+639 1 - Text
+640 2 - Picture
+641 3 - Text & Picture
+647 Select Annotations
+648 <Linking from a new document. Save document first to get desired results>
+649 <Link within this document>
+650 %s - Page %d
+651 Embedded Profile
+4999 Image Files (*.tif, *.tiff, *.jfx, *.bmp, *.jpg, *.jpeg, *.jpe, *.gif, *.pcx, *.dcx, *.xif, *.wif)|*.tif;*.tiff;*.bmp;*.jpg;*.jpeg;*.jpe;*.gif;*.pcx;*.dcx;*.xif;*.wif;*.jfx|
+5000 Image Files (*.tif, *.tiff, *.jfx, *.awd, *.bmp, *.jpg, *.jpeg, *.jpe, *.gif, *.pcx, *.dcx, *.xif, *.wif)|*.tif;*.tiff;*.awd;*.bmp;*.jpg;*.jpeg;*.jpe;*.gif;*.pcx;*.dcx;*.xif;*.wif;*.jfx|
+5001 Office Files (*.doc, *.xls, *.ppt, *.pps, *.obd, *.mdb, *.mde, *.mpp, *.mpd, *.htm, *.html)|*.doc;*.xls;*.ppt;*.pps;*.obd;*.mdb;*.mde;*.mpp;*.mpd;*.htm;*.html|
+5002 Internet Files (*.htm, *.html, *.txt, *.gif, *.jpg, *.jpeg, *.vrml, *.url)|*.htm;*.html;*.txt;*.gif;*.jpg;*.jpeg;*.vrml;*.url|
+5003 TIFF Document (*.tif, *.tiff, *.jfx)|*.tif;*.tiff;*.jfx|
+5004 Documents (*.doc)|*.doc|
+5005 Workbooks (*.xls)|*.xls|
+5006 Presentations (*.ppt, *.pps)|*.ppt;*.pps|
+5007 Binders (*.obd)|*.obd|
+5008 Databases (*.mdb, *.mdw, *.mda, *.mde)|*.mdb;*.mdw;*.mda;*.mde|
+5009 Projects (*.mpp, *.mpd)|*.mpp;*.mpd|
+5010 HTML Files (*.htm, *.html)|*.htm;*.html|
+5011 Text Files (*.txt)|*.txt|
+5012 GIF Files (*.gif)|*.gif|
+5013 JPEG Files (*.jpg, *.jpe, *.jpeg)|*.jpg;*.jpe;*.jpeg|
+5014 VRML Files (*.vrml)|*.vrml|
+5015 Templates (*.dot, *.xlt, *.pot, *.obt, *.mpt)|*.dot;*.xlt;*.pot;*.obt;*.mpt|
+5016 Fax Document (*.awd)|*.awd|
+5017 Bitmap Image (*.bmp)|*.bmp|
+5018 PCX/DCX Document (*.pcx, *.dcx)|*.pcx;*.dcx|
+5019 XIF Document (*.xif)|*.xif|
+5020 WIFF Document (*.wif)|*.wif|
+5021 All Files (*.*)|*.*||

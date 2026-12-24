@@ -8,6 +8,7 @@ import os
 import pwd
 import re
 import shlex
+import subprocess
 import sys
 
 from cplbase import Gtk, Gdk, GLib, Sheet, button, cpl, dry_spawn, icon, message, sunken, DRY, log
@@ -229,14 +230,79 @@ def combo(items, active, w):
 
 
 # ------------------------------------------------------------------------------------------ programs
+def startmenu():
+    """[(name, command or .desktop)] of Start > Programs: Windows lists these, not every program file there is"""
+    try:
+        t = subprocess.run(['ment2k-startmenu', '--dump'], capture_output=True, text=True, timeout=15).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    out, inside = [], False
+    for l in t.splitlines():
+        if not l.startswith(' '):
+            inside = l.startswith('Programs  >')
+        m = re.match(r'\s+(.+?)    \[(.+)\]$', l)
+        if inside and m and m.group(2) != '(internal)' and '://' not in m.group(2):
+            out.append((m.group(1), m.group(2)))
+    return out
+
+
 def programs():
-    out = []
+    known = {}
     for a in Gio.AppInfo.get_all():
-        if isinstance(a, Gio.DesktopAppInfo) and a.should_show() and a.get_commandline():
-            args = [x for x in shlex.split(a.get_commandline()) if not re.fullmatch(r'%[a-zA-Z]', x)] if _ok(a) else None
+        if isinstance(a, Gio.DesktopAppInfo) and a.get_commandline() and _ok(a):
+            args = [x for x in shlex.split(a.get_commandline()) if not re.fullmatch(r'%[a-zA-Z]', x)]
             if args:
-                out.append((a.get_name(), a.get_icon(), shlex.join(args)))
-    return sorted(out, key=lambda r: r[0].casefold())
+                known[a.get_id()] = known[shlex.join(args)] = (a.get_name(), a.get_icon(), shlex.join(args), a.should_show())
+    out = {}
+    for name, what in startmenu():
+        k = known.get(what) or next((v for v in known.values() if v[2].split()[0].rsplit('/', 1)[-1] == what), None)
+        if what.endswith('.desktop') and not k:
+            continue
+        out.setdefault(name, (name, k[1] if k else Gio.ThemedIcon.new('application-x-executable'), k[2] if what.endswith('.desktop') else what))
+    rows = list(out.values()) or list({v[2]: v[:3] for v in known.values() if v[3]}.values())
+    return sorted(rows, key=lambda r: r[0].casefold())
+
+
+# The Run field shows a program as Windows names it (the names and commands of Start > Run) and takes it back that way
+SYSTEM32 = 'C:\\WINNT\\system32\\'
+ELSEWHERE = {'iexplore': 'C:\\Program Files\\Internet Explorer\\', 'msimn': 'C:\\Program Files\\Outlook Express\\', 'winword': 'C:\\Program Files\\Microsoft Office\\Office\\',
+             'excel': 'C:\\Program Files\\Microsoft Office\\Office\\', 'powerpnt': 'C:\\Program Files\\Microsoft Office\\Office\\', 'explorer': 'C:\\WINNT\\'}
+
+
+def table():
+    out = []
+    try:
+        with open('/usr/share/ment2k/startmenu/programs.txt', encoding='utf-8') as f:
+            for l in f:
+                c = l.rstrip('\n').split('\t')
+                if len(c) > 1 and not l.startswith('#') and ' ' not in c[0] and c[1].strip():
+                    out.append((c[0], c[1].strip()))
+    except OSError:
+        pass
+    return out
+
+
+def as_windows(run):
+    base = lambda c: ' '.join([os.path.basename(c.split()[0])] + c.split()[1:])        # noqa: E731
+    if not run.strip():
+        return run
+    n = next((n for n, c in table() if base(c) == base(run)), None)
+    if n is None:
+        return run
+    stem = n[:-4] if n.endswith('.exe') else n
+    return ELSEWHERE.get(stem, SYSTEM32) + (n if '.' in n else n + '.exe')
+
+
+def as_command(shown, was):
+    if shown == as_windows(was):
+        return was
+    m = re.match(r'^"?(?:[A-Za-z]:\\(?:[^"\\]+\\)*)?([^"\\\s]+?)(?:\.exe)?"?(\s.*)?$', shown, re.I)
+    if m:
+        cmd = dict((n.lower(), c) for n, c in reversed(table()))
+        c = cmd.get(m.group(1).lower()) or cmd.get(m.group(1).lower() + '.exe')
+        if c:
+            return c + (m.group(2) or '')
+    return shown
 
 
 def _ok(a):
@@ -492,7 +558,8 @@ class TaskWizard(Gtk.Window):
     def show_page(self, n):
         self.stack.set_visible_child_name(n)
         self.update()
-        {'program': self.app, 'name': self.name}.get(n, self.next).grab_focus()
+        when = getattr(self, {'daily': 'd', 'weekly': 'w', 'monthly': 'm', 'once': 'o'}.get(n, '-') + '_time', None)
+        {'program': self.app, 'name': self.name}.get(n, when.e if when else self.next).grab_focus()
 
     @staticmethod
     def clean(name):
@@ -605,9 +672,9 @@ class TaskSheet(Sheet):
 
         def entry(key, label, y, ly, val, cx=186):
             p.at(text(label), 7, ly)
-            w = self.f[key] = Gtk.Entry(text=val); w.set_width_chars(1); w.connect('changed', ch)
+            w = self.f[key] = Gtk.Entry(text=val); w.set_width_chars(1); w.connect('changed', ch); w.set_activates_default(True)
             return p.at(w, 61, y, cx, 14)
-        entry('run', 'Run:', 42, 45, s['run'])
+        entry('run', 'Run:', 42, 45, as_windows(s['run']))
         b = p.at(self._b('Browse...', self.browse), 193, 60)
         entry('dir', 'Start in:', 82, 85, s['dir'])
         p.at(text('Comments:'), 7, 102)
@@ -739,13 +806,13 @@ class TaskSheet(Sheet):
     def browse(self):
         r = browse(self)
         if r:
-            self.f['run'].set_text(r[1])
+            self.f['run'].set_text(as_windows(r[1]))
 
     def spec(self):
         s = dict(self.s)
         b = self.comments.get_buffer()
         k = KINDS[self.kind.get_active()][0]
-        s.update(run=self.f['run'].get_text().strip(), dir=self.f['dir'].get_text().strip(), enabled=self.enabled.get_active(),
+        s.update(run=as_command(self.f['run'].get_text().strip(), self.s['run']), dir=self.f['dir'].get_text().strip(), enabled=self.enabled.get_active(),
                  comments=b.get_text(b.get_start_iter(), b.get_end_iter(), False), kind=k, time=self.time.get(),
                  weekdays=k == 'daily' and self.wd.get_active(), every={'daily': self.dn, 'weekly': self.wn}.get(k, self.dn).get(),
                  nth='', days=[], months=self.months, delete=self.delete.get_active(), ac_only=self.ac.get_active(),
@@ -767,7 +834,7 @@ class TaskSheet(Sheet):
         except ValueError:
             argv = []
         if not argv or not GLib.find_program_in_path(argv[0]):
-            return "The name '%s' specified in the Run box is not valid. Make sure the path and filename are correct." % s['run']
+            return "The name '%s' specified in the Run box is not valid. Make sure the path and filename are correct." % as_windows(s['run'])
         if s['dir'] and not os.path.isdir(s['dir']):
             return "The folder '%s' specified in the Start In box is not valid. Make sure that the folder exists and that the path " \
                    "is correct." % s['dir']

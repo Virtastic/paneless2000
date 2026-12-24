@@ -142,6 +142,27 @@ def disable(u, on):
         run(['usermod', '-U', u])
 
 
+def network(u, pw=None):
+    """File and Printer Sharing keeps a password of its own: the same one for an account that uses it, none for a deleted one."""
+    lst = '/etc/samba/shares.json'
+    try:
+        with open(lst) as f:
+            d = json.load(f)
+        if u not in d['accounts']:
+            return
+        if pw is not None:
+            run(['smbpasswd', '-s', u], '%s\n%s\n' % (pw, pw))
+            return
+        subprocess.run(['smbpasswd', '-x', u], capture_output=True, env=ENV)
+        d['accounts'].remove(u)
+        with open(lst + '.new', 'w') as f:
+            json.dump(d, f, indent=1)
+        os.chmod(lst + '.new', 0o644)
+        os.replace(lst + '.new', lst)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass                                         # nothing was ever shared here
+
+
 def main():
     if os.geteuid() != 0:
         die('usage: pkexec %s < request' % sys.argv[0], 2)
@@ -178,6 +199,7 @@ def main():
         p = user(r.get('name'))
         off = not usable(p.pw_name) and shadow(p.pw_name)[7] == '1'
         run(['chpasswd'], '%s:%s\n' % (p.pw_name, password(r.get('password'))))
+        network(p.pw_name, r['password'])
         if off:                                      # chpasswd unlocks: a disabled account stays disabled
             run(['usermod', '-L', p.pw_name])
     elif act == 'user-delete':
@@ -186,6 +208,7 @@ def main():
         keep_admin(p.pw_name)
         if running(p.pw_uid):
             die('%s is logged on or still has programs running. Log the user off and try again.' % p.pw_name)
+        network(p.pw_name)                           # first: Samba looks the name up in /etc/passwd
         run(['userdel', p.pw_name])
     elif act == 'group-add':
         n = name(r.get('name'))

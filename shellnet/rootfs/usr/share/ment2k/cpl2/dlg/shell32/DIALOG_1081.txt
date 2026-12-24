@@ -1,0 +1,13 @@
+DIALOG 0,0 227x200 style=90c800c8 title='Tools' font=MS Shell Dlg 8
+  BUTTON             id=65535   7,   7  212x57   style=50000007 ex=00000000 'Error-checking'
+  STATIC             id=65535  13,  22   18x20   style=50000003 ex=00000000 '#166'
+  STATIC             id=14419  40,  22  135x17   style=50020000 ex=00000000 'This option will check the volume for errors.'
+  BUTTON             id=14416 144,  42   67x14   style=50010000 ex=00000000 '&Check Now...'
+  BUTTON             id=14423   7,  67  212x57   style=50000007 ex=00000000 'Backup'
+  STATIC             id=65535  13,  82   18x20   style=50000003 ex=00000000 '#165'
+  STATIC             id=14421  40,  82  160x17   style=50020000 ex=00000000 'This option will back up files on the volume.'
+  BUTTON             id=14418 144, 102   67x14   style=50010000 ex=00000000 '&Backup Now...'
+  BUTTON             id=65535   7, 127  212x57   style=50000007 ex=00000000 'Defragmentation'
+  STATIC             id=65535  13, 142   18x20   style=50000003 ex=00000000 '#167'
+  STATIC             id=14422  40, 141  160x17   style=50020000 ex=00000000 'This option will defragment files on the volume.'
+  BUTTON             id=14420 144, 162   67x14   style=50010000 ex=00000000 '&Defragment Now...'

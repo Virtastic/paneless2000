@@ -10,6 +10,7 @@ Linux settings stores (GSettings, the xfconf channels) are not listed. Import an
 """
 import importlib.machinery
 import importlib.util
+import json
 import os
 import pwd
 import re
@@ -916,12 +917,18 @@ class RegEdit(Gtk.Window):
                            ('_Connect Network Registry...', None, False),
                            ('_Disconnect Network Registry...', None, False), None,
                            ('_Print...', None, False), None, ('E_xit', self.destroy, True)])
-        menu('_Edit', [('_Modify', self.modify, True), None,
+        em = menu('_Edit', [('_Modify', self.modify, True), None,
                        ('_New', None, False), None, ('_Delete', self.delete_value, True),
                        ('_Rename', None, False), None,
                        ('_Copy Key Name', self.copy_name, True), None,
                        ('_Find...', self.find, True, '<Control>f'),
                        ('Find Ne_xt', self.find_next, True, 'F3')])
+        change = [em.get_children()[i] for i in (0, 4)]         # Modify and Delete need a value that can be changed
+
+        def on_edit(*_):
+            for mi in change:
+                mi.set_sensitive(self._sel_val() is not None and self.key.writable)
+        em.connect('show', on_edit)
         vm = menu('_View', [])
         sb = Gtk.CheckMenuItem.new_with_mnemonic('Status _Bar')
         sb.set_active(True)
@@ -931,8 +938,8 @@ class RegEdit(Gtk.Window):
         vm.append(_item('Sp_lit', None, False))
         vm.append(Gtk.SeparatorMenuItem())
         vm.append(_item('_Refresh', self.refresh, True, 'F5', self.accel))
-        menu('F_avorites', [('_Add to Favorites...', None, False),
-                            ('_Remove Favorite...', None, False)])
+        self.fav_menu = menu('F_avorites', [])
+        self._fill_favorites()
         menu('_Help', [('_Help Topics', self.help, True), None,
                        ('_About Registry Editor', self.about, True)])
 
@@ -967,6 +974,82 @@ class RegEdit(Gtk.Window):
             subprocess.Popen(['winver', '--app', 'Registry Editor', '--icon', 'ment2k-admin-regedit'], start_new_session=True)
         except OSError:
             w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: Service Pack 4)', 'About Registry Editor', 'info')
+
+    # favorites: name -> path of a key, for this user
+    FAV = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'regedit-favorites.json')
+
+    def favorites(self):
+        try:
+            with open(self.FAV) as f:
+                d = json.load(f)
+            return {str(k): str(v) for k, v in d.items()}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def _save_favorites(self, d):
+        try:
+            os.makedirs(os.path.dirname(self.FAV), exist_ok=True)
+            with open(self.FAV + '.new', 'w') as f:
+                json.dump(d, f, indent=1)
+            os.replace(self.FAV + '.new', self.FAV)
+        except OSError as e:
+            w2kui.msgbox(self, e.strerror, 'Error Adding Favorite', 'error')
+        self._fill_favorites()
+
+    def _fill_favorites(self):
+        m = self.fav_menu
+        for c in m.get_children():
+            m.remove(c)
+        fav = self.favorites()
+        m.append(_item('_Add to Favorites...', self.add_favorite))
+        m.append(_item('_Remove Favorite...', self.remove_favorite, bool(fav)))
+        if fav:
+            m.append(Gtk.SeparatorMenuItem())
+        for name, path in fav.items():
+            mi = Gtk.MenuItem(label=name)
+            mi.connect('activate', lambda _m, p=path: self.go(p))
+            m.append(mi)
+        m.show_all()
+
+    def go(self, path):
+        key = self.find_key(path) if path else self.root
+        if key is None:
+            w2kui.msgbox(self, 'Cannot open %s: The system cannot find the file specified.' % path.rsplit('\\', 1)[-1], 'Registry Editor', 'error')
+        else:
+            self.reveal(key)
+            self.tree.grab_focus()
+
+    def add_favorite(self):
+        import tpl
+        d = tpl.dlg(self, 'regedit', 112)
+        d.page.text(1190, self.key.name)
+        d.show_all()
+        d.page.w[1190].grab_focus()
+        while d.run() == tpl.OK:
+            name, fav = d.page.text(1190).strip(), self.favorites()
+            if not name:
+                continue
+            if name.lower() in (n.lower() for n in fav):
+                w2kui.msgbox(d, 'There is already a favorite with that name.', 'Error Adding Favorite', 'error')
+                continue
+            fav[name] = '' if self.key is self.root else self.key.path().split('\\', 1)[-1]
+            self._save_favorites(fav)
+            break
+        d.destroy()
+
+    def remove_favorite(self):
+        import tpl
+        d = tpl.dlg(self, 'regedit', 113)
+        fav = self.favorites()
+        tv, m = tpl.listbox(d.page, 1191, list(fav))
+        tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        d.show_all()
+        if d.run() == tpl.OK:
+            model, rows = tv.get_selection().get_selected_rows()
+            for n in [model[p][1] for p in rows]:
+                fav.pop(n, None)
+            self._save_favorites(fav)
+        d.destroy()
 
     # export / import
     def export(self):
@@ -1150,7 +1233,7 @@ class RegEdit(Gtk.Window):
 
 
 def mmc_sep():
-    return None
+    return None, None, False
 
 
 def _item(label_, cb=None, sens=True, accel=None, group=None):

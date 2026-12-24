@@ -16,11 +16,11 @@ import sys
 import time
 
 from cplbase import (Gtk, Gdk, GLib, Pango, SHARE, DRY, act, log, run, read, message, image, win_icon, dry_spawn,
-                     fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, SELBG, cpl)
+                     fill, edge, rgb, FACE, SHADOW, DKSHADOW, HILIGHT, SELBG, SELTEXT, WINDOW, WINTEXT, cpl)
 import w2kdlg
 from w2kdlg import S
 
-NAVY = (10, 36, 106)
+NAVY = SELBG
 SETUP_PATTERNS = ('*.deb', '*.AppImage', '*.appimage', '*.flatpakref', '*.flatpak', '*.snap', '*.run',
                   '*.exe', '*.msi', '*.bat', '*.cmd', '*.com')
 
@@ -362,7 +362,7 @@ class ProgramRow(Gtk.EventBox):
         else:
             self.ext.hide()
         self.plabel.set_visible(not on); self.pvalue.set_visible(not on)
-        col = '#ffffff' if on else '#000000'
+        col = '#%02x%02x%02x' % tuple(int(c) for c in (SELTEXT if on else WINTEXT))
         for l in [self.desc] + self.props:
             l.set_markup('<span foreground="%s">%s</span>' % (col, GLib.markup_escape_text(l.get_text())))
         if getattr(self, 'sup', None) is not None:
@@ -372,7 +372,7 @@ class ProgramRow(Gtk.EventBox):
         self.queue_draw()
 
     def paint_bg(self, w, cr):
-        fill(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), NAVY if getattr(self, 'on', False) else (255, 255, 255))
+        fill(cr, 0, 0, w.get_allocated_width(), w.get_allocated_height(), NAVY if getattr(self, 'on', False) else WINDOW)
         return False
 
 
@@ -411,7 +411,7 @@ class AddRemovePrograms(Gtk.Window):
         body.pack_start(bar, False, False, 0)
         # content (white, window colour)
         self.stack = Gtk.Stack()
-        ev = Gtk.EventBox(); ev.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(1, 1, 1, 1))
+        ev = Gtk.EventBox(); ev.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(*[c / 255 for c in WINDOW]))
         ev.add(self.stack)
         body.pack_start(ev, True, True, 0)
         self.stack.add_named(self.build_change(), 'change')
@@ -467,7 +467,7 @@ class AddRemovePrograms(Gtk.Window):
         self.lb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.lb.set_can_focus(True)
         self.lb.connect('key-press-event', self.on_key)
-        lbev = Gtk.EventBox(); lbev.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(1, 1, 1, 1))
+        lbev = Gtk.EventBox(); lbev.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(*[c / 255 for c in WINDOW]))
         lbev.add(self.lb)
         sw = Gtk.ScrolledWindow()
         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
@@ -724,7 +724,7 @@ class ComponentsWizard(Gtk.Dialog):
         self.want = dict(self.inst)
         area = self.get_content_area(); area.set_border_width(0); area.set_spacing(0)
         # white header band: title, subtitle, icon
-        hdr = Gtk.EventBox(); hdr.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(1, 1, 1, 1))
+        hdr = Gtk.EventBox(); hdr.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(*[c / 255 for c in WINDOW]))
         hb = Gtk.Box(); hb.set_size_request(-1, 58)
         tv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         tv.set_margin_start(22); tv.set_margin_top(10)

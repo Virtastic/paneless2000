@@ -1,0 +1,4 @@
+DIALOG 0,0 395x209 style=40000040 title='' font=MS Shell Dlg 8
+  SysListView32      id=1003    7,   6  382x148  style=50810041 ex=00000000 'List1'
+  BUTTON             id=65535   3, 158  390x49   style=50000007 ex=00000000 'Notes'
+  RICHEDIT           id=1008    7, 167  382x36   style=50a10844 ex=00000000 ''

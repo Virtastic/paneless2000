@@ -1,3 +1,5 @@
 #!/bin/sh
-# The shell inside the Command Prompt window: bash in MENT2K "cmd mode" (see cmdrc).
-exec /bin/bash --rcfile /usr/share/ment2k/cmd/cmdrc -i "$@"
+# The program inside the Command Prompt window: cmdlang, the command language of cmd.exe.
+# MENT2K_CMD_BASH=1: the earlier one, bash with the commands of cmdrc.
+[ "${MENT2K_CMD_BASH:-0}" = 1 ] && exec /bin/bash --rcfile /usr/share/ment2k/cmd/cmdrc -i "$@"
+exec /usr/local/lib/ment2k/cmd/cmdlang "$@"

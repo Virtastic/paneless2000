@@ -16,13 +16,14 @@ ATTRS = ','.join([
 
 class Item:
     __slots__ = ('uri', 'name', 'gfile', 'info', 'is_dir', 'size', 'mtime', 'tname', 'gicon', 'kind',
-                 'extra', 'hidden', 'link', 'sortname', '_lo')
+                 'extra', 'hidden', 'link', 'shared', 'sortname', '_lo')
 
     def __init__(self, uri, name, gfile=None, info=None, is_dir=False, size=-1, mtime=0, tname='',
                  gicon=None, kind='file', extra=None, hidden=False, link=False):
         self.uri = uri; self.name = name; self.gfile = gfile; self.info = info; self.is_dir = is_dir
         self.size = size; self.mtime = mtime; self.tname = tname; self.gicon = gicon; self.kind = kind
         self.extra = extra or {}; self.hidden = hidden; self.link = link
+        self.shared = bool(is_dir and not link and gfile is not None and gfile.get_path() in ns.shared_folders())
         self.sortname = name.casefold(); self._lo = None
 
     @property
@@ -60,6 +61,8 @@ def item_from_info(parent, info, folder_uri=None):
     tgt = info.get_attribute_string('standard::target-uri')
     if ftype in (Gio.FileType.MOUNTABLE, Gio.FileType.SHORTCUT) and tgt:
         is_dir = True
+        if gf.has_uri_scheme('network') or gf.has_uri_scheme('smb'):     # a computer or share: its own address, not that of the list it is in
+            gf = Gio.File.new_for_uri(ns.re.sub(r'^(smb://[^/]+):445(/|$)', r'\1\2', tgt))
     ctype = info.get_content_type() or info.get_attribute_string('standard::fast-content-type') or ''
     disp = info.get_display_name() or name
     if is_dir and gf.get_path() in ns.OE_DIRS:
@@ -112,7 +115,7 @@ def item_from_info(parent, info, folder_uri=None):
             gicon = Gio.FileIcon.new(Gio.File.new_for_path(de['Icon'])) if de['Icon'].startswith('/') else launcher_icon(de['Icon'])
     if kind == 'launcher' and folder_uri == ns.CONTROLPANEL:
         tname = 'Control Panel Applet'
-    hidden = info.get_is_hidden() or info.get_is_backup() or name.startswith('.')
+    hidden = info.get_is_hidden() or info.get_is_backup() or name.startswith('.') or name.lower() == 'desktop.ini'
     if HIDE_EXT and kind in ('file', 'trashitem') and not is_dir and '.' in disp.strip('.') and ctype and \
             not Gio.content_type_is_unknown(ctype):
         base, ext = disp.rsplit('.', 1)
@@ -177,13 +180,15 @@ def network_places():
         pass
     out.append(Item(ns.ENTIRENET, 'Entire Network', Gio.File.new_for_uri('network:///'), is_dir=True,
                     tname='System Folder', gicon=gicon_named('ment2k-entire-network'), kind='special'))
+    out.append(Item(ns.NEARME, 'Computers Near Me', Gio.File.new_for_uri('network:///'), is_dir=True,
+                    tname='System Folder', gicon=gicon_named('ment2k-computers-near-me'), kind='special'))
     try:
         for info in places.enumerate_children(ATTRS, 0, None):
             if info.get_name().endswith('.desktop'):
                 out.append(item_from_info(places, info, ns.NETWORK))
     except GLib.Error:
         pass
-    for k, it in enumerate(out[:2]):
+    for k, it in enumerate(out[:3]):
         it.extra = dict(it.extra or {}, order=k)
     for it in out:
         if it.kind == 'launcher':
@@ -350,6 +355,8 @@ class FolderModel(GObject.Object):
             batch = []
             for info in infos:
                 if keep and info.get_name() in twins:   # the desktop's own launchers for My Computer, Recycle Bin ...
+                    continue
+                if self.uri == ns.NEARME and not ns.re.match(r'smb://[^/]', info.get_attribute_string('standard::target-uri') or ''):
                     continue
                 it = item_from_info(gf, info, self.uri)
                 if it.hidden and self.uri == ns.CONTROLPANEL:

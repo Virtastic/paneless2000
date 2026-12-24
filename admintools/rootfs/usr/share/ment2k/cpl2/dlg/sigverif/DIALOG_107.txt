@@ -1,0 +1,10 @@
+DIALOG 0,0 216x130 style=80c800c0 title='Search Options' font=MS Shell Dlg 8
+  BUTTON             id=1002    7,   8  202x10   style=50000009 ex=00000000 '&Notify me if any system files are not signed.'
+  BUTTON             id=1003    7,  21  202x10   style=50000009 ex=00000000 '&Look for other files that are not digitally signed.'
+  STATIC             id=65535  22,  47  152x10   style=50020000 ex=00000000 'Scan this file &type:'
+  COMBOBOX           id=1013   22,  58  108x106  style=50210102 ex=00000000 ''
+  STATIC             id=65535  22,  76  174x10   style=50020000 ex=00000000 'Look in this &folder:'
+  EDIT               id=1001   22,  88  108x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1004   22, 106   75x10   style=50010003 ex=00000000 '&Include subfolders.'
+  BUTTON             id=1007  141,  87   50x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=65535   7,  35  195x88   style=50000007 ex=00000000 'Search options'

@@ -3,6 +3,7 @@ window positions. Imports nothing heavy, so Notepad can use it at start."""
 import errno
 import os
 import stat
+import sys
 import tempfile
 
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk
@@ -14,9 +15,35 @@ ENCODINGS = (("ansi", "ANSI"), ("utf-16-le", "Unicode"), ("utf-16-be", "Unicode 
 
 
 
+def _shellns():
+    """Explorer's own names for places, or None on a system without it"""
+    if "/usr/lib/ment2k-explorer" not in sys.path:
+        sys.path.append("/usr/lib/ment2k-explorer")
+    try:
+        import shellns
+        return shellns
+    except Exception:
+        return None
+
+
 def shown_path(path):
-    """/home/user/a.txt as the rest of the desktop shows it: C:\\home\\user\\a.txt"""
-    return "C:" + os.path.abspath(path).replace("/", "\\")
+    """/home/user/a.txt as Explorer shows it: C:\\Documents and Settings\\user\\a.txt"""
+    path = os.path.abspath(path)
+    try:
+        return _shellns().to_win(path) or path
+    except Exception:
+        return "C:" + path.replace("/", "\\")
+
+
+def real_path(text):
+    """a typed or shown path -> the real one; a path with / passes through"""
+    text = text.strip()
+    if not text or text.startswith("/"):
+        return text
+    try:
+        return _shellns().from_win(text) or text
+    except Exception:
+        return text[2:].replace("\\", "/") if text[:2].upper() == "C:" else text
 
 
 # ---------------------------------------------------------------- text

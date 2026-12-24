@@ -10,6 +10,7 @@ except ImportError:
 import w2kdraw as D
 import shellns as ns
 import launching
+import pages
 
 
 def _sep():
@@ -361,7 +362,7 @@ def _set_attributes(paths, change, deep):
 
 
 class PropertiesDialog(Gtk.Dialog):
-    def __init__(self, parent, items, folder_uri=None):
+    def __init__(self, parent, items, folder_uri=None, tab=None):
         self.items = items
         self.shortcut = None
         it = items[0]
@@ -505,15 +506,33 @@ class PropertiesDialog(Gtk.Dialog):
         self._orig = self._ticks()
         adv = Gtk.Button(label='A_dvanced...', use_underline=True)
         adv.set_size_request(75, 23)
-        adv.set_sensitive(False)
+        self.more = pages.state(path) if len(items) == 1 and path and it.kind != 'trashitem' and not it.link and have else None
+        self.more_new = dict(self.more or {})
+        adv.set_sensitive(self.more is not None and os.access(path, os.W_OK))
+        adv.connect('clicked', self._advanced)
         ab.pack_end(adv, False, False, 0)
         self._row_widget(page, 'Attributes:', ab)
         if self.shortcut is not None:            # Win2K opens a shortcut's Properties on this tab
             nb.append_page(self.shortcut, Gtk.Label(label='Shortcut'))
+        self.pages = pages.pages(it, lambda *_: self.set_response_sensitive(Gtk.ResponseType.APPLY, True)) if len(items) == 1 else []
+        for p in self.pages:
+            nb.append_page(p, Gtk.Label(label=p.title.strip()))
         self.show_all()
+        for p in self.pages:
+            if hasattr(p, 'show_share'):
+                p.show_share()
         if self.shortcut is not None:
             nb.set_current_page(1)
             self.shortcut.target.grab_focus()
+        for p in self.pages:
+            if p.title.strip() == tab:
+                nb.set_current_page(nb.page_num(p))
+
+    def _advanced(self, *_):
+        new = pages.advanced(self, self.items[0], self.more_new)
+        if new is not None and new != self.more_new:
+            self.more_new = new
+            self.set_response_sensitive(Gtk.ResponseType.APPLY, True)
 
     @staticmethod
     def _attributes(path):
@@ -627,6 +646,21 @@ class PropertiesDialog(Gtk.Dialog):
         path = it.path
         if self.shortcut is not None and not self.shortcut.apply():
             return False
+        before = ns.shared_folders()
+        for p in self.pages:                     # Sharing and Security: a page that could not do it keeps the window open
+            if p.apply() is False:
+                return False
+        if ns.shared_folders() != before and hasattr(self.get_transient_for(), 'refresh'):
+            self.get_transient_for().refresh(keep=True)          # the hand under the folder
+        if self.more is not None and self.more_new != self.more:
+            try:
+                pages.store(path, {k: v for k, v in self.more_new.items() if v != self.more[k]})
+                self.more = dict(self.more_new)
+            except OSError as e:
+                from fileops import msgbox, OK
+                msgbox(self, 'Error Applying Attributes', 'An error occurred applying attributes to the file:\n\n%s\n\n%s' % (
+                       ns.win_path(Gio.File.new_for_path(path).get_uri(), full=True), e.strerror or e), 'dialog-error', (OK,))
+                return False
         now = self._ticks()
         change = [n if n is not None and n != o else None for n, o in zip(now, self._orig)]
         if change != [None, None]:

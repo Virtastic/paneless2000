@@ -3,7 +3,7 @@
 # Single process (GtkApplication org.ment2k.Explorer): every new window opens instantly.
 # Also serves org.freedesktop.FileManager1 and Thunar's org.xfce.FileManager / org.xfce.Trash
 # interfaces, so xfdesktop and every app's "Show in folder" open Explorer windows.
-import os, sys, json, subprocess, shlex, configparser
+import os, re, sys, json, subprocess, shlex, configparser
 os.environ.setdefault('GTK_OVERLAY_SCROLLING', '0')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi
@@ -20,12 +20,14 @@ import dropping
 import columns
 import docprops
 import fileops
+import folderlook
 import shortcuts
 import launching
 import sendto
 import model as M
 import views as V
 from fileops import msgbox, YES, NO, OK
+import pages
 from props import PropertiesDialog
 
 APP_ID = 'org.ment2k.Explorer'
@@ -439,7 +441,8 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._mi(m, 'Create _Shortcut', self.create_shortcut, help='Creates shortcuts to the selected items.',
                  sensitive=bool(sel) and not self.uri.startswith('trash:') and sel[0].kind != 'virtual')
         self._mi(m, '_Delete', self.delete_selected, help='Deletes the selected items.', sensitive=can)
-        self._mi(m, 'Rena_me', self.rename_selected, help='Renames the selected item.', sensitive=can and len(sel) == 1)
+        self._mi(m, 'Rena_me', self.rename_selected, help='Renames the selected item.',
+                 sensitive=len(sel) == 1 and (can or sel[0].kind == 'drive' and self._can_label(sel[0])))
         self._mi(m, 'P_roperties', self.properties, help='Displays the properties of the selected items.')
         self._sep(m)
         if self.uri and self.uri.startswith('trash:'):
@@ -546,7 +549,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._sep(m)
         self._mi(m, 'Choose Colum_ns...', lambda: columns.ColumnSettings(self.view), sensitive=self.view.mode == DETAILS,
                  help='Configures the columns displayed in the list.')
-        self._mi(m, '_Customize This Folder...', None, sensitive=False, help='Customizes the selected folder.')
+        self._mi(m, '_Customize This Folder...', self._customize, sensitive=self._can_customize(), help='Customizes the selected folder.')
         gt = self._sub(m, 'G_o To', 'Contains commands for going to different pages and folders.')
         self._mi(gt, '_Back', self.go_back, '<Alt>Left', help='Goes to the previous page.', sensitive=bool(self.back))
         self._mi(gt, '_Forward', self.go_forward, '<Alt>Right', help='Goes to the next page.', sensitive=bool(self.fwd))
@@ -857,6 +860,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self.header.set_visible(mode == DETAILS)
         self.view.set_cut(self.app.clip.cut_uris)
         self.tree.cut = self.app.clip.cut_uris
+        self._load_look()
         self.view.set_items([])
         self._replace = False
         self._refresh_keep = None
@@ -893,7 +897,22 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self._update_tb()
         self._update_status()
 
+    def _load_look(self):
+        """View > Customize This Folder: what the folder's own desktop.ini says"""
+        p = ns.path_of(self.uri) if self.uri and self.vf is None else None
+        look = folderlook.read(p) if p and self.uri != ns.CONTROLPANEL else {}
+        self.view.look = {'surface': folderlook.surface(look['image']) if look.get('image') else None, 'comment': look.get('comment', ''),
+                          **{k: tuple(v / 255 for v in look[k]) if look.get(k) else None for k in ('text', 'back')}}
+
+    def _can_customize(self):
+        p = ns.path_of(self.uri) if self.uri and self.vf is None and self.uri not in (ns.CONTROLPANEL, ns.DESKTOP) else None
+        return bool(p and os.access(p, os.W_OK) and os.path.exists('/usr/lib/ment2k/cpl2/foldercust.py'))
+
+    def _customize(self):
+        self.app.run_cmd(['ment2k-cpl2', 'customize', ns.path_of(self.uri)])
+
     def refresh(self, keep=True):
+        self._load_look()
         sel = [it.uri for it in self.view.selected()]
         self._refresh_keep = sel
         self._replace = True        # first batch of the reload replaces the current items
@@ -1009,11 +1028,43 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         self.navigate(Gio.File.new_for_path(p).get_uri(), record=False)
         return True
 
+    def _connect(self, uri):
+        """\\\\server\\share or a web folder that is not connected yet: connect, asking for a name and password when the server wants
+        them. None = connected, False = nothing to connect, else what went wrong ('' = Cancel)."""
+        if uri.split(':')[0] not in ('smb', 'sftp', 'ftp', 'ftps', 'dav', 'davs', 'nfs', 'afp'):
+            return False
+        try:
+            Gio.File.new_for_uri(uri).find_enclosing_mount(None)
+            return False
+        except GLib.Error:
+            pass
+        try:
+            pages.load()
+            import netdrive
+        except Exception as e:
+            print('ment2k-explorer: connect: %s' % e, file=sys.stderr, flush=True)
+            return False
+        real = netdrive.by_name(uri)
+        no = netdrive.mount(self, real, title=ns.win_path(uri))
+        if no is None and real != uri:
+            self.uri = real
+        return no
+
     def _on_error(self, m, msg):
         self.throbber.stop()
         if getattr(self, '_replace', False) and self._gone():
             return
         loc = ns.win_path(self.uri)
+        no = self._connect(self.uri)
+        if no is None:                               # connected now
+            self.refresh(keep=False)
+            return
+        if no is not False:
+            if no:
+                msgbox(self, loc, '%s is not accessible.\n\n%s' % (loc, no), 'dialog-error')
+            if self.back:                            # '' = Cancel in the password question
+                self.navigate(self.back.pop(), record=False)
+            return
         if 'ermission' in msg or 'denied' in msg:
             msg = 'Access is denied.'
         elif not self.uri.startswith('file:') and _re.search(r'not mounted|such file|cannot find|ailed to mount', msg):
@@ -1206,6 +1257,8 @@ class ExplorerWindow(Gtk.ApplicationWindow):
                       ('text', 'Stores and manages documents'), ('gap', 15), ('text', 'See also:'), ('gap', 4),
                       ('link', 'My Network Places', 'network'), ('link', 'My Computer', 'mycomputer')]
             else:
+                if self.view.look.get('comment'):
+                    B += [('text', self.view.look['comment']), ('gap', 12)]
                 B.append(('text', 'Select an item to view its description.'))
                 if p:
                     letter, root, dname = ns.DRIVES.for_path(p)
@@ -1454,10 +1507,22 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             if self._can_modify(sel):
                 self.tree.begin_edit(self.tree.selected)
             return
+        if len(sel) == 1 and sel[0].kind == 'drive':         # its name is the label of the disk
+            if self._can_label(sel[0]):
+                self.view.begin_edit(sel[0], re.sub(r' \(\w:\)$', '', sel[0].name))
+            return
         if len(sel) == 1 and (self.vf.can_rename(sel[0]) if self.vf is not None else self._can_modify(sel)):
             self.view.begin_edit()
 
+    @staticmethod
+    def _can_label(it):
+        return bool(it.gfile and it.gfile.get_path()) and it.tname not in ('Network Drive', 'Compact Disc')
+
     def _rename(self, it, new):
+        if it.kind == 'drive':
+            if new.strip() != re.sub(r' \(\w:\)$', '', it.name):
+                self.app.run_cmd(['ment2k-cpl2', 'drivelabel', it.gfile.get_path(), new.strip()])
+            return
         if self.vf is not None:
             self.vf.rename(self, it, new)
             return
@@ -1501,7 +1566,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             return
         PropertiesDialog(self, items, self.uri)
 
-    def _folder_properties(self, uri):
+    def _folder_properties(self, uri, tab=None):
         if uri in ns.VFOLDERS:
             if self.app.virtual_ready(uri):
                 import shellfolders
@@ -1517,7 +1582,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         if p:
             letter, root, dname = ns.DRIVES.for_path(p)
             if p == root and GLib.find_program_in_path('ment2k-drive-properties'):
-                self.app.run_cmd(['ment2k-drive-properties', p])
+                self.app.run_cmd(['ment2k-drive-properties', p] + [tab] * bool(tab))
                 return
             gf = Gio.File.new_for_path(p)
             try:
@@ -1527,7 +1592,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             from model import item_from_info
             it = item_from_info(gf.get_parent() or gf, info)
             it.name = ns.display_name(uri)
-            PropertiesDialog(self, [it], ns.parent_of(uri))
+            PropertiesDialog(self, [it], ns.parent_of(uri), tab)
 
     def new_folder(self):
         if not self._is_fs():
@@ -1632,7 +1697,9 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True) if item.location else None)
             self._mi(m, 'S_earch...', lambda: self._search(item.location))
             self._sep(m)
-            self._mi(m, 'S_haring...', None, sensitive=False)
+            where = item.gfile.get_path() if item.gfile is not None else None
+            self._mi(m, 'S_haring...', lambda: self.app.run_cmd(['ment2k-drive-properties', where, 'Sharing']),
+                     sensitive=bool(where) and item.tname != 'Network Drive' and pages.sharing_here())
             obj = item.extra.get('obj')
             if item.tname == 'Network Drive':
                 self._mi(m, 'Dis_connect', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive', item.extra['letter']]))
@@ -1645,7 +1712,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
                                                                    (['/dev/' + ns._dev(obj)] if obj is not None and ns._dev(obj) else [])))
             self._sep(m)
             self._mi(m, 'Create _Shortcut', self.create_shortcut, sensitive=item.gfile is not None)
-            self._mi(m, 'Rena_me', None, sensitive=False)
+            self._mi(m, 'Rena_me', self.rename_selected, sensitive=self._can_label(item))
             self._sep(m)
             self._mi(m, 'P_roperties', lambda: self.properties([item]))
         elif item.kind == 'special':
@@ -1680,7 +1747,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
                 self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True))
                 self._mi(m, 'S_earch...', lambda: self._search(item.location))
                 self._sep(m)
-                self._mi(m, 'S_haring...', None, sensitive=False)
+                self._mi(m, 'S_haring...', lambda: PropertiesDialog(self, [item], self.uri, 'Sharing'), sensitive=pages.can_share(item))
             else:
                 ct = item.info.get_content_type() if item.info else None
                 if ct and (ct.startswith('text/') or ct.startswith('image/')):
@@ -1706,7 +1773,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
         if ev is not None:
             m.popup_at_pointer(ev)
         else:
-            m.popup_at_widget(self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+            m.popup_at_rect(self.view.get_bin_window(), self.view.menu_rect(item), Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
     def _background_menu(self, m):
         vm = self._sub(m, '_View')
@@ -1732,7 +1799,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'Empty Recycle _Bin', lambda: self.ops.empty_trash(self), sensitive=ns.trash_count() > 0)
             return
         self._sep(m)
-        self._mi(m, '_Customize This Folder...', None, sensitive=False)
+        self._mi(m, '_Customize This Folder...', self._customize, sensitive=self._can_customize())
         if self._is_fs():
             self._sep(m)
             has = self.app.clip.has()
@@ -1757,7 +1824,7 @@ class ExplorerWindow(Gtk.ApplicationWindow):
             self._mi(m, 'S_earch...', lambda: self._search(uri))
         self._sep(m)
         if real:
-            self._mi(m, 'S_haring...', None, sensitive=False)
+            self._mi(m, 'S_haring...', lambda: self._folder_properties(uri, 'Sharing'), sensitive=pages.sharing_here())
             self._sep(m)
             if can:
                 self._fill_sendto(self._sub(m, 'Se_nd To'), [it])
@@ -2628,7 +2695,7 @@ class ExplorerApp(Gtk.Application):
                 argv += ['--attach', Gio.File.new_for_uri(u).get_path() or u]
             self.run_cmd(argv)
 
-    def show_properties(self, uris):
+    def show_properties(self, uris, tab=None):
         from model import item_from_info
         items = []
         for u in uris:
@@ -2641,7 +2708,7 @@ class ExplorerApp(Gtk.Application):
         if items:
             win = self.windows()[0] if self.windows() else None
             d = PropertiesDialog(win, items, ns.norm_uri(Gio.File.new_for_uri(uris[0]).get_parent().get_uri())
-                                 if Gio.File.new_for_uri(uris[0]).get_parent() else None)
+                                 if Gio.File.new_for_uri(uris[0]).get_parent() else None, tab)
             self.add_window(d)
             d.present()
 
@@ -2728,7 +2795,8 @@ class ExplorerApp(Gtk.Application):
                 d = _to_uri(a[0])
                 self.open_window(d, select=Gio.File.new_for_uri(d).get_child(a[1]).get_uri())
             elif method == 'DisplayFileProperties':
-                self.show_properties([_to_uri(a[0])])
+                u, _, page = a[0].partition('#') if a[0].startswith('file:') else (a[0], '', '')
+                self.show_properties([_to_uri(u)], page or None)      # desktop menu, Sharing...: file:///folder#Sharing
             elif method == 'Launch':
                 u = _to_uri(a[0])
                 gf = Gio.File.new_for_uri(u)
@@ -2764,7 +2832,7 @@ class ExplorerApp(Gtk.Application):
             elif method == 'CopyTo':
                 jobs = {}                           # one job for all of them: one progress box, one Undo
                 for s, t in zip(a[1], a[2]):
-                    su, tu = _to_uri(s, a[0]), _to_uri(t, a[0])
+                    su, tu = V.real_uri(_to_uri(s, a[0])), _to_uri(t, a[0])
                     par = Gio.File.new_for_uri(tu).get_parent()
                     if par:
                         jobs.setdefault((par.get_uri(), V.dropped_how(su, par.get_uri()) or 'copy'), []).append(su)
@@ -2772,7 +2840,7 @@ class ExplorerApp(Gtk.Application):
                     self.ops.transfer(win, some, to, how)
             elif method in ('CopyInto', 'MoveInto', 'LinkInto'):
                 act = {'CopyInto': 'copy', 'MoveInto': 'move', 'LinkInto': 'link'}[method]
-                uris, to = [_to_uri(s, a[0]) for s in a[1]], _to_uri(a[2], a[0])
+                uris, to = [V.real_uri(_to_uri(s, a[0])) for s in a[1]], _to_uri(a[2], a[0])
                 self.ops.transfer(win, uris, to, uris and V.dropped_how(uris[0], to) or act)
             elif method == 'UnlinkFiles':
                 files = [Gio.File.new_for_uri(_to_uri(s, a[0])) for s in a[1]]

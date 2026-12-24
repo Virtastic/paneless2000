@@ -8,7 +8,27 @@
  import os
  import pwd
  import re
-@@ -931,8 +932,8 @@
+@@ -916,12 +917,18 @@
+                            ('_Connect Network Registry...', None, False),
+                            ('_Disconnect Network Registry...', None, False), None,
+                            ('_Print...', None, False), None, ('E_xit', self.destroy, True)])
+-        menu('_Edit', [('_Modify', self.modify, True), None,
++        em = menu('_Edit', [('_Modify', self.modify, True), None,
+                        ('_New', None, False), None, ('_Delete', self.delete_value, True),
+                        ('_Rename', None, False), None,
+                        ('_Copy Key Name', self.copy_name, True), None,
+                        ('_Find...', self.find, True, '<Control>f'),
+                        ('Find Ne_xt', self.find_next, True, 'F3')])
++        change = [em.get_children()[i] for i in (0, 4)]         # Modify and Delete need a value that can be changed
++
++        def on_edit(*_):
++            for mi in change:
++                mi.set_sensitive(self._sel_val() is not None and self.key.writable)
++        em.connect('show', on_edit)
+         vm = menu('_View', [])
+         sb = Gtk.CheckMenuItem.new_with_mnemonic('Status _Bar')
+         sb.set_active(True)
+@@ -931,8 +938,8 @@
          vm.append(_item('Sp_lit', None, False))
          vm.append(Gtk.SeparatorMenuItem())
          vm.append(_item('_Refresh', self.refresh, True, 'F5', self.accel))
@@ -19,7 +39,7 @@
          menu('_Help', [('_Help Topics', self.help, True), None,
                         ('_About Registry Editor', self.about, True)])
  
-@@ -968,6 +969,82 @@
+@@ -968,6 +975,82 @@
          except OSError:
              w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: Service Pack 4)', 'About Registry Editor', 'info')
  
@@ -102,6 +122,15 @@
      # export / import
      def export(self):
          d = Gtk.FileChooserDialog(title='Export Registry File', transient_for=self,
+@@ -1150,7 +1233,7 @@
+ 
+ 
+ def mmc_sep():
+-    return None
++    return None, None, False
+ 
+ 
+ def _item(label_, cb=None, sens=True, accel=None, group=None):
 --- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py	2026-12-24 00:00:00 +0000
 +++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py	2026-12-24 00:00:00 +0000
 @@ -4,12 +4,14 @@

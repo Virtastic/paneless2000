@@ -3,6 +3,7 @@ dialogs (netplwiz.dll, mprui.dll) over GVfs mounts. A password goes to GVfs only
 import os
 import re
 import sys
+import threading
 from urllib.parse import quote
 
 from cplbase import Gtk, Gdk, GLib, message, spawn, image
@@ -89,8 +90,8 @@ def ask_password(parent, where, user, again):
 class Connecting(Gtk.Dialog):
     """'Attempting to connect to \\\\server\\share...' with a Cancel button (netplwiz dialog 112)"""
 
-    def __init__(self, parent, what):
-        super().__init__(title=TITLE, transient_for=parent, modal=parent is not None)
+    def __init__(self, parent, what, title=TITLE):
+        super().__init__(title=title, transient_for=parent, modal=parent is not None)
         self.set_resizable(False)
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         f = Gtk.Fixed()
@@ -107,6 +108,30 @@ class Connecting(Gtk.Dialog):
         self.get_content_area().set_border_width(0)
         self.get_content_area().pack_start(f, False, False, 0)
         f.show_all()
+
+
+def by_name(uri):
+    """\\\\NAME typed by hand: computers without a name server answer to NAME.local"""
+    import socket
+    m = re.match(r'^(smb://(?:[^/@]*@)?)([^/:.]+)(.*)$', uri)
+    if not m:
+        return uri
+    got = {}
+
+    def ask():
+        for n in (m.group(2), m.group(2) + '.local'):
+            try:
+                socket.getaddrinfo(n, 445)
+                got['uri'] = m.group(1) + n + m.group(3)
+                break
+            except OSError:
+                pass
+        GLib.idle_add(loop.quit)
+    loop = GLib.MainLoop()
+    threading.Thread(target=ask, daemon=True).start()
+    GLib.timeout_add(8000, lambda: loop.quit() and False)
+    loop.run()
+    return got.get('uri', uri)
 
 
 def reachable(uri, dlg):
@@ -134,7 +159,7 @@ def reachable(uri, dlg):
     return res.get('ok', False)
 
 
-def mount(parent, uri, user=None, password=None, quiet=False):
+def mount(parent, uri, user=None, password=None, quiet=False, title=TITLE):
     """Connect to a share, asking for a password when the server wants one. None = connected, else the error text ('' = cancelled)."""
     f = Gio.File.new_for_uri(uri)
     try:
@@ -143,7 +168,7 @@ def mount(parent, uri, user=None, password=None, quiet=False):
     except GLib.Error:
         pass
     shown = ND.unc(uri)
-    dlg = Connecting(parent, shown)
+    dlg = Connecting(parent, shown, title)
     if quiet:                                                     # at logon: no window unless a password is needed
         dlg.set_modal(False)
     ok = True if quiet else reachable(uri, dlg)
@@ -151,7 +176,6 @@ def mount(parent, uri, user=None, password=None, quiet=False):
         dlg.destroy()
         return '' if ok is None else S('netplwiz', 12124, 'The network path %1 could not be found.').replace('%1', shown)
     cancel, res, tries = Gio.Cancellable(), {}, [0]
-    op = Gio.MountOperation()
 
     def ask(o, msg, duser, ddomain, flags):
         tries[0] += 1
@@ -164,14 +188,17 @@ def mount(parent, uri, user=None, password=None, quiet=False):
         o.set_username(who)
         if tries[0] == 1 and user and password is not None:
             o.set_password(password)
-        elif tries[0] == 1 and not user and flags & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED:
+        elif tries[0] == 1 and not user and flags & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED and not res.get('no guests'):
             o.set_anonymous(True)
+            res['guest'] = True
         else:
-            pw = None if tries[0] > 4 else ask_password(dlg if dlg.get_visible() else parent, shown, who, tries[0] > (1 if user is None else 2))
+            res.pop('guest', None)
+            pw = None if tries[0] > 4 else ask_password(dlg if dlg.get_visible() else parent, shown, who, bool(res.get('tried')) or tries[0] == 2 and password is not None)
             if pw is None:
                 res['err'] = ''
                 o.reply(Gio.MountOperationResult.ABORTED)
                 return
+            res['tried'] = True
             o.set_anonymous(False)
             o.set_password(pw)
         o.set_password_save(Gio.PasswordSave.FOR_SESSION)
@@ -191,8 +218,6 @@ def mount(parent, uri, user=None, password=None, quiet=False):
         else:
             o.set_choice(r)
             o.reply(Gio.MountOperationResult.HANDLED)
-    op.connect('ask-password', ask)
-    op.connect('ask-question', question)
 
     def done(src, r):
         try:
@@ -201,10 +226,20 @@ def mount(parent, uri, user=None, password=None, quiet=False):
         except GLib.Error as e:
             if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
                 res['ok'] = True
+            elif res.pop('guest', None):                          # refused without a name: GVfs gives up here, so begin again and ask
+                res['no guests'], tries[0] = True, 0
+                start()
+                return
             elif 'err' not in res:
                 res['err'] = '' if e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED) else explain(e, shown)
         dlg.response(Gtk.ResponseType.CLOSE)
-    f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, cancel, done)
+
+    def start():
+        op = Gio.MountOperation()
+        op.connect('ask-password', ask)
+        op.connect('ask-question', question)
+        f.mount_enclosing_volume(Gio.MountMountFlags.NONE, op, cancel, done)
+    start()
     if quiet:
         loop = GLib.MainLoop()
         dlg.connect('response', lambda *_: loop.quit())
@@ -358,6 +393,7 @@ class MapDrive(Wizard):
         if not uri:
             message(self, S('netplwiz', 12124, 'The network path %1 could not be found.').replace('%1', folder), Gtk.MessageType.ERROR, TITLE)
             return
+        uri = by_name(uri)
         old = ND.for_uri(uri, self.conf['drives'])
         if old:
             message(self, S('netplwiz', 12066, 'The device %1 is already connected to %2.').replace('%1', old['letter'] + ':').replace('%2', ND.unc(uri)), WARN, TITLE)

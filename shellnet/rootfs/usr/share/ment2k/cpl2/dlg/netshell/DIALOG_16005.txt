@@ -1,0 +1,11 @@
+DIALOG 0,0 227x215 style=80c800c0 title='Sharing' font=MS Shell Dlg 8
+  STATIC             id=65535   7,   8   20x20   style=50000003 ex=00000000 '#127'
+  STATIC             id=65535  32,   7  188x23   style=50020000 ex=00000000 'Internet Connection Sharing allows other computers on your local network to access external resources through this connection.'
+  BUTTON             id=15026   7,  36  213x44   style=50000007 ex=00000000 'Internet Connection Sharing'
+  BUTTON             id=1518    7,  36  213x72   style=40000007 ex=00000000 'Shared access'
+  STATIC             id=65535  14,  50  173x8    style=50020000 ex=00000000 'Local network operation may be momentarily disrupted.'
+  BUTTON             id=15022  14,  64  188x10   style=50010003 ex=00000000 '&Enable Internet Connection Sharing for this connection'
+  STATIC             id=1515   26,  78   58x8    style=40020000 ex=00000000 '&For local network:'
+  COMBOBOX           id=1516   26,  89  185x50   style=40210103 ex=00000000 ''
+  EDIT               id=15027  26,  89  185x12   style=40000880 ex=00000200 ''
+  BUTTON             id=15030 170, 194   50x14   style=50010000 ex=00000000 'Settin&gs...'

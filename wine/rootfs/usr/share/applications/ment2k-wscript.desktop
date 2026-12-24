@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Microsoft (R) Windows Based Script Host
+Comment=Runs scripts
+Exec=/usr/local/lib/ment2k/winprogs wscript %f
+Icon=text-x-script
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=text/vbscript;text/vbscript.encode;text/jscript.encode;application/x-ms-wsf;

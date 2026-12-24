@@ -514,6 +514,11 @@ class NMBackend:
                 s8 = NM.Setting8021x.new()
                 s8.add_eap_method('peap')
                 s8.set_property(NM.SETTING_802_1X_PHASE2_AUTH, 'mschapv2')
+                s8.set_property(NM.SETTING_802_1X_IDENTITY, key['identity'])
+                s8.set_property(NM.SETTING_802_1X_PASSWORD, key['password'])
+                if key['server']:
+                    s8.set_property(NM.SETTING_802_1X_SYSTEM_CA_CERTS, True)
+                    s8.set_property(NM.SETTING_802_1X_DOMAIN_SUFFIX_MATCH, key['server'])
                 con.add_setting(s8)
             else:
                 ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, sec)   # wpa-psk|sae|owe
@@ -531,7 +536,7 @@ class NMBackend:
             self.client.activate_connection_async(existing, d, net.ap_path, None,
                                                   self._act_done(done), None)
             return
-        if existing and key:
+        if existing and key and net.sec != 'enterprise':
             ss = existing.get_setting_wireless_security()
             if ss:
                 if net.sec == 'wep':
@@ -552,23 +557,6 @@ class NMBackend:
         con = self._wifi_settings(raw, net.sec, key, hidden)
         self.client.add_and_activate_connection_async(con, d, None if hidden else net.ap_path,
                                                       None, self._act_done(done, add=True), None)
-
-    def add_enterprise(self, a, net, done):
-        """Create an 802.1X profile skeleton for nm-connection-editor to finish."""
-        raw = getattr(net, 'raw', None) or net.ssid.encode()
-        existing = self.saved_connection(raw)
-        if existing:
-            return done(True, existing.get_uuid())
-        con = self._wifi_settings(raw, 'enterprise', '')
-        uuid = con.get_uuid()
-
-        def fin(c, res, *_):
-            try:
-                c.add_connection_finish(res)
-                done(True, uuid)
-            except GLib.Error as e:
-                done(False, e.message)
-        self.client.add_connection_async(con, True, None, fin, None)
 
 
 # ============================================================================ mock backend
@@ -676,9 +664,6 @@ class MockBackend:
                 done(True, '')
             return False
         GLib.timeout_add(1500, fin)
-
-    def add_enterprise(self, a, net, done):
-        done(True, 'mock-enterprise-uuid')
 
 
 def backend():

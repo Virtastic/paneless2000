@@ -36,6 +36,9 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
                               Explorer's Add Favorite and Organize Favorites
   ment2k-cpl2 sync            Items to Synchronize
   ment2k-cpl2 format LETTER [DEVICE]   Format a drive
+  ment2k-cpl2 drivelabel FOLDER LABEL | customize FOLDER
+  ment2k-cpl2 driveprops FOLDER [PAGE] | sharing FOLDER [NAME]
+                              Properties of the drive a folder is on / share a folder on the network
   ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
   ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
   ment2k-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
@@ -126,6 +129,10 @@ APPLETS = {
     'organizefavorites': ('favorites', 'Organize'),
     'sync': ('mobsync', 'Synchronize'),
     'format': ('format', 'Format'),
+    'customize': ('foldercust', 'FolderWizard'),
+    'driveprops': ('driveprops', 'DriveProperties'),
+    'drivelabel': ('driveprops', 'rename'),
+    'sharing': ('sharing', 'FolderSharing'),
 }
 
 # the program that does the same job when one of these cannot be loaded; {} is the first argument

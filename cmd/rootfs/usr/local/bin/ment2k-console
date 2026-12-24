@@ -16,11 +16,17 @@
 #    the "Apply Properties" dialog. Settings are kept per window title in
 #    ~/.config/ment2k/console.ini (like Win2K's HKCU\Console\<title>).
 #
-# Usage: ment2k-console [--title TITLE] [--working-directory DIR] [-x|-e CMD [ARGS...]]
-#   With no command it runs the cmd-mode bash (/usr/local/lib/ment2k/cmd/cmd-shell).
+#  * F7 command history, F9 command number, F2 and F4: the console's own little boxes (colours from
+#    Properties > Colors > Popup). The list comes from the command interpreter that is reading a
+#    line (cmdlang writes $XDG_RUNTIME_DIR/ment2k-cmd-<pid> only then), the answer goes back as keys.
+#  * A file dropped on the window types its name.
+#
+# Usage: ment2k-console [--title TITLE] [--working-directory DIR] [--min|--max] [-x|-e CMD [ARGS...]]
+#   With no command it runs the command interpreter (/usr/local/lib/ment2k/cmd/cmd-shell).
 import configparser
 import os
 import shlex
+import subprocess
 import sys
 
 import gi
@@ -445,6 +451,11 @@ class Console(Gtk.Window):
         self.term.connect("key-press-event", self.on_term_key)
         self.term.connect("selection-changed", self.on_selection_changed)
         self.term.connect_after("draw", self.draw_mark)
+        self.box = None                # F7, F9, F2 or F4's box
+        self.term.connect_after("draw", self.draw_box)
+        self.term.drag_dest_set(Gtk.DestDefaults.ALL, [], Gdk.DragAction.COPY | Gdk.DragAction.MOVE | Gdk.DragAction.LINK)
+        self.term.drag_dest_add_uri_targets()
+        self.term.connect("drag-data-received", self.on_drop)
         try:
             self.term.connect("termprop-changed::" + Vte.TERMPROP_XTERM_TITLE, self.on_term_title)
         except (AttributeError, TypeError):
@@ -456,6 +467,7 @@ class Console(Gtk.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         box.pack_start(self.term, True, True, 0)
         box.pack_start(self.sb, False, False, 0)
+        self.frame = box
         box.set_margin_top(BORDER + CAPTION + CAPGAP + EDGE)
         box.set_margin_bottom(BORDER + EDGE)
         box.set_margin_start(BORDER + EDGE)
@@ -537,7 +549,39 @@ class Console(Gtk.Window):
         if first and not s.getbool("auto_position"):
             self.move(s.getint("pos_x"), s.getint("pos_y"))
         if s.get("display") == "fullscreen" and first:
+            self.full_screen(True)
+
+    def full_screen(self, on):
+        """The text mode of the whole screen: no frame, the same rows and columns as large as they fit, black around them."""
+        if on == self._fs:
+            return
+        self._fs = on
+        cols, rows = self.term.get_column_count(), self.term.get_row_count()
+        self.sb.set_visible(not on)
+        if on:
+            self.cells = cols, rows
+            m = self.get_display().get_monitor_at_window(self.get_window() or Gdk.get_default_root_window()).get_geometry()
+            cw, ch = self.term.get_char_width(), self.term.get_char_height()
+            k = max(1.0, min(m.width / (cols * cw), m.height / (rows * ch)))
+            self.set_geometry_hints(None, Gdk.Geometry(), 0)             # the largest size of the window would keep it small
+            self.term.set_font_scale(int(k) if k >= 2 else k)
+            while self.term.get_font_scale() > 1 and (self.term.get_char_width() * cols > m.width or self.term.get_char_height() * rows > m.height):
+                self.term.set_font_scale(self.term.get_font_scale() - 0.05)
+            x, y = m.width - self.term.get_char_width() * cols, m.height - self.term.get_char_height() * rows
+            for side, v in (("top", y // 2), ("bottom", y - y // 2), ("start", x // 2), ("end", x - x // 2)):
+                getattr(self.frame, "set_margin_" + side)(max(0, v))
             self.fullscreen()
+        else:
+            self.unfullscreen()
+            self.term.set_font_scale(1.0)
+            self.frame.set_margin_top(BORDER + CAPTION + CAPGAP + EDGE)
+            for side in ("bottom", "start", "end"):
+                getattr(self.frame, "set_margin_" + side)(BORDER + EDGE)
+            self.term.set_size(*self.cells)
+            self.update_hints()
+            self.resize(2 * (BORDER + EDGE) + SBW + self.cells[0] * self.term.get_char_width(),
+                        2 * (BORDER + EDGE) + CAPTION + CAPGAP + self.cells[1] * self.term.get_char_height())
+        self.queue_draw()
 
     def update_hints(self):
         cw, ch = self.term.get_char_width(), self.term.get_char_height()
@@ -607,11 +651,14 @@ class Console(Gtk.Window):
         menu.connect("deactivate", done)
 
     def on_window_state(self, _w, e):
-        self._fs = bool(e.new_window_state & Gdk.WindowState.FULLSCREEN)
+        if e.changed_mask & Gdk.WindowState.FULLSCREEN and self._fs and not e.new_window_state & Gdk.WindowState.FULLSCREEN:
+            self.full_screen(False)                                       # ended by the window manager
         self.queue_draw()
 
     def hit(self, px, py):
         w, h = self.get_allocated_width(), self.get_allocated_height()
+        if self._fs:
+            return (None, None)
         if self.is_maximized() or self._fs:
             edge = None
         else:
@@ -653,6 +700,9 @@ class Console(Gtk.Window):
     # -- drawing
     def on_draw(self, w, cr):
         W, H = self.get_allocated_width(), self.get_allocated_height()
+        if self._fs:
+            fill(cr, BLACK, 0, 0, W, H)
+            return False
         fill(cr, FACE, 0, 0, W, H)
         # sizing frame: D4D0C8/FFFFFF outside-in on top-left, 404040/808080 bottom-right
         bevel(cr, 0, 0, W, H, FACE, DKSHADOW, WHITE, SHADOW)
@@ -908,6 +958,132 @@ class Console(Gtk.Window):
             cr.fill()
         return False
 
+    # -- the boxes of the command history (40 to window width, 10 to 20 lines, as the console has them)
+    def commands(self):
+        """(place, [commands]) of the interpreter that is waiting for a command in this window, or None"""
+        try:
+            f = os.path.join(os.environ["XDG_RUNTIME_DIR"], "ment2k-cmd-%d" % os.tcgetpgrp(self.term.get_pty().get_fd()))
+            with open(f, encoding="utf-8", errors="replace") as h:
+                rows = h.read().split("\n")
+            return int(rows[0]), rows[1:]
+        except (OSError, KeyError, ValueError, AttributeError):
+            return None
+
+    def open_box(self, kind):
+        c = self.commands()
+        if c is None:
+            return False
+        at, rows = c
+        if not rows and kind != "delete":
+            return True
+        self.box = {"kind": kind, "rows": rows, "at": min(max(at, 0), max(0, len(rows) - 1)), "top": 0, "text": "", "under": None}
+        self.term.queue_draw()
+        return True
+
+    def box_key(self, e):
+        """Everything typed while a box is open belongs to the box."""
+        b, k, ch = self.box, e.keyval, chr(Gdk.keyval_to_unicode(e.keyval) or 0)
+        if e.is_modifier:
+            return
+        answer = None
+        if k == Gdk.KEY_Escape:
+            b = b["under"]
+        elif b["kind"] == "list":
+            n, page = len(b["rows"]), min(20, max(10, len(b["rows"])))
+            step = {Gdk.KEY_Up: -1, Gdk.KEY_Down: 1, Gdk.KEY_Page_Up: -page, Gdk.KEY_Page_Down: page, Gdk.KEY_Home: -n, Gdk.KEY_End: n}.get(k)
+            if step == -1 or step == 1:
+                b["at"] = (b["at"] + step) % n
+            elif step:
+                b["at"] = min(max(b["at"] + step, 0), n - 1)
+            elif k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                answer = "\033[990;%d;1~" % b["at"]
+            elif k in (Gdk.KEY_Left, Gdk.KEY_Right):
+                answer = "\033[990;%d~" % b["at"]
+            elif k == Gdk.KEY_F9:
+                b = dict(b, kind="number", text="", under=b)
+            elif ch > " ":                                        # the next command that begins with this letter, going up
+                b["at"] = next((i for i in ((b["at"] - j) % n for j in range(1, n + 1)) if b["rows"][i][:1].lower() == ch.lower()), b["at"])
+        elif b["kind"] == "number":
+            if k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                if b["text"]:
+                    answer = "\033[990;%d~" % min(int(b["text"]), len(b["rows"]) - 1)
+                b = None
+            elif k == Gdk.KEY_BackSpace:
+                b["text"] = b["text"][:-1]
+            elif ch in "0123456789" and len(b["text"]) < 5:
+                b["text"] += ch
+        elif ch >= " ":
+            answer = "\033[%d;%d~" % (991 if b["kind"] == "copy" else 992, ord(ch))
+        if answer:
+            b = None
+            self.term.feed_child(answer.encode())
+        self.box = b
+        self.term.queue_draw()
+
+    def draw_box(self, w, cr):
+        b = self.box
+        if not b:
+            return False
+        for x in [b["under"]] if b["under"] else []:
+            self.draw_one_box(cr, x)
+        self.draw_one_box(cr, b)
+        return False
+
+    def draw_one_box(self, cr, b):
+        cols, rows = self.term.get_column_count(), self.term.get_row_count()
+        cw, ch = self.term.get_char_width(), self.term.get_char_height()
+        pal = self.settings.palette()
+        fg, bg = (hex2rgb(pal[self.settings.getint(k) % 16]) for k in ("popup_text", "popup_bg"))
+        if b["kind"] == "list":
+            wd = min(max([40] + [len(r) + 5 for r in b["rows"]]), cols - 2)
+            ht = max(1, min(20, max(10, len(b["rows"])), rows - 2))
+            b["top"] = min(max(b["top"], b["at"] - ht + 1), b["at"])
+            lines = [("%d: %s" % (i, b["rows"][i]))[:wd].ljust(wd) for i in range(b["top"], min(b["top"] + ht, len(b["rows"])))]
+        else:
+            t = {"number": "Enter command number: ", "copy": "Enter char to copy up to: ", "delete": "Enter char to delete up to: "}[b["kind"]]
+            wd, ht = min(len(t) + (5 if b["kind"] == "number" else 1), cols - 2), 1
+            lines = [(t + b["text"] + "_")[:wd].ljust(wd)]
+        x0, y0 = max(0, (cols - wd - 2) // 2), max(0, (rows - ht - 2) // 2)
+        cr.save()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        fill(cr, bg, x0 * cw, y0 * ch, (wd + 2) * cw, (ht + 2) * ch)
+        x1, y1, x2, y2 = x0 * cw + cw // 2, y0 * ch + ch // 2, (x0 + wd + 1) * cw + cw // 2, (y0 + ht + 1) * ch + ch // 2
+        for q in ((x1, y1, x2 - x1 + 1, 1), (x1, y2, x2 - x1 + 1, 1), (x1, y1, 1, y2 - y1), (x2, y1, 1, y2 - y1)):
+            fill(cr, fg, *q)
+        lay = self.term.create_pango_layout("")
+        lay.set_font_description(self.font_desc())
+        for i, t in enumerate(lines):
+            sel = b["kind"] == "list" and b["top"] + i == b["at"]
+            y = (y0 + 1 + i) * ch
+            if sel:
+                fill(cr, fg, (x0 + 1) * cw, y, wd * cw, ch)
+            cr.set_source_rgb(*(c / 255 for c in (bg if sel else fg)))
+            for j, c in enumerate(t):                                 # cell by cell, like the terminal's own text
+                if c != " ":
+                    lay.set_text(c, -1)
+                    cr.move_to((x0 + 1 + j) * cw, y + (ch - lay.get_pixel_size()[1]) // 2)
+                    PangoCairo.show_layout(cr, lay)
+        cr.restore()
+
+    def on_drop(self, w, ctx, x, y, data, info, when):
+        """A file dropped on the window: its name is typed, and nothing else. A name with a character
+        that is a key (a line break ...) is not typed at all."""
+        names = []
+        for u in data.get_uris() or []:
+            p = GLib.filename_from_uri(u)[0] if u.startswith("file:") else None
+            if not p or any(ord(c) < 32 or ord(c) == 127 for c in p):
+                continue
+            try:
+                t = subprocess.run([os.path.join(os.path.dirname(SHELL), "wincmd"), "winpath", p], capture_output=True, stdin=subprocess.DEVNULL).stdout
+                t = t.decode("utf-8", "surrogateescape").rstrip("\n") or p
+            except OSError:
+                t = p
+            names.append('"%s"' % t if any(c in " &()[]{}^=;!'+,`~%<>|" for c in t) else t)
+        if names and not any(ord(c) < 32 for c in " ".join(names)):
+            self.term.feed_child(" ".join(names).encode("utf-8", "surrogateescape"))
+            self.present_with_time(when)
+            self.term.grab_focus()
+
     def mark_key(self, e):
         """Arrows, Home, End, Page Up and Page Down move Mark's cursor; with Shift they select."""
         cols, rows = self.term.get_column_count(), self.term.get_row_count()
@@ -965,6 +1141,8 @@ class Console(Gtk.Window):
     def copy_selection(self):
         if self.term.get_has_selection():
             self.term.copy_clipboard_format(Vte.Format.TEXT)
+            # a copied block ends with its last character: a line break there would run the line when it is pasted
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).request_text(lambda c, t: t and t.endswith("\n") and c.set_text(t.rstrip("\n"), -1))
             self.term.unselect_all()
         self.set_mode(None)
 
@@ -1043,15 +1221,18 @@ class Console(Gtk.Window):
             self.popup_system_menu(None, at_icon=True)
             return True
         if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and mods == Gdk.ModifierType.MOD1_MASK:
-            if self._fs:
-                self.unfullscreen()
-            else:
-                self.fullscreen()
+            self.full_screen(not self._fs)
             return True
         return False
 
     def on_term_key(self, w, e):
         k = e.keyval
+        if self.box:
+            self.box_key(e)
+            return True
+        kind = {Gdk.KEY_F7: "list", Gdk.KEY_F9: "number", Gdk.KEY_F2: "copy", Gdk.KEY_F4: "delete"}.get(k)
+        if kind and self.mode is None and not e.state & Gtk.accelerator_get_default_mod_mask() and self.open_box(kind):
+            return True
         if self.mode == "Scroll":
             adj = self.term.get_vadjustment()
             page = adj.get_page_size()
@@ -1078,7 +1259,7 @@ class Console(Gtk.Window):
                 self.mark_key(e)
                 return True       # keys don't reach the program while marking
         if k == Gdk.KEY_Insert and not (e.state & Gtk.accelerator_get_default_mod_mask()):
-            return False          # readline toggles overwrite mode itself
+            return False          # the command interpreter changes to overwriting itself
         return False
 
     def block_press(self, e, block=True):
@@ -1138,7 +1319,9 @@ class Console(Gtk.Window):
         if choice is None:
             return
         self.settings.values.update(values)
+        self.full_screen(False)
         self.apply_settings()
+        self.full_screen(values.get("display") == "fullscreen")
         if choice == "save":
             self.settings.save("title:" + self.base_title, values)
 
@@ -1341,7 +1524,17 @@ class PropertiesDialog(Gtk.Dialog):
         ca.pack_start(self.fx, False, False, 0)
         self.show_all()
         ok.grab_default()
+        self.connect("key-press-event", self.on_page_key)
         self.select_page(0)
+
+    def on_page_key(self, _w, e):
+        """CTRL+TAB, CTRL+PAGE DOWN: the next page, as on every property sheet"""
+        mods = e.state & Gtk.accelerator_get_default_mod_mask()
+        step = {Gdk.KEY_Tab: 1, Gdk.KEY_ISO_Left_Tab: -1, Gdk.KEY_Page_Down: 1, Gdk.KEY_Page_Up: -1}.get(e.keyval)
+        if step is None or not mods & Gdk.ModifierType.CONTROL_MASK:
+            return False
+        self.select_page((self.page + (-1 if mods & Gdk.ModifierType.SHIFT_MASK else step)) % len(self.pages))
+        return True
 
     # ---- generic pieces
     def select_page(self, i):
@@ -1778,6 +1971,9 @@ def tt_icon(selected):
     return Gdk.pixbuf_get_from_surface(surf, 0, 0, 16, 16)
 
 
+STATE = []                             # --min, --max: how START wants the window
+
+
 def parse_args(argv):
     title = None
     cwd = None
@@ -1804,6 +2000,8 @@ def parse_args(argv):
             i += 1
         elif a.startswith("--working-directory="):
             cwd = a.split("=", 1)[1]
+        elif a in ("--min", "--max"):
+            STATE.append(a)
         elif a in ("-h", "--help"):
             print(__doc__ or "usage: ment2k-console [--title T] [--working-directory D] [-x CMD...]")
             sys.exit(0)
@@ -1823,6 +2021,11 @@ def main():
     GLib.set_prgname("cmd.exe")
     win = Console(title, cwd, argv)
     win.connect("destroy", Gtk.main_quit)
+    if "--min" in STATE:
+        win.iconify()
+        win.set_focus_on_map(False)
+    elif "--max" in STATE:
+        win.maximize()
     win.show_all()
     win.term.grab_focus()
     Gtk.main()

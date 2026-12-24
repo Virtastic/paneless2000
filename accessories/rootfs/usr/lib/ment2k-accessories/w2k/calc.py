@@ -3,7 +3,7 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation
 
-from .common import (Gtk, Gdk, GLib, W2KButton, MenuBuilder, RED, BLUE, MAGENTA, BLACK, FACE,
+from .common import (Gtk, Gdk, GLib, W2KButton, MenuBuilder, RED, BLUE, MAGENTA, TEXT, FACE,
                      fill, sunken, thin_sunken, etched, draw_text, about, help_topics,
                      load_ini, save_ini, app_window)
 from .calcengine import Engine
@@ -211,19 +211,19 @@ class Calculator:
         fill(cr, 0, 0, a.width, a.height, FACE)
         x, y, dw, dh = SCI_DISPLAY if self.sci else STD_DISPLAY
         sunken(cr, x, y, dw, dh)
-        draw_text(cr, w, self.eng.display(), x + 2, y + 2, BLACK, align="right", w=dw - 7, h=dh - 4)
+        draw_text(cr, w, self.eng.display(), x + 2, y + 2, TEXT, align="right", w=dw - 7, h=dh - 4)
         mem = "M" if self.eng.memory != 0 else ""
         if not self.sci:
             mx, my, mw, mh = STD_MEMBOX
             sunken(cr, mx, my, mw, mh, None)
-            draw_text(cr, w, mem, mx, my, BLACK, align="center", w=mw, h=mh)
+            draw_text(cr, w, mem, mx, my, TEXT, align="center", w=mw, h=mh)
         else:
             for r in SCI_FRAMES:
                 etched(cr, *r)
             for (px, py, pw, ph), t in ((SCI_PAREN, "(=%d" % len(self.eng.parens) if self.eng.parens else ""),
                                         (SCI_MEM, mem)):
                 sunken(cr, px, py, pw, ph, None)
-                draw_text(cr, w, t, px, py, BLACK, align="center", w=pw, h=ph)
+                draw_text(cr, w, t, px, py, TEXT, align="center", w=pw, h=ph)
         return True
 
     # ------------------------------------------------------------ state

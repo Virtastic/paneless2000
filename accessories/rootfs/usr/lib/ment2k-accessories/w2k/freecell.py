@@ -47,6 +47,7 @@ class FreeCell:
         self.dbl_free = s.get("DblClick", "1") == "1"
         self.stats = {k: int(s.get(k, "0")) for k in ("won", "lost", "streak", "wstreak", "lstreak", "stype")}
         self.session = [0, 0]
+        self.fate = None                # Ctrl+Shift+F10
         self.deck = Deck()
 
         self.win = app_window("FreeCell", ICON, resizable=True)
@@ -125,6 +126,7 @@ class FreeCell:
         self.sel = None
         self.history = []
         self.finished = False
+        self.fate = None
         self.moved = False
         self.update_menu()
         self.win.set_title("FreeCell Game #%d" % num)
@@ -334,7 +336,12 @@ class FreeCell:
     def after(self):
         self.sel = None
         self.moved = True
-        self.auto_play()
+        if self.fate:
+            GLib.idle_add(self.on_win if self.fate == "win" else self.on_lose)
+            self.finished = self.fate == "win"
+            self.fate = None
+        else:
+            self.auto_play()
         self.update_menu()
         self.da.queue_draw()
 
@@ -425,6 +432,12 @@ class FreeCell:
 
     def on_key(self, w, ev):
         name = Gdk.keyval_name(ev.keyval) or ""
+        both = Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK
+        if name == "F10" and ev.state & both == both and self.game is not None and not self.finished:
+            r = message(self.win, "User-Friendly User Interface", "Choose Abort to Win,\nRetry to Lose,\nor Ignore to Cancel.",
+                        "question", ("Abort", "Retry", "Ignore"))
+            self.fate = {"Abort": "win", "Retry": "lose"}.get(r)       # the next move settles it
+            return True
         if name == "Escape" and self.sel:
             self.sel = None
             self.da.queue_draw()

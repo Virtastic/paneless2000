@@ -1,0 +1,5 @@
+DIALOG 0,0 193x90 style=90c800c4 title='Select Source' font=MS Shell Dlg 8
+  BUTTON             id=275           5,   2  183x65   style=50000007 ex=00000000 '&TWAIN sources'
+  LISTBOX            id=234          10,  11  173x52   style=50a10003 ex=00000000 ''
+  BUTTON             id=1            81,  72   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2           138,  72   50x14   style=50010000 ex=00000000 'Cancel'

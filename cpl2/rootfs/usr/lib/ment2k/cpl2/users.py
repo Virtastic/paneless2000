@@ -4,6 +4,7 @@ Backend: /etc/passwd + groups (read), useradd/usermod/userdel/chpasswd through p
 passwords go to chpasswd on stdin and are never stored), LightDM autologin drop-in."""
 import glob
 import grp
+import json
 import os
 import pwd
 import re
@@ -11,6 +12,8 @@ import re
 from cplbase import pixbuf, GdkPixbuf, Gtk, GLib, Sheet, DRY, act, log, read, message, dry_spawn, pick_tab, image
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
+
+HELPER = '/usr/local/libexec/ment2k-lusrmgr-helper'          # also keeps the password of File and Printer Sharing in step
 
 AUTOLOGIN_CONF = '/etc/lightdm/lightdm.conf.d/60-ment2k-autologin.conf'
 LIGHTDM_CONF = '/etc/lightdm/lightdm.conf'
@@ -314,7 +317,7 @@ class UsersAndPasswords(Sheet):
         if last_admin(u):
             message(self, LAST_ADMIN, title=S('netplwiz', 12182, 'Users and Passwords'))
             return
-        rc, out = act(['userdel', u], root=True)           # home folder is kept, like Win2K keeps the profile
+        rc, out = act([HELPER], root=True, input=json.dumps({'do': 'user-delete', 'name': u}))           # home folder is kept, like Win2K keeps the profile
         if rc != 0:
             message(self, S('netplwiz', 12183, 'The user %1 could not be removed.').replace('%1', u).replace('\\n', '\n') + out[-300:],
                     title=S('netplwiz', 12182, 'Users and Passwords'))
@@ -359,7 +362,7 @@ class UsersAndPasswords(Sheet):
         pw = self.ask_password(S('netplwiz', 116, 'Set Password'), u) if False else self.ask_password('Set Password', u)
         if pw is None:
             return
-        rc, out = act(['chpasswd'], root=True, input='%s:%s\n' % (u, pw))
+        rc, out = act([HELPER], root=True, input=json.dumps({'do': 'user-password', 'name': u, 'password': pw}))
         pw = None
         if rc != 0:
             message(self, S('netplwiz', 12202, 'The password for %1 could not be set.').replace('%1', u), title='Set Password')

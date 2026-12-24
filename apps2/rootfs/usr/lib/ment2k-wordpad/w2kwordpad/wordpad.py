@@ -28,6 +28,7 @@ from w2k.common import (Gtk, Gdk, GLib, PangoCairo, MenuBuilder, about, help_top
                         FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, raised, pushed, edge,
                         hline, vline, thin_sunken, draw_text, install_css, load_ini, save_ini)
 from w2k import filetools
+import ment2k_scheme  # noqa: E402
 from . import rich, rtf
 from .dlu import DluDialog, selected_row
 
@@ -473,8 +474,8 @@ class WordPad:
         self.win.add(vb)
         self.vb = vb
 
-        self.std = strip_pixbuf("tb-standard.png")
-        self.fmt = strip_pixbuf("tb-format.png")
+        self.std = ment2k_scheme.glyphs(strip_pixbuf("tb-standard.png"))
+        self.fmt = ment2k_scheme.glyphs(strip_pixbuf("tb-format.png"))
         self.std_d = disabled_variant(self.std) if self.std else None
         self.fmt_d = disabled_variant(self.fmt) if self.fmt else None
 

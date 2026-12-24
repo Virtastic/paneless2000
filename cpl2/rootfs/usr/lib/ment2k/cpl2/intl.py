@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 from cplbase import Gtk, Sheet, DRY, fill, act, xset, xfq, run, read, message, log, pick_tab
 from gi.repository import PangoCairo
@@ -280,8 +281,11 @@ class RegionalOptions(Sheet):
         p.click(1213, self.set_default)
         p.click(1205, lambda: message(self, 'Keyboard layout: %s' % self.desc(*self.sel_input()), title='Input Locale Properties'))
         p.hide(1230)
-        p.check(1210, True); p.sensitive(1210, False); p.sensitive(1211, False)
-        self.hotkey0 = 'grp:alt_shift_toggle' in xfq(KB, '/Default/XkbOptions/Group', '')
+        opts = xfq(KB, '/Default/XkbOptions/Group', '')
+        self.caps0 = 'shift:breaks_caps' in opts                    # "To turn off Caps Lock": the Caps Lock key, or Shift
+        p.check(1211 if self.caps0 else 1210, True)
+        p.w[1211].connect('toggled', self.changed)
+        self.hotkey0 = 'grp:alt_shift_toggle' in opts
         self.hk_on = self.hotkey0
         p.click(1235, self.hotkey)
         p.check(1218, trayconf.get('language'))              # tray/langicon.py
@@ -397,9 +401,15 @@ class RegionalOptions(Sheet):
             xset(KB, '/Default/XkbLayout', 'string', ','.join(l for l, v in self.inputs))
             xset(KB, '/Default/XkbVariant', 'string', ','.join(v for l, v in self.inputs))
             self.inputs0 = list(self.inputs)
-        if self.hk_on != self.hotkey0:
-            xset(KB, '/Default/XkbOptions/Group', 'string', 'grp:alt_shift_toggle' if self.hk_on else '')
-            self.hotkey0 = self.hk_on
+        caps = self.inp.check(1211)
+        if self.hk_on != self.hotkey0 or caps != self.caps0:
+            xset(KB, '/Default/XkbDisable', 'bool', False)
+            xset(KB, '/Default/XkbOptions/Group', 'string', ','.join(o for o, on in (('grp:alt_shift_toggle', self.hk_on),
+                                                                                    ('shift:breaks_caps', caps)) if on))
+            if self.caps0 and not caps:                             # the settings service only takes back options that start with grp:
+                time.sleep(.5)                                      # after it has done its part
+                act(['setxkbmap', '-option', ''] + (['-option', 'grp:alt_shift_toggle'] if self.hk_on else []))
+            self.hotkey0, self.caps0 = self.hk_on, caps
         if self.inp.check(1218) != trayconf.get('language'):
             if DRY:
                 log('would set tray.conf language =', self.inp.check(1218))

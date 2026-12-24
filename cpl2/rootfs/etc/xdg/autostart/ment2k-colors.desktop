@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Colors
+Comment=Makes the chosen color scheme anew after an update of Windows
+Exec=/usr/local/lib/ment2k/schemes/apply --refresh
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false

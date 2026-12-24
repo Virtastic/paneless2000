@@ -12,6 +12,7 @@ import shellns as ns
 import dropping
 import columns
 import docprops
+import folderlook
 
 LARGE, SMALL, LIST, DETAILS, THUMBS = 'icons', 'smallicons', 'list', 'details', 'thumbnails'
 
@@ -78,6 +79,7 @@ def special_info(it):
         return 'Stores and manages documents'
     return {ns.MYCOMPUTER: 'Displays the files and folders on your computer',
             ns.NETWORK: 'Displays computers and files on your network',
+            ns.NEARME: 'Displays computers in your workgroup',
             ns.ENTIRENET: 'Displays all computers and resources on your network',
             ns.CONTROLPANEL: 'Use the settings in Control Panel to personalize your computer.'}.get(it.uri)
 
@@ -89,7 +91,7 @@ def info_tip(it):
     if it.kind == 'launcher':
         return it.extra.get('comment') or ''
     if it.is_dir:
-        return ''
+        return folderlook.read(it.path)['comment'] if it.path and it.path.startswith('/') and not it.link else ''
     doc = docprops.get(it.path) if it.kind == 'file' else {}
     lines = ['Type: ' + it.tname] if it.tname else []
     lines += ['%s: %s' % (k.capitalize(), doc[k]) for k in ('author', 'title', 'subject', 'comment') if doc.get(k)]
@@ -201,6 +203,8 @@ def item_icon(it, size, scale, redraw=None):
 
 
 class ShellView(dropping.DropSide, Gtk.Layout):
+    look = {}                 # folderlook: background picture and colours of the names
+
     __gsignals__ = {
         'item-activated': (GObject.SignalFlags.RUN_FIRST, None, (object,)),
         'selection-changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
@@ -339,6 +343,19 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         self.get_vadjustment().set_value(0)
         self.get_hadjustment().set_value(0)
         self._scroll_to(self.focus)
+
+    def menu_rect(self, it):
+        """where the menu opens that the keyboard asked for: at the item, as in Windows, or in the upper left corner"""
+        r = Gdk.Rectangle()
+        r.width = r.height = 1
+        if it in self.items:
+            i = self.items.index(it)
+            self._scroll_to(i)
+            x, y, w, h = self.rects[i]
+            r.x, r.y = int(x + min(w, 32) // 2), int(y + min(h, 32) // 2)
+        else:
+            r.x, r.y = int(self.get_hadjustment().get_value()), int(self.get_vadjustment().get_value())
+        return r
 
     def selected(self):
         return [self.items[i] for i in sorted(self.sel) if i < len(self.items)]
@@ -548,6 +565,14 @@ class ShellView(dropping.DropSide, Gtk.Layout):
         ok, clip = Gdk.cairo_get_clip_rectangle(cr)
         alloc = self.get_allocation()
         D.fill(cr, clip.x, clip.y, clip.width, clip.height, D.WINDOW)
+        if self.look.get('surface') is not None:                         # Customize This Folder: background picture
+            cr.save()
+            cr.rectangle(clip.x, clip.y, clip.width, clip.height)
+            cr.clip()
+            cr.set_source_surface(self.look['surface'], 0, 0)
+            cr.get_source().set_extend(cairo.EXTEND_REPEAT)
+            cr.paint()
+            cr.restore()
         scale = self.get_scale_factor()
         focused = self.has_focus()
         for i in self._visible_range(clip):
@@ -581,6 +606,8 @@ class ShellView(dropping.DropSide, Gtk.Layout):
                 D.paint_icon(cr, surf, ix + (iw - 32) // 2, iy + (ih - 32) // 2, False, ghost)
                 if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL, ns.NETWORK):
                     D.overlay_link(cr, ix + (iw - 32) // 2, iy + (ih - 32) // 2, 32, scale)
+                elif it.shared:
+                    D.overlay_link(cr, ix + (iw - 32) // 2, iy + (ih - 32) // 2, 32, scale, 'share')
             if sel:
                 bc = D.SEL if focused else D.FACE
                 for k in range(2):
@@ -599,13 +626,18 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             D.paint_icon(cr, surf, ix, iy, isel, ghost, size)
             if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL, ns.NETWORK):
                 D.overlay_link(cr, ix, iy, size, scale)
+            elif it.shared:
+                D.overlay_link(cr, ix, iy, size, scale, 'share')
         if self._editing is not None and self._editing[0] == i:
             return
         lo = self._label_layout(i, full=self._is_full(i))
         lx, ly, lw, lh = self._label_rect(i, lo)
         if sel:
             D.fill(cr, lx, ly, lw, lh, D.SEL if (focused or i == self._drop_target) else D.FACE)
-        tc = D.SELTEXT if sel and (focused or i == self._drop_target) else D.TEXT
+        elif self.look.get('back') and not drag:
+            D.fill(cr, lx, ly, lw, lh, self.look['back'])
+        own = self.look.get('text') or D.TEXT
+        tc = D.SELTEXT if sel and (focused or i == self._drop_target) else D.TEXT if drag or sel else own
         if self.single_click and (self.underline_always or i == self._hover):
             # web-style ("single-click") icon titles: underlined, hot-track blue when not selected
             al = Pango.AttrList()
@@ -635,7 +667,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
                     lo2 = D.layout(self, txt)
                     tw2 = D.text_size(lo2)[0]
                     tx = x + cw - 6 - tw2 if right else x + 6
-                    D.draw_layout(cr, lo2, tx, self.rects[i][1] + 2, D.TEXT)
+                    D.draw_layout(cr, lo2, tx, self.rects[i][1] + 2, own)
                 x += cw
 
     # ------------------------------------------------------------------ mouse
@@ -897,7 +929,7 @@ class ShellView(dropping.DropSide, Gtk.Layout):
             self.emit('selection-changed')
             return True
         elif k == Gdk.KEY_Menu or (k == Gdk.KEY_F10 and shift):
-            it = self.items[self.focus] if self.focus in self.sel else None
+            it = self.items[self.focus] if self.focus in self.sel else next(iter(self.selected()), None)
             self.emit('context-menu', None, it)
             return True
         elif ev.string and ev.string.isprintable() and not ctrl and \
@@ -1064,6 +1096,11 @@ _given = (set(), 0, 0)
 def give(widget, ctx, data):
     """hand the dragged files over"""
     uris = widget.drag_uris()
+    try:
+        if ctx.get_dest_window().get_window_type() == Gdk.WindowType.FOREIGN:
+            uris = [stand_in(u) for u in uris]
+    except AttributeError:
+        pass
     data.set_uris(uris)
     try:                                    # for a drop on the desktop, see dropped_how()
         state = widget.get_window().get_device_position(ctx.get_device())[3]
@@ -1073,10 +1110,38 @@ def give(widget, ctx, data):
     _given = (set() if widget.asks else set(uris), time_mod.monotonic(), state)      # right button: the desktop's menu asks
 
 
+_drives = {}
+
+
+def stand_in(uri):
+    """The desktop (xfdesktop) refuses a whole drive, because the desktop itself is on it. It gets a link with the drive's name
+    instead; real_uri() turns it back when the desktop asks this program to do the work."""
+    if not dropping.is_root(uri):
+        return uri
+    d = os.path.join(GLib.get_user_cache_dir(), 'ment2k', 'drives')
+    p = os.path.join(d, ns.display_name(uri).replace('/', '-').replace(':', ''))
+    try:
+        os.makedirs(d, exist_ok=True)
+        if os.path.islink(p):
+            os.unlink(p)
+        os.symlink(ns.path_of(uri), p)
+    except OSError:
+        return uri
+    link = Gio.File.new_for_path(p).get_uri()
+    _drives[link] = uri
+    return link
+
+
+def real_uri(uri):
+    return _drives.get(uri, uri)
+
+
 def dropped_how(uri, dest_dir):
     """The desktop (xfdesktop) does not know Alt, and asks for a copy for the rest.  'move', 'copy' or 'link' when this file was dragged there from one of our
     windows just now, by the same rules as between two folders; None: it came from somewhere else."""
     uris, when, state = _given
+    if uri in _drives.values():                 # a drive is never copied onto the desktop by dragging
+        return 'link'
     if uri not in uris or time_mod.monotonic() - when > 3:
         return None
     ctrl, shift = state & Gdk.ModifierType.CONTROL_MASK, state & Gdk.ModifierType.SHIFT_MASK
@@ -1366,10 +1431,11 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
         if u == ns.CONTROLPANEL:
             node.children = [TreeNode(c, ns.display_name(c), ns.location_icon(c), d, node, False) for c in ns.cpl_folders()]
             return
-        if u in (ns.TRASH, ns.ENTIRENET) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
+        if u in (ns.TRASH, ns.ENTIRENET, ns.NEARME) or u in ns.VFOLDERS or u.startswith(('trash:', 'drive:')):
             return
         if u == ns.NETWORK:
             node.children.append(TreeNode(ns.ENTIRENET, 'Entire Network', 'ment2k-entire-network', d, node))
+            node.children.append(TreeNode(ns.NEARME, 'Computers Near Me', 'ment2k-computers-near-me', d, node))
             return
         gf = Gio.File.new_for_uri(u)
         try:

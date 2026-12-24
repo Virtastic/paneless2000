@@ -12,6 +12,7 @@ import json
 import os
 import pwd
 import re
+import shlex
 import shutil
 import signal
 import socket
@@ -85,7 +86,83 @@ def drives():
     letters = [chr(c) for c in range(ord("D"), ord("Z") + 1) if chr(c) not in m]
     for mp, l in zip(extra, letters):
         m[l] = mp
+    for l, p in mapped().items():
+        m.setdefault(l, p)
+    for l, p in substituted().items():
+        m.setdefault(l, p)
     return m
+
+
+def mapped():
+    """{letter: folder} of the network drives (NET USE, Map Network Drive) that are connected now"""
+    base = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "gvfs")
+    try:
+        with open(os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "ment2k", "mapped-drives.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        live = os.listdir(base)
+    except (OSError, ValueError):
+        return {}
+    m = {}
+    from urllib.parse import unquote
+    for k, v in d.items() if isinstance(d, dict) else ():
+        u = re.match(r"smb://(?:[^/@]*@)?([^/]+)/([^/]+)(.*)$", str(v.get("uri", "")) if isinstance(v, dict) else "", re.I)
+        if u and re.fullmatch(r"[A-Z]:", k):
+            want = ["smb-share", "server=" + u.group(1).lower(), "share=" + unquote(u.group(2)).lower()]
+            for n in live:
+                t, _c, rest = n.partition(":")
+                if [t] + [x for x in unquote(rest).lower().split(",") if x.startswith(("server=", "share="))] == want:
+                    m[k[0]] = os.path.join(base, n) + unquote(u.group(3)).rstrip("/")
+    return m
+
+
+_tried = {}
+
+
+def drive_root(l):
+    """The folder of a drive letter. A disk that is plugged in but was not opened yet is opened now, as Explorer does it."""
+    p = drives().get(l)
+    if p or time.monotonic() < _tried.get(l, 0) or OPEN_DISKS is False:
+        return p
+    _tried[l] = time.monotonic() + 3                        # not again for every word of one command
+    try:
+        with open(os.path.join(DRIVE_STATE, l)) as f:
+            dev = f.read().strip()
+    except OSError:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", dev):
+        return None
+    subprocess.run(["udisksctl", "mount", "--no-user-interaction", "-b", "/dev/" + dev], stdin=subprocess.DEVNULL, capture_output=True)
+    return drives().get(l)
+
+
+OPEN_DISKS = True                # volume_at() looks for a disk to change: that one must not be opened first
+
+
+VIEW = None                      # the letter of SUBST through which the prompt looks at a folder (set by cmdlang)
+SUBST = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "ment2k-subst")
+
+
+def substituted():
+    """{letter: folder} of SUBST: for this logon only, as on Windows"""
+    m = {}
+    try:
+        with open(SUBST, encoding="utf-8", errors="surrogateescape") as f:
+            for line in f:
+                l, _tab, p = line.rstrip("\n").partition("\t")
+                if len(l) == 1 and "D" <= l <= "Z" and os.path.isabs(p):
+                    m[l] = p
+    except OSError:
+        pass
+    return m
+
+
+def save_substituted(m):
+    if any("\n" in p for p in m.values()):
+        raise PermissionError(13, "")
+    fd = os.open(SUBST + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write("".join("%s\t%s\n" % x for x in sorted(m.items())))
+    os.replace(SUBST + ".new", SUBST)
 
 
 def logical_cwd():
@@ -154,6 +231,9 @@ def winpath(p, upper_drive=True, win_home=False):
     if not os.path.isabs(p):
         p = os.path.join(logical_cwd(), p)
     p = os.path.normpath(p)
+    subst = substituted()
+    if VIEW in subst and _under(p, subst[VIEW]):
+        return VIEW + ":\\" + p[len(subst[VIEW].rstrip("/")):].lstrip("/").replace("/", "\\")
     for real, win in aliases():
         if _under(p, real) and (win_home or not win.lower().startswith(PROFILES)):
             return win + p[len(real.rstrip("/")):].replace("/", "\\")
@@ -167,7 +247,7 @@ def winpath(p, upper_drive=True, win_home=False):
         return "C:\\Documents and Settings" + p[5:].replace("/", "\\")
     best = None
     for letter, mp in drives().items():
-        if letter == "C":
+        if letter == "C" or letter in subst:
             continue
         if p == mp or p.startswith(mp.rstrip("/") + "/"):
             if best is None or len(mp) > len(best[1]):
@@ -229,7 +309,7 @@ def unixpath(w):
     m = re.match(r"^([A-Za-z]):(.*)$", s)
     if m:
         letter, rest = m.group(1).upper(), m.group(2)
-        base = drives().get(letter)
+        base = drive_root(letter)
         if base is None:
             return None
         # cmd resolves "." and ".." in the text (C:\WINNT\system32\.. = C:\WINNT), never above the root
@@ -309,9 +389,13 @@ def vol_info(p):
     serial = "%04X-%04X" % (fsid >> 16, fsid & 0xFFFF)
     label = ""
     try:
-        label = subprocess.run(["findmnt", "-n", "-o", "LABEL", "--target", p], capture_output=True,
-                               text=True, timeout=3).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+        d = json.loads(subprocess.run(["findmnt", "-J", "-o", "LABEL,UUID", "--target", p], capture_output=True,
+                                      text=True, timeout=3).stdout)["filesystems"][0]
+        label = d.get("label") or ""
+        n = re.sub(r"[^0-9A-Fa-f]", "", d.get("uuid") or "").upper()          # the number written on the disk; NTFS shows the end of its longer one
+        if len(n) >= 8:
+            serial = n[-8:-4] + "-" + n[-4:]
+    except (OSError, ValueError, LookupError, subprocess.SubprocessError):
         pass
     return label, serial
 
@@ -338,7 +422,7 @@ def cmd_vol(args):
     return 0
 
 
-# ---- dir ------------------------------------------------------------------------------------
+# ---- shared by the commands ---------------------------------------------------------------------
 def wintime(ts, sep="  "):
     t = datetime.datetime.fromtimestamp(ts)
     return t.strftime("%m/%d/%Y") + sep + t.strftime("%I:%M") + ("a" if t.hour < 12 else "p")
@@ -346,13 +430,6 @@ def wintime(ts, sep="  "):
 
 def is_hidden(name):
     return name.startswith(".") and name not in (".", "..")
-
-
-class DirOpts:
-    def __init__(self):
-        self.wide = self.bare = self.recurse = self.pause = False
-        self.attr = None   # None = default (hide hidden); "" = all; or e.g. "d", "-d", "h"
-        self.order = None
 
 
 def parse_switches(args, valid):
@@ -364,104 +441,6 @@ def parse_switches(args, valid):
         else:
             rest.append(a)
     return sw, rest
-
-
-def root_hidden():
-    """What Explorer hides in C:\\ (/.hidden). "home" stays in the list: the prompt itself shows C:\\home."""
-    try:
-        with open("/.hidden", encoding="utf-8") as f:
-            return set(f.read().split("\n")) - {"home", ""}
-    except OSError:
-        return set()
-
-
-def entry_ok(name, st, attr, more=()):
-    hidden = is_hidden(name) or name in more
-    isdir = stat.S_ISDIR(st.st_mode)
-    if attr is None:
-        return not hidden
-    for i, ch in enumerate(attr.lower().replace(":", "")):
-        pass
-    a = attr.lower().replace(":", "")
-    i = 0
-    while i < len(a):
-        neg = a[i] == "-"
-        if neg:
-            i += 1
-        if i >= len(a):
-            break
-        c = a[i]
-        i += 1
-        val = {"d": isdir, "h": hidden, "s": False, "r": not os.access(name, os.W_OK) if False else False,
-               "a": not isdir}.get(c, True)
-        if neg == val:
-            return False
-    return True
-
-
-def sort_entries(entries, order):
-    if order is None:
-        return sorted(entries, key=lambda e: e[0].upper())
-    o = order.lower().replace(":", "") or "gn"
-    keys = []
-    i = 0
-    while i < len(o):
-        rev = o[i] == "-"
-        if rev:
-            i += 1
-        if i < len(o):
-            keys.append((o[i], rev))
-        i += 1
-    res = list(entries)
-    for k, rev in reversed(keys):
-        if k == "n":
-            f = lambda e: e[0].upper()
-        elif k == "e":
-            f = lambda e: os.path.splitext(e[0])[1].upper()
-        elif k == "s":
-            f = lambda e: e[1].st_size if not stat.S_ISDIR(e[1].st_mode) else 0
-        elif k == "d":
-            f = lambda e: e[1].st_mtime
-        elif k == "g":
-            f = lambda e: 0 if stat.S_ISDIR(e[1].st_mode) else 1
-        else:
-            continue
-        res.sort(key=f, reverse=rev)
-    return res
-
-
-def list_dir_entries(path, opts, pattern=None):
-    entries = []
-    try:
-        names = os.listdir(path)
-    except OSError:
-        return None
-    root = os.path.realpath(path) == "/"
-    more = root_hidden() if root else ()
-    if not root and pattern is None:
-        names = [".", ".."] + names
-    for n in names:
-        if pattern is not None and not fnmatch.fnmatch(n.lower(), pattern.lower()):
-            continue
-        full = os.path.join(path, n)
-        try:
-            st = os.stat(full)
-        except OSError:
-            try:
-                st = os.lstat(full)
-            except OSError:
-                continue
-        if n in (".", ".."):
-            if opts.attr is not None and "d" not in opts.attr.lower().replace("-d", ""):
-                if opts.attr and opts.attr.lower().replace(":", "") not in ("", "d"):
-                    continue
-            entries.append((n, st))
-            continue
-        if entry_ok(n, st, opts.attr, more):
-            entries.append((n, st))
-    dots = [e for e in entries if e[0] in (".", "..")]
-    rest = sort_entries([e for e in entries if e[0] not in (".", "..")], opts.order)
-    return dots + rest
 
 
 class Pager:
@@ -484,180 +463,6 @@ class Pager:
             self.n = 0
 
 
-def cmd_dir(args):
-    sw, targets = parse_switches(args, "")
-    opts = DirOpts()
-    for s in sw:
-        u = s.lower()
-        if u == "w":
-            opts.wide = True
-        elif u == "b":
-            opts.bare = True
-        elif u == "s":
-            opts.recurse = True
-        elif u == "p":
-            opts.pause = True
-        elif u.startswith("a"):
-            opts.attr = s[1:]
-        elif u.startswith("o"):
-            opts.order = s[1:]
-        elif u in ("q", "l", "n", "x", "c", "-c", "4", "-p", "-w"):
-            pass
-        elif u.startswith("t"):
-            pass
-        else:
-            err('Invalid switch - "%s".' % s)
-            return 1
-    if not targets:
-        targets = ["."]
-    pg = Pager(opts.pause)
-    # resolve each target to (dir, pattern)
-    jobs = []
-    for t in targets:
-        up = userpath(t)
-        if up is None:
-            err("The system cannot find the path specified.")
-            return 1
-        if os.path.isdir(up):
-            jobs.append((up, None, t))
-        else:
-            d, base = os.path.split(up)
-            d = d or "."
-            if any(c in base for c in "*?"):
-                jobs.append((d, base, t))
-            elif os.path.lexists(up):
-                jobs.append((d, base, t))
-            else:
-                if not os.path.isdir(d):
-                    if not opts.bare:
-                        vol_header(os.getcwd())
-                        out()
-                    err("The system cannot find the path specified." if not opts.bare else "File Not Found")
-                    return 1
-                jobs.append((d, base, t))
-    first_dir = jobs[0][0]
-    if not opts.bare:
-        vol_header(first_dir)
-    tot_files = tot_bytes = tot_dirs = 0
-    found_any = False
-    blocks = 0
-
-    def do_dir(path, pattern, top):
-        nonlocal tot_files, tot_bytes, tot_dirs, found_any, blocks
-        entries = list_dir_entries(path, opts, pattern)
-        if entries is None:
-            return
-        if not entries and (opts.recurse and not top):
-            return
-        nfiles = nbytes = ndirs = 0
-        if entries:
-            found_any = True
-            if not opts.bare:
-                pg.line()
-                pg.line(" Directory of " + winpath(path))
-                pg.line()
-            blocks += 1
-            if opts.wide:
-                names = [("[%s]" % n) if stat.S_ISDIR(st.st_mode) else n for n, st in entries]
-                colw = max(16, max(len(n) for n in names) + 2)
-                ncol = max(1, 80 // colw)
-                for i in range(0, len(names), ncol):
-                    row = names[i:i + ncol]
-                    pg.line("".join(n.ljust(colw) for n in row[:-1]) + row[-1])
-            for n, st in entries:
-                isdir = stat.S_ISDIR(st.st_mode)
-                if isdir:
-                    ndirs += 1
-                else:
-                    nfiles += 1
-                    nbytes += st.st_size
-                if opts.wide:
-                    continue
-                if opts.bare:
-                    if n in (".", ".."):
-                        continue
-                    pg.line(winpath(os.path.join(path, n)) if opts.recurse else n)
-                elif isdir:
-                    pg.line("%s      <DIR>          %s" % (wintime(st.st_mtime), n))
-                else:
-                    pg.line("%s%20s %s" % (wintime(st.st_mtime), commas(st.st_size), n))
-            if not opts.bare:
-                pg.line("%16s File(s)%15s bytes" % (nfiles, commas(nbytes)))
-        tot_files += nfiles
-        tot_bytes += nbytes
-        tot_dirs += ndirs
-        if opts.recurse:
-            try:
-                subs = sorted((e for e in os.listdir(path)
-                               if os.path.isdir(os.path.join(path, e)) and not os.path.islink(os.path.join(path, e))
-                               and (opts.attr is not None or not is_hidden(e))), key=str.upper)
-            except OSError:
-                subs = []
-            for sname in subs:
-                do_dir(os.path.join(path, sname), pattern, False)
-
-    for path, pattern, t in jobs:
-        do_dir(path, pattern, True)
-    if not found_any:
-        if not opts.bare:
-            out()
-            out(" Directory of " + winpath(first_dir))
-            out()
-        err("File Not Found")
-        return 1
-    if opts.bare:
-        return 0
-    try:
-        st = os.statvfs(first_dir)
-        free = st.f_bavail * st.f_frsize
-    except OSError:
-        free = 0
-    if opts.recurse:
-        pg.line()
-        pg.line("     Total Files Listed:")
-        pg.line("%16s File(s)%15s bytes" % (tot_files, commas(tot_bytes)))
-    pg.line("%16s Dir(s)%16s bytes free" % (tot_dirs, commas(free)))
-    return 0
-
-
-# ---- simple file commands ---------------------------------------------------------------------
-def expand(args):
-    """Expand Windows wildcards that bash left alone (case-insensitively)."""
-    res = []
-    for a in args:
-        up = userpath(a)
-        if up is None:
-            res.append((a, None))
-            continue
-        if any(c in os.path.basename(up) for c in "*?") and not os.path.exists(up):
-            d, pat = os.path.split(up)
-            d = d or "."
-            try:
-                hits = sorted(n for n in os.listdir(d) if fnmatch.fnmatch(n.lower(), pat.lower())
-                              and not is_hidden(n))
-            except OSError:
-                hits = []
-            if not hits:
-                res.append((a, None))
-            typed = a[:max(a.rfind("/"), a.rfind("\\"), a.rfind(":")) + 1]      # shown as typed: ..\a.txt
-            for h in hits:
-                res.append((typed + h, os.path.join(d, h)))
-        else:
-            res.append((a, up))
-    return res
-
-
-def ask(prompt, choices):
-    sys.stdout.write(prompt)
-    sys.stdout.flush()
-    try:
-        with open("/dev/tty") as tty:
-            ans = tty.readline().strip()
-    except OSError:
-        ans = ""
-    return ans[:1].upper() if ans[:1].upper() in choices else None
-
-
 def getkey():
     try:
         import termios
@@ -675,85 +480,6 @@ def getkey():
         return "\n"
 
 
-def cmd_copy(args):
-    sw, rest = parse_switches(args, "")
-    yes = any(s.lower() == "y" for s in sw)
-    if not rest:
-        err("The syntax of the command is incorrect.")
-        return 1
-    srcs = rest[:-1] if len(rest) > 1 else rest
-    dst = rest[-1] if len(rest) > 1 else "."
-    # COPY a+b c (concatenation)
-    if len(srcs) == 1 and "+" in srcs[0] and not os.path.exists(srcs[0]):
-        srcs = [s for s in srcs[0].split("+") if s]
-        concat = True
-    else:
-        concat = False
-    dstp = userpath(dst)
-    if dstp is None:
-        err("The system cannot find the drive specified.")
-        return 1
-    files = []
-    for shown, p in expand(srcs):
-        if p is None or not os.path.exists(p):
-            err("The system cannot find the file specified.")
-            return 1
-        if os.path.isdir(p):
-            files += [os.path.join(p, n) for n in sorted(os.listdir(p), key=str.upper)
-                      if os.path.isfile(os.path.join(p, n)) and not is_hidden(n)]
-        else:
-            files.append(p)
-    if is_nul(dst):
-        out("        %d file(s) copied." % len(files))
-        return 0
-    n = 0
-    allyes = yes
-    if len(files) > 1 and not os.path.isdir(dstp):
-        concat = True                   # several files into one file: joined, as in cmd
-    if concat and files:
-        target = os.path.join(dstp, os.path.basename(files[0])) if os.path.isdir(dstp) else dstp
-        there = os.path.exists(target)
-        same = [there and os.path.samefile(f, target) for f in files]
-        if any(same[1:]):               # it would be emptied before it is read
-            err("The file cannot be copied onto itself.")
-            out("        0 file(s) copied.")
-            return 1
-        if there and not same[0] and not yes and \
-                ask("Overwrite %s? (Yes/No/All): " % winpath(target), "YNA") not in ("Y", "A"):
-            out("        0 file(s) copied.")
-            return 0
-        if same[0]:                     # COPY a+b [a]: append b to a
-            out(os.path.basename(files[0]))
-        with open(target, "ab" if same[0] else "wb") as o:
-            for f in files[1:] if same[0] else files:
-                out(os.path.basename(f))
-                with open(f, "rb") as i:
-                    shutil.copyfileobj(i, o)
-        out("        1 file(s) copied.")
-        return 0
-    for f in files:
-        target = os.path.join(dstp, os.path.basename(f)) if os.path.isdir(dstp) else dstp
-        if os.path.abspath(target) == os.path.abspath(f):
-            err("The file cannot be copied onto itself.")
-            out("        0 file(s) copied.")
-            return 1
-        if len(files) > 1:
-            out(os.path.basename(f))
-        if os.path.exists(target) and not allyes:
-            a = ask("Overwrite %s? (Yes/No/All): " % winpath(target), "YNA")
-            if a == "N" or a is None:
-                continue
-            if a == "A":
-                allyes = True
-        try:
-            shutil.copy2(f, target)
-            n += 1
-        except OSError as e:
-            err(win_error(e))
-    out("        %d file(s) copied." % n)
-    return 0
-
-
 def win_error(e):
     import errno
     return {errno.ENOENT: "The system cannot find the file specified.",
@@ -766,140 +492,781 @@ def win_error(e):
             errno.EROFS: "The media is write protected."}.get(e.errno, "Access is denied.")
 
 
+# ---- attributes ------------------------------------------------------------------------------
+DOS = "user.DOSATTRIB"          # where Wine, Samba and Explorer's Properties keep a file's Windows attributes
+
+
+def dosattr(p):
+    try:
+        return int(os.getxattr(p, DOS, follow_symlinks=True).split(b"\0")[0], 16)
+    except (OSError, ValueError):
+        return None
+
+
+def set_dosattr(p, bit, on, st=None):
+    v = dosattr(p)
+    if v is None:
+        v = 0x10 if os.path.isdir(p) else 0x20
+    v = v | bit if on else v & ~bit
+    os.setxattr(p, DOS, b"0x%x" % v)
+
+
+_HID = {}
+
+
+def hidden_names(d):
+    """The names Explorer hides in this folder (its .hidden file)."""
+    k = d or "."
+    try:
+        key = (os.path.abspath(k), os.stat(os.path.join(k, ".hidden")).st_mtime_ns)
+    except OSError:
+        return set()
+    if _HID.get("key") != key:
+        try:
+            with open(os.path.join(k, ".hidden"), encoding="utf-8", errors="surrogateescape") as f:
+                names = {l.rstrip("\n") for l in f if l.strip()}
+        except OSError:
+            names = set()
+        _HID.update(key=key, names=names - {"home"} if os.path.realpath(k) == "/" else names)
+    return _HID["names"]
+
+
+def attributes(p, st=None):
+    """The set of letters (RHSAD) of a file, from where each of them really is."""
+    d, n = os.path.split(p.rstrip("/") or "/")
+    if st is None:
+        st = os.lstat(p)
+    isdir = stat.S_ISDIR(st.st_mode)
+    v = dosattr(p)
+    a = set()
+    if isdir:
+        a.add("d")
+    if is_hidden(n) or n in hidden_names(d):
+        a.add("h")
+    if (v or 0) & 4:
+        a.add("s")
+    if (v or 0) & 1 if isdir else not st.st_mode & 0o200:
+        a.add("r")
+    if not isdir and (v is None or v & 0x20):
+        a.add("a")
+    return a
+
+
+def attr_ok(have, spec):
+    """DIR's and DEL's /A letters: None = what is not hidden or system."""
+    if spec is None:
+        return not have & {"h", "s"}
+    neg = False
+    for c in spec.lower().replace(":", ""):
+        if c == "-":
+            neg = True
+            continue
+        if (c in have) == neg:
+            return False
+        neg = False
+    return True
+
+
+def match(name, pat):
+    """Windows wildcards: *.* is everything, "*." is a name without an extension, no character classes."""
+    n, p = name.lower(), pat.lower()
+    if p in ("*", "*.*"):
+        return True
+    if p.endswith("."):
+        if "." in n:
+            return False
+        p = p[:-1]
+    elif p.endswith(".*") and "." not in n:
+        p = p[:-2]
+    rx = "".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in p)
+    return re.fullmatch(rx, n, re.S) is not None
+
+
+def walk_files(d, pat, sub=False, spec=None, dirs=False):
+    """Files (or folders) in d that match, in the order of Windows; sub: also in the folders below."""
+    try:
+        names = sorted(os.listdir(d or "."), key=str.upper)
+    except OSError:
+        return
+    for n in names:
+        p = os.path.join(d, n)
+        if os.path.isdir(p) == dirs and match(n, pat):
+            try:
+                if attr_ok(attributes(p), spec):
+                    yield p
+            except OSError:
+                pass
+    if sub:
+        for n in names:
+            p = os.path.join(d, n)
+            if os.path.isdir(p) and not os.path.islink(p):
+                yield from walk_files(p, pat, True, spec, dirs)
+
+
+def wild(s):
+    return any(c in s for c in "*?")
+
+
+IN_BATCH = False                 # set by cmdlang
+
+
+def in_batch():
+    return IN_BATCH
+
+
+def preset_yes(sw):
+    """/Y, /-Y and COPYCMD; a batch file does not ask."""
+    low = [s.lower() for s in sw]
+    if "-y" in low:
+        return False
+    return "y" in low or in_batch() or "/y" in os.environ.get("COPYCMD", "").lower()
+
+
+# ---- dir ------------------------------------------------------------------------------------
+def owner_name(st):
+    try:
+        n = pwd.getpwuid(st.st_uid).pw_name
+    except KeyError:
+        return "S-1-5-21-%d" % st.st_uid
+    return "BUILTIN\\Administrators" if n == "root" else socket.gethostname().split(".")[0].upper() + "\\" + n
+
+
+def short_name(n):
+    """The 8.3 name DIR /X shows; "" when the name already is one."""
+    if n in (".", ".."):
+        return ""
+    if re.fullmatch(r"[^. +,;=\[\]]{1,8}(\.[^. +,;=\[\]]{1,3})?", n):
+        return ""
+    b, _, e = n.lstrip(".").rpartition(".")
+    b, e = (b, e) if b else (e, "")
+    c = lambda s: re.sub(r"[ .]", "", re.sub(r"[+,;=\[\]]", "_", s)).upper()
+    return c(b)[:6] + "~1" + ("." + c(e)[:3] if e else "")
+
+
+def cmd_dir(args):
+    sw, targets = parse_switches(shlex.split(os.environ.get("DIRCMD", ""), posix=False) + args, "")
+    o = dict(w=False, d=False, b=False, s=False, p=False, l=False, q=False, x=False, c=True, a=None, o=None, t="w")
+    for s in sw:
+        u = s.lower()
+        if u in ("w", "d", "b", "s", "p", "l", "q", "x", "c"):
+            o[u] = True
+        elif u in ("-w", "-d", "-b", "-s", "-p", "-l", "-q", "-x", "-c"):
+            o[u[1]] = False
+        elif u in ("n", "-n", "4", "-4"):
+            pass
+        elif u[0] == "a" and re.fullmatch(r"a:?(-?[dhsra])*", u):
+            o["a"] = u[1:].replace(":", "")
+        elif u == "-a":
+            o["a"] = None
+        elif u[0] == "o" and re.fullmatch(r"o:?(-?[nsedga])*", u):
+            o["o"] = u[1:].replace(":", "") or "gn"
+        elif u == "-o":
+            o["o"] = None
+        elif re.fullmatch(r"t:?[acw]", u):
+            o["t"] = u[-1]
+        else:
+            err('Invalid switch - "%s".' % s)
+            return 1
+    num = commas if o["c"] else str
+    stamp = lambda st: {"a": st.st_atime, "c": getattr(st, "st_birthtime", st.st_ctime), "w": st.st_mtime}[o["t"]]
+    low = (lambda s: s.lower()) if o["l"] else (lambda s: s)
+    pg = Pager(o["p"])
+    jobs = []
+    for t in targets or ["."]:
+        up = userpath(t)
+        if up is None:
+            err("The system cannot find the path specified.")
+            return 1
+        if os.path.isdir(up) and not wild(os.path.basename(up)):
+            jobs.append((up, None))
+        else:
+            d, base = os.path.split(up)
+            if not os.path.isdir(d or "."):
+                if not o["b"]:
+                    vol_header(os.getcwd())
+                    out()
+                err("File Not Found" if o["b"] else "The system cannot find the path specified.")
+                return 1
+            jobs.append((d or ".", base))
+    drive = None
+    tot = [0, 0, 0]
+    failed = 0
+
+    def order(es):
+        spec = o["o"]
+        if spec is None:
+            return sorted(es, key=lambda e: e[0].upper())
+        es = sorted(es, key=lambda e: e[0].upper()) if "n" not in spec else es
+        keys = {"n": lambda e: e[0].upper(), "e": lambda e: os.path.splitext(e[0])[1].upper(), "s": lambda e: 0 if "d" in e[2] else e[1].st_size,
+                "d": lambda e: stamp(e[1]), "a": lambda e: e[1].st_atime, "g": lambda e: 0 if "d" in e[2] else 1}
+        for rev, k in reversed(re.findall(r"(-?)([nsedga])", spec)):
+            es.sort(key=keys[k], reverse=bool(rev))
+        return es
+
+    def show(path, pat):
+        """one folder -> was there anything"""
+        try:
+            names = os.listdir(path)
+        except OSError as e:
+            if not o["s"]:
+                err(win_error(e))
+            return False
+        es = []
+        for n in names:
+            if pat is not None and not match(n, pat):
+                continue
+            p = os.path.join(path, n)
+            try:
+                st = os.stat(p)
+            except OSError:
+                try:
+                    st = os.lstat(p)
+                except OSError:
+                    continue
+            a = attributes(p, st)
+            if attr_ok(a, o["a"]):
+                es.append((n, st, a))
+        es = order(es)
+        if os.path.realpath(path) != "/" and (pat is None or pat in ("*", "*.*")) and not o["b"]:
+            dots = [] if os.path.ismount(path) and winpath(os.path.abspath(path))[1:] == ":\\" else [   # the root of a drive has none
+                (n, os.stat(os.path.join(path, n)), {"d"}) for n in (".", "..")]
+            es = [e for e in dots if attr_ok(e[2], o["a"])] + es
+        if not es:
+            return False
+        nf = nb = nd = 0
+        if not o["b"]:
+            pg.line()
+            pg.line(" Directory of " + low(winpath(path)))
+            pg.line()
+        if (o["w"] or o["d"]) and not o["b"]:
+            names = [low("[%s]" % n if "d" in a else n) for n, st, a in es]
+            wide = max(16, max(len(n) for n in names) + 2)
+            cols = max(1, shutil.get_terminal_size((80, 25)).columns // wide)
+            rows = -(-len(names) // cols)
+            grid = [names[i::rows] for i in range(rows)] if o["d"] else [names[i:i + cols] for i in range(0, len(names), cols)]
+            for r in grid:
+                pg.line("".join(n.ljust(wide) for n in r).rstrip())
+        for n, st, a in es:
+            isdir = "d" in a
+            if isdir:
+                nd += 1
+            else:
+                nf += 1
+                nb += st.st_size
+            if o["b"]:
+                pg.line(low(winpath(os.path.join(path, n)) if o["s"] else n))
+            elif not o["w"] and not o["d"]:
+                l = "%s    %s" % (wintime(stamp(st)), "  <DIR>          " if isdir else "%16s " % num(st.st_size))
+                l = "%s      <DIR>          " % wintime(stamp(st)) if isdir else "%s%20s " % (wintime(stamp(st)), num(st.st_size))
+                if o["x"]:
+                    l += short_name(n).ljust(13)
+                if o["q"]:
+                    l += owner_name(st)[:22].ljust(23)
+                pg.line(l + low(n))
+        if not o["b"]:
+            pg.line("%16s File(s)%15s bytes" % (nf, num(nb)))
+        tot[0] += nf
+        tot[1] += nb
+        tot[2] += nd
+        return True
+
+    def tree(path, pat):
+        got = show(path, pat)
+        try:
+            subs = sorted((n for n in os.listdir(path) if os.path.isdir(os.path.join(path, n)) and not os.path.islink(os.path.join(path, n))
+                           and (o["a"] is not None or not attributes(os.path.join(path, n)) & {"h", "s"})), key=str.upper)
+        except OSError:
+            subs = []
+        for n in subs:
+            got = tree(os.path.join(path, n), pat) or got
+        return got
+
+    for path, pat in jobs:
+        dl = drive_of(os.path.abspath(path))
+        if not o["b"] and dl != drive:
+            if drive:
+                out()
+            vol_header(path)
+        drive = dl
+        if not (tree if o["s"] else show)(path, pat):
+            if not o["b"]:
+                if not o["s"]:
+                    out("\n Directory of " + winpath(path))
+                out()
+            err("File Not Found")
+            failed = 1
+    if o["b"] or not sum(tot):
+        return failed
+    try:
+        st = os.statvfs(jobs[0][0])
+        free = st.f_bavail * st.f_frsize
+    except OSError:
+        free = 0
+    if o["s"]:
+        pg.line()
+        pg.line("     Total Files Listed:")
+        pg.line("%16s File(s)%15s bytes" % (tot[0], num(tot[1])))
+    pg.line("%16s Dir(s)%16s bytes free" % (tot[2], num(free)))
+    return failed
+
+
+# ---- simple file commands ---------------------------------------------------------------------
+def expand(args):
+    """[(name as typed, path or None)]: wildcards matched the Windows way (any case)."""
+    res = []
+    for a in args:
+        up = userpath(a)
+        if up is None:
+            res.append((a, None))
+            continue
+        d, pat = os.path.split(up)
+        if wild(pat) and not os.path.lexists(up):
+            hits = [os.path.basename(p) for p in walk_files(d, pat)]
+            if not hits:
+                res.append((a, None))
+            typed = a[:max(a.rfind("/"), a.rfind("\\"), a.rfind(":")) + 1]      # shown as typed: ..\a.txt
+            for h in hits:
+                res.append((typed + h, os.path.join(d, h)))
+        else:
+            res.append((a, up))
+    return res
+
+
+def ask(prompt, choices):
+    """The first letter of the answer, asked again until it fits; None at the end of the input."""
+    while True:
+        sys.stdout.write(prompt)
+        sys.stdout.flush()
+        ans = read_line()
+        if ans is None:
+            out()
+            return None
+        if ans.strip()[:1].upper() in choices and ans.strip():
+            return ans.strip()[0].upper()
+
+
+def read_line():
+    """One line of the standard input, byte by byte: what follows is for the next command. None at the end."""
+    b = b""
+    while True:
+        c = os.read(0, 1)
+        if not c:
+            return b.decode("utf-8", "surrogateescape") if b else None
+        if c == b"\x1a" and os.isatty(0):
+            os.read(0, 1)
+            return b.decode("utf-8", "surrogateescape") if b else None
+        if c == b"\n":
+            return b.rstrip(b"\r").decode("utf-8", "surrogateescape")
+        b += c
+
+
+def read_input():
+    """All of the standard input; at the keyboard Ctrl+Z ends it, as on Windows."""
+    sys.stdout.flush()
+    if not os.isatty(0):
+        return sys.stdin.buffer.read()
+    b = b""
+    try:
+        import termios
+        old = termios.tcgetattr(0)
+        new = termios.tcgetattr(0)
+        new[6][termios.VSUSP] = b"\0"
+        termios.tcsetattr(0, termios.TCSADRAIN, new)
+    except (ImportError, OSError):
+        old = None
+    try:
+        while True:
+            l = os.read(0, 65536)
+            if not l:
+                return b
+            i = l.find(b"\x1a")
+            if i >= 0:
+                return b + l[:i]
+            b += l
+    finally:
+        if old:
+            termios.tcsetattr(0, termios.TCSADRAIN, old)
+
+
+def is_con(a):
+    return a.lower().rstrip(":") == "con"
+
+
+def dst_name(src, pattern):
+    """REN *.txt *.bak and COPY *.txt *.bak: the new name for src from a pattern with wildcards."""
+    if not wild(pattern):
+        return pattern
+    sb, dot, se = src.rpartition(".")
+    if not dot:
+        sb, se = src, ""
+    pb, dot, pe = pattern.rpartition(".")
+    if not dot:
+        pb, pe = pattern, None
+
+    def part(s, p):
+        r, i = "", 0
+        for c in p:
+            if c == "*":
+                return r + s[i:]
+            if c == "?":
+                r += s[i:i + 1]
+            else:
+                r += c
+            i += 1
+        return r
+    if pe is None:
+        return part(src, pb)
+    e = part(se, pe)
+    return part(sb, pb) + ("." + e if e else "")
+
+
+def cmd_copy(args):
+    # /A and /B belong to the name before them; + joins names, with or without spaces around it
+    text = [a for a in args]
+    sw, names, plus = [], [], False
+    for a in text:
+        if a.startswith("/") and len(a) > 1 and not os.path.exists(a):
+            sw += [x[1:] for x in re.findall(r"/[^/]+", a)]
+            continue
+        if a == "+":
+            plus = True
+            continue
+        parts = a.split("+") if "+" in a and not os.path.exists(userpath(a) or a) else [a]
+        for i, p in enumerate(parts):
+            if i or (plus and names):
+                if p:
+                    names[-1].append(p)
+                    plus = False
+                else:
+                    plus = True
+            elif p:
+                names.append([p])
+            plus = plus or (i == len(parts) - 1 and a.endswith("+") and len(parts) > 1)
+    for s in sw:
+        if s.lower() not in ("v", "n", "y", "-y", "z", "a", "b"):
+            err('Invalid switch - "%s".' % s)
+            return 1
+    if not names or len(names) > 2:
+        err("The syntax of the command is incorrect.")
+        return 1
+    srcs, dst = names[0], names[1][0] if len(names) > 1 else None
+    allyes = preset_yes(sw)
+    join = len(srcs) > 1
+    tail = lambda n: out("        %d file(s) copied." % n)
+    if is_con(srcs[0]) and dst:
+        data = read_input()
+        p = userpath(dst)
+        try:
+            with open("/dev/null" if is_nul(dst) else p, "wb") as f:
+                f.write(data)
+        except (OSError, TypeError) as e:
+            err(win_error(e) if isinstance(e, OSError) else "The system cannot find the path specified.")
+            tail(0)
+            return 1
+        tail(1)
+        return 0
+    files = []
+    for s in srcs:
+        p = userpath(s)
+        if p is None:
+            err("The system cannot find the drive specified.")
+            return 1
+        if os.path.isdir(p):
+            got = [(s.rstrip("\\/") + "\\" + os.path.basename(f), f) for f in walk_files(p, "*")]
+        else:
+            got = expand([s])
+        if got and got[0][1] is not None and not os.path.exists(got[0][1]):
+            got = [(s, None)]
+        if not got or got[0][1] is None:
+            if join and files:                       # a + b: what is missing is left out
+                continue
+            err("The system cannot find the file specified." if os.path.isdir(os.path.dirname(p) or ".") else
+                "The system cannot find the path specified.")
+            if not (wild(s) or os.path.isdir(p)):
+                tail(0)
+            return 1
+        files += [g for g in got if not os.path.isdir(g[1])]
+    if dst is None:
+        if join:
+            dst = srcs[0]                            # COPY a+b: into a
+        else:
+            dst = "."
+    if is_nul(dst):
+        for shown, p in files:
+            if len(files) > 1:
+                out(shown)
+        tail(1 if join else len(files))
+        return 0
+    if re.fullmatch(r"(?i)(lpt[1-9]|prn):?", dst):
+        return subprocess.run(["lp", "-s", "--"] + [p for _s, p in files]).returncode
+    if is_con(dst):
+        sys.stdout.flush()
+        for _s, p in files:
+            with open(p, "rb") as f:
+                sys.stdout.buffer.write(f.read())
+        sys.stdout.flush()
+        tail(len(files))
+        return 0
+    dstp = userpath(dst)
+    if dstp is None:
+        err("The system cannot find the drive specified.")
+        return 1
+    isdir = os.path.isdir(dstp)
+    if not isdir and (dst.endswith(("\\", "/")) or not os.path.isdir(os.path.dirname(dstp) or ".")):
+        err("The system cannot find the path specified.")
+        tail(0)
+        return 1
+    if not isdir and len(files) > 1 and not wild(os.path.basename(dstp)):
+        join = True
+    show = len(files) > 1 or wild(srcs[0])
+    try:
+        if join:
+            target = os.path.join(dstp, os.path.basename(files[0][1])) if isdir else dstp
+            there = os.path.exists(target)
+            same = [there and os.path.samefile(f, target) for _s, f in files]
+            if any(same[1:]):
+                if not wild(srcs[0]):                   # it would be emptied before it is read
+                    err("The file cannot be copied onto itself.")
+                    tail(0)
+                    return 1
+                files = [f for f, x in zip(files, same) if not x]
+                same = [False] * len(files)
+            if there and not same[0] and not allyes and ask("Overwrite %s? (Yes/No/All): " % winpath(target), "YNA") not in ("Y", "A"):
+                tail(0)
+                return 0
+            with open(target, "ab" if same[0] else "wb") as o:
+                for i, (shown, f) in enumerate(files):
+                    out(shown)
+                    if not (i == 0 and same[0]):
+                        with open(f, "rb") as r:
+                            shutil.copyfileobj(r, o)
+            tail(1)
+            return 0
+        n = rc = 0
+        for shown, f in files:
+            target = os.path.join(dstp, os.path.basename(f)) if isdir else os.path.join(os.path.dirname(dstp), dst_name(os.path.basename(f), os.path.basename(dstp)))
+            if show:
+                out(shown)
+            if os.path.exists(target):
+                if os.path.samefile(target, f):
+                    err("The file cannot be copied onto itself.")
+                    rc = 1
+                    continue
+                if not allyes:
+                    a = ask("Overwrite %s? (Yes/No/All): " % winpath(os.path.abspath(target)), "YNA")
+                    if a in ("N", None):
+                        continue
+                    allyes = a == "A"
+                if not os.stat(target).st_mode & 0o200:           # read-only
+                    err("Access is denied.")
+                    rc = 1
+                    continue
+            try:
+                copy_file(f, target)
+                n += 1
+            except OSError as e:
+                err(win_error(e))
+                rc = 1
+        tail(n)
+        return rc
+    except OSError as e:
+        err(win_error(e))
+        tail(0)
+        return 1
+
+
+def copy_file(f, target):
+    """As CopyFile: contents, time of the last change and attributes; the right to write is the new owner's."""
+    shutil.copyfile(f, target)
+    st = os.stat(f)
+    os.chmod(target, stat.S_IMODE(st.st_mode) & 0o777 | (0o200 if os.access(f, os.W_OK) and st.st_mode & 0o222 else 0))
+    os.utime(target, ns=(st.st_atime_ns, st.st_mtime_ns))
+    v = dosattr(f)
+    if v is not None:
+        try:
+            os.setxattr(target, DOS, b"0x%x" % v)
+        except OSError:
+            pass
+
+
 def cmd_del(args):
     sw, rest = parse_switches(args, "")
-    quiet = any(s.lower() == "q" for s in sw)
-    force = any(s.lower() == "f" for s in sw)
+    low = [s.lower() for s in sw]
+    quiet, force, sub, each = "q" in low, "f" in low, "s" in low, "p" in low
+    spec = next((s[1:].replace(":", "") for s in low if re.fullmatch(r"a:?(-?[rhsa])*", s)), None)
+    bad = next((s for s in sw if s.lower() not in ("q", "f", "s", "p") and not re.fullmatch(r"(?i)a:?(-?[rhsa])*", s)), None)
+    if bad:
+        err('Invalid switch - "%s".' % bad)
+        return 1
     if not rest:
         err("The syntax of the command is incorrect.")
         return 1
-    todo = []
+    rc = 0
     for a in rest:
-        hits = expand([a])
-        pat = os.path.basename(a.replace("\\", "/"))
-        if ("*" in pat or "?" in pat) and hits[0][1] is not None:
-            # a wildcard means files, never what is inside the folders that match it
-            hits = [h for h in hits if not os.path.isdir(h[1])] or [(a, None)]
-            if pat in ("*", "*.*") and hits[0][1] is not None and not quiet:
-                d = os.path.dirname(os.path.abspath(hits[0][1]))
-                if ask("%s\\%s, Are you sure (Y/N)? " % (winpath(d).rstrip("\\"), pat), "YN") != "Y":
-                    continue
-        todo += hits
-    for shown, p in todo:
-        if p is None or not os.path.lexists(p):
-            err("Could Not Find %s" % winpath(unixpath(shown) or shown))
+        up = userpath(a)
+        if up is None:
+            err("The system cannot find the path specified.")
+            rc = 1
             continue
-        if os.path.isdir(p) and not os.path.islink(p):
-            if not quiet:
-                a = ask("%s\\*, Are you sure (Y/N)? " % winpath(p), "YN")
-                if a != "Y":
-                    continue
-            for n in os.listdir(p):
-                f = os.path.join(p, n)
-                if os.path.isfile(f) and not is_hidden(n) and (force or os.access(f, os.W_OK)):
-                    try:
-                        os.remove(f)
-                    except OSError as e:
-                        err(win_error(e))
+        if os.path.isdir(up) and not os.path.islink(up) and not sub or os.path.isdir(up) and a.endswith(("\\", "/")):
+            d, pat = up, "*"
+        else:
+            d, pat = os.path.split(up)
+        if not os.path.isdir(d or "."):
+            err("The system cannot find the path specified.")
+            rc = 1
             continue
-        if not force and not os.access(p, os.W_OK) and not os.path.islink(p):
-            err("Access is denied.")
+        if pat in ("*", "*.*") and not quiet and not each and \
+                ask("%s\\%s, Are you sure (Y/N)? " % (winpath(os.path.abspath(d or ".")).rstrip("\\"), pat), "YN") != "Y":
             continue
-        try:
-            os.remove(p)
-        except OSError as e:
-            err(win_error(e))
-    return 0
+        if os.path.islink(up) and not sub:
+            hits = [up]
+        elif not wild(pat) and not sub:
+            hits = [up] if os.path.lexists(up) and attr_ok(attributes(up) - ({"h", "s"} if spec is None else set()), spec) else []
+        else:
+            hits = list(walk_files(d, pat, sub, spec))
+        if not hits:
+            err("Could Not Find %s" % winpath(os.path.abspath(up)))
+            continue
+        for p in hits:
+            if each and ask("%s, Delete (Y/N)? " % winpath(os.path.abspath(p)), "YN") != "Y":
+                continue
+            try:
+                if not force and not os.path.islink(p) and not os.stat(p).st_mode & 0o200:
+                    raise PermissionError(13, "")
+                os.remove(p)
+                if sub:
+                    out("Deleted file - %s" % winpath(os.path.abspath(p)))
+            except OSError as e:
+                err(winpath(os.path.abspath(p)))
+                err(win_error(e))
+                rc = 1
+    return rc
 
 
 def cmd_ren(args):
-    if len(args) != 2:
+    if len(args) != 2 or "/" in args[1] or "\\" in args[1] or args[1][1:2] == ":":
         err("The syntax of the command is incorrect.")
         return 1
     src = userpath(args[0])
-    if src is None or not os.path.lexists(src):
+    d, pat = os.path.split(src or "")
+    if src and wild(pat):
+        todo = list(walk_files(d, pat))
+    else:
+        todo = [src] if src and os.path.lexists(src) else []
+    if not todo:
         err("The system cannot find the file specified.")
         return 1
-    if "/" in args[1] or "\\" in args[1]:
-        err("The syntax of the command is incorrect.")
-        return 1
-    dst = os.path.join(os.path.dirname(src), args[1])
-    if os.path.lexists(dst) and dst.lower() != src.lower():
-        err("A duplicate file name exists, or the file\ncannot be found.")
-        return 1
-    try:
-        os.rename(src, dst)
-    except OSError as e:
-        err(win_error(e))
-        return 1
-    return 0
+    rc = 0
+    for p in todo:
+        dst = os.path.join(d, dst_name(os.path.basename(p), args[1]))
+        there = resolve_ci(dst)
+        if os.path.lexists(there) and os.path.basename(there) != os.path.basename(p):
+            err("A duplicate file name exists, or the file\ncannot be found.")
+            rc = 1
+            continue
+        try:
+            os.rename(p, dst)
+        except OSError as e:
+            err(win_error(e))
+            rc = 1
+    return rc
 
 
 def cmd_move(args):
     sw, rest = parse_switches(args, "")
-    yes = any(s.lower() == "y" for s in sw)
-    if len(rest) < 1:
+    if any(s.lower() not in ("y", "-y") for s in sw) or not rest or len(rest) > 2:
         err("The syntax of the command is incorrect.")
         return 1
-    srcs = rest[:-1] if len(rest) > 1 else rest
-    dst = userpath(rest[-1]) if len(rest) > 1 else "."
-    allyes = yes
+    dst = userpath(rest[1]) if len(rest) > 1 else "."
+    allyes = preset_yes(sw)
     if dst is None:
         err("The system cannot find the drive specified.")
         return 1
-    items = expand(srcs)
+    items = [i for s in rest[0].split(",") if s for i in expand([s])] if "," in rest[0] and not os.path.exists(rest[0]) else expand(rest[:1])
+    if wild(rest[0]):
+        items = [i for i in items if i[1] is None or not os.path.isdir(i[1])]
+    if not items or items[0][1] is None or not os.path.lexists(items[0][1]):
+        err("The system cannot find the file specified.")
+        return 1
     if len(items) > 1 and not os.path.isdir(dst):       # each would replace the one before
         err("Cannot move multiple files to a single file.")
         return 1
+    n = rc = 0
     for shown, p in items:
-        if p is None or not os.path.lexists(p):
-            err("The system cannot find the file specified.")
-            return 1
-        target = os.path.join(dst, os.path.basename(p)) if os.path.isdir(dst) else dst
-        if os.path.exists(target) and not allyes and not os.path.isdir(target):
-            a = ask("Overwrite %s? (Yes/No/All): " % winpath(target), "YNA")
-            if a == "N" or a is None:
+        target = os.path.join(dst, os.path.basename(p)) if os.path.isdir(dst) and not (os.path.lexists(p) and os.path.samefile(dst, p)) else dst
+        if os.path.exists(target) and not os.path.samefile(target, p):
+            if os.path.isdir(target) or os.path.isdir(p):
+                err("Access is denied.")
+                rc = 1
                 continue
-            if a == "A":
-                allyes = True
+            if not allyes:
+                a = ask("Overwrite %s? (Yes/No/All): " % winpath(os.path.abspath(target)), "YNA")
+                if a in ("N", None):
+                    continue
+                allyes = a == "A"
         try:
-            shutil.move(p, target)
+            if len(items) > 1 or wild(rest[0]):
+                out(winpath(os.path.abspath(p)))
+            try:
+                os.rename(p, target)
+            except OSError as e:
+                if e.errno != 18:
+                    raise
+                if os.path.isdir(p):                    # a folder does not go to another drive
+                    raise PermissionError(13, "")
+                copy_file(p, target)
+                os.remove(p)
+            n += 1
         except OSError as e:
             err(win_error(e))
-            return 1
-    return 0
+            rc = 1
+    out("        %d file(s) moved." % n)
+    return rc
 
 
 def cmd_type(args):
     if not args:
         err("The syntax of the command is incorrect.")
         return 1
-    many = len(args) > 1
+    many = len(args) > 1 or wild(args[0])
     rc = 0
     for shown, p in expand(args):
         if is_nul(shown):
             continue
-        if p is None or not os.path.exists(p):
+        if is_con(shown):
+            data = read_input()
+        elif p is None or not os.path.exists(p):
             err("The system cannot find the file specified.")
             rc = 1
             continue
-        if os.path.isdir(p):
+        elif os.path.isdir(p):
             err("Access is denied.")
             rc = 1
             continue
+        else:
+            data = None
         if many:
-            out()
-            out(shown)
-            out()
-            out()
+            err("\n%s\n\n" % shown)
         sys.stdout.flush()
-        with open(p, "rb") as f:
-            data = f.read()
-        # TYPE stops at Ctrl+Z, like on Windows
-        cut = data.find(b"\x1a")
-        if cut >= 0:
-            data = data[:cut]
-        sys.stdout.buffer.write(data.replace(b"\r\n", b"\n"))
+        try:
+            f = open(p, "rb") if data is None else None
+        except OSError as e:
+            err(win_error(e))
+            rc = 1
+            continue
+        while True:
+            b = f.read(1 << 20) if f else data
+            if not b:
+                break
+            if b[:2] == b"\xff\xfe":                     # Unicode text: shown as text
+                b = (b + (f.read() if f else b"")).decode("utf-16", "replace").encode()
+            cut = b.find(b"\x1a")                      # TYPE stops at Ctrl+Z, like on Windows
+            sys.stdout.buffer.write((b[:cut] if cut >= 0 else b).replace(b"\r\n", b"\n") if sys.stdout.isatty() else b[:cut] if cut >= 0 else b)
+            if cut >= 0 or not f:
+                break
+        if f:
+            f.close()
         sys.stdout.flush()
     return rc
 
@@ -911,10 +1278,21 @@ def cmd_md(args):
     rc = 0
     for a in args:
         p = unixpath(a)
-        if os.path.lexists(p) or os.path.lexists(resolve_ci(p)):
+        if p is None:
+            err("The system cannot find the drive specified.")
+            rc = 1
+            continue
+        if any(c in a for c in '*?"<>|'):
+            err("The filename, directory name, or volume label syntax is incorrect.")
+            rc = 1
+            continue
+        d = resolve_ci(p)
+        if os.path.lexists(d):
             err("A subdirectory or file %s already exists." % a)
             rc = 1
             continue
+        up, _, n = p.rstrip("/").rpartition("/")
+        p = (resolve_ci(up or "/").rstrip("/") + "/" + n) if up or p.startswith("/") else n
         try:
             os.makedirs(p)
         except OSError as e:
@@ -966,132 +1344,229 @@ def cmd_rd(args):
 
 
 # ---- attrib -------------------------------------------------------------------------------------
+def set_hidden(p, on):
+    """In the folder's .hidden list, as Explorer's Properties does it. A name that begins with a dot stays hidden."""
+    d, n = os.path.split(os.path.abspath(p))
+    names = sorted(hidden_names(d))
+    if (n in names) == on:
+        return on or not is_hidden(n)
+    names = names + [n] if on else [x for x in names if x != n]
+    f = os.path.join(d, ".hidden")
+    if os.path.realpath(d) == "/":
+        raise PermissionError(13, "")
+    with open(f, "w", encoding="utf-8", errors="surrogateescape") as o:
+        o.write("".join(x + "\n" for x in names))
+    if not names:
+        os.remove(f)
+    _HID.clear()
+    return on or not is_hidden(n)
+
+
 def cmd_attrib(args):
-    sw, rest = parse_switches(args, "")
-    recurse = any(s.lower() == "s" for s in sw)
-    dirs_too = any(s.lower() == "d" for s in sw)
-    changes = [a for a in rest if re.match(r"^[+-][rahsRAHS]$", a)]
-    paths = [a for a in rest if a not in changes] or ["*"]
-    targets = []
-    for a in paths:
-        up = userpath(a)
-        if up is None:
-            continue
-        d, pat = os.path.split(up) if not os.path.isdir(up) or any(c in a for c in "*?") else (up, "*")
-        if os.path.isdir(up) and not any(c in a for c in "*?") and a not in ("*",):
-            if dirs_too or not changes:
-                targets.append(up) if dirs_too else None
-            d, pat = up, "*"
-            if not dirs_too:
-                pass
-        d = d or "."
-
-        def walk(dd):
-            try:
-                names = sorted(os.listdir(dd), key=str.upper)
-            except OSError:
-                return
-            for n in names:
-                f = os.path.join(dd, n)
-                if fnmatch.fnmatch(n.lower(), pat.lower()):
-                    if os.path.isfile(f) or (dirs_too and os.path.isdir(f)):
-                        targets.append(f)
-            if recurse:
-                for n in names:
-                    f = os.path.join(dd, n)
-                    if os.path.isdir(f) and not os.path.islink(f):
-                        walk(f)
-        if os.path.isfile(up):
-            targets.append(up)
+    ch, sw, paths = [], [], []
+    for a in args:
+        if re.fullmatch(r"[+-][rahsRAHS]", a):
+            ch.append(a.lower())
+        elif a.startswith("/") and not os.path.exists(a):
+            sw += re.findall(r"/([^/]+)", a.lower())
+        elif a[0] in "+-" and not os.path.exists(a):
+            err("Parameter format not correct -")
+            return 1
         else:
-            walk(d)
-    if not targets:
-        err("File not found - %s" % paths[0])
+            paths.append(a)
+    bad = next((s for s in sw if s not in ("s", "d")), None)
+    if bad:
+        err("Invalid switch - /%s" % bad)
         return 1
-    for f in targets:
-        if changes:
-            for c in changes:
-                if c[1].lower() == "r":
-                    try:
-                        m = os.stat(f).st_mode
-                        os.chmod(f, (m & ~0o222) if c[0] == "+" else (m | 0o200))
-                    except OSError as e:
-                        err(win_error(e))
-            continue
-        st = os.lstat(f)
-        a = "A" if stat.S_ISREG(st.st_mode) else " "
-        h = "H" if is_hidden(os.path.basename(f)) else " "
-        r = "R" if not (st.st_mode & 0o200) else " "
-        out("%s  %s%s%s     %s" % (a, " ", h, r, winpath(os.path.abspath(f))))
-    return 0
+    if "d" in sw and "s" not in sw:
+        err("The /D switch is only valid with the /S switch.")
+        return 1
+    if len(paths) > 1:
+        err("Parameter format not correct -")
+        return 1
+    up = userpath(paths[0]) if paths else os.path.join(os.getcwd(), "*")
+    if up is None:
+        err("Path not found - %s" % paths[0])
+        return 1
+    d, pat = os.path.split(up.rstrip("/"))
+    if not os.path.isdir(d or "."):
+        err("Path not found - %s" % paths[0].upper())
+        return 1
+    if "s" in sw:
+        todo = list(walk_files(d, pat, True, "")) + (list(walk_files(d, pat, True, "", True)) if "d" in sw else [])
+    elif os.path.lexists(up):
+        todo = [up]                                      # a folder that is named: its own attributes
+    else:
+        todo = list(walk_files(d, pat, False, ""))
+    if not todo:
+        err("File not found - %s" % (paths[0] if paths else "*.*"))
+        return 1
+    rc = 0
+    for f in todo:
+        w = winpath(os.path.abspath(f))
+        try:
+            a = attributes(f)
+            if not ch:
+                out("%s  %s%s%s     %s" % ("A" if "a" in a else " ", "S" if "s" in a else " ", "H" if "h" in a else " ", "R" if "r" in a else " ", w))
+                continue
+            touched = {c[1] for c in ch}
+            if "s" in a and "s" not in touched:
+                out("Not resetting system file - " + w)
+                continue
+            if "h" in a and "h" not in touched and not is_hidden(os.path.basename(f)):
+                out("Not resetting hidden file - " + w)
+                continue
+            for c in ch:
+                on = c[0] == "+"
+                if c[1] == "r" and not os.path.isdir(f):
+                    m = os.stat(f).st_mode
+                    os.chmod(f, m & ~0o222 if on else m | 0o200)
+                elif c[1] == "h":
+                    if not set_hidden(f, on):
+                        err("Unable to change attribute - " + w)
+                        rc = 1
+                else:
+                    set_dosattr(f, {"r": 1, "s": 4, "a": 0x20}[c[1]], on)
+        except OSError as e:
+            err(("Access denied - " if e.errno in (1, 13, 30) else "Unable to change attribute - ") + w)
+            rc = 1
+    return rc
 
 
-# ---- xcopy --------------------------------------------------------------------------------------
 def cmd_xcopy(args):
     sw, rest = parse_switches(args, "")
-    s = {x.lower() for x in sw}
-    if not rest:
+    joined = []
+    for x in sw:                                       # /EXCLUDE:a+b  /D:1-2-2000
+        joined.append(x)
+    s = {x.lower() for x in joined}
+    since = excl = None
+    for x in list(s):
+        if x.startswith("d:"):
+            m = re.fullmatch(r"(\d{1,2})-(\d{1,2})-(\d{2,4})", x[2:])
+            try:
+                y = int(m.group(3))
+                since = datetime.datetime(y + (1900 if 80 <= y < 100 else 2000 if y < 80 else 0), int(m.group(1)), int(m.group(2))).timestamp()
+            except (AttributeError, ValueError):
+                err("Invalid date")
+                return 4
+            s.add("d")
+            s.discard(x)
+        elif x.startswith("exclude:"):
+            excl = next(y for y in joined if y.lower() == x)[8:]
+            s.discard(x)
+    bad = next((x for x in sw if x.lower() in s and x.lower() not in set("asdemipvwcqflhrtuknoxyz") | {"-y", "d"}), None)
+    if bad:
+        err("Invalid switch - /" + bad)
+        return 4
+    if not rest or len(rest) > 2:
         err("Invalid number of parameters")
-        return 1
+        return 4
+    strings = []
+    for f in excl.split("+") if excl is not None else []:
+        try:
+            with open(userpath(f) or "", encoding="utf-8", errors="surrogateescape") as h:
+                strings += [l.strip().lower() for l in h if l.strip()]
+        except OSError:
+            err("Can't read file: %s\n" % f)
+            return 4
+    if "w" in s:
+        sys.stdout.write("Press any key to begin copying file(s)")
+        sys.stdout.flush()
+        getkey()
+        out()
     src, dst = rest[0], (rest[1] if len(rest) > 1 else ".")
-    srcp = userpath(src)
-    if srcp is None:
+    srcp, dstp = userpath(src), userpath(dst)
+    if srcp is None or dstp is None:
         err("Invalid drive specification")
-        return 1
+        return 4
     if os.path.isdir(srcp):
-        base, pat = srcp, "*"
+        base, pat = srcp.rstrip("/") or "/", "*"
     else:
         base, pat = os.path.split(srcp)
         base = base or "."
-    sub = "s" in s or "e" in s
-    files = []
-    for root, dnames, fnames in os.walk(base):
-        dnames[:] = sorted([d for d in dnames if "h" in s or not is_hidden(d)], key=str.upper)
-        rel = os.path.relpath(root, base)
-        for n in sorted(fnames, key=str.upper):
-            if ("h" in s or not is_hidden(n)) and fnmatch.fnmatch(n.lower(), pat.lower()):
-                files.append((rel, n))
-        if "e" in s and not fnames and not dnames and rel != ".":
-            files.append((rel, None))
-        if not sub:
-            break
-    if not files:
-        out("File not found - %s" % os.path.basename(srcp) if pat != "*" else "0 File(s) copied")
-        if pat != "*":
-            out("0 File(s) copied")
-        return 1
-    dstp = unixpath(dst)
-    multi = len(files) > 1 or os.path.isdir(srcp)
-    if not os.path.exists(dstp):
-        if multi and "i" in s:
-            as_dir = True
-        else:
-            a = None
-            while a is None:
-                a = ask("Does %s specify a file name\nor directory name on the target\n(F = file, D = directory)? "
-                        % dst, "FD")
-            as_dir = a == "D"
-        if as_dir:
-            os.makedirs(dstp, exist_ok=True)
-    else:
-        as_dir = os.path.isdir(dstp)
-    n = 0
-    allyes = "y" in s
-    for rel, name in files:
-        if name is None:
-            if not "l" in s:
-                os.makedirs(os.path.join(dstp, rel), exist_ok=True)
-            continue
-        sp = os.path.join(base, rel, name) if rel != "." else os.path.join(base, name)
-        tp = os.path.join(dstp, rel, name) if as_dir else dstp
-        shown = os.path.join(src if os.path.isdir(srcp) else os.path.dirname(src) or "", rel if rel != "." else "", name)
-        shown = os.path.normpath(shown).replace("/", "\\")
-        if os.path.exists(tp) and not allyes and not "l" in s:
-            a = ask("Overwrite %s (Yes/No/All)? " % winpath(os.path.abspath(tp)), "YNA")
-            if a == "N" or a is None:
+    sub = bool(s & {"s", "e", "t"})
+    if sub and (os.path.realpath(dstp) + "/").startswith(os.path.realpath(base).rstrip("/") + "/") and os.path.realpath(dstp) != os.path.realpath(base):
+        err("Cannot perform a cyclic copy")
+        return 4
+    allyes = "y" in s or preset_yes(sw)
+    if "-y" in s:
+        allyes = False
+    files, empty = [], []
+
+    def scan(d, rel):
+        try:
+            names = sorted(os.listdir(d), key=str.upper)
+        except OSError:
+            return
+        n = 0
+        for name in names:
+            p = os.path.join(d, name)
+            if os.path.isdir(p) or not match(name, pat):
                 continue
-            if a == "A":
-                allyes = True
+            try:
+                a = attributes(p)
+            except OSError:
+                continue
+            if a & {"h", "s"} and "h" not in s or s & {"a", "m"} and "a" not in a:
+                continue
+            if strings and any(x in winpath(os.path.abspath(p)).lower() for x in strings):
+                continue
+            files.append((rel, name))
+            n += 1
+        for name in names if sub else []:
+            p = os.path.join(d, name)
+            if os.path.isdir(p) and not os.path.islink(p) and ("h" in s or not attributes(p) & {"h", "s"}) \
+                    and not (strings and any(x in (winpath(os.path.abspath(p)) + "\\").lower() for x in strings)):
+                before = len(files)
+                scan(p, os.path.join(rel, name))
+                if len(files) == before:
+                    empty.append(os.path.join(rel, name))
+    scan(base, "")
+    if not files and not (empty and "e" in s):
+        if not os.path.isdir(srcp):
+            err("File not found - %s" % os.path.basename(srcp))
+        out("0 File(s) copied")
+        return 1
+    if os.path.exists(dstp):
+        as_dir = os.path.isdir(dstp)
+    elif dst.endswith(("\\", "/")) or "i" in s and (len(files) > 1 or os.path.isdir(srcp)):
+        as_dir = True
+    else:
+        out("Does %s specify a file name" % dst)
+        a = ask("or directory name on the target\n(F = file, D = directory)? ", "FD")
+        if a is None:
+            return 2
+        as_dir = a == "D"
+    if "t" in s:                                       # only the folders
+        ds = {r for r, _n in files if r}
+        for r in sorted(ds | (set(empty) if "e" in s else set())):
+            if "l" not in s:
+                os.makedirs(os.path.join(dstp, r), exist_ok=True)
+        return 0
+    n = rc = 0
+    lead = src if os.path.isdir(srcp) else src[:max(src.rfind("\\"), src.rfind("/"), src.rfind(":")) + 1]
+    for rel, name in files:
+        sp = os.path.join(base, rel, name)
+        tp = os.path.join(dstp, rel, name) if as_dir else dstp
+        there = resolve_ci(tp)
+        exists = os.path.exists(there)
+        tp = there if exists else tp
+        st = os.stat(sp)
+        if "u" in s and not exists or since and st.st_mtime < since or "d" in s and not since and exists and st.st_mtime <= os.stat(tp).st_mtime + 1:
+            continue
+        shown = "\\".join(x for x in (lead.rstrip("\\/"), rel.replace("/", "\\"), name) if x) if not lead.endswith(":") else lead + name
+        if exists and os.path.samefile(sp, tp):
+            err("File cannot be copied onto itself")
+            out("0 File(s) copied")
+            return 4
+        if "p" in s and "l" not in s:
+            if ask("%s (Y/N)? " % winpath(os.path.abspath(tp)), "YN") != "Y":
+                continue
+        elif exists and not allyes and "l" not in s:
+            a = ask("Overwrite %s (Yes/No/All)? " % winpath(os.path.abspath(tp)), "YNA")
+            if a in ("N", None):
+                continue
+            allyes = a == "A"
         if "f" in s:
             out("%s -> %s" % (winpath(os.path.abspath(sp)), winpath(os.path.abspath(tp))))
         elif "q" not in s:
@@ -1099,131 +1574,234 @@ def cmd_xcopy(args):
         if "l" not in s:
             try:
                 os.makedirs(os.path.dirname(tp) or ".", exist_ok=True)
-                shutil.copy2(sp, tp)
+                if exists and not os.stat(tp).st_mode & 0o200:
+                    if "r" not in s:
+                        raise PermissionError(13, "")
+                    os.chmod(tp, os.stat(tp).st_mode | 0o200)
+                copy_file(sp, tp)
+                if "k" not in s and not os.stat(tp).st_mode & 0o200:
+                    os.chmod(tp, os.stat(tp).st_mode | 0o200)
+                if s & {"o", "x"}:                      # the rights: mode and access list
+                    shutil.copystat(sp, tp)
+                if "v" in s and open(sp, "rb").read() != open(tp, "rb").read():
+                    err("Verify error")
+                if "m" in s:
+                    set_dosattr(sp, 0x20, False)
             except OSError as e:
                 err(win_error(e))
+                rc = 4
+                if "c" not in s:
+                    out("%d File(s) copied" % n)
+                    return 4
                 continue
         n += 1
-    out("%d File(s) copied" % n if "l" not in s else "%d File(s)" % n)
-    return 0
+    if "e" in s and "l" not in s and as_dir:
+        for r in empty:
+            os.makedirs(os.path.join(dstp, r), exist_ok=True)
+    out("%d File(s)%s" % (n, " copied" if "l" not in s else ""))
+    return rc
 
 
 # ---- find / more / sort -------------------------------------------------------------------------
+def text_of(b):
+    """The text in a file: Unicode with its mark, or UTF-8; other bytes stay what they are."""
+    if b[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return b.decode("utf-16", "replace")
+    return b.decode("utf-8", "surrogateescape")
+
+
 def cmd_find(args):
     sw, rest = parse_switches(args, "")
     s = {x.lower() for x in sw}
+    bad = next((x for x in s if x not in ("v", "c", "n", "i", "offline", "off")), None)
+    if bad:
+        err("FIND: Invalid switch")
+        return 2
     if not rest:
         err("FIND: Parameter format not correct")
         return 2
     needle, files = rest[0], rest[1:]
-    icase = "i" in s
-
-    def match(line):
-        a, b = (line.lower(), needle.lower()) if icase else (line, needle)
-        return (b in a) != ("v" in s)
+    low = needle.lower()
 
     def scan(lines, header):
         cnt = 0
-        res = []
+        if header and "c" not in s:
+            out(header)
         for i, line in enumerate(lines, 1):
-            if match(line):
+            if ((low in line.lower()) if "i" in s else (needle in line)) != ("v" in s) if needle else "v" in s:
                 cnt += 1
-                res.append(("[%d]" % i if "n" in s else "") + line)
+                if "c" not in s:
+                    out(("[%d]" % i if "n" in s else "") + line)
         if "c" in s:
-            out(("%s: %d" % (header, cnt)) if header else str(cnt))
-        else:
-            if header:
-                out(header)
-            for r in res:
-                out(r)
+            out("%s: %d" % (header, cnt) if header else str(cnt))
         return cnt
 
     total = 0
     if not files:
-        data = sys.stdin.buffer.read().decode("utf-8", "replace")
-        total = scan(data.splitlines(), None)
-        return 0 if total else 1
+        return 0 if scan(text_of(read_input()).replace("\r\n", "\n").rstrip("\n").split("\n"), None) else 1
     for shown, p in expand(files):
-        if p is None or not os.path.isfile(p):
+        if p is None or not os.path.exists(p):
             err("File not found - %s" % shown.upper())
+            continue
+        if os.path.isdir(p):
+            err("Access denied - %s" % shown.upper())
             continue
         out()
         with open(p, "rb") as f:
-            lines = f.read().decode("utf-8", "replace").splitlines()
-        total += scan(lines, "---------- " + shown.upper())
+            total += scan(text_of(f.read()).replace("\r\n", "\n").rstrip("\n").split("\n"), "---------- " + shown.upper())
     return 0 if total else 1
 
 
 def cmd_more(args):
-    sw, rest = parse_switches(args, "")
-    if rest:
-        p = userpath(rest[0])
+    opts = os.environ.get("MORE", "").split() + args
+    sw, rest = parse_switches([a for a in opts if not re.fullmatch(r"\+\d+", a)], "")
+    s = {x.lower() for x in sw}
+    first = next((int(a[1:]) for a in opts if re.fullmatch(r"\+\d+", a)), 0)
+    tabs = next((int(x[1:]) for x in s if re.fullmatch(r"t\d+", x)), 8)
+    bad = next((x for x in s if x not in ("e", "c", "p", "s") and not re.fullmatch(r"t\d+", x)), None)
+    if bad:
+        err("Invalid switch - /%s" % bad)
+        return 1
+    ext = "e" in s or bool(rest)
+    todo = []
+    for shown, p in expand(rest):
         if p is None or not os.path.isfile(p):
-            err("Cannot access file %s" % winpath(os.path.abspath(unixpath(rest[0]) or rest[0])))
+            err("Cannot access file %s" % winpath(os.path.abspath(p or unixpath(shown) or shown)))
             return 1
-        data = open(p, "rb").read()
-        total = max(1, len(data))
-    else:
-        data = sys.stdin.buffer.read()
-        total = None
-    text = data.decode("utf-8", "replace").expandtabs(8)
-    lines = text.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
-    if not sys.stdout.isatty():
-        for l in lines:
-            out(l)
-        return 0
-    rows = shutil.get_terminal_size((80, 25)).lines
-    page = max(1, rows - 1)
-    shown = 0
-    consumed = 0
-    budget = page
-    i = 0
-    while i < len(lines):
-        out(lines[i])
-        consumed += len(lines[i].encode("utf-8")) + 1
-        i += 1
-        budget -= 1
-        if budget == 0 and i < len(lines):
-            prompt = "-- More --" if total is None else "-- More (%d%%) --" % (consumed * 100 // total)
-            sys.stdout.write(prompt)
-            sys.stdout.flush()
-            k = getkey()
-            sys.stdout.write("\r" + " " * len(prompt) + "\r")
-            if k.lower() == "q":
-                return 0
-            budget = 1 if k in ("\r", "\n") else page
+        todo.append(p)
+    tty = sys.stdout.isatty()
+    size = shutil.get_terminal_size((80, 25))
+    page = max(1, size.lines - 1)
+
+    def show(b, name, last):
+        """-> False when Q ended it"""
+        t = text_of(b).replace("\r\n", "\n").expandtabs(max(1, tabs))
+        if "p" in s:
+            t = t.replace("\f", "\n" * page)
+        lines = t.split("\n")
+        if lines and lines[-1] == "":
+            lines.pop()
+        if "s" in s:
+            lines = [l for i, l in enumerate(lines) if l.strip() or not i or lines[i - 1].strip()]
+        i = max(0, first - 1) if name is None or name == todo[0] else 0
+        budget, done, whole = page, sum(len(l) + 1 for l in lines[:i]), max(1, len(t))
+        if "c" in s and tty:
+            sys.stdout.write("\x1b[H\x1b[2J")
+        while i < len(lines):
+            out(lines[i])
+            done += len(lines[i]) + 1
+            budget -= 1 + (max(0, len(lines[i]) - 1) // size.columns if tty else 0)
+            i += 1
+            while tty and budget <= 0 and (i < len(lines) or not last):
+                extra = ""
+                while True:
+                    p = ("-- More %s--" % extra) if name is None else "-- More (%d%%)%s --" % (min(100, done * 100 // whole), extra)
+                    sys.stdout.write(p)
+                    sys.stdout.flush()
+                    k = getkey()
+                    sys.stdout.write("\r" + " " * len(p) + "\r")
+                    sys.stdout.flush()
+                    k = k.lower()
+                    if k == "\x03":
+                        raise KeyboardInterrupt
+                    if ext and k == "=":
+                        extra = " [Line: %d]" % i
+                        continue
+                    if ext and k in ("?", "h"):
+                        extra = " [Options: psfq=<space><ret>]"
+                        continue
+                    if ext and k in ("p", "s"):
+                        sys.stdout.write("-- More -- Lines: ")
+                        sys.stdout.flush()
+                        l = read_line() or ""
+                        n = int(l) if l.strip().isdigit() else 0
+                        if k == "s":
+                            i += n
+                            budget = page
+                        else:
+                            budget = n
+                        break
+                    if ext and k == "f":
+                        return True
+                    if k == "q":
+                        return False
+                    budget = 1 if k in ("\r", "\n") else page
+                    if budget == page and "c" in s:
+                        sys.stdout.write("\x1b[H\x1b[2J")
+                    break
+        return True
+    if not todo:
+        show(read_input(), None, True)
+    for n, p in enumerate(todo):
+        with open(p, "rb") as f:
+            if not show(f.read(), p, n == len(todo) - 1):
+                break
     return 0
 
 
 def cmd_sort(args):
-    sw, rest = parse_switches(args, "")
-    rev = any(x.lower() == "r" for x in sw)
-    col = 0
-    outfile = None
-    for i, x in enumerate(sw):
-        if x.startswith("+") and x[1:].isdigit():
-            col = int(x[1:]) - 1
-        if x.lower() == "o" and rest:
-            outfile = rest.pop()
-    for a in rest:
-        if a.startswith("+") and a[1:].isdigit():
-            col = int(a[1:]) - 1
-    files = [a for a in rest if not (a.startswith("+") and a[1:].isdigit())]
-    if files:
-        p = userpath(files[0])
+    rev, col, outfile, infile, i = False, 1, None, None, 0
+    a = []
+    for x in args:
+        a += re.findall(r"/[^/]+", x) if x.startswith("/") and not os.path.exists(x) else [x]
+    while i < len(a):
+        x, low = a[i], a[i].lower()
+        val = a[i + 1] if i + 1 < len(a) else None
+        if re.fullmatch(r"/?\+\d+", x):
+            col = int(x.lstrip("/+"))
+            if col < 1:
+                err("Sort position must be greater than zero.")
+                return 1
+        elif re.fullmatch(r"/\+", x):
+            err("Invalid switch.")
+            return 1
+        elif low.startswith("/") and not os.path.exists(x):
+            o = low[1:]
+            full = lambda name, least: o and name.startswith(o) and len(o) >= least
+            if full("reverse", 1) and o != "re" and not o.startswith("rec"):
+                rev = True
+            elif full("output", 1):
+                outfile, i = val, i + 1
+            elif full("locale", 1):
+                if (val or "").lower() != "c":
+                    err("Invalid locale.")
+                    return 1
+                i += 1
+            elif full("memory", 1) or full("record_maximum", 3) or o == "re" or full("temporary", 1):
+                i += 1
+            else:
+                err("Invalid switch.")
+                return 1
+        elif infile is not None:
+            err("Input file specified two times.")
+            return 1
+        else:
+            infile = x
+        i += 1
+    if infile is not None:
+        p = userpath(infile)
         if p is None or not os.path.isfile(p):
             err("The system cannot find the file specified.")
             return 1
-        data = open(p, "rb").read()
+        with open(p, "rb") as f:
+            data = f.read()
     else:
-        data = sys.stdin.buffer.read()
-    lines = data.decode("utf-8", "replace").splitlines()
-    lines.sort(key=lambda l: l[col:].upper(), reverse=rev)
-    text = "\n".join(lines) + ("\n" if lines else "")
+        data = read_input()
+    crlf = b"\r\n" in data
+    lines = text_of(data).replace("\r\n", "\n").split("\n")
+    if lines and not lines[-1]:
+        lines.pop()
+    # numbers, then letters whatever their case, as the word sort of Windows
+    lines.sort(key=lambda l: (len(l) >= col, l[col - 1:].upper()), reverse=rev)
+    text = "".join(l + ("\r\n" if crlf and outfile else "\n") for l in lines)
     if outfile:
-        open(unixpath(outfile), "w").write(text)
+        p = userpath(outfile)
+        try:
+            with open(p or "", "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+                f.write(text)
+        except OSError as e:
+            err(win_error(e))
+            return 1
     else:
         sys.stdout.write(text)
     return 0
@@ -1409,35 +1987,157 @@ def label_line(label, value):
     return L + pad + " " + value
 
 
-def cmd_ipconfig(args):
-    s = {a.lower().lstrip("/-") for a in args}
-    if s & {"release", "renew", "flushdns", "registerdns", "displaydns", "showclassid", "setclassid"}:
-        op = (s & {"release", "renew", "flushdns", "registerdns", "displaydns"}).pop() if s & {
-            "release", "renew", "flushdns", "registerdns", "displaydns"} else ""
-        out()
-        out("Windows 2000 IP Configuration")
-        out()
-        if op == "flushdns":
-            r = subprocess.run(["resolvectl", "flush-caches"], capture_output=True)
-            out("Successfully flushed the DNS Resolver Cache." if r.returncode == 0 else
-                "Could not flush the DNS Resolver Cache: Function failed during execution.")
-            return 0
-        if op in ("release", "renew"):
-            out("The following error occurred when %s the adapter Local Area Connection:" %
-                ("releasing" if op == "release" else "renewing"))
-            out("Access is denied.")
-            return 1
-        return 0
-    if s - {"all", "?"}:
-        bad = sorted(s - {"all"})[0]
-        out()
-        out("Error: unrecognized or incomplete command line.")
+def pick(ads, pattern):
+    """The network connections whose name fits EL* or Local Area Connection -> [(name, adapter)]"""
+    named = [("Local Area Connection" + ("" if i == 0 else " %d" % (i + 1)), a) for i, a in enumerate(ads)]
+    return [x for x in named if match(x[0], pattern)] if pattern else named
+
+
+def ipconfig_do(op, rest):
+    """IPCONFIG /RELEASE, /RENEW, /REGISTERDNS, /DISPLAYDNS, /SHOWCLASSID, /SETCLASSID"""
+    out("\nWindows 2000 IP Configuration\n")
+    if op == "flushdns":
+        r = subprocess.run(["resolvectl", "flush-caches"], capture_output=True)
+        out("Successfully flushed the DNS Resolver Cache." if r.returncode == 0 else "Could not flush the DNS Resolver Cache.")
+        return r.returncode
+    if op == "displaydns":
+        return display_dns()
+    ads, _gw = adapters()
+    want = pick(ads, " ".join(rest[:1]))
+    if not want:
+        err('Error: The adapter name "%s" is invalid' % rest[0] if rest else "Error: No adapters bound to TCP/IP")
         return 1
-    full = "all" in s
+    if op in ("showclassid", "setclassid"):
+        for name, a in want:
+            if op == "showclassid":
+                out('There are no DHCP classes for adapter "%s".' % name)
+            else:
+                err('Error: Access is denied.\nDHCP ClassId was not modified for adapter "%s"' % name)
+        return 0 if op == "showclassid" else 1
+    rc = did = 0
+    for name, a in want:
+        dev = a["ifname"]
+        up = run(["nmcli", "-g", "GENERAL.STATE", "device", "show", dev]).startswith("100")
+        dhcp = not run(["nmcli", "-g", "GENERAL.CONNECTION", "device", "show", dev]).strip() or any(
+            x.get("dynamic") for x in a.get("addr_info", []) if x.get("family") == "inet") or not any(x.get("family") == "inet" for x in a.get("addr_info", []))
+        if not dhcp:
+            if rest:
+                err('Error: The operation completed successfully.\nAdapter "%s" is not enabled for DHCP' % name)
+            continue
+        did += 1
+        if a.get("operstate") != "UP" and not up and op != "renew":
+            out("IP Address for adapter %s is already released" % name)
+            continue
+        cmd = {"release": ["nmcli", "device", "disconnect", dev], "renew": ["nmcli", "device", "connect", dev],
+               "registerdns": ["nmcli", "device", "reapply", dev]}[op]
+        r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, LC_ALL="C"))
+        if r.returncode and op != "registerdns":
+            verb = "releasing" if op == "release" else "renewing"
+            if a.get("operstate") != "UP" and op == "renew" and r.returncode in (4, 10):
+                out("No operation can be performed on adapter %s as this connection has its media/cable disconnected." % name)
+            else:
+                err("The following error occurred when %s adapter %s: %s" % (verb, name, {4: "DHCP Server unreachable", 3: "DHCP Server unreachable"}.get(
+                    r.returncode, "Unexpected network failure or insufficient access")))
+            rc = 1
+        elif op == "release":
+            out('IP address successfully released for adapter "%s"' % name)
+    if not did:
+        err("Error: No adapters bound to TCP/IP are enabled for DHCP")
+        return 1
+    if op == "registerdns":
+        out("Registration of the DNS resource records for all adapters of this computer has been initiated. Any errors will be reported in the Event Viewer in 15 minutes.")
+    elif op == "renew" and not rc:
+        show_config(False, [n for n, _a in want] if rest else None)
+    return rc
+
+
+def display_dns():
+    try:
+        r = subprocess.run(["resolvectl", "show-cache", "--json=short"], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        data = json.loads(r.stdout or "null") if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        data = None
+    if data is None:
+        err("Could not display the DNS Resolver Cache.")
+        return 1
+    types = {1: "A (Host) Record . . .", 2: "NS Record   . . . . .", 5: "CNAME Record  . . . .", 6: "SOA Record  . . . . .", 12: "PTR Record  . . . . .",
+             15: "MX Record . . . . . .", 28: "AAAA Record . . . . .", 33: "SRV Record  . . . . ."}
+    recs, now = [], time.clock_gettime(time.CLOCK_BOOTTIME) * 1e6
+
+    def walk(x, until=0):
+        if isinstance(x, dict):
+            u = x.get("until", until)
+            if isinstance(x.get("key"), dict) and ("rrs" in x or "rr" in x or "type" in x):
+                recs.append((x, u))
+                return
+            for v in x.values():
+                walk(v, u)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v, until)
+    walk(data)
+    for x, until in recs:
+        k = x["key"]
+        name, t = k.get("name", ""), k.get("type", 1)
+        out("     %s\n     ----------------------------------------" % name)
+        rrs = [y.get("rr", y) for y in x.get("rrs", [])] or ([x["rr"]] if isinstance(x.get("rr"), dict) else [])
+        if not rrs:
+            out("          Negative cache entry for %s" % ("name error" if x.get("type") == "nxdomain" else "no records"))
+        for rr in rrs:
+            t = rr.get("key", k).get("type", t)
+            v = rr.get("address") or rr.get("name") or rr.get("exchange") or ""
+            if isinstance(v, list):
+                v = socket.inet_ntop(socket.AF_INET if len(v) == 4 else socket.AF_INET6, bytes(v))
+            out("     Record Name . . . . . : %s" % rr.get("key", k).get("name", name))
+            out("     Record Type . . . . . : %d" % t)
+            out("     Time To Live  . . . . : %d" % max(0, int((until - now) / 1e6) if until else rr.get("ttl", 0)))
+            out("     Data Length . . . . . : %d" % {1: 4, 28: 16}.get(t, len(str(v)) + 2))
+            out("     Section . . . . . . . : Answer")
+            out("     %s : %s" % (types.get(t, "          Record data for type could not be displayed"), v))
+            out()
+        out()
+    return 0
+
+
+IPCONFIG_USAGE = r"""
+USAGE:
+   ipconfig [/? | /all | /release [adapter] | /renew [adapter]
+            | /flushdns | /registerdns
+            | /showclassid adapter
+            | /setclassid adapter [classidtoset] ]
+
+   adapter    Full name or pattern with '*' and '?' to 'match',
+              * matches any character, ? matches one character.
+   Options
+       /?           Display this help message.
+       /all         Display full configuration information.
+       /release     Release the IP address for the specified adapter.
+       /renew       Renew the IP address for the specified adapter.
+       /flushdns    Purges the DNS Resolver cache.
+       /registerdns Refreshes all DHCP leases and re-registers DNS names
+       /displaydns  Display the contents of the DNS Resolver Cache.
+       /showclassid Displays all the dhcp class IDs allowed for adapter.
+       /setclassid  Modifies the dhcp class id.
+
+The default is to display only the IP address, subnet mask and
+default gateway for each adapter bound to TCP/IP.
+
+For Release and Renew, if no adapter name is specified, then the IP address
+leases for all adapters bound to TCP/IP will be released or renewed.
+
+For SetClassID, if no class id is specified, then the classid is removed.
+
+Examples:
+    > ipconfig                       ... Show information.
+    > ipconfig /all                  ... Show detailed information
+    > ipconfig /renew                ... renew all adapaters
+    > ipconfig /renew EL*            ... renew adapters named EL....
+    > ipconfig /release *ELINK?21*   ... release all matching adapters,
+                                         eg. ELINK-21, myELELINKi21adapter."""
+
+
+def show_config(full, only=None):
     ads, gws = adapters()
-    out()
-    out("Windows 2000 IP Configuration")
-    out()
     if full:
         host = socket.gethostname().split(".")[0].upper()
         fqdn = socket.getfqdn()
@@ -1465,6 +2165,8 @@ def cmd_ipconfig(args):
     blocks = []
     for i, a in enumerate(ads):
         name = "Local Area Connection" + ("" if i == 0 else " %d" % (i + 1))
+        if only and name not in only:
+            continue
         lines = []
         ifn = a["ifname"]
         v4 = [x for x in a.get("addr_info", []) if x.get("family") == "inet"]
@@ -1515,6 +2217,26 @@ def cmd_ipconfig(args):
         blocks.append("Ethernet adapter %s:\n\n" % name + "\n".join(lines))
     sys.stdout.write("\n\n".join(blocks) + ("\n" if blocks else ""))
     return 0
+
+
+def cmd_ipconfig(args):
+    ops = ("release", "renew", "flushdns", "registerdns", "displaydns", "showclassid", "setclassid")
+    a = args[0].lower() if args else ""
+    if a[:1] in ("/", "-") and a[1:] in ops:
+        if a[1:] in ("showclassid", "setclassid") and len(args) < 2:
+            err("\nWindows 2000 IP Configuration\n\nError: Command line is incomplete or arguments conflict.")
+            out(IPCONFIG_USAGE)
+            return 1
+        return ipconfig_do(a[1:], args[1:])
+    if a in ("/?", "-?"):
+        out("\nWindows 2000 IP Configuration\n" + IPCONFIG_USAGE)
+        return 0
+    if len(args) > 1 or a and a not in ("/all", "-all"):
+        err("\nWindows 2000 IP Configuration\n\nError: Unrecognized command line argument \"%s\"" % args[1 if a in ("/all", "-all") else 0])
+        out(IPCONFIG_USAGE)
+        return 1
+    out("\nWindows 2000 IP Configuration\n")
+    return show_config(bool(a))
 
 
 def resolve4(host):
@@ -1620,6 +2342,7 @@ def cmd_ping(args):
         if resolve_a:
             try:
                 shown = socket.gethostbyaddr(ip)[0]
+                shown = None if shown[0] == "_" else shown                  # "_gateway" is no name of a computer
             except OSError:
                 shown = None
         else:
@@ -1730,7 +2453,7 @@ def cmd_ping(args):
 
 def cmd_tracert(args):
     nores, maxhops, timeout, host = False, 30, 4000, None
-    i = 0
+    i = 0 if "/?" not in args and "-?" not in args else len(args)
     while i < len(args):
         a = args[i]
         if a[:1] in "-/" and len(a) > 1:
@@ -1769,6 +2492,7 @@ def cmd_tracert(args):
     elif not nores:
         try:
             name = socket.gethostbyaddr(ip)[0]
+            name = None if name[0] == "_" else name
         except OSError:
             name = None
     out()
@@ -1790,8 +2514,6 @@ def cmd_tracert(args):
     restore = no_echoctl()
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        if proc.wait(0.01) if False else False:
-            pass
     except OSError:
         restore()
         return 1
@@ -1825,9 +2547,7 @@ def cmd_tracert(args):
             if hname in ("_gateway",) or hname == hip:
                 hname = None
             if hip is None:
-                where = " Request timed out."
-                out("%3d%s %s" % (hop, "".join(cells), where.strip()) if False else
-                    "%3d%s  Request timed out." % (hop, "".join(cells)))
+                out("%3d%s  Request timed out." % (hop, "".join(cells)))
             else:
                 where = ("%s [%s]" % (hname, hip)) if hname else hip
                 out("%3d%s  %s" % (hop, "".join(cells), where))
@@ -1845,43 +2565,103 @@ def cmd_tracert(args):
 
 
 # ---- chkdsk -------------------------------------------------------------------------------------
+def volume_at(path, what="chkdsk"):
+    """A: or X:\\mount -> (admintools' diskops, its Volume) or (None, None) with the error text said.
+    For the commands that change a disk: diskops.guard() refuses the disk Windows is on."""
+    name = path if re.match(r"^[A-Za-z]:?$", path) else path
+    global OPEN_DISKS
+    OPEN_DISKS = False
+    p = unixpath(name if ":" in name or len(name) > 1 else name + ":")
+    sys.path.insert(1, "/usr/local/lib/ment2k/admintools")
+    import diskops
+    import volumes
+    vols = volumes.scan()[1]
+    v = None
+    if p is not None and os.path.exists(p):
+        dev = run(["findmnt", "-n", "-o", "SOURCE", "--target", p]).strip()
+        if os.path.ismount(p):
+            v = next((x for x in vols if os.path.realpath(x.path) == os.path.realpath(dev.split("[")[0])), None)
+            if v is None and os.path.realpath(p) == "/":
+                v = volumes.Volume(path=dev, size=0, fs="", letter="C", label="", rom=False)
+    else:
+        l = name[0].upper()
+        try:                                                # the letters My Computer shows, also of a disk that is not open
+            with open(os.path.join(DRIVE_STATE, l)) as f:
+                dev = "/dev/" + f.read().strip()
+        except OSError:
+            dev = None
+        v = next((x for x in vols if (x.path == dev if dev else x.letter == l)), None) if re.match(r"^[A-Za-z]:?\\?$", name) else None
+    if v is not None and v.fs == "vfat":
+        v.fs_display = fat_name(v.path)
+    return diskops, v
+
+
+def fat_name(dev):
+    return "FAT" if run(["lsblk", "-dno", "FSVER", dev]).strip() in ("FAT12", "FAT16") else "FAT32"
+
+
+def fs_name(t):
+    """The file system as Disk Management shows it (a session from the CD runs from a CD)"""
+    return {"vfat": "FAT32", "msdos": "FAT", "ntfs3": "NTFS", "fuseblk": "NTFS", "iso9660": "CDFS", "udf": "UDF", "overlay": "CDFS", "exfat": "exFAT"}.get(t, t.upper() or "RAW")
+
+
 def cmd_chkdsk(args):
     sw, rest = parse_switches(args, "")
     s = {x.lower() for x in sw}
+    bad = next((x for x in s if x not in ("f", "v", "r", "x", "i", "c") and not re.fullmatch(r"l(:\d+)?", x)), None)
+    if bad:
+        err("Invalid parameter - /%s" % bad)
+        return 3
     p = os.getcwd()
+    fix = bool(s & {"f", "r", "x"})
     if rest:
-        up = unixpath(rest[0] if ":" in rest[0] else rest[0])
-        if up is None or not os.path.exists(up):
-            err("Cannot open volume for direct access.")
-            return 1
+        up = userpath(rest[0])
+        if up is None and not fix or up is not None and not os.path.exists(up):
+            err("Cannot open volume for direct access." if up is None or re.match(r"^[A-Za-z]:", rest[0]) else "The system cannot find the file specified.")
+            return 3
         p = up
-    if s & {"f", "r", "x", "l"} or any(x.startswith("l:") for x in s):
-        out("Access Denied as you do not have sufficient privileges.")
-        return 1
-    fstype = ""
-    for dev, mp, fs in _mounts():
-        pass
-    fstype = run(["findmnt", "-n", "-o", "FSTYPE", "--target", p]).strip() or "unknown"
+    if fix:
+        name = rest[0][:2] if rest and re.match(r"^[A-Za-z]:", rest[0]) else drive_of(p) + ":"
+        diskops, v = volume_at(name)
+        if v is None:
+            err("Cannot open volume for direct access.")
+            return 3
+        out("The type of the file system is %s." % (v.fs_display if getattr(v, "fs_display", "") else run(["findmnt", "-n", "-o", "FSTYPE", "--target", p]).strip().upper() or "RAW"))
+        if not diskops.allowed(v):
+            # Windows checks its own disk at the next start; the file system here is checked at every start by the system itself
+            out("Cannot lock current drive.\n\nThis volume is in use. The system checks it by itself whenever the computer starts.")
+            return 3
+        if ask("Chkdsk closes the open files on this volume. Would you like to go on? (Y/N) ", "YN") != "Y":
+            return 3
+        out("CHKDSK is verifying files...")
+        try:
+            ok, fixed = diskops.do_check(v, True)
+        except Exception as e:  # noqa: BLE001
+            err(diskops.error(e) or "Access Denied as you do not have sufficient privileges.")
+            return 3
+        out("File verification completed.")
+        out("Windows has checked the file system and found no problem." if ok else "Windows has made corrections to the file system." if fixed else
+            "Windows found problems with the file system that could not be corrected.")
+        return 0 if ok else 1 if fixed else 3
+    src = p
+    if os.path.realpath(p) != "/" and run(["findmnt", "-n", "-o", "FSTYPE", "--target", p]).strip() == "overlay":
+        src = "/"
+    fstype = run(["findmnt", "-n", "-o", "FSTYPE", "--target", src]).strip()
     label, serial = vol_info(p)
-    out("The type of the file system is %s." % fstype.upper())
+    out("The type of the file system is %s." % (fat_name(run(["findmnt", "-n", "-o", "SOURCE", "--target", src]).strip()) if fstype == "vfat" else fs_name(fstype)))
     if label:
         out("Volume label is %s." % label)
-    out()
-    out("WARNING!  F parameter not specified.")
-    out("Running CHKDSK in read-only mode.")
-    out()
+    out("\nWARNING!  F parameter not specified.\nRunning CHKDSK in read-only mode.\n")
     st = os.statvfs(p)
     kb = lambda blocks: blocks * st.f_frsize // 1024
-    total = kb(st.f_blocks)
-    avail = kb(st.f_bavail)
-    reserved = kb(st.f_bfree - st.f_bavail)
-    used = total - avail - reserved
-    nfiles = st.f_files - st.f_ffree
+    total, avail, reserved = kb(st.f_blocks), kb(st.f_bavail), kb(st.f_bfree - st.f_bavail)
     out("%10d KB total disk space." % total)
-    out("%10d KB in %d files." % (used, nfiles))
+    files = st.f_files - st.f_ffree
+    if not st.f_files:                                     # FAT keeps no count
+        files = sum(len(f) for _d, _s, f in os.walk(p, onerror=lambda e: None))
+    out("%10d KB in %d files." % (total - avail - reserved, files))
     out("%10d KB in use by the system." % reserved)
-    out("%10d KB available on disk." % avail)
-    out()
+    out("%10d KB available on disk.\n" % avail)
     out("%10d bytes in each allocation unit." % st.f_frsize)
     out("%10d total allocation units on disk." % st.f_blocks)
     out("%10d allocation units available on disk." % st.f_bavail)
@@ -1889,24 +2669,73 @@ def cmd_chkdsk(args):
 
 
 # ---- date / time ---------------------------------------------------------------------------------
+def set_clock(when):
+    """Date and time of the computer, as Date/Time in Control Panel sets them: with the administrator's password -> exit code"""
+    r = subprocess.run(["timedatectl", "show", "-p", "NTP", "--value"], capture_output=True, text=True)
+    auto = r.stdout.strip() == "yes"
+    for c in ([["timedatectl", "set-ntp", "false"]] if auto else []) + [["timedatectl", "set-time", when.strftime("%Y-%m-%d %H:%M:%S")]]:
+        if subprocess.run(c, capture_output=True).returncode:
+            if auto and "set-time" in c:                 # as it was
+                subprocess.run(["timedatectl", "set-ntp", "true"], capture_output=True)
+            err("A required privilege is not held by the client.")
+            return 1
+    return 0
+
+
+def parse_date(s):
+    m = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})", s.strip())
+    if not m:
+        return None
+    y = int(m.group(3))
+    try:
+        return datetime.date(y + (1900 if 80 <= y < 100 else 2000 if y < 80 else 0), int(m.group(1)), int(m.group(2)))
+    except ValueError:
+        return None
+
+
+def parse_time(s):
+    m = re.fullmatch(r"(?i)(\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:[.,](\d{1,2}))?)?)?\s*(a|p|am|pm)?", s.strip())
+    if not m:
+        return None
+    h, ap = int(m.group(1)), (m.group(5) or "").lower()[:1]
+    if ap:
+        if not 1 <= h <= 12:
+            return None
+        h = h % 12 + (12 if ap == "p" else 0)
+    try:
+        return datetime.time(h, int(m.group(2) or 0), int(m.group(3) or 0))
+    except ValueError:
+        return None
+
+
+def date_time(args, now_text, prompt, bad, parse, merge):
+    a = " ".join(args).strip()
+    if not a:
+        out(now_text)
+    while True:
+        if not a:
+            sys.stdout.write(prompt)
+            sys.stdout.flush()
+            a = (read_line() or "").strip()
+            if not a:
+                return 0
+        v = parse(a)
+        if v is not None:
+            return set_clock(merge(v))
+        err(bad)
+        if args:
+            return 1
+        a = ""
+
+
 def cmd_date(args):
     now = datetime.datetime.now()
     d = now.strftime("%a %m/%d/%Y")
     if args and args[0].lower() == "/t":
         out(d)
         return 0
-    out("The current date is: " + d)
-    sys.stdout.write("Enter the new date: (mm-dd-yy) ")
-    sys.stdout.flush()
-    try:
-        ans = sys.stdin.readline().strip()
-    except KeyboardInterrupt:
-        out()
-        return 1
-    if ans:
-        out("A required privilege is not held by the client.")
-        return 1
-    return 0
+    return date_time(args, "The current date is: " + d, "Enter the new date: (mm-dd-yy) ", "The system cannot accept the date entered.", parse_date,
+                     lambda v: datetime.datetime.combine(v, datetime.datetime.now().time()))
 
 
 def cmd_time(args):
@@ -1914,18 +2743,8 @@ def cmd_time(args):
     if args and args[0].lower() == "/t":
         out(now.strftime("%I:%M") + ("a" if now.hour < 12 else "p"))
         return 0
-    out("The current time is: %2d:%s.%02d" % (now.hour, now.strftime("%M:%S"), now.microsecond // 10000))
-    sys.stdout.write("Enter the new time: ")
-    sys.stdout.flush()
-    try:
-        ans = sys.stdin.readline().strip()
-    except KeyboardInterrupt:
-        out()
-        return 1
-    if ans:
-        out("A required privilege is not held by the client.")
-        return 1
-    return 0
+    return date_time(args, "The current time is: %2d:%s.%02d" % (now.hour, now.strftime("%M:%S"), now.microsecond // 10000), "Enter the new time: ",
+                     "The system cannot accept the time entered.", parse_time, lambda v: datetime.datetime.combine(datetime.date.today(), v))
 
 
 # ---- tlist (Win2K Support Tools) -------------------------------------------------------------------
@@ -1944,7 +2763,7 @@ def cmd_tlist(args):
     except ImportError:
         def image(_pid, comm):
             return comm
-    procs, real = [(0, "System Process"), (2, "System")], {}
+    procs, real, parent = [(0, "System Process"), (2, "System")], {}, {2: 0}
     for pid in os.listdir("/proc"):
         if pid.isdigit() and pid != "2":
             try:
@@ -1955,6 +2774,7 @@ def cmd_tlist(args):
             if int(st[st.rindex(")") + 2:].split()[6]) & 0x00200000:          # threads of the kernel: "System"
                 continue
             real[int(pid)] = comm.lower()
+            parent[int(pid)] = int(st[st.rindex(")") + 2:].split()[1])
             procs.append((int(pid), image(pid, comm)))
     procs.sort()
     if args and not args[0].startswith("-") and not args[0].startswith("/"):
@@ -1963,6 +2783,17 @@ def cmd_tlist(args):
         if not procs:
             out("No tasks found.")
             return 1
+    if args and args[0].lower() in ("-t", "/t"):              # the tree: who started whom
+        names, below = dict(procs), {}
+        for pid in names:
+            if pid:
+                below.setdefault(parent.get(pid) if parent.get(pid) in names else 0, []).append(pid)
+        todo = [(0, 0)]
+        while todo:
+            pid, deep = todo.pop()
+            out(("%s%s (%d) %s" % ("  " * deep, names[pid], pid, titles.get(pid, ""))).rstrip())
+            todo += [(c, deep + 1) for c in sorted(below.get(pid, ()), reverse=True)]
+        return 0
     for pid, name in procs:
         t = titles.get(pid, "")
         out(("%4d %-17s %s" % (pid, name, t)).rstrip())

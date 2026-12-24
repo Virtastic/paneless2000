@@ -6,13 +6,13 @@ import subprocess
 
 CH, P = "xfce4-power-manager", "/xfce4-power-manager/"
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "ment2k", "power-schemes.json")
-# Win2K stock schemes: (monitor, disks, standby, hibernate) on AC, then on batteries; minutes, 0 = Never
+# Win2K stock schemes (HIVEDEF.INF, PowerCfg\PowerPolicies): (monitor, disks, standby, hibernate) on AC, then on batteries; minutes, 0 = Never
 STOCK = [
-    ("Home/Office Desk", (20, 0, 0, 0), (15, 10, 20, 0)),
+    ("Home/Office Desk", (20, 0, 0, 0), (5, 10, 5, 0)),
     ("Portable/Laptop", (15, 30, 20, 0), (5, 5, 5, 0)),
     ("Presentation", (0, 0, 0, 0), (0, 5, 15, 0)),
     ("Always On", (20, 0, 0, 0), (15, 30, 0, 0)),
-    ("Minimal Power Management", (15, 0, 0, 0), (5, 15, 10, 0)),
+    ("Minimal Power Management", (15, 0, 0, 0), (5, 15, 5, 0)),
     ("Max Battery", (15, 0, 20, 0), (1, 3, 2, 0)),
 ]
 

@@ -8,25 +8,27 @@ import cairo
 
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res')
 
+from ment2k_scheme import color  # noqa: E402
+
 
 def rgb(h):
     h = h.lstrip('#')
     return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
-# Windows 2000 "Windows Standard" scheme
-FACE = rgb('d4d0c8')        # COLOR_3DFACE
-SHADOW = rgb('808080')      # COLOR_3DSHADOW
-DKSHADOW = rgb('404040')    # COLOR_3DDKSHADOW
-HILIGHT = rgb('ffffff')     # COLOR_3DHILIGHT
-LIGHT = rgb('d4d0c8')       # COLOR_3DLIGHT
-WINDOW = rgb('ffffff')
-TEXT = rgb('000000')
-SEL = rgb('0a246a')         # COLOR_HIGHLIGHT
-SELTEXT = rgb('ffffff')
-GRAYTEXT = rgb('808080')
-INFOBK = rgb('ffffe1')
-LINK = rgb('0000ff')
+# the colours of the scheme in use (Display Properties > Appearance)
+FACE = color('ButtonFace')
+SHADOW = color('ButtonShadow')
+DKSHADOW = color('ButtonDkShadow')
+HILIGHT = color('ButtonHilight')
+LIGHT = color('ButtonLight')
+WINDOW = color('Window')
+TEXT = color('WindowText')
+SEL = color('Hilight')
+SELTEXT = color('HilightText')
+GRAYTEXT = color('GrayText')
+INFOBK = color('InfoWindow')
+LINK = color('HotTrackingColor', plain='#0000ff')       # Internet Explorer's blue in Windows' own colours
 WVLINE = rgb('6699cc')      # web view title rule
 
 
@@ -224,13 +226,13 @@ def paint_icon(cr, surf, x, y, selected=False, ghost=False, size=32):
     cr.restore()
 
 
-def overlay_link(cr, x, y, size, scale):
-    """Shortcut arrow (bottom left): Windows 2000's own, shell32's icon 30."""
+def overlay_link(cr, x, y, size, scale, name='link'):
+    """Shortcut arrow (bottom left): Windows 2000's own, shell32's icon 30; name 'share': the hand of a shared folder, icon 29."""
     n = 32 if size >= 32 else 16
-    key = ('link', n, scale)
+    key = (name, n, scale)
     if key not in _icon_cache:
         try:
-            pb = GdkPixbuf.Pixbuf.new_from_file('/usr/share/ment2k/overlays/link-%d.png' % n)
+            pb = GdkPixbuf.Pixbuf.new_from_file('/usr/share/ment2k/overlays/%s-%d.png' % (name, n))
             _icon_cache[key] = Gdk.cairo_surface_create_from_pixbuf(
                 pb.scale_simple(n * scale, n * scale, GdkPixbuf.InterpType.NEAREST), scale, None)
         except GLib.Error:

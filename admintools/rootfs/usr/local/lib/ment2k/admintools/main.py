@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Entry point of the MENT2K Administrative Tools.
 
-usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon [args]
+usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon|
+               dxdiag|sigverif|drwtsn32 [args]
 """
 import os
 import sys
@@ -22,6 +23,9 @@ TOOLS = {
     'regedit': ('regedit', 'Registry Editor'),
     'msinfo32': ('snap_sysinfo', 'System Information'),
     'perfmon': ('snap_perf', 'Performance'),
+    'dxdiag': ('dxdiag', 'DirectX Diagnostic Tool'),
+    'sigverif': ('sigverif', 'File Signature Verification'),
+    'drwtsn32': ('drwtsn32', 'Dr. Watson for Windows 2000'),
 }
 ALIASES = {'compmgmt.msc': 'compmgmt', 'devmgmt.msc': 'devmgmt', 'diskmgmt.msc': 'diskmgmt',
            'services.msc': 'services', 'eventvwr.msc': 'eventvwr', 'regedt32': 'regedit',

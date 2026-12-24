@@ -1,4 +1,6 @@
 """Services snap-in (services.msc) backed by systemd."""
+import os
+import re
 import time
 
 import gi
@@ -8,6 +10,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 import diskops  # noqa: E402
 import mmc  # noqa: E402
+import privileged  # noqa: E402
 import procnames  # noqa: E402
 import svcnames  # noqa: E402
 import systemd  # noqa: E402
@@ -30,6 +33,28 @@ CRITICAL = ('dbus.service', 'dbus-broker.service', 'systemd-logind.service', 'li
 
 def critical(unit):
     return unit in CRITICAL or unit.startswith(('user@', 'user-runtime-dir@'))
+
+
+def paused():
+    """The names of the services on hold"""
+    out = set()
+    for root, _dirs, files in os.walk('/sys/fs/cgroup/system.slice'):
+        if root.endswith('.service') and 'cgroup.freeze' in files:
+            try:
+                with open(root + '/cgroup.freeze') as f:
+                    if f.read().strip() == '1':
+                        out.add(os.path.basename(root))
+            except OSError:
+                pass
+    return out
+
+
+def say(e):
+    """The text of an error for the message box, without the names of the bus"""
+    t = re.sub(r'^GDBus\.Error:[\w.]+: ', '', getattr(e, 'message', None) or str(e))
+    if re.search(r'AccessDenied|InteractiveAuthorizationRequired|authentication required|not authorized', getattr(e, 'message', '') or '', re.I):
+        return 'Error 5: Access is denied.'
+    return t
 
 
 def stops_too(unit):
@@ -55,8 +80,16 @@ class ServicesView(mmc.ListView):
         self.svc_state = {}
         self.refresh()
 
+    @staticmethod
+    def _list():
+        svcs, hold = systemd.list_services(), paused()
+        for s in svcs:
+            if s.unit in hold:
+                s.status = 'Paused'
+        return svcs
+
     def refresh(self):
-        w2kui.bg(systemd.list_services, self._loaded)
+        w2kui.bg(self._list, self._loaded)
 
     def _loaded(self, svcs):
         if isinstance(svcs, Exception):
@@ -70,8 +103,7 @@ class ServicesView(mmc.ListView):
         if unit:
             for row in self.store:
                 if row[-2].unit == unit:
-                    self.tv.get_selection().select_iter(row.iter)
-                    GLib.idle_add(lambda p=row.path: self.tv.scroll_to_cell(p, None, False, 0, 0) and False)
+                    GLib.idle_add(lambda r=row: self.select(r) and False)
                     break
         self.win.update_ui()
 
@@ -169,14 +201,13 @@ class ServicesView(mmc.ListView):
                 for u in others:                 # first what would start it again
                     systemd.call('StopUnit', '(ss)', (u, 'replace'), interactive=True, timeout=600000)
             except GLib.Error as e:
-                w2kui.msgbox(self.win, 'Could not stop the %s service on Local Computer.\n\n%s' % (s.display, e.message), 'Services', 'error')
+                w2kui.msgbox(self.win, 'Could not stop the %s service on Local Computer.\n\n%s' % (s.display, say(e)), 'Services', 'error')
                 return False
         return ok
 
 
 VERB = {'start': ('StartUnit', 'start'), 'stop': ('StopUnit', 'stop'),
-        'restart': ('RestartUnit', 'restart'), 'pause': ('FreezeUnit', 'pause'),
-        'resume': ('ThawUnit', 'resume')}
+        'restart': ('RestartUnit', 'restart'), 'pause': ('', 'pause'), 'resume': ('', 'resume')}
 
 
 class ServiceControl(Gtk.Dialog):
@@ -208,7 +239,8 @@ class ServiceControl(Gtk.Dialog):
         self.timer = GLib.timeout_add(150, self._tick)
         method = VERB[what][0]
         if what in ('pause', 'resume'):
-            systemd.call_async(method, '(s)', (svc.unit,), self._started)
+            # the system takes these two from an administrator only: through the helper, which asks for the password
+            w2kui.bg(privileged.run, self._helped, 'service-' + what, svc.unit)
         else:
             systemd.call_async(method, '(ss)', (svc.unit, 'replace'), self._started)
 
@@ -216,9 +248,16 @@ class ServiceControl(Gtk.Dialog):
         self.pb.set_fraction(min(1.0, (time.time() - self.t0) / 10.0))
         return True
 
+    def _helped(self, res):
+        ok, err = res if isinstance(res, tuple) else (False, str(res))
+        if ok:
+            GLib.timeout_add(100, self._poll)
+        else:
+            self._finish(False, err)
+
     def _started(self, res):
         if isinstance(res, GLib.Error):
-            self._finish(False, res.message)
+            self._finish(False, say(res))
             return
         if self.what == 'start':                 # with the sockets and timers that Stop stopped
             for u in systemd.unit_props(self.svc.unit).get('TriggeredBy') or []:
@@ -231,7 +270,7 @@ class ServiceControl(Gtk.Dialog):
         try:
             p = systemd.unit_props(self.svc.unit)
         except GLib.Error as e:
-            self._finish(False, e.message)
+            self._finish(False, say(e))
             return False
         st = p.get('ActiveState', '')
         if st in ('activating', 'deactivating', 'reloading') and time.time() - self.t0 < 30:
@@ -275,7 +314,7 @@ class ServiceProperties(w2kui.PropertySheet):
             self.p = systemd.unit_props(svc.unit)
         except GLib.Error as e:
             self.p = {}
-            w2kui.msgbox(win, e.message, 'Services', 'error')
+            w2kui.msgbox(win, say(e), 'Services', 'error')
         p = self.p
         # General ---------------------------------------------------------------------
         g = self.page('General', border=10)
@@ -386,48 +425,7 @@ class ServiceProperties(w2kui.PropertySheet):
         lo.pack_start(row, False, False, 0)
 
         # Recovery --------------------------------------------------------------------
-        rc = self.page('Recovery')
-        rc.pack_start(w2kui.label('Select the computer\'s response if this service fails.'),
-                      False, False, 0)
-        restart = p.get('Restart', 'no')
-        act = 'Take No Action' if restart in ('no', '') else 'Restart the Service'
-        rows = []
-        for t in ('_First failure:', '_Second failure:', 'S_ubsequent failures:'):
-            c = w2kui.combo()
-            for o in ('Take No Action', 'Restart the Service', 'Run a File',
-                      'Reboot the Computer'):
-                c.append_text(o)
-            c.set_active(['Take No Action', 'Restart the Service'].index(act))
-            c.set_sensitive(False)
-            rows.append((t, c))
-        rc.pack_start(w2kui.grid_rows(rows, col0=130), False, False, 6)
-        usec = p.get('RestartUSec', 0) or 0
-        mins = max(1, int(round(usec / 60e6))) if usec else 1
-        lim = p.get('StartLimitIntervalUSec', 0) or 0
-        days = int(lim / 86400e6) if lim else 0
-        for label_, val, unit in (('Reset fail cou_nt after:', days, 'days'),
-                                  ('Restart ser_vice after:', mins, 'minutes')):
-            row = Gtk.Box(spacing=8)
-            l = Gtk.Label.new_with_mnemonic(label_)
-            l.set_size_request(130, -1)
-            l.set_xalign(0)
-            row.pack_start(l, False, False, 0)
-            e = Gtk.Entry()
-            e.set_text(str(val))
-            e.set_width_chars(6)
-            e.set_sensitive(False)
-            row.pack_start(e, False, False, 0)
-            row.pack_start(Gtk.Label(label=unit), False, False, 0)
-            rc.pack_start(row, False, False, 2)
-        fr = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        e = Gtk.Entry()
-        e.set_sensitive(False)
-        fr.pack_start(w2kui.grid_rows([('File:', e)], col0=60), False, False, 0)
-        rc.pack_start(w2kui.groupbox('Run file', fr), False, False, 6)
-        b = w2kui.button('Restart Computer _Options...', width=150)
-        b.set_halign(Gtk.Align.END)
-        b.set_sensitive(False)
-        rc.pack_start(b, False, False, 0)
+        self.recovery_page(p)
 
         # Dependencies ----------------------------------------------------------------
         dp = self.page('Dependencies')
@@ -462,7 +460,7 @@ class ServiceProperties(w2kui.PropertySheet):
             c.add_attribute(tr, 'text', 1)
             tv.append_column(c)
             dp.pack_start(w2kui.white_scroller(tv, -1, 110), True, True, 0)
-        self.on_apply = self._apply
+        self.on_apply = self.commit
         self.show_all()
 
     def _update_buttons(self):
@@ -487,7 +485,72 @@ class ServiceProperties(w2kui.PropertySheet):
                 self._update_buttons()
         self.view.control(what, self.svc, done)
 
-    def _apply(self):
+    def recovery_page(self, p):
+        """Dialog 213 of filemgmt.dll on systemd's Restart=.  systemd restarts a failed service or leaves it: "Run a File" and
+        "Reboot the Computer" are not offered (a service that fails at every start would keep the computer restarting)."""
+        import tpl
+        g = self.rec = tpl.page(self, 'filemgmt', 213)
+        actions = [('0', 'Take No Action'), ('1', 'Restart the Service')]
+        window, burst = p.get('StartLimitIntervalUSec', 0) or 0, p.get('StartLimitBurst', 0) or 0
+        n = 0 if p.get('Restart', 'no') in ('no', '') else min(3, max(0, burst - 1)) if window >= 86400e6 else 3
+        for k, cid in enumerate((247, 236, 237)):
+            g.combo(cid, actions, '1' if n > k else '0')
+        g.text(238, str(int(window / 86400e6)) if window < 1 << 62 else '0')
+        g.text(309, str(int(round((p.get('RestartUSec', 0) or 0) / 60e6)) if n else 0))
+        self.rec_was = self.rec_now()
+        self.rec_ok = self.svc.unit.endswith('.service') and not critical(self.svc.unit) and not self.svc.unit.startswith('systemd-') and p.get('LoadState') == 'loaded'
+
+        def state(*_):
+            first, second = g.w[247].get_active() == 1, g.w[236].get_active() == 1
+            if not first and second:            # nothing restarts it a second time after "Take No Action"
+                g.w[236].set_active(0)
+            elif not second and g.w[237].get_active() == 1:
+                g.w[237].set_active(0)
+            for cid in (247, 289, 290):
+                g.sensitive(cid, self.rec_ok)
+            for cid in (236, 291):
+                g.sensitive(cid, self.rec_ok and first)
+            for cid in (237, 292):
+                g.sensitive(cid, self.rec_ok and first and second)
+            for cid in (238, 293):
+                g.sensitive(cid, self.rec_ok and first and g.w[237].get_active() != 1)
+            for cid in (309, 249, 250):
+                g.sensitive(cid, self.rec_ok and first)
+            if self.rec_now() != self.rec_was:
+                self.changed()
+        for cid in (247, 236, 237, 238, 309):
+            g.w[cid].connect('changed', state)
+        for cid in (251, 252, 235, 239, 253, 240, 310, 246):
+            g.sensitive(cid, False)
+        state()
+
+    def rec_now(self):
+        g = self.rec
+        n = 0
+        for cid in (247, 236, 237):
+            if g.w[cid].get_active() != 1:
+                break
+            n += 1
+        return n, g.text(238).strip() or '0', g.text(309).strip() or '0'
+
+    def apply_recovery(self):
+        now = self.rec_now()
+        if now == self.rec_was or not self.rec_ok:
+            return True
+        if not (now[1].isdigit() and int(now[1]) <= 365 and now[2].isdigit() and int(now[2]) <= 1440):
+            w2kui.msgbox(self, 'The fail count can be reset after 0 to 365 days and the service restarted after 0 to 1440 minutes.', 'Services', 'warning')
+            return False
+        ok, err = privileged.run('service-recovery', self.svc.unit, *now)
+        if not ok:
+            if err:
+                w2kui.msgbox(self, 'The recovery settings of the %s service could not be changed.\n\n%s' % (self.svc.display, err), 'Services', 'error')
+            return False
+        self.rec_was = now
+        return True
+
+    def commit(self):
+        if not self.apply_recovery():
+            return False
         new = self.startup.get_active_text()
         old = self.svc.startup
         if new == old:
@@ -515,7 +578,7 @@ class ServiceProperties(w2kui.PropertySheet):
                                      'service cannot start automatically.')
         except GLib.Error as e:
             w2kui.msgbox(self, 'The startup type of the %s service could not be changed.\n\n%s'
-                         % (self.svc.display, e.message), 'Services', 'error')
+                         % (self.svc.display, say(e)), 'Services', 'error')
             return False
         self.svc.startup = new
         self.view.refresh()

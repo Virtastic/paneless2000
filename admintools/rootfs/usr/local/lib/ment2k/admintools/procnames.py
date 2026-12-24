@@ -15,7 +15,7 @@ SYSTEM = {'systemd-journald': 'services.exe', 'systemd-logind': 'lsass.exe', 'po
           'thunar': 'explorer.exe', 'tumblerd': 'explorer.exe', 'ment2k-startmenu': 'explorer.exe', 'ment2k-explorer': 'explorer.exe',
           'explorer.py': 'explorer.exe', 'ment2k-tray': 'systray.exe', 'ment2k-nettray': 'systray.exe', 'nm-applet': 'systray.exe',
           'blueman-applet': 'systray.exe', 'blueman-tray': 'systray.exe', 'ayatana-indicator-application-service': 'systray.exe',
-          'xfce4-power-manager': 'systray.exe', 'xfce4-notifyd': 'systray.exe', 'ment2k-console': 'cmd.exe', 'ment2k-cmd': 'cmd.exe', 'cmd-shell': 'cmd.exe',
+          'xfce4-power-manager': 'systray.exe', 'xfce4-notifyd': 'systray.exe', 'ment2k-console': 'cmd.exe', 'ment2k-cmd': 'cmd.exe', 'cmd-shell': 'cmd.exe', 'cmdlang': 'cmd.exe', 'wincmd': 'cmd.exe', 'winnet': 'net.exe', 'wintools': 'cmd.exe',
           'xfce4-terminal': 'cmd.exe', 'ment2k-polkit-agent': 'runas.exe', 'ment2k-welcome': 'welcome.exe', 'firefox': 'iexplore.exe',
           'thunderbird': 'msimn.exe', 'wineserver': 'ntvdm.exe', 'winedevice.exe': 'services.exe', 'bwrap': 'dllhost.exe', 'glycin-image-rs': 'dllhost.exe',
           'glycin-svg': 'dllhost.exe', 'glycin-heif': 'dllhost.exe', 'glycin-jxl': 'dllhost.exe', 'glycin-thumbnailer': 'dllhost.exe', 'xterm': 'cmd.exe',
@@ -97,7 +97,7 @@ def _named(argv, comm):
         return 'iexplore.exe'
     if '/thunderbird' in path:
         return 'msimn.exe'
-    if base in HOSTED or path.startswith(SERVICES) or comm.startswith(('systemd', 'gvfs', 'xdg-', 'at-spi', 'dconf')):
+    if base in HOSTED or path.startswith(SERVICES) or comm.startswith(('systemd', 'gvfs', 'xdg-', 'at-spi', 'dconf', 'sd_', 'speech-disp')):
         return 'svchost.exe'
     if base.startswith('ment2k-'):
         base = base[7:]

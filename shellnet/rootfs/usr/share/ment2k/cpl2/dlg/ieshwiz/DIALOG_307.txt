@@ -1,0 +1,6 @@
+DIALOG 0,0 317x143 style=80c800c0 title='Customize This Folder Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,   8  279x8    style=50020000 ex=00000000 'Check one or more items:'
+  BUTTON             id=1032   28,  24  112x10   style=50010003 ex=00000000 'Restore default folder &template'
+  BUTTON             id=1029   28,  38  106x10   style=50010003 ex=00000000 'Remove background &picture'
+  BUTTON             id=1030   28,  52  109x10   style=50010003 ex=00000000 'Restore filename &appearance'
+  BUTTON             id=1031   28,  66   93x10   style=50010003 ex=00000000 'Remove folder &comment'

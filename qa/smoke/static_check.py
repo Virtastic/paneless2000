@@ -374,7 +374,7 @@ class Checks:
 
     def permissions(self):
         R.start("permissions", "Modes: readable by everyone, no new setuid, no world-writable files")
-        ok = re.compile(r"^/(etc/(g?shadow-?|\.pwd\.lock|sudoers.*)|root(/|$)|var/(cache|lib|log|spool)/)")
+        ok = re.compile(r"^/(etc/(g?shadow-?|\.pwd\.lock|sudoers.*)|root(/|$)|var/(cache|lib|log|spool)/|usr/libexec/samba/smbspool_krb5_wrapper$)")    # the last one: closed by the package itself
         for p, e in sorted(self.ours.items()):
             if e.type in "SC" or ok.match(p):
                 continue

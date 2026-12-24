@@ -1,0 +1,17 @@
+100 Could not find message 0x%08lx in the application message file.
+101 Could not find message 0x%08lx in the network message file.
+102 Could not find network error messages.
+103 Sharing
+104 S&haring...
+105 Displays the properties for sharing the selected folder
+106 No Access
+107 Read
+108 Change
+109 Full Control
+110 Access Through &Share
+111 ntshrui.hlp
+112 Read
+113 Change
+114 Full Control
+115 cscui.hlp
+117 Share Permissions

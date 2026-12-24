@@ -15,7 +15,7 @@ import sys
 import cairo
 
 from .common import (Gtk, Gdk, GLib, MenuBuilder, about, help_topics, app_window, message, load_ini, save_ini, FACE,
-                     WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, raised, sunken, thin_sunken, pushed, draw_text, rgb,
+                     WHITE, BLACK, TEXT, SHADOW, DKSHADOW, HILIGHT, fill, raised, sunken, thin_sunken, pushed, draw_text, rgb,
                      edge)
 from .res import surface, blit, dialog, w2kdlg, SHARE
 from . import filetools
@@ -551,7 +551,7 @@ class Paint:
             cr.save()
             cr.rectangle(x + 1, 5, pw - 2, 18)
             cr.clip()
-            draw_text(cr, w, t, x + 2, 7, BLACK)
+            draw_text(cr, w, t, x + 2, 7, TEXT)
             cr.restore()
         for k in range(3):                                      # size grip
             for i in range(12 - 4 * k):

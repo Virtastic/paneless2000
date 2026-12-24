@@ -1,0 +1,6 @@
+DIALOG 0,0 287x196 style=00cc2040 title='Select Objects' font=MS Shell Dlg 8
+  STATIC             id=1006    7,  10   35x12   style=50020000 ex=00000000 '&Look in:'
+  ComboBoxEx32       id=1005   45,   8  240x144  style=54210003 ex=00000000 'Custom1'
+  BUTTON             id=1     173, 175   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     230, 175   50x14   style=50010000 ex=00000000 'Cancel'
+  SCROLLBAR          id=207   279, 188    8x8    style=56020014 ex=00000000 ''

@@ -54,6 +54,26 @@ def act(argv, root=False, timeout=120, input=None):
         return 127, str(e)
 
 
+def run_live(argv, input='', timeout=60):
+    """Run a command that changes the theme and keep painting meanwhile: a program that only waits sees the theme's name go and
+    come back at once, and keeps its old colours. Clicks and keys wait."""
+    try:
+        p = subprocess.Popen(argv, stdin=subprocess.PIPE, text=True)
+        p.stdin.write(input)
+        p.stdin.close()
+    except OSError as e:
+        return log(argv[0], e)
+    block, end = Gtk.Invisible(), GLib.get_monotonic_time() + timeout * 1000000
+    block.show()
+    block.grab_add()
+    while p.poll() is None and GLib.get_monotonic_time() < end:
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        GLib.usleep(10000)
+    block.grab_remove()
+    block.destroy()
+
+
 def xset(channel, prop, typ, value):
     """xfconf write; typ 'bool' accepts Python bools. Lists become xfconf arrays."""
     if isinstance(value, bool):
@@ -171,8 +191,12 @@ def logical_size(name, folder='img'):
 
 
 # ----------------------------------------------------------------------------- 3D edges (Win2K)
-FACE, SHADOW, DKSHADOW, LIGHT, HILIGHT = (212, 208, 200), (128, 128, 128), (64, 64, 64), (212, 208, 200), (255, 255, 255)
-SELBG, WINDOW = (10, 36, 106), (255, 255, 255)
+from ment2k_scheme import color  # noqa: E402
+
+FACE, SHADOW, DKSHADOW, LIGHT, HILIGHT = [color(n, 255) for n in (
+    'ButtonFace', 'ButtonShadow', 'ButtonDkShadow', 'ButtonLight', 'ButtonHilight')]
+SELBG, WINDOW = color('Hilight', 255), color('Window', 255)
+TEXT, SELTEXT, WINTEXT, GRAY = [color(n, 255) for n in ('ButtonText', 'HilightText', 'WindowText', 'GrayText')]
 
 
 def rgb(cr, c):

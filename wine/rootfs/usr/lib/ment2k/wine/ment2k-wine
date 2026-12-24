@@ -15,6 +15,7 @@
 #   ment2k-wine run PROGRAM [ARGS...] run any Windows command line in the prefix (wine PROGRAM ARGS)
 #   ment2k-wine prefix [--background] create/update the prefix now (silent); used at login
 #   ment2k-wine sync                  re-place Start menu/desktop shortcuts, drop stale ones
+#   ment2k-wine path FILE [NAME]     the Windows path of a file (C:\... or Z:\...); NAME: "Please wait" box on first use
 #   ment2k-wine env                   print the environment used (for scripts: eval "$(ment2k-wine env)")
 #
 # Settings (environment, all optional):
@@ -364,6 +365,7 @@ bad_program() {    # FILE: Windows 2000's box for a damaged .exe
   error_box "$w" "$w is not a valid Win32 application."
 }
 
+CMDLANG=/usr/local/lib/ment2k/cmd/cmdlang
 do_open() {        # double-click / Run / xdg-open
   local f=$1; shift
   [ -e "$f" ] || { notfound "$f"; return 1; }
@@ -372,8 +374,15 @@ do_open() {        # double-click / Run / xdg-open
     msi) bad_package "$f" && return 1 ;;
     exe) not_win32 "$f" && { bad_program "$f"; return 1; } ;;
   esac
-  ready_to_run "$f" || return 1
   local dir; dir=$(logical_dir "$(dirname "$f")")
+  case $(ext_of "$f") in          # a batch file runs in our own command interpreter, in a window that closes when it ends:
+    bat|cmd)                      # it sees the same C: as the Command Prompt, and its Windows programs come back here
+      if [ -x "$CMDLANG" ]; then
+        cd -L "$dir" 2>/dev/null || cd "$HOME"
+        exec /usr/local/bin/cmd --run "$f" "$@"
+      fi ;;
+  esac
+  ready_to_run "$f" || return 1
   local w; w=$(winpath_of "$f")
   cd -L "$dir" 2>/dev/null || cd "$HOME"
   log "open $f $*"
@@ -409,6 +418,7 @@ do_open() {        # double-click / Run / xdg-open
 do_cmd() {         # from the MENT2K Command Prompt (same console, Win2K waiting rules)
   local f=$1; shift
   f=$(readlink -f -- "$f")
+  case $(ext_of "$f") in bat|cmd) [ -x "$CMDLANG" ] && exec "$CMDLANG" --run "$f" "$@" ;; esac
   ready_to_run "$f" || return 1
   local w; w=$(winpath_of "$f")       # the program runs in cmd's current directory
   cd -L "$(logical_dir "$(pwd -P)")" 2>/dev/null
@@ -448,6 +458,7 @@ case ${1:-} in
           [ -x "$LOOK_HOOK" ] && WINEPREFIX="$PFX" "$LOOK_HOOK" >>"$LOG" 2>&1
           unify_program_files; sync_shortcuts ;;
   sync)   wine_env; sync_shortcuts ;;
+  path)   shift; ensure_prefix "${2:-}" || { wait_box_close; [ -n "${2:-}" ] && init_failed "$1"; exit 1; }; wait_box_close; p=$(winpath_of "$1"); [[ $p == /* ]] && p=$(winepath -w "$p" 2>/dev/null); printf '%s\n' "$p" ;;
   env)    wine_env; printf 'export WINEPREFIX=%q WINEARCH=%q WINEDEBUG=%q WINEDLLOVERRIDES=%q\n' \
             "$WINEPREFIX" "$WINEARCH" "$WINEDEBUG" "${WINEDLLOVERRIDES:-}" ;;
   *)      sed -n '2,/^set -u/p' "$0" | sed 's/^# \{0,1\}//; /^set -u/d'; exit 2 ;;

@@ -6,10 +6,12 @@ through a pseudo-terminal, so no privileges, polkit or helper are involved: exac
 user could do in a terminal. Messages are the Win2K msgina texts.
 """
 import errno
+import json
 import os
 import pty
 import re
 import select
+import subprocess
 import sys
 import threading
 import time
@@ -117,6 +119,17 @@ def run_passwd(user, old, new, timeout=30):
     return status, transcript
 
 
+def network_password(user, old, new):
+    """Folders shared from this computer: Samba keeps a password of its own, which its owner can change the same way."""
+    try:
+        with open('/etc/samba/shares.json') as f:
+            if user not in json.load(f)['accounts']:
+                return
+        subprocess.run(['smbpasswd', '-s'], input='%s\n%s\n%s\n' % (old, new, new), text=True, capture_output=True, timeout=20)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        pass                      # not running now: the account has to type its new password when something is shared again
+
+
 class ChangePasswordDialog:
     """Client 416x273: banner, five label/field rows (27 px pitch), OK / Cancel."""
 
@@ -184,6 +197,8 @@ class ChangePasswordDialog:
 
         def work():
             status, tr = run_passwd(user, old, new)
+            if status == "ok" and user == os.environ.get("USER"):
+                network_password(user, old, new)
             if status != "ok":
                 print("ment2k-security: passwd:", status, " | ".join(
                     l.strip() for l in tr.splitlines() if l.strip() and "password:" not in l.lower()),

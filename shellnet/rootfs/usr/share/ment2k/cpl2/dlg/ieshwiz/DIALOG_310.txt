@@ -1,0 +1,4 @@
+DIALOG 0,0 317x143 style=80c800c0 title='Customize This Folder Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  21,  94  275x19   style=50020000 ex=00000000 'Note:  This comment can be any HTML and will be visible in the left pane of the folder view.'
+  STATIC             id=65535  21,   8  275x10   style=50020000 ex=00000000 'Folder comment:'
+  EDIT               id=1023   21,  20  275x66   style=50b110c4 ex=00000000 ''

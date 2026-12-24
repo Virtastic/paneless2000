@@ -1,6 +1,6 @@
 #!/bin/sh
 # Started by the kernel, as root, for a process that dies of a fault: crash-note <pid> <signal>   (etc/sysctl.d/60-ment2k-crash.conf)
-# Leaves /run/ment2k-crash/<uid>.<pid> with the program's name for the owner's desktop. Everything read here belongs to the crashed
+# Leaves /run/ment2k-crash/<uid>.<pid> with the program's name and the signal for the owner's desktop. Everything read here belongs to the crashed
 # program and is not to be trusted: it is only ever cut down to plain characters and written to that one file.
 PATH=/usr/bin:/bin; export PATH LC_ALL=C; umask 077; D=/run/ment2k-crash
 case "$1$2" in ''|*[!0-9]*) exit 0 ;; esac
@@ -15,6 +15,6 @@ exe=$(readlink "$P/exe" 2>/dev/null | head -c 1000 | sed 's/ (deleted)$//' | cle
 args=$(head -c 4000 "$P/cmdline" 2>/dev/null | tr '\0' '\n' | head -8 | cut -c1-200 | tr '\n' '\t' | tr -c 'A-Za-z0-9._+/\t -' '_')
 [ -d "$D" ] && [ ! -L "$D" ] || mkdir -m 755 "$D" || exit 0
 [ "$(ls "$D" | wc -l)" -lt 100 ] || exit 0
-f=$D/$uid.$1; printf '%s\n%s\n' "$exe" "$args" > "$D/.$1" && chown "$uid" "$D/.$1" && mv -f "$D/.$1" "$f"
+f=$D/$uid.$1; printf '%s\n%s\n%s\n' "$exe" "$args" "$2" > "$D/.$1" && chown "$uid" "$D/.$1" && mv -f "$D/.$1" "$f"
 ( sleep 20; rm -f "$f" ) >/dev/null 2>&1 </dev/null &
 exit 0

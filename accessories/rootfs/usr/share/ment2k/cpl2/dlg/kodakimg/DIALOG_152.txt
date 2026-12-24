@@ -1,0 +1,13 @@
+DIALOG 0,0 223x103 style=90c800c4 title='General Options' font=MS Shell Dlg 8
+  STATIC             id=1038          9,   9   99x10   style=50020000 ex=00000000 '&Open documents zoomed to:'
+  COMBOBOX           id=1025        112,   6   98x80   style=50210003 ex=00000000 ''
+  BUTTON             id=1030          9,  19   85x14   style=50030003 ex=00000000 '&Show scroll bars'
+  STATIC             id=1083          9,  42   64x10   style=50020000 ex=00000000 '&Default file location:'
+  EDIT               id=1082         79,  40  113x12   style=50810080 ex=00000000 ''
+  STATIC             id=1084          9,  61   54x8    style=50020000 ex=00000000 'Open Images in: '
+  BUTTON             id=3            79,  59   50x14   style=50010000 ex=00000000 '&Imaging'
+  BUTTON             id=4           137,  59   50x14   style=50000000 ex=00000000 '&Preview'
+  BUTTON             id=1           112,  85   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2           166,  85   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=4294967295    7,  78  207x1    style=50000010 ex=00000200 ''
+  STATIC             id=4294967295    7,  52  208x1    style=50000010 ex=00000200 ''

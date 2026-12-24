@@ -311,6 +311,14 @@ def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
     return res[0]
 
 
+def enter_is_ok(win):
+    """Enter presses OK from a check box or a field too, as in every dialog of Windows (GTK would tick the box)"""
+    f = win.get_focus()
+    if isinstance(f, Gtk.ToggleButton):
+        return f.get_ancestor(Gtk.ComboBox) is None         # the arrow of a list opens it
+    return f is None or isinstance(f, (Gtk.Entry, Gtk.Notebook))
+
+
 class PropertySheet(Gtk.Dialog):
     """Win2K property sheet: tabs, then OK / Cancel / Apply aligned right."""
 
@@ -339,6 +347,8 @@ class PropertySheet(Gtk.Dialog):
             self.ok = button('OK', self._ok)
             self.cancel = button('Cancel', self.destroy)
             bb.pack_start(self.ok, False, False, 0)
+            self.ok.set_can_default(True)
+            self.connect('map', lambda *_: self.ok.grab_default())
             bb.pack_start(self.cancel, False, False, 0)
             if apply_button:
                 self.apply = button('_Apply', self._apply)
@@ -356,6 +366,9 @@ class PropertySheet(Gtk.Dialog):
     def _key(self, w, ev):
         if ev.keyval == Gdk.KEY_Escape:
             self.destroy()
+            return True
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and enter_is_ok(self) and getattr(self, 'ok', None):
+            self._ok()
             return True
         return False
 

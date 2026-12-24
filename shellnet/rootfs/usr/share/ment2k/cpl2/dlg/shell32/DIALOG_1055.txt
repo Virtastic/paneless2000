@@ -1,0 +1,12 @@
+DIALOG 10,10 252x175 style=80c821cc title='Advanced Attributes ' font=MS Shell Dlg 8
+  STATIC             id=13057   7,   7   21x20   style=50000003 ex=00000000 '#174'
+  STATIC             id=13157  36,   9  209x9    style=50020000 ex=00000000 'Choose the settings you want for %s'
+  STATIC             id=13166  36,  20  209x19   style=50020000 ex=00000000 'When you apply these changes you will be asked if you want the changes to affect all subfolders and files as well.'
+  BUTTON             id=65535   7,  46  238x47   style=50000007 ex=00000000 'Archive and Index attributes'
+  BUTTON             id=13077  14,  62  175x10   style=50010003 ex=00000000 'Folder is ready for &archiving'
+  BUTTON             id=13158  14,  76  225x10   style=50010003 ex=00000000 'For fast searching, allow Indexing Service to &index this folder'
+  BUTTON             id=65535   7, 100  238x47   style=50000007 ex=00000000 'Compress or Encrypt attributes'
+  BUTTON             id=13105  14, 116  175x10   style=50010003 ex=00000000 '&Compress contents to save disk space'
+  BUTTON             id=13159  14, 130  175x10   style=50010003 ex=00000000 '&Encrypt contents to secure data'
+  BUTTON             id=1     142, 154   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     196, 154   50x14   style=50010000 ex=00000000 'Cancel'

@@ -16,6 +16,8 @@ Working with Programs
   Accessories
     Calculator|calc.htm
     Character Map|charmap.htm
+    ClipBook Viewer|clipbrd.htm
+    Imaging|imgtasks.htm
     Notepad|notepad.htm
     Paint|mspaint.htm
     Sound Recorder|sndrec32.htm

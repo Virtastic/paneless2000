@@ -8,6 +8,8 @@ import time
 
 from gi.repository import Gio, GLib
 
+import crashlog
+
 DIR = '/run/ment2k-crash'
 TEXT = '%s has generated errors and will be closed by Windows.  You will need to restart the program.'
 NAMES = {'firefox': 'iexplore.exe', 'firefox-bin': 'iexplore.exe', 'thunderbird': 'msimn.exe', 'thunderbird-bin': 'msimn.exe',
@@ -71,16 +73,23 @@ class Crashes:
             if os.stat(f.get_path()).st_uid != os.getuid():
                 return
             with open(f.get_path(), encoding='ascii', errors='replace') as h:
-                exe, args = (h.read(4000).split('\n') + ['', ''])[:2]
+                exe, args, sig = (h.read(4000).split('\n') + ['', '', ''])[:3]
         except OSError:
             return
-        GLib.timeout_add(150, self.show, exe, [a for a in args.split('\t') if a])       # its window has gone by then
+        GLib.timeout_add(150, self.show, exe, [a for a in args.split('\t') if a], base.split('.')[-1], int(sig) if sig.isdigit() else 0)     # its window has gone by then
 
-    def show(self, exe, args):
+    def show(self, exe, args, pid='', sig=0):
         got = name(exe, args)
         if got and got[1] not in self.open and time.monotonic() - self.last.get(got[1], -99) > 5:
-            self.open.add(got[1])
             self.last[got[1]] = time.monotonic()
+            try:
+                crashlog.add(got[1], pid, sig)
+                visual = crashlog.options()['visual']
+            except (OSError, ValueError, KeyError):         # a full disk must not hide the box
+                visual = True
+            if not visual:                                  # drwtsn32: Visual Notification
+                return False
+            self.open.add(got[1])
             box(got[1], lambda _w, n=got[1]: self.open.discard(n))
         return False
 

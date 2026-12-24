@@ -210,7 +210,7 @@ item_press (GtkWidget *w, GdkEventButton *e, Bar *b)
   GFile *f = file_of (w);
   add_verb (m, "_Open", f, "open");
   if (g_file_query_file_type (f, 0, NULL) == G_FILE_TYPE_DIRECTORY)
-    add_verb (m, "_Explore", f, "explore");
+    add_verb (m, "E_xplore", f, "explore");
   gtk_menu_shell_append (GTK_MENU_SHELL (m), gtk_separator_menu_item_new ());
   add_verb (m, "_Delete", f, "delete");
   add_verb (m, "Rena_me", f, "rename");

@@ -12,7 +12,7 @@ consoles	devmgmt.msc	Start > Run	devmgmt.msc	Device Manager console	works	r9: op
 consoles	diskmgmt.msc	Start > Run	diskmgmt.msc	Disk Management console	works	r9: opened	
 consoles	lusrmgr.msc	Start > Run	lusrmgr.msc	Local Users and Groups console	works	r9: opened	
 consoles	fsmgmt.msc	Start > Run	fsmgmt.msc	Shared Folders console	works	r9: opened, says that sharing is not installed	
-consoles	msinfo32.msc	Start > Run	msinfo32.msc	System Information console	untested		name added to programs.txt; msinfo32 itself opened
+consoles	msinfo32.msc	Start > Run	msinfo32.msc	System Information console	works	r9: opened from Run; before: "Windows cannot find"	new
 consoles	dfrg.msc	Start > Run	dfrg.msc	Disk Defragmenter	works	proven in toolsreal/REALITY.md	
 consoles	gpedit.msc	Start > Run	gpedit.msc	nothing	missing	r9: name not found	most of its policies steer parts of Windows that do not exist here
 consoles	wmimgmt.msc	Start > Run	wmimgmt.msc	nothing	missing	r9: name not found	no WMI; Computer Management lacks the node
@@ -29,14 +29,14 @@ consoles	Taskpad views and tasks	mmc	mmc_w: create_console_taskpad and 3 more	no
 consoles	New Window from Here	mmc	mmc_w: mmc_author_window_root	nothing	missing		
 consoles	View > Choose Columns (Modify Columns): hide, order	every list	mmc_w: mmc_hide_columns, mmc_reorder_columns	stored per console	works	r9: column hidden and moved in Services, seen again	new, layout mmcndmgr 1070
 consoles	View > Large Icons, Small Icons, List, Detail	every list	mmcndmgr.dll	same list	works	r9: all four seen	new
-consoles	Export List	every list	mmc_w: mmc_export_columns	text file	works	r9: list written to a file	
+consoles	Export List	every list	mmc_w: mmc_export_columns	text file	works	r9: 193 lines of Services written	
 consoles	Type the first letters to find a row	every list	comctl32 list	same	works	r9: "Print Sp" finds Print Spooler	new; keyboard stays on the row after a refresh
 consoles	Filter rows	every list	mmc_w: mmc_filter_columns	nothing	missing		Windows itself offers it in few snap-ins
 consoles	View > Customize: hide toolbars, tree	every console	mmc_w: snapin_hide_or_display	window parts	untested		menu item is there
 consoles	Restrict author mode, snap-ins (policies)	gpedit	mmc_w: policy_* (6 pages)	nothing	n/a		needs gpedit and author mode
 consoles	F1, Help > Help Topics	every console	.chm	help text	untested		
 consoles	Computer Management: all 36 pages	Computer Management	compmgmt.msc	real data or a text that says why not	works	proven in toolsreal/REALITY.md	
-consoles	Connect to another computer	Computer Management > Action	compmgmt.msc	nothing	greyed	r9: seen grey	no remote management
+consoles	Connect to another computer	Computer Management > Action	compmgmt.msc	nothing	missing		no remote management
 consoles	WMI Control	Computer Management > Services and Applications	wmimgmt.msc	nothing	missing	r9: node not in the tree	no counterpart
 consoles	Indexing Service	Computer Management > Services and Applications	ciadv.msc	plocate, updated every day	partial	r9: page read, says it runs and where to change it	catalogs, directories, query form missing
 consoles	Removable Storage (30 help pages)	Computer Management > Storage	rsmcon_w, ntmsmgr.msc	nothing	impossible	proven in toolsreal/REALITY.md	tape and disc libraries; page says what it is for
@@ -55,7 +55,8 @@ consoles	Counter Logs, Alerts	Performance	smlogcfg.dll	systemd user units, CSV	w
 consoles	Trace Logs	Performance	smlogcfg.dll	nothing	impossible	proven in toolsreal/REALITY.md	page says why
 consoles	Shares, Sessions, Open Files; 10 help pages	Shared Folders	file_srv	Samba, not installed	partial	r9: page opened	belongs to shellnet (its patch 06)
 consoles	Tree, by type	Device Manager	devmgr: devmgr_viewing_device_status	sysfs, udev	works	proven in toolsreal/REALITY.md	
-consoles	View by connection, resources by type, hidden devices	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs	untested		menu items are there; Resources by connection is grey
+consoles	View by connection	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs	works	r9: tree changed	
+consoles	Resources by type, hidden devices	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs	untested		menu items are there; Resources by connection is grey
 consoles	Disable, Enable	Device Manager	devmgr: devmgr_disable_device, devmgr_enable_device	driver unbind, bind	works	proven in toolsreal/REALITY.md	
 consoles	Update Driver	Device Manager	devmgr: devmgr_changing_drivers	Windows Update window	works	proven in toolsreal/REALITY.md	
 consoles	Scan for hardware changes	Device Manager > Action	devmgr: devmgr_reinstall_device	udev	untested		menu item is there
@@ -90,19 +91,19 @@ consoles	Security Templates, Security Configuration and Analysis	mmc	scecon_w (1
 consoles	Group Policy	gpedit.msc	gpedit.msc	nothing	missing	r9: name not found	not built; a few policies are real, most would be fakes
 consoles	Read the three logs, details, sort, refresh	Event Viewer	els: nt_viewdetail_how_ev, nt_sort_how_ev	systemd journal	works	proven in toolsreal/REALITY.md	
 consoles	Filter	Event Viewer > View	els: nt_filteringevents_how_ev, layout 102	same	works	r9: Information off leaves 12 warnings and errors; stays set; Restore Defaults	box redone from the CD layout
-consoles	Find	Event Viewer > View	els: nt_findevent_how_ev, layout 106	same	partial	r9: box and "no more events" message	a search with a hit was not tried
+consoles	Find	Event Viewer > View	els: nt_findevent_how_ev, layout 106	same	works	r9: own test event found by its text; "no more events" message	
 consoles	Save Log File As (.evt, .txt, .csv)	Event Viewer > Action	els: nt_archivelog_how_ev	real .evt format	works	r9: .evt written and opened again	new; not tried in a real Windows
 consoles	Open Log File, New Log View	Event Viewer > Action	els: nt_viewlog_how_ev, selecting_another_log	.evt file	works	r9: both used	new
 consoles	Log size, Restore Defaults	Event Viewer > Properties	els: nt_eventsettings_how_ev, hc_shrink_log_size_warning	journald, asks for the password	works	r9: journald setting asked	new; "Do not overwrite" is grey
 consoles	Clear all Events	Event Viewer > Action	els: hc_save_log_message	journalctl	works	proven in toolsreal/REALITY.md	clears all three logs together; see REPORT, owner's decision
-consoles	Select another computer	Event Viewer	els: nt_viewevtlogs_how_nt	nothing	greyed		no remote management
+consoles	Select another computer	Event Viewer	els: nt_viewevtlogs_how_nt	nothing	missing		no remote management
 consoles	Audit files and folders; halt when the log is full	Event Viewer	els: els_start_filefolder_audit and 3 more	auditd, not installed	missing		a full log must not stop the computer
 consoles	Start, Stop, Restart, startup type	Services	sys_srv: sys_srv_start_service, sys_srv_configure_startup	systemd	works	proven in toolsreal/REALITY.md	
 consoles	Pause, Resume	Services	sys_srv: sys_srv_start_service	systemctl freeze, thaw; asks for the password	works	r9: Print Spooler frozen, then running, asked systemd	new; refused for services the desktop needs
 consoles	Recovery page: restart after a failure	Services > Properties	sys_srv: sys_srv_recovery, layout 213	systemd drop-in, asks for the password	works	r9: service killed, started again after a minute	new; Run a File and Reboot are grey
 consoles	Log On page	Services > Properties	sys_srv: sys_srv_logon_user	unit file	greyed	proven in toolsreal/REALITY.md	another account would break the service
 consoles	Hardware profile per service	Services > Properties > Log On	sys_srv: sys_srv_hardware_profiles	nothing	greyed		no hardware profiles
-consoles	Dependencies page	Services > Properties	sys_srv: srvdep_view_service_dependencies	systemd	untested		page is there
+consoles	Dependencies page	Services > Properties	sys_srv: srvdep_view_service_dependencies	systemd	works	r9: page read for Print Spooler	
 consoles	End Task, End Process, Set Priority, Switch To, New Task, Tile	Task Manager	taskmgr: 5 pages	/proc, signals, renice	works	proven in toolsreal/REALITY.md	
 consoles	Select Columns	Task Manager > View	taskmgr: taskman_view_more, layout 121	/proc	works	r9: columns added, seen in the list	new, 19 of 25 columns; the grey ones have no counterpart
 consoles	Set Affinity	Task Manager > Processes	taskmgr: taskman_assign_process, layout 124	sched_setaffinity	works	r9: asked the system	new
@@ -110,12 +111,13 @@ consoles	Update Speed, Go To Process, Cascade	Task Manager menus	taskmgr: taskma
 consoles	End Process Tree	Task Manager > Processes	taskmgr.exe	signals	untested		
 consoles	Debug	Task Manager > Processes	taskmgr.exe	no debugger	greyed		Windows greys it without a debugger too
 consoles	Icon in the notification area, Always On Top, Hide When Minimized	Task Manager > Options	taskmgr.exe	tray	untested		icon seen
-consoles	taskman	Start > Run	taskman.exe	opens Task Manager	untested		name added
+consoles	taskman	Start > Run	taskman.exe	opens Task Manager	works	r9: opened from Run	new
 consoles	Change a value, Find	Registry Editor	regedit: regedit_change_value, regedit_find	GSettings, xfconf	works	proven in toolsreal/REALITY.md	
 consoles	Import	Registry Editor > Registry	regedit: regedit_import	xfconf	works	r9: cursor speed changed, asked xfconf	
 consoles	Export	Registry Editor > Registry	regedit: regedit_export	REGEDIT4 file	works	r9: 104 lines	
 consoles	Favorites	Registry Editor > Favorites	regedit: regedit_add_favorite, layouts 112, 113	own list per user	works	r9: added, opened, removed	new
-consoles	Add, rename, delete a key or value	Registry Editor > Edit	regedit: regedit_add_key, regedit_add_value, regedit_rename, regedit_delete	few settings may be removed	untested		HKEY_LOCAL_MACHINE is look only
+consoles	Add, rename, delete a key or value	Registry Editor > Edit	regedit: regedit_add_key, regedit_add_value, regedit_rename, regedit_delete	keys belong to the programs	partial	r9: Edit menu, New and Rename seen grey	Delete puts a value back to its standard; not tried
+consoles	Right-click menus of keys and values	Registry Editor	regedit.exe	same	works	r9: both open; before: the code stopped with an error at the first line between the items	fixed; Modify and Delete are now grey without a value that can be changed
 consoles	Copy Key Name	Registry Editor > Edit	regedit: regedit_copy_key_name	clipboard	untested		
 consoles	Print	Registry Editor > Registry	regedit: regedit_print_registry	nothing	greyed	r9: seen grey	
 consoles	Connect, Disconnect Network Registry	Registry Editor > Registry	regedit: 2 pages	nothing	greyed	r9: seen grey	no remote registry
@@ -148,11 +150,12 @@ consoles	Exchange Server; Backup Operators	Backup	ntbackup: 3 pages	-	n/a		not p
 consoles	Disk Cleanup	Accessories > System Tools	cleanmgr.exe	trash, caches	works	proven in toolsreal/REALITY.md	
 consoles	Defragment, Analyze	Accessories > System Tools	defrag: 2 pages	e4defrag, TRIM	works	proven in toolsreal/REALITY.md	says so where it cannot analyze
 consoles	Scheduled Task Wizard, one time only	Scheduled Tasks	mstask_w: agent_add_task	systemd user timer	works	r9: Character Map opened at its minute; before: typed time was lost	fixed; list shows the Start menu's programs
-consoles	Triggers: daily, weekly, monthly	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd OnCalendar	untested		pages seen, not waited for
+consoles	Triggers: daily, weekly, monthly	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd OnCalendar	partial	r9: daily task made, its timer read: every day 09:00	weekly and monthly pages seen; none waited for
 consoles	Triggers: when my computer starts, when I log on	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd user unit	untested		both need a new logon
 consoles	Trigger: when idle; idle and power settings	Scheduled Tasks > Properties	mstask_w: agent_idle_time, agent_power_manage	systemd conditions	untested		
-consoles	Change a task: Run, schedule, enabled	Scheduled Tasks > Properties	mstask_w: agent_change_schedule	same	partial	r9: sheet read; Run shows C:\WINNT\system32\charmap.exe instead of an internal name	names typed in Run are looked up as in Start > Run; saving a changed one not proven
-consoles	Run now, End Task, delete	Scheduled Tasks	mstask_w: agent_run_now, agent_schedule_disable, agent_remove_task	systemctl --user	untested		
+consoles	Change a task: Run, schedule, enabled	Scheduled Tasks > Properties	mstask_w: agent_change_schedule	same	works	r9: Run changed to calc.exe, saved, read back; before: showed an internal name	fixed; Run shows and takes Windows names; Enter = OK
+consoles	Run now, delete	Scheduled Tasks	mstask_w: agent_run_now, agent_remove_task	systemctl --user	works	r9: program opened, Status: Running; deleted task has no unit left	
+consoles	End Task	Scheduled Tasks	mstask_w: agent_schedule_disable	systemctl --user stop	untested		
 consoles	Advanced: Stop, Pause Task Scheduler, notify of missed tasks	Scheduled Tasks > Advanced	mstask_w: 3 pages	nothing	greyed	r9: seen grey	
 consoles	Advanced: View Log	Scheduled Tasks > Advanced	mstask_w: agent_view_log	journal	untested		menu item is there
 consoles	Advanced: AT Service Account; remote tasks	Scheduled Tasks > Advanced	mstask_w: at_service_account, view_remote	nothing	greyed	r9: seen grey	

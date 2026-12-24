@@ -7,6 +7,7 @@ MMCWindow reproduces a Win2K console opened in user mode (SDI), e.g. compmgmt.ms
 Snap-ins are trees of Node objects; a selected node creates a ResultView for the right pane.
 """
 import csv
+import json
 import os
 
 import gi
@@ -18,6 +19,7 @@ import w2kicons  # noqa: E402
 import w2kui  # noqa: E402
 
 SEP = None   # menu separator marker
+COLUMNS = os.path.expanduser('~/.config/ment2k/mmc-columns.json')     # what Choose Columns was left at, per list
 
 
 class Node:
@@ -135,6 +137,8 @@ class ListView(ResultView):
     def __init__(self, win, node, columns, sortable=True):
         super().__init__(win, node)
         self.columns = columns                 # [(title, width)] or (title, width, 'num')
+        self.mode, self.icons, self.names = 'detail', None, {}
+        self.cols = []
         n = len(columns)
         self.store = Gtk.ListStore(object, *([str] * n), object, object)
         self.tv = Gtk.TreeView(model=self.store)
@@ -163,6 +167,7 @@ class ListView(ResultView):
                 c.set_sort_column_id(i + 1)
                 self.store.set_sort_func(i + 1, self._cmp, i + 1)
             self.tv.append_column(c)
+            self.cols.append(c)
         filler = Gtk.TreeViewColumn('')
         self.tv.append_column(filler)
         self.tv.connect('row-activated', self._activated)
@@ -187,6 +192,8 @@ class ListView(ResultView):
         surf = None
         if icon:
             surf = icon if not isinstance(icon, str) else w2kicons.surface(icon, 16, overlay)
+            if isinstance(icon, str):
+                self.names[id(surf)] = (surf, icon, overlay)       # Large Icons asks for the big one
         return self.store.append([surf] + [str(v) if v is not None else '' for v in values]
                                  + [payload, sortkeys])
 
@@ -195,10 +202,14 @@ class ListView(ResultView):
         sid, order = self.store.get_sort_column_id()
         self.store.set_sort_column_id(-2, Gtk.SortType.ASCENDING)   # unsorted while filling
         self.tv.set_model(None)
+        if self.icons:
+            self.icons.set_model(None)
         self.store.clear()
         for r in rows:
             self.add(*r)
         self.tv.set_model(self.store)
+        if self.icons:
+            self.icons.set_model(self.store)
         if sid is not None and sid >= 0:
             self.store.set_sort_column_id(sid, order)
 
@@ -207,6 +218,12 @@ class ListView(ResultView):
         if it is None:
             return None
         return m[it][len(self.columns) + 1]
+
+    def select(self, row):
+        """Select this row of the store and put the keyboard there: Enter and the arrows go on from it"""
+        path = self.store.get_path(row.iter)
+        self.tv.set_cursor(path, None, False)
+        self.tv.scroll_to_cell(path, None, False, 0, 0)
 
     def selected_iter(self):
         return self.tv.get_selection().get_selected()[1]
@@ -231,12 +248,218 @@ class ListView(ResultView):
         return False
 
     def export_rows(self):
-        head = [c[0] for c in self.columns]
-        rows = [[r[i + 1] for i in range(len(self.columns))] for r in self.store]
+        shown = [self.cols.index(c) for c in self.tv.get_columns() if c in self.cols and c.get_visible()]
+        head = [self.columns[i][0] for i in shown]
+        rows = [[r[i + 1] for i in shown] for r in self.store]
         return head, rows
 
     def status(self):
         return ''
+
+    def focus(self):
+        """The keyboard in the list, with its first line ready"""
+        w = self.icons if self.mode != 'detail' else self.tv
+        w.grab_focus()
+        if self.mode == 'detail' and len(self.store) and self.tv.get_cursor()[0] is None:
+            self.tv.set_cursor(Gtk.TreePath.new_first(), None, False)
+            self.tv.get_selection().unselect_all()
+
+    # ---- Large Icons, Small Icons, List, Detail ------------------------------------------------
+    def set_mode(self, mode):
+        """The list as icons: the same rows and the same selection, another widget in the frame"""
+        if mode == self.mode:
+            return
+        self.mode = mode
+        old = self.widget.get_child()
+        if old is not None:
+            self.widget.remove(old)
+        if self.icons is not None:
+            self.icons.destroy()
+            self.icons = None
+        if mode == 'detail':
+            self.widget.add(self.tv)
+            self.tv.show()
+            self.focus()
+            m, it = self.tv.get_selection().get_selected()
+            if it is not None:
+                GLib.idle_add(lambda p=m.get_path(it): self.tv.scroll_to_cell(p, None, False, 0, 0) and None)
+            return
+        big = mode == 'large'
+        iv = self.icons = Gtk.IconView(model=self.store)
+        iv.set_selection_mode(Gtk.SelectionMode.BROWSE)
+        iv.set_item_orientation(Gtk.Orientation.VERTICAL if big else Gtk.Orientation.HORIZONTAL)
+        iv.set_item_width(75 if big else 160)
+        iv.set_row_spacing(6 if big else 0)
+        iv.set_column_spacing(0)
+        iv.set_item_padding(1)
+        iv.set_margin(2)
+        if mode == 'list':
+            iv.set_columns(1)
+        pr, tr = Gtk.CellRendererPixbuf(), Gtk.CellRendererText()
+        if big:
+            pr.set_alignment(0.5, 0.5)
+            tr.set_property('alignment', Pango.Alignment.CENTER)
+            tr.set_property('wrap-mode', Pango.WrapMode.WORD_CHAR)
+            tr.set_property('wrap-width', 73)
+            tr.set_alignment(0.5, 0)
+        else:
+            tr.set_property('ellipsize', Pango.EllipsizeMode.END)
+        iv.pack_start(pr, False)
+        iv.pack_start(tr, True)
+        iv.add_attribute(tr, 'text', 1)
+
+        def picture(_l, cell, model, it, _d):
+            surf = model[it][0]
+            known = self.names.get(id(surf))
+            cell.set_property('surface', w2kicons.surface(known[1], 32, known[2]) if big and known else surf)
+        iv.set_cell_data_func(pr, picture, None)
+
+        def moved(_iv):
+            sel = self.tv.get_selection()
+            paths = iv.get_selected_items()
+            sel.select_path(paths[0]) if paths else sel.unselect_all()
+
+        def pressed(_iv, ev):
+            if ev.button == 3 and ev.type == Gdk.EventType.BUTTON_PRESS:
+                path = iv.get_path_at_pos(int(ev.x), int(ev.y))
+                iv.select_path(path) if path else iv.unselect_all()
+                iv.grab_focus()
+                self.win.popup_action_menu(ev)
+                return True
+            return False
+        typed = ['', 0]
+
+        def key(_iv, ev):
+            """Typing goes to the next name that begins so (the list does it by itself in Detail)"""
+            c = chr(Gdk.keyval_to_unicode(ev.keyval) or 0)
+            if not c.isprintable() or c == '\0' or ev.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK) or c == ' ' and not typed[0]:
+                return False
+            typed[0] = (typed[0] if ev.time - typed[1] < 1000 else '') + c.lower()
+            typed[1] = ev.time
+            hit = next((r.path for r in self.store if (r[1] or '').lower().startswith(typed[0])), None)
+            if hit is not None:
+                iv.select_path(hit)
+                iv.set_cursor(hit, None, False)
+                iv.scroll_to_path(hit, False, 0, 0)
+            return True
+        iv.connect('key-press-event', key)
+        m, it = self.tv.get_selection().get_selected()
+        iv.connect('item-activated', lambda _iv, path: self._activated(self.tv, path, None))
+        iv.connect('button-press-event', pressed)
+        self.widget.add(iv)
+        iv.show()
+        if it is not None:
+            iv.select_path(m.get_path(it))
+            iv.set_cursor(m.get_path(it), None, False)
+        iv.connect('selection-changed', moved)
+        iv.grab_focus()
+
+    # ---- Choose Columns ------------------------------------------------------------------------
+    def _columns_key(self):
+        return '%s|%s' % (self.win.app_title, type(self).__name__ if self.node is None else type(self).__name__ + '|' + self.node.title)
+
+    def shown_columns(self):
+        return [self.columns[self.cols.index(c)][0] for c in self.tv.get_columns() if c in self.cols and c.get_visible()]
+
+    def set_columns(self, titles, save=True):
+        """Show these columns in this order; the first one always stays (it carries the icon)"""
+        names = [c[0] for c in self.columns]
+        want = [t for t in titles if t in names]
+        if not want or want[0] != names[0]:
+            want = [names[0]] + [t for t in want if t != names[0]]
+        prev = None
+        for t in want + [n for n in names if n not in want]:
+            c = self.cols[names.index(t)]
+            c.set_visible(t in want)
+            self.tv.move_column_after(c, prev)
+            prev = c
+        if save:
+            known = read_columns()
+            if want == names:
+                known.pop(self._columns_key(), None)
+            else:
+                known[self._columns_key()] = want
+            try:
+                os.makedirs(os.path.dirname(COLUMNS), exist_ok=True)
+                with open(COLUMNS + '.new', 'w', encoding='utf-8') as f:
+                    json.dump(known, f, indent=1)
+                os.replace(COLUMNS + '.new', COLUMNS)
+            except OSError:
+                pass
+
+    def restore_columns(self):
+        want = read_columns().get(self._columns_key())
+        if isinstance(want, list):
+            self.set_columns([t for t in want if isinstance(t, str)], save=False)
+
+    def choose_columns(self):
+        """Modify Columns (mmcndmgr.dll, dialog 1070)"""
+        import tpl
+        d = tpl.dlg(self.win, 'mmcndmgr', 1070)
+        p = d.page
+        names = [c[0] for c in self.columns]
+        hidden, shown = 4084, 4088
+
+        def fill(on, sel_hidden=None, sel_shown=None):
+            tpl.listbox(p, hidden, [n for n in names if n not in on])
+            tpl.listbox(p, shown, on)
+            for cid, s in ((hidden, sel_hidden), (shown, sel_shown)):
+                for i, r in enumerate(p.w[cid].get_model()):
+                    if r[1] == s:
+                        p.w[cid].get_selection().select_path(i)
+            state()
+
+        def on():
+            return [r[1] for r in p.w[shown].get_model()]
+
+        def cur(cid):
+            m, it = p.w[cid].get_selection().get_selected()
+            return m[it][1] if it else None
+
+        def state(*_):
+            s, lst = cur(shown), on()
+            p.sensitive(4085, cur(hidden) is not None)
+            p.sensitive(4086, s is not None and s != names[0])
+            p.sensitive(4089, s in lst and lst.index(s) > 1)
+            p.sensitive(4090, s in lst and 0 < lst.index(s) < len(lst) - 1)
+
+        def move(step):
+            lst, s = on(), cur(shown)
+            i = lst.index(s)
+            lst[i], lst[i + step] = lst[i + step], lst[i]
+            fill(lst, sel_shown=s)
+
+        def put():
+            s = cur(hidden)
+            if s:
+                fill(on() + [s], sel_shown=s)
+
+        def take():
+            s = cur(shown)
+            if s and s != names[0]:
+                fill([n for n in on() if n != s], sel_hidden=s)
+        p.click(4085, put)
+        p.click(4086, take)
+        p.click(4087, lambda: fill(names))
+        p.click(4089, lambda: move(-1))
+        p.click(4090, lambda: move(1))
+        for cid, fn in ((hidden, put), (shown, take)):
+            p.w[cid].get_selection().connect('changed', state)
+            p.w[cid].connect('row-activated', lambda *_a, fn=fn: fn())
+        d.show_all()
+        fill(self.shown_columns())
+        if d.run() == tpl.OK:
+            self.set_columns(on())
+        d.destroy()
+
+
+def read_columns():
+    try:
+        with open(COLUMNS, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 class ChildrenView(ListView):
@@ -372,6 +595,11 @@ class MMCWindow(Gtk.Window):
             mi.set_submenu(Gtk.Menu())
             mi.fill = fn
             self.menubar.append(mi)
+        self.mi_tools = Gtk.MenuItem.new_with_mnemonic('_Tools')            # only System Information has one
+        self.mi_tools.set_submenu(Gtk.Menu())
+        self.mi_tools.fill = lambda: self.node_tools() or []
+        self.mi_tools.set_no_show_all(True)
+        self.menubar.append(self.mi_tools)
         self.menubar.connect('button-press-event', self._fill_menus)
         self.menuband.pack_start(self.menubar, False, False, 6)
         self.rebar.pack_start(self.menuband, False, False, 0)
@@ -469,6 +697,8 @@ class MMCWindow(Gtk.Window):
                 self.tree.expand_row(Gtk.TreePath.new_first(), False)
             if self.tree.get_mapped():
                 self.tree.grab_focus()           # the arrow keys work at once
+            elif hasattr(self.view, 'focus'):
+                self.view.focus()                # services.msc has no tree: the list has the keyboard
             return False
         GLib.idle_add(start)
 
@@ -490,6 +720,34 @@ class MMCWindow(Gtk.Window):
     def _expand(self, tv, it, path):
         self._fill(it)
         return False
+
+    def add_node(self, parent, node):
+        """A new item at the end of `parent`, and go there"""
+        parent.children().append(node)
+        node.parent = parent
+        it = self._find_iter(parent)
+        if it is not None:
+            child = self.treestore.iter_children(it)
+            if child is None or self.treestore[child][2] is not None:       # else: not opened yet, it fills itself
+                self._add_tree_node(it, node)
+        self.select_node(node)
+
+    def remove_node(self, node):
+        parent, it = node.parent, self._find_iter(node)
+        self.history = [n for n in self.history if n is not node]
+        self.hpos = len(self.history) - 1
+        parent.children().remove(node)
+        self.select_node(parent)
+        if it is not None:
+            self.treestore.remove(it)
+        self.update_ui()
+
+    def rename_node(self, node, title):
+        node.title = title
+        it = self._find_iter(node)
+        if it is not None:
+            self.treestore[it][1] = title
+        self.update_ui()
 
     def _find_iter(self, node):
         chain = []
@@ -552,6 +810,8 @@ class MMCWindow(Gtk.Window):
             self.view = node.create_view(self)
         except Exception as e:   # keep the console alive if a snap-in fails
             self.view = MessageView(self, node, 'This snap-in could not be loaded:\n%s' % e)
+        if isinstance(self.view, ListView):
+            self.view.restore_columns()
         self.right.pack_start(self.view.widget, True, True, 0)
         self.view.widget.show_all()
         self._rebuild_snap_toolbar()
@@ -589,8 +849,14 @@ class MMCWindow(Gtk.Window):
                 self.tree.get_selection().select_iter(it)
 
     # ---- verbs ------------------------------------------------------------------------
+    def scoped(self):
+        """The command is about the item in the tree, not about a line of the list"""
+        return self.tree_visible and self.tree.has_focus() and hasattr(self.view, 'scope_properties')
+
     def do_properties(self):
-        if self.view and self.view.can_properties():
+        if self.scoped():
+            self.view.scope_properties()
+        elif self.view and self.view.can_properties():
             self.view.properties()
 
     def do_refresh(self):
@@ -661,7 +927,8 @@ class MMCWindow(Gtk.Window):
         if items and items[-1] is not SEP:
             items.append(SEP)
         if v is not None and v.has_properties():
-            items.append(('P_roperties', self.do_properties, v.can_properties()))
+            own = scope and hasattr(v, 'scope_properties')
+            items.append(('P_roperties', v.scope_properties if own else self.do_properties, own or self.scoped() or v.can_properties()))
             items.append(SEP)
         items.append(('_Help', self.do_help, True))
         return items
@@ -672,11 +939,12 @@ class MMCWindow(Gtk.Window):
         if v is not None and v.view_types:
             if items:
                 items.append(SEP)
-            items += [('Choose _Columns...', None, False), SEP,
-                      ('Lar_ge Icons', None, False, 'radio'),
-                      ('S_mall Icons', None, False, 'radio'),
-                      ('_List', None, False, 'radio'),
-                      ('_Detail', None, True, 'radio-on')]
+            icons = isinstance(v, ListView)
+            items += [('Choose _Columns...', v.choose_columns if icons else None,
+                       icons and v.mode == 'detail' and len(v.columns) > 1), SEP]
+            items += [(t, (lambda m=m: v.set_mode(m)) if icons else None, icons or m == 'detail',
+                       'radio-on' if m == (v.mode if icons else 'detail') else 'radio')
+                      for t, m in (('Lar_ge Icons', 'large'), ('S_mall Icons', 'small'), ('_List', 'list'), ('_Detail', 'detail'))]
         if items:
             items.append(SEP)
         items.append(('C_ustomize...', self.customize, True))
@@ -735,8 +1003,18 @@ class MMCWindow(Gtk.Window):
                 self.snap_items.append(b)
         self.toolbar.show_all()
 
+    def node_tools(self):
+        """The Tools menu of the snap-in the selected item belongs to"""
+        n = self.node
+        while n is not None:
+            if getattr(n, 'tools', None):
+                return n.tools()
+            n = n.parent
+        return None
+
     def update_ui(self):
         v = self.view
+        self.mi_tools.set_visible(self.node_tools() is not None)
         self.b_back.set_sensitive(self.hpos > 0)
         self.b_fwd.set_sensitive(self.hpos < len(self.history) - 1)
         self.b_up.set_sensitive(bool(self.node and self.node.parent))

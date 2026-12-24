@@ -1,0 +1,11 @@
+#!/usr/bin/python3 -I
+"""MENT2K: the Internet Connection Wizard of Windows 2000 (Start > Programs > Accessories > Communications; Run: icwconn1, inetwiz)."""
+import os
+import sys
+sys.path.insert(0, os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2'))
+import cplbase  # noqa: E402,F401  (loads GTK and the look)
+from cplbase import Gtk  # noqa: E402
+from icw import InternetConnectionWizard  # noqa: E402
+
+InternetConnectionWizard()
+Gtk.main()

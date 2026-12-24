@@ -66,7 +66,7 @@ def unc(uri):
         return re.sub(r'^dav(s?)://', r'http\1://', uri or '')
     from urllib.parse import unquote
     rest = unquote(m.group(2)).strip('/').replace('/', '\\')
-    return '\\\\' + m.group(1) + ('\\' + rest if rest else '')
+    return '\\\\' + re.sub(r'(?i)(\.local)?(:445)?$', '', m.group(1)) + ('\\' + rest if rest else '')
 
 
 def label(uri, letter):
