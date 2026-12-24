@@ -281,3 +281,5 @@ e2scrub_fail@	Disk Error Report	DiskErr	Reports errors found on a disk.
 quotaon@	Disk Quota (Volume)	DiskQuotaV	Turns on the quotas of one volume.
 apport-coredump-hook@	Dr. Watson Memory Dump	DrWatsonDmp	Records the memory of a program that stopped.
 apport-forward@	Dr. Watson Forwarding	DrWatsonFwd	Passes on program errors.
+ment2k-update	Windows Update Setup	UpdateSetup	Installs an update of Windows 2000 while its wizard is open.
+ment2k-update-resume	Windows Update Setup (Restart)	UpdateResume	Finishes or takes back an update that was interrupted.

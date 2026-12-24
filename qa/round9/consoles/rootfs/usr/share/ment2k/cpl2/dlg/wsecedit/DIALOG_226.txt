@@ -1,0 +1,13 @@
+DIALOG 0,0 252x201 style=80c800c0 title='Local Security Policy Setting' font=MS Shell Dlg 8
+  BUTTON             id=304     0,   0    0x0    style=40002403 ex=00000000 ''
+  STATIC             id=65535   7,   7   20x20   style=50000003 ex=00000000 '#245'
+  STATIC             id=228    39,   7  205x24   style=50020000 ex=00000000 'Audit file access'
+  BUTTON             id=373     7,  74  238x62   style=50000007 ex=00000000 'Local policy setting'
+  STATIC             id=65535  20,  89  221x9    style=50020000 ex=00000000 'Audit these attempts:'
+  BUTTON             id=243    20, 104  220x10   style=50012403 ex=00000000 '&Success'
+  BUTTON             id=244    20, 119  220x10   style=50012403 ex=00000000 '&Failure'
+  STATIC             id=370     7, 151  237x24   style=50020000 ex=00000000 'If domain-level policy settings are defined, they override local policy settings.'
+  BUTTON             id=1     141, 179   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     195, 179   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=363     7,  36  237x8    style=50020000 ex=00000000 'Effective policy setting:'
+  EDIT               id=301     7,  46  237x14   style=50810884 ex=00000000 ''

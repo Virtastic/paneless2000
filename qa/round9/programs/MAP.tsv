@@ -1,0 +1,163 @@
+programs	Start menu: names, order and folders of a fresh Windows 2000 Professional	Start > Programs	syssetup.inf ProfileItems	ment2k-startmenu	works	r9 harness: --dump against the INF; screen in round 7	r9: "Freecell" as on the CD, original info tips, Imaging and Internet Connection Wizard added; extra on purpose: Document Viewer, Word, Excel, PowerPoint, Discord
+programs	Start menu: Set Program Access and Defaults	Start (top)	SP3 and later	none	missing	r9 harness: --dump	needs a page in Add/Remove Programs; belongs to controlpanel
+programs	Start menu: Accessibility Wizard	Accessories > Accessibility	accwiz.exe	none	missing	r9 harness: --dump	controlpanel area builds it
+programs	Start menu: Fax, NetMeeting, Phone Dialer	Accessories > Communications	fxsocm.inf, conf, dialer.exe	none	missing	r9 harness: --dump	see their own rows
+programs	Start menu: Pinball	Accessories > Games	pinball.exe	games installer (3D Pinball decompilation needs the owner's file)	partial	r9 harness: --dump	shown after installation only
+programs	Run: names of the CD's windowed programs	Start > Run	342 .exe on the CD	programs.txt	works	r9 harness: table compared with inv/programs.tsv	r9: added clipbrd, icwconn1, inetwiz, wscript, cscript, mshta, hh, winhlp32, fontview, mobsync, wab
+programs	Notepad: edit, find, replace, go to, wrap, font	Notepad	notepad.chm	GTK replica	works	proven in appsreal/REALITY.md	
+programs	Notepad: page setup, header and footer, print	File	notepad.chm	CUPS	works	proven in appsreal/REALITY.md	
+programs	Notepad: ANSI, Unicode, big endian, UTF-8	Save As	notepad.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Notepad: .LOG, Time/Date	Edit	notepad.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Notepad: all menus as on the CD	menu bar	notepad.exe	replica	works	r9 harness: menu dump = CD resource	
+programs	WordPad: create, open, save (RTF, text, Word)	File	wordpad.chm	replica, LibreOffice for .doc	works	proven in appsreal/REALITY.md	
+programs	WordPad: font, paragraph, tabs, bullets, date	Format, Insert	wordpad.chm	replica	works	proven in appsreal/REALITY.md	no superscript or subscript
+programs	WordPad: print, preview, page setup	File	wordpad.chm	CUPS	works	proven in appsreal/REALITY.md	
+programs	WordPad: embed or link an object	Insert > Object	wordpad.chm	picture objects only	partial	proven in appsreal/REALITY.md	other kinds of objects: no OLE outside Wine
+programs	WordPad: Links, Object Properties	Edit	wordpad.exe	none	greyed	proven in appsreal/REALITY.md	
+programs	WordPad: all menus as on the CD	menu bar	wordpad.exe	replica	works	r9 harness: menu dump = CD resource	
+programs	Paint: 16 tools, colours, flip, stretch, attributes, zoom, grid	Paint	mspaint.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Paint: open and save .bmp 1/4/8/24, .gif, .jpg, .png	File	mspaint.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Paint: use as desktop background	File > Set As Wallpaper	mspaint.chm	xfconf	works	proven in appsreal/REALITY.md	
+programs	Paint: From Scanner or Camera	File	mspaint.exe, twain	none	n/a	r9 harness: the item is not in the CD's menu resource	Imaging scans
+programs	Paint: print, preview	File	mspaint.chm	CUPS	works	proven in appsreal/REALITY.md	
+programs	Calculator: standard, scientific, number systems, memory, digit grouping	Calculator	calc.chm	replica	works	proven in appsreal/REALITY.md: 76 checks	
+programs	Calculator: statistics box	Sta	calc.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Character Map: select, copy, advanced view, search by name	Character Map	charmap.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Character Map: group by, CJK by sound	Advanced view	charmap.chm	-	works	r9 harness: Arrows and Currency filter the table; search by sound not tried	
+programs	Private Character Editor: draw characters, link to a font	Run: eudcedit	eudcedit.chm	none	missing	r9 harness: name typed in Run	possible: own font file in ~/.fonts written by a small TrueType writer; low use, mostly for Chinese and Japanese
+programs	Imaging: open, zoom, fit, pan, full screen	Imaging	imgtasks.chm	own program (Pillow), was Ristretto	works	r9 harness	r9: new program
+programs	Imaging: documents of several pages, thumbnails, go to, insert, append, delete, rotate	Page, View	imgtasks.chm	own program	works	r9 harness: multi.tif read back with Pillow	r9
+programs	Imaging: annotations (line, freehand, highlighter, rectangles, text, note, stamps)	Annotation	imgtasks.chm	own program, original TIFF tag 32932	works	r9 harness: 8 kinds drawn, saved, read back	r9; files marked by a real Imaging were not at hand
+programs	Imaging: image stamps, text from file	Annotation	imgtasks.chm	own program	works	r9 harness: both placed, merged into a JPG and read back	r9
+programs	Imaging: new document, page size, colour, compression, resolution	File > New	imgtasks.chm	Pillow, libtiff	works	r9 harness: every colour with every compression read back	r9
+programs	Imaging: scan, preview, area, reacquire, scan options	File > Acquire Image	imgtasks.chm	SANE	works	r9 harness: with SANE's test device	r9; no real scanner; document feeder not tried
+programs	Imaging: print with its annotations, Image Options	File > Print	imgtasks.chm	GTK print, CUPS	works	r9 own machine at 2x: three pages reached a PostScript printer	r9; the box has the GTK layout
+programs	Imaging: color management	File	imgtasks.chm	none	greyed	r9 harness	r9
+programs	Imaging: send	File > Send	kodakimg.exe	xdg-email	untested	not clicked	r9
+programs	Imaging: preview by double click	Explorer	kodakprv.exe	the same program	works	r9 harness: default program asked for 30 picture types	r9: tif jpg png gif bmp pcx psd webp svg wmf emf ico and camera raw
+programs	Sound Recorder: record, play, insert, mix, delete, undo	Sound Recorder	soundrec.chm	GStreamer, PipeWire	works	proven in appsreal/REALITY.md: 21 checks	
+programs	Sound Recorder: volume, speed, echo, reverse, format	Effects, Properties	soundrec.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Sound Recorder: put a sound into a document	Edit > Copy	soundrec.chm	none	partial	proven in appsreal/REALITY.md	no OLE package
+programs	Volume Control: play, record, voice, mute, balance, devices	Volume Control	sndvol32.chm	PipeWire	works	proven in appsnew/INTEGRATION.md (test script): 27 checks	
+programs	Volume Control: bass and treble	Advanced Controls	sndvol32.chm	none	greyed	proven in appsnew/INTEGRATION.md (test script)	
+programs	CD Player: play, tracks, random, intro, playlists, titles	CD Player	deluxcd.chm	GStreamer cdda	partial	proven in appsnew/INTEGRATION.md (test script): 30 checks with a pretend disc	no real disc tried; the Pixelbook has no drive
+programs	CD Player: download track information	Internet	deluxcd.chm	the service is gone	greyed	proven in appsnew/INTEGRATION.md (test script)	
+programs	DVD Player: play, chapters, menus, languages, subtitles	dvdplay	dvdplay.chm	Parole (Xfce player)	partial	proven in qa/round7/scan-programs/REPORT.md: listed, no disc	Windows shows it only with a DVD drive; protected discs need libdvdcss, which is not in Ubuntu's archive
+programs	DVD Player: ratings password	Options	dvdplay.chm	none	missing	proven in qa/round7/scan-programs/REPORT.md	
+programs	Media Player 6.4: sound and video files, playlists	Windows Media Player	mplayer2.chm	GStreamer	works	proven in appsreal/REALITY.md	
+programs	Media Player 6.4: menus as on the CD	menu bar	mplayer2.exe	replica	works	r9 harness: menu dump	
+programs	Media Player: MIDI	open .mid	mplayer2.chm	fluidsynth (in the image)	works	r9 harness: sound measured at the sound server	
+programs	mplay32	Run: mplay32	mplay32.exe	opens Media Player	partial	r9 harness: Run table	the small MCI window with its own scale is not made
+programs	Address Book: contacts, groups, folders, find, import, export, print	Address Book	wab.chm	Thunderbird address book	works	proven in oedialogs (its test scripts)	
+programs	Address Book: open it alone	Accessories > Address Book	wab.exe	thunderbird -addressbook	partial	r9 harness	the main window of Outlook Express and its account wizard open too
+programs	Address Book: identities, directory services	Tools, File	wab.chm	LDAP books; one identity	partial	proven in oedialogs	
+programs	Search For People	Start > Search	wab.chm	opens the Address Book	partial	r9 harness: --dump	Windows opens the Find People box
+programs	Outlook Express: menus and 19 windows	Outlook Express	msoe.chm	Thunderbird	works	proven in qa/round7/scan-programs/REPORT.md	no real mail account was used
+programs	Outlook Express: mail account wizard	first start	icwconn, inetcfg.dll	Thunderbird	works	r9 harness: opened	
+programs	Internet Explorer: menus	Internet Explorer	iexplore.chm	Firefox	works	proven in qa/round7/scan-programs/REPORT.md	
+programs	Internet Explorer: File > Page Setup	File	shdoclc.dll	none	missing	r9 harness: the item is not in the menu	Firefox keeps margins, header and footer in its own Print box
+programs	Internet Explorer: Source	View	shdoclc.dll	Notepad	works	r9 harness	
+programs	Internet Explorer: Work Offline	File	shdoclc.dll	Firefox	works	r9 harness: ticked and unticked	
+programs	Internet Explorer: Synchronize, Show Related Links, Tip of the Day	Tools, View	shdoclc.dll	none	greyed	r9 harness	
+programs	Internet Explorer: Organize Favorites, Import and Export	Favorites, File	shdoclc.dll	Firefox	works	R7 and R7A	
+programs	Internet Explorer: Content Advisor, Profile Assistant	Internet Options > Content	inetcpl.cpl	none	greyed	proven in inetcpl/INTEGRATION.md	says that it is not available
+programs	Internet Explorer: proxy, security zones, cache, AutoComplete	Internet Options	inetcpl.cpl	Firefox settings	works	proven in inetcpl/INTEGRATION.md	
+programs	HyperTerminal: serial line, TCP/IP, files both ways, capture	HyperTerminal	hypertrm.chm	own program	works	proven in appsnew/INTEGRATION.md (test script): 32 checks	
+programs	HyperTerminal: phone calls, wait for a call	Call	hypertrm.chm	needs a modem	impossible	proven in appsnew/INTEGRATION.md (test script)	the Pixelbook has none
+programs	Phone Dialer: phone and Internet calls, speed dial, log	dialer	dialer.chm	none	missing	r9: Ubuntu 26.04 package index searched	could only be real with an Internet phone account (baresip, or twinkle 1.6 MB): owner decision
+programs	Fax: send, receive, queue, status, cover pages	Printers > Fax; Fax folder	fax.chm, faxcover.chm, faxqueue.chm	none	missing	r9: Ubuntu 26.04 package index searched	needs a fax modem on USB; efax (0.1 MB) or hylafax (1.1 MB): owner decision
+programs	NetMeeting: calls, video, chat, whiteboard, sharing	conf	conf.chm	none	impossible	r9: Ubuntu 26.04 package index searched	no H.323 calling program in the archive (only a module for the Asterisk exchange), Microsoft's directory servers are closed
+programs	Internet Connection Wizard: proxy, script, automatic discovery, exceptions	Communications > Internet Connection Wizard	icwconn1.exe, inetcfg.dll	Firefox settings	works	r9 harness: gone through; Firefox started and its own prefs.js read	r9: new
+programs	Internet Connection Wizard: mail account	last pages	inetcfg.dll 1200 on	Outlook Express's own wizard	partial	r9 harness: page; the wizard behind it opened by hand	r9
+programs	Internet Connection Wizard: sign up, transfer an account	first page	icwconn1.exe 103	Microsoft's referral service is closed; modem	greyed	r9 harness	r9
+programs	Internet Connection Wizard: phone line	second page	icwconn1.exe 100	Network Connection Wizard, only with a mobile modem	greyed	r9 harness	r9
+programs	Network and Dial-up Connections and its wizard	Communications	netshell.dll	NetworkManager	works	proven in qa/round7/printnet and shellnet	
+programs	ClipBook Viewer: show, clear, save, open the Clipboard	Run: clipbrd	clipbrd.chm	desktop clipboard	works	r9 harness: text and picture, .clp of both kinds read back	r9: new
+programs	ClipBook Viewer: Local ClipBook, contents, thumbnails, full page	Run: clipbrd	clipbrd.chm	own pages in the user's folder	works	r9 harness	r9: new
+programs	ClipBook Viewer: share, connect, permissions, auditing, owner	File, Security	clipbrd.chm	NetDDE	greyed	r9 harness	r9
+programs	Chat	Run: winchat	winchat.chm	NetDDE	impossible	r9: Ubuntu 26.04 package index searched	nothing in Windows 2000's own protocol exists
+programs	Object Packager	Run: packager	packager.chm	OLE	missing	r9 harness: Run	a real one would need OLE in WordPad
+programs	Scraps: drag text to the desktop	drag	shscrap.dll	none	missing	not in explorer/ or deskmenu/	
+programs	My Briefcase: create, update files	New > Briefcase	brief.chm	none	greyed	r9 harness: New menu	possible: folder pairs and a compare list; owner decision
+programs	Synchronize	Accessories > Synchronize	mobsync.chm	Offline Files are not there	partial	r9 harness: opens, empty list	Synchronize and Setup greyed
+programs	Windows Update: scan, choose, install, history	Start > Windows Update	-	apt	works	proven in winupdate/REPORT and toolsreal	r9: opened
+programs	Help: Contents, Index, Search, Favorites, Options, Print	Start > Help	windows.chm	own viewer, own texts	works	r9 harness: index, search, options menu used	r9: topics for Imaging, ClipBook Viewer and the Connection Wizard; 45 own topics instead of the CD's 2000
+programs	Help: files of old programs (.chm, .hlp)	double click	hh.exe, winhlp32.exe	Wine	works	H and r9 own machine: calc.chm opened	r9; .hlp not tried with a real file
+programs	Solitaire: deal, options, scoring	Games	sol.chm	replica	works	proven in appsreal/REALITY.md	
+programs	FreeCell: deals, statistics, undo, options	Games	freecell.chm	replica	works	proven in appsreal/REALITY.md	
+programs	FreeCell: Ctrl+Shift+F10	hidden key	freecell.exe strings	replica	works	r9 harness: Abort wins, counted in Statistics	r9
+programs	FreeCell: games -1 and -2	Select Game	freecell.exe	deals game 1	partial	r9 harness	
+programs	Minesweeper: levels, custom, marks, times	Games	winmine.chm	replica	works	proven in appsreal/REALITY.md	
+programs	Minesweeper: xyzzy	hidden	winmine.exe	replica	works	r9 harness: exactly 10 mines found	r9
+programs	Games: menus as on the CD	menu bars	sol, freecell, winmine	replicas	works	r9 harness: menu dump = CD resources	
+programs	Screen savers: 3D FlowerBox, Flying Objects, Maze, Pipes, Text	Display > Screen Saver	ss*.scr	own OpenGL programs	works	r9 harness: each one drawn, settings boxes of four opened	
+programs	Screen savers: Beziers, Blank, Logon, Marquee, Mystify, Starfield	Display > Screen Saver	ss*.scr	own programs	works	r9 harness: each one drawn	
+programs	Screen saver: Channel	Display > Screen Saver	actsaver.scr	Active Channels are gone	impossible	-	
+programs	Windows Script Host: wscript, cscript	Run, Open With	wscript.chm	Wine	works	r9 harness: script ran, box shown, file written	r9; double click opens Notepad on purpose, as a protection against scripts from mail; wscript without a file shows nothing, Windows shows its settings
+programs	HTML applications (.hta)	Run: mshta	mshta.exe	Wine	partial	r9 harness: starts	r9; double click opens Notepad on purpose
+programs	Registry files (.reg)	double click	regedit.exe	registry of the Windows programs (Wine)	partial	r9 harness: question, import, read with reg query	r9; our Registry Editor shows the system's settings, not that registry
+programs	IExpress	Run: iexpress	iexpress.exe	none	missing	r9 harness	cabarc and extrac32 of Wine work in cmd
+programs	Program Manager	Run: progman	progman.exe	Wine's	partial	r9 harness: opens with empty groups	
+programs	winver	Run: winver	winver.exe	own	works	proven in appsreal/REALITY.md	
+programs	System Configuration Editor	Run: sysedit	sysedit.exe	none	missing	r9 harness	shows AUTOEXEC.BAT and so on, which do nothing here
+programs	Message boxes: Y, N, R, A, I answer	every question	user32.dll	common.py	works	r9 harness: Y in the ClipBook question	r9: the accessories' boxes had no letters; still never for delete questions (keys/)
+programs	Word: menus, about 45 windows	Microsoft Word	-	LibreOffice Writer	works	proven in qa/round7/scan-programs/REPORT.md	New box and Save as Web Page are LibreOffice's
+programs	Excel: menus, about 32 windows	Microsoft Excel	-	LibreOffice Calc	works	proven in qa/round7/scan-programs/REPORT.md	
+programs	PowerPoint: menus, about 40 windows	Microsoft PowerPoint	-	LibreOffice Impress	works	proven in qa/round7/scan-programs/REPORT.md	
+programs	Office: Print, Options	File, Tools	-	LibreOffice	partial	proven in qa/round7/apps/REPORT.md	Options has a tree instead of tabs
+programs	Office: Mail Merge, Add-Ins, Theme	Tools, Format	-	LibreOffice without Base	greyed	proven in qa/round7/scan-programs/REPORT.md	
+xubuntu	Text: txt log md json	double click	Notepad	ment2k-notepad (was Mousepad)	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Text: ini inf	double click	Notepad	ment2k-notepad	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Scripts: vbs js cmd bat	double click	wscript, cmd	Notepad for vbs and js, Wine for bat and cmd	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for vbs and js	vbs and js open for reading on purpose
+xubuntu	Tables: csv xls xlsx ods	double click	Excel	LibreOffice Calc	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Documents: rtf doc docx dot odt	double click	Word	LibreOffice Writer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); dot: r9 default program asked for the type	
+xubuntu	Slides: ppt pptx pps odp	double click	PowerPoint	LibreOffice Impress	works	proven by double click: r9 own machine at 2x (trial15 plus these files); pps: r9 default program asked for the type	
+xubuntu	Documents: pdf ps epub djvu	double click	none in Windows 2000	Document Viewer (Atril)	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for pdf and ps; epub from LibreOffice opened; djvu: r9 default program asked for the type	an odd hand-made epub made Atril crash
+xubuntu	Web pages: htm html url	double click	Internet Explorer	Firefox	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	XML files	double click	Internet Explorer	Firefox	works	r9 own machine at 2x (trial15 plus these files): opened as a tree	r9: was called "Web Browser"; a page without a title says about:blank in the title bar
+xubuntu	Web archives: mht mhtml	double click	Internet Explorer	none	missing	proven by double click: r9 own machine at 2x (trial15 plus these files): the Open With box comes	Firefox cannot open them
+xubuntu	Pictures: jpg png gif tif ico webp svg	double click	Imaging	Imaging	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	r9: was "Image Viewer"
+xubuntu	Pictures: bmp	double click	Paint	Paint	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Pictures: psd wmf emf pcx heic, camera raw	double click	Imaging	Imaging	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for pcx; psd wmf emf opened in the r9 harness; heic and raw: r9 default program asked for the type	r9
+xubuntu	Pictures: xcf	double click	-	none	missing	r9 default program asked for the type	GIMP is not in the image
+xubuntu	Sound: wav mp3 mid	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); MIDI measured at the sound server	
+xubuntu	Sound: wma ogg flac m4a aif, m3u pls	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); m3u opened; pls: r9 default program asked for the type	
+xubuntu	Video: mkv mp4	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Video: avi mpg mov wmv webm	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Archives: zip tgz	double click	(later: Compressed Folders)	Engrampa	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	its window says "Archive Manager"
+xubuntu	Archives: rar 7z tar gz cab iso	double click	-	Engrampa	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for 7z tar gz; rar cab iso: r9 default program asked for the type, proven in qa/round7/apps	
+xubuntu	Programs: exe msi lnk	double click	Windows	Wine	works	proven in wine/ and pkginstall/	the first start takes about a minute and shows the "Please wait" box
+xubuntu	Packages: deb appimage	double click	setup	ment2k-pkgsetup	works	proven in pkginstall/	
+xubuntu	Fonts: ttf	double click	Windows Font Viewer	ment2k-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Fonts: otf	double click	Windows Font Viewer	ment2k-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Mail: eml	double click	Outlook Express	Thunderbird	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+xubuntu	Business cards: vcf	double click	Address Book, Properties	Address Book	partial	proven by double click: r9 own machine at 2x (trial15 plus these files): the book opens without the card	Windows shows the card and offers Add to Address Book
+xubuntu	Calendars: ics	double click	-	Outlook Express, import page	partial	proven by double click: r9 own machine at 2x (trial15 plus these files)	opens Thunderbird's own import page and the account wizard
+xubuntu	Certificates: cer crt p7b pfx	double click	Crypto Shell Extensions	ment2k-cpl2 certificate	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for cer and crt; p7b pfx: r9 default program asked for the type, proven in shellfolders	
+xubuntu	Certificate revocation lists: crl	double click	Crypto Shell Extensions	gcr-viewer	partial	r9 default program asked for the type	GNOME window
+xubuntu	Help files: chm hlp	double click	hh, winhlp32	Wine	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for chm	r9
+xubuntu	Registry files: reg	double click	Registry Editor	Wine's registry	partial	proven by double click: r9 own machine at 2x (trial15 plus these files)	see programs: Registry files
+xubuntu	Clipboard files: clp	double click	ClipBook Viewer	own program	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	r9
+xubuntu	Torrent, mdb, accdb, msg	double click	-	none	missing	r9 default program asked for the type	the Open With box comes up
+xubuntu	Screenshots	Print Screen, Alt+Print Screen	Clipboard, Paint	own key handler	works	r9 harness: both keys, pasted	
+xubuntu	PDF: read, search, print	-	-	Atril	works	proven in qa/round7/apps/REPORT.md	
+xubuntu	Scanning	Imaging	Imaging	Imaging with SANE; Simple Scan hidden	works	r9 harness: with SANE's test device	r9
+xubuntu	Print	every File > Print	printer spooler	CUPS	works	r9 own machine at 2x (trial15 plus these files): Imaging sent three pages to a PostScript printer, ink on each	r9
+xubuntu	Camera (built in)	-	none in Windows 2000	none	missing	r9 package list	web pages can use it; guvcview (0.1 MB) or gnome-snapshot (1.4 MB): owner decision
+xubuntu	Camera or phone over USB: copy pictures	My Computer	Scanners and Cameras (WIA)	gvfs (MTP, PTP) in Explorer	untested	parts are in the image, no device tried	
+xubuntu	Calendar	-	none (Outlook only)	Thunderbird's is hidden	n/a	-	
+xubuntu	Notes	-	Notepad	Notepad	works	proven in appsreal/REALITY.md	
+xubuntu	Burning a disc	-	none in Windows 2000	Xfburn, hidden	n/a	-	the Pixelbook has no drive
+xubuntu	Saved passwords	-	Protected Storage	gnome-keyring, unseen	n/a	-	Seahorse is not shipped by Xubuntu either
+xubuntu	Installing programs	Add/Remove Programs, Windows Update	the same	apt	works	proven in pkginstall/ and winupdate/	the snap store is hidden
+xubuntu	Clipboard history (Clipman)	clipbrd	ClipBook Viewer	own program	works	r9 harness	r9: pages instead of a history
+xubuntu	Mousepad, Ristretto, Parole, Atril's look	their Windows counterparts	Notepad, Imaging, Media Player, -	replaced or hidden	works	r9 own machine at 2x (trial15 plus these files)	
+xubuntu	mate-calc, gucharmap, onboard	Calculator, Character Map, On-Screen Keyboard	the same	own programs, Onboard	works	r9 harness: --dump	
+xubuntu	Thunar, bulk rename, Catfish, Appfinder	Explorer, Search, Run	the same	own programs	works	proven in explorer/ and toolsreal	bulk rename has no Windows counterpart
+xubuntu	Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility)	Control Panel	the same	own pages	works	proven in cplreal/REALITY.md	
+xubuntu	Xfce Terminal, xterm	Command Prompt	cmd	ment2k-cmd	works	proven in appsreal/REALITY.md	
+xubuntu	Task manager, disks, baobab, users-admin, time-admin, printers	Task Manager, Disk Management, Control Panel	the same	own programs	works	proven in toolsreal/REALITY.md	
+xubuntu	GNOME Mines, Sudoku, puzzles	Minesweeper	-	Mines replaced, the others hidden	n/a	r9 harness: --dump	
+xubuntu	Gigolo (network places)	My Network Places	the same	own	works	proven in qa/round7/printnet	
+xubuntu	Blueman	-	Bluetooth came later	own page	works	proven in cplreal/REALITY.md	
+xubuntu	firmware-updater, snap-store, software-properties, update-manager, synaptic	Windows Update	the same	hidden	works	proven in winupdate/	firmware updates have no Windows counterpart

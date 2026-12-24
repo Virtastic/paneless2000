@@ -7,7 +7,7 @@
 # ment2k-watch: /usr/lib/libreoffice/share/registry/ment2k-*
 # ment2k-build: yes
 R=/usr/lib/libreoffice/share/registry
-command -v soffice >/dev/null 2>&1 && ls "$R"/ment2k-*.xcd* >/dev/null 2>&1 || exit 0
+[ -x /usr/bin/soffice ] && ls "$R"/ment2k-*.xcd* >/dev/null 2>&1 || exit 0
 # half way through an apt run: ask again at the next hook or boot
 dpkg-query -W -f '${db:Status-Abbrev}\n' 'libreoffice-*' 2>/dev/null | grep -qE '^.[UFHWt]' && exit 75
 T=$(mktemp -d) || exit 75
@@ -16,7 +16,7 @@ as=
 [ "$(id -u)" = 0 ] && { chown 65534:65534 "$T"; as="setpriv --reuid=65534 --regid=65534 --clear-groups"; }
 starts() {
   rm -rf "$T/p" "$T/o"; echo "a,b" > "$T/t.csv"
-  (cd "$T" && $as env -i PATH="$PATH" HOME="$T" LC_ALL=C.UTF-8 timeout -k 2 40 soffice -env:UserInstallation="file://$T/p" \
+  (cd "$T" && $as env -i PATH="$PATH" HOME="$T" LC_ALL=C.UTF-8 timeout -k 2 40 /usr/bin/soffice -env:UserInstallation="file://$T/p" \
      --headless --norestore --convert-to pdf --outdir "$T/o" "$T/t.csv") >/dev/null 2>&1
   [ -s "$T/o/t.pdf" ]
 }

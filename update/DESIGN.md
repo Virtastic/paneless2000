@@ -18,7 +18,7 @@ The password is asked once: whoever installed the package with it has already al
 ## Releases
 `/usr/share/ment2k/release` (`RELEASE=`, `NAME=`, `BUILT=`) from the next image on. final11 has none: it is release 1 and recognised by its files
 (`identify`: the known release that most of the machine's files of ours match; below 60 % = "not a Windows 2000 this update knows").
-`update/releases/N.json.xz` keeps every release's list (path, type, mode, owner, SHA-256), so the old ISO is not needed again.
+`update/releases/N.json.xz` keeps every release's list (path, type, mode, owner, SHA-256; packages with version and `pkgsum`), so the old ISO is not needed again.
 
 ## What goes in, and how each class is treated
 | Class | Example | Machine has the old one | Owner changed it | Owner deleted it |
@@ -32,7 +32,8 @@ The password is asked once: whoever installed the package with it has already al
 | cache | icon, schema, MIME, font, ld caches, bytecode of others | made again on the machine | | |
 | never | `/home`, accounts and passwords, logs, dpkg's database, network profiles, `/opt/thunderbird`'s own files | not looked at | | |
 
-Packages: installed only if the machine's version is older (`dpkg --compare-versions`); a security update that is newer than ours stays. A package
+Packages: installed if the machine's version is older (`dpkg --compare-versions`), or if the version is the same but it is another build (`pkgsum`: a hash
+over the package's md5sums and maintainer scripts decides, in the release lists and on the machine). A version that is newer than ours, such as a security update, stays. A package
 the owner removed stays removed. The whole set is tried first with `apt-get -s`; if anything would be removed, Setup stops before touching a file.
 Diversions, alternatives, services (links in `/etc/systemd`), system users, udev, hwdb, sysctl, polkit are differences between the images like any
 other and need no hand-written list. Pixelbook pieces: `pixelbook-setup` runs again only if its kit changed and DMI says Eve; it re-pins the speaker
@@ -49,7 +50,10 @@ profile and `--ucm-check` must agree afterwards.
   tries: everything is put back from the archive. It never blocks the start (time limit, no dependency).
 - Boot files: dracut and grub-mkconfig write over the live file in stock Ubuntu (a cut there = no start). Here they write to a new file, it is
   checked, synced and renamed, and the old one stays under a second name until the next good start (GRUB does not read ext4's journal).
-- Undo (Add/Remove Programs): puts back every file that is still the one we installed, removes what we added, puts the old packages back.
+- "Done" is reported only when the block against shutdown is gone, so Finish can restart at once.
+- Undo (Add/Remove Programs): only the newest update, newest first. It puts back every file that is still the one we installed, removes what we added, puts the old packages back. Not taken back: account settings that were
+  changed at a logon, system users that an update created. The setup program itself goes at the next good start, together with the old boot files.
+- An update that could not be finished after a restart and was taken back: every account that logs on during that start is told once.
 
 ## Accounts that exist already
 `make-update` compares the defaults for new users (xfconf files in `/etc/xdg`, `/etc/skel`) between the releases and writes them as

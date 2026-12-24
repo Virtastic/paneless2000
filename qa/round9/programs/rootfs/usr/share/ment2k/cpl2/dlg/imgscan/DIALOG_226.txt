@@ -1,0 +1,6 @@
+DIALOG 0,0 182x75 style=80c800c4 title='Advanced' font=MS Shell Dlg 8
+  BUTTON             id=1            32,  54   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2            98,  54   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=284          13,  24  144x10   style=50000009 ex=00000000 '&Native'
+  BUTTON             id=285          13,  37  145x10   style=50000009 ex=00000000 '&Memory'
+  STATIC             id=286           7,   9   95x11   style=50020000 ex=00000000 'Transfer Mode:'

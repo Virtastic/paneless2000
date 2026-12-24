@@ -1,0 +1,196 @@
+consoles	Administrative Tools folder	Start > Settings > Control Panel > Administrative Tools	admin .lnk list of the CD	folder with 5 consoles	partial	r9: folder opened, 5 items	8 on the CD; missing on purpose: Component Services, Data Sources (ODBC), Telnet Server Administration
+consoles	Component Services, dcomcnfg	Start > Settings > Control Panel > Administrative Tools	comexp.msc	nothing: there is no COM+	impossible		nothing real could stand behind it
+consoles	Data Sources (ODBC)	Start > Settings > Control Panel > Administrative Tools	odbcad32.exe	libodbc2 without any driver	missing		no program here uses ODBC; not built
+consoles	Telnet Server Administration	Start > Settings > Control Panel > Administrative Tools	tlntadmn.exe	no telnet server	missing		not built: a telnet server would weaken security
+consoles	compmgmt.msc	Start > Run	compmgmt.msc	computer management console	works	r9: opened from Run	
+consoles	eventvwr.msc	Start > Run	eventvwr.msc	event viewer console	works	r9: opened from Run	
+consoles	services.msc	Start > Run	services.msc	services console	works	r9: opened from Run	
+consoles	perfmon.msc	Start > Run	perfmon.msc	performance console	works	r9: opened from Run	
+consoles	secpol.msc	Start > Run	secpol.msc	local security policy console	works	r9: opened from Run and from the folder; before: "Windows cannot find"	new
+consoles	certmgr.msc	Start > Run	certmgr.msc	certificates console	works	r9: opened from Run; before: "Windows cannot find"	new
+consoles	devmgmt.msc	Start > Run	devmgmt.msc	Device Manager console	works	r9: opened	
+consoles	diskmgmt.msc	Start > Run	diskmgmt.msc	Disk Management console	works	r9: opened	
+consoles	lusrmgr.msc	Start > Run	lusrmgr.msc	Local Users and Groups console	works	r9: opened	
+consoles	fsmgmt.msc	Start > Run	fsmgmt.msc	Shared Folders console	works	r9: opened, says that sharing is not installed	
+consoles	msinfo32.msc	Start > Run	msinfo32.msc	System Information console	untested		name added to programs.txt; msinfo32 itself opened
+consoles	dfrg.msc	Start > Run	dfrg.msc	Disk Defragmenter	works	proven in toolsreal/REALITY.md	
+consoles	gpedit.msc	Start > Run	gpedit.msc	nothing	missing	r9: name not found	most of its policies steer parts of Windows that do not exist here
+consoles	wmimgmt.msc	Start > Run	wmimgmt.msc	nothing	missing	r9: name not found	no WMI; Computer Management lacks the node
+consoles	ciadv.msc	Start > Run	ciadv.msc	nothing	missing	r9: name not found	Indexing Service is a page of Computer Management
+consoles	ntmsmgr.msc	Start > Run	ntmsmgr.msc	nothing	missing	r9: name not found	Removable Storage is a page of Computer Management, no tape library
+consoles	ntmsoprq.msc	Start > Run	ntmsoprq.msc	nothing	missing	r9: name not found	Removable Storage operator requests
+consoles	comexp.msc	Start > Run	comexp.msc	nothing	missing	r9: name not found	see Component Services
+consoles	faxserv.msc, Fax Service Management	Fax	faxserv.msc	nothing	missing		fax belongs to programs
+consoles	dnsmgmt, ias, iis .msc	Start > Run	CD	-	n/a		not part of Professional's use
+consoles	mmc without a console: own consoles, Add/Remove Snap-in	Start > Run > mmc	mmc_w: open_mmc_consoles, mmc_install_local	nothing	missing	r9: name not found	an empty mmc would need every snap-in to be movable
+consoles	Console menu: New, Open, Save, Save As	Performance	mmc_w: open_mmc_consoles	HTML file with the counters	partial	r9: Save As wrote the .htm file	New and Open not tried
+consoles	Favorites tab, Organize Favorites	mmc	mmc_w: add_item_favorites, mmc_organize_favorites	nothing	missing		only in consoles saved in author mode
+consoles	Taskpad views and tasks	mmc	mmc_w: create_console_taskpad and 3 more	nothing	missing		rarely used on Professional
+consoles	New Window from Here	mmc	mmc_w: mmc_author_window_root	nothing	missing		
+consoles	View > Choose Columns (Modify Columns): hide, order	every list	mmc_w: mmc_hide_columns, mmc_reorder_columns	stored per console	works	r9: column hidden and moved in Services, seen again	new, layout mmcndmgr 1070
+consoles	View > Large Icons, Small Icons, List, Detail	every list	mmcndmgr.dll	same list	works	r9: all four seen	new
+consoles	Export List	every list	mmc_w: mmc_export_columns	text file	works	r9: list written to a file	
+consoles	Type the first letters to find a row	every list	comctl32 list	same	works	r9: "Print Sp" finds Print Spooler	new; keyboard stays on the row after a refresh
+consoles	Filter rows	every list	mmc_w: mmc_filter_columns	nothing	missing		Windows itself offers it in few snap-ins
+consoles	View > Customize: hide toolbars, tree	every console	mmc_w: snapin_hide_or_display	window parts	untested		menu item is there
+consoles	Restrict author mode, snap-ins (policies)	gpedit	mmc_w: policy_* (6 pages)	nothing	n/a		needs gpedit and author mode
+consoles	F1, Help > Help Topics	every console	.chm	help text	untested		
+consoles	Computer Management: all 36 pages	Computer Management	compmgmt.msc	real data or a text that says why not	works	proven in toolsreal/REALITY.md	
+consoles	Connect to another computer	Computer Management > Action	compmgmt.msc	nothing	greyed	r9: seen grey	no remote management
+consoles	WMI Control	Computer Management > Services and Applications	wmimgmt.msc	nothing	missing	r9: node not in the tree	no counterpart
+consoles	Indexing Service	Computer Management > Services and Applications	ciadv.msc	plocate, updated every day	partial	r9: page read, says it runs and where to change it	catalogs, directories, query form missing
+consoles	Removable Storage (30 help pages)	Computer Management > Storage	rsmcon_w, ntmsmgr.msc	nothing	impossible	proven in toolsreal/REALITY.md	tape and disc libraries; page says what it is for
+consoles	Logical Drives	Computer Management > Storage	logdrive.dll	lsblk	works	proven in toolsreal/REALITY.md	
+consoles	Logical Drives > Properties: label, security	Computer Management > Storage	logdrive.dll	UDisks	untested		
+consoles	System Information: Summary, Resources, Components	msinfo32; Computer Management	msinfo32: msinfo_display_data	/proc, /sys, udev	works	proven in toolsreal/REALITY.md	
+consoles	System Information: Software Environment	msinfo32	msinfo32	/proc, units, startup files	works	r9: all pages read; before, they showed file names of the new system and an empty startup list	PATH variable still shows its real value
+consoles	Tools > Windows menu	msinfo32 > Tools	msinfo32: msinfo_run_tool	starts our windows	works	r9: Disk Cleanup started from it	new; Update Wizard Uninstall and Windows Report Tool greyed
+consoles	Save As Text File	msinfo32 > Action	msinfo32: msinfo_save_text	text file	works	r9: 846 lines	new
+consoles	Save As System Information File, open one	msinfo32 > Action	msinfo32: msinfo_saving_data, msinfo_open_file	nothing	missing		
+consoles	Find	msinfo32 > Action	msinfo32: msinfo_find_command	nothing	missing		
+consoles	Print	msinfo32 > Action	msinfo32: msinfo_print	nothing	missing		save as text and print from Notepad
+consoles	Basic and Advanced view	msinfo32 > View	msinfo32: msinfo_switch_view	nothing	missing		
+consoles	System Monitor: chart, histogram, report, counters	Performance	sysmon.ocx	/proc, /sys	works	proven in toolsreal/REALITY.md	
+consoles	Counter Logs, Alerts	Performance	smlogcfg.dll	systemd user units, CSV	works	proven in toolsreal/REALITY.md	
+consoles	Trace Logs	Performance	smlogcfg.dll	nothing	impossible	proven in toolsreal/REALITY.md	page says why
+consoles	Shares, Sessions, Open Files; 10 help pages	Shared Folders	file_srv	Samba, not installed	partial	r9: page opened	belongs to shellnet (its patch 06)
+consoles	Tree, by type	Device Manager	devmgr: devmgr_viewing_device_status	sysfs, udev	works	proven in toolsreal/REALITY.md	
+consoles	View by connection, resources by type, hidden devices	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs	untested		menu items are there; Resources by connection is grey
+consoles	Disable, Enable	Device Manager	devmgr: devmgr_disable_device, devmgr_enable_device	driver unbind, bind	works	proven in toolsreal/REALITY.md	
+consoles	Update Driver	Device Manager	devmgr: devmgr_changing_drivers	Windows Update window	works	proven in toolsreal/REALITY.md	
+consoles	Scan for hardware changes	Device Manager > Action	devmgr: devmgr_reinstall_device	udev	untested		menu item is there
+consoles	Uninstall	Device Manager	devmgr: devmgr_remove_device	nothing	greyed	proven in toolsreal/REALITY.md	drivers are part of the system
+consoles	Resources page: look	Device Manager > Properties	devmgr: devmgr_change_the_resource_settings	sysfs	untested		
+consoles	Resources page: change by hand	Device Manager > Properties	devmgr: devmgr_change_the_resource_settings	nothing	impossible		the firmware and the system assign them
+consoles	Print	Device Manager > View	devmgr: devmgr_print_device_info	nothing	missing	r9: not in the menu	
+consoles	USB hub: Power and Bandwidth pages	Device Manager > Properties	devmgr: devmgr_hub_power_information, devmgr_view_bandwidth_allocations	lsusb would know	untested		
+consoles	Device pages: port settings, IDE, ISDN, PS/2, DVD region	Device Manager > Properties	devmgr: 6 pages	-	n/a		no such hardware in a Pixelbook
+consoles	Power Management page of a device	Device Manager > Properties	devmgr: devmgr_changing_power_settings	sysfs power/wakeup	untested		
+consoles	Non-Plug and Play drivers: start, stop	Device Manager > hidden devices	devmgr: devmgr_start_stop_nonplugplay_drivers	kernel modules	missing		unloading modules by hand can crash the system
+consoles	Uniprocessor to multiprocessor	Device Manager > Computer	devmgr: devmgr_upgrade_to_multiprocessors	one kernel for both	n/a		
+consoles	New User, Delete, Set Password	Local Users and Groups	localsec: lsm_create_new_user, lsm_delete_user, lsm_change_password	useradd, gpasswd, chage; asks for the password	works	proven in toolsreal/REALITY.md	
+consoles	Groups: New Group, members, Delete	Local Users and Groups	localsec: lsm_create_group, lsm_delete_group, lsm_add_users_to_groups	useradd, gpasswd, chage; asks for the password	works	proven in toolsreal/REALITY.md	
+consoles	Account disabled, cannot change password, groups of a user	Local Users and Groups	localsec: lsm_disable_or_enable, lsm_modify_user_account	useradd, gpasswd, chage; asks for the password	works	proven in toolsreal/REALITY.md	
+consoles	Rename a user	Local Users and Groups	localsec: lsm_rename_user	usermod	untested		
+consoles	Profile page: path, logon script, home folder	Local Users and Groups	localsec: lsm_configure_profile, lsm_profile_* (4)	nothing	missing		roaming and mandatory profiles need a server
+consoles	Password Policy: look	Local Security Policy > Account Policies	wsecedit.dll	login.defs, pam_unix	works	r9: values are those of /etc/login.defs (99999, 0)	new
+consoles	Password Policy: change	Local Security Policy > Account Policies	wsecedit.dll	login.defs, libpam-pwquality (not installed)	greyed	r9: fields grey	on purpose: a mistake keeps the owner out; see REPORT, owner's decision
+consoles	Account Lockout Policy	Local Security Policy > Account Policies	wsecedit.dll	pam_faillock (not in use)	greyed	r9: "Not defined" is what applies	on purpose
+consoles	Audit Policy	Local Security Policy > Local Policies	wsecedit.dll	systemd journal	partial	r9: made and refused an account, wrong password: Security Log has all of them	look only; Object access and Privilege use: one refusal of the sandbox seen in the journal; the others not provoked
+consoles	User Rights Assignment	Local Security Policy > Local Policies	wsecedit.dll	polkit rules	partial	r9: page read	look only; not compared line by line
+consoles	Security Options: look	Local Security Policy > Local Policies	sceregvl.inf	logon screen, kernel, swap, Samba client	partial	r9: page read, 3 settings of the logon screen proven	the other lines not compared one by one
+consoles	Do not display last user name in logon screen	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/ment2k-greeter.conf	works	r9: Enabled and Disabled, file asked each time	new; not looked at on the logon screen itself
+consoles	Disable CTRL+ALT+DEL requirement; shut down without logon	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/ment2k-greeter.conf	untested		same way of writing as the line above
+consoles	Message title and text for users attempting to log on	Local Security Policy > Security Options	sceregvl.inf	the logon screen has no such box	greyed		see REPORT, owner's decision
+consoles	Public Key Policies, IP Security Policies	Local Security Policy	wsecedit.dll	nothing	partial	r9: empty lists, as on a new Windows	nothing can be added
+consoles	Certificates: trusted roots, open one	certmgr.msc	certmgr.dll	/etc/ssl/certs	works	r9: 121 roots, one opened	new
+consoles	Certificates: Export	certmgr.msc	certmgr.dll	.cer file	works	r9: file read back with openssl	new
+consoles	Certificates: Import, Request, Personal store	certmgr.msc	certmgr.dll	nothing here	missing		import of trusted roots left out on purpose
+consoles	Security Templates, Security Configuration and Analysis	mmc	scecon_w (11), scmcon_w (8)	nothing	missing		need mmc's Add Snap-in; templates write registry rights
+consoles	Group Policy	gpedit.msc	gpedit.msc	nothing	missing	r9: name not found	not built; a few policies are real, most would be fakes
+consoles	Read the three logs, details, sort, refresh	Event Viewer	els: nt_viewdetail_how_ev, nt_sort_how_ev	systemd journal	works	proven in toolsreal/REALITY.md	
+consoles	Filter	Event Viewer > View	els: nt_filteringevents_how_ev, layout 102	same	works	r9: Information off leaves 12 warnings and errors; stays set; Restore Defaults	box redone from the CD layout
+consoles	Find	Event Viewer > View	els: nt_findevent_how_ev, layout 106	same	partial	r9: box and "no more events" message	a search with a hit was not tried
+consoles	Save Log File As (.evt, .txt, .csv)	Event Viewer > Action	els: nt_archivelog_how_ev	real .evt format	works	r9: .evt written and opened again	new; not tried in a real Windows
+consoles	Open Log File, New Log View	Event Viewer > Action	els: nt_viewlog_how_ev, selecting_another_log	.evt file	works	r9: both used	new
+consoles	Log size, Restore Defaults	Event Viewer > Properties	els: nt_eventsettings_how_ev, hc_shrink_log_size_warning	journald, asks for the password	works	r9: journald setting asked	new; "Do not overwrite" is grey
+consoles	Clear all Events	Event Viewer > Action	els: hc_save_log_message	journalctl	works	proven in toolsreal/REALITY.md	clears all three logs together; see REPORT, owner's decision
+consoles	Select another computer	Event Viewer	els: nt_viewevtlogs_how_nt	nothing	greyed		no remote management
+consoles	Audit files and folders; halt when the log is full	Event Viewer	els: els_start_filefolder_audit and 3 more	auditd, not installed	missing		a full log must not stop the computer
+consoles	Start, Stop, Restart, startup type	Services	sys_srv: sys_srv_start_service, sys_srv_configure_startup	systemd	works	proven in toolsreal/REALITY.md	
+consoles	Pause, Resume	Services	sys_srv: sys_srv_start_service	systemctl freeze, thaw; asks for the password	works	r9: Print Spooler frozen, then running, asked systemd	new; refused for services the desktop needs
+consoles	Recovery page: restart after a failure	Services > Properties	sys_srv: sys_srv_recovery, layout 213	systemd drop-in, asks for the password	works	r9: service killed, started again after a minute	new; Run a File and Reboot are grey
+consoles	Log On page	Services > Properties	sys_srv: sys_srv_logon_user	unit file	greyed	proven in toolsreal/REALITY.md	another account would break the service
+consoles	Hardware profile per service	Services > Properties > Log On	sys_srv: sys_srv_hardware_profiles	nothing	greyed		no hardware profiles
+consoles	Dependencies page	Services > Properties	sys_srv: srvdep_view_service_dependencies	systemd	untested		page is there
+consoles	End Task, End Process, Set Priority, Switch To, New Task, Tile	Task Manager	taskmgr: 5 pages	/proc, signals, renice	works	proven in toolsreal/REALITY.md	
+consoles	Select Columns	Task Manager > View	taskmgr: taskman_view_more, layout 121	/proc	works	r9: columns added, seen in the list	new, 19 of 25 columns; the grey ones have no counterpart
+consoles	Set Affinity	Task Manager > Processes	taskmgr: taskman_assign_process, layout 124	sched_setaffinity	works	r9: asked the system	new
+consoles	Update Speed, Go To Process, Cascade	Task Manager menus	taskmgr: taskman_change_view_options	same	works	r9: each used	
+consoles	End Process Tree	Task Manager > Processes	taskmgr.exe	signals	untested		
+consoles	Debug	Task Manager > Processes	taskmgr.exe	no debugger	greyed		Windows greys it without a debugger too
+consoles	Icon in the notification area, Always On Top, Hide When Minimized	Task Manager > Options	taskmgr.exe	tray	untested		icon seen
+consoles	taskman	Start > Run	taskman.exe	opens Task Manager	untested		name added
+consoles	Change a value, Find	Registry Editor	regedit: regedit_change_value, regedit_find	GSettings, xfconf	works	proven in toolsreal/REALITY.md	
+consoles	Import	Registry Editor > Registry	regedit: regedit_import	xfconf	works	r9: cursor speed changed, asked xfconf	
+consoles	Export	Registry Editor > Registry	regedit: regedit_export	REGEDIT4 file	works	r9: 104 lines	
+consoles	Favorites	Registry Editor > Favorites	regedit: regedit_add_favorite, layouts 112, 113	own list per user	works	r9: added, opened, removed	new
+consoles	Add, rename, delete a key or value	Registry Editor > Edit	regedit: regedit_add_key, regedit_add_value, regedit_rename, regedit_delete	few settings may be removed	untested		HKEY_LOCAL_MACHINE is look only
+consoles	Copy Key Name	Registry Editor > Edit	regedit: regedit_copy_key_name	clipboard	untested		
+consoles	Print	Registry Editor > Registry	regedit: regedit_print_registry	nothing	greyed	r9: seen grey	
+consoles	Connect, Disconnect Network Registry	Registry Editor > Registry	regedit: 2 pages	nothing	greyed	r9: seen grey	no remote registry
+consoles	regedt32: own window, hives, permissions, auditing, ownership	Start > Run > regedt32	regedt32: 26 pages	opens regedit	partial		there are no hives and no rights per key to stand behind it
+consoles	Create, delete, format, label, Mark Active, check	Disk Management	diskmgmt: 5 pages	UDisks	works	proven in toolsreal/REALITY.md	refuses the system disk
+consoles	Change Drive Letter and Path	Disk Management	diskmgmt: dm_drive_letter, dm_modify_access_path	fixed letters	greyed	proven in toolsreal/REALITY.md	
+consoles	Rescan Disks, Refresh	Disk Management > Action	diskmgmt: dm_rescan_disk, dm_refresh	lsblk	untested		
+consoles	View > Top, Bottom, Settings, All Drive Paths	Disk Management > View	diskmgmt.msc	nothing	greyed	r9: seen grey	
+consoles	Dynamic disks, volumes over several disks (24 help pages)	Disk Management	diskmgmt	LVM, mdadm could	missing		a Pixelbook has one disk
+consoles	dxdiag: 6 pages	Start > Run > dxdiag	dxdiag.exe, layouts 101 to 109	/proc, Mesa, PipeWire	works	r9: all pages read; also at 2x	new
+consoles	dxdiag: Test DirectSound	dxdiag > Sound	dxdiag.exe	plays through PipeWire	works	r9: test run	new
+consoles	dxdiag: Test DirectDraw, Direct3D; music, network pages	dxdiag	dxdiag.exe	nothing	missing		Wine has its own dxdiag for games
+consoles	dxdiag: Save All Information	dxdiag	dxdiag.exe	DxDiag.txt	works	r9: file written	the last small change of the text was not tried again
+consoles	Dr. Watson: settings, list, View, Clear	Start > Run > drwtsn32	drwtsn32.exe, layouts 502, 507	own log of crashes	works	r9: Notepad crashed on purpose, log read, cleared	new; dump file, symbols, wave file grey
+consoles	Program Error box and log after a crash	by itself	drwtsn32.exe	journal, coredump message	works	r9: box and log	
+consoles	File Signature Verification: scan, list, log	Start > Run > sigverif	sigverif.exe; wind_w: sig_verification_* (3)	checksums of the installed packages	works	r9: 29884 files, only the 4 that the image changes	new
+consoles	Driver Verifier	Start > Run > verifier	verifier.exe	nothing	missing		for driver authors; can stop the computer
+consoles	sfc	Command Prompt	sfc.exe	package check	partial	see cmdline	
+consoles	syskey	Start > Run > syskey	syskey.exe	nothing	missing		disk encryption is chosen at set-up
+consoles	Backup page, Restore page	Backup	ntbackup: ntbackup_file_to_file, ntbackup_restore_from_file	tar.zst	works	proven in toolsreal/REALITY.md	file is now named .bkf; its inside is not Microsoft's format
+consoles	Backup Wizard	Backup	ntbackup.exe	same	works	r9: Backup.bkf written; before: never wrote a file	fixed
+consoles	Restore Wizard	Backup	ntbackup.exe	same	works	r9: deleted file is back, same MD5; before: did nothing without a mark	fixed
+consoles	Schedule a backup	Backup > Schedule Jobs; wizard > Advanced	ntbackup: ntbackup_schedule_backup	systemd user timer	works	r9: ran at its minute, file written	fixed; runs only while the user is logged on
+consoles	Backup type: Normal, Copy, Incremental, Differential, Daily	Backup > Options	ntbackup: ntbackup_options_type	full copy	untested		
+consoles	Options: exclude files, restore options, log	Backup > Tools > Options	ntbackup: 5 pages	tar	partial	proven in toolsreal/REALITY.md	2 of 3 replace options grey
+consoles	System State	Backup	ntbackup: ntbackup_backup_sysstate, ntbackup_restore_sysstate	nothing	missing		system files come back from the set-up stick
+consoles	Emergency Repair Disk	Backup	ntbackup: recovery_create_erd	nothing	greyed	r9: seen grey	
+consoles	Tapes: erase, format, retension, catalogs	Backup	ntbackup: 5 pages	no tape drive	n/a		
+consoles	Exchange Server; Backup Operators	Backup	ntbackup: 3 pages	-	n/a		not part of Professional's use
+consoles	Disk Cleanup	Accessories > System Tools	cleanmgr.exe	trash, caches	works	proven in toolsreal/REALITY.md	
+consoles	Defragment, Analyze	Accessories > System Tools	defrag: 2 pages	e4defrag, TRIM	works	proven in toolsreal/REALITY.md	says so where it cannot analyze
+consoles	Scheduled Task Wizard, one time only	Scheduled Tasks	mstask_w: agent_add_task	systemd user timer	works	r9: Character Map opened at its minute; before: typed time was lost	fixed; list shows the Start menu's programs
+consoles	Triggers: daily, weekly, monthly	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd OnCalendar	untested		pages seen, not waited for
+consoles	Triggers: when my computer starts, when I log on	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd user unit	untested		both need a new logon
+consoles	Trigger: when idle; idle and power settings	Scheduled Tasks > Properties	mstask_w: agent_idle_time, agent_power_manage	systemd conditions	untested		
+consoles	Change a task: Run, schedule, enabled	Scheduled Tasks > Properties	mstask_w: agent_change_schedule	same	partial	r9: sheet read; Run shows C:\WINNT\system32\charmap.exe instead of an internal name	names typed in Run are looked up as in Start > Run; saving a changed one not proven
+consoles	Run now, End Task, delete	Scheduled Tasks	mstask_w: agent_run_now, agent_schedule_disable, agent_remove_task	systemctl --user	untested		
+consoles	Advanced: Stop, Pause Task Scheduler, notify of missed tasks	Scheduled Tasks > Advanced	mstask_w: 3 pages	nothing	greyed	r9: seen grey	
+consoles	Advanced: View Log	Scheduled Tasks > Advanced	mstask_w: agent_view_log	journal	untested		menu item is there
+consoles	Advanced: AT Service Account; remote tasks	Scheduled Tasks > Advanced	mstask_w: at_service_account, view_remote	nothing	greyed	r9: seen grey	
+consoles	Windows Installer: install, repair, remove a package	double click .msi; msiexec	wininstl: 10 pages	Wine	partial	see programs and cmdline	installing a real package was not tried
+consoles	Boot menu, F8 hint	start	grub/SOURCES.md	GRUB	works	r9: menu passed at every start of the test machine	
+consoles	Safe Mode (3 kinds), VGA mode, boot log, debugging mode	F8	cc976736	kernel options	works	proven in grub/INTEGRATION.md (Safe Mode with Networking picked)	the other kinds: options written, not all picked
+consoles	Last Known Good Configuration	F8	cc976736	see grub/INTEGRATION.md	untested		
+consoles	Recovery Console	set-up CD	ntbackup: recovery_install_console and 3 more	rescue shell of the set-up stick, F8	partial		own commands (fixmbr, listsvc) missing
+consoles	Startup and Recovery	System > Advanced	sysdm: sysdm_advancd_startrecover_*	GRUB, kernel	partial	proven in cplreal/REALITY.md	shown, mostly grey; belongs to controlpanel
+consoles	Virtual memory	System > Advanced > Performance Options	sysdm: sysdm_advancd_perform_change_vmpagefile	compressed swap in memory (zram)	greyed	proven in cplreal/REALITY.md	nothing to set: size follows the memory
+consoles	Performance Options: foreground, background	System > Advanced	sysdm: sysdm_advancd_perform_usage_assign_resources	scheduler	greyed	proven in cplreal/REALITY.md	
+consoles	Registry size	System > Advanced	sysdm: sysdm_advancd_perform_change_registry	no limit	impossible		
+consoles	Memory dump	System > Advanced > Startup and Recovery	sysdm: sysdm_advancd_startrecover_recovery	kdump, not installed	greyed	proven in cplreal/REALITY.md	would keep memory reserved all the time
+consoles	Environment Variables	System > Advanced	sysdm: sysdm_advancd_environmnt_addchange_variable	environment.d	works	proven in cplreal/REALITY.md	
+consoles	User profiles: delete, copy, change type	System > User Profiles	sysdm: 3 pages	home folders	greyed	proven in cplreal/REALITY.md	a user is deleted in Local Users and Groups
+consoles	Hardware profiles	System > Hardware	sysdm: 3 pages	nothing	greyed	proven in cplreal/REALITY.md	
+consoles	Driver Signing Options	System > Hardware	sysdm: sysdm_hardware_code_signing_options	package signatures, Secure Boot	greyed	proven in cplreal/REALITY.md	would weaken security
+consoles	UPS	Power Options > UPS	pwrmn: 5 pages	package nut, not installed	greyed	proven in cplreal/REALITY.md	a laptop has its battery
+consoles	Domain, remote shutdown	System > Network Identification	sysdm: sysdm_ident_join_domain; sysprop	-	n/a		not part of Professional's use at home
+xubuntu	System journal	Event Viewer	els	journalctl	works	proven in toolsreal/REALITY.md; r9 filter, save, size	
+xubuntu	Log size and age	Event Viewer > Properties	els 101	journald.conf.d	works	r9	
+xubuntu	Services (systemd)	Services	services.msc	systemctl	works	proven in toolsreal/REALITY.md; r9 Pause, Recovery	
+xubuntu	Services of the user (systemctl --user)		not in Windows 2000	systemd --user	n/a		ours show up as Scheduled Tasks and counter logs
+xubuntu	System timers (apt, logrotate, fstrim, man-db ...)		Scheduled Tasks	systemd timers	missing	r9: 20 timers, none shown	Scheduled Tasks shows the user's own; hiding them is right, they would look foreign
+xubuntu	AppArmor profiles	Local Security Policy		aa-status	n/a	r9: 35 profiles enforced	works by itself; no page, turning it off would weaken security
+xubuntu	Password rules (login.defs)	Local Security Policy > Password Policy	wsecedit.dll	/etc/login.defs	partial	r9: values shown	look only
+xubuntu	Lockout after wrong passwords (faillock)	Local Security Policy > Account Lockout Policy	wsecedit.dll	not switched on	n/a		see REPORT, owner's decision
+xubuntu	Who may do what (polkit)	Local Security Policy > User Rights Assignment	wsecedit.dll	polkit	partial	r9: page read	look only
+xubuntu	Trusted certificates	certmgr.msc; Internet Options	certmgr.dll	ca-certificates	works	r9: 121 roots	
+xubuntu	Compressed memory (zram)	Task Manager, System Information: Page File		zram0	works	r9: 2.8 GB swap, same number in System Information	
+xubuntu	TRIM of the SSD	Disk Defragmenter	dfrg.msc	fstrim.timer weekly	works	proven in toolsreal/REALITY.md; r9: timer enabled	
+xubuntu	Search index	Computer Management > Indexing Service	ciadv.msc	plocate	partial	r9: page read	
+xubuntu	Loaded kernel modules	System Information > Software Environment > Drivers	msinfo32	lsmod	works	r9: list read	
+xubuntu	Statistics over days (sysstat)	Performance > Counter Logs	smlogcfg.dll	sysstat collects	missing		its files cannot be opened in Performance
+xubuntu	LVM, RAID, encryption of a disk	Disk Management	diskmgmt.msc	lvm2, cryptsetup	missing		chosen at set-up; opening an encrypted disk works, see shellnet
+xubuntu	SMART state of the disk	Disk Management > Properties		smartmontools not looked for	untested		
+xubuntu	Package file check	File Signature Verification, sfc	sigverif.exe	package checksums	works	r9	
+xubuntu	Crash reports (apport)	Dr. Watson	drwtsn32.exe	journal	works	r9: box and log of our own instead	
+xubuntu	Backup (rsync, tar)	Backup	ntbackup.exe	tar.zst	works	r9	
+xubuntu	Boot loader menu, recovery mode	boot menu, F8	NTLDR	GRUB	works	proven in grub/INTEGRATION.md	
+xubuntu	Firmware of the disk and board (fwupd)		not in Windows 2000	fwupd	n/a		see programs

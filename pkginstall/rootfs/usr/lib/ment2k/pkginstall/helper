@@ -116,11 +116,13 @@ def install_deb(path):
     shutil.copyfile(path, dst)                    # root-owned copy: _apt can read it, user can't swap it
     os.chmod(dst, 0o644)
     status(1, 'prepare')
-    rc = apt(['install', '--no-install-recommends', dst])
+    again = ['--reinstall'] if subprocess.run(['dpkg-deb', '-f', dst, 'Package'], capture_output=True, text=True).stdout.strip() == 'windows-2000-update' else []
+    #                                               an update may be opened a second time, after Cancel or after it was removed
+    rc = apt(['install', '--no-install-recommends'] + again + [dst])
     if rc != 0:                                    # a stale index: refresh once and retry
         status(2, 'download')
         run_logged(['apt-get', '-q', 'update'])
-        rc = apt(['install', '--no-install-recommends', dst])
+        rc = apt(['install', '--no-install-recommends'] + again + [dst])
     try:
         os.unlink(dst)
     except OSError:

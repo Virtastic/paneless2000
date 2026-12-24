@@ -1,0 +1,164 @@
+controlpanel	StickyKeys and its settings	Control Panel > Accessibility Options > Keyboard	access.cpl	X server XKB	works	proven in cplreal/REALITY.md; r9: Shift five times, box, OK, asked xfconf	
+controlpanel	StickyKeys shortcut (Shift five times), question, icon in the notification area	keyboard	winlogon.exe 4656, stobject.dll	tray reads raw key events	works	proven in qa/round8/laptop/REPORT.md; r9 again after the change of the key reader	
+controlpanel	"Make sounds when modifier key is pressed"	Control Panel > Accessibility Options > Keyboard > StickyKeys Settings	access.cpl	tray plays the tones	untested	built in round 9; only the ToggleKeys tone was counted	
+controlpanel	FilterKeys, times, test field	Control Panel > Accessibility Options > Keyboard	access.cpl	X server XKB	works	proven in cplreal/REALITY.md	
+controlpanel	FilterKeys shortcut (right Shift 8 seconds), icon	keyboard	winlogon.exe	tray	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	ToggleKeys	Control Panel > Accessibility Options > Keyboard	access.cpl	tray plays a high or a low tone for Caps, Num and Scroll Lock	works	r9: switched on with the pointer; one Caps Lock press started the player once with the high tone	was greyed
+controlpanel	ToggleKeys shortcut (Num Lock 5 seconds)	keyboard	winlogon.exe	tray	works	r9: held Num Lock, box with the CD text	was missing
+controlpanel	Show extra keyboard help in programs	Control Panel > Accessibility Options > Keyboard	access.cpl	none	greyed	proven in cplreal/REALITY.md	GTK has no such switch
+controlpanel	SoundSentry and its settings	Control Panel > Accessibility Options > Sound	access.cpl	window manager flash	works	proven in cplreal/REALITY.md	
+controlpanel	ShowSounds	Control Panel > Accessibility Options > Sound	access.cpl	none	greyed	proven in cplreal/REALITY.md	programs would have to supply captions
+controlpanel	High Contrast and its settings	Control Panel > Accessibility Options > Display	access.cpl	colour scheme written for this user (schemes/apply)	works	r9: on and off with the pointer; picture and a snapshot of all settings before and after are equal	was greyed
+controlpanel	High Contrast shortcut (left Alt + left Shift + Print Screen)	keyboard	winlogon.exe	tray, raw key events	works	r9: both key orders; OK switches on; the same keys switch off	was missing
+controlpanel	MouseKeys and speeds	Control Panel > Accessibility Options > Mouse	access.cpl	X server XKB	works	proven in cplreal/REALITY.md	
+controlpanel	MouseKeys shortcut (left Alt + left Shift + Num Lock)	keyboard	winlogon.exe	tray	works	r9: box with the CD text	was missing
+controlpanel	Turn off accessibility features after idle for N minutes	Control Panel > Accessibility Options > General	access.cpl	X idle time, checked every 20 s	works	r9: StickyKeys on, limit 1 minute, nothing touched: off after 77 s (asked xfconf)	was greyed
+controlpanel	Give warning message / make a sound when turning a feature on	Control Panel > Accessibility Options > General	access.cpl	tray	partial	r9: the warning box is shown; its switch and the sound were not clicked	was greyed
+controlpanel	SerialKey devices	Control Panel > Accessibility Options > General	access.cpl	none (serial input devices need a driver)	greyed	proven in cplreal/REALITY.md	
+controlpanel	Apply all settings to logon desktop / to defaults for new users	Control Panel > Accessibility Options > General	access.cpl	greeter runs as another user	greyed	proven in cplreal/REALITY.md	needs a checked helper with the administrator's password; described in REPORT.md
+controlpanel	Accessibility Wizard, all pages	Start > Programs > Accessories > Accessibility	accwiz.exe	none	missing	r9: no entry, no program in the image	the settings behind it now all exist
+controlpanel	Utility Manager: status, Start, Stop	Start > Accessibility; Windows+U	utilman.exe	our window; starts Magnifier and Narrator	partial	r9: opened, lists Magnifier and Narrator	Start and Stop buttons and "start when Windows starts" not tried
+controlpanel	Magnifier	Start > Accessibility	magnify.exe	our magnifier window	partial	r9: opened	its options not each tried
+controlpanel	Narrator	Start > Accessibility	narrator.exe	speech output	untested	opened only through Utility Manager's list	
+controlpanel	On-Screen Keyboard	Start > Accessibility	osk.exe	Onboard	works	proven in qa/round8/laptop/REPORT.md	only opens when started: the user's decision
+controlpanel	Add/Remove Hardware Wizard	Control Panel	hdwwiz.cpl	our wizard, Device Manager	partial	r9: opened	pages not walked to the end
+controlpanel	Change or Remove Programs: list, Remove	Control Panel > Add/Remove Programs	appwiz.cpl	package system	works	proven in cplreal/REALITY.md	
+controlpanel	Support information, Sort by	Control Panel > Add/Remove Programs	appwiz.cpl	package data	partial	r9: seen	link not clicked
+controlpanel	Add New Programs	Control Panel > Add/Remove Programs	appwiz.cpl	package tools	untested	r9: page seen only	
+controlpanel	Add/Remove Windows Components	Control Panel > Add/Remove Programs	sysocmgr.exe	package tools	untested	r9: wizard page seen, nothing installed	
+controlpanel	Date, time	Control Panel > Date/Time	timedate.cpl	timedatectl	works	proven in cplreal/REALITY.md	
+controlpanel	Time zone, daylight saving	Control Panel > Date/Time	timedate.cpl	timedatectl; clock follows at once	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	Wallpaper, Browse, Picture Display	Control Panel > Display > Background	desk.cpl	desktop wallpaper	works	proven in cplreal/REALITY.md	
+controlpanel	Pattern	Control Panel > Display > Background	desk.cpl	none	greyed	proven in cplreal/REALITY.md	possible: an 8 x 8 tile as wallpaper; only when no wallpaper is set
+controlpanel	Screen saver, wait, password, preview, settings	Control Panel > Display > Screen Saver	desk.cpl	xfce4-screensaver	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	All 36 colour schemes of the CD	Control Panel > Display > Appearance	HIVEUSD.INF, HIVEDEF.INF	own copy of the theme for this user: GTK, window frames, our own programs	works	r9: eight schemes on screen, chosen with pointer and keyboard; log off and on; back to Windows Standard leaves nothing behind	was 3 of 36, sizes only
+controlpanel	Item, Size, Color, Font, Bold, Italic	Control Panel > Display > Appearance	desk.cpl	same	works	r9: title bar size 18 to 26, a colour, font 6 and 10 points italic applied and seen on the real title bar	was greyed; the other items were not each tried
+controlpanel	Click on a part of the preview chooses the item	Control Panel > Display > Appearance	desk.cpl	same	works	r9: click on Active Window	did nothing
+controlpanel	Color button: 20 colours, Other...	Control Panel > Display > Appearance	desk.cpl	own list, Color box	works	r9: both clicked	went straight to the full Color box
+controlpanel	Save As, Delete a scheme	Control Panel > Display > Appearance	desk.cpl	file in the user's folder	works	r9: saved, chosen again, deleted	was greyed
+controlpanel	Schemes in programs with their own colours (Internet Explorer, Outlook Express, Word, Excel, consoles' web pages)			Firefox, Thunderbird, LibreOffice	partial	r9: IE and WordPad seen in High Contrast; the others were not opened	pages and pictures drawn white stay white; Start button picture stays grey
+controlpanel	Colours of the log on box after a scheme change	log on	HIVEDEF.INF .DEFAULT	greeter	works	r9: stays standard, as in Windows	
+controlpanel	Active Desktop, web page as wallpaper	Control Panel > Display > Web	desk.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Effects: transition, large icons, smooth fonts, window contents	Control Panel > Display > Effects	desk.cpl	animations module, settings service	works	proven in cplreal/REALITY.md	
+controlpanel	Change Icon, all colours for icons	Control Panel > Display > Effects	desk.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Hide keyboard navigation indicators	Control Panel > Display > Effects	desk.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Screen area, 15 second question	Control Panel > Display > Settings	desk.cpl 157	xrandr	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	Several monitors: icons, drag, Extend, Primary, Identify, 15 second question	Control Panel > Display > Settings	desk.cpl 156	xrandr, stored in the display profile	partial	r9: virtual card with two screens: extended, dragged, primary changed, no answer goes back; xrandr and the stored profile asked	was missing. Real plug, log on with two screens and mirror by hotkey not tried
+controlpanel	Advanced: Adapter, Monitor, List All Modes	Control Panel > Display > Settings	deskadp.dll, deskmon.dll	xrandr	works	proven in cplreal/REALITY.md	
+controlpanel	Advanced: Troubleshooting (acceleration), Color Management	Control Panel > Display > Settings	deskperf.dll, icmui.dll	none	missing	r9: only two of the four pages exist	colour profiles: colord runs, see xubuntu rows
+controlpanel	Fax: user information, cover pages, status monitor	Control Panel > Fax	fax.cpl	none	impossible	r9: no item	no fax modem and no fax program; an item that does nothing would be a fake
+controlpanel	General: single or double click	Control Panel > Folder Options > General	shell32.dll	our Explorer	works	proven in cplreal/REALITY.md	
+controlpanel	General: web content in folders, same or own window	Control Panel > Folder Options > General	shell32.dll	our Explorer	untested	r9: page seen	
+controlpanel	Active Desktop choice	Control Panel > Folder Options > General	shell32.dll	none	greyed	proven in toolsreal/REALITY.md	
+controlpanel	View: hidden files, extensions, path in title	Control Panel > Folder Options > View	shell32.dll	our Explorer	works	proven in cplreal/REALITY.md; proven in toolsreal/REALITY.md	
+controlpanel	View: the other settings, Like Current Folder, Reset	Control Panel > Folder Options > View	shell32.dll	our Explorer	untested	read in the code by an earlier round	
+controlpanel	File Types: list, New, Delete, Change, Advanced	Control Panel > Folder Options > File Types	shell32.dll	MIME database	untested	r9: page seen	
+controlpanel	Offline Files	Control Panel > Folder Options > Offline Files	cscui.dll	none	greyed	proven in toolsreal/REALITY.md	
+controlpanel	Fonts folder: install	Control Panel > Fonts	fontext.dll	fontconfig	works	proven in cplreal/REALITY.md	
+controlpanel	Fonts folder: open, delete, List Fonts By Similarity	Control Panel > Fonts	fontext.dll	fontconfig	untested	r9: folder seen	
+controlpanel	List, test page	Control Panel > Game Controllers	joy.cpl	joystick devices	works	proven in cplreal/REALITY.md	
+controlpanel	Calibrate, Add, Remove	Control Panel > Game Controllers	joy.cpl	possible (evdev-joystick)	greyed	proven in cplreal/REALITY.md	calibration could be built
+controlpanel	General: home page, temporary files, history, colours, fonts, languages, accessibility	Control Panel > Internet Options > General	inetcpl.cpl	Firefox settings	untested	r9: page seen; buttons not clicked in this round	
+controlpanel	Security, Content, Connections, Programs, Advanced	Control Panel > Internet Options > 	inetcpl.cpl	Firefox settings, NetworkManager	untested	r9: tabs seen	
+controlpanel	Repeat delay, rate, cursor blink	Control Panel > Keyboard > Speed	main.cpl	X server	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	Input locales, Add, Remove, default, hot key	Control Panel > Keyboard > Input Locales	intl.cpl	X keyboard layouts	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	Language icon in the notification area	taskbar	internat.exe	tray	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	Caps Lock off by Caps Lock or Shift	Control Panel > Keyboard > Input Locales	intl.cpl	XKB option shift:breaks_caps	works	r9: both choices with the pointer, then Caps Lock and Shift pressed, xset asked; kept over a log off: not tried	was greyed
+controlpanel	Right- or left-handed, double-click speed	Control Panel > Mouse > Buttons	main.cpl	libinput, GTK	works	proven in cplreal/REALITY.md	
+controlpanel	Single click or double click to open	Control Panel > Mouse > Buttons	main.cpl	Explorer, desktop	untested	only read in the code (cplreal/REALITY.md); r9: seen	
+controlpanel	Pointer schemes	Control Panel > Mouse > Pointers	main.cpl	cursor theme	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	Single pointers: Browse (.cur, .ani), Use Default, Save As, Delete	Control Panel > Mouse > Pointers	main.cpl	own pointer theme in ~/.icons	partial	r9: sandbox at 2x, all four buttons with real clicks: a still, an animated and a broken file; X server showed the new pointer when set by hand	was greyed. The pointer on screen right after Apply was not seen in a full desktop
+controlpanel	Pointer shadow, Snap to default	Control Panel > Mouse > Pointers, Motion	main.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Speed, acceleration (mouse and touchpad)	Control Panel > Mouse > Motion	main.cpl	libinput	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	Wheel page	Control Panel > Mouse > Wheel	main.cpl	none	n/a	help	Windows 2000 shows it only with an IntelliMouse driver
+controlpanel	Folder, status, Enable, Disable	Control Panel > Network and Dial-up Connections	netshell.dll	NetworkManager	works	proven in toolsreal/REALITY.md; r9: folder seen	details belong to area shellnet
+controlpanel	Dialing Rules	Control Panel > Phone and Modem Options > Dialing Rules	telephon.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Modems, Advanced	Control Panel > Phone and Modem Options > 	telephon.cpl	ModemManager	partial	proven in cplreal/REALITY.md	no modem to test with
+controlpanel	Schemes with the CD's own times	Control Panel > Power Options > Power Schemes	powercfg.cpl, HIVEDEF.INF	power manager	works	r9: pretend battery; Portable/Laptop shows 15/5 and 20/5; proven in cplreal/REALITY.md	
+controlpanel	Alarms: defaults 10 % and 3 %	Control Panel > Power Options > Alarms	HIVEDEF.INF GlobalPowerPolicy	tray	works	r9: page shows 10/3, message, standby at critical; the low box came at 9 %	were guessed: 10/5 with sound
+controlpanel	Critical alarm really goes to standby	Control Panel > Power Options > Alarms	powercfg.cpl	systemd suspend	untested	caught by a stand-in in round 8	
+controlpanel	Power Meter	Control Panel > Power Options > Power Meter	batmeter.dll	UPower	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	Advanced: icon, password, buttons, lid	Control Panel > Power Options > Advanced	powercfg.cpl	power manager	works	proven in qa/round8/laptop/REPORT.md	really closing a lid: not tried
+controlpanel	Hibernate	Control Panel > Power Options > Hibernate	powercfg.cpl	needs swap as large as memory and a resume entry	greyed	proven in cplreal/REALITY.md	installed machine: owner decision
+controlpanel	UPS	Control Panel > Power Options > UPS	upsui.dll	none (package nut)	greyed	proven in cplreal/REALITY.md	
+controlpanel	Printers folder, Add Printer	Control Panel > Printers	printui.dll	CUPS	partial	r9: folder seen	printing itself belongs to shellnet
+controlpanel	Your locale	Control Panel > Regional Options > General	intl.cpl	LC_* variables, taskbar clock	works	proven in cplreal/REALITY.md	
+controlpanel	Changing single formats (Numbers, Currency, Time, Date)	Control Panel > Regional Options > 	intl.cpl	the locale's own formats, shown only	partial	proven in cplreal/REALITY.md	an own format is not possible without own locale files; see REPORT.md
+controlpanel	Input Locales	Control Panel > Regional Options > Input Locales	intl.cpl	X keyboard layouts	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	Scanners and Cameras: list, Add	Control Panel	sticpl.cpl	SANE	partial	proven in cplreal/REALITY.md	no scanner to test with
+controlpanel	Scanner events, Properties, Troubleshoot	Control Panel	sticpl.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Scheduled Tasks folder, wizard, properties	Control Panel	mstask.dll	systemd timers	partial	r9: folder seen	a task was not run in this round
+controlpanel	Sound events, schemes, volume	Control Panel > Sounds and Multimedia > Sounds	mmsys.cpl	sound theme, PipeWire	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	Preferred devices	Control Panel > Sounds and Multimedia > Audio	mmsys.cpl	PipeWire	works	proven in cplreal/REALITY.md	
+controlpanel	Audio > Advanced, Use only preferred devices	Control Panel > Sounds and Multimedia > Audio	mmsys.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Hardware list	Control Panel > Sounds and Multimedia > Hardware	mmsys.cpl	Device Manager	partial	proven in cplreal/REALITY.md	status text is fixed
+controlpanel	General, Network Identification, computer name	Control Panel > System > 	sysdm.cpl	hostnamectl	works	proven in cplreal/REALITY.md	
+controlpanel	Join a domain, Network ID	Control Panel > System > Network Identification	netid.dll	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Hardware Profiles	Control Panel > System > Hardware	sysdm.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	User Profiles: Delete, Change Type, Copy To	Control Panel > System > User Profiles	sysdm.cpl	home folders	greyed	proven in cplreal/REALITY.md	
+controlpanel	Environment Variables	Control Panel > System > Advanced	sysdm.cpl	environment.d, /etc/environment	works	proven in cplreal/REALITY.md	
+controlpanel	Performance Options, Startup and Recovery	Control Panel > System > Advanced	sysdm.cpl	swap, GRUB	partial	proven in cplreal/REALITY.md	shown; mostly greyed
+controlpanel	Add, Remove, Properties, Set Password, automatic log on	Control Panel > Users and Passwords > Users	netplwiz.dll	accounts, LightDM	works	proven in cplreal/REALITY.md	
+controlpanel	Advanced User Management	Control Panel > Users and Passwords > Advanced	netplwiz.dll	Computer Management	partial	proven in cplreal/REALITY.md	opens; the console belongs to consoles
+controlpanel	Require Ctrl+Alt+Del before logging on	Control Panel > Users and Passwords > Advanced	netplwiz.dll	possible in our own greeter	greyed	proven in cplreal/REALITY.md	owner decision
+controlpanel	Certificates	Control Panel > Users and Passwords > Advanced	cryptui.dll	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	Wireless Link	Control Panel	irprops.cpl	none	n/a	help irda	the item only appears with an infrared port; none here
+controlpanel	CSNW	Control Panel	nwc.cpl	none	n/a	help nwdoc	only with Client Service for NetWare installed
+controlpanel	Desktop Themes	Control Panel	themes.exe	none	missing	r9: no item	schemes, pointers and sounds behind it now exist
+controlpanel	Letters choose in open drop-down lists, chosen line in sight	every dialog	comctl32	our GTK module	works	r9: "h", "h", Return in the scheme list; Font list	letters did nothing
+xubuntu	Appearance: style, icons, fonts, font smoothing	Control Panel > Display > Appearance, Effects	desk.cpl	xsettings	works	r9; proven in cplreal/REALITY.md	schemes instead of styles; icon themes have no place on purpose
+xubuntu	Appearance: window scaling (HiDPI)	Control Panel > Display > Appearance (Large) and set-up		ment2k-hidpi	partial	round 8 ran at 2x; r9: Appearance and Mouse pages in the sandbox at 2x	no switch for the user in Display Properties
+xubuntu	Display: resolution, refresh rate	Control Panel > Display > Settings, Advanced	desk.cpl	xrandr	works	proven in cplreal/REALITY.md	
+xubuntu	Display: second monitor, arrange, primary	Control Panel > Display > Settings	desk.cpl 156	xrandr	partial	r9: virtual card with two screens	
+xubuntu	Display: mirror the picture		not in Windows 2000	xrandr --same-as	missing	r9: nothing offers it	by the Fn key only; needed for projectors
+xubuntu	Display: rotation		not in Windows 2000	pixelbook-tablet turns by itself	missing	r9: no control in Display Properties	right place: Settings > Advanced
+xubuntu	Display: profiles		not in Windows 2000	xfconf displays	n/a		one profile is kept by itself
+xubuntu	Desktop: wallpaper, icons shown, icon size	Control Panel > Display > Background, Effects	desk.cpl	xfdesktop	works	proven in cplreal/REALITY.md	
+xubuntu	Desktop: menu on right click	desktop		xfdesktop	partial	proven in toolsreal/REALITY.md	New > Folder and Properties tried there, the rest not
+xubuntu	Panel: rows, position, hide, lock	Taskbar and Start Menu Properties; drag	shell32.dll	xfce4-panel	partial	r9: box seen; proven parts in qa/round8/taskbar/REPORT.md	
+xubuntu	Panel: add plug-ins, second panel	taskbar menu > Toolbars	browseui.dll	xfce4-panel	partial	qa/round8/taskbar/REPORT.md	plug-in choice left out on purpose
+xubuntu	Window Manager: style, title font, button layout	Control Panel > Display > Appearance	desk.cpl	marco	works	r9	
+xubuntu	Window Manager: keyboard shortcuts		help: keyboard shortcuts	marco, xfce4-keyboard-shortcuts	partial	proven in qa/round8/laptop/REPORT.md	Windows 2000's keys are fixed; own keys only on a shortcut's Properties
+xubuntu	Window Manager: focus follows mouse, snapping, opacity		TweakUI only	marco	n/a		Windows 2000 has no such choice
+xubuntu	Workspaces		not in Windows 2000	one workspace	n/a		
+xubuntu	Keyboard: repeat, blink, layouts	Control Panel > Keyboard	main.cpl	X server	works	proven in qa/round8/laptop/REPORT.md	
+xubuntu	Keyboard: compose key		not in Windows 2000	XKB option	missing	r9: no control	
+xubuntu	Mouse and touchpad: speed, buttons, pointer	Control Panel > Mouse	main.cpl	libinput	works	proven in qa/round8/laptop/REPORT.md	own pointer files: see Mouse > Pointers
+xubuntu	Touchpad: tap, natural scrolling, off while typing	Control Panel > Mouse (a maker's page in Windows 2000)		pixelbook-touchpad.conf	partial	proven in qa/round8/laptop/REPORT.md	fixed good values; no page to change them
+xubuntu	Touchpad gestures (three fingers)		not in Windows 2000	none installed	n/a		
+xubuntu	Night light		not in Windows 2000	no program installed	n/a	r9: no redshift, gammastep in the image	
+xubuntu	Colour profiles	Control Panel > Display > Settings > Advanced > Color Management	icmui.dll	colord, xiccd running	missing	r9: page does not exist	
+xubuntu	Power: display off, standby, lid, buttons, brightness when idle	Control Panel > Power Options	powercfg.cpl	power manager	works	r9; proven in qa/round8/laptop/REPORT.md	
+xubuntu	Power: brightness slider	keys only	not in Windows 2000	power manager	untested	needs the Pixelbook	
+xubuntu	Power: battery and device list	Control Panel > Power Options > Power Meter	batmeter.dll	UPower	works	proven in qa/round8/laptop/REPORT.md	
+xubuntu	Screen lock, lock delay, lock before sleep	Control Panel > Display > Screen Saver; Power > Advanced	desk.cpl	light-locker, xfce4-screensaver	works	proven in cplreal/REALITY.md	
+xubuntu	Notifications: place, time, do not disturb, log	balloon at the icon	shell32.dll	own balloon service	partial	r9: "Low Battery" and update balloons	no settings, as in Windows 2000
+xubuntu	Default applications: browser, mail	Internet Options > Programs	inetcpl.cpl	xfce4 helpers, xdg-mime	untested	r9: page seen	
+xubuntu	Default applications: file types	Folder Options > File Types; Open With	shell32.dll	xdg-mime	works	proven in toolsreal/REALITY.md (Open With)	
+xubuntu	Session and Startup: programs at start	Start > Programs > Startup	help: startup	autostart folder	untested		belongs to shellnet
+xubuntu	Session and Startup: save session, splash	Shut Down box		xfce4-session	n/a		Windows 2000 does not reopen programs, only folders
+xubuntu	Removable drives: mount, open	My Computer; opens by itself		thunar-volman	works	proven in qa/round8/laptop/REPORT.md (USB stick)	
+xubuntu	Removable drives: audio CD, camera, blank disc	CD Player, Scanners and Cameras	cdplayer.exe	thunar-volman	untested	r9: setting read, no drive to try	
+xubuntu	Log on screen: greeter settings	none (log on box is fixed)	msgina.dll	own greeter	works	r9: logged on	automatic log on: Users and Passwords
+xubuntu	Language support	Control Panel > Regional Options > General	intl.cpl	language-selector parts	works	proven in cplreal/REALITY.md	a missing language is made; translated programs need their packages
+xubuntu	Input method (Chinese, Japanese, Korean)	Regional Options > Input Locales	intl.cpl	IBus/fcitx not installed	missing	r9: no input method in the image	package fcitx5 with one language: to be decided
+xubuntu	Software sources, mirror	none	not in Windows 2000	software-properties-gtk, hidden	missing	r9: hidden from the menu	Windows Update window could offer it
+xubuntu	Automatic updates	Control Panel > Automatic Updates	wuaucpl.cpl	unattended-upgrades	works	proven in winupdate/	
+xubuntu	Additional drivers	Device Manager > Update Driver	devmgr.dll	opens Windows Update window	partial	proven in toolsreal/REALITY.md	the driver page itself is hidden
+xubuntu	Install, remove programs	Control Panel > Add/Remove Programs	appwiz.cpl	apt	works	proven in cplreal/REALITY.md	
+xubuntu	Bluetooth	Control Panel > Bluetooth	not in Windows 2000	BlueZ	untested	r9: opened; no radio in the test machine	
+xubuntu	Audio devices, volume	Sounds and Multimedia > Audio; Volume Control	mmsys.cpl	PipeWire	works	proven in cplreal/REALITY.md	
+xubuntu	Audio profiles (HDMI, headset, off), balance per port			PipeWire card profiles	missing	r9: no control	right place: Sounds and Multimedia > Hardware > Properties; needed for sound over HDMI
+xubuntu	Network connections, Wi-Fi, VPN, proxy	Network and Dial-up Connections; Internet Options > Connections	netshell.dll	NetworkManager	partial	proven in toolsreal/REALITY.md	details in area shellnet
+xubuntu	Printers	Control Panel > Printers	printui.dll	CUPS	partial	r9: folder seen	
+xubuntu	Date and time, internet time	Control Panel > Date/Time	timedate.cpl	timedatectl	partial	proven in cplreal/REALITY.md	internet time goes off when a time is set; no box to switch it on again
+xubuntu	Users and groups	Users and Passwords; Computer Management	netplwiz.dll	accounts	works	proven in cplreal/REALITY.md	
+xubuntu	About me (picture)		not in Windows 2000	mugshot, hidden	n/a		
+xubuntu	Accessibility: assistive technologies, key help	Accessibility Options; Utility Manager	access.cpl	XKB, Orca	partial	r9: XKB parts; the speech was not tried	
+xubuntu	Settings editor	regedit	regedit.exe	xfconf	partial		belongs to consoles
+xubuntu	Clipboard history (Clipman)	ClipBook Viewer	clipbrd.exe	hidden	n/a		belongs to programs
+xubuntu	Menu editor	Taskbar and Start Menu Properties > Advanced	shell32.dll	Start menu folder	untested	r9: page seen	
+xubuntu	Terminal preferences	console window > Properties	conhost	own console	untested		belongs to cmdline
+xubuntu	Disks	Computer Management > Disk Management	dmdskmgr.dll	UDisks2	works	proven in toolsreal/REALITY.md	
+xubuntu	Firmware updates		not in Windows 2000	fwupd, hidden	n/a		
+xubuntu	Tablet mode, on-screen keyboard settings	Accessibility > On-Screen Keyboard		pixelbook-tablet, Onboard	partial	proven in qa/round8/laptop/REPORT.md	hinge only on the Pixelbook

@@ -1,0 +1,329 @@
+--- a/cpl2/rootfs/usr/local/bin/ment2k-cpl2	2026-12-24 00:33:36.754995486 -0500
++++ b/cpl2/rootfs/usr/local/bin/ment2k-cpl2	2026-12-24 00:33:36.754995486 -0500
+@@ -36,6 +36,9 @@
+                               Explorer's Add Favorite and Organize Favorites
+   ment2k-cpl2 sync            Items to Synchronize
+   ment2k-cpl2 format LETTER [DEVICE]   Format a drive
++  ment2k-cpl2 drivelabel FOLDER LABEL | customize FOLDER
++  ment2k-cpl2 driveprops FOLDER [PAGE] | sharing FOLDER [NAME]
++                              Properties of the drive a folder is on / share a folder on the network
+   ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
+   ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
+   ment2k-cpl2 sysdlg performance|startup|signing [XID]   System Properties' dialogs, over window XID
+@@ -126,6 +129,10 @@
+     'organizefavorites': ('favorites', 'Organize'),
+     'sync': ('mobsync', 'Synchronize'),
+     'format': ('format', 'Format'),
++    'customize': ('foldercust', 'FolderWizard'),
++    'driveprops': ('driveprops', 'DriveProperties'),
++    'drivelabel': ('driveprops', 'rename'),
++    'sharing': ('sharing', 'FolderSharing'),
+ }
+ 
+ # the program that does the same job when one of these cannot be loaded; {} is the first argument
+--- a/branding/rootfs/usr/local/bin/ment2k-drive-properties	2026-12-24 00:33:36.759995575 -0500
++++ b/branding/rootfs/usr/local/bin/ment2k-drive-properties	2026-12-24 00:33:36.760995592 -0500
+@@ -1,300 +1,3 @@
+-#!/usr/bin/python3
+-"""ment2k-drive-properties [PATH] - Windows 2000 "Local Disk (C:) Properties" dialog.
+-
+-General tab with the blue/magenta pie chart, used/free/capacity in bytes and GB from
+-statvfs(PATH), plus Tools / Hardware / Sharing tabs. PATH defaults to /. Used by the
+-Thunar custom action "Properties" on drives/mount roots and by the My Computer view.
+-The drive name/letter comes from the udev hint MENT2K drive naming wrote
+-(UDISKS_NAME, see /usr/lib/udev/rules.d/99-ment2k-drive-letters.rules); / is always C:.
+-"""
+-import math, os, subprocess, sys
+-
+-import gi
+-gi.require_version("Gtk", "3.0")
+-gi.require_version("Gdk", "3.0")
+-from gi.repository import Gdk, Gtk  # noqa: E402
+-try:
+-    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
+-except ImportError:
+-    ment2k_helpbtn = None
+-
+-BLUE, BLUE_D = (0, 0, 1), (0, 0, 0.5)
+-MAGENTA, MAGENTA_D = (1, 0, 1), (0.5, 0, 0.5)
+-FSNAMES = {"ext2": "NTFS", "ext3": "NTFS", "ext4": "NTFS", "btrfs": "NTFS", "xfs": "NTFS",
+-           "f2fs": "NTFS", "ntfs": "NTFS", "ntfs3": "NTFS", "fuseblk": "NTFS", "vfat": "FAT32",
+-           "msdos": "FAT", "exfat": "exFAT", "iso9660": "CDFS", "udf": "UDF"}
+-
+-
+-def run(*cmd):
+-    try:
+-        return subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout.strip()
+-    except Exception:
+-        return ""
+-
+-
+-def drive_info(path):
+-    """-> dict(name, letter, type, fs, icon, mountpoint, device)"""
+-    mnt = run("findmnt", "-n", "-o", "TARGET", "--target", path) or "/"
+-    src = run("findmnt", "-n", "-o", "SOURCE", "--target", path)
+-    fstype = run("findmnt", "-n", "-o", "FSTYPE", "--target", path)
+-    if fstype == "vfat":
+-        try:
+-            fat16 = int(run("lsblk", "-dno", "SIZE", "-b", src) or 0) < 2 ** 31
+-            fstype = "msdos" if fat16 else "vfat"
+-        except ValueError:
+-            pass
+-    props = {}
+-    if src.startswith("/dev/"):
+-        for line in run("udevadm", "info", "-q", "property", "-n", src).splitlines():
+-            k, _, v = line.partition("=")
+-            props[k] = v
+-    letter = "C" if mnt == "/" else props.get("MENT2K_DRIVE_LETTER", "")
+-    kind = props.get("MENT2K_DRIVE_KIND", "Local Disk")
+-    label = props.get("ID_FS_LABEL", "") if mnt != "/" else ""
+-    icon = props.get("UDISKS_ICON_NAME") or ("drive-optical" if kind == "Compact Disc" else
+-                                             "drive-removable-media" if kind == "Removable Disk" else
+-                                             "drive-harddisk")
+-    name = label or kind
+-    return dict(name=name, letter=letter, kind=kind, label=label, fs=FSNAMES.get(fstype, fstype.upper() or "NTFS"),
+-                icon=icon, mountpoint=mnt, device=src, model=props.get("ID_MODEL", "").replace("_", " "),
+-                bus=props.get("ID_BUS", ""))
+-
+-
+-def gb(n):
+-    if n >= 1 << 30:
+-        return f"{n / (1 << 30):.2f} GB"
+-    if n >= 1 << 20:
+-        return f"{n / (1 << 20):.1f} MB"
+-    return f"{n / 1024:.0f} KB"
+-
+-
+-class Pie(Gtk.DrawingArea):
+-    """Win2K's tilted disk: blue used slice, magenta free, darker rim."""
+-
+-    def __init__(self, used_frac):
+-        super().__init__()
+-        self.f = max(0.0, min(1.0, used_frac))
+-        self.set_size_request(120, 64)
+-        self.connect("draw", self.draw)
+-
+-    def draw(self, w, cr):
+-        W, H = w.get_allocated_width(), w.get_allocated_height()
+-        rx, ry, depth = 54, 22, 10
+-        cx, cy = W / 2, (H - depth) / 2
+-        # Win2K starts the used slice at 3 o'clock and sweeps counter-clockwise (on screen)
+-        a_used = 2 * math.pi * self.f
+-
+-        def ell(cr, t):
+-            return cx + rx * math.cos(t), cy - ry * math.sin(t)
+-
+-        # rim (front half only is visible): dark magenta, with dark blue where the used slice wraps
+-        steps = 120
+-        for i in range(steps):
+-            t0 = math.pi + math.pi * i / steps
+-            t1 = math.pi + math.pi * (i + 1) / steps
+-            tm = (t0 + t1) / 2
+-            used = (tm % (2 * math.pi)) <= a_used
+-            cr.set_source_rgb(*(BLUE_D if used else MAGENTA_D))
+-            x0, y0 = ell(cr, t0)
+-            x1, y1 = ell(cr, t1)
+-            cr.move_to(x0, y0)
+-            cr.line_to(x1, y1)
+-            cr.line_to(x1, y1 + depth)
+-            cr.line_to(x0, y0 + depth)
+-            cr.close_path()
+-            cr.fill()
+-        # top face
+-        for (start, end, col) in ((0, a_used, BLUE), (a_used, 2 * math.pi, MAGENTA)):
+-            if end - start <= 1e-6:
+-                continue
+-            cr.save()
+-            cr.translate(cx, cy)
+-            cr.scale(rx, ry)
+-            cr.move_to(0, 0)
+-            cr.arc_negative(0, 0, 1, -start, -end)
+-            cr.close_path()
+-            cr.restore()
+-            cr.set_source_rgb(*col)
+-            cr.fill()
+-        # black outline like the GDI original
+-        cr.set_line_width(1)
+-        cr.set_source_rgb(0, 0, 0)
+-        cr.save(); cr.translate(cx, cy); cr.scale(rx, ry); cr.arc(0, 0, 1, 0, 2 * math.pi); cr.restore(); cr.stroke()
+-        cr.move_to(cx - rx, cy); cr.line_to(cx - rx, cy + depth)
+-        cr.move_to(cx + rx, cy); cr.line_to(cx + rx, cy + depth)
+-        cr.stroke()
+-        cr.save(); cr.translate(cx, cy + depth); cr.scale(rx, ry); cr.arc(0, 0, 1, 0, math.pi); cr.restore(); cr.stroke()
+-        for t in (0, a_used):
+-            if 0 < self.f < 1:
+-                x, y = ell(cr, t)
+-                cr.move_to(cx, cy); cr.line_to(x, y); cr.stroke()
+-                if math.pi < (t % (2 * math.pi)) < 2 * math.pi:
+-                    cr.move_to(x, y); cr.line_to(x, y + depth); cr.stroke()
+-        return False
+-
+-
+-def swatch(rgb):
+-    da = Gtk.DrawingArea()
+-    da.set_size_request(14, 14)
+-    da.set_valign(Gtk.Align.CENTER)
+-
+-    def d(w, cr):
+-        cr.set_source_rgb(0, 0, 0); cr.rectangle(0, 0, 14, 14); cr.fill()
+-        cr.set_source_rgb(*rgb); cr.rectangle(1, 1, 12, 12); cr.fill()
+-    da.connect("draw", d)
+-    return da
+-
+-
+-def L(text, x=0.0):
+-    lb = Gtk.Label(label=text, xalign=x)
+-    return lb
+-
+-
+-def general_tab(info, st):
+-    total = st.f_blocks * st.f_frsize
+-    free = st.f_bavail * st.f_frsize
+-    used = total - st.f_bfree * st.f_frsize
+-    g = Gtk.Grid(column_spacing=8, row_spacing=6)
+-    g.set_border_width(10)
+-    r = 0
+-    img = Gtk.Image.new_from_icon_name(info["icon"], Gtk.IconSize.DND)
+-    img.set_pixel_size(32)
+-    g.attach(img, 0, r, 1, 1)
+-    ent = Gtk.Entry(text=info["label"])
+-    ent.set_hexpand(True)
+-    g.attach(ent, 1, r, 4, 1); r += 1
+-    g.attach(Gtk.Separator(), 0, r, 5, 1); r += 1
+-    for k, v in (("Type:", info["kind"]), ("File system:", info["fs"])):
+-        g.attach(L(k), 0, r, 2, 1); g.attach(L(v), 2, r, 3, 1); r += 1
+-    g.attach(Gtk.Separator(), 0, r, 5, 1); r += 1
+-    for sw, k, n in ((BLUE, "Used space:", used), (MAGENTA, "Free space:", free)):
+-        g.attach(swatch(sw), 0, r, 1, 1); g.attach(L(k), 1, r, 1, 1)
+-        g.attach(L(f"{n:,} bytes", 1.0), 2, r, 2, 1); g.attach(L(gb(n), 1.0), 4, r, 1, 1); r += 1
+-    g.attach(Gtk.Separator(), 0, r, 5, 1); r += 1
+-    g.attach(L("Capacity:"), 1, r, 1, 1)
+-    g.attach(L(f"{total:,} bytes", 1.0), 2, r, 2, 1); g.attach(L(gb(total), 1.0), 4, r, 1, 1); r += 1
+-    pie = Pie(used / total if total else 0)
+-    g.attach(pie, 1, r, 3, 1); r += 1
+-    g.attach(L(f"Drive {info['letter']}" if info["letter"] else info["name"], 0.5), 1, r, 3, 1)
+-    dc = Gtk.Button(label="Disk Cleanup")
+-    dc.set_sensitive(False)
+-    g.attach(dc, 4, r, 1, 1); r += 1
+-    g.attach(Gtk.Separator(), 0, r, 5, 1); r += 1
+-    if info["fs"] == "NTFS":
+-        c1 = Gtk.CheckButton(label="Compress drive to save disk space")
+-        c1.set_sensitive(False)
+-        c2 = Gtk.CheckButton(label="Allow Indexing Service to index this disk for fast file searching")
+-        c2.set_active(True); c2.set_sensitive(False)
+-        g.attach(c1, 0, r, 5, 1); r += 1
+-        g.attach(c2, 0, r, 5, 1); r += 1
+-    return g
+-
+-
+-def frame(title, text, button):
+-    f = Gtk.Frame(label=title)
+-    b = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+-    b.set_border_width(10)
+-    lb = L(text); lb.set_line_wrap(True); lb.set_max_width_chars(40)
+-    b.pack_start(lb, True, True, 0)
+-    bt = Gtk.Button(label=button); bt.set_valign(Gtk.Align.END); bt.set_sensitive(False)
+-    b.pack_end(bt, False, False, 0)
+-    f.add(b)
+-    return f
+-
+-
+-def tools_tab():
+-    v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+-    v.set_border_width(10)
+-    v.pack_start(frame("Error-checking", "This option will check the volume for errors.", "Check Now..."), False, False, 0)
+-    v.pack_start(frame("Backup", "This option will back up files on the volume.", "Backup Now..."), False, False, 0)
+-    v.pack_start(frame("Defragmentation", "This option will defragment files on the volume.", "Defragment Now..."), False, False, 0)
+-    return v
+-
+-
+-def hardware_tab(info):
+-    v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-    v.set_border_width(10)
+-    v.pack_start(L("All disk drives:"), False, False, 0)
+-    store = Gtk.ListStore(str, str)
+-    for line in run("lsblk", "-dn", "-o", "MODEL,TYPE,TRAN").splitlines():
+-        parts = line.rsplit(None, 2)
+-        if len(parts) < 2:
+-            continue
+-        model = parts[0].strip() if len(parts) == 3 else "Disk"
+-        typ = parts[-2] if len(parts) == 3 else parts[-1]
+-        if typ == "disk":
+-            store.append([model or "Disk drive", "Disk drives"])
+-        elif typ == "rom":
+-            store.append([model or "CD-ROM", "DVD/CD-ROM drives"])
+-    tv = Gtk.TreeView(model=store)
+-    for i, t in enumerate(("Name", "Type")):
+-        tv.append_column(Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i))
+-    sw = Gtk.ScrolledWindow(); sw.set_size_request(-1, 110); sw.add(tv)
+-    sw.set_shadow_type(Gtk.ShadowType.IN)
+-    v.pack_start(sw, False, False, 0)
+-    f = Gtk.Frame(label="Device Properties")
+-    fb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); fb.set_border_width(8)
+-    fb.pack_start(L("Manufacturer: (Standard disk drives)"), False, False, 0)
+-    fb.pack_start(L("Location: " + ("on USB Mass Storage Device" if info["bus"] == "usb" else "Location 0")), False, False, 0)
+-    fb.pack_start(L("Device status: This device is working properly."), False, False, 0)
+-    f.add(fb)
+-    v.pack_start(f, False, False, 0)
+-    return v
+-
+-
+-def sharing_tab(info):
+-    v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-    v.set_border_width(10)
+-    v.pack_start(L("You can share this folder among other users on your\nnetwork. To enable sharing for this folder, click Share this\nfolder."), False, False, 0)
+-    a = Gtk.RadioButton(label="Do not share this folder"); a.set_active(True)
+-    b = Gtk.RadioButton(label="Share this folder", group=a)
+-    for w in (a, b):
+-        w.set_sensitive(False)
+-        v.pack_start(w, False, False, 0)
+-    return v
+-
+-
+-def main():
+-    path = sys.argv[1] if len(sys.argv) > 1 else "/"
+-    if path.startswith("file://"):
+-        from urllib.parse import unquote, urlparse
+-        path = unquote(urlparse(path).path)
+-    path = os.path.realpath(path)
+-    info = drive_info(path)
+-    st = os.statvfs(info["mountpoint"] if os.path.isdir(info["mountpoint"]) else path)
+-    disp = f"{info['name']} ({info['letter']}:)" if info["letter"] else info["name"]
+-    win = Gtk.Window(title=f"{disp} Properties")
+-    win.set_resizable(False)
+-    win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+-    # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
+-    win.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+-    if ment2k_helpbtn:
+-        ment2k_helpbtn.enable(win)   # Win2K: "? X"
+-    win.set_position(Gtk.WindowPosition.CENTER)
+-    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+-    outer.set_border_width(6)
+-    win.add(outer)
+-    nb = Gtk.Notebook()
+-    nb.append_page(general_tab(info, st), Gtk.Label(label="General"))
+-    nb.append_page(tools_tab(), Gtk.Label(label="Tools"))
+-    nb.append_page(hardware_tab(info), Gtk.Label(label="Hardware"))
+-    nb.append_page(sharing_tab(info), Gtk.Label(label="Sharing"))
+-    outer.pack_start(nb, True, True, 0)
+-    bb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+-    for t in ("Apply", "Cancel", "OK"):
+-        b = Gtk.Button(label=t)
+-        b.set_size_request(75, 23)
+-        if t == "Apply":
+-            b.set_sensitive(False)
+-        else:
+-            b.connect("clicked", lambda *_: win.destroy())
+-        bb.pack_end(b, False, False, 0)
+-    outer.pack_start(bb, False, False, 0)
+-    win.connect("key-press-event", lambda w, e: (w.destroy(), True)[1] if e.keyval == Gdk.KEY_Escape else False)
+-    win.connect("destroy", Gtk.main_quit)
+-    win.show_all()
+-    Gtk.main()
+-
+-
+-if __name__ == "__main__":
+-    main()
++#!/bin/sh
++# Properties of a drive: the window is cpl2/driveprops.py. ment2k-drive-properties [FOLDER] [PAGE]
++exec /usr/local/bin/ment2k-cpl2 driveprops "$@"

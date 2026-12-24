@@ -89,8 +89,11 @@ def main():
         g = getattr(backend, "g", None)
         backend.new_password = new_password
         try:                                    # a bare X server shows a black X over every window that sets no pointer
-            from gi.repository import Gdk
-            Gdk.get_default_root_window().set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "default"))
+            # Not with GDK: its pointer belongs to the mouse device and beats every later one of the session (the user's
+            # X server is this one), so the desktop kept the logon screen's arrow, tiny at 2x and deaf to Mouse Properties.
+            env = dict(os.environ, XCURSOR_THEME=conf.get("cursor-theme-name", "Chicago95_Standard_Cursors"),
+                       XCURSOR_SIZE=str(int(conf.get("cursor-size", "32")) * int(scale)))
+            subprocess.run(["xsetroot", "-cursor_name", "left_ptr"], env=env, timeout=2)
         except Exception:
             traceback.print_exc()
         try:                                    # ment2k-greeter.css dresses every button: give drop-down lists the theme's look back

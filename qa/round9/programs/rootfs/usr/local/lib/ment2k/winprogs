@@ -1,0 +1,62 @@
+#!/bin/bash
+# winprogs - small Windows programs that Wine brings along, under their Windows 2000 names (Run, cmd, double-click):
+#   winprogs wscript|cscript|mshta [FILE ARGS...]     Windows Script Host and HTML applications
+#   winprogs hh|winhlp32 [FILE]                       Help viewers; without a file: our own Help window
+#   winprogs regfile FILE                             a .reg file: asks, then adds it to the registry of the Windows programs
+set -u
+WINE=/usr/lib/ment2k/wine/ment2k-wine
+name=${1:-}; [ $# -gt 0 ] && shift
+case $name in hh|winhlp32) TITLE="Windows Help" ;; mshta) TITLE="Microsoft HTML Application Host" ;; *) TITLE="Windows Script Host" ;; esac
+
+winpath() {            # the path as Explorer shows it: C:\Documents and Settings\...
+  local w; w=$(/usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0, "/usr/lib/ment2k-explorer"); import shellns; print(shellns.to_win(sys.argv[1]) or "")' "$1" 2>/dev/null)
+  printf '%s' "${w:-$1}"
+}
+
+file_of() {            # a file as typed in Run (C:\..., "My Documents\...") or as Explorer gives it -> the real path
+  local f=$1
+  if [ ! -e "$f" ] && [[ $f == *\\* ]]; then f=$(/usr/local/lib/ment2k/cmd/wincmd unixpath "$f" 2>/dev/null || printf '%s' "$f"); fi
+  printf '%s' "$f"
+}
+
+box() {                # TITLE TEXT KIND [ask]: a Windows message box; "ask" = Yes and No, true for Yes
+  TITLE=$1 TEXT=$2 KIND=$3 ASK=${4:-} /usr/bin/python3 -I -B - <<'PY'
+import os
+import sys
+sys.path.insert(0, "/usr/lib/ment2k-accessories")
+from w2k.common import message
+e = os.environ
+sys.exit(message(None, e["TITLE"], e["TEXT"], e["KIND"], ("Yes", "No") if e["ASK"] else ("OK",), "Yes" if e["ASK"] else "OK") not in ("Yes", "OK"))
+PY
+}
+
+case $name in
+  wscript|cscript|mshta)
+    f=; [ $# -gt 0 ] && [[ $1 != //* ]] && { f=$(file_of "$1"); shift; }
+    if [ -n "$f" ]; then
+      [ -f "$f" ] && f=$(readlink -f -- "$f") && cd "$(dirname "$f")" 2>/dev/null
+      [ -f "$f" ] && { w=$("$WINE" path "$f" "$TITLE") || exit 1; f=$w; }
+      exec "$WINE" run "$name.exe" "$f" "$@"
+    fi
+    exec "$WINE" run "$name.exe" "$@" ;;
+  hh|winhlp32)
+    f=; [ $# -gt 0 ] && f=$(file_of "$1")
+    [ -f "$f" ] || exec ment2k-help "$@"
+    w=$("$WINE" path "$f" "$TITLE") || exit 1
+    exec "$WINE" run "$name.exe" "$w" ;;
+  regfile)
+    f=$(file_of "${1:-}"); w=$(winpath "$f")
+    if [ ! -f "$f" ]; then
+      box "Registry Editor" "Cannot import $w: Error opening the file. There may be a disk or file system error." error; exit 1
+    fi
+    if ! head -c 200 "$f" | tr -d '\0\r' | grep -aqE '^(\xff\xfe|\xef\xbb\xbf)?(REGEDIT4|Windows Registry Editor Version 5\.00)' ; then
+      box "Registry Editor" "Cannot import $w: The specified file is not a registry script. You can only import binary registry files from within the registry editor." error; exit 1
+    fi
+    box "Registry Editor" "Are you sure you want to add the information in $w to the registry?" question ask || exit 0
+    if u=$("$WINE" path "$f" "Registry Editor") && "$WINE" run regedit.exe /S "$u"; then
+      box "Registry Editor" "Information in $w has been successfully entered into the registry." info
+    else
+      box "Registry Editor" "Cannot import $w: Not all data was successfully written to the registry. Some keys are open by the system or other processes." error; exit 1
+    fi ;;
+  *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

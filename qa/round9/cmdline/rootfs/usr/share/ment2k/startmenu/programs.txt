@@ -1,0 +1,186 @@
+# Programs by their Windows 2000 name, for Start > Run (ment2k-startmenu) and for cmd (cmdlang): one table for both.
+# name <TAB> program and arguments [<TAB> file that must exist]     Names in small letters; ".exe" is also accepted.
+# Several lines for one name: the first one whose program and file are there.
+# "control NAME" is the Control Panel item that  control NAME  opens.  A name that is not here, or whose program is not
+# installed, gives the normal "Cannot find the file" box.  Never put a stock Ubuntu tool here.
+
+# accessories
+calc	ment2k-calc
+charmap	ment2k-charmap
+edit	ment2k-notepad
+kodakimg	ristretto
+mspaint	ment2k-mspaint
+notepad	ment2k-notepad
+pbrush	ment2k-mspaint
+wordpad	ment2k-wordpad
+write	ment2k-wordpad
+# games
+freecell	ment2k-freecell
+pinball	ment2k-game pinball	/usr/share/applications/ment2k-game-pinball.desktop
+sol	ment2k-sol
+winmine	ment2k-winmine
+# sound and video
+mplay32	ment2k-mplayer2
+mplayer	ment2k-mplayer2
+mplayer2	ment2k-mplayer2
+sndrec32	ment2k-sndrec32
+cdplayer	/usr/local/bin/cdplayer	/usr/local/bin/cdplayer
+sndvol32	/usr/local/bin/sndvol32	/usr/local/bin/sndvol32
+sndvol32	ment2k-tray --mixer
+# accessibility (the same programs as Start > Programs > Accessories > Accessibility)
+magnify	ment2k-magnify
+narrator	/usr/local/bin/narrator	/usr/local/bin/narrator
+narrator	orca
+osk	onboard
+utilman	ment2k-utilman
+# system
+cleanmgr	ment2k-cleanmgr
+cmd	cmd
+command	cmd
+control	ment2k-control-panel
+explorer	ment2k-explorer
+hh	ment2k-help
+msinfo32	msinfo32
+ntbackup	ment2k-ntbackup
+perfmon	ment2k-cpl perfmon
+regedit	regedit
+regedt32	regedt32
+taskmgr	ment2k-taskmgr
+winhlp32	ment2k-help
+winmsd	winmsd
+winver	winver
+# Internet and communications
+hypertrm	/usr/local/bin/hypertrm	/usr/local/bin/hypertrm
+hypertrm	gtkterm
+iexplore	firefox
+msimn	ment2k-outlook-express
+wupdmgr	ment2k-windowsupdate
+# Office
+excel	ment2k-office excel
+powerpnt	ment2k-office powerpoint
+winword	ment2k-office word
+# consoles
+compmgmt.msc	compmgmt
+devmgmt.msc	devmgmt
+dfrg.msc	ment2k-dfrg
+diskmgmt.msc	diskmgmt
+eventvwr	eventvwr
+eventvwr.msc	eventvwr
+fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
+lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
+perfmon.msc	ment2k-cpl perfmon
+services.msc	services
+# Control Panel
+access.cpl	ment2k-cpl2 access
+appwiz.cpl	ment2k-cpl2 appwiz
+desk.cpl	ment2k-cpl2 display
+hdwwiz	ment2k-cpl hdwwiz
+hdwwiz.cpl	ment2k-cpl hdwwiz
+inetcpl.cpl	ment2k-inetcpl
+intl.cpl	ment2k-cpl2 intl
+joy.cpl	ment2k-cpl joy
+main.cpl	ment2k-cpl2 mouse
+mmsys.cpl	ment2k-cpl sounds
+ncpa.cpl	ment2k-ncpa
+netplwiz	ment2k-cpl2 users
+powercfg.cpl	ment2k-cpl2 power
+sticpl.cpl	ment2k-cpl2 scanners
+sysdm.cpl	ment2k-cpl system
+telephon.cpl	ment2k-cpl telephon
+timedate.cpl	ment2k-cpl2 timedate
+wuaucpl.cpl	ment2k-cpl2 wuaucpl	/usr/lib/ment2k/cpl2/wuaucpl.py
+fonts	ment2k-cpl2 fonts
+printers	ment2k-cpl2 printers
+control admintools	ment2k-control-panel /usr/share/ment2k/Administrative\ Tools
+control color	ment2k-cpl2 display 2
+control date/time	ment2k-cpl2 timedate
+control desktop	ment2k-cpl2 display
+control folders	ment2k-folderoptions
+control fonts	ment2k-cpl2 fonts
+control international	ment2k-cpl2 intl
+control keyboard	ment2k-cpl keyboard
+control mouse	ment2k-cpl2 mouse
+control netconnections	ment2k-ncpa
+control printers	ment2k-cpl2 printers
+control schedtasks	ment2k-cpl schedtasks
+control telephony	ment2k-cpl telephon
+control userpasswords	ment2k-cpl2 users
+control userpasswords2	ment2k-cpl2 users
+# text programs: Run gives them a console window that closes at the end (cmd has them itself)
+chkdsk	cmd /c chkdsk
+ipconfig	cmd /c ipconfig
+ping	cmd /c ping
+tlist	cmd /c tlist
+tracert	cmd /c tracert
+# programs of ours that are not from Windows
+discord	ment2k-discord
+
+# the console programs of the CD: Run opens a window for each, as Windows does
+welcome	ment2k-welcome
+rasphone	ment2k-ncpa
+arp	cmd /c arp
+at	cmd /c at
+attrib	cmd /c attrib
+cacls	cmd /c cacls
+chkntfs	cmd /c chkntfs
+cipher	cmd /c cipher
+comp	cmd /c comp
+compact	cmd /c compact
+convert	cmd /c convert
+debug	cmd /c debug
+diantz	cmd /c diantz
+diskcomp	cmd /c diskcomp
+diskcopy	cmd /c diskcopy
+diskperf	cmd /c diskperf
+doskey	cmd /c doskey
+edlin	cmd /c edlin
+expand	cmd /c expand
+extrac32	cmd /c extrac32
+fc	cmd /c fc
+find	cmd /c find
+findstr	cmd /c findstr
+finger	cmd /c finger
+format	cmd /c format
+ftp	cmd /c ftp
+gpresult	cmd /c gpresult
+help	cmd /c help
+hostname	cmd /c hostname
+ipxroute	cmd /c ipxroute
+label	cmd /c label
+lpq	cmd /c lpq
+lpr	cmd /c lpr
+makecab	cmd /c makecab
+mem	cmd /c mem
+mode	cmd /c mode
+more	cmd /c more
+mountvol	cmd /c mountvol
+nbtstat	cmd /c nbtstat
+net	cmd /c net
+net1	cmd /c net
+netsh	cmd /c netsh
+netstat	cmd /c netstat
+nslookup	cmd /c nslookup
+pathping	cmd /c pathping
+pentnt	cmd /c pentnt
+print	cmd /c print
+rasdial	cmd /c rasdial
+rcp	cmd /c rcp
+recover	cmd /c recover
+replace	cmd /c replace
+rexec	cmd /c rexec
+route	cmd /c route
+rsh	cmd /c rsh
+runas	cmd /c runas
+secedit	cmd /c secedit
+sfc	cmd /c sfc
+sort	cmd /c sort
+subst	cmd /c subst
+telnet	cmd /c telnet
+tftp	cmd /c tftp
+tree	cmd /c tree
+w32tm	cmd /c w32tm
+xcopy	cmd /c xcopy
+mmc	/usr/local/lib/ment2k/cmd/wintools mmc
+msiexec	/usr/local/lib/ment2k/cmd/wintools msiexec
+regsvr32	/usr/local/lib/ment2k/cmd/wintools regsvr32
+rundll32	/usr/local/lib/ment2k/cmd/wintools rundll32

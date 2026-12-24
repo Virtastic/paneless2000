@@ -104,7 +104,8 @@ def put(p, e, src):
             shutil.copyfileobj(a, b, 1 << 20); os.fchown(b.fileno(), *ids(e)); os.fchmod(b.fileno(), e['m']); b.flush(); os.fsync(b.fileno())
         os.utime(t, (e.get('mt', time.time()),) * 2)
     if os.path.isdir(p) and not os.path.islink(p): os.rmdir(p)          # only an empty folder can make room
-    os.replace(t, p)
+    try: os.replace(t, p)
+    except OSError: os.unlink(t); raise
 
 
 def pretty(p, package=False):
@@ -174,7 +175,7 @@ def relinfo():
 class Engine:
     def __init__(self, report=lambda **k: None):
         self.report, self.cancel, self.lock, self.index = report, threading.Event(), None, None
-        self.pct, self.title, self.undoing, self.at_boot = 0, '', False, False
+        self.pct, self.title, self.undoing, self.at_boot, self.end = 0, '', False, False, None
 
     # -- small things
     def step(self, pct, title=None, detail=''):
@@ -376,6 +377,9 @@ class Engine:
     def apply(self, plan, src=None):
         """Idempotent: looks at each file first, so it can be cut off anywhere and done again."""
         src = src or STAGE + '/b'; ops = plan['ops']; n = max(len(ops), 1); T = 'Installing files'
+        for u, tool in [(g, 'groupadd') for g in plan['groups']] + [(u, 'useradd') for u in plan['users']]:
+            try: (grp.getgrnam if tool == 'groupadd' else pwd.getpwnam)(u)
+            except KeyError: run(tool, '--system', *(['--no-create-home', '--shell', '/usr/sbin/nologin'] + (['-g', u] if u in {g.gr_name for g in grp.getgrall()} else []) if tool == 'useradd' else []), u)
         for p, t in plan['divert']['add']: self.divert(p, t)
         gone = [o for o in ops if o['after']['t'] == '-']
         for i, o in enumerate([o for o in ops if o['after']['t'] != '-'] + sorted(gone, key=lambda o: o['p'], reverse=True)):      # new things first, then what goes, deepest first
@@ -387,9 +391,6 @@ class Engine:
                 run('dpkg-divert', '--local', '--no-rename', '--remove', p)
                 if os.path.lexists(t): os.replace(t, p)
         self.step(70, 'Updating the registry keys', '')
-        for u, tool in [(g, 'groupadd') for g in plan['groups']] + [(u, 'useradd') for u in plan['users']]:
-            try: (grp.getgrnam if tool == 'groupadd' else pwd.getpwnam)(u)
-            except KeyError: run(tool, '--system', *(['--no-create-home', '--shell', '/usr/sbin/nologin'] if tool == 'useradd' else []), u)
         for a in plan['alts']:
             for x in a['add']: run('update-alternatives', '--install', x[0], x[1], x[2], x[3], *[y for s in x[4] for y in ['--slave', *s]])
             if a['set']: run('update-alternatives', '--set', a['name'], a['set'])
@@ -503,6 +504,7 @@ class Engine:
         save(PENDING, {'phase': 'applying', 'tries': 0, 'release': plan['release']}); self.report(type='nocancel')
         try: self.finish()
         finally: stop_inhibit(inh)
+        self.report(**self.end)                       # last of all: Finish restarts the computer, and nothing may hold that up
 
     def finish(self):
         """Carry out PLAN; also after a cut. After TRIES starts that did not get through: take it back."""
@@ -525,7 +527,7 @@ class Engine:
         try: os.truncate(SHARE + '/payload.tar.xz', 0)          # done with it
         except OSError: pass
         os.sync(); log('done: release', plan['release']); self.step(100, 'Finishing installation', '')
-        self.report(type='done', kept=[x[1] for x in plan['notes'] if x[0] == 'kept' and x[1].startswith('/')], ok=True)
+        self.end = dict(type='done', kept=[x[1] for x in plan['notes'] if x[0] == 'kept' and x[1].startswith('/')], ok=True)
 
     def give_up(self, plan):
         log('taking the update back'); save(PENDING, {'phase': 'undoing', 'tries': 0, 'release': plan['release'], 'failed': True}); self.undo_run(load(PENDING))
@@ -537,13 +539,15 @@ class Engine:
         try:
             self.check_power(); self.healthy(); save(PENDING, {'phase': 'undoing', 'tries': 0, 'release': release}); self.report(type='nocancel'); self.undo_run(load(PENDING))
         finally: stop_inhibit(inh)
+        self.report(**self.end)
 
     def undo_run(self, pend):
         pend['tries'] = pend.get('tries', 0) + 1; save(PENDING, pend); A = self.archive(pend['release']); plan = load(A + '/undo.json'); src = A + '/b'
         if not plan or pend['tries'] > TRIES: log('!! undo given up'); save(V + '/failed', {'name': plan['name'] if plan else 'Update', 'undo': False}, 0o644); drop(PENDING); raise Stop('Setup could not restore all files. See C:\\WINNT\\svcpack.log.')
         log('undo of release', pend['release'], 'try', pend['tries']); self.undoing = True; n = max(len(plan['ops']), 1)
         for p, t in plan['divert']['drop']: self.divert(p, t)
-        for i, o in enumerate(sorted(plan['ops'], key=lambda o: (o['before']['t'] == '-', o['p'] if o['before']['t'] != '-' else ''.join(chr(0x10ffff - ord(c)) for c in o['p'])))):
+        new = [o for o in plan['ops'] if o['before']['t'] == '-']                 # put back first, then take away what was new, deepest first
+        for i, o in enumerate([o for o in plan['ops'] if o['before']['t'] != '-'] + sorted(new, key=lambda o: o['p'], reverse=True)):
             self.step(5 + 45 * i / n, 'Restoring files', 'Restoring file ' + pretty(o['p'])); self.back(o, src)
         have = diversions()
         for p, t in plan['divert']['add']:
@@ -551,9 +555,17 @@ class Engine:
                 run('dpkg-divert', '--local', '--no-rename', '--remove', p)
                 if os.path.lexists(t): os.replace(t, p)
         if os.listdir(DPKG + '/updates') or run('dpkg', '--audit', quiet=True)[1].strip(): run('dpkg', '--force-confdef', '--force-confold', '--configure', '-a')
-        old = [x['undo'] for x in plan['packages'] if x.get('undo') and version(x['package']) == x['version'] and debfile.pkgsum([''], x['package']) != x['before_sum']]; new = [x['package'] for x in plan['packages'] if not x['before'] and version(x['package']) == x['version']]
-        if old and self.dpkg(old, 50, 68, '--force-downgrade'): log('!! some packages could not be put back')
+        def ours(x):
+            """Is it still as the update left it, or half way? A version that came later stays; one that the owner removed stays away."""
+            st, _, v = status_field(x['package'], 'Version')
+            if st[:1] != 'i' and x['before'] or st[1:2] in ('', 'n', 'c'): return False
+            if st[1:2] == 'H' or st[2:3] == 'R': return True                        # cut off while dpkg was unpacking it: it may have no version now
+            if st[:3] != 'ii ': return v in (x['version'], x['before'])
+            return v == x['version'] and debfile.pkgsum([''], x['package']) != x['before_sum']
+        old = [x['undo'] for x in plan['packages'] if x.get('undo') and ours(x)]; new = [x['package'] for x in plan['packages'] if not x['before'] and ours(x)]
+        if old and self.dpkg(old, 50, 68, '--force-downgrade') and self.dpkg(old, 50, 68, '--force-downgrade'): log('!! some packages could not be put back')
         if new and not set(m.split(':')[0] for m in re.findall(r'^Remv (\S+)', run('apt-get', '-s', '-y', '-o', 'Debug::NoLocking=1', 'remove', *new)[1], re.M)) - set(new): run('dpkg', '--remove', *new)
+        if run('dpkg', '--audit', quiet=True)[1].strip(): log('!! packages are not in order after the undo'); pend['broken'] = True
         for a in plan['alts']:
             for x in a['add']: run('update-alternatives', '--remove', x[1], x[2])
             if a['was_auto']: run('update-alternatives', '--auto', a['name'])
@@ -561,13 +573,15 @@ class Engine:
         back = {**plan, 'ops': [{'p': o['p'], 'before': o['after'], 'after': o['before']} for o in plan['ops']], 'eve_rerun': False}
         self.actions(back, src); self.back(plan['last'], src); inst = [x for x in load(V + '/installed.json', []) if x['release'] != pend['release']]
         save(V + '/installed.json', inst, 0o644); save(CLEANUP, {'remove': not inst}); drop(V + '/steps.json')
-        if pend.get('failed') and self.at_boot: save(V + '/failed', {'name': plan['name'], 'undo': True}, 0o644)       # userstep tells it at the next logon
+        if pend.get('broken'): save(V + '/failed', {'name': plan['name'], 'undo': False}, 0o644)
+        elif pend.get('failed') and self.at_boot: save(V + '/failed', {'name': plan['name'], 'undo': True}, 0o644)       # userstep tells it at the next logon
         os.sync(); drop(PENDING); drop(PLAN); shutil.rmtree(A, ignore_errors=True); shutil.rmtree(STAGE, ignore_errors=True); log('undone: release', pend['release'])
-        self.step(100, 'Finishing installation', ''); self.report(type='done', kept=[], ok=not pend.get('failed'), undone=True)
+        self.step(100, 'Finishing installation', ''); self.end = dict(type='done', kept=[], ok=not pend.get('failed'), undone=True)
         self.demote()
 
     def back(self, o, src):
-        cur = look(o['p'])
+        cur = look(o['p']); left = '%s/.%s%s' % (os.path.dirname(o['p']), os.path.basename(o['p'])[:200], TMP)
+        if os.path.lexists(left): os.unlink(left)                          # from a cut while it was being written
         if cur['s'] == o['before']['s'] and (cur['t'] not in 'fd' or (cur['m'], cur['u'], cur['g']) == (o['before']['m'], o['before']['u'], o['before']['g'])): return
         if cur['s'] != o['after']['s']: log('kept', o['p'], 'changed since the update'); return
         try: put(o['p'], o['before'], src)
@@ -590,7 +604,10 @@ class Engine:
 
     def cleanup(self):
         """After a good start with the new boot files."""
-        for f in glob.glob('/boot/*.w2k-old') + glob.glob('/boot/*.w2k-new') + glob.glob('/boot/grub/*.w2k-old') + glob.glob('/boot/grub/*.w2k-new*'): drop(f)
+        for f in glob.glob('/boot/*.w2k-old') + glob.glob('/boot/*.w2k-new') + glob.glob('/boot/grub/*.w2k-old') + glob.glob('/boot/grub/*.w2k-new*') + glob.glob('/usr/share/glib-2.0/schemas/gschemas.compiled.??????'): drop(f)      # the last: glib's own temp file after a cut
+        have, src = '/boot/grub/themes/ntldr/', '/usr/share/ment2k/grub/themes/ntldr/'
+        for d in glob.glob(have + '*x*') if os.path.isdir(src) else []:                  # copies of theme sizes that this release does not have
+            if re.fullmatch(r'\d+x\d+', os.path.basename(d)) and not os.path.exists(src + os.path.basename(d)) and os.path.isdir(d) and not os.path.islink(d): shutil.rmtree(d, ignore_errors=True)
         gone = (load(CLEANUP) or {}).get('remove') and not load(V + '/installed.json', []); drop(CLEANUP); log('cleaned up after a good start')
         if gone and version(debfile.PACKAGE) == '0': self.remove_self()
 
@@ -676,7 +693,7 @@ class Server:
                 if not w: continue
                 if w[0] == 'info' and not (self.worker and self.worker.is_alive()): self.work(self.prepare)
                 elif w[0] == 'start': self.join(); self.engine.cancel.clear(); self.work(self.engine.install, 'archive' in w[1:])
-                elif w[0] == 'undo' and len(w) == 2 and w[1].isdigit(): self.join(); self.work(self.engine.uninstall, int(w[1]))
+                elif w[0] == 'undo' and len(w) == 2 and w[1].isdigit() and not (self.worker and self.worker.is_alive()): self.work(self.engine.uninstall, int(w[1]))      # already going on: just listen
                 elif w[0] == 'cancel': self.engine.cancel.set()
                 elif w[0] == 'bye' and not os.path.exists(PENDING) and not (self.worker and self.worker.is_alive()): self.bye()
         except (OSError, ValueError): pass
@@ -698,6 +715,7 @@ class Server:
         self.engine.take_lock(); inh = inhibit()
         try: self.engine.finish()
         finally: stop_inhibit(inh)
+        self.send(**self.engine.end)
 
 
 def boot_resume():

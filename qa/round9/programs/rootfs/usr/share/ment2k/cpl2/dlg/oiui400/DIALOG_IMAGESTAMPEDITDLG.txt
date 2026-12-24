@@ -1,0 +1,8 @@
+DIALOG 30,30 164x100 style=80c820c4 title='Edit Image Rubber Stamp Properties' font=MS Shell Dlg 8
+  STATIC             id=756           7,   6   90x9    style=50020000 ex=00000000 'Stamp &name:'
+  EDIT               id=751           7,  16   93x12   style=50810080 ex=00000000 ''
+  STATIC             id=773           7,  34  114x9    style=50020000 ex=00000000 '&Image stamp file:'
+  EDIT               id=772           7,  45  152x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1005        108,  61   50x14   style=50010000 ex=00000000 '&Browse...'
+  BUTTON             id=1            54,  81   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           108,  81   50x14   style=50010000 ex=00000000 'Cancel'

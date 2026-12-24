@@ -467,6 +467,25 @@ def icons(t):
             t.info("org.xfce.FileManager belongs to: " + out.strip())
 
 
+@step("pointer", "The pointer has the size of the desktop's scale")
+def pointer(t):
+    """The arrow is 12x21 pixels, 24x42 at 2x: over the desktop (the window manager's) and over the taskbar (GTK's).
+    Measured in the picture, by comparing the same place with and without it."""
+    from PIL import ImageChops
+    w, h = t.m.size
+    want = (12 * t.scale, 21 * t.scale)
+    for where, x, y in (("desktop", int(w * 0.9), int(h * 0.4)), ("taskbar", int(w * 0.62), h - 24 * t.scale)):
+        box = (x - 8, y - 8, x + 40 * t.scale, min(h, y + 40 * t.scale))
+        t.m.move(x, y); t.rest(1)
+        there = t.m.screen().convert("RGB").crop(box)
+        t.m.move(int(w * 0.3), int(h * 0.75)); t.rest(1)
+        d = ImageChops.difference(there, t.m.screen().convert("RGB").crop(box)).getbbox()
+        got = (d[2] - d[0], d[3] - d[1]) if d else (0, 0)
+        ok = abs(got[0] - want[0]) <= 2 * t.scale and abs(got[1] - want[1]) <= 3 * t.scale
+        (t.info if ok else t.fail)("over the %s: %dx%d, expected about %dx%d" % (where, *got, *want))
+    t.park()
+
+
 def icon_step(k):
     name, title, limit = ICONS[k]
 

@@ -1,0 +1,11 @@
+DIALOG 10,10 181x166 style=90c820c4 title='Rubber Stamp Properties' font=MS Shell Dlg 8
+  BUTTON             id=757           6,  96  169x42   style=50000007 ex=00000000 '&Stamp text or image file '
+  BUTTON             id=1            71, 146   49x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           125, 146   49x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=1012          6,   6   86x10   style=50020000 ex=00000000 'Sta&mps:'
+  LISTBOX            id=752           6,  18  106x80   style=50a30053 ex=00000000 ''
+  STATIC             id=753          11, 105  158x31   style=50000200 ex=00000000 'Stamp text or file name here'
+  BUTTON             id=769         120,  18   55x14   style=50010000 ex=00000000 'Create &Text...'
+  BUTTON             id=767         120,  36   55x14   style=50010000 ex=00000000 'Create &Image...'
+  BUTTON             id=745         120,  54   55x14   style=50010000 ex=00000000 'De&lete...'
+  BUTTON             id=746         120,  72   55x14   style=50010000 ex=00000000 '&Edit...'

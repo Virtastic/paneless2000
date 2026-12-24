@@ -1095,7 +1095,7 @@ def apply_settings(conf, scale):
     cur = conf.get("cursor-theme-name", "Chicago95_Standard_Cursors")
     if cur:
         s.set_property("gtk-cursor-theme-name", cur)
-    s.set_property("gtk-cursor-theme-size", int(conf.get("cursor-size", "24")))
+    s.set_property("gtk-cursor-theme-size", int(conf.get("cursor-size", "24")) * int(scale))    # device pixels: GTK does not double it
     css = Gtk.CssProvider()
     css.load_from_path(os.path.join(DATADIR, "ment2k-greeter.css"))
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)

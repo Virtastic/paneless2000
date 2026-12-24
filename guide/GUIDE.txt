@@ -11,13 +11,14 @@ This is Xubuntu Linux 26.04.1, restyled to look and behave like Windows 2000
 Professional and tuned for the 2017 Pixelbook. This guide takes you from
 preparing the laptop to a working desktop.
 
-!! CAREFUL: This has only just started on a real Pixelbook
-   On 23 December 2026 it started from the USB stick on a real Pixelbook for
-   the first time, and Setup opened. All other tests ran in a virtual
-   machine on a Linux PC (QEMU/KVM). The Pixelbook parts (speakers, pen,
-   rotation, suspend and so on) were written from documentation and source
-   code. So try it from the USB stick first, and follow the order in section
-   5.
+!! CAREFUL: New on the real Pixelbook
+   Since 23 December 2026 it has been installed and running on one real
+   Pixelbook. What showed up there (cut-off start menu, tiny pointer, no
+   battery icon) is corrected in this build, but the corrections, like most
+   other tests, were only tried in a virtual machine on a Linux PC
+   (QEMU/KVM). The other Pixelbook parts (speakers, pen, rotation, suspend
+   and so on) were written from documentation and source code. So try it
+   from the USB stick first, and follow the order in section 5.
 
 The short version
 -----------------
@@ -32,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `5b6e118c`. Your
+   It was written for the build whose checksum starts with `ea31fa4c`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -641,9 +642,10 @@ small letters matter.
     some of the folded-back keys, then the volume buttons on the side.
 
   You should get:
-    The screen turns with you, the touchpad switches off and an on-screen
-    keyboard appears. The folded keys type nothing; the volume buttons still
-    work. Unfold it, and everything goes back.
+    The screen turns with you, the touchpad switches off. The folded keys
+    type nothing; the volume buttons still work. Unfold it, and everything
+    goes back. To type on the screen, start Start > Programs > Accessories >
+    Accessibility > On-Screen Keyboard yourself; it never opens on its own.
 
   If not:
     Ask the tablet program what it sees:
@@ -655,8 +657,8 @@ small letters matter.
     Rotation Lock” in the Start menu.
 
   Undo:
-    Turn off rotation, the on-screen keyboard or both. See “Tablet settings”
-    in the undo list.
+    Turn off rotation, or let the on-screen keyboard open by itself when you
+    fold the screen (`osk = true`). See “Tablet settings” in the undo list.
 
 [ ] CHECK 8: Suspend (Stand by)
 -------------------------------
@@ -833,8 +835,9 @@ Show all undo commands:
       sudo rm /etc/X11/xorg.conf.d/40-pixelbook-touchpad.conf
 
   Tablet settings. Make your own copy of the settings file and open it. Set
-  `auto_rotate`, `osk` (the on-screen keyboard) or `disable_touchpad` to
-  `false`, save, then log off and on.
+  `auto_rotate` or `disable_touchpad` to `false`, or `osk` to `true` if the
+  on-screen keyboard should open by itself when you fold the screen. Save,
+  then log off and on.
 
       mkdir -p ~/.config
       cp /usr/share/pixelbook-kit/ment2k/pixelbook-tablet.conf.example ~/.config/pixelbook-tablet.conf
@@ -1019,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 5b6e118c
+Known faults in build ea31fa4c
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1060,14 +1063,13 @@ Everything that is special about the Pixelbook:
 - Whether Ubuntu's kernel includes the Pixelbook's sound driver and the
   charge control.
 - Touch, pen pressure and side button. Touchpad feel.
-- Tablet mode: direction of rotation, on-screen keyboard, and whether the
-  folded keys stay silent.
+- Tablet mode: direction of rotation, and whether the folded keys stay
+  silent.
 - Suspend and waking up, by menu and by lid.
 - Every special key, screen brightness and the keyboard light.
 - Battery life, speed and heat.
 - Sharpness of every window on the 2400 × 1600 screen. We checked it only in
   a virtual machine.
-- Starting and installing with MrChromebox firmware.
 - The internal disk. Our notes assume a fast NVMe disk. Google told one
   reporter
   <https://www.aboutchromebooks.com/news/pixelbook-emmc-or-ssd-storage> that
@@ -1078,7 +1080,7 @@ Everything that is special about the Pixelbook:
 Not tested anywhere
 -------------------
 
-- Starting from a real USB stick, and UTM on a Mac.
+- UTM on a Mac.
 - Disk encryption, installing next to another system, and Secure Boot. Leave
   Secure Boot off.
 - Real game files, and playing the Wine and Steam games.
@@ -1127,6 +1129,29 @@ Windows Update
 
 Start > Windows Update shows the real updates of Xubuntu and installs them.
 The Windows 2000 look is put back by itself after every update.
+
+A newer version of this Windows 2000, without installing again
+--------------------------------------------------------------
+
+Improvements come as one small file, for example `Windows2000-Update-4.deb`.
+It works on every older version. Your documents, programs, accounts,
+passwords and settings stay, and you don't need the USB stick.
+
+[ ]  1. Copy the file to the desktop, or open the stick it is on in My
+        Computer. Plug in the charger and close your programs.
+[ ]  2. Double-click the file. If Windows 2000 Update Setup opens first,
+        click Next, then Install. Type your password when you are asked.
+[ ]  3. In Windows 2000 Update Rollup, click Next, leave Archive Files
+        selected and click Next again. It takes one to three minutes.
+[ ]  4. Click Finish. The computer restarts.
+
+If the power fails meanwhile, start the computer again: Setup finishes its
+work before you can log on. To remove the update, use Control Panel >
+Add/Remove Programs. The latest update can be removed if Archive Files was
+selected.
+
+Security updates still come through Windows Update. This file does not
+replace them.
 
 
 ============================================================================

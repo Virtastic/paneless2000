@@ -1,0 +1,371 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py	2026-12-24 00:00:00 +0000
+@@ -10,6 +10,7 @@
+ """
+ import importlib.machinery
+ import importlib.util
++import json
+ import os
+ import pwd
+ import re
+@@ -931,8 +932,8 @@
+         vm.append(_item('Sp_lit', None, False))
+         vm.append(Gtk.SeparatorMenuItem())
+         vm.append(_item('_Refresh', self.refresh, True, 'F5', self.accel))
+-        menu('F_avorites', [('_Add to Favorites...', None, False),
+-                            ('_Remove Favorite...', None, False)])
++        self.fav_menu = menu('F_avorites', [])
++        self._fill_favorites()
+         menu('_Help', [('_Help Topics', self.help, True), None,
+                        ('_About Registry Editor', self.about, True)])
+ 
+@@ -968,6 +969,82 @@
+         except OSError:
+             w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: Service Pack 4)', 'About Registry Editor', 'info')
+ 
++    # favorites: name -> path of a key, for this user
++    FAV = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'regedit-favorites.json')
++
++    def favorites(self):
++        try:
++            with open(self.FAV) as f:
++                d = json.load(f)
++            return {str(k): str(v) for k, v in d.items()}
++        except (OSError, ValueError, AttributeError):
++            return {}
++
++    def _save_favorites(self, d):
++        try:
++            os.makedirs(os.path.dirname(self.FAV), exist_ok=True)
++            with open(self.FAV + '.new', 'w') as f:
++                json.dump(d, f, indent=1)
++            os.replace(self.FAV + '.new', self.FAV)
++        except OSError as e:
++            w2kui.msgbox(self, e.strerror, 'Error Adding Favorite', 'error')
++        self._fill_favorites()
++
++    def _fill_favorites(self):
++        m = self.fav_menu
++        for c in m.get_children():
++            m.remove(c)
++        fav = self.favorites()
++        m.append(_item('_Add to Favorites...', self.add_favorite))
++        m.append(_item('_Remove Favorite...', self.remove_favorite, bool(fav)))
++        if fav:
++            m.append(Gtk.SeparatorMenuItem())
++        for name, path in fav.items():
++            mi = Gtk.MenuItem(label=name)
++            mi.connect('activate', lambda _m, p=path: self.go(p))
++            m.append(mi)
++        m.show_all()
++
++    def go(self, path):
++        key = self.find_key(path) if path else self.root
++        if key is None:
++            w2kui.msgbox(self, 'Cannot open %s: The system cannot find the file specified.' % path.rsplit('\\', 1)[-1], 'Registry Editor', 'error')
++        else:
++            self.reveal(key)
++            self.tree.grab_focus()
++
++    def add_favorite(self):
++        import tpl
++        d = tpl.dlg(self, 'regedit', 112)
++        d.page.text(1190, self.key.name)
++        d.show_all()
++        d.page.w[1190].grab_focus()
++        while d.run() == tpl.OK:
++            name, fav = d.page.text(1190).strip(), self.favorites()
++            if not name:
++                continue
++            if name.lower() in (n.lower() for n in fav):
++                w2kui.msgbox(d, 'There is already a favorite with that name.', 'Error Adding Favorite', 'error')
++                continue
++            fav[name] = '' if self.key is self.root else self.key.path().split('\\', 1)[-1]
++            self._save_favorites(fav)
++            break
++        d.destroy()
++
++    def remove_favorite(self):
++        import tpl
++        d = tpl.dlg(self, 'regedit', 113)
++        fav = self.favorites()
++        tv, m = tpl.listbox(d.page, 1191, list(fav))
++        tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
++        d.show_all()
++        if d.run() == tpl.OK:
++            model, rows = tv.get_selection().get_selected_rows()
++            for n in [model[p][1] for p in rows]:
++                fav.pop(n, None)
++            self._save_favorites(fav)
++        d.destroy()
++
+     # export / import
+     def export(self):
+         d = Gtk.FileChooserDialog(title='Export Registry File', transient_for=self,
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_sysinfo.py	2026-12-24 00:00:00 +0000
+@@ -4,12 +4,14 @@
+ import os
+ import platform
+ import re
++import sys
+ import zoneinfo
+ 
+ import gi
+ 
++gi.require_version('Gdk', '3.0')
+ gi.require_version('Gtk', '3.0')
+-from gi.repository import Gtk  # noqa: E402
++from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+ 
+ import mmc  # noqa: E402
+ import w2kui  # noqa: E402
+@@ -195,34 +197,73 @@
+ 
+ 
+ def tasks():
++    import procnames
++    tick = os.sysconf('SC_CLK_TCK')
++    boot = next((int(l.split()[1]) for l in _read('/proc/stat').splitlines() if l.startswith('btime')), 0)
++    own = set(procnames.SYSTEM.values()) | set(procnames._programs().values()) | set(procnames.FOLDERS) | {'svchost.exe', 'smss.exe', 'mmc.exe', 'userinit.exe', 'rundll32.exe'}
+     rows = []
+     for d in glob.glob('/proc/[0-9]*'):
+-        pid = d.rsplit('/', 1)[1]
+-        comm = _read(d + '/comm')
++        pid = int(d.rsplit('/', 1)[1])
++        st = _read(d + '/stat').rpartition(')')[2].split()
++        if len(st) < 20 or st[1] == '2' or pid == 2:            # gone, or a thread of the kernel: "System" in Windows
++            continue
++        name = procnames.image(pid, _read(d + '/comm'))
+         try:
+-            exe = os.readlink(d + '/exe')
+-        except OSError:
+-            exe = 'Not Available'
+-        if comm:
+-            rows.append((comm, exe, pid))
+-    return sorted(rows, key=lambda r: r[0].lower())
++            began = datetime.datetime.fromtimestamp(boot + int(st[19]) / tick)
++            began = '%d/%d/%d %s' % (began.month, began.day, began.year, began.strftime('%I:%M %p').lstrip('0'))
++        except (ValueError, OverflowError):
++            began = ''
++        rows.append((name, procnames.FOLDERS.get(name, 'C:\\WINNT\\System32\\') + name if name in own else 'Not Available', str(pid),
++                     str(max(1, min(31, 8 - int(st[16]) // 3))), began))
++    return sorted(rows, key=lambda r: (r[0].lower(), int(r[2])))
++
++
++# programs that start with the desktop and say nothing to a user of Windows 2000 by their own name
++CALLED = {'at-spi-dbus-bus': 'Accessibility', 'ayatana-indicator-application': 'Notification Area Programs', 'blueman': 'Bluetooth Status', 'im-launch': 'Input Methods',
++          'nm-applet': 'Network Status', 'picom': 'Window Shadows and Transparency', 'print-applet': 'Print Queue Status', 'snap-userd-autostart': 'Installed Programs',
++          'spice-vdagent': 'Virtual Machine Support', 'xfce4-power-manager': 'Power Meter', 'xfce4-screensaver': 'Screen Saver', 'xfsettingsd': 'Desktop Settings',
++          'xiccd': 'Color Management', 'xdg-user-dirs': 'My Documents Folders', 'user-dirs-update-gtk': 'My Documents Folder Names'}
+ 
+ 
+ def startup():
+-    rows = []
+-    for d, loc in ((os.path.expanduser('~/.config/autostart'), 'Startup (user)'),
+-                   ('/etc/xdg/autostart', 'Common Startup')):
++    import procnames
++    rows, seen = [], set()
++    user = GLib.get_user_name()
++    desktops = (os.environ.get('XDG_CURRENT_DESKTOP') or 'XFCE').split(':')
++    for d, who, loc in ((os.path.expanduser('~/.config/autostart'), user, 'Startup'), ('/etc/xdg/autostart', 'All Users', 'Common Startup')):
+         for f in sorted(glob.glob(d + '/*.desktop')):
+-            name = cmd = ''
+-            for line in _read(f).splitlines():
+-                if line.startswith('Name=') and not name:
+-                    name = line[5:]
+-                elif line.startswith('Exec=') and not cmd:
+-                    cmd = line[5:]
+-            rows.append((name or os.path.basename(f), cmd, loc))
++            base = os.path.basename(f)
++            if base in seen:                                    # the user's own copy counts
++                continue
++            seen.add(base)
++            k = GLib.KeyFile()
++            try:
++                k.load_from_file(f, GLib.KeyFileFlags.NONE)
++                here = k.get_keys('Desktop Entry')[0]
++                get = lambda n: k.get_string('Desktop Entry', n) if n in here else ''       # noqa: E731
++                only, never = (set(get(n).split(';')) - {''} for n in ('OnlyShowIn', 'NotShowIn'))
++                if get('Hidden') == 'true' or get('X-GNOME-Autostart-enabled') == 'false' or only and not only & set(desktops) or never & set(desktops):
++                    continue
++                rows.append((CALLED.get(base[:-8]) or get('Name') or base[:-8], procnames.program(get('Exec'), service=False), who, loc))
++            except GLib.Error:
++                continue
+     return rows
+ 
+ 
++def environment():
++    """What System Properties > Advanced > Environment Variables shows, and the names every program of Windows 2000 finds"""
++    home = 'C:\\Documents and Settings\\' + GLib.get_user_name()
++    rows = [(k, v, '<SYSTEM>') for k, v in (('ComSpec', 'C:\\WINNT\\system32\\cmd.exe'), ('NUMBER_OF_PROCESSORS', str(os.cpu_count() or 1)), ('OS', 'Windows_NT'),
++                                            ('PROCESSOR_ARCHITECTURE', 'x86'), ('windir', 'C:\\WINNT'))]
++    rows += [(k, home + '\\Local Settings\\Temp', GLib.get_user_name()) for k in ('TEMP', 'TMP')]
++    for f, who in (('/etc/environment', '<SYSTEM>'), (os.path.expanduser('~/.config/environment.d/50-ment2k-user.conf'), GLib.get_user_name())):
++        for line in _read(f).splitlines():
++            m = re.match(r'\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)', line)
++            if m and 'MENT2K' not in m.group(1).upper():
++                rows.append((m.group(1), m.group(2).strip().strip('"\''), who))
++    return sorted(rows, key=lambda r: r[0].lower())
++
++
+ def services():
+     import procnames
+     import systemd
+@@ -231,12 +272,12 @@
+ 
+ 
+ def netconn():
+-    rows = []
+-    for line in _read('/proc/net/route').splitlines()[1:]:
+-        p = line.split()
+-        if p:
+-            rows.append((p[0], 'default' if p[1] == '00000000' else p[1], 'OK'))
+-    return rows
++    """The network drives, as Map Network Drive keeps them"""
++    sys.path.append('/usr/lib/ment2k-explorer')
++    import netdrives
++    there = {netdrives.norm(m.get_root().get_uri()) for m in Gio.VolumeMonitor.get().get_mounts()}
++    return [(d['letter'] + ':', netdrives.unc(d['uri']), 'Disk', 'OK' if netdrives.norm(d['uri']) in there or any(
++        netdrives.norm(d['uri']).startswith(t + '/') for t in there) else 'Unavailable', d['user']) for d in netdrives.load()['drives']]
+ 
+ 
+ def devs(classes=None, problem=False):
+@@ -259,8 +300,64 @@
+     return f
+ 
+ 
++def report(node):
++    """The text of "Save As Text File": this item and everything below it"""
++    out = []
++
++    def add(n):
++        out.append('\n[%s]\n' % n.title)
++        if getattr(n, 'source', None):
++            try:
++                rows = n.source()
++            except Exception as e:                      # one page that cannot be read must not lose the others
++                rows = [('Error', str(e))]
++            if rows and isinstance(rows[0], list):
++                rows = [r for rec in rows for r in rec + [('', '')]]
++            out.append('\t'.join(c[0] for c in n.columns))
++            out.extend('\t'.join(str(x) for x in r) for r in rows)
++        for c in n.children():
++            add(c)
++    add(node)
++    now = datetime.datetime.now()
++    return 'System Information report written at: %s\n%s\n' % (now.strftime('%m/%d/%Y %I:%M:%S %p'), '\n'.join(out))
++
++
++class Info:
++    """Action > All Tasks > Save As Text File, on every page"""
++    def actions(self):
++        return super().actions() + [('All Tas_ks', [('Save As _Text File...', self.save_text, True)], True)]
++
++    def save_text(self):
++        d = Gtk.FileChooserDialog(title='Save As', transient_for=self.win, action=Gtk.FileChooserAction.SAVE)
++        d.add_buttons('_Save', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
++        d.set_do_overwrite_confirmation(True)
++        f = Gtk.FileFilter()
++        f.set_name('Text File (*.txt)')
++        f.add_pattern('*.txt')
++        d.add_filter(f)
++        d.set_current_name('System Info.txt')
++        ok, fn = d.run() == Gtk.ResponseType.OK, d.get_filename()
++        d.destroy()
++        if not ok or not fn:
++            return
++
++        def write():
++            text = report(self.node)
++            with open(fn, 'w', encoding='utf-8', newline='\r\n') as out:
++                out.write(text)
++
++        def done(res):
++            if isinstance(res, Exception):
++                w2kui.msgbox(self.win, getattr(res, 'strerror', None) or str(res), 'System Information', 'error')
++        w2kui.bg(write, done)
++
++
++class FolderView(Info, mmc.ChildrenView):
++    pass
++
++
+ # ---------------------------------------------------------------- views
+-class DataView(mmc.ListView):
++class DataView(Info, mmc.ListView):
+     """A msinfo32 data page: columns and rows filled in the background."""
+     can_refresh = True
+ 
+@@ -290,7 +387,7 @@
+ class InfoNode(mmc.Node):
+     def __init__(self, title, source, columns=(('Item', 200), ('Value', 300)), children=None):
+         super().__init__(title, 'folder', children=children,
+-                         view=DataView if source else None, help_text=HELP)
++                         view=DataView if source else FolderView, help_text=HELP)
+         self.source = source
+         self.columns = list(columns)
+ 
+@@ -328,27 +425,53 @@
+             InfoNode('USB', devs({'Universal Serial Bus controllers'}))]
+     sw = [InfoNode('Drivers', modules, (('Name', 140), ('Size', 80), ('State', 70),
+                                         ('Used By', 200))),
+-          InfoNode('Environment Variables', lambda: sorted(os.environ.items()),
+-                   (('Variable', 180), ('Value', 320))),
+-          InfoNode('Network Connections', netconn, (('Interface', 120), ('Destination', 140),
+-                                                    ('Status', 60))),
+-          InfoNode('Running Tasks', tasks, (('Name', 140), ('Path', 260), ('Process ID', 70))),
++          InfoNode('Environment Variables', environment,
++                   (('Variable', 160), ('Value', 280), ('User Name', 100))),
++          InfoNode('Network Connections', netconn, (('Local Name', 80), ('Remote Name', 200), ('Type', 60),
++                                                    ('Status', 80), ('User Name', 100))),
++          InfoNode('Running Tasks', tasks, (('Name', 120), ('Path', 240), ('Process ID', 70), ('Priority', 60),
++                                            ('Start Time', 130))),
+           InfoNode('Loaded Modules', modules, (('Name', 140), ('Size', 80), ('State', 70),
+                                                ('Used By', 200))),
+           InfoNode('Services', services, (('Display Name', 160), ('Name', 120),
+                                           ('State', 60), ('Start Mode', 70), ('Path', 200))),
+           InfoNode('Startup Programs', startup, (('Program', 160), ('Command', 240),
+-                                                 ('Location', 100)))]
++                                                 ('User Name', 80), ('Location', 100)))]
+     return [InfoNode('System Summary', summary),
+             InfoNode('Hardware Resources', None, children=hw),
+             InfoNode('Components', None, children=comp),
+             InfoNode('Software Environment', None, children=sw)]
+ 
+ 
++# Tools > Windows, as Microsoft lists it for Windows 2000 (Resource Kit, "System Information"); Update Wizard Uninstall and
++# Windows Report Tool have nothing behind them here
++TOOLS = (('_Disk Cleanup', 'cleanmgr'), ('Dr. _Watson', 'drwtsn32'), ('Direct_X Diagnostic Tool', 'dxdiag'), ('_Hardware Wizard', 'hdwwiz'),
++         ('_Network Connections', 'ncpa.cpl'), ('_Backup', 'ntbackup'), ('_File Signature Verification Utility', 'sigverif'),
++         ('_Update Wizard Uninstall', None), ('Windows _Report Tool', None))
++
++
++def launch(name):
++    """Start a program by its name in the list Start > Run uses"""
++    cmd = next((l.split('\t')[1].strip() for l in _read('/usr/share/ment2k/startmenu/programs.txt').splitlines()
++                if l.split('\t')[0] == name and '\t' in l), '')
++    ctx = Gdk.Display.get_default().get_app_launch_context()
++    ctx.set_timestamp(Gtk.get_current_event_time())
++    try:
++        Gio.AppInfo.create_from_commandline(cmd, name, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION).launch([], ctx)
++    except GLib.Error:
++        w2kui.msgbox(None, "Cannot find the file '%s' (or one of its components). Make sure the path and filename are correct and that all "
++                     'required libraries are available.' % name, 'System Information', 'error')
++
++
++def tools():
++    return [('_Windows', [(t, (lambda n=n: launch(n)) if n else None, bool(n)) for t, n in TOOLS], True)]
++
++
+ def make_node(standalone=False):
+-    return mmc.Node('System Information', 'sysinfo', children=make_tree(),
+-                    view=lambda win, node: mmc.ChildrenView(win, node, [('Category', 220)]),
+-                    help_text=HELP)
++    n = mmc.Node('System Information', 'sysinfo', children=make_tree(),
++                 view=lambda win, node: FolderView(win, node, [('Category', 220)]), help_text=HELP)
++    n.tools = tools
++    return n
+ 
+ 
+ def main():

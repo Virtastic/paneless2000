@@ -1,0 +1,13 @@
+DIALOG 89,69 191x109 style=80c800c0 title='Toolbars' font=MS Shell Dlg 8
+  STATIC             id=1064          7,   4   76x8    style=50000000 ex=00000000 '&Toolbars:'
+  STATIC             id=4294967295    6,  17  117x53   style=50001007 ex=00000000 ''
+  BUTTON             id=1065         10,  20  109x9    style=50030003 ex=00000000 'Standard'
+  BUTTON             id=1061         10,  30  109x8    style=50000003 ex=00000000 'Imaging'
+  BUTTON             id=1063         10,  39  109x8    style=50000003 ex=00000000 'Annotation'
+  BUTTON             id=1062         10,  48  109x8    style=50000003 ex=00000000 'Scanning'
+  BUTTON             id=1059         10,  57  107x9    style=50000003 ex=00000000 'Full Screen'
+  BUTTON             id=1027          6,  84   77x8    style=50030003 ex=00000000 'C&olor buttons'
+  BUTTON             id=1029          6,  94   65x9    style=50010003 ex=00000000 '&Large buttons'
+  BUTTON             id=1060        103,  84   73x8    style=50010003 ex=00000000 '&Show ToolTips'
+  BUTTON             id=1           138,   2   47x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2           138,  19   47x14   style=50010000 ex=00000000 'Cancel'

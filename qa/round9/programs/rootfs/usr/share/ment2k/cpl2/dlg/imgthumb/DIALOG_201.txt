@@ -1,0 +1,11 @@
+DIALOG 0,0 226x198 style=90c820c0 title='Thumbnail Size' font=MS Shell Dlg 8
+  STATIC             id=238           5,   3  111x8    style=50020000 ex=00000000 'Adjust thumbnail to desired size:'
+  EDIT               id=221           4,  13  217x133  style=50800000 ex=00000000 ''
+  STATIC             id=235           3, 151   46x8    style=50020000 ex=00000000 '&Aspect ratio:'
+  COMBOBOX           id=204           3, 161  144x60   style=50210003 ex=00000000 ''
+  STATIC             id=236         166, 151   20x8    style=50020000 ex=00000000 '&Width:'
+  EDIT               id=205         165, 161   23x12   style=50810080 ex=00000000 ''
+  STATIC             id=237         198, 151   23x8    style=50020000 ex=00000000 'Hei&ght:'
+  EDIT               id=206         197, 161   23x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1           113, 179   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2           170, 179   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Internet Connection Wizard
+Comment=Sets up your computer to access the Internet
+Exec=ment2k-icw
+TryExec=ment2k-icw
+Icon=ment2k-icw
+Categories=Network;
+Terminal=false
+StartupNotify=true
+NoDisplay=true
+X-MENT2K-StartMenu=Programs/Accessories/Communications

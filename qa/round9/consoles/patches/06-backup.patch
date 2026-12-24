@@ -1,0 +1,452 @@
+--- a/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py	2026-12-24 00:00:00 +0000
++++ b/systools/rootfs/usr/lib/ment2k-systools/ntbackup.py	2026-12-24 00:00:00 +0000
+@@ -8,6 +8,7 @@
+ import datetime
+ import json
+ import os
++import re
+ import subprocess
+ import sys
+ import threading
+@@ -24,6 +25,8 @@
+ import ntbackup_engine as eng  # noqa: E402
+ 
+ TITLE = 'Backup'
++OURS = ('.bkf', '.tar.zst')            # the files hold a tar archive packed with zstd, whatever they are called
++NOTHING = 'You have not selected any files to back up.'
+ DESKTOP, MYCOMP, NETPL = '::desktop', '::mycomputer', '::network'
+ 
+ 
+@@ -568,7 +571,7 @@
+         bot.attach(self.dest_type, 1, 1, 1, 1)
+         bot.attach(Gtk.Label(label='Backup media or file name:', xalign=0), 1, 2, 1, 1)
+         self.dest = Gtk.Entry()
+-        self.dest.set_text(st.win(os.path.join(st.HOME, 'Backup.tar.zst')))
++        self.dest.set_text(st.win(os.path.join(st.HOME, 'Backup.bkf')))
+         self.dest.set_width_chars(28)
+         bot.attach(self.dest, 1, 3, 1, 1)
+         bot.attach(st.button('Br_owse...', self.browse_dest), 2, 3, 1, 1)
+@@ -594,15 +597,16 @@
+         d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.OK)
+         cur = st.unix(entry.get_text())
+         d.set_current_folder(os.path.dirname(cur) or st.HOME)
+-        d.set_current_name(os.path.basename(cur) or 'Backup.tar.zst')
++        d.set_current_name(os.path.basename(cur) or 'Backup.bkf')
+         f = Gtk.FileFilter()
+-        f.set_name('Backup Files (*.tar.zst)')
+-        f.add_pattern('*.tar.zst')
++        f.set_name('Backup Files (*.bkf)')
++        f.add_pattern('*.bkf')
++        f.add_pattern('*.tar.zst')              # what this program wrote before
+         d.add_filter(f)
+         if d.run() == Gtk.ResponseType.OK:
+             fn = d.get_filename()
+-            if not fn.endswith('.tar.zst'):
+-                fn += '.tar.zst'
++            if not fn.lower().endswith(OURS):
++                fn += '.bkf'
+             entry.set_text(st.win(fn))
+         d.destroy()
+ 
+@@ -617,7 +621,7 @@
+         if dest.startswith('/'):
+             return True
+         st.msgbox(self, 'The backup file name %s is not valid.\n\nType the full path of a file on this computer, for example %s.'
+-                  % (dest or '(empty)', st.win(os.path.join(st.HOME, 'Backup.tar.zst'))), TITLE, 'warning')
++                  % (dest or '(empty)', st.win(os.path.join(st.HOME, 'Backup.bkf'))), TITLE, 'warning')
+         return False
+ 
+     def start_backup(self, roots=None, excl=None, dest=None):
+@@ -682,17 +686,16 @@
+             return
+         label = desc.get_text()
+         if r_app.get_active() and os.path.exists(dest):
+-            # a .tar.zst cannot be appended to: the new set goes next to it
+-            base = dest[:-8] if dest.endswith('.tar.zst') else dest
+-            n = 2
+-            while os.path.exists('%s (%d).tar.zst' % (base, n)):
++            # nothing can be added to such a file: the new set goes next to it
++            ext = next((e for e in OURS if dest.lower().endswith(e)), '')
++            base, n = dest[:len(dest) - len(ext)], 2
++            while os.path.exists('%s (%d)%s' % (base, n, ext)):
+                 n += 1
+-            dest = '%s (%d).tar.zst' % (base, n)
++            dest = '%s (%d)%s' % (base, n, ext)
+         self.run_backup(roots, excl, dest, label)
+ 
+     def run_backup(self, roots, excl, dest, label):
+-        vol = st.volume_of(roots[0])
+-        drive = '%s: %s' % (vol.letter, roots[0]) if vol else roots[0]
++        drive = st.win(roots[0])
+         pd = ProgressDialog(self, 'Backup', drive, os.path.basename(dest) + ' created ' + st.now_label())
+         excludes = eng.DEFAULT_EXCLUDES + list(excl or [])
+         s = {'files': 0, 'bytes': 0, 'est': (None, None), 'status': 'Preparing to backup using shadow copy...',
+@@ -948,7 +951,7 @@
+         if r != 0:
+             return
+         arch = list(selection)[0]
+-        pd = ProgressDialog(self, 'Restore', target, os.path.basename(arch))
++        pd = ProgressDialog(self, 'Restore', 'Original location' if target == '/' else st.win(target), os.path.basename(arch))
+         s = {'files': 0, 'bytes': 0, 'rep': [], 'err': None, 'end': False}
+ 
+         def work():
+@@ -1120,17 +1123,18 @@
+             self.add_job()
+         return False
+ 
+-    def add_job(self, roots=None, excl=None, dest=None):
+-        if roots is None:
++    def add_job(self, roots=None, excl=None, dest=None, parent=None, chosen=None):
++        """Schedule Job; with chosen(calendar, text) the caller saves the job (the Backup Wizard)"""
++        if roots is None and not chosen:
+             roots, excl = self.sel.roots_excludes()
+-        if not roots:
++        if not roots and not chosen:
+             st.msgbox(self, 'Select the items to back up on the Backup tab first.', TITLE, 'info')
+             self.nb.set_current_page(1)
+             return
+         dest = dest or st.unix(self.dest.get_text())
+         if not self.dest_ok(dest):
+             return
+-        d = st.dialog(self, 'Schedule Job', 'ntbackup')
++        d = st.dialog(parent or self, 'Schedule Job', 'ntbackup')
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+         box.set_margin_start(11)
+         box.set_margin_end(11)
+@@ -1177,14 +1181,15 @@
+         box.pack_start(nb, True, True, 0)
+ 
+         def parse_time():
+-            t = tm.get_text().strip().upper()
+-            try:
+-                hh, rest = t.split(':')
+-                mm = int(rest[:2])
+-                hh = int(hh) % 12 + (12 if 'PM' in rest else 0)
+-                return hh, mm
+-            except ValueError:
+-                return 23, 0
++            m = re.match(r'^(\d{1,2})(?::(\d{2}))?\s*([AP])?\.?M?\.?$', tm.get_text().strip().upper())
++            if not m:
++                return None
++            hh, mm = int(m.group(1)), int(m.group(2) or 0)
++            if m.group(3):
++                if not 1 <= hh <= 12:
++                    return None
++                hh = hh % 12 + (12 if m.group(3) == 'P' else 0)
++            return (hh, mm) if hh < 24 and mm < 60 else None
+ 
+         def oncal():
+             hh, mm = parse_time()
+@@ -1192,15 +1197,21 @@
+             if k == 'Daily':
+                 return '*-*-* %02d:%02d:00' % (hh, mm)
+             if k == 'Weekly':
+-                ds = [dn for dn, c in days.items() if c.get_active()] or ['Mon']
+-                return '%s *-*-* %02d:%02d:00' % (','.join(ds), hh, mm)
+-            if k == 'Monthly':
+-                return '*-*-%02d %02d:%02d:00' % (datetime.date.today().day, hh, mm)
+-            return '%s %02d:%02d:00' % (datetime.date.today().isoformat(), hh, mm)
++                return '%s *-*-* %02d:%02d:00' % (','.join(dn for dn, c in days.items() if c.get_active()), hh, mm)
++            if k == 'Monthly':                  # the last days of a month are not in every month
++                return '*-*-%02d %02d:%02d:00' % (min(28, datetime.date.today().day), hh, mm)
++            day, now = datetime.date.today(), datetime.datetime.now()
++            if (hh, mm) <= (now.hour, now.minute):          # that time is over for today
++                day += datetime.timedelta(days=1)
++            return '%s %02d:%02d:00' % (day.isoformat(), hh, mm)
+ 
+         def upd(*_):
+-            hh, mm = parse_time()
+             k = kind.get_active_text()
++            dbox.set_sensitive(k == 'Weekly')
++            if parse_time() is None:
++                summary.set_text('')
++                return
++            hh, mm = parse_time()
+             when = '%d:%02d %s' % (hh % 12 or 12, mm, 'AM' if hh < 12 else 'PM')
+             if k == 'Weekly':
+                 ds = ', '.join(dn for dn, c in days.items() if c.get_active()) or 'Mon'
+@@ -1215,12 +1226,27 @@
+         upd()
+ 
+         def ok():
+-            self.write_job(roots, excl, dest, oncal())
++            if parse_time() is None:
++                st.msgbox(d, 'The start time is not valid. Type it as in 11:00 PM.', TITLE, 'warning')
++                tm.grab_focus()
++                return
++            if kind.get_active_text() == 'Weekly' and not any(c.get_active() for c in days.values()):
++                st.msgbox(d, 'Select at least one day of the week.', TITLE, 'warning')
++                return
++            if chosen:
++                chosen(oncal(), summary.get_text())
++            else:
++                self.write_job(roots, excl, dest, oncal())
+             d.destroy()
+             self.cal.queue_draw()
+-        box.pack_start(st.button_row(st.button('OK', ok), st.button('Cancel', d.destroy)), False, False, 0)
++        b_ok = st.button('OK', ok)
++        b_ok.set_can_default(True)
++        tm.set_activates_default(True)
++        box.pack_start(st.button_row(b_ok, st.button('Cancel', d.destroy)), False, False, 0)
+         d.add(box)
+         d.show_all()
++        b_ok.grab_default()
++        tm.grab_focus()
+ 
+     def write_job(self, roots, excl, dest, oncal):
+         cfg = os.path.join(GLib.get_user_config_dir(), 'systemd', 'user')
+@@ -1234,18 +1260,19 @@
+             json.dump({'roots': roots, 'excludes': excl or [], 'dest': dest}, f, indent=1)
+         exe = '/usr/local/bin/ment2k-ntbackup'
+         with open(os.path.join(cfg, name + '.service'), 'w') as f:
+-            f.write('[Unit]\nDescription=Backup job %d (MENT2K Backup)\n\n[Service]\nType=oneshot\n'
++            f.write('[Unit]\nDescription=Backup job %d\n\n[Service]\nType=oneshot\n'
+                     'Nice=10\nIOSchedulingClass=idle\nExecStart=%s --run-job %s\n' % (n, exe, jobfile))
+         with open(os.path.join(cfg, name + '.timer'), 'w') as f:
+-            f.write('[Unit]\nDescription=Backup job %d schedule (MENT2K Backup)\n\n[Timer]\nOnCalendar=%s\n'
++            f.write('[Unit]\nDescription=Schedule of backup job %d\n\n[Timer]\nOnCalendar=%s\n'
+                     'Persistent=true\n\n[Install]\nWantedBy=timers.target\n' % (n, oncal))
+         if not st.MOCK:
+             subprocess.run(['systemctl', '--user', 'daemon-reload'], capture_output=True)
+             subprocess.run(['systemctl', '--user', 'enable', '--now', name + '.timer'], capture_output=True)
+ 
+     # ---- wizards
+-    def _wizard(self, title, pages, finish):
+-        """pages: [(heading, subheading, widget)] -- first = welcome (big), last = completing."""
++    def _wizard(self, title, pages, finish, skip=lambda i: False, check=lambda i: True, shown=lambda i: None):
++        """pages: [(heading, subheading, widget)] -- first = welcome (big), last = completing.
++        skip(i): leave page i out; check(i): False keeps the user on page i; shown(i): page i appears"""
+         d = st.dialog(self, title, 'ntbackup')
+         d.set_default_size(497, 360)
+         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+@@ -1301,23 +1328,45 @@
+         b_back = st.button('< _Back')
+         b_next = st.button('_Next >')
+         b_cancel = st.button('Cancel', d.destroy)
++        b_next.set_can_default(True)
++
++        def key(_w, ev):                        # Enter is Next from every page, Esc is Cancel
++            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not (isinstance(d.get_focus(), Gtk.Button) and not isinstance(d.get_focus(), Gtk.ToggleButton)):
++                b_next.clicked()
++                return True
++            if ev.keyval == Gdk.KEY_Escape:
++                d.destroy()
++                return True
++            return False
++        d.connect('key-press-event', key)
+ 
+         def show():
+             stack.set_visible_child_name(str(pos[0]))
+             b_back.set_sensitive(pos[0] > 0)
+             b_next.set_label('Finish' if pos[0] == len(pages) - 1 else '_Next >')
+             b_next.set_use_underline(True)
++            b_next.grab_default()
++            shown(pos[0])
++            if pos[0] in (0, len(pages) - 1):
++                b_next.grab_focus()
+ 
+         def nxt(*_):
++            if not check(pos[0]):
++                return
+             if pos[0] == len(pages) - 1:
++                d.hide()
++                finish()                        # a closed window's fields are empty: read them first
+                 d.destroy()
+-                finish()
+                 return
+             pos[0] += 1
++            while skip(pos[0]):
++                pos[0] += 1
+             show()
+ 
+         def back(*_):
+             pos[0] -= 1
++            while skip(pos[0]):
++                pos[0] -= 1
+             show()
+         b_back.connect('clicked', back)
+         b_next.connect('clicked', nxt)
+@@ -1334,6 +1383,7 @@
+         d.add(outer)
+         d.show_all()
+         show()
++        b_next.grab_focus()
+         d.wizard_goto = lambda i: (pos.__setitem__(0, i), show())
+         return d
+ 
+@@ -1360,7 +1410,7 @@
+         wsel = Selection()
+         what = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+         what.pack_start(Gtk.Label(label='Select what you want to back up:', xalign=0), False, False, 0)
+-        r_all = Gtk.RadioButton.new_with_mnemonic(None, 'Back up _everything on my computer')
++        r_all = Gtk.RadioButton.new_with_mnemonic(None, 'Back up _everything on my computer')       # all this user may read: his own folder
+         r_sel = Gtk.RadioButton.new_with_mnemonic_from_widget(r_all, 'Back up selected _files, drives, or network data')
+         r_ss = Gtk.RadioButton.new_with_mnemonic_from_widget(r_all, 'Only back up the System _State data')
+         r_ss.set_sensitive(False)
+@@ -1391,34 +1441,103 @@
+         wr.pack_start(we, False, False, 0)
+         wr.pack_start(st.button('Br_owse...', lambda: self.browse_dest(we, d)), False, False, 0)
+         where.pack_start(wr, False, False, 0)
++        # Advanced: label and time
++        adv = {'on': False, 'cal': None, 'text': ''}
++        label = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
++        lw = Gtk.Label(label='_Backup label:', xalign=0, use_underline=True)
++        le = Gtk.Entry()
++        le.set_text('Set created %s' % st.now_label())
++        lw.set_mnemonic_widget(le)
++        label.pack_start(lw, False, False, 0)
++        label.pack_start(le, False, False, 0)
++        when = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
++        when.pack_start(st.wrap_label('To run the backup immediately, click Now. To schedule the backup for a later time, click Later, and then '
++                                      'complete the schedule information.', 60), False, False, 0)
++        r_now = Gtk.RadioButton.new_with_mnemonic(None, 'No_w')
++        r_later = Gtk.RadioButton.new_with_mnemonic_from_widget(r_now, '_Later')
++        when.pack_start(r_now, False, False, 0)
++        when.pack_start(r_later, False, False, 0)
++        entry = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
++        plan = Gtk.Label(label='', xalign=0)
++        entry.pack_start(plan, False, False, 0)
++
++        def chosen(cal, text):
++            adv.update(cal=cal, text=text)
++            plan.set_text(text)
++        b_plan = st.button('_Set Schedule...', lambda: self.add_job(dest=st.unix(we.get_text()), parent=d, chosen=chosen), 100)
++        b_plan.set_halign(Gtk.Align.END)
++        entry.pack_start(b_plan, False, False, 0)
++        gb = w2kui.groupbox('Schedule entry', entry)
++        gb.set_sensitive(False)
++        when.pack_start(gb, False, False, 0)
++        r_later.connect('toggled', lambda b: gb.set_sensitive(b.get_active()))
++
+         done = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+-        done.pack_start(Gtk.Label(label='You have created the following backup settings:', xalign=0), False, False, 0)
+-        done.pack_start(Gtk.Label(label='Name:\t\t%s\nDescription:\tSet created %s\nContents:\tSelected files\n'
+-                                  'Location:\tFile\nType:\t\tNormal' % (os.path.basename(st.unix(we.get_text())), st.now_label()),
+-                                  xalign=0), False, False, 0)
+-        done.pack_start(Gtk.Label(label='To close this wizard and start the backup, click Finish.', xalign=0),
+-                        False, False, 0)
++        done.pack_start(st.wrap_label('You have successfully completed the Backup wizard. You specified the following settings:', 44), False, False, 0)
++        facts = Gtk.Grid(column_spacing=12, row_spacing=3)
++        values = {}
++        for i, n in enumerate(('Description:', 'What:', 'Media type:', 'Media:', 'When:', 'How:')):
++            facts.attach(Gtk.Label(label=n, xalign=0, yalign=0), 0, i, 1, 1)
++            values[n] = v = Gtk.Label(xalign=0, wrap=True, max_width_chars=34)
++            facts.attach(v, 1, i, 1, 1)
++        done.pack_start(facts, False, False, 0)
++        done.pack_start(st.wrap_label('To close this wizard and proceed with the backup, click Finish.', 44), False, False, 0)
++        done.pack_start(st.wrap_label('To specify additional backup options, click Advanced.', 44), False, False, 0)
++        b_adv = st.button('A_dvanced...', lambda: (adv.update(on=True), d.wizard_goto(LABEL))[0], 80)
++        b_adv.set_halign(Gtk.Align.START)
++        done.pack_start(b_adv, False, False, 0)
++
+         welcome = st.wrap_label('This wizard helps you create a backup of your computer files and settings.\n\n'
+                                 'To continue, click Next.', 40)
+ 
++        ITEMS, WHERE, LABEL, WHEN, LAST = 2, 3, 4, 5, 6
++
++        def chosen_items():
++            return ([st.HOME], []) if r_all.get_active() else wsel.roots_excludes()
++
++        def check(i):
++            if i == ITEMS and not wsel.roots_excludes()[0]:
++                st.msgbox(d, NOTHING, TITLE, 'warning')
++                return False
++            if i == WHERE:
++                return self.dest_ok(st.unix(we.get_text()))
++            if i == WHEN and r_later.get_active() and not adv['cal']:
++                self.add_job(dest=st.unix(we.get_text()), parent=d, chosen=chosen)
++                return False
++            return True
++
++        def shown(i):
++            if i != LAST:
++                return
++            roots = chosen_items()[0]
++            dest = st.unix(we.get_text())
++            values['Description:'].set_text(le.get_text())
++            values['What:'].set_text('All files in %s' % st.win(st.HOME) if r_all.get_active() else st.win(roots[0]) if len(roots) == 1 else 'Selected files and folders')
++            values['Media type:'].set_text('File')
++            values['Media:'].set_text(os.path.basename(dest))
++            values['When:'].set_text(adv['text'] if r_later.get_active() else 'Now')
++            values['How:'].set_text('Normal backup. ' + ('Replace the file.' if os.path.exists(dest) else 'New file.'))
++            b_adv.set_sensitive(not adv['on'])
++
+         def finish():
+-            if r_all.get_active():
+-                roots, excl = [st.HOME], []
++            roots, excl = chosen_items()
++            dest = st.unix(we.get_text())
++            if r_later.get_active():
++                self.write_job(roots, excl, dest, adv['cal'])
++                self.cal.queue_draw()
++                self.nb.set_current_page(3)
+             else:
+-                roots, excl = wsel.roots_excludes()
+-            if not roots:
+-                st.msgbox(self, 'There is nothing selected to back up.', TITLE, 'warning')
+-                return
+-            if not self.dest_ok(st.unix(we.get_text())):
+-                return
+-            self.run_backup(roots, excl, st.unix(we.get_text()), 'Set created %s' % st.now_label())
++                self.run_backup(roots, excl, dest, le.get_text())
+         d = self._wizard('Backup Wizard', [
+             ('Welcome to the Backup Wizard', '', welcome),
+-            ('What to Back Up', 'You can back up any combination of drives, folders, or files.', what),
++            ('What to Back Up', 'You can specify the items you want to back up.', what),
+             ('Items to Back Up', 'You can back up any combination of drives, folders, or files.', items),
+             ('Where to Store the Backup', 'Your backed-up data is stored on the media in the destination you '
+              'specify.', where),
+-            ('Completing the Backup Wizard', '', done)], finish)
++            ('Backup Label', 'You need a label for the backup and the media you are using.', label),
++            ('When to Back Up', 'You can run the backup now or schedule it for later.', when),
++            ('Completing the Backup Wizard', '', done)], finish,
++            skip=lambda i: i == ITEMS and r_all.get_active() or i in (LABEL, WHEN) and not adv['on'], check=check, shown=shown)
+         return d
+ 
+     def restore_wizard(self):
+@@ -1428,7 +1547,7 @@
+         what.pack_start(Gtk.Label(label='Select the backup to restore:', xalign=0), False, False, 0)
+         store = Gtk.ListStore(bool, str, str)
+         for c in cat:
+-            store.append([False, os.path.basename(c['file']) + ' created ' + time.strftime(
++            store.append([len(cat) == 1, os.path.basename(c['file']) + ' created ' + time.strftime(
+                 '%-m/%-d/%Y at %-I:%M %p', time.localtime(c['created'])), c['file']])
+         tv = Gtk.TreeView(model=store)
+         tg = Gtk.CellRendererToggle()
+@@ -1440,15 +1559,22 @@
+         done = st.wrap_label('Files are restored to their original location. Files that already exist are not '
+                              'replaced.\n\nTo close this wizard and start the restore, click Finish.', 40)
+ 
++        def check(i):
++            if i == 1 and not any(r[0] for r in store):
++                st.msgbox(d, 'You have not selected any files to restore.', TITLE, 'warning')
++                return False
++            return True
++
+         def finish():
+             selection = {r[2]: [] for r in store if r[0]}
+             if selection:
+                 self.start_restore(selection, '/')
+-        return self._wizard('Restore Wizard', [
++        d = self._wizard('Restore Wizard', [
+             ('Welcome to the Restore Wizard', '', st.wrap_label('This wizard helps you restore data from a '
+                                                                 'previous backup.\n\nTo continue, click Next.', 40)),
+             ('What to Restore', 'You can restore any combination of drives, folders, or files.', what),
+-            ('Completing the Restore Wizard', '', done)], finish)
++            ('Completing the Restore Wizard', '', done)], finish, check=check)
++        return d
+ 
+     # ---- misc commands
+     def uncheck_all(self):
+@@ -1485,8 +1611,9 @@
+         d = Gtk.FileChooserDialog(title='Open Backup File', transient_for=self, action=Gtk.FileChooserAction.OPEN)
+         d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Open', Gtk.ResponseType.OK)
+         f = Gtk.FileFilter()
+-        f.set_name('Backup Files (*.tar.zst)')
+-        f.add_pattern('*.tar.zst')
++        f.set_name('Backup Files (*.bkf)')
++        f.add_pattern('*.bkf')
++        f.add_pattern('*.tar.zst')              # what this program wrote before
+         d.add_filter(f)
+         if d.run() == Gtk.ResponseType.OK:
+             fn = d.get_filename()

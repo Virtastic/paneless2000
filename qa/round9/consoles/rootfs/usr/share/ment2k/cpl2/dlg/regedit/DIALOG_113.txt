@@ -1,0 +1,5 @@
+DIALOG 0,0 194x103 style=80c800c4 title='Remove Favorites' font=MS Shell Dlg 8
+  BUTTON             id=1     137,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     137,  28   50x14   style=50010000 ex=00000000 'Cancel'
+  LISTBOX            id=1191    7,  23  121x72   style=50a1010b ex=00000000 ''
+  STATIC             id=65535   7,   7   93x8    style=50020000 ex=00000000 'Select Favorite(s):'

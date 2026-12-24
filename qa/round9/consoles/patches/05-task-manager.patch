@@ -1,0 +1,418 @@
+--- a/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py	2026-12-24 00:00:00 +0000
++++ b/security/rootfs/usr/local/lib/ment2k/security/taskmgr.py	2026-12-24 00:00:00 +0000
+@@ -6,8 +6,9 @@
+ Real data underneath:
+   Applications  top-level windows via libwnck 3 (gir1.2-wnck-3.0): Switch To, End Task
+                 (WM_DELETE_WINDOW, then "End Program" -> SIGKILL), New Task...
+-  Processes     /proc: Image Name (as Windows 2000 names it: procnames.py), PID, CPU, CPU Time, Mem Usage,
+-                End Process (SIGKILL, as TerminateProcess), End Process Tree, Set Priority (nice)
++  Processes     /proc: Image Name (as Windows 2000 names it: procnames.py), PID, CPU, CPU Time, Mem Usage and the
++                columns of COLUMNS (Select Columns...), End Process (SIGKILL, as TerminateProcess), End Process Tree,
++                Set Priority (nice), Set Affinity... (sched_setaffinity)
+   Performance   /proc/stat, /proc/meminfo, /proc/loadavg, /proc/sys/fs/file-nr
+ Status bar: Processes / CPU Usage / Mem Usage (commit charge / commit limit).
+ """
+@@ -49,6 +50,19 @@
+ YELLOW = w2k.rgb(255, 255, 0)
+ RED = w2k.rgb(255, 0, 0)
+ 
++# Select Columns (dialog 121 of taskmgr.exe) in the order Task Manager lists them:
++# key, check box, header, width, right-aligned. No check box id in here = Linux keeps no such number: greyed there.
++COLUMNS = [("name", 1061, "Image Name", 107, 0), ("pid", 1062, "PID", 50, 1), ("user", 1088, "Username", 90, 0),
++           ("session", 1087, "Session ID", 60, 1), ("cpu", 1063, "CPU", 35, 1), ("time", 1064, "CPU Time", 70, 1),
++           ("mem", 1065, "Mem Usage", 70, 1), ("peak", 1075, "Peak Mem Usage", 95, 1), ("memd", 1066, "Mem Delta", 70, 1),
++           ("pf", 1067, "Page Faults", 70, 1), ("pfd", 1068, "PF Delta", 60, 1), ("vm", 1069, "VM Size", 70, 1),
++           ("prio", 1072, "Base Pri", 60, 0), ("handles", 1073, "Handles", 55, 1), ("threads", 1074, "Threads", 55, 1),
++           ("ior", 2032, "I/O Reads", 65, 1), ("iow", 2033, "I/O Writes", 65, 1),
++           ("iorb", 2035, "I/O Read Bytes", 90, 1), ("iowb", 2036, "I/O Write Bytes", 90, 1)]
++BASIC = ("name", "pid", "cpu", "time", "mem")
++EXTRA = [c[0] for c in COLUMNS if c[0] not in BASIC]       # store columns 9.. : a text and a number for each
++NOSOURCE = (1070, 1071, 1084, 1085, 2034, 2037)            # Paged/Non-paged Pool, USER/GDI Objects, I/O Other
++
+ SPEEDS = {"high": 500, "normal": 1000, "low": 4000, "paused": 0}
+ HIST = 600                     # samples kept
+ 
+@@ -200,12 +214,101 @@
+         self.clk = os.sysconf("SC_CLK_TCK")
+         self.prev = {}
+         self.prev_t = time.monotonic()
++        self.stat = {}              # pid: the fields of /proc/PID/stat, for the chosen extra columns
++        self.last = {}              # pid: (memory, page faults) of the round before
++        self.users = {}
++
++    def user(self, uid):
++        if uid not in self.users:
++            import pwd
++            try:
++                self.users[uid] = "SYSTEM" if uid == 0 else pwd.getpwuid(uid).pw_name
++            except KeyError:
++                self.users[uid] = str(uid)
++        return self.users[uid]
++
++    def extras(self, rows, want):
++        """{pid: {key: (text, number)}} for the extra columns in `want`; what belongs to another user and is kept
++        from us (handles, I/O) says N/A"""
++        out, last = {}, {}
++        na = ("N/A", -1)
++        for pid, _n, _c, _t, rss in rows:
++            st = self.stat.get(pid)
++            d = out[pid] = {}
++            if st is None:                          # System Idle Process and System
++                for k in want:
++                    d[k] = {"user": ("SYSTEM", 0), "session": ("0", 0), "threads": (str(self.ncpu), self.ncpu) if pid == 0 else na,
++                            "prio": ("N/A", 0) if pid == 0 else ("Normal", 8)}.get(k, ("0", 0) if k in ("memd", "pfd") else na)
++                continue
++            faults = int(st[7]) + int(st[9])
++            was = self.last.get(pid, (rss, faults))
++            last[pid] = (rss, faults)
++            text = {}
++            if {"peak", "vm"} & want:
++                try:
++                    with open(f"/proc/{pid}/status") as f:
++                        text = dict(x.split(":", 1) for x in f.read().splitlines() if ":" in x)
++                except OSError:
++                    pass
++            io = {}
++            if {"ior", "iow", "iorb", "iowb"} & want:
++                try:
++                    with open(f"/proc/{pid}/io") as f:
++                        io = dict(x.split(":", 1) for x in f.read().splitlines() if ":" in x)
++                except OSError:
++                    pass
++
++            def kb(*keys):
++                try:
++                    v = sum(int(text[k].split()[0]) for k in keys)
++                    return fmt_k(v), v
++                except (KeyError, ValueError, IndexError):
++                    return na
++
++            def num(v):
++                return f"{v:,}", v
++            for k in want:
++                try:
++                    if k == "user":
++                        uid = os.stat(f"/proc/{pid}").st_uid
++                        d[k] = (self.user(uid), uid)
++                    elif k == "session":
++                        with open(f"/proc/{pid}/sessionid") as f:
++                            v = int(f.read() or 0)
++                        d[k] = ("0", 0) if v == 0xffffffff else (str(v), v)
++                    elif k == "peak":
++                        d[k] = kb("VmHWM")
++                    elif k == "vm":                 # the memory only this process has, in the RAM or paged out
++                        d[k] = kb("RssAnon", "VmSwap")
++                    elif k == "memd":
++                        d[k] = (fmt_k(rss - was[0]), rss - was[0])
++                    elif k == "pf":
++                        d[k] = num(faults)
++                    elif k == "pfd":
++                        d[k] = num(faults - was[1])
++                    elif k == "prio":
++                        rt = int(st[37]) if st[38] in ("1", "2") else 0
++                        nice = int(st[16])
++                        d[k] = next((t, n) for top, t, n in ((-20, "Realtime", 24), (-10, "High", 13), (-1, "Above Normal", 10),
++                                                             (0, "Normal", 8), (9, "Below Normal", 6), (99, "Low", 4))
++                                    if nice <= top or (rt and n == 24))
++                    elif k == "handles":
++                        d[k] = num(len(os.listdir(f"/proc/{pid}/fd")))
++                    elif k == "threads":
++                        d[k] = num(int(st[17]))
++                    else:
++                        d[k] = num(int(io[{"ior": "syscr", "iow": "syscw", "iorb": "rchar", "iowb": "wchar"}[k]]))
++                except (OSError, KeyError, ValueError, IndexError):
++                    d[k] = na
++        self.last = last
++        return out
+ 
+     def rows(self, idle_pct):
+         out = []
+         now = time.monotonic()
+         dt = max(1e-3, now - self.prev_t)
+         cur = {}
++        self.stat = {}
+         ksum = [0.0, 0.0]
+         for name in os.listdir("/proc"):
+             if not name.isdigit():
+@@ -230,6 +333,7 @@
+                 ksum[0] += cpu
+                 ksum[1] += ticks / self.clk
+                 continue
++            self.stat[pid] = rest
+             out.append((pid, procnames.image(pid, comm), cpu, ticks / self.clk, rss))
+         self.prev, self.prev_t = cur, now
+         idle_time = 0
+@@ -471,7 +575,8 @@
+         else:
+             self.set_icon_name("utilities-system-monitor")
+         self.opt = {"ontop": True, "minuse": True, "hidemin": True, "speed": "normal",
+-                    "percpu": False, "kernel": False, "tab": 0, "view": "details"}
++                    "percpu": False, "kernel": False, "tab": 0, "view": "details",
++                    "columns": ",".join(BASIC)}
+         self.load_conf()
+         self.set_default_size(396, 420)
+         self.set_size_request(300, 280)
+@@ -527,6 +632,8 @@
+                         self.opt[k] = val
+                     elif k == "view" and val in ("large", "small", "details"):
+                         self.opt[k] = val
++                    elif k == "columns":
++                        self.opt[k] = ",".join(c[0] for c in COLUMNS if c[0] == "name" or c[0] in val.split(","))
+                     elif k == "tab" and val.isdigit():
+                         self.opt[k] = min(2, int(val))
+         except OSError:
+@@ -578,7 +685,7 @@
+         if cur == key:
+             order = Gtk.SortType.DESCENDING if order == Gtk.SortType.ASCENDING else Gtk.SortType.ASCENDING
+         else:
+-            order = Gtk.SortType.DESCENDING if key in (6, 8, 4) else Gtk.SortType.ASCENDING
++            order = Gtk.SortType.DESCENDING if store is self.proc_store and key in self.numeric else Gtk.SortType.ASCENDING
+         store.set_sort_column_id(key, order)
+         col.set_sort_indicator(False)
+ 
+@@ -650,14 +757,28 @@
+ 
+     def build_procs(self):
+         # pid, name, pidstr, cpu, cputime, mem, mem_num, cpu_num
+-        self.proc_store = Gtk.ListStore(int, str, str, str, str, str, GObject.TYPE_INT64, float, float)
+-        cols = [("Image Name", 107, 0.0, 1), ("PID", 50, 1.0, 2), ("CPU", 35, 1.0, 3),
+-                ("CPU Time", 70, 1.0, 4), ("Mem Usage", 70, 1.0, 5)]
+-        sw, self.proc_tv = self._list(cols, self.proc_store, 14)
++        # then for every column of EXTRA its text and its number
++        self.proc_store = Gtk.ListStore(int, str, str, str, str, str, GObject.TYPE_INT64, float, float, *([str, float] * len(EXTRA)))
++        text = {"name": 1, "pid": 2, "cpu": 3, "time": 4, "mem": 5}
++        sort = {"name": 1, "pid": 0, "cpu": 8, "time": 4, "mem": 6}
++        for i, k in enumerate(EXTRA):
++            text[k] = 9 + 2 * i
++            sort[k] = text[k] + (0 if k == "user" else 1)
++        self.proc_text = text
++        self.numeric = {n for k, n in sort.items() if k not in ("name", "pid", "user")}
++        sw, self.proc_tv = self._list([(c[2], c[3], float(c[4]), text[c[0]]) for c in COLUMNS], self.proc_store, 14)
+         # numeric sorting for numeric columns (Win2K header: no sort arrows)
+-        for col, key in zip(self.proc_tv.get_columns(), (1, 0, 8, 4, 6)):
++        self.proc_cols = dict(zip((c[0] for c in COLUMNS), self.proc_tv.get_columns()))
++        for key, col in self.proc_cols.items():
+             col.disconnect_by_func(self._sort_clicked)
+-            col.connect("clicked", self._sort_clicked, self.proc_store, key)
++            col.connect("clicked", self._sort_clicked, self.proc_store, sort[key])
++        rest = Gtk.TreeViewColumn("")               # the rest of the header: the last column keeps its width
++        rest.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++        rest.set_fixed_width(1)
++        self.proc_tv.append_column(rest)
++        self.proc_tv.connect('size-allocate', lambda tv, al: rest.set_visible(     # none when there is no room: it would only bring a scroll bar
++            sum(c.get_width() if c is not col else c.get_fixed_width() for c in self.proc_cols.values() if c.get_visible()) + 16 < al.width))
++        self.show_columns()
+         self.proc_store.set_sort_column_id(0, Gtk.SortType.ASCENDING)
+         self.proc_tv.connect("button-press-event", self.proc_menu)
+         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+@@ -675,6 +796,11 @@
+         box.pack_start(al, False, False, 0)
+         return box
+ 
++    def show_columns(self):
++        on = self.opt["columns"].split(",")
++        for key, col in self.proc_cols.items():
++            col.set_visible(key == "name" or key in on)
++
+     # ------------------------------------------------------------ menus
+     def _item(self, menu, label, cb=None, check=None, radio_group=None, sensitive=True, accel=None):
+         if radio_group is not None:
+@@ -813,13 +939,17 @@
+             index[store[it][0]] = it
+             it = store.iter_next(it)
+         seen = set()
++        want = set(self.opt["columns"].split(",")) & set(EXTRA)
++        more = self.ptable.extras(rows, want) if want else {}
+         for pid, name, cpu, ct, rss in rows:
+             vals = [pid, name, str(pid), cpu_str(cpu), fmt_cputime(ct), fmt_k(rss), rss, float(pid), cpu]
++            for k in EXTRA:
++                vals += more.get(pid, {}).get(k, ("", 0))
+             seen.add(pid)
+             if pid in index:
+-                cur = store[index[pid]]
+-                if list(cur)[1:6] != vals[1:6]:
+-                    store.set(index[pid], list(range(9)), vals)
++                cur = list(store[index[pid]])
++                if cur[1:6] != vals[1:6] or cur[9:] != vals[9:]:
++                    store.set(index[pid], list(range(len(vals))), vals)
+             else:
+                 store.append(vals)
+         for pid, it in list(index.items()):
+@@ -878,9 +1008,21 @@
+             self.cpu_icon = Gtk.StatusIcon()
+             self.cpu_icon.set_visible(False)
+             self.cpu_icon.connect("activate", lambda *_: self.restore())
++            self.cpu_icon.connect("popup-menu", self.tray_menu)
+         except Exception:
+             self.cpu_icon = None
+ 
++    def tray_menu(self, icon, button, when):
++        """Menu 128: the right mouse button on the CPU meter by the clock"""
++        m = Gtk.Menu()
++        self._item(m, "_Restore", self.restore)
++        self._item(m, "_Close", self.quit)
++        m.append(Gtk.SeparatorMenuItem())
++        self._item(m, "_Always on Top", lambda a: self.set_opt("ontop", a), check=self.opt["ontop"])
++        m.show_all()
++        self._tray_menu = m                     # kept, or it goes away while it is open
++        m.popup(None, None, Gtk.StatusIcon.position_menu, icon, button, when)
++
+     def update_tray(self):
+         if self.cpu_icon is None:
+             return
+@@ -1052,6 +1194,7 @@
+         m = Gtk.Menu()
+         self._item(m, "_End Process", self.end_process)
+         self._item(m, "End Process _Tree", lambda: self.end_process(tree=True))
++        self._item(m, "_Debug", sensitive=False)        # as in Windows 2000 without a debugger
+         m.append(Gtk.SeparatorMenuItem())
+         pr = Gtk.MenuItem.new_with_mnemonic("Set _Priority")
+         pm = Gtk.Menu()
+@@ -1066,17 +1209,33 @@
+                        ("_BelowNormal", 5), ("_Low", 19)):
+             self._item(pm, lbl, (lambda n=n: self.set_priority(n)), check=(cur == n), radio_group=grp)
+         m.append(pr)
++        if self.ptable.ncpu > 1:                        # as in Windows 2000: only with more than one processor
++            self._item(m, "Set _Affinity...", self.set_affinity, sensitive=bool(pid) and pid in self.ptable.stat)
+         m.show_all()
+         m.popup_at_pointer(ev)
+         return True
+ 
++    def set_affinity(self):
++        pid, _ = self.selected_pid()
++        if pid:
++            AffinityDialog(self, pid)
++
+     def app_menu(self, tv, ev):
+         if ev.button != 3:
+             return False
+         p = tv.get_path_at_pos(int(ev.x), int(ev.y))
+-        if p:
+-            (tv.select_path if tv is self.app_iv else tv.get_selection().select_path)(p if tv is self.app_iv else p[0])
+         m = Gtk.Menu()
++        if not p:                               # menu 119: the empty part of the list
++            (tv.unselect_all if tv is self.app_iv else tv.get_selection().unselect_all)()
++            self._item(m, "New Task (_Run...)", self.new_task)
++            m.append(Gtk.SeparatorMenuItem())
++            grp = []
++            for lbl, how in (("Lar_ge Icons", "large"), ("S_mall Icons", "small"), ("_Details", "details")):
++                self._item(m, lbl, lambda how=how: self.set_view(how), check=self.opt["view"] == how, radio_group=grp)
++            m.show_all()
++            m.popup_at_pointer(ev)
++            return True
++        (tv.select_path if tv is self.app_iv else tv.get_selection().select_path)(p if tv is self.app_iv else p[0])
+         self._item(m, "_Switch To", self.switch_to)
+         self._item(m, "_Bring To Front", lambda: self.arrange("front"))
+         m.append(Gtk.SeparatorMenuItem())
+@@ -1084,6 +1243,7 @@
+         self._item(m, "Tile _Vertically", lambda: self.arrange("vtile"))
+         self._item(m, "_Minimize", lambda: self.arrange("min"))
+         self._item(m, "Ma_ximize", lambda: self.arrange("max"))
++        self._item(m, "_Cascade", lambda: self.arrange("cascade"))
+         m.append(Gtk.SeparatorMenuItem())
+         self._item(m, "_End Task", self.end_task)
+         self._item(m, "_Go To Process", self.goto_process)
+@@ -1290,32 +1450,80 @@
+         self.d.destroy()
+ 
+ 
+-class SelectColumnsDialog:
+-    """View > Select Columns... (subset that maps to Linux data)."""
++def template(tm, number):
++    """A dialog of taskmgr.exe by its template; run() it, then destroy() it"""
++    import tpl
++    d = tpl.dlg(tm, "taskmgr", number)
++    d.get_style_context().add_class("ment2k-sec")
++    d.set_skip_taskbar_hint(True)
++    return d
+ 
+-    COLS = ["Image Name", "PID (Process Identifier)", "CPU Usage", "CPU Time", "Memory Usage"]
++
++class SelectColumnsDialog:
++    """View > Select Columns... (dialog 121)"""
+ 
+     def __init__(self, tm):
+-        d = w2k.FixedDialog("Select Columns", 250, 190, parent=tm, modal=True)
+-        d.label("Select the columns that will appear on the Process page of the Task Manager.",
+-                11, 11, width=228)
+-        self.checks = []
+-        cols = tm.proc_tv.get_columns()
+-        for i, name in enumerate(self.COLS):
+-            cb = Gtk.CheckButton.new_with_label(name)
+-            cb.set_active(cols[i].get_visible())
+-            cb.set_sensitive(i != 0)
+-            d.fixed.put(cb, 11, 46 + i * 20)
+-            self.checks.append(cb)
+-
+-        def ok():
+-            for c, cb in zip(cols, self.checks):
+-                c.set_visible(cb.get_active())
+-            d.destroy()
+-        d.button("OK", 83, 156, ok, default=True)
+-        d.button("Cancel", 164, 156, d.destroy)
+-        d.cancel_cb = d.destroy
+-        d.present_keyboard()
++        d = template(tm, 121)
++        on = tm.opt["columns"].split(",")
++        for key, cid, *_ in COLUMNS:
++            d.page.check(cid, key in on)
++        d.page.sensitive(1061, False)
++        for cid in NOSOURCE:
++            d.page.sensitive(cid, False)
++        d.show_all()
++        if d.run() == Gtk.ResponseType.OK:
++            tm.opt["columns"] = ",".join(k for k, cid, *_ in COLUMNS if k == "name" or d.page.check(cid))
++            tm.save_conf()
++            tm.show_columns()
++            tm.tick()
++        d.destroy()
++
++
++class AffinityDialog:
++    """Set Affinity... (dialog 124): the processors a process may run on"""
++
++    def __init__(self, tm, pid):
++        try:
++            now = os.sched_getaffinity(pid)
++        except OSError:
++            return self.failed(tm)
++        d = template(tm, 124)
++        n = min(32, os.cpu_count() or 1)
++        for i in range(32):
++            d.page.check(2000 + i, i in now)
++            d.page.sensitive(2000 + i, i < n)
++        d.show_all()
++        while d.run() == Gtk.ResponseType.OK:
++            want = {i for i in range(n) if d.page.check(2000 + i)}
++            if not want:
++                w2k.message_box(d, "Invalid Option", "The process must have affinity with at least one processor.", icon="warning")
++                continue
++            if want != {i for i in now if i < 32}:
++                self.apply(tm, pid, want | {i for i in now if i >= 32})
++            break
++        d.destroy()
++
++    def apply(self, tm, pid, cpus):
++        try:
++            if os.stat("/proc/%d" % pid).st_uid != os.getuid():
++                raise PermissionError
++            for t in os.listdir("/proc/%d/task" % pid):         # every thread, as Windows does
++                try:
++                    os.sched_setaffinity(int(t), cpus)
++                except ProcessLookupError:
++                    pass
++        except PermissionError:                                 # somebody else's process: an administrator's password
++            p = subprocess.Popen(["pkexec", "/usr/bin/taskset", "-a", "-c", "-p", ",".join(map(str, sorted(cpus))), str(pid)],
++                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++            GLib.child_watch_add(GLib.PRIORITY_DEFAULT, p.pid,
++                                 lambda _p, st: self.failed(tm) if os.waitstatus_to_exitcode(st) not in (0, 126) else None)
++        except OSError:
++            self.failed(tm)
++
++    @staticmethod
++    def failed(tm):
++        w2k.message_box(tm, "Unable to Access or Set Process Affinity",
++                        "The operation could not be completed.\n\nAccess is denied.", icon="warning")
+ 
+ 
+ class App(Gtk.Application):

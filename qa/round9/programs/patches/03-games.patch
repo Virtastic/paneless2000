@@ -1,0 +1,99 @@
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/freecell.py
+@@ -47,6 +47,7 @@
+         self.dbl_free = s.get("DblClick", "1") == "1"
+         self.stats = {k: int(s.get(k, "0")) for k in ("won", "lost", "streak", "wstreak", "lstreak", "stype")}
+         self.session = [0, 0]
++        self.fate = None                # Ctrl+Shift+F10
+         self.deck = Deck()
+ 
+         self.win = app_window("FreeCell", ICON, resizable=True)
+@@ -125,6 +126,7 @@
+         self.sel = None
+         self.history = []
+         self.finished = False
++        self.fate = None
+         self.moved = False
+         self.update_menu()
+         self.win.set_title("FreeCell Game #%d" % num)
+@@ -334,7 +336,12 @@
+     def after(self):
+         self.sel = None
+         self.moved = True
+-        self.auto_play()
++        if self.fate:
++            GLib.idle_add(self.on_win if self.fate == "win" else self.on_lose)
++            self.finished = self.fate == "win"
++            self.fate = None
++        else:
++            self.auto_play()
+         self.update_menu()
+         self.da.queue_draw()
+ 
+@@ -425,6 +432,12 @@
+ 
+     def on_key(self, w, ev):
+         name = Gdk.keyval_name(ev.keyval) or ""
++        both = Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK
++        if name == "F10" and ev.state & both == both and self.game is not None and not self.finished:
++            r = message(self.win, "User-Friendly User Interface", "Choose Abort to Win,\nRetry to Lose,\nor Ignore to Cancel.",
++                        "question", ("Abort", "Retry", "Ignore"))
++            self.fate = {"Abort": "win", "Retry": "lose"}.get(r)       # the next move settles it
++            return True
+         if name == "Escape" and self.sel:
+             self.sel = None
+             self.da.queue_draw()
+--- a/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
++++ b/accessories/rootfs/usr/lib/ment2k-accessories/w2k/winmine.py
+@@ -116,6 +116,7 @@
+ class Minesweeper:
+     def __init__(self):
+         self.ini = load_ini("winmine")
++        self.xyzzy, self.pixel = 0, None
+         s = self.ini["winmine"]
+         self.level = int(s.get("Difficulty", "0"))
+         self.rows = int(s.get("Height", "8"))
+@@ -389,6 +390,8 @@
+         return True
+ 
+     def on_motion(self, w, ev):
++        if self.xyzzy > 5 or self.xyzzy == 5 and ev.state & Gdk.ModifierType.CONTROL_MASK:
++            self.cheat(self.cell_at(ev.x, ev.y))
+         if getattr(self, "face_tracking", False):
+             d = self.in_face(ev.x, ev.y)
+             if d != self.face_down:
+@@ -441,9 +444,33 @@
+         return True
+ 
+     def on_key(self, w, ev):
+-        # xyzzy + Shift: the famous cheat (top-left desktop pixel) is not reproduced
++        # x y z z y, then Shift: the pixel in the top left corner of the screen is white over a safe square and black over
++        # a mine. Without Shift only while Ctrl is held down.
++        k = (Gdk.keyval_name(ev.keyval) or "").lower()
++        if k in ("shift_l", "shift_r"):
++            if self.xyzzy >= 5:
++                self.xyzzy ^= 20
++                if self.xyzzy == 5:
++                    self.cheat(None)
++        elif self.xyzzy < 5:
++            self.xyzzy = self.xyzzy + 1 if k == "xyzzy"[self.xyzzy] else int(k == "x")
+         return False
+ 
++    def cheat(self, cell):
++        if cell is None:
++            if self.pixel:
++                self.pixel.hide()
++            return
++        if self.pixel is None:
++            self.pixel = Gtk.Window(type=Gtk.WindowType.POPUP)
++            self.pixel.set_default_size(1, 1)
++            self.pixel.set_app_paintable(True)
++            self.pixel.move(0, 0)
++            self.pixel.connect("draw", lambda _w, cr: rect(cr, 0, 0, 1, 1, BLACK if self.pixel.mine else WHITE) or True)
++        self.pixel.mine = self.mine[cell[0]][cell[1]]
++        self.pixel.show()
++        self.pixel.queue_draw()
++
+     # ------------------------------------------------------------ drawing
+     def col(self, c):
+         if self.color:

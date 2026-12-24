@@ -1,0 +1,8 @@
+DIALOG 50,50 197x115 style=90c820c8 title='Check Disk' font=MS Shell Dlg 8
+  BUTTON             id=1      79,  95   50x14   style=50010001 ex=00000000 '&Start'
+  BUTTON             id=2     133,  95   50x14   style=50010000 ex=00000000 '&Cancel'
+  BUTTON             id=4610   12,   7  171x40   style=50000007 ex=00000000 'Check disk options'
+  BUTTON             id=28801  17,  20  137x10   style=50010003 ex=00000000 '&Automatically fix file system errors'
+  BUTTON             id=28802  17,  31  160x10   style=50010003 ex=00000000 'Sca&n for and attempt recovery of bad sectors'
+  msctls_progress32  id=28803  12,  54  171x17   style=50800000 ex=00000000 'Generic1'
+  STATIC             id=28808  55,  79   90x12   style=50020001 ex=00000000 ''

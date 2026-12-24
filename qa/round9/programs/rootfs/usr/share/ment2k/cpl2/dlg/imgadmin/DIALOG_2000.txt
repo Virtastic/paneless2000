@@ -1,0 +1,12 @@
+DIALOG 0,0 202x205 style=48c00040 title='Summary' font=MS Shell Dlg 8
+  STATIC             id=2105          7,   8   32x13   style=50020000 ex=00000000 '&Author :'
+  EDIT               id=2100         63,   7  132x15   style=50811080 ex=00000000 ''
+  STATIC             id=2107          7,  27   41x13   style=50020000 ex=00000000 '&Keywords :'
+  EDIT               id=2102         63,  25  132x15   style=50811080 ex=00000000 ''
+  STATIC             id=2106          7,  46   42x13   style=50020000 ex=00000000 '&Comments :'
+  EDIT               id=2101         63,  43  132x81   style=50a11004 ex=00000000 ''
+  STATIC             id=65535         7, 130  188x1    style=50000010 ex=00000000 ''
+  STATIC             id=2109          7, 141   42x13   style=50020000 ex=00000000 '&Title :'
+  EDIT               id=2104         63, 137  132x15   style=50811080 ex=00000000 ''
+  STATIC             id=2108          7, 158   42x13   style=50020000 ex=00000000 '&Subject :'
+  EDIT               id=2103         63, 155  132x15   style=50811080 ex=00000000 ''

@@ -1,0 +1,191 @@
+--- a/combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c
++++ b/combos/rootfs/usr/local/lib/ment2k/combos/ment2k-combos-module.c
+@@ -10,6 +10,7 @@
+  *      drop-down list, check box or radio button has the focus: GTK3 makes every GtkButton
+  *      receives-default, so focusing the combo's internal toggle button or a check box moved
+  *      the "default" state off the OK button. In Win2K only push buttons take the default.
++ *   4. the open list shows the chosen item, and a letter goes to the next item that begins with it.
+  * Loaded via GTK3_MODULES (/etc/X11/Xsession.d/65ment2k-combos). MENT2K_REAL_COMBOS=1 disables it.
+  * Build: gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-combos.so \
+  *        ment2k-combos-module.c $(pkg-config --libs gtk+-3.0)
+@@ -44,6 +45,15 @@
+   return NULL;
+ }
+ 
++/* a combo box with a field to type in; the dialogs of cpl2/ make plain lists with a read-only field */
++static gboolean
++can_type (GtkComboBox *combo)
++{
++  GtkWidget *field = gtk_combo_box_get_has_entry (combo) ? gtk_bin_get_child (GTK_BIN (combo)) : NULL;
++
++  return field && (!GTK_IS_EDITABLE (field) || gtk_editable_get_editable (GTK_EDITABLE (field)));
++}
++
+ static void
+ combo_cells_flat (GtkComboBox *combo)
+ {
+@@ -74,6 +84,95 @@
+     gtk_scrolled_window_set_policy (sw, h, GTK_POLICY_ALWAYS);
+ }
+ 
++/* the next item after FROM that begins with the letter C (lower case); FALSE: none */
++static gboolean
++next_item (GtkCellLayout *cl, GtkTreeModel *model, gint from, gunichar c, GtkTreeIter *it)
++{
++  GList *cells, *l;
++  gint col = -1, n, i;
++
++  cells = gtk_cell_layout_get_cells (cl);
++  for (l = cells; l && col < 0; l = l->next)
++    if (GTK_IS_CELL_RENDERER_TEXT (l->data))
++      col = gtk_cell_area_attribute_get_column (gtk_cell_layout_get_area (cl), l->data, "text");
++  g_list_free (cells);
++  if (col < 0 || gtk_tree_model_get_column_type (model, col) != G_TYPE_STRING)
++    return FALSE;
++  n = gtk_tree_model_iter_n_children (model, NULL);
++  for (i = 1; i <= n; i++)
++    {
++      gchar *s = NULL;
++      gboolean hit;
++
++      if (!gtk_tree_model_iter_nth_child (model, it, NULL, (from + i + n) % n))
++        continue;
++      gtk_tree_model_get (model, it, col, &s, -1);
++      hit = s && g_unichar_tolower (g_utf8_get_char (s)) == c;
++      g_free (s);
++      if (hit)
++        return TRUE;
++    }
++  return FALSE;
++}
++
++static GtkTreePath *
++popup_chosen (GtkTreeView *tree)
++{
++  GtkTreeModel *model;
++  GtkTreeIter it;
++
++  if (!gtk_tree_selection_get_selected (gtk_tree_view_get_selection (tree), &model, &it))
++    return NULL;
++  return gtk_tree_model_get_path (model, &it);
++}
++
++/* the list opens with the chosen item in sight (GTK scrolls before the list has its size) */
++static gboolean
++popup_in_sight (gpointer data)
++{
++  GtkTreePath *path = gtk_widget_get_mapped (data) ? popup_chosen (data) : NULL;
++
++  if (path)
++    {
++      gtk_tree_view_scroll_to_cell (data, path, NULL, FALSE, 0, 0);
++      gtk_tree_path_free (path);
++    }
++  return G_SOURCE_REMOVE;
++}
++
++/* letters in the open list move the highlight, as on the closed field ("event": GTK's own key handler takes all keys) */
++static gboolean
++popup_key (GtkWidget *w, GdkEvent *event, gpointer data)
++{
++  GdkEventKey *ev = &event->key;
++  GtkTreeView *tree = GTK_TREE_VIEW (w);
++  GtkTreeModel *model = gtk_tree_view_get_model (tree);
++  GtkTreeViewColumn *column = gtk_tree_view_get_column (tree, 0);
++  GtkTreePath *path;
++  GtkTreeIter it;
++  gunichar c;
++  gint from = -1;
++
++  if (event->type != GDK_KEY_PRESS)
++    return FALSE;
++  c = g_unichar_tolower (gdk_keyval_to_unicode (ev->keyval));
++  if (!c || !g_unichar_isgraph (c) || !model || !column || ev->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK))
++    return FALSE;
++  path = popup_chosen (tree);
++  if (path)
++    {
++      from = gtk_tree_path_get_indices (path)[0];
++      gtk_tree_path_free (path);
++    }
++  if (next_item (GTK_CELL_LAYOUT (column), model, from, c, &it))
++    {
++      path = gtk_tree_model_get_path (model, &it);
++      gtk_tree_view_set_cursor (tree, path, NULL, FALSE);
++      gtk_tree_path_free (path);
++    }
++  return TRUE;
++}
++
+ static void
+ popup_limit (GtkWidget *popup)
+ {
+@@ -100,6 +199,12 @@
+       g_object_set_data (G_OBJECT (sw), "ment2k-combos-hooked", GINT_TO_POINTER (1));
+       g_signal_connect (sw, "notify::vscrollbar-policy", G_CALLBACK (policy_changed), NULL);
+     }
++  /* the frame stays, but GTK makes the list anew when the theme changes */
++  if (!g_object_get_data (G_OBJECT (tree), "ment2k-combos-hooked") && (!combo || !can_type (GTK_COMBO_BOX (combo))))
++    {
++      g_object_set_data (G_OBJECT (tree), "ment2k-combos-hooked", GINT_TO_POINTER (1));
++      g_signal_connect (tree, "event", G_CALLBACK (popup_key), NULL);
++    }
+   if (n <= MAX_ITEMS)
+     {
+       g_object_set_data (G_OBJECT (sw), KEY_ROWS, GINT_TO_POINTER (0));
+@@ -115,6 +220,7 @@
+   gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (sw), MAX_ITEMS * row_h);
+   gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (sw), MAX_ITEMS * row_h);
+   policy_changed (GTK_SCROLLED_WINDOW (sw), NULL, NULL);
++  g_idle_add_full (G_PRIORITY_LOW, popup_in_sight, g_object_ref (tree), g_object_unref);
+ 
+   /* this popup was already sized by GTK (before our policy): fix it up before it maps */
+   gtk_widget_get_preferred_height (sw, &sw_min, &sw_nat);
+@@ -147,36 +253,11 @@
+   gunichar c = g_unichar_tolower (gdk_keyval_to_unicode (keyval));
+   GtkTreeModel *model = gtk_combo_box_get_model (combo);
+   GtkTreeIter it;
+-  GList *cells, *l;
+-  gint col = -1, n, i, from;
+ 
+   if (!c || !g_unichar_isgraph (c) || !model)
+     return FALSE;
+-  cells = gtk_cell_layout_get_cells (GTK_CELL_LAYOUT (combo));
+-  for (l = cells; l && col < 0; l = l->next)
+-    if (GTK_IS_CELL_RENDERER_TEXT (l->data))
+-      col = gtk_cell_area_attribute_get_column (gtk_cell_layout_get_area (GTK_CELL_LAYOUT (combo)), l->data, "text");
+-  g_list_free (cells);
+-  if (col < 0 || gtk_tree_model_get_column_type (model, col) != G_TYPE_STRING)
+-    return FALSE;
+-  n = gtk_tree_model_iter_n_children (model, NULL);
+-  from = gtk_combo_box_get_active (combo);
+-  for (i = 1; i <= n; i++)
+-    {
+-      gchar *s = NULL;
+-      gboolean hit;
+-
+-      if (!gtk_tree_model_iter_nth_child (model, &it, NULL, (from + i + n) % n))
+-        continue;
+-      gtk_tree_model_get (model, &it, col, &s, -1);
+-      hit = s && g_unichar_tolower (g_utf8_get_char (s)) == c;
+-      g_free (s);
+-      if (hit)
+-        {
+-          gtk_combo_box_set_active_iter (combo, &it);
+-          break;
+-        }
+-    }
++  if (next_item (GTK_CELL_LAYOUT (combo), model, gtk_combo_box_get_active (combo), c, &it))
++    gtk_combo_box_set_active_iter (combo, &it);
+   return TRUE;
+ }
+ 
+@@ -187,7 +268,7 @@
+ {
+   GtkWidget *top;
+ 
+-  if (!GTK_IS_COMBO_BOX (combo) || gtk_combo_box_get_has_entry (GTK_COMBO_BOX (combo)))
++  if (!GTK_IS_COMBO_BOX (combo) || can_type (GTK_COMBO_BOX (combo)))
+     return FALSE;
+   if (ev->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK))
+     return FALSE;

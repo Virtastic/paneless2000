@@ -1,0 +1,4 @@
+DIALOG 0,0 196x127 style=00c800c4 title='Image Options' font=MS Shell Dlg 8
+  BUTTON             id=1021          7,   5  180x17   style=50010003 ex=00000000 'Print &displayed annotations'
+  STATIC             id=65535         9,  30   50x11   style=50020000 ex=00000000 'Print &format:'
+  COMBOBOX           id=1024         63,  27  121x43   style=50210143 ex=00000000 ''

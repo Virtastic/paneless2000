@@ -1,0 +1,131 @@
+cmdline	System menu (click on the icon): Restore ... Close, Edit, Defaults, Properties	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window 1x and 2x, picture	
+cmdline	System menu by Alt+Space	Command Prompt window, console window	console.dll	marco's own window menu	partial	r9: real keys in the window	opens without Edit, Defaults, Properties; needs a change in marco
+cmdline	Edit > Mark, by mouse and Shift+arrows, title "Mark ..."	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window; clipboard read back	
+cmdline	Edit > Copy (Enter)	Command Prompt window, console window	console.dll	clipboard	works	r9: real keys in the window; clipboard read back: no line break at the end any more	
+cmdline	Edit > Paste	Command Prompt window, console window	console.dll	clipboard	works	r9: real keys in the window	
+cmdline	Edit > Select All, title "Select ..."	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window, picture	
+cmdline	Edit > Scroll	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window, picture	
+cmdline	Edit > Find...	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window: word found and marked, picture	Up only; Down and Match case untested
+cmdline	QuickEdit: drag marks, right button copies, right button pastes	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window; clipboard read back	on by default (earlier decision; off in Windows 2000)
+cmdline	Properties: Options, Font, Layout, Colors	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window: four pages in pictures, QuickEdit switched off and "Apply Properties" answered; Options at 2x	single controls of Font, Layout, Colors only looked at
+cmdline	Defaults	Command Prompt window, console window	console.dll	ment2k-console	partial	r9: real keys in the window: "Console Windows Properties" opens	that a change reaches new windows was not checked
+cmdline	Full screen: Alt+Enter both ways, Options > Full Screen	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window at 1x and 2x, same size after return	did nothing before
+cmdline	F7 list, F9, F8, F2, F4, F3, Esc, Up, Home	Command Prompt window, console window	ntcmds doskey.htm	cmdlang line editor	works	r9: real keys in the window (F7 also at 2x)	
+cmdline	Tab completion, names with spaces get quotation marks	Command Prompt window, console window	cmd.exe	cmdlang	works	r9: real keys in the window	
+cmdline	Drag a file into the window	Command Prompt window, console window	console.dll	ment2k-console	works	dragged "a b & c.txt" with the pointer: quoted path is typed	
+cmdline	Ctrl+C ends a program; "Terminate batch job (Y/N)?" with Y and N	Command Prompt window, console window	cmd.exe	cmdlang	works	r9: real keys in the window, picture	
+cmdline	Title and colours: TITLE, COLOR, cmd /t	Command Prompt window, console window	ntcmds title.htm, color.htm	cmdlang, ment2k-console	works	r9: real keys in the window, picture	
+cmdline	dir with /a /b /c /d /l /n /o /p /q /s /t /w /x /4	Command Prompt, built-in command	ntcmds dir.htm	cmdlang + wincmd	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; root of a drive without . and .. (K)	Desktop folder shows real file names (.desktop) instead of .lnk
+cmdline	cd, chdir, cd /d, X:, pushd, popd	Command Prompt, built-in command	ntcmds chdir.htm, pushd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; F: on a USB stick r9: real keys in the window	
+cmdline	md, rd /s /q, del with switches, ren, move, copy (a+b, /y)	Command Prompt, built-in command	ntcmds	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	type, echo, rem, cls, pause, break, verify, vol, ver, path, prompt	Command Prompt, built-in command	ntcmds	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; pause r9: real keys in the window	vol: the real serial number of the disk since today
+cmdline	date /t, time /t	Command Prompt, built-in command	ntcmds date.htm, time.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	date and time: set the clock	Command Prompt, built-in command	ntcmds	cmdlang through the password question	untested		
+cmdline	set, set /a (all operators), set /p, %var:a=b%, %var:~n,m%, !var!	Command Prompt, built-in command	ntcmds set.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; set /p r9: real keys in the window	
+cmdline	for: plain, /d, /r, /l, /f with all options, %~ modifiers	Command Prompt, built-in command	ntcmds for.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; hidden folders are left out of /r since today (V)	
+cmdline	if: errorlevel, exist, defined, /i, equ ..., cmdextversion, else, not	Command Prompt, built-in command	ntcmds if.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	Redirection > >> < 2>&1, pipes, &, &&, two pipes, ( ), ^	Command Prompt, built-in command	ntcmds command_symbols.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	assoc, ftype	Command Prompt, built-in command	ntcmds assoc.htm, ftype.htm	cmdlang + winnet, table shared with Explorer	works	r9: real keys in the window: assoc .zzz=txtfile, then t.zzz opened in Notepad; ftype shown r9: list of 120 lines typed into one cmd session in the test machine, output read	ftype NAME=command: untested
+cmdline	start (title, /min, /max, /wait, /b, /d)	Command Prompt, built-in command	ntcmds start.htm	cmdlang + launcher	works	r9: real keys in the window: focus goes and comes back	/low ... /realtime: priority not asked from the system
+cmdline	dpath	Command Prompt, built-in command	cmd.exe string table	cmdlang	works	r9: run in the test machine through cmd, output read	new today
+cmdline	help, /? of every command	Command Prompt, built-in command	ntcmds help.htm	help.txt, usage.txt	works	r9: run in the test machine through cmd, output read: 104 commands; for, if, assoc, ftype, help, tracert /? were wrong and are repaired	
+cmdline	exit, exit /b, cmd /c /k /q /d /v:on /e:off, command /c	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmd /u (Unicode output)	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read: size of the file read	
+cmdline	cmd /a, AutoRun of the registry	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	untested		
+cmdline	doskey: macros, /macros, /history	Command Prompt, built-in command	ntcmds doskey.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	Memory configuration: loadhigh, lh	Command Prompt, built-in command	ntcmds (MS-DOS subsystem)	none	n/a	r9: run in the test machine through cmd, output read: "not recognized"	not in the cmd.exe of the CD
+cmdline	.bat and .cmd started by name, by CALL, by double click	Command Prompt, batch file	ntcmds batch_cmds.htm	cmdlang --run	works	r9: real keys in the window typed and xdg-open	
+cmdline	goto, goto :EOF, call :label with recursion, exit /b N, shift, shift /1, %* %0-%9, %~dpnxf1	Command Prompt, batch file	ntcmds call.htm, goto.htm, shift.htm	cmdlang	works	r9: real keys in the window: test batch of 45 lines, every line as expected	
+cmdline	setlocal, endlocal, enabledelayedexpansion, errorlevel, parentheses	Command Prompt, batch file	ntcmds setlocal.htm	cmdlang	works	r9: real keys in the window: same batch	setlocal disableextensions: untested
+cmdline	File names with & $( ) ` % ! ^ are never run	Command Prompt, batch file	safety rule	cmdlang gives names to programs as they are	works	r9: run in the test machine through cmd, output read today: copy, type, for, --run with four planted commands, none ran	
+cmdline	attrib, xcopy, replace, comp, fc, find, findstr, sort, tree	Command Prompt, console program	ntcmds	wincmd, wintools	works	r9: list of 120 lines typed into one cmd session in the test machine, output read and r9: run in the test machine through cmd, output read	tree shows .desktop names on the Desktop
+cmdline	more: Space, Enter, q	Command Prompt, console program	ntcmds more.htm	wincmd	works	r9: real keys in the window, picture	
+cmdline	ping -n -l -w -i -a -f -v -r -t	Command Prompt, console program	ntcmds ping.htm	own packets	works	r9: real keys in the window (-t), r9: run in the test machine through cmd, output read	_gateway is no longer shown as a name
+cmdline	tracert, pathping	Command Prompt, console program	ntcmds	wincmd, wintools	works	r9: run in the test machine through cmd, output read, one hop only in the test network	
+cmdline	ipconfig, /all, /release, /renew, /displaydns, /flushdns	Command Prompt, console program	ntcmds ipconfig.htm	NetworkManager, resolved	works	r9: real keys in the window: address gone and back (ip asked); others r9: run in the test machine through cmd, output read	/displaydns asks for the password on an installed computer
+cmdline	ipconfig /registerdns, /showclassid, /setclassid	Command Prompt, console program	ntcmds ipconfig.htm	texts of Windows	partial	r9: run in the test machine through cmd, output read	no DNS registration and no class ids behind them
+cmdline	netstat all switches	Command Prompt, console program	ntcmds netstat.htm	/proc, ss	works	r9: run in the test machine through cmd, output read; -an r9: real keys in the window	
+cmdline	arp -a -s -d -N	Command Prompt, console program	ntcmds arp.htm	ip neigh	works	r9: real keys in the window, asked ip neigh	
+cmdline	route print, add, delete, change, -p, metric, if	Command Prompt, console program	ntcmds route.htm	ip route, NetworkManager	works	r9: real keys in the window, asked ip route and nmcli: add, -p, delete	delete without mask and Persistent Routes are new today; change, if, -f only by text
+cmdline	nbtstat	Command Prompt, console program	ntcmds nbtstat.htm	own NetBIOS queries	partial	r9: run in the test machine through cmd, output read	no other Windows computer in the test network
+cmdline	nslookup, also interactive	Command Prompt, console program	ntcmds nslookup.htm	own queries	works	r9: real keys in the window and r9: run in the test machine through cmd, output read	
+cmdline	netsh interface ip show, dump, help	Command Prompt, console program	ntcmds netsh.htm	NetworkManager	works	r9: run in the test machine through cmd, output read	
+cmdline	netsh interface ip set dns static and dhcp	Command Prompt, console program	ntcmds netsh.htm	NetworkManager	works	r9: real keys in the window, asked nmcli before and after	
+cmdline	netsh interface ip set address, add dns, delete	Command Prompt, console program	ntcmds netsh.htm	NetworkManager	untested	r9: run in the test machine through cmd, output read only without a logon: refused	
+cmdline	netsh routing, ras, wins, dhcp ...	Command Prompt, console program	netsh.htm	none	partial	r9: run in the test machine through cmd, output read: right error text	server parts do not exist
+cmdline	ftp (script -s:, get, put, dir)	Command Prompt, console program	ntcmds ftp.htm	own client	works	r9: run in the test machine through cmd, output read against a test server, also with a hostile file name	
+cmdline	ftp typed by hand with a password	Command Prompt, console program	ntcmds ftp.htm	own client	untested		
+cmdline	tftp, finger, lpr, lpq	Command Prompt, console program	ntcmds	own clients	works	r9: run in the test machine through cmd, output read against test servers	
+cmdline	rcp, rsh, rexec	Command Prompt, console program	ntcmds	own clients	untested	r9: run in the test machine through cmd, output read: only error texts	no such server in the test network
+cmdline	telnet	Command Prompt, console program	ntcmds telnet.htm	own client	works	r9: real keys in the window: talked to a web server	
+cmdline	w32tm -once -test, -s	Command Prompt, console program	w32tm /?	timesyncd	partial	r9: run in the test machine through cmd, output read: -once -test; -s not in a logon	
+cmdline	net use, net view: lists and error texts	Command Prompt, console program	ntcmds net_use.htm, net_view.htm	GVfs, drives file of Map Network Drive	partial	r9: real keys in the window lists; r9: run in the test machine through cmd, output read error 53 at once instead of a question for a password	no success against a real share this round
+cmdline	net use X: \\server\share, then X: in cmd	Command Prompt, console program	ntcmds net_use.htm	GVfs mount as a drive letter	untested		new code; needs a server
+cmdline	net user, add, *, /active, /fullname, /delete	Command Prompt, console program	ntcmds net_user.htm	password-protected account helper	works	r9: real keys in the window on the live system, asked getent and id	installed computer with its password question: untested
+cmdline	net user /comment /passwordchg /random /times ...	Command Prompt, console program	ntcmds net_user.htm	same helper	untested		/times, /workstations, /scriptpath have nothing behind them
+cmdline	net localgroup: list, new group, add and remove members, delete	Command Prompt, console program	ntcmds net_localgroup.htm	same helper	works	r9: real keys in the window, asked getent and net user	
+cmdline	net group, net computer	Command Prompt, console program	ntcmds	text "only on a Domain Controller"	n/a	r9: run in the test machine through cmd, output read	same text as Windows 2000 Professional
+cmdline	net accounts	Command Prompt, console program	ntcmds net_accounts.htm	login.defs	partial	r9: run in the test machine through cmd, output read	changing points to Local Security Policy
+cmdline	net share, session, file, config server	Command Prompt, console program	ntcmds	Samba helper of area shellnet	untested	r9: run in the test machine through cmd, output read only without Samba: "The Server service is not started"	test after merging shellnet
+cmdline	net start, stop, pause, continue	Command Prompt, console program	ntcmds	services	works	r9: run in the test machine through cmd, output read: list, names, errors	stopping a service was not repeated here (proven for Services)
+cmdline	net statistics, config workstation, print, time /querysntp, name	Command Prompt, console program	ntcmds	system	works	r9: run in the test machine through cmd, output read	
+cmdline	net name /add, net send	Command Prompt, console program	ntcmds net_send.htm	none	partial	r9: run in the test machine through cmd, output read: error texts	the Messenger service does not exist
+cmdline	net help, helpmsg	Command Prompt, console program	NET.HLP, NETMSG.DLL	texts	works	r9: run in the test machine through cmd, output read	
+cmdline	at: add, /every, /next, list, id, /delete /yes	Command Prompt, console program	ntcmds at.htm	user jobs	works	r9: real keys in the window: a job really ran at its time in its own window	
+cmdline	cacls show, /e /g /r /p /t	Command Prompt, console program	ntcmds cacls.htm	file rights, ACL	works	r9: run in the test machine through cmd, output read and r9: real keys in the window (/p /t): asked getfacl	groups are new today; /d, /c and N on a folder of others: untested
+cmdline	cipher, compact	Command Prompt, console program	ntcmds	texts, "not supported"	impossible	r9: run in the test machine through cmd, output read	ext4 has neither per-user encryption nor compression
+cmdline	chkdsk (read only)	Command Prompt, console program	ntcmds chkdsk.htm	file system	works	r9: real keys in the window on C: and a USB stick	FAT: files are counted now
+cmdline	chkdsk /f	Command Prompt, console program	ntcmds chkdsk.htm	UDisks through diskops.guard()	works	r9: real keys in the window on a USB test disk: N leaves it, Y repairs; C: refused r9: run in the test machine through cmd, output read	a damaged disk was not tried
+cmdline	chkntfs	Command Prompt, console program	ntcmds chkntfs.htm	disk state	partial	r9: run in the test machine through cmd, output read: show	scheduling is refused: the system checks at every start
+cmdline	format /fs:fat /fs:fat32 /fs:ntfs /q /v	Command Prompt, console program	ntcmds format.htm	UDisks through diskops.guard()	works	r9: real keys in the window on a USB test disk: N keeps it, Y formats; asked lsblk (FAT16, FAT32, NTFS)	FAT32 really makes FAT32 since today; without /q untested
+cmdline	format c:, label c: refused	Command Prompt, console program	safety rule	diskops.guard()	works	r9: run in the test machine through cmd, output read	
+cmdline	convert	Command Prompt, console program	ntcmds convert.htm	none	impossible	r9: real keys in the window: Windows' "conversion failed" and the way round it	no tool changes FAT to NTFS in place
+cmdline	label, vol	Command Prompt, console program	ntcmds label.htm	UDisks	works	r9: real keys in the window on a USB test disk, asked lsblk	
+cmdline	diskcopy, diskcomp	Command Prompt, console program	ntcmds diskcopy.htm	UDisks through diskops.guard(), diskettes only	works	r9: real keys in the window with two USB test diskettes: images identical afterwards; N keeps the target	a USB diskette drive gets a letter like G:, not A:
+cmdline	recover	Command Prompt, console program	ntcmds recover.htm	own reader	partial	r9: run in the test machine through cmd, output read: usage and missing file	no damaged disk to try
+cmdline	subst, mountvol	Command Prompt, console program	ntcmds	letters of this logon, UDisks	works	r9: run in the test machine through cmd, output read	
+cmdline	mode con cols, lines, rate, cp	Command Prompt, console program	ntcmds mode.htm	ment2k-console	works	r9: run in the test machine through cmd, output read	
+cmdline	mode com1, lpt1=com1	Command Prompt, console program	ntcmds mode.htm	serial ports	untested	r9: run in the test machine through cmd, output read: error text only	no serial port
+cmdline	print, print /d	Command Prompt, console program	ntcmds print.htm	CUPS	untested	r9: run in the test machine through cmd, output read: missing file only	
+cmdline	runas	Command Prompt, console program	ntcmds runas.htm	password question of the system	partial	r9: real keys in the window: "cmd /k ver" opened as administrator	wrong and right password on an installed computer: untested
+cmdline	secedit, gpresult, sfc	Command Prompt, console program	ntcmds	own reports, package check	partial	r9: run in the test machine through cmd, output read: texts, /purgecache refused	secedit /configure is refused on purpose
+cmdline	tlist, tlist -t	Command Prompt, console program	Support Tools	/proc with Windows names	works	r9: real keys in the window and r9: run in the test machine through cmd, output read	tree is new today
+cmdline	kill	Command Prompt, console program	Support Tools	kill	partial	r9: real keys in the window: only a wrong number, answers "/usr/bin/kill: ... No such process"	ending a real process untested; the error text shows a system path
+cmdline	regsvr32, rundll32, msiexec: messages	Command Prompt, console program	ntcmds	wintools, Wine	works	r9: typed into Run in the test machine, window title read: boxes; r9: run in the test machine through cmd, output read: rundll32 opens control panels	
+cmdline	msiexec /i with a real package	Command Prompt, console program	msiexec.exe	Wine	untested		
+cmdline	cscript, wscript	Command Prompt, console program	cscript.exe	Wine	partial	r9: run in the test machine through cmd, output read: texts	no script was run
+cmdline	makecab, expand, extrac32	Command Prompt, console program	ntcmds expand.htm	own cabinet code	works	r9: run in the test machine through cmd, output read: packed and unpacked, same file	
+cmdline	edlin	Command Prompt, console program	ntcmds edlin.htm	own editor	works	r9: real keys in the window: insert, list, save, quit	C, M, R, S, T, W, A: untested
+cmdline	debug: D E F H L M N Q R S U W	Command Prompt, console program	ntcmds debug.htm	own code	partial	r9: real keys in the window: D, H, Q	A G I O P T X run 16-bit code: impossible
+cmdline	edit	Command Prompt, console program	ntcmds edit.htm	Notepad	partial	r9: run in the test machine through cmd, output read: opens	the blue MS-DOS editor needs 16-bit programs
+cmdline	hostname, chcp, diskperf	Command Prompt, console program	ntcmds	system	works	r9: run in the test machine through cmd, output read	
+cmdline	append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin	Command Prompt, console program	ntcmds dos_cmds.htm	texts	impossible	r9: run in the test machine through cmd, output read	16-bit MS-DOS does not exist here; loadfix now starts the program
+cmdline	atmadm, ipxroute, evntcmd, tcmsetup, irftp	Command Prompt, console program	ntcmds	texts of Windows	n/a	r9: run in the test machine through cmd, output read	no ATM, IPX, SNMP, TAPI server, infrared
+cmdline	schtasks, tasklist, reg, choice, where, driverquery	Command Prompt, console program	not on the CD	none	n/a	r9: run in the test machine through cmd, output read: "not recognized", as Windows 2000	came with Windows XP or the Resource Kit; use at, tlist, regedit
+cmdline	Programs by name, with or without .exe, with path, with %SystemRoot%	Start > Run, name typed	programs.tsv	programs.txt	works	r9: typed into Run in the test machine, window title read: 149 names, result per name in the survey	
+cmdline	Arguments: notepad "C:\...\r&t file.txt", cmd /k ...	Start > Run, name typed	shell32.dll	ment2k-startmenu	works	r9: typed into Run in the test machine, window title read	
+cmdline	Console programs open a window	Start > Run, name typed	shell32.dll	cmd /c NAME	works	r9: typed into Run in the test machine, window title read: netstat, net, format, edlin flash and close as in Windows	
+cmdline	.msc: devmgmt compmgmt diskmgmt dfrg eventvwr fsmgmt lusrmgr perfmon services; mmc FILE	Start > Run, name typed	programs.tsv	consoles	works	r9: typed into Run in the test machine, window title read	
+cmdline	certmgr.msc, secpol.msc	Start > Run, name typed	programs.tsv	built by area consoles	untested	r9: typed into Run in the test machine, window title read before that work: error box	
+cmdline	gpedit faxserv ciadv ntmsmgr wmimgmt comexp .msc	Start > Run, name typed	programs.tsv	none	missing	r9: typed into Run in the test machine, window title read: the right error box	area consoles
+cmdline	.cpl: access hdwwiz inetcpl intl joy main mmsys ncpa powercfg sticpl sysdm telephon timedate appwiz	Start > Run, name typed	programs.tsv	control panels	works	r9: typed into Run in the test machine, window title read	appwiz takes several seconds
+cmdline	desk.cpl	Start > Run, name typed	programs.tsv	Display Properties	untested	r9: typed into Run in the test machine, window title read: another window was still opening	control desktop and rundll32 ... desk.cpl,,2 work
+cmdline	irprops.cpl, odbccp32.cpl, fax.cpl	Start > Run, name typed	programs.tsv	none	missing	r9: typed into Run in the test machine, window title read: the right error box	irprops needs an infrared port
+cmdline	control and its names: mouse keyboard printers fonts desktop color date/time international folders admintools schedtasks netconnections userpasswords2 telephony	Start > Run, name typed	control.exe	control panels	works	r9: typed into Run in the test machine, window title read	
+cmdline	Folders: . .. \ C:\ C: "My Documents" %USERPROFILE% %TEMP% %WINDIR%	Start > Run, name typed	shell32.dll	Explorer	works	r9: typed into Run in the test machine, window title read	\ is new today
+cmdline	UNC paths	Start > Run, name typed	shell32.dll	GVfs	partial	r9: typed into Run in the test machine, window title read: error box for a missing server	a real server: area shellnet
+cmdline	http://, ftp://	Start > Run, name typed	shell32.dll	Internet Explorer	works	r9: typed into Run in the test machine, window title read	
+cmdline	www.example.com, mailto:	Start > Run, name typed	shell32.dll	Internet Explorer, Outlook Express	untested	r9: typed into Run in the test machine, window title read: no window yet when looked at	
+cmdline	Wrong names: right error text	Start > Run, name typed	shell32.dll	ment2k-startmenu	works	r9: typed into Run in the test machine, window title read	
+cmdline	dxdiag drwtsn32 sigverif taskman	Start > Run, name typed	programs.tsv	built by area consoles	untested	r9: typed into Run in the test machine, window title read before that work: error box	
+cmdline	wab clipbrd mobsync wscript	Start > Run, name typed	programs.tsv	built by area programs	untested	r9: typed into Run in the test machine, window title read before that work: error box	
+cmdline	accwiz winchat conf dialer progman packager syskey setup	Start > Run, name typed	programs.tsv	none when tested	missing	r9: typed into Run in the test machine, window title read: the right error box	areas programs and controlpanel
+xubuntu	The other command shell	type bash in a Command Prompt or in Run		bash	works	r9: Run opened it	the way to everything below; its prompt and names are not those of Windows
+xubuntu	Every installed command line tool by its name	Command Prompt		programs of the system	works	r9: ls, install, touch started from cmd and Run	they answer with their own texts
+xubuntu	Program packages: list, search, install	Add/Remove Programs		package system	untested		no command of Windows; the tools are there by name
+xubuntu	System log	Event Viewer		journal	untested		filtering a log on the command line only through bash
+xubuntu	Remote logon (ssh), secure copy (scp, sftp)	Command Prompt, by name		OpenSSH	untested		no Windows way in; Windows 2000 had none
+xubuntu	Pipes with grep, sed, awk; tar, zip	Command Prompt: findstr, makecab; by name		system tools	untested		findstr covers searching only
+xubuntu	Jobs with calendar and conditions (timers)	AT, Scheduled Tasks		timers	partial	r9: AT	conditions only through bash
+xubuntu	Disk images (write an ISO or a raw image)	none; diskcopy for diskettes only		dd	missing		better a window with guard() than a command
+xubuntu	Process tree	tlist -t, Task Manager		/proc	works	r9: real keys	

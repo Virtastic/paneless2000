@@ -1,0 +1,11 @@
+DIALOG 0,0 252x162 style=80c800c0 title='Local Security Policy Setting' font=MS Shell Dlg 8
+  BUTTON             id=304     0,   0    0x0    style=40002403 ex=00000000 ''
+  STATIC             id=65535   7,   7   20x20   style=50000003 ex=00000000 '#245'
+  STATIC             id=228    39,   7  206x24   style=50020000 ex=00000000 'Rename administrator account'
+  STATIC             id=373     7,  70  238x8    style=50020000 ex=00000000 '&Local policy setting:'
+  EDIT               id=234     7,  80  238x14   style=50830080 ex=00000000 ''
+  STATIC             id=370     7, 113  238x24   style=50020000 ex=00000000 'If domain-level policy settings are defined, they override local policy settings.'
+  BUTTON             id=1     141, 141   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     195, 141   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=363     7,  36  238x8    style=50020000 ex=00000000 'Effective policy setting:'
+  EDIT               id=229     7,  46  238x14   style=50810880 ex=00000000 ''

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Registry Editor
+Comment=Adds the information in a registration file to the registry
+Exec=/usr/local/lib/ment2k/winprogs regfile %f
+Icon=org.xfce.settings.editor
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=text/x-ms-regedit;

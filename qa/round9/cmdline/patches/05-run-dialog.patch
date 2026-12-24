@@ -1,0 +1,139 @@
+--- a/startmenu/rootfs/usr/local/bin/ment2k-startmenu
++++ b/startmenu/rootfs/usr/local/bin/ment2k-startmenu
+@@ -1945,7 +1945,7 @@
+         return None
+     # C:\WINNT\system32\calc.exe, %SystemRoot%\notepad.exe
+     name = re.sub(r"^(?:c:\\winnt|%systemroot%|%windir%)\\(?:system32\\)?(?=[^\\]+$)", "", words[0].lower())
+-    if name.endswith(".exe"):
++    if name.endswith((".exe", ".com")):
+         name = name[:-4]
+     args, table = words[1:], programs()
+     if name == "control" and args:
+@@ -1986,6 +1986,8 @@
+     t = text.strip()
+     if not t:
+         return False
++    if t in ("\\", "/"):                                            # the root of the drive
++        t = "C:\\"
+     low = t.lower()
+     if "://" in t.split(" ")[0] or low.startswith("www.") or low.startswith("mailto:"):
+         return open_uri(t if ("://" in t or low.startswith("mailto:")) else "http://" + t)
+@@ -2004,13 +2006,12 @@
+         m = re.match(r'^"([^"]+)"\s*(.*)$', t) or re.match(r'^(\S+)\s*(.*)$', t)
+         prog = win_to_real(m.group(1)) if m else None
+         if prog and os.path.isfile(prog):
+-            try:
+-                rest = GLib.shell_parse_argv(m.group(2))[1] if m.group(2).strip() else []
+-            except GLib.Error:
+-                rest = m.group(2).split()
++            rest = [a or b for a, b in re.findall(r'"([^"]*)"|([^\s"]+)', m.group(2))]      # a backslash is a backslash here
+             rest = [win_to_real(a) or a for a in rest]
+             if os.access(prog, os.X_OK):
+                 return spawn([prog] + rest)
++            if rest and prog.lower().endswith((".exe", ".com", ".bat", ".cmd", ".msi")) and have(WINE_RUN):
++                return launch([WINE_RUN, "open", prog] + rest)                  # setup.exe /s, a batch file with its words
+             return open_path(prog)
+     exp = os.path.expandvars(os.path.expanduser(t))
+     if os.path.exists(exp) and not (os.path.isfile(exp) and os.access(exp, os.X_OK)):
+@@ -2022,7 +2023,19 @@
+     prog = argv[0]
+     if os.path.isfile(prog) and os.access(prog, os.X_OK):
+         return spawn(argv)
++    if have(prog) and console_program(GLib.find_program_in_path(prog)):
++        return launch(["cmd", "/c", t])                               # Windows opens a console window for such a program
+     return have(prog) and launch(argv)
++
++
++def console_program(path):
++    """A compiled program that is linked to no window system: started alone, nobody would ever see it."""
++    try:
++        with open(path, "rb") as f:
++            d = f.read(32 << 20)
++    except OSError:
++        return False
++    return d[:4] == b"\x7fELF" and not re.search(rb"libX11|libgtk-|libgdk|libQt|libSDL|libwayland-client|libxcb|libwx_|libglfw|libEGL", d)
+ 
+ 
+ def launch(argv):
+--- a/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt
++++ b/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt
+@@ -1,4 +1,4 @@
+-# Programs by their Windows 2000 name, for Start > Run (ment2k-startmenu) and for cmd (cmdrc): one table for both.
++# Programs by their Windows 2000 name, for Start > Run (ment2k-startmenu) and for cmd (cmdlang): one table for both.
+ # name <TAB> program and arguments [<TAB> file that must exist]     Names in small letters; ".exe" is also accepted.
+ # Several lines for one name: the first one whose program and file are there.
+ # "control NAME" is the Control Panel item that  control NAME  opens.  A name that is not here, or whose program is not
+@@ -114,3 +114,73 @@
+ tracert	cmd /c tracert
+ # programs of ours that are not from Windows
+ discord	ment2k-discord
++
++# the console programs of the CD: Run opens a window for each, as Windows does
++welcome	ment2k-welcome
++rasphone	ment2k-ncpa
++arp	cmd /c arp
++at	cmd /c at
++attrib	cmd /c attrib
++cacls	cmd /c cacls
++chkntfs	cmd /c chkntfs
++cipher	cmd /c cipher
++comp	cmd /c comp
++compact	cmd /c compact
++convert	cmd /c convert
++debug	cmd /c debug
++diantz	cmd /c diantz
++diskcomp	cmd /c diskcomp
++diskcopy	cmd /c diskcopy
++diskperf	cmd /c diskperf
++doskey	cmd /c doskey
++edlin	cmd /c edlin
++expand	cmd /c expand
++extrac32	cmd /c extrac32
++fc	cmd /c fc
++find	cmd /c find
++findstr	cmd /c findstr
++finger	cmd /c finger
++format	cmd /c format
++ftp	cmd /c ftp
++gpresult	cmd /c gpresult
++help	cmd /c help
++hostname	cmd /c hostname
++ipxroute	cmd /c ipxroute
++label	cmd /c label
++lpq	cmd /c lpq
++lpr	cmd /c lpr
++makecab	cmd /c makecab
++mem	cmd /c mem
++mode	cmd /c mode
++more	cmd /c more
++mountvol	cmd /c mountvol
++nbtstat	cmd /c nbtstat
++net	cmd /c net
++net1	cmd /c net
++netsh	cmd /c netsh
++netstat	cmd /c netstat
++nslookup	cmd /c nslookup
++pathping	cmd /c pathping
++pentnt	cmd /c pentnt
++print	cmd /c print
++rasdial	cmd /c rasdial
++rcp	cmd /c rcp
++recover	cmd /c recover
++replace	cmd /c replace
++rexec	cmd /c rexec
++route	cmd /c route
++rsh	cmd /c rsh
++runas	cmd /c runas
++secedit	cmd /c secedit
++sfc	cmd /c sfc
++sort	cmd /c sort
++subst	cmd /c subst
++telnet	cmd /c telnet
++tftp	cmd /c tftp
++tree	cmd /c tree
++w32tm	cmd /c w32tm
++xcopy	cmd /c xcopy
++mmc	/usr/local/lib/ment2k/cmd/wintools mmc
++msiexec	/usr/local/lib/ment2k/cmd/wintools msiexec
++regsvr32	/usr/local/lib/ment2k/cmd/wintools regsvr32
++rundll32	/usr/local/lib/ment2k/cmd/wintools rundll32

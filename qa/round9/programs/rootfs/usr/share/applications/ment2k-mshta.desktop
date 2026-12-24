@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Microsoft (R) HTML Application host
+Comment=Runs HTML applications
+Exec=/usr/local/lib/ment2k/winprogs mshta %f
+Icon=text-html
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/hta;

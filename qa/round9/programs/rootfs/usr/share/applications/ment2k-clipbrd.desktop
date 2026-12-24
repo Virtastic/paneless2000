@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ClipBook Viewer
+Comment=Shows what is on the Clipboard and keeps copies of it
+Exec=ment2k-clipbrd %f
+TryExec=ment2k-clipbrd
+Icon=ment2k-clipbrd
+MimeType=application/x-ms-clipbook;
+Categories=Utility;
+StartupWMClass=ment2k-clipbrd
+NoDisplay=true

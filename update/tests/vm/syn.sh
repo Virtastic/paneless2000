@@ -1,0 +1,17 @@
+#!/bin/bash
+# syn.sh DISPLAY: release 1 -> made-up release 4 (tests/synthetic.py): every kind of change that the real images do not have yet; two accounts log on; then removed again
+H=$(cd "$(dirname "$0")" && pwd); export W=${W:-/var/tmp/ment2k-update}; t=$H/t.sh; N=syn; D=$1; PW=$(cat "$W/testpw")
+boot() { $t $N r 'sync; systemctl reboot --no-block' 5; sleep 12; $t $N up >/dev/null; sleep 3; }
+snap() { $t $N r "python3 -I /root/snap.py > /tmp/after; curl -fsS -T /tmp/after http://10.0.2.2:8158/$1" 170; python3 "$H/../compare.py" "$W/snap/$1" "$W/snap/$2" -v > "$W/snap/$1.diff"; echo "--- $1 against $2"; grep -v '^    ' "$W/snap/$1.diff"; sed -n '/^!!/,/^[^ !]/p' "$W/snap/$1.diff"; }
+look='for f in /usr/bin/tree /usr/bin/tree.distrib /etc/alternatives/w2kalt /usr/share/ment2k/grub/themes/ntldr/3840x2160/boot.txt /usr/local/lib/ment2k/deskmenu/__pycache__ /etc/systemd/system/multi-user.target.wants/w2ksyn.service /etc/skel/.w2ksyn; do ls -ld $f 2>&1 | cut -c1-140; done; dpkg-divert --list | grep tree; id w2ksyn; systemctl is-active w2ksyn; dpkg-query -W w2ksyn marco-common windows-2000-update; tail -1 /usr/share/glib-2.0/schemas/org.mate.marco.gschema.xml; tree --version; w2kalt; echo alt $?; dpkg --audit; systemctl --failed --no-legend; cat /usr/share/ment2k/release'
+user='U=$(id -u $1); X="sudo -u $1 DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$U DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$U/bus"; echo "== $1"; for p in /panels/panel-1/size /plugins/plugin-3/sort-order; do echo $p $($X xfconf-query -c xfce4-panel -p $p); done; grep -h "sort-order\|\"size\"" /home/$1/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml; $X gsettings get org.mate.peripherals-mouse cursor-size; cat /home/$1/.w2ksyn /home/$1/.config/ment2k/update-release /home/$1/.config/ment2k/update-steps.log; ls -la /tmp/w2k-run-step; rm -f /tmp/w2k-run-step'
+[ -n "${ONLY:-}" ] || { "$H/fork.sh" used11 $N; $t $N start "$D"; $t $N up; }
+printf '%s\n' "$look" > "$W/serve/look.sh"; printf '%s\n' "$user" > "$W/serve/user.sh"
+$t $N r "curl -fsS http://10.0.2.2:8157/inst.sh > /root/inst.sh; curl -fsS http://10.0.2.2:8157/look.sh > /root/look.sh; curl -fsS http://10.0.2.2:8157/user.sh > /root/user.sh; echo anna:$PW | chpasswd; bash /root/user.sh test" 30
+logon() { $t $N click 640 320; $t $N key ctrl a; $t $N type "$1"; $t $N key tab; $t $N type "$PW"; $t $N key ret; sleep 22; $t $N pic "$2"; }
+# anna has the OLD defaults written down in her account, test has his own size
+$t $N pic greeter; logon anna anna0; $t $N r 'U=$(id -u anna); X="sudo -u anna DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/$U DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$U/bus"; $X xfconf-query -c xfce4-panel -p /panels/panel-1/size -n -t uint -s 27; $X xfconf-query -c xfce4-panel -p /plugins/plugin-3/sort-order -n -t uint -s 4; $X gsettings set org.mate.peripherals-mouse cursor-size 24; sleep 2; bash /root/user.sh anna' 30; boot
+$t $N r 'bash /root/inst.sh Windows2000-Update-4.deb; python3 -I /root/drive.py "start archive"' 170; boot; $t $N r 'bash /root/look.sh' 30
+logon anna anna1; $t $N r 'bash /root/user.sh anna' 20; boot; logon test test1; $t $N r 'bash /root/user.sh test' 20
+boot; snap syn4 used11.before
+$t $N r 'PKEXEC_UID=1000 /usr/lib/ment2k/update/engine launch --no-window; python3 -I /root/drive.py "undo 4"' 170; boot; boot; $t $N r 'bash /root/look.sh' 30; snap syn0 used11.before; $t $N off; rm -f "$W/vm/$N.raw" "$W/vm/$N-vars.fd"

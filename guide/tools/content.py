@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "5b6e118c"           # first 8 characters of the checksum of the build described here
+BUILD = "ea31fa4c"           # first 8 characters of the checksum of the build described here
 UPDATED = "23 December 2026"
 
 
@@ -42,9 +42,9 @@ SUBTITLE = "Owner's guide: from USB stick to desktop, for the Google Pixelbook 2
 INTRO = [
     P("This is Xubuntu Linux 26.04.1, restyled to look and behave like Windows 2000 Professional and tuned for "
       "the 2017 Pixelbook. This guide takes you from preparing the laptop to a working desktop."),
-    BOX("care", "This has only just started on a real Pixelbook", [
-        P("On 23 December 2026 it started from the USB stick on a real Pixelbook for the first time, and Setup opened. All other tests ran in a virtual machine on a Linux PC (QEMU/KVM). "
-          "The Pixelbook parts (speakers, pen, rotation, suspend and so on) were written from documentation and source code. "
+    BOX("care", "New on the real Pixelbook", [
+        P("Since 23 December 2026 it has been installed and running on one real Pixelbook. What showed up there (cut-off start menu, tiny pointer, no battery icon) is corrected in this build, but the corrections, like most other tests, were only tried in a virtual machine on a Linux PC (QEMU/KVM). "
+          "The other Pixelbook parts (speakers, pen, rotation, suspend and so on) were written from documentation and source code. "
           "So try it from the USB stick first, and follow the order in [section 5](#first-boot)."),
     ]),
     H3("The short version", "short"),
@@ -679,7 +679,6 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "Every special key, screen brightness and the keyboard light.",
         "Battery life, speed and heat.",
         "Sharpness of every window on the 2400 × 1600 screen. We checked it only in a virtual machine.",
-        "Starting and installing with MrChromebox firmware.",
         "The internal disk. Our notes assume a fast NVMe disk. "
         "[Google told one reporter](https://www.aboutchromebooks.com/news/pixelbook-emmc-or-ssd-storage) that Core i5 models have slower "
         "eMMC storage, although [Google's own page](https://support.google.com/pixelbook/answer/7504948?hl=en) says NVMe for all. "
@@ -687,7 +686,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
     ]),
     H3("Not tested anywhere", "untested-any"),
     UL([
-        "Starting from a real USB stick, and UTM on a Mac.",
+        "UTM on a Mac.",
         "Disk encryption, installing next to another system, and Secure Boot. Leave Secure Boot off.",
         "Real game files, and playing the Wine and Steam games.",
         "A real Windows installer. Our tests of `.exe` and `.msi` used small programs that we made ourselves.",
@@ -713,6 +712,18 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     ]),
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
+    H3("A newer version of this Windows 2000, without installing again", "rollup"),
+    P("Improvements come as one small file, for example `Windows2000-Update-4.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+      "settings stay, and you don't need the USB stick."),
+    STEPS("rollup", [
+        "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",
+        "Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.",
+        "In **Windows 2000 Update Rollup**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
+        "Click **Finish**. The computer restarts.",
+    ]),
+    P("If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove "
+      "Programs**. The latest update can be removed if **Archive Files** was selected."),
+    P("Security updates still come through Windows Update. This file does not replace them."),
 ])
 
 # ------------------------------------------------------------------------------------------- sources

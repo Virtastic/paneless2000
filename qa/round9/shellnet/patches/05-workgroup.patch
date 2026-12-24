@@ -1,0 +1,55 @@
+--- a/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-24 00:33:36.764995663 -0500
++++ b/apps/rootfs/usr/local/bin/ment2k-cpl	2026-12-24 00:33:36.765995681 -0500
+@@ -409,8 +409,11 @@
+         return os.environ.get('USER', '')
+ 
+ 
++SHARE_HELPER = '/usr/local/libexec/ment2k-share-helper'
++
++
+ def workgroup():
+-    m = re.search(r'^\s*workgroup\s*=\s*(\S+)', read('/etc/samba/smb.conf'), re.M | re.I)
++    m = re.search(r'^\s*workgroup\s*=\s*(\S.*?)\s*$', read('/etc/samba/smb.conf'), re.M | re.I)
+     return m.group(1).upper() if m else 'WORKGROUP'
+ 
+ 
+@@ -498,7 +501,8 @@
+         g.attach(label('Full computer name:'), 0, 0, 1, 1)
+         g.attach(label(full, selectable=True), 1, 0, 1, 1)
+         g.attach(label('Workgroup:'), 0, 1, 1, 1)
+-        g.attach(label(workgroup(), selectable=True), 1, 1, 1, 1)
++        self.group_l = label(workgroup(), selectable=True)
++        g.attach(self.group_l, 1, 1, 1, 1)
+         p.pack_start(g, False, False, 0)
+         sp = Gtk.Box(); sp.set_size_request(-1, 28)
+         p.pack_start(sp, False, False, 0)
+@@ -530,13 +534,28 @@
+         mem = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+         r1 = Gtk.RadioButton.new_with_mnemonic(None, '_Domain:'); r1.set_sensitive(False)
+         r2 = Gtk.RadioButton.new_with_mnemonic_from_widget(r1, '_Workgroup:'); r2.set_active(True)
+-        wg = Gtk.Entry(text=workgroup()); wg.set_sensitive(False)
++        wg = Gtk.Entry(text=workgroup(), max_length=15, activates_default=True)
++        wg.set_sensitive(os.path.exists(SHARE_HELPER) and os.path.exists('/usr/sbin/smbd'))     # Samba's; without it there is none
+         for w in (r1, Gtk.Entry(sensitive=False), r2, wg):
+             mem.pack_start(w, False, False, 0)
+         b.pack_start(group('Member of', mem), False, False, 0)
+         d.show_all()
+         if d.run() == Gtk.ResponseType.OK:
+             new = e.get_text().strip()
++            group_ = wg.get_text().strip().upper()
++            if group_ != workgroup():
++                if not re.fullmatch(r'[A-Z0-9][A-Z0-9 !@#$^&()_.{}~-]{0,14}', group_) or group_ == new.upper():
++                    message(d, 'The new computer name may not be the same as the Workgroup name.' if group_ == new.upper() else
++                            'The workgroup name "%s" is not valid.' % group_, Gtk.MessageType.ERROR, 'Network Identification')
++                else:
++                    r = subprocess.run(['pkexec', SHARE_HELPER], input=json.dumps({'do': 'workgroup', 'name': group_}), text=True, capture_output=True)
++                    if r.returncode == 0:
++                        message(d, 'Welcome to the %s workgroup.' % group_, Gtk.MessageType.INFO, 'Network Identification')
++                    elif r.returncode != 126:              # 126: Cancel in the password question
++                        message(d, 'The following error occurred attempting to join the workgroup "%s":\n\n%s' % (
++                                group_, r.stderr.strip() or 'Access is denied.'), Gtk.MessageType.ERROR, 'Network Identification')
++                    if hasattr(self, 'group_l'):
++                        self.group_l.set_text(workgroup())
+             if new and new != socket.gethostname():
+                 if not re.fullmatch(r'[A-Za-z0-9]([A-Za-z0-9-]{0,62})', new):
+                     message(d, 'The new computer name "%s" contains characters that are not allowed.' % new,

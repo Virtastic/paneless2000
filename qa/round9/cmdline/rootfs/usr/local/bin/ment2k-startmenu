@@ -1,0 +1,2311 @@
+#!/usr/bin/python3
+"""MENT2K classic Start menu: a 1:1 replica of the Windows 2000 Professional Start menu.
+
+A small resident GTK3 application (started from /etc/xdg/autostart) that owns the
+D-Bus name org.ment2k.StartMenu and pops the menu up on request:
+
+  ment2k-startmenu                 start the resident instance (no menu shown)
+  ment2k-startmenu --toggle        show / hide the Start menu (Start button)
+  ment2k-startmenu --keyboard      same, opened "by keyboard" (Windows key, Ctrl+Esc):
+                                   mnemonic underlines are shown, as in Win2K
+  ment2k-startmenu --run           the Win2K "Run" dialog (Start > Run...)
+  ment2k-startmenu --quit          stop the resident instance
+  ment2k-startmenu --dump          print the menu tree (diagnostics; no GUI needed)
+
+The Start button (a panel launcher) calls /usr/local/bin/ment2k-startmenu-toggle,
+which pokes the running instance over D-Bus with gdbus (~10 ms) and only falls back
+to starting Python when no instance is running.
+
+Configuration (INI, all optional): /etc/ment2k/startmenu.conf, then
+~/.config/ment2k/startmenu.conf.  See the shipped /etc file for the keys.
+"""
+import configparser
+import json
+import os
+import re
+import shlex
+import sys
+import time
+import urllib.parse
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+try:
+    import ment2k_helpbtn   # Win2K "?" caption button + What's This? (helpbtn/)
+except ImportError:
+    ment2k_helpbtn = None
+
+try:                                    # GLib >= 2.86 moved it to GioUnix
+    gi.require_version("GioUnix", "2.0")
+    from gi.repository import GioUnix  # noqa: E402
+    DesktopAppInfo = GioUnix.DesktopAppInfo
+except (ImportError, ValueError):
+    DesktopAppInfo = Gio.DesktopAppInfo
+
+try:
+    import ment2k_appicon as appicon      # futureapps/: a program's own icon, crisp at 16 and 32 px
+except ImportError:
+    appicon = None
+
+EDIT_DIR = os.environ.get("MENT2K_STARTMENU_LIB", "/usr/local/lib/ment2k/startmenu")
+if os.path.isdir(EDIT_DIR) and EDIT_DIR not in sys.path:
+    sys.path.append(EDIT_DIR)
+import smedit  # noqa: E402    right-click menus, dragging and letter keys inside the menu
+
+APP_ID = "org.ment2k.StartMenu"
+SHARE = os.environ.get("MENT2K_STARTMENU_SHARE", "/usr/share/ment2k/startmenu")
+HOME = os.path.expanduser("~")
+CONF_DIR = os.path.join(GLib.get_user_config_dir(), "ment2k")
+RUN_MRU = os.path.join(CONF_DIR, "run-mru")
+
+DEFAULTS = {
+    "menu": {
+        # Start button rectangle relative to the monitor's left edge and to the top of
+        # the bottom panel (= bottom of the work area).  Win2K: button 55x22 at x=2,
+        # 4px below the top edge of a 28px taskbar; the menu's bottom edge sits on the
+        # button's top edge.
+        "button_x": "2",
+        "button_y": "4",
+        "button_width": "55",
+        "button_height": "22",
+        # draw a pressed Start button over the panel button while the menu is open
+        "pressed_overlay": "true",
+        # empty = the authentic flag in SHARE (start-flag.png / start-flag@2.png)
+        "start_icon": "",
+        # Win2K MenuShowDelay default (ms) before a submenu opens on hover
+        "popup_delay": "400",
+        # Documents: max number of recent files (Win2K: 15)
+        "recent_max": "15",
+        # "Windows Update" infotip (Win2K text)
+        "update_tooltip": "Updates your system with new Windows features, device drivers, "
+                          "and system updates available from Microsoft.",
+        "search_url": "https://duckduckgo.com/",
+        "show_logoff": "false",
+        # Win2K Pro hides Administrative Tools from Programs (it is in Control Panel)
+        "show_admin_tools": "false",
+        # use the authentic Win2K 32x32 bitmaps for the eight Start menu items
+        "authentic_icons": "true",
+        # shell2/ Taskbar and Start Menu Properties (ment2k-taskbar-props)
+        "small_icons": "false",
+        "personalized_menus": "true",
+        "show_favorites": "false",
+        "expand_control_panel": "false",
+        "expand_my_documents": "false",
+        "expand_network": "false",
+        "expand_printers": "false",
+        "scroll_programs": "false",
+    },
+}
+
+
+def load_config():
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.read_dict(DEFAULTS)
+    cp.read(["/etc/ment2k/startmenu.conf", os.path.join(CONF_DIR, "startmenu.conf")])
+    return cp["menu"]
+
+
+CONF = load_config()
+
+
+# ----------------------------------------------------------------------------------
+# Launching
+# ----------------------------------------------------------------------------------
+def launch_context():
+    ctx = Gdk.Display.get_default().get_app_launch_context()
+    ctx.set_timestamp(Gtk.get_current_event_time())
+    return ctx
+
+
+def find_desktop(ids):
+    """First installed .desktop id of a list (Gio.DesktopAppInfo or None)."""
+    for i in ids:
+        try:
+            a = DesktopAppInfo.new(i)
+        except TypeError:
+            a = None
+        if a is not None:
+            return a
+    return None
+
+
+def have(prog):
+    return GLib.find_program_in_path(prog) is not None
+
+
+WINE_RUN = "/usr/lib/ment2k/wine/ment2k-wine"     # wine/: Windows programs, installers, batch files
+WINE_EXT = re.compile(r"\.(exe|com|pif|scr|msi|bat|cmd|lnk)$", re.I)
+
+
+def spawn(argv, wd=None):
+    if argv and WINE_EXT.search(argv[0]) and os.path.isfile(argv[0]) and os.access(WINE_RUN, os.X_OK):
+        argv = [WINE_RUN, "open"] + list(argv)   # never exec() a Windows .exe as a Linux binary
+    try:
+        GLib.spawn_async(argv, working_directory=wd or HOME,
+                         flags=GLib.SpawnFlags.SEARCH_PATH)
+        return True
+    except GLib.Error as e:
+        print("ment2k-startmenu: cannot run %r: %s" % (argv, e.message), file=sys.stderr)
+        return False
+
+
+def open_uri(uri):
+    try:
+        Gio.AppInfo.launch_default_for_uri(uri, launch_context())
+        return True
+    except GLib.Error:
+        return spawn(["xdg-open", uri])
+
+
+def open_path(path):
+    return open_uri(Gio.File.new_for_path(path).get_uri())
+
+
+_NS = None
+
+
+def shellns():
+    """explorer/'s Windows 2000 namespace (C:\\ paths, %USERPROFILE%, My Documents), or None."""
+    global _NS
+    if _NS is None:
+        _NS = False
+        d = os.environ.get("MENT2K_EXPLORER_DIR", "/usr/lib/ment2k-explorer")
+        if os.path.isfile(os.path.join(d, "shellns.py")):
+            if d not in sys.path:
+                sys.path.append(d)
+            try:
+                import shellns as _m
+                _NS = _m
+            except Exception as e:  # noqa: BLE001
+                print("ment2k-startmenu: shellns: %s" % e, file=sys.stderr)
+    return _NS or None
+
+
+WIN_PATH_RE = re.compile(r'^(?:[A-Za-z]:(?:\\|$)|%[^%\s]+%|(?:my documents|desktop|my pictures)\\)', re.I)
+
+
+def win_to_real(text):
+    """A Win2K path typed in Run (C:\\WINNT, %USERPROFILE%\\My Documents, D:\\) -> real path, else None."""
+    ns = shellns()
+    if not ns or not WIN_PATH_RE.match(text):
+        return None
+    try:
+        u = ns.parse_address(text)
+        p = ns.path_of(u) if u else None
+    except Exception:  # noqa: BLE001
+        return None
+    return p if p and os.path.exists(p) else None
+
+
+def real_to_win(path):
+    ns = shellns()
+    try:
+        return ns.win_path(Gio.File.new_for_path(path).get_uri(), full=True) if ns else path
+    except Exception:  # noqa: BLE001
+        return path
+
+
+class Target:
+    """Something a menu item runs: a .desktop app, a command line, or a callable."""
+
+    def __init__(self, app=None, argv=None, func=None, uri=None):
+        self.app, self.argv, self.func, self.uri = app, argv, func, uri
+
+    def __call__(self):
+        if self.func:
+            return self.func()
+        if self.app:
+            try:
+                return self.app.launch([], launch_context())
+            except GLib.Error as e:
+                print("ment2k-startmenu: launch failed: %s" % e.message, file=sys.stderr)
+                return False
+        if self.argv:
+            return spawn(self.argv)
+        if self.uri:
+            return open_uri(self.uri)
+        return False
+
+
+def app_target(ids, fallback_argv=None):
+    a = find_desktop(ids)
+    if a:
+        return Target(app=a), a
+    if fallback_argv and have(fallback_argv[0]):
+        return Target(argv=fallback_argv), None
+    return None, None
+
+
+# ----------------------------------------------------------------------------------
+# Menu model
+# ----------------------------------------------------------------------------------
+class Item:
+    def __init__(self, label, icons, target=None, tooltip=None, sensitive=True,
+                 mnemonic=False):
+        self.label, self.icons, self.target = label, icons, target
+        self.tooltip, self.sensitive, self.mnemonic = tooltip, sensitive, mnemonic
+
+
+class Folder:
+    def __init__(self, label, icons=("applications-other", "folder"), children=None,
+                 mnemonic=False, builder=None):
+        self.label, self.icons = label, icons
+        self.children = children if children is not None else []
+        self.mnemonic, self.builder = mnemonic, builder   # builder: rebuilt on each show
+        self.sensitive, self.tooltip = True, None
+
+
+class Sep:
+    def __init__(self, cls=None):
+        self.cls = cls
+
+
+def sort_key(x):
+    return (0 if isinstance(x, Folder) else 1, GLib.utf8_casefold(x.label.replace("_", ""), -1))
+
+
+def sort_entries(entries):
+    for e in entries:
+        if isinstance(e, Folder):
+            sort_entries(e.children)
+    entries.sort(key=sort_key)
+
+
+def scale_factor():
+    d = Gdk.Display.get_default()
+    m = d.get_primary_monitor() or d.get_monitor(0)
+    return max(1, m.get_scale_factor()) if m else 1
+
+
+def bundled_image(name):
+    """Gtk.Image of one of the authentic Win2K bitmaps in SHARE/icons (1x or @2); an absolute
+    path (without .png) takes another tool's bitmap of the same naming."""
+    sf = scale_factor()
+    for f, s in ((name + "@2.png", 2), (name + ".png", 1)) if sf >= 2 else \
+            ((name + ".png", 1),):
+        path = os.path.join(SHARE, "icons", f)
+        if os.path.exists(path):
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file(path)
+            except GLib.Error:
+                continue
+            return Gtk.Image.new_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, s, None))
+    return None
+
+
+def gicon_names(icon):
+    """GIcon or list of names -> GIcon."""
+    if isinstance(icon, Gio.Icon):
+        return icon
+    names = [n for n in icon if n]
+    return Gio.ThemedIcon.new_from_names(names or ["application-x-executable"])
+
+
+# Win2K item -> .desktop ids (first installed wins) [+ command fallback]
+# Win2K role -> backend.  PREFER: MENT2K's own Win2K replicas (sibling workstreams),
+# tried first when on PATH; then .desktop ids; then a fallback command line.
+PREFER = {
+    "update": [["ment2k-windowsupdate"]],
+    # shell2/: Search Assistant + Taskbar and Start Menu Properties
+    "search": [["ment2k-search"]],
+    "taskbar": [["ment2k-taskbar-props"]],
+    "control": [["ment2k-control-panel"]],
+    "printers": [["ment2k-cpl2", "printers"]],
+    "utilman": [["ment2k-utilman"], ["ment2k-cpl2", "access"]],
+    "help": [["ment2k-help"]],
+    "calc": [["ment2k-calc"]],
+    "charmap": [["ment2k-charmap"]],
+    "paint": [["ment2k-mspaint"]],
+    "freecell": [["ment2k-freecell"]],
+    "solitaire": [["ment2k-sol"]],
+    "minesweeper": [["ment2k-winmine"]],
+    "mediaplayer": [["ment2k-mplayer2"]],
+    "sndrec": [["ment2k-sndrec32"]],
+    "volume": [["ment2k-tray", "--mixer"]],
+    "welcome": [["ment2k-welcome"]],
+    "schedtasks": [["ment2k-cpl", "schedtasks"]],
+    "printers": [["ment2k-cpl2", "printers"]],
+    "admintools": [["ment2k-control-panel", "/usr/share/ment2k/Administrative Tools"]],
+    # systools/: Accessories > System Tools + Accessibility > Magnifier
+    "backup": [["ment2k-ntbackup"]],
+    "cleanup": [["ment2k-cleanmgr"]],
+    "defrag": [["ment2k-dfrg"]],
+    "sysinfo": [["msinfo32"]],
+    "magnifier": [["ment2k-magnify"]],
+    # replicas announced by the explorer/, cmd/ and accessories/ workstreams; used
+    # as soon as a command of that name is installed
+    "explorer": [["ment2k-explorer"]],
+    "terminal": [["ment2k-cmd"]],
+    "notepad": [["ment2k-notepad"]],
+    "wordpad": [["ment2k-wordpad"]],
+}
+
+W2K_APPS = {
+    "update": (["update-manager.desktop", "software-properties-gtk.desktop",
+                "org.gnome.Software.desktop"], ["update-manager"]),
+    "control": (["xfce-settings-manager.desktop", "org.xfce.settings.manager.desktop"],
+                ["xfce4-settings-manager"]),
+    "help": ([], None),
+    "network": (["ment2k-ncpa.desktop", "nm-connection-editor.desktop"], ["ment2k-ncpa", "nm-connection-editor"]),
+    "printers": (["system-config-printer.desktop"], ["system-config-printer"]),
+    "taskbar": (["panel-preferences.desktop", "org.xfce.panel.preferences.desktop"],
+                ["xfce4-panel", "--preferences"]),
+    "search": (["org.xfce.Catfish.desktop", "catfish.desktop"], ["catfish"]),
+    "browser": (["xfce4-web-browser.desktop", "firefox_firefox.desktop", "firefox.desktop"],
+                ["exo-open", "--launch", "WebBrowser"]),
+    "mail": (["ment2k-outlook-express.desktop", "xfce4-mail-reader.desktop", "thunderbird.desktop"],
+             ["exo-open", "--launch", "MailReader"]),
+    "explorer": (["thunar.desktop", "xfce4-file-manager.desktop"], ["thunar"]),
+    "terminal": (["xfce4-terminal.desktop", "xfce4-terminal-emulator.desktop",
+                  "debian-xterm.desktop"], ["xfce4-terminal"]),
+    "notepad": (["org.xfce.mousepad.desktop", "mousepad.desktop"], ["mousepad"]),
+    "calc": (["mate-calc.desktop", "galculator.desktop", "org.gnome.Calculator.desktop",
+              "gnome-calculator.desktop", "org.kde.kcalc.desktop"], ["mate-calc"]),
+    "paint": (["org.kde.kolourpaint.desktop", "com.github.PintaProject.Pinta.desktop",
+               "pinta.desktop", "com.github.maoschanz.drawing.desktop", "gimp.desktop"], None),
+    "imaging": (["org.xfce.ristretto.desktop", "ristretto.desktop", "eog.desktop"], None),
+    "wordpad": (["abiword.desktop", "libreoffice-writer.desktop"], None),
+    "sync": ([], ["ment2k-cpl2", "sync"]),
+    "charmap": (["gucharmap.desktop", "org.gnome.Characters.desktop"], None),
+    # Accessories > Accessibility
+    "magnifier": (["org.kde.kmag.desktop", "kmag.desktop", "magnus.desktop"], ["xzoom"]),
+    "narrator": (["ment2k-narrator.desktop", "orca.desktop"], ["orca"]),
+    "osk": (["onboard.desktop", "org.gnome.Caribou.desktop"], ["onboard"]),
+    "utilman": (["ment2k-utilman.desktop", "xfce4-accessibility-settings.desktop"], None),
+    # Accessories > Communications
+    "hyperterm": (["ment2k-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
+    # Accessories > Entertainment
+    "cdplayer": (["ment2k-cdplayer.desktop", "org.gnome.SoundJuicer.desktop", "xfmpc.desktop"], None),
+    "sndrec": (["org.gnome.SoundRecorder.desktop", "audio-recorder.desktop"], None),
+    "volume": (["org.pulseaudio.pavucontrol.desktop", "pavucontrol.desktop"], ["pavucontrol"]),
+    "mediaplayer": (["org.xfce.Parole.desktop", "parole.desktop", "vlc.desktop"], None),
+    # Accessories > Games
+    "freecell": (["org.gnome.Aisleriot.FreeCell.desktop"], ["sol", "--variation", "freecell"]),
+    "minesweeper": (["org.gnome.Mines.desktop", "gnome-mines.desktop"], None),
+    # written by `ment2k-games-install pinball` (SpaceCadetPinball built from source); absent = hidden
+    "pinball": (["ment2k-game-pinball.desktop", "com.github.k4zmu2a.spacecadetpinball.desktop",
+                 "pinball.desktop"], None),
+    "solitaire": (["sol.desktop", "org.gnome.Aisleriot.desktop"], None),
+    # Accessories > System Tools
+    "backup": (["org.gnome.DejaDup.desktop", "deja-dup.desktop"], None),
+    "cleanup": (["org.bleachbit.BleachBit.desktop", "bleachbit.desktop"], None),
+    "defrag": ([], None),
+    "schedtasks": ([], None),
+    "welcome": (["ment2k-welcome.desktop"], None),
+    "sysinfo": (["hardinfo2.desktop", "hardinfo.desktop"], None),
+    "admintools": ([], None),
+}
+
+# Not in the Win2K Start menu at all (Control Panel, Ctrl+Alt+Del, Explorer or
+# console-only tools, or desktop-environment plumbing)
+HIDDEN_IDS = {
+    "xfce4-about.desktop", "xfce4-appfinder.desktop", "thunar-bulk-rename.desktop",
+    "xfce4-clipman.desktop", "engrampa.desktop", "org.gnome.font-viewer.desktop",
+    "xfce4-screenshooter.desktop", "org.xfce.screenshooter.desktop", "vim.desktop",
+    "gvim.desktop", "nvim.desktop", "info.desktop", "debian-uxterm.desktop",
+    "debian-xterm.desktop", "onboard-settings.desktop", "xfce4-taskmanager.desktop",
+    "menulibre.desktop", "gdebi.desktop", "xfce4-run.desktop",
+    "xfce4-session-logout.desktop", "org.gnome.Yelp.desktop", "yelp.desktop",
+    "help.desktop", "xfhelp4.desktop", "im-config.desktop", "htop.desktop", "btop.desktop",
+    # exo "preferred application" wrappers duplicate Windows Explorer, Command Prompt,
+    # Internet Explorer and Outlook Express
+    "xfce4-file-manager.desktop", "xfce4-terminal-emulator.desktop",
+    "xfce4-web-browser.desktop", "xfce4-mail-reader.desktop",
+    # picom ships NoDisplay=false; the snap Thunderbird is the Outlook Express backend
+    "picom.desktop", "thunderbird_thunderbird.desktop",
+}
+
+# roles whose backend may still show under its own name (WordPad = LibreOffice
+# Writer must not take Writer out of the LibreOffice folder)
+SHARED_ROLES = {"wordpad", "utilman"}
+# roles whose other candidates are full programs in their own right (GIMP, other
+# browsers or mail clients): only the backend in use is taken out of the auto list
+OWN_NAME_ROLES = {"paint", "browser", "mail"}
+
+
+def win2k_name(name):
+    """No 'Xfce' / 'Ubuntu' strings in the menu."""
+    for w in ("Xfce4 ", "Xfce ", "XFCE ", "Xubuntu ", "Ubuntu "):
+        name = name.replace(w, "")
+    return name.strip()
+
+
+def resolve(key):
+    """(Target, DesktopAppInfo or None) for a Win2K role, or (None, None)."""
+    for argv in PREFER.get(key, []):
+        if have(argv[0]):
+            return Target(argv=argv), None
+    if key in DEFAULT_FOR:
+        a = default_handler(DEFAULT_FOR[key])
+        # Chrome as the default browser is still Chrome: "Internet Explorer" stays Internet Explorer
+        if a and not added_later(a.get_id()):
+            return Target(app=a), a
+    ids, fb = W2K_APPS[key]
+    return app_target([i for i in ids if not added_later(i)], fb)
+
+
+# futureapps/: the .desktop ids of the image itself (written at build time; "name_*" = a seeded snap).
+# Everything else was installed by the owner: it is always listed, under its own name and icon.
+STOCK_LIST = "/usr/share/ment2k/futureapps/stock-apps.list"
+# helpers that MENT2K's own installers (games, Wine) pull in later: never in the menu
+HELPER_IDS = {"yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
+              "winetricks.desktop"}
+_STOCK = [None]
+
+
+# The stock live medium brings these two as snaps; they are removed about a minute after the start of the try-out session
+LIVE_SNAPS = {"firefox_firefox.desktop", "thunderbird_thunderbird.desktop"} if os.path.isdir("/run/casper") or os.path.isdir("/cdrom/casper") else set()
+
+
+def added_later(aid):
+    """True if this program is not part of the image. False when the list is missing."""
+    if aid in LIVE_SNAPS:
+        return False
+    if _STOCK[0] is None:
+        try:
+            with open(STOCK_LIST) as f:
+                _STOCK[0] = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
+        except OSError:
+            _STOCK[0] = set()
+    s = _STOCK[0]
+    return bool(s) and not (aid in s or aid in HELPER_IDS or aid.startswith("ment2k-") or
+                            "_" in aid and aid.split("_")[0] + "_*" in s)
+
+
+def explicit_ids():
+    """All .desktop ids that have a fixed Win2K place (kept out of the auto folders)."""
+    s = set(HIDDEN_IDS)
+    for key in W2K_APPS:
+        if key in SHARED_ROLES:
+            continue
+        t, a = resolve(key)
+        if a is not None:
+            s.add(a.get_id())
+        if t is not None and key not in OWN_NAME_ROLES:
+            # the role is filled (maybe by a MENT2K replica): its other candidate
+            # backends would duplicate it under their own names
+            s.update(W2K_APPS[key][0])
+    s.update({"ment2k-startmenu.desktop", "ment2k-run.desktop"})
+    return s
+
+
+def addressbook_target():
+    if have("thunderbird"):
+        return Target(argv=["thunderbird", "-addressbook"])
+    return None
+
+
+def help_target():
+    if have("ment2k-help"):
+        return Target(argv=["ment2k-help"])
+    if have("yelp"):
+        for d in ("/usr/share/help/C/xubuntu-docs", "/usr/share/help/C/xubuntu"):
+            if os.path.isdir(d):
+                return Target(argv=["yelp", "help:" + os.path.basename(d)])
+        return Target(argv=["yelp"])
+    return Target(uri="https://docs.xubuntu.org/")
+
+
+def run_target():
+    return Target(func=lambda: Gio.Application.get_default().activate_action("run", None))
+
+
+def shutdown_target():
+    if have("ment2k-shutdown"):
+        return Target(argv=["ment2k-shutdown"])
+    return Target(argv=["xfce4-session-logout"])
+
+
+def logoff_target():
+    if have("ment2k-shutdown"):
+        return Target(argv=["ment2k-shutdown", "--logoff-prompt"])
+    return Target(argv=["xfce4-session-logout", "--logout"])
+
+
+def default_handler(scheme):
+    try:
+        a = Gio.AppInfo.get_default_for_uri_scheme(scheme)
+    except (GLib.Error, TypeError):
+        a = None
+    return a if isinstance(a, DesktopAppInfo) and a.get_id() else None
+
+
+DEFAULT_FOR = {"browser": "http", "mail": "mailto"}
+
+
+def w2k_item(key, label, icons, mnemonic=False, extra_tip=None):
+    t, a = resolve(key)
+    if t is None:
+        return None
+    tip = extra_tip or (a.get_description() if a else None)
+    return Item(label, icons, t, tip, mnemonic=mnemonic)
+
+
+def startup_folder():
+    """Programs > Startup: the user's autostart entries (Win2K: Start Menu\\Programs\\Startup)."""
+    d = os.path.join(GLib.get_user_config_dir(), "autostart")
+    kids = []
+    if os.path.isdir(d):
+        for f in sorted(os.listdir(d)):
+            if not f.endswith(".desktop"):
+                continue
+            try:
+                a = DesktopAppInfo.new_from_filename(os.path.join(d, f))
+            except TypeError:
+                a = None
+            if a is None or a.get_boolean("Hidden") or a.get_nodisplay():
+                continue
+            it = Item(a.get_name(), a.get_icon() or ["application-x-executable"], Target(app=a), a.get_description())
+            it.file = os.path.join(d, f)
+            kids.append(it)
+    return arranged(kids, ["Programs", "Startup"])
+
+
+# Auto-placement of every other installed application.  Win2K's own folders hold only
+# Win2K's own items; third-party programs go in the Programs root (or their own
+# folder), as their installers did.
+# Engines behind Win2K items (shown under their Win2K names) and desktop plumbing.
+HIDDEN_IDS |= {"firefox.desktop", "firefox_firefox.desktop", "thunderbird.desktop",
+              "thunderbird_thunderbird.desktop", "xfce4-mail-reader.desktop", "xfce4-web-browser.desktop",
+              "picom.desktop", "org.mozilla.firefox.desktop", "org.mozilla.Thunderbird.desktop",
+              # tools pulled in by ment2k-games-install (yad, imagemagick, winetricks)
+              "yad-icon-browser.desktop", "display-im7.q16.desktop", "display-im6.q16.desktop",
+              "winetricks.desktop",
+              # GNOME games Xubuntu ships: not in Win2K's Games folder
+              "org.gnome.Sudoku.desktop", "gnome-sudoku.desktop", "org.gnome.Mines.desktop",
+              "org.gnome.Mahjongg.desktop", "sgt-launcher.desktop"}
+HIDDEN_EXES = {"firefox", "firefox-esr", "thunderbird", "picom"}
+
+
+# ment2k-games-install: each game's launcher (ment2k-game-<id>.desktop) names its folder in
+# X-MENT2K-StartMenu (e.g. "Programs/Games/Real-Time Strategy"); the engines' own launchers
+# (OpenRA, DOSBox-X, Chocolate Doom, ...) go in Programs > Games > Game Engines, as listed in the
+# menu file the games installer writes.
+GAMES_MENU = "/etc/xdg/menus/applications-merged/ment2k-games.menu"
+
+
+_ENGINE_CACHE = [None, set()]
+
+
+def game_engine_ids():
+    # Re-read whenever the file changes: the Start menu runs for the whole session, and
+    # `sudo ment2k-games-install` writes this file after login (the menu is rebuilt on the
+    # AppInfoMonitor "changed" signal, so the engine list must be fresh at that point too).
+    try:
+        mtime = os.stat(GAMES_MENU).st_mtime_ns
+    except OSError:
+        return set()
+    if _ENGINE_CACHE[0] != mtime:
+        try:
+            with open(GAMES_MENU) as f:
+                _ENGINE_CACHE[:] = [mtime, set(re.findall(r"<Filename>([^<]+)</Filename>", f.read()))]
+        except OSError:
+            return set()
+    return _ENGINE_CACHE[1]
+
+
+def explicit_place(app):
+    """X-MENT2K-StartMenu=Programs/<folder>/<folder> -> ("<folder>", "<folder>")."""
+    try:
+        v = app.get_string("X-MENT2K-StartMenu")
+    except (AttributeError, TypeError):
+        v = None
+    if not v:
+        return None
+    parts = [p for p in v.split("/") if p]
+    if parts and parts[0] == "Programs":
+        parts = parts[1:]
+    return tuple(parts)
+
+
+def place_for(app):
+    aid = app.get_id() or ""
+    cats = [c for c in (app.get_categories() or "").split(";") if c]
+    cs = set(cats)
+    ep = explicit_place(app)
+    if ep is not None:
+        return ep
+    if aid in game_engine_ids():
+        return ("Games", "Game Engines")
+    if added_later(aid):
+        # as its installer would have done: the Programs root, games in Games. Never a category name.
+        if aid.startswith("chrome-"):
+            return ("Chrome Apps",)       # Chrome's own folder for installed web apps, as on Windows
+        if aid.startswith("libreoffice-"):
+            return ("LibreOffice",)
+        if "Game" in cs and not cs & {"Network", "PackageManager", "Development", "Emulator", "Settings"}:
+            return ("Games",)             # not Steam, Lutris, Godot or an emulator: those are programs
+        return ()
+    if cs & {"X-XFCE-SettingsDialog", "X-XFCE-SettingsManager", "Accessibility"} or \
+            "Settings" in cs and not cs & {"System", "PackageManager"}:
+        return None                       # Control Panel
+    if aid.startswith("libreoffice-"):
+        return ("LibreOffice",)
+    if "Game" in cs:
+        return ("Games",)
+    if cs & {"System", "PackageManager", "Monitor", "TerminalEmulator"} or \
+            "Filesystem" in cs and "Office" not in cs:
+        return ("Administrative Tools",) if CONF.getboolean("show_admin_tools", False) \
+            else None
+    if "Development" in cs:
+        return ("Development",)
+    if "Education" in cs:
+        return ("Education",)
+    if "Science" in cs:
+        return ("Science",)
+    return ()
+
+
+# ----------------------------------------------------------------------------------
+# Personalized Menus (Taskbar and Start Menu Properties > General)
+# ----------------------------------------------------------------------------------
+class Usage:
+    """What was started from Programs and when.  As in Win2K, an item that was not used for a
+    while leaves the short menu; every item starts out as "used", so nothing disappears during
+    the first KEEP sessions or right after a program was installed.  A session is a logon, or
+    the first use of the Start menu on another day (laptops sleep more than they log off).
+    Kept in ~/.config/ment2k/startmenu-usage.json; Taskbar Properties > Clear removes it."""
+    KEEP = 6
+    PATH = os.path.join(CONF_DIR, "startmenu-usage.json")
+
+    def __init__(self):
+        self.load()
+        self.begin_session(3600)
+
+    def load(self):
+        try:
+            with open(self.PATH, encoding="utf-8") as f:
+                d = json.load(f)
+            self.session, self.stamp, self.items = int(d["session"]), float(d["stamp"]), \
+                {str(k): [int(v[0]), int(v[1])] for k, v in d["items"].items()}
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+            self.session, self.stamp, self.items = 0, 0.0, {}
+
+    def save(self):
+        try:
+            os.makedirs(CONF_DIR, exist_ok=True)
+            with open(self.PATH + ".tmp", "w", encoding="utf-8") as f:
+                json.dump({"session": self.session, "stamp": self.stamp, "items": self.items}, f)
+            os.replace(self.PATH + ".tmp", self.PATH)
+        except OSError:
+            pass
+
+    def begin_session(self, min_age):
+        """min_age: seconds since the last session start (a quick log off / log on is the same one)."""
+        now = time.time()
+        if 0 <= now - self.stamp < min_age:
+            return False
+        self.session, self.stamp = self.session + 1, now
+        self.save()
+        return True
+
+    def new_day(self):
+        if time.strftime("%Y%j", time.localtime(self.stamp)) != time.strftime("%Y%j"):
+            return self.begin_session(0)
+        return False
+
+    def touch(self, path):
+        self.items[path] = [self.items.get(path, [0, 0])[0] + 1, self.session]
+        self.save()
+
+    def adopt(self, paths):
+        """First sight of these items (new user, new program): in the short menu for now."""
+        new = [p for p in paths if p not in self.items]
+        for p in new:
+            self.items[p] = [0, self.session]
+        if new:
+            self.save()
+
+    def rare(self, e):
+        if isinstance(e, Folder) and not e.builder and e.children:
+            return all(self.rare(c) for c in e.children)
+        rec = self.items.get(getattr(e, "path", None))
+        return rec is not None and self.session - rec[1] >= self.KEEP
+
+
+def arranged(kids, names):
+    """The entries of a folder that is read when it opens: their place in the menu, in the user's order."""
+    kids.sort(key=sort_key)
+    for k in kids:
+        k.names = names + [smedit.plain(k.label)]
+    return smedit.Layout(CONF_DIR).arrange("/".join(names), kids)
+
+
+def tag_programs(folder, path, out):
+    """Give every entry below Programs its usage key; `folder.programs` marks the menus that
+    are personalized and that follow "Scroll the Programs menu"."""
+    folder.programs = True
+    folder.names = getattr(folder, "names", ["Programs"])
+    for c in folder.children:
+        c.path = path + "/" + smedit.plain(c.label)
+        c.names = folder.names + [smedit.plain(c.label)]
+        if isinstance(c, Folder) and not c.builder and c.children:
+            tag_programs(c, c.path, out)
+        else:
+            out.append(c.path)
+    return out
+
+
+class LiveList:
+    """Lines printed by a command, fetched in the background: a menu must never wait for CUPS or
+    NetworkManager.  The submenu shows the last known list at once and is refilled on change."""
+
+    def __init__(self, argv):
+        self.argv, self.rows, self.busy, self.waiting = argv, [], False, []
+
+    def refresh(self, changed=None):
+        if changed:
+            self.waiting.append(changed)
+        if self.busy:
+            return
+        try:
+            p = Gio.Subprocess.new(self.argv, Gio.SubprocessFlags.STDOUT_PIPE |
+                                   Gio.SubprocessFlags.STDERR_SILENCE)
+        except GLib.Error:
+            self.waiting = []
+            return
+        self.busy = True
+        killer = GLib.timeout_add_seconds(10, lambda: (p.force_exit(), True)[1])
+
+        def done(proc, res):
+            GLib.source_remove(killer)
+            self.busy = False
+            try:
+                _, out, _ = proc.communicate_utf8_finish(res)
+            except GLib.Error:
+                out = None
+            rows = [l.strip("\r\n") for l in (out or "").splitlines() if l.strip()]
+            cbs, self.waiting = self.waiting, []
+            if out is not None and rows != self.rows:
+                self.rows = rows
+                for cb in cbs:
+                    cb()
+        p.communicate_utf8_async(None, None, done)
+
+
+CONNECTIONS_TOOL = "/usr/local/lib/ment2k/startmenu-connections"
+CPL2_ICO = "/usr/share/ment2k/cpl2/ico/"
+LIVE = {"printers": LiveList(["lpstat", "-e"]),
+        "network": LiveList([CONNECTIONS_TOOL, "--list"])}
+
+
+def printers_children():
+    """Settings > Printers with "Expand Printers": Add Printer, then the print queues."""
+    kids = [Item("Add Printer", ["file:" + os.path.join(SHARE, "icons", "add-printer-16"), "printer"],
+                 Target(argv=["system-config-printer"]))]
+    for q in sorted(LIVE["printers"].rows, key=lambda n: GLib.utf8_casefold(n, -1)):
+        q = q.strip()
+        kids.append(Item(q.replace("_", " "), ["file:" + CPL2_ICO + "printui-420-16", "printer"],
+                         Target(argv=["system-config-printer", "--show-jobs", q])))
+    return kids
+
+
+def network_children():
+    """Settings > Network and Dial-up Connections, expanded: Make New Connection + the connections."""
+    def icon_names(name):
+        # one name only: with a list GTK prefers the fallback of the user's theme to an exact
+        # name that only hicolor has
+        return [name if Gtk.IconTheme.get_default().has_icon(name) else "network-workgroup"]
+    kids = [Item("Make New Connection", icon_names("ment2k-conn-new"),
+                 Target(argv=["nm-connection-editor", "--create"]))]
+    for row in LIVE["network"].rows:
+        key, name, icon = (row.split("\t") + ["", ""])[:3]
+        if name:
+            kids.append(Item(name.replace("_", "__"), icon_names(icon or "ment2k-conn-lan"),
+                             Target(argv=[CONNECTIONS_TOOL, "--open", key])))
+    return kids
+
+
+# ----------------------------------------------------------------------------------
+# The Start Menu folders on disk (right click on the Start button: Open, Open All Users).
+#   ~/Start Menu            the user's own: every shortcut or folder in it is in the menu. A program installed for this
+#                           user only gets a link there; deleting or moving the link does the same in the menu.
+#   <share>/All Users/...   shared. Its files are written by panelmenus/allusers from this very menu (X-StartMenu-Auto);
+#                           what an administrator adds there is in everybody's menu.
+# ----------------------------------------------------------------------------------
+USER_MENU = os.path.join(HOME, "Start Menu")
+ALL_MENU = os.environ.get("MENT2K_ALLUSERS_MENU", "/usr/share/ment2k/All Users/Start Menu")
+AUTO_KEY = "X-StartMenu-Auto"
+LINKS = os.path.join(CONF_DIR, "startmenu-links.json")
+
+
+def disk_list(d):
+    try:
+        names = sorted(os.listdir(d), key=lambda n: GLib.utf8_casefold(n, -1))
+    except OSError:
+        return []
+    return [(n, os.path.join(d, n)) for n in names if not n.startswith(".")]
+
+
+def disk_stamp():
+    """Changes when anything in the two folders does (a few dozen stat calls, done each time the menu opens)."""
+    out = []
+
+    def walk(d, depth):
+        for n, p in disk_list(d):
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            out.append((p, st.st_mtime_ns))
+            if os.path.isdir(p) and not os.path.islink(p) and depth < 6:
+                walk(p, depth + 1)
+    walk(USER_MENU, 0)
+    walk(ALL_MENU, 0)
+    return out
+
+
+def disk_item(n, p):
+    """Menu item of one file, or None (hidden, broken, or one that `allusers` wrote from this menu)."""
+    if n.endswith(".desktop"):
+        try:
+            a = DesktopAppInfo.new_from_filename(p)
+        except TypeError:
+            a = None
+        if a is None or a.get_nodisplay() or a.get_boolean("Hidden") or a.get_boolean(AUTO_KEY):
+            return None
+        it = Item(a.get_name().replace("_", "__"), a.get_icon() or ["application-x-executable"], Target(app=a),
+                  a.get_description())
+        it.file = p
+        return it
+    if not os.path.exists(p):
+        return None
+    ct = Gio.content_type_guess(n, None)[0]
+    stem, ext = os.path.splitext(n)
+    label = stem if ext and stem and ct and not Gio.content_type_is_unknown(ct) else n
+    it = Item(label.replace("_", "__"), Gio.content_type_get_icon(ct) if ct else ["text-x-generic"],
+              Target(func=lambda: open_path(p)))
+    it.file = p
+    return it
+
+
+def merge_disk(folder, d, path=(), hidden=()):
+    """Add what lies in the Programs folder D to the menu; `folder` returns the menu folder of a path.
+    HIDDEN: paths of shared items that this user does not want to see (smedit.Layout)."""
+    for n, p in disk_list(d):
+        if os.path.isdir(p) and os.path.islink(p) and not (not path and n in ("Startup", "Administrative Tools")):
+            f = Folder(n.replace("_", "__"), ["folder"], builder=lambda p=p: folder_children(p))
+            f.file = p                    # a shortcut to a folder shows what is in it
+            if "/".join(("Programs",) + path + (n,)) not in hidden:
+                folder(path).children.append(f)
+            continue
+        if os.path.isdir(p):
+            if not path and n in ("Startup", "Administrative Tools") or len(path) > 5:
+                continue                  # these two have their own code
+            if hidden and "/".join(("Programs",) + path + (n,)) in hidden and not os.path.isdir(os.path.join(USER_MENU, "Programs", *path, n)):
+                continue
+            folder(path + (n,))
+            merge_disk(folder, p, path + (n,), hidden)
+            continue
+        it = disk_item(n, p)
+        if it is not None and hidden and "/".join(("Programs",) + path + (smedit.plain(it.label),)) in hidden:
+            continue
+        if it is not None and d.startswith(ALL_MENU):
+            it.file = None                # shared: a change gives the user a shortcut of his own
+        kids = folder(path).children
+        if it is not None and not any(getattr(c, "label", None) in (it.label, it.label.replace("__", "_")) for c in kids):
+            kids.append(it)
+
+
+def top_items():
+    """Shortcuts and folders beside Programs: Win2K shows them at the top of the Start menu."""
+    out, hidden = [], smedit.Layout(CONF_DIR).hidden
+    for base in (USER_MENU, ALL_MENU):
+        for n, p in disk_list(base):
+            if os.path.isdir(p):
+                if n != "Programs" and not (base == ALL_MENU and n in hidden):
+                    f = Folder(n.replace("_", "__"), ["folder"], builder=lambda p=p: folder_children(p))
+                    f.file = p
+                    f.readonly = not os.access(p, os.W_OK)
+                    out.append(f)
+            else:
+                it = disk_item(n, p)
+                if it is not None and not (base == ALL_MENU and smedit.plain(it.label) in hidden):
+                    if base == ALL_MENU:
+                        it.file = None
+                    out.append(it)
+    return out
+
+
+class UserLinks:
+    """Links in ~/Start Menu/Programs for the programs that were installed for this user only."""
+
+    def __init__(self):
+        try:
+            with open(LINKS, encoding="utf-8") as f:
+                self.known = {str(k): str(v) for k, v in json.load(f).items()}
+        except (OSError, ValueError, AttributeError):
+            self.known = {}
+        self.seen, self.old = set(), dict(self.known)
+
+    def wanted(self, app, aid, name, path):
+        """False if the user took this program's link out of its folder."""
+        src = app.get_filename() or ""
+        if not src.startswith(os.path.join(GLib.get_user_data_dir(), "applications") + "/"):
+            return True
+        self.seen.add(aid)
+        if aid in self.known:
+            return os.path.lexists(os.path.join(USER_MENU, "Programs", self.known[aid]))
+        rel = os.path.join(*path, name.replace("/", "-") + ".desktop")
+        p = os.path.join(USER_MENU, "Programs", rel)
+        try:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            if not os.path.lexists(p):
+                os.symlink(src, p)
+        except OSError:
+            return True
+        self.known[aid] = rel
+        return True
+
+    def save(self):
+        for aid in set(self.known) - self.seen:       # uninstalled: its link goes too
+            p = os.path.join(USER_MENU, "Programs", self.known.pop(aid))
+            if os.path.islink(p) and not os.path.exists(p):
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass
+        if self.known != self.old:
+            try:
+                os.makedirs(CONF_DIR, exist_ok=True)
+                with open(LINKS + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(self.known, f)
+                os.replace(LINKS + ".tmp", LINKS)
+            except OSError:
+                pass
+
+
+def build_programs(links=None):
+    root = Folder("_Programs", mnemonic=True)
+    root.icons = ["bundled:programs", "applications-other", "folder"]
+    acc = Folder("Accessories")
+    folders = {(): root, ("Accessories",): acc}
+
+    def folder(path):
+        if path in folders:
+            return folders[path]
+        parent = folder(path[:-1])
+        f = Folder(path[-1])
+        parent.children.append(f)
+        folders[path] = f
+        return f
+
+    root.children.append(acc)
+    # Win2K Professional: these five always exist (an empty one shows "(Empty)")
+    for name in ("Accessibility", "Communications", "Entertainment", "Games", "System Tools"):
+        folder(("Accessories", name))
+    root.children.append(Folder("Startup", builder=startup_folder))
+    root.children[-1].fixed = True         # the folder of the programs that start at logon: no Delete, no Rename
+
+    def add(path, item):
+        if item is not None:
+            folder(path).children.append(item)
+
+    def w(path, key, label, icons, tip=None):
+        add(path, w2k_item(key, label, icons, extra_tip=tip))
+
+    A, AX, AC, AE, AG, AS = (("Accessories",), ("Accessories", "Accessibility"),
+                             ("Accessories", "Communications"),
+                             ("Accessories", "Entertainment"), ("Accessories", "Games"),
+                             ("Accessories", "System Tools"))
+    # --- Programs root: Win2K defaults ---
+    w((), "browser", "Internet Explorer", ["iexplore", "internet-web-browser", "web-browser"])
+    w((), "mail", "Outlook Express", ["msimn", "internet-mail", "mail-client"])
+    # --- Accessories ---
+    ab = addressbook_target()
+    if ab:
+        add(A, Item("Address Book", ["ment2k-wab", "x-office-address-book", "address-book-new",
+                                     "contact-new", "internet-mail"], ab,
+                    "Manages your contacts."))
+    w(A, "calc", "Calculator", ["accessories-calculator"],
+      "Performs basic arithmetic tasks with an on-screen calculator.")
+    w(A, "terminal", "Command Prompt", ["utilities-terminal"],
+      "Performs text-based (command-line) functions.")
+    w(A, "imaging", "Imaging", ["kodakimg", "image-x-generic", "image-viewer"])
+    w(A, "notepad", "Notepad", ["accessories-text-editor"],
+      "Creates and edits text files using basic text formatting.")
+    w(A, "paint", "Paint", ["image-viewer", "applications-graphics"],
+      "Creates and edits drawings.")
+    w(A, "sync", "Synchronize", ["ment2k-mobsync", "emblem-synchronizing", "view-refresh", "folder-remote"])
+    w(A, "explorer", "Windows Explorer", ["system-file-manager"],
+      "Displays the files and folders on your computer.")
+    w(A, "wordpad", "WordPad", ["wordpad", "x-office-document"],
+      "Creates and edits text documents with complex formatting.")
+    # Accessibility (Win2K: Accessibility Wizard has no backend)
+    w(AX, "magnifier", "Magnifier", ["ment2k-magnify", "zoom-in", "accessories-magnifier"],
+      "Enlarges selected text and other on-screen items for easier viewing.")
+    w(AX, "narrator", "Narrator", ["ment2k-narrator", "preferences-desktop-accessibility"],
+      "Reads on-screen text, dialog boxes, menus, and buttons aloud.")
+    w(AX, "osk", "On-Screen Keyboard", ["ment2k-osk", "input-keyboard", "onboard"],
+      "Displays a keyboard that is controlled by a mouse or switch input device.")
+    w(AX, "utilman", "Utility Manager", ["ment2k-utilman", "preferences-desktop-accessibility"],
+      "Starts and stops accessibility tools.")
+    # Communications
+    w(AC, "hyperterm", "HyperTerminal", ["ment2k-hypertrm", "utilities-terminal", "network-wired"])
+    w(AC, "network", "Network and Dial-up Connections",
+      ["ment2k-ncpa-folder", "network-workgroup"])
+    # Entertainment
+    w(AE, "cdplayer", "CD Player", ["ment2k-cdplayer", "media-optical-audio", "audio-x-generic"])
+    w(AE, "sndrec", "Sound Recorder", ["sndrec32", "audio-input-microphone", "audio-x-generic"])
+    w(AE, "volume", "Volume Control", ["audio-volume-high", "multimedia-volume-control"])
+    w(AE, "mediaplayer", "Windows Media Player", ["mplayer2", "applications-multimedia",
+                                                   "multimedia-player"])
+    # Games
+    w(AG, "freecell", "FreeCell", ["aisleriot", "gnome-freecell", "applications-games"])
+    w(AG, "minesweeper", "Minesweeper", ["gnome-mines", "applications-games"])
+    w(AG, "pinball", "Pinball", ["pinball", "applications-games"])
+    w(AG, "solitaire", "Solitaire", ["sgt-solo", "applications-games"])
+    # System Tools
+    w(AS, "backup", "Backup", ["ment2k-ntbackup", "drive-harddisk", "document-save"])
+    w(AS, "charmap", "Character Map", ["charmap", "accessories-character-map"])
+    w(AS, "cleanup", "Disk Cleanup", ["ment2k-cleanmgr", "user-trash-full", "drive-harddisk"])
+    w(AS, "defrag", "Disk Defragmenter", ["ment2k-dfrg", "drive-harddisk"])
+    w(AS, "welcome", "Getting Started", ["ment2k-welcome", "help-browser"])
+    w(AS, "schedtasks", "Scheduled Tasks", ["ment2k-schedtasks", "x-office-calendar", "folder"])
+    w(AS, "sysinfo", "System Information", ["ment2k-admin-msinfo32", "computer", "dialog-information"])
+    if CONF.getboolean("show_admin_tools", False):
+        t, _ = resolve("admintools")
+        f = folder(("Administrative Tools",))
+        if t is not None:
+            f.children.append(Item("Administrative Tools", ["preferences-system"], t))
+
+    # --- third-party programs ---
+    taken = explicit_ids()
+    seen = set()
+    for a in Gio.AppInfo.get_all():
+        if not isinstance(a, DesktopAppInfo) or not a.should_show():
+            continue
+        aid = a.get_id() or ""
+        new = added_later(aid)
+        if aid in seen or not new and (aid in taken or aid in HIDDEN_IDS):
+            continue
+        # MENT2K's own launchers are placed by role, except the games installer's (X-MENT2K-StartMenu)
+        if aid.startswith("ment2k-") and not (aid.startswith("ment2k-game-") and explicit_place(a)):
+            continue
+        exe = os.path.basename((a.get_executable() or "").split()[0] if a.get_executable() else "")
+        if not new and (exe in HIDDEN_EXES or a.get_name() in ("Internet Explorer", "Outlook Express")):
+            continue                      # already in the Programs root under its Win2K name
+        seen.add(aid)
+        path = place_for(a)
+        if path is None:
+            continue
+        name = a.get_name() if new else win2k_name(a.get_name())
+        # branding renames backends (firefox.desktop = "Internet Explorer") while the role
+        # resolved to another id (xfce4-web-browser): never list the same name twice
+        if any(getattr(c, "label", None) == name for c in folder(path).children):
+            continue
+        if links is not None and not links.wanted(a, aid, name, path):
+            continue
+        it = Item(name, a.get_icon() or ["application-x-executable"], Target(app=a), a.get_description())
+        if links is not None and aid in links.seen and aid in links.known:
+            it.file = os.path.join(USER_MENU, "Programs", links.known[aid])       # installed for this user: its link is his
+        add(path, it)
+    if links is not None:
+        links.save()
+    layout = smedit.Layout(CONF_DIR)
+    if layout.hidden:
+        layout.drop_hidden(root, "Programs", folders)
+    merge_disk(folder, os.path.join(USER_MENU, "Programs"))
+    merge_disk(folder, os.path.join(ALL_MENU, "Programs"), (), layout.hidden)
+    sort_entries(root.children)
+    layout.arrange_all(root, "Programs")
+    root.paths = tag_programs(root, "Programs", [])
+    return root
+
+
+def hide_extensions():
+    """Folder Options > "Hide file extensions for known file types": the files and the key Explorer reads."""
+    v = True
+    for f in ("/etc/ment2k/folder-options.ini", os.path.join(GLib.get_user_config_dir(), "ment2k", "folder-options.ini")):
+        c = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            c.read(f, encoding="utf-8")
+        except (configparser.Error, UnicodeError):
+            continue
+        for g in c.sections():
+            if c.has_option(g, "hide_extensions"):
+                v = c.get(g, "hide_extensions").strip().lower() in ("true", "1", "yes")
+    return v
+
+
+def shown_name(name, mime):
+    stem, ext = os.path.splitext(name)
+    return stem if ext and stem and hide_extensions() and not Gio.content_type_is_unknown(mime or "") else name
+
+
+def recent_documents():
+    """Documents > recent files from recently-used.xbel (newest 15, shown A-Z)."""
+    kids = []
+    path = os.path.join(GLib.get_user_data_dir(), "recently-used.xbel")
+    bf = GLib.BookmarkFile()
+    try:
+        bf.load_from_file(path)
+    except GLib.Error:
+        return kids
+    rows = []
+    for uri in bf.get_uris():
+        if not uri.startswith("file://"):
+            continue
+        try:
+            fn = GLib.filename_from_uri(uri)[0]
+        except GLib.Error:
+            continue
+        if not os.path.exists(fn):
+            continue
+        try:
+            stamp = bf.get_modified_date_time(uri).to_unix()
+        except (GLib.Error, AttributeError):
+            try:
+                stamp = bf.get_modified(uri)
+            except GLib.Error:
+                stamp = 0
+        try:
+            mime = bf.get_mime_type(uri)
+        except GLib.Error:
+            mime = None
+        if not mime:
+            mime = Gio.content_type_guess(fn, None)[0] or "application/octet-stream"
+        rows.append((stamp, fn, mime))
+    rows.sort(reverse=True)
+    for _, fn, mime in rows[:int(CONF.get("recent_max", "15"))]:
+        name = os.path.basename(fn.rstrip("/")) or fn
+        if not os.path.isdir(fn):
+            name = shown_name(name, mime)
+        icon = Gio.content_type_get_icon(mime) if not os.path.isdir(fn) else \
+            Gio.ThemedIcon.new_from_names(["folder"])
+        kids.append(Item(name.replace("_", "__"), icon,
+                         Target(func=(lambda f=fn: open_path(f))), fn))
+        kids[-1].recent = fn
+    kids.sort(key=lambda i: GLib.utf8_casefold(i.label, -1))
+    return kids
+
+
+def folder_children(path, limit=200):
+    """Win2K 'Expand ...': a folder shown as a cascading menu (folders first, A-Z)."""
+    kids = []
+    try:
+        names = sorted(os.listdir(path), key=lambda n: GLib.utf8_casefold(n, -1))
+    except OSError:
+        return kids
+    for n in names[:limit]:
+        if n.startswith("."):
+            continue
+        p = os.path.join(path, n)
+        if os.path.isdir(p):
+            kids.append(Folder(n.replace("_", "__"), ["folder"],
+                               builder=lambda p=p: folder_children(p, limit)))
+        elif n.endswith(".desktop"):
+            a = Gio.DesktopAppInfo.new_from_filename(p)
+            if a is not None and not a.get_nodisplay():
+                kids.append(Item(a.get_display_name().replace("_", "__"),
+                                 [a.get_icon().to_string() if a.get_icon() else "application-x-executable"],
+                                 Target(app=a)))
+        else:
+            ct = Gio.content_type_guess(n, None)[0]
+            icon = Gio.content_type_get_icon(ct).get_names()[0] if ct else "text-x-generic"
+            kids.append(Item(shown_name(n, ct).replace("_", "__"), [icon], Target(func=lambda p=p: open_path(p))))
+        if kids and not hasattr(kids[-1], "real"):
+            kids[-1].real = p                       # smedit's right-click menu works on this file or folder
+    for k in kids:
+        k.place = None
+    kids.sort(key=sort_key)
+    return kids
+
+
+def favorites_children():
+    """Start > Favorites: the Favorites folder, the one Explorer adds to and organizes."""
+    d = os.path.join(HOME, "Favorites")
+    kids = folder_children(d) if os.path.isdir(d) else []
+    return kids or [Item("(Empty)", [None], sensitive=False)]
+
+
+def documents_children():
+    docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or HOME
+    if CONF.getboolean("expand_my_documents", False):
+        kids = [Folder("_My Documents", ["folder-documents", "user-home"], mnemonic=True,
+                       builder=lambda: folder_children(docs))]
+    else:
+        kids = [Item("_My Documents", ["folder-documents", "user-home"],
+                     Target(func=lambda: open_path(docs)), mnemonic=True)]
+    kids[0].place = docs
+    recent = recent_documents()
+    if recent:
+        kids.append(Sep())
+        kids.extend(recent)
+    return kids
+
+
+def settings_children():
+    kids = []
+    for key, label, icons in (
+            ("control", "_Control Panel", ["preferences-system"]),
+            ("network", "_Network and Dial-up Connections",
+             ["ment2k-ncpa-folder", "network-workgroup"]),
+            ("printers", "_Printers", ["ment2k-printers", "printer"]),
+            ("taskbar", "_Taskbar & Start Menu...", ["org.xfce.panel", "xfce4-panel"])):
+        it = w2k_item(key, label, icons, mnemonic=True)
+        expand = {"control": ("expand_control_panel", "/usr/share/ment2k/Control Panel"),
+                  "printers": ("expand_printers", None), "network": ("expand_network", None)}.get(key)
+        build = {"printers": printers_children, "network": network_children}.get(key)
+        if it and expand and CONF.getboolean(expand[0], False):
+            if expand[1]:
+                it = Folder(label, icons, mnemonic=True, builder=lambda d=expand[1]: folder_children(d))
+            else:
+                it = Folder(label, icons, mnemonic=True, builder=build)
+                it.live = LIVE[key]
+        if it:
+            kids.append(it)
+            if key == "control":
+                kids.append(Sep())
+    return kids
+
+
+def search_children():
+    kids = []
+    it = w2k_item("search", "For _Files or Folders...", ["system-search", "edit-find"],
+                  mnemonic=True)
+    if it:
+        kids.append(it)
+    url = CONF.get("search_url")
+    kids.append(Item("On the _Internet...", ["internet-web-browser", "web-browser"],
+                     Target(uri=url), mnemonic=True))
+    ab = addressbook_target()
+    kids.append(Item("For _People...", ["x-office-address-book", "contact-new", "system-users"],
+                     ab or Target(func=lambda: open_uri(url)), mnemonic=True))
+    return kids
+
+
+def build_start(programs, root=None):
+    """ROOT: gets the part of the menu that the user can change (above Programs)."""
+    user = GLib.get_user_name()
+    top = []
+    layout = smedit.Layout(CONF_DIR)
+    upd = w2k_item("update", "Windows Update", ["bundled:windows-update", "system-software-update", "update-manager"],
+                   extra_tip=CONF.get("update_tooltip"))
+    mine = sorted(top_items(), key=sort_key)
+    if upd and "Windows Update" in layout.hidden or any(smedit.plain(i.label) == "Windows Update" for i in mine):
+        upd = None
+    head = ([upd] if upd else []) + mine
+    for e in head:
+        e.names = [smedit.plain(e.label)]
+    layout.arrange("", head)
+    if root is not None:
+        root.children = head
+    if head:
+        top += head + [Sep("ment2k-sep-top")]
+    top.append(programs)
+    if CONF.getboolean("show_favorites", False):
+        top.append(Folder("F_avorites", ["folder-favorites", "user-bookmarks", "folder"], mnemonic=True,
+                          builder=favorites_children))
+    top.append(Folder("_Documents", ["bundled:documents", "document-open-recent", "folder-recent"], mnemonic=True,
+                      builder=documents_children))
+    top.append(Folder("_Settings", ["bundled:settings", "preferences-desktop"], settings_children(), mnemonic=True))
+    top.append(Folder("Sear_ch", ["bundled:search", "system-search", "edit-find"], search_children(),
+                      mnemonic=True))
+    top.append(Item("_Help", ["bundled:help", "help-browser", "help-contents"], help_target(), mnemonic=True))
+    top.append(Item("_Run...", ["bundled:run", "system-run"], run_target(), mnemonic=True))
+    top.append(Sep("ment2k-sep-bottom"))
+    if CONF.getboolean("show_logoff", False):
+        top.append(Item("_Log Off %s..." % user.replace("_", "__"), ["bundled:logoff", "system-log-out"],
+                        logoff_target(), mnemonic=True))
+    top.append(Item("Sh_ut Down...", ["bundled:shutdown", "system-shutdown"], shutdown_target(), mnemonic=True))
+    return top
+
+
+def dump(entries, depth=0):
+    for e in entries:
+        if isinstance(e, Sep):
+            print("  " * depth + "----")
+        elif isinstance(e, Folder):
+            print("  " * depth + e.label.replace("_", "") + "  >")
+            dump(e.builder() if e.builder else e.children, depth + 1)
+        else:
+            t = e.target
+            what = (t.app.get_id() if t and t.app else
+                    " ".join(t.argv) if t and t.argv else
+                    t.uri if t and t.uri else "(internal)")
+            print("  " * depth + e.label.replace("__", "\0").replace("_", "").replace("\0", "_")
+                  + "    [" + what + "]")
+
+
+# ----------------------------------------------------------------------------------
+# GTK widgets
+# ----------------------------------------------------------------------------------
+class StartMenu:
+    def __init__(self, app):
+        self.app = app
+        self.menu = None
+        self.programs = None
+        self.dirty = True
+        self.overlay = None
+        self.keyboard = False
+        self._retry = 0
+        self._wait = 0
+        self.usage = Usage()
+        self.pmenus = []                 # the Programs menu and its submenus: ProgramsMenu
+        self.expanded = False            # Personalized Menus: the chevron was used
+        self.ed = smedit.Editor(sys.modules[__name__], self)
+        Gio.AppInfoMonitor.get().connect("changed", self._on_apps_changed)
+
+    def _on_apps_changed(self, *_):
+        self.dirty = True
+
+    # -- building --------------------------------------------------------------
+    def new_menu(self, main=False):
+        m = smedit.Menu()
+        m.owner = None
+        m.set_reserve_toggle_size(False)
+        ctx = m.get_style_context()
+        ctx.add_class("ment2k-menu")
+        if main:
+            ctx.add_class("ment2k-main")
+            # Win2K: the menu's last row touches the Start button, over the taskbar's top 4 px; GTK would slide it off
+            m.set_property("anchor-hints", Gdk.AnchorHints.SLIDE_X)
+            if CONF.getboolean("small_icons", False):
+                ctx.add_class("ment2k-small")     # Win2K "Show small icons in Start menu"
+        top = m.get_toplevel()
+        if top is not None:
+            top.get_style_context().add_class("ment2k-popup")
+        m.connect("key-press-event", self._on_key)
+        self.ed.hook(m)
+        return m
+
+    def make_item(self, e, large):
+        size = 32 if large else 16
+        if isinstance(e, Sep):
+            it = Gtk.SeparatorMenuItem()
+            if e.cls:
+                it.get_style_context().add_class(e.cls)
+            return it
+        it = Gtk.MenuItem()
+        self.ed.hook_item(it, e)
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        img = None
+        if isinstance(e.icons, (list, tuple)) and e.icons and \
+                large and str(e.icons[0]).startswith("bundled:") and \
+                CONF.getboolean("authentic_icons", True):
+            img = bundled_image(e.icons[0][8:])
+        elif isinstance(e.icons, (list, tuple)) and e.icons and \
+                CONF.getboolean("authentic_icons", True):
+            # small icons: the 16x16 image of the same Win2K icon, or a "file:" bitmap
+            i0 = str(e.icons[0])
+            if i0.startswith("bundled:"):
+                img = bundled_image(i0[8:] + "-16")
+            elif i0.startswith("file:"):
+                img = bundled_image(i0[5:])
+        if img is None and appicon is not None and isinstance(e.icons, Gio.Icon):
+            surf = appicon.surface(e.icons, size, scale_factor())
+            if surf is not None:
+                img = Gtk.Image.new_from_surface(surf)
+            elif isinstance(e.icons, Gio.FileIcon):    # its picture is gone: a plain program icon, not a broken one
+                img = Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.MENU)
+        if img is None and e.icons and e.icons != [None]:
+            icons = [i for i in e.icons if not str(i).startswith(("bundled:", "file:"))] \
+                if isinstance(e.icons, (list, tuple)) else e.icons
+            img = Gtk.Image.new_from_gicon(gicon_names(icons), Gtk.IconSize.MENU)
+        if img is None:
+            img = Gtk.Image()                     # "(Empty)": no icon, same indent
+        img.set_pixel_size(size)
+        img.set_size_request(size, size)
+        img.set_valign(Gtk.Align.CENTER)
+        box.pack_start(img, False, False, 0)
+        lab = Gtk.Label()
+        if e.mnemonic:
+            lab.set_text_with_mnemonic(e.label)
+        else:
+            lab.set_text(e.label.replace("__", "_"))
+        lab.set_xalign(0)
+        lab.set_margin_start(9)          # Win2K: text 9px right of the icon
+        # Pango centres Tahoma higher than GDI: shift 1px (32px rows) / 2px (20px rows)
+        lab.set_margin_top(2 if large else 4)
+        lab.set_valign(Gtk.Align.CENTER)
+        box.pack_start(lab, True, True, 0)
+        it.add(box)
+        if e.mnemonic:
+            # Gtk only routes menu mnemonics through a Gtk.AccelLabel-less label if we
+            # tell the item which widget carries the mnemonic
+            lab.set_mnemonic_widget(it)
+        it.set_sensitive(e.sensitive)
+        if e.tooltip:
+            it.set_tooltip_text(e.tooltip)
+        if large:
+            it.set_size_request(149, 32)
+        if isinstance(e, Folder):
+            lab.set_margin_end(12)     # + the 4px arrow = the reserve of the other rows
+            sub = self.new_menu()
+            sub.owner = e if getattr(e, "names", None) else None
+            it.set_submenu(sub)
+            if e.builder:
+                it.connect("select", self._fill_dynamic, sub, e)
+                self.fill(sub, [], placeholder=False)     # filled on hover
+            else:
+                self.fill(sub, e.children)
+                if getattr(e, "programs", False):
+                    self.pmenus.append(ProgramsMenu(self, sub, e))
+        else:
+            lab.set_margin_end(16)     # Win2K reserves the arrow column on every row
+            if e.target:
+                it.connect("activate", self._on_activate, e.target, getattr(e, "path", None))
+        return it
+
+    def fill(self, menu, entries, large=False, placeholder=True):
+        for c in menu.get_children():
+            menu.remove(c)
+            c.destroy()
+        if not entries and placeholder:
+            entries = [Item("(Empty)", [None], sensitive=False)]
+        for e in entries:
+            menu.append(self.make_item(e, large))
+        menu.show_all()
+
+    def _fill_dynamic(self, item, sub, folder):
+        self.fill(sub, folder.builder())
+        self.underline(sub, self.keyboard)
+        live = getattr(folder, "live", None)
+        if live:
+            def again():
+                if sub.get_visible() and item.get_submenu() is sub:
+                    self.fill(sub, folder.builder())
+                    refit(sub)
+            live.refresh(again)
+
+    def build(self):
+        self.programs = build_programs(UserLinks())
+        self.stamp = disk_stamp()
+        self.usage.adopt(self.programs.paths)
+        self.pmenus, self.expanded = [], False
+        self.menu = self.new_menu(main=True)
+        self.menu.connect("button-release-event", self._on_release)
+        self.menu.connect("deactivate", self._on_deactivate)
+        self.menu.connect("hide", self._on_deactivate)     # popdown() (Win / Ctrl+Esc again) emits no deactivate
+        root = Folder("")
+        root.names, self.menu.owner = [], root
+        self.fill(self.menu, build_start(self.programs, root),
+                  large=not CONF.getboolean("small_icons", False))
+        self.dirty = False
+
+    # -- events ----------------------------------------------------------------
+    def expand(self):
+        """Personalized Menus: show everything in every Programs menu until the menu closes."""
+        if not self.expanded:
+            self.expanded = True
+            for pm in self.pmenus:
+                pm.arrange()
+
+    def _on_activate(self, item, target, path=None):
+        if path:
+            self.usage.touch(path)
+            self._collapse = True        # used items move into the short menu on the next show
+        # let the menu close first (and release its grab), then launch
+        GLib.idle_add(lambda: (target(), False)[1])
+
+    def _on_key(self, menu, ev):
+        # GtkMenuShell keeps its private "keyboard mode" (underlines shown) once keys
+        # were used; the next mouse-opened menu is rebuilt so it starts without them
+        self.kb_used = True
+        if ev.keyval in (Gdk.KEY_Super_L, Gdk.KEY_Super_R, Gdk.KEY_Meta_L) or \
+                (ev.keyval == Gdk.KEY_Escape and ev.state & Gdk.ModifierType.CONTROL_MASK):
+            self.menu.popdown()
+            return True
+        return self.ed.key(ev)
+
+    @staticmethod
+    def _trigger_event(root, keyboard):
+        """Without a trigger event GtkMenu assumes keyboard mode and shows mnemonic
+        underlines as soon as the pointer moves; give it a synthetic button press for
+        mouse opens (Start button) and a key press for keyboard opens."""
+        try:
+            seat = Gdk.Display.get_default().get_default_seat()
+            ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS if keyboard
+                               else Gdk.EventType.BUTTON_PRESS)
+            ev.window = root
+            ev.time = Gtk.get_current_event_time()
+            if keyboard:
+                ev.set_device(seat.get_keyboard())
+            else:
+                ev.button = 1
+                ev.set_device(seat.get_pointer())
+            return ev
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _set_mnemonics(self, visible):
+        top = self.menu.get_toplevel() if self.menu else None
+        if isinstance(top, Gtk.Window):
+            top.set_mnemonics_visible(visible)
+        self.underline(self.menu, visible)
+        return False
+
+    def underline(self, menu, visible):
+        """Underlined letters when the menu was opened with the keyboard. GTK's own switch does not reach these labels."""
+        for it in menu.get_children():
+            e = getattr(it, "entry", None)
+            if e is None or not e.mnemonic:
+                continue
+            lab = it.get_child().get_children()[-1]
+            if visible:
+                lab.set_pattern(" " * e.label.replace("__", "").index("_") + "_")
+            else:
+                lab.set_pattern("")
+            if it.get_submenu() is not None and not getattr(e, "builder", None):
+                self.underline(it.get_submenu(), visible)
+
+    def _on_deactivate(self, *_):
+        self._pressed = False
+        self.hide_overlay()
+        self.tell_taskbar(False)
+
+    def tell_taskbar(self, shown):
+        """Auto hide: the taskbar comes up with the menu and stays as long as it is open."""
+        if shown == getattr(self, "_told", False):
+            return
+        self._told = shown
+        try:
+            Gio.bus_get_sync(Gio.BusType.SESSION, None).emit_signal(
+                None, "/org/ment2k/StartMenu", "org.ment2k.StartMenu", "Shown", GLib.Variant("(b)", (shown,)))
+        except GLib.Error:
+            pass
+
+    def hidden(self, r):
+        """The Start button is not on the screen: the taskbar is still on its way up."""
+        d = Gdk.Display.get_default()
+        g = d.get_monitor_at_point(r.x + r.width // 2, r.y + r.height // 2).get_geometry()
+        return r.x < g.x or r.y < g.y or r.x + r.width > g.x + g.width or r.y + r.height > g.y + g.height
+
+    # -- geometry --------------------------------------------------------------
+    def monitor(self):
+        display = Gdk.Display.get_default()
+        mon = None
+        if not self.keyboard:
+            seat = display.get_default_seat()
+            if seat and seat.get_pointer():
+                _, x, y = seat.get_pointer().get_position()[0:3]
+                mon = display.get_monitor_at_point(x, y)
+        return mon or display.get_primary_monitor() or display.get_monitor(0)
+
+    def button_rect(self):
+        """Where the Start button is. The taskbar tells (libment2k-taskbar.so), because it can lie on every edge."""
+        self.edge = 0
+        try:
+            with open(os.path.join(GLib.get_user_runtime_dir(), "ment2k-start-button")) as f:
+                x, y, w, h, self.edge = (int(v) for v in f.read().split())
+            r = Gdk.Rectangle()
+            r.x, r.y, r.width, r.height = x + 2, y + 3, w - 3, h - 5
+            return r
+        except (OSError, ValueError):
+            pass
+        mon = self.monitor()
+        geo, wa = mon.get_geometry(), mon.get_workarea()
+        panel_top = wa.y + wa.height
+        if panel_top >= geo.y + geo.height:          # no bottom panel / no struts
+            panel_top = geo.y + geo.height - 28
+        r = Gdk.Rectangle()
+        r.x = geo.x + CONF.getint("button_x", 2)
+        r.y = panel_top + CONF.getint("button_y", 4)
+        r.width = CONF.getint("button_width", 54)
+        r.height = CONF.getint("button_height", 22)
+        return r
+
+    def anchors(self):
+        """Corner of the Start button and corner of the menu that meet there: taskbar below, above, left, right."""
+        g = Gdk.Gravity
+        return ((g.NORTH_WEST, g.SOUTH_WEST), (g.SOUTH_WEST, g.NORTH_WEST), (g.NORTH_EAST, g.NORTH_WEST),
+                (g.NORTH_WEST, g.NORTH_EAST))[self.edge]
+
+    # -- pressed Start button overlay --------------------------------------------
+    def show_overlay(self, rect):
+        if not CONF.getboolean("pressed_overlay", True):
+            return
+        if self.overlay is None:
+            self.overlay = PressedStartButton()
+        self.overlay.place(rect)
+
+    def hide_overlay(self):
+        if self.overlay is not None:
+            self.overlay.hide()
+
+    # -- show / hide -----------------------------------------------------------
+    def press(self):
+        """The mouse button went down on the Start button (theme-fixes' GTK module in the panel) and is still down."""
+        self._pressed = True
+        self.toggle(False)
+
+    def _on_release(self, _menu, ev):
+        """That button comes up again: on the Start button this leaves the menu open, as in Windows; over an item it
+        starts the item (GTK does that)."""
+        if getattr(self, "_pressed", False):
+            self._pressed = False
+            r = self.button_rect()
+            return r.x - 2 <= ev.x_root < r.x + r.width + 1 and r.y - 4 <= ev.y_root < r.y + r.height + 4
+        return False
+
+    def toggle(self, keyboard=False):
+        if self.menu is not None and self.menu.get_visible():
+            self.menu.popdown()
+            return
+        self.show(keyboard)
+
+    def show(self, keyboard=False):
+        self.keyboard = keyboard
+        if not keyboard and getattr(self, "kb_used", False):
+            self.dirty = True
+        self.kb_used = keyboard
+        self.tell_taskbar(True)
+        rect = self.button_rect()
+        if self.hidden(rect) and self._wait < 25:
+            self._wait += 1
+            GLib.timeout_add(20, lambda: (self.show(keyboard), False)[1])
+            return
+        self._wait = 0
+        self.refresh()
+        self.show_overlay(rect)
+        root = Gdk.get_default_root_window()
+        self.menu.popup_at_rect(root, rect, *self.anchors(),
+                                self._trigger_event(root, keyboard))
+        self._set_mnemonics(keyboard)
+        GLib.idle_add(self._set_mnemonics, keyboard)
+        if not self.menu.get_visible():
+            # grab failed (e.g. the panel or a key grab still holds the pointer/keyboard)
+            self.hide_overlay()
+            if self._retry < 20:
+                self._retry += 1
+                GLib.timeout_add(50, lambda: (self.show(keyboard), False)[1])
+            else:
+                self._retry = 0
+                self.tell_taskbar(False)
+            return
+        self._retry = 0
+
+    def refresh(self):
+        """Everything as it should look when the menu opens."""
+        if self.usage.new_day():
+            self._collapse = True
+        if self.menu is None or self.dirty or self.stamp != disk_stamp():
+            if self.menu is not None:
+                self.menu.destroy()
+            self.build()
+        elif self.expanded or getattr(self, "_collapse", False):
+            self.expanded = False
+            for pm in self.pmenus:
+                pm.arrange()
+        self._collapse = False
+        for key, opt in (("printers", "expand_printers"), ("network", "expand_network")):
+            if CONF.getboolean(opt, False):
+                LIVE[key].refresh()
+
+
+def refit(menu):
+    """An open menu got more or fewer rows: size its window to them, then place it again."""
+    top = menu.get_toplevel()
+    if not menu.get_visible() or not isinstance(top, Gtk.Window) or top.get_window() is None:
+        return
+    size = menu.get_preferred_size()[1]
+    wa = menu.get_display().get_monitor_at_window(top.get_window()).get_workarea()
+    w, h = size.width, min(size.height, wa.height)
+    top.resize(w, h)
+    top.check_resize()
+    top.get_window().resize(w, h)
+    menu.reposition()
+
+
+class ProgramsMenu:
+    """Programs or one of its submenus.  Personalized Menus: rarely used items are hidden behind
+    a double-arrow row; pausing on it (or a click) shows them, on a lighter background with the
+    used items raised.  "Scroll the Programs menu" off (the default): a menu that is taller than
+    the screen goes on in a second column, as in Win2K; on: one column that scrolls."""
+
+    CLASSES = ("ment2k-rare", "ment2k-used", "ment2k-first", "ment2k-last")
+
+    def __init__(self, sm, menu, folder):
+        self.sm, self.menu, self.folder = sm, menu, folder
+        self.items = [c for c in menu.get_children() if isinstance(c, Gtk.MenuItem)]
+        self.timer = 0
+        self.chevron = None
+        self.arrange()
+
+    def make_chevron(self):
+        it = Gtk.MenuItem()
+        it.get_style_context().add_class("ment2k-chevron")
+        da = Gtk.DrawingArea()
+        da.set_size_request(5, 8)
+        da.set_halign(Gtk.Align.CENTER)
+        da.set_valign(Gtk.Align.CENTER)
+
+        def draw(_w, cr):
+            cr.set_source_rgb(0, 0, 0)
+            for top in (0, 4):
+                for y, xs in enumerate(((0, 4), (0, 1, 3, 4), (1, 2, 3), (2,))):
+                    for x in xs:
+                        cr.rectangle(x, top + y, 1, 1)
+            cr.fill()
+            return True
+        da.connect("draw", draw)
+        it.add(da)
+        it.connect("select", self._hover)
+        it.connect("deselect", self._leave)
+        # a click expands the menu; it must not activate the row (that would close the menu)
+        it.connect("button-press-event", lambda *_: True)
+        it.connect("button-release-event", lambda *_: (self._leave(), self._expand(), True)[2])
+        it.set_tooltip_text("Click here to view programs that you have not used recently. To turn this off, use the "
+                            "Taskbar & Start Menu settings.")
+        it.chevron_of = self
+        it.entry = None
+        it.show_all()
+        it.set_no_show_all(True)
+        self.menu.append(it)
+        return it
+
+    def _hover(self, *_):
+        self._leave()
+        self.timer = GLib.timeout_add(CONF.getint("popup_delay", 400), self._expand)
+
+    def _leave(self, *_):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+
+    def _expand(self):
+        self.timer = 0
+        self.menu.deselect()
+        self.sm.expand()
+        return False
+
+    def rows_per_column(self):
+        mon = self.sm.monitor()
+        return max(4, (mon.get_workarea().height - 6) // 20)
+
+    def arrange(self):
+        entries = self.folder.children
+        if len(entries) != len(self.items):          # "(Empty)"
+            return
+        pers = CONF.getboolean("personalized_menus", False)
+        rare = [pers and self.sm.usage.rare(e) for e in entries]
+        short = any(rare) and not all(rare) and not self.sm.expanded
+        if short and self.chevron is None:
+            self.chevron = self.make_chevron()
+        shown = [(w, r) for w, r in zip(self.items, rare) if not (short and r)]
+        for w, r in zip(self.items, rare):
+            w.set_no_show_all(True)
+            w.set_visible(not (short and r))
+        if self.chevron is not None:
+            self.chevron.set_visible(short)
+        full = any(rare) and not short               # expanded look
+        ctx = self.menu.get_style_context()
+        (ctx.add_class if full else ctx.remove_class)("ment2k-expanded")
+        n = len(shown) + short
+        rows = self.rows_per_column()
+        columns = not CONF.getboolean("scroll_programs", False) and n > rows
+        for w in self.items + ([self.chevron] if self.chevron else []):
+            for prop in ("left-attach", "right-attach", "top-attach", "bottom-attach"):
+                self.menu.child_set_property(w, prop, -1)
+        for i, (w, r) in enumerate(shown):
+            if columns:
+                c, y = divmod(i, rows)
+                self._attach(w, c, y)
+            sc = w.get_style_context()
+            for k in self.CLASSES:
+                sc.remove_class(k)
+            if full:
+                sc.add_class("ment2k-rare" if r else "ment2k-used")
+                y = i % rows if columns else i
+                if not r and (y == 0 or shown[i - 1][1]):
+                    sc.add_class("ment2k-first")
+                if not r and (i + 1 == len(shown) or (columns and y + 1 == rows) or shown[i + 1][1]):
+                    sc.add_class("ment2k-last")
+        if columns and short:
+            self._attach(self.chevron, *divmod(n - 1, rows))
+        refit(self.menu)
+
+    def _attach(self, w, col, row):
+        for prop, v in (("right-attach", col + 1), ("left-attach", col),
+                        ("bottom-attach", row + 1), ("top-attach", row)):
+            self.menu.child_set_property(w, prop, v)
+
+
+class PressedStartButton(Gtk.Window):
+    """The Start button drawn pressed (sunken, contents 1px down/right) for as long as
+    the menu is open - the panel launcher button itself cannot stay down."""
+
+    def __init__(self):
+        super().__init__(type=Gtk.WindowType.POPUP)
+        self.set_app_paintable(True)
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        self.connect("draw", self._draw)
+        self.pix = None                  # cairo surface, device scale = monitor scale
+        path = CONF.get("start_icon", "") or os.path.join(SHARE, "start-flag.png")
+        sf = scale_factor()
+        hi = path[:-4] + "@2.png" if path.endswith(".png") else ""
+        for f, s in ((hi, 2), (path, 1)) if sf >= 2 else ((path, 1),):
+            try:
+                if f and os.path.exists(f):
+                    pb = GdkPixbuf.Pixbuf.new_from_file(f)
+                    self.pix = Gdk.cairo_surface_create_from_pixbuf(pb, s, None)
+                    self.pix_h = pb.get_height() // s
+                    break
+            except GLib.Error:
+                continue
+
+    def place(self, rect):
+        self.set_size_request(rect.width, rect.height)
+        self.resize(rect.width, rect.height)
+        self.move(rect.x, rect.y)
+        self.show_all()
+        self.queue_draw()
+
+    def _draw(self, w, cr):
+        alloc = w.get_allocation()
+        W, H = alloc.width, alloc.height
+
+        def rect(x, y, ww, hh, rgb):
+            cr.set_source_rgb(*[c / 255.0 for c in rgb])
+            cr.rectangle(x, y, ww, hh)
+            cr.fill()
+
+        rect(0, 0, W, H, (212, 208, 200))
+        # sunken button: outer #404040 top/left, white bottom/right; inner #808080 / face
+        rect(0, 0, W, 1, (64, 64, 64))
+        rect(0, 0, 1, H, (64, 64, 64))
+        rect(0, H - 1, W, 1, (255, 255, 255))
+        rect(W - 1, 0, 1, H, (255, 255, 255))
+        rect(1, 1, W - 3, 1, (128, 128, 128))
+        rect(1, 1, 1, H - 3, (128, 128, 128))
+        if self.pix is not None:
+            # Win2K pressed Start button: flag at (5, 3), text at x=23 (1px down/right
+            # of the raised position)
+            cr.set_source_surface(self.pix, 5, (H - self.pix_h) // 2)
+            cr.paint()
+        layout = w.create_pango_layout("Start")
+        layout.set_font_description(Pango.FontDescription.from_string("Tahoma Bold 11px"))
+        _, logical = layout.get_pixel_extents()
+        cr.set_source_rgb(0, 0, 0)
+        cr.move_to(23, (H - logical.height) // 2 + 1)
+        PangoCairo.show_layout(cr, layout)
+        return True
+
+
+# ----------------------------------------------------------------------------------
+# Run dialog
+# ----------------------------------------------------------------------------------
+# Windows 2000 program names -> what runs here ("calc", "control mouse", "main.cpl", ...).  The same table serves
+# cmd (cmdrc), so both always start the same program.
+PROGRAMS = "/usr/share/ment2k/startmenu/programs.txt"
+_PROGRAMS = {}
+
+
+def programs():
+    if not _PROGRAMS:
+        try:
+            with open(PROGRAMS, encoding="utf-8") as f:
+                for line in f:
+                    col = line.rstrip("\n").split("\t")
+                    if len(col) > 1 and not line.startswith("#"):
+                        _PROGRAMS.setdefault(col[0], []).append((shlex.split(col[1]), col[2] if len(col) > 2 else None))
+        except OSError as e:
+            print("ment2k-startmenu: %s" % e, file=sys.stderr)
+    return _PROGRAMS
+
+
+def split_command(text):
+    """Words of a Windows command line: only the quotation mark is special, a backslash is not."""
+    words, cur, quoted, started = [], "", False, False
+    for ch in text:
+        if ch == '"':
+            quoted, started = not quoted, True
+        elif ch.isspace() and not quoted:
+            if started:
+                words.append(cur)
+            cur, started = "", False
+        else:
+            cur, started = cur + ch, True
+    return words + [cur] if started else words
+
+
+def real_arg(a):
+    """C:\\My Documents\\new.txt -> the real path, also for a file that does not exist yet."""
+    if not WIN_PATH_RE.match(a):
+        return a
+    p = win_to_real(a)
+    if p is None and "\\" in a.rstrip("\\"):
+        d, _, name = a.rpartition("\\")
+        d = win_to_real(d + "\\")
+        p = os.path.join(d, name) if d and name else None
+    return p or a
+
+
+def windows_program(text):
+    """Command line for a Windows 2000 program name with its arguments.  None: no such name;
+    []: a Windows name with nothing behind it here."""
+    words = split_command(text)
+    if not words:
+        return None
+    # C:\WINNT\system32\calc.exe, %SystemRoot%\notepad.exe
+    name = re.sub(r"^(?:c:\\winnt|%systemroot%|%windir%)\\(?:system32\\)?(?=[^\\]+$)", "", words[0].lower())
+    if name.endswith((".exe", ".com")):
+        name = name[:-4]
+    args, table = words[1:], programs()
+    if name == "control" and args:
+        what = args[0].lower().split(",")[0]                       # main.cpl,1
+        key = "control " + what if "control " + what in table else what if what.endswith(".cpl") else None
+        if key:
+            name, args = key, args[1:]
+    if name not in table:
+        return None
+    argv = next((a for a, needs in table[name] if have(a[0]) and (not needs or os.path.exists(needs))), None)
+    if not argv:
+        return []
+    if argv[0] not in ("ment2k-explorer", "cmd"):                  # these read "/e,C:\\WINNT" themselves
+        args = [real_arg(a) for a in args]
+    return argv + args
+
+
+def read_mru():
+    try:
+        with open(RUN_MRU, encoding="utf-8") as f:
+            return [l.rstrip("\n") for l in f if l.strip()][:26]
+    except OSError:
+        return []
+
+
+def write_mru(cmd):
+    items = [cmd] + [c for c in read_mru() if c != cmd]
+    try:
+        os.makedirs(CONF_DIR, exist_ok=True)
+        with open(RUN_MRU, "w", encoding="utf-8") as f:
+            f.write("\n".join(items[:26]) + "\n")
+    except OSError:
+        pass
+
+
+def execute(text):
+    """Run what was typed into Start > Run. Returns True on success."""
+    t = text.strip()
+    if not t:
+        return False
+    if t in ("\\", "/"):                                            # the root of the drive
+        t = "C:\\"
+    low = t.lower()
+    if "://" in t.split(" ")[0] or low.startswith("www.") or low.startswith("mailto:"):
+        return open_uri(t if ("://" in t or low.startswith("mailto:")) else "http://" + t)
+    if low.startswith("\\\\"):                                     # \\server\share
+        return open_uri("smb:" + t.replace("\\", "/"))
+    argv = windows_program(t)
+    if argv is not None:
+        return bool(argv) and launch(argv)
+    # Windows 2000 paths: C:\\WINNT, "%USERPROFILE%\\My Documents", "C:\\Program Files\\x\\y" arg ...
+    whole = win_to_real(t[1:-1] if len(t) > 1 and t[0] == t[-1] == '"' else t)
+    if whole:
+        if os.path.isfile(whole) and os.access(whole, os.X_OK):
+            return spawn([whole])
+        return open_path(whole)
+    if WIN_PATH_RE.match(t) or t.startswith('"'):
+        m = re.match(r'^"([^"]+)"\s*(.*)$', t) or re.match(r'^(\S+)\s*(.*)$', t)
+        prog = win_to_real(m.group(1)) if m else None
+        if prog and os.path.isfile(prog):
+            rest = [a or b for a, b in re.findall(r'"([^"]*)"|([^\s"]+)', m.group(2))]      # a backslash is a backslash here
+            rest = [win_to_real(a) or a for a in rest]
+            if os.access(prog, os.X_OK):
+                return spawn([prog] + rest)
+            if rest and prog.lower().endswith((".exe", ".com", ".bat", ".cmd", ".msi")) and have(WINE_RUN):
+                return launch([WINE_RUN, "open", prog] + rest)                  # setup.exe /s, a batch file with its words
+            return open_path(prog)
+    exp = os.path.expandvars(os.path.expanduser(t))
+    if os.path.exists(exp) and not (os.path.isfile(exp) and os.access(exp, os.X_OK)):
+        return open_path(os.path.abspath(exp))
+    try:
+        argv = GLib.shell_parse_argv(exp)[1]
+    except GLib.Error:
+        return False
+    prog = argv[0]
+    if os.path.isfile(prog) and os.access(prog, os.X_OK):
+        return spawn(argv)
+    if have(prog) and console_program(GLib.find_program_in_path(prog)):
+        return launch(["cmd", "/c", t])                               # Windows opens a console window for such a program
+    return have(prog) and launch(argv)
+
+
+def console_program(path):
+    """A compiled program that is linked to no window system: started alone, nobody would ever see it."""
+    try:
+        with open(path, "rb") as f:
+            d = f.read(32 << 20)
+    except OSError:
+        return False
+    return d[:4] == b"\x7fELF" and not re.search(rb"libX11|libgtk-|libgdk|libQt|libSDL|libwayland-client|libxcb|libwx_|libglfw|libEGL", d)
+
+
+def launch(argv):
+    try:
+        cmd = " ".join(GLib.shell_quote(a) for a in argv).replace("%", "%%")       # "100%.txt"
+        ai = Gio.AppInfo.create_from_commandline(
+            cmd, None, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION)
+        return bool(ai.launch([], launch_context()))
+    except GLib.Error:
+        return spawn(argv)
+
+
+class RunDialog(Gtk.Window):
+    """Start > Run...  Geometry copied from the native Win2K dialog (client 339x154)."""
+
+    TEXT = ("Type the name of a program, folder, document, or\n"
+            "Internet resource, and Windows will open it for you.")
+
+    def __init__(self, app):
+        super().__init__(title="Run")
+        self.set_application(app)
+        self.set_resizable(False)
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        # Win2K: dialog caption has only Close (MWM functions; marco then drops _ and [])
+        self.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+        if ment2k_helpbtn:
+            ment2k_helpbtn.enable(self)   # Win2K: "? X"
+        self.set_skip_taskbar_hint(False)
+        self.set_icon_name("system-run")
+        self.set_keep_above(True)
+        self.get_style_context().add_class("ment2k-run")
+        self.set_default_size(339, 154)
+        self.set_size_request(339, 154)
+
+        fx = Gtk.Fixed()
+        self.add(fx)
+
+        icon = bundled_image("run-dialog") if CONF.getboolean("authentic_icons", True) \
+            else None
+        if icon is None:
+            icon = Gtk.Image.new_from_icon_name("system-run", Gtk.IconSize.DIALOG)
+            icon.set_pixel_size(32)
+        fx.put(icon, 10, 19)
+
+        text = Gtk.Label(label=self.TEXT)
+        text.set_xalign(0)
+        text.set_yalign(0)
+        text.set_justify(Gtk.Justification.LEFT)
+        fx.put(text, 53, 21)
+
+        self.combo = Gtk.ComboBoxText.new_with_entry()
+        self.combo.set_size_request(276, 21)
+        # Win2K: the arrow stays black with no history; an empty list then just doesn't drop
+        self.combo.set_button_sensitivity(Gtk.SensitivityType.ON)
+        self.combo.connect("notify::popup-shown", lambda c, _p: c.get_property("popup-shown") and
+                           len(c.get_model()) == 0 and GLib.idle_add(c.popdown))
+        self.entry = self.combo.get_child()
+        self.entry.set_width_chars(1)        # natural width = the 276px request
+        self.entry.set_activates_default(True)
+        for c in read_mru():
+            self.combo.append_text(c)
+        mru = read_mru()
+        if mru:
+            self.entry.set_text(mru[0])
+        fx.put(self.combo, 53, 61)
+
+        open_lbl = Gtk.Label()
+        open_lbl.set_text_with_mnemonic("_Open:")
+        open_lbl.set_mnemonic_widget(self.entry)
+        open_lbl.set_size_request(-1, 21)
+        open_lbl.set_yalign(0.5)
+        fx.put(open_lbl, 10, 62)
+
+        self.ok = Gtk.Button(label="OK")
+        cancel = Gtk.Button(label="Cancel")
+        browse = Gtk.Button.new_with_mnemonic("_Browse...")
+        for b, x in ((self.ok, 92), (cancel, 173), (browse, 254)):
+            b.set_size_request(75, 23)
+            fx.put(b, x, 115)
+        self.ok.set_can_default(True)
+        self.ok.grab_default()
+        self.ok.connect("clicked", self._on_ok)
+        cancel.connect("clicked", lambda *_: self.destroy())
+        browse.connect("clicked", self._on_browse)
+        self.entry.connect("changed", self._on_changed)
+        self.connect("key-press-event", self._on_key)
+        self._on_changed()
+        self.show_all()
+        self.place()
+        self.entry.grab_focus()
+        self.entry.select_region(0, -1)
+
+    def place(self):
+        """Win2K opens Run in the lower left corner, above the Start button."""
+        display = Gdk.Display.get_default()
+        mon = display.get_primary_monitor() or display.get_monitor(0)
+        wa = mon.get_workarea()
+        w, h = self.get_size()
+        self.move(wa.x + 12, wa.y + wa.height - h - 12 - 26)
+
+    def _on_key(self, w, ev):
+        if ev.keyval == Gdk.KEY_Escape:
+            self.destroy()
+            return True
+        return False
+
+    def _on_changed(self, *_):
+        self.ok.set_sensitive(bool(self.entry.get_text().strip()))
+
+    def _on_ok(self, *_):
+        cmd = self.entry.get_text().strip()
+        if not cmd:
+            return
+        if execute(cmd):
+            write_mru(cmd)
+            self.destroy()
+            return
+        show_error(self, cmd,
+                   "Cannot find the file '%s' (or one of its components). Make sure the "
+                   "path and filename are correct and that all required libraries are "
+                   "available." % cmd)
+
+    def _on_browse(self, *_):
+        dlg = Gtk.FileChooserDialog(title="Browse", transient_for=self,
+                                    action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons("_Open", Gtk.ResponseType.ACCEPT, "Cancel", Gtk.ResponseType.CANCEL)
+        f1 = Gtk.FileFilter()
+        f1.set_name("Programs")
+        f1.add_mime_type("application/x-executable")
+        f1.add_mime_type("application/x-sharedlib")
+        f1.add_mime_type("application/x-shellscript")
+        f1.add_mime_type("application/x-desktop")
+        f2 = Gtk.FileFilter()
+        f2.set_name("All Files")
+        f2.add_pattern("*")
+        dlg.add_filter(f1)
+        dlg.add_filter(f2)
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            p = real_to_win(dlg.get_filename())     # Win2K fills in C:\\...\\file.exe
+            self.entry.set_text('"%s"' % p if " " in p else p)
+        dlg.destroy()
+
+
+def show_error(parent, title, msg):
+    d = Gtk.MessageDialog(transient_for=parent, modal=True,
+                          message_type=Gtk.MessageType.ERROR,
+                          buttons=Gtk.ButtonsType.OK, text=msg)
+    d.set_title(title)
+    d.run()
+    d.destroy()
+
+
+# ----------------------------------------------------------------------------------
+# Application
+# ----------------------------------------------------------------------------------
+class App(Gtk.Application):
+    def _reload(self):
+        """'rebuild' action: re-read startmenu.conf (Taskbar and Start Menu Properties wrote it)."""
+        global CONF
+        CONF = load_config()
+        if self.sm is not None:
+            self.sm.usage = Usage()      # Clear removes the records
+            self.sm.dirty = True
+
+    def __init__(self):
+        super().__init__(application_id=APP_ID,
+                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.sm = None
+        self.run_dlg = None
+        for name, cb in (("toggle", lambda *_: self.sm.toggle(False)),
+                         ("press", lambda *_: self.sm.press()),
+                         ("toggle-keyboard", lambda *_: self.sm.toggle(True)),
+                         ("show", lambda *_: self.sm.show(False)),
+                         ("run", lambda *_: self.show_run()),
+                         ("rebuild", lambda *_: self._reload()),
+                         ("resort", lambda *_: self._resort()),
+                         ("drag-open", lambda *_: self.sm.ed.drag_open()),
+                         ("quit", lambda *_: self.quit())):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", cb)
+            self.add_action(a)
+        a = Gio.SimpleAction.new("drop", GLib.VariantType.new("as"))         # files dropped on the Start button
+        a.connect("activate", lambda _a, v: self.sm.ed.drop_on_button(v.unpack()))
+        self.add_action(a)
+        a = Gio.SimpleAction.new("open-text", GLib.VariantType.new("s"))     # the Address toolbar of the taskbar
+        a.connect("activate", lambda _a, v: self._open_text(v.unpack()))
+        self.add_action(a)
+
+    def _open_text(self, text):
+        """The Address toolbar of the taskbar: opens what Start > Run would open."""
+        if execute(text):
+            write_mru(text)
+        else:
+            show_error(None, text, "Cannot find '%s'. Make sure the path or Internet address is correct." % text)
+
+    def _resort(self):
+        """Taskbar and Start Menu Properties > Re-sort: everything in its default order again."""
+        self.sm.ed.layout.order.clear()
+        self.sm.ed.layout.save()
+        self._reload()
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        settings = Gtk.Settings.get_default()
+        # Win2K text rendering: Tahoma 8, no anti-aliasing (process-local)
+        for prop, val in (("gtk-xft-antialias", 0), ("gtk-xft-hinting", 1),
+                          ("gtk-xft-hintstyle", "hintfull"), ("gtk-xft-rgba", "none"),
+                          ("gtk-menu-popup-delay", CONF.getint("popup_delay", 400)),
+                          ("gtk-enable-animations", False),
+                          ("gtk-auto-mnemonics", True)):
+            try:
+                settings.set_property(prop, val)
+            except TypeError:
+                pass
+        css = Gtk.CssProvider()
+        path = os.path.join(SHARE, "startmenu.css")
+        try:
+            data = open(path, encoding="utf-8").read()
+            # resolve the relative url()s against SHARE
+            css.load_from_data(data.replace('url("', 'url("%s/' % SHARE).encode())
+        except (OSError, GLib.Error) as e:
+            print("ment2k-startmenu: CSS: %s" % e, file=sys.stderr)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.sm = StartMenu(self)
+        self.hold()                      # stay resident
+        GLib.idle_add(self._prebuild)
+
+    def _prebuild(self):
+        if self.sm.menu is None:
+            self.sm.build()
+        return False
+
+    def show_run(self):
+        if self.run_dlg is not None:
+            self.run_dlg.present()
+            return
+        self.run_dlg = RunDialog(self)
+        self.run_dlg.connect("destroy", lambda *_: setattr(self, "run_dlg", None))
+
+    def do_command_line(self, cl):
+        args = cl.get_arguments()[1:]
+        for a in args:
+            if a == "--toggle":
+                self.sm.toggle(False)
+            elif a in ("--keyboard", "--toggle-keyboard"):
+                self.sm.toggle(True)
+            elif a == "--show":
+                self.sm.show(False)
+            elif a == "--run":
+                self.show_run()
+            elif a == "--quit":
+                self.quit()
+            elif a in ("--daemon", "--replace"):
+                pass
+        return 0
+
+    def do_activate(self):
+        pass
+
+
+def main():
+    if "--dump" in sys.argv:
+        dump(build_start(build_programs()))
+        return 0
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__)
+        return 0
+    return App().run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

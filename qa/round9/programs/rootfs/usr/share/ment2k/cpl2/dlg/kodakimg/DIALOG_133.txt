@@ -1,0 +1,8 @@
+DIALOG 0,0 118x70 style=90c800c4 title='Go To' font=MS Shell Dlg 8
+  EDIT               id=1003         44,  33   37x12   style=50830080 ex=00000000 ''
+  msctls_updown32    id=1004         81,  33   10x12   style=500000a6 ex=00000000 'Generic1'
+  BUTTON             id=1002          7,   8   65x12   style=50020009 ex=00000000 '&First page'
+  BUTTON             id=1001          7,  21   65x12   style=50000009 ex=00000000 '&Last page'
+  BUTTON             id=1000          7,  33   33x12   style=50000009 ex=00000000 '&Page:'
+  BUTTON             id=1             7,  50   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2            61,  50   50x14   style=50010000 ex=00000000 'Cancel'

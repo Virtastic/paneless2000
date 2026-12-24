@@ -1,0 +1,672 @@
+"""NetworkManager backend (libnm through GObject introspection) + a mock for tests.
+
+Everything the Win2K UI needs is reduced to `Adapter` records (one per Wi-Fi / Ethernet
+device, named the Win2K way) and `Network` records (one per SSID).  Every state-changing
+call goes through NetworkManager's D-Bus API, so NetworkManager does the polkit checks
+exactly as it does for nm-applet.  Secrets are handed to NetworkManager and never logged.
+"""
+import json
+import os
+import time
+import uuid as uuidlib
+
+import gi
+gi.require_version('NM', '1.0')
+from gi.repository import GLib, NM  # noqa: E402
+
+from . import common  # noqa: E402
+
+# NM 802.11 security flag bits (NM80211ApSecurityFlags)
+KEY_PSK, KEY_8021X, KEY_SAE, KEY_OWE, KEY_OWE_TM, KEY_SUITE_B = 0x100, 0x200, 0x400, 0x800, 0x1000, 0x2000
+AP_PRIVACY = 0x1
+
+NAMES_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'network-names')
+STATE_DIR = os.path.join(GLib.get_user_runtime_dir(), 'ment2k-net')
+ACT_FILE = os.path.join(STATE_DIR, 'activated.json')
+
+
+def link_speed_kbit(iface):
+    """Wired link speed when NM reports none: sysfs (ethtool's source), else 100 Mbps. A Win2K NIC
+    driver must always report a link speed (NDIS OID_GEN_LINK_SPEED), so the Status dialog never
+    showed a blank Speed; virtio/USB adapters without one get the classic "100.0 Mbps"."""
+    try:
+        with open('/sys/class/net/%s/speed' % iface) as f:
+            mbps = int(f.read().strip())
+        if mbps > 0:
+            return mbps * 1000
+    except (OSError, ValueError):
+        pass
+    return 100000
+
+
+class Adapter:
+    """One Win2K 'connection' (= one network adapter)."""
+    def __init__(self, **kw):
+        self.key = ''              # stable id (iface)
+        self.name = ''             # "Wireless Network Connection"
+        self.kind = 'ethernet'     # 'wifi' | 'ethernet'
+        self.iface = ''
+        self.state = 'disconnected'  # connected|connecting|disconnected|unplugged|disabled
+        self.speed_kbit = 0
+        self.strength = None       # 0-100 (wifi)
+        self.ssid = ''
+        self.product = ''
+        self.hw = ''
+        self.uuid = None           # active (or last used) connection profile
+        self.since = None          # epoch of activation
+        self.__dict__.update(kw)
+
+    @property
+    def type_text(self):
+        return 'LAN Connection'
+
+    @property
+    def status_text(self):
+        return {'connected': 'Connected', 'connecting': 'Connecting...',
+                'disconnected': 'Disconnected' if self.kind == 'wifi' else 'Network cable unplugged',
+                'unplugged': 'Network cable unplugged', 'disabled': 'Disabled'}[self.state]
+
+    @property
+    def folder_status(self):
+        return {'connected': 'Enabled', 'connecting': 'Connecting', 'disabled': 'Disabled',
+                'unplugged': 'Network cable unplugged',
+                'disconnected': 'Not connected' if self.kind == 'wifi' else 'Network cable unplugged'
+                }[self.state]
+
+
+class Network:
+    def __init__(self, **kw):
+        self.ssid = ''
+        self.strength = 0
+        self.sec = 'open'          # open|wep|wpa-psk|sae|owe|enterprise
+        self.sec_text = 'Open'
+        self.connected = False
+        self.saved = False
+        self.ap_path = None
+        self.frequency = 0
+        self.__dict__.update(kw)
+
+
+def load_names():
+    d = {}
+    try:
+        for line in open(NAMES_FILE, encoding='utf-8'):
+            if '=' in line:
+                k, v = line.rstrip('\n').split('=', 1)
+                d[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return d
+
+
+def save_name(key, name):
+    d = load_names()
+    d[key] = name
+    os.makedirs(os.path.dirname(NAMES_FILE), exist_ok=True)
+    with open(NAMES_FILE, 'w', encoding='utf-8') as f:
+        for k, v in sorted(d.items()):
+            f.write('%s=%s\n' % (k, v))
+
+
+def win2k_names(adapters):
+    """Win2K naming: 'Local Area Connection', 'Local Area Connection 2', ...; Wi-Fi gets
+    'Wireless Network Connection' (the name Windows used once it knew about Wi-Fi)."""
+    custom = load_names()
+    count = {'wifi': 0, 'ethernet': 0}
+    for a in adapters:
+        count[a.kind] += 1
+        base = 'Wireless Network Connection' if a.kind == 'wifi' else 'Local Area Connection'
+        a.name = custom.get(a.key) or (base if count[a.kind] == 1 else '%s %d' % (base, count[a.kind]))
+
+
+def classify(flags, wpa, rsn):
+    if (rsn | wpa) & (KEY_8021X | KEY_SUITE_B):
+        return 'enterprise', ('WPA3-Enterprise' if rsn & KEY_SUITE_B else
+                              'WPA2-Enterprise' if rsn & KEY_8021X else 'WPA-Enterprise')
+    if rsn & KEY_SAE and rsn & KEY_PSK:
+        return 'wpa-psk', 'WPA2/WPA3-Personal'
+    if rsn & KEY_SAE:
+        return 'sae', 'WPA3-Personal'
+    if rsn & KEY_PSK:
+        return 'wpa-psk', 'WPA2-Personal'
+    if wpa & KEY_PSK:
+        return 'wpa-psk', 'WPA-Personal'
+    if rsn & KEY_OWE:
+        return 'owe', 'Open (encrypted)'
+    if flags & AP_PRIVACY:
+        return 'wep', 'WEP'
+    return 'open', 'Open'
+
+
+def valid_key(sec, key):
+    if sec in ('wpa-psk', 'sae'):
+        if len(key) == 64 and all(c in '0123456789abcdefABCDEF' for c in key):
+            return True
+        return 8 <= len(key) <= 63 if sec == 'wpa-psk' else len(key) >= 1
+    if sec == 'wep':
+        return len(key) in (5, 13) or (len(key) in (10, 26) and all(
+            c in '0123456789abcdefABCDEF' for c in key)) or len(key) > 0
+    return True
+
+
+def read_activation_times():
+    try:
+        return json.load(open(ACT_FILE))
+    except (OSError, ValueError):
+        return {}
+
+
+def write_activation_times(d):
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        tmp = ACT_FILE + '.%d' % os.getpid()
+        json.dump(d, open(tmp, 'w'))
+        os.replace(tmp, ACT_FILE)
+    except OSError:
+        pass
+
+
+def sysfs_packets(iface):
+    out = []
+    for k in ('tx_packets', 'rx_packets'):
+        try:
+            out.append(int(open('/sys/class/net/%s/statistics/%s' % (iface, k)).read()))
+        except (OSError, ValueError):
+            out.append(0)
+    return tuple(out)
+
+
+def prefix_to_mask(p):
+    m = (0xffffffff << (32 - p)) & 0xffffffff if p else 0
+    return '.'.join(str((m >> s) & 255) for s in (24, 16, 8, 0))
+
+
+# ============================================================================ real backend
+class NMBackend:
+    def __init__(self):
+        self.client = NM.Client.new(None)
+        self.listeners = []
+        self._acts = read_activation_times()
+        self._pending = None
+        c = self.client
+        for sig in ('device-added', 'device-removed', 'active-connection-added',
+                    'active-connection-removed', 'connection-added', 'connection-removed',
+                    'notify::wireless-enabled', 'notify::connectivity'):
+            c.connect(sig, self._changed)
+        self._hooked = set()
+        self._hook_devices()
+
+    # ---------------------------------------------------------------- events
+    def _hook_devices(self):
+        for d in self.client.get_devices():
+            if d.get_path() in self._hooked:
+                continue
+            self._hooked.add(d.get_path())
+            d.connect('state-changed', self._changed)
+            d.connect('notify::active-connection', self._changed)
+            if isinstance(d, NM.DeviceWifi):
+                d.connect('notify::active-access-point', self._changed)
+                d.connect('notify::bitrate', self._changed)
+                d.connect('access-point-added', self._changed)
+                d.connect('access-point-removed', self._changed)
+
+    def _changed(self, *a):
+        self._hook_devices()
+        for cb in list(self.listeners):
+            cb()
+
+    def subscribe(self, cb):
+        self.listeners.append(cb)
+
+    # ---------------------------------------------------------------- reading
+    def _devices(self):
+        out = []
+        for d in self.client.get_devices():
+            t = d.get_device_type()
+            if t not in (NM.DeviceType.WIFI, NM.DeviceType.ETHERNET):
+                continue
+            if d.get_state() == NM.DeviceState.UNMANAGED or not d.get_managed():
+                continue
+            out.append(d)
+        out.sort(key=lambda d: (0 if d.get_device_type() == NM.DeviceType.ETHERNET else 1,
+                                d.get_iface()))
+        return out
+
+    def device(self, key):
+        for d in self._devices():
+            if d.get_iface() == key:
+                return d
+        return None
+
+    def adapters(self):
+        res = []
+        now = time.time()
+        live = set()
+        for d in self._devices():
+            st = d.get_state()
+            wifi = d.get_device_type() == NM.DeviceType.WIFI
+            a = Adapter(key=d.get_iface(), iface=d.get_iface(), kind='wifi' if wifi else 'ethernet',
+                        product=' '.join(x for x in (d.get_vendor(), d.get_product()) if x) or
+                        d.get_description() or d.get_iface(),
+                        hw=d.get_hw_address() or '')
+            if st == NM.DeviceState.ACTIVATED:
+                a.state = 'connected'
+            elif NM.DeviceState.PREPARE <= st <= NM.DeviceState.SECONDARIES:
+                a.state = 'connecting'
+            elif st == NM.DeviceState.UNAVAILABLE:
+                if wifi:
+                    a.state = 'disabled' if not self.client.wireless_get_enabled() else 'disconnected'
+                else:
+                    a.state = 'unplugged'
+            elif st == NM.DeviceState.DISCONNECTED and not wifi and not d.get_autoconnect():
+                a.state = 'disabled'
+            else:
+                a.state = 'disconnected'
+            ac = d.get_active_connection()
+            if ac:
+                a.uuid = ac.get_uuid()
+                if a.state == 'connected':
+                    k = ac.get_path()
+                    live.add(k)
+                    if k not in self._acts:
+                        self._acts[k] = now
+                        write_activation_times(self._acts)
+                    a.since = self._acts[k]
+            else:
+                a.uuid = self._last_uuid(d)
+            if wifi:
+                ap = d.get_active_access_point()
+                a.speed_kbit = d.get_bitrate()
+                if ap:
+                    a.strength = ap.get_strength()
+                    s = ap.get_ssid()
+                    a.ssid = NM.utils_ssid_to_utf8(s.get_data()) if s else ''
+            else:
+                a.speed_kbit = (d.get_speed() or 0) * 1000 or link_speed_kbit(a.iface)
+            res.append(a)
+        if set(self._acts) - live and live:
+            self._acts = {k: v for k, v in self._acts.items() if k in live}
+            write_activation_times(self._acts)
+        win2k_names(res)
+        return res
+
+    def _last_uuid(self, d):
+        best, ts = None, -1
+        # (NMDevice.filter_connections() crashes PyGObject: GPtrArray ownership bug)
+        for c in self.client.get_connections():
+            try:
+                if not d.connection_compatible(c):
+                    continue
+            except GLib.Error:
+                continue
+            sc = c.get_setting_connection()
+            if sc and sc.get_timestamp() > ts:
+                best, ts = c.get_uuid(), sc.get_timestamp()
+        return best
+
+    def packets(self, a):
+        return sysfs_packets(a.iface)
+
+    def connectivity_portal(self):
+        return self.client.get_connectivity() == NM.ConnectivityState.PORTAL
+
+    def connectivity_uri(self):
+        try:
+            return self.client.connectivity_check_get_uri()
+        except Exception:
+            return None
+
+    def ip_details(self, a):
+        """Support tab / Details... data."""
+        d = self.device(a.key)
+        info = {'Physical Address': (a.hw or '').replace(':', '-'), 'IP Address': '',
+                'Subnet Mask': '', 'Default Gateway': '', 'DHCP Server': '',
+                'Lease Obtained': '', 'Lease Expires': '', 'DNS Servers': [],
+                'WINS Server': '', 'Address Type': ''}
+        if not d:
+            return info
+        ip4 = d.get_ip4_config()
+        if ip4:
+            addrs = ip4.get_addresses()
+            if addrs:
+                info['IP Address'] = addrs[0].get_address()
+                info['Subnet Mask'] = prefix_to_mask(addrs[0].get_prefix())
+            info['Default Gateway'] = ip4.get_gateway() or ''
+            info['DNS Servers'] = list(ip4.get_nameservers() or [])
+        ac = d.get_active_connection()
+        method = None
+        if ac and ac.get_connection():
+            s4 = ac.get_connection().get_setting_ip4_config()
+            method = s4.get_method() if s4 else None
+        info['Address Type'] = {'auto': 'Assigned by DHCP', 'manual': 'Manually Configured',
+                                'link-local': 'Automatic Private Address',
+                                'shared': 'Shared'}.get(method, 'Assigned by DHCP' if ip4 else '')
+        dh = d.get_dhcp4_config()
+        if dh:
+            o = dh.get_options() or {}
+            info['DHCP Server'] = o.get('dhcp_server_identifier', '')
+            try:
+                exp = int(o.get('expiry', 0))
+                lt = int(o.get('dhcp_lease_time', 0))
+                if exp:
+                    info['Lease Expires'] = time.strftime('%m/%d/%Y %I:%M:%S %p', time.localtime(exp))
+                    if lt:
+                        info['Lease Obtained'] = time.strftime('%m/%d/%Y %I:%M:%S %p',
+                                                               time.localtime(exp - lt))
+            except ValueError:
+                pass
+        return info
+
+    def networks(self, a):
+        d = self.device(a.key)
+        if not isinstance(d, NM.DeviceWifi):
+            return []
+        conns = [c for c in self.client.get_connections() if c.get_setting_wireless()]
+        saved = set()
+        for c in conns:
+            s = c.get_setting_wireless().get_ssid()
+            if s:
+                saved.add(bytes(s.get_data()))
+        active = d.get_active_access_point()
+        act_ssid = bytes(active.get_ssid().get_data()) if active and active.get_ssid() else None
+        best = {}
+        for ap in d.get_access_points():
+            s = ap.get_ssid()
+            if not s or not s.get_data():
+                continue
+            raw = bytes(s.get_data())
+            if raw in best and best[raw].strength >= ap.get_strength():
+                continue
+            sec, text = classify(ap.get_flags(), ap.get_wpa_flags(), ap.get_rsn_flags())
+            best[raw] = Network(ssid=NM.utils_ssid_to_utf8(raw), raw=raw, strength=ap.get_strength(),
+                                sec=sec, sec_text=text, connected=(raw == act_ssid and
+                                                                   a.state == 'connected'),
+                                saved=raw in saved, ap_path=ap.get_path(),
+                                frequency=ap.get_frequency())
+        return sorted(best.values(), key=lambda n: (not n.connected, -n.strength, n.ssid.lower()))
+
+    def wireless_enabled(self):
+        return self.client.wireless_get_enabled()
+
+    # ---------------------------------------------------------------- actions
+    def _set_wireless(self, on, done=None):
+        def fin(c, res, *_):
+            try:
+                c.dbus_set_property_finish(res)
+                done and done(True, '')
+            except GLib.Error as e:
+                done and done(False, e.message)
+        self.client.dbus_set_property(NM.DBUS_PATH, NM.DBUS_INTERFACE, 'WirelessEnabled',
+                                      GLib.Variant('b', on), -1, None, fin, None)
+
+    def disable(self, a, done=None):
+        d = self.device(a.key)
+        if a.kind == 'wifi':
+            return self._set_wireless(False, done)
+        if not d:
+            return
+
+        def fin(dev, res, *_):
+            try:
+                dev.disconnect_finish(res)
+                done and done(True, '')
+            except GLib.Error as e:
+                done and done(False, e.message)
+        try:
+            d.set_autoconnect(False)
+        except Exception:
+            pass
+        d.disconnect_async(None, fin, None)
+
+    def enable(self, a, done=None):
+        d = self.device(a.key)
+        if a.kind == 'wifi':
+            return self._set_wireless(True, done)
+        if not d:
+            return
+        try:
+            d.set_autoconnect(True)
+        except Exception:
+            pass
+        self.client.activate_connection_async(None, d, None, None, self._act_done(done), None)
+
+    def _act_done(self, done, watch=True, add=False):
+        def fin(c, res, *_):
+            try:
+                ac = (c.add_and_activate_connection_finish(res) if add
+                      else c.activate_connection_finish(res))
+            except GLib.Error as e:
+                done and done(False, e.message)
+                return
+            if not watch or not done:
+                done and done(True, '')
+                return
+            self._watch(ac, done)
+        return fin
+
+    def _watch(self, ac, done):
+        fired = [False]
+
+        def check(*_):
+            if fired[0]:
+                return False
+            st = ac.get_state()
+            if st == NM.ActiveConnectionState.ACTIVATED:
+                fired[0] = True
+                done(True, '')
+            elif st in (NM.ActiveConnectionState.DEACTIVATED, NM.ActiveConnectionState.DEACTIVATING):
+                fired[0] = True
+                reason = ac.get_state_reason()
+                done(False, 'no-secrets' if reason == NM.ActiveConnectionStateReason.NO_SECRETS
+                     else 'failed')
+            return False
+        ac.connect('state-changed', check)
+        check()
+        GLib.timeout_add_seconds(90, lambda: (not fired[0] and (fired.__setitem__(0, True) or
+                                                               done(False, 'timeout'))) and False)
+
+    def scan(self, a, done=None):
+        d = self.device(a.key)
+        if isinstance(d, NM.DeviceWifi):
+            def fin(dev, res, *_):
+                try:
+                    dev.request_scan_finish(res)
+                except GLib.Error:
+                    pass
+                done and done()
+            d.request_scan_async(None, fin, None)
+
+    def saved_connection(self, raw_ssid):
+        best, ts = None, -1
+        for c in self.client.get_connections():
+            w = c.get_setting_wireless()
+            if w and w.get_ssid() and bytes(w.get_ssid().get_data()) == raw_ssid:
+                t = c.get_setting_connection().get_timestamp()
+                if t > ts:
+                    best, ts = c, t
+        return best
+
+    def _wifi_settings(self, ssid_raw, sec, key, hidden=False):
+        con = NM.SimpleConnection.new()
+        sc = NM.SettingConnection.new()
+        sc.set_property(NM.SETTING_CONNECTION_ID, NM.utils_ssid_to_utf8(ssid_raw))
+        sc.set_property(NM.SETTING_CONNECTION_UUID, str(uuidlib.uuid4()))
+        sc.set_property(NM.SETTING_CONNECTION_TYPE, '802-11-wireless')
+        con.add_setting(sc)
+        sw = NM.SettingWireless.new()
+        sw.set_property(NM.SETTING_WIRELESS_SSID, GLib.Bytes.new(ssid_raw))
+        sw.set_property(NM.SETTING_WIRELESS_MODE, 'infrastructure')
+        if hidden:
+            sw.set_property(NM.SETTING_WIRELESS_HIDDEN, True)
+        con.add_setting(sw)
+        if sec not in ('open',):
+            ss = NM.SettingWirelessSecurity.new()
+            if sec == 'wep':
+                ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, 'none')
+                ss.set_property(NM.SETTING_WIRELESS_SECURITY_AUTH_ALG, 'open')
+                hexkey = len(key) in (10, 26) and all(c in '0123456789abcdefABCDEF' for c in key)
+                ss.set_property(NM.SETTING_WIRELESS_SECURITY_WEP_KEY_TYPE,
+                                NM.WepKeyType.KEY if (hexkey or len(key) in (5, 13))
+                                else NM.WepKeyType.PASSPHRASE)
+                ss.set_wep_key(0, key)
+            elif sec == 'enterprise':
+                ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, 'wpa-eap')
+                s8 = NM.Setting8021x.new()
+                s8.add_eap_method('peap')
+                s8.set_property(NM.SETTING_802_1X_PHASE2_AUTH, 'mschapv2')
+                s8.set_property(NM.SETTING_802_1X_IDENTITY, key['identity'])
+                s8.set_property(NM.SETTING_802_1X_PASSWORD, key['password'])
+                if key['server']:
+                    s8.set_property(NM.SETTING_802_1X_SYSTEM_CA_CERTS, True)
+                    s8.set_property(NM.SETTING_802_1X_DOMAIN_SUFFIX_MATCH, key['server'])
+                con.add_setting(s8)
+            else:
+                ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, sec)   # wpa-psk|sae|owe
+                if sec in ('wpa-psk', 'sae'):
+                    ss.set_property(NM.SETTING_WIRELESS_SECURITY_PSK, key)
+            con.add_setting(ss)
+        return con
+
+    def connect_wifi(self, a, net, key, done, hidden=False):
+        """Connect `a` to `net` (Network, or for hidden: Network with ssid+sec only)."""
+        d = self.device(a.key)
+        raw = getattr(net, 'raw', None) or net.ssid.encode()
+        existing = self.saved_connection(raw)
+        if existing and not key:
+            self.client.activate_connection_async(existing, d, net.ap_path, None,
+                                                  self._act_done(done), None)
+            return
+        if existing and key and net.sec != 'enterprise':
+            ss = existing.get_setting_wireless_security()
+            if ss:
+                if net.sec == 'wep':
+                    ss.set_wep_key(0, key)
+                else:
+                    ss.set_property(NM.SETTING_WIRELESS_SECURITY_PSK, key)
+
+                def saved(c, res, *_):
+                    try:
+                        c.commit_changes_finish(res)
+                    except GLib.Error as e:
+                        done(False, e.message)
+                        return
+                    self.client.activate_connection_async(existing, d, net.ap_path, None,
+                                                          self._act_done(done), None)
+                existing.commit_changes_async(True, None, saved, None)
+                return
+        con = self._wifi_settings(raw, net.sec, key, hidden)
+        self.client.add_and_activate_connection_async(con, d, None if hidden else net.ap_path,
+                                                      None, self._act_done(done, add=True), None)
+
+
+# ============================================================================ mock backend
+class MockBackend:
+    """Deterministic fake hardware for screenshots/tests (MENT2K_NET_MOCK=1)."""
+    def __init__(self):
+        self.listeners = []
+        self.t0 = time.time() - (2 * 3600 + 17 * 60 + 41)
+        self._wifi_on = True
+        self._eth_disabled = False
+        self._connected = 'HomeNet'
+        self._nets = [
+            Network(ssid='HomeNet', strength=78, sec='wpa-psk', sec_text='WPA2-Personal', saved=True),
+            Network(ssid='NETGEAR47', strength=61, sec='sae', sec_text='WPA3-Personal'),
+            Network(ssid='CoffeeShop Guest', strength=44, sec='open', sec_text='Open'),
+            Network(ssid='CORP-WLAN', strength=37, sec='enterprise', sec_text='WPA2-Enterprise'),
+            Network(ssid='linksys', strength=18, sec='wep', sec_text='WEP'),
+        ]
+
+    def subscribe(self, cb):
+        self.listeners.append(cb)
+
+    def _changed(self):
+        for cb in list(self.listeners):
+            cb()
+
+    def adapters(self):
+        wifi = Adapter(key='wlan0', iface='wlan0', kind='wifi',
+                       product='Intel Corporation Wireless 7265', hw='34:F6:4B:12:9A:7C')
+        if not self._wifi_on:
+            wifi.state = 'disabled'
+        elif self._connected:
+            wifi.state = 'connected'
+            wifi.ssid = self._connected
+            wifi.strength = next((n.strength for n in self._nets if n.ssid == self._connected), 70)
+            wifi.speed_kbit = 54000
+            wifi.since = self.t0
+            wifi.uuid = 'mock-uuid'
+        else:
+            wifi.state = 'disconnected'
+        eth = Adapter(key='enx00e04c680001', iface='enx00e04c680001', kind='ethernet',
+                      product='Realtek USB 10/100 LAN', hw='00:E0:4C:68:00:01',
+                      state='disabled' if self._eth_disabled else 'unplugged')
+        res = [eth, wifi]
+        win2k_names(res)
+        return res
+
+    def packets(self, a):
+        if a.state != 'connected':
+            return (0, 0)
+        t = time.time() - self.t0
+        return (int(t * 3.1) + int(time.time() * 2) % 3, int(t * 4.7) + int(time.time() * 3) % 5)
+
+    def ip_details(self, a):
+        if a.state != 'connected':
+            return {'Physical Address': a.hw.replace(':', '-'), 'Address Type': '', 'IP Address': '',
+                    'Subnet Mask': '', 'Default Gateway': '', 'DHCP Server': '', 'Lease Obtained': '',
+                    'Lease Expires': '', 'DNS Servers': [], 'WINS Server': ''}
+        return {'Physical Address': a.hw.replace(':', '-'), 'Address Type': 'Assigned by DHCP',
+                'IP Address': '192.168.0.104', 'Subnet Mask': '255.255.255.0',
+                'Default Gateway': '192.168.0.1', 'DHCP Server': '192.168.0.1',
+                'Lease Obtained': '12/22/2026 9:02:11 AM', 'Lease Expires': '12/23/2026 9:02:11 AM',
+                'DNS Servers': ['192.168.0.1'], 'WINS Server': ''}
+
+    def networks(self, a):
+        for n in self._nets:
+            n.connected = (n.ssid == self._connected and self._wifi_on)
+        return sorted(self._nets, key=lambda n: (not n.connected, -n.strength))
+
+    def wireless_enabled(self):
+        return self._wifi_on
+
+    def connectivity_portal(self):
+        return self._connected == 'CoffeeShop Guest'
+
+    def connectivity_uri(self):
+        return 'http://connectivity-check.ubuntu.com/'
+
+    def disable(self, a, done=None):
+        if a.kind == 'wifi':
+            self._wifi_on = False
+        else:
+            self._eth_disabled = True
+        GLib.timeout_add(300, lambda: (self._changed(), done and done(True, ''), False)[2])
+
+    def enable(self, a, done=None):
+        if a.kind == 'wifi':
+            self._wifi_on = True
+        else:
+            self._eth_disabled = False
+        GLib.timeout_add(300, lambda: (self._changed(), done and done(True, ''), False)[2])
+
+    def scan(self, a, done=None):
+        GLib.timeout_add(800, lambda: (done and done(), False)[1])
+
+    def connect_wifi(self, a, net, key, done, hidden=False):
+        def fin():
+            if net.sec in ('wpa-psk', 'sae', 'wep') and not net.saved and key == 'wrong':
+                done(False, 'no-secrets')
+            else:
+                self._connected = net.ssid
+                net.saved = True
+                self.t0 = time.time()
+                self._changed()
+                done(True, '')
+            return False
+        GLib.timeout_add(1500, fin)
+
+
+def backend():
+    if common.MOCK:
+        return MockBackend()
+    return NMBackend()

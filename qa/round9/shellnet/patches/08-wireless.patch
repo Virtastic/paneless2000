@@ -1,0 +1,234 @@
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py	2026-12-24 00:33:36.793996176 -0500
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/wireless.py	2026-12-24 00:33:36.794996194 -0500
+@@ -1,10 +1,12 @@
+ """'Available Wireless Networks' chooser in the Win2K dialog idiom.
+ 
+ Handles open / OWE / WEP / WPA(2)-Personal / WPA3-Personal (SAE) networks directly,
+-hidden networks through "Add...", and 802.1X Enterprise networks by preparing a
+-profile and handing it to nm-connection-editor.  Keys go straight to NetworkManager
++hidden networks through "Add...", and 802.1X networks with a user name and password
++(Protected EAP); only certificates of the user's own still need nm-connection-editor.  Keys go straight to NetworkManager
+ (which stores them in its own keyfile store) and are never written to logs.
+ """
++import re
++
+ from gi.repository import Gtk, GLib, Pango
+ 
+ from . import common
+@@ -88,6 +90,69 @@
+         self.key2.set_sensitive(on)
+ 
+ 
++class CredentialsDialog(Gtk.Dialog):
++    """User name, password and domain for a network with 802.1X (Protected EAP, secured password)"""
++
++    def __init__(self, parent, ssid):
++        super().__init__(title='Enter Credentials', transient_for=parent, modal=True)
++        self.set_resizable(False)
++        self.get_style_context().add_class('ment2k-no-letter-keys')
++        self.user, self.pw, self.domain, self.server = (Gtk.Entry(width_chars=26, activates_default=True) for _ in range(4))
++        self.pw.set_visibility(False)
++        self.pw.set_input_purpose(Gtk.InputPurpose.PASSWORD)
++        self.check = Gtk.CheckButton.new_with_mnemonic('_Validate server certificate')
++        self.check.set_active(True)
++        box = self.get_content_area()
++        box.set_border_width(10)
++        box.set_spacing(8)
++        top = Gtk.Box(spacing=10)
++        top.pack_start(icon('ment2k-wireless-network', 32), False, False, 0)
++        top.pack_start(label('Type the user name and password that you use for the network "%s".' % ssid, wrap=True, width=40), True, True, 0)
++        box.pack_start(top, False, False, 0)
++        g = Gtk.Grid(column_spacing=8, row_spacing=6)
++        for n, (t, e) in enumerate((('_User name:', self.user), ('_Password:', self.pw), ('_Logon domain:', self.domain))):
++            lab = label(t, mnemonic=True)
++            lab.set_mnemonic_widget(e)
++            g.attach(lab, 0, n, 1, 1)
++            g.attach(e, 1, n, 1, 1)
++        box.pack_start(g, False, False, 0)
++        g2 = Gtk.Grid(column_spacing=8, row_spacing=6)
++        g2.attach(self.check, 0, 0, 2, 1)
++        lab = label('_Connect to this server:', mnemonic=True)
++        lab.set_mnemonic_widget(self.server)
++        g2.attach(lab, 0, 1, 1, 1)
++        g2.attach(self.server, 1, 1, 1, 1)
++        box.pack_start(common.group('When connecting', g2), False, False, 0)
++        self.check.connect('toggled', lambda b: self.server.set_sensitive(b.get_active()))
++        self.add_button('OK', Gtk.ResponseType.OK)
++        self.add_button('Cancel', Gtk.ResponseType.CANCEL)
++        for b in self.get_action_area().get_children():
++            b.get_style_context().add_class('ment2k-button')
++        self.set_default_response(Gtk.ResponseType.OK)
++        self.show_all()
++        self.user.grab_focus()
++
++    def ask(self):
++        """{identity, password, server ('' = the certificate is not checked)} or None"""
++        while self.run() == Gtk.ResponseType.OK:
++            user, dom, server = (e.get_text().strip() for e in (self.user, self.domain, self.server))
++            if not user or not self.pw.get_text():
++                common.message(self, 'Type your user name and password.', Gtk.MessageType.ERROR)
++                continue
++            if self.check.get_active() and not re.fullmatch(r'[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+', server):
++                common.message(self, 'Type the name of the authentication server, for example radius.example.com. The people who run '
++                                     'the network can tell you. Without it, Windows cannot know that it is talking to the right server.',
++                               Gtk.MessageType.ERROR)
++                continue
++            if not self.check.get_active() and common.message(
++                    self, 'Without a check of the server certificate, somebody else can pretend to be this network and read your '
++                          'password.\n\nDo you want to continue?', Gtk.MessageType.WARNING, buttons=('_Yes', '_No')) != 'Yes':
++                continue
++            return dict(identity=dom + '\\' + user if dom else user, password=self.pw.get_text(),
++                        server=server if self.check.get_active() else '')
++        return None
++
++
+ class WirelessWindow(common.Sheet):
+     def __init__(self, be, key=None, app=None):
+         self.be = be
+@@ -203,6 +268,7 @@
+         sel = self.selected()
+         keep = sel.ssid if sel else None
+         self.nets = self.be.networks(self.adapter)
++        self.filling = True             # an empty list would grey the key boxes: the one being typed in would lose the keyboard
+         self.store.clear()
+         if not self.be.wireless_enabled():
+             self.hint.set_text('The wireless network connection is disabled. To view available '
+@@ -216,12 +282,18 @@
+                 self.tv.get_selection().select_iter(it)
+         if not keep and len(self.store):
+             self.tv.get_selection().select_iter(self.store.get_iter_first())
++        self.filling = False
++        self.on_select()
+ 
+     def selected(self):
+         m, it = self.tv.get_selection().get_selected() if hasattr(self, 'tv') else (None, None)
+         return m[it][5] if it else None
+ 
++    filling = False
++
+     def on_select(self, *_):
++        if self.filling:
++            return
+         n = self.selected()
+         need = bool(n and n.sec in PERSONAL and not n.saved)
+         opt = bool(n and n.sec in PERSONAL and n.saved)
+@@ -231,7 +303,8 @@
+             self.hint.set_text('')
+         elif n.sec == 'enterprise':
+             self.hint.set_text('This network uses 802.1X authentication. Click Connect to '
+-                               'enter its certificate and user settings.')
++                               'enter your user name and password.' if not n.saved else
++                               'Your user name for this network is already stored on this computer.')
+         elif need:
+             self.hint.set_text('This network requires a network key. To access this network, '
+                                'type the key, and then click Connect.')
+@@ -258,7 +331,7 @@
+         if not n or n.connected:
+             return
+         if n.sec == 'enterprise':
+-            return self.enterprise(n)
++            return self.enterprise(n) if not n.saved else common.readonly_refused(self) or self.do_connect(n, None)
+         key = self.key.get_text()
+         if n.sec in PERSONAL and (key or not n.saved):
+             if key != self.key2.get_text():
+@@ -290,26 +363,23 @@
+                         common.spawn(['xdg-open', uri])
+                 self.destroy()
+             elif msg == 'no-secrets':
+-                common.message(self, 'Windows was unable to connect to "%s". The network key '
+-                                     'may be incorrect.' % n.ssid, Gtk.MessageType.ERROR)
++                common.message(self, 'Windows was unable to connect to "%s". The %s '
++                                     'may be incorrect.' % (n.ssid, 'user name or password' if n.sec == 'enterprise' else 'network key'), Gtk.MessageType.ERROR)
+             else:
+                 common.message(self, 'Windows was unable to connect to "%s".%s' %
+                                (n.ssid, '' if msg in ('failed', 'timeout', '') else '\n\n' + msg),
+                                Gtk.MessageType.ERROR)
+         self.be.connect_wifi(self.adapter, n, key, done, hidden=hidden)
+ 
+-    def enterprise(self, n):
++    def enterprise(self, n, hidden=False):
+         if common.readonly_refused(self):
+             return
+ 
+-        def done(ok, uuid):
+-            if not ok:
+-                common.message(self, uuid, Gtk.MessageType.ERROR)
+-            elif common.MOCK:
+-                common.message(self, 'nm-connection-editor --edit=%s would open here.' % uuid)
+-            else:
+-                common.spawn(['nm-connection-editor', '--edit=%s' % uuid])
+-        self.be.add_enterprise(self.adapter, n, done)
++        d = CredentialsDialog(self, n.ssid)
++        who = d.ask()
++        d.destroy()
++        if who:
++            self.do_connect(n, who, hidden)
+ 
+     def on_add(self):
+         d = AddNetworkDialog(self)
+@@ -335,7 +405,7 @@
+             n = Network(ssid=ssid, sec=sec, raw=ssid.encode('utf-8'))
+             d.destroy()
+             if sec == 'enterprise':
+-                return self.enterprise(n)
++                return self.enterprise(n, hidden=True)
+             if common.readonly_refused(self):
+                 return
+             return self.do_connect(n, key, hidden=True)
+--- a/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py	2026-12-24 00:33:36.798996264 -0500
++++ b/network/rootfs/usr/lib/ment2k/network/ment2knet/nm_backend.py	2026-12-24 00:33:36.799996282 -0500
+@@ -514,6 +514,11 @@
+                 s8 = NM.Setting8021x.new()
+                 s8.add_eap_method('peap')
+                 s8.set_property(NM.SETTING_802_1X_PHASE2_AUTH, 'mschapv2')
++                s8.set_property(NM.SETTING_802_1X_IDENTITY, key['identity'])
++                s8.set_property(NM.SETTING_802_1X_PASSWORD, key['password'])
++                if key['server']:
++                    s8.set_property(NM.SETTING_802_1X_SYSTEM_CA_CERTS, True)
++                    s8.set_property(NM.SETTING_802_1X_DOMAIN_SUFFIX_MATCH, key['server'])
+                 con.add_setting(s8)
+             else:
+                 ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, sec)   # wpa-psk|sae|owe
+@@ -531,7 +536,7 @@
+             self.client.activate_connection_async(existing, d, net.ap_path, None,
+                                                   self._act_done(done), None)
+             return
+-        if existing and key:
++        if existing and key and net.sec != 'enterprise':
+             ss = existing.get_setting_wireless_security()
+             if ss:
+                 if net.sec == 'wep':
+@@ -553,23 +558,6 @@
+         self.client.add_and_activate_connection_async(con, d, None if hidden else net.ap_path,
+                                                       None, self._act_done(done, add=True), None)
+ 
+-    def add_enterprise(self, a, net, done):
+-        """Create an 802.1X profile skeleton for nm-connection-editor to finish."""
+-        raw = getattr(net, 'raw', None) or net.ssid.encode()
+-        existing = self.saved_connection(raw)
+-        if existing:
+-            return done(True, existing.get_uuid())
+-        con = self._wifi_settings(raw, 'enterprise', '')
+-        uuid = con.get_uuid()
+-
+-        def fin(c, res, *_):
+-            try:
+-                c.add_connection_finish(res)
+-                done(True, uuid)
+-            except GLib.Error as e:
+-                done(False, e.message)
+-        self.client.add_connection_async(con, True, None, fin, None)
+-
+ 
+ # ============================================================================ mock backend
+ class MockBackend:
+@@ -677,9 +665,6 @@
+             return False
+         GLib.timeout_add(1500, fin)
+ 
+-    def add_enterprise(self, a, net, done):
+-        done(True, 'mock-enterprise-uuid')
+-
+ 
+ def backend():
+     if common.MOCK:

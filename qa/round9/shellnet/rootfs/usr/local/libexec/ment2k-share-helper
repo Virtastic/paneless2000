@@ -1,0 +1,297 @@
+#!/usr/bin/python3 -I
+"""Root part of folder sharing (Samba). Run only through pkexec (org.ment2k.sharing.helper: asks for the password every
+time). One request as JSON on standard input, so that no password is ever on a command line:
+
+  {"do": "share-set", "old": name or null, "name", "path", "comment", "limit": 0 = maximum allowed, "cache": "manual" |
+   "documents" | "programs" | "disable", "access": [[who, "allow" | "deny", "full" | "change" | "read"], ...],
+   "password": optional, see account}
+  {"do": "share-delete", "name"}
+  {"do": "server", "on"}          the tick of File and Printer Sharing: off stops the service, the shares stay
+  {"do": "workgroup", "name"}
+  {"do": "account", "password"}   the account that asks may connect from other computers. Samba keeps passwords in a form of its
+                                  own, so it needs the logon password once; a wrong one is refused
+  {"do": "close", "pid"}          disconnect one session
+  {"do": "status"}                what smbstatus says, as JSON
+  {"do": "many", "jobs": [...]}   several of these with one password question; the first that fails ends it
+
+/etc/samba/shares.json (everybody may read it) is the list; the part of smb.conf below MARK is made from it (not an include:
+sharesec does not find shares in an included file). The service runs only while the tick is on and there is at least one share.
+"""
+import fcntl
+import grp
+import hashlib
+import json
+import os
+import pwd
+import re
+import signal
+import subprocess
+import sys
+
+DIR = '/etc/samba'
+LIST, CONF = DIR + '/shares.json', DIR + '/smb.conf'
+MARK = '# ---- shares: written by the Sharing page of a folder, changes made below by hand are lost\n'
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+CACHE = ('manual', 'documents', 'programs', 'disable')
+RIGHTS = {'full': 'FULL', 'change': 'CHANGE', 'read': 'READ'}
+TAKEN = ('global', 'homes', 'printers', 'ipc$', 'admin$', 'print$')
+
+
+SEEN = '/var/lib/samba/private/ment2k-accounts.json'
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg + '\n')
+    sys.exit(code)
+
+
+def run(argv, text=None, must=True):
+    p = subprocess.run(argv, input=text, stdin=None if text is not None else subprocess.DEVNULL, capture_output=True, text=True, env=ENV)
+    if p.returncode and must:
+        die((p.stderr or p.stdout).strip()[-400:] or '%s failed.' % argv[0])
+    return p
+
+
+def load():
+    try:
+        with open(LIST) as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        d = {}
+    except ValueError:
+        die('The list of shares cannot be read (%s).' % LIST)
+    return {'on': d.get('on', True), 'shares': d.get('shares', []), 'accounts': d.get('accounts', [])}
+
+
+def write(path, text, mode=0o644):
+    tmp = path + '.new'
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, 'w') as f:
+        os.fchmod(f.fileno(), mode)
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def conf(d, closed=None):
+    """smb.conf; the share `closed` lets nobody in yet (its permissions are being written)."""
+    with open(CONF) as f:
+        head = f.read().split(MARK)[0].rstrip('\n')
+    out = [head, '', MARK.rstrip('\n')]
+    for s in d['shares']:
+        out += ['', '[%s]' % s['name'], '   path = ' + s['path'], '   comment = ' + s['comment'], '   read only = no',
+                '   browseable = ' + ('no' if s['name'].endswith('$') else 'yes'), '   max connections = %d' % s['limit'],
+                '   csc policy = ' + s['cache']] + ['   hosts deny = ALL'] * (s['name'] == closed)
+    return '\n'.join(out) + '\n'
+
+
+def mark(u):
+    """[a trace of the logon password, time the network password was set]"""
+    with open('/etc/shadow') as f:
+        own = next((l.split(':')[1].lstrip('!') for l in f if l.startswith(u + ':')), '')
+    m = re.search(r'LCT-([0-9A-Fa-f]{8})', run(['pdbedit', '-w', '-u', u], must=False).stdout)
+    return [hashlib.sha256(own.encode()).hexdigest(), m.group(1) if m else '']
+
+
+def stale(d):
+    """While nothing was shared, a changed logon password did not reach Samba: such an account connects again only after its owner
+    has typed the new password on a Sharing page."""
+    try:
+        with open(SEEN) as f:
+            seen = json.load(f)
+    except (OSError, ValueError):
+        seen = {}
+    new = {}
+    for u in list(d['accounts']):
+        now, old = mark(u), seen.get(u, ['', ''])
+        if now[1] and (now[0] == old[0] or now[1] != old[1]):
+            new[u] = now
+            continue
+        run(['smbpasswd', '-x', u], must=False)
+        d['accounts'].remove(u)
+    write(SEEN, json.dumps(new), 0o600)
+
+
+def service(d):
+    if d['on'] and d['shares']:
+        run(['systemctl', 'enable', '--quiet', 'smbd.service'])
+        run(['systemctl', 'reload-or-restart', 'smbd.service'])
+    else:
+        run(['systemctl', 'disable', '--quiet', '--now', 'smbd.service'])
+
+
+def save(d):
+    if d['on'] and d['shares'] and run(['systemctl', 'is-active', '--quiet', 'smbd.service'], must=False).returncode:
+        stale(d)
+    write(CONF, conf(d))
+    write(LIST, json.dumps(d, indent=1) + '\n')
+    service(d)
+
+
+def clean(v, what, most, empty=True):
+    if not isinstance(v, str) or len(v) > most or re.search(r'[\x00-\x1f\x7f]', v) or v != v.strip() or v.endswith('\\') or not (v or empty):
+        die('The %s is not valid.' % what)
+    return v
+
+
+def share_name(v):
+    clean(v, 'share name', 80, False)
+    if re.search(r'["/\\\[\]:|<>+=;,*?%#]', v) or v.lower() in TAKEN:
+        die('The share name contains characters that are not allowed, or it is used by the system.')
+    return v
+
+
+def folder(v):
+    clean(v, 'folder', 1000, False)
+    real = os.path.realpath(v)
+    if not os.path.isabs(v) or not os.path.isdir(real):
+        die('The folder could not be found.')
+    if '%' in real or '"' in real or real != real.strip() or re.search(r'[\x00-\x1f\x7f]', real) or real.endswith('\\'):
+        die('A folder with this name cannot be shared. Rename it first.')
+    if re.match(r'/(proc|sys|dev|run(?!/media/))(/|$)', real):
+        die('This folder cannot be shared.')
+    return real
+
+
+def sid(who):
+    if who == 'Everyone':
+        return 'S-1-1-0'
+    kind, _, n = who.partition(':')
+    try:
+        if kind == 'user':
+            return 'S-1-22-1-%d' % pwd.getpwnam(n).pw_uid
+        if kind == 'group':
+            return 'S-1-22-2-%d' % grp.getgrnam(n).gr_gid
+    except KeyError:
+        pass
+    die('The user or group %s could not be found.' % n)
+
+
+def access(v):
+    if not isinstance(v, list) or len(v) > 100:
+        die('Invalid request.')
+    for a in v:
+        if not (isinstance(a, list) and len(a) == 3 and all(isinstance(x, str) for x in a) and a[1] in ('allow', 'deny') and a[2] in RIGHTS):
+            die('Invalid request.')
+        sid(a[0])
+    return v
+
+
+def acl(v):
+    rows = sorted(v, key=lambda a: a[1] != 'deny')                    # refusals first, as Windows orders them
+    return ','.join('%s:%s/0x0/%s' % (sid(w), 'DENIED' if t == 'deny' else 'ALLOWED', RIGHTS[r]) for w, t, r in rows)
+
+
+def account(d, password):
+    """The account that asks gets the same password for the network as for logging on."""
+    p = pwd.getpwuid(int(os.environ['PKEXEC_UID']))
+    if not isinstance(password, str) or not password or len(password) > 127 or re.search(r'[\x00-\x1f\x7f]', password):
+        die('Windows does not let an account without a password connect from another computer.')
+    if run(['unix_chkpwd', p.pw_name, 'nonull'], password + '\0', must=False).returncode:
+        die('The password is not correct.', 3)
+    run(['smbpasswd', '-s', '-a', p.pw_name], '%s\n%s\n' % (password, password))
+    if p.pw_name not in d['accounts']:
+        d['accounts'].append(p.pw_name)
+    try:
+        with open(SEEN) as f:
+            seen = json.load(f)
+    except (OSError, ValueError):
+        seen = {}
+    seen[p.pw_name] = mark(p.pw_name)
+    write(SEEN, json.dumps(seen), 0o600)
+
+
+def main():
+    if os.geteuid() != 0 or not os.environ.get('PKEXEC_UID', '').isdigit():
+        die('usage: pkexec %s < request' % sys.argv[0], 2)
+    try:
+        r = json.loads(sys.stdin.read(65536))
+        act = r['do']
+    except (ValueError, KeyError, TypeError):
+        die('Invalid request.', 2)
+    if not os.path.exists('/usr/sbin/smbd'):
+        die('File and Printer Sharing for Microsoft Networks is not installed on this computer.')
+    jobs = r.get('jobs') if act == 'many' else [r]
+    if not isinstance(jobs, list) or not all(isinstance(j, dict) for j in jobs):
+        die('Invalid request.', 2)
+    lock = os.open(DIR, os.O_RDONLY)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    d = load()
+    for j in jobs:
+        do(d, j.get('do'), j)
+
+
+def do(d, act, r):
+    find = lambda n: next((s for s in d['shares'] if s['name'].lower() == str(n).lower()), None)
+    if act == 'share-set':
+        new = {'name': share_name(r.get('name')), 'path': folder(r.get('path')), 'comment': clean(r.get('comment'), 'comment', 256),
+               'limit': r.get('limit'), 'cache': r.get('cache'), 'access': access(r.get('access'))}
+        if re.search(r'%[A-Za-z$(]', new['comment']):                 # Samba would put something else there
+            die('The comment must not contain "%" before a letter.')
+        if type(new['limit']) is not int or not 0 <= new['limit'] <= 100000 or new['cache'] not in CACHE:
+            die('Invalid request.')
+        old = find(r['old']) if r.get('old') else None
+        if r.get('old') and not old:
+            die('The share %s is not there any more.' % r['old'])
+        if find(new['name']) not in (None, old):
+            die('The share name %s is already in use.' % new['name'])
+        if r.get('password') is not None:                              # first: it may refuse
+            account(d, r['password'])
+        if old:
+            d['shares'][d['shares'].index(old)] = new
+        else:
+            d['shares'].append(new)
+        write(CONF, conf(d, new['name']))                              # closed until its permissions are stored
+        run(['sharesec', new['name'], '-R', acl(new['access'])] if new['access'] else
+            ['sharesec', new['name'], '-R', 'S-1-1-0:DENIED/0x0/FULL'])        # an empty list lets nobody in
+        if old and old['name'].lower() != new['name'].lower():
+            run(['sharesec', old['name'], '-D'], must=False)
+        save(d)
+        if old:
+            run(['smbcontrol', 'smbd', 'close-share', old['name']], must=False)    # who is connected gets the new permissions
+    elif act == 'share-delete':
+        s = find(r.get('name'))
+        if s is None:
+            die('The share is not there any more.')
+        run(['sharesec', s['name'], '-D'], must=False)
+        d['shares'].remove(s)
+        run(['smbcontrol', 'smbd', 'close-share', s['name']], must=False)
+        save(d)
+    elif act == 'server':
+        if not isinstance(r.get('on'), bool):
+            die('Invalid request.')
+        d['on'] = r['on']
+        save(d)
+    elif act == 'workgroup':
+        n = r.get('name')
+        if not isinstance(n, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 !@#$^&()_.{}~-]{0,14}', n) or n != n.strip():
+            die('The workgroup name is not valid.')
+        with open(CONF) as f:
+            t = f.read()
+        write(CONF, re.sub(r'(?m)^(\s*workgroup\s*=).*$', lambda m: m.group(1) + ' ' + n.upper(), t, count=1))
+        if d['on'] and d['shares']:
+            service(d)
+    elif act == 'account':
+        account(d, r.get('password'))
+        write(LIST, json.dumps(d, indent=1) + '\n')
+    elif act == 'close':
+        pid = r.get('pid')
+        try:
+            ok = type(pid) is int and pid > 1 and os.readlink('/proc/%d/exe' % pid).split(' ')[0] == '/usr/sbin/smbd'
+        except OSError:
+            ok = False
+        if not ok:
+            die('The session is not there any more.')
+        os.kill(pid, signal.SIGTERM)
+    elif act == 'status':
+        sys.stdout.write(run(['smbstatus', '--json'], must=False).stdout)
+    else:
+        die('Unknown action.', 2)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except OSError as e:
+        die(str(e))

@@ -1,0 +1,6 @@
+DIALOG 10,10 203x82 style=80c820c4 title='' font=MS Shell Dlg 8
+  CustomColors      id=764           6,  17  132x36   style=5003000a ex=00000000 ''
+  BUTTON             id=742         145,  21   50x14   style=50030000 ex=00000000 '&Palette...'
+  BUTTON             id=1            89,  61   51x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2           145,  61   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=749           7,   6   20x8    style=50020000 ex=00000000 '&Color:'

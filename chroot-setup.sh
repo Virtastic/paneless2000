@@ -801,6 +801,10 @@ log "syserr: Windows 2000's words for the system's own errors (\"Access is denie
 cp -a "$S/syserr/rootfs/." /             # late: nothing in the build itself reads these texts
 for r in 32-atril-name 33-console-greeting; do sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/$r" apply || [ $? = 10 ]; done
 
+log "update: release number of this image (raise update/RELEASE before each image that goes to a machine)"
+N=$(cat "$S/update/RELEASE"); install -d /usr/share/ment2k
+printf "RELEASE=%s\nNAME=Update Rollup %s\nBUILT=%s\n" "$N" "$((N-1))" "$(date +%F)" > /usr/share/ment2k/release
+
 log "updatesafe: keep our changes across Ubuntu updates (must stay after the last apt run and the last file edit)"
 cp -a "$S/updatesafe/rootfs/." /
 chmod 755 /usr/local/sbin/ment2k-reapply /usr/local/sbin/ment2k-oe-update /usr/lib/ment2k/reapply.d/*

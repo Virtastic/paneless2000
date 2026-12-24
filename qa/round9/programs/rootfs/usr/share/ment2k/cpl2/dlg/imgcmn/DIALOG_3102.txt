@@ -1,0 +1,7 @@
+DIALOG 0,0 172x109 style=40c00044 title='Color' font=MS Shell Dlg 8
+  BUTTON             id=4000         11,  10  138x10   style=50020009 ex=00000000 '&Black and White'
+  BUTTON             id=4002         11,  21  138x10   style=50000009 ex=00000000 '&16 Shades of Gray'
+  BUTTON             id=4004         11,  32  138x10   style=50000009 ex=00000000 '&256 Shades of Gray'
+  BUTTON             id=4009         11,  43  138x10   style=50000009 ex=00000000 '16 &Colors'
+  BUTTON             id=4015         11,  54  138x10   style=50000009 ex=00000000 '256 C&olors'
+  BUTTON             id=4020         11,  65  138x10   style=50000009 ex=00000000 '&True Color (24 bit)'

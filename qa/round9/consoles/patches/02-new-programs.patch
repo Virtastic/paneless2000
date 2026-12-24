@@ -1,0 +1,1542 @@
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/main.py	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/main.py	2026-12-24 00:00:00 +0000
+@@ -1,7 +1,8 @@
+ #!/usr/bin/python3
+ """Entry point of the MENT2K Administrative Tools.
+ 
+-usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon [args]
++usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon|
++               dxdiag|sigverif|drwtsn32 [args]
+ """
+ import os
+ import sys
+@@ -22,6 +23,9 @@
+     'regedit': ('regedit', 'Registry Editor'),
+     'msinfo32': ('snap_sysinfo', 'System Information'),
+     'perfmon': ('snap_perf', 'Performance'),
++    'dxdiag': ('dxdiag', 'DirectX Diagnostic Tool'),
++    'sigverif': ('sigverif', 'File Signature Verification'),
++    'drwtsn32': ('drwtsn32', 'Dr. Watson for Windows 2000'),
+ }
+ ALIASES = {'compmgmt.msc': 'compmgmt', 'devmgmt.msc': 'devmgmt', 'diskmgmt.msc': 'diskmgmt',
+            'services.msc': 'services', 'eventvwr.msc': 'eventvwr', 'regedt32': 'regedit',
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_secpol.py	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,417 @@
++"""Local Security Settings (secpol.msc): what this computer's security really is, in the words of Windows 2000.
++
++Names from wsecedit.dll and sceregvl.inf, dialogs by their templates (wsecedit 226-235).  Where the values come from:
++  Password Policy         /etc/login.defs, /etc/pam.d/common-password
++  Account Lockout Policy  pam_faillock in /etc/pam.d/common-auth
++  Audit Policy            what the event log records of its own accord (AUDIT)
++  User Rights Assignment  polkit's rules for the session's user, the capabilities only root has
++  Security Options        the logon screen's settings, the kernel, swap, polkit, Samba's client settings
++A policy nothing here stands behind is "Not defined".  Only the three settings of the logon screen can be changed (LOGON),
++with an administrator's password (ment2k-admintools-helper).  The others are read-only on purpose: a wrong password or
++lockout rule keeps the owner out of the computer.
++"""
++import configparser
++import os
++import re
++import subprocess
++
++import gi
++
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk  # noqa: E402
++
++import mmc  # noqa: E402
++import privileged  # noqa: E402
++import w2kicons  # noqa: E402
++import w2kui  # noqa: E402
++
++GREETER = '/etc/lightdm/ment2k-greeter.conf'
++NOTDEF = 'Not defined'
++ONOFF = ('Disabled', 'Enabled')
++HELP = ('Local Security Settings\n\nShows the security settings of this computer. The Local Setting is what is set here, the '
++        'Effective Setting is what applies. Double-click a policy to see it.')
++# policy: (setting of the logon screen, its value when the policy is Enabled, what it is when the file says nothing)
++LOGON = {'Disable CTRL+ALT+DEL requirement for logon': ('require-ctrl-alt-del', False, False),
++         'Do not display last user name in logon screen': ('remember-last-user', False, True),
++         'Allow system to be shut down without having to log on': ('show-shutdown', True, True)}
++AUDIT = (('Audit account logon events', 3), ('Audit account management', 3), ('Audit directory service access', 0),
++         ('Audit logon events', 3), ('Audit object access', 2), ('Audit policy change', 0), ('Audit privilege use', 3),
++         ('Audit process tracking', 0), ('Audit system events', 1))
++AUDIT_TEXT = ('No auditing', 'Success', 'Failure', 'Success, Failure')
++
++
++def read(path):
++    try:
++        with open(path, encoding='utf-8', errors='replace') as f:
++            return f.read()
++    except OSError:
++        return ''
++
++
++def login_defs(key, default):
++    m = re.findall(r'^%s\s+(-?\d+)' % key, read('/etc/login.defs'), re.M)
++    return int(m[-1]) if m else default
++
++
++def pam(service, module):
++    """The options of a PAM module in a service, None when it is not used"""
++    for line in read('/etc/pam.d/' + service).splitlines():
++        line = line.split('#')[0].split()
++        for i, w in enumerate(line):
++            if w == module:
++                return dict((o.split('=', 1) + ['1'])[:2] for o in line[i + 1:])
++    return None
++
++
++def number(d, key, default):
++    v = (d or {}).get(key, '')
++    return int(v) if v.isdigit() else default
++
++
++def greeter(key, default):
++    c = configparser.ConfigParser(interpolation=None)
++    try:
++        c.read(GREETER, encoding='utf-8')
++        return c.getboolean('greeter', key, fallback=default)
++    except (configparser.Error, ValueError):
++        return default
++
++
++def samba(option, default):
++    m = re.findall(r'^\s*%s\s*=\s*(.+?)\s*$' % option.replace(' ', r'\s+'), read('/etc/samba/smb.conf'), re.M | re.I)
++    return m[-1].lower() if m else default
++
++
++def polkit(action):
++    """Who may do it without an administrator's password, in the session at the computer"""
++    try:
++        out = subprocess.run(['pkaction', '--verbose', '--action-id', action], capture_output=True, text=True, timeout=10).stdout
++    except (OSError, subprocess.SubprocessError):
++        out = ''
++    m = re.search(r'implicit active:\s*(\S+)', out)
++    return ['Administrators', 'Users'] if m and m.group(1) == 'yes' else ['Administrators']
++
++
++class Policy:
++    """One line: kind is number, choice, audit, rights or text; `change(value)` where it can be changed"""
++
++    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None):
++        self.name, self.value, self.kind, self.unit, self.heading, self.data, self.change = name, value, kind, unit, heading, data, change
++
++    def text(self):
++        if self.value is None:
++            return NOTDEF
++        if self.kind == 'number':
++            return '%d %s' % (self.value, self.unit)
++        if self.kind == 'audit':
++            return AUDIT_TEXT[self.value]
++        if self.kind == 'rights':
++            return ','.join(self.value)
++        if self.kind == 'choice':
++            return ONOFF[bool(self.value)]
++        return self.value
++
++
++def number_policy(name, unit, value, zero, many):
++    return Policy(name, value, 'number', unit, zero if not value else many)
++
++
++def password_policies():
++    unix = pam('common-password', 'pam_unix.so') or {}
++    qual = pam('common-password', 'pam_pwquality.so')
++    hist = pam('common-password', 'pam_pwhistory.so')
++    top = login_defs('PASS_MAX_DAYS', 99999)
++    return [
++        number_policy('Enforce password history', 'passwords remembered', number(hist, 'remember', 10) if hist is not None else 0,
++                      'Do not keep password history:', 'Keep password history:'),
++        number_policy('Maximum password age', 'days', 0 if top < 0 or top >= 99999 else top, 'Password will not expire:', 'Passwords expire in:'),
++        number_policy('Minimum password age', 'days', max(0, login_defs('PASS_MIN_DAYS', 0)), 'Password can be changed immediately:',
++                      'Password can be changed after:'),
++        number_policy('Minimum password length', 'characters', number(qual, 'minlen', 8) if qual is not None else number(unix, 'minlen', 6),
++                      'No password required:', 'Password must be at least:'),
++        Policy('Passwords must meet complexity requirements', qual is not None and number(qual, 'minclass', 0) >= 3),
++        Policy('Store password using reversible encryption for all users in the domain', False)]
++
++
++def lockout_policies():
++    lock = pam('common-auth', 'pam_faillock.so')
++    conf = dict(re.findall(r'^\s*(\w+)\s*=\s*(\d+)', read('/etc/security/faillock.conf'), re.M))
++    n = number(lock, 'deny', int(conf.get('deny', 3))) if lock is not None else 0
++
++    def minutes(key):
++        return number(lock, key, int(conf.get(key, 900 if key == 'fail_interval' else 600))) // 60 if lock is not None else None
++    return [Policy('Account lockout duration', minutes('unlock_time'), 'number', 'minutes', 'Account is locked out for:'),
++            number_policy('Account lockout threshold', 'invalid logon attempts', n, 'Account will not lock out:', 'Account will lock out after:'),
++            Policy('Reset account lockout counter after', minutes('fail_interval'), 'number', 'minutes', 'Reset account lockout counter after:')]
++
++
++def audit_policies():
++    return [Policy(n, v, 'audit') for n, v in AUDIT]
++
++
++def rights():
++    admin, none = ['Administrators'], []
++    both = ['Administrators', 'Users']
++    return [Policy(n, v, 'rights') for n, v in (
++        ('Access this computer from the network', none),
++        ('Act as part of the operating system', none),
++        ('Add workstations to domain', none),
++        ('Back up files and directories', admin),
++        ('Bypass traverse checking', admin),
++        ('Change the system time', polkit('org.freedesktop.timedate1.set-time')),
++        ('Create a pagefile', admin),
++        ('Create a token object', none),
++        ('Create permanent shared objects', none),
++        ('Debug programs', admin if read('/proc/sys/kernel/yama/ptrace_scope').strip() != '0' else both),
++        ('Deny access to this computer from the network', none),
++        ('Deny logon as a batch job', none),
++        ('Deny logon as a service', none),
++        ('Deny logon locally', none),
++        ('Enable computer and user accounts to be trusted for delegation', none),
++        ('Force shutdown from a remote system', none),
++        ('Generate security audits', admin),
++        ('Increase quotas', admin),
++        ('Increase scheduling priority', admin),
++        ('Load and unload device drivers', admin),
++        ('Lock pages in memory', none),
++        ('Log on as a batch job', both),
++        ('Log on as a service', none),
++        ('Log on locally', both),
++        ('Manage auditing and security log', admin),
++        ('Modify firmware environment values', admin),
++        ('Profile single process', admin if int(read('/proc/sys/kernel/perf_event_paranoid').strip() or 2) > 2 else both),
++        ('Profile system performance', admin),
++        ('Remove computer from docking station', both),
++        ('Replace a process level token', none),
++        ('Restore files and directories', admin),
++        ('Shut down the system', polkit('org.freedesktop.login1.power-off')),
++        ('Synchronize directory service data', none),
++        ('Take ownership of files or other objects', admin))]
++
++
++def swap_is_memory():
++    """True if what was paged out is gone when the computer is off: the paging file is in the memory itself"""
++    swaps = [line.split()[0] for line in read('/proc/swaps').splitlines()[1:] if line.strip()]
++    return all(os.path.basename(s).startswith('zram') for s in swaps)
++
++
++def options():
++    signed = read('/sys/module/module/parameters/sig_enforce').strip() == 'Y'
++    ntlm = {'yes': 'Send NTLMv2 response only', 'no': 'Send NTLM response only'}[samba('client ntlmv2 auth', 'yes') if samba('client ntlmv2 auth', 'yes') in ('yes', 'no') else 'yes']
++    eject = 'Administrators and Interactive Users' if len(polkit('org.freedesktop.udisks2.eject-media')) == 2 else 'Administrators'
++    known = {
++        'LAN Manager Authentication Level': ('text', ntlm),
++        'Allowed to eject removable NTFS media': ('text', eject),
++        'Unsigned driver installation behavior': ('text', 'Do not allow installation' if signed else 'Warn but allow installation'),
++        'Prompt user to change password before expiration': ('number', login_defs('PASS_WARN_AGE', 7)),
++        'Clear virtual memory pagefile when system shuts down': ('choice', swap_is_memory()),
++        'Send unencrypted password to connect to third-party SMB servers': ('choice', samba('client plaintext auth', 'no') in ('yes', 'true', '1')),
++        'Digitally sign client communication (when possible)': ('choice', samba('client signing', 'default') not in ('disabled', 'off', 'no', 'false', '0')),
++        'Digitally sign client communication (always)': ('choice', samba('client signing', 'default') in ('mandatory', 'force', 'required')),
++        'Shut down system immediately if unable to log security audits': ('choice', False),
++        'Audit the access of global system objects': ('choice', False),
++        'Audit use of Backup and Restore privilege': ('choice', False)}
++    out = []
++    for n in ('Additional restrictions for anonymous connections', 'Allow server operators to schedule tasks (domain controllers only)',
++              'Allow system to be shut down without having to log on', 'Allowed to eject removable NTFS media',
++              'Amount of idle time required before disconnecting session', 'Audit the access of global system objects',
++              'Audit use of Backup and Restore privilege', 'Automatically log off users when logon time expires (local)',
++              'Clear virtual memory pagefile when system shuts down', 'Digitally sign client communication (always)',
++              'Digitally sign client communication (when possible)', 'Digitally sign server communication (always)',
++              'Digitally sign server communication (when possible)', 'Disable CTRL+ALT+DEL requirement for logon',
++              'Do not display last user name in logon screen', 'LAN Manager Authentication Level',
++              'Message text for users attempting to log on', 'Message title for users attempting to log on',
++              'Number of previous logons to cache (in case domain controller is not available)',
++              'Prevent system maintenance of computer account password', 'Prevent users from installing printer drivers',
++              'Prompt user to change password before expiration', 'Recovery Console: Allow automatic administrative logon',
++              'Recovery Console: Allow floppy copy and access to all drives and all folders', 'Rename administrator account',
++              'Rename guest account', 'Restrict CD-ROM access to locally logged-on user only',
++              'Restrict floppy access to locally logged-on user only',
++              'Secure channel: Digitally encrypt or sign secure channel data (always)',
++              'Secure channel: Digitally encrypt secure channel data (when possible)',
++              'Secure channel: Digitally sign secure channel data (when possible)',
++              'Secure channel: Require strong (Windows 2000 or later) session key',
++              'Send unencrypted password to connect to third-party SMB servers',
++              'Shut down system immediately if unable to log security audits', 'Smart card removal behavior',
++              'Strengthen default permissions of global system objects (e.g. Symbolic Links)',
++              'Unsigned driver installation behavior', 'Unsigned non-driver installation behavior'):
++        if n in LOGON and os.path.exists(GREETER):
++            key, when, default = LOGON[n]
++            out.append(Policy(n, greeter(key, default) == when, change=lambda on, key=key, when=when: set_logon(key, on == when)))
++        elif n in known:
++            kind, v = known[n]
++            out.append(Policy(n, v, kind, 'days' if kind == 'number' else '', 'Begin prompting this many days before password expires:'))
++        else:
++            out.append(Policy(n, None))
++    return out
++
++
++def set_logon(key, value):
++    return privileged.run('logon-setting', key, 'true' if value else 'false')
++
++
++class Rights(Gtk.DrawingArea):
++    """The list of a user right (window class CHECKLIST_SCE): a name and two boxes that only show"""
++
++    def __init__(self, names):
++        super().__init__()
++        self.names = names
++        self.set_size_request(10, 18 * max(1, len(names)))
++        self.connect('draw', self.draw)
++
++    def draw(self, _w, cr):
++        width = self.get_allocated_width()
++        cr.set_source_rgb(1, 1, 1)
++        cr.paint()
++        for i, n in enumerate(self.names):
++            lay = self.create_pango_layout(n)
++            cr.set_source_rgb(0, 0, 0)
++            cr.move_to(4, 18 * i + 3)
++            from gi.repository import PangoCairo
++            PangoCairo.show_layout(cr, lay)
++            for x in (int(width * 0.576), int(width * 0.831)):
++                y = 18 * i + 3
++                for a, b, w, h, c in ((x, y, 13, 13, 0xffffff), (x, y, 12, 12, 0x808080), (x + 1, y + 1, 11, 11, 0xd4d0c8),
++                                      (x + 1, y + 1, 10, 10, 0x404040), (x + 2, y + 2, 9, 9, 0xd4d0c8)):
++                    cr.set_source_rgb((c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)
++                    cr.rectangle(a, b, w, h)
++                    cr.fill()
++                cr.set_source_rgb(.5, .5, .5)               # grey: it cannot be changed here
++                for k, yy in enumerate((5, 6, 7, 6, 5, 4, 3)):
++                    cr.rectangle(x + 3 + k, y + yy, 1, 3)
++                cr.fill()
++        return True
++
++
++def open_policy(win, p, done):
++    """The dialog of a policy.  OK changes it where Policy.change is there; else its fields are grey."""
++    import tpl
++    number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230}[p.kind]
++    custom = {}
++    if p.kind == 'rights':
++        custom[305] = lambda _c: w2kui.white_scroller(Rights(p.value))
++    d = tpl.dlg(win, 'wsecedit', number_, title='Local Security Policy Setting', custom=custom)
++    d.get_style_context().add_class('ment2k-no-letter-keys')
++    g = d.page
++    tpl.static_icons(g, w2kicons.surface('sec-local', 32))
++    g.text(228, p.name)
++    text = p.text()
++    if p.kind == 'number':
++        g.text(331, p.heading)
++        g.text(332, p.heading)
++        g.text(229, text)
++        g.text(234, '' if p.value is None else str(p.value))
++        g.text(235, p.unit)
++        lock = (234, 233, 332, 235)
++    elif p.kind == 'audit':
++        g.text(301, text)
++        g.w[301].get_buffer().set_text(text)
++        g.check(243, p.value & 1)
++        g.check(244, p.value & 2)
++        lock = (243, 244)
++    elif p.kind == 'choice':
++        g.text(229, text)
++        if p.value is None:
++            g.w[237].set_inconsistent(True)
++            g.w[238].set_inconsistent(True)
++        else:
++            g.check(237 if p.value else 238, True)
++        lock = (237, 238)
++    elif p.kind == 'text':
++        g.text(229, text)
++        g.text(234, text)
++        lock = (234,)
++    else:
++        lock = (246,)
++    if not p.change:
++        for cid in lock:
++            g.sensitive(cid, False)
++    d.show_all()
++    if d.run() == tpl.OK and p.change and g.check(237) != p.value:
++        on = g.check(237)
++        d.destroy()
++
++        def after(res):
++            ok, err = res if isinstance(res, tuple) else (False, str(res))
++            if not ok and err:
++                w2kui.msgbox(win, err, 'Local Security Settings', 'error')
++            done()
++        w2kui.bg(p.change, after, on)
++        return
++    d.destroy()
++
++
++class PolicyView(mmc.ListView):
++    can_refresh = True
++
++    def __init__(self, win, node):
++        super().__init__(win, node, [('Policy', 230), ('Local Setting', 110), ('Effective Setting', 110)])
++        self.policies = []
++        self.refresh()
++
++    def refresh(self):
++        keep = self.selected().name if self.selected() else None
++        self.policies = self.node.read()
++        self.set_rows([('sec-item', [p.name, p.text(), p.text()], p) for p in self.policies])
++        for r in self.store:
++            if r[1] == keep:
++                self.select(r)
++        self.win.update_ui()
++
++    def has_properties(self):
++        return False
++
++    def actions(self):
++        return [('_Security...', self.security, self.selected() is not None)]
++
++    def security(self):
++        if self.selected() is not None:
++            open_policy(self.win, self.selected(), lambda: self.widget.get_window() and self.refresh())
++
++    def activate(self, payload):
++        open_policy(self.win, payload, lambda: self.widget.get_window() and self.refresh())
++
++
++class PolicyNode(mmc.Node):
++    def __init__(self, title, reader):
++        super().__init__(title, 'sec-policy', children=[], view=PolicyView, help_text=HELP)
++        self.read = reader
++
++
++class EmptyView(mmc.ListView):
++    """A list Windows keeps here and this computer has nothing for"""
++
++    def __init__(self, win, node):
++        super().__init__(win, node, node.columns)
++
++
++class FolderView(mmc.ChildrenView):
++    def __init__(self, win, node):
++        super().__init__(win, node, [('Name', 200), ('Description', 260)])
++
++    def row_values(self, c):
++        return [c.title, c.desc]
++
++
++def make_node():
++    agents = mmc.Node('Encrypted Data Recovery Agents', 'folder', children=[], view=EmptyView, help_text=HELP)
++    agents.columns = [('Issued To', 120), ('Issued By', 120), ('Expiration Date', 100), ('Intended Purposes', 120)]
++    ipsec = mmc.Node('IP Security Policies on Local Machine', 'sec-policy', children=[], view=EmptyView,
++                     desc='Internet Protocol Security (IPSec) Administration. Manage IPSec policies for secure communication with other computers.',
++                     help_text=HELP)
++    ipsec.columns = [('Name', 150), ('Description', 250), ('Policy Assigned', 90)]
++    return mmc.Node('Security Settings', 'sec-folder', view=FolderView, help_text=HELP, children=[
++        mmc.Node('Account Policies', 'sec-policy', view=FolderView, desc='Password and account lockout policies', help_text=HELP,
++                 children=[PolicyNode('Password Policy', password_policies), PolicyNode('Account Lockout Policy', lockout_policies)]),
++        mmc.Node('Local Policies', 'sec-policy', view=FolderView, desc='Auditing, user rights and security options policies', help_text=HELP,
++                 children=[PolicyNode('Audit Policy', audit_policies), PolicyNode('User Rights Assignment', rights),
++                           PolicyNode('Security Options', options)]),
++        mmc.Node('Public Key Policies', 'folder', view=FolderView, help_text=HELP, children=[agents]), ipsec])
++
++
++if __name__ == '__main__':          # a look at the values without a window
++    for name, fn in (('Password Policy', password_policies), ('Account Lockout Policy', lockout_policies), ('Audit Policy', audit_policies),
++                     ('User Rights Assignment', rights), ('Security Options', options)):
++        print('[%s]' % name)
++        for q in fn():
++            print('  %-80s %s' % (q.name, q.text()))
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_certs.py	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,101 @@
++"""certmgr.msc: Certificates - Current User.
++
++One store is real here: the certification authorities this computer trusts (ca-certificates).  Personal certificates belong to
++the browser and the mail program, which keep them in their own stores and have their own windows for them; the console does not
++show an empty "Personal" that would say there are none.  Trusting or removing an authority is not offered.
++"""
++import os
++
++import gi
++
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk  # noqa: E402
++
++import mmc  # noqa: E402
++import tpl  # noqa: E402,F401  (its path leads to certview)
++import w2kui  # noqa: E402
++
++HELP = ('Certificates\n\nThis console lists the certification authorities this computer trusts. Double-click a certificate to see who issued '
++        'it, how long it is valid and what it is used for.')
++
++
++def rows():
++    import certview as cv
++    out = []
++    for c in cv.store():
++        try:
++            out.append(('cert', [cv.short(c.subject), cv.short(c.issuer), cv.day(c.not_valid_after_utc), ', '.join(cv.purposes(c)) or '<None>'], c,
++                        {3: c.not_valid_after_utc.timestamp()}))
++        except ValueError:
++            pass
++    return sorted(out, key=lambda r: r[1][0].lower())
++
++
++class CertView(mmc.ListView):
++    can_refresh = True
++
++    def __init__(self, win, node):
++        super().__init__(win, node, [('Issued To', 200), ('Issued By', 200), ('Expiration Date', 95), ('Intended Purposes', 160)])
++        self.count = 0
++        self.refresh()
++
++    def refresh(self):
++        w2kui.bg(rows, self._loaded)
++
++    def _loaded(self, got):
++        if isinstance(got, Exception):
++            got = []
++        self.clear()
++        for icon, values, cert, keys in got:
++            self.add(icon, values, cert, keys)
++        self.count = len(got)
++        self.win.update_ui()
++
++    def status(self):
++        return 'Trusted Root Certification Authorities store contains %d certificates.' % self.count if self.count else ''
++
++    def activate(self, _cert):
++        self.open()
++
++    def open(self):
++        cert = self.selected()
++        if cert is None:
++            return
++        import certview as cv
++        cv.Certificate(cert, parent=self.win)
++
++    def export(self):
++        """The certificate itself; Windows asks a wizard, the one thing it can write here is the file"""
++        from cryptography.hazmat.primitives import serialization
++        import certview as cv
++        cert = self.selected()
++        d = Gtk.FileChooserDialog(title='Save As', transient_for=self.win, action=Gtk.FileChooserAction.SAVE)
++        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Save', Gtk.ResponseType.OK)
++        d.set_do_overwrite_confirmation(True)
++        for label, enc in (('DER Encoded Binary X.509 (*.cer)', serialization.Encoding.DER), ('Base64 Encoded X.509 (*.cer)', serialization.Encoding.PEM)):
++            f = Gtk.FileFilter()
++            f.set_name(label)
++            f.add_pattern('*.cer')
++            f.enc = enc
++            d.add_filter(f)
++        d.set_current_name('%s.cer' % cv.short(cert.subject).replace('/', '-'))
++        path = d.get_filename() if d.run() == Gtk.ResponseType.OK else None
++        enc = d.get_filter().enc if d.get_filter() else serialization.Encoding.DER
++        d.destroy()
++        if not path:
++            return
++        try:
++            with open(path if os.path.splitext(path)[1] else path + '.cer', 'wb') as fh:
++                fh.write(cert.public_bytes(enc))
++        except OSError as e:
++            w2kui.msgbox(self.win, 'The file could not be written.\n%s' % (e.strerror or e), 'Certificates', 'error')
++
++    def actions(self):
++        on = self.selected() is not None
++        return [('_Open', self.open, on), ('_Export...', self.export, on)]
++
++
++def make_node():
++    leaf = mmc.Node('Certificates', 'folder', children=[], view=CertView, help_text=HELP)
++    root = mmc.Node('Trusted Root Certification Authorities', 'certs', children=[leaf], help_text=HELP)
++    return mmc.Node('Certificates - Current User', 'certs', children=[root], help_text=HELP)
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/dxdiag.py	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,343 @@
++#!/usr/bin/python3
++"""dxdiag: DirectX Diagnostic Tool (dxdiag.exe, dialogs 101 to 109).
++
++Everything it shows is asked from the system: the display from glxinfo and xrandr, the sound from PipeWire, the input devices from the
++kernel, and the files behind DirectDraw, Direct3D and DirectSound from the disk.  "Test DirectSound" plays a sound.  Switching the
++acceleration off and overriding the refresh rate have no counterpart that is safe to change: greyed.
++"""
++import json
++import os
++import re
++import subprocess
++import sys
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++
++import gi  # noqa: E402
++
++gi.require_version('Gtk', '3.0')
++from gi.repository import Gtk  # noqa: E402
++
++import snap_sysinfo  # noqa: E402
++import tpl  # noqa: E402
++import w2kicons  # noqa: E402
++import w2kui  # noqa: E402
++
++VERSION = 'DirectX 7.0 (4.07.00.0700)'
++LIB = '/usr/lib/x86_64-linux-gnu/'
++# the Windows name and the file that does its work here
++FILES = (('ddraw.dll', 'libdrm.so.2'), ('d3dim.dll', 'libGL.so.1'), ('d3dim700.dll', 'libGLX_mesa.so.0'), ('d3dramp.dll', 'libEGL.so.1'),
++         ('d3drm.dll', 'libvulkan.so.1'), ('dsound.dll', 'libpipewire-0.3.so.0'), ('dmusic.dll', 'libasound.so.2'), ('dinput.dll', 'libinput.so.10'),
++         ('dplayx.dll', 'libSDL2-2.0.so.0'))
++OPTIONAL = {'dplayx.dll', 'd3drm.dll'}
++
++
++def out(*cmd, timeout=15):
++    try:
++        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=dict(os.environ, LC_ALL='C.UTF-8')).stdout
++    except (OSError, subprocess.SubprocessError):
++        return ''
++
++
++def grab(pat, text, default='n/a'):
++    m = re.search(pat, text, re.M)
++    return m.group(1).strip() if m else default
++
++
++def number(version):
++    """1:26.0.8-1ubuntu0.3 -> 26.00.08"""
++    n = re.findall(r'\d+', version.split(':')[-1].split('-')[0])[:4]
++    return '.'.join('%02d' % int(x) if i else x for i, x in enumerate(n)) or 'n/a'
++
++
++def files():
++    rows, missing = [], []
++    for name, lib in FILES:
++        path = os.path.realpath(LIB + lib)
++        try:
++            st = os.stat(path)
++        except OSError:
++            if name not in OPTIONAL:
++                missing.append(name)
++            continue
++        ver = re.search(r'\.so\.(.+)$', path)
++        rows.append([name, number(ver.group(1)) if ver else 'n/a', 'Final Retail', 'English', '%s %s' % (w2kui.win_date(time.localtime(st.st_mtime)),
++                    w2kui.win_time(time.localtime(st.st_mtime))), w2kui.fmt_int(st.st_size)])
++    note = ''.join('The file %s is missing!\n' % m for m in missing) or 'No problems found.\n'
++    return rows, note
++
++
++def display():
++    glx, mode = out('glxinfo', '-B'), out('xrandr', '--current')
++    chip = grab(r'^ *Device: (.+?)(?: \(0x\w+\))?$', glx)
++    soft = 'llvmpipe' in chip or 'softpipe' in chip
++    accel = 'Not Available' if soft or not glx else 'Enabled' if 'direct rendering: Yes' in glx else 'Not Available'
++    name = maker = ''
++    for d in sorted(os.listdir('/sys/bus/pci/devices')) if os.path.isdir('/sys/bus/pci/devices') else []:
++        p = '/sys/bus/pci/devices/%s/' % d
++        try:
++            with open(p + 'class') as f:
++                if not f.read().startswith('0x03'):
++                    continue
++            line = out('lspci', '-vmm', '-s', d)
++            name, maker = grab(r'^Device:\s*(.+)$', line), grab(r'^Vendor:\s*(.+)$', line)
++            driver = os.path.basename(os.path.realpath(p + 'driver'))
++            break
++        except OSError:
++            pass
++    else:
++        driver = ''
++    m = re.search(r'^(\S+) connected', mode, re.M)
++    res = re.search(r'(\d+) x (\d+)', grab(r'(current \d+ x \d+)', mode, ''))
++    hz = grab(r'\s(\d+)\.\d+\*', mode, '')
++    screen = {'eDP': 'Digital Flat Panel', 'LVDS': 'Digital Flat Panel'}.get(re.sub(r'[-\d].*', '', m.group(1)), 'Plug and Play Monitor') if m else 'n/a'
++    note = ('No problems found.\n' if accel == 'Enabled' else 'Direct3D has no hardware acceleration here: the processor draws everything.\n')
++    return {'name': name or 'n/a', 'maker': maker or 'n/a', 'chip': 'Software' if soft else chip, 'dac': 'Internal',
++            'memory': grab(r'^ *Video memory: (\d+)MB', glx, '') and grab(r'^ *Video memory: (\d+)MB', glx) + '.0 MB' or 'n/a',
++            'mode': '%s x %s (32 bit)%s' % (*res.groups(), ' (%sHz)' % hz if hz else '') if res else 'n/a', 'monitor': screen,
++            'driver': driver + '.sys' if driver else 'n/a', 'version': number(grab(r'Mesa (\d[\w.]+)', glx, '')), 'accel': accel, 'note': note}
++
++
++def sound():
++    try:
++        nodes = json.loads(out('pw-dump'))
++    except ValueError:
++        nodes = []
++    default = grab(r'^\s*node\.name = "(.+?)"', out('wpctl', 'inspect', '@DEFAULT_AUDIO_SINK@'), '')
++    res = []
++    for n in nodes:
++        p = (n.get('info') or {}).get('props') or {}
++        if p.get('media.class') == 'Audio/Sink':
++            dev = next(((d.get('info') or {}).get('props') or {} for d in nodes if d.get('id') == p.get('device.id')), {})
++            res.append({'name': p.get('node.description') or p.get('node.name', ''), 'node': p.get('node.name', ''),
++                        'id': '%s\\%s' % (str(dev.get('device.bus', 'pci')).upper(), p.get('alsa.id') or dev.get('alsa.card', '')),
++                        'vendor': str(dev.get('device.vendor.id', 'n/a')), 'product': str(dev.get('device.product.id', 'n/a')),
++                        'type': 'WDM' if 'alsa' in p.get('factory.name', '') else 'Emulated',
++                        'driver': (p.get('alsa.driver_name') or 'n/a') + ('.sys' if p.get('alsa.driver_name') else ''),
++                        'provider': dev.get('device.vendor.name') or 'n/a'})
++    res.sort(key=lambda s: s['node'] != default)
++    return res
++
++
++def inputs():
++    devs, drivers = [], []
++    try:
++        with open('/proc/bus/input/devices', encoding='utf-8', errors='replace') as f:
++            blocks = f.read().split('\n\n')
++    except OSError:
++        blocks = []
++    for b in blocks:
++        name, hand = grab(r'^N: Name="(.*)"', b, ''), grab(r'^H: Handlers=(.*)$', b, '')
++        kind = 'Touch' if re.search('touch', name, re.I) else 'Mouse' if 'mouse' in hand else 'Joystick' if re.search(r'\bjs\d', hand) else \
++            'Keyboard' if 'sysrq' in hand or 'leds' in hand else ''
++        if not name or not kind:
++            continue
++        bus = {'0003': 'USB', '0005': 'Bluetooth', '0011': 'PS/2', '0018': 'I2C'}.get(grab(r'^I: Bus=(\w+)', b, ''), 'n/a')
++        devs.append([name, kind, bus])
++        drivers.append([bus, {'Keyboard': 'kbdclass.sys', 'Mouse': 'mouclass.sys', 'Joystick': 'hidgame.sys', 'Touch': 'mouclass.sys'}[kind],
++                        'Vendor=%s Product=%s' % (grab(r'Vendor=(\w+)', b, ''), grab(r'Product=(\w+)', b, ''))])
++    seen = []
++    for d in drivers:
++        if d not in seen:
++            seen.append(d)
++    return devs, seen
++
++
++def system():
++    s = dict(snap_sysinfo.summary())
++    m = snap_sysinfo._meminfo()
++    total, free = m.get('SwapTotal', 0), m.get('SwapFree', 0)
++    cpus = int(s.get('Logical Processors', 1))
++    return {1030: '%s, %s' % (time.strftime('%A, %B ') + time.strftime('%d, %Y').lstrip('0'), w2kui.win_time(time.localtime())), 1031: s['System Name'],
++            1032: 'Microsoft Windows 2000 Professional (5.0, Build 2195)', 1036: 'English (Regional Setting: %s)' % s.get('Locale', 'English'),
++            1033: re.sub(r'\s+', ' ', grab(r'^model name\s*:(.*)$', snap_sysinfo._read('/proc/cpuinfo'), s['Processor'])) + (' (%d CPUs)' % cpus if cpus > 1 else ''), 1034: '%dMB RAM' % (m.get('MemTotal', 0) // 1024),
++            1035: '%dMB used, %dMB available' % ((total - free) // 1024, free // 1024), 1037: VERSION}
++
++
++class Dx(Gtk.Window):
++    def __init__(self):
++        super().__init__(title='DirectX Diagnostic Tool')
++        self.set_icon_list(w2kicons.window_icons('dxdiag'))
++        self.set_position(Gtk.WindowPosition.CENTER)
++        self.set_resizable(False)
++        self.report, self.note = [], ''
++        self.nb = Gtk.Notebook()
++        main = tpl.DlgPage('dxdiag', 101, custom={1002: lambda _c: self.nb})
++        self.add(main)
++        self.main = main
++        main.click(1000, self.next)
++        main.click(1001, self.save)
++        main.click(1055, self.destroy)
++        main.on(1085, 'clicked', lambda *_: show_help())
++        self.system_page()
++        self.files_page()
++        self.display_page()
++        for i, s in enumerate(sound() or [None]):
++            self.sound_page(s, i)
++        self.input_page()
++        self.help_page()
++        self.nb.connect('switch-page', lambda _n, _p, i: main.sensitive(1000, i < self.nb.get_n_pages() - 1))
++        self.connect('destroy', Gtk.main_quit)
++        self.connect('key-press-event', lambda _w, e: self.destroy() if e.keyval == 0xff1b else None)
++
++    def page(self, number_, title, custom=None):
++        self.flush()
++        self.report.append('%s\n%s' % (title, '-' * len(title)))
++        p = tpl.DlgPage('dxdiag', number_, custom=custom)
++        self.nb.append_page(p, Gtk.Label(label=title))
++        return p
++
++    def flush(self):
++        """The notes stand at the end of a page's part of the saved text"""
++        self.report.append('%25s %s\n' % ('Notes:', self.note) if self.note else '')
++        self.note = ''
++
++    def fill(self, p, values):
++        for cid, v in values.items():
++            p.text(cid, v)
++            y = p.ctrl[cid].y
++            label = next((c.text for c in p.ctrls if c.cls.upper() == 'STATIC' and c.id in (-1, 65535) and abs(c.y - y) < 3 and c.x < p.ctrl[cid].x
++                          and p.ctrl[cid].x - c.x < 190), '')
++            self.report.append('%25s %s' % (label, v))
++
++    def notes(self, text):
++        def build(_c):
++            tv = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD, left_margin=2)
++            tv.get_buffer().set_text(text)
++            self.note = text.strip()
++            return w2kui.white_scroller(tv)
++        return build
++
++    @staticmethod
++    def table(columns, rows):
++        def build(_c):
++            m = Gtk.ListStore(*[str] * len(columns))
++            tv = Gtk.TreeView(model=m)
++            for i, (t, w) in enumerate(columns):
++                c = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
++                c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++                c.set_fixed_width(w)
++                c.set_resizable(True)
++                c.set_sort_column_id(i)
++                tv.append_column(c)
++            for r in rows:
++                m.append(r)
++            return w2kui.white_scroller(tv)
++        return build
++
++    def lines(self, columns, rows):
++        for r in rows:
++            self.report.append('  ' + ', '.join('%s: %s' % (c[0], v) for c, v in zip(columns, r)))
++
++    def system_page(self):
++        p = self.page(102, 'System')
++        self.fill(p, system())
++        p.text(1056, 'DxDiag 5.00.2134.0001 Unicode')
++
++    def files_page(self):
++        rows, note = files()
++        cols = [('Name', 90), ('Version', 90), ('Attributes', 90), ('Language', 70), ('Date', 140), ('Size', 80)]
++        self.page(103, 'DirectX Files', {1003: self.table(cols, rows), 1008: self.notes(note)})
++        self.lines(cols, rows)
++
++    def display_page(self):
++        d = display()
++        note = d['note']
++        p = self.page(106, 'Display', {1008: self.notes(note)})
++        self.fill(p, {1015: d['name'], 1016: d['maker'], 1017: d['chip'], 1018: d['dac'], 1019: d['memory'], 1022: d['mode'], 1092: d['monitor'],
++                      1042: d['driver'], 1041: d['version'], 1060: 'n/a', 1040: 'n/a', 1039: 'n/a', 1024: d['accel'], 1025: d['accel'], 1121: 'Not Available'})
++        for cid in (1029, 1037, 1120):
++            p.w[cid].set_label('Disable')
++
++    def sound_page(self, s, i):
++        s = s or dict.fromkeys(('name', 'id', 'vendor', 'product', 'type', 'driver', 'provider', 'node'), 'n/a')
++        found = s['name'] != 'n/a'
++        p = self.page(108, 'Sound' if i == 0 else 'Sound %d' % (i + 1),
++                      {1008: self.notes('To test DirectSound functionality, click the "Test DirectSound" button above.\n' if found else 'No sound card was found.\n')})
++        self.fill(p, {1044: s['name'], 1093: s['id'], 1095: s['vendor'], 1096: s['product'], 1094: s['type'], 1042: s['driver'], 1041: 'n/a', 1060: 'n/a',
++                      1097: 'n/a', 1098: s['provider']})
++        p.text(1117, 'Full')
++        p.w[1116].set_range(0, 3)
++        p.w[1116].set_value(3)
++        p.sensitive(1116, False)
++        if found:
++            p.click(1013, lambda *_: self.test_sound(p, s))
++
++    def test_sound(self, p, s):
++        if w2kui.msgbox(self, 'This will test DirectSound on this device by playing a sound effect using several different audio formats.  Okay to proceed?',
++                        'DirectX Diagnostic Tool', 'question', ('_Yes', '_No'), 0) != 0:
++            return
++        import math
++        import struct
++        import tempfile
++        import wave
++        result = 'All tests were successful.'
++        for chan, bits, rate in ((1, 8, 22050), (1, 16, 22050), (2, 16, 44100)):
++            with tempfile.NamedTemporaryFile(suffix='.wav') as f:
++                with wave.open(f, 'wb') as w:
++                    w.setnchannels(chan)
++                    w.setsampwidth(bits // 8)
++                    w.setframerate(rate)
++                    fade = [min(1, (rate - t) / rate * 4) * .3 * math.sin(2 * math.pi * 660 * t / rate) for t in range(rate)]
++                    w.writeframes(b''.join((struct.pack('<h', int(v * 32767)) if bits == 16 else bytes([int(v * 127) + 128])) * chan for v in fade))
++                f.flush()
++                out('pw-play', '--target', s['node'], f.name, timeout=10)
++            text = 'That sound was:\n\n%s, %d-bit %dKhz, from a software buffer.\n\nDid you hear the sound play?' % ('Stereo' if chan == 2 else 'Mono', bits, rate // 1000)
++            if w2kui.msgbox(self, text, 'DirectX Diagnostic Tool', 'question', ('_Yes', '_No'), 0) != 0:
++                result = 'Failure: the sound was not heard.'
++                break
++        p.w[1008].get_child().get_buffer().set_text('DirectSound test results: ' + result + '\n')
++
++    def input_page(self):
++        devs, drivers = inputs()
++        a, b = [('Device Name', 330), ('Usage', 90), ('Driver Name', 120)], [('Registry Key', 120), ('Driver Name', 150), ('DeviceID', 260)]
++        self.page(109, 'Input', {1003: self.table(a, devs), 1004: self.table(b, drivers), 1008: self.notes('No problems found.\n' if devs else 'No input devices detected.\n')})
++        self.lines(a, devs)
++        self.lines(b, drivers)
++
++    def help_page(self):
++        p = self.page(107, 'More Help', {c: (lambda c_, n=c: self.shown(c_)) for c in (1057, 1119, 1059, 1010, 1012, 1058)})
++        self.report.pop()
++        for cid, args in ((1058, ('msinfo32',)), (1010, ('ment2k-help',)), (1012, ('ment2k-help',))):
++            p.w[cid].set_sensitive(True)
++            p.w[cid].connect('clicked', lambda _b, a=args: subprocess.Popen(a, start_new_session=True))
++        p.sensitive(1084, False)
++
++    @staticmethod
++    def shown(c):
++        """The lines of More Help start hidden in the template; the program shows the ones that apply"""
++        text = c.text.replace('&', '_')
++        return Gtk.Button.new_with_mnemonic(text) if c.cls.upper() == 'BUTTON' else Gtk.Label(label=c.text, xalign=0, yalign=.5, wrap=True, max_width_chars=1)
++
++    def next(self, *_):
++        self.nb.set_current_page(self.nb.get_current_page() + 1)
++
++    def save(self, *_):
++        d = Gtk.FileChooserDialog(title='Save As', transient_for=self, action=Gtk.FileChooserAction.SAVE)
++        d.add_buttons('Cancel', Gtk.ResponseType.CANCEL, '_Save', Gtk.ResponseType.OK)
++        d.set_do_overwrite_confirmation(True)
++        f = Gtk.FileFilter()
++        f.set_name('Text File (*.txt)')
++        f.add_pattern('*.txt')
++        d.add_filter(f)
++        d.set_current_name('DxDiag.txt')
++        path = d.get_filename() if d.run() == Gtk.ResponseType.OK else None
++        d.destroy()
++        if path:
++            try:
++                with open(path, 'w', newline='\r\n', encoding='utf-8') as fh:
++                    fh.write('\n'.join(self.report) + '\n')
++            except OSError as e:
++                w2kui.msgbox(self, 'Problem saving file\n%s' % (e.strerror or e), 'DirectX Diagnostic Tool', 'error')
++
++
++def show_help():
++    subprocess.Popen(['ment2k-help'], start_new_session=True)
++
++
++def main():
++    w = Dx()
++    w.show_all()
++    Gtk.main()
++
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/sigverif.py	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,306 @@
++#!/usr/bin/python3
++"""sigverif: File Signature Verification (sigverif.exe, dialogs 101, 104, 105, 107).
++
++A system file counts as signed when its contents are those of the package it was installed from: every package brings a list of
++checksums that came signed from the publisher.  Changed files, and files no package knows, are the ones it lists.  Nothing is changed.
++"""
++import fnmatch
++import glob
++import hashlib
++import os
++import sys
++import threading
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++
++import gi  # noqa: E402
++
++gi.require_version('Gtk', '3.0')
++from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
++
++import tpl  # noqa: E402
++import w2kicons  # noqa: E402
++import w2kui  # noqa: E402
++
++INFO = '/var/lib/dpkg/info/'
++SYSTEM = ('usr/bin/', 'usr/sbin/', 'usr/lib/', 'usr/libexec/', 'boot/', 'bin/', 'sbin/', 'lib/')
++MOVED = ('bin/', 'sbin/', 'lib/', 'lib64/')          # these are links into usr/ now
++LOG = os.path.join(GLib.get_user_data_dir(), 'ment2k', 'SIGVERIF.TXT')
++CAPTION = 'File Signature Verification'
++
++
++def win(path):
++    return 'C:' + path.replace('/', '\\')
++
++
++def diverted():
++    """Files a package has put in another's place: the original lies under the other name"""
++    out = {}
++    try:
++        with open('/var/lib/dpkg/diversions', encoding='utf-8') as f:
++            lines = f.read().split('\n')
++        for a, b, by in zip(lines[::3], lines[1::3], lines[2::3]):
++            out[a] = (b, by)
++    except OSError:
++        pass
++    return out
++
++
++def known(stop):
++    """{path: (checksum, package)} of every file of every package"""
++    out, div = {}, diverted()
++    for lst in glob.glob(INFO + '*.md5sums'):
++        if stop.is_set():
++            break
++        pkg = os.path.basename(lst)[:-8].split(':')[0]
++        try:
++            with open(lst, encoding='utf-8', errors='replace') as f:
++                for line in f:
++                    md5, _, rel = line.rstrip('\n').partition('  ')
++                    if rel.startswith(MOVED):
++                        rel = 'usr/' + rel
++                    path = '/' + rel
++                    to = div.get(path)
++                    if to and to[1] != pkg:
++                        path = to[0]
++                    out[path] = (md5, pkg)
++        except OSError:
++            pass
++    return out
++
++
++def same(path, md5):
++    h = hashlib.md5(usedforsecurity=False)
++    with open(path, 'rb') as f:
++        for block in iter(lambda: f.read(1 << 20), b''):
++            h.update(block)
++    return h.hexdigest() == md5
++
++
++class Main:
++    def __init__(self):
++        self.conf = {'other': False, 'pattern': '*.*', 'folder': '/usr/bin', 'sub': False, 'log': True, 'append': False, 'name': 'SIGVERIF.TXT'}
++        self.stop = threading.Event()
++        self.running = False
++        d = self.d = tpl.dlg(None, 'sigverif', 101, custom={1008: lambda _c: Gtk.ProgressBar(), 1024: lambda _c: Gtk.Label(xalign=0, yalign=0, ellipsize=3)})
++        d.set_icon_list(w2kicons.window_icons('sigverif'))
++        d.set_position(Gtk.WindowPosition.CENTER)
++        self.g = g = d.page
++        self.side(g)
++        g.w[1006].set_sensitive(True)
++        g.w[1006].connect('clicked', self.start)
++        g.click(1011, self.advanced)
++        d.show_all()
++        g.w[1008].hide()
++
++    @staticmethod
++    def side(g):
++        p = os.path.join(os.path.dirname(w2kicons.__file__), 'icons')
++        for base in ('/usr/local/share/ment2k/admintools/icons', p):
++            f = os.path.join(base, 'sigverif-side.png')
++            if os.path.exists(f):
++                x, y, w, h = g.outer[1000]._w2k_rect
++                g.w[1000].set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(f, w, h, False))
++                return
++
++    def run(self):
++        while self.d.run() == tpl.OK:
++            pass
++        self.stop.set()
++        self.d.destroy()
++
++    # ---- Advanced ------------------------------------------------------------------------------
++    def advanced(self, *_):
++        c = self.conf
++        d = Gtk.Dialog(title='Advanced File Signature Verification Settings', transient_for=self.d, modal=True, resizable=False)
++        nb = Gtk.Notebook()
++        nb.set_border_width(6)
++        s, l = tpl.DlgPage('sigverif', 107), tpl.DlgPage('sigverif', 105)
++        nb.append_page(s, Gtk.Label(label='Search'))
++        nb.append_page(l, Gtk.Label(label='Logging'))
++        d.get_content_area().pack_start(nb, True, True, 0)
++        d.add_buttons('OK', tpl.OK, 'Cancel', tpl.CANCEL)
++        d.set_default_response(tpl.OK)
++        s.combo(1013, [(p, p) for p in ('*.*', '*.exe', '*.sys', '*.ocx', '*.dll', '*.drv')], c['pattern'])
++        s.text(1001, win(c['folder']))
++        s.check(1003 if c['other'] else 1002, True)
++        s.check(1004, c['sub'])
++        l.check(1021, c['log'])
++        l.check(1020 if c['append'] else 1019, True)
++        l.text(1018, c['name'])
++        l.sensitive(1018, False)
++
++        def state(*_a):
++            for cid in (1013, 1001, 1004, 1007):
++                s.sensitive(cid, s.check(1003))
++            for cid in (1020, 1019):
++                l.sensitive(cid, l.check(1021))
++            l.sensitive(1022, os.path.exists(LOG))
++
++        def browse(*_a):
++            f = Gtk.FileChooserDialog(title='Browse for Folder', transient_for=d, action=Gtk.FileChooserAction.SELECT_FOLDER)
++            f.add_buttons('Cancel', tpl.CANCEL, 'OK', tpl.OK)
++            f.set_current_folder(c['folder'])
++            if f.run() == tpl.OK and f.get_filename():
++                s.text(1001, win(f.get_filename()))
++            f.destroy()
++        s.click(1007, browse)
++        l.click(1022, self.view_log)
++        s.w[1003].connect('toggled', state)
++        l.w[1021].connect('toggled', state)
++        d.show_all()
++        state()
++        while d.run() == tpl.OK:
++            folder = s.text(1001).strip()
++            folder = folder[2:].replace('\\', '/') if folder[:2].upper() == 'C:' else folder
++            if s.check(1003) and not os.path.isdir(folder or '-'):
++                w2kui.msgbox(d, 'The selected directory is invalid.' if folder else 'Please select a directory.', 'SigVerif Error', 'error')
++                continue
++            c.update(other=s.check(1003), pattern=s.text(1013) if isinstance(s.text(1013), str) else s.w[1013].get_child().get_text(), folder=folder or '/', sub=s.check(1004),
++                     log=l.check(1021), append=l.check(1020))
++            break
++        d.destroy()
++
++    def view_log(self, *_):
++        import subprocess
++        subprocess.Popen(['ment2k-notepad', LOG], start_new_session=True)
++
++    # ---- the check -------------------------------------------------------------------------------
++    def start(self, *_):
++        if self.running:
++            self.stop.set()
++            return
++        self.running = True
++        self.stop.clear()
++        self.g.w[1006].set_label('_Stop')
++        self.g.sensitive(1011, False)
++        self.g.text(1024, 'Building file list...')
++        self.g.w[1008].set_fraction(0)
++        self.g.w[1008].show()
++        threading.Thread(target=self.work, args=(dict(self.conf),), daemon=True).start()
++
++    def work(self, c):
++        try:
++            res = self.check(c)
++        except Exception as e:                      # the window must not wait for ever
++            res = e
++        GLib.idle_add(self.done, c, res)
++
++    def check(self, c):
++        index = known(self.stop)
++        if c['other']:
++            todo = []
++            for folder, dirs, names in os.walk(c['folder']):
++                todo += [os.path.join(folder, n) for n in names if c['pattern'] == '*.*' or fnmatch.fnmatch(n.lower(), c['pattern'])]
++                if not c['sub'] or self.stop.is_set():
++                    break
++        else:
++            todo = [p for p in index if p[1:].startswith(SYSTEM)]
++        todo.sort()
++        bad, skipped, last, n = [], [], 0, 0
++        for n, path in enumerate(todo, 1):
++            if self.stop.is_set():
++                n -= 1
++                break
++            now = time.monotonic()
++            if now - last > .1:
++                last = now
++                GLib.idle_add(self.progress, n / len(todo))
++            real = os.path.realpath(path) if c['other'] else path
++            entry = index.get(real)
++            try:
++                if not os.path.isfile(real):
++                    skipped.append(path)
++                elif entry is None or not same(real, entry[0]):
++                    st = os.stat(real)
++                    bad.append((path, st.st_size, st.st_mtime))
++            except OSError:
++                skipped.append(path)
++        return n, bad, skipped
++
++    def progress(self, f):
++        if self.running:
++            self.g.w[1008].set_fraction(f)
++            self.g.text(1024, 'Scanning files...')
++        return False
++
++    def done(self, c, res):
++        stopped, self.running = self.stop.is_set(), False
++        if not self.d.get_visible():
++            return False
++        self.g.w[1006].set_label('_Start')
++        self.g.sensitive(1011, True)
++        self.g.w[1008].hide()
++        if isinstance(res, Exception):
++            self.g.text(1024, '')
++            w2kui.msgbox(self.d, str(res), 'SigVerif Error', 'error')
++            return False
++        n, bad, skipped = res
++        self.g.text(1024, 'Files found: %d.  Signed files: %d.  Unsigned files: %d.  Files not scanned: %d.' % (n, n - len(bad) - len(skipped), len(bad), len(skipped)))
++        self.g.w[1024].set_tooltip_text(self.g.w[1024].get_text())
++        if c['log']:
++            self.write_log(c, n, bad, skipped)
++        if stopped:
++            w2kui.msgbox(self.d, 'The file scan was terminated.', 'SigVerif', 'info')
++        elif not n:
++            w2kui.msgbox(self.d, 'No files were found.  Try changing your search pattern.' if c['other'] else 'No system files were found.', 'SigVerif', 'info')
++        elif not bad:
++            w2kui.msgbox(self.d, 'Your files have been scanned and verified as digitally signed.' if c['other'] else
++                         'Your system files have been scanned and no problems were encountered.', 'SigVerif', 'info')
++        if bad:
++            self.results(n, bad, skipped)
++        return False
++
++    def write_log(self, c, n, bad, skipped):
++        try:
++            os.makedirs(os.path.dirname(LOG), exist_ok=True)
++            now = time.localtime()
++            with open(LOG, 'a' if c['append'] else 'w', newline='\r\n', encoding='utf-8') as f:
++                f.write('********************************\n\nMicrosoft Signature Verification\n\nLog file generated on %s at %s\n' % (w2kui.win_date(now), w2kui.win_time(now)))
++                f.write('OS Platform:  Windows 2000, Version:  5.0, Build: 2195, CSDVersion:  Service Pack 4\n')
++                if c['other']:
++                    f.write('User-specified search path:  %s\nUser-specified search pattern:  %s\n\n' % (win(c['folder']), c['pattern']))
++                f.write('Scan Results:  Total Files: %d, Signed: %d, Unsigned: %d, Not Scanned: %d\n\n' % (n, n - len(bad) - len(skipped), len(bad), len(skipped)))
++                f.write('File                      Modified       Status\n------------------      ------------   ------------\n')
++                folder = None
++                for path, _size, when in bad:
++                    if os.path.dirname(path) != folder:
++                        folder = os.path.dirname(path)
++                        f.write('[%s]\n' % win(folder).lower())
++                    f.write('%-25.60s %-14s Not Signed\n' % (os.path.basename(path), w2kui.win_date(time.localtime(when))))
++                if skipped:
++                    f.write('\nUnscanned Files:\n------------------\n' + '\n'.join(win(p) for p in skipped) + '\n')
++        except OSError:
++            w2kui.msgbox(self.d, 'Unable to open log file.', 'SigVerif Error', 'error')
++
++    def results(self, n, bad, skipped):
++        d = Gtk.Dialog(title='Signature Verification Results', transient_for=self.d, modal=True)
++        d.set_default_size(620, 330)
++        box = d.get_content_area()
++        box.set_border_width(8)
++        box.set_spacing(6)
++        box.pack_start(Gtk.Label(label='The following files have not been digitally signed:', xalign=0), False, False, 0)
++        m = Gtk.ListStore(str, str, str, str, str, float)
++        tv = Gtk.TreeView(model=m)
++        for i, (t, w) in enumerate((('Name', 170), ('In Folder', 210), ('Modified', 80), ('File Type', 90), ('Version', 60))):
++            col = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
++            col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
++            col.set_fixed_width(w)
++            col.set_resizable(True)
++            col.set_sort_column_id(5 if i == 2 else i)
++            tv.append_column(col)
++        for path, _size, when in bad:
++            ext = os.path.splitext(path)[1][1:].upper()
++            m.append([os.path.basename(path), win(os.path.dirname(path)), w2kui.win_date(time.localtime(when)), '%s File' % ext if ext and not ext.isdigit() else 'File', 'None', when])
++        box.pack_start(w2kui.white_scroller(tv), True, True, 0)
++        box.pack_start(Gtk.Label(label='Files found: %d.  Signed files: %d.  Unsigned files: %d.  Files not scanned: %d.' % (
++            n, n - len(bad) - len(skipped), len(bad), len(skipped)), xalign=0), False, False, 0)
++        d.add_button('_Close', tpl.CANCEL)
++        d.show_all()
++        d.run()
++        d.destroy()
++
++
++def main():
++    Main().run()
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/drwtsn32.py	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,96 @@
++"""drwtsn32: Dr. Watson for Windows 2000 (drwtsn32.exe, dialogs 502 and 507).
++
++The desktop writes an entry into its error log whenever a program crashes (popups/crashwatch.py) and shows the "Program Error" box.
++Here is that log: how many errors it keeps, whether the box appears, what is in it.  No memory dump is ever written, so those options
++stay grey.  The log and the options belong to the user: ~/.local/share/ment2k/drwtsn32.log and ~/.config/ment2k/drwtsn32.json.
++"""
++import json
++import os
++import sys
++
++import gi
++
++gi.require_version('Gtk', '3.0')
++from gi.repository import GLib, Gtk  # noqa: E402
++
++import tpl  # noqa: E402
++import w2kicons  # noqa: E402
++import w2kui  # noqa: E402
++
++sys.path.append('/usr/local/lib/ment2k/popups')
++import crashlog  # noqa: E402
++
++
++class Main:
++    def __init__(self):
++        d = self.d = tpl.dlg(None, 'drwtsn32', 502)
++        d.set_icon_list(w2kicons.window_icons('drwatson'))
++        d.set_position(Gtk.WindowPosition.CENTER)
++        g = self.g = d.page
++        c = crashlog.options()
++        g.text(102, 'C:\\Documents and Settings\\%s\\Local Settings\\Application Data' % GLib.get_user_name())
++        g.w[102].set_editable(False)
++        g.text(110, '10')
++        g.text(111, str(c['save']))
++        g.check(114, c['append'])
++        g.check(115, c['visual'])
++        for cid in (103, 105, 106, 108, 109, 110, 112, 113, 116, 117, 104, 107):
++            if cid in g.w:
++                g.sensitive(cid, False)
++        g.click(118, self.view)
++        g.click(119, self.clear)
++        g.w[120].connect('row-activated', self.view)
++        g.w[120].get_selection().connect('changed', lambda *_: g.sensitive(118, self.picked() is not None))
++        self.fill()
++        g.w[9].set_sensitive(True)
++        g.w[9].connect('clicked', lambda *_: GLib.spawn_async(['ment2k-help'], flags=GLib.SpawnFlags.SEARCH_PATH))
++        d.show_all()
++
++    def fill(self):
++        self.entries = crashlog.entries()
++        tpl.listbox(self.g, 120, [e.split('\n', 1)[0] + '  ' + crashlog.when(e) for e in self.entries])
++        self.g.sensitive(118, False)
++        self.g.sensitive(119, bool(self.entries))
++
++    def picked(self):
++        m, it = self.g.w[120].get_selection().get_selected()
++        return m.get_path(it)[0] if it is not None else None
++
++    def view(self, *_):
++        i = self.picked()
++        if i is None:
++            return
++        v = tpl.dlg(self.d, 'drwtsn32', 507)
++        tv = v.page.w[118]
++        tv.set_editable(False)
++        tv.set_wrap_mode(Gtk.WrapMode.NONE)
++        tv.get_buffer().set_text('Application exception occurred:\n        App: ' + self.entries[i])
++        v.show_all()
++        v.page.w[1].grab_focus()
++        v.run()
++        v.destroy()
++
++    def clear(self, *_):
++        crashlog.clear()
++        self.fill()
++
++    def run(self):
++        while self.d.run() == tpl.OK:
++            n = self.g.text(111).strip()
++            if not n.isdigit() or not 1 <= int(n) <= 1000:
++                w2kui.msgbox(self.d, 'Type a number from 1 to 1000.', 'Dr. Watson', 'warning')
++                self.g.w[111].grab_focus()
++                continue
++            try:
++                os.makedirs(os.path.dirname(crashlog.CONF), exist_ok=True)
++                with open(crashlog.CONF, 'w', encoding='utf-8') as f:
++                    json.dump({'save': int(n), 'append': self.g.check(114), 'visual': self.g.check(115)}, f)
++            except OSError as e:
++                w2kui.msgbox(self.d, e.strerror or str(e), 'Dr. Watson', 'error')
++                continue
++            break
++        self.d.destroy()
++
++
++def main():
++    Main().run()
+--- a/shell3/rootfs/usr/local/lib/ment2k/admintools/console.py	2026-12-24 00:00:00 +0000
++++ b/shell3/rootfs/usr/local/lib/ment2k/admintools/console.py	2026-12-24 00:00:00 +0000
+@@ -1,5 +1,7 @@
+ #!/usr/bin/python3
+-"""lusrmgr.msc and fsmgmt.msc: one part of Computer Management in a console window of its own, as in Windows 2000."""
++"""lusrmgr.msc, fsmgmt.msc, secpol.msc and certmgr.msc: a console window of its own, as in Windows 2000.
++
++usage: console.py NAME[.msc]"""
+ import os
+ import sys
+ 
+@@ -14,18 +16,26 @@
+ import mmc  # noqa: E402
+ import snap_misc  # noqa: E402
+ 
++
++
++def node(module):
++    return lambda: __import__(module).make_node()
++
++
+ CONSOLES = {'lusrmgr': ('Local Users and Groups', 'lusrmgr', snap_misc.users_node),
+-            'fsmgmt': ('Shared Folders', 'shares', snap_misc.shares_node)}
++            'fsmgmt': ('Shared Folders', 'shares', snap_misc.shares_node),
++            'secpol': ('Local Security Settings', 'secpol', node('snap_secpol')),
++            'certmgr': ('Certificates', 'certs', node('snap_certs'))}
+ 
+ 
+ def main():
+     name = (sys.argv[1] if len(sys.argv) > 1 else '').lower().removesuffix('.msc')
+     if name not in CONSOLES:
+         sys.exit(__doc__)
+-    title, icon, node = CONSOLES[name]
++    title, icon, make = CONSOLES[name]
+     GLib.set_prgname('ment2k-' + name)
+     GLib.set_application_name(title)
+-    mmc.run_console(mmc.MMCWindow(title, icon, [node()], show_tree=True, size=(640, 480)))
++    mmc.run_console(mmc.MMCWindow(title, icon, [make()], show_tree=True, size=(640, 480)))
+ 
+ 
+ if __name__ == '__main__':
+--- a/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt	2026-12-24 00:00:00 +0000
++++ b/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt	2026-12-24 00:00:00 +0000
+@@ -38,6 +38,8 @@
+ cmd	cmd
+ command	cmd
+ control	ment2k-control-panel
++drwtsn32	/usr/local/lib/ment2k/admintools/main.py drwtsn32
++dxdiag	/usr/local/lib/ment2k/admintools/main.py dxdiag
+ explorer	ment2k-explorer
+ hh	ment2k-help
+ msinfo32	msinfo32
+@@ -45,6 +47,8 @@
+ perfmon	ment2k-cpl perfmon
+ regedit	regedit
+ regedt32	regedt32
++sigverif	/usr/local/lib/ment2k/admintools/main.py sigverif
++taskman	ment2k-taskmgr
+ taskmgr	ment2k-taskmgr
+ winhlp32	ment2k-help
+ winmsd	winmsd
+@@ -60,6 +64,7 @@
+ powerpnt	ment2k-office powerpoint
+ winword	ment2k-office word
+ # consoles
++certmgr.msc	/usr/local/lib/ment2k/admintools/console.py certmgr
+ compmgmt.msc	compmgmt
+ devmgmt.msc	devmgmt
+ dfrg.msc	ment2k-dfrg
+@@ -68,7 +73,9 @@
+ eventvwr.msc	eventvwr
+ fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
+ lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
++msinfo32.msc	msinfo32
+ perfmon.msc	ment2k-cpl perfmon
++secpol.msc	/usr/local/lib/ment2k/admintools/console.py secpol
+ services.msc	services
+ # Control Panel
+ access.cpl	ment2k-cpl2 access
+--- a/popups/rootfs/usr/local/lib/ment2k/popups/crash-note	2026-12-24 00:00:00 +0000
++++ b/popups/rootfs/usr/local/lib/ment2k/popups/crash-note	2026-12-24 00:00:00 +0000
+@@ -1,6 +1,6 @@
+ #!/bin/sh
+ # Started by the kernel, as root, for a process that dies of a fault: crash-note <pid> <signal>   (etc/sysctl.d/60-ment2k-crash.conf)
+-# Leaves /run/ment2k-crash/<uid>.<pid> with the program's name for the owner's desktop. Everything read here belongs to the crashed
++# Leaves /run/ment2k-crash/<uid>.<pid> with the program's name and the signal for the owner's desktop. Everything read here belongs to the crashed
+ # program and is not to be trusted: it is only ever cut down to plain characters and written to that one file.
+ PATH=/usr/bin:/bin; export PATH LC_ALL=C; umask 077; D=/run/ment2k-crash
+ case "$1$2" in ''|*[!0-9]*) exit 0 ;; esac
+@@ -15,6 +15,6 @@
+ args=$(head -c 4000 "$P/cmdline" 2>/dev/null | tr '\0' '\n' | head -8 | cut -c1-200 | tr '\n' '\t' | tr -c 'A-Za-z0-9._+/\t -' '_')
+ [ -d "$D" ] && [ ! -L "$D" ] || mkdir -m 755 "$D" || exit 0
+ [ "$(ls "$D" | wc -l)" -lt 100 ] || exit 0
+-f=$D/$uid.$1; printf '%s\n%s\n' "$exe" "$args" > "$D/.$1" && chown "$uid" "$D/.$1" && mv -f "$D/.$1" "$f"
++f=$D/$uid.$1; printf '%s\n%s\n%s\n' "$exe" "$args" "$2" > "$D/.$1" && chown "$uid" "$D/.$1" && mv -f "$D/.$1" "$f"
+ ( sleep 20; rm -f "$f" ) >/dev/null 2>&1 </dev/null &
+ exit 0
+--- a/popups/rootfs/usr/local/lib/ment2k/popups/crashwatch.py	2026-12-24 00:00:00 +0000
++++ b/popups/rootfs/usr/local/lib/ment2k/popups/crashwatch.py	2026-12-24 00:00:00 +0000
+@@ -8,6 +8,8 @@
+ 
+ from gi.repository import Gio, GLib
+ 
++import crashlog
++
+ DIR = '/run/ment2k-crash'
+ TEXT = '%s has generated errors and will be closed by Windows.  You will need to restart the program.'
+ NAMES = {'firefox': 'iexplore.exe', 'firefox-bin': 'iexplore.exe', 'thunderbird': 'msimn.exe', 'thunderbird-bin': 'msimn.exe',
+@@ -71,16 +73,23 @@
+             if os.stat(f.get_path()).st_uid != os.getuid():
+                 return
+             with open(f.get_path(), encoding='ascii', errors='replace') as h:
+-                exe, args = (h.read(4000).split('\n') + ['', ''])[:2]
++                exe, args, sig = (h.read(4000).split('\n') + ['', '', ''])[:3]
+         except OSError:
+             return
+-        GLib.timeout_add(150, self.show, exe, [a for a in args.split('\t') if a])       # its window has gone by then
++        GLib.timeout_add(150, self.show, exe, [a for a in args.split('\t') if a], base.split('.')[-1], int(sig) if sig.isdigit() else 0)     # its window has gone by then
+ 
+-    def show(self, exe, args):
++    def show(self, exe, args, pid='', sig=0):
+         got = name(exe, args)
+         if got and got[1] not in self.open and time.monotonic() - self.last.get(got[1], -99) > 5:
+-            self.open.add(got[1])
+             self.last[got[1]] = time.monotonic()
++            try:
++                crashlog.add(got[1], pid, sig)
++                visual = crashlog.options()['visual']
++            except (OSError, ValueError, KeyError):         # a full disk must not hide the box
++                visual = True
++            if not visual:                                  # drwtsn32: Visual Notification
++                return False
++            self.open.add(got[1])
+             box(got[1], lambda _w, n=got[1]: self.open.discard(n))
+         return False
+ 
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/popups/rootfs/usr/local/lib/ment2k/popups/crashlog.py	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,75 @@
++"""Dr. Watson's log of the programs that crashed: written by crashwatch.py, shown by drwtsn32 (admintools/drwtsn32.py)."""
++import json
++import os
++import pwd
++import re
++import time
++
++LOG = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'ment2k', 'drwtsn32.log')
++CONF = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'ment2k', 'drwtsn32.json')
++START = 'Application exception occurred:\n        App: '
++CODES = {4: 'c000001d (illegal instruction)', 5: '80000003 (hard coded breakpoint)', 6: '40000015 (application exit)', 7: '80000002 (datatype misalignment)',
++         8: 'c0000094 (divide by zero)', 11: 'c0000005 (access violation)', 31: 'c000001c (invalid system service)'}
++
++
++def options():
++    out = {'save': 10, 'append': True, 'visual': True}
++    try:
++        with open(CONF, encoding='utf-8') as f:
++            got = json.load(f)
++        for k, v in out.items():
++            if isinstance(got.get(k), type(v)):
++                out[k] = got[k]
++    except (OSError, ValueError, AttributeError):
++        pass
++    return out
++
++
++def entries():
++    """The errors, oldest first: the text after "App: " """
++    try:
++        with open(LOG, encoding='utf-8', errors='replace', newline=None) as f:
++            return [e.rstrip('\n') + '\n' for e in f.read().split(START)[1:]]
++    except OSError:
++        return []
++
++
++def when(entry):
++    m = re.search(r'When: (\S+) @ (\S+?)(?:\.\d+)?$', entry, re.M)
++    return '%s %s' % m.groups() if m else ''
++
++
++def save(items):
++    os.makedirs(os.path.dirname(LOG), exist_ok=True)
++    with open(LOG + '.new', 'w', encoding='utf-8', newline='\r\n') as f:
++        f.write('\nMicrosoft (R) Windows 2000 (TM) Version 5.00 DrWtsn32\nCopyright (C) 1985-1999 Microsoft Corp. All rights reserved.\n\n')
++        f.write('\n'.join(START + e for e in items))
++    os.replace(LOG + '.new', LOG)
++
++
++def clear():
++    try:
++        os.unlink(LOG)
++    except OSError:
++        pass
++
++
++def add(prog, pid, signal):
++    """One more error; the log keeps as many as the options say"""
++    c, now = options(), time.localtime()
++    cpu, n = '', 0
++    try:
++        with open('/proc/cpuinfo', encoding='utf-8') as f:
++            info = f.read()
++        n = len(re.findall(r'^processor', info, re.M))
++        g = lambda k: (re.findall(r'^%s\s*: (.*)$' % k, info, re.M) or ['?'])[0]
++        cpu = 'x86 Family %s Model %s Stepping %s' % (g('cpu family'), g('model'), g('stepping'))
++    except OSError:
++        pass
++    text = '%s (pid=%s)\n        When: %d/%d/%d @ %s\n        Exception number: %s\n\n' % (
++        prog, pid, now.tm_mon, now.tm_mday, now.tm_year, time.strftime('%H:%M:%S', now), CODES.get(signal, 'unknown'))
++    text += '*----> System Information <----*\n        Computer Name: %s\n        User Name: %s\n        Number of Processors: %d\n        Processor Type: %s\n' % (
++        os.uname().nodename.split('.')[0].upper(), pwd.getpwuid(os.getuid()).pw_name, n, cpu)
++    text += '        Windows 2000 Version: 5.0\n        Current Build: 2195\n        Service Pack: 4\n        Current Type: Uniprocessor Free\n'.replace(
++        'Uniprocessor', 'Multiprocessor' if n > 1 else 'Uniprocessor')
++    save(((entries() if c['append'] else []) + [text])[-c['save']:])
+--- a/apps/rootfs/usr/share/ment2k/Administrative Tools/.ment2k-folder.json	2026-12-24 00:00:00 +0000
++++ b/apps/rootfs/usr/share/ment2k/Administrative Tools/.ment2k-folder.json	2026-12-24 00:00:00 +0000
+@@ -30,6 +30,13 @@
+       "exec": "ment2k-cpl eventvwr"
+     },
+     {
++      "file": "secpol.desktop",
++      "name": "Local Security Policy",
++      "description": "View and modify local security policy, such as user rights and audit policies.",
++      "icon": "ment2k-admin-secpol",
++      "exec": "/usr/local/lib/ment2k/admintools/console.py secpol"
++    },
++    {
+       "file": "perfmon.desktop",
+       "name": "Performance",
+       "description": "Displays graphs of system performance and configures data logs and alerts.",
+--- /dev/null	2026-12-24 00:00:00 +0000
++++ b/apps/rootfs/usr/share/ment2k/Administrative Tools/secpol.desktop	2026-12-24 00:00:00 +0000
+@@ -0,0 +1,9 @@
++[Desktop Entry]
++Version=1.0
++Type=Application
++Name=Local Security Policy
++Comment=View and modify local security policy, such as user rights and audit policies.
++Icon=ment2k-admin-secpol
++Exec=/usr/local/lib/ment2k/admintools/console.py secpol
++Terminal=false
++StartupNotify=true

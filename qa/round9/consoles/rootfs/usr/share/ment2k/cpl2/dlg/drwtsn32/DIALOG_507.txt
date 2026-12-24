@@ -1,0 +1,3 @@
+DIALOG 33,31 394x220 style=90c80040 title='Log File Viewer' font=MS Shell Dlg 8
+  BUTTON             id=1     179, 199   40x14   style=50010000 ex=00000000 'OK'
+  EDIT               id=118    10,  11  374x182  style=50b108c4 ex=00000000 ''

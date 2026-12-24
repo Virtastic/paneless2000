@@ -239,7 +239,7 @@ def main(a):
     if a[:1] == ['--page']:
         if a[1] == 'extract': b = Extract(Gtk.main_quit); b.f.set_text('i386\\EXPLORER.EXE'); b.bar.set(.04); b.show_all(); front(b)
         else:
-            w = Wizard(name, 2 if a[1].startswith('remove') else None); w.say = lambda *_: None; pg = {'removed': 'done', 'remove': 'welcome', 'removing': 'progress'}.get(a[1], a[1]); w.on_message({'type': 'progress'} if pg != 'progress' else {'type': 'x'})
+            w = Wizard(name, 2 if a[1].startswith('remov') else None); w.say = lambda *_: None; pg = {'removed': 'done', 'remove': 'welcome', 'removing': 'progress'}.get(a[1], a[1]); w.on_message({'type': 'progress'} if pg != 'progress' else {'type': 'x'})
             if pg == 'progress': w.show(pg); w.on_message({'type': 'progress', 'title': 'Installing files' if a[1] == pg else 'Restoring files', 'pct': 37, 'detail': 'Installing file EXPLORER.EXE' if a[1] == pg else 'Restoring file EXPLORER.EXE'})
             elif pg == 'error': w.failed('There is not enough free space on drive C.')
             else: w.show(pg)

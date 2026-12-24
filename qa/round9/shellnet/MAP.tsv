@@ -1,0 +1,152 @@
+shellnet	Share a folder: Share this folder, name, comment, Apply	folder > Properties > Sharing	ntshrui.dll 1000; file_srv, ntshrui help	Samba, own smb.conf + ment2k-share-helper	works	r9: pointer, then smbclient reads the folder from a second network (netns client over veth)	needs package samba; before: page was missing
+shellnet	Do not share this folder	folder > Properties > Sharing	ntshrui.dll 1000	helper share-delete	works	r9: share gone, last one stops and disables smbd, port 445 closed	
+shellnet	User limit: Maximum allowed / Allow N users	Sharing page	ntshrui.dll 1000	max connections	works	r9: limit 1, second client refused (INSUFFICIENT_RESOURCES), free again after the first left	
+shellnet	Share permissions (Full Control, Change, Read, Allow/Deny)	Sharing > Permissions	aclui.dll 103	Samba share ACL (sharesec)	works	r9: Read = write denied, Change for one user ok, Deny wins, empty list = nobody	
+shellnet	Select Users, Computers, or Groups	Permissions > Add..., Security > Add...	objsel.dll 101	accounts and groups of this computer	works	r9: name typed and picked	domains impossible without a domain
+shellnet	Caching Settings (offline access)	Sharing > Caching	ntshrui.dll 1018	csc policy of the share	partial	r9: window opened, value stored in smb.conf; no Windows client here to use it	
+shellnet	New Share / Remove Share (one folder, several names)	Sharing page	ntshrui.dll 1000	second share of the same path	works	r9: second name Songs with comment, testparm lists both paths; Remove Share button seen, not pressed	before r9 fix: the button did nothing
+shellnet	Hidden shares (name$)	Sharing page	file_srv help	browseable = no	works	r9: Music$ not in the list, opens by name	
+shellnet	Administrative shares C$, ADMIN$	-	file_srv help	-	impossible	-	would open the whole disk over the network by default; left out on purpose
+shellnet	Hand under a shared folder	Explorer, all views	shell32 icon 29	overlay from shares.json	works	r9: seen under Music	
+shellnet	Sharing... in the menu of a folder, drive, tree	context menu	ntshrui.dll	opens Properties on its Sharing page	works	r9: folder; drive and tree menu untested	before: greyed
+shellnet	Shared Folders > Shares (list, Stop Sharing, Properties, New File Share...)	Computer Management	filemgmt.dll; file_srv help	shares.json + helper	works	r9: list, menu, Properties, New File Share with password question, Stop Sharing; testparm	
+shellnet	Shared Folders > Sessions, Close Session	Computer Management	filemgmt.dll	smbstatus/smbcontrol through the helper	works	r9: client seen with name, address, open files; closed, client disconnected	asks for the administrator password
+shellnet	Shared Folders > Open Files	Computer Management	filemgmt.dll	smbstatus	works	r9: a.txt opened by the client listed	Close Open File missing
+shellnet	File and Printer Sharing for Microsoft Networks (tick)	LAN Properties	netcfgx; netcfg_w help	smbd on/off	works	r9: off = port closed, service disabled; on = back	for all connections, not per adapter
+shellnet	Client for Microsoft Networks, Internet Protocol (ticks)	LAN Properties	netcfgx	libsmbclient, NetworkManager	partial	r9: ticks stay on	cannot be switched off alone
+shellnet	Internet Connection Sharing	LAN Properties > Sharing	netshell.dll 16005; netcfg_w help	NetworkManager method shared, 192.168.0.1, DHCP, DNS, NAT	works	r9: second network got 192.168.0.248, names, HTTP 200 through it; off restores	page only with a second adapter, as in Windows
+shellnet	Internet Connection Sharing > Settings... (applications, services)	same	netshell.dll	port forwards	greyed	r9 seen	NetworkManager has no port forwarding
+shellnet	Security page: users and rights of a file/folder	Properties > Security	aclui.dll 103; aclui help	POSIX ACL (getfacl, setfacl)	works	r9: mary got Read & Execute, ls and cat worked, write refused, parent only passable	before: page was missing
+shellnet	Security: Deny	Security page	aclui.dll 103	-	greyed	r9 seen	ext4 rights know no Deny
+shellnet	Advanced: Access Control Settings, Permissions list	Security > Advanced...	aclui.dll 104	read from the ACL	works	r9 seen	view only, changes on the Security page
+shellnet	Advanced: Owner	Security > Advanced... > Owner	aclui.dll 108	st_uid	partial	r9: owner shown, change greyed	changing needs an administrator tool
+shellnet	Advanced: Auditing	Security > Advanced...	aclui.dll 106	auditd	missing	-	would need auditd and rules per file
+shellnet	Advanced Attributes: ready for archiving	Properties > General > Advanced...	shell32.dll 1080/1081	user.DOSATTRIB	works	r9: ticked, applied, user.DOSATTRIB = 0x30 on the folder	same attribute as Samba uses
+shellnet	Advanced Attributes: compress	same	shell32.dll	btrfs chattr +c	greyed	r9 seen on ext4/overlay	ext4 has no compression
+shellnet	Advanced Attributes: encrypt (EFS)	same	shell32.dll	-	greyed	r9 seen	fscrypt would need new tools and keys; owner decision
+shellnet	Drive Properties > General: label, space, Disk Cleanup	My Computer > drive > Properties	shell32.dll	UDisks SetLabel	works	r9: FAT stick renamed to MY STICK 12, lsblk shows it	before: label not real
+shellnet	Drive Properties > Tools > Check Now	Tools	shell32.dll 1081, 28800	UDisks Check/Repair	works	r9: "Disk Check Complete" on a FAT disk	system disk: checked at start-up
+shellnet	Drive Properties > Tools > Backup Now, Defragment Now	Tools	shell32.dll	Backup, Disk Defragmenter	untested	buttons seen	
+shellnet	Drive Properties > Hardware	Hardware	devmgr.dll	lsblk, /sys state	works	r9: real drives and state listed	Troubleshoot greyed
+shellnet	Drive Properties > Quota	Quota	dskquoui.dll	-	missing	-	needs package quota and mount options; owner decision
+shellnet	Drive Properties > Web Sharing	Web Sharing	IIS	-	n/a	-	only with Internet Information Services installed
+shellnet	\\server\share typed in the Address bar, with password question	Explorer	nwdoc, where_nw help	GVfs SMB	works	r9: before "network path not found", now asks and opens	before: refused every server without guests
+shellnet	\\server: list of its shares, open one	Explorer	nwdoc help	GVfs smb-browse	works	r9: opened Music	before: every share failed with an internal name
+shellnet	Map Network Drive with letter	Tools menu, My Computer	netplwiz/mprui	GVfs mount + letter	works	r9: Z: = \\10.0.2.15\Music, space shown	
+shellnet	Map Network Drive: Reconnect at logon, different user name	same	mprui.dll	mapped-drives.json at logon	works	r9 installed machine: other user name; drive back after log off and restart	asks again after the password was changed
+shellnet	Entire Network	My Network Places	shell32.dll	GVfs network:// (DNS-SD)	works	r9: sharing computer listed and opened	before: opening it jumped back to My Network Places
+shellnet	Computers Near Me	My Network Places	shell32.dll string 10113	same, only computers with shares	works	r9: listed, opened with password	new; older NetBIOS-only computers do not appear
+shellnet	Workgroup change	System > Network Identification > Properties	netid.dll 103	Samba workgroup	works	r9: "Welcome to the OFFICE workgroup.", smb.conf changed	before: greyed
+shellnet	Join a domain, Network ID wizard	same	netid.dll	-	greyed	r9 seen	Active Directory would need sssd/winbind/realmd
+shellnet	Desktop folder: Sharing...	right click on a desktop folder	ntshrui.dll	ment2k-deskmenu, opens Properties on Sharing	works	r9: opened the page	new
+shellnet	Drive: Rename (menu, File menu, F2)	My Computer	shell32.dll	UDisks SetLabel	works	r9: typed HOLIDAY, lsblk shows it	not for the system disk without administrator rights
+shellnet	Drive menus: Open, Explore, Search, Sharing, Format, Eject, Disconnect, Create Shortcut, Properties	My Computer	shell32.dll	UDisks, GVfs	works	r9: looked at for C, CD, removable, network drive	Sharing greyed on CD
+shellnet	Drive dragged to the desktop makes a shortcut	My Computer	where_98 help	.desktop link	works	r9: dragged with the pointer	before: did nothing
+shellnet	Create Shortcut, Rename, Delete, Cut, Copy, Paste, Send To, Undo	Explorer	folderop, common help	GIO	works	round 8 explorer	
+shellnet	Drag and drop between folders and drives (copy, move, menu)	Explorer	where_98 help	GIO	works	round 8 explorer	
+shellnet	Context menus of My Network Places, Recycle Bin, My Computer, shortcut, desktop	desktop	shell32.dll	ment2k-deskmenu, Explorer	works	r9: opened and read	
+shellnet	Context menu key and Shift+F10 at the selected item	Explorer	-	Explorer	works	r9	before: at the pointer
+shellnet	Customize This Folder: background picture and colours of the names	View menu, menu of the background	ieshwiz.exe 302, 304, 311; ieshwiz strings	desktop.ini and Folder Settings of the folder itself	works	r9: picture, white text, file read back, removed again without a trace	before: greyed
+shellnet	Customize This Folder: folder comment	same	ieshwiz.exe 310	InfoTip in desktop.ini	works	r9: shown in the left pane	also in the pop-up description (code, not tried)
+shellnet	Customize This Folder: HTML template	same	ieshwiz.exe 301, 305	-	greyed	r9 seen	folder.htt runs scripts when a folder opens: left out on purpose
+shellnet	Remove customizations	same	ieshwiz.exe 307	same	works	r9: ls -A shows the original files only	
+shellnet	Explorer views: Large Icons, Details; Choose Columns	View menu	shell32.dll	Explorer	works	round 8 explorer; r9	
+shellnet	Explorer views: Small Icons, List, Thumbnails	View menu	shell32.dll	Explorer, tumbler	untested	not tried this round, no proof found in the reports	
+shellnet	Free icon positions, Auto Arrange off	View > Arrange Icons	shell32.dll	-	missing	r9 seen	known open in Explorer
+shellnet	Toolbar Customize, Links, Radio, Tip of the Day	View > Toolbars, Explorer Bar	browseui.dll	-	greyed	round 8	
+shellnet	Work Offline	File menu	browseui.dll	-	greyed	round 8	
+shellnet	History bar	View > Explorer Bar > History	shdocvw.dll	Explorer history	untested	button seen	
+shellnet	Open With, Always use this program	context menu	shell32.dll	GIO content types	untested	not tried this round	round 8 has a list
+shellnet	File types: associate, modify	Folder Options > File Types	folderop help	GIO	untested	not tried this round	
+shellnet	Properties of a file: General, Security, Summary	Explorer	shell32.dll	GIO, ACL	works	round 8 explorer; r9 Security	
+shellnet	Properties: Version page	program files	version.dll	-	n/a	-	only Windows programs carry one
+shellnet	Properties of several items together	Explorer	shell32.dll	Explorer	works	round 8 explorer	
+shellnet	Properties: Previous Versions	-	-	-	n/a	-	not in Windows 2000 without a later add-on
+shellnet	Read-only, Hidden	Properties > General	shell32.dll	mode, .hidden	works	round 8 explorer	
+shellnet	Display hidden files and folders	Folder Options > View	folderop help	Explorer	untested	r9: only the count in the status bar seen	
+shellnet	Open each folder in its own window; single click	Folder Options	folderop help	Explorer	untested	not tried this round	
+shellnet	Full path in title and Address bar	Folder Options > View	folderop help	Explorer	untested	not tried this round	
+shellnet	Pop-up descriptions	Folder Options > View	folderop help	Explorer	works	round 8 explorer	
+shellnet	Compressed files in another colour	Folder Options > View	folderop help	btrfs only	untested	the disk is ext4	
+shellnet	Folders in a separate part of memory	Folder Options > View	folderop help	-	n/a	-	
+shellnet	Active Desktop on/off, Web content on the desktop	Display Properties > Web	folderop help	-	missing	setting is not read	a Web page behind the icons would run Web code without a browser window
+shellnet	Compressed (zip) folders	-	-	-	n/a	-	Windows 2000 had none; see xubuntu rows
+shellnet	Recycle Bin: delete, restore, Restore All, drag out	desktop	recycle help	GVfs trash	works	round 8 explorer	
+shellnet	Recycle Bin: empty	desktop	recycle help	GVfs trash	untested	r9: menu entry seen	
+shellnet	Recycle Bin: do not move files, remove at once	Recycle Bin > Properties	recycle help	Explorer	untested	page seen	
+shellnet	Recycle Bin: no delete confirmation	Recycle Bin > Properties	recycle help	Explorer	untested	page seen	
+shellnet	Recycle Bin: maximum size	Recycle Bin > Properties	recycle help	setting only	partial	value stored, nothing enforces it	Windows deletes the oldest files silently: owner decision
+shellnet	Search: files and folders (name, text, date, type, size), Stop	Search	find help	ment2k-search	works	r9: name search, Stop after 7250 files, icons	before: window froze, results without icons
+shellnet	Search: computers	Search > Computers; My Network Places > Search for Computers	shell32.dll; find help	GVfs network, avahi, port 445 of the typed name	works	r9: WIN2K-PRO found and opened, unknown name: none	new
+shellnet	Search: people	Search > People	find help	Address Book	untested	link seen	
+shellnet	Search: Internet	Search > Internet	find help	browser	untested	link seen	
+shellnet	Save a search	File > Save Search	find help	-	untested	not tried	
+shellnet	Entire Network > Directory (Active Directory)	My Network Places	-	-	impossible	-	needs a domain
+shellnet	Add Network Place wizard	My Network Places	webfoldr, where_nw help	places file, GVfs	works	proven over WebDAV in sweep; r9 menus	
+shellnet	Web folders	Add Network Place	webfoldr help	GVfs dav	works	sweep	
+shellnet	Lost network drive	My Computer	mprui.dll	Restoring Network Connections message	works	r9: server gone, message shown	
+shellnet	Disconnect Network Drive	Tools menu	where_nw help	GVfs unmount	works	r9	
+shellnet	Offline Files: Make Available Offline	File menu	offline_ help (9 pages)	-	missing	entry greyed	a real cache with conflict handling is a project of its own: owner decision
+shellnet	Synchronize	Tools menu	mobsync help (6 pages)	mobsync window	partial	window from an earlier round, no offline files behind it	offline Web pages only
+shellnet	My Briefcase	New menu, desktop	where_nw help	-	greyed	round 8	owner decision
+shellnet	Local Area Connection: status, disable, enable	Network and Dial-up Connections	netcfg_w help	NetworkManager	works	printnet and earlier rounds	
+shellnet	TCP/IP: address, gateway, DNS, metric	LAN Properties > TCP/IP	netcfg_w help	netplan, NetworkManager	works	scan-programs round	
+shellnet	TCP/IP Advanced: WINS, LMHOSTS, NetBIOS, IPSec, filtering, parent suffixes	TCP/IP > Advanced	netcfgx	-	greyed	scan-programs round	
+shellnet	Install / Uninstall a network component	LAN Properties	netcfg_w help	-	greyed	r9 seen	components are part of the system
+shellnet	Network Connection Wizard: Internet (PPPoE)	Make New Connection	netcfg_w help	NetworkManager pppoe	partial	profile made (printnet); no provider to dial here	
+shellnet	Network Connection Wizard: VPN (PPTP, OpenVPN)	Make New Connection	netcfg_w help	NetworkManager plugins	partial	profile and Properties proven (printnet), no real server	
+shellnet	Network Connection Wizard: direct cable	Make New Connection	netcfg_w help	NetworkManager shared cable	partial	selectable, profile (printnet)	
+shellnet	Network Connection Wizard: dial-up by modem or ISDN	Make New Connection	netcfg_w help	ppp, ModemManager	greyed	r9 seen	no modem in this computer
+shellnet	Accept incoming connections	Make New Connection	netcfg_w help	-	greyed	r9 seen	needs a VPN server package and opens the computer to the network: owner decision
+shellnet	VPN by L2TP/IPSec	VPN Properties	netcfg_w help	-	missing	-	needs network-manager-l2tp and strongswan
+shellnet	X.25, SLIP, IPX, NetBEUI, AppleTalk, logon scripts, callback	dial-up pages	netcfg_w help	-	impossible	-	the protocols are gone from the kernel or have no counterpart
+shellnet	Dial-up Preferences, autodial, Operator-Assisted Dialing, Advanced Settings (bindings)	Advanced menu	netcfg_w help	-	greyed	round 8	
+shellnet	Bridge Connections	-	-	NetworkManager bridge	n/a	-	not in Windows 2000 (new in XP)
+shellnet	Wireless: list, connect, wrong key asks again	Wireless Network Connection	-	NetworkManager	works	r9: simulated radios, DHCP address	key box lost the keyboard: fixed
+shellnet	Smart card or other certificate (802.1X, PEAP)	Wireless, Enter Credentials	netcfg_w help	NetworkManager 802-1x	partial	r9: profile stored, password in no log; no real server to log on to	before: a foreign editor opened
+shellnet	802.1X with own certificate (EAP-TLS)	connection > Advanced	netcfg_w help	nm-connection-editor	partial	not tried	still the foreign editor
+shellnet	Computer name	System > Network Identification > Properties	sysdm help	hostnamectl	works	cplreal round	
+shellnet	DNS suffix of the computer	Network Identification > More	sysdm help	-	untested	not tried this round	
+shellnet	User profiles: copy, delete, roaming	System > User Profiles	sysdm help	-	untested	not tried this round	consoles area
+shellnet	Client Service for NetWare (18 pages)	Control Panel	nwdoc help	-	impossible	-	no NetWare client exists any more
+shellnet	Log on, Log Off, all programs end	Start > Log Off	msgina.dll	lightdm, logind	works	r9: 0 processes left, network drive released, logon window after about 2 s	before: programs and drives stayed
+shellnet	Change Password	Ctrl+Alt+Del	msgina.dll; usercpl help	PAM, Samba account together	works	r9: old password refused by the share, new one taken	
+shellnet	Change a user's password by an administrator	Users and Passwords, Local Users and Groups	usercpl, localsec help	chpasswd, Samba	works	r9: share password follows	
+shellnet	Lock Computer, unlock	Ctrl+Alt+Del	msgina.dll	the project's lock window	works	r9	
+shellnet	Unlock by an administrator logs the other user off	Computer Locked	msgina.dll	second session	partial	r9: the administrator gets his own session, the locked one stays	any other user can also log on beside it: owner decision
+shellnet	Users: add, delete, rename, disable, groups	Local Users and Groups	localsec help	accounts	works	toolsreal round	
+shellnet	Disabled account and network access	Local Users and Groups	localsec help	Samba account disabled too	works	r9: refused	
+shellnet	Locked account after wrong passwords	Local Security Policy	localsec help	pam_faillock	untested	not tried	
+shellnet	Limited user: other profiles closed, sharing needs an administrator	Explorer	aclui help	modes, polkit	works	r9: mary	
+shellnet	Roaming, mandatory profile, logon script, home folder on a server	Local Users and Groups > Profile	localsec help	-	impossible	-	needs a domain server
+shellnet	Require Ctrl+Alt+Del, logon without password	Users and Passwords	usercpl help	greeter, accounts	untested	not tried this round	
+shellnet	Run as...	menu of a program	-	pkexec / Run As Other User	partial	r9: box seen for sharing	programs have no Run as... entry
+shellnet	Autorun of a CD	insert CD	shell32.dll	Explorer	untested	not tried	
+shellnet	Create a peer-to-peer network, small network overview	-	sysdm help	the rows above together	works	r9: workgroup, share, second client	
+xubuntu	Files over SSH (sftp://)	Address bar; Add Network Place	-	GVfs sftp	untested	no SSH server in the test machine	
+xubuntu	FTP	Address bar; Add Network Place	-	GVfs ftp	untested	no FTP server in the test machine	
+xubuntu	WebDAV	Add Network Place (Web folder), Map Network Drive	-	GVfs dav	works	sweep round	
+xubuntu	NFS	Address bar nfs://	-	GVfs nfs	untested	no server; nfs-common is not in the image	
+xubuntu	Windows shares	Address bar, My Network Places, Map Network Drive	-	GVfs smb	works	r9	
+xubuntu	Computers that announce themselves (avahi)	My Network Places > Entire Network, Computers Near Me	-	GVfs dns-sd	partial	r9	list stays empty after one of several network cards went away, until log off
+xubuntu	Phones and cameras (MTP, PTP)	My Computer	-	GVfs mtp, gphoto2	untested	no device in the test machine	
+xubuntu	Encrypted disk (LUKS)	My Computer, asks for the password	-	UDisks, cryptsetup	works	r9: wrong and right password, Eject locks it again	live medium: see REPORT, For others
+xubuntu	BitLocker disk	My Computer	-	UDisks, cryptsetup bitlk	untested	no such disk to try	
+xubuntu	exFAT disk	My Computer	-	kernel exfat	works	r9: inside the encrypted disk	
+xubuntu	NTFS disk	My Computer	-	kernel ntfs3	works	r9: read, write, Properties	
+xubuntu	btrfs disk	My Computer	-	kernel btrfs	untested	not tried; Compress works only there	
+xubuntu	Format FAT32, exFAT, NTFS	drive > Format	-	UDisks	works	toolsreal round	
+xubuntu	Disk label	drive > Rename, Properties	-	UDisks	works	r9	
+xubuntu	Archives (zip, 7z, tar)	double click opens the archive program	-	engrampa	untested	not tried this round	Windows 2000 had no compressed folders
+xubuntu	Trash	Recycle Bin	-	GVfs trash	works	round 8 explorer	trash of other disks not tried
+xubuntu	Firewall (ufw)	no window: Windows 2000 had no firewall page	-	ufw, inactive as shipped	missing	-	somebody who turns it on must allow port 445 himself; sharing does not change the firewall
+xubuntu	Share a connection (NetworkManager shared)	LAN Properties > Sharing	-	NetworkManager	works	r9	
+xubuntu	Wireless	Wireless Network Connection	-	NetworkManager	works	r9	
+xubuntu	Mobile broadband	Network and Dial-up Connections	-	ModemManager	untested	no modem	
+xubuntu	WireGuard	-	-	NetworkManager	missing	no place in Windows 2000 windows yet	
+xubuntu	Hotspot (own wireless network)	-	-	NetworkManager	missing	ICS serves cable networks only	
+xubuntu	Access rights (ACL)	Security page	-	acl	works	r9	
+xubuntu	Group shares, guest shares (usershare)	-	-	Samba	n/a	switched off on purpose: only the administrator shares, nobody without an account	
+xubuntu	Several users logged on at once	Computer Locked > other user	-	logind, lightdm	works	r9: mary and test side by side	not possible in Windows 2000
+xubuntu	Thumbnails	View > Thumbnails	-	Explorer, tumbler	untested	not tried this round	
+xubuntu	Desktop search index	Indexing Service	-	-	greyed	the option is shown greyed	

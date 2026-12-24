@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Microsoft HTML Help Executable
+Comment=Opens compiled HTML Help files
+Exec=/usr/local/lib/ment2k/winprogs hh %f
+Icon=help-browser
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/vnd.ms-htmlhelp;application/x-chm;

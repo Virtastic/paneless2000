@@ -159,6 +159,7 @@ mkdir -p "$STAGE/Redmond97"
 cp -a "$WORK/src/Redmond97/Theme/no-csd/Redmond97 Millennium" "$STAGE/Redmond97/"
 cp -a "$WORK/src/Redmond97/LICENSE"* "$STAGE/Redmond97/" 2>/dev/null || true
 
+mkdir -p "$STAGE/update" && rsync -a "$HERE/update/RELEASE" "$STAGE/update/"   # release number only: the setup program comes with each update file
 rsync -a "$HERE/updatesafe/rootfs" "$STAGE/updatesafe/"
 
 # The payload is copied with `cp -a`, which keeps the project owner's uid (1000 = the first user of an installed

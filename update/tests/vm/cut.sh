@@ -4,6 +4,7 @@ H=$(cd "$(dirname "$0")" && pwd); export W=${W:-/var/tmp/ment2k-update}; t=$H/t.
 "$H/fork.sh" "$B" "$N"; $t "$N" start "$D"; $t "$N" up >/dev/null
 $t "$N" r "curl -fsS http://10.0.2.2:8157/inst.sh > /root/inst.sh; curl -fsS http://10.0.2.2:8157/drive.py > /root/drive.py" 20
 case $A in start*) $t "$N" r "bash /root/inst.sh ${DEB:-}" 90 | tail -1 ;; undo*) $t "$N" r "PKEXEC_UID=1000 /usr/lib/ment2k/update/engine launch --no-window" 20 ;; esac
+[ -z "${PRE:-}" ] || $t "$N" r "$PRE" 60
 if [ "$P" = none ]; then $t "$N" r "python3 -I /root/drive.py '$A'" 170 | tail -2; $t "$N" r 'sync; systemctl reboot --no-block' 5; sleep 12
 elif [ "$M" = power ]; then
   (cd "$W/vm" && python3 -I "$H/watchcut.py" "$N" "$P" "$L" "$A")
