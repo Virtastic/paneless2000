@@ -300,6 +300,10 @@ sync_shortcuts() {
   # the Start menu is built once and rebuilt on app changes; tell it explicitly (installers write
   # shortcuts in bursts, and the sync above rewrites them once more)
   if [ "$before" != "$after" ] || [ "${1:-}" = --rebuild ]; then
+    # GLib watches only applications/ itself, not the folders below it where these shortcuts are: a program that
+    # already runs (Start menu, Explorer's Open With) keeps its old list until something changes in the top folder
+    : > "$a/.ment2k-changed" && rm -f "$a/.ment2k-changed"
+    sleep 0.3
     gdbus call --session --dest org.ment2k.StartMenu --object-path /org/ment2k/StartMenu \
       --method org.gtk.Actions.Activate rebuild '[]' '{}' >/dev/null 2>&1 || true
   fi

@@ -1,0 +1,70 @@
+# Windows programs: as close to flawless as possible
+
+Asked for by the user on 2026-12-24: "build a massive plan, then execute it where we make sure we cover windows app and get as close to
+flawless as possible with it". Goal: double-click an `.exe` or `.msi`, install it, use it, remove it, and never see that Linux or Wine is underneath.
+
+**Honest limit.** Wine cannot run everything: copy protection, anti-cheat, own drivers and some new programs fail. The measure is therefore not
+"every program runs" but: what can run, runs and looks right; what cannot run says so in Windows 2000's own words. Nothing fails silently.
+
+Fixes go into release 9 / update 9. Release 8 is not held up by this.
+
+## Where we start (release 8)
+Works, but proven only with small programs of our own: double-click, Run, cmd; "Please wait" box; `C:\Program Files`; Start menu entries; Add/Remove
+Programs; Win2K look of message boxes, Open/Save, Browse, About, crash box; .NET (Mono) and embedded web pages (Gecko); 32-bit without i386 packages.
+
+Never tried: a real installer. Never checked: whether Windows programs and the rest of the desktop work *together*.
+
+## Workstreams
+Each has its own folder here, its own machine, and a `TABLE.tsv` (what, expected on Windows 2000, seen, state, proof). A row is only "works" with a picture
+or a measured result from a machine that was installed from the release image.
+
+### 1. `real/` Real programs, whole life
+7-Zip, Notepad++, PuTTY (.msi), IrfanView, VLC (approved by the user; official files, checksums compared; never shipped in the image).
+For each: icon in Explorer and on the desktop, double-click, every installer page, folder and shortcut choices, Finish > Run, Start menu, desktop shortcut,
+first start, every menu once, Open/Save, print, settings kept after restart, file types it claims open by double-click in Explorer, right-click entries,
+tray icon, taskbar button and Alt+Tab, second start, Repair/Change, Remove, nothing left behind. At 1x and at 2x (2400x1600).
+
+### 2. `desktop/` Windows programs and the desktop as one system
+- File types a program registers: double-click in Explorer, icon, type name, Open With, File Types page; given back after Remove
+- Documents opened *from* a Windows program: .doc in Word, .txt in Notepad, web and mail addresses in Internet Explorer and Outlook Express
+- Drag and drop and the clipboard both ways: files, text, pictures (Explorer, desktop, WordPad, Paint)
+- Tray icons, balloons, taskbar flashing, always on top, full screen, minimized start, second start brings the first window back
+- Start with Windows (Run keys, Startup folder), RunOnce, "You must restart your computer" really asks and restarts, then finishes the installation
+- Drives, folders and names the same as in Explorer: C:, D: (CD), A:, sticks, network drives, no Z:, My Documents, Desktop
+- Task Manager lists the programs under their own names and End Task / End Process works; log off and shut down ask a program with unsaved work
+- Printing, default printer, sound, fonts and screen savers that an installer adds, `.reg`, `.hlp`, `.chm`, `.cpl`, `.scr`, `.inf`, `.lnk`, `.url`
+
+### 3. `installers/` Every kind of installer
+NSIS, MSI with all pages (Typical/Custom/Complete, progress, rollback, repair, change, remove, upgrade over an older version), self-extracting cabinets,
+bootstrappers that start a second installer, 16-bit stubs, installers that need administrator rights, a version check, a restart, a missing runtime
+(VB6, MFC, .NET), a second CD, a read-only folder, no room, and Cancel at every point. Two installations at once.
+
+### 4. `traces/` Nothing says Wine or Linux
+Search every text, title, icon, version block, registry value, folder name, environment variable and error path that a program or its user can meet, in
+all of Wine's files, not only the ten we rebuilt. Fix in `winelook/` (one patch set, one package). Includes .NET's beige windows, `iexplore`'s title,
+Look in's extra drives, `C:\users`, the crash box, debugger, winecfg, regedit, Notepad and Task Manager of Wine: open ours instead.
+
+### 5. `look/` Controls pixel by pixel
+Every common control (buttons, lists, trees, tabs, sliders, progress, toolbars, status bars, calendars, combo boxes, scroll bars, property sheets,
+wizards, tooltips, menus with letters, .NET controls) in our own test window against real Windows 2000 pictures, at 1x and 2x, plus mouse and keyboard
+behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
+
+### 6. `engine/` What decides whether a program runs
+- 256 colours, 640x480 and full-screen changes without wrecking the desktop; DirectDraw, Direct3D, OpenGL, video, sound
+- DOS and 16-bit programs: what can be done, and the right message for the rest
+- Compatibility page as in Windows 2000 SP2 and later (Windows 95/98/NT 4 per program); start in 256 colours / 640x480
+- Hung and crashing programs; low memory; disk full; long names, odd letters in the user name; two users at once
+- Speed of the first start; memory and battery when a program is idle
+
+## Order
+1. Machines, tools, installers downloaded and checked (done 2026-12-24)
+2. Round A at the same time: 1, 2, 3, 4. Then 5 and 6, which need what 4 changes in Wine's package
+3. Merge, rebuild `wine-ment2k-look` once, new image
+4. Round B: everything in every table again on the new image, plus a second set of real programs (the user picks or approves them)
+5. Start tests, installation, update 9 on older machines, release
+
+## Rules
+- Real programs run only in throw-away machines, are not changed, and are never shipped. Read a program's terms before anything beyond using it.
+- No crack, no serial numbers, no accounts, no program that needs a purchase. No downloads by agents: ask the main session with name, source and size.
+- Raise no rights silently: an installer that wants administrator rights gets our password question or none, never a silent yes.
+- Wine's security updates must still reach the user: every change to Wine stays in the one patch set, with the rebuild recipe kept working.

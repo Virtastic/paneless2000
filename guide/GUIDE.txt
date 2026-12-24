@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `e16e6ce3`. Your
+   It was written for the build whose checksum starts with `c714d814`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -194,7 +194,7 @@ Chromebooks.
 
 You need two files, kept in the same folder:
 
-- `windows-2000-pixelbook-amd64.iso` (about 6.0 GB)
+- `windows-2000-pixelbook-amd64.iso` (about 2.8 GB)
 - `windows-2000-pixelbook-amd64.iso.sha256` (its checksum)
 
 First, check the download
@@ -1022,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build e16e6ce3
+Known faults in build c714d814
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1053,7 +1053,10 @@ Known faults in build e16e6ce3
   the certificates of an OpenVPN connection, open a modern settings window.
 - Discs: Windows Media Player shows the films on a home-made DVD as single
   files, without the disc's menus. Copy-protected DVDs do not play.
-- Left out: Fax, NetMeeting and Phone Dialer.
+- Left out: Fax, NetMeeting and Phone Dialer. Discord is not included any
+  more: install it yourself, or use it in Internet Explorer.
+- Newly installed Windows programs are missing from Start > Programs until
+  you log off and on again. Update 9 will fix this.
 - Windows programs: updates of Wine wait until we have rebuilt its Windows
   2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.
 - A few games show a general icon until you import your files.
@@ -1138,9 +1141,14 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one small file, for example `Windows2000-Update-7.deb`.
+Improvements come as one small file, for example `Windows2000-Update-8.deb`.
 It works on every older version. Your documents, programs, accounts,
 passwords and settings stay, and you don't need the USB stick.
+
+Update 8 also takes off Discord and the Snap packages that nothing here
+uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. The
+other small programs that are missing from the new image stay on your
+computer until you remove them in Add/Remove Programs.
 
 [ ]  1. Copy the file to the desktop, or open the stick it is on in My
         Computer. Plug in the charger and close your programs.

@@ -59,3 +59,6 @@ refs/
 # Wine Mono and Gecko, 185 MB: repo/fetch-wine-addons.sh gets them
 /wine/rootfs/usr/share/wine/mono/*.msi
 /wine/rootfs/usr/share/wine/gecko/*.msi
+
+# agents' unfinished work on Windows programs: comes in once it is merged
+/winapps/*/
