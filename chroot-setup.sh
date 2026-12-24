@@ -809,6 +809,14 @@ while IFS= read -r p; do
     if [ -e "$f" ]; then rm -rf -- "$f"; n=$((n+1)); fi
   done
 done < <(sed -n 's/^path-exclude=//p' /etc/dpkg/dpkg.cfg.d/50-ment2k-firmware /etc/dpkg/dpkg.cfg.d/51-ment2k-fonts)
+# our versions of menu entries whose program is not in the image any more, and two scripts of the icon theme's makers
+for d in abiword bleachbit bleachbit-root org.bleachbit.BleachBit firmware-updater_firmware-updater gigolo gucharmap hardinfo hardinfo2 mate-calc menulibre \
+         org.bluesabre.Mugshot org.bluesabre.SgtLauncher org.gnome.Mines org.gnome.Sudoku org.gnome.Yelp org.gnome.baobab org.gnome.font-viewer \
+         org.xfce.Catfish xfce4-dict xfce4-taskmanager; do
+  [ -e "/usr/share/applications/$d.desktop" ] || rm -f "/usr/local/share/applications/$d.desktop"
+done
+update-desktop-database -q /usr/local/share/applications
+rm -f /usr/share/icons/Idk2k/fix_ln.awk /usr/share/icons/Idk2k/table_grassmunk
 [ "$n" -ge 19 ] || echo "  !! slim: only $n folders and files found, a package changed its layout"
 
 log "cleanup"

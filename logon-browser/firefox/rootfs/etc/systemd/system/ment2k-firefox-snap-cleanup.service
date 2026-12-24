@@ -1,8 +1,8 @@
 [Unit]
-Description=MENT2K: remove the Firefox snap (Firefox is the Mozilla .deb)
+Description=MENT2K: remove the snaps that nothing here uses
 After=snapd.seeded.service
 Wants=snapd.seeded.service
-ConditionPathExists=!/var/lib/ment2k/firefox-snap-cleanup.done
+ConditionPathExists=!/var/lib/ment2k/unused-snaps-cleanup.done
 
 [Service]
 Type=oneshot

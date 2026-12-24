@@ -574,6 +574,7 @@ class Cmd:
         self.cmdline = "cmd"
         self.verify = False
         self.interactive = False
+        self.piped = False                                  # a part of a pipeline?
         self.noblank = False
         self.depth = 0
         self.clock = time.monotonic()                    # when the user gave the command
@@ -959,6 +960,7 @@ class Cmd:
 
     def pipeline(self, n):
         flush()
+        tty = None if self.piped else term_state()
         r, w = os.pipe()
         pids = []
         for node, mine, fd in ((n.a, w, 1), (n.b, r, 0)):
@@ -969,6 +971,7 @@ class Cmd:
                     os.close(r)
                     os.close(w)
                     self.interactive = False
+                    self.piped = True               # the other part may be asking for a password right now: leave the screen's echo alone
                     self.child()
                     rc = self.run(node)
                 except (Leave, LeaveBatch, Goto, Replaced) as e:
@@ -982,8 +985,11 @@ class Cmd:
         os.close(r)
         os.close(w)
         rc = 0
-        for p in pids:
-            rc = self.wait(p)
+        try:
+            for p in pids:
+                rc = self.wait(p)
+        finally:
+            term_restore(tty)
         self.level = rc
         return rc
 
@@ -1526,7 +1532,7 @@ class Cmd:
     def forked(self, f):
         """Like a program of its own: Ctrl+C ends it, and it cannot change anything here."""
         flush()
-        tty = term_state()
+        tty = None if self.piped else term_state()
         self.say_command()
         pid = os.fork()
         if pid == 0:
@@ -1558,7 +1564,7 @@ class Cmd:
 
     def external(self, argv):
         flush()
-        tty = term_state()
+        tty = None if self.piped else term_state()
         self.say_command()
         pid = os.fork()
         if pid == 0:
