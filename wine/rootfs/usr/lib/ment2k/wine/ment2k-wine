@@ -486,6 +486,7 @@ do_open() {        # double-click / Run / xdg-open
     msi|msp) bad_package "$f" && return 1 ;;
     exe) not_win32 "$f" && { bad_program "$f"; return 1; } ;;
   esac
+  case $(ext_of "$f") in vbs|vbe|js|jse|wsf) do_script default "$f" "$@"; return ;; esac
   old_program open "$f" "$@" && return "$OLD_RC"
   local dir; dir=$(logical_dir "$(dirname "$f")")
   case $(ext_of "$f") in          # a batch file runs in our own command interpreter, in a window that closes when it ends:
@@ -536,8 +537,13 @@ do_open() {        # double-click / Run / xdg-open
   return $rc
 }
 
+windowed() {       # a program with a window, started by cmd: at the prompt it does not wait, in a batch file (MENT2K_BATCH) it does, as in Windows 2000
+  if [ -n "$batch" ]; then logged "$@"; local rc=$?; ( after_run & ) >/dev/null 2>&1; return $rc; fi
+  ( logged "$@"; after_run ) >/dev/null 2>&1 & disown
+  return 0
+}
 do_cmd() {         # from the MENT2K Command Prompt (same console, Win2K waiting rules)
-  local f=$1; shift
+  local f=$1 batch=${MENT2K_BATCH:-}; shift; unset MENT2K_BATCH
   f=$(readlink -f -- "$f")
   case $(ext_of "$f") in bat|cmd) [ -x "$CMDLANG" ] && exec "$CMDLANG" --run "$f" "$@" ;; esac
   old_program cmd "$f" "$@" && return "$OLD_RC"
@@ -547,14 +553,16 @@ do_cmd() {         # from the MENT2K Command Prompt (same console, Win2K waiting
   cd -L "$(logical_dir "$(pwd -P)")" 2>/dev/null
   case $(ext_of "$f") in
     bat|cmd)  wine cmd /c "$w" "$@"; local rc=$?; ( after_run & ); return $rc ;;
-    msi)      ( logged wine msiexec /i "$w" "$@"; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
-    lnk)      ( logged wine start /unix "$f" "$@"; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
+    msi)      windowed wine msiexec /i "$w" "$@"; return ;;
+    lnk)      windowed wine start /unix "$f" "$@"; return ;;
+    vbs|vbe|js|jse|wsf)
+              if [ "$(script_host)" = cscript ]; then wine cscript.exe "$w" "$@"; local rc=$?; ( after_run & ); return $rc; fi
+              windowed wine wscript.exe "$w" "$@"; return ;;
   esac
   if [ "$(pe_subsystem "$f")" = 3 ]; then
     wine "$w" "$@"; local rc=$?; dll_check $rc "$f"; ( after_run & ); return $rc
   fi
-  ( logged wine "$w" "$@"; after_run ) >/dev/null 2>&1 & disown
-  return 0
+  windowed wine "$w" "$@"; return
 }
 
 job_runs() {       # does a Windows program that belongs to job $1 still run?
@@ -586,6 +594,28 @@ do_uninstall() {   # [--msi] KEY: many uninstallers copy themselves to %TEMP%, s
   return $rc
 }
 
+script_host() {    # what "//H:CScript" or "//H:WScript" has set
+  grep -a -i -A4 '^\[Software\\\\Classes\\\\VBSFile\\\\Shell\]' "$PFX/user.reg" 2>/dev/null | grep -qi '^@="Open2"' && echo cscript || echo wscript
+}
+do_script() {      # wscript|cscript|default FILE [ARGS...]: a script
+  local host=$1 f=$2; shift 2
+  [ -e "$f" ] || { notfound "$f"; return 1; }
+  f=$(readlink -f -- "$f")
+  ready_to_run "$f" || return 1
+  local WARGS; win_args "$@"; set -- ${WARGS[@]+"${WARGS[@]}"}
+  local w; w=$(winpath_of "$f")
+  cd -L "$(logical_dir "$(dirname "$f")")" 2>/dev/null || cd "$HOME"
+  [ "$host" = default ] && host=$(script_host)
+  log "$host $f $*"
+  if [ $host = cscript ] && [ -x "$CONSOLE" ]; then
+    "$CONSOLE" --title 'C:\WINNT\System32\CScript.exe' --working-directory "$PWD" -x \
+      env WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-}" wine cscript.exe "$w" "$@"
+  else logged wine $host.exe "$w" "$@"; fi
+  local rc=$?
+  after_run
+  return $rc
+}
+
 notfound() {
   local w; w=$(box_path "$1")
   error_box "$(basename "$1")" "Windows cannot find '$w'. Make sure you typed the name correctly, and then try again. To search for a file, click the Start button, and then click Search."
@@ -594,6 +624,7 @@ notfound() {
 case ${1:-} in
   open)   shift; [ $# -ge 1 ] || exit 2; do_open "$@" ;;
   cmd)    shift; [ $# -ge 1 ] || exit 2; do_cmd "$@" ;;
+  script) shift; [ $# -ge 2 ] || exit 2; do_script "$@" ;;
   run)    shift; ensure_prefix || exit 1; watch_shortcuts; wine "$@"; rc=$?; after_run; exit $rc ;;
   inf)    shift; [ $# -ge 1 ] || exit 2          # "Install" of a .inf file; a program of that time brings 32-bit files
           [ -e "$1" ] || { notfound "$1"; exit 1; }

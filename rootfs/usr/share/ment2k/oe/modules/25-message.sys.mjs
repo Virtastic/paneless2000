@@ -50,10 +50,17 @@ export function init(OE) {
   // ---- attachments
   const fileSize = n => (n >= 1048576 ? (n / 1048576).toFixed(2) + " MB" : n >= 1024 ? (n / 1024).toFixed(n < 10240 ? 2 : 1).replace(/\.?0+$/, "") + " KB" : n + " bytes");
   OE.attachLabel = a => a.name + (a.size > 0 ? ` (${fileSize(a.size)})` : "");
-  const icon = a => "moz-icon://" + encodeURIComponent((a.name || "file").replace(/[/\\]/g, "_")) + "?size=16&contentType=" + encodeURIComponent(a.contentType || "");
+  const icon = a => "moz-icon://" + encodeURIComponent((a.name || "file").replace(/[/\\]/g, "_")) + "?size=16&contentType=" + (/^[\w.+-]+\/[\w.+-]+$/.test(a.contentType || "") ? a.contentType : "");
   OE.attachIcon = icon;
   const atts = win => (ctx(win).am?.currentAttachments || []).filter(a => !a.isDeleted);
-  const openAtt = (am, a) => { try { const p = a.open(am.browsingContext); p?.catch?.(e => OE.err("open attachment", e)); } catch (e) { OE.err("open attachment", e); } };
+  // Programs and scripts always ask before they are opened, as in Outlook Express: "Always ask" cannot be switched off for them
+  const RISKY = /\.(exe|com|bat|cmd|pif|scr|msi|msp|cpl|lnk|reg|inf|vb|vbs|vbe|js|jse|ws|wsf|wsh|hta|chm|hlp|deb|sh|run|desktop|appimage)$/i;
+  const alwaysAsk = a => {
+    const ext = RISKY.exec(a.name || "")?.[1].toLowerCase(); if (!ext) return;
+    const m = Cc["@mozilla.org/mime;1"].getService(Ci.nsIMIMEService).getFromTypeAndExtension(a.contentType, ext);
+    if (!m.alwaysAskBeforeHandling) { m.alwaysAskBeforeHandling = true; Cc["@mozilla.org/uriloader/handler-service;1"].getService(Ci.nsIHandlerService).store(m); }
+  };
+  const openAtt = (am, a) => { try { alwaysAsk(a); const p = a.open(am.browsingContext); p?.catch?.(e => OE.err("open attachment", e)); } catch (e) { OE.err("open attachment", e); } };
   const saveAtt = (am, a) => { const p = a.save(am.browsingContext); p?.catch?.(e => OE.err("save attachment", e)); };
   // PDF files open in their own program, after the same question as every other file, not in a Thunderbird tab (set once; can be changed)
   if (!pref.getBoolPref("ment2k.oe.pdfset", false)) try {

@@ -1529,6 +1529,9 @@ def script_host(args, name):
     say = out if name == "cscript" else (lambda t: message("Windows Script Host", t.strip(), "info"))
     if name == "cscript" and not any(x.lower() == "//nologo" for x in o):
         out(banner)
+    if not rest and os.path.exists(WINE) and (name == "wscript" and not o or any(x[2:3].lower() in ("h", "s") for x in o)):
+        sys.stdout.flush()                                          # the page with its settings, or //H and //S
+        return subprocess.run([WINE, "run", name] + (["//nologo"] if name == "cscript" else []) + o, stderr=subprocess.DEVNULL).returncode
     if not rest:
         t = usage_text(name.upper())
         say("\n".join(t))

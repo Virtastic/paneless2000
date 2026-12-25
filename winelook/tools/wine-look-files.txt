@@ -82,3 +82,9 @@ ntdll.dll
 mountmgr.sys
 mountmgr.so
 winex11.drv
+wscript.exe
+cscript.exe
+vbscript.dll
+wshom.ocx
+scrrun.dll
+jscript.dll

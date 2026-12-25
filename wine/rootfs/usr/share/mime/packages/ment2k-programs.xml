@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- MENT2K: Windows file types that shared-mime-info does not know by name. Win2K names. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/vbscript">
+    <comment>VBScript Script File</comment>
+  </mime-type>
+  <mime-type type="text/javascript">
+    <comment>JScript Script File</comment>
+  </mime-type>
   <mime-type type="application/x-ms-wsf">
     <comment>Windows Script File</comment>
     <sub-class-of type="text/plain"/>

@@ -1437,8 +1437,8 @@ class Cmd:
             if not os.path.exists(WINE):
                 err("The system cannot execute the specified program.")
                 return 1
-            if what.lower().endswith((".exe", ".com", ".msi", ".lnk", ".pif", ".scr")):
-                return self.external([WINE, "cmd", what] + args)
+            if what.lower().endswith((".exe", ".com", ".msi", ".lnk", ".pif", ".scr", ".vbs", ".vbe", ".js", ".jse", ".wsf")):
+                return self.external((["env", "MENT2K_BATCH=1"] if self.batch or not self.interactive else []) + [WINE, "cmd", what] + args)
             return self.external([WINE, "open", what] + args)
         if kind == "folder":
             if os.path.isdir(what) and re.search(r"[\\/]$", name):

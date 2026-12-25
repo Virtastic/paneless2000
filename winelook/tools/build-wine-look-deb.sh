@@ -11,7 +11,7 @@
 set -eu
 SRC=$(realpath "$1"); OUT=$2; H=$(dirname "$(realpath "$0")"); . "$H/module-paths.sh"
 WINEVER=10.0~repack-12ubuntu1
-VER=$WINEVER+ment2k2
+VER=$WINEVER+ment2k3
 L=usr/lib/x86_64-linux-gnu/wine
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/DEBIAN" "$T/usr/share/doc/wine-ment2k-look"

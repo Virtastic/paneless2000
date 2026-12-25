@@ -2,9 +2,9 @@
 Type=Application
 Name=Microsoft (R) Windows Based Script Host
 Comment=Runs scripts
-Exec=/usr/local/lib/ment2k/winprogs wscript %f
-Icon=text-x-script
+Exec=/usr/local/lib/ment2k/winprogs script %f
+Icon=ment2k-wscript
 Terminal=false
 NoDisplay=true
 StartupNotify=true
-MimeType=text/vbscript;text/vbscript.encode;text/jscript.encode;application/x-ms-wsf;
+MimeType=text/javascript;text/vbscript;text/vbscript.encode;text/jscript.encode;application/x-ms-wsf;

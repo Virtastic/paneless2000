@@ -207,6 +207,42 @@ static void win2k_level(gpointer dlg)
         gtk_widget_set_margin_bottom(area, low ? AREA_BOTTOM_LOW : AREA_BOTTOM);
 }
 
+extern gpointer gtk_widget_create_pango_layout(gpointer w, const gchar *text);
+extern gpointer pango_font_description_from_string(const gchar *name);
+extern void pango_font_description_free(gpointer desc);
+extern void pango_layout_set_font_description(gpointer layout, gpointer desc);
+extern void pango_layout_get_pixel_size(gpointer layout, gint *width, gint *height);
+extern void g_object_unref(gpointer object);
+
+/* user32's rule for message boxes: never narrower than the title and two caption buttons (18 px each); a very long title ends in "..." */
+#define TITLE_MOST 760
+static void title_room(gpointer dlg)
+{
+    const gchar *title = gtk_window_get_title(dlg);
+    gpointer area = gtk_dialog_get_content_area(dlg), lay, font;
+    gint w = 0, h = 0, have = 0;
+    if (!title || !*title || !area || gtk_window_get_resizable(dlg) || gtk_window_get_window_type(dlg) != 0)
+        return;
+    lay = gtk_widget_create_pango_layout(dlg, title);
+    font = pango_font_description_from_string("Tahoma Bold 8");
+    pango_layout_set_font_description(lay, font);
+    pango_layout_get_pixel_size(lay, &w, &h);
+    pango_font_description_free(font);
+    g_object_unref(lay);
+    w += 2 * 18;
+    g_object_get(area, "width-request", &have, NULL);
+    if (w > TITLE_MOST)
+        w = TITLE_MOST;
+    if (w > have)
+        gtk_widget_set_size_request(area, w, -1);
+}
+
+static void dialog_show(gpointer dlg)
+{
+    title_room(dlg);
+    g_signal_chain_from_overridden_handler(dlg);
+}
+
 static void msgbox_show(gpointer dlg)
 {
     const gchar *title = gtk_window_get_title(dlg);
@@ -217,6 +253,7 @@ static void msgbox_show(gpointer dlg)
         gtk_window_set_title(dlg, "Windows");
     win2k_layout(dlg);
     win2k_level(dlg);
+    title_room(dlg);
     g_signal_chain_from_overridden_handler(dlg);
 }
 
@@ -305,6 +342,7 @@ static void handmade_show(gpointer dlg)
             g_list_free(kids);
         }
     }
+    title_room(dlg);
     g_signal_chain_from_overridden_handler(dlg);
 }
 
@@ -656,6 +694,9 @@ void gtk_module_init(gint *argc, gchar ***argv)
             g_type_class_ref(gtk_dialog_get_type());
             g_signal_override_class_handler("show", gtk_dialog_get_type(), (GCallback)handmade_show);
             g_signal_override_class_handler("realize", gtk_dialog_get_type(), (GCallback)handmade_realize);
+        } else {
+            g_type_class_ref(gtk_dialog_get_type());
+            g_signal_override_class_handler("show", gtk_dialog_get_type(), (GCallback)dialog_show);
         }
         if ((prg && !strcmp(prg, "yad")) || (all && !strcmp(all, "1"))) {
             g_type_class_ref(gtk_window_get_type());

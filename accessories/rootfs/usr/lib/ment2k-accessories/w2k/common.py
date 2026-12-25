@@ -428,23 +428,9 @@ def message(parent, title, text, kind="info", buttons=("OK",), default=None):
     """MessageBox look-alike. Returns the label of the clicked button. "default" is the one that Enter presses (else the first)."""
     from ment2k_words import plain
     text = plain(text)
-    icon = {"info": "dialog-information", "warning": "dialog-warning",
-            "error": "dialog-error", "question": "dialog-question"}[kind]
-    d = Gtk.Dialog(title=title, transient_for=parent, modal=True)
-    d.set_resizable(False)
-    box = d.get_content_area()
-    box.set_border_width(12)
-    row = Gtk.Box(spacing=14)
-    img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG)
-    img.set_pixel_size(32)
-    img.set_valign(Gtk.Align.START)
-    row.pack_start(img, False, False, 0)
-    lab = Gtk.Label(label=text, xalign=0)
-    lab.set_line_wrap(True)
-    lab.set_max_width_chars(60)
-    row.pack_start(lab, True, True, 0)
-    box.pack_start(row, True, True, 0)
-    for i, b in enumerate(buttons):                                     # user32's letters: Y and N answer, as in Windows
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, message_type=getattr(Gtk.MessageType, kind.upper()), text=text)
+    d.set_title(title)
+    for i, b in reversed(list(enumerate(buttons))):         # GTK's order: libment2k-msgbox.so turns it round; user32's letters: Y and N answer
         d.add_button(b if b in ("OK", "Cancel") or "_" in b else "_" + b, i)
     d.set_default_response(buttons.index(default) if default in buttons else 0)
     d.show_all()

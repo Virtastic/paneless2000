@@ -29,7 +29,7 @@
 #  * My Documents, My Pictures, Desktop: C:\Documents and Settings\<user>\...; programs Wine lacks (Calculator, Paint ...).
 #  * Every login: refreshes the prefix's copies of the DLLs that wine-ment2k-look replaces.
 set -u
-LOOK_VERSION=7
+LOOK_VERSION=8
 LIB=${MENT2K_WINE_LIB:-/usr/lib/ment2k/wine}
 
 force=0; print=0
@@ -152,6 +152,50 @@ if [ "$print" = 0 ]; then
 fi
 
 # --- helpers ---
+# script files as WSH.INF registers them: Open, Open with Command Prompt, Edit, Print
+script_types() {
+    local e t n i
+    while IFS='|' read -r e t n i; do
+        cat <<REG
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\.$e]
+@="$t"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t]
+@="$n"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Open]
+@="&Open"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Open\\Command]
+@="C:\\\\windows\\\\system32\\\\wscript.exe \\"%1\\" %*"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Open2]
+@="Open &with Command Prompt"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Open2\\Command]
+@="C:\\\\windows\\\\system32\\\\cscript.exe \\"%1\\" %*"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Edit]
+@="&Edit"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Edit\\Command]
+@="C:\\\\windows\\\\system32\\\\notepad.exe %1"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Print]
+@="&Print"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\Shell\\Print\\Command]
+@="C:\\\\windows\\\\system32\\\\notepad.exe /p %1"
+
+[HKEY_LOCAL_MACHINE\\Software\\Classes\\$t\\ScriptEngine]
+@="$i"
+
+REG
+    done <<TAB
+vbs|VBSFile|VBScript Script File|VBScript
+js|JSFile|JScript Script File|JScript
+TAB
+}
 # LOGFONTW as REGEDIT4 hex: height(px@96dpi, negative) weight face
 logfont() {
     local h=$1 w=$2 face=$3 out="" i c
@@ -399,11 +443,14 @@ $(type_icon ttffile 'shell32.dll,-156')
 $(type_icon fonfile 'shell32.dll,-155')
 $(type_icon hlpfile 'shell32.dll,23')
 $(type_icon chm.file 'hh.exe,0')
+$(type_icon VBSFile 'wscript.exe,2')
+$(type_icon JSFile 'wscript.exe,3')
 [HKEY_CLASSES_ROOT\\rtffile\\DefaultIcon]
 @="C:\\\\Program Files\\\\Windows NT\\\\Accessories\\\\wordpad.exe,0"
 $(type_icon Msi.Package 'msiexec.exe,0')
 
 EOF
+script_types
 desktop_names
 shell_folders
 open_save_classes

@@ -155,3 +155,7 @@ bar, no virtual desktop). Round 2 adds or changes:
 - our own captures: `ours-messageboxes-1x`, `ours-contexthelp-1x`, `ours-cascade-1x`, `ours-controls32-2x`, `ours-crash-2x`, `ours-winecfg-1x`
 
 Round-1 images (`compare-notepad-*`, `compare-regedit-1x`, `compare-crash-1x`, `ours-controls-*`) are unchanged.
+
+## +ment2k3 (2026-12-25)
+Adds the script host (vbscript, jscript, wscript, cscript, wshom.ocx, scrrun) and user32's own message box layout. The four icons of wscript.exe (`w2k_*.ico`) are binary: the patch
+does not carry them, they lie in `src/wine/tree/programs/wscript/`. `apply-look` is at LOOK_VERSION 8 (`script_types()`). What it does and how it was tested: `winapps/PLAN.md`.

@@ -132,6 +132,20 @@ def grey_maximize(theme_dir):
     print('fix-caption-gradient: greyed Maximize in %d styles, %d pictures' % (n, len(made)))
 
 
+def ellipsis(theme_dir):
+    """a title that does not fit ends in "..." in front of the buttons, as DrawCaption does it; marco lets it run under them"""
+    path = os.path.join(theme_dir, 'metacity-1', 'metacity-theme-3.xml')
+    src = open(path, encoding='utf-8').read()
+    if 'ellipsize_width' in src:
+        return
+
+    def piece(m):
+        return re.sub(r'<title x="([^"]*)"', lambda t: '<title version="&gt;= 3.1" ellipsize_width="width-(%s)-2" x="%s"' % (t[1], t[1]), m[0])
+    new = re.sub(r'<piece position="title">.*?</piece>', piece, src, flags=re.S)
+    open(path, 'w', encoding='utf-8').write(new)
+    print('fix-caption-gradient: long titles end in "..." (%d)' % new.count('ellipsize_width'))
+
+
 def main(theme_dir):
     path = os.path.join(theme_dir, 'metacity-1', 'metacity-theme-3.xml')
     src = open(path, encoding='utf-8').read()
@@ -384,3 +398,4 @@ if __name__ == '__main__':
         die('usage: fix-caption-gradient.py THEME_DIR')
     main(sys.argv[1])
     grey_maximize(sys.argv[1])
+    ellipsis(sys.argv[1])

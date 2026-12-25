@@ -1,6 +1,7 @@
 #!/bin/bash
 # winprogs - small Windows programs that Wine brings along, under their Windows 2000 names (Run, cmd, double-click):
 #   winprogs wscript|cscript|mshta [FILE ARGS...]     Windows Script Host and HTML applications
+#   winprogs script|consolescript FILE                a script by double-click, and its "Open with Command Prompt"
 #   winprogs hh|winhlp32 [FILE]                       Help viewers; without a file: our own Help window
 #   winprogs regfile FILE                             a .reg file: asks, then adds it to the registry of the Windows programs
 set -u
@@ -31,10 +32,13 @@ PY
 }
 
 case $name in
+  script) exec "$WINE" script default "$@" ;;
+  consolescript) exec "$WINE" script cscript "$@" ;;
   wscript|cscript|mshta)
     f=; [ $# -gt 0 ] && [[ $1 != //* ]] && { f=$(file_of "$1"); shift; }
     if [ -n "$f" ]; then
       [ -f "$f" ] && f=$(readlink -f -- "$f") && cd "$(dirname "$f")" 2>/dev/null
+      [ -f "$f" ] && [ $name != mshta ] && exec "$WINE" script $name "$f" "$@"
       [ -f "$f" ] && { w=$("$WINE" path "$f" "$TITLE") || exit 1; f=$w; }
       exec "$WINE" run "$name.exe" "$f" "$@"
     fi

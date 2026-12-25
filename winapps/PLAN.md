@@ -108,3 +108,14 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
     without a word, `Popup` was not seen, `SpecialFolders("Programs")` fails. To do first: patch vbscript.dll, wscript.exe, wshom.ocx (`tests/vbs/`).
 - 2026-12-25 02:45: all of this is in final28 (release 10, 77b85204): contents check, start 29 of 29 at 1x and 2x, full installation, fixes seen on the installed machine, 25 repeated
   starts, update 10 from releases 9 and 1 on and off. NOT published: the user's okay covered release 9 only.
+- 2026-12-25, for release 11: **Windows Script Host works; .vbs and .js run by double-click.** The entry above about Notepad no longer holds.
+  - Wine package `+ment2k3`: vbscript, jscript, wscript, cscript, wshom.ocx, scrrun patched: `InputBox`, error boxes with the original's texts, line and character, `SpecialFolders`,
+    `Popup`, `//H`, `//S`, console windows. Tests in `tests/vbs/`: `lang.vbs` 69, `shell.vbs` 57, `js.js` 13, no fault; `err/` = 41 scripts with a deliberate error.
+    `.vbe`, `.jse`, `.wsf`, `.hta` are not supported and stay with Notepad. `WScript.Version` says 5.8 on purpose (what Wine's engines are), the banner 5.1.
+  - `ment2k-wine script HOST FILE` starts a script, from Explorer, Run, cmd and a .bat file. Right-click: Open, Open with Command Prompt, Edit, Print (WSH.INF).
+  - Message boxes of Windows programs follow user32's own rule (`msgbox.c`): sizes from the font, broken at 5/8, then 6/8 of the screen, never narrower than the title.
+  - A batch file waits for windowed programs, .msi files and scripts, and sees their exit code (`MENT2K_BATCH`), as cmd.exe does; at the prompt it does not wait.
+  - Our own boxes: `libment2k-msgbox.so` keeps the title readable too (`title_room()`), the accessories' `message()` is a GtkMessageDialog now (its button stood at the right).
+    Titles that do not fit end in "..." (`fidelity4/fix-caption-gradient.py` `ellipsis()`), before they faded out below the buttons.
+  - Outlook Express: a program or script in a mail always asks first, "Always ask" cannot be switched off for it; attachments show the icon of their type (every one had the blank page).
+  - Test machines: after swapping Wine's user32 end the user's wineserver, or every program hangs.
