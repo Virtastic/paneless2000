@@ -407,8 +407,8 @@ section("5", "first-boot", "First boot", "First boot on the Pixelbook", [
           [P("To undo the lower limit, run the same two commands with `MAX_SPK=2/MAX_SPK=3` in the first one.")]),
 
     CHECK("c4", "Wi-Fi",
-          [P("Double-click the network icon beside the clock (two small monitors). Choose your network under “Available Wireless "
-             "Networks” and type its password. Then open Internet Explorer, which is really Firefox, and load a page.")],
+          [P("Double-click the network icon beside the clock (two small monitors). In “Connect to Wireless "
+             "Network”, click your network and type its password twice. Then open Internet Explorer, which is really Firefox, and load a page.")],
           [P("The icon loses its red X and pages load.")],
           [P("Wait a minute after logging on, because the icon appears late. Then try with the charger plugged in: Wi-Fi power saving "
              "is on only on battery. If it is bad only on battery, turn that saving off:"),
@@ -663,7 +663,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000. Check boxes, sliders and date fields still have a modern look.",
         "**Drive C:** shows EXT4 as its file system, because that is what it is.",
         "**Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.",
-        "**Network:** Wi-Fi networks that need a user name and password (802.1X), and the certificates of an OpenVPN connection, open a modern settings window.",
+        "**Network:** a Wi-Fi network that hides its name is added with a right-click on the list, Add. The settings and certificates of an OpenVPN connection come from its .ovpn file and cannot be changed in its Properties.",
         "**Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. "
         "Copy-protected DVDs do not play.",
         "**Left out:** Fax, NetMeeting and Phone Dialer. Discord is not included any more: install it yourself, or use it in Internet Explorer.",

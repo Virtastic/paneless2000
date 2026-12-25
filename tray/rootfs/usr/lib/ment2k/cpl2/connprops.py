@@ -1,13 +1,13 @@
 """'<Connection> Properties' of Network and Dial-up Connections (netshell.dll dialog 16004).
 
-  ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]
+  ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID | auth:UUID | ssid:HEX]      auth: opens at the Authentication page; ssid: a network not used yet
 
 "Show icon in taskbar when connected" is the switch of the connection's notification-area icon
 (net.KEY in ~/.config/ment2k/tray.conf, read by ment2k-nettray). Internet Protocol (TCP/IP) > Properties
 opens tcpip.py, which writes the connection's NetworkManager profile.
 
 "File and Printer Sharing" is the switch of the Samba service (sharing.py): it stands for every connection, not for this one alone.
-The Sharing page is Internet Connection Sharing (ics.py); as in Windows it is there only when the computer has a second adapter.
+The Authentication page (802.1X) is eap.py.  The Sharing page is Internet Connection Sharing (ics.py); as in Windows it is there only when the computer has a second adapter.
 """
 import os
 import sys
@@ -33,6 +33,9 @@ class ConnectionProperties(cpl.Sheet):
     def __init__(self, key='', name='Local Area Connection', device='', kind='ethernet', uuid=''):
         super().__init__('%s Properties' % name, 'ment2k-conn-lan', apply_cb=self.save)
         self.server = sharing.load()['on']
+        ssid = bytes.fromhex(uuid[5:]) if uuid.startswith('ssid:') else None
+        front = ssid is not None or uuid.startswith('auth:')
+        uuid = '' if ssid is not None else uuid.removeprefix('auth:')
         self.key, self.kind, self.uuid = key, kind, uuid
         self.comps = [CLIENT] + [SERVER] * sharing.installed() + [TCPIP]
         p = self.gen = DlgPage('netshell', '16004', custom={15007: self.build_list})
@@ -51,6 +54,16 @@ class ConnectionProperties(cpl.Sheet):
         self.view.get_selection().connect('changed', self.selected)
         self.view.connect('row-activated', lambda *_: self.protocol())
         self.view.get_selection().select_path(0)
+        self.auth = None
+        try:
+            import eap
+            import tcpip
+            self.auth = eap.page(kind, ssid.decode('utf-8', 'replace') if ssid else name, self.changed,
+                                 '' if ssid else uuid or tcpip.find_profile(kind == 'wifi'), ssid)
+        except Exception as e:                      # no NetworkManager library, or it is not running
+            log('Authentication: %s: %s' % (type(e).__name__, e))
+        if self.auth is not None:
+            add_page(self, self.auth)
         self.ics = None
         try:
             import ics
@@ -65,6 +78,8 @@ class ConnectionProperties(cpl.Sheet):
         p.w[15031].set_can_default(True)
         p.w[15031].grab_default()
         self.show_all()
+        if front and self.auth is not None:
+            self.notebook.set_current_page(1)
 
     def build_list(self, _c):
         self.list = CheckList([(self.server if c is SERVER else True, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
@@ -120,7 +135,7 @@ class ConnectionProperties(cpl.Sheet):
             log('would set net.%s = %s' % (self.key, self.gen.check(15001)))
         else:
             trayconf.put('net.' + self.key, self.gen.check(15001))
-        return self.save_server() and (self.ics is None or self.ics.apply())
+        return self.save_server() and (self.auth is None or self.auth.apply()) and (self.ics is None or self.ics.apply())
 
     def save_server(self):
         """file and printer sharing is one switch for the whole computer; False: it could not be set"""

@@ -1,0 +1,13 @@
+DIALOG 0,0 230x177 style=80c820c0 title='Connect to Wireless Network' font=MS Shell Dlg 8
+  STATIC             id=2002     8,   7  214x21   style=50020000 ex=00000000 'The following network(s) are available. To access a network, select it from the list, and then click Connect.'
+  STATIC             id=2003     8,  29  185x10   style=50020000 ex=00000000 'Available &networks:'
+  SysListView32      id=2004     8,  41  214x33   style=5081c00d ex=00000000 'Available Networks'
+  STATIC             id=2005     8,  76  214x24   style=50020000 ex=00000000 'This network requires the use of a network key (WEP). To access this network, type the key, and then click Connect.'
+  STATIC             id=2006     8, 102   68x12   style=50020000 ex=00000000 'Network &key:'
+  EDIT               id=2007    85, 101  137x12   style=508100a0 ex=00000000 ''
+  STATIC             id=2011     8, 117   68x12   style=58020000 ex=00000000 'C&onfirm Network key:'
+  EDIT               id=2012    85, 116  137x12   style=588100a0 ex=00000000 ''
+  STATIC             id=2008     8, 134  214x17   style=50000000 ex=00000000 'If you are having difficulty connecting to a network, click Advanced.'
+  BUTTON             id=2009     8, 156   50x14   style=50010000 ex=00000000 '&Advanced...'
+  BUTTON             id=2010   117, 156   50x14   style=50010001 ex=00000000 '&Connect'
+  BUTTON             id=2      172, 156   50x14   style=50010000 ex=00000000 'Cancel'

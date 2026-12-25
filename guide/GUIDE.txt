@@ -570,10 +570,10 @@ small letters matter.
 ------------------
 
   Do:
-    Double-click the network icon beside the clock (two small monitors).
-    Choose your network under “Available Wireless Networks” and type its
-    password. Then open Internet Explorer, which is really Firefox, and load
-    a page.
+    Double-click the network icon beside the clock (two small monitors). In
+    “Connect to Wireless Network”, click your network and type its password
+    twice. Then open Internet Explorer, which is really Firefox, and load a
+    page.
 
   You should get:
     The icon loses its red X and pages load.
@@ -1049,8 +1049,9 @@ Known faults in build 0b140732
 - Drive C: shows EXT4 as its file system, because that is what it is.
 - Second monitor: the page for several monitors and the choice of sound
   output were checked in test computers only, not with a real monitor.
-- Network: Wi-Fi networks that need a user name and password (802.1X), and
-  the certificates of an OpenVPN connection, open a modern settings window.
+- Network: a Wi-Fi network that hides its name is added with a right-click
+  on the list, Add. The settings and certificates of an OpenVPN connection
+  come from its .ovpn file and cannot be changed in its Properties.
 - Discs: Windows Media Player shows the films on a home-made DVD as single
   files, without the disc's menus. Copy-protected DVDs do not play.
 - Left out: Fax, NetMeeting and Phone Dialer. Discord is not included any

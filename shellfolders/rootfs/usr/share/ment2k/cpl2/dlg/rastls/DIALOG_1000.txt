@@ -1,0 +1,13 @@
+DIALOG 0,0 252x180 style=80c820c0 title='Smart Card or other Certificate Properties' font=MS Shell Dlg 8
+  BUTTON             id=1300     7,  22  238x10   style=50030009 ex=00000000 'Use my &smart card'
+  BUTTON             id=1301     7,  34  238x10   style=50010009 ex=00000000 'Use a &certificate on this computer'
+  BUTTON             id=1302    13,  54   95x10   style=50010003 ex=00000020 '&Validate server certificate'
+  BUTTON             id=1303    16,  71  220x10   style=50010003 ex=00000000 'Connect only if server name &ends with:'
+  EDIT               id=1304    29,  82  207x14   style=50810080 ex=00000000 ''
+  STATIC             id=1305    16, 104  220x8    style=50020000 ex=00000000 'Trusted &root certificate authority:'
+  COMBOBOX           id=1306    16, 113  220x161  style=50210003 ex=00000000 ''
+  BUTTON             id=1307     7, 142  238x10   style=50012403 ex=00000000 'Use a &different user name for the connection'
+  BUTTON             id=1      141, 159   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      195, 159   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=65535    7,  55  238x80   style=50000007 ex=00000000 '   '
+  STATIC             id=65535    7,   7  238x8    style=50020000 ex=00000000 'When connecting:'

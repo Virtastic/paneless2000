@@ -4,7 +4,7 @@ launch just presents the existing window, like Win2K's single folder/status wind
   ment2k-nettray [--demo]              tray icons (network + Bluetooth) + BlueZ pairing agent
   ment2k-ncpa                          Network and Dial-up Connections folder
   ment2k-netstatus [ADAPTER]           <Connection> Status (ADAPTER = interface, e.g. wlan0)
-  ment2k-wireless [ADAPTER]            Available Wireless Networks
+  ment2k-wireless [ADAPTER]            Connect to Wireless Network
   ment2k-bluetooth [--add]             Bluetooth Devices / Add Bluetooth Device Wizard
 
 Environment: MENT2K_NET_MOCK=1 (fake hardware), MENT2K_NET_READONLY=1 (refuse all changes).
@@ -112,7 +112,8 @@ class ToolApp(Gtk.Application):
             self._present(key, lambda: StatusWindow(self.net, key, self))
         elif t == 'wireless':
             from .wireless import WirelessWindow
-            self._present('wireless', lambda: WirelessWindow(self.net, key, self))
+            w = self._present('wireless', lambda: WirelessWindow(self.net, key, self))
+            w.show_network(next((a[7:] for a in args if a.startswith('--ssid=')), ''))
         elif t == 'bluetooth':
             if '--add' in args:
                 return self._wizard()
@@ -165,6 +166,9 @@ def main_tray():
         def connect():
             try:
                 tray.set_net(nm_backend.backend())
+                if not demo and not common.MOCK:
+                    from .wlanagent import Balloons
+                    state['agent'] = Balloons(common.spawn, tray.net)
             except Exception as e:
                 if not state.get('told'):
                     state['told'] = print('ment2k-nettray: NetworkManager unavailable, trying again:', e,

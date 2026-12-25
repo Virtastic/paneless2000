@@ -344,7 +344,7 @@ class FolderWindow(Gtk.ApplicationWindow):
                              ('S_tatus', lambda: self.cmd('status', key), a.state != 'disabled',
                               a.state != 'disabled')]
                     if a.kind == 'wifi':
-                        items.append(('View Available _Wireless Networks',
+                        items.append(('Connect to _Wireless Network...',
                                       lambda: self.cmd('wireless', key), a.state != 'disabled'))
                     items += [None, ('Create _Shortcut', lambda: self._shortcut(key)), ('_Delete', None),
                               ('Rena_me', lambda: self.cmd('rename', key)), None,

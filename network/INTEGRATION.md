@@ -6,6 +6,22 @@ wizard). It is GTK3 Python with libnm (gir1.2-nm-1.0) and BlueZ over D-Bus (Gio,
 NetworkManager, bluetooth.service, nm-applet and blueman all keep running. Only their tray
 icons and bubbles are hidden.
 
+## 0. Since release 16: wireless networks from the originals of Service Pack 4 (2026-12-25)
+| What | Where | Original |
+|---|---|---|
+| "Connect to Wireless Network" (list, key, confirm) | `ment2knet/wireless.py` | wzcdlg.dll dialog 2001, pictures of bitmap 103; behaviour read from the file |
+| "Connect NAME" (user name, password, domain), Authentication page, Protected EAP and certificate windows | `shellfolders/rootfs/usr/lib/ment2k/cpl2/eap.py` | wzcdlg 117 and 16007, rastls 1000, 1002, 9000 |
+| Balloon when a key or password no longer works | `ment2knet/wlanagent.py` (runs in ment2k-nettray) | wzcdlg strings |
+
+- `wlanagent.py` is NetworkManager's secret agent in place of nm-applet's own box. NetworkManager does **not** ask agents again for a network that worked before; it only fails with
+  "no secrets": the agent therefore also watches the device's `StateChanged`, and remembers the connection at state 50, because it is gone at state 120.
+- An authority chosen with Browse counts for that one connection (`~/.config/ment2k/netauth/UUID.cer`), never for the computer. With "Any trusted root" a server name must be typed: without it
+  anyone with a certificate of a public authority could pose as the network.
+- `bt_backend.py` asks the bus with `DO_NOT_AUTO_START`: without a radio the wait for org.bluez (25 s) held up the whole tray.
+- Ours in addition: Refresh (F5) and Add... (hidden network) in the list's right-click menu; the original had neither.
+- Test: `qa/round16/tests/eapnet.sh` (company network with its own logon server) and `psk.sh KEY` (ordinary network) in a throw-away machine, on simulated cards in a network of their own.
+- `nm-connection-editor` stays installed only for kinds of VPN that are not ours. What sections 4 and 5 say about it and about nm-applet is history.
+
 ## 1. Files (`rootfs/` mirrors `/`)
 
 | Path | What |
@@ -13,7 +29,7 @@ icons and bubbles are hidden.
 | usr/local/bin/ment2k-nettray | Tray app. One Win2K "two monitors" icon per adapter: lights blink on tx/rx, red X when unplugged or disconnected. Tooltip: name / Speed / Status. Double-click opens Status (or the chooser if Wi-Fi is disconnected). Right-click menu: **Status**, Disable/Enable, View Available Wireless Networks, Open Network Connections. A Bluetooth icon appears only when an adapter exists. It is also the default BlueZ pairing agent (Win2K-style message boxes). |
 | usr/local/bin/ment2k-ncpa | **Network and Dial-up Connections** folder (Explorer-style, Web-view pane) |
 | usr/local/bin/ment2k-netstatus [iface] | "Local Area Connection Status" / "Wireless Network Connection Status" (General + Support tabs, Details...) |
-| usr/local/bin/ment2k-wireless [iface] | "Available Wireless Networks" chooser |
+| usr/local/bin/ment2k-wireless [iface] | "Connect to Wireless Network" (dialog 2001 of wzcdlg.dll) |
 | usr/local/bin/ment2k-bluetooth [--add] | "Bluetooth Devices" property sheet; `--add` = Add Bluetooth Device Wizard |
 | usr/local/bin/ment2k-connect-wizard | "Connect to the Internet" target (used by everyday/ `ment2k-welcome`): Wi-Fi chooser if a Wi-Fi device exists, else `nm-connection-editor --create` |
 | usr/local/bin/ment2k-network-setup | Per-user setup (§4) |

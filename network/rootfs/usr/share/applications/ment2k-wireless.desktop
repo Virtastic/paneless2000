@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Available Wireless Networks
+Name=Connect to Wireless Network
 Comment=Connect to a wireless network.
 Exec=ment2k-wireless
 Icon=ment2k-wireless-network

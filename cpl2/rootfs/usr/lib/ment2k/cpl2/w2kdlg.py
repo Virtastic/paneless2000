@@ -258,9 +258,10 @@ class GroupBox(Gtk.DrawingArea):
         cr.save()
         self.leave_out(cr, W, H, top)
         edge(cr, 0, top, W, H - top, 'etched')
-        cr.restore()
         if self.text:
-            fill(cr, 7, 0, tw + 4, th, FACE)
+            fill(cr, 7, 0, tw + 4, th, FACE)        # inside the clip: a blank caption with a check box on top of it (rastls 1000)
+        cr.restore()
+        if self.text.strip():
             st = self.get_style_context()
             col = st.get_color(st.get_state())
             cr.set_source_rgba(col.red, col.green, col.blue, col.alpha)

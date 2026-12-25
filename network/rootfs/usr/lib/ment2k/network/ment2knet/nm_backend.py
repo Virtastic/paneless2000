@@ -630,6 +630,8 @@ class NMBackend:
                     pass
                 done and done()
             d.request_scan_async(None, fin, None)
+        elif done:
+            GLib.idle_add(lambda: (done(), False)[1])
 
     def saved_connection(self, raw_ssid):
         best, ts = None, -1
@@ -666,14 +668,7 @@ class NMBackend:
                 ss.set_wep_key(0, key)
             elif sec == 'enterprise':
                 ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, 'wpa-eap')
-                s8 = NM.Setting8021x.new()
-                s8.add_eap_method('peap')
-                s8.set_property(NM.SETTING_802_1X_PHASE2_AUTH, 'mschapv2')
-                s8.set_property(NM.SETTING_802_1X_IDENTITY, key['identity'])
-                s8.set_property(NM.SETTING_802_1X_PASSWORD, key['password'])
-                if key['server']:
-                    s8.set_property(NM.SETTING_802_1X_SYSTEM_CA_CERTS, True)
-                    s8.set_property(NM.SETTING_802_1X_DOMAIN_SUFFIX_MATCH, key['server'])
+                s8 = key.write(None, sc.get_uuid())           # cpl2 eap.Auth
                 con.add_setting(s8)
             else:
                 ss.set_property(NM.SETTING_WIRELESS_SECURITY_KEY_MGMT, sec)   # wpa-psk|sae|owe

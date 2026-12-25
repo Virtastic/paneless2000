@@ -53,9 +53,9 @@ topic('safemode.htm', 'Starting in safe mode', 'safe mode;starting the computer,
       notes('On the Pixelbook, F8 is the *Mute* key while the computer starts.', 'Press ESC only once. If you see a line that begins with *grub*, turn the computer off and on again.'), rel('notresponding.htm'))
 # ---- Networking
 topic('wireless.htm', 'Connecting to a wireless network', 'wireless networks;Wi-Fi;network key;networks, connecting to',
-      steps('Double-click the network icon in the notification area of the taskbar.', 'In *Available Wireless Networks*, click the network you want.',
+      steps('Double-click the network icon in the notification area of the taskbar.', 'In *Connect to Wireless Network*, click the network you want.',
             'Type the *Network key*, if the network has one, and then click *Connect*.'),
-      notes('The key is stored, so next time Windows connects by itself.', 'If your network does not appear because it hides its name, click *Add*, and then type the name.',
+      notes('The key is stored, so next time Windows connects by itself.', 'If your network does not appear because it hides its name, right-click the list, click *Add*, and then type the name.',
             'A red X on the icon means that the computer is not connected.'), rel('connections.htm'))
 topic('connections.htm', 'Viewing your network connections', 'network connections;connection status;IP address;Local Area Connection;networks, troubleshooting',
       h('To see whether a connection works'), steps('Click *Start*, point to *Settings*, and then click *Network and Dial-up Connections*.', 'Double-click the connection. *Status* shows how long it has been connected, its speed, and the data sent and received.'),

@@ -371,3 +371,6 @@ messagedialog .dialog-vbox { border-color: transparent; box-shadow: none; }
 /* "< Back" and "Next >" stand side by side and are 75 px wide in Windows 2000; with the theme's margins their text makes them 77, and
    "Next >" then covers the dark edge of "< Back" (seen in Setup on the Pixelbook, 2026-12-23) */
 button.ment2k-wizard-button { min-width: 0; padding-left: 2px; padding-right: 2px; }
+
+/* a field without the keyboard hides its selection, as every edit control of Windows does (ES_NOHIDESEL is not set) */
+entry:not(:focus) selection { background-color: transparent; background-image: none; color: inherit; }

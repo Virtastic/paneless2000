@@ -1,0 +1,10 @@
+DIALOG 0,0 227x186 style=80c808c0 title='Connect %1' font=MS Shell Dlg 8
+  STATIC             id=1100     6,   7  214x85   style=5000100e ex=00000000 '#100'
+  STATIC             id=1413    10, 102   50x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1104    62,  99  154x14   style=50810080 ex=00000000 ''
+  STATIC             id=1112    10, 120   50x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1103    62, 117  154x14   style=508100a0 ex=00000000 ''
+  STATIC             id=1110    10, 138   50x8    style=50020000 ex=00000000 '&Logon domain:'
+  EDIT               id=1102    62, 135  154x14   style=50810088 ex=00000000 ''
+  BUTTON             id=1590    59, 160   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=1591   127, 160   50x14   style=50010000 ex=00000000 'Cancel'

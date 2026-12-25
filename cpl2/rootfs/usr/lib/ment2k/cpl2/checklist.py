@@ -46,11 +46,13 @@ class Box(Gtk.CellRendererToggle):
 
 class Words(Gtk.CellRendererText):
     """row: height of the line (14 in a list without pictures); bar: False for the further columns, which never show the
-    selection and start 2 px further right; both measured on the Environment Variables window (qa/round13/network/compare)"""
-    def __init__(self, always, pic, row=ROW, bar=True):
+    selection and start 2 px further right; both measured on the Environment Variables window (qa/round13/network/compare)
+    whole: the bar goes on to the right edge (LVS_EX_FULLROWSELECT)"""
+    def __init__(self, always, pic, row=ROW, bar=True, whole=False):
         super().__init__(xpad=0, ypad=0)
         self.row, self.bar, self.pad = row, bar, 0 if row == ROW else 1 if bar else 3
         self.pic = pic                                          # behind a picture: starts 1 px earlier, 4 px wider (measured)
+        self.whole = whole
         self.always = always                                    # LVS_SHOWSELALWAYS: the bar stays, grey, without the keyboard
         self.set_fixed_size(-1, row)
 
@@ -58,6 +60,8 @@ class Words(Gtk.CellRendererText):
         lay = widget.create_pango_layout(self.get_property('text') or '')
         w = lay.get_pixel_size()[0] + (8 if self.pic else 4)
         left = area.x - bool(self.pic) + self.pad
+        if self.whole:
+            w = area.x + area.width - left
         focus, on = widget.has_focus(), widget.is_sensitive()
         chosen = self.bar and flags & Gtk.CellRendererState.SELECTED and (focus or self.always)
         if chosen:

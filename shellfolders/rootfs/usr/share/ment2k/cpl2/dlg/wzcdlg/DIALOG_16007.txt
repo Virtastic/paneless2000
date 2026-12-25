@@ -1,0 +1,8 @@
+DIALOG 0,0 227x215 style=80c800c0 title='Authentication' font=MS Shell Dlg 8
+  BUTTON             id=15036    7,  40  180x10   style=50030003 ex=00000000 'Enable &network access control using IEEE 802.1X'
+  STATIC             id=15033    7,  62   34x8    style=50020000 ex=00000000 '&EAP type:'
+  COMBOBOX           id=15037   45,  58  175x42   style=50210103 ex=00000000 ''
+  BUTTON             id=15038  169,  82   50x15   style=50010000 ex=00000000 'P&roperties'
+  STATIC             id=65535    7,  13  210x24   style=50020000 ex=00000000 'Select this option to provide authenticated network access for wired and wireless Ethernet networks.'
+  BUTTON             id=15034    7, 115  215x21   style=50032503 ex=00000000 'Authenticate as &computer when computer information is available'
+  BUTTON             id=15035    7, 140  216x18   style=50032503 ex=00000000 'Authenticate as &guest when user or computer information is unavailable'

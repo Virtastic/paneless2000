@@ -219,7 +219,7 @@ class NetTray:
                  ('_Disable', lambda: toggle_enabled(self.net, a), True, False),
                  ('_Status', lambda: self.launch('status', key), True, True)]
         if a.kind == 'wifi':
-            items.append(('View Available _Wireless Networks', lambda: self.launch('wireless', key), True, False))
+            items.append(('Connect to _Wireless Network...', lambda: self.launch('wireless', key), True, False))
         items += [None, ('_Open Network and Dial-up Connections', lambda: self.launch('ncpa'), True, False)]
         return popup_menu(items)
 

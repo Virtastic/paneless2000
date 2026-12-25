@@ -153,9 +153,9 @@ class BlueZBackend:
         self.listeners = []
         self.agent = None
         self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
-        try:
+        try:                    # never start the service: without a Bluetooth radio it does not run, and the wait of 25 s held up the network icon
             self.om = Gio.DBusObjectManagerClient.new_for_bus_sync(
-                Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.NONE, BUS, '/', None, None, None)
+                Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.DO_NOT_AUTO_START, BUS, '/', None, None, None)
             for s in ('object-added', 'object-removed', 'interface-added', 'interface-removed',
                       'interface-proxy-properties-changed'):
                 self.om.connect(s, self._changed)
@@ -303,8 +303,9 @@ class BlueZBackend:
             if ok and default:
                 self._call('/org/bluez', 'org.bluez.AgentManager1', 'RequestDefaultAgent',
                            GLib.Variant('(o)', (AGENT_PATH,)), None)
-        self._call('/org/bluez', 'org.bluez.AgentManager1', 'RegisterAgent',
-                   GLib.Variant('(os)', (AGENT_PATH, 'KeyboardDisplay')), registered)
+        # whenever the service appears: a radio may be plugged in later, and a restarted service knows no agents
+        Gio.bus_watch_name_on_connection(self.bus, BUS, Gio.BusNameWatcherFlags.NONE, lambda *_: self._call(
+            '/org/bluez', 'org.bluez.AgentManager1', 'RegisterAgent', GLib.Variant('(os)', (AGENT_PATH, 'KeyboardDisplay')), registered), None)
 
 
 # ============================================================================ mock

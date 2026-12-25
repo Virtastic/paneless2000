@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-# MENT2K network/Bluetooth tools (Available Wireless Networks). Code: /usr/lib/ment2k/network/ment2knet
+# MENT2K network/Bluetooth tools (Connect to Wireless Network). Code: /usr/lib/ment2k/network/ment2knet
 import os, sys
 here = os.path.dirname(os.path.realpath(__file__))
 for p in (os.environ.get('MENT2K_NET_LIB'), os.path.join(here, '../../lib/ment2k/network'), '/usr/lib/ment2k/network'):

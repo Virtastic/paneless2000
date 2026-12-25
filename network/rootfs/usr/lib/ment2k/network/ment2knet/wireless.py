@@ -1,43 +1,39 @@
-"""'Available Wireless Networks' chooser in the Win2K dialog idiom.
+"""'Connect to Wireless Network', dialog 2001 of Service Pack 4's wzcdlg.dll, and "Wireless Network Properties" for a hidden network.
 
-Handles open / OWE / WEP / WPA(2)-Personal / WPA3-Personal (SAE) networks directly,
-hidden networks through "Add...", and 802.1X networks with a user name and password
-(Protected EAP); only certificates of the user's own still need nm-connection-editor.  Keys go straight to NetworkManager
-(which stores them in its own keyfile store) and are never written to logs.
+What the original does with its template was read from the file itself: a list without headings, whole rows light up, the antenna has a blue
+ring when that network is in use (bitmap 103); the key's text and field are greyed for a network without a key; a key that is stored shows
+as eight characters, which go away when the field gets the keyboard; "Confirm" comes alive with the first letter; while it works there is the
+hourglass and everything is greyed.  Ours in addition, in the list's right-click menu because the original had neither: Refresh (F5) and
+Add..., for a network that does not send its name.
+
+Networks: open / OWE / WEP / WPA(2)-Personal / WPA3-Personal (SAE); 802.1X with a user name and password (Protected EAP), certificates and
+other logon methods: Advanced, the Authentication page (cpl2 eap.py).  Keys go straight to NetworkManager (which stores them) and are never
+written to logs.
 """
-import re
-
-from gi.repository import Gtk, GLib, Pango
+from gi.repository import Gdk, Gtk, GLib
 
 from . import common
-from .common import label, button, icon
+from .common import label
 
 PERSONAL = ('wpa-psk', 'sae', 'wep')
+TOP, CAPTION, LIST, NEED, KEY_TEXT, KEY, ADVANCED, CONNECT, KEY2_TEXT, KEY2, CANCEL = 2002, 2003, 2004, 2005, 2006, 2007, 2009, 2010, 2011, 2012, 2
+KEPT = '*' * 8
+# wzcdlg.dll strings 5002 to 5004; the first one for WPA, too
+TITLE = 'Wireless configuration'
+WEP = ('The network password needs to be 40bits, 104bits or 128bits depending on your network configuration.\n'
+       'This can be entered as 5, 13 or 16 ascii characters or 10, 26 or 32 hexadecimal characters.')
+WPA = ('The network password needs to be 256bits.\n'
+       'This can be entered as 8 to 63 ascii characters or 64 hexadecimal characters.')
+DIFFER = 'The network keys you typed do not match.\nPlease reenter the network key in the confirmation text box.'
+NO_ADAPTER = 'No wireless network adapter was found on this computer.'
+DISABLED = 'The wireless network connection is disabled. To see the available networks, enable it in the Network and Dial-up Connections folder.'
 
 
-class ConnectingDialog(Gtk.Window):
-    def __init__(self, parent, ssid):
-        super().__init__(title='Connecting')
-        self.set_transient_for(parent)
-        self.set_modal(True)
-        self.set_resizable(False)
-        self.set_deletable(False)
-        self.set_type_hint(2)   # DIALOG
-        common.dialog_frame(self)
-        self.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
-        box = Gtk.Box(spacing=12)
-        box.set_border_width(12)
-        box.pack_start(icon('ment2k-conn-lan-connecting', 32), False, False, 0)
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        v.pack_start(label('Connecting to %s...' % ssid), False, False, 0)
-        self.bar = Gtk.ProgressBar()
-        self.bar.set_size_request(230, -1)
-        v.pack_start(self.bar, False, False, 0)
-        box.pack_start(v, True, True, 0)
-        self.add(box)
-        self.t = GLib.timeout_add(250, common.fill_again, self.bar)
-        self.connect('destroy', lambda *_: GLib.source_remove(self.t))
-        self.show_all()
+def key_fault(sec, key, again):
+    from .nm_backend import valid_key
+    if not key or not valid_key(sec, key):
+        return WEP if sec == 'wep' else WPA
+    return DIFFER if key != again else None
 
 
 class AddNetworkDialog(Gtk.Dialog):
@@ -90,294 +86,299 @@ class AddNetworkDialog(Gtk.Dialog):
         self.key2.set_sensitive(on)
 
 
-class CredentialsDialog(Gtk.Dialog):
-    """User name, password and domain for a network with 802.1X (Protected EAP, secured password)"""
-
-    def __init__(self, parent, ssid):
-        super().__init__(title='Enter Credentials', transient_for=parent, modal=True)
-        self.set_resizable(False)
-        self.get_style_context().add_class('ment2k-no-letter-keys')
-        self.user, self.pw, self.domain, self.server = (Gtk.Entry(width_chars=26, activates_default=True) for _ in range(4))
-        self.pw.set_visibility(False)
-        self.pw.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-        self.check = Gtk.CheckButton.new_with_mnemonic('_Validate server certificate')
-        self.check.set_active(True)
-        box = self.get_content_area()
-        box.set_border_width(10)
-        box.set_spacing(8)
-        top = Gtk.Box(spacing=10)
-        top.pack_start(icon('ment2k-wireless-network', 32), False, False, 0)
-        top.pack_start(label('Type the user name and password that you use for the network "%s".' % ssid, wrap=True, width=40), True, True, 0)
-        box.pack_start(top, False, False, 0)
-        g = Gtk.Grid(column_spacing=8, row_spacing=6)
-        for n, (t, e) in enumerate((('_User name:', self.user), ('_Password:', self.pw), ('_Logon domain:', self.domain))):
-            lab = label(t, mnemonic=True)
-            lab.set_mnemonic_widget(e)
-            g.attach(lab, 0, n, 1, 1)
-            g.attach(e, 1, n, 1, 1)
-        box.pack_start(g, False, False, 0)
-        g2 = Gtk.Grid(column_spacing=8, row_spacing=6)
-        g2.attach(self.check, 0, 0, 2, 1)
-        lab = label('_Connect to this server:', mnemonic=True)
-        lab.set_mnemonic_widget(self.server)
-        g2.attach(lab, 0, 1, 1, 1)
-        g2.attach(self.server, 1, 1, 1, 1)
-        box.pack_start(common.group('When connecting', g2), False, False, 0)
-        self.check.connect('toggled', lambda b: self.server.set_sensitive(b.get_active()))
-        self.add_button('OK', Gtk.ResponseType.OK)
-        self.add_button('Cancel', Gtk.ResponseType.CANCEL)
-        for b in self.get_action_area().get_children():
-            b.get_style_context().add_class('ment2k-button')
-        self.set_default_response(Gtk.ResponseType.OK)
-        self.show_all()
-        self.user.grab_focus()
-
-    def ask(self):
-        """{identity, password, server ('' = the certificate is not checked)} or None"""
-        while self.run() == Gtk.ResponseType.OK:
-            user, dom, server = (e.get_text().strip() for e in (self.user, self.domain, self.server))
-            if not user or not self.pw.get_text():
-                common.message(self, 'Type your user name and password.', Gtk.MessageType.ERROR)
-                continue
-            if self.check.get_active() and not re.fullmatch(r'[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+', server):
-                common.message(self, 'Type the name of the authentication server, for example radius.example.com. The people who run '
-                                     'the network can tell you. Without it, Windows cannot know that it is talking to the right server.',
-                               Gtk.MessageType.ERROR)
-                continue
-            if not self.check.get_active() and common.message(
-                    self, 'Without a check of the server certificate, somebody else can pretend to be this network and read your '
-                          'password.\n\nDo you want to continue?', Gtk.MessageType.WARNING, buttons=('_Yes', '_No')) != 'Yes':
-                continue
-            return dict(identity=dom + '\\' + user if dom else user, password=self.pw.get_text(),
-                        server=server if self.check.get_active() else '')
-        return None
+def WirelessWindow(be, key=None, app=None):
+    if not _window:
+        from . import status
+        status.kit()                                         # the dialog kit with its styles
+        _window.append(make_class())
+    return _window[0](be, key, app)
 
 
-class WirelessWindow(common.Sheet):
-    def __init__(self, be, key=None, app=None):
-        self.be = be
-        self.adapter = None
-        for a in be.adapters():
-            if a.kind == 'wifi' and (key is None or a.key == key):
-                self.adapter = a
-                break
-        super().__init__('Available Wireless Networks', 'ment2k-wireless-network', width=410,
-                         buttons=(), app=app)
-        self.notebook.set_show_tabs(True)
-        p = self.page('Available Networks')
-        top = Gtk.Box(spacing=10)
-        top.pack_start(icon('ment2k-wireless-network', 32), False, False, 0)
-        top.pack_start(label('The following network(s) are available. To access a network, '
-                             'select it from the list, and then click Connect.', wrap=True, width=48),
-                       True, True, 0)
-        p.pack_start(top, False, False, 0)
-        self.avail_lbl = label('_Available networks:', mnemonic=True)
-        p.pack_start(self.avail_lbl, False, False, 0)
+_window = []
 
-        # SSID (icon+text) | Signal (bars) | Security | Status
-        self.store = Gtk.ListStore(str, str, int, str, str, object, int)
-        tv = self.tv = Gtk.TreeView(model=self.store)
-        c0 = Gtk.TreeViewColumn('Network Name (SSID)')
-        pr = Gtk.CellRendererPixbuf()
-        c0.pack_start(pr, False)
-        c0.add_attribute(pr, 'icon-name', 0)
-        tr = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
-        c0.pack_start(tr, True)
-        c0.add_attribute(tr, 'text', 1)
-        c0.add_attribute(tr, 'weight', 6)
-        c1 = Gtk.TreeViewColumn('Signal')
-        br = common.BarsRenderer()
-        c1.pack_start(br, False)
-        c1.add_attribute(br, 'level', 2)
-        c2 = Gtk.TreeViewColumn('Security')
-        t2 = Gtk.CellRendererText()
-        c2.pack_start(t2, True)
-        c2.add_attribute(t2, 'text', 3)
-        c3 = Gtk.TreeViewColumn('Status')
-        t3 = Gtk.CellRendererText()
-        c3.pack_start(t3, True)
-        c3.add_attribute(t3, 'text', 4)
-        for c, w in ((c0, 132), (c1, 46), (c2, 112), (c3, 72)):
-            c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
-            c.set_fixed_width(w)
-            c.set_resizable(True)
-            tv.append_column(c)
-        self.avail_lbl.set_mnemonic_widget(tv)
-        tv.set_enable_search(False)
+
+def make_class():
+    from checklist import Picture, Words, plain_list
+    from w2kdlg import DlgPage, has_context_help
+    try:
+        import ment2k_helpbtn
+    except ImportError:
+        ment2k_helpbtn = None
+
+    class Window(Gtk.Window, Chooser):
+        def __init__(self, be, key, app):
+            p = self.p = DlgPage('wzcdlg', '2001')
+            super().__init__(title=p.title)
+            if app:
+                self.set_application(app)
+            self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+            self.set_position(Gtk.WindowPosition.CENTER)
+            self.set_resizable(False)
+            self.set_icon_name('ment2k-wireless-network')
+            common.dialog_frame(self)
+            if ment2k_helpbtn and has_context_help('wzcdlg', '2001'):
+                ment2k_helpbtn.enable(self)
+            self.add(p)
+            self.cells = Picture(True), Words(True, True, whole=True)
+            plain_list(p.w[LIST])
+            self.setup(be, key)
+    return Window
+
+
+class Chooser:
+    wanted = shown = None
+    filling = busy = gone = False
+    kept = False                                             # the eight characters of a stored key are in the fields
+
+    def setup(self, be, key):
+        self.be, p = be, self.p
+        self.adapter = next((a for a in be.adapters() if a.kind == 'wifi' and (key is None or a.key == key)), None)
+        self.store = Gtk.ListStore(bool, str, object)
+        tv = self.tv = p.w[LIST]
+        tv.remove_column(tv.get_column(0))
+        c = Gtk.TreeViewColumn()
+        pr, tr = self.cells
+        c.pack_start(pr, False)
+        c.pack_start(tr, True)
+        c.set_cell_data_func(pr, lambda _c, cell, m, it, _d: setattr(cell, 'name', 'wzcdlg-103-%d' % (3 if m[it][0] else 2)))
+        c.add_attribute(tr, 'text', 1)
+        tv.append_column(c)
+        tv.set_model(self.store)
         tv.get_selection().connect('changed', self.on_select)
         tv.connect('row-activated', lambda *_: self.on_connect())
-        sw = common.sunken(tv)
-        sw.set_size_request(-1, 130)
-        p.pack_start(sw, True, True, 0)
-        r = Gtk.Box(spacing=6)
-        r.pack_start(button('A_dd...', self.on_add), False, False, 0)
-        self.refresh_btn = button('_Refresh', self.on_refresh)
-        r.pack_start(self.refresh_btn, False, False, 0)
-        p.pack_start(r, False, False, 0)
-
-        self.hint = label('', wrap=True, width=52)
-        p.pack_start(self.hint, False, False, 2)
-        g = Gtk.Grid(column_spacing=8, row_spacing=6)
-        self.key = Gtk.Entry(visibility=False, width_chars=26)
-        self.key2 = Gtk.Entry(visibility=False, width_chars=26)
-        self.key.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-        self.key2.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-        self.key_lbl = label('Network _key:')
-        self.key_lbl.set_use_underline(True)
-        self.key_lbl.set_mnemonic_widget(self.key)
-        self.key2_lbl = label('C_onfirm network key:')
-        self.key2_lbl.set_use_underline(True)
-        self.key2_lbl.set_mnemonic_widget(self.key2)
-        g.attach(self.key_lbl, 0, 0, 1, 1)
-        g.attach(self.key, 1, 0, 1, 1)
-        g.attach(self.key2_lbl, 0, 1, 1, 1)
-        g.attach(self.key2, 1, 1, 1, 1)
-        p.pack_start(g, False, False, 0)
-        self.key.connect('activate', lambda *_: self.key2.grab_focus())
-        self.key2.connect('activate', lambda *_: self.on_connect())
-
-        # bottom: Advanced... left, Connect/Cancel right (Win2K order)
-        bottom = Gtk.Box(spacing=6)
-        bottom.set_border_width(0)
-        bottom.pack_start(button('Ad_vanced...', self.on_advanced), False, False, 0)
-        self.cancel_btn = button('Cancel', self.destroy)
-        self.connect_btn = button('_Connect', self.on_connect)
-        bottom.pack_end(self.cancel_btn, False, False, 0)
-        bottom.pack_end(self.connect_btn, False, False, 0)
-        self.get_child().pack_start(bottom, False, False, 0)
-        self.connect_btn.set_can_default(True)
-
+        tv.connect('button-press-event', self.on_press)
+        tv.connect('popup-menu', lambda *_: self.menu(None) or True)
+        self.key, self.key2 = p.w[KEY], p.w[KEY2]
+        for e in (self.key, self.key2):
+            e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+            e.set_activates_default(True)
+        self.key.connect('focus-in-event', self.on_key_focus)
+        self.key.connect('changed', self.on_key_changed)
+        p.click(ADVANCED, self.on_advanced)
+        p.click(CONNECT, self.on_connect)
+        p.click(CANCEL, self.destroy)
+        p.w[CONNECT].set_can_default(True)
+        self.set_default(p.w[CONNECT])
+        self.connect('key-press-event', self.on_window_key)
+        self.connect('destroy', self.on_destroy)
         be.subscribe(self._maybe_refresh)
         self.nets = []
-        self.populate()
         self.show_all()
-        self.on_select()
-        self.connect_btn.grab_default()
+        self.populate()
+        tv.grab_focus()
         if self.adapter and not common.READONLY:
-            be.scan(self.adapter, lambda: self.populate())
+            if not self.nets:
+                self.wait(True)
+            be.scan(self.adapter, self.scanned)
+
+    def on_destroy(self, *_):
+        self.gone = True
+
+    def scanned(self):
+        if self.busy is True and not self.be.networks(self.adapter):
+            GLib.timeout_add(3500, lambda: (self.looked(), False)[1])        # as long as the original waits for its driver
+        else:
+            self.looked()
+
+    def looked(self):
+        if not self.gone:
+            if self.busy != 'connect':
+                self.wait(False)
+            self.populate()
+
+    def wait(self, on):
+        """The hourglass; everything but Cancel is greyed"""
+        self.busy = on
+        for i in (TOP, CAPTION, LIST, ADVANCED):
+            self.p.sensitive(i, not on)
+        if on:
+            for i in (NEED, KEY_TEXT, KEY, KEY2_TEXT, KEY2, CONNECT):
+                self.p.sensitive(i, False)
+        else:
+            self.shown = None
+            self.on_select()
+            self.tv.grab_focus()
+        w = self.get_window()
+        if w:
+            w.set_cursor(Gdk.Cursor.new_from_name(w.get_display(), 'wait') if on else None)
 
     # ----------------------------------------------------------------- list
     def _maybe_refresh(self):
-        GLib.idle_add(lambda: (self.get_visible() and self.populate(), False)[1])
+        GLib.idle_add(lambda: (not self.gone and self.get_visible() and self.populate(), False)[1])
 
     def populate(self):
-        if not self.adapter:
-            self.store.clear()
-            self.hint.set_text('No wireless network adapter was found.')
-            return
+        self.nets = self.be.networks(self.adapter) if self.adapter else []
         sel = self.selected()
-        keep = sel.ssid if sel else None
-        self.nets = self.be.networks(self.adapter)
+        keep, self.wanted = self.wanted or (sel.ssid if sel else None), None
         self.filling = True             # an empty list would grey the key boxes: the one being typed in would lose the keyboard
         self.store.clear()
-        if not self.be.wireless_enabled():
-            self.hint.set_text('The wireless network connection is disabled. To view available '
-                               'networks, enable it from the Network and Dial-up Connections folder.')
         for n in self.nets:
-            it = self.store.append(['ment2k-wireless-network', n.ssid,
-                                    common.strength_to_bars(n.strength), n.sec_text,
-                                    'Connected' if n.connected else ('Saved' if n.saved else ''),
-                                    n, 700 if n.connected else 400])
+            it = self.store.append([bool(n.connected), n.ssid, n])
             if n.ssid == keep:
                 self.tv.get_selection().select_iter(it)
-        if not keep and len(self.store):
+        if not self.selected() and len(self.store):
             self.tv.get_selection().select_iter(self.store.get_iter_first())
         self.filling = False
-        self.on_select()
+        if not self.busy:
+            self.on_select()
+
+    def show_network(self, ssid):
+        """ssid (hex) or '': a click on the balloon about that network"""
+        if ssid:
+            self.wanted = bytes.fromhex(ssid).decode('utf-8', 'replace')
+            self.populate()
 
     def selected(self):
-        m, it = self.tv.get_selection().get_selected() if hasattr(self, 'tv') else (None, None)
-        return m[it][5] if it else None
-
-    filling = False
+        m, it = self.tv.get_selection().get_selected()
+        return m[it][2] if it else None
 
     def on_select(self, *_):
+        if self.filling or self.busy:
+            return
+        n, p = self.selected(), self.p
+        p.sensitive(CONNECT, n is not None)
+        what = (n.ssid, n.sec, n.saved) if n else None
+        if what == self.shown and what is not None:          # the list was read again: what is being typed stays
+            return
+        self.shown = what
+        need = n is not None and n.sec in PERSONAL
+        if self.adapter is None or not self.be.wireless_enabled():
+            text = NO_ADAPTER if self.adapter is None else DISABLED
+        else:
+            text = p.ctrl[NEED].text if not n or n.sec == 'wep' or not need else p.ctrl[NEED].text.replace('(WEP)', '(WPA)')
+        p.text(NEED, text)
+        for i in (KEY_TEXT, KEY):
+            p.sensitive(i, need)
+        p.sensitive(NEED, need or text in (NO_ADAPTER, DISABLED))
+        self.confirm(False)
+        self.kept = need and n.saved
+        self.filling = True
+        self.key.set_text(KEPT if self.kept else '')
+        self.key2.set_text(KEPT if self.kept else '')
+        self.filling = False
+
+    # ----------------------------------------------------------------- the key
+    def confirm(self, on):
+        self.p.sensitive(KEY2_TEXT, on)
+        self.p.sensitive(KEY2, on)
+
+    def on_key_focus(self, *_):
+        if self.kept:
+            self.kept = False
+            self.key.set_text('')
+            self.key2.set_text('')
+        return False
+
+    def on_key_changed(self, *_):
         if self.filling:
             return
-        n = self.selected()
-        need = bool(n and n.sec in PERSONAL and not n.saved)
-        opt = bool(n and n.sec in PERSONAL and n.saved)
-        for w in (self.key, self.key2, self.key_lbl, self.key2_lbl):
-            w.set_sensitive(need or opt)
-        if not n:
-            self.hint.set_text('')
-        elif n.sec == 'enterprise':
-            self.hint.set_text('This network uses 802.1X authentication. Click Connect to '
-                               'enter your user name and password.' if not n.saved else
-                               'Your user name for this network is already stored on this computer.')
-        elif need:
-            self.hint.set_text('This network requires a network key. To access this network, '
-                               'type the key, and then click Connect.')
-        elif opt:
-            self.hint.set_text('The network key for this network is already stored on this '
-                               'computer. To use a different key, type it below.')
-        elif n.sec in ('open', 'owe'):
-            self.hint.set_text('This network does not require a network key. Some public '
-                               'networks ask you to sign in with your Web browser after connecting.')
-        self.connect_btn.set_sensitive(n is not None and not n.connected)
+        on = bool(self.key.get_text())
+        if on != self.key2.get_sensitive():
+            if not on:
+                self.key2.set_text('')
+            self.confirm(on)
+
+    # ----------------------------------------------------------------- keys and the right-click menu
+    def on_window_key(self, _w, ev):
+        if ev.keyval == Gdk.KEY_Escape:
+            self.destroy()
+            return True
+        if ev.keyval == Gdk.KEY_F5:
+            self.on_refresh()
+            return True
+        return False
+
+    def on_press(self, tv, ev):
+        if ev.button != 3 or ev.type != Gdk.EventType.BUTTON_PRESS:
+            return False
+        at = tv.get_path_at_pos(int(ev.x), int(ev.y))
+        tv.grab_focus()
+        if at:
+            tv.get_selection().select_path(at[0])
+        self.menu(ev)
+        return True
+
+    def menu(self, ev):
+        m = self._menu = Gtk.Menu()
+        for text, cb in (('_Refresh', self.on_refresh), ('A_dd...', self.on_add)):
+            i = Gtk.MenuItem.new_with_mnemonic(text)
+            i.connect('activate', lambda _i, cb=cb: cb())
+            i.set_sensitive(self.adapter is not None and not self.busy)
+            m.append(i)
+        m.attach_to_widget(self.tv, None)
+        m.show_all()
+        if ev is not None:
+            m.popup_at_pointer(ev)
+        else:
+            from ment2k_menu import popup_at
+            popup_at(m, self.tv)
 
     # ----------------------------------------------------------------- actions
     def on_refresh(self):
-        if not self.adapter:
-            return
-        if common.READONLY:
-            self.populate()
-            return
-        self.refresh_btn.set_sensitive(False)
-        self.be.scan(self.adapter, lambda: (self.populate(), self.refresh_btn.set_sensitive(True)))
+        if self.adapter and not self.busy:
+            if common.READONLY:
+                return self.populate()
+            self.wait(True)
+            self.be.scan(self.adapter, self.scanned)
 
     def on_connect(self):
         n = self.selected()
-        if not n or n.connected:
+        if not n or self.busy:
             return
+        key = '' if self.kept else self.key.get_text()
+        if n.connected and not key:
+            return self.destroy()
         if n.sec == 'enterprise':
             return self.enterprise(n) if not n.saved else common.readonly_refused(self) or self.do_connect(n, None)
-        key = self.key.get_text()
         if n.sec in PERSONAL and (key or not n.saved):
-            if key != self.key2.get_text():
-                common.message(self, 'The network keys do not match. Type the network key '
-                                     'again in both boxes.', Gtk.MessageType.ERROR)
-                return
-            from .nm_backend import valid_key
-            if not key or not valid_key(n.sec, key):
-                common.message(self, 'The network key is not valid. A WPA key must be between '
-                                     '8 and 63 characters long, or 64 hexadecimal digits.'
-                               if n.sec != 'wep' else 'The network key is not valid.',
-                               Gtk.MessageType.ERROR)
-                return
+            bad = key_fault(n.sec, key, self.key2.get_text())
+            if bad:
+                return common.message(self, bad, Gtk.MessageType.ERROR, TITLE)
         if common.readonly_refused(self):
             return
         self.do_connect(n, key)
 
     def do_connect(self, n, key, hidden=False):
-        dlg = ConnectingDialog(self, n.ssid)
-        self.key.set_text('')
-        self.key2.set_text('')
+        from .wlanagent import Agent
+        agent = None if common.MOCK else Agent('ment2k.wireless')
+        self.wait('connect')
 
         def done(ok, msg):
-            dlg.destroy()
+            if agent:
+                agent.close()
+                if agent.asked and not ok:                  # a new key was wanted: the reason NetworkManager gives is only 'disconnected'
+                    msg = 'no-secrets'
+            if ok and self.be.connectivity_portal():
+                uri = self.be.connectivity_uri()
+                if uri:
+                    common.spawn(['xdg-open', uri])
+            if self.gone:                                    # Cancel meanwhile
+                return
             if ok:
-                if self.be.connectivity_portal():
-                    uri = self.be.connectivity_uri()
-                    if uri:
-                        common.spawn(['xdg-open', uri])
-                self.destroy()
-            elif msg == 'no-secrets':
+                return self.destroy()
+            self.wait(False)
+            self.populate()
+            if msg == 'no-secrets':
                 common.message(self, 'Windows was unable to connect to "%s". The %s '
-                                     'may be incorrect.' % (n.ssid, 'user name or password' if n.sec == 'enterprise' else 'network key'), Gtk.MessageType.ERROR)
+                                     'may be incorrect.' % (n.ssid, 'user name, the password or the server name' if n.sec == 'enterprise' else 'network key'),
+                               Gtk.MessageType.ERROR, TITLE)
+                if n.sec == 'enterprise' and hasattr(self.be, 'saved_connection'):
+                    c = self.be.saved_connection(getattr(n, 'raw', None) or n.ssid.encode())
+                    if c:
+                        self.properties(c)
             else:
                 common.message(self, 'Windows was unable to connect to "%s".%s' %
                                (n.ssid, '' if msg in ('failed', 'timeout', '') else '\n\n' + msg),
-                               Gtk.MessageType.ERROR)
+                               Gtk.MessageType.ERROR, TITLE)
         self.be.connect_wifi(self.adapter, n, key, done, hidden=hidden)
 
     def enterprise(self, n, hidden=False):
         if common.readonly_refused(self):
             return
-
-        d = CredentialsDialog(self, n.ssid)
-        who = d.ask()
-        d.destroy()
+        from . import status
+        status.kit()
+        import eap
+        who = eap.first_logon(self, n.ssid)
         if who:
             self.do_connect(n, who, hidden)
 
@@ -391,16 +392,12 @@ class WirelessWindow(common.Sheet):
             sec = d.sec.get_active_id()
             key = d.key.get_text()
             if not ssid:
-                common.message(d, 'Type a network name (SSID).', Gtk.MessageType.ERROR)
+                common.message(d, 'Type a network name (SSID).', Gtk.MessageType.ERROR, TITLE)
                 continue
-            if sec in PERSONAL:
-                from .nm_backend import valid_key
-                if key != d.key2.get_text():
-                    common.message(d, 'The network keys do not match.', Gtk.MessageType.ERROR)
-                    continue
-                if not valid_key(sec, key):
-                    common.message(d, 'The network key is not valid.', Gtk.MessageType.ERROR)
-                    continue
+            bad = key_fault(sec, key, d.key2.get_text()) if sec in PERSONAL else None
+            if bad:
+                common.message(d, bad, Gtk.MessageType.ERROR, TITLE)
+                continue
             from .nm_backend import Network
             n = Network(ssid=ssid, sec=sec, raw=ssid.encode('utf-8'))
             d.destroy()
@@ -411,18 +408,23 @@ class WirelessWindow(common.Sheet):
             return self.do_connect(n, key, hidden=True)
         d.destroy()
 
+    def properties(self, c):
+        a = self.adapter
+        common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind,
+                      ('auth:' if c.get_setting_802_1x() is not None else '') + c.get_uuid()])
+
     def on_advanced(self):
         n = self.selected()
         if common.MOCK:
-            common.message(self, 'nm-connection-editor would open here (mock mode).')
+            common.message(self, 'The connection\'s Properties would open here (mock mode).')
             return
         if n and n.saved and hasattr(self.be, 'saved_connection'):
             c = self.be.saved_connection(getattr(n, 'raw', n.ssid.encode()))
-            if c and c.get_setting_802_1x() is not None:       # certificates and logon methods: only that editor has them
-                common.spawn(['nm-connection-editor', '--edit=%s' % c.get_uuid()])
-                return
             if c:
-                a = self.adapter
-                common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, c.get_uuid()])
+                self.properties(c)
                 return
+        if n and n.sec == 'enterprise' and not n.saved:        # certificates and logon methods, before the first connection
+            a = self.adapter
+            common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, 'ssid:' + (getattr(n, 'raw', None) or n.ssid.encode()).hex()])
+            return
         common.spawn(['ment2k-ncpa'])

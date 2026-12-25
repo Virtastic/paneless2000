@@ -1,0 +1,13 @@
+DIALOG 0,0 252x180 style=80c820c0 title='Protected EAP Properties' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  238x8    style=50020000 ex=00000000 'When connecting:'
+  BUTTON             id=1302    13,  20   95x10   style=50010003 ex=00000020 '&Validate server certificate'
+  BUTTON             id=1303    16,  37  220x10   style=50010003 ex=00000000 'Connect only if server name &ends with:'
+  EDIT               id=1304    29,  48  207x14   style=50810080 ex=00000000 ''
+  STATIC             id=1305    16,  70  220x8    style=50020000 ex=00000000 'Trusted &root certificate authority:'
+  COMBOBOX           id=1306    16,  79  220x161  style=50210003 ex=00000000 ''
+  BUTTON             id=65535    7,  21  238x80   style=50000007 ex=00000000 '   '
+  STATIC             id=1310     7, 112  238x8    style=50020000 ex=00000000 '&Select Authentication Method:'
+  COMBOBOX           id=1311     7, 122  175x60   style=50210003 ex=00000000 ''
+  BUTTON             id=1312   195, 121   50x14   style=50010000 ex=00000000 '&Configure...'
+  BUTTON             id=1      141, 159   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      195, 159   50x14   style=50010000 ex=00000000 'Cancel'

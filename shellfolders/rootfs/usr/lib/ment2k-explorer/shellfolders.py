@@ -585,7 +585,7 @@ class Network(Provider):
         win._mi(m, 'Stat_us', lambda: self._status(win, a), sensitive=one and not off, bold=not off,
                 help='Displays the status of the selected connection.')
         if a.kind == 'wifi':
-            win._mi(m, '_View Available Wireless Networks', lambda: self.spawn(win, ['ment2k-wireless', a.key]), sensitive=one)
+            win._mi(m, 'Connect to _Wireless Network...', lambda: self.spawn(win, ['ment2k-wireless', a.key]), sensitive=one)
         win._sep(m)
         win._mi(m, 'Create _Shortcut', lambda: self.shortcut(win, a.name, ['ment2k-netstatus', a.key], 'ment2k-conn-lan'),
                 sensitive=one, help='Creates shortcuts to the selected items.')

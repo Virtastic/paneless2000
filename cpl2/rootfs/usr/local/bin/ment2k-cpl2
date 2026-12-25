@@ -98,6 +98,7 @@ APPLETS = {
     'desk': ('display', 'DisplayProperties'),
     'connection': ('connprops', 'ConnectionProperties'),
     'tcpip': ('tcpip', 'show'),
+    'wlanlogon': ('eap', 'relogon'),
     'certificate': ('certview', 'show'),
     'envvars': ('envvars', 'show'),
     'power': ('power', 'PowerProperties'),

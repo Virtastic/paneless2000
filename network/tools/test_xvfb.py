@@ -240,7 +240,7 @@ def inner(env):
 
         # ---- wireless chooser
         start(os.path.join(BIN, 'ment2k-wireless'))
-        w = wid('Available Wireless Networks')
+        w = wid('Connect to Wireless Network')
         if w:
             time.sleep(1.0)
             shot('wireless-chooser', w)
