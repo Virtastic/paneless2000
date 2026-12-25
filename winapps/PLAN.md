@@ -119,3 +119,6 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
     Titles that do not fit end in "..." (`fidelity4/fix-caption-gradient.py` `ellipsis()`), before they faded out below the buttons.
   - Outlook Express: a program or script in a mail always asks first, "Always ask" cannot be switched off for it; attachments show the icon of their type (every one had the blank page).
   - Test machines: after swapping Wine's user32 end the user's wineserver, or every program hangs.
+- 2026-12-25 11:00: release 11 = final29 (fcbb8851), update 11 (2b17d472): contents, start 29 of 29 at 1x and 2x, installation with and without internet, script tests on the installed
+  machine, 25 of 25 repeated starts, UTM-style start, update from releases 10 and 1 on and off. NOT published. A script run with `wine` directly leaves double icons for its shortcuts
+  (Wine's own .desktop files); through `ment2k-wine`, as every user's way does, there is one.
