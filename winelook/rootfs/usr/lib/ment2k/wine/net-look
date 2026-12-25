@@ -2,7 +2,7 @@
 """net-look [MONO_FOLDER]: .NET programs look like Windows 2000.
 
 Wine Mono's System.Drawing.dll carries Windows XP's system colours as fixed numbers (beige windows, blue highlight) and never asks
-for the real ones. This writes the values of "Windows Standard" in their place, the message box pictures of Windows 2000
+for the real ones. This writes the values of "Windows Standard" in their place, the menu font's size, a colour question that failed, the message box pictures of Windows 2000
 (net-icons/) over its flat ones, and real line ends into the error box of System.Windows.Forms.dll (it showed "\\n\\n").
 The files keep their size; nothing else changes. Runs once in the build, after unpack-addons; a second run finds nothing to do. Exit code 1: the tables were not found, file untouched."""
 import glob
@@ -52,6 +52,20 @@ def patch(data):
     return bytes(out)
 
 
+def later(data):
+    """The button and menu colours a second time: for Windows Vista and newer (what programs are told) Mono writes that system's light grey
+    over them, array[168 ..] = value. .NET works out its menu bars and toolbars from them. And its menu font: 11 points, Windows 2000 has 8.25."""
+    out = bytearray(data)
+    for m in re.finditer(rb'\x02\x20(....)\x20(....)\x9e', data[:0x4000], re.S):
+        n, value = struct.unpack('<II', m[1] + m[2])
+        if 168 <= n <= 174 and value >> 24 == 0xFF:
+            out[m.start(2):m.end(2)] = struct.pack('<I', 0xFF000000 | LATER[n - 168])
+    # SystemFonts: new Font (name, 11, "MenuFont") = ldstr, ldc.r4 11, ldstr, newobj
+    for m in re.finditer(rb'\x72..\x00\x70(\x22\x00\x00\x30\x41)\x72..\x00\x70\x73', data, re.S):
+        out[m.start(1):m.end(1)] = b'\x22' + struct.pack('<f', 8.25)
+    return bytes(out)
+
+
 def one_picture(name):
     """the 32x32 picture with most colours, as a file of its own"""
     data = open('%s/net-icons/%s.ico' % (HERE, name), 'rb').read()
@@ -65,6 +79,22 @@ def one_picture(name):
                 best = depth, e
     e = best[1]
     return struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', *e[:7], 22) + data[e[7]:e[7] + e[6]]
+
+
+# Graphics.GetNearestColor of Mono 9.4.0 asks Wine without telling the colour and always gets "none": the selected line of a menu stayed
+# white. On a screen with true colours the answer is the colour itself: nop ..., ldarg.1, ret in the same 25 bytes.
+NEAREST = bytes.fromhex('027b94030004120028a107000628e10600060628d00100062a')
+SAME = bytes(23) + b'\x03\x2a'
+HEAD = bytes.fromhex('1330020019000000')
+
+
+def nearest(data):
+    old = [m.start() for m in re.finditer(re.escape(NEAREST), data)]
+    if len(old) == 1 and data[old[0] - 12:old[0] - 4] == HEAD:
+        return data[:old[0]] + SAME + data[old[0] + len(NEAREST):]
+    if not re.search(re.escape(HEAD) + b'....' + re.escape(SAME), data, re.S):
+        print('!! net-look: GetNearestColor looks different, menus keep a white selection', file=sys.stderr)
+    return data
 
 
 def pictures(data):
@@ -116,7 +146,7 @@ def main():
             print('!! net-look: colours not found in ' + f, file=sys.stderr)
             bad = 1
             new = data
-        write(f, data, pictures(new))
+        write(f, data, pictures(nearest(later(new))))
     for f in glob.glob(root + '/**/System.Windows.Forms/4.*/System.Windows.Forms.dll', recursive=True):
         if not os.path.islink(f):
             data = open(f, 'rb').read()

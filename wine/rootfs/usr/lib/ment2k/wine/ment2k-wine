@@ -196,6 +196,12 @@ mirror_opt() {
 }
 
 # ---------------------------------------------------------------- boxes
+# a program whose output goes to the log: there Wine also names a library that is missing, whoever started the program (a shortcut,
+# a Setup); wine-watch.py reads it and shows Windows' box. Never on a console, the lines would stand in the user's window.
+logged() {
+  if [ "$WINEDEBUG" = -all ]; then WINEDEBUG=-all,err+module "$@" >>"$LOG" 2>&1; else "$@" >>"$LOG" 2>&1; fi
+}
+
 WAIT_PID=
 wait_box() {      # PRODUCT: Windows Installer's "Please wait while Windows configures PRODUCT"
   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x "$BOXES" ] || return 0
@@ -347,7 +353,7 @@ watch_shortcuts() {   # while Windows programs run: new and deleted shortcuts sh
   # the right-click entries' helper holds files of installed programs: an installer or uninstaller must be able to replace them
   [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ment2k-shellmenu" ] && /usr/lib/ment2k/wine/wine-shellmenu.py free </dev/null >/dev/null 2>&1
   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -n "$WINESERVER" ] || return 0
-  setsid /usr/bin/python3 -I /usr/lib/ment2k/wine/wine-watch.py "$PFX" "$WINESERVER" </dev/null >/dev/null 2>&1 9>&- &
+  setsid /usr/bin/python3 -I /usr/lib/ment2k/wine/wine-watch.py "$PFX" "$WINESERVER" "$LOG" "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" </dev/null >/dev/null 2>&1 9>&- &
   disown 2>/dev/null
   # MIDI music: the synthesizer's port, silent and small until a program plays (one per user, ends by itself)
   setsid /usr/bin/python3 -I /usr/lib/ment2k/wine/wine-midi.py "$WINESERVER" </dev/null >/dev/null 2>&1 9>&- &
@@ -464,7 +470,7 @@ old_program() {    # open|cmd FILE [ARGS...]: an MS-DOS program or a .pif (true:
   esac
 }
 
-dll_check() {      # EXIT-CODE FILE: 53 = the low byte of STATUS_DLL_NOT_FOUND: Wine ends such a program without a word
+dll_check() {      # EXIT-CODE FILE, console programs only (wine-watch.py does it for the others): 53 = the low byte of STATUS_DLL_NOT_FOUND: Wine ends such a program without a word
   local dll; [ "$1" = 53 ] || return 0
   dll=$(/usr/bin/python3 -I /usr/lib/ment2k/wine/peinfo.py --missing "$2" "$PFX" 2>/dev/null)
   [ -n "$dll" ] && dll_missing "$2" "$dll"
@@ -495,9 +501,10 @@ do_open() {        # double-click / Run / xdg-open
   dir=$(logical_dir "$(dirname "$f")")          # again: at the very first start there was no drive C before
   cd -L "$dir" 2>/dev/null || cd "$HOME"
   log "open $f $*"
+  local rc=
   case $(ext_of "$f") in
-    msi)          wine msiexec /i "$w" "$@" >>"$LOG" 2>&1 ;;
-    msp)          wine msiexec /p "$w" "$@" >>"$LOG" 2>&1 ;;
+    msi)          logged wine msiexec /i "$w" "$@" ;;
+    msp)          logged wine msiexec /p "$w" "$@" ;;
     bat|cmd)      # a batch file opens a Command Prompt window that closes when it ends (as on Win2K)
                   if [ -x "$CONSOLE" ]; then
                     "$CONSOLE" --title "$(console_title)" --working-directory "$dir" -x \
@@ -506,25 +513,25 @@ do_open() {        # double-click / Run / xdg-open
                   else
                     wine wineconsole cmd /c "$w" "$@" >>"$LOG" 2>&1
                   fi ;;
-    lnk|url)      wine start /unix "$f" "$@" >>"$LOG" 2>&1 ;;
+    lnk|url)      logged wine start /unix "$f" "$@" ;;
     cpl)          # Control Panel extension: the control.exe of its own kind, a 32-bit one does not load into the 64-bit program
                   local c='C:\windows\system32\control.exe' o
                   o=$(od -An -tu4 -j60 -N4 "$f" 2>/dev/null) && [ "$(od -An -tx2 -j$((o + 4)) -N2 "$f" 2>/dev/null | tr -d ' ')" = 014c ] &&
                     [ -f "$PFX/drive_c/windows/syswow64/control.exe" ] && c='C:\windows\syswow64\control.exe'
-                  wine "$c" "$w" "$@" >>"$LOG" 2>&1 ;;
+                  logged wine "$c" "$w" "$@" ;;
     exe|com|pif|scr)
                   if [ "$(pe_subsystem "$f")" = 3 ] && [ -x "$CONSOLE" ]; then
                     # console program double-clicked: its own console window, like Win2K
                     "$CONSOLE" --title "$w" --working-directory "$dir" -x \
                       env WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-}" wine "$w" "$@"
+                    rc=$?; dll_check $rc "$f"
                   else
                     [ "$(ext_of "$f")" = scr ] && set -- /s "$@"
-                    wine "$w" "$@" >>"$LOG" 2>&1
+                    logged wine "$w" "$@"
                   fi ;;
-    *)            wine start /unix "$f" "$@" >>"$LOG" 2>&1 ;;
+    *)            logged wine start /unix "$f" "$@" ;;
   esac
-  local rc=$?
-  dll_check $rc "$f"
+  rc=${rc:-$?}
   after_run
   return $rc
 }
@@ -539,13 +546,13 @@ do_cmd() {         # from the MENT2K Command Prompt (same console, Win2K waiting
   cd -L "$(logical_dir "$(pwd -P)")" 2>/dev/null
   case $(ext_of "$f") in
     bat|cmd)  wine cmd /c "$w" "$@"; local rc=$?; ( after_run & ); return $rc ;;
-    msi)      ( wine msiexec /i "$w" "$@" >>"$LOG" 2>&1; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
-    lnk)      ( wine start /unix "$f" "$@" >>"$LOG" 2>&1; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
+    msi)      ( logged wine msiexec /i "$w" "$@"; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
+    lnk)      ( logged wine start /unix "$f" "$@"; after_run ) >/dev/null 2>&1 & disown; return 0 ;;
   esac
   if [ "$(pe_subsystem "$f")" = 3 ]; then
     wine "$w" "$@"; local rc=$?; dll_check $rc "$f"; ( after_run & ); return $rc
   fi
-  ( wine "$w" "$@" >>"$LOG" 2>&1; dll_check $? "$f"; after_run ) >/dev/null 2>&1 & disown
+  ( logged wine "$w" "$@"; after_run ) >/dev/null 2>&1 & disown
   return 0
 }
 
@@ -567,8 +574,8 @@ do_uninstall() {   # [--msi] KEY: many uninstallers copy themselves to %TEMP%, s
   watch_shortcuts
   local job="$$.$RANDOM$RANDOM"
   log "uninstall $*"
-  if [ "$1" = --msi ]; then MENT2K_JOB=$job wine msiexec /x "$2" /qb >>"$LOG" 2>&1
-  else MENT2K_JOB=$job wine uninstaller --remove "$1" >>"$LOG" 2>&1; fi
+  if [ "$1" = --msi ]; then MENT2K_JOB=$job logged wine msiexec /x "$2" /qb
+  else MENT2K_JOB=$job logged wine uninstaller --remove "$1"; fi
   local rc=$? n=0
   while [ $n -lt 2 ]; do          # twice in a row: between two of its programs there may be a moment without one
     if job_runs "$job"; then n=0; else n=$((n+1)); fi
@@ -594,7 +601,7 @@ case ${1:-} in
           cd -- "$(dirname "$1")" || exit 1
           r='C:\windows\syswow64\rundll32.exe'; [ -f "$PFX/drive_c/windows/syswow64/rundll32.exe" ] || r=rundll32.exe
           p=$(winepath -s "$(winpath_of "$(readlink -f -- "$1")")" 2>/dev/null)      # no quotes and no spaces allowed there
-          wine "$r" setupapi.dll,InstallHinfSection DefaultInstall 132 "$p" >>"$LOG" 2>&1; rc=$?; after_run; exit $rc ;;
+          logged wine "$r" setupapi.dll,InstallHinfSection DefaultInstall 132 "$p"; rc=$?; after_run; exit $rc ;;
   shellmenu) ensure_prefix || exit 1; wine "/usr/lib/ment2k/wine/shellmenu${2:-64}.exe"; exit $? ;;   # by wine-shellmenu.py only
   uninstall) shift; [ $# -ge 1 ] || exit 2; do_uninstall "$@" ;;
   prefix) shift
@@ -611,6 +618,10 @@ case ${1:-} in
           # winelook's hook is stamp-based and cheap: re-run at every login (scale may have changed)
           [ -x "$LOOK_HOOK" ] && WINEPREFIX="$PFX" "$LOOK_HOOK" >>"$LOG" 2>&1
           unify_program_files; sync_shortcuts; sync_types ;;
+  nodll)  shift; [ $# -eq 2 ] || exit 2          # by wine-watch.py: PROGRAM (its Windows path) LIBRARY
+          wine_env; f=$(winepath -u "$1" 2>/dev/null); [ -e "$f" ] && f=$(readlink -f -- "$f"); dll_missing "${f:-$1}" "$2" ;;
+  crashed) shift; [ $# -eq 1 ] || exit 2         # by wine-watch.py: the name of a .NET program that ended by an error of its own
+          error_box "Program Error" "$1 has generated errors and will be closed by Windows. You will need to restart the program."$'\n\n'"An error log is being created." ;;
   sync)   wine_env; sync_shortcuts; sync_types ;;
   end)    # log off: WM_QUERYENDSESSION and WM_ENDSESSION for every Windows program; exit code 1 = one said no (end_session.py)
           [ -f "$PFX/system.reg" ] || exit 0

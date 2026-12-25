@@ -90,3 +90,13 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
 - 2026-12-25, 00:05: final26 passed everything (start tests 29 + 29, installation, update 9 on releases 1, 7 and 8, the five real programs at 1x, two of them at 2x,
   the restart question). final27 (356cb77b) = the same plus the fix for the gap above "Windows 2000 Setup" on the try-out desktop; it is the image that goes out.
   The stretched Start button in the pictures of the release 1 machine is no fault: `update/tests/vm/traces.sh` sets the panel size to 56 by hand.
+- 2026-12-25, for release 10 (tried in a copy of the installed release 9; not in an image yet):
+  - .NET menu bars, toolbars and status bars: grey that fades to nearly white as in Microsoft's own colour table (was white), letters 8 points (were 11), the
+    selected line of a menu is coloured (was white). All in `winelook/.../net-look`, same file size; the build log must not show `!! net-look`.
+  - A program whose library is missing did nothing when started from the Start menu or by another program; only a double-click on the .exe gave a box.
+    Now `wine-watch.py` reads Wine's own message in the log and `ment2k-wine nodll` shows "Unable To Locate DLL", whoever started it. This is the case of every
+    installed Visual Basic 6 program as long as `msvbvm60.dll` is not there.
+  - A .NET program that ends by an error at the start: "Program Error" box, and the error is written to drwtsn32.log.
+  - Tests: `tests/case.sh` (six ways to start), `tests/real5.sh` (five real programs: installed, started, no false box). The IrfanView file is the German edition.
+  - Two Setups at once: left as it is on purpose. Windows refuses the second one, but a hidden Setup that hangs would then block every later one.
+  - Open: scripts asking `WshShell.SpecialFolders("Programs")` or `("StartMenu")` get an error (Wine does not know these names); entry point not found stays silent.

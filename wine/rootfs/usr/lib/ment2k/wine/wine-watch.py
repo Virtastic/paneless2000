@@ -1,14 +1,15 @@
 #!/usr/bin/python3
 """wine-watch - shortcuts of Windows programs appear and disappear at once, as on Windows 2000.
 
-  wine-watch.py PREFIX WINESERVER
+  wine-watch.py PREFIX WINESERVER [LOG POSITION]
 
 Without it the Start menu and the desktop were brought up to date only when a program had ended, so an installer that stood
 on its last page ("Finish") had no entry yet and a removed program was still listed. Started by ment2k-wine with a Windows
 program; one per user. It sleeps in the kernel (inotify) until a shortcut is written or deleted, then runs "ment2k-wine sync".
-It ends with the last Windows program. When the registry is written it also has the list of right-click entries brought up to date.
+It ends with the last Windows program. In LOG, from byte POSITION on, it sees programs that could not start because a library is missing and
+.NET programs that ended by an error of their own: Wine ends both without a word, Windows 2000 shows a box, whoever started them. When the registry is written it also has the list of right-click entries brought up to date.
 """
-import ctypes, fcntl, os, select, struct, subprocess, sys, time
+import ctypes, fcntl, os, re, select, struct, subprocess, sys, time
 
 PFX, SERVER = os.path.realpath(sys.argv[1]), sys.argv[2]
 C = os.path.join(PFX, 'drive_c')
@@ -17,6 +18,7 @@ MENU = 'Microsoft/Windows/Start Menu/Programs'
 ROOTS = [os.path.join(C, 'ProgramData', MENU), os.path.join(C, 'users', USER, 'AppData/Roaming', MENU),
          os.path.join(C, 'users', USER, 'Desktop'), os.path.join(C, 'users/Public/Desktop')]
 CLOSE_WRITE, MOVED_FROM, MOVED_TO, CREATE, DELETE, ONLYDIR, ISDIR = 0x8, 0x40, 0x80, 0x100, 0x200, 0x1000000, 0x40000000
+MODIFY = 0x2
 QUIET, LONGEST = 0.6, 8.0       # wait for a pause in a burst of shortcuts, but not forever
 
 lock = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR') or '/tmp', 'ment2k-wine-watch-%d' % os.getuid()), 'w')
@@ -74,6 +76,88 @@ def events():
                 hit = True
 
 
+LOG = sys.argv[3] if len(sys.argv) > 4 else ''
+at = int(sys.argv[4]) if LOG else 0
+logfd = libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+if LOG:
+    libc.inotify_add_watch(logfd, os.fsencode(LOG), MODIFY)
+NEEDS = re.compile(r'^(?:[0-9a-f]+:)*([0-9a-f]{4,}):err:module:import_dll Library (.+?) \(which is needed by L"')
+FAILED = re.compile(r'^(?:[0-9a-f]+:)*([0-9a-f]{4,}):err:module:loader_init Importing dlls for L"(.+)" failed, status c0000135')
+NET, NET_END = 'Unhandled Exception:', '[ERROR] FATAL UNHANDLED EXCEPTION:'
+library, dotnet, rest = {}, None, b''
+
+
+def net_program():
+    """The .NET program started last that still runs or is just ending: the one that wrote the error."""
+    best = (0, '')
+    for p in os.listdir('/proc'):
+        if p.isdigit():
+            try:
+                if os.stat('/proc/' + p).st_uid != os.getuid():
+                    continue
+                name = open('/proc/%s/cmdline' % p, 'rb').read().split(b'\0')[0].decode('utf-8', 'replace')
+                if not re.match('[A-Za-z]:', name) or 'libmono-2.0' not in open('/proc/%s/maps' % p, errors='replace').read():
+                    continue
+                best = max(best, (int(open('/proc/%s/stat' % p).read().rsplit(')', 1)[1].split()[19]), name))
+            except (OSError, IndexError, ValueError):
+                pass
+    return best[1].replace('/', '\\').rsplit('\\', 1)[-1]
+
+
+def show(*args):
+    subprocess.Popen(['/usr/lib/ment2k/wine/ment2k-wine', *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def news():
+    """What Wine and the programs wrote since the last look."""
+    global at, dotnet, rest
+    try:
+        while os.read(logfd, 65536):
+            pass
+    except BlockingIOError:
+        pass
+    try:
+        with open(LOG, 'rb') as f:
+            if os.fstat(f.fileno()).st_size < at:       # emptied
+                at, rest = 0, b''
+            f.seek(at)
+            new = f.read()
+    except OSError:
+        return
+    at += len(new)
+    *lines, rest = (rest + new).split(b'\n')
+    rest = rest[-4096:]
+    for line in lines:
+        line = line.decode('utf-8', 'replace').rstrip('\r')
+        m = NEEDS.match(line)
+        if m:
+            library.setdefault(m[1], m[2])              # the first one is the missing one, the others only need it
+            continue
+        m = FAILED.match(line)
+        if m:
+            dll = library.pop(m[1], '')
+            if dll:
+                show('nodll', m[2].replace('\\\\', '\\'), dll)
+            continue
+        if line == NET:
+            dotnet = [net_program()]
+        elif dotnet is not None:
+            if line.startswith(NET_END):
+                name = dotnet[0] or 'The program'
+                show('crashed', name)
+                folder = os.path.join(C, 'ProgramData/Documents/DrWatson')
+                try:                                    # the log the box speaks of
+                    os.makedirs(folder, exist_ok=True)
+                    with open(os.path.join(folder, 'drwtsn32.log'), 'a') as f:
+                        f.write('\r\n'.join(['', 'Application exception occurred:', '        App: ' + name,
+                                             '        When: ' + time.strftime('%m/%d/%Y @ %H:%M:%S'), *dotnet[1:], '']))
+                except OSError:
+                    pass
+                dotnet = None
+            elif len(dotnet) < 200:
+                dotnet.append(line)
+
+
 def entries():
     global registry
     registry = False
@@ -86,13 +170,21 @@ def busy():     # Wine still turns shortcuts into menu entries
 
 for r in ROOTS + [PFX]:
     watch(r)
-time.sleep(2)                   # the program that starts us also starts the Wine server
+t0 = time.monotonic()           # the program that starts us also starts the Wine server
+while time.monotonic() - t0 < 2:
+    if select.select([logfd], [], [], 2 - min(2, time.monotonic() - t0))[0]:
+        news()
 end = subprocess.Popen([SERVER, '-w'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, close_fds=True)
 while True:
-    ready = select.select([fd, end.stdout], [], [])[0]
+    ready = select.select([fd, logfd, end.stdout], [], [])[0]
+    if LOG:
+        news()
     if end.stdout in ready:
+        lock.close()            # a program started from now on gets a watcher of its own
         entries()
         break                   # no Windows program left: ment2k-wine tidies up after the last one itself
+    if fd not in ready:
+        continue
     hit = events()
     if registry:
         time.sleep(0.5)         # both files are written one after the other
