@@ -23,6 +23,7 @@ import gi
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import GdkPixbuf, Pango  # noqa: E402
+from ment2k_menu import popup_at
 
 from w2k.common import (Gtk, Gdk, GLib, PangoCairo, MenuBuilder, about, help_topics, app_window, message,
                         FACE, WHITE, BLACK, SHADOW, DKSHADOW, HILIGHT, fill, raised, pushed, edge,
@@ -1242,7 +1243,7 @@ class WordPad:
             m.append(it)
         m.show_all()
         m.attach_to_widget(w, None)
-        m.popup_at_widget(w, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        popup_at(m, w, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
     def _sync_ui(self):
         if not hasattr(self, "btn"):
@@ -1954,7 +1955,7 @@ class WordPad:
         if ev is not None:
             m.popup_at_pointer(ev)
         else:
-            m.popup_at_widget(self.tv, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+            popup_at(m, self.tv, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
 
     anchor = None
 

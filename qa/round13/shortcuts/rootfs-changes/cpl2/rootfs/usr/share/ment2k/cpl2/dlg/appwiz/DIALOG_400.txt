@@ -1,0 +1,5 @@
+DIALOG 0,0 212x200 style=90c820cc title='Remove Shortcuts/Folders' font=MS Shell Dlg 8
+  STATIC             id=1031    10,  10  192x16   style=50020000 ex=00000000 '&To remove an item from the Start menu, select the item and click Remove.'
+  SysTreeView32      id=1022    10,  32  192x138  style=50810023 ex=00000000 ''
+  BUTTON             id=1030    98, 176   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1      152, 176   50x14   style=50010001 ex=00000000 'Close'

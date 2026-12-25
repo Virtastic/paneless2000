@@ -13,6 +13,7 @@ import time
 
 from cplbase import Gtk, Gdk, GLib, Pango, dry_spawn, edge, fill, FACE, message, sunken, surface, cpl
 from gi.repository import Gio
+from ment2k_menu import popup_at
 import ment2k_region as region
 import cupsinfo
 import cupsipp
@@ -270,7 +271,7 @@ class QueueWindow(Gtk.Window):
     def popup(self, ev):
         self.menus()
         m = self.dm if self.selected() else self.pm          # the menus of the menu bar themselves
-        m.popup_at_pointer(ev) if ev is not None else m.popup_at_widget(self.tv, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        m.popup_at_pointer(ev) if ev is not None else popup_at(m, self.tv, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
     def key(self, w, ev):
         if ev.keyval == Gdk.KEY_F5:

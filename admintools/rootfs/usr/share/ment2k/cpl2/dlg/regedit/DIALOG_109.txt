@@ -1,0 +1,4 @@
+DIALOG 0,0 170x64 style=90c801c4 title='Find' font=MS Shell Dlg 8
+  BUTTON             id=2      110,  40   50x14   style=50010001 ex=00000000 'Cancel'
+  STATIC             id=65535   38,  16   84x8    style=50020000 ex=00000000 'Searching the registry...'
+  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#102'

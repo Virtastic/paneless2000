@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib
+from ment2k_menu import popup_at
 from page import *
 from site_ import Header, Footer, Toc, Item
 import ieframe, group, dialogs, backend
@@ -116,7 +117,7 @@ class App(Gtk.Application):
                 self.go('welcome')
         elif name == 'addrlist':
             m = Gtk.Menu(); mi = Gtk.MenuItem(label=URL); mi.connect('activate', lambda i: self.go('welcome')); m.append(mi); m.show_all()
-            m.set_size_request(w.dropw.get_allocation().width, -1); m.popup_at_widget(w.dropw, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
+            m.set_size_request(w.dropw.get_allocation().width, -1); popup_at(m, w.dropw, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
         elif name == 'links':
             self.popup([('Windows Update', lambda: self.go('welcome')), ('Installation History', lambda: self.go('history'))], None, ev)
         elif name in ('search', 'favorites', 'new', 'open'):

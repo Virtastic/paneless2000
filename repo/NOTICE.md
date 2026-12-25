@@ -13,7 +13,8 @@ GNU Affero General Public License, version 3 only (`AGPL-3.0-only`, see [LICENSE
 
 The branch `windows-2000`, and every ISO and update file made from it, contain material that belongs to Microsoft Corporation:
 Windows 2000 logos and artwork, icons, pointers, wallpapers, sounds, animations, help and dialog texts, and fonts or letters taken from
-fonts (Tahoma, Arial, Times New Roman, Courier New, Verdana, MS Sans Serif and others).
+fonts (Tahoma, Arial, Times New Roman, Courier New, Verdana, MS Sans Serif and others). ISOs and update files from release 13 on also contain
+the Visual Basic 5/6 and MFC libraries that came with Windows 2000 (`msvbvm50/60.dll`, `mfc40/40u/42/42u.dll`); the repository does not.
 
 - Virtastic does not own it, claims no right in it and **grants no license for it**. The AGPL does not apply to it.
 - It is there for one personal image. It may not be published, sold or passed on.

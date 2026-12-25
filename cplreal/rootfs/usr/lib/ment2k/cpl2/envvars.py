@@ -8,7 +8,7 @@ import re
 
 import gi
 gi.require_version('GdkX11', '3.0')
-from gi.repository import Gdk, GdkX11  # noqa: E402
+from gi.repository import Gdk, GdkX11, Pango  # noqa: E402
 
 from cplbase import Gtk, act, message, read, DRY, log  # noqa: E402
 import w2kdlg  # noqa: E402
@@ -43,12 +43,32 @@ def save_user(values):
     os.replace(USER_FILE + '.new', USER_FILE)
 
 
+def _css():
+    """Lines of 14 px (measured on Microsoft's picture), and a grey bar in the list that has not the keyboard (LVS_SHOWSELALWAYS)"""
+    c = Gtk.CssProvider()
+    c.load_from_data(b'''treeview.w2k-envlist { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 8; }
+treeview.w2k-envlist.view:selected:not(:focus) { background-color: #d4d0c8; color: #000000; }''')
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), c, Gtk.STYLE_PROVIDER_PRIORITY_USER + 5)
+
+
+class NoCell(Gtk.CellRenderer):
+    """what lies beyond the last column of a list: white, also in the selected line"""
+    def do_get_size(self, _w, _area):
+        return 0, 0, 0, 0
+
+    def do_render(self, cr, _w, background, _cell, _flags):
+        cr.set_source_rgb(1, 1, 1)
+        cr.rectangle(background.x, background.y, background.width, background.height)
+        cr.fill()
+
+
 class EnvironmentVariables:
     def __init__(self, parent_xid=None):
         d = self.d = w2kdlg.dialog(None, 'sysdm', '105')
         p = self.p = d.page
         p.text(411, S('sysdm', 8, '&User variables for %s').replace('&', '') % pwd.getpwuid(os.getuid()).pw_name)
         self.sides = {}
+        _css()
         for system, view, new, edit, delete in ((False, 402, 412, 413, 414), (True, 400, 407, 408, 409)):
             tv = p.w[view]
             for c in tv.get_columns():
@@ -56,10 +76,20 @@ class EnvironmentVariables:
             store = Gtk.ListStore(str, str)
             tv.set_model(store)
             tv.set_headers_visible(True)
-            for i, (title, w) in enumerate(((S('sysdm', 160, 'Variable'), 110), (S('sysdm', 161, 'Value'), 205))):
-                c = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i)
+            tv.get_style_context().add_class('w2k-flathead')                # LVS_NOSORTHEADER
+            tv.get_style_context().add_class('w2k-envlist')
+            # sysdm.cpl: 0.3 of the inside of the list, and the rest without a scroll bar's width, which stays free also when there is none
+            inside = p.outer[view]._w2k_rect[2] - 4
+            first = int(inside * 0.3)
+            for i, (title, w) in enumerate(((S('sysdm', 160, 'Variable'), first), (S('sysdm', 161, 'Value'), inside - first - 16))):
+                words = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END, ypad=0)
+                words.set_fixed_size(-1, 14)
+                c = Gtk.TreeViewColumn(title, words, text=i)
                 c.set_sizing(Gtk.TreeViewColumnSizing.FIXED); c.set_fixed_width(w); c.set_resizable(True)
                 tv.append_column(c)
+            rest = Gtk.TreeViewColumn('', NoCell())
+            rest.set_sizing(Gtk.TreeViewColumnSizing.FIXED); rest.set_fixed_width(0)
+            tv.append_column(rest)
             values = load('/etc/environment' if system else USER_FILE)
             self.sides[system] = {'view': tv, 'values': values, 'old': dict(values), 'edit': edit, 'delete': delete}
             p.click(new, lambda s=system: self.edit(s, None))
@@ -134,10 +164,9 @@ class EnvironmentVariables:
                   [['unset', k] for k in sysv['old'] if k not in sysv['values']]
         if changes:
             rc, out = act([HELPER], root=True, input=json.dumps(changes))
-            if rc in (126, 127):                        # cancelled, or no right to
-                return False
-            if rc:
-                message(self.d, 'The system variables were not changed.\n\n' + out.strip()[-300:], Gtk.MessageType.ERROR)
+            if rc:                                      # 126, 127: the password question was cancelled or refused
+                why = 'Access is denied.' if rc in (126, 127) else out.strip()[-300:]
+                message(self.d, 'The system variables were not changed.\n\n' + why, Gtk.MessageType.ERROR)
                 return False
             sysv['old'] = dict(sysv['values'])
         if user['values'] != user['old']:

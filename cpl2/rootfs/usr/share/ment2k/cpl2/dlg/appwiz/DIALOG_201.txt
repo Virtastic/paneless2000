@@ -1,0 +1,5 @@
+DIALOG 0,0 294x154 style=90c800cc title='Select Program Folder' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x10   style=50020000 ex=00000000 '&Select a folder to place this shortcut in:'
+  SysTreeView32      id=1022   100,  17  187x70   style=50810028 ex=00000000 ''
+  BUTTON             id=1027   232,  93   55x14   style=50010000 ex=00000000 'New &Folder...'
+  STATIC             id=1019     0,   0   80x154  style=5000080e ex=00000000 ''

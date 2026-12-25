@@ -34,7 +34,8 @@ want=office2000_svg; [ "${scale:-1}" = 1 ] && want=office2000
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
 reg="$cfg/libreoffice/4/user/registrymodifications.xcu"
 mark="$cfg/ment2k/office-icons-v1"
-if ! pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1; then
+running=; pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1 && running=1
+if [ -z "$running" ]; then
   ours='office2000\|office2000_svg'
   [ -e "$mark" ] || ours="$ours\\|elementary"
   if [ ! -e "$reg" ]; then
@@ -50,7 +51,8 @@ if ! pgrep -u "$(id -u)" -x soffice.bin >/dev/null 2>&1; then
   fi
   [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
 fi
-if [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && \
+# not when Office runs already: the window is there before the splash could see it open, and it would stay for 30 s
+if [ -z "$running" ] && [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && \
    [ -x /usr/local/lib/ment2k/office-splash ]; then
   /usr/local/lib/ment2k/office-splash "$app" >/dev/null 2>&1 &
 fi

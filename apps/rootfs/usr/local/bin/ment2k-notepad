@@ -18,6 +18,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 gi.require_version('Pango', '1.0')
 from gi.repository import Gtk, Gdk, GLib, Gio, Pango  # noqa: E402
+from ment2k_menu import popup_at
 import configparser, os, signal, sys, time  # noqa: E402
 sys.path.insert(0, os.environ.get('MENT2K_ACC_LIB', '/usr/lib/ment2k-accessories'))
 from w2k import filetools  # noqa: E402
@@ -388,7 +389,7 @@ class Notepad(Gtk.Window):
         if ev:
             menu.popup_at_pointer(ev)
         else:
-            menu.popup_at_widget(self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+            popup_at(menu, self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
         return True
 
     def on_dropped(self, path):

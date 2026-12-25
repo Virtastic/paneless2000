@@ -900,6 +900,8 @@ class Console(Gtk.Window):
         m.get_style_context().add_class("m2k-sysmenu")
         m.set_reserve_toggle_size(False)
         maxed = self.is_maximized()
+        gw = self.get_window()
+        small = bool(gw and gw.get_state() & Gdk.WindowState.ICONIFIED)       # minimized: opened from its taskbar button
 
         def item(label, cb, sensitive=True, bold=False, icon=None):
             it = self.menu_row(label, icon=icon, bold=bold)
@@ -915,11 +917,14 @@ class Console(Gtk.Window):
         def kbd_size():
             self.begin_resize_drag(Gdk.WindowEdge.SOUTH_EAST, 0, 0, 0, Gtk.get_current_event_time())
 
-        item("_Restore", self.unmaximize, sensitive=maxed, icon="restore")
-        item("_Move", kbd_move, sensitive=not maxed)
-        item("_Size", kbd_size, sensitive=not maxed)
-        item("Mi_nimize", self.iconify, icon="minimize")
-        item("Ma_ximize", self.maximize, sensitive=not maxed, icon="maximize")
+        def back():                         # from the taskbar: with the time of the click, or it comes back without the keyboard
+            self.present_with_time(Gtk.get_current_event_time())
+
+        item("_Restore", back if small else self.unmaximize, sensitive=maxed or small, icon="restore")
+        item("_Move", kbd_move, sensitive=not (maxed or small))
+        item("_Size", kbd_size, sensitive=not (maxed or small))
+        item("Mi_nimize", self.iconify, sensitive=not small, icon="minimize")
+        item("Ma_ximize", lambda: (self.maximize(), small and back()), sensitive=small or not maxed, icon="maximize")
         m.append(Gtk.SeparatorMenuItem())
         item("_Close", self.close, bold=True, icon="close")
         edit = self.menu_row("_Edit")
@@ -935,11 +940,12 @@ class Console(Gtk.Window):
             m.set_property("anchor-hints", Gdk.AnchorHints.FLIP | Gdk.AnchorHints.SLIDE)
             rect = Gdk.Rectangle()
             rect.x, rect.y, rect.width, rect.height = at_screen[0], at_screen[1], 1, 1
-            up = at_screen[1] + m.get_preferred_height()[1] > self.get_screen().get_root_window().get_height()
-            m.popup_at_rect(self.get_screen().get_root_window(), rect, Gdk.Gravity.NORTH_WEST,
-                            Gdk.Gravity.SOUTH_WEST if up else Gdk.Gravity.NORTH_WEST, event)
+            m.popup_at_rect(self.get_screen().get_root_window(), rect, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, event)
             if m.get_visible():              # GTK keeps menus off the taskbar; Windows 2000 does not
-                m.get_toplevel().get_window().move(at_screen[0], at_screen[1] - (m.get_toplevel().get_allocated_height() if up else 0))
+                gw = m.get_toplevel().get_window()       # its height is known only now: a menu not yet open says 0
+                area = self.get_display().get_monitor_at_point(*at_screen).get_geometry()       # the root window's height is not divided at 2x
+                up = at_screen[1] + gw.get_height() > area.y + area.height
+                gw.move(at_screen[0], at_screen[1] - (gw.get_height() if up else 0))
         elif at_icon or event is None:
             gw = self.get_window()
             rect = Gdk.Rectangle()

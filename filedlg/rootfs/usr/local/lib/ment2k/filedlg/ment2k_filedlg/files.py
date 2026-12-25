@@ -4,6 +4,7 @@ import os
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Gio
+from ment2k_menu import popup_at
 
 import shellns as ns
 import fileops
@@ -168,7 +169,7 @@ class FileCommands:
         if ev is not None:
             m.popup_at_pointer(ev)
         else:
-            m.popup_at_widget(self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+            popup_at(m, self.view, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
         self._menu = m
 
     def _run(self, arg):

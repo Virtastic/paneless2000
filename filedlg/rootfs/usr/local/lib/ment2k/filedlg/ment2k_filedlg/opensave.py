@@ -6,6 +6,7 @@ import json
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Gio, GObject
+from ment2k_menu import popup_at
 
 from . import w2k
 from .request import Filter, Result
@@ -447,7 +448,7 @@ class FileDialog(FileCommands, Gtk.Window):
             menu.append(mi)
         menu.show_all()
         menu.connect('deactivate', lambda m: GLib.idle_add(self._unpress_view))
-        menu.popup_at_widget(b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        popup_at(menu, b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
         self._menu = menu
 
     def _unpress_view(self):

@@ -1,0 +1,6 @@
+DIALOG 0,0 204x82 style=80c828c0 title='Select Drive' font=MS Shell Dlg 8
+  BUTTON             id=1       45,  55   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      108,  55   50x14   style=50010000 ex=00000000 'E&xit'
+  STATIC             id=1135    14,   8  176x8    style=50020000 ex=00000000 'Select the drive you want to clean up.'
+  STATIC             id=1136    14,  21   49x8    style=50020000 ex=00000000 '&Drives:'
+  COMBOBOX           id=999     13,  32  174x70   style=50210613 ex=00000000 ''

@@ -1,0 +1,5 @@
+DIALOG 0,0 294x154 style=90c800cc title='Select a Title for the Program' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x10   style=50020000 ex=00000000 '&Type a name for this shortcut:'
+  EDIT               id=1020   100,  17  187x14   style=50810080 ex=00000000 ''
+  STATIC             id=1019     0,   0   11x11   style=5000080e ex=00000000 ''
+  STATIC             id=65535  100,  48  187x8    style=50020000 ex=00000000 'Click Finish to create the shortcut.'

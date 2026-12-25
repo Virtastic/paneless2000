@@ -1,0 +1,9 @@
+window	template	size before / now / original	what still differs	picture
+Disk Cleanup, main window	cleanmgr 101; real Japanese picture	380x417 / 379x443 / 379x443	list scrolls by pixels, not rows; ? says that there is no topic	compare/cleanmgr-main.png
+Disk Cleanup, More Options	cleanmgr 110	380x417 / 379x443 / 379x443	nothing known	-
+Select Drive	cleanmgr 116	257x126 / 312x158 / 312x158	open list: name 3 px nearer to the picture than in the closed field (shared combo box)	compare/cleanmgr-drive.png
+Disk Cleanup, progress	cleanmgr 102, 106; real Japanese picture	378x143 / 341x139 / 341x139	nothing known	compare/cleanmgr-progress.png
+Create Shortcut, first and last page	appwiz 200, 202	474x356 / 468x345 / 468x345	taskbar button shows a plain window picture when opened from the desktop (as before)	compare/create-shortcut.png
+Select Program Folder	appwiz 201	474x356 / 468x345 / 468x345	tree scrolls by pixels, not rows	compare/select-folder.png
+Browse for Folder	shell32 1079; real picture	about 326x316 / 324x331 / 324x331	tree scrolls by pixels, not rows; boxes, dots, pictures and names on the same pixels	compare/browse.png
+Remove Shortcuts/Folders	appwiz 400	328x360 / 324x350 / 324x350	its question belongs to the Start menu program and opens beside the window, not over it (as before)	compare/remove.png

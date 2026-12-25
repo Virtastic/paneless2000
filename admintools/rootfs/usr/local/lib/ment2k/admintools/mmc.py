@@ -14,6 +14,7 @@ import gi
 
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+from ment2k_menu import popup_at
 
 import w2kicons  # noqa: E402
 import w2klist  # noqa: E402
@@ -1189,7 +1190,7 @@ class Console:
             w = self.top.get_focus() or self.tree      # the menu of what is selected, by the keyboard
             m = build_menu(self.action_items(w is self.tree))
             m.attach_to_widget(self.top, None)
-            m.popup_at_widget(w, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, ev)
+            popup_at(m, w, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, ev)
             m.select_first(True)
             return True
         if ev.keyval == Gdk.KEY_F5:

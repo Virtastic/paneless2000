@@ -19,6 +19,7 @@ import shutil
 import sys
 
 from gi.repository import Gdk, Gio, GLib, Gtk
+from ment2k_menu import popup_at
 
 TRUST = "metadata::xfce-exe-checksum"
 BAD_NAME = re.compile(r'[\\/:*?"<>|]')
@@ -566,7 +567,7 @@ class Editor:
         if ev is not None:
             m.popup_at_pointer(ev)
         else:
-            m.popup_at_widget(it, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+            popup_at(m, it, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
             m.select_first(False)
         return True
 

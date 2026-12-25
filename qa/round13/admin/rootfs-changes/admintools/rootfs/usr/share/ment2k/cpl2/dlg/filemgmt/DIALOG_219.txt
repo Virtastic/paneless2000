@@ -1,0 +1,5 @@
+DIALOG 0,0 252x89 style=80c820c0 title='Service Control' font=MS Shell Dlg 8
+  STATIC             id=260      7,   7  238x8    style=50020080 ex=00000000 'Progress Message'
+  STATIC             id=270      7,  22  238x16   style=50020000 ex=00000000 'Service Name'
+  msctls_progress32  id=269      7,  45  238x14   style=50000000 ex=00000000 ''
+  BUTTON             id=2      100,  68   50x14   style=50010000 ex=00000000 '&Close'

@@ -1,0 +1,21 @@
+Description: a program started after Show Desktop does not bring dialogs back
+ When a new window ends the empty desktop, marco minimizes every other window first, but only those that have a
+ Minimize function: a window with Close alone (Getting Started, properties) came back behind the new one.
+ Now a window without an owner that has a taskbar button goes away too. One without a button would be lost,
+ and one with an owner is hidden and shown together with it.
+Author: MENT2K
+
+--- a/src/core/screen.c
++++ b/src/core/screen.c
+@@ -2523,7 +2523,10 @@
+       MetaWindow *w = tmp->data;
+ 
+       if (w->screen == screen  &&
+-          w->has_minimize_func &&
++          (w->has_minimize_func ||
++           ((w->type == META_WINDOW_NORMAL || w->type == META_WINDOW_DIALOG) &&
++            w->xtransient_for == None && !w->skip_taskbar &&
++            !(keep && keep->xtransient_for == w->xwindow))) &&
+ 	  w != keep)
+ 	meta_window_minimize (w);
+ 

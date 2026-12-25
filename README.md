@@ -4,8 +4,8 @@
 
 **by [Virtastic](https://github.com/Virtastic)**
 
-A modern Xubuntu 26.04 system that looks and works like a classic desktop from the year 2000,
-tuned for the Google Pixelbook 2017.
+**The desktop of the year 2000, on a Linux system of today.**<br>
+Xubuntu 26.04 underneath, rebuilt window by window to look and work like the classic. Tuned for the Google Pixelbook 2017.
 
 [![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://github.com/Virtastic)
 [![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://github.com/Virtastic/paneless2000/releases/latest)
@@ -18,9 +18,9 @@ tuned for the Google Pixelbook 2017.
 [![Desktop: Xfce 4.20](https://img.shields.io/badge/desktop-Xfce%204.20-2284f2)](https://xfce.org)
 [![Not affiliated with Microsoft](https://img.shields.io/badge/Microsoft-not%20affiliated-lightgrey)](#not-affiliated-with-microsoft)
 
-[Download](#download) · [Install](#install) · [Update](#update) · [Build it yourself](#build-it-yourself) · [License](#license)
+[Tour](#take-the-tour) · [What works](#nothing-is-fake) · [Download](#download) · [Install](#install) · [Update](#update) · [Build](#build-it-yourself) · [License](#license)
 
-<img src="repo/media/start-menu.png" width="800" alt="The desktop with the Start menu open">
+<img src="repo/media/desktop.png" width="900" alt="The desktop with the cascading Start menu, a My Documents window and Calculator">
 
 </div>
 
@@ -35,27 +35,100 @@ tuned for the Google Pixelbook 2017.
 
 ## What it is
 
-Paneless 2000 takes the stock Xubuntu live ISO and turns it into a new installer ISO. The kernel, the drivers, the security updates
-and the package system stay Ubuntu's. What you see and click is rebuilt: start-up, logon, desktop, taskbar, Start menu, folder
-windows, Control Panel, administrative tools, accessories and dialogs.
+Paneless 2000 takes the stock Xubuntu ISO and turns it into a new one that you can try from a USB stick and install. The kernel, the
+drivers, the security updates and the package system stay Ubuntu's. Everything you see and click is rebuilt: start-up, logon, desktop,
+taskbar, Start menu, folder windows, Control Panel, administrative tools, accessories, sounds and message boxes.
 
-Nothing in it is meant to be a mock-up. The controls work on the real system underneath: Services shows systemd's services, Disk Management the real disks,
-Device Manager the real hardware, Windows Update installs real Ubuntu updates. A control with nothing behind it is greyed out.
+It is not a theme laid over a Linux desktop. Windows are laid out from the original measurements and compared with real screenshots, side by side.
 
-| | |
+<div align="center">
+
+<img src="repo/media/tour.gif" width="800" alt="Animation: starting up, logging on, opening the Start menu">
+
+*From start-up to the Start menu*
+
+</div>
+
+## Take the tour
+
+All pictures were taken on the running system at the Pixelbook's own resolution, 2400x1600.
+
+### Start, log on, shut down
+
+| Logging on | Shutting down |
 |---|---|
-| <img src="repo/media/control-panel.png" alt="Control Panel"> | <img src="repo/media/drive-properties.png" alt="Properties of a drive"> |
-| <img src="repo/media/wordpad.png" alt="WordPad"> | <img src="repo/media/command-prompt.png" alt="Command Prompt"> |
+| <img width="440" src="repo/media/logon.png" alt="The Log On to Windows box with user name and password"> | <img width="440" src="repo/media/shut-down.png" alt="The Shut Down Windows box"> |
 
-### What is in it
+### Files and settings
 
-- **Desktop and Explorer:** cascading Start menu, Quick Launch, notification area, folder windows with the web view, desktop icons that drag as they used to
-- **Internet:** Firefox as the browser and Thunderbird as the mail program, both in the classic layout and both up to date
-- **Office:** LibreOffice with classic menus and toolbars
-- **Programs for Windows:** Wine opens `.exe` and `.msi` files. Many programs work, not all
-- **Linux programs:** `.deb`, AppImage, Flatpak and Snap install through a classic setup wizard and show up in Add/Remove Programs
-- **Games:** `install-games` sets up engines for 28 classic strategy, simulation, role-playing and shooter games. No game data is included: you add your own copies
-- **Pixelbook 2017:** native 2400x1600 at 200 %, safe speaker levels, touch, pen and tablet mode, sleep and battery tuning
+| Folder windows with thumbnails and web view | Control Panel and Display Properties |
+|---|---|
+| <img width="440" src="repo/media/folders.png" alt="The My Pictures folder with thumbnails and the web view on the left"> | <img width="440" src="repo/media/control-panel.png" alt="Control Panel with Display Properties in front"> |
+
+### Internet and mail
+
+Firefox is the browser and Thunderbird the mail program. Both wear the classic layout, and both stay current with security updates.
+
+| Today's web in the classic frame | Mail, news and contacts |
+|---|---|
+| <img width="440" src="repo/media/internet-explorer.png" alt="The browser in its classic layout showing xubuntu.org"> | <img width="440" src="repo/media/outlook-express.png" alt="The mail program in its classic layout with folders and contacts"> |
+
+### Office
+
+LibreOffice with the menus, toolbars and dialogs of its time. It opens and saves `.doc`, `.xls` and `.ppt`, and the newer formats too.
+
+| Word processor and spreadsheet | Presentations |
+|---|---|
+| <img width="440" src="repo/media/word-excel.png" alt="A newsletter in the word processor and a budget in the spreadsheet"> | <img width="440" src="repo/media/powerpoint.png" alt="An empty title slide in the presentation program"> |
+
+### Programs for Windows
+
+Double-click an `.exe` or `.msi` and its own Setup opens. The program then appears in the Start menu and in Add/Remove Programs, and leaves again
+from there. Wine does the work and does not show itself. Many programs run, not all.
+
+| 7-Zip and PuTTY installed, Notepad++ on its way | Paint and Notepad |
+|---|---|
+| <img width="440" src="repo/media/windows-programs.png" alt="Add/Remove Programs listing 7-Zip and PuTTY, with the Setup of Notepad++ in front"> | <img width="440" src="repo/media/accessories.png" alt="A picture in Paint and a to-do list in Notepad"> |
+
+### Under the hood
+
+| Services and Device Manager | Command Prompt and Task Manager |
+|---|---|
+| <img width="440" src="repo/media/administration.png" alt="Services with Device Manager in front"> | <img width="440" src="repo/media/command-prompt.png" alt="A Command Prompt with ipconfig and dir, and Task Manager's Performance page"> |
+
+### Updates and games
+
+| Real Ubuntu updates, picked from the classic page | Solitaire, FreeCell and Minesweeper |
+|---|---|
+| <img width="440" src="repo/media/windows-update.png" alt="Windows Update listing the updates it found"> | <img width="440" src="repo/media/games.png" alt="Solitaire, FreeCell and Minesweeper"> |
+
+## Nothing is fake
+
+Every control drives the real system underneath. A control with nothing behind it is greyed out.
+
+| You use | What really happens |
+|---|---|
+| Services, Event Viewer | systemd's services, the system journal |
+| Disk Management, Device Manager | the real disks and hardware |
+| Users and Passwords | real accounts. Changes ask for your password every time |
+| Network and Dial-up Connections, tray icons | NetworkManager and Bluetooth |
+| Sharing a folder, Map Network Drive | Samba and network drives. File sharing stays off until you share something |
+| Windows Update | updates from Ubuntu, Snap, Flatpak and firmware makers |
+| Add/Remove Programs | Windows programs, `.deb`, AppImage, Flatpak and Snap in one list |
+| Printers, Scheduled Tasks | CUPS, systemd timers |
+| Command Prompt | `dir`, `ipconfig`, `net`, `ping` and many more, on real folders and connections |
+
+**Made for the Pixelbook 2017:** sharp at 2400x1600 and 200 %, safe speaker levels, touch, pen and tablet mode, sleep and battery
+tuning. These parts switch on only on that machine, so the same ISO runs on other PCs and in a virtual machine.
+
+**28 more games:** `install-games` sets up engines for classic strategy, simulation, role-playing and shooter games, each with its icon and
+sorted by genre. No game data is included: you add your own copies.
+
+### Good to know
+
+- Windows programs that need their own drivers, or have copy protection, do not run.
+- Most tests run in virtual machines. The Pixelbook itself has had less testing.
+- Steam, Discord and other programs you add keep their own look.
 
 ## What you need
 
@@ -165,6 +238,7 @@ You need a Linux PC with root rights, about 30 GB of free space in `/var/tmp`, a
 |---|---|
 | Xubuntu ISO | xubuntu.org |
 | Wine Mono and Gecko (`*.msi`) | `repo/fetch-wine-addons.sh` (dl.winehq.org) |
+| Visual Basic 5/6 and MFC libraries (`wine/rootfs/usr/lib/ment2k/wine/w2k`) | `wine/tools/get-runtimes.sh` (your own Windows 2000 CD). Without them the build still works |
 | The base theme, Redmond97 and the three Chromebook projects | `build.sh` fetches them from GitHub at fixed commits |
 | Files from the Windows 2000 CD (`whatsthis/src`, `whatsthis2/src`) | your own CD. The build does not need them, only some tools that extract texts and pictures do |
 | Test screenshots, comparisons and downloaded reference pictures | only on the main PC. Some notes and tools name them |
@@ -207,7 +281,8 @@ companies. They are used here only to describe what the project looks like and w
 Google and Pixelbook to Google LLC, Ubuntu and Xubuntu to Canonical Ltd., Firefox and Thunderbird to the Mozilla Foundation,
 LibreOffice to The Document Foundation. None of them is connected with this project either.
 
-Paneless 2000 is not Windows and contains none of Windows' own programs. Do not ask Microsoft for support, and do not enter a Windows product key anywhere in it.
+Paneless 2000 is not Windows and does not contain Windows itself. From release 13 on, the ISO holds six Microsoft runtime libraries (Visual Basic 5 and 6,
+MFC) that older programs need. They come from the owner's own CD, and are not in this repository. Do not ask Microsoft for support, and do not enter a Windows product key anywhere in it.
 
 ## License
 

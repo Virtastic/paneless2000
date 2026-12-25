@@ -128,7 +128,7 @@ def _heading(b, cr, col, tv, last, flat):
     lo = layout(b, title, w - (28 if arrow else 12))
     tw = lo.get_pixel_size()[0]
     right = col.get_alignment() == 1.0
-    x = w - 6 - tw - (16 if arrow else 0) if right else 7 if flat and tv.get_column(0) is not col else 6
+    x = w - 6 - tw - (16 if arrow else 0) if right else (w - tw - (20 if arrow else 0)) // 2 if col.get_alignment() == .5 else 7 if flat and tv.get_column(0) is not col else 6
     put(cr, lo, x + d, 2 + d, BLACK)
     if arrow:
         sort_arrow(cr, x + tw + 12 + d, 5 + d, col.get_sort_order() == Gtk.SortType.ASCENDING)
@@ -139,9 +139,10 @@ class Cell(Gtk.CellRendererText):
     """One field of a list. `picture` is set for the first column (None = room for one, False = no room)"""
     __gtype_name__ = 'Ment2kListCell'
 
-    def __init__(self, first=False, right=False):
+    def __init__(self, first=False, right=False, centre=False):
         super().__init__()
         self.first, self.right, self.picture, self.last = first, right, None if first else False, False
+        self.centre = centre                    # its column has the alignment .5
         self.state = None                       # a check box before the picture (16 px)
         self.set_fixed_size(-1, HEAD)
 
@@ -173,7 +174,7 @@ class Cell(Gtk.CellRendererText):
             icon(cr, self.picture, x + 2 + self.box(), y, back if sel and focus else None)
         pad = 2 if self.first else 7 if getattr(w, 'w2k_flat', False) else 6
         lo = layout(w, text, wd - (x0 - x) - 2 * pad)
-        tx = x + wd - 6 - lo.get_pixel_size()[0] if self.right else x0 + pad
+        tx = x + wd - 6 - lo.get_pixel_size()[0] if self.right else x + (wd - lo.get_pixel_size()[0]) // 2 if self.centre else x0 + pad
         put(cr, lo, tx, y + 2, fore if sel else BLACK)
 
     def do_start_editing(self, ev, w, path, bg, area, flags):

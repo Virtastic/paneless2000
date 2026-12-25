@@ -3,7 +3,8 @@
 usage: ment2k-cleanmgr [/d C:] [--drive C]
 
 Win2K flow: (Select Drive) -> "Disk Cleanup" calculating dialog -> "Disk Cleanup for (C:)" with the
-Disk Cleanup / More Options tabs -> "Are you sure you want to perform these actions?" -> cleaning dialog.
+Disk Cleanup / More Options tabs -> "Are you sure you want to delete files ?" -> cleaning dialog.
+Every window is laid out by cleanmgr.exe's own templates (116, 102, 101, 110, 106) and says what its string and message tables say.
 
 Handlers and the ONLY locations they touch:
   Downloaded Program Files   /var/cache/apt/archives/*.deb   -> pkexec helper `apt-get clean`
@@ -18,6 +19,7 @@ owned by the user, never a mount point).  MENT2K_SYSTOOLS_MOCK=1 deletes nothing
 """
 import glob
 import os
+import re
 import stat
 import sys
 import threading
@@ -26,10 +28,23 @@ import time
 import gi
 
 gi.require_version('Gtk', '3.0')
-from gi.repository import GLib, Gtk, Gdk  # noqa: E402
+gi.require_version('PangoCairo', '1.0')
+from gi.repository import GLib, Gtk, Gdk, PangoCairo  # noqa: E402
 
 import st_common as st  # noqa: E402
 import w2kui  # noqa: E402
+
+sys.path.append('/usr/lib/ment2k/cpl2')      # last: that folder has generic names
+import cplbase  # noqa: E402
+import w2kdlg  # noqa: E402
+import w2ktree  # noqa: E402
+
+CSS = b"""
+treeview.view.cm-list { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; -GtkTreeView-expander-size: 4; outline-width: 0; }
+treeview.view.cm-list:selected:selected, treeview.view.cm-list:selected:selected:focus, treeview.view.cm-list:selected:selected:backdrop {
+  background-color: transparent; background-image: none; outline-width: 0; }
+.ment2k-dlgpage combobox entry.combo.cm-drives { padding-left: 24px; }
+"""
 
 H = st.HOME
 WEEK = 7 * 24 * 3600
@@ -170,222 +185,232 @@ def handlers():
 
 
 # ------------------------------------------------------------------------------ dialogs
-def select_drive(vols):
-    d = st.dialog(None, 'Select Drive', 'cleanmgr')
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    box.set_margin_start(12)
-    box.set_margin_end(12)
-    box.set_margin_top(12)
-    box.set_margin_bottom(10)
-    row = Gtk.Box(spacing=12)
-    row.pack_start(st.icon('cleanmgr', 32), False, False, 0)
-    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    col.pack_start(Gtk.Label(label='Select the drive you want to clean up.', xalign=0), False, False, 0)
-    combo = Gtk.ComboBoxText()
-    for v in vols:
-        combo.append_text(v.name)
-    combo.set_active(0)
-    col.pack_start(combo, False, False, 0)
-    row.pack_start(col, True, True, 0)
-    box.pack_start(row, False, False, 0)
-    res = [None]
-    loop = GLib.MainLoop()
+def drive(vol):
+    """"%1 (%2:)" with the volume's name; without one the blank stays, as in Windows"""
+    return say(106, vol.label or '', vol.letter)
 
-    def ok():
-        res[0] = vols[combo.get_active()]
-        d.destroy()
-    box.pack_start(st.button_row(st.button('OK', ok), st.button('Exit', d.destroy)), False, False, 4)
-    d.add(box)
-    d.connect('destroy', lambda *_: loop.quit())
+
+def say(number, *words):
+    """a sentence of cleanmgr.exe's message table"""
+    text = w2kdlg.S('cleanmgr', number)
+    for i, w in enumerate(words):
+        text = text.replace('%%%d' % (i + 1), w)
+    return text
+
+
+def drive_icon(vol):
+    """the drive's own picture"""
+    if vol.fs in ('iso9660', 'udf'):
+        return 'drive-cd'
+    return 'drive-hd' if vol.mount == '/' or not re.match(r'/(media|run/media)/', vol.mount) else 'drive-removable'
+
+
+def picture(name, size=32):
+    img = st.icon(name, size)
+    img._fixed_w = img._fixed_h = size
+    return img
+
+
+def letter_for(page, text, widget):
+    page.w[text].set_mnemonic_widget(widget)
+
+
+def select_drive(vols):
+    """dialog 116; the drives have their pictures (an owner-drawn list)"""
+    d = w2kdlg.dialog(None, 'cleanmgr', '116')
+    d.set_icon_list(st.window_icons('cleanmgr'))
+    d.set_position(Gtk.WindowPosition.CENTER)
+    p = d.page
+    cb = p.w[999]
+    p.combo(999, [(v.letter, drive(v)) for v in vols])
+    pr = Gtk.CellRendererPixbuf(xpad=0, ypad=0)
+    pr.set_alignment(0, 0.5)
+    pr.set_fixed_size(19, 16)                                       # the name begins 5 px after the picture
+    cb.pack_start(pr, False)
+    cb.reorder(pr, 0)
+    cb.set_cell_data_func(pr, lambda _c, cell, m, it, *_d: cell.set_property('surface', st.sticons.surface(drive_icon(vols[m.get_path(it)[0]]))))
+    ent = cb.get_child()
+    ent.get_style_context().add_class('cm-drives')
+
+    def paint(w, cr):
+        cr.set_source_surface(st.sticons.surface(drive_icon(vols[max(0, cb.get_active())])), 3, 3)
+        cr.paint()
+        return False
+    ent.connect_after('draw', paint)
+    cb.set_active(0)
     d.show_all()
-    loop.run()
-    return res[0]
+    ent.grab_focus()
+    vol = vols[cb.get_active()] if d.run() == Gtk.ResponseType.OK else None
+    d.destroy()
+    return vol
+
+
+class Blocks(Gtk.DrawingArea):
+    """msctls_progress32: a thin sunken edge and whole blocks, two thirds as wide as high, 2 px apart"""
+
+    def __init__(self):
+        super().__init__()
+        self.frac = 0.0
+        self.connect('draw', self._paint)
+
+    def set_fraction(self, f):
+        self.frac = max(0.0, min(1.0, f))
+        self.queue_draw()
+
+    def _paint(self, w, cr):
+        width, height = w.get_allocated_width(), w.get_allocated_height()
+        cplbase.fill(cr, 0, 0, width, height, cplbase.FACE)
+        cplbase.edge(cr, 0, 0, width, height, 'thin')
+        bh = height - 4
+        bw = bh * 2 // 3
+        count = (width - 4 + 2 + bw + 1) // (bw + 2)
+        for i in range(int(count * self.frac + 0.5)):
+            x = 2 + i * (bw + 2)
+            cplbase.fill(cr, x, 2, min(bw, width - 2 - x), bh, cplbase.SELBG)
+        return True
 
 
 class WorkDialog:
-    """'Disk Cleanup' calculating / cleaning progress dialog."""
+    """'Disk Cleanup' calculating (dialog 102) / cleaning (dialog 106) progress dialog."""
 
-    def __init__(self, text, status_line, scan_label):
+    def __init__(self, vol, cleaning):
         self.cancel = threading.Event()
-        self.d = st.dialog(None, 'Disk Cleanup', 'cleanmgr', modal=False)
+        self.bar = Blocks()
+        bar, self.item_id = (1009, 1011) if cleaning else (1006, 1012)
+        p = self.page = w2kdlg.DlgPage('cleanmgr', '106' if cleaning else '102', custom={bar: lambda c: self.bar})
+        if cleaning:
+            p.text(1008, say(109, vol.label or '', vol.letter))
+        else:
+            p.text(1005, say(108, vol.label or '', vol.letter))
+        self.d = st.dialog(None, w2kdlg.S('cleanmgr', 22), 'cleanmgr', modal=False)
         self.d.set_skip_taskbar_hint(False)
         self.d.set_deletable(True)
         self.d.connect('delete-event', lambda *_: (self.cancel.set(), True)[1])
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        box.set_margin_start(11)
-        box.set_margin_end(11)
-        box.set_margin_top(11)
-        box.set_margin_bottom(9)
-        row = Gtk.Box(spacing=12)
-        img = st.icon('cleanmgr', 32)
-        img.set_valign(Gtk.Align.START)
-        row.pack_start(img, False, False, 0)
-        lab = st.wrap_label(text, 46)
-        lab.set_valign(Gtk.Align.START)
-        row.pack_start(lab, True, True, 0)
-        box.pack_start(row, False, False, 0)
-        self.status = Gtk.Label(label=status_line, xalign=0)
-        self.status.set_margin_top(10)
-        box.pack_start(self.status, False, False, 0)
-        prow = Gtk.Box(spacing=14)
-        prow.set_margin_top(3)
-        self.bar = st.W2KProgress(13)
-        self.bar.set_size_request(260, 13)
-        self.bar.set_valign(Gtk.Align.CENTER)
-        prow.pack_start(self.bar, True, True, 0)
-        self.b_cancel = st.button('Cancel', self.cancel.set)
-        prow.pack_start(self.b_cancel, False, False, 0)
-        box.pack_start(prow, False, False, 0)
-        srow = Gtk.Box(spacing=8)
-        srow.set_margin_top(4)
-        srow.pack_start(Gtk.Label(label=scan_label, xalign=0), False, False, 0)
-        self.item = Gtk.Label(xalign=0)
-        srow.pack_start(self.item, False, False, 0)
-        box.pack_start(srow, False, False, 0)
-        self.d.add(box)
+        self.d.connect('key-press-event', lambda _w, ev: ev.keyval == Gdk.KEY_Escape and (self.cancel.set(), True)[1])
+        p.click(2, self.cancel.set)
+        self.d.add(p)
         self.d.show_all()
+        p.w[2].grab_focus()
+        p.w[2].grab_default()
 
     def set(self, frac, item):
         self.bar.set_fraction(frac)
-        self.item.set_text(item)
+        self.page.text(self.item_id, item)
 
     def close(self):
         self.d.destroy()
 
 
 # ------------------------------------------------------------------------------ main window
-class CleanupWindow(Gtk.Window):
+ROW = 17
+
+
+class CheckCell(Gtk.CellRendererToggle):
+    """the flat check box of a list view: 13 x 13, a black frame of 2 px"""
+    __gtype_name__ = 'CleanupCheck'
+
+    def do_render(self, cr, _w, bg, _cell, _flags):
+        x, y, on = bg.x + 4, bg.y + 2, self.get_property('sensitive')
+        ink = cplbase.WINTEXT if on else cplbase.GRAY
+        cplbase.fill(cr, x, y, 13, 13, ink)
+        cplbase.fill(cr, x + 2, y + 2, 9, 9, cplbase.WINDOW)
+        if self.get_active():
+            for i, top in enumerate((5, 6, 7, 6, 5, 4, 3)):
+                cplbase.fill(cr, x + 3 + i, y + top, 1, 3, ink)
+
+
+class TextCell(Gtk.CellRendererText):
+    """a text whose selection begins at the name, not under the picture"""
+    __gtype_name__ = 'CleanupText'
+    right = False
+
+    def do_render(self, cr, tv, bg, _cell, flags):
+        sel, focus, ink = flags & Gtk.CellRendererState.SELECTED, tv.has_focus(), cplbase.WINTEXT
+        if sel:
+            cplbase.fill(cr, bg.x, bg.y, bg.width, ROW, cplbase.SELBG if focus else cplbase.FACE)
+            ink = cplbase.SELTEXT if focus else cplbase.TEXT
+        if not self.get_property('sensitive'):
+            ink = cplbase.GRAY
+        lay = tv.create_pango_layout(self.get_property('text') or '')
+        w = lay.get_pixel_size()[0]
+        cr.save()
+        cr.rectangle(bg.x, bg.y, bg.width, ROW)
+        cr.clip()
+        cplbase.rgb(cr, ink)
+        cr.move_to(bg.x + (bg.width - 6 - w if self.right else 2), bg.y + 2)
+        PangoCairo.show_layout(cr, lay)
+        cr.restore()
+
+
+class CleanupWindow(cplbase.Sheet):
     def __init__(self, vol, hs):
-        super().__init__(title='Disk Cleanup for %s' % vol.name)
+        super().__init__(say(100, vol.label or '', vol.letter), None, 300, None, None, False)
         self.vol, self.hs = vol, hs
+        self.set_type_hint(Gdk.WindowTypeHint.NORMAL)               # the real window has its picture in the title bar
         self.set_icon_list(st.window_icons('cleanmgr'))
-        self.set_resizable(False)
-        st.close_only(self)
-        self.set_position(Gtk.WindowPosition.CENTER)
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        nb = Gtk.Notebook()
-        nb.set_margin_start(7)
-        nb.set_margin_end(7)
-        nb.set_margin_top(7)
-        nb.append_page(self._page_cleanup(), Gtk.Label.new_with_mnemonic('Disk Cleanup'))
-        nb.append_page(self._page_more(), Gtk.Label.new_with_mnemonic('More Options'))
-        outer.pack_start(nb, True, True, 0)
-        bb = st.button_row(st.button('OK', self.ok), st.button('Cancel', self.destroy))
-        bb.set_margin_top(7)
-        bb.set_margin_bottom(7)
-        bb.set_margin_end(7)
-        outer.pack_start(bb, False, False, 0)
-        self.add(outer)
-        self.connect('key-press-event', self._key)
+        p = self.main_page = w2kdlg.DlgPage('cleanmgr', '101', custom={1000: self._list, 1007: lambda c: picture(drive_icon(vol))})
+        p.text(1001, say(107, drive(vol), st.fmt_kb(sum(h.size for h in hs if not h.disabled))))
+        letter_for(p, 1032, self.tv)
+        self.total, self.desc, self.b_view = p.w[1026], p.w[1003], p.w[1002]
+        self.total.set_xalign(1)
+        p.click(1002, self.view_files)
+        self.b_view.set_no_show_all(True)
+        q = w2kdlg.DlgPage('cleanmgr', '110')
+        q.click(1019, self.components)
+        q.click(1025, self.programs)
+        w2kdlg.add_page(self, p, w2kdlg.S('cleanmgr', 22))
+        w2kdlg.add_page(self, q, w2kdlg.S('cleanmgr', 23))
+        w2kdlg.fit_sheet(self)
+        self.apply.set_no_show_all(True)                            # PSH_NOAPPLYNOW
+        self.apply.hide()
         self._select(0)
         self.update_total()
 
-    def _key(self, w, ev):
-        if ev.keyval == Gdk.KEY_Escape:
-            self.destroy()
-            return True
-        return False
-
-    def _page_cleanup(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        box.set_margin_start(10)
-        box.set_margin_end(10)
-        box.set_margin_top(12)
-        box.set_margin_bottom(10)
-        head = Gtk.Box(spacing=14)
-        img = st.icon('drive-hd', 32)
-        img.set_valign(Gtk.Align.START)
-        head.pack_start(img, False, False, 0)
-        total = sum(h.size for h in self.hs if not h.disabled)
-        self.head = st.wrap_label('You can use Disk Cleanup to free up to %s of disk space on %s.'
-                                  % (st.fmt_kb(total), self.vol.name), 44)
-        head.pack_start(self.head, True, True, 0)
-        box.pack_start(head, False, False, 0)
-        lab = Gtk.Label.new_with_mnemonic('_Files to delete:')
-        lab.set_xalign(0)
-        lab.set_margin_top(9)
-        lab.set_margin_bottom(3)
-        box.pack_start(lab, False, False, 0)
+    def _list(self, _ctrl):
+        """the list view 1000: 80 and 20 per cent of its width without the scroll bar"""
         self.store = Gtk.ListStore(bool, object, str, str, object, bool)
         for h in self.hs:
             self.store.append([h.checked, st.sticons.surface(h.icon), h.name,
                                st.fmt_kb(h.size), h, not h.disabled])
-        tv = Gtk.TreeView(model=self.store)
-        lab.set_mnemonic_widget(tv)
-        tv.set_headers_visible(False)
-        tv.get_style_context().add_class('st-checklist')
+        tv = self.tv = Gtk.TreeView(model=self.store, headers_visible=False, search_column=2)
+        tv.get_style_context().add_class('cm-list')
+        width = w2kdlg.mx(221) - 4 - 16
         c = Gtk.TreeViewColumn()
-        tg = Gtk.CellRendererToggle()
+        c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        c.set_fixed_width(width * 80 // 100)
+        tg = CheckCell()
+        tg.set_fixed_size(18, ROW)
         tg.connect('toggled', self._toggled)
         c.pack_start(tg, False)
         c.add_attribute(tg, 'active', 0)
         c.add_attribute(tg, 'activatable', 5)
         c.add_attribute(tg, 'sensitive', 5)
-        pr = Gtk.CellRendererPixbuf()
-        pr.set_padding(2, 0)
+        pr = Gtk.CellRendererPixbuf(xpad=0, ypad=0)
+        pr.set_fixed_size(16, ROW)
         c.pack_start(pr, False)
         w2kui.surface_attr(c, pr, 1)
-        tr = Gtk.CellRendererText()
+        tr = TextCell()
+        tr.set_fixed_size(40, ROW)
         c.pack_start(tr, True)
         c.add_attribute(tr, 'text', 2)
         c.add_attribute(tr, 'sensitive', 5)
-        c.set_expand(True)
         tv.append_column(c)
-        sr = Gtk.CellRendererText(xalign=1.0)
-        sr.set_padding(4, 0)
+        sr = TextCell()
+        sr.right = True
+        sr.set_fixed_size(40, ROW)
         c2 = Gtk.TreeViewColumn('', sr, text=3, sensitive=5)
+        c2.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        c2.set_fixed_width(width * 20 // 100)
         tv.append_column(c2)
+        tv.append_column(Gtk.TreeViewColumn(''))                    # what is left of the width stays white
         tv.get_selection().connect('changed', self._sel_changed)
         tv.connect('key-press-event', self._tv_key)
-        self.tv = tv
-        sw = w2kui.white_scroller(tv, -1, 92)
-        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
-        box.pack_start(sw, False, False, 0)
-        trow = Gtk.Box()
-        trow.set_margin_top(6)
-        trow.pack_start(Gtk.Label(label='Total amount of disk space you gain:', xalign=0), False, False, 0)
-        self.total = Gtk.Label(xalign=1)
-        self.total.set_margin_end(18)
-        trow.pack_end(self.total, False, False, 0)
-        box.pack_start(trow, False, False, 0)
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.desc = st.wrap_label('', 52)
-        self.desc.set_valign(Gtk.Align.START)
-        self.desc.set_size_request(-1, 72)
-        inner.pack_start(self.desc, True, True, 0)
-        self.b_view = st.button('_View Files', self.view_files, 88)
-        self.b_view.set_halign(Gtk.Align.END)
-        self.b_view.set_no_show_all(True)
-        inner.pack_start(self.b_view, False, False, 0)
-        g = w2kui.groupbox('Description', inner)
-        g.set_margin_top(6)
-        box.pack_start(g, True, True, 0)
-        return box
-
-    def _page_more(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        box.set_margin_start(10)
-        box.set_margin_end(10)
-        box.set_margin_top(12)
-        box.set_margin_bottom(10)
-        for title, ic, text, cb in (
-                ('Windows components', 'cm-components',
-                 'You can free more disk space by removing optional Windows components that you do '
-                 'not use.', self.components),
-                ('Installed programs', 'cm-programs',
-                 'You can free more disk space by removing programs that you do not use.', self.programs)):
-            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            row = Gtk.Box(spacing=12)
-            img = st.icon(ic, 32)
-            img.set_valign(Gtk.Align.START)
-            row.pack_start(img, False, False, 0)
-            row.pack_start(st.wrap_label(text, 44), True, True, 0)
-            inner.pack_start(row, False, False, 0)
-            b = st.button('Clean up...', cb)
-            b.set_halign(Gtk.Align.END)
-            inner.pack_start(b, False, False, 0)
-            box.pack_start(w2kui.groupbox(title, inner), False, False, 0)
-        return box
+        for s in ('focus-in-event', 'focus-out-event'):
+            tv.connect(s, lambda *_: tv.queue_draw())
+        tv.set_margin_top(2)                                        # the first row of a list view without headings begins 2 px lower
+        sw = cplbase.sunken(tv)
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        return sw
 
     # ---- events
     def _tv_key(self, tv, ev):
@@ -394,6 +419,8 @@ class CleanupWindow(Gtk.Window):
             if it is not None:
                 self._toggled(None, m.get_path(it).to_string())
             return True
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            return self.activate_default() or True
         return False
 
     def _toggled(self, r, path):
@@ -429,44 +456,46 @@ class CleanupWindow(Gtk.Window):
         if p:
             st.open_folder(p)
 
-    def _cpl(self, which):
-        cpl = '/usr/local/bin/ment2k-cpl'
-        if st.have('ment2k-appwiz'):
-            return st.launch(['ment2k-appwiz'] + (['--components'] if which == 'components' else []))
-        try:
-            with open(cpl, errors='replace') as f:
-                has = 'appwiz' in f.read()
-        except OSError:
-            has = False
-        if has:
-            return st.launch([cpl, 'appwiz'] + (['--components'] if which == 'components' else []))
-        for argv in (['synaptic-pkexec'], ['gnome-software'], ['xdg-open', 'apt:']):
-            if st.have(argv[0]):
-                return st.launch(argv)
-        st.msgbox(self, 'Add/Remove Programs is not installed.', self.get_title(), 'info')
+    def add_remove(self, pane):
+        """Add/Remove Programs of the Control Panel, on that page"""
+        if st.have('ment2k-cpl2'):
+            st.launch(['ment2k-cpl2', 'appwiz', pane])
+        else:
+            st.msgbox(self, 'Add/Remove Programs is not installed.', self.get_title(), 'info')
 
     def components(self):
-        self._cpl('components')
+        self.add_remove('components')
 
     def programs(self):
-        self._cpl('programs')
+        self.add_remove('change')
 
-    def ok(self):
+    def on_ok(self):
         sel = [h for h in self.hs if h.checked and not h.disabled]
         if not sel:
             self.destroy()
             return
-        r = st.msgbox(self, 'Are you sure you want to perform these actions?', self.get_title(),
-                      'question', ('Yes', 'No'))
-        if r != 0:
+        if not self.sure():
             return
         self.hide()
         run_clean(self.vol, sel, lambda: self.destroy())
 
+    def sure(self):
+        """cleanmgr.exe's own question; plain letters never answer it (the keys module knows "Are you sure")"""
+        from ment2k_words import plain
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              text=plain(w2kdlg.S('cleanmgr', 21), asks=True))
+        d.set_title(self.get_title())
+        d.get_style_context().add_class('ment2k-no-letter-keys')
+        d.add_button('_No', Gtk.ResponseType.NO)
+        d.add_button('_Yes', Gtk.ResponseType.YES)
+        d.set_default_response(Gtk.ResponseType.YES)
+        r = d.run()
+        d.destroy()
+        return r == Gtk.ResponseType.YES
+
 
 def run_clean(vol, sel, done):
-    wd = WorkDialog('The Disk Cleanup utility is cleaning up unnecessary files on your machine.',
-                    'Cleaning drive %s.' % vol.name, 'Cleaning:')
+    wd = WorkDialog(vol, True)
     state = {'i': 0, 'name': sel[0].name, 'frac': 0.0, 'end': False, 'errors': []}
 
     def work():
@@ -526,8 +555,7 @@ def run_clean(vol, sel, done):
 
 def calculate(vol, on_done):
     hs = [h for h in handlers() if vol.mount == '/' or not h.root_only]
-    wd = WorkDialog('Disk Cleanup is calculating how much space you will be able to free on %s. This '
-                    'may take a few minutes to complete.' % vol.name, 'Calculating...', 'Scanning:')
+    wd = WorkDialog(vol, False)
     state = {'name': hs[0].name, 'frac': 0.0, 'end': False}
 
     def work():
@@ -565,6 +593,10 @@ def parse_drive(args):
 
 def main(*args):
     st.init_app('ment2k-cleanmgr', 'Disk Cleanup')
+    w2ktree.styles()
+    prov = Gtk.CssProvider()
+    prov.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     vols = st.volumes()
     letter = parse_drive(list(args))
     vol = None

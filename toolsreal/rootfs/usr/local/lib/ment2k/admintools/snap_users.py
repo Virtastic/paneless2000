@@ -108,9 +108,11 @@ class _View(mmc.ListView):
         self.busy = False
         self.refresh()
 
-    def job(self, req, done=None, parent=None):
-        """Send a request; the window stays alive while the password prompt is open."""
+    def job(self, req, done=None, parent=None, what=''):
+        """Send a request; the window stays alive while the password prompt is open. what: the sentence before the error"""
         if self.busy:
+            if done:                                     # else a box that waits for its answer would stay grey
+                done(False)
             return
         self.busy = True
 
@@ -118,7 +120,7 @@ class _View(mmc.ListView):
             self.busy = False
             ok, err = r if isinstance(r, tuple) else (False, str(r))
             if not ok:
-                fail(parent or self.win, err)
+                fail(parent or self.win, err and what + err)
             self.refresh()
             if done:
                 done(ok)
@@ -157,31 +159,7 @@ class UsersView(_View):
             UserProperties(self, p)
 
     def set_password(self):
-        p = self.selected()
-        d = Gtk.Dialog(title='Set Password', transient_for=self.win, modal=True)
-        d.set_resizable(False)
-        a, b = secret(), secret()
-        for e in (a, b):
-            e.set_activates_default(True)
-        box = d.get_content_area()
-        body(box, w2kui.grid_rows([('_New password:', a), ('_Confirm new password:', b)], col0=125),
-             w2kui.label('If you click OK, the following will occur:\n\nThe password of %s changes at once. Passwords that the user saved '
-                         'in the keyring stay locked with the old password until the user changes the keyring, too.' % p.pw_name, wrap=True),
-             buttons(d, ('OK', 'Cancel')))
-        d.show_all()
-        while d.run() == 0:
-            if a.get_text() != b.get_text():
-                w2kui.msgbox(d, 'The passwords do not match. Type the password again.', TITLE, 'error')
-            elif not a.get_text():
-                w2kui.msgbox(d, 'Type a password. An account without a password cannot log on here.', TITLE, 'error')
-            else:
-                pw = a.get_text()
-                d.destroy()
-                self.job({'do': 'user-password', 'name': p.pw_name, 'password': pw},
-                         lambda ok: ok and w2kui.msgbox(self.win, 'The password has been set.', TITLE, 'info'))
-                return
-            a.grab_focus()
-        d.destroy()
+        SetPassword(self, self.selected())
 
     def delete(self):
         p = self.selected()
@@ -219,12 +197,6 @@ class GroupsView(_View):
 
 
 # ---------------------------------------------------------------- dialogs
-def secret():
-    e = Gtk.Entry(visibility=False)
-    e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-    return e
-
-
 def buttons(d, names):
     row = Gtk.Box(spacing=6, halign=Gtk.Align.END, margin_top=6)
     for i, n in enumerate(names):
@@ -288,59 +260,121 @@ def pick(parent, title, icon, names):
     return out
 
 
-class NewUser(Gtk.Dialog):
-    def __init__(self, view):
-        super().__init__(title='New User', transient_for=view.win)
-        self.view = view
-        self.set_resizable(False)
-        self.e = [Gtk.Entry(), Gtk.Entry(), Gtk.Entry(), secret(), secret()]
-        self.e[0].set_max_length(32)
-        for e in self.e:
-            e.set_size_request(270, 21)
-            e.set_activates_default(True)
-            e.connect('changed', self.changed)
-        self.c_must = check('User _must change password at next logon', False, False, MUST)
-        self.c_fix = check('U_ser cannot change password')
-        self.c_never = check('Pass_word never expires', True, False)
-        self.c_off = check('Account is disa_bled')
-        body(self.get_content_area(),
-             w2kui.grid_rows([('_User name:', self.e[0]), ('_Full name:', self.e[1]), ('_Description:', self.e[2])], col0=80), w2kui.hsep(),
-             w2kui.grid_rows([('_Password:', self.e[3]), ('_Confirm password:', self.e[4])], col0=115), self.c_must, self.c_fix, self.c_never,
-             self.c_off, w2kui.hsep(), buttons(self, ('Cr_eate', 'Cl_ose')))
-        self.connect('response', self.answer)
-        self.changed()
-        self.show_all()
+def busy(d, _ev):
+    """The box cannot be closed while the system changes the account"""
+    return not d.get_sensitive()
 
-    def changed(self, *_):
-        self.first.set_sensitive(bool(self.e[0].get_text().strip()))
 
-    def answer(self, _d, r):
-        if r != 0:
-            self.destroy()
+def same(d, a, b):
+    """The two fields of a new password agree; if not it is said, and both are empty again, as localsec.dll does it"""
+    if a.get_text() == b.get_text():
+        return True
+    w2kui.msgbox(d, 'The password was not correctly confirmed.  Please ensure that the password and confirmation match exactly.', TITLE, 'error')
+    again(a, b)
+    return False
+
+
+def again(a, b):
+    a.set_text('')
+    b.set_text('')
+    a.grab_focus()
+
+
+def given(d, a):
+    """A password is needed here"""
+    if a.get_text():
+        return True
+    w2kui.msgbox(d, 'Type a password. An account without a password cannot log on here.', TITLE, 'error')
+    a.grab_focus()
+    return False
+
+
+class SetPassword:
+    """localsec.dll 5109. The box stays until the system has taken the password."""
+
+    def __init__(self, view, p):
+        self.view, self.p = view, p
+        d = self.d = tpl.dlg(view.win, 'localsec', 5109)
+        self.a, self.b = d.page.w[1172], d.page.w[1173]
+        for e in (self.a, self.b):
+            e.set_max_length(256)
+            e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        d.connect('response', self.answer)
+        d.connect('delete-event', busy)
+        d.show_all()
+
+    def answer(self, d, r):
+        if r != tpl.OK:
+            d.destroy()
             return
-        name, full, desc, a, b = [e.get_text() for e in self.e]
-        name = name.strip()
-        if a != b:
-            w2kui.msgbox(self, 'The passwords do not match. Type the password again.', TITLE, 'error')
+        if not same(d, self.a, self.b) or not given(d, self.a):
             return
-        if not re.fullmatch(r'[a-z_][a-z0-9_-]{0,31}', name):
-            w2kui.msgbox(self, 'The user name must begin with a small letter and may contain small letters, digits, "-" and "_".', TITLE, 'error')
-            return
-        if not a:
-            w2kui.msgbox(self, 'Type a password. An account without a password cannot log on here.', TITLE, 'error')
-            return
-        self.set_sensitive(False)
+        d.set_sensitive(False)
 
         def done(ok):
-            self.set_sensitive(True)
-            if ok:                                   # as in Windows: the box stays open, empty, for the next user
-                for e in self.e:
-                    e.set_text('')
-                self.c_fix.set_active(False)
-                self.c_off.set_active(False)
-                self.e[0].grab_focus()
-        self.view.job({'do': 'user-add', 'name': name, 'full': full.strip(), 'desc': desc.strip(), 'password': a,
-                       'fixed': self.c_fix.get_active(), 'disabled': self.c_off.get_active()}, done, self)
+            d.set_sensitive(True)
+            if not ok:
+                again(self.a, self.b)
+                return
+            d.destroy()
+            w2kui.msgbox(self.view.win, 'The password has been changed.\n\nPasswords that the user %s saved in the keyring stay locked with the old '
+                         'password until the user changes the keyring, too.' % self.p.pw_name, TITLE, 'info')
+        self.view.job({'do': 'user-password', 'name': self.p.pw_name, 'password': self.a.get_text()}, done, d,
+                      'The following error occurred while attempting to set the password for user %s:\n\n' % self.p.pw_name)
+
+
+class NewUser:
+    """localsec.dll 1113. It stays open, empty, for the next user."""
+
+    def __init__(self, view):
+        self.view = view
+        d = self.d = tpl.dlg(view.win, 'localsec', 1113)
+        d.set_modal(False)
+        g = self.g = d.page
+        self.e = [g.w[c] for c in (1031, 1030, 1171, 1172, 1173)]
+        self.e[0].set_max_length(32)
+        for e in self.e[3:]:
+            e.set_max_length(256)
+            e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        g.check(1078, True)
+        for cid in (257, 1078):                          # nothing behind these two here
+            g.sensitive(cid, False)
+        g.w[257].set_tooltip_text(MUST)
+        g.click(1170, self.create)
+        g.w[1170].grab_default()
+        d.connect('response', lambda *_: d.destroy())
+        d.connect('delete-event', busy)
+        self.e[0].connect('changed', self.changed)
+        self.changed()
+        d.show_all()
+
+    def changed(self, *_):
+        self.g.sensitive(1170, bool(self.e[0].get_text().strip()))
+
+    def create(self):
+        d, g = self.d, self.g
+        name, full, desc = [e.get_text().strip() for e in self.e[:3]]
+        if not re.fullmatch(r'[a-z_][a-z0-9_-]{0,31}', name):
+            w2kui.msgbox(d, 'The user name must begin with a small letter and may contain small letters, digits, "-" and "_".', TITLE, 'error')
+            self.e[0].grab_focus()
+            return
+        if not same(d, *self.e[3:]) or not given(d, self.e[3]):
+            return
+        d.set_sensitive(False)
+
+        def done(ok):
+            d.set_sensitive(True)
+            if not ok:
+                again(*self.e[3:])
+                return
+            for e in self.e:
+                e.set_text('')
+            g.check(258, False)
+            g.check(260, False)
+            self.e[0].grab_focus()
+        self.view.job({'do': 'user-add', 'name': name, 'full': full, 'desc': desc, 'password': self.e[3].get_text(),
+                       'fixed': g.check(258), 'disabled': g.check(260)}, done, d,
+                      'The following error occurred while attempting to create the user %s on computer %s:\n\n' % (name, w2kui.computer_name()))
 
 
 class UserProperties(w2kui.PropertySheet):

@@ -4,6 +4,7 @@ import math, re, sys
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GObject, GLib, Pango, Gio
+from ment2k_menu import popup_at
 import cairo
 import w2kdraw as D
 import shellns as ns
@@ -401,7 +402,7 @@ class AddressBar(Gtk.Box):
             menu.append(mi)
         menu.show_all()
         menu.set_size_request(self.frame.get_allocation().width, -1)
-        menu.popup_at_widget(self.frame, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
+        popup_at(menu, self.frame, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
         if here is not None:
             menu.select_item(here)
 

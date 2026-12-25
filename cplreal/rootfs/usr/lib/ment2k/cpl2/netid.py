@@ -82,6 +82,14 @@ def more(d, name, suffix):
     return suffix
 
 
+def why(rc, out):
+    """the second half of a failure's message. 126 and 127: the password question was cancelled, not answered or refused; to Windows that is
+    error 5. (127 is also a helper that is not there.)"""
+    if rc == 126 or rc == 127 and 'no such file' not in out.lower():
+        return 'Access is denied.'
+    return out.strip() or 'Access is denied.'
+
+
 def save(d, name, suffix, group):
     """True when the window can close"""
     now, now_suffix = names()
@@ -94,16 +102,14 @@ def save(d, name, suffix, group):
             return False
         rc, out = act([cpl.SHARE_HELPER], root=True, input=json.dumps({'do': 'workgroup', 'name': group.upper()}))
         if rc:
-            if rc not in (126, 127):
-                message(d, fill(18, group) + '\n\n' + (out.strip() or 'Access is denied.'), Gtk.MessageType.ERROR, title=TITLE)
+            message(d, fill(18, group) + '\n\n' + why(rc, out), Gtk.MessageType.ERROR, title=TITLE)
             return False
         message(d, fill(22, group.upper()), Gtk.MessageType.INFO, title=TITLE)
     if renamed:
         rc, out = act([HELPER], root=True, input=json.dumps({'name': name, 'suffix': suffix}))
         if rc:
-            if rc not in (126, 127):                         # those two: the password question was cancelled or refused, which has said so
-                message(d, fill(14 if name != now else 16, name if name != now else suffix) + '\n\n' + (out.strip() or 'Access is denied.'),
-                        Gtk.MessageType.ERROR, title=TITLE)
+            message(d, fill(14 if name != now else 16, name if name != now else suffix) + '\n\n' + why(rc, out),
+                    Gtk.MessageType.ERROR, title=TITLE)
             return False
         message(d, S('netid', 24), Gtk.MessageType.INFO, title=TITLE)
     return True

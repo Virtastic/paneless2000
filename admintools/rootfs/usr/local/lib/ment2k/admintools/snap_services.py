@@ -1,7 +1,6 @@
 """Services snap-in (services.msc) backed by systemd."""
 import os
 import re
-import time
 
 import gi
 
@@ -165,13 +164,13 @@ class ServicesView(mmc.ListView):
                 ('tb-restart', 'Restart Service', lambda: self.control('restart'),
                  lambda: self._sens()['restart'])]
 
-    def control(self, what, svc=None, done=None):
+    def control(self, what, svc=None, done=None, parent=None):
         s = svc or self.selected()
         if s is None:
             return
         if what == 'stop' and not self.stop_others(s):
             return
-        ServiceControl(self.win, s, what, lambda ok: (self.refresh(), done and done(ok)))
+        ServiceControl(parent or self.win, s, what, lambda ok: (self.refresh(), done and done(ok)))
 
 
     def stop_others(self, s):
@@ -210,33 +209,22 @@ VERB = {'start': ('StartUnit', 'start'), 'stop': ('StopUnit', 'stop'),
         'restart': ('RestartUnit', 'restart'), 'pause': ('', 'pause'), 'resume': ('', 'resume')}
 
 
-class ServiceControl(Gtk.Dialog):
-    """Win2K "Service Control" progress box shown while systemd runs the job."""
+class ServiceControl:
+    """The "Service Control" box (filemgmt.dll 219) while the system does it. Times and bar as there: looked at every 400 ms, not
+    before 900 ms; the bar takes 5 s for the first half and then goes on slowly; after 125 s it is given up."""
+    TICK, FIRST, HALF, LAST = 400, 900, 5000, 125000
 
     def __init__(self, parent, svc, what, done):
-        super().__init__(title='Service Control', transient_for=parent, modal=True)
-        self.set_resizable(False)
-        self.svc, self.what, self.done = svc, what, done
-        box = self.get_content_area()
-        box.set_spacing(10)
-        for m in ('set_margin_start', 'set_margin_end', 'set_margin_top', 'set_margin_bottom'):
-            getattr(box, m)(12)
-        verb = {'start': 'start', 'stop': 'stop', 'restart': 'stop',
-                'pause': 'pause', 'resume': 'resume'}[what]
-        self.lab = w2kui.label('Windows is attempting to %s the following service on Local '
-                               'Computer...' % verb)
-        box.pack_start(self.lab, False, False, 0)
-        box.pack_start(w2kui.label(svc.display), False, False, 0)
-        self.pb = Gtk.ProgressBar()
-        self.pb.set_size_request(300, 16)
-        box.pack_start(self.pb, False, False, 0)
-        b = w2kui.button('_Close', self._close)
-        b.set_halign(Gtk.Align.CENTER)
-        box.pack_start(b, False, False, 0)
-        self.get_action_area().hide()
-        self.show_all()
-        self.t0 = time.time()
-        self.timer = GLib.timeout_add(150, self._tick)
+        import tpl
+        self.parent, self.svc, self.what, self.done = parent, svc, what, done
+        self.ms, self.asked, self.timer = 0, False, None
+        d = self.d = tpl.dlg(parent, 'filemgmt', 219)
+        self.say('stop' if what == 'restart' else what)
+        d.page.text(270, svc.display)
+        d.page.click(2, self._close)
+        d.connect('delete-event', lambda *_: self._close() or True)      # Esc and the Close button, too
+        d.show_all()
+        self.timer = GLib.timeout_add(self.TICK, self._tick)
         method = VERB[what][0]
         if what in ('pause', 'resume'):
             # the system takes these two from an administrator only: through the helper, which asks for the password
@@ -244,14 +232,29 @@ class ServiceControl(Gtk.Dialog):
         else:
             systemd.call_async(method, '(ss)', (svc.unit, 'replace'), self._started)
 
+    def say(self, verb):
+        self.verb = verb
+        self.d.page.text(260, 'Windows is attempting to %s the following service on Local Computer...' % verb)
+
+    def bar(self, ms):
+        ms = ms if ms <= self.HALF else self.HALF + (ms - self.HALF) // 25
+        self.d.page.w[269].set_fraction(min(1.0, ms / 10000))
+
     def _tick(self):
-        self.pb.set_fraction(min(1.0, (time.time() - self.t0) / 10.0))
+        if not self.asked:                       # the password question is still open
+            return True
+        self.ms += self.TICK
+        if self.d:
+            self.bar(self.ms)
+        if self.ms >= self.FIRST and not self._poll():
+            self.timer = None
+            return False
         return True
 
     def _helped(self, res):
         ok, err = res if isinstance(res, tuple) else (False, str(res))
         if ok:
-            GLib.timeout_add(100, self._poll)
+            self._begin()
         else:
             self._finish(False, err)
 
@@ -264,16 +267,27 @@ class ServiceControl(Gtk.Dialog):
                 p = systemd.unit_props(u)
                 if p.get('UnitFileState') == 'enabled' and p.get('ActiveState') == 'inactive':
                     systemd.call_async('StartUnit', '(ss)', (u, 'replace'), lambda _r: None)
-        GLib.timeout_add(300, self._poll)
+        self._begin()
+
+    def _begin(self):
+        """The password question is over: the time counts from here"""
+        self.asked = True
 
     def _poll(self):
+        """False: it is over"""
         try:
             p = systemd.unit_props(self.svc.unit)
         except GLib.Error as e:
             self._finish(False, say(e))
             return False
         st = p.get('ActiveState', '')
-        if st in ('activating', 'deactivating', 'reloading') and time.time() - self.t0 < 30:
+        if self.what == 'restart' and self.verb == 'stop' and st in ('activating', 'active'):      # stopped: the second half has a bar of its own
+            self.verb, self.ms = 'start', 0
+            if self.d:
+                self.d.page.w[269].set_fraction(1.0)
+                GLib.timeout_add(100, self._second)
+            return True
+        if st in ('activating', 'deactivating', 'reloading') and self.ms < self.LAST:
             return True
         want_active = self.what in ('start', 'restart', 'resume', 'pause')
         if want_active and st not in ('active', 'reloading') and self.what != 'pause':
@@ -285,24 +299,37 @@ class ServiceControl(Gtk.Dialog):
             self._finish(True, '')
         return False
 
+    def _second(self):
+        if self.d:
+            self.say('start')
+            self.bar(0)
+        return False
+
     def _finish(self, ok, err):
         if self.timer:
             GLib.source_remove(self.timer)
             self.timer = None
-        self.destroy()
+        if ok and self.d:                        # the full bar is seen for a moment
+            self.d.page.w[269].set_fraction(1.0)
+            GLib.timeout_add(150, self._end, ok, err)
+        else:
+            self._end(ok, err)
+
+    def _end(self, ok, err):
+        self._gone()
         if not ok and err:
-            verb = {'start': 'start', 'stop': 'stop', 'restart': 'restart', 'pause': 'pause',
-                    'resume': 'resume'}[self.what]
-            w2kui.msgbox(self.get_transient_for(), 'Could not %s the %s service on Local '
-                         'Computer.\n\n%s' % (verb, self.svc.display, err), 'Services',
-                         'error')
+            w2kui.msgbox(self.parent, 'Could not %s the %s service on Local Computer.\n\n%s' % (VERB[self.what][1], self.svc.display, err), 'Services', 'error')
         self.done(ok)
+        return False
+
+    def _gone(self):
+        if self.d:
+            self.d.destroy()
+            self.d = None
 
     def _close(self):
-        if self.timer:
-            GLib.source_remove(self.timer)
-            self.timer = None
-        self.destroy()
+        """The box goes, the service does not stop to do what it was told; what comes of it is still reported"""
+        self._gone()
 
 
 class ServiceProperties(w2kui.PropertySheet):
@@ -490,7 +517,7 @@ class ServiceProperties(w2kui.PropertySheet):
                 pass
             if self.get_realized():
                 self._update_buttons()
-        self.view.control(what, self.svc, done)
+        self.view.control(what, self.svc, done, self)
 
     def recovery_page(self, p):
         """Dialog 213 of filemgmt.dll on systemd's Restart=.  systemd restarts a failed service or leaves it: "Run a File" and

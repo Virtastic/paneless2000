@@ -1,0 +1,4 @@
+#!/bin/bash
+# state : what is there of the seeded files, and all files in the places Disk Cleanup may touch
+find /home/test /tmp /var/tmp /var/cache/apt/archives \( -name 'del-*' -o -name 'keep-*' -o -name '*zz-del*' -o -name linkdir \) 2>/dev/null | sort
+[ -n "$1" ] && find /home/test /tmp /var/tmp /var/cache/apt/archives \( -type f -o -type l \) 2>/dev/null | sort > /root/all.$1

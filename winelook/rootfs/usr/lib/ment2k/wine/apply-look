@@ -136,10 +136,25 @@ shell_folders() {
     echo
 }
 
+runtimes() {   # what Windows 2000 had and Wine lacks: Visual Basic 5 and 6, MFC 4.0 and 4.2 (32-bit, from the owner's own CD). Never over a file that is
+               # there: a program's Setup may have brought a newer one. Real copies, no links: an old Setup must be able to write them.
+    local f n dir="$WINEPREFIX/drive_c/windows/syswow64" new=""
+    [ -d "$dir" ] || return 0
+    for f in "$LIB"/w2k/*.dll; do
+        n=${f##*/}
+        [ -f "$f" ] && ! compgen -G "$dir/[mM]*" 2>/dev/null | grep -qixF "$dir/$n" || continue
+        cp "$f" "$dir/$n.new" && mv "$dir/$n.new" "$dir/$n" && new="$new $n"
+    done
+    for n in $new; do
+        case $n in msvbvm*|mfc42*|mfc40*) env -u DISPLAY -u WAYLAND_DISPLAY timeout 60 wine 'C:\windows\syswow64\regsvr32.exe' /s "$n" >/dev/null 2>&1 ;; esac
+    done
+}
+
 if [ "$print" = 0 ]; then
     [ -f "$WINEPREFIX/system.reg" ] || exit 0          # no prefix (yet): wine/ creates it
     command -v wine >/dev/null 2>&1 || exit 0
     refresh_builtins
+    runtimes
     stand_ins
     stamp="$WINEPREFIX/.ment2k-look"
     # the Wine version is part of the stamp: "wineboot -u" after a Wine update re-registers

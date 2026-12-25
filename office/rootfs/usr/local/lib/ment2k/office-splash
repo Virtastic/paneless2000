@@ -76,5 +76,6 @@ if Wnck is not None:
             left = 2.0 - (time.monotonic() - shown)
             GLib.timeout_add(max(400, int(left * 1000)), Gtk.main_quit)
     screen.connect("window-opened", opened)
+    screen.connect("window-opened", lambda _s, w: w.connect("class-changed", lambda w: opened(None, w)))       # the name may come later than the window
 GLib.timeout_add_seconds(30, Gtk.main_quit)
 Gtk.main()

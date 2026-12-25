@@ -35,7 +35,7 @@ Author: MENT2K
 +  gulong own = 0;
 +  gulong data[4];
 +
-+  if (window->minimized || window->unmanaging)
++  if (window->unmanaging)
 +    return FALSE;
 +
 +  if (!meta_prop_get_cardinal (window->display, window->xwindow,

@@ -1,0 +1,8 @@
+DIALOG 0,0 223x70 style=80c808c0 title='Disk Cleanup' font=MS Shell Dlg 8
+  BUTTON             id=2      166,  43   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#104'
+  STATIC             id=65535   34,   7  182x17   style=50020000 ex=00000000 'The Disk Cleanup utility is cleaning up unnecessary files on your machine.'
+  msctls_progress32  id=1009     7,  48  151x7    style=50800000 ex=00000000 'Progress1'
+  STATIC             id=1008     7,  38  152x8    style=50020000 ex=00000000 'Cleaning up drive C:'
+  STATIC             id=1011    44,  59  172x8    style=50020000 ex=00000000 ''
+  STATIC             id=65535    7,  59   32x8    style=50020000 ex=00000000 'Cleaning:'

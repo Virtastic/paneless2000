@@ -1,0 +1,12 @@
+#!/bin/bash
+# seed : files that Disk Cleanup must delete (del-*) and must leave alone (keep-*)
+cd /home/test
+mk() { setpriv --reuid test --regid test --init-groups bash -c "mkdir -p \"\$(dirname '$1')\"; head -c $2 /dev/zero > '$1'; touch -d '$3' '$1'"; }
+T=.local/share/Trash; mk $T/files/del-t1 9000 now; mk $T/files/dir/del-t2 100 now; mk $T/info/del-t1.trashinfo 60 now
+mk .cache/oldprog/del-c1 50000 '10 days ago'; mk .cache/oldprog/sub/del-c2 5000 '8 days ago'; mk .cache/oldprog/keep-c3 5000 '6 days ago'
+mk .cache/thumbnails/normal/del-th1 7000 now; mk Documents/keep-doc 700 '30 days ago'; mk .config/keep-conf 10 '30 days ago'
+mk /tmp/del-old 3000 '9 days ago'; mk /tmp/keep-new 3000 now; mk /var/tmp/del-vold 4096 '9 days ago'
+setpriv --reuid test --regid test --init-groups bash -c "ln -sfn /home/test/Documents .cache/oldprog/linkdir; touch -h -d '10 days ago' .cache/oldprog/linkdir"
+head -c 100 /dev/zero > /tmp/keep-root; touch -d '20 days ago' /tmp/keep-root
+D=$(ls -d .cache/mozilla/firefox/*/cache2 snap/firefox/common/.cache/mozilla/firefox/*/cache2 2>/dev/null | head -1); [ -n "$D" ] && mk "$D/del-ff" 12345 now
+head -c 200000 /dev/zero > /var/cache/apt/archives/zz-del_1_all.deb

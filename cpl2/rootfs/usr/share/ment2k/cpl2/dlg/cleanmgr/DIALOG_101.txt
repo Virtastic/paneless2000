@@ -1,0 +1,10 @@
+DIALOG 0,0 235x215 style=10c82040 title='Disk Cleanup' font=MS Shell Dlg 8
+  STATIC             id=1007     7,   7   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1001    35,   7  193x21   style=50020000 ex=00000000 'You can use Disk Cleanup to free up to 0.0MB of disk space on drive C.'
+  STATIC             id=1032     7,  31  221x10   style=50020000 ex=00000000 '&Files to delete:'
+  SysListView32      id=1000     7,  43  221x57   style=5081400d ex=00000200 ''
+  BUTTON             id=101      7, 117  221x90   style=50000007 ex=00000000 'Description'
+  STATIC             id=1003    13, 129  207x60   style=50020000 ex=00000000 ''
+  BUTTON             id=1002   161, 186   60x14   style=50010000 ex=00000000 '&Details...'
+  STATIC             id=1031     7, 105  154x10   style=50020000 ex=00000000 'Total amount of disk space you gain:'
+  STATIC             id=1026   154, 105   69x9    style=50020002 ex=00000000 ''

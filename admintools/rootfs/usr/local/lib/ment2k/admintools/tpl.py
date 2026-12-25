@@ -29,9 +29,11 @@ def dlg(parent, module, number, title=None, custom=None):
     d.page.set_focus_chain(d.page.get_children())       # Tab goes in the template's order, not by position
 
     def key(_w, ev):
-        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and 1 in d.page.w and (
+        first = d.page.w.get(1) or next((w for c, w in d.page.w.items() if isinstance(w, Gtk.Button) and d.page.ctrl[c].kind == 1), None)
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and first is not None and (
                 isinstance(d.get_focus(), Gtk.TreeView) or isinstance(d.get_focus(), Gtk.ToggleButton) and w2kui.enter_is_ok(d)):
-            d.response(OK)
+            if first.get_sensitive():           # a greyed button is not pressed by Enter either
+                first.clicked()
             return True
         return False
     d.connect('key-press-event', key)

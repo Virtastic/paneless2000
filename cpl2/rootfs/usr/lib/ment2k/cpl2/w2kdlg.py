@@ -506,7 +506,8 @@ def list_only(cb):
                                                      GLib.idle_add(list_pointer, ent)))
     ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(list_pointer, e) and False)
     ent.connect('key-press-event', list_key, cb)
-    ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(lambda: e.select_region(0, -1) and False) and False)
+    ent.connect('focus-in-event', lambda e, _ev: GLib.idle_add(lambda: (e.has_focus() and e.select_region(0, -1), False)[1]) and False)
+    ent.connect('focus-out-event', lambda e, _ev: e.select_region(0, 0))        # blue only while the keyboard is there
     ent.set_activates_default(True)
     cb._w2k_list = True
 
@@ -711,7 +712,7 @@ class DlgPage(Gtk.Fixed):
                 e = Etched('vert'); return e, e
             if ss == 0x12:
                 e = Etched('frame'); return e, e
-            if ss in (4, 5, 6) and c.style & 0x1000 and min(w, h) <= 2:   # 1-px sunken rect = etched rule
+            if ss in (4, 5, 6, 7, 8, 9) and c.style & 0x1000 and min(w, h) <= 2:   # 1-px sunken rect or frame = etched rule
                 e = Etched('horz' if h <= w else 'vert'); e._fixed_h = 2 if h <= w else None; return e, e
             if ss in (4, 7):
                 e = Etched('black' if ss == 4 else 'blackframe'); return e, e
@@ -774,6 +775,14 @@ class DlgPage(Gtk.Fixed):
                 ent.get_style_context().add_class('w2k-droplist')
                 light_up(cb, ent)
             cb.set_popup_fixed_width(True) if hasattr(cb, 'set_popup_fixed_width') else None
+
+            def one_stop(w):                    # Tab stops once at a combo, not again at its arrow
+                if isinstance(w, Gtk.ToggleButton):
+                    w.set_can_focus(False)
+                elif isinstance(w, Gtk.Container):
+                    w.forall(one_stop)
+            cb.forall(one_stop)
+            cb.connect('notify::popup-shown', lambda w, _p: None if w.get_property('popup-shown') else ent.grab_focus())
             return cb, cb
         if cls in ('LISTBOX', 'SYSLISTVIEW32', 'SYSTREEVIEW32'):
             store = Gtk.ListStore(str, str, object)

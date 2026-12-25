@@ -17,10 +17,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi  # noqa: E402
 
 gi.require_version('Gtk', '3.0')
-from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk  # noqa: E402
 
 import tpl  # noqa: E402
 import w2kicons  # noqa: E402
+import w2klist  # noqa: E402
 import w2kui  # noqa: E402
 
 INFO = '/var/lib/dpkg/info/'
@@ -78,6 +79,40 @@ def same(path, md5):
     return h.hexdigest() == md5
 
 
+def count(n, bad, skipped):
+    return 'Files found: %d.  Signed files: %d.  Unsigned files: %d.  Files not scanned: %d.' % (n, n - len(bad) - len(skipped), len(bad), len(skipped))
+
+
+class Settings(w2kui.PropertySheet):
+    """Search and Logging: OK takes the settings over, or says what is wrong and stays"""
+    def _ok(self):
+        if self.take():
+            self.destroy()
+
+
+class ResultsPage(tpl.DlgPage):
+    """Dialog 104. The template has the text and the button only: the list and the status bar are made by the program, and their
+    places in a window of any size are the ones sigverif.exe works out (4 px frame, 19 px title)."""
+    BAR = 20
+
+    def __init__(self, tv, text):
+        super().__init__('sigverif', 104)
+        self.list, self.bar = w2kui.white_scroller(tv), w2kui.StatusBar((0,), grip=True)
+        w2klist.full_height(self.list)
+        self.bar.set(0, text)
+        self.put(self.list, 0, 0)
+        self.put(self.bar, 0, 0)
+
+    def do_size_allocate(self, a):
+        x, y, w, h = self.outer[1017]._w2k_rect
+        bw, bh = self.outer[2]._w2k_rect[2:]
+        edge = x + 4                                    # from the frame's outside to the text
+        self.outer[2]._w2k_rect = (a.width + 8 - edge - bw - 2 * edge // 3, a.height + 27 - 7 * bh // 2, bw, bh)
+        self.list._w2k_rect = (2 * edge // 3, 2 * h, max(1, a.width + 8 - 2 * edge), max(1, a.height + 4 - y - h - 3 * self.BAR - bh))
+        self.bar._w2k_rect = (0, a.height - self.BAR, a.width, self.BAR)
+        tpl.DlgPage.do_size_allocate(self, a)
+
+
 class Main:
     def __init__(self):
         self.conf = {'other': False, 'pattern': '*.*', 'folder': '/usr/bin', 'sub': False, 'log': True, 'append': False, 'name': 'SIGVERIF.TXT'}
@@ -113,15 +148,15 @@ class Main:
     # ---- Advanced ------------------------------------------------------------------------------
     def advanced(self, *_):
         c = self.conf
-        d = Gtk.Dialog(title='Advanced File Signature Verification Settings', transient_for=self.d, modal=True, resizable=False)
-        nb = Gtk.Notebook()
-        nb.set_border_width(6)
-        s, l = tpl.DlgPage('sigverif', 107), tpl.DlgPage('sigverif', 105)
-        nb.append_page(s, Gtk.Label(label='Search'))
-        nb.append_page(l, Gtk.Label(label='Logging'))
-        d.get_content_area().pack_start(nb, True, True, 0)
-        d.add_buttons('OK', tpl.OK, 'Cancel', tpl.CANCEL)
-        d.set_default_response(tpl.OK)
+        d = Settings(self.d, 'Advanced File Signature Verification Settings', width=-1, apply_button=False)
+        d.set_modal(True)
+        s, l = tpl.page(d, 'sigverif', 107, 'Search'), tpl.page(d, 'sigverif', 105, 'Logging')
+        for p in (s, l):                                # a page with a margin of 4 px, like every property sheet
+            p.set_margin_start(3)
+            p.set_margin_end(1)
+            p.set_margin_top(1)
+            p.set_margin_bottom(3)
+        d.nb.set_size_request(tpl.mx(216) + 8, tpl.my(130) + 26)
         s.combo(1013, [(p, p) for p in ('*.*', '*.exe', '*.sys', '*.ocx', '*.dll', '*.drv')], c['pattern'])
         s.text(1001, win(c['folder']))
         s.check(1003 if c['other'] else 1002, True)
@@ -149,18 +184,20 @@ class Main:
         l.click(1022, self.view_log)
         s.w[1003].connect('toggled', state)
         l.w[1021].connect('toggled', state)
-        d.show_all()
-        state()
-        while d.run() == tpl.OK:
+
+        def take():
             folder = s.text(1001).strip()
             folder = folder[2:].replace('\\', '/') if folder[:2].upper() == 'C:' else folder
             if s.check(1003) and not os.path.isdir(folder or '-'):
                 w2kui.msgbox(d, 'The selected directory is invalid.' if folder else 'Please select a directory.', 'SigVerif Error', 'error')
-                continue
-            c.update(other=s.check(1003), pattern=s.text(1013) if isinstance(s.text(1013), str) else s.w[1013].get_child().get_text(), folder=folder or '/', sub=s.check(1004),
+                return False
+            c.update(other=s.check(1003), pattern=(s.w[1013].get_child().get_text().strip() or '*.*').lower(), folder=folder or '/', sub=s.check(1004),
                      log=l.check(1021), append=l.check(1020))
-            break
-        d.destroy()
+            return True
+        d.take = take
+        d.show_all()
+        state()
+        s.w[1003 if c['other'] else 1002].grab_focus()
 
     def view_log(self, *_):
         import subprocess
@@ -237,7 +274,7 @@ class Main:
             w2kui.msgbox(self.d, str(res), 'SigVerif Error', 'error')
             return False
         n, bad, skipped = res
-        self.g.text(1024, 'Files found: %d.  Signed files: %d.  Unsigned files: %d.  Files not scanned: %d.' % (n, n - len(bad) - len(skipped), len(bad), len(skipped)))
+        self.g.text(1024, count(n, bad, skipped))
         self.g.w[1024].set_tooltip_text(self.g.w[1024].get_text())
         if c['log']:
             self.write_log(c, n, bad, skipped)
@@ -274,33 +311,69 @@ class Main:
         except OSError:
             w2kui.msgbox(self.d, 'Unable to open log file.', 'SigVerif Error', 'error')
 
+    @staticmethod
+    def picture(name, seen={}):
+        """The small icon of a file of this name"""
+        kind = Gio.content_type_guess(name, None)[0]
+        if kind not in seen:
+            sc = w2kicons._scale()
+            i = Gtk.IconTheme.get_default().lookup_by_gicon_for_scale(Gio.content_type_get_icon(kind), 16, sc, Gtk.IconLookupFlags.FORCE_SIZE)
+            try:
+                seen[kind] = i.load_surface(None) if i else None
+            except GLib.Error:
+                seen[kind] = None
+        return seen[kind]
+
     def results(self, n, bad, skipped):
-        d = Gtk.Dialog(title='Signature Verification Results', transient_for=self.d, modal=True)
-        d.set_default_size(620, 330)
-        box = d.get_content_area()
-        box.set_border_width(8)
-        box.set_spacing(6)
-        box.pack_start(Gtk.Label(label='The following files have not been digitally signed:', xalign=0), False, False, 0)
-        m = Gtk.ListStore(str, str, str, str, str, float)
-        tv = Gtk.TreeView(model=m)
-        for i, (t, w) in enumerate((('Name', 170), ('In Folder', 210), ('Modified', 80), ('File Type', 90), ('Version', 60))):
-            col = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
+        d = Gtk.Dialog(title='Signature Verification Results', modal=True)
+        d.set_icon_list(w2kicons.window_icons('sigverif'))
+        # The window manager gives a window that belongs to another one no Maximize button, or puts it below that one. So this one
+        # stands alone with a group of its own, and comes to the front again when the main window is clicked
+        d.set_type_hint(Gdk.WindowTypeHint.NORMAL)
+        d.set_skip_taskbar_hint(True)
+        d.connect('realize', lambda w: w.get_window().set_group(w.get_window()))
+        front = self.d.connect('focus-in-event', lambda *_: d.present_with_time(GdkX11.x11_get_server_time(d.get_window())))
+        d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.RESIZE | Gdk.WMFunction.MAXIMIZE | Gdk.WMFunction.CLOSE))
+        m = Gtk.ListStore(object, str, str, str, str, str, float)
+        tv = Gtk.TreeView(model=m, enable_search=False)
+        for i, (t, w) in enumerate((('Name', 92), ('In Folder', 115), ('Modified', 76), ('File Type', 76), ('Version', 97), ('', 1))):
+            col = Gtk.TreeViewColumn(t)
             col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
             col.set_fixed_width(w)
-            col.set_resizable(True)
-            col.set_sort_column_id(5 if i == 2 else i)
+            if t:
+                r = w2klist.Cell(first=i == 0, centre=i > 1)
+                col.pack_start(r, True)
+                if i:
+                    col.add_attribute(r, 'text', i + 1)
+                else:
+                    col.set_cell_data_func(r, lambda _c, cell, model, it, _d: (setattr(cell, 'picture', model[it][0]), cell.set_property('text', model[it][1])))
+                col.set_alignment(.5 if i > 1 else 0)
+                col.set_resizable(True)
+                col.set_sort_column_id(6 if i == 2 else i + 1)
             tv.append_column(col)
+        w2klist.dress(tv, full=False)
         for path, _size, when in bad:
             ext = os.path.splitext(path)[1][1:].upper()
-            m.append([os.path.basename(path), win(os.path.dirname(path)), w2kui.win_date(time.localtime(when)), '%s File' % ext if ext and not ext.isdigit() else 'File', 'None', when])
-        box.pack_start(w2kui.white_scroller(tv), True, True, 0)
-        box.pack_start(Gtk.Label(label='Files found: %d.  Signed files: %d.  Unsigned files: %d.  Files not scanned: %d.' % (
-            n, n - len(bad) - len(skipped), len(bad), len(skipped)), xalign=0), False, False, 0)
-        d.add_button('_Close', tpl.CANCEL)
+            m.append([self.picture(os.path.basename(path)), os.path.basename(path), win(os.path.dirname(path)), w2kui.win_date(time.localtime(when)),
+                      '%s File' % ext if ext and not ext.isdigit() else 'File', 'None', when])
+        g = ResultsPage(tv, count(n, bad, skipped))
+        g.click(2, lambda: d.response(tpl.CANCEL))
+        g.w[2].grab_default()
+        area = d.get_content_area()
+        area.set_border_width(0)
+        area.pack_start(g, True, True, 0)
+        d.get_action_area().set_no_show_all(True)
+        d.get_action_area().hide()
         d.show_all()
+        (x, y), (w, h), (dw, dh) = self.d.get_position(), self.d.get_size(), d.get_size()
+        d.move(max(0, x + (w - dw) // 2), max(0, y + (h - dh) // 2))
+        g.w[2].grab_focus()
+        d.present()
         d.run()
+        self.d.disconnect(front)
         d.destroy()
 
 
 def main():
+    w2kui.init_css()
     Main().run()

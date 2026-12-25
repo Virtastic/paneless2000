@@ -15,6 +15,7 @@ import os
 import pwd
 import re
 import subprocess
+import time
 
 import gi
 
@@ -811,7 +812,7 @@ class RegEdit(Gtk.Window):
         vals = key.values()
         if key is not self.root and not any(v.name == '' for v in vals):
             self.vstore.append([w2kicons.surface('reg-sz'), '(Default)', 'REG_SZ', NOT_SET, None])
-        for v in sorted(vals, key=lambda v: (v.name != '', v.name.lower())):
+        for v in self._in_order(vals):
             icon = 'reg-sz' if v.type in ('REG_SZ', 'REG_EXPAND_SZ', 'REG_MULTI_SZ') else 'reg-bin'
             self.vstore.append([w2kicons.surface(icon), v.name or '(Default)', v.type,
                                 v.display(), v])
@@ -1125,88 +1126,88 @@ class RegEdit(Gtk.Window):
 
     # find
     def find(self):
-        d = Gtk.Dialog(title='Find', transient_for=self, modal=True)
-        d.set_resizable(False)
-        box = d.get_content_area()
-        for m in ('set_margin_start', 'set_margin_end', 'set_margin_top', 'set_margin_bottom'):
-            getattr(box, m)(10)
-        row = Gtk.Box(spacing=10)
-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        fw = Gtk.Box(spacing=6)
-        fw.pack_start(Gtk.Label.new_with_mnemonic('Fi_nd what:'), False, False, 0)
-        e = Gtk.Entry()
-        e.set_width_chars(28)
-        e.set_activates_default(True)
-        fw.pack_start(e, True, True, 0)
-        left.pack_start(fw, False, False, 0)
-        look = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        cks = []
-        for t in ('_Keys', '_Values', '_Data'):
-            c = Gtk.CheckButton.new_with_mnemonic(t)
-            c.set_active(True)
-            look.pack_start(c, False, False, 0)
-            cks.append(c)
-        left.pack_start(w2kui.groupbox('Look at', look), False, False, 0)
-        whole = Gtk.CheckButton.new_with_mnemonic('Match _whole string only')
-        left.pack_start(whole, False, False, 0)
-        row.pack_start(left, True, True, 0)
-        btns = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        res = []
-        nxt = w2kui.button('_Find Next', lambda: (res.append(1), d.response(Gtk.ResponseType.OK)))
-        btns.pack_start(nxt, False, False, 0)
-        btns.pack_start(w2kui.button('Cancel', lambda: d.response(Gtk.ResponseType.CANCEL)),
-                        False, False, 0)
-        row.pack_start(btns, False, False, 0)
-        box.pack_start(row, True, True, 0)
-        nxt.set_can_default(True)                # Enter = Find Next
-        d.set_default(nxt)
-        d.get_action_area().hide()
+        """regedit.exe 106. As there, Find Next needs a text and something to look at, and the box keeps what was looked for last."""
+        import tpl
+        text, look, whole = getattr(self, 'query', None) or ('', (True, True, True), False)
+        d = tpl.dlg(self, 'regedit', 106)
+        g, what, parts = d.page, d.page.w[1150], (1152, 1153, 1154)
+        what.set_max_length(255)
+        what.set_text(text)
+        for cid, on in zip(parts, look):
+            g.check(cid, on)
+        g.check(1151, whole)
+
+        def ready(*_):
+            g.sensitive(1, bool(what.get_text()) and any(g.check(c) for c in parts))
+        what.connect('changed', ready)
+        for cid in parts:
+            g.w[cid].connect('toggled', ready)
+        ready()
         d.show_all()
-        d.run()
-        self.query = (e.get_text(), [c.get_active() for c in cks], whole.get_active())
+        ok = d.run() == tpl.OK and g.w[1].get_sensitive()
+        if ok:
+            self.query = what.get_text(), tuple(g.check(c) for c in parts), g.check(1151)
         d.destroy()
-        if res and self.query[0]:
+        if ok:
             self.find_next()
 
+    @staticmethod
+    def _in_order(vals):
+        """The values of a key as the list shows them"""
+        return sorted(vals, key=lambda v: (v.name != '', v.name.lower()))
+
     def find_next(self):
-        q = getattr(self, 'query', None)
-        if not q or not q[0]:
+        """Goes on behind the selected value, or behind the selected key. regedit.exe 109 is on the screen meanwhile."""
+        if not getattr(self, 'query', None):
             return self.find()
-        text, (keys, vals, data), whole = q
+        if getattr(self, 'searching', False):
+            return
+        import tpl
+        text, (keys, vals, data), whole = self.query
         t = text.lower()
 
         def hit(s):
             s = (s or '').lower()
             return s == t if whole else t in s
 
-        start = self.key
-        # depth-first walk after the current key
-        order, seen_start = [], False
-        stack = [self.root]
-        budget = 20000
-        win = self.get_window()
-        if win:
-            win.set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'wait'))
+        def value(k, after=None):
+            """The first value of a key that fits; after: behind this one"""
+            order = self._in_order(k.values()) if vals or data else []
+            if after in order:
+                order = order[order.index(after) + 1:]
+            return next((v for v in order if vals and hit(v.name) or data and hit(v.display())), None)
+
+        stop = []
+        d = tpl.dlg(self, 'regedit', 109)
+        d.connect('response', lambda *_: stop.append(True))
+        d.connect('delete-event', lambda *_: True)      # the search takes the box away
+        d.page.connect_after('draw', lambda *_: seen.append(True) and False)
+        d.show_all()
+        self.searching, found, seen, late = True, None, [], time.monotonic() + .5
         try:
-            while stack and budget:
-                budget -= 1
+            while not seen and time.monotonic() < late:         # a short search takes the box away before it was ever painted
+                Gtk.main_iteration_do(False)
+            v = value(self.key, self._sel_val())
+            if v is not None:
+                found = self.key, v
+            stack, on = [self.root], False
+            while stack and not found and not stop:
                 k = stack.pop()
-                if seen_start:
-                    if keys and hit(k.name):
-                        return self.reveal(k)
-                    if vals or data:
-                        for v in k.values():
-                            if (vals and hit(v.name)) or (data and hit(v.display())):
-                                return self.reveal(k, v)
-                if k is start:
-                    seen_start = True
+                if on:
+                    v = None if keys and hit(k.name) else value(k)
+                    if v is not None or keys and hit(k.name):
+                        found = k, v
+                on = on or k is self.key
                 stack.extend(reversed(k.subkeys()))
                 while Gtk.events_pending():
                     Gtk.main_iteration()
         finally:
-            if win:
-                win.set_cursor(None)
-        w2kui.msgbox(self, 'Finished searching through the registry.', 'Registry Editor', 'info')
+            self.searching = False
+            d.destroy()
+        if found:
+            self.reveal(*found)
+        elif not stop:
+            w2kui.msgbox(self, 'Finished searching through the registry.', 'Registry Editor', 'info')
 
     def reveal(self, key, val=None):
         chain = []
@@ -1225,12 +1226,15 @@ class RegEdit(Gtk.Window):
                 break
             it = c
         p = self.tstore.get_path(it)
-        self.tree.get_selection().select_iter(it)
+        self.tree.set_cursor(p, None, False)            # the arrow keys go on from here
         self.tree.scroll_to_cell(p, None, False, 0, 0)
-        if val is not None:
+        if val is None:
+            self.tree.grab_focus()
+        else:
             for row in self.vstore:
                 if row[4] is val:
-                    self.vlist.get_selection().select_iter(row.iter)
+                    self.vlist.set_cursor(row.path)
+                    self.vlist.grab_focus()
 
 
 def mmc_sep():

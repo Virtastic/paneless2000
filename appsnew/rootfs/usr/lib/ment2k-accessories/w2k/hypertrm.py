@@ -15,6 +15,7 @@ import gi
 gi.require_version("Vte", "2.91")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gio, Pango, Vte  # noqa: E402
+from ment2k_menu import popup_at
 
 from .common import (FACE, HILIGHT, SHADOW, Gdk, GLib, Gtk, MenuBuilder, about, config_dir, draw_text, fill, help_topics, install_css,  # noqa: E402
                      message)
@@ -642,7 +643,7 @@ class Window(Gtk.Window):
             m.attach_to_widget(self.term)
             m.show_all()
             self.m = m
-            m.popup_at_widget(self.pane, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+            popup_at(m, self.pane, Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST, None)
             return
         d = mssans(dialog(self, "hypertrm", 2300, closers=(124,)))
         p = d.page

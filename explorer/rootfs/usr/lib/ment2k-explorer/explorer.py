@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
+from ment2k_menu import popup_at
 
 import shellns as ns
 import w2kdraw as D
@@ -709,7 +710,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             m.append(mi)
         m.show_all()
         m.attach_to_widget(b, None)
-        m.popup_at_widget(b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
+        popup_at(m, b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
 
     def _history_menu(self, b, ev, stack, direction):
         m = Gtk.Menu()
@@ -721,7 +722,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             return
         m.show_all()
         m.attach_to_widget(b, None)
-        m.popup_at_widget(b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
+        popup_at(m, b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, ev)
 
     def _jump(self, direction, n):
         for _ in range(n):

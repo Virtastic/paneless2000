@@ -326,12 +326,13 @@ def fmt_duration(sec):
 
 
 def fmt_speed_kbit(kbit):
+    """as netshell.dll writes a speed: one decimal, the rest cut off; bps, Kbps, Mbps, Gbps or Tbps (its strings 23030 to 23034)"""
     if not kbit:
         return ''
-    mbps = kbit / 1000.0
-    if mbps >= 1000:
-        return '%.1f Gbps' % (mbps / 1000.0)
-    return '%.1f Mbps' % mbps
+    n, rest, unit = int(kbit) * 1000, 0, 0
+    while n >= 1000 and unit < 4:
+        n, rest, unit = n // 1000, n % 1000, unit + 1
+    return '%d.%d %s' % (n, rest // 100, ('bps', 'Kbps', 'Mbps', 'Gbps', 'Tbps')[unit])
 
 
 class Bars(Gtk.DrawingArea):

@@ -7,6 +7,7 @@ import configparser, datetime, os, shutil, sqlite3, tempfile, threading, time
 from urllib.parse import urlsplit, unquote
 import ment2k_region as region
 from gi.repository import Gtk, Gdk, GLib, GObject, Gio, Pango
+from ment2k_menu import popup_at
 
 import shellns as ns
 import w2kdraw as D
@@ -412,7 +413,7 @@ class HistoryBar(Gtk.Box):
             m.append(mi)
         m.show_all()
         m.attach_to_widget(b, None)
-        m.popup_at_widget(b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        popup_at(m, b, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
     def _set_mode(self, mode):
         self._show_search(False)

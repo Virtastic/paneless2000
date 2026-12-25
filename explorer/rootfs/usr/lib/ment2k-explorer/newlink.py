@@ -1,89 +1,78 @@
-# MENT2K Explorer - New > Shortcut: the Create Shortcut wizard (appwiz.cpl NewLinkHere, dialogs 200 and 202), for Explorer and the desktop
+# MENT2K Explorer - New > Shortcut: the Create Shortcut wizard (appwiz.cpl NewLinkHere, dialogs 200, 201 and 202) and its Browse window
+# (shell32 1079), laid out by the CD's own templates, for Explorer, the desktop and Taskbar and Start Menu Properties
 import os, re
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
 import shellns as ns
 import shortcuts
+import pages
+pages.load()                                                # the dialog kit's folder and styles
+import w2kdlg                                               # noqa: E402
+import w2ktree                                              # noqa: E402
+w2ktree.styles()
 
 PICTURE = '/usr/share/ment2k/explorer/newlink.png'          # bitmap 5001
-X, Y = 1.5, 1.625                                           # dialog units
+# the window that comctl32 puts round the pages of a wizard without a header (its template 1020), for pages of 294 x 154 units
+W, H, PAGE = 462, 320, (11, 11)
+LINE = (11, 273, 441, 2)
+BACK, NEXT, CANCEL = (217, 287), (292, 287), (377, 287)
 
 
-class Browse(Gtk.Dialog):
+def picture(ctrl):
+    """the wizard's bitmap; the page shows 250 of its 252 rows"""
+    img = Gtk.Image()
+    try:
+        s = max(1, Gdk.Screen.get_default().get_monitor_scale_factor(0))
+        pb = GdkPixbuf.Pixbuf.new_from_file(PICTURE)
+        w, h = pb.get_width(), min(pb.get_height(), w2kdlg.my(154))
+        pb = pb.new_subpixbuf(0, 0, w, h).scale_simple(w * s, h * s, GdkPixbuf.InterpType.NEAREST)
+        img.set_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, s, None))
+        img._fixed_w, img._fixed_h = w, h
+    except GLib.Error:
+        pass
+    return img
+
+
+def letter_for(page, widget):
+    """the text with an underlined letter that belongs to a control of ours"""
+    for c in page.get_children():
+        if isinstance(c, Gtk.Label) and '_' in c.get_label():
+            c.set_mnemonic_widget(widget)
+            return
+
+
+class Browse:
     """SHBrowseForFolder with the files in the tree"""
 
     def __init__(self, parent):
-        super().__init__(title='Browse for Folder', transient_for=parent, modal=True)
-        self.set_resizable(False)
-        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=11, spacing=8)
-        self.get_content_area().add(box)
-        box.pack_start(Gtk.Label(label='Select the target of the shortcut below:', xalign=0), False, False, 0)        # 2072
-        self.store = Gtk.TreeStore(Gio.Icon, str, str, bool)        # icon, name, address, already read
-        tv = self.tv = Gtk.TreeView(model=self.store, headers_visible=False, enable_tree_lines=True)
-        col = Gtk.TreeViewColumn()
-        r = Gtk.CellRendererPixbuf()
-        col.pack_start(r, False)
-        col.add_attribute(r, 'gicon', 0)
-        r = Gtk.CellRendererText(xpad=3)
-        col.pack_start(r, True)
-        col.add_attribute(r, 'text', 1)
-        tv.append_column(col)
-        sw = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
-        sw.set_size_request(295, 200)
-        sw.add(tv)
-        box.pack_start(sw, True, True, 0)
-        for text, resp in (('OK', Gtk.ResponseType.OK), ('Cancel', Gtk.ResponseType.CANCEL)):
-            self.add_button(text, resp).set_size_request(75, 23)
-        aa = self.get_action_area()
-        aa.set_layout(Gtk.ButtonBoxStyle.END)
-        aa.set_spacing(6)
-        aa.set_margin_end(11); aa.set_margin_bottom(11)
-        self.set_default_response(Gtk.ResponseType.OK)
         themed = Gio.ThemedIcon.new
-        top = self._add(None, themed('user-desktop'), 'Desktop', ns.DESKTOP, False)
-        self._add(top, themed('folder-documents'), 'My Documents', Gio.File.new_for_path(ns.DOCS).get_uri(), True)
-        comp = self._add(top, themed('computer'), 'My Computer', ns.MYCOMPUTER, False)
+        self.tree = t = w2ktree.Tree(at_root=True, always=False, read=self._fill)
+        d = self.dlg = w2kdlg.dialog(parent, 'shell32', '1079', custom={14145: lambda c: t.frame()})
+        p = d.page
+        p.text(14146, 'Select the target of the shortcut below:')                                                 # 2072
+        letter_for(p, t)
+        for cid in (14147, 14148):                          # the line of status and the edit box: only when a program asks for them
+            p.hide(cid)
+        top = w2kdlg.my(27)
+        r = p.outer[14145]._w2k_rect
+        p.move_ctrl(14145, y=top, h=r[1] + r[3] - top)      # the tree takes their place
+        desk = t.new_node(None, themed('user-desktop'), 'Desktop', ns.DESKTOP)
+        t.new_node(desk, themed('folder-documents'), 'My Documents', Gio.File.new_for_path(ns.DOCS).get_uri(), True)
+        comp = t.new_node(desk, themed('computer'), 'My Computer', ns.MYCOMPUTER)
         for letter, name, root, icon, kind, _o in ns.DRIVES.list():
             if root is not None:
-                self._add(comp, icon if isinstance(icon, Gio.Icon) else themed(icon or 'drive-harddisk'), name, root.get_uri(), True)
-        self._fill(top, Gio.File.new_for_path(ns.DESKDIR), skip_system=True)
-        tv.connect('row-expanded', self._expanded)
-        tv.connect('row-activated', lambda t, p, c: t.collapse_row(p) if t.row_expanded(p) else t.expand_row(p, False)
-                   if self.store.iter_has_child(self.store.get_iter(p)) else self.response(Gtk.ResponseType.OK))
-        tv.get_selection().connect('changed', lambda s: self.set_response_sensitive(
-            Gtk.ResponseType.OK, bool(s.get_selected()[1]) and self.store[s.get_selected()[1]][2] not in (ns.DESKTOP, ns.MYCOMPUTER)))
-        tv.connect('key-press-event', self._key)
-        self.show_all()
-        tv.expand_row(Gtk.TreePath(0), False)
-        tv.get_selection().select_path(Gtk.TreePath(0))
-        tv.grab_focus()
+                t.new_node(comp, icon if isinstance(icon, Gio.Icon) else themed(icon or 'drive-harddisk'), name, root.get_uri(), True)
+        self._fill(desk, Gio.File.new_for_path(ns.DESKDIR), skip_system=True)
+        t.get_selection().connect('changed', lambda _s: p.sensitive(1, t.data() not in (None, ns.DESKTOP, ns.MYCOMPUTER)))
+        t.on_open = lambda: d.response(Gtk.ResponseType.OK)
+        d.show_all()
+        t.expand_row(Gtk.TreePath(0), False)
+        t.go(desk)
+        t.grab_focus()
 
-    def _key(self, tv, ev):
-        _m, it = tv.get_selection().get_selected()
-        if it is None:
-            return False
-        p = self.store.get_path(it)
-        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
-            self.activate_default()
-        elif ev.keyval == Gdk.KEY_Right:
-            if not tv.expand_row(p, False) and self.store.iter_has_child(it):
-                tv.set_cursor(self.store.get_path(self.store.iter_children(it)), None, False)
-        elif ev.keyval == Gdk.KEY_Left:
-            if not tv.collapse_row(p) and p.up() and p.get_depth():
-                tv.set_cursor(p, None, False)
-        else:
-            return False
-        return True
-
-    def _add(self, parent, icon, name, uri, more):
-        it = self.store.append(parent, [icon, name, uri, not more])
-        if more:
-            self.store.append(it, [None, '', '', True])
-        return it
-
-    def _fill(self, node, folder, skip_system=False):
+    def _fill(self, node, folder=None, skip_system=False):
+        folder = folder or Gio.File.new_for_uri(self.tree.store[node][w2ktree.DATA])
         from model import item_from_info
         items = []
         try:
@@ -94,27 +83,19 @@ class Browse(Gtk.Dialog):
         except GLib.Error:
             pass
         for i in sorted(items, key=lambda i: (not i.is_dir, i.sortname)):
-            self._add(node, i.gicon, i.name, i.gfile.get_uri(), i.is_dir)
-
-    def _expanded(self, _tv, it, path):
-        if not self.store[it][3]:
-            self.store[it][3] = True
-            ghost = self.store.iter_children(it)
-            self._fill(it, Gio.File.new_for_uri(self.store[it][2]))
-            self.store.remove(ghost)
-            self.tv.expand_row(path, False)
+            self.tree.new_node(node, i.gicon, i.name, i.gfile.get_uri(), i.is_dir)
 
     def pick(self):
-        r = self.run()
-        _m, it = self.tv.get_selection().get_selected()
-        uri = self.store[it][2] if it is not None and r == Gtk.ResponseType.OK else None
-        self.destroy()
+        r = self.dlg.run()
+        uri = self.tree.data() if r == Gtk.ResponseType.OK else None
+        self.dlg.destroy()
         return uri
 
 
 class NewLink(Gtk.Dialog):
     def __init__(self, parent, folder, middle=None):
-        """middle(put): the page Select Program Folder, when Taskbar and Start Menu Properties asks for the shortcut"""
+        """middle(picture): the page Select Program Folder, when Taskbar and Start Menu Properties asks for the shortcut; its .page is
+        the page, .tree gets the focus and folder() is the place that was chosen"""
         super().__init__(title='Create Shortcut', transient_for=parent, modal=True)
         self.folder, self.what, self.done = folder, None, None
         self.set_resizable(False)
@@ -123,27 +104,25 @@ class NewLink(Gtk.Dialog):
             self.set_position(Gtk.WindowPosition.CENTER)
         area = self.get_content_area()
         area.set_border_width(0)
-        self.stack = Gtk.Stack(margin=11)
-        area.pack_start(self.stack, True, True, 0)
-        one, two = self._page('one'), self._page('two')
-        self._put(one, Gtk.Label(label='This wizard helps you to create shortcuts to local or network programs, files, folders, '
-                                 'computers, or Internet addresses.', wrap=True, xalign=0, yalign=0, max_width_chars=1), 100, 7, 187, 28)
-        self.where, self.name = Gtk.Entry(), Gtk.Entry()
-        self._put(one, Gtk.Label(label='_Type the location of the item:', use_underline=True, xalign=0, mnemonic_widget=self.where), 100, 37, 187, 8)
-        self._put(one, self.where, 100, 47, 133, 14)
-        b = Gtk.Button(label='B_rowse...', use_underline=True)
-        b.connect('clicked', self._browse)
-        self._put(one, b, 237, 47, 50, 14)
-        self._put(one, Gtk.Label(label='Click Next to continue.', xalign=0), 100, 77, 133, 8)
-        self._put(two, Gtk.Label(label='_Type a name for this shortcut:', use_underline=True, xalign=0, mnemonic_widget=self.name), 100, 7, 187, 10)
-        self._put(two, self.name, 100, 17, 187, 14)
-        self._put(two, Gtk.Label(label='Click Finish to create the shortcut.', xalign=0), 100, 48, 187, 8)
-        self.middle = None
-        if middle is not None:
-            page = self._page('folder')
-            self.middle = middle(lambda *a: self._put(page, *a))
-        area.pack_start(Gtk.Separator(), False, False, 0)
-        bar = Gtk.Box(margin=11)
+        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+        frame = Gtk.Fixed()
+        frame.set_size_request(W, H)
+        for c in ('ment2k-dlgpage', 'w2k-tahoma'):
+            frame.get_style_context().add_class(c)
+        area.pack_start(frame, False, False, 0)
+        self.stack = Gtk.Stack()
+        frame.put(self.stack, *PAGE)
+        one, two = (w2kdlg.DlgPage('appwiz', n, custom={1019: picture}) for n in ('200', '202'))
+        self.middle = middle(picture) if middle is not None else None
+        for name, page in (('one', one), ('folder', self.middle and self.middle.page), ('two', two)):
+            if page:
+                self.stack.add_named(page, name)
+        self.titles = {'one': one.title, 'folder': self.middle.page.title if self.middle else '', 'two': two.title}
+        self.where, self.name = one.w[1003], two.w[1020]
+        one.on(1004, 'clicked', self._browse)
+        rule = w2kdlg.Etched('horz')
+        rule.set_size_request(*LINE[2:])
+        frame.put(rule, *LINE[:2])
         self.back = Gtk.Button(label='< _Back', use_underline=True)
         self.next = Gtk.Button(label='_Next >', use_underline=True)
         cancel = Gtk.Button(label='Cancel')
@@ -151,40 +130,24 @@ class NewLink(Gtk.Dialog):
         self.back.connect('clicked', lambda *a: self._show(
             'folder' if self.middle is not None and self.stack.get_visible_child_name() == 'two' else 'one'))
         self.next.connect('clicked', lambda *a: self._next())
-        cancel.set_margin_start(10)
-        for w in (cancel, self.next, self.back):
+        for w, at in ((self.back, BACK), (self.next, NEXT), (cancel, CANCEL)):
             w.set_size_request(75, 23)
-            w.get_style_context().add_class('ment2k-wizard-button')
-            bar.pack_end(w, False, False, 0)
-        area.pack_start(bar, False, False, 0)
-        self.next.set_can_default(True)
+            for c in ('ment2k-button', 'ment2k-wizard-button'):
+                w.get_style_context().add_class(c)
+            w.set_can_default(True)
+            frame.put(w, *at)
         for e in (self.where, self.name):
             e.set_activates_default(True)
             e.connect('changed', lambda *a: self._buttons())
+        bar = self.get_action_area()
+        bar.set_no_show_all(True)
+        bar.hide()
         area.show_all()
         self._show('one')
 
-    def _page(self, name):
-        f = Gtk.Fixed()
-        f.set_size_request(int(287 * X), 252)
-        try:
-            s = self.get_scale_factor()
-            pb = GdkPixbuf.Pixbuf.new_from_file(PICTURE)
-            pb = pb.scale_simple(pb.get_width() * s, pb.get_height() * s, GdkPixbuf.InterpType.NEAREST)
-            f.put(Gtk.Image.new_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, s, None)), 0, 0)
-        except GLib.Error:
-            pass
-        self.stack.add_named(f, name)
-        return f
-
-    @staticmethod
-    def _put(f, w, x, y, cx, cy):
-        w.set_size_request(int(cx * X), int(cy * Y))
-        f.put(w, int(x * X), int(y * Y))
-
     def _show(self, page):
         self.stack.set_visible_child_name(page)
-        self.set_title({'one': 'Create Shortcut', 'folder': 'Select Program Folder'}.get(page, 'Select a Title for the Program'))
+        self.set_title(self.titles[page])
         self.next.set_label('Finish' if page == 'two' else '_Next >')
         self.back.set_sensitive(page != 'one')
         self._buttons()

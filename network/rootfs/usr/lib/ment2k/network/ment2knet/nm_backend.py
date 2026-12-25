@@ -7,6 +7,8 @@ exactly as it does for nm-applet.  Secrets are handed to NetworkManager and neve
 """
 import json
 import os
+import socket
+import struct
 import time
 import uuid as uuidlib
 
@@ -37,6 +39,38 @@ def link_speed_kbit(iface):
     except (OSError, ValueError):
         pass
     return 100000
+
+
+def address_age(iface):
+    """Seconds since the connection got its first address that it still has (None: it has none). The kernel keeps the time at which each
+    address was made (IFA_CACHEINFO, the "created" stamp); NetworkManager takes all of them away when a connection ends, and a renewed
+    lease leaves the stamp alone. NetworkManager itself has no time of activation to offer."""
+    try:
+        index = socket.if_nametoindex(iface)
+        with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0) as s:
+            s.settimeout(1)
+            s.bind((0, 0))
+            s.send(struct.pack('=IHHII', 24, 22, 0x301, 1, 0) + struct.pack('=BBBBI', 0, 0, 0, 0, 0))       # RTM_GETADDR, dump
+            made = []
+            while True:
+                data, at = s.recv(65536), 0
+                while at + 16 <= len(data):
+                    size, kind = struct.unpack_from('=IH', data, at)
+                    if kind in (2, 3) or size < 16:                 # error, or the end of the list
+                        now = time.clock_gettime(time.CLOCK_MONOTONIC)
+                        return max(0.0, now - min(made) / 100.0) if made else None
+                    if kind == 20 and struct.unpack_from('=I', data, at + 20)[0] == index:
+                        p = at + 24
+                        while p + 4 <= at + size:
+                            n, t = struct.unpack_from('=HH', data, p)
+                            if n < 4:
+                                break
+                            if t == 6:                              # IFA_CACHEINFO: preferred, valid, created, updated (1/100 s since the start)
+                                made.append(struct.unpack_from('=4I', data, p + 4)[2])
+                            p += (n + 3) & ~3
+                    at += (size + 3) & ~3
+    except (OSError, struct.error):
+        return None
 
 
 class Adapter:
@@ -271,7 +305,8 @@ class NMBackend:
                     if k not in self._acts:
                         self._acts[k] = now
                         write_activation_times(self._acts)
-                    a.since = self._acts[k]
+                    age = address_age(a.iface)
+                    a.since = self._acts[k] if age is None else now - age       # else: when one of our programs first saw it
             else:
                 a.uuid = self._last_uuid(d)
             if wifi:

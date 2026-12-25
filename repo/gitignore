@@ -60,6 +60,9 @@ refs/
 /wine/rootfs/usr/share/wine/mono/*.msi
 /wine/rootfs/usr/share/wine/gecko/*.msi
 
+# Visual Basic and MFC libraries from the Windows 2000 CD: wine/tools/get-runtimes.sh takes them from your own CD
+/wine/rootfs/usr/lib/ment2k/wine/w2k/
+
 # Windows programs: the work itself is merged into wine/, winelook/, explorer/ ...; only the reports and tables come along
 /winapps/shots/
 /winapps/*/*

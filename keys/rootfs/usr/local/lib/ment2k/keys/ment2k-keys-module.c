@@ -11,6 +11,7 @@
  *   Ctrl+Z, Alt+Bksp     one-level Undo in text boxes (Undo again = redo), as the Windows edit control
  *   submenus             open after 400 ms of hovering, or with Right/Enter
  *   letters in a list    jump to the next line that starts with what is typed (new word after 1 s); GTK opens a search box
+ *   right-click menu     the window under it keeps the keyboard as far as it knows, so a selected line stays navy (keep_focus)
  *   edit box menu        Undo | Cut Copy Paste Delete | Select All (user32.dll's edit menu; GTK adds "Insert Emoji", no Undo)
  *
  *   In marco (title bars): double-click on the system-menu icon closes the window. The first click opens the window menu, which
@@ -1052,6 +1053,69 @@ static const gchar CSS[] =
   /* the menu font, not the one of the text (Notepad's fixed font) */
   "menu.ment2k-edit-menu, menu.ment2k-edit-menu * { font-family: \"%s\"; font-size: %gpt; font-weight: normal; font-style: normal; }";
 
+/* ------------------------------------------------------------------ a right-click menu does not take the focus
+ * A GtkMenu that opens by itself grabs the keyboard on a window of its own, and X tells the window below that it lost the focus. GTK then draws
+ * its selected lines grey and ends whatever ends "when the focus leaves" (a name being changed). In Windows a menu never takes the focus.
+ * So that one message is kept back. If the focus has not come back when the menu is closed (another window took it), it is delivered then. */
+static GdkEvent *held;
+static guint held_id;
+
+static gboolean
+held_check (gpointer data)
+{
+  GdkEvent *ev = held;
+
+  if (GTK_IS_MENU (gtk_grab_get_current ()))
+    return G_SOURCE_CONTINUE;
+  held = NULL;
+  held_id = 0;
+  if (ev) {
+    if (!gdk_window_is_destroyed (ev->focus_change.window))
+      gtk_main_do_event (ev);
+    gdk_event_free (ev);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+static void
+keep_focus (GdkEvent *ev, gpointer data)
+{
+  if (ev->type == GDK_FOCUS_CHANGE && ev->focus_change.window) {
+    if (!ev->focus_change.in && GTK_IS_MENU (gtk_grab_get_current ())) {
+      if (held)
+        gdk_event_free (held);
+      held = gdk_event_copy (ev);
+      if (!held_id)
+        held_id = g_timeout_add (120, held_check, NULL);
+      return;
+    }
+    if (held && held->focus_change.window == ev->focus_change.window)       /* it is back, or it really went */
+      g_clear_pointer (&held, gdk_event_free);
+  }
+  gtk_main_do_event (ev);
+}
+
+static gboolean         /* a password box shows asterisks, as Windows 2000's (the round dots came with Windows XP) */
+password_hook (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
+{
+  GtkWidget *w = g_value_get_object (v);
+  gboolean set = FALSE;
+
+  if (GTK_IS_ENTRY (w) && !gtk_entry_get_visibility (GTK_ENTRY (w))) {
+    g_object_get (w, "invisible-char-set", &set, NULL);
+    if (!set)
+      gtk_entry_set_invisible_char (GTK_ENTRY (w), '*');
+  }
+  return TRUE;
+}
+
+static gboolean         /* gtk_init sets GTK's own handler after the modules are loaded: ours goes in with the first window */
+first_map_hook (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
+{
+  gdk_event_handler_set (keep_focus, NULL, NULL);
+  return FALSE;
+}
+
 G_MODULE_EXPORT void gtk_module_init (gint *argc, gchar ***argv);
 
 G_MODULE_EXPORT void
@@ -1092,6 +1156,8 @@ gtk_module_init (gint *argc, gchar ***argv)
   g_type_class_ref (GTK_TYPE_TEXT_VIEW);
   GTK_MENU_SHELL_CLASS (g_type_class_ref (GTK_TYPE_MENU))->get_popup_delay = menu_delay;
   gtk_key_snooper_install ((GtkKeySnoopFunc) snoop, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, first_map_hook, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, password_hook, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, map_hook, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, cues_map_hook, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, press_hook, NULL, NULL);

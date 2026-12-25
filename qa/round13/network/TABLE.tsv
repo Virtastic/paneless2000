@@ -1,0 +1,14 @@
+window	template	size before / now / original	what still differs	picture
+Local Area Connection Status	netshell.dll 1801 (210x154)	366x317 / 341x344 / 341x344	no real picture found: the template and the code of netshell.dll are the measure; speed says 100.0 Mbps when the kernel knows none (virtual card)	compare/status-before-lan-wifi-unplugged.png
+Wireless Network Connection Status	netshell.dll 1801 (210x154)	366x? (not measured) / 341x344 / 341x344	line Signal Strength is ours; tested with a simulated card only	compare/status-before-lan-wifi-unplugged.png, compare/status-wifi-2x.png
+Local Area Connection Properties, General alone	netshell.dll 16004 (227x207)	367x430 / unchanged / 367x430	Install, Uninstall grey	compare/properties-now-real.png
+Connection Properties with Sharing	netshell.dll 16004, 16005 (227x215)	seen, not measured / unchanged / 367x443	only shown with two adapters, as before	-
+Internet Protocol (TCP/IP) Properties	netcfgx.dll 2323 (252x218)	404x448 / unchanged / 404x448	the only real picture is the dial-up variant	compare/tcpip-now-real-dialup-variant.png
+Advanced TCP/IP Settings (4 pages)	netcfgx.dll 2308, 2322 (252x238), 2324, 2327	404x481 / unchanged / 404x481	WINS grey	-
+TCP/IP Address	netcfgx.dll 2310 (212x70)	324x139 / unchanged / 324x139	-	-
+TCP/IP Gateway Address	netcfgx.dll 2309 (212x70)	324x139 / unchanged / 324x139	-	-
+TCP/IP DNS Server	netcfgx.dll 2304 (212x63)	324x127 / unchanged / 324x127	-	-
+TCP/IP Domain Suffix	netcfgx.dll 2305 (227x63)	347x127 / unchanged / 347x127	-	-
+Environment Variables	sysdm.cpl 105	384x423 / unchanged / 384x423; columns 110+rest / 99+217 / 0.3 of the list and the rest less 16	-	compare/envvars-before-now-microsoft.png
+Identification Changes, password cancelled	netid.dll texts 14, 16, 18	no message / message / message	text 16 (DNS suffix alone) not tried	compare/netid-cancelled.png
+Taskbar menu of a Command Prompt	-	off the screen / 107x180 above the pointer / -	minimized window: marco's menu without Edit, Defaults, Properties	compare/console-taskbar-menu-1x-minimized-2x.png

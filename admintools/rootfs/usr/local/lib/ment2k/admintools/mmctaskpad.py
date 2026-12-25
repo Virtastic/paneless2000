@@ -14,6 +14,7 @@ import sys
 import cairo
 import tpl                                              # noqa: F401  (puts cpl2 on the path, behind our own folder)
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo
+from ment2k_menu import popup_at
 
 import mmc
 import w2kdlg
@@ -485,7 +486,7 @@ def shell_page(p, t, parent, con):
     def more():
         m = mmc.build_menu([(c.replace('_', '__'), lambda i=i: insert(i), True) for i, c in enumerate(cols)])
         m.attach_to_widget(p.w[4080], None)
-        m.popup_at_widget(p.w[4080], Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_WEST, None)
+        popup_at(m, p.w[4080], Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_WEST, None)
     p.w[4080].add(arrow()) if p.w[4080].get_child() is None else p.w[4080].remove(p.w[4080].get_child()) or p.w[4080].add(arrow())
     p.click(4080, more)
     p.sensitive(4080, bool(cols))

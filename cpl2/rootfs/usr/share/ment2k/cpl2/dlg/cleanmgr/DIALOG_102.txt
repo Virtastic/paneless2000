@@ -1,0 +1,8 @@
+DIALOG 0,0 223x70 style=80c808c0 title='Disk Cleanup' font=MS Shell Dlg 8
+  BUTTON             id=2      166,  43   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#104'
+  STATIC             id=1005    33,   7  183x21   style=50020000 ex=00000000 'Disk Cleanup is calculating how much space you can free on Drive C.'
+  msctls_progress32  id=1006     7,  48  151x7    style=50800000 ex=00000000 'Progress1'
+  STATIC             id=65535    7,  37  102x8    style=50020000 ex=00000000 'Calculating...'
+  STATIC             id=1012    44,  59  172x8    style=50020000 ex=00000000 ''
+  STATIC             id=65535    7,  59   32x8    style=50020000 ex=00000000 'Scanning:'

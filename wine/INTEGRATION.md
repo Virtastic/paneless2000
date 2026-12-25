@@ -238,3 +238,12 @@ Win2K screenshot of a C:\Program Files listing was found online; see `refs/SOURC
   `/usr/lib/x86_64-linux-gnu/wine/wineserver`, or the `WINESERVER` that `ment2k-wine env` exports.
 - Add/Remove Programs display is cpl2/pkginstall's job. This workstream supplies only the provider and did not edit
   cpl2.
+
+## Visual Basic and MFC libraries (release 13; user, 2026-12-25: "Add them")
+
+Windows 2000 came with msvbvm50.dll, msvbvm60.dll, mfc40(u).dll and mfc42(u).dll; Wine has none of them. They come from the owner's own CD:
+`wine/tools/get-runtimes.sh CD.iso` puts them in `rootfs/usr/lib/ment2k/wine/w2k` (sums in `RUNTIMES.sha256`; never in the repository).
+`apply-look` (`runtimes()`) copies them into each user's `C:\windows\syswow64` when they are missing there, never over a file a Setup brought, and
+registers them. Real copies, no links: an old Setup must be able to replace them. The .ocx controls (comctl32.ocx, comdlg32.ocx ...) were
+not part of Windows 2000: a program's own Setup brings them.
+Test: `winapps/tests/runtimes` (a minimal Visual Basic 6 program) and the CD's own WordPad and Paint.

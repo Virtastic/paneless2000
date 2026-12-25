@@ -27,6 +27,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+from ment2k_menu import popup_at
 
 try:
     gi.require_version("WebKit2", "4.1")
@@ -468,7 +469,7 @@ class HelpWindow(Gtk.Window):
                 it.set_sensitive(False)
             m.append(it)
         m.show_all()
-        m.popup_at_widget(btn, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        popup_at(m, btn, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
 
     # navigation pane ---------------------------------------------------------
     def build_nav(self):

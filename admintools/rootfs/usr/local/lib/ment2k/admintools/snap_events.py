@@ -473,7 +473,11 @@ class LogView(mmc.ListView):
         FilterDialog(self.win, self).nb.set_current_page(1)
 
     def do_find(self):
-        FindDialog(self.win, self)
+        d = getattr(self, 'finding', None)
+        if d is not None:                                # one box for each log
+            d.present()
+        else:
+            self.finding = FindDialog(self.win, self)
 
 
 class FilterDialog(w2kui.PropertySheet):
@@ -684,14 +688,16 @@ class FilterDialog(w2kui.PropertySheet):
 
 
 class FindDialog(Gtk.Dialog):
-    """Layout of the Win2K "Find in local <log>" dialog."""
+    """"Find in local <log>" (els.dll 106): stays open beside the console and keeps what was looked for until Event Viewer is closed"""
+    TEXTS, CHECKS = (133, 129, 131, 207), (119, 120, 121, 122, 123, 210)
 
     def __init__(self, win, view):
         super().__init__(title='Find in local %s' % view.node.title, transient_for=win)
         import tpl
         self.view = view
         self.set_resizable(False)
-        g = self.g = tpl.DlgPage('els', 106)
+        self.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
+        g = self.g = self.page = tpl.DlgPage('els', 106)
         self.get_content_area().set_border_width(0)
         self.get_content_area().pack_start(g, False, False, 0)
         self.checks = {'Information': g.w[119], 'Warning': g.w[120], 'Error': g.w[121], 'Success Audit': g.w[122], 'Failure Audit': g.w[123]}
@@ -708,10 +714,26 @@ class FindDialog(Gtk.Dialog):
         for e in (self.eid, self.user, self.comp, self.desc):
             e.set_activates_default(True)
         self._defaults()
+        for cid, v in getattr(view.node, 'find_state', {}).items():
+            if isinstance(v, bool):
+                (self.up if cid == 210 and not v else g.w[cid]).set_active(v or cid == 210)
+            elif isinstance(g.w[cid], Gtk.ComboBox):
+                g.w[cid].set_active_id(v)
+            else:
+                g.text(cid, v)
+        self.get_action_area().set_no_show_all(True)
         self.get_action_area().hide()
+        self.connect('key-press-event', self._key)
+        self.connect('destroy', lambda *_: setattr(view, 'finding', None))
+        view.widget.connect('parent-set', lambda w, _old: w.get_parent() is None and self.destroy())      # another log is shown
         self.show_all()
-        self.get_action_area().hide()
-        self.desc.grab_focus()
+
+    def _key(self, _w, ev):
+        """Enter is Find Next from a check box, too"""
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and isinstance(self.get_focus(), Gtk.ToggleButton) and w2kui.enter_is_ok(self):
+            self.find_next()
+            return True
+        return False
 
     def _defaults(self, *_):
         for c in self.checks.values():
@@ -722,21 +744,46 @@ class FindDialog(Gtk.Dialog):
             e.set_text('')
         self.down.set_active(True)
 
+    def _keep(self):
+        g = self.g
+        st = {c: g.check(c) for c in self.CHECKS}
+        st.update({c: g.w[c].get_active_text() for c in (125, 127)})
+        st.update({c: g.text(c) for c in self.TEXTS})
+        self.view.node.find_state = st
+
     def find_next(self, *_):
+        """From the selected event on; at the end of the log it asks whether to go on at the other end, as els.dll does"""
         v = self.view
-        it = v.selected_iter()
+        d, eid = self.desc.get_text().lower(), self.eid.get_text().strip()
+        if eid and not (eid.isascii() and eid.isdigit()):
+            w2kui.msgbox(self, 'Enter a valid number for the event ID', 'Event Viewer', 'error')
+            self.eid.grab_focus()
+            return
+        self._keep()
         rows = list(v.store)
         if not rows:
             return
-        start = v.store.get_path(it).get_indices()[0] if it else -1
-        step = 1 if self.down.get_active() else -1
-        n = len(rows)
-        d, eid = self.desc.get_text().lower(), self.eid.get_text().strip()
+        it, n = v.selected_iter(), len(rows)
+        down = self.down.get_active()
+        step, first, last = (1, 0, n - 1) if down else (-1, n - 1, 0)
+        start = at = v.store.get_path(it).get_indices()[0] if it else first - step
         src, cat = self.src.get_active_text(), self.cat.get_active_text()
         user, comp = self.user.get_text().strip().lower(), self.comp.get_text().strip().lower()
         types = {k for k, c in self.checks.items() if c.get_active()}
-        for k in range(1, n + 1):
-            r = rows[(start + step * k) % n]
+        while True:
+            if at == last:
+                if start in (first, first - step):
+                    break
+                if w2kui.msgbox(self, 'You have reached the end of the event log. Do you want to continue from the beginning?' if down else
+                                'You have reached the beginning of the event log. Do you want to continue from the end?', 'Event Viewer', 'question',
+                                ('_Yes', '_No')) != 0:
+                    return
+                at = first
+            else:
+                at += step
+            if at == start:
+                break
+            r = rows[at]
             e = r[-2]
             if e.type in types and (not d or d in e.message.lower()) and \
                     src in ('(All)', e.source) and cat in ('(All)', e.category) and \
@@ -744,8 +791,7 @@ class FindDialog(Gtk.Dialog):
                     (not comp or comp == e.computer.lower()):
                 v.select(r)
                 return
-        w2kui.msgbox(self, 'Event Viewer could not find any more matching events.',
-                     'Event Viewer', 'info')
+        w2kui.msgbox(self, 'Search failed, %s of log reached' % ('end' if down else 'beginning'), 'Event Viewer', 'info')
 
 
 class EventProperties(w2kui.PropertySheet):
