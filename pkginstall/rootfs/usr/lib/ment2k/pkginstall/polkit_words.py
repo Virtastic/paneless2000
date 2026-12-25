@@ -112,6 +112,19 @@ DNS = {'set-ntp-servers': 'change the Internet time servers.', 'set-dns-servers'
        'dump-cache': 'read the DNS cache.', 'dump-server-state': 'read the state of the DNS servers.', 'dump-statistics': 'read the DNS statistics.',
        'reset-statistics': 'reset the DNS statistics.'}
 
+# commands of the system that our own windows start as an administrator, whole and exact: some of these programs can also start
+# another one (ip netns exec, taskset MASK PROGRAM), and that must never hide behind a friendly sentence
+W = r'[\w.:/%-]+'
+PROGRAMS = (
+    (r'/usr/bin/renice -n -?\d+ -p \d+', 'raise the priority of a program.'),
+    (r'/usr/bin/taskset -a -c -p [\d,]+ \d+', 'choose the processors of a program.'),
+    (r'/usr/sbin/locale-gen [\w.@-]+', 'install a language on this computer.'),
+    (r'/usr/s?bin/ip neigh (replace|del|flush)( %s)+' % W, 'change the ARP table of this computer.'),
+    (r'/usr/s?bin/ip (-4 )?route (add|replace|del|flush)( %s)+' % W, 'change the network routes of this computer.'),
+    (r'/usr/s?bin/lpinfo .+', 'look for printers and printer drivers.'),
+    (r'/usr/s?bin/(lpadmin|cupsctl|cupsaccept|cupsreject|cupsenable|cupsdisable) .+', 'change the printer settings.'),
+)
+
 # messages that are a statement, or empty
 ASIS = {
     '': 'You must be an administrator to change this setting.',
@@ -168,6 +181,9 @@ def words(action, message, details=None):
         user = details.get('user', 'root')
         who = 'as an administrator' if user == 'root' else 'as the user "%s"' % user
         r = re.match(r"^Authentication is needed to run [`'‘](.+)['’] as (?:the super user|user .+)$", m)
+        for rx, what in PROGRAMS:
+            if r and user == 'root' and re.fullmatch(rx, r[1]):
+                return ADMIN + what
         return 'A program wants to run %s:\n%s' % (who, r[1]) if r else 'A program wants to run %s.' % who
     if m in ASIS:
         return ASIS[m]

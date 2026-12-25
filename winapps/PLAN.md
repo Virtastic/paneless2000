@@ -127,3 +127,5 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
   final29** (goes into the next image): the Steam question said "Unspecified error" where it names a folder (`ment2k_words.plain(asks=True)` for questions and notices), and boxes made by
   `popdlg.message`, the update notifier and `netdrive.py` had their buttons in reverse order. Rule: with a GtkMessageDialog add the buttons last one first, `libment2k-msgbox.so` turns them round.
 - 2026-12-25 07:50, final30 = release 12: both message box corrections are in the image. Contents 15/15, start 29/29 at 1x and 2x, installed with (571 s) and without internet (240 s), 25 of 25 repeated starts, UTM-style start, update 12 from releases 11 and 1 and off again. Not published.
+- **Release 13 (2026-12-25):** the six Visual Basic 5/6 and MFC 4.0/4.2 libraries from the owner's CD are in the image ("Add them"). A test program in Visual Basic 6 runs as a new user's first Windows program;
+  a program's own newer copies are not overwritten. Not tried: a large real Visual Basic program with its own `.ocx` controls.

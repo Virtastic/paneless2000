@@ -1,6 +1,8 @@
 """Menus that open at a control. GTK 3.24's popup_at_widget() adds the control's place in its window even when the control has a window of its own
 (DrawingArea, EventBox, lists, text): the menu then opened far away (Views in Explorer, found 2026-12-25). Use this instead."""
-from gi.repository import Gdk
+import gi
+gi.require_version('Gdk', '3.0')                # programs may import this before they name their version: without it GTK 4's was taken (WordPad did not start)
+from gi.repository import Gdk                   # noqa: E402
 
 
 def popup_at(menu, widget, widget_anchor, menu_anchor, event=None):

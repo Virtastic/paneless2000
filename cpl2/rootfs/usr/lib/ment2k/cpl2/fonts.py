@@ -79,7 +79,7 @@ def add_fonts_cmd(*_):
     add_fonts()
 
 
-def font_view(path, name='', family='', *opts):
+def font_view(path='', name='', family='', *opts):
     """ment2k-cpl2 fontview FILE [NAME FAMILY] [--print]; NAME is the Windows name of a font that
     fontconfig supplies from another file (Arial -> Liberation Sans)"""
     if name.startswith('--'):

@@ -3,6 +3,10 @@
 every time). One request as JSON on standard input, so that no password is ever on a command line:
 
   {"do": "user-add", "name", "full", "desc", "password", "fixed", "disabled"}
+                                                                       "groups": [...] = also a member of these that exist
+  {"do": "user-level", "name", "full", "desc", "groups": [...]}         Users and Passwords > Properties: joins these groups
+                                                                       and leaves the ones that make an administrator or Power User
+  {"do": "autologin", "name"}                                           who is logged on when the computer starts, null = nobody
   {"do": "user-set", "name", "full", "desc", "fixed", "disabled"}      fixed = user cannot change the password,
                                                                        null = leave it as it is
   {"do": "user-password", "name", "password"}
@@ -30,6 +34,8 @@ NAME = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
 HOME = re.compile(r'/home/[A-Za-z0-9_][A-Za-z0-9._-]{0,63}')
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
 ADMINS = 'sudo'
+LEVELS = ('sudo', 'admin', 'wheel', 'adm', 'lpadmin')
+AUTOLOGIN, LIGHTDM = '/etc/lightdm/lightdm.conf.d/60-ment2k-autologin.conf', '/etc/lightdm/lightdm.conf'
 
 
 def die(msg, code=1):
@@ -76,6 +82,36 @@ def password(v):
     if not isinstance(v, str) or not v or len(v) > 127 or re.search(r'[\x00-\x1f\x7f]', v):
         die('The password must have 1 to 127 characters.')
     return v
+
+
+def groups(v):
+    """the groups of a level of access that exist here"""
+    if not isinstance(v, list) or len(v) > 40:
+        die('Invalid request.')
+    out = []
+    for n in v:
+        try:
+            g = grp.getgrnam(name(n))
+        except KeyError:
+            continue
+        if g.gr_gid < 1000 and n in ('shadow', 'root', 'disk', 'kmem'):
+            die('The group %s belongs to the system.' % n)
+        out.append(n)
+    return out
+
+
+def autologin(u):
+    """for one user, or for nobody: an empty line also overrides what Setup wrote; lightdm.conf itself is read last"""
+    os.makedirs(os.path.dirname(AUTOLOGIN), exist_ok=True)
+    if u:
+        run(['groupadd', '-f', '-r', 'autologin'])
+        run(['gpasswd', '-a', u, 'autologin'])
+    with open(AUTOLOGIN + '.new', 'w') as f:
+        f.write('[Seat:*]\nautologin-user=%s\n' % u + ('autologin-user-timeout=0\n' if u else ''))
+    os.chmod(AUTOLOGIN + '.new', 0o644)
+    os.replace(AUTOLOGIN + '.new', AUTOLOGIN)
+    if os.path.isfile(LIGHTDM):
+        run(['sed', '-i', r'/^[[:space:]]*autologin-user[[:space:]]*=/d', LIGHTDM])
 
 
 def flag(r, k):
@@ -247,9 +283,15 @@ def main():
             except KeyError:
                 continue
             die('The account already exists.')
-        fixed, off = flag(r, 'fixed'), flag(r, 'disabled')
+        fixed, off, more = flag(r, 'fixed'), flag(r, 'disabled'), groups(r.get('groups', []))
         run(['useradd', '-m', '-s', '/bin/bash', '-c', gecos(full, desc), '--', n])
-        run(['chpasswd'], '%s:%s\n' % (n, pw))
+        try:
+            run(['chpasswd'], '%s:%s\n' % (n, pw))
+            for g in more:
+                run(['gpasswd', '-a', n, g])
+        except SystemExit:                           # half an account is of no use to anybody
+            subprocess.run(['userdel', '-r', n], capture_output=True, env=ENV)
+            raise
         if fixed:
             run(['chage', '-m', '99999', n])
         disable(n, off)
@@ -263,6 +305,21 @@ def main():
             run(['usermod', '-c', c, p.pw_name])
         if fixed is not None and fixed != (shadow(p.pw_name)[3] == '99999'):
             run(['chage', '-m', '99999' if fixed else '0', p.pw_name])
+    elif act == 'user-level':
+        p, full, desc, new = user(r.get('name')), text(r.get('full'), 'full name'), text(r.get('desc'), 'description'), groups(r.get('groups'))
+        if ADMINS not in new:
+            keep_admin(p.pw_name)
+        c = gecos(full, desc, p.pw_gecos)
+        if c != p.pw_gecos:
+            run(['usermod', '-c', c, p.pw_name])
+        for g in grp.getgrall():
+            has = p.pw_name in g.gr_mem
+            if g.gr_name in new and not has:
+                run(['gpasswd', '-a', p.pw_name, g.gr_name])
+            elif g.gr_name in LEVELS and g.gr_name not in new and has:
+                run(['gpasswd', '-d', p.pw_name, g.gr_name])
+    elif act == 'autologin':
+        autologin(user(r['name']).pw_name if r.get('name') is not None else '')
     elif act == 'user-password':
         p = user(r.get('name'))
         off = not usable(p.pw_name) and shadow(p.pw_name)[7] == '1'

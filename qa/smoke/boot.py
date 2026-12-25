@@ -31,7 +31,7 @@ ICONS = [("My Documents", r"My Documents", 30), ("My Computer", r"My Computer", 
 # name typed, window title, how, and (where Ubuntu has a program with the same title) what its command line must name
 RUN = [("notepad", r".*Notepad", "startmenu", None), ("calc", r"Calculator", "keys", "ment2k-calc"),
        ("mspaint", r".*Paint", "keys", "ment2k-mspaint"), ("wordpad", r".*WordPad", "keys", "ment2k-wordpad"),
-       ("charmap", r"Character Map", "keys", "ment2k-charmap"),
+       ("charmap", r"Character Map", "keys", "ment2k-charmap"), ("inetcpl.cpl", r"Internet Properties", "keys", "ment2k-inetcpl"),
        ("cmd", r"Command Prompt|.*cmd\.exe.*", "keys", None), ("control", r"Control Panel", "keys", None)]
 # log lines that mean something is broken / worth a look
 BAD = [(r"\[Desktop: not found", "a desktop icon was run as a shell script (icons do nothing)"),

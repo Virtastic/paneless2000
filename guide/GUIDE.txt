@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `356cb77b`. Your
+   It was written for the build whose checksum starts with `4a7b8075`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1022,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 356cb77b
+Known faults in build 4a7b8075
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1055,10 +1055,8 @@ Known faults in build 356cb77b
   files, without the disc's menus. Copy-protected DVDs do not play.
 - Left out: Fax, NetMeeting and Phone Dialer. Discord is not included any
   more: install it yourself, or use it in Internet Explorer.
-- Windows programs: .NET programs have a white menu bar. Two installers can
-  run at the same time, which Windows 2000 refuses. Programs that need
-  Microsoft's Visual Basic 6 or MFC 4.2 files, or a driver of their own, do
-  not run. MPEG-1 videos do not play inside Windows programs.
+- Windows programs: two installers can run at the same time, which Windows
+  2000 refuses. Programs that need a driver of their own do not run.
 - Updates of Wine (the part that runs Windows programs) wait until we have
   rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`)
   cannot be imported.
@@ -1120,6 +1118,10 @@ right-click it, choose Properties > Compatibility and pick Windows 95, 98 or
 NT 4.0. MS-DOS programs need DOSBox: type `install-games dosbox` in the
 Command Prompt once.
 
+Visual Basic and MFC programs: the files that programs written in Visual
+Basic 5 and 6 and Visual C++ 6 expect are included. Scripts (`.vbs` and
+`.js`) run when you double-click them, so open only those you trust.
+
 Linux programs
 --------------
 
@@ -1150,9 +1152,10 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one small file, for example `Windows2000-Update-9.deb`.
-It works on every older version. Your documents, programs, accounts,
-passwords and settings stay, and you don't need the USB stick.
+Improvements come as one small file, for example
+`Windows2000-Update-13.deb`. It works on every older version. Your
+documents, programs, accounts, passwords and settings stay, and you don't
+need the USB stick.
 
 Update 8 also takes off Discord and the Snap packages that nothing here
 uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. The

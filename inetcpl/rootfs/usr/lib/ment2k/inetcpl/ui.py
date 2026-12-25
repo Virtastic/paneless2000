@@ -111,7 +111,9 @@ class Page(w2kdlg.DlgPage):
     """One dialog or property page from a control list."""
 
     def __init__(self, name, title, w, h, ctrls, custom=None):
-        _DIALOGS[name] = ((w, h, title), ctrls)
+        head = w2kdlg.Head((w, h, title))
+        head.style = 0x48                                         # every dialog of inetcplc.dll has 0xC8: Tahoma
+        _DIALOGS[name] = (head, ctrls)
         super().__init__('inetcpl', name, custom=custom)
         for w in self.w.values():
             if isinstance(w, Gtk.Entry):

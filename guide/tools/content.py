@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "356cb77b"           # first 8 characters of the checksum of the build described here
+BUILD = "4a7b8075"           # first 8 characters of the checksum of the build described here
 UPDATED = "24 December 2026"
 
 
@@ -667,8 +667,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. "
         "Copy-protected DVDs do not play.",
         "**Left out:** Fax, NetMeeting and Phone Dialer. Discord is not included any more: install it yourself, or use it in Internet Explorer.",
-        "**Windows programs:** .NET programs have a white menu bar. Two installers can run at the same time, which Windows 2000 refuses. Programs that need "
-        "Microsoft's Visual Basic 6 or MFC 4.2 files, or a driver of their own, do not run. MPEG-1 videos do not play inside Windows programs.",
+        "**Windows programs:** two installers can run at the same time, which Windows 2000 refuses. Programs that need a driver of their own do not run.",
         "**Updates of Wine** (the part that runs Windows programs) wait until we have rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.",
         "A few games show a general icon until you import your files.",
     ]),
@@ -707,6 +706,8 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
       "copy protection or their own drivers."),
     P("**Older programs:** if one refuses to run because of the Windows version, right-click it, choose **Properties > Compatibility** and pick Windows 95, 98 or "
       "NT 4.0. MS-DOS programs need DOSBox: type `install-games dosbox` in the Command Prompt once."),
+    P("**Visual Basic and MFC programs:** the files that programs written in Visual Basic 5 and 6 and Visual C++ 6 expect are included. "
+      "Scripts (`.vbs` and `.js`) run when you double-click them, so open only those you trust."),
     H3("Linux programs", "linux-apps"),
     P("Double-click a `.deb`, AppImage, Flatpak or Snap file. A Setup window opens and asks for your password. Add/Remove Programs lists these too."),
     H3("Word, Excel and PowerPoint", "office"),
@@ -720,7 +721,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-9.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-13.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),

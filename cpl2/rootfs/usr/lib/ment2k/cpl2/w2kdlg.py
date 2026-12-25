@@ -546,7 +546,7 @@ class DlgPage(Gtk.Fixed):
         for c in self.ctrls:
             if c.id in skip:
                 continue
-            if not c.visible and c.id not in custom:
+            if (not c.visible or (c.cls == 'STATIC' and 0 in c.px()[2:])) and c.id not in custom:     # 0x0: a name for screen readers only
                 prev = c
                 continue
             x, y, w, h = c.px()

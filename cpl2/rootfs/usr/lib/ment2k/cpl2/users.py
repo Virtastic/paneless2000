@@ -1,7 +1,7 @@
 """Users and Passwords (netplwiz / control userpasswords): Users and Advanced tabs, Add User wizard,
 Properties (General + Group Membership), Set Password, Automatically Log On.
-Backend: /etc/passwd + groups (read), useradd/usermod/userdel/chpasswd through pkexec (polkit asks;
-passwords go to chpasswd on stdin and are never stored), LightDM autologin drop-in."""
+Backend: /etc/passwd + groups (read); every change goes through the helper of Local Users and Groups
+(pkexec asks for the password each time; new passwords go in on stdin and are never stored)."""
 import glob
 import grp
 import json
@@ -18,6 +18,16 @@ HELPER = '/usr/local/libexec/ment2k-lusrmgr-helper'          # also keeps the pa
 AUTOLOGIN_CONF = '/etc/lightdm/lightdm.conf.d/60-ment2k-autologin.conf'
 LIGHTDM_CONF = '/etc/lightdm/lightdm.conf'
 ADMIN_GROUPS = ('sudo', 'admin', 'wheel')
+
+
+def ask(what, **more):
+    """One change through the helper, which asks for the password. None: done; '': the question was closed; else what went wrong."""
+    rc, out = act([HELPER], root=True, input=json.dumps(dict(more, do=what)))
+    return None if rc == 0 else '' if rc in (126, 127) else out.strip()[-300:] or 'Access is denied.'
+
+
+def description(u):
+    return (pwd.getpwnam(u).pw_gecos.split(',') + [''] * 5)[4]
 
 
 def _group_names():
@@ -270,12 +280,19 @@ class UsersAndPasswords(Sheet):
             b.get_style_context().add_class('ment2k-button'); b.get_style_context().add_class('ment2k-cpl2-sized'); b.set_size_request(75, 23)
         bb.pack_end(cancel, False, False, 0); bb.pack_end(Gtk.Box(), False, False, 4)
         bb.pack_end(nxt, False, False, 0); bb.pack_end(back, False, False, 0)
+        nxt.set_can_default(True)                       # Enter presses Next, as in every Windows 2000 wizard
+        for pg, ids in ((p1, (1010, 1012, 1023)), (p2, (1013, 1009))):
+            for i in ids:
+                if i in pg.w:
+                    pg.w[i].set_activates_default(True)
         area.pack_start(bb, False, False, 0)
         state = {'i': 0}
 
         def show(i):
             state['i'] = i; st.set_visible_child_name(str(i))
             back.set_sensitive(i > 0); nxt.set_label('Finish' if i == 2 else '_Next >')
+            nxt.grab_default()
+            (p1.w[1010] if i == 0 else p2.w[1013] if i == 1 else nxt).grab_focus()
 
         def go(*_):
             i = state['i']
@@ -287,20 +304,19 @@ class UsersAndPasswords(Sheet):
                 message(d, 'You must type a password for this user.', title=d.get_title()); return
             if i < 2:
                 show(i + 1); return
-            name, full = p1.text(1010).strip(), p1.text(1012).strip()
-            script = ('useradd -m -s /bin/bash -c "$2" "$1" || exit 1; '
-                      'if ! { IFS= read -r p && printf "%s:%s\\n" "$1" "$p" | chpasswd; }; then userdel -r "$1" 2>/dev/null; exit 1; fi; '
-                      'for g in $3; do getent group "$g" >/dev/null || continue; usermod -aG "$g" "$1" || exit 1; done')
-            rc, out = act(['sh', '-c', script, 'sh', name, full, self.groups_from(p3)], root=True, input=p2.text(1013) + '\n')
+            why = ask('user-add', name=p1.text(1010).strip(), full=p1.text(1012).strip(), desc=p1.text(1023).strip(), password=p2.text(1013),
+                      fixed=False, disabled=False, groups=self.groups_from(p3).split())
+            if why is not None:                         # the password stays typed: Finish can be pressed again
+                if why:
+                    message(d, S('netplwiz', 12187, 'An unexpected error has occurred while trying to add the user.') + '\n\n' + why,
+                            Gtk.MessageType.ERROR, title=d.get_title())
+                return
             p2.text(1013, ''); p2.text(1009, '')
-            if rc != 0:
-                message(d, S('netplwiz', 12187, 'An unexpected error has occurred while trying to add the user.') + '\n\n' + out.strip()[-300:],
-                        title=d.get_title()); return
             d.response(Gtk.ResponseType.OK)
         nxt.connect('clicked', go); back.connect('clicked', lambda *_: show(state['i'] - 1))
         cancel.connect('clicked', lambda *_: d.response(Gtk.ResponseType.CANCEL))
-        show(0)
         d.show_all()
+        show(0)
         d.run(); d.destroy()
         self.reload()
 
@@ -317,10 +333,10 @@ class UsersAndPasswords(Sheet):
         if last_admin(u):
             message(self, LAST_ADMIN, title=S('netplwiz', 12182, 'Users and Passwords'))
             return
-        rc, out = act([HELPER], root=True, input=json.dumps({'do': 'user-delete', 'name': u}))           # home folder is kept, like Win2K keeps the profile
-        if rc != 0:
-            message(self, S('netplwiz', 12183, 'The user %1 could not be removed.').replace('%1', u).replace('\\n', '\n') + out[-300:],
-                    title=S('netplwiz', 12182, 'Users and Passwords'))
+        why = ask('user-delete', name=u)                                # home folder is kept, like Win2K keeps the profile
+        if why:
+            message(self, S('netplwiz', 12183, 'The user %1 could not be removed.').replace('%1', u).replace('\\n', '\n') + '\n' + why,
+                    Gtk.MessageType.ERROR, title=S('netplwiz', 12182, 'Users and Passwords'))
         self.reload()
 
     def properties(self):
@@ -330,28 +346,46 @@ class UsersAndPasswords(Sheet):
         d = Gtk.Dialog(title='%s Properties' % u, transient_for=self, modal=True)
         d.set_resizable(False)
         nb = Gtk.Notebook()
-        p1 = DlgPage('netplwiz', '115'); p1.text(1010, u); p1.text(1012, full or '')
+        p1 = DlgPage('netplwiz', '115'); p1.text(1010, u); p1.text(1012, full or ''); p1.text(1023, description(u) if not os.environ.get('MENT2K_USERS_MOCK') else '')
         p1.w[1010].set_editable(False)
         p2 = self.group_page(g)
         for pg in (p1, p2):
             pg.set_margin_start(2); pg.set_margin_end(2); pg.set_margin_top(1); pg.set_margin_bottom(3)
             nb.append_page(pg, Gtk.Label(label=pg.title.strip()))
         area = d.get_content_area(); area.set_border_width(5); area.pack_start(nb, False, False, 0)
-        d.add_buttons('OK', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL, 'Apply', Gtk.ResponseType.APPLY)
+        d.add_buttons('OK', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL, '_Apply', Gtk.ResponseType.APPLY)
+        d.set_default_response(Gtk.ResponseType.OK)
+        changed = []
+
+        def change(*_):
+            changed[:] = [True]; d.set_response_sensitive(Gtk.ResponseType.APPLY, True)
+        for i in (1010, 1012, 1023):
+            p1.w[i].set_activates_default(True)
+            p1.w[i].connect('changed', change)
+        for i in (1050, 1026, 1053):
+            p2.w[i].connect('toggled', change)
+        p2.w[1024].connect('changed', change)
+        d.set_response_sensitive(Gtk.ResponseType.APPLY, False)
         d.show_all()
-        r = d.run()
-        groups = self.groups_from(p2)
-        if r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY) and last_admin(u) and 'sudo' not in groups.split():
-            message(self, LAST_ADMIN, title=d.get_title())
-        elif r in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
-            # the groups that make somebody an Administrator or a Power User go, unless the new level has them
-            drop = [g for g in ADMIN_GROUPS + ('adm', 'lpadmin') if g not in groups.split() and member(u, g)]
-            script = ('usermod -c "$2" "$1" || exit 1; '
-                      'for g in $3; do getent group "$g" >/dev/null || continue; usermod -aG "$g" "$1" || exit 1; done; '
-                      'for g in $4; do gpasswd -d "$1" "$g" >/dev/null || exit 1; done')
-            rc, out = act(['sh', '-c', script, 'sh', u, p1.text(1012).strip(), groups, ' '.join(drop)], root=True)
-            if rc != 0:
-                message(self, S('netplwiz', 12201, 'The group membership for %1 could not be updated.').replace('%1', u), title=d.get_title())
+        while True:
+            r = d.run()
+            if r not in (Gtk.ResponseType.OK, Gtk.ResponseType.APPLY):
+                break
+            if changed:
+                groups = self.groups_from(p2).split()
+                if last_admin(u) and 'sudo' not in groups:
+                    message(d, LAST_ADMIN, Gtk.MessageType.ERROR, title=d.get_title())
+                    continue
+                why = ask('user-level', name=u, full=p1.text(1012).strip(), desc=p1.text(1023).strip(), groups=groups)
+                if why is not None:                     # not done: the window stays, as long as nobody cancels it
+                    if why:
+                        message(d, S('netplwiz', 12201, 'The group membership for %1 could not be updated.').replace('%1', u) + '\n\n' + why,
+                                Gtk.MessageType.ERROR, title=d.get_title())
+                    continue
+                changed.clear()
+                d.set_response_sensitive(Gtk.ResponseType.APPLY, False)
+            if r == Gtk.ResponseType.OK:
+                break
         d.destroy()
         self.reload()
 
@@ -362,10 +396,10 @@ class UsersAndPasswords(Sheet):
         pw = self.ask_password(S('netplwiz', 116, 'Set Password'), u) if False else self.ask_password('Set Password', u)
         if pw is None:
             return
-        rc, out = act([HELPER], root=True, input=json.dumps({'do': 'user-password', 'name': u, 'password': pw}))
+        why = ask('user-password', name=u, password=pw)
         pw = None
-        if rc != 0:
-            message(self, S('netplwiz', 12202, 'The password for %1 could not be set.').replace('%1', u), title='Set Password')
+        if why:
+            message(self, S('netplwiz', 12202, 'The password for %1 could not be set.').replace('%1', u) + '\n\n' + why, Gtk.MessageType.ERROR, title='Set Password')
 
     # ------------------------------------------------------------------ Advanced tab (DIALOG 118)
     def build_advanced(self):
@@ -386,18 +420,8 @@ class UsersAndPasswords(Sheet):
     def save(self):
         if self.auto_new == self.auto:
             return
-        if self.auto_new:
-            conf = '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' % self.auto_new
-            rc, out = act(['sh', '-c', 'mkdir -p /etc/lightdm/lightdm.conf.d && cat > "$1" && '
-                           '(getent group autologin >/dev/null || groupadd -r autologin) && gpasswd -a "$2" autologin >/dev/null && '
-                           'if [ -f "$3" ]; then sed -i "/^[[:space:]]*autologin-user[[:space:]]*=/d" "$3"; fi',
-                           'sh', AUTOLOGIN_CONF, self.auto_new, LIGHTDM_CONF], root=True, input=conf)
-        else:
-            # also what the installer or somebody else set: a later empty line overrides it, lightdm.conf itself is read last
-            rc, out = act(['sh', '-c', 'mkdir -p "${1%/*}" && printf "[Seat:*]\\nautologin-user=\\n" > "$1" && '
-                           'if [ -f "$2" ]; then sed -i "/^[[:space:]]*autologin-user[[:space:]]*=/d" "$2"; fi',
-                           'sh', AUTOLOGIN_CONF, LIGHTDM_CONF], root=True)
-        if rc == 0:
+        why = ask('autologin', name=self.auto_new or None)
+        if why is None:
             self.auto = self.auto_new
-        else:
-            message(self, out.strip()[-300:] or 'The setting could not be changed.', title=S('netplwiz', 12182, 'Users and Passwords'))
+        elif why:
+            message(self, why, Gtk.MessageType.ERROR, title=S('netplwiz', 12182, 'Users and Passwords'))
