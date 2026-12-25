@@ -126,3 +126,4 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
   their icons; all 30 opened (26 ask for the owner's files, Red Alert offers its freeware data, Half-Life and Counter-Strike ask about Steam, DOSBox runs). Found there and fixed **after
   final29** (goes into the next image): the Steam question said "Unspecified error" where it names a folder (`ment2k_words.plain(asks=True)` for questions and notices), and boxes made by
   `popdlg.message`, the update notifier and `netdrive.py` had their buttons in reverse order. Rule: with a GtkMessageDialog add the buttons last one first, `libment2k-msgbox.so` turns them round.
+- 2026-12-25 07:50, final30 = release 12: both message box corrections are in the image. Contents 15/15, start 29/29 at 1x and 2x, installed with (571 s) and without internet (240 s), 25 of 25 repeated starts, UTM-style start, update 12 from releases 11 and 1 and off again. Not published.
