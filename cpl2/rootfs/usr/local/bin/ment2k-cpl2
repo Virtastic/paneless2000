@@ -211,7 +211,9 @@ def start(what, args):
         alt = FALLBACK.get(what)
         if not alt:
             raise
-        alt = [args[0] if a == '{}' else a for a in alt] if args else alt[:1] if '{}' in alt else alt
+        if not args and ('{}' in alt or what == 'netconnect'):              # started by hand without saying for what: no window, as with a wrong switch
+            sys.exit('ment2k-cpl2 %s: %s' % (what, e))
+        alt = [args[0] if a == '{}' else a for a in alt]
         cplbase.log('%s could not be loaded (%s: %s), starting %s' % (what, type(e).__name__, e, alt[0]))
         os.execvp(alt[0], alt)
 

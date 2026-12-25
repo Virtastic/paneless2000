@@ -40,7 +40,7 @@ if os.environ.get("MENT2K_HELP_NO_WEBKIT"):
 SHARE = os.environ.get("MENT2K_HELP_SHARE", "/usr/share/ment2k/help")
 TOPICS = os.path.join(SHARE, "topics")
 FAV_FILE = os.path.join(GLib.get_user_config_dir(), "ment2k", "help-favorites")
-WEB_HELP = "https://docs.xubuntu.org/"
+WEB_HELP = "webhelp.htm"                 # a page of Help itself, as in nthelp.chm
 
 
 try:                                   # hidpi2: 1x bitmaps pixel-doubled at 2x
@@ -435,8 +435,7 @@ class HelpWindow(Gtk.Window):
         self.b_back = self.tool("back", "Back", lambda *_: self.go(-1))
         self.b_fwd = self.tool("forward", "Forward", lambda *_: self.go(1))
         self.b_opt = self.tool("options", "_Options", self.on_options)
-        self.b_web = self.tool("webhelp", "Web Help", lambda *_: Gtk.show_uri_on_window(
-            self, WEB_HELP, Gdk.CURRENT_TIME))
+        self.b_web = self.tool("webhelp", "Web Help", lambda *_: self.open_topic(WEB_HELP))
         for b in (self.b_hide, self.b_back, self.b_fwd, self.b_opt, self.b_web):
             bar.pack_start(b, False, False, 0)
         bar.set_size_request(-1, 40)

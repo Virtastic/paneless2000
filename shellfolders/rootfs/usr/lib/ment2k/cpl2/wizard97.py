@@ -102,6 +102,7 @@ class PPage(Gtk.Fixed):
 
 class FixedPage(PPage):
     """a property page of exactly this size, whatever its children would like"""
+    font_class = 'w2k-tahoma'                               # add_page() asks every page of a sheet for its font
 
     def __init__(self, w, h):
         super().__init__()

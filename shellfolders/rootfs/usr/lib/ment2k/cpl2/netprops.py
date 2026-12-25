@@ -261,10 +261,10 @@ class ConnProperties(QSheet):
             return
         self.table = typical(self.c.kind)
         items = [('unsecured', T(1559, 'Allow unsecured password'))] * (self.c.kind == 'pppoe') + [('secured', T(1560, 'Require secured password'))]
-        p.click(1180, self.editor if self.ovpn else self.advanced)
-        if self.ovpn:                                        # certificates and ciphers: NetworkManager's editor has them
+        p.click(1180, self.advanced)
+        if self.ovpn:                                        # certificates and ciphers come from the .ovpn file: Network Connection Wizard reads a new one
             p.check(1541, True)
-            for i in (1540, 1537, 1178, 1169):
+            for i in (1540, 1537, 1178, 1169, 1180):
                 p.sensitive(i, False)
         else:
             p.combo(1178, items)

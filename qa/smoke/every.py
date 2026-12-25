@@ -2,7 +2,7 @@
 """every.py [SECONDS]: start every program of Start > Run, every Control Panel item and every shortcut one after the other in the logged-on session, close it again, and report
 every Python traceback and every program that ends at once with an error. Run as root in a throw-away test machine
 with  asowner  (see winapps); writes /tmp/every.txt. A console program that prints its usage and ends with 1 is all right. The regular start test opens about ten
-programs only: that is how Internet Options stayed broken from release 8 to 12."""
+programs only: that is how Internet Options stayed broken from release 8 to 12. Afterwards run arguments.py and buttons.py (windows that need something to work on; the buttons inside them)."""
 import ast, os, re, subprocess, sys, time
 SEC = float(sys.argv[1]) if len(sys.argv) > 1 else 5
 SKIP = re.compile(r'hibernate|suspend|logon-cover|greeter|setup-backdrop|session-setup|shutdown|logoff|logout|end-session|end_session|powerbutton|lock|security|poweroff|reboot|games-install|install-games|screensav|setup-wizard|\.scr|sysprep')
