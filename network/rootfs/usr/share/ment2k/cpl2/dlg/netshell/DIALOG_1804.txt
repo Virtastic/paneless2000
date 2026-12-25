@@ -1,0 +1,7 @@
+DIALOG 0,0 210x154 style=40c80040 title='Details' font=MS Shell Dlg 8
+  BUTTON             id=1024     7,  89  196x58   style=50000007 ex=00000000 'Devices'
+  BUTTON             id=1019   143, 126   50x14   style=50010000 ex=00000000 '&Suspend'
+  COMBOBOX           id=1020    17, 106  176x45   style=50210103 ex=00000000 ''
+  STATIC             id=1021    17, 129   85x8    style=50020000 ex=00000000 'Number of active devices:'
+  STATIC             id=1022   110, 129   20x8    style=50020000 ex=00000000 '0'
+  SysListView32      id=1016     7,   7  196x77   style=50810001 ex=00000000 'List1'

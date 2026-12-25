@@ -12,3 +12,9 @@ TCP/IP Domain Suffix	netcfgx.dll 2305 (227x63)	347x127 / unchanged / 347x127	-	-
 Environment Variables	sysdm.cpl 105	384x423 / unchanged / 384x423; columns 110+rest / 99+217 / 0.3 of the list and the rest less 16	-	compare/envvars-before-now-microsoft.png
 Identification Changes, password cancelled	netid.dll texts 14, 16, 18	no message / message / message	text 16 (DNS suffix alone) not tried	compare/netid-cancelled.png
 Taskbar menu of a Command Prompt	-	off the screen / 107x180 above the pointer / -	minimized window: marco's menu without Edit, Defaults, Properties	compare/console-taskbar-menu-1x-minimized-2x.png
+VPN and broadband Status, General and Details	netshell.dll 1802 (210x164), 1804	own small box / 341x344 / 341x344	no real picture found: template and code of netshell.dll are the measure; Details needs the system log, which only administrators may read	compare/dialled-connect-status.png
+Connect	rasdlg.dll 116, picture 100	330x196 inside, picture drawn by hand / template / template	with a logon domain (117) left out; Help grey	compare/dialled-connect-status.png
+Connecting ...	rasdlg.dll 113	only another title / template / template	-	compare/dialled-connect-status.png
+Error Connecting to ...	rasdlg.dll 111, texts of mprmsg.dll	message box with our words / template, Redial counts down / same	More Info hidden (the original can hide it too)	compare/dialled-connect-status.png
+Wrong password	rasdlg.dll 498	'The network adapter was disconnected.' / template / template	500 (with logon domain) left out	compare/dialled-connect-status.png
+Connection Complete	rasdlg.dll 106	message box with our words / template / template	-	../../progress/vpn-connect-status.png

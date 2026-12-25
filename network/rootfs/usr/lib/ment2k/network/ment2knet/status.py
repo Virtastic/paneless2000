@@ -1,9 +1,11 @@
-"""'<Connection> Status' property sheet: netshell.dll dialog 1801, the page of a LAN connection.
+"""'<Connection> Status' property sheet: netshell.dll dialog 1801, the page of a LAN connection, and 1802 with 1804 (Details) for one that is
+dialled: VPN, broadband, direct cable (key: conn:UUID).
 
 What the original does with its template was read from netshell.dll itself: OK is hidden and Cancel says "Close"; the error counts (and the
 longer of the two lines between Sent and Received) are hidden unless the registry asks for them; "Bytes:" becomes "Packets:" when the
 driver counts packets only; the window closes when the connection is gone. A wireless connection gets one line more, its signal strength,
-in the space the template leaves at the bottom (Windows 2000 had no such window for it).
+in the space the template leaves at the bottom (Windows 2000 had no such window for it). A dialled connection is counted in bytes, always
+shows compression and errors, and its button says "Disconnect"; "Devices" on its second page is hidden unless it uses several lines.
 
 This file is loaded by Explorer and the notification area, too: the dialog kit comes in only when a Status window opens.
 """
@@ -26,12 +28,28 @@ WORDS = {'connected': 23012, 'connecting': 23011, 'disconnected': 23010, 'unplug
 STATUS, DURATION, SPEED, SENT, RECEIVED = 1007, 1008, 1009, 1003, 1005
 CAPTION, PICTURE, PROPERTIES, DISABLE = 1023, 1010, 1026, 1025
 ERRORS = (1027, 1012, 1013, 1028)
+ERR_SENT, ERR_RECEIVED, SHORT_LINE = 1012, 1013, 1029
+PROPERTY_LIST, DEVICES = 1016, (1024, 1019, 1020, 1021, 1022)
+
+
+def is_dialled(key):
+    return (key or '').startswith('conn:')
+
+
+def hang_up(be, a, parent=None, done=None):
+    """Disconnect, from the window and from the notification area"""
+    if common.readonly_refused(parent):
+        return
+    be.hang_up(a, lambda ok, msg: common.message(parent, 'The connection could not be disconnected.\n\n%s' % msg, Gtk.MessageType.ERROR, a.name)
+               if not ok else done and done())
 
 
 def open_properties(a, parent=None):
     """Win2K 'Properties' of a connection (tray/: ment2k-cpl2 connection). Its TCP/IP Properties open the
     NetworkManager connection editor, which also stands in when the sheet is not installed."""
-    if os.path.exists('/usr/lib/ment2k/cpl2/connprops.py') and not common.MOCK:
+    if a.kind == 'dial':
+        common.spawn(['ment2k-cpl2', 'netprops', a.uuid])
+    elif os.path.exists('/usr/lib/ment2k/cpl2/connprops.py') and not common.MOCK:
         common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, a.uuid or ''])
     elif a.uuid and not a.uuid.startswith('mock'):
         common.spawn(['nm-connection-editor', '--edit=%s' % a.uuid])
@@ -59,6 +77,8 @@ def toggle_enabled(be, a, parent=None, done=None):
 
 
 def find(be, key):
+    if is_dialled(key):
+        return next(iter(be.dialups(key.split(':', 1)[1])), None)
     for a in be.adapters():
         if a.key == key:
             return a
@@ -96,22 +116,32 @@ def StatusWindow(be, key, app=None):
 
 
 def make_class():
-    from cplbase import cpl
+    from cplbase import cpl, sunken
     from w2kdlg import DlgPage, GroupBox, S, add_page, fit_sheet, mx, my
 
     class Status(cpl.Sheet):
         def __init__(self, be, key, app):
             self.be, self.key = be, key
             self.a = a = find(be, key)
-            super().__init__(self.caption(a), 'ment2k-conn-lan', main=False)
+            self.dial = is_dialled(key)
+            super().__init__(self.caption(a), 'ment2k-conn-dial' if self.dial else 'ment2k-conn-lan', main=False)
             if app:
                 self.set_application(app)
             self.prev, self.was = None, a.state if a else ''
-            p = self.p = DlgPage('netshell', '1801', custom={i: grey_line for i in (1029, 1030, 1031)}, skip=ERRORS)
+            right = (STATUS, DURATION, SPEED, SENT, RECEIVED, 1035, 1036)              # WS_EX_RIGHT
+            if self.dial:
+                p = DlgPage('netshell', '1802', custom={i: grey_line for i in (1028, 1030, 1031)}, skip=(SHORT_LINE,))
+                right += (1004, 1006, ERR_SENT, ERR_RECEIVED)
+            else:
+                p = DlgPage('netshell', '1801', custom={i: grey_line for i in (1029, 1030, 1031)}, skip=ERRORS)
+                p.text(CAPTION, S('netshell', 23051, 'Packets:'))
+            self.p = p
             add_page(self, p)
-            for i in (STATUS, DURATION, SPEED, SENT, RECEIVED, 1035, 1036):         # WS_EX_RIGHT
+            for i in right:
                 p.w[i].set_xalign(1.0)
-            p.text(CAPTION, S('netshell', 23051, 'Packets:'))
+            self.details = self.shown = None
+            if self.dial:
+                self.details_page()
             self.bars = None
             if a is not None and a.kind == 'wifi':
                 self.signal_line()
@@ -132,6 +162,44 @@ def make_class():
         @staticmethod
         def caption(a):
             return S('netshell', 23041, '%1 Status').replace('%1', a.name) if a else S('netshell', 23040, 'Connection Status')
+
+        def details_page(self):
+            """The list of 1804: two columns, each half of it (netshell.dll 76f55f10); its rows come with the first look at the page"""
+            from checklist import Words, plain_list
+
+            def build(c):
+                tv = Gtk.TreeView(model=Gtk.ListStore(str, str), enable_search=False)
+                for i, t in enumerate((S('netshell', 23055, 'Property'), S('netshell', 23056, 'Value'))):
+                    col = Gtk.TreeViewColumn(t, Words(False, False, 14, not i), text=i)
+                    col.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+                    col.set_fixed_width((c.px()[2] - 4) // 2)
+                    col.set_resizable(True)
+                    tv.append_column(col)
+                plain_list(tv)
+                sw = sunken(tv)
+                sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+                sw.view = tv
+                return sw
+            self.details = DlgPage('netshell', '1804', custom={PROPERTY_LIST: build}, skip=DEVICES)
+            add_page(self, self.details)
+            self.notebook.connect('switch-page', lambda _n, _p, i: i == 1 and self.fill())
+
+        def fill(self):
+            a = self.a
+            if a is None or a.state != 'connected' or self.shown == (a.iface, a.since is None):
+                return
+            self.shown = (a.iface, a.since is None)
+            rows = self.be.dial_details(a)
+            view = self.details.w[PROPERTY_LIST].view
+            model = view.get_model()
+            model.clear()
+            for n in (23063, 23064, 23072, 23073, 23075, 23113, 23065, 23066):              # the original's order
+                if n in rows:
+                    v = rows[n]
+                    model.append([S('netshell', n), S('netshell', v, str(v)) if isinstance(v, int) else v])
+            if len(model):                                          # the dotted line on the first one, nothing selected
+                view.set_cursor(0)
+                view.get_selection().unselect_all()
 
         def signal_line(self):
             """One line more in "Connection"; what is below goes down by the height of a line (12 units), the page keeps its size"""
@@ -181,7 +249,10 @@ def make_class():
             if self.bars is not None:
                 self.bars.set_level(common.strength_to_bars(a.strength) if up else 0)
                 self.bars.set_tooltip_text('%d%%' % a.strength if up and a.strength is not None else None)
-            self.p.w[DISABLE].set_label('_Enable' if a.state == 'disabled' else '_Disable')
+            if not self.dial:
+                self.p.w[DISABLE].set_label('_Enable' if a.state == 'disabled' else '_Disable')
+            elif self.notebook.get_current_page() == 1:
+                self.fill()
             self.numbers()
 
         def numbers(self):
@@ -189,6 +260,9 @@ def make_class():
             tx, rx = self.be.packets(a)
             self.p.text(SENT, common.fmt_int(tx))
             self.p.text(RECEIVED, common.fmt_int(rx))
+            if self.dial:
+                for i, n in zip((ERR_SENT, ERR_RECEIVED), self.be.errors(a)):
+                    self.p.text(i, common.fmt_int(n))
             up = a.state == 'connected'
             self.p.text(DURATION, common.fmt_duration(time.time() - a.since if up and a.since else 0))
             return tx, rx
@@ -217,6 +291,8 @@ def make_class():
             open_properties(self.a, self)
 
         def on_disable(self):
+            if self.dial:
+                return hang_up(self.be, self.a, self, self.leave)
             off = self.a.state == 'disabled'
             toggle_enabled(self.be, self.a, self, lambda ok: ok and not off and self.leave())
 

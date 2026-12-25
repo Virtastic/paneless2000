@@ -1,0 +1,6 @@
+DIALOG 0,0 263x58 style=90c800c0 title='Error Connecting to %1' font=MS Shell Dlg 8
+  STATIC             id=1068     7,   7   20x20   style=50020003 ex=00000000 '#32515'
+  STATIC             id=1070    40,   7  216x16   style=50020000 ex=00000000 ''
+  BUTTON             id=1       21,  37  104x14   style=50030001 ex=00000000 'Do not dial=88'
+  BUTTON             id=2      129,  37   54x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1069   187,  37   54x14   style=50010000 ex=00000000 '&More Info'

@@ -17,7 +17,7 @@ TICK = ((6, 0), (5, 1), (6, 1), (0, 2), (4, 2), (5, 2), (6, 2), (0, 3), (1, 3), 
 
 def _css():
     p = Gtk.CssProvider()
-    p.load_from_data(b'''treeview.w2k-checklist { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; }
+    p.load_from_data(b'''treeview.w2k-checklist { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; -GtkTreeView-expander-size: 8; }
 treeview.w2k-checklist.view:selected, treeview.w2k-checklist.view:selected:focus { background: none; outline: none; }''')
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_USER + 5)
 
@@ -45,26 +45,29 @@ class Box(Gtk.CellRendererToggle):
 
 
 class Words(Gtk.CellRendererText):
-    def __init__(self, always, pic):
+    """row: height of the line (14 in a list without pictures); bar: False for the further columns, which never show the
+    selection and start 2 px further right; both measured on the Environment Variables window (qa/round13/network/compare)"""
+    def __init__(self, always, pic, row=ROW, bar=True):
         super().__init__(xpad=0, ypad=0)
+        self.row, self.bar, self.pad = row, bar, 0 if row == ROW else 1 if bar else 3
         self.pic = pic                                          # behind a picture: starts 1 px earlier, 4 px wider (measured)
         self.always = always                                    # LVS_SHOWSELALWAYS: the bar stays, grey, without the keyboard
-        self.set_fixed_size(-1, ROW)
+        self.set_fixed_size(-1, row)
 
     def do_render(self, cr, widget, _bg, area, flags):
         lay = widget.create_pango_layout(self.get_property('text') or '')
         w = lay.get_pixel_size()[0] + (8 if self.pic else 4)
-        left = area.x - bool(self.pic)
+        left = area.x - bool(self.pic) + self.pad
         focus, on = widget.has_focus(), widget.is_sensitive()
-        chosen = flags & Gtk.CellRendererState.SELECTED and (focus or self.always)
+        chosen = self.bar and flags & Gtk.CellRendererState.SELECTED and (focus or self.always)
         if chosen:
-            fill(cr, left, area.y, w, ROW, SELBG if focus else FACE)
+            fill(cr, left, area.y, w, self.row, SELBG if focus else FACE)
         rgb(cr, SELTEXT if chosen and focus else TEXT if on else GRAY)
-        cr.move_to(left + 2, area.y + 2)
+        cr.move_to(left + 2, area.y + (self.row - 13) // 2)
         PangoCairo.show_layout(cr, lay)
-        if focus and flags & Gtk.CellRendererState.FOCUSED:     # DrawFocusRect turns the colours round
+        if self.bar and focus and flags & Gtk.CellRendererState.FOCUSED:     # DrawFocusRect turns the colours round
             rgb(cr, [255 - v for v in SELBG] if chosen else TEXT)
-            for px, py in [(i, j) for i in range(w) for j in (0, ROW - 1)] + [(i, j) for j in range(1, ROW - 1) for i in (0, w - 1)]:
+            for px, py in [(i, j) for i in range(w) for j in (0, self.row - 1)] + [(i, j) for j in range(1, self.row - 1) for i in (0, w - 1)]:
                 if (px + py) % 2:
                     cr.rectangle(left + px, area.y + py, 1, 1)
             cr.fill()
@@ -96,6 +99,14 @@ class Picture(Gtk.CellRendererPixbuf):
             pb = pb.scale_simple(pb.get_width() * sf, pb.get_height() * sf, GdkPixbuf.InterpType.NEAREST)
         cr.set_source_surface(Gdk.cairo_surface_create_from_pixbuf(pb, sf, None), area.x, area.y)
         cr.paint()
+
+
+def plain_list(tv):
+    """a report list of an own making gets the same selection: its cells are Words(..., row=14), Words(..., row=14, bar=False)"""
+    if not getattr(CheckList, 'css', False):
+        CheckList.css = True
+        _css()
+    tv.get_style_context().add_class('w2k-checklist')
 
 
 class CheckList:

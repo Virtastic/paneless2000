@@ -1,0 +1,6 @@
+DIALOG 0,0 252x105 style=90c800c0 title='Connection Complete' font=MS Shell Dlg 8
+  BUTTON             id=1      101,  84   50x14   style=50010001 ex=00000000 'OK'
+  STATIC             id=1046     7,   7   20x20   style=50000003 ex=00000000 '#562'
+  STATIC             id=1047    40,   7  205x16   style=50020000 ex=00000000 '\'Connection name\' is now connected.'
+  STATIC             id=65535   40,  30  205x34   style=50020000 ex=00000000 'To check the status of this connection or disconnect, right-click its icon in the Network Connections folder, or click its icon on the taskbar (if present).'
+  BUTTON             id=1045    40,  69  205x10   style=50012403 ex=00000000 '&Do not display this message again'

@@ -137,13 +137,13 @@ class NetTray:
         """The Windows name before any renaming: the panel keeps the icon's place under it."""
         same = [x.key for x in adapters if x.kind == a.kind]
         n = same.index(a.key) + 1
-        return (('Wireless Network Connection' if a.kind == 'wifi' else 'Local Area Connection') +
+        return ({'wifi': 'Wireless Network Connection', 'dial': 'Dial-up Connection'}.get(a.kind, 'Local Area Connection') +
                 (' %d' % n if n > 1 else ''))
 
     def rebuild(self):
         if self.net is None:
             return False
-        self.adapters = self.net.adapters()
+        self.adapters = self.net.adapters() + [a for a in self.net.dialups() if a.state == 'connected']
         shown = self.visible_adapters()
         want = {a.key for a in shown}
         for k in list(self.items):
@@ -171,7 +171,8 @@ class NetTray:
         if a.kind == 'wifi' and a.strength is not None:
             lines.append('Signal Strength: %s' % signal_words(a.strength))
         tx, rx = self.net.packets(a)
-        return '\n'.join(lines + ['Sent: %s packets' % common.fmt_int(tx), 'Received: %s packets' % common.fmt_int(rx)])
+        what = 'bytes' if a.kind == 'dial' else 'packets'
+        return '\n'.join(lines + ['Sent: %s %s' % (common.fmt_int(tx), what), 'Received: %s %s' % (common.fmt_int(rx), what)])
 
     def tick(self, force=False):
         connected = traffic = False
@@ -209,12 +210,13 @@ class NetTray:
         self.launch('status', key)
 
     def menu(self, key):
-        from .status import toggle_enabled
+        from .status import hang_up, toggle_enabled
         a = self.find(key)
         if a is None:
             return popup_menu([('_Open Network and Dial-up Connections', lambda: self.launch('ncpa'), True, False)])
-        # netshell.dll menu 15101; the wireless line is what Windows gained with Wi-Fi
-        items = [('_Disable', lambda: toggle_enabled(self.net, a), True, False),
+        # netshell.dll menu 15101, 15100 for a dialled one; the wireless line is what Windows gained with Wi-Fi
+        items = [('_Disconnect', lambda: hang_up(self.net, a), True, False) if a.kind == 'dial' else
+                 ('_Disable', lambda: toggle_enabled(self.net, a), True, False),
                  ('_Status', lambda: self.launch('status', key), True, True)]
         if a.kind == 'wifi':
             items.append(('View Available _Wireless Networks', lambda: self.launch('wireless', key), True, False))

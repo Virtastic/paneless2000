@@ -5,10 +5,13 @@ device, named the Win2K way) and `Network` records (one per SSID).  Every state-
 call goes through NetworkManager's D-Bus API, so NetworkManager does the polkit checks
 exactly as it does for nm-applet.  Secrets are handed to NetworkManager and never logged.
 """
+import fcntl
 import json
 import os
+import re
 import socket
 import struct
+import subprocess
 import time
 import uuid as uuidlib
 
@@ -25,6 +28,7 @@ AP_PRIVACY = 0x1
 NAMES_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'network-names')
 STATE_DIR = os.path.join(GLib.get_user_runtime_dir(), 'ment2k-net')
 ACT_FILE = os.path.join(STATE_DIR, 'activated.json')
+DIAL = 'conn:'                 # key of a dialled connection: this and its uuid
 
 
 def link_speed_kbit(iface):
@@ -71,6 +75,26 @@ def address_age(iface):
                     at += (size + 3) & ~3
     except (OSError, struct.error):
         return None
+
+
+def interface_address(iface, request=0x8915):
+    """IPv4 address of an interface (SIOCGIFADDR), or of the computer at the other end of the line (0x8917, SIOCGIFDSTADDR); '' without one"""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            return socket.inet_ntoa(fcntl.ioctl(s.fileno(), request, struct.pack('256s', iface.encode()[:15]))[20:24])
+    except OSError:
+        return ''
+
+
+def pppd_log(iface, since):
+    """What pppd wrote about the line it opened as this interface. Administrators may read the system's log; for everyone else it is empty."""
+    try:
+        t = subprocess.run(['journalctl', '-q', '-b', '-t', 'pppd', '-o', 'short', '--no-pager', '--since=@%d' % (since - 120)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5, text=True, errors='replace').stdout
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    pid = re.findall(r'pppd\[(\d+)\]: Using interface %s$' % re.escape(iface), t, re.M)
+    return '\n'.join(l for l in t.splitlines() if 'pppd[%s]' % pid[-1] in l) if pid else ''
 
 
 class Adapter:
@@ -200,9 +224,10 @@ def write_activation_times(d):
         pass
 
 
-def sysfs_packets(iface):
+def sysfs_packets(iface, what='packets'):
+    """(sent, received); what: packets, bytes or errors"""
     out = []
-    for k in ('tx_packets', 'rx_packets'):
+    for k in ('tx_' + what, 'rx_' + what):
         try:
             out.append(int(open('/sys/class/net/%s/statistics/%s' % (iface, k)).read()))
         except (OSError, ValueError):
@@ -229,6 +254,7 @@ class NMBackend:
             c.connect(sig, self._changed)
         self._hooked = set()
         self._hook_devices()
+        self._hook_dialups()
 
     # ---------------------------------------------------------------- events
     def _hook_devices(self):
@@ -244,8 +270,16 @@ class NMBackend:
                 d.connect('access-point-added', self._changed)
                 d.connect('access-point-removed', self._changed)
 
+    def _hook_dialups(self):
+        for ac in self.client.get_active_connections():
+            if ac.get_path() not in self._hooked:
+                self._hooked.add(ac.get_path())
+                ac.connect('state-changed', self._changed)
+                ac.connect('notify::ip4-config', self._changed)
+
     def _changed(self, *a):
         self._hook_devices()
+        self._hook_dialups()
         for cb in list(self.listeners):
             cb()
 
@@ -340,7 +374,93 @@ class NMBackend:
         return best
 
     def packets(self, a):
-        return sysfs_packets(a.iface)
+        return sysfs_packets(a.iface, 'bytes' if a.kind == 'dial' else 'packets')
+
+    def errors(self, a):
+        return sysfs_packets(a.iface, 'errors')
+
+    # ---------------------------------------------------------------- connections that are dialled: VPN, broadband, direct cable
+    def dialups(self, uuid=None):
+        """The open VPN and broadband connections; with a uuid only that one, of any kind. Windows counts them in bytes, not in packets."""
+        res = []
+        for ac in self.client.get_active_connections():
+            typ = ac.get_connection_type()
+            if ac.get_uuid() != uuid if uuid else typ not in ('vpn', 'pppoe'):
+                continue
+            st = ac.get_state()
+            if st not in (NM.ActiveConnectionState.ACTIVATING, NM.ActiveConnectionState.ACTIVATED):
+                continue
+            a = Adapter(key=DIAL + ac.get_uuid(), name=ac.get_id(), uuid=ac.get_uuid(), kind='dial', product=typ, iface='',
+                        state='connected' if st == NM.ActiveConnectionState.ACTIVATED else 'connecting')
+            devs = ac.get_devices()
+            ip = ac.get_ip4_config()
+            mine = {x.get_address() for x in ip.get_addresses()} if ip else set()
+            if a.state == 'connected':
+                # the tunnel has an interface of its own, which NetworkManager does not name: it is the one with the connection's address
+                a.iface = next((n for _i, n in socket.if_nameindex() if mine and interface_address(n) in mine), devs[0].get_iface() if devs else '')
+                age = address_age(a.iface) if a.iface else None
+                a.since = time.time() - age if age is not None else None
+            if devs:                                          # as fast as the card below it
+                d = devs[0]
+                a.speed_kbit = d.get_bitrate() if isinstance(d, NM.DeviceWifi) else link_speed_kbit(d.get_iface())
+            a.gateway = ip.get_gateway() or '' if ip else ''
+            res.append(a)
+        return res
+
+    def dial_details(self, a):
+        """{string number of netshell.dll: value} for the Details page. Only what this computer really knows: a row without a value is left out,
+        as in the original."""
+        c = next((c for c in self.client.get_connections() if c.get_uuid() == a.uuid), None)
+        vpn = c.get_setting_vpn() if c else None
+        service = vpn.get_service_type() if vpn else ''
+        ppp = a.product == 'pppoe' or service.endswith('.pptp')
+        res = {23063: 23057 if ppp else service.rsplit('.', 1)[-1].replace('openvpn', 'OpenVPN'), 23064: 23059}
+        if ppp:
+            log = pppd_log(a.iface, a.since or time.time())
+            sp = c.get_setting_ppp() if c else None
+            if vpn:
+                left = [n for k, n in (('mschapv2', 23080), ('mschap', 23078), ('chap', 23079), ('pap', 23076), ('eap', 23081))
+                        if vpn.get_data_item('refuse-' + k) != 'yes']
+                mppe = any(vpn.get_data_item(k) == 'yes' for k in ('require-mppe', 'require-mppe-40', 'require-mppe-128'))
+            else:
+                left = [n for k, n in (('mschapv2', 23080), ('mschap', 23078), ('chap', 23079), ('pap', 23076), ('eap', 23081))
+                        if not (sp and getattr(sp.props, 'refuse_' + k))]
+                mppe = bool(sp and (sp.props.require_mppe or sp.props.require_mppe_128))
+            if re.search(r': PAP authentication succeeded', log):
+                left = [23076]
+            elif re.search(r': CHAP authentication succeeded', log):
+                left = [n for n in left if n in (23080, 23078, 23079)]
+            if mppe:                                          # the keys come from MS CHAP
+                left = [n for n in left if n in (23080, 23078)]
+            if len(left) == 1:
+                res[23072] = left[0]
+            m = re.search(r'MPPE (\d+)-bit', log)
+            if m:
+                res[23073] = {'128': 23095, '56': 23093, '40': 23094}.get(m.group(1), 'MPPE ' + m.group(1))
+            elif log and not mppe:
+                res[23073] = 23105
+            m = re.search(r'(Deflate|BSD-Compress|Predictor)\b.*compression enabled', log)
+            if m or log:
+                res[23075] = m.group(1) if m else 23105
+            res[23113] = 23115                                # NetworkManager opens one line only
+        far = interface_address(a.iface, 0x8917) if a.iface else ''
+        near = interface_address(a.iface) if a.iface else ''
+        res[23065] = far if far not in ('', '0.0.0.0', near) else getattr(a, 'gateway', '')
+        res[23066] = near
+        return {k: v for k, v in res.items() if v}
+
+    def hang_up(self, a, done=None):
+        ac = next((x for x in self.client.get_active_connections() if x.get_uuid() == a.uuid), None)
+        if ac is None:
+            return done and done(True, '')
+
+        def fin(c, res, *_):
+            try:
+                c.deactivate_connection_finish(res)
+                done and done(True, '')
+            except GLib.Error as e:
+                done and done(False, e.message)
+        self.client.deactivate_connection_async(ac, None, fin, None)
 
     def connectivity_portal(self):
         return self.client.get_connectivity() == NM.ConnectivityState.PORTAL
@@ -597,6 +717,9 @@ class NMBackend:
 # ============================================================================ mock backend
 class MockBackend:
     """Deterministic fake hardware for screenshots/tests (MENT2K_NET_MOCK=1)."""
+    def dialups(self, uuid=None):
+        return []
+
     def __init__(self):
         self.listeners = []
         self.t0 = time.time() - (2 * 3600 + 17 * 60 + 41)

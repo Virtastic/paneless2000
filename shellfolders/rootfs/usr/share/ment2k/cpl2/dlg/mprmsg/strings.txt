@@ -1,0 +1,15 @@
+  608 A device was specified that does not exist.
+  623 The system could not find the phone book entry for this connection.
+  628 The connection was closed.
+  647 The account is disabled.
+  648 The password for this account has expired.
+  649 The account does not have permission to dial in.
+  678 There was no answer.
+  691 Access was denied because the username and/or password was invalid on the domain.
+  711 The Remote Access Service Manager could not start. Additional information is provided in the event log.
+  718 The connection timed out waiting for a valid response from the remote computer.
+  721 The remote computer is not responding.
+  733 Your computer and the remote computer could not agree on PPP control protocols.
+  738 The server did not assign an address.
+  742 The remote computer does not support the required data encryption type.
+  769 The specified destination is not reachable.

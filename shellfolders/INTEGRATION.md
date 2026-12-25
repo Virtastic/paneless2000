@@ -20,7 +20,8 @@ There is no 13 or 14.
 | `usr/lib/ment2k/cpl2/addprinter.py` | Add Printer Wizard, and the Add Standard TCP/IP Printer Port Wizard inside it |
 | `usr/lib/ment2k/cpl2/printerprops.py` | Printer Properties, Printing Preferences, Advanced Options |
 | `usr/lib/ment2k/cpl2/printadmin.py` | The CUPS commands (lpinfo, lpadmin, lpoptions, cupsenable, lp) |
-| `usr/lib/ment2k/cpl2/netconwiz.py` | Network Connection Wizard, Connect dialog, status box |
+| `usr/lib/ment2k/cpl2/netconwiz.py` | Network Connection Wizard |
+| `usr/lib/ment2k/cpl2/dialer.py` | Connect, Connecting, error window with Redial, wrong password, Connection Complete: templates of rasdlg.dll, errors of mprmsg.dll |
 | `usr/lib/ment2k/cpl2/netconns.py` | NetworkManager over D-Bus, with the secret agent for the typed password |
 | `usr/local/bin/ment2k-add-printer` | What the Print dialog's Add Printer icon looks for |
 | `hicolor/*/apps/ment2k-conn-dial*.png` | Connection icons (16 and 32 px, 1x and 2x), our own drawings |

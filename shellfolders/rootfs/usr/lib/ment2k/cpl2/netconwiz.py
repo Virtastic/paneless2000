@@ -3,11 +3,10 @@ Layout: refs/reskit-network-connection-wizard.gif, snapgear-ncw-*.png. A type Ne
 import os
 import re
 
-from cplbase import Gtk, Gdk, GLib, message, dry_spawn, log
+from cplbase import Gtk, GLib, message, dry_spawn, log
 import netconns as nc
-from hdwwiz import text, DARK, NAVY, WHITE, _area
-from w2kdlg import Etched, GroupBox
-from wizard97 import Wizard, PDialog, art_plug, art_globe, radio, sized
+from hdwwiz import text
+from wizard97 import Wizard, art_plug, art_globe, radio, sized
 from printadmin import valid_host
 
 ICON = 'ment2k-conn-new'
@@ -246,183 +245,7 @@ class NetworkConnectionWizard(Wizard):
         self.nm.add(s, done)
 
 
-# ------------------------------------------------------------------------------------------ Connect
-SAVED = '*' * 12
-REASONS = {5: 'The connection did not get a valid network address.', 6: 'The remote computer did not respond.',
-           7: 'The remote computer did not respond.', 8: 'The connection program could not be started.',
-           9: 'No password was given.', 10: 'Access was denied because the user name and/or password was invalid on the domain.',
-           11: 'The connection was deleted.', 12: 'The network connection it needs is not available.',
-           3: 'The network adapter was disconnected.', 14: 'The network adapter was removed.', 2: ''}
-
-
-def banner(w, cr):
-    """two computers and the globe on the wizard's blue"""
-    W, H = w.get_allocated_width(), w.get_allocated_height()
-    cr.set_source_rgb(*DARK); cr.paint()
-    cr.save(); cr.translate(W - 118, -34); cr.scale(2.7, 2.7); art_globe(cr, NAVY); cr.restore()
-    cr.save(); cr.translate(12, 5); art_plug(cr, WHITE); cr.restore()
-    return True
-
-
-class ConnectDialog(PDialog):
-    def __init__(self, nm, c):
-        super().__init__(None, 'Connect ' + c.name, 330, 196)
-        self.nm, self.c, self.agent, self.stop, self.active, self.busy = nm, c, None, None, '', False
-        self.set_icon_name('ment2k-conn-dial')
-        self.set_position(Gtk.WindowPosition.CENTER)
-        self.at(_area(330, 58, banner), 0, 0)
-        login = c.needs_login
-        l = Gtk.Label.new_with_mnemonic('_User name:'); self.at(l, 12, 76); l.set_sensitive(login)
-        self.user = self.at(Gtk.Entry(text=c.user, activates_default=True), 90, 72, 228, 21); l.set_mnemonic_widget(self.user)
-        l = Gtk.Label.new_with_mnemonic('_Password:'); self.at(l, 12, 103); l.set_sensitive(login)
-        self.pw = self.at(Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PASSWORD), 90, 99, 228, 21)
-        l.set_mnemonic_widget(self.pw); self.pw.set_invisible_char('*')
-        self.save = self.at(Gtk.CheckButton.new_with_mnemonic('_Save password'), 88, 124)
-        self.had = login and c.flags == nc.SYSTEM
-        self.save.set_active(self.had)
-        if self.had:
-            self.pw.set_text(SAVED)
-        for w in (self.user, self.pw, self.save):
-            w.set_sensitive(login)
-        self.ok = self.at(sized('_Connect', self.connect_), 12, 161, 72, 23)
-        self.at(sized('Cancel', self.on_cancel), 90, 161, 72, 23)
-        self.at(sized('P_roperties', lambda: dry_spawn(['ment2k-cpl2', 'netprops', c.uuid])), 168, 161, 72, 23)
-        self.at(sized('_Help', None), 246, 161, 72, 23)
-        self.at(Etched('horz'), 0, 58, 330, 2)
-        self.ok.set_can_default(True); self.set_default(self.ok)
-        self.connect('delete-event', lambda *_: self.on_cancel() or True)
-        self.connect('key-press-event', lambda w, e: e.keyval == Gdk.KEY_Escape and (self.on_cancel() or True))
-        self.show_all()
-        (self.ok if not login or (c.user and self.had) else self.pw if c.user else self.user).grab_focus()
-        if not self.user.has_focus():
-            self.user.select_region(0, 0)
-
-    # ---- connecting
-    def on_cancel(self):
-        if self.busy and self.active:
-            self.nm.deactivate(self.active, lambda err: None)
-        self.finish()
-        self.quit()
-
-    def quit(self):
-        self.destroy()
-        Gtk.main_quit()
-
-    def connect_(self):
-        self.c = self.nm.find(self.c.uuid) or self.c   # Properties may have changed it meanwhile
-        c, user, pw, save = self.c, self.user.get_text().strip(), self.pw.get_text(), self.save.get_active()
-        if c.needs_login and not user:
-            message(self, 'You must type a user name before you can connect.', Gtk.MessageType.WARNING, title=self.get_title())
-            self.user.grab_focus()
-            return
-        kept = self.had and save and pw == SAVED
-        if self.had and not save and pw == SAVED:
-            pw = ''
-        self.set_busy(True)
-        if not c.needs_login or (kept and user == c.user):
-            self.start()
-            return
-        if kept:                                      # another user name with the saved password: NetworkManager keeps the secret
-            s = nc.with_login(c, user, '', True)
-            s.get('vpn', {}).pop('secrets', None); s.get('pppoe', {}).pop('password', None)
-        else:
-            s = nc.with_login(c, user, pw, save)
-        same = not save and user == c.user and c.flags == nc.NOT_SAVED
-
-        def ready(err=''):
-            if err:
-                self.fail(err)
-            elif save:
-                self.start()
-            else:
-                self.agent = nc.PasswordAgent(self.nm, c.uuid, pw, lambda: self.fail(REASONS[10]))
-                self.agent.register(lambda e: self.fail(e) if e else self.start())
-        if same:
-            ready()
-        else:
-            self.nm.update(c, s, ready)
-
-    def start(self):
-        def done(active, err):
-            if err:
-                self.fail(err)
-                return
-            self.active = active
-            self.stop = self.nm.on_state(active, self.state)
-            try:
-                self.state(self.nm.prop(active, nc.NMI + '.Connection.Active', 'State'), 0)
-            except GLib.Error:                        # it failed before we could look
-                self.fail('The remote computer did not respond.')
-        self.nm.activate(self.c, done)
-
-    def state(self, st, reason):
-        if not self.busy:
-            return
-        if st == 2:
-            self.finish()
-            self.hide()
-            message(None, '%s is now connected.\n\nTo check the status of this connection or to disconnect, open it in the Network and '
-                          'Dial-up Connections folder.' % self.c.name, title='Connection Complete')
-            self.quit()
-        elif st == 4:
-            self.fail(REASONS.get(reason, 'The connection was closed.'))
-
-    def set_busy(self, on):
-        self.busy = on
-        for w in (self.user, self.pw, self.save):
-            w.set_sensitive(not on and self.c.needs_login)
-        self.ok.set_sensitive(not on)
-        self.set_title('Connecting %s...' % self.c.name if on else 'Connect ' + self.c.name)
-        g = self.get_window()
-        g and g.set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'wait') if on else None)
-
-    def finish(self):
-        self.busy = False
-        if self.stop:
-            self.stop()
-        if self.agent:
-            self.agent.close()
-        self.stop = self.agent = None
-
-    def fail(self, why):
-        if not self.busy:
-            return
-        self.finish()
-        self.set_busy(False)
-        self.active = ''
-        c = self.nm.find(self.c.uuid)                 # with what was saved
-        if c is None:
-            self.quit()
-            return
-        self.c, self.had = c, c.needs_login and c.flags == nc.SYSTEM
-        if why:
-            message(self, 'Cannot connect to %s.\n\n%s' % (c.name, why), Gtk.MessageType.ERROR, title='Error Connecting to ' + c.name)
-        self.pw.grab_focus()
-
-
-class StatusDialog(PDialog):
-    def __init__(self, nm, c):
-        super().__init__(None, c.name + ' Status', 330, 152)
-        self.set_icon_name('ment2k-conn-dial')
-        self.set_position(Gtk.WindowPosition.CENTER)
-        self.at(GroupBox('Connection'), 11, 11, 308, 91)
-        for k, (a, b) in enumerate((('Status:', c.status_text), ('Type:', c.type_text), ('Server:' if c.kind == 'vpn' else 'Device:', c.host if c.kind == 'vpn' else c.device_text))):
-            self.at(text(a), 26, 33 + 20 * k); self.at(text(b), 130, 33 + 20 * k)
-        self.at(sized('_Properties', lambda: dry_spawn(['ment2k-cpl2', 'netprops', c.uuid])), 82, 117)
-
-        def off():
-            nm.deactivate(c.active, lambda err: message(self, err, Gtk.MessageType.ERROR) if err else quit_())
-        self.at(sized('_Disconnect', off), 163, 117)
-
-        def quit_():
-            self.destroy(); Gtk.main_quit()
-        close = self.at(sized('_Close', quit_), 244, 117)
-        self.connect('delete-event', lambda *_: quit_() or True)
-        self.connect('key-press-event', lambda w, e: e.keyval == Gdk.KEY_Escape and (quit_() or True))
-        close.set_can_default(True); self.set_default(close)
-        self.show_all(); close.grab_focus()
-
-
+# ------------------------------------------------------------------------------------------ Connect: dialer.py
 def connect(uuid, *_):
     nm = nc.Connections()
     c = nm.find(uuid)
@@ -430,4 +253,10 @@ def connect(uuid, *_):
         message(None, 'The connection cannot be found.\n\nIt may have been deleted, or the Network Connections service is not running.',
                 Gtk.MessageType.ERROR, title='Network and Dial-up Connections')
         return None
-    return StatusDialog(nm, c) if c.active and c.state == 'connected' else ConnectDialog(nm, c)
+    if c.active and c.state == 'connected':                  # its Status window: network/ status.py
+        dry_spawn(['ment2k-netstatus', 'conn:' + c.uuid])
+        return None
+    from dialer import Dialer
+    d = Dialer(nm, c)
+    d.begin()
+    return d

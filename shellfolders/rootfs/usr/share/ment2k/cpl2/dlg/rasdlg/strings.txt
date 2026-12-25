@@ -1,5 +1,24 @@
   196 The entry name must contain at least one non-blank character and cannot begin with a period.  Choose a different name.
+  209 '%1' is now connected.
+  249 Error %1: %2
+  407 &Redial
   417 PPP: Windows 95/98/NT4/2000, Internet
+  426 Registering your computer on the network...
+  428 Verifying username and password...
+  430 Connecting through %1...
+  433 Connecting over cable...
+  438 Connected.
+  474 10 minutes
+  475 10 seconds
+  477 1 minute
+  480 2 minutes
+  482 30 seconds
+  483 3 seconds
+  486 5 minutes
+  487 5 seconds
+  489 never
+  514 &Connect
+  521 Connecting to %1...
   524 Point to Point Tunneling Protocol (PPTP)
  1559 Allow unsecured password
  1560 Require secured password

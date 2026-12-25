@@ -120,9 +120,13 @@ class ConnectionProperties(cpl.Sheet):
             log('would set net.%s = %s' % (self.key, self.gen.check(15001)))
         else:
             trayconf.put('net.' + self.key, self.gen.check(15001))
+        return self.save_server() and (self.ics is None or self.ics.apply())
+
+    def save_server(self):
+        """file and printer sharing is one switch for the whole computer; False: it could not be set"""
         if SERVER in self.comps and self.server != sharing.load()['on']:
             rc, text = sharing.helper([{'do': 'server', 'on': self.server}], self)
             if rc:
                 sharing.failed(self, rc, text, SERVER[0])
                 return False
-        return self.ics is None or self.ics.apply()
+        return True

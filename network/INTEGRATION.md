@@ -157,3 +157,8 @@ Pillow and is a build-time-only step.
   and compared with the closest real Win2K dialogs (see refs/SOURCES.md).
 - The wizard watermark is drawn in the style of Win2K's own (dark navy, globe, framed emblem).
   It is not a Microsoft bitmap, because Win2K never shipped a Bluetooth one.
+
+## 9. Dialled connections (VPN, broadband)
+Status (`conn:UUID`) uses netshell.dll 1802 and 1804; the tray shows an icon for each open one. Details come from what pppd wrote to the system
+log, so a user who may not read it sees fewer lines. To test: `update/tests/vm/pptpsrv.py` (a small PPTP server) and `pppoe-server` in a network
+namespace of a throw-away machine. pppd 2.5: `require-mppe` alone offers 40-bit encryption only, `require-mppe-128` must be set with it.

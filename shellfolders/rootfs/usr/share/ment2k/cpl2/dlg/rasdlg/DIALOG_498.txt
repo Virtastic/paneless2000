@@ -1,0 +1,10 @@
+DIALOG 0,0 212x129 style=80c800c0 title='Connect %1' font=MS Shell Dlg 8
+  STATIC             id=1396     7,   6  198x32   style=50020000 ex=00000000 'Your credentials have failed remote network authentication.  Enter a user name and password with access to the remote network domain.'
+  STATIC             id=1399     7,  49   49x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1394    62,  46  143x14   style=50810080 ex=00000000 ''
+  STATIC             id=1397     7,  67   49x8    style=50000000 ex=00000000 '&Password:'
+  EDIT               id=1393    62,  64  143x14   style=508100a0 ex=00000000 ''
+  BUTTON             id=1391    62,  82  143x10   style=50010003 ex=00000000 '&Save password'
+  STATIC             id=1398     7,  98  198x1    style=50020010 ex=00000000 ''
+  BUTTON             id=1      100, 108   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      155, 108   50x14   style=50010000 ex=00000000 'Cancel'

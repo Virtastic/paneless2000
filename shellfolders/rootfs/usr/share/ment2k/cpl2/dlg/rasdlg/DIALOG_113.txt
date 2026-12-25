@@ -1,0 +1,4 @@
+DIALOG 0,0 217x60 style=90c000c0 title='Connecting %1...' font=MS Shell Dlg 8
+  STATIC             id=1417     7,   7   20x20   style=50000003 ex=00000000 '#562'
+  STATIC             id=1097    39,   7  171x32   style=50020080 ex=00000000 ''
+  BUTTON             id=2       84,  39   50x14   style=50010000 ex=00000000 'Cancel'

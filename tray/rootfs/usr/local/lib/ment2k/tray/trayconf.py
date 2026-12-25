@@ -10,7 +10,8 @@
   togglekeys      ToggleKeys itself                          (off until switched on)
   timeout         "Turn off accessibility features after idle for" timeout.minutes   (off until switched on)
   sound.sticky    "Make sounds when modifier key is pressed"; access.warn and access.sound: General, Notification
-  net.<adapter>   "Show icon in taskbar when connected"      (<connection> Properties)
+  net.<adapter>   "Show icon in taskbar when connected"      (<connection> Properties; net.conn:<uuid> for VPN and broadband)
+  dial.complete   Connection Complete is shown; dial.progress, dial.prompt, dial.redials, dial.wait:<uuid>  Options of a connection (dialer.py)
 
 All are on until switched off. Used by ment2k-tray, ment2k-nettray and the dialogs named above.
 """

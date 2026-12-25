@@ -11,13 +11,19 @@ with settings that would be invisible here (a cable with 802.1X, for example); f
 """
 import os
 import re
+import sys
 
 from gi.repository import Gio
 from cplbase import Gtk, Gdk, GLib, dry_spawn, message, pick_tab
 import netconns as nc
+import sharing
+from dialer import TIMES, option, put_option
 from connprops import CLIENT, SERVER, TCPIP, ConnectionProperties
 from printerprops import QSheet, wait
 from w2kdlg import DlgPage, S, add_page
+
+sys.path.append('/usr/local/lib/ment2k/tray')
+import trayconf  # noqa: E402
 
 T = lambda n, d: S('rasdlg', n, d)
 V = GLib.Variant
@@ -59,15 +65,17 @@ class Values:
             self.s['ppp'] = self.d
 
     def security(self):
-        """(encryption, allowed protocols)"""
-        enc = MAXIMUM if self.get('require-mppe-128') else REQUIRE if self.get('require-mppe') or self.get('require-mppe-40') else OPTIONAL
+        """(encryption, allowed protocols). pppd 2.5: require-mppe alone offers 40 bits only (its manual says both); together with
+        require-mppe-128 it offers both and the server takes the better one; require-mppe-128 alone is 128 bits or nothing."""
+        some = self.get('require-mppe') or self.get('require-mppe-40')
+        enc = REQUIRE if some else MAXIMUM if self.get('require-mppe-128') else OPTIONAL
         return enc, frozenset(p for _i, p in PROTOCOLS if not self.get('refuse-' + p))
 
     def put_security(self, new):
         enc, allowed = self.security()
         if new[0] != enc:
-            self.put('require-mppe', new[0] != OPTIONAL)
-            self.put('require-mppe-128', new[0] == MAXIMUM)
+            self.put('require-mppe', new[0] == REQUIRE)
+            self.put('require-mppe-128', new[0] != OPTIONAL)
             self.put('require-mppe-40', False)
         for _i, p in PROTOCOLS:
             self.put('refuse-' + p, p not in new[1])
@@ -170,7 +178,8 @@ class ConnProperties(QSheet):
         self.vals = Values(c.settings, c.kind)
         self.sec = self.sec0 = self.vals.security()
         self.comp = self.comp0 = self.vals.compression()
-        self.comps = [CLIENT] + [SERVER] * os.path.exists('/usr/sbin/smbd') + [TCPIP]
+        self.server = sharing.load()['on']
+        self.comps = [CLIENT] + [SERVER] * sharing.installed() + [TCPIP]
         self.general()
         self.options()
         self.security()
@@ -203,23 +212,39 @@ class ConnProperties(QSheet):
                 p.w[1437].set_active_id(self.dev)
             p.click(1130, lambda: dry_spawn(['ment2k-cpl', 'devmgr']))
             p.w[1437].connect('changed', self.changed)
-        p.sensitive(1120, False)                             # these connections have no icon in the taskbar
+        self.icon = not self.cable and trayconf.get('net.conn:' + self.uuid)
+        p.check(1120, self.icon)
+        p.sensitive(1120, not self.cable)                    # a direct cable has the icon of its network card
+        p.watch(self.changed, ids=(1120,))
         add_page(self, p, 'General')
 
     # ---- Options
     def options(self):
         p = self.o = DlgPage('rasdlg', '1426')
-        p.check(1284, True)                                  # the Connect window always does both
-        p.check(1554, not self.cable)
-        for i in (1284, 1554, 1555, 1287, 1292, 1291):
+        self.opts = {n: option(self.uuid, n, d) for n, d in (('progress', True), ('prompt', True), ('redials', 3), ('wait', 60))}      # dialer.py
+        p.check(1284, self.opts['progress'])
+        p.check(1554, self.opts['prompt'])
+        for i in (1555, 1291):
             p.sensitive(i, False)
-        p.text(1287, '0')
+        p.text(1287, str(self.opts['redials']))
+        p.combo(1292, [(str(n), S('rasdlg', sid)) for n, sid in TIMES], None)
+        p.w[1292].set_active_id(str(self.opts['wait']))
+        p.combo(1291, [('0', S('rasdlg', 489, 'never'))], None)
+        p.w[1291].set_active_id('0')
         v = self.c.settings.get('vpn', {}).get('persistent')
         self.redial = bool(v is not None and v.unpack())
         p.check(1286, self.redial)
         p.sensitive(1286, self.c.kind == 'vpn')
-        p.watch(self.changed, ids=(1286,))
+        p.watch(self.changed, ids=(1284, 1554, 1287, 1292, 1286))
         add_page(self, p, 'Options')
+
+    def save_options(self):
+        p, n = self.o, self.o.text(1287).strip()
+        now = {'progress': p.check(1284), 'prompt': p.check(1554), 'redials': min(int(n), 999) if n.isdigit() else 0, 'wait': int(p.w[1292].get_active_id() or 60)}
+        for k, v in now.items():
+            if v != self.opts[k]:
+                put_option(self.uuid, k, v)
+        self.opts = now
 
     # ---- Security
     def security(self):
@@ -310,7 +335,7 @@ class ConnProperties(QSheet):
         self.component()
         add_page(self, p, 'Networking')
 
-    current = ConnectionProperties.current
+    current, tick, save_server = ConnectionProperties.current, ConnectionProperties.tick, ConnectionProperties.save_server
 
     def component(self, *_):
         c = self.current()
@@ -386,6 +411,9 @@ class ConnProperties(QSheet):
         self.vals = Values(c.settings, c.kind)
         self.sec0, self.comp0 = self.vals.security(), self.vals.compression()
         self.redial = self.o.check(1286)
+        if not self.cable and self.g.check(1120) != self.icon:
+            self.icon = self.g.check(1120)
+            trayconf.put('net.conn:' + self.uuid, self.icon)
         if c.kind != 'vpn':
             self.dev = self.g.w[1437].get_active_id() or self.dev
         return ''
@@ -394,6 +422,9 @@ class ConnProperties(QSheet):
         err = self.save()
         if err:
             message(self, 'The connection could not be saved.\n\n%s' % err, Gtk.MessageType.ERROR)
+            return False
+        self.save_options()
+        if not self.save_server():
             return False
         self.apply.set_sensitive(False)
         return True

@@ -267,8 +267,9 @@ def new_uuid():
 
 
 def pptp_profile(name, uuid, gateway, everyone):
-    """what a Windows 2000 server accepts at its safest: MS-CHAP v2 with 128-bit (or 40-bit) MPPE"""
-    data = {'gateway': gateway, 'password-flags': str(NOT_SAVED), 'require-mppe': 'yes', 'refuse-eap': 'yes', 'refuse-pap': 'yes',
+    """what a Windows 2000 server accepts at its safest: MS-CHAP v2 with 128-bit MPPE, 40-bit only if the server has no better
+    (both keys are needed for that: require-mppe alone offers 40 bits only)"""
+    data = {'gateway': gateway, 'password-flags': str(NOT_SAVED), 'require-mppe': 'yes', 'require-mppe-128': 'yes', 'refuse-eap': 'yes', 'refuse-pap': 'yes',
             'refuse-chap': 'yes', 'refuse-mschap': 'yes'}
     return {'connection': _base(name, uuid, 'vpn', everyone), 'vpn': {'service-type': V('s', PPTP), 'data': V('a{ss}', data)},
             'ipv4': {'method': V('s', 'auto')}, 'ipv6': {'method': V('s', 'disabled')}}
@@ -317,6 +318,12 @@ def direct_profile(name, uuid, iface, host, everyone):
             'ipv4': {'method': V('s', 'shared' if host else 'auto')}, 'ipv6': {'method': V('s', 'ignore' if host else 'auto')}}
 
 
+def weak(c):
+    """a PPTP connection made by release 15 or before: it offers 40-bit encryption only"""
+    d = c.data
+    return c.kind == 'vpn' and c.service == PPTP and d.get('require-mppe') == 'yes' and 'require-mppe-40' not in d and 'require-mppe-128' not in d
+
+
 def with_login(c, user, password, save):
     """the connection's settings with another user name; the password only when NetworkManager is to keep it"""
     s = {k: dict(v) for k, v in c.settings.items()}
@@ -327,6 +334,8 @@ def with_login(c, user, password, save):
     else:
         data = dict(c.data)
         data.update({'username' if c.service == OPENVPN else 'user': user, 'password-flags': str(SYSTEM if save else NOT_SAVED)})
+        if weak(c):
+            data['require-mppe-128'] = 'yes'
         s['vpn']['data'] = V('a{ss}', data)
         s['vpn'].pop('secrets', None)
         if save:
