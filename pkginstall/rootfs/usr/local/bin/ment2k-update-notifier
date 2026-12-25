@@ -129,8 +129,8 @@ class Notifier:
                               title=TITLE,
                               text='Updating your computer is almost complete. You must restart your computer '
                                    'for the updates to take effect.\n\nDo you want to restart your computer now?')
+        d.add_button('Restart _Later', 2)          # GTK's order: libment2k-msgbox.so turns it round
         d.add_button('Restart _Now', 1)
-        d.add_button('Restart _Later', 2)
         d.set_default_response(1)
         d.set_keep_above(True)
         r = d.run(); d.destroy()

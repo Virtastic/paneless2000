@@ -209,7 +209,7 @@ def mount(parent, uri, user=None, password=None, quiet=False, title=TITLE):
         d = Gtk.MessageDialog(transient_for=dlg, modal=True, message_type=WARN, buttons=Gtk.ButtonsType.NONE, text=msg)
         d.set_title(TITLE)
         d.get_style_context().add_class('ment2k-no-letter-keys')
-        for i, c in enumerate(choices):
+        for i, c in reversed(list(enumerate(choices))):         # GTK's order: libment2k-msgbox.so turns it round
             d.add_button(c, i)
         r = d.run()
         d.destroy()

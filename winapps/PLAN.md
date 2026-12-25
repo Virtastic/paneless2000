@@ -122,3 +122,7 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
 - 2026-12-25 11:00: release 11 = final29 (fcbb8851), update 11 (2b17d472): contents, start 29 of 29 at 1x and 2x, installation with and without internet, script tests on the installed
   machine, 25 of 25 repeated starts, UTM-style start, update from releases 10 and 1 on and off. NOT published. A script run with `wine` directly leaves double icons for its shortcuts
   (Wine's own .desktop files); through `ment2k-wine`, as every user's way does, there is one.
+- 2026-12-25 11:30, games on installed release 11: `install-games` from the Command Prompt, 28 games + DOSBox + Pinball in about 6 minutes, no failure, 7 GB; all in their genre folders with
+  their icons; all 30 opened (26 ask for the owner's files, Red Alert offers its freeware data, Half-Life and Counter-Strike ask about Steam, DOSBox runs). Found there and fixed **after
+  final29** (goes into the next image): the Steam question said "Unspecified error" where it names a folder (`ment2k_words.plain(asks=True)` for questions and notices), and boxes made by
+  `popdlg.message`, the update notifier and `netdrive.py` had their buttons in reverse order. Rule: with a GtkMessageDialog add the buttons last one first, `libment2k-msgbox.so` turns them round.

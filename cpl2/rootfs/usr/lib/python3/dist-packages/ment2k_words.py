@@ -37,10 +37,26 @@ def words(raw, default='Unspecified error'):
     return default
 
 
-def plain(text, default='Unspecified error'):
-    """the same text with raw lines put in Windows' words; anything else is returned untouched"""
+PATH = re.compile(r'(?<![\w.:\\/])/(?:usr|var|etc|dev|home|run|proc|sys|tmp|media|mnt|opt)(?:/[^\s\'"<>|]*)?')
+
+
+def places(text):
+    """a question or a notice (no error): folders as Windows writes them; a line that only points to the system's own documents goes"""
+    def win(m):
+        path, end = re.fullmatch(r'(.*?)([.,;:!?)]*)', m.group(0), re.S).groups()
+        path = re.sub(r'^/home/', '/Documents and Settings/', path)
+        return 'C:' + path.replace('/', '\\') + end
+    lines = [PATH.sub(win, x) for x in text.split('\n') if not re.search(r'/usr/share/doc/', x)]
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip('\n')
+
+
+def plain(text, default='Unspecified error', asks=False):
+    """the same text with raw lines put in Windows' words; anything else is returned untouched. asks: the text is a question
+    or a notice of a program, where a path is no sign of an error"""
     if not isinstance(text, str) or not RAW.search(text):
         return text
+    if asks:
+        return places(text)
     out, raw = [], []
 
     def flush():
