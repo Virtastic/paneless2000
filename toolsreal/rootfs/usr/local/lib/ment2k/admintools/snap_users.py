@@ -180,13 +180,13 @@ class GroupsView(_View):
 
     def actions(self):
         g = self.selected()
-        return [('_New Group...', lambda: GroupDialog(self), True), mmc.SEP, ('_Add to Group...', self.properties, g is not None), mmc.SEP,
+        return [('_New Group...', lambda: NewGroup(self), True), mmc.SEP, ('_Add to Group...', self.properties, g is not None), mmc.SEP,
                 ('_Delete', self.delete, g is not None and 1000 <= g.gr_gid < 60000)]
 
     def properties(self):
         g = self.selected()
         if g is not None:
-            GroupDialog(self, g)
+            GroupProperties(self, g)
 
     def delete(self):
         g = self.selected()
@@ -197,39 +197,6 @@ class GroupsView(_View):
 
 
 # ---------------------------------------------------------------- dialogs
-def buttons(d, names):
-    row = Gtk.Box(spacing=6, halign=Gtk.Align.END, margin_top=6)
-    for i, n in enumerate(names):
-        b = w2kui.button(n, lambda i=i: d.response(i))
-        row.pack_start(b, False, False, 0)
-        if i == 0:
-            b.set_can_default(True)
-            d.set_default(b)
-            d.first = b
-    return row
-
-
-def body(box, *widgets):
-    d = box.get_toplevel()
-    d.get_action_area().set_no_show_all(True)        # our own row of buttons is part of the body
-    d.get_action_area().hide()
-    d.connect('realize', lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
-    box.set_spacing(8)
-    for m in ('start', 'end', 'top', 'bottom'):
-        getattr(box, 'set_margin_' + m)(10)
-    for w in widgets:
-        box.pack_start(w, isinstance(w, Gtk.ScrolledWindow), True, 0)
-
-
-def check(text, on=False, sensitive=True, tip=None):
-    c = Gtk.CheckButton.new_with_mnemonic(text)
-    c.set_active(on)
-    c.set_sensitive(sensitive)
-    if tip:
-        c.set_tooltip_text(tip)
-    return c
-
-
 def names_list(icon):
     tv = Gtk.TreeView(model=Gtk.ListStore(object, str), headers_visible=False)
     tv.set_search_column(1)
@@ -245,19 +212,16 @@ def names_list(icon):
     return tv
 
 
-def pick(parent, title, icon, names):
-    """Select Users or Groups: the chosen names."""
-    d = Gtk.Dialog(title=title, transient_for=parent, modal=True)
-    d.set_default_size(360, 300)
+def members_list(icon):
+    """(list, custom) for the list of names in one of localsec.dll's templates"""
     tv = names_list(icon)
-    tv.fill(names)
-    tv.connect('row-activated', lambda *_: d.response(0))
-    body(d.get_content_area(), w2kui.grid_rows([('_Look in:', w2kui.ro_entry(w2kui.computer_name()))], col0=60), w2kui.white_scroller(tv, 340, 200),
-         buttons(d, ('OK', 'Cancel')))
-    d.show_all()
-    out = tv.chosen() if d.run() == 0 else []
-    d.destroy()
-    return out
+    return tv, lambda _c: w2kui.white_scroller(tv)
+
+
+def pick(parent, title, kind, names):
+    """The chosen names; the window is the one of the Sharing and Security pages (objsel.dll 101)"""
+    import aclui
+    return [w.partition(':')[2] for w in aclui.pick(parent, title, items=[(kind + ':' + n, n) for n in sorted(names, key=str.lower)])]
 
 
 def busy(d, _ev):
@@ -379,47 +343,35 @@ class NewUser:
 
 class UserProperties(w2kui.PropertySheet):
     def __init__(self, view, p):
-        super().__init__(view.win, called(p) + ' Properties', width=370, height=420)
+        super().__init__(view.win, called(p) + ' Properties', width=398, height=423)
         self.view, self.p = view, p
         own = p.pw_uid != 0
         self.off = own and disabled(p)
-        g = self.page('General')
-        g.pack_start(w2kui.header_row('user', 32, called(p)), False, False, 0)
-        g.pack_start(w2kui.hsep(), False, False, 0)
-        self.full, self.desc = Gtk.Entry(), Gtk.Entry()
+        g = tpl.page(self, 'localsec', 115)
+        tpl.icon(g, 1177, w2kicons.surface('user', 32))
+        g.text(1174, called(p))
+        self.full, self.desc, self.c_fix, self.c_off = (g.w[c] for c in (1030, 1171, 258, 260))
         self.full.set_text(p.pw_gecos.split(',')[0] if p.pw_uid else '')
         self.desc.set_text(description(p))
-        self.c_fix, self.c_off = check('_User cannot change password'), check('Account is disa_bled', self.off)
+        self.c_off.set_active(self.off)
         self.c_fix.set_inconsistent(own)             # only administrators can read it: grey until somebody sets it
+        g.check(1078, True)
+        g.w[257].set_tooltip_text(MUST)
+        for cid in (257, 1078, 1165):                # nothing behind these three here
+            g.sensitive(cid, False)
+        for w in (self.full, self.desc, self.c_fix, self.c_off):
+            w.set_sensitive(own)
         for w in (self.full, self.desc):
             w.connect('changed', self.changed)
-            w.set_sensitive(own)
-        g.pack_start(w2kui.grid_rows([('_Full name:', self.full), ('_Description:', self.desc)], col0=80), False, False, 0)
-        for w in (check('User _must change password at next logon', False, False, MUST), self.c_fix, check('_Password never expires', True, False),
-                  self.c_off, check('Account is _locked out', False, False)):
-            g.pack_start(w, False, False, 0)
         for w in (self.c_fix, self.c_off):
-            w.set_sensitive(own)
             w.connect('toggled', self.changed)
         self.c_fix.connect('toggled', lambda c: c.set_inconsistent(False))
-        m = self.page('Member Of')
-        m.pack_start(w2kui.label('Member of:'), False, False, 0)
         try:
             self.primary = grp.getgrgid(p.pw_gid).gr_name
         except KeyError:
             self.primary = None
         self.was = {x.gr_name for x in grp.getgrall() if p.pw_name in x.gr_mem}
         self.now = set(self.was)
-        self.tv = names_list('group')
-        m.pack_start(w2kui.white_scroller(self.tv, -1, 220), True, True, 0)
-        row = Gtk.Box(spacing=6)
-        self.b_rem = w2kui.button('_Remove', self.remove)
-        b = w2kui.button('A_dd...', self.add)
-        b.set_sensitive(own)
-        row.pack_start(b, False, False, 0)
-        row.pack_start(self.b_rem, False, False, 0)
-        m.pack_start(row, False, False, 0)
-        self.tv.get_selection().connect('changed', lambda *_: self.b_rem.set_sensitive(own and bool({REAL.get(n, n) for n in self.tv.chosen()} & self.now)))
         q = self.prof = tpl.page(self, 'localsec', 116)
         q.check(1013, True)
         q.text(1032, 'C:' + p.pw_dir.replace('/', '\\'))
@@ -428,6 +380,14 @@ class UserProperties(w2kui.PropertySheet):
         for c in (1013, 1032):
             q.sensitive(c, own)
         q.watch(self.changed)
+        self.tv, lst = members_list('group')
+        m = tpl.page(self, 'localsec', 120, custom={1189: lst})
+        m.click(1168, self.add_names)
+        m.click(1169, self.take_out)
+        m.sensitive(1168, own)
+        self.b_rem = m.w[1169]
+        self.tv.get_selection().connect('changed', lambda *_: self.b_rem.set_sensitive(own and bool({REAL.get(n, n) for n in self.tv.chosen()} & self.now)))
+        self.nb.reorder_child(m, 1)                  # General, Member Of, Profile
         self.fill()
         self.on_apply = self.commit
         self.show_all()
@@ -437,14 +397,14 @@ class UserProperties(w2kui.PropertySheet):
         self.tv.fill(sorted({shown(n) for n in self.now} | ({'Users' if self.primary == self.p.pw_name and self.p.pw_uid else shown(self.primary)} if self.primary and self.p.pw_uid else {'Administrators'}), key=str.lower))
         self.b_rem.set_sensitive(False)
 
-    def add(self):
+    def add_names(self):
         new = pick(self, 'Select Groups', 'group', [shown(g.gr_name) for g in groups() if g.gr_name not in self.now | {self.primary}])
         if new:
             self.now |= {REAL.get(n, n) for n in new}
             self.fill()
             self.changed()
 
-    def remove(self):
+    def take_out(self):
         self.now -= {REAL.get(n, n) for n in self.tv.chosen()}
         self.fill()
         self.changed()
@@ -464,8 +424,8 @@ class UserProperties(w2kui.PropertySheet):
             jobs.append({'do': 'user-home', 'name': n, 'home': home})
         if self.now != self.was:
             jobs.append({'do': 'members', 'add': [[n, g] for g in sorted(self.now - self.was)], 'remove': [[n, g] for g in sorted(self.was - self.now)]})
-        for j in jobs:
-            ok, err = wait(ask_helper, j)
+        if jobs:                                     # one request: the password is asked once
+            ok, err = wait(ask_helper, {'do': 'several', 'jobs': jobs})
             if not ok:
                 fail(self, err)
                 self.view.refresh()
@@ -484,62 +444,61 @@ def wait(fn, *args):
     return out[0]
 
 
-class GroupDialog(w2kui.PropertySheet):
-    """New Group (g is None) and the General page of a group's properties."""
+class GroupBase:
+    """The list of members with Add and Remove, for both windows below"""
 
-    def __init__(self, view, g=None):
-        self.view, self.g = view, g
-        super().__init__(view.win, (shown(g.gr_name) + ' Properties') if g else 'New Group', width=370, height=380,
-                         buttons=None if g else [('Cr_eate', self.create), ('Cl_ose', self.destroy)])
-        p = self.page('General')
-        if g:
-            p.pack_start(w2kui.header_row('group', 32, shown(g.gr_name)), False, False, 0)
-            p.pack_start(w2kui.hsep(), False, False, 0)
-            rows = []
-        else:
-            self.nb.set_show_tabs(False)
-            self.nb.set_show_border(False)
-            self.name = Gtk.Entry(max_length=32)
-            rows = [('_Group name:', self.name)]
-        rows.append(('D_escription:', w2kui.ro_entry(GROUPS.get(g.gr_name, '') if g else '')))
-        p.pack_start(w2kui.grid_rows(rows, col0=80), False, False, 0)
-        p.pack_start(w2kui.label('Members:'), False, False, 0)
-        self.tv = names_list('user')
-        p.pack_start(w2kui.white_scroller(self.tv, -1, 180), True, True, 0)
-        row = Gtk.Box(spacing=6)
-        self.b_rem = w2kui.button('_Remove', self.remove)
-        row.pack_start(w2kui.button('A_dd...', self.add), False, False, 0)
-        row.pack_start(self.b_rem, False, False, 0)
-        p.pack_start(row, False, False, 0)
-        self.was = set(g.gr_mem) if g else set()
-        self.now = set(self.was)
+    def members(self, page):
+        self.b_rem = page.w[1169]
+        page.click(1168, self.add_names)
+        page.click(1169, self.take_out)
         self.tv.get_selection().connect('changed', lambda *_: self.b_rem.set_sensitive(bool(self.tv.chosen())))
-        self.fill()
-        self.on_apply = self.commit
-        self.show_all()
-        if g:
-            self.apply.set_sensitive(False)
 
     def fill(self):
         self.tv.fill(sorted(self.now))
         self.b_rem.set_sensitive(False)
 
-    def add(self):
-        new = pick(self, 'Select Users', 'user', [p.pw_name for p in users() if p.pw_uid and p.pw_name not in self.now])
+    def add_names(self):
+        new = pick(self.box(), 'Select Users or Groups', 'user', [p.pw_name for p in users() if p.pw_uid and p.pw_name not in self.now])
         if new:
             self.now |= set(new)
             self.fill()
-            if self.g:
-                self.changed()
+            self.edited()
 
-    def remove(self):
+    def take_out(self):
         self.now -= set(self.tv.chosen())
         self.fill()
-        if self.g:
-            self.changed()
+        self.edited()
 
-    def commit(self, name=None):
-        n = name or self.g.gr_name
+
+class GroupProperties(w2kui.PropertySheet, GroupBase):
+    """localsec.dll 121"""
+
+    def __init__(self, view, g):
+        self.view, self.g = view, g
+        super().__init__(view.win, shown(g.gr_name) + ' Properties', width=398, height=423)
+        self.tv, lst = members_list('user')
+        p = tpl.page(self, 'localsec', 121, custom={1022: lst})
+        tpl.icon(p, 1178, w2kicons.surface('group', 32))
+        p.text(1174, shown(g.gr_name))
+        p.text(1171, GROUPS.get(g.gr_name, ''))
+        p.w[1171].set_editable(False)                # the system keeps no text for a group
+        p.w[1171].get_style_context().add_class('w2k-readonly-box')
+        self.was = set(g.gr_mem)
+        self.now = set(self.was)
+        self.members(p)
+        self.fill()
+        self.on_apply = self.commit
+        self.show_all()
+        self.apply.set_sensitive(False)
+
+    def box(self):
+        return self
+
+    def edited(self):
+        self.changed()
+
+    def commit(self):
+        n = self.g.gr_name
         if self.now != self.was:
             ok, err = wait(ask_helper, {'do': 'members', 'add': [[u, n] for u in sorted(self.now - self.was)],
                                         'remove': [[u, n] for u in sorted(self.was - self.now)]})
@@ -550,19 +509,53 @@ class GroupDialog(w2kui.PropertySheet):
         self.view.refresh()
         return True
 
+
+class NewGroup(GroupBase):
+    """localsec.dll 1114. It stays open, empty, for the next group."""
+
+    def __init__(self, view):
+        self.view = view
+        self.tv, lst = members_list('user')
+        d = self.d = tpl.dlg(view.win, 'localsec', 1114, custom={1022: lst})
+        d.set_modal(False)
+        p = d.page
+        self.name = p.w[1174]
+        self.name.set_max_length(32)
+        p.sensitive(1171, False)                     # the system keeps no text for a group
+        self.was, self.now = set(), set()
+        self.members(p)
+        p.click(1170, self.create)
+        p.w[1170].grab_default()
+        self.name.connect('changed', lambda *_: p.sensitive(1170, bool(self.name.get_text().strip())))
+        p.sensitive(1170, False)
+        d.connect('response', lambda *_: d.destroy())
+        d.connect('delete-event', busy)
+        self.fill()
+        d.show_all()
+
+    def box(self):
+        return self.d
+
+    def edited(self):
+        pass
+
     def create(self):
-        n = self.name.get_text().strip()
+        d, n = self.d, self.name.get_text().strip()
         if not re.fullmatch(r'[a-z_][a-z0-9_-]{0,31}', n):
-            w2kui.msgbox(self, 'The group name must begin with a small letter and may contain small letters, digits, "-" and "_".', TITLE, 'error')
+            w2kui.msgbox(d, 'The group name must begin with a small letter and may contain small letters, digits, "-" and "_".', TITLE, 'error')
+            self.name.grab_focus()
             return
-        ok, err = wait(ask_helper, {'do': 'group-add', 'name': n})
+        d.set_sensitive(False)
+        ok, err = wait(ask_helper, {'do': 'group-add', 'name': n, 'members': sorted(self.now)})      # one step: the password is asked once
+        d.set_sensitive(True)
         if not ok:
-            fail(self, err)
+            fail(d, err)
             return
-        self.commit(n)
+        self.view.refresh()
         self.name.set_text('')
         self.was, self.now = set(), set()
         self.fill()
+        self.name.grab_focus()
 
 
 def make_node():

@@ -253,7 +253,7 @@ def startup():
 
 def environment():
     """What System Properties > Advanced > Environment Variables shows, and the names every program of Windows 2000 finds"""
-    home = 'C:\\Documents and Settings\\' + GLib.get_user_name()
+    home = 'C:\\home\\' + GLib.get_user_name()
     rows = [(k, v, '<SYSTEM>') for k, v in (('ComSpec', 'C:\\WINNT\\system32\\cmd.exe'), ('NUMBER_OF_PROCESSORS', str(os.cpu_count() or 1)), ('OS', 'Windows_NT'),
                                             ('PROCESSOR_ARCHITECTURE', 'x86'), ('windir', 'C:\\WINNT'))]
     rows += [(k, home + '\\Local Settings\\Temp', GLib.get_user_name()) for k in ('TEMP', 'TMP')]

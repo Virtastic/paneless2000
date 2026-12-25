@@ -35,3 +35,13 @@ If another area also changes `w2kdlg.py`, merge by hand: the lines are at the et
 4. Registry search with a big Wine/user registry: how long, and does Cancel answer at once.
 
 Tools used in the test machine are in `tools/`, pictures in `compare/`.
+
+## Added for release 14 (2026-12-25)
+User Properties (localsec.dll 115, 120, 116), group Properties (121), New Group (1114), Service Properties > Log On (filemgmt.dll 212) and Stop/Restart
+Other Services (215) come from the CD's templates; Select Users is the window of the Sharing pages (`aclui.pick(items=...)`, objsel.dll 101).
+- Tried in an installed machine, with the password each time: group with a member made (Cancel first: everything typed stays), member removed, a user's
+  full name and group changed with ONE question (`"do": "several"`, `"members"` in `"group-add"` of `ment2k-lusrmgr-helper`; six malformed requests
+  refused), Print Spooler restarted and stopped together with the service that needs it.
+- Found on the way: a page's method called `remove` is Gtk's own (again): the first version removed nothing and said nothing.
+- Stop Other Services lists services only; their sockets and paths stop too but have no name for people.
+- Still made by hand: the Dependencies page (no template in filemgmt.dll).

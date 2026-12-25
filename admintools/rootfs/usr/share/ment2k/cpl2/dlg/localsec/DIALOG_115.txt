@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=48c00040 title='General' font=MS Shell Dlg 8
+  STATIC             id=1177     7,   7   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1174    40,  12  199x8    style=50020000 ex=00000000 'Static'
+  STATIC             id=65535    7,  34  238x1    style=50001007 ex=00000000 ''
+  STATIC             id=65535    7,  46   63x8    style=50020000 ex=00000000 '&Full name:'
+  EDIT               id=1030    77,  43  168x13   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  64   63x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=1171    77,  61  168x13   style=50810080 ex=00000000 ''
+  BUTTON             id=257      7,  82  148x10   style=50030003 ex=00000000 'User &must change password at next logon'
+  BUTTON             id=258      7,  95  113x10   style=50010003 ex=00000000 'User &cannot change password'
+  BUTTON             id=1078     7, 108   91x10   style=50010003 ex=00000000 '&Password never expires'
+  BUTTON             id=260      7, 121   77x10   style=50010003 ex=00000000 'Account is disa&bled'
+  BUTTON             id=1165     7, 134   85x10   style=50010003 ex=00000000 'Account is l&ocked out'

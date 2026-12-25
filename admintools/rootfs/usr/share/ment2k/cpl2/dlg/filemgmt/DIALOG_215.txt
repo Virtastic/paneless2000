@@ -1,0 +1,7 @@
+DIALOG 0,0 252x150 style=80c820c0 title='Stop Other Services' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#238'
+  STATIC             id=301     35,   7  182x28   style=50020000 ex=00000000 'The following services will also be stopped...'
+  LISTBOX            id=261     35,  42  182x57   style=50a14101 ex=00000000 ''
+  STATIC             id=300     35, 106  182x8    style=50020000 ex=00000000 'Do you want to stop these services?'
+  BUTTON             id=1       74, 129   50x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=2      128, 129   50x14   style=50010000 ex=00000000 '&No'

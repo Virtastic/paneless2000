@@ -66,8 +66,8 @@ def _look_in(_c):
     return cb
 
 
-def pick(parent, title='Select Users, Computers, or Groups', only=None, many=True):
-    """The chosen names of people(), [] after Cancel."""
+def pick(parent, title='Select Users, Computers, or Groups', only=None, many=True, items=None):
+    """The chosen names of people(), [] after Cancel. items: [(name, text shown)] in place of people()"""
     d = w2kdlg.dialog(parent, 'objsel', '101', title=title, custom={1005: _look_in})
     p = d.page
     d.get_style_context().add_class('ment2k-no-letter-keys')
@@ -75,9 +75,8 @@ def pick(parent, title='Select Users, Computers, or Groups', only=None, many=Tru
     p.w[1005].set_active(0)
     p.hide(207)
     store = Gtk.ListStore(str, object, str, str)
-    for w in people():
-        if only is None or only(w):
-            store.append([w, picture(w), shown(w).split(' (')[0], '' if w == EVERYONE else computer()])
+    for w, label in items if items is not None else [(w, shown(w).split(' (')[0]) for w in people() if only is None or only(w)]:
+        store.append([w, picture(w), label, '' if w == EVERYONE else computer()])
     tv = names_view(store, [('Name', 200), ('In Folder', 170)])
     tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE if many else Gtk.SelectionMode.BROWSE)
     box = sunken(tv)
@@ -116,7 +115,8 @@ def pick(parent, title='Select Users, Computers, or Groups', only=None, many=Tru
     def names(*_):
         r = resolve()
         if r:
-            buf.set_text('; '.join(shown(w).split(' (')[0] for w in r))
+            label = {row[0]: row[2] for row in store}
+            buf.set_text('; '.join(label[w] for w in r))
     add.connect('clicked', put)
     check.connect('clicked', names)
     tv.connect('row-activated', put)

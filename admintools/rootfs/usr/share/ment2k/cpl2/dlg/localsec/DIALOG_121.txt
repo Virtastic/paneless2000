@@ -1,0 +1,10 @@
+DIALOG 0,0 252x218 style=48c00040 title='General' font=MS Shell Dlg 8
+  STATIC             id=1178     7,   7   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1174    40,  12  199x8    style=50020000 ex=00000000 'Static'
+  STATIC             id=65535    7,  45   44x8    style=50020000 ex=00000000 'D&escription:'
+  EDIT               id=1171    65,  42  180x13   style=50810080 ex=00000000 ''
+  STATIC             id=13       7,  63   32x8    style=50020000 ex=00000000 '&Members:'
+  SysListView32      id=1022     7,  74  238x117  style=5081c011 ex=00000200 'List1'
+  BUTTON             id=1168     7, 197   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1169    61, 197   50x14   style=50010000 ex=00000000 '&Remove'
+  STATIC             id=65535    7,  34  238x1    style=50001007 ex=00000000 ''

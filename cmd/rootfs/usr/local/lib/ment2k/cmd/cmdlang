@@ -443,9 +443,9 @@ class Env:
         n = lambda k: int(cpu[k]) if cpu.get(k, "").isdigit() else 0
         fam, model, step = n("cpu family") or 6, n("model"), n("stepping")
         prof = W.winpath(home)
-        temp = "C:\\DOCUME~1\\%s\\LOCALS~1\\Temp" % short
+        temp = "C:\\home\\%s\\LOCALS~1\\Temp" % short
         self.v = {}
-        for k, x in (("ALLUSERSPROFILE", "C:\\Documents and Settings\\All Users"), ("APPDATA", prof + "\\.config"),
+        for k, x in (("ALLUSERSPROFILE", "C:\\home\\All Users"), ("APPDATA", prof + "\\.config"),
                      ("CommonProgramFiles", "C:\\Program Files\\Common Files"), ("COMPUTERNAME", host),
                      ("ComSpec", "C:\\WINNT\\system32\\cmd.exe"), ("HOMEDRIVE", prof[:2]), ("HOMEPATH", prof[2:]),
                      ("LOGONSERVER", "\\\\" + host), ("NUMBER_OF_PROCESSORS", str(len(os.sched_getaffinity(0)))),

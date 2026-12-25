@@ -82,7 +82,7 @@ def win_name(p):
     except Exception:
         home = os.path.expanduser("~")
         if p.startswith(home):
-            p = "C:\\Documents and Settings\\%s%s" % (os.environ.get("USER", "user"), p[len(home):])
+            p = "C:\\home\\%s%s" % (os.environ.get("USER", "user"), p[len(home):])
         return p.replace("/", "\\")
 
 

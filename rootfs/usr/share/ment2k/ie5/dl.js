@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), d = window.arguments[0].wrappedJSOb
 const size = n => { if (n < 1024) return n + " bytes"; for (const u of ["KB", "MB", "GB", "TB"]) { n /= 1024; if (n < 1000) return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : String(Math.round(n))) + " " + u; } return "very large"; };
 const time = s => { s = Math.max(1, Math.round(s)); const h = s / 3600 | 0, m = s / 60 % 60 | 0; return h ? `${h} hr ${m} min` : m ? `${m} min ${s % 60} sec` : `${s % 60} sec`; };
 let over = false, file = "", host = "";
-const shown = p => "C:" + p.replace(/^\/home\/[^/]+\/\.wine\/drive_c(?=\/)/, "").replace(/^\/home\//, "/Documents and Settings/").replace(/\//g, "\\");      // as Explorer writes it
+const shown = p => "C:" + p.replace(/^\/home\/[^/]+\/\.wine\/drive_c(?=\/)/, "").replace(/\//g, "\\");      // as Explorer writes it
 function show() {
   if (window.closed || over) return;
   if (d.error) { over = true; if (d.error.becauseBlocked || d.error.becauseBlockedByReputationCheck || d.error.becauseBlockedByParentalControls || d.hasBlockedData) tool.list(); else Services.prompt.alert(window, "Microsoft Internet Explorer", `Internet Explorer cannot download ${file} from ${host}.\n\n${d.error.message || ""}`); return window.close(); }

@@ -863,11 +863,11 @@ def sync(wine=True, again=False):
 
 
 def logical(path):
-    """/home/x -> the way through drive C, so that the program is told C:\\Documents and Settings\\x"""
+    """/home/x -> the way through drive C, so that the program is told C:\\home\\x"""
     c = os.path.join(PFX, 'drive_c')
     real = os.path.realpath(path)
-    if real.startswith('/home/') and os.path.islink(os.path.join(c, 'Documents and Settings')):
-        return os.path.join(c, 'Documents and Settings') + real[5:]
+    if real.startswith('/home/') and os.path.islink(os.path.join(c, 'home')):
+        return os.path.join(c, 'home') + real[5:]
     top = os.path.realpath(c)
     return c + real[len(top):] if real.startswith(top + '/') else real
 

@@ -15,8 +15,10 @@ every time). One request as JSON on standard input, so that no password is ever 
   {"do": "user-delete", "name"}                                         the home folder stays
   {"do": "profile-delete", "name"}                                      everything in the home folder goes, a new empty one is
                                                                         made; not while logged on, never one's own
-  {"do": "group-add" | "group-delete", "name"}
+  {"do": "group-add", "name", "members": [user, ...]}   {"do": "group-delete", "name"}
   {"do": "members", "add": [[user, group], ...], "remove": [[user, group], ...]}
+  {"do": "several", "jobs": [...]}                                      what one Apply of a user's Properties changes: user-set, user-home
+                                                                       and members, one after the other, the password asked once
 
 It never touches root, system accounts or system groups, never the account that asks (delete, disable), and always
 leaves one administrator who can log on.
@@ -272,9 +274,17 @@ def main():
         die('usage: pkexec %s < request' % sys.argv[0], 2)
     try:
         r = json.loads(sys.stdin.read(65536))
-        act = r['do']
+        jobs = r['jobs'] if r['do'] == 'several' else [r]
+        if r['do'] == 'several' and not (isinstance(jobs, list) and 0 < len(jobs) <= 3 and all(j['do'] in ('user-set', 'user-home', 'members') for j in jobs)):
+            raise ValueError
     except (ValueError, KeyError, TypeError):
         die('Invalid request.', 2)
+    for j in jobs:
+        change(j)
+
+
+def change(r):
+    act = r['do']
     if act == 'user-add':
         n, full, desc, pw = name(r.get('name')), text(r.get('full'), 'full name'), text(r.get('desc'), 'description'), password(r.get('password'))
         for db in (pwd.getpwnam, grp.getgrnam):
@@ -357,11 +367,16 @@ def main():
         network(p.pw_name)                           # first: Samba looks the name up in /etc/passwd
         run(['userdel', p.pw_name])
     elif act == 'group-add':
-        n = name(r.get('name'))
+        n, names = name(r.get('name')), r.get('members', [])
+        if not isinstance(names, list):
+            die('Invalid request.')
+        names = [user(u).pw_name for u in names]         # all of them are checked before anything is made
         try:
             grp.getgrnam(n)
         except KeyError:
             run(['groupadd', '--', n])
+            for u in names:
+                run(['gpasswd', '-a', u, n])
         else:
             die('The group already exists.')
     elif act == 'group-delete':

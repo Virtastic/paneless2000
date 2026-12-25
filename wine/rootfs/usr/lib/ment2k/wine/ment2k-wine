@@ -149,9 +149,9 @@ unify_program_files() {  # "Program Files (x86)" and "Common Files" (x86) -> lin
     [ -e "$c/$d" ] || ln -s "Program Files" "$c/$d"
   done
   # (x86) Common Files lives inside "Program Files (x86)", now the same folder
-  # C:\Documents and Settings as Explorer shows it, so a program started from the Desktop or
-  # My Documents sees C:\Documents and Settings\<user>\Desktop\x.exe, never Z:\home\...
-  [ -e "$c/Documents and Settings" ] || ln -s /home "$c/Documents and Settings"
+  # C:\home as Explorer shows it, so a program started from the Desktop or My Documents sees C:\home\<user>\Desktop\x.exe,
+  # never Z:\home\...; the name of Windows 2000 stays for programs and shortcuts that have it written into them
+  for d in home "Documents and Settings"; do [ -e "$c/$d" ] || ln -s /home "$c/$d"; done
   # the Windows folder under Windows 2000's name too: old programs and setup scripts have C:\WINNT written into them
   [ -d "$c/windows" ] && { [ -e "$c/WINNT" ] || [ -L "$c/WINNT" ] || ln -s windows "$c/WINNT"; }
   # Win2K names an unlabelled hard disk "Local Disk (C:)" (Wine would show just "(C:)")
@@ -159,11 +159,11 @@ unify_program_files() {  # "Program Files (x86)" and "Common Files" (x86) -> lin
   mirror_opt
 }
 
-logical_dir() {    # a folder under /home, reached through drive_c's "Documents and Settings" link:
-  # Wine then reports the current directory as C:\Documents and Settings\... (not Z:\home\...)
+logical_dir() {    # a folder under /home, reached through drive_c's "home" link:
+  # Wine then reports the current directory as C:\home\... (not Z:\home\...)
   local d=$1 c="$PFX/drive_c"
   case $d in
-    /home|/home/*) [ -L "$c/Documents and Settings" ] && { printf '%s' "$c/Documents and Settings${d#/home}"; return; } ;;
+    /home|/home/*) [ -L "$c/home" ] && { printf '%s' "$c/home${d#/home}"; return; } ;;
   esac
   printf '%s' "$d"
 }
@@ -172,7 +172,7 @@ winpath_of() {     # unix path -> the Windows path Wine should be given (same as
   local f=$1 c; c=$(readlink -f "$PFX/drive_c")
   case $f in
     "$c"/*)  f=${f#"$c"/}; printf 'C:\\%s' "${f//\//\\}" ;;
-    /home/*) if [ -L "$c/Documents and Settings" ]; then f=${f#/home/}; printf 'C:\\Documents and Settings\\%s' "${f//\//\\}"
+    /home/*) if [ -L "$c/home" ]; then f=${f#/home/}; printf 'C:\\home\\%s' "${f//\//\\}"
              else printf '%s' "$1"; fi ;;
     *)       printf '%s' "$1" ;;
   esac
@@ -277,6 +277,8 @@ ensure_prefix() { # [PRODUCT]: with a product name (a double-click), setup shows
     [ -x "$LOOK_HOOK" ] && { WINEPREFIX="$PFX" "$LOOK_HOOK" --force >>"$LOG" 2>&1 9>&-; settle; }    # wineboot has put back some of its values
     echo "$stamp" >"$PFX/.ment2k-wine-version"
     clean_assoc
+  elif [ ! -L "$PFX/drive_c/home" ]; then
+    unify_program_files          # a prefix from before release 14: Explorer says C:\home now
   fi
   look_once
   # the drives of My Computer (nothing to do most of the time: one look at two files)

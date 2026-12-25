@@ -64,15 +64,15 @@ test_answer() { # pops the next canned answer (test mode); returns 1 (= Cancel) 
   [ -n "$a" ]
 }
 wp() { # POSIX path -> the Windows 2000 path shown in dialogs (presentation only): same mapping
-  # as the Command Prompt (cmd/'s wincmd: ~ = C:\Documents and Settings\<user>, removable media =
+  # as the Command Prompt (cmd/'s wincmd: ~ = C:\home\<user>, removable media =
   # D:, E:, ..., anything else C:\ + the path). Backslashes are doubled because yad/zenity --text
   # treat "\n", "\t" ... as escapes ("...\User\nethack" would break the line).
   local p=$1 r="" w=${MENT2K_WINCMD:-/usr/local/lib/ment2k/cmd/wincmd}
   [ -x "$w" ] && r=$("$w" winpath "$p" 2>/dev/null)
   if [ -z "$r" ]; then
     local h=${HOME%/}
-    if [[ $p == "$h" || $p == "$h"/* ]]; then r="C:/Documents and Settings/$USER${p#"$h"}"
-    elif [[ $p == /home || $p == /home/* ]]; then r="C:/Documents and Settings${p#/home}"
+    if [[ $p == "$h" || $p == "$h"/* ]]; then r="C:/home/$USER${p#"$h"}"
+    elif [[ $p == /home || $p == /home/* ]]; then r="C:/home${p#/home}"
     else r="C:$p"; fi
     r=${r//\//\\}; [ "$r" = 'C:' ] && r='C:\'
   fi

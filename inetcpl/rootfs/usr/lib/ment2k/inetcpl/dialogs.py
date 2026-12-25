@@ -40,9 +40,6 @@ def clear_history(parent, br, st):
 
 def shown_path(p):
     """The path as Explorer shows it (display only)."""
-    home = os.path.expanduser('~')
-    if p == home or p.startswith(home + '/'):
-        p = '/Documents and Settings/' + os.environ.get('USER', 'User') + p[len(home):]
     return 'C:' + p.replace('/', '\\')
 
 

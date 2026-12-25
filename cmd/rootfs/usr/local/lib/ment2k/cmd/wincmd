@@ -215,7 +215,11 @@ def aliases():
             import importlib.util
             spec = importlib.util.spec_from_file_location("shellns", f)
             ns = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(ns)
+            sys.path.insert(0, d)                           # it has helper modules beside it (netdrives): without this the table was silently empty
+            try:
+                spec.loader.exec_module(ns)
+            finally:
+                sys.path.remove(d)
             _ALIASES = [(r, w) for r, w in ns.ALIASES]
         except Exception:  # noqa: BLE001 - no GIO / no explorer: plain C:\ + path mapping
             _ALIASES = []
@@ -226,13 +230,13 @@ def _under(p, root):
     return p == root or p.startswith(root.rstrip("/") + "/")
 
 
-PROFILES = "c:\\documents and settings"
+PROFILES = "c:\\home\\" + USER.lower() + "\\"
 
 
-def winpath(p, upper_drive=True, win_home=False):
-    """POSIX path -> the path cmd shows (same order as Explorer's shellns.win_path), except that everything under /home keeps
-    its real name: C:\\home\\user, not C:\\Documents and Settings\\user (the owner's wish, 2026-12-22: the other name is
-    confusing next to "cd /home"). The Windows name still works when typed. win_home: the Windows name."""
+def winpath(p, upper_drive=True, names=False):
+    """POSIX path -> the path cmd shows (same order as Explorer's shellns.win_path). Folders in the profile keep their real name
+    here (C:\\home\\user\\.config, not Application Data); names: Explorer's name for them. C:\\home and not C:\\Documents and
+    Settings everywhere: the owner's wish (2026-12-22 and 2026-12-25). The Windows name still works when typed."""
     if not p:
         p = logical_cwd()
     if not os.path.isabs(p):
@@ -242,16 +246,10 @@ def winpath(p, upper_drive=True, win_home=False):
     if VIEW in subst and _under(p, subst[VIEW]):
         return VIEW + ":\\" + p[len(subst[VIEW].rstrip("/")):].lstrip("/").replace("/", "\\")
     for real, win in aliases():
-        if _under(p, real) and (win_home or not win.lower().startswith(PROFILES)):
+        if _under(p, real) and (names or not win.lower().startswith(PROFILES)):
             return win + p[len(real.rstrip("/")):].replace("/", "\\")
-    if not win_home:
-        if _under(p, "/Documents and Settings"):            # the image's link to /home
-            p = "/home" + p[len("/Documents and Settings"):]
-    elif p == HOME or p.startswith(HOME.rstrip("/") + "/"):
-        rest = p[len(HOME.rstrip("/")):]
-        return "C:\\Documents and Settings\\" + USER + rest.replace("/", "\\")
-    elif p == "/home" or p.startswith("/home/"):
-        return "C:\\Documents and Settings" + p[5:].replace("/", "\\")
+    if _under(p, "/Documents and Settings"):                # the image's link to /home
+        p = "/home" + p[len("/Documents and Settings"):]
     best = None
     for letter, mp in drives().items():
         if letter == "C" or letter in subst:
@@ -275,7 +273,7 @@ def drive_of(p):
 
 def _c_alias(rest, in_profile):
     """C:\\WINNT\\system32\\x -> /usr/bin/x (longest Win2K path first, like shellns.parse_address)."""
-    prof = "documents and settings/" + USER.lower()
+    prof = "home/" + USER.lower()
     low = rest.lower()
     for real, win in sorted(aliases(), key=lambda a: -len(a[1])):
         r = win[3:].replace("\\", "/")
@@ -304,7 +302,7 @@ def _relative(s):
     if ".." in parts:
         return unixpath(winpath(logical_cwd()).rstrip("\\") + "\\" + s)
     if parts[0] and not any(c in parts[0] for c in "*?") and not os.path.lexists(resolve_ci(parts[0])):
-        w = winpath(logical_cwd(), win_home=True).rstrip("\\") + "\\" + s
+        w = winpath(logical_cwd(), names=True).rstrip("\\") + "\\" + s
         if w[:3].upper() == "C:\\":
             return _c_alias(w[3:].replace("\\", "/"), True)
     return None
@@ -412,28 +410,16 @@ def unixpath(w):
         # cmd resolves "." and ".." in the text (C:\WINNT\system32\.. = C:\WINNT), never above the root
         rest = os.path.normpath("/" + rest.replace("\\", "/")).lstrip("/")
         if letter == "C":
-            rest = long_names(rest)
+            rest = re.sub(r"(?i)^documents and settings(?=/|$)", "home", long_names(rest))       # the name Windows 2000 has for it
         low = rest.lower()
-        if letter == "C" and rest:
-            # same lookup order as Explorer (shellns.parse_address): profile aliases
-            # (Application Data), the profile, an existing path at / (/WINNT/system32 on the
-            # image keeps its symlinked name), the other aliases (system32, Program Files ...)
-            hit = _c_alias(rest, True)
+        if letter == "C" and rest and not os.path.lexists(resolve_ci(os.path.join(base, rest))):
+            # what is there under this very name comes first (/WINNT/system32 on the image keeps its symlinked name), then the
+            # names Explorer shows: "My Documents", "Application Data" in C:\home\user, C:\home\All Users, Program Files ...
+            hit = _c_alias(rest, True) or _c_alias(rest, False)
             if hit:
                 return hit
-        if letter == "C" and (low == "documents and settings" or low.startswith("documents and settings/")):
-            tail = rest[len("documents and settings"):].lstrip("/")
-            parts = tail.split("/", 1)
-            if parts[0] and parts[0].lower() == USER.lower():
-                return os.path.join(HOME, parts[1] if len(parts) > 1 else "")
-            return os.path.join("/home", tail)
-        if letter == "C" and rest and not os.path.exists(resolve_ci(os.path.join(base, rest))):
-            # "My Documents", "Application Data" ... typed in C:\home\user
-            mine = "home/" + USER.lower() + "/"
-            hit = _c_alias("Documents and Settings/" + rest[5:], True) if low.startswith(mine) else None
-            hit = hit or _c_alias(rest, False)
-            if hit:
-                return hit
+        if letter == "C" and (low + "/").startswith("home/" + USER.lower() + "/"):
+            return os.path.join(HOME, rest[len("home/" + USER) + 1:])
         return os.path.join(base, rest) if rest else base
     if "\\" in s:
         s = s.replace("\\", "/")

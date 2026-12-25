@@ -477,7 +477,8 @@ command -v gcc >/dev/null && gcc -shared -fPIC -O2 -fno-stack-protector \
 dpkg-divert --local --rename --add /usr/bin/xfce4-about >/dev/null
 ln -sf /usr/local/bin/winver /usr/bin/xfce4-about
 update-desktop-database -q /usr/local/share/applications 2>/dev/null || true
-# Local Disk (C:) presentation: the three Win2K root folders as symlinks at / plus a /.hidden
+# Local Disk (C:) presentation: Win2K's root folders as symlinks at / (C:\home shows under its real name, the owner's wish;
+# "Documents and Settings" is hidden and only works when typed) plus a /.hidden
 # that GLib/GTK/Thunar honour (ls, scripts, apt, the installer are unaffected; nothing moves).
 ln -sfn /home "/Documents and Settings"
 ln -sfn /opt "/Program Files"

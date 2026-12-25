@@ -1,0 +1,5 @@
+#!/bin/bash
+# asowner "command": run it in the logged-on session of user 1000
+U=$(id -nu 1000); P=$(pgrep -u 1000 -x xfce4-session | head -1)
+mapfile -d '' -t V < <(tr -d '\n' < /proc/$P/environ)
+exec setpriv --reuid 1000 --regid 1000 --init-groups env -i "${V[@]}" bash -c "cd; $1"

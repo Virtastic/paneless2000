@@ -24,7 +24,7 @@ def _shellns():
 
 
 def shown(path):
-    """The path as Explorer shows it (C:\\Documents and Settings\\...)."""
+    """The path as Explorer shows it (C:\\home\\...)."""
     try:
         return _shellns().to_win(path)
     except Exception:

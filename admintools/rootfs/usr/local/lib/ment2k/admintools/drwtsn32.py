@@ -28,7 +28,7 @@ class Main:
         d.set_position(Gtk.WindowPosition.CENTER)
         g = self.g = d.page
         c = crashlog.options()
-        g.text(102, 'C:\\Documents and Settings\\%s\\Local Settings\\Application Data' % GLib.get_user_name())
+        g.text(102, 'C:\\home\\%s\\Local Settings\\Application Data' % GLib.get_user_name())
         g.w[102].set_editable(False)
         g.text(110, '10')
         g.text(111, str(c['save']))

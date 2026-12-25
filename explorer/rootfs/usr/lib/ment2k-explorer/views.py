@@ -1499,8 +1499,6 @@ class FolderTree(dropping.DropSide, Gtk.Layout):
                 icon = 'folder'
                 if p in ns.SPECIAL:
                     nm, icon = ns.SPECIAL[p][0], ns.SPECIAL[p][1]
-                elif p == '/home':
-                    nm = 'Documents and Settings'
                 elif p in ns.OE_DIRS:
                     nm = 'Outlook Express'
                 kids.append(TreeNode(cf.get_uri(), nm, icon, d, node))

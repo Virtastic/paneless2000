@@ -401,6 +401,23 @@ class Balloon(Gtk.Window):
         return True
 
 
+def full_screen():
+    """a game, a film or a slide show has the whole screen: nothing may be drawn over it"""
+    screen, disp = Gdk.Screen.get_default(), Gdk.Display.get_default()
+    Gdk.error_trap_push()
+    try:
+        w = screen.get_active_window()
+        if w is None or w.get_type_hint() == Gdk.WindowTypeHint.DESKTOP:
+            return False
+        _ok, x, y = w.get_origin()
+        g = disp.get_monitor_at_window(w).get_geometry()
+        return x <= g.x and y <= g.y and x + w.get_width() >= g.x + g.width and y + w.get_height() >= g.y + g.height
+    except Exception:                                # the window went away while we looked
+        return False
+    finally:
+        Gdk.error_trap_pop_ignored()
+
+
 class Daemon(dbus.service.Object):
     def __init__(self, bus):
         self.bus = bus
@@ -408,6 +425,7 @@ class Daemon(dbus.service.Object):
         super().__init__(name, OBJ_PATH)
         self.next_id = int(time.time()) & 0x7fffffff or 1     # not 1: programs may hold ids of an earlier run
         self.queue = []        # pending notifications (dicts)
+        self.waiting = 0       # a full-screen program is in front: look again later
         self.current = None    # (n, Balloon)
         self.timer = None
         self.remaining = 0
@@ -497,7 +515,16 @@ class Daemon(dbus.service.Object):
     def _next(self):
         if self.current or not self.queue:
             return False
+        if int(self.queue[0]['hints'].get('urgency', 1)) < 2 and full_screen():
+            if not self.waiting:
+                self.waiting = GLib.timeout_add_seconds(5, self._again)
+            return False
         self._show(self.queue.pop(0))
+        return False
+
+    def _again(self):
+        self.waiting = 0
+        self._next()
         return False
 
     def _show(self, n, replace=False):

@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "4a7b8075"           # first 8 characters of the checksum of the build described here
+BUILD = "7476deb5"           # first 8 characters of the checksum of the build described here
 UPDATED = "24 December 2026"
 
 
@@ -669,7 +669,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Left out:** Fax, NetMeeting and Phone Dialer. Discord is not included any more: install it yourself, or use it in Internet Explorer.",
         "**Windows programs:** two installers can run at the same time, which Windows 2000 refuses. Programs that need a driver of their own do not run.",
         "**Updates of Wine** (the part that runs Windows programs) wait until we have rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.",
-        "A few games show a general icon until you import your files.",
+        "**Games:** a few show a general icon until you import your files. The Heroes III map editor in **Game Engines** closes at once until then.",
     ]),
     H3("Not yet tested on a real Pixelbook", "untested"),
     P("Everything that is special about the Pixelbook:"),
@@ -721,7 +721,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-13.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-14.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Write the shared Start menu folder, C:\\Documents and Settings\\All Users\\Start Menu (root; build and path unit).
+"""Write the shared Start menu folder, C:\\home\\All Users\\Start Menu (root; build and path unit).
 
 It holds one shortcut for every item that the Start menu shows under Programs to a user with no settings of his own:
 the tree comes from ment2k-startmenu itself. Files written here carry X-StartMenu-Auto=true; others are left alone

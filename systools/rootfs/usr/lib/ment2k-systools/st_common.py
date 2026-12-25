@@ -279,7 +279,7 @@ def data_dir(app):
 
 
 def _shell():
-    """Explorer's own path table (C:\\Documents and Settings\\...); None without Explorer."""
+    """Explorer's own path table (C:\\home\\...); None without Explorer."""
     if '/usr/lib/ment2k-explorer' not in sys.path:
         sys.path.append('/usr/lib/ment2k-explorer')
     try:

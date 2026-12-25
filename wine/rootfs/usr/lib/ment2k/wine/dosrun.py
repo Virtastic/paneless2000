@@ -81,8 +81,6 @@ def shown(path):
     p = os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path))
     if p.startswith(c + '/'):
         p = p[len(c):]
-    elif p.startswith('/home/'):
-        p = '/Documents and Settings' + p[5:]
     return 'C:' + p.replace('/', '\\')
 
 

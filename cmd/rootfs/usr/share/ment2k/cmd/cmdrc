@@ -67,7 +67,7 @@ export MENT2K_CMD_ALIASES
 MENT2K_CMD_ALIASES=$("$_M2K_W" aliases 2>/dev/null) || MENT2K_CMD_ALIASES="#$HOME"
 _m2k_areal=() _m2k_awin=()
 while IFS=$'\t' read -r _r _w; do
-  [[ $_r == /* && -n $_w && ${_w,,} != 'c:\documents and settings'* ]] && { _m2k_areal+=("${_r%/}"); _m2k_awin+=("$_w"); }
+  [[ $_r == /* && -n $_w && ${_w,,} != 'c:\home\'"${USER,,}"'\'* ]] && { _m2k_areal+=("${_r%/}"); _m2k_awin+=("$_w"); }
 done <<<"$MENT2K_CMD_ALIASES"
 unset _r _w
 _m2k_winpath() {
@@ -479,7 +479,7 @@ _m2k_winvars=(ALLUSERSPROFILE APPDATA CommonProgramFiles COMPUTERNAME ComSpec HO
   PROCESSOR_LEVEL PROCESSOR_REVISION ProgramFiles PROMPT SystemDrive SystemRoot TEMP TMP USERDOMAIN
   USERNAME USERPROFILE windir)
 COMPUTERNAME=$(hostname 2>/dev/null | tr '[:lower:]' '[:upper:]'); COMPUTERNAME=${COMPUTERNAME%%.*}
-ALLUSERSPROFILE='C:\Documents and Settings\All Users'
+ALLUSERSPROFILE='C:\home\All Users'
 APPDATA="C:${HOME//\//\\}\\.config"
 CommonProgramFiles='C:\Program Files\Common Files'
 ComSpec='C:\WINNT\system32\cmd.exe'
@@ -498,7 +498,7 @@ SystemDrive='C:'
 SystemRoot='C:\WINNT'
 _m2k_short=${USER:0:6}; _m2k_short=${_m2k_short^^}
 ((${#USER} > 8)) && _m2k_short+='~1' || _m2k_short=${USER^^}
-TEMP="C:\\DOCUME~1\\$_m2k_short\\LOCALS~1\\Temp"
+TEMP="C:\\home\\$_m2k_short\\LOCALS~1\\Temp"
 TMP=$TEMP
 unset _m2k_short
 # the folder behind it (Local Settings is ~/.cache, see Explorer's shellns.py)

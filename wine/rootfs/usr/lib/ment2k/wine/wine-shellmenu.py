@@ -174,8 +174,8 @@ def win_path(p):
     c = os.path.join(PFX, 'drive_c')
     if p == c or p.startswith(c + '/'):
         return 'C:\\' + p[len(c) + 1:].replace('/', '\\')
-    if p.startswith('/home/') and os.path.islink(os.path.join(c, 'Documents and Settings')):
-        return 'C:\\Documents and Settings\\' + p[6:].replace('/', '\\')
+    if p.startswith('/home/') and os.path.islink(os.path.join(c, 'home')):
+        return 'C:\\home\\' + p[6:].replace('/', '\\')
     return 'Z:' + p.replace('/', '\\')
 
 

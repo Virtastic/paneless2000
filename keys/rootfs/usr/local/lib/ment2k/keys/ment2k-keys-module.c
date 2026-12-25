@@ -788,7 +788,7 @@ menu_key (GtkMenuShell *s, GdkEventKey *ev)
   GtkWidget *p;
   if (ev->type != GDK_KEY_PRESS || ev->is_modifier || (ev->state & MODS & ~GDK_SHIFT_MASK))
     return FALSE;
-  while (!gtk_menu_shell_get_selected_item (s) && (p = gtk_menu_shell_get_parent_shell (s)) && GTK_IS_MENU_SHELL (p))
+  while (!gtk_menu_shell_get_selected_item (s) && (p = gtk_menu_shell_get_parent_shell (s)) && GTK_IS_MENU (p))
     s = GTK_MENU_SHELL (p);                              /* a submenu that only hangs open: the keys are for the menu before it */
   if (!GTK_IS_MENU (s))
     return FALSE;
@@ -818,10 +818,14 @@ menu_key (GtkMenuShell *s, GdkEventKey *ev)
     if (!gtk_widget_get_visible (w) || GTK_IS_SEPARATOR_MENU_ITEM (w))
       continue;
     guint m = item_mnemonic (w);
-    if (m == gdk_keyval_to_lower (k)) {                  /* underlined: GTK does it */
+    if (m == gdk_keyval_to_lower (k)) {                  /* underlined: GTK does it... */
       g_list_free (l);
       g_list_free (hits);
-      return FALSE;
+      if (gtk_menu_shell_get_selected_item (s) || !p)
+        return FALSE;
+      if (gtk_widget_is_sensitive (w))                   /* ...but gives the letter to the menu bar while nothing is marked (menu opened with the mouse) */
+        gtk_widget_mnemonic_activate (w, FALSE);
+      return TRUE;
     }
     const gchar *t = m == GDK_KEY_VoidSymbol && gtk_widget_is_sensitive (w) ? item_text (w) : NULL;
     if (t && *t && g_unichar_tolower (g_utf8_get_char (t)) == c)

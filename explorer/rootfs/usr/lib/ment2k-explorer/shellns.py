@@ -1,6 +1,6 @@
 # MENT2K Explorer - the Windows 2000 shell namespace on top of GIO.
 # Presentation only: real paths are never renamed, they are only *shown* the Windows 2000 way
-# (/ = "Local Disk (C:)" = C:\, /home = C:\Documents and Settings, ~/Documents = My Documents ...).
+# (/ = "Local Disk (C:)" = C:\, /home = C:\home (the owner's wish; the Windows name works when typed), ~/Documents = My Documents ...).
 import json, os, re, time, pwd, configparser, weakref
 import gi
 gi.require_version('Gtk', '3.0')
@@ -66,7 +66,7 @@ for _p in list(SPECIAL):
     if r:
         SPECIAL[_p] = (SPECIAL[_p][0], SPECIAL[_p][1], r)
 
-PROFILE = 'C:\\Documents and Settings\\' + USER
+PROFILE = 'C:\\home\\' + USER
 
 # ---------------------------------------------------------------------------------------------
 # Win2K names for system folders (presentation only, reversible). branding/ puts the C:\ root
@@ -81,7 +81,7 @@ DRIVE_C = os.environ.get('MENT2K_DRIVE_C', '/usr/share/ment2k/drive-c')   # over
 # 8.3 form Win2K gives that variable.  cmd/'s cmdrc sets the same value.
 CACHE = os.environ.get('XDG_CACHE_HOME') or os.path.join(HOME, '.cache')
 _SHORT_USER = USER[:6].upper() + '~1' if len(USER) > 8 else USER.upper()
-TEMP = 'C:\\DOCUME~1\\' + _SHORT_USER + '\\LOCALS~1\\Temp'
+TEMP = 'C:\\home\\' + _SHORT_USER + '\\LOCALS~1\\Temp'
 SHORT_NAMES = {'docume~1': 'Documents and Settings', 'progra~1': 'Program Files', 'locals~1': 'Local Settings',
                'applic~1': 'Application Data', 'mydocu~1': 'My Documents', 'common~1': 'Common Files',
                USER[:6].lower() + '~1': USER}
@@ -130,7 +130,7 @@ _p = os.path.realpath(os.path.join(os.path.dirname(WINE_PF), 'windows'))
 ALIASES.append((_p, 'C:\\windows'))
 # the shared Start menu folder (panelmenus/): Start button > Open All Users
 ALL_USERS = os.path.join(MENT2K_SHARE, 'All Users')
-ALIASES.append((ALL_USERS, 'C:\\Documents and Settings\\All Users'))
+ALIASES.append((ALL_USERS, 'C:\\home\\All Users'))
 # Outlook Express's folder has the program's name
 OE_DIRS = ('/opt/thunderbird', '/Program Files/thunderbird')
 for _p in OE_DIRS + (os.path.join(WINE_PF, 'Outlook Express'),):
@@ -159,14 +159,14 @@ WIN_ENV = {
     'USERPROFILE': PROFILE, 'HOMEDRIVE': 'C:', 'HOMEPATH': PROFILE[2:], 'SYSTEMDRIVE': 'C:',
     'SYSTEMROOT': 'C:\\WINNT', 'WINDIR': 'C:\\WINNT', 'PROGRAMFILES': 'C:\\Program Files',
     'COMMONPROGRAMFILES': 'C:\\Program Files\\Common Files',
-    'ALLUSERSPROFILE': 'C:\\Documents and Settings\\All Users',
+    'ALLUSERSPROFILE': 'C:\\home\\All Users',
     'APPDATA': PROFILE + '\\Application Data', 'TEMP': TEMP, 'TMP': TEMP,
     'USERNAME': USER, 'COMPUTERNAME': _hostname(), 'USERDOMAIN': _hostname(), 'OS': 'Windows_NT',
 }
 
 
 def expand_env(text):
-    """'%USERPROFILE%\\My Documents' -> 'C:\\Documents and Settings\\<user>\\My Documents'.
+    """'%USERPROFILE%\\My Documents' -> 'C:\\home\\<user>\\My Documents'.
     Unknown %NAMES% fall back to the real environment, else stay as typed (like cmd.exe)."""
     def rep(m):
         v = WIN_ENV.get(m.group(1).upper())
@@ -205,7 +205,7 @@ def root_noise(p):
     if os.path.basename(p) in ROOT_NOISE:
         return True
     try:
-        return not os.path.islink(p) and os.path.ismount(p)
+        return p != '/home' and not os.path.islink(p) and os.path.ismount(p)      # /home on a disk of its own is still C:\home
     except OSError:
         return False
 
@@ -518,8 +518,6 @@ def display_name(uri):
             return SPECIAL[p][0]
         if p == '/':
             return 'Local Disk (C:)'
-        if p == '/home':
-            return 'Documents and Settings'
         if p == ADMIN_DIR:
             return 'Administrative Tools'
         if p in ALIAS_REAL:
@@ -582,8 +580,6 @@ def win_path(uri, full=False):
     letter, root, dname = DRIVES.for_path(p)
     rel = p[len(root):] if root != '/' else p
     rel = rel.lstrip('/')
-    if root == '/' and (rel == 'home' or rel.startswith('home/')):
-        rel = 'Documents and Settings' + rel[4:]
     return '%s:\\%s' % (letter, rel.replace('/', '\\'))
 
 
@@ -612,10 +608,12 @@ def parse_address(text):
     if m:
         letter = m.group(1).upper()
         rest = re.sub(r'/+', '/', m.group(2).replace('\\', '/')).strip('/')
-        prof = 'Documents and Settings/' + USER
+        prof = 'home/' + USER
         if letter == 'C':
             if '~' in rest:
                 rest = '/'.join(SHORT_NAMES.get(c.lower(), c) for c in rest.split('/'))
+            rest = re.sub(r'(?i)^documents and settings(?=/|$)', 'home', rest)       # the name Windows 2000 has for it
+            if '~' in t:
                 if (rest + '/').lower().startswith((prof + '/Local Settings/Temp/').lower()):
                     try:
                         os.makedirs(os.path.join(CACHE, 'Temp'), exist_ok=True)
@@ -671,7 +669,7 @@ def parse_address(text):
 
 
 def to_win(path):
-    """Real path -> the Windows 2000 path shown for it (C:\\Documents and Settings\\..., D:\\...)."""
+    """Real path -> the Windows 2000 path shown for it (C:\\home\\..., D:\\...)."""
     if not path:
         return path
     return win_path(Gio.File.new_for_path(os.path.abspath(path)).get_uri(), full=True)
@@ -1033,7 +1031,7 @@ def fs_location(uri):
     gf = gfile_for(norm_uri(uri)) if uri else None
     par = gf.get_parent() if gf is not None and gf.get_path() else None
     if par is not None:                       # folders of ours that stand for one of Windows'
-        for real, win in ((ADMIN_DIR, 'C:\\Documents and Settings\\All Users\\Start Menu\\Programs\\Administrative Tools'),
+        for real, win in ((ADMIN_DIR, 'C:\\home\\All Users\\Start Menu\\Programs\\Administrative Tools'),
                           (os.path.join(MENT2K_SHARE, 'nethood'), PROFILE + '\\NetHood'), (netdrives.PLACES, PROFILE + '\\NetHood')):
             if par.get_path() == real:
                 return win

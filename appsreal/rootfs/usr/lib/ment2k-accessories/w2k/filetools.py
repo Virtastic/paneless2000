@@ -27,7 +27,7 @@ def _shellns():
 
 
 def shown_path(path):
-    """/home/user/a.txt as Explorer shows it: C:\\Documents and Settings\\user\\a.txt"""
+    """/home/user/a.txt as Explorer shows it: C:\\home\\user\\a.txt"""
     path = os.path.abspath(path)
     try:
         return _shellns().to_win(path) or path

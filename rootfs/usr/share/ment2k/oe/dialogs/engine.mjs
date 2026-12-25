@@ -350,7 +350,7 @@ export function size(w, h) { root.style.width = w + "px"; root.style.height = h 
 export function title(t) { doc.title = t; }
 /** the Windows 2000 name of a path (branding, winpaths/): what Explorer and the file dialogs show and accept */
 export function winPath(p) {
-  const h = Services.dirsvc.get("Home", Ci.nsIFile).path, u = "C:\\Documents and Settings\\" + h.split("/").pop();
+  const h = Services.dirsvc.get("Home", Ci.nsIFile).path, u = "C:\\home\\" + h.split("/").pop();
   if (p == h || p.startsWith(h + "/")) p = u + p.slice(h.length).replace(/^\/Documents(?=\/|$)/, "/My Documents"); else p = "C:" + p;
   return p.replace(/\//g, "\\");
 }

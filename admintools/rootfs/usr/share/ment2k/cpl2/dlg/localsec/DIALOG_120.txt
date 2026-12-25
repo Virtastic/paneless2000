@@ -1,0 +1,5 @@
+DIALOG 0,0 252x218 style=48c00040 title='Member Of' font=MS Shell Dlg 8
+  BUTTON             id=1168     7, 197   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=1169    61, 197   50x14   style=50010000 ex=00000000 '&Remove'
+  STATIC             id=65535    7,   7   56x8    style=50020000 ex=00000000 '&Member of:'
+  SysListView32      id=1189     7,  18  238x173  style=5081c011 ex=00000200 'List2'

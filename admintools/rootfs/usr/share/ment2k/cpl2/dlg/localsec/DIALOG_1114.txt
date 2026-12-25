@@ -1,0 +1,12 @@
+DIALOG 0,0 252x218 style=80c820c0 title='New Group' font=MS Shell Dlg 8
+  STATIC             id=65535    7,  10   42x8    style=50020000 ex=00000000 '&Group name:'
+  EDIT               id=1174    65,   7  180x13   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  28   44x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=1171    65,  25  180x13   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  45   32x8    style=50020000 ex=00000000 '&Members:'
+  SysListView32      id=1022     7,  56  238x97   style=5081c811 ex=00000200 'List2'
+  BUTTON             id=1168     7, 159   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=1169    61, 159   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1170   141, 197   50x14   style=50010001 ex=00000000 '&Create'
+  BUTTON             id=2      195, 197   50x14   style=50010000 ex=00000000 'Cl&ose'
+  STATIC             id=65535    7, 185  238x1    style=50001007 ex=00000000 ''

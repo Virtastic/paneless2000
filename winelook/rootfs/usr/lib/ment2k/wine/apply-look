@@ -26,10 +26,10 @@
 #    Recycle Bin; no "/" item), Win2K shell icons (w2kicons.dll), both registry views.
 #  * Wine's own programs (Notepad, Registry Editor, msiexec UI, ...) run DPI-unaware, so at 2x
 #    they are pixel-doubled like every Win2K-era program.
-#  * My Documents, My Pictures, Desktop: C:\Documents and Settings\<user>\...; programs Wine lacks (Calculator, Paint ...).
+#  * My Documents, My Pictures, Desktop: C:\home\<user>\...; programs Wine lacks (Calculator, Paint ...).
 #  * Every login: refreshes the prefix's copies of the DLLs that wine-ment2k-look replaces.
 set -u
-LOOK_VERSION=8
+LOOK_VERSION=9
 LIB=${MENT2K_WINE_LIB:-/usr/lib/ment2k/wine}
 
 force=0; print=0
@@ -117,14 +117,14 @@ stand_ins() {
     done
 }
 
-# The user's folders under the names Windows 2000 shows: C:\Documents and Settings\<user>\My Documents instead of
+# The user's folders under the names Windows 2000 shows: C:\home\<user>\My Documents instead of
 # C:\users\<user>\Documents (the same folder; the old name goes on working). Only folders that really lie in the home
 # folder, and only while drive C has the link that ment2k-wine makes.
 win_folder() {   # win_folder XDG-NAME -> the path, ready for a .reg file; nothing if it lies elsewhere
     local d; d=$(xdg-user-dir "$1" 2>/dev/null)
     case $d in "$HOME") return ;; "$HOME"/*) ;; *) return ;; esac
-    [ -d "$d" ] && [ "$HOME" = "/home/${HOME##*/}" ] && [ "$(readlink "$WINEPREFIX/drive_c/Documents and Settings")" = /home ] || return
-    d="C:\\Documents and Settings${d#/home}"; d=${d//\//\\}; printf '%s' "${d//\\/\\\\}"
+    [ -d "$d" ] && [ "$HOME" = "/home/${HOME##*/}" ] && [ "$(readlink "$WINEPREFIX/drive_c/home")" = /home ] || return
+    d="C:\\home${d#/home}"; d=${d//\//\\}; printf '%s' "${d//\\/\\\\}"
 }
 shell_folders() {
     local pair d

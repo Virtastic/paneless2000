@@ -47,7 +47,7 @@ def is_shared(path):
 
 
 def shown_path(path):
-    """C:\\Documents and Settings\\... as Explorer shows it"""
+    """C:\\home\\... as Explorer shows it"""
     import sys
     try:
         sys.path.append('/usr/lib/ment2k-explorer')

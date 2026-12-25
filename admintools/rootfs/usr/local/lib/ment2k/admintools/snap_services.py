@@ -7,7 +7,6 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-import diskops  # noqa: E402
 import mmc  # noqa: E402
 import privileged  # noqa: E402
 import procnames  # noqa: E402
@@ -170,8 +169,32 @@ class ServicesView(mmc.ListView):
             return
         if what == 'stop' and not self.stop_others(s):
             return
+        if what == 'restart' and not self.restart_others(s):
+            return
         ServiceControl(parent or self.win, s, what, lambda ok: (self.refresh(), done and done(ok)))
 
+
+    def ask_others(self, s, what, names):
+        """filemgmt.dll 215 with its texts 133 (stop) and 134 (restart)"""
+        import tpl
+        d = tpl.dlg(self.win, 'filemgmt', 215, title={'stop': 'Stop', 'restart': 'Restart'}[what] + ' Other Services')
+        d.page.text(301, 'When %s %ss, these other services will also %s.' % (s.display, what, what))
+        if what == 'restart':
+            d.page.text(300, 'Do you want to restart these services?')
+        tpl.listbox(d.page, 261, sorted(names, key=str.lower))
+        d.show_all()
+        ok = d.run() == tpl.OK
+        d.destroy()
+        return ok
+
+    def restart_others(self, s):
+        """What the system restarts together with this service; False = leave it alone."""
+        try:
+            others = [u for u in stops_too(s.unit) if u.endswith('.service')]
+        except GLib.Error:
+            return True
+        name = {row[-2].unit: row[-2].display for row in self.store}
+        return not others or self.ask_others(s, 'restart', [name.get(u) or svcnames.component(u) for u in others])
 
     def stop_others(self, s):
         """The "Stop Other Services" question of Windows 2000; False = do not stop."""
@@ -185,16 +208,10 @@ class ServicesView(mmc.ListView):
             return False
         if not others:
             return True
-        store = Gtk.ListStore(str)
-        for u in others:
-            store.append([name.get(u, u)])
-        tv = Gtk.TreeView(model=store, headers_visible=False)
-        tv.append_column(Gtk.TreeViewColumn('', Gtk.CellRendererText(), text=0))
-        d, run = diskops.box(self.win, 'Stop Other Services', [], (
-            w2kui.label('When %s stops, these other services will also stop:' % s.display, wrap=True), w2kui.white_scroller(tv, 330, 90),
-            w2kui.label('Do you want to stop these services?')), '_Yes', '_No')
-        ok = run()
-        d.destroy()
+        seen = [name.get(u) or svcnames.component(u) for u in others if u.endswith('.service')]      # sockets and the like are parts of a service: no names for people
+        if seen and not self.ask_others(s, 'stop', seen):
+            return False
+        ok = True
         if ok:
             try:
                 for u in others:                 # first what would start it again
@@ -334,7 +351,7 @@ class ServiceControl:
 
 class ServiceProperties(w2kui.PropertySheet):
     def __init__(self, win, view, svc):
-        super().__init__(win, '%s Properties (Local Computer)' % svc.display, width=404,
+        super().__init__(win, '%s Properties (Local Computer)' % svc.display, width=398,
                          height=423)
         self.win, self.view, self.svc = win, view, svc
         try:
@@ -407,40 +424,7 @@ class ServiceProperties(w2kui.PropertySheet):
         self._update_buttons()
 
         # Log On ----------------------------------------------------------------------
-        lo = self.page('Log On')
-        user = p.get('User', '') or ''
-        dyn = p.get('DynamicUser', False)
-        lo.pack_start(w2kui.label('Log on as:'), False, False, 0)
-        r1 = Gtk.RadioButton.new_with_mnemonic(None, '_Local System account')
-        r2 = Gtk.RadioButton.new_with_mnemonic_from_widget(r1, '_This account:')
-        inter = Gtk.CheckButton.new_with_mnemonic('Allo_w service to interact with desktop')
-        acct = Gtk.Entry()
-        if user and user != 'root' or dyn:
-            r2.set_active(True)
-            acct.set_text(('NT AUTHORITY\\' if dyn else '.\\') + (user or svc.name))
-        for w in (r1, r2, inter, acct):
-            w.set_sensitive(False)
-        inter.set_margin_start(20)
-        lo.pack_start(r1, False, False, 0)
-        lo.pack_start(inter, False, False, 0)
-        row = Gtk.Box(spacing=8)
-        row.pack_start(r2, False, False, 0)
-        row.pack_start(acct, True, True, 0)
-        lo.pack_start(row, False, False, 0)
-        for t in ('_Password:', '_Confirm password:'):
-            row = Gtk.Box(spacing=8)
-            l = Gtk.Label.new_with_mnemonic(t)
-            l.set_size_request(120, -1)
-            l.set_xalign(0)
-            l.set_margin_start(20)
-            row.pack_start(l, False, False, 0)
-            pw = Gtk.Entry()
-            pw.set_visibility(False)
-            pw.set_sensitive(False)
-            row.pack_start(pw, True, True, 0)
-            lo.pack_start(row, False, False, 0)
-        lo.pack_start(w2kui.label('You can enable or disable this service for the hardware '
-                                  'profiles listed below:', wrap=True), False, False, 8)
+        import tpl
         st = Gtk.ListStore(str, str)
         st.append(['Profile 1', 'Enabled' if svc.startup != 'Disabled' else 'Disabled'])
         tv = Gtk.TreeView(model=st)
@@ -449,14 +433,14 @@ class ServiceProperties(w2kui.PropertySheet):
             c.set_fixed_width(wd)
             c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
             tv.append_column(c)
-        lo.pack_start(w2kui.white_scroller(tv, -1, 80), False, False, 0)
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.END)
-        for t in ('_Enable', '_Disable'):
-            b = w2kui.button(t)
-            b.set_sensitive(False)
-            row.pack_start(b, False, False, 0)
-        lo.pack_start(row, False, False, 0)
+        lo = tpl.page(self, 'filemgmt', 212, custom={254: lambda _c: w2kui.white_scroller(tv)})
+        user, dyn = p.get('User', '') or '', p.get('DynamicUser', False)
+        own = bool(user and user != 'root' or dyn)
+        lo.check(227 if own else 226, True)
+        if own:
+            lo.text(234, ('NT AUTHORITY\\' if dyn else '.\\') + (user or svc.name))
+        for cid in (226, 227, 228, 234, 245, 303, 230, 304, 231, 232, 233):      # the account is part of the service here: shown, not changed
+            lo.sensitive(cid, False)
 
         # Recovery --------------------------------------------------------------------
         self.recovery_page(p)

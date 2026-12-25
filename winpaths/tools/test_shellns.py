@@ -21,8 +21,10 @@ def show(p):
     return ns.to_win(p)
 
 
+PF = os.path.join(H, '.wine/drive_c/Program Files')      # once Wine has its folder, C:\Program Files is that one
+PF = PF if os.path.isdir(PF) else '/opt'
 print('aliases:', [(r, w) for r, w in ns.ALIASES])
-for p in [H, ns.DOCS, os.path.join(ns.DOCS, 'Projects'), '/usr/bin', '/usr/share/fonts', '/opt', '/var/tmp',
+for p in [H, ns.DOCS, os.path.join(ns.DOCS, 'Projects'), '/usr/bin', '/usr/share/fonts', PF, '/var/tmp',
           '/usr/share/ment2k', '/etc/fstab', '/home', os.path.join(H, '.config'), '/']:
     if not os.path.exists(p):
         continue
@@ -30,10 +32,13 @@ for p in [H, ns.DOCS, os.path.join(ns.DOCS, 'Projects'), '/usr/bin', '/usr/share
     back = ns.from_win(w)
     chk('%s -> %s' % (p, w), os.path.realpath(back or ''), os.path.realpath(p))
 U = ns.USER
+PROJECTS = os.path.join(ns.DOCS, 'Projects')
+chk('home folder shows C:\\home', show(H), 'C:\\home\\' + U)
 for typed, want in [('%USERPROFILE%', H), ('%userprofile%\\My Documents', ns.DOCS), ('%SystemRoot%\\system32', '/usr/bin'),
-                    ('c:\\winnt\\SYSTEM32', '/usr/bin'), ('C:\\Program Files', '/opt'), ('My Documents', ns.DOCS),
-                    ('my documents\\projects', os.path.join(ns.DOCS, 'Projects')), ('/usr/share', '/usr/share'),
-                    ('~', H), ('C:\\', '/'), ('C:\\Documents and Settings\\%s\\Desktop' % U, ns.DESKDIR),
+                    ('c:\\winnt\\SYSTEM32', '/usr/bin'), ('C:\\Program Files', PF), ('My Documents', ns.DOCS),
+                    ('my documents\\projects', PROJECTS if os.path.isdir(PROJECTS) else os.path.join(ns.DOCS, 'projects')), ('/usr/share', '/usr/share'),
+                    ('~', H), ('C:\\', '/'), ('C:\\home\\%s\\Desktop' % U, ns.DESKDIR),
+                    ('C:\\Documents and Settings\\%s\\Desktop' % U, ns.DESKDIR),       # the real Windows name still works when typed
                     ('"C:\\usr\\share"', '/usr/share'), ('%WINDIR%', None), ('%APPDATA%', os.path.join(H, '.config'))]:
     got = ns.from_win(typed)
     if want is None:

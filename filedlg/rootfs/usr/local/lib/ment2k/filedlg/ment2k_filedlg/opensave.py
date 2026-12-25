@@ -537,7 +537,7 @@ class FileDialog(FileCommands, Gtk.Window):
         for p in self.mru_all:
             if f.match(os.path.basename(p), '') and p not in out:
                 out.append(p)
-        # Win2K's File name history holds full Windows paths (C:\Documents and Settings\...)
+        # Win2K's File name history holds full Windows paths (C:\home\...)
         self.name.mru = [ns.win_path(Gio.File.new_for_path(p).get_uri(), full=True) for p in out[:10]]
 
     def _update_ok(self):

@@ -7,7 +7,7 @@ The first time, a Setup window asks for your own copy of the game. You can give 
   - a GOG.com installer (setup_*.exe with its .bin parts, or the Linux gog_*.sh)
   - a CD image (.iso, .img, .cue + .bin) or a .zip/.7z archive
   - the game CD itself, an installed game folder, or a Steam library
-Setup copies the game to  C:\Documents and Settings\<you>\Games\<Genre>\<Game>
+Setup copies the game to  C:\home\<you>\Games\<Genre>\<Game>
 (that is ~/Games/<Genre>/<Game> under the hood). You can also copy the files there yourself.
 After the import the game's own icon from its .exe replaces the stock icon.
 

@@ -76,8 +76,6 @@ def item_from_info(parent, info, folder_uri=None):
     if path and path in ns.SPECIAL:
         disp = ns.SPECIAL[path][0]
         gicon = gicon_named(ns.SPECIAL[path][1], 'folder')
-    elif path == '/home':
-        disp = 'Documents and Settings'
     if is_dir and gicon is not None and path and path not in ns.SPECIAL:
         # GIO gives folder-documents etc. for XDG dirs; Win2K shows plain folders outside My Documents
         gicon = gicon_named('folder')
@@ -388,7 +386,7 @@ class FolderModel(GObject.Object):
                                           gicon=gicon_named(ns.SPECIAL[p][1], 'folder'), kind='file',
                                           mtime=int(os.stat(p).st_mtime)))
             if os.path.realpath(ns.path_of(self.uri) or '') == '/home' and not self._mydocs_added and os.path.isdir(ns.ALL_USERS):
-                self._mydocs_added = True        # Documents and Settings has All Users in it
+                self._mydocs_added = True        # C:\home has All Users in it
                 g = Gio.File.new_for_path(ns.ALL_USERS)
                 batch.append(Item(g.get_uri(), 'All Users', g, is_dir=True, tname='File Folder', gicon=gicon_named('folder'),
                                   kind='file', mtime=int(os.stat(ns.ALL_USERS).st_mtime)))

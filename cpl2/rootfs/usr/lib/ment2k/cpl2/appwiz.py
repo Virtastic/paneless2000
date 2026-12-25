@@ -193,7 +193,7 @@ def installed(pkgs):
 # ----------------------------------------------------------------------------- places bar
 
 def shown_path(p):
-    """Real path -> the Win2K path Explorer shows for it (D:\\SETUP.EXE, C:\\Documents and Settings\\...)."""
+    """Real path -> the Win2K path Explorer shows for it (D:\\SETUP.EXE, C:\\home\\...)."""
     try:
         sys.path.insert(0, '/usr/lib/ment2k-explorer')
         import shellns
