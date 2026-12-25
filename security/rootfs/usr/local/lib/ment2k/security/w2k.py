@@ -232,17 +232,17 @@ def groupbox(cr, widget, x, y, w, h, label, bg=FACE):
     PangoCairo.show_layout(cr, lay)
 
 
-def caption(cr, widget, x, y, w, title, active=True, icon=None):
-    """Win2K gradient caption bar (used where no window manager draws one: the greeter)."""
+def caption(cr, widget, x, y, w, title, active=True, icon=None, close=False):
+    """Win2K gradient caption bar (used where no window manager draws one: the greeter). With a close button the gradient ends before it."""
     h = 18
     a, b = (CAPTION_A, CAPTION_B) if active else (rgb(128, 128, 128), rgb(192, 192, 192))
-    g = cairo.LinearGradient(x, 0, x + w, 0)
+    g = cairo.LinearGradient(x, 0, x + w - (20 if close else 0), 0)
     g.add_color_stop_rgb(0, *a)
     g.add_color_stop_rgb(1, *b)
     cr.set_source(g)
     cr.rectangle(x, y, w, h)
     cr.fill()
-    tx = x + 3
+    tx = x + 2
     if icon is not None:
         cr.set_source_surface(icon, x + 2, y + 1)
         cr.paint()
@@ -263,9 +263,10 @@ def caption_button(cr, x, y, kind="close"):
     fill(cr, x + 2, y + 2, 12, 10, FACE)
     if kind == "close":
         cr.set_source_rgb(*BLACK)
-        for i in range(6):
-            cr.rectangle(x + 4 + i, y + 3 + i, 2, 1)
-            cr.rectangle(x + 10 - i, y + 3 + i, 2, 1)
+        for i in range(7):                      # 8 x 7, as in the real Logon Message
+            k = min(i, 6 - i)
+            cr.rectangle(x + 4 + k, y + 3 + i, 2, 1)
+            cr.rectangle(x + 10 - k, y + 3 + i, 2, 1)
         cr.fill()
 
 
@@ -373,7 +374,7 @@ class FixedDialog(Gtk.Window):
     def _draw_chrome(self, w, cr):
         W, H = self.cw + 6, self.ch + 25
         window_frame(cr, W, H)
-        caption(cr, w, 3, 3, W - 6, self.get_title(), active=self.is_active())
+        caption(cr, w, 3, 3, W - 6, self.get_title(), active=self.is_active(), close=self.chrome_close)
         fill(cr, 3, 21, W - 6, 1, FACE)
         if self.chrome_close:
             caption_button(cr, W - 21, 5)
