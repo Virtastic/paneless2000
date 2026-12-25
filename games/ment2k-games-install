@@ -59,6 +59,14 @@ quiet() { # run quietly; show the tail of the output on failure
   [ $rc = 0 ] || { printf '%s\n' "$out" | tail -5 | sed 's/^/   | /'; }
   return $rc
 }
+# Windows Update (or an update file) may be installing at this moment: wait for it, or every single game would fail
+apt-get() { command apt-get -o DPkg::Lock::Timeout=900 "$@"; }
+packages_busy() { lslocks -n -o PATH 2>/dev/null | grep -qE '^/var/(lib/dpkg/lock|lib/apt/lists/lock|cache/apt/archives/lock)'; }
+wait_for_updates() {
+  [ $DRY = 0 ] && packages_busy || return 0
+  info "Windows Update is installing. Waiting until it is finished..."
+  local n=0; while packages_busy && [ $n -lt 360 ]; do sleep 5; n=$((n+1)); done
+}
 write_file() { # write_file <path> <mode>  (content on stdin)
   local p=$1 m=${2:-644}
   if [ $DRY = 1 ]; then
@@ -116,6 +124,7 @@ if [ $need_wine = 1 ] || [ $need_steam = 1 ]; then
   fi
 fi
 export DEBIAN_FRONTEND=noninteractive
+wait_for_updates
 quiet run apt-get update -q || info "!! apt-get update failed; continuing with cached package lists"
 # yad = dialogs (GTK3, follows the MENT2K theme); zenity = fallback; icoutils = exact .exe icons;
 # innoextract/unshield/cabextract/p7zip = GOG installers and CDs; bchunk = .cue/.bin CD images; unzip = GOG .sh
@@ -340,6 +349,19 @@ Type=Directory
 Name=Game Engines
 Icon=folder
 EOF
+# the map editor of Heroes III: through our launcher, which says what is missing (VCMI's own entry crashes without the game's files)
+if [ -e /var/lib/flatpak/exports/share/applications/eu.vcmi.VCMI.editor.desktop ]; then
+  write_file "$APPS/ment2k-homm3-editor.desktop" <<'EOF'
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=VCMI Map Editor
+Exec=ment2k-game --map-editor
+Icon=eu.vcmi.VCMI.editor
+Terminal=false
+Categories=Game;
+EOF
+fi
 # Merged into xfce-applications.menu (root <Name>Xfce</Name>, which has <DefaultMergeDirs/>):
 # the existing "Games" submenu gets one folder per genre; our launchers carry Category=Game,
 # so they are excluded from the Games root to avoid showing every game twice. The engines' own
@@ -353,7 +375,7 @@ ENGINE_FILES=(net.openra.OpenRA.desktop io.openrct2.OpenRCT2.desktop com.github.
   org.chocolate_doom.Doom.desktop org.chocolate_doom.Heretic.desktop org.chocolate_doom.Hexen.desktop
   org.chocolate_doom.Strife.desktop org.chocolate_doom.Setup.desktop io.github.freedoom.Phase1.desktop
   io.github.freedoom.Phase2.desktop openarena.desktop steam.desktop net.openra.OpenRA-cnc.desktop
-  net.openra.OpenRA-d2k.desktop eu.vcmi.VCMI.editor.desktop org.diasurgical.DevilutionX-hellfire.desktop
+  net.openra.OpenRA-d2k.desktop ment2k-homm3-editor.desktop org.diasurgical.DevilutionX-hellfire.desktop
   org.openmw.OpenMW.OpenCS.desktop net.debian.game_data_packager.doom2_masterlevels.desktop)
 {
   echo '<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"'
@@ -366,7 +388,7 @@ ENGINE_FILES=(net.openra.OpenRA.desktop io.openrct2.OpenRCT2.desktop com.github.
   echo '    <Exclude>'
   echo '      <Or>'
   echo '        <Category>X-MENT2K</Category>'
-  for f in "${ENGINE_FILES[@]}"; do echo "        <Filename>$f</Filename>"; done
+  for f in "${ENGINE_FILES[@]}" eu.vcmi.VCMI.editor.desktop; do echo "        <Filename>$f</Filename>"; done
   echo '      </Or>'
   echo '    </Exclude>'
   for g in "${GENRES[@]}"; do

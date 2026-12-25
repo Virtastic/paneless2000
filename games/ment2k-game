@@ -769,6 +769,7 @@ for a in "$@"; do
     --dry-run) DRY=1 ;;
     --import) ACTION=import ;;
     --icon) ACTION=icon ;;
+    --map-editor) ACTION=editor ID=homm3 ;;      # Start > Programs > Games > Game Engines
     --list) list_games; exit 0 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     -*) say "unknown option $a"; exit 2 ;;
@@ -821,6 +822,12 @@ esac
 
 case "$ACTION" in
   icon) extract_icon; exit 0 ;;
+  editor) # VCMI's editor crashes at the start when the game's own files are not there yet
+    if ! find "$HOME/.var/app/$PKG/data/vcmi/Data" /var/lib/games/vcmi/Data -maxdepth 1 -iname h3bitmap.lod -print -quit 2>/dev/null | grep -q .; then
+      msg info "$NAME Map Editor" "The map editor needs the files of $NAME.\n\nStart $NAME first and import your game files, then try again."; exit 0
+    fi
+    dry && { say "[dry-run] would run the map editor"; exit 0; }
+    exec flatpak run --command=vcmieditor "$PKG" ;;
   import) import_dialog || exit 0; extract_icon; exit 0 ;;
 esac
 

@@ -2326,7 +2326,11 @@ class App(Gtk.Application):
             show_error(None, text, "Cannot find '%s'. Make sure the path or Internet address is correct." % text)
 
     def _remove(self, names):
-        """What Delete in the entry's right-click menu does."""
+        """What Delete in the entry's right-click menu does. The question comes over the window Remove Shortcuts/Folders."""
+        try:
+            over = Gdk.Screen.get_default().get_active_window().get_xid()
+        except AttributeError:                                      # no window is active
+            over = 0
         root = Folder("")
         programs = build_programs()
         build_start(programs, root)
@@ -2337,7 +2341,7 @@ class App(Gtk.Application):
                 return
             at = getattr(e, "children", [])
         if e is not None and e is not programs:
-            self.sm.ed.delete(e)
+            self.sm.ed.delete(e, over)
 
     def _resort(self):
         """Taskbar and Start Menu Properties > Re-sort: everything in its default order again."""

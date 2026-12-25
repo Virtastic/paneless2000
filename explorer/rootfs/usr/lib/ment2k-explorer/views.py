@@ -1,7 +1,7 @@
 # MENT2K Explorer - Windows 2000 list view (Large Icons / Small Icons / List / Details / Thumbnails)
 # and the Folders tree. Both are drawn by hand so that spacing, selection and focus look exactly like
 # comctl32 5.81 on Windows 2000.  Only the visible items are laid out text-wise and painted.
-import math, os, hashlib
+import math, os, hashlib, re
 import time as time_mod
 import gi
 gi.require_version('Gtk', '3.0')
@@ -1006,21 +1006,16 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
         else:
             i = self.items.index(it)
         self._scroll_to(i)
+        if self.mode in (LARGE, THUMBS):
+            return self._edit_wrapped(i, text or self.items[i].name)
         e = Gtk.Entry()
         e.get_style_context().add_class('ment2k-rename')
         e.set_has_frame(False)
         e.set_width_chars(1)                             # or GTK makes the box 20 characters wide
         e.set_text(text or self.items[i].name)
         lx, ly, lw, lh = self._label_rect(i)
-        if self.mode in (LARGE, THUMBS):
-            x, y, w, h = self.rects[i]
-            ew = min(max(lw + 10, 32), w)                # Win2K: just around the name
-            self.put(e, x + (w - ew) // 2, ly)
-            e.set_size_request(ew, lh + 2)
-            e.set_alignment(0.5)
-        else:
-            self.put(e, lx, ly - 1)
-            e.set_size_request(max(lw + 40, 120), lh + 2)
+        self.put(e, lx, ly - 1)
+        e.set_size_request(max(lw + 40, 120), lh + 2)
         self._editing = (i, e)
         e.show()
         e.grab_focus()
@@ -1032,7 +1027,45 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
         e.connect('focus-out-event', lambda *_: GLib.idle_add(self.end_edit, True) and False)
         self.queue_draw()
 
+    def _edit_wrapped(self, i, name):
+        """Under an icon Windows 2000 edits in a box of several lines: centred, wrapped at the icon's width, growing downwards
+        with the text (the desktop's box in deskmenu/ is the same)"""
+        x, y, w, h = self.rects[i]
+        ly = self._label_rect(i)[1]
+        e = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, justification=Gtk.Justification.CENTER, accepts_tab=False,
+                         left_margin=1, right_margin=1)
+        e.get_style_context().add_class('ment2k-rename')
+        for side in (Gtk.TextWindowType.LEFT, Gtk.TextWindowType.RIGHT, Gtk.TextWindowType.TOP, Gtk.TextWindowType.BOTTOM):
+            e.set_border_window_size(side, 1)            # the black frame
+        buf = e.get_buffer()
+        buf.set_text(name)
+        # a text view asks for the width it would like; in this holder it gets ours and wraps
+        box = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL, vscrollbar_policy=Gtk.PolicyType.EXTERNAL)
+        box.add(e)
+        # typed into a new line, the view scrolls before the box has grown; the whole name always fits, so it stays at the top
+        box.get_vadjustment().connect('value-changed', lambda v: v.get_value() and v.set_value(0))
+        self.put(box, x, ly)
+
+        def fit(*_):
+            t = buf.get_property('text')
+            tw = D.text_size(D.layout(self, t or ' '))[0]
+            ew = min(max(tw + 10, 32), w)
+            box.set_size_request(ew, D.text_size(D.layout(self, t or ' ', width=ew - 4, wrap=True))[1] + 2)
+            self.move(box, x + (w - ew) // 2, ly)
+        fit()
+        buf.connect('changed', fit)
+        self._editing = (i, e)
+        e.connect('key-press-event', self._edit_key)
+        e.connect('focus-out-event', lambda *_: GLib.idle_add(self.end_edit, True) and False)
+        box.show_all()
+        e.grab_focus()
+        buf.select_range(buf.get_start_iter(), buf.get_end_iter())
+        self.queue_draw()
+
     def _edit_key(self, e, ev):
+        if isinstance(e, Gtk.TextView) and ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self.end_edit(True)
+            return True
         if ev.keyval == Gdk.KEY_Escape:
             self.end_edit(False)
             return True
@@ -1043,9 +1076,13 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
             return False
         i, e = self._editing
         self._editing = None
-        text = e.get_text()
-        self.remove(e)
-        e.destroy()
+        if isinstance(e, Gtk.TextView):                  # a pasted line break is not part of a file name
+            text = re.sub(r'[\r\n\t]', ' ', e.get_buffer().get_property('text'))
+        else:
+            text = e.get_text()
+        box = e.get_parent() if isinstance(e, Gtk.TextView) else e
+        self.remove(box)
+        box.destroy()
         self.grab_focus()
         self.queue_draw()
         if commit and i < len(self.items) and text != self.items[i].name:

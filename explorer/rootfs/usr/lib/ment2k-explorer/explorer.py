@@ -57,6 +57,9 @@ menu.ment2k-address-list menuitem label { color: #000000; padding: 0 2px; min-he
 menu.ment2k-address-list menuitem:hover label { color: #ffffff; background-color: #0a246a; }
 entry.ment2k-rename { border: 1px solid #000000; border-radius: 0; padding: 0 1px; margin: 0; min-height: 13px;
     background: #ffffff; box-shadow: none; }
+textview.ment2k-rename, textview.ment2k-rename text { background-color: #ffffff; color: #000000; }
+textview.ment2k-rename border { background-color: #000000; }
+textview.ment2k-rename text selection { background-color: #0a246a; color: #ffffff; }
 .ment2k-explorer label.ment2k-plain { padding: 0; }
 .ment2k-paneheader { background: #d4d0c8; }
 paned.ment2k-split { padding: 0; margin: 0; }
@@ -2196,7 +2199,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         alt = st == Gdk.ModifierType.MOD1_MASK
         shift = st == Gdk.ModifierType.SHIFT_MASK
         focus = self.get_focus()
-        in_entry = isinstance(focus, Gtk.Entry)
+        in_entry = isinstance(focus, (Gtk.Entry, Gtk.TextView))
         if alt and k == Gdk.KEY_Left:
             self.go_back(); return True
         if alt and k == Gdk.KEY_Right:
@@ -3032,6 +3035,9 @@ class ExplorerApp(Gtk.Application):
         # these may ask the user something. The desktop waits 25 s for the answer and then shows "Timeout was reached": answer first
         answered = method in ('Launch', 'LaunchFiles', 'Execute', 'UnlinkFiles', 'MoveToTrash', 'EmptyTrash', 'DisplayChooserDialog',
                               'CopyTo', 'CopyInto', 'MoveInto', 'LinkInto')
+        # the Start menu waits as long as it takes: it gave the item a file of its own and takes that back when "No" was the answer
+        if method == 'MoveToTrash' and a[-1].startswith('startmenu'):
+            answered = False
         if answered:
             inv.return_value(None)
         try:
@@ -3104,7 +3110,12 @@ class ExplorerApp(Gtk.Application):
                     it.link = ns.own_link(f.get_path())
                     it.kind = 'launcher' if (f.get_path() or '').endswith('.desktop') else it.kind
                 gone = fileops.no_bin(files)
-                files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+                over = _re.search(r'_OVER(\d+)_', a[-1])         # Start menu > Remove Shortcuts/Folders
+                fileops.OVER = int(over.group(1)) if over else 0
+                try:
+                    files = [it.gfile for it in self.ops.confirm_delete(win, items, gone)]
+                finally:
+                    fileops.OVER = 0
                 if files:
                     (self.ops.delete if gone else self.ops.trash)(win, files)
             elif method == 'EmptyTrash':

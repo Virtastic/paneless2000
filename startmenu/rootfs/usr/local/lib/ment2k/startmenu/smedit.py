@@ -307,10 +307,11 @@ def set_name(path, name):
 # ----------------------------------------------------------------------------------
 # Explorer
 # ----------------------------------------------------------------------------------
-def fm(iface, method, sig, args, done=None):
+def fm(iface, method, sig, args, done=None, over=0):
+    """over: the window (X id) a question of Explorer's belongs to"""
     t = Gtk.get_current_event_time()
     disp = Gdk.Display.get_default().get_name()
-    v = GLib.Variant("(" + sig + "ss)", tuple(args) + (disp, "startmenu_TIME%d" % t))
+    v = GLib.Variant("(" + sig + "ss)", tuple(args) + (disp, "startmenu%s_TIME%d" % ("_OVER%d" % over if over else "", t)))
 
     def reply(bus, res):
         try:
@@ -617,7 +618,7 @@ class Editor:
         self.sm._on_activate(it, it.entry.target, getattr(it.entry, "path", None))
 
     # -- commands ------------------------------------------------------------------
-    def delete(self, e):
+    def delete(self, e, over=0):
         p, undo = self.files.take(e)
         if not p:
             return
@@ -637,7 +638,7 @@ class Editor:
 
         def done():
             GLib.timeout_add(200, look)
-        fm("org.xfce.Trash", "MoveToTrash", "as", ([Gio.File.new_for_path(p).get_uri()],), done)
+        fm("org.xfce.Trash", "MoveToTrash", "as", ([Gio.File.new_for_path(p).get_uri()],), done, over)
 
     def properties(self, p):
         if p:

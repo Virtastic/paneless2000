@@ -61,13 +61,22 @@ def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=No
 BUTTON = {YES: 6, YESALL: 12807, NO: 7, CANCEL: 2}                             # their numbers in shell32's boxes
 
 
+OVER = 0                  # X id of another program's window that the next questions belong to
+
+
 def confirm(parent, number, text, values=(), buttons=(YES, NO), icon=None, more=None):
     """One of shell32's questions (dialogs 1011-1026).  text: the control that has the sentence, values: what stands for %1, %2, %3.
     icon: another picture than the template's; more(page) fills in the rest."""
     import pages
     pages.load()
     import w2kdlg
-    d = w2kdlg.dialog(parent, 'shell32', str(number))
+    d = w2kdlg.dialog(None if OVER else parent, 'shell32', str(number))
+    if OVER:
+        from gi.repository import GdkX11
+        d.realize()
+        w = GdkX11.X11Window.foreign_new_for_display(d.get_display(), OVER)
+        if w is not None:                                                  # still there: the window manager puts the box over it
+            d.get_window().set_transient_for(w)
     p = d.page
     d.set_skip_taskbar_hint(True)
     for n in [c.id for c in p.ctrls if 12291 <= c.id <= 12296 and c.id != text]:

@@ -280,11 +280,28 @@ quiet_from_now (GObject *win)
   g_object_set_qdata_full (win, q_quiet, t, g_free);
 }
 
+/* A field that gets the keyboard has all its text selected. GTK puts the cursor at the end and so shows the end of a text that is
+   longer than the field; Windows (EM_SETSEL 0, -1 without EM_SCROLLCARET) goes on showing its beginning. */
+static gboolean
+show_start (gpointer p)
+{
+  GtkEditable *e = p;
+  gint a, b, len = gtk_entry_get_text_length (p), off = 0;
+  g_object_get (p, "scroll-offset", &off, NULL);
+  if (off > 0 && gtk_widget_has_focus (p) && gtk_editable_get_selection_bounds (e, &a, &b) && a == 0 && b == len
+      && gtk_editable_get_position (e) == len)
+    gtk_editable_select_region (e, len, 0);
+  return FALSE;
+}
+
 static gboolean
 focus_in_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer data)
 {
-  if (GTK_IS_WINDOW (g_value_get_object (&pv[0])))
-    quiet_from_now (g_value_get_object (&pv[0]));
+  GObject *o = g_value_get_object (&pv[0]);
+  if (GTK_IS_WINDOW (o))
+    quiet_from_now (o);
+  if (GTK_IS_ENTRY (o))                    /* after the layout, before the drawing: nothing is seen to jump */
+    g_idle_add_full (GTK_PRIORITY_RESIZE + 5, show_start, g_object_ref (o), g_object_unref);
   return TRUE;
 }
 
