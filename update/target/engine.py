@@ -462,6 +462,7 @@ class Engine:
         if plan['eve_rerun']: run('/usr/local/sbin/pixelbook-setup')
         elif plan['eve_ucm']: run('/usr/local/sbin/pixelbook-setup', '--ucm-only')
         if eve() and run('/usr/local/sbin/pixelbook-setup', '--ucm-check')[0]: log('!! speaker profile is not the reviewed one; pinning it again'); run('/usr/local/sbin/pixelbook-setup', '--ucm-only')
+        if hit('^/usr/share/wine/fonts/', '/wine/real-tahoma-bold', '/ment2k-win2k/tahomabd'): run('/usr/lib/ment2k/wine/real-tahoma-bold.sh')
         S(80); run('/usr/local/sbin/ment2k-reapply')
         for o in plan['ops']: self.one(o['p'], o['before'], o['after'], src)      # nothing of the above may have taken one back
         os.sync()

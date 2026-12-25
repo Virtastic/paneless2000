@@ -833,11 +833,10 @@ menu_key (GtkMenuShell *s, GdkEventKey *ev)
   GtkWidget *w = cur && cur->next ? cur->next->data : hits->data;
   gboolean one = !hits->next;
   g_list_free (hits);
-  gtk_menu_shell_select_item (s, w);
-  if (one && gtk_menu_item_get_submenu (GTK_MENU_ITEM (w)))
-    gtk_menu_shell_select_first (GTK_MENU_SHELL (gtk_menu_item_get_submenu (GTK_MENU_ITEM (w))), TRUE);
-  else if (one)
-    gtk_menu_shell_activate_item (s, w, TRUE);
+  if (one)                                               /* as for an underlined letter: a submenu opens first, then its first entry is chosen */
+    gtk_widget_mnemonic_activate (w, FALSE);
+  else
+    gtk_menu_shell_select_item (s, w);
   return TRUE;
 }
 

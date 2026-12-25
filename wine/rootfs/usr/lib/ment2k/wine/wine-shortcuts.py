@@ -8,8 +8,10 @@
 #     ment2k-startmenu), not under a "Wine" folder;
 #   * launches it through ment2k-wine (same prefix/DLL settings as a double-click, no Mono/Gecko prompt);
 #   * removes entries whose .lnk is gone (uninstalled program), with their menu files and folders;
+#   * a shortcut in the StartUp folder goes to our Start > Programs > Startup (~/.config/autostart): it starts at log on, after the
+#     desktop (wine-startup.py); deleting it there deletes the .lnk too;
 #   * hides a desktop .lnk when its .desktop twin is shown (Wine's Desktop folder is the real Desktop).
-import configparser, os, re, shlex, sys
+import configparser, glob, os, re, shlex, sys, time
 
 PFX = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/.wine'))
 HOME = os.path.expanduser('~')
@@ -19,6 +21,11 @@ APPS = os.path.join(DATA, 'applications')
 WINE_APPS = os.path.join(APPS, 'wine')
 MENUS = os.path.join(CONF, 'menus', 'applications-merged')
 RUNNER = '/usr/lib/ment2k/wine/ment2k-wine'
+
+
+TYPE_ICONS = {'.url': 'text-html', '.htm': 'text-html', '.html': 'text-html', '.mht': 'text-html', '.txt': 'text-plain', '.log': 'text-plain',
+              '.ini': 'text-plain', '.pdf': 'application-pdf', '.rtf': 'application-rtf', '.doc': 'application-msword',
+              '.chm': 'x-office-document', '.hlp': 'application-winhlp', '.bat': 'text-x-script', '.cmd': 'text-x-script'}
 
 
 def desktop_dir():
@@ -135,14 +142,19 @@ def is_ours(cp):
 
 def prefix_of(cp):
     e = cp['Desktop Entry'].get('Exec', '')
-    m = re.search(r'WINEPREFIX="?([^" ]+)"?', e)
-    return os.path.realpath(m.group(1)) if m else PFX
+    m = re.search(r'WINEPREFIX=(?:"([^"]+)"|(\S+))', e)       # .../dosdevices/c:/Documents and Settings/USER/.wine is ~/.wine as well
+    return os.path.realpath(m.group(1) or m.group(2)) if m else PFX
 
 
 def write(path, cp):
     with open(path + '.tmp', 'w', encoding='utf-8') as f:
         cp.write(f, space_around_delimiters=False)
     os.replace(path + '.tmp', path)
+
+
+def no_picture(icon):
+    """nothing, or a name Wine gave (1A2B_name.0) for a picture that was never written"""
+    return not icon or bool(re.match(r'[0-9A-F]{4}_', icon)) and not glob.glob(os.path.join(DATA, 'icons', '*', '*', '*', glob.escape(icon) + '.*'))
 
 
 def fix(path, cp, place, lnk):
@@ -153,6 +165,14 @@ def fix(path, cp, place, lnk):
         want = '%s open %s' % (RUNNER, shlex.quote(lnk).replace('\\', '\\\\').replace('%', '%%'))
         if d.get('Exec') != want:
             d['Exec'] = want
+            changed = True
+    if no_picture(d.get('Icon', '')):
+        # Wine's menu builder finds no icon for a shortcut to a web address, to some documents or to a program that has none of
+        # its own: the one of the file type, for a program the standard program window
+        ext = os.path.splitext(d.get('StartupWMClass', ''))[1].lower()
+        want = TYPE_ICONS.get(ext) or ('application-x-ms-dos-executable' if ext in ('', '.exe', '.com', '.scr', '.pif') else 'application-octet-stream')
+        if d.get('Icon') != want:
+            d['Icon'] = want
             changed = True
     if place is not None and d.get('X-MENT2K-StartMenu') != place:
         d['X-MENT2K-StartMenu'] = place
@@ -178,17 +198,115 @@ def remove(path):
     print('removed stale shortcut', path)
 
 
+ASIDE = os.path.expanduser('~/.cache/ment2k/lnk-aside')
+
+
+def bring_back(desk):
+    """a shortcut that was being announced when the session ended goes back to the desktop"""
+    try:
+        for n in os.listdir(ASIDE):
+            if not os.path.lexists(os.path.join(desk, n)):
+                os.rename(os.path.join(ASIDE, n), os.path.join(desk, n))
+            else:
+                os.remove(os.path.join(ASIDE, n))
+    except OSError:
+        pass
+
+
 def reannounce(desk, names):
+    # Out of the folder and back in. A rename inside the folder is not enough: xfdesktop follows it and keeps
+    # the icon it has, so a .lnk it had drawn before .hidden named it stayed there as a second icon.
+    try:
+        os.makedirs(ASIDE, exist_ok=True)
+    except OSError:
+        return
     for h in names:
-        f = os.path.join(desk, h)
+        f, away = os.path.join(desk, h), os.path.join(ASIDE, h)
         try:
-            os.rename(f, f + '.m2k~')
-            os.rename(f + '.m2k~', f)
+            os.rename(f, away)
+        except OSError:
+            continue
+        try:
+            os.rename(away, f)
         except OSError:
             pass
 
 
+STARTUP = os.path.join(CONF, 'autostart')
+STARTER = '/usr/lib/ment2k/wine/wine-startup.py'
+
+
+def old_enough(path):
+    try:
+        return time.time() - os.lstat(path).st_ctime > 60
+    except OSError:
+        return False
+
+
+def blank(name):
+    cp = configparser.RawConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    cp['Desktop Entry'] = {'Type': 'Application', 'Name': name[:-len('.desktop')], 'Icon': 'application-x-ms-dos-executable'}
+    return cp
+
+
+def startup(files):
+    """files: {name: (entry Wine made, .lnk)} of the StartUp folders.  The two sides are kept equal: gone here or there means gone."""
+    note = os.path.join(DATA, 'ment2k', 'wine-startup.list')              # what was put into Startup before
+    try:
+        with open(note, encoding='utf-8') as f:
+            before = {l.split('\t')[0]: l.rstrip('\n').split('\t')[1] for l in f if '\t' in l}
+    except OSError:
+        before = {}
+    now = {}
+    for n, (src, lnk) in files.items():
+        dst = os.path.join(STARTUP, n)
+        cp = read(src) if src else None
+        if cp is None and n not in before:
+            if not old_enough(lnk):                                         # Wine is still about to make the entry
+                continue
+            cp = blank(n)                                                   # a shortcut that was copied there, not made by a program
+        now[n] = lnk
+        if cp:
+            d = cp['Desktop Entry']
+            for k in ('X-MENT2K-StartMenu', 'StartupNotify', 'Path'):
+                d.pop(k, None)
+            d['Exec'] = '%s item %s' % (STARTER, shlex.quote(lnk).replace('\\', '\\\\').replace('%', '%%'))
+            os.makedirs(STARTUP, exist_ok=True)
+            write(dst, cp)
+            if src:
+                os.remove(src)
+        elif not os.path.exists(dst):                       # the user took it out of Startup
+            os.remove(lnk)
+            del now[n]
+    for n, lnk in before.items():
+        if n not in now and not os.path.exists(lnk):
+            try:
+                os.remove(os.path.join(STARTUP, n))                         # uninstalled
+            except OSError:
+                pass
+    if now != before:
+        os.makedirs(os.path.dirname(note), exist_ok=True)
+        with open(note, 'w', encoding='utf-8') as f:
+            f.writelines('%s\t%s\n' % x for x in sorted(now.items()))
+
+
+def startup_links():
+    """{name.desktop: .lnk} in the StartUp folders of all users and of this one"""
+    out = {}
+    for r in START_MENUS:
+        d = ci_join(C, r + '/StartUp')
+        for n in (sorted(os.listdir(d)) if d and os.path.isdir(d) else []):
+            if n.lower().endswith('.lnk'):
+                out[n[:-4] + '.desktop'] = os.path.join(d, n)
+    return out
+
+
 def main():
+    links = startup_links()
+    folder = ci_join(os.path.join(WINE_APPS, 'Programs'), 'StartUp')
+    made = {n: os.path.join(folder, n) for n in os.listdir(folder)} if folder and os.path.isdir(folder) else {}
+    startup({n: (made.get(n), lnk) for n, lnk in links.items()})
     # Start menu entries
     progs = os.path.join(WINE_APPS, 'Programs')
     for root, dirs, files in os.walk(progs, topdown=False):
@@ -214,6 +332,7 @@ def main():
                 pass
     # Desktop shortcuts
     desk = desktop_dir()
+    bring_back(desk)
     hidden_path = os.path.join(desk, '.hidden')
     try:
         hidden = set(open(hidden_path).read().split('\n')) - {''}
@@ -253,8 +372,9 @@ def main():
         elif os.path.exists(hidden_path):
             os.remove(hidden_path)
         # xfdesktop/Explorer read .hidden when a file appears: re-announce the newly hidden ones.
-        # GLib caches a folder's .hidden for 5 s, so the .lnk that appeared just now may still be
-        # judged by the old list: announce again from a detached child 6 s later.
+        # GLib caches a folder's .hidden for 5 s, counted in whole seconds (so nearly 6), and the .lnk that
+        # appeared just now may still be judged by the old list: announce again from a detached child after
+        # 8 s (6 s was a race: every second time the .lnk stayed), and once more for a slow machine.
         newly = sorted(want_hidden - hidden)
         reannounce(desk, newly)
         if newly and os.fork() == 0:
@@ -264,8 +384,9 @@ def main():
                 for i in (0, 1, 2):
                     os.dup2(fd, i)
                 import time
-                time.sleep(6)
-                reannounce(desk, newly)
+                for i in range(2):
+                    time.sleep(8)
+                    reannounce(desk, newly)
             finally:
                 os._exit(0)
     # file associations Wine may have registered (they are off in the prefix; belt and braces)

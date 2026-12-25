@@ -18,6 +18,8 @@ import time
 GRACE = 4         # s a window may stay after its question was answered (it may be saving) before that means "Cancel"
 FRONT = 2         # s without an answer: bring the program to the front, its question may be behind other windows
 STUCK = 20        # s without an answer: "End Program" (Windows' own WaitToKillAppTimeout)
+WINE = "/usr/lib/ment2k/wine/ment2k-wine"
+WINE_END = 12     # s the Windows programs without a window of their own (notification area) get for their WM_ENDSESSION
 EXIT = 2          # s that closed programs get to finish writing their settings (behind the box)
 LIMIT = 100       # s the box may stay; the session manager itself gives a silent program 60 s
 SAVING, LEAVING = "Saving your settings...", "Windows is shutting down..."     # winlogon.exe, strings 1687 and 1684
@@ -78,6 +80,45 @@ class Asker:
                     return False
             if w.get_xid() in {x.get_xid() for x in self.windows()} and not self.close(w):
                 return False
+
+    def end_wine(self):
+        """Windows programs also expect WM_QUERYENDSESSION and WM_ENDSESSION: those in the notification area save their settings then,
+        and a program may ask or say no, which stops the log off, as in Windows. True = go on."""
+        if not os.access(WINE, os.X_OK) or not any(self.wineserver()):
+            return True
+        before = {x.get_xid() for x in self.windows()}
+        try:
+            p = subprocess.Popen([WINE, "end"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            return True
+        start, seen = time.monotonic(), set()
+        while p.poll() is None:
+            time.sleep(0.03)
+            asking = [x for x in self.windows() if x.get_xid() not in before]
+            if asking:                                       # its question: as much time as the user wants
+                start = time.monotonic()
+                if asking[0].get_xid() not in seen:
+                    seen.add(asking[0].get_xid())
+                    asking[0].activate(self.now())
+            elif time.monotonic() - start > WINE_END:
+                try:
+                    os.killpg(p.pid, signal.SIGTERM)          # the helper, not the programs: they end with the session
+                except OSError:
+                    pass
+                return True
+        return p.returncode != 1                              # 1: a program said no
+
+    @staticmethod
+    def wineserver():
+        for d in os.listdir("/proc"):
+            if d.isdigit():
+                try:
+                    if os.stat("/proc/" + d).st_uid == os.getuid():
+                        with open("/proc/%s/comm" % d) as f:
+                            if f.read().startswith("wineserver"):
+                                yield int(d)
+                except OSError:
+                    pass
 
     def dialog(self, w):
         """The top dialog box that belongs to this window and has no taskbar button of its own."""
@@ -202,7 +243,7 @@ def finish(choice, box):
     if lock is None:
         return False, 0
     a = Asker()
-    if not a.ask():
+    if not a.ask() or not a.end_wine():
         return False, 0
     pid = 0
     if box is not None:

@@ -6,8 +6,8 @@
  *     Debugger = "C:\WINDOWS\system32\drwtsn32.exe -p %ld -e %ld -g"   Auto = "1"
  * which is exactly the Windows 2000 default (Dr. Watson, Auto=1).
  *
- * When a program crashes, Windows 2000 shows a stop-icon box titled with the
- * program's file name:
+ * When a program crashes, Windows 2000 shows a stop-icon box titled "Program Error"
+ * (NotifyDialog in drwtsn32.exe on the CD):
  *   "<name> has generated errors and will be closed by Windows. You will need
  *    to restart the program.
  *
@@ -58,10 +58,12 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE prev, LPWSTR cmdline, int show)
 
     proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
     if (proc && QueryFullProcessImageNameW(proc, 0, path, &len)) lstrcpynW(name, PathFindFileNameW(path), MAX_PATH);
+    /* a program for Windows 3.x runs in ntvdm.exe, here Wine's file of that kind */
+    if (!lstrcmpiW(name, L"winevdm.exe")) lstrcpyW(name, L"ntvdm.exe");
 
     wsprintfW(text, L"%s has generated errors and will be closed by Windows. "
                     L"You will need to restart the program.\n\nAn error log is being created.", name);
-    MessageBoxW(NULL, text, name, MB_OK | MB_ICONSTOP | MB_SETFOREGROUND | MB_SYSTEMMODAL);
+    MessageBoxW(NULL, text, L"Program Error", MB_OK | MB_ICONSTOP | MB_SETFOREGROUND | MB_SYSTEMMODAL);
 
     /* Write the log the box promised: winedbg --auto attaches with our event,
      * dumps a backtrace and kills the process.  Win2K's log lives in

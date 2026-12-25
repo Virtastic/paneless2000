@@ -221,6 +221,50 @@ def user_extensions():
     return {m.upper() for m in re.findall(r'pattern="\*\.([^"]+)"', txt)}
 
 
+# ----------------------------------------------------------------------------- types of Windows programs, and the user's own choice
+def _wine_types():
+    """the bridge to the Windows programs' registry (wine/); None if it is not there"""
+    global _WT
+    if _WT is None:
+        import importlib.machinery
+        import importlib.util
+        try:
+            ld = importlib.machinery.SourceFileLoader('wine_types', '/usr/lib/ment2k/wine/wine-types.py')
+            _WT = importlib.util.module_from_spec(importlib.util.spec_from_loader('wine_types', ld))
+            ld.exec_module(_WT)
+        except (OSError, ImportError):
+            _WT = False
+    return _WT or None
+
+
+_WT = None
+
+
+def program_extensions():
+    """{EXTENSION: content type} that a Windows program registered"""
+    wt = _wine_types()
+    return {e.upper(): t['type'] for e, t in wt.load_state().get('types', {}).items()} if wt else {}
+
+
+def customized(mime):
+    """the user chose another program for a type that has one without his choice (shell32 10140)"""
+    wt = _wine_types()
+    if not wt:
+        return False
+    hosts = wt.Openers(wt.Ini(wt.DEFAULTS))
+    mine = hosts.chosen(mime)
+    usual = hosts.system(mime)
+    return bool(mine and not mine.startswith(wt.MARK) and mine != usual and (usual or mime in program_extensions().values()))
+
+
+def restore_type(mime):
+    wt = _wine_types()
+    ini = wt.Ini(wt.DEFAULTS)
+    ini.put('Default Applications', mime, [x for x in ini.list('Default Applications', mime) if x.startswith(wt.MARK)])
+    ini.save()
+    subprocess.run(['/usr/lib/ment2k/wine/wine-types.py', 'sync', '--again'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 # ----------------------------------------------------------------------------- the sheet
 def mlabel(text):
     lb = label('')
@@ -489,7 +533,7 @@ class FolderOptionsSheet(Sheet):
         self.ft_text.set_size_request(292, 42)
         det.pack_start(self.ft_text, False, False, 0)
         r2 = Gtk.Box()
-        self.b_adv = button('Ad_vanced', self.ft_advanced)
+        self.b_adv = button('Ad_vanced', self.ft_adv_clicked)
         r2.pack_end(self.b_adv, False, False, 0)
         det.pack_start(r2, False, False, 0)
         self.ft_group = group("Details for '' extension", det)
@@ -552,11 +596,17 @@ class FolderOptionsSheet(Sheet):
             self.ow_icon.clear()
             self.ow_name.set_text('Unknown application')
         self.ow_icon.set_pixel_size(16)
-        self.ft_text.set_text("Files with extension '%s' are of type '%s'. To change settings that affect "
-                              "all '%s' files, click Advanced." % (ext, tname, tname))
+        self.ft_custom = customized(mime)
+        if self.ft_custom:
+            self.ft_text.set_text("You have customized files with extension '%s'.  To restore these files to their default "
+                                  "type (%s), click Restore." % (ext, tname))
+        else:
+            self.ft_text.set_text("Files with extension '%s' are of type '%s'. To change settings that affect "
+                                  "all '%s' files, click Advanced." % (ext, tname, tname))
+        self.b_adv.set_label('_Restore' if self.ft_custom else 'Ad_vanced')
         for b in (self.b_change, self.b_adv):
             b.set_sensitive(True)
-        self.b_del.set_sensitive(ext in user_extensions())
+        self.b_del.set_sensitive(ext in user_extensions() or program_extensions().get(ext) == mime)
 
     def ft_change(self):
         ext, tname, mime = self.ft_current()
@@ -588,8 +638,23 @@ class FolderOptionsSheet(Sheet):
         if self.yesno('File Types', 'If you remove a registered file extension, you will not be able to open '
                                     'files with this extension by double-clicking their icons.\n\n'
                                     'Are you sure you want to remove this file extension?'):
+            if program_extensions().get(ext) == mime and ext not in user_extensions():
+                self.get_window().set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'wait'))
+                proc = Gio.Subprocess.new(['/usr/lib/ment2k/wine/wine-types.py', 'forget', ext], Gio.SubprocessFlags.STDOUT_SILENCE)
+                proc.wait_async(None, lambda p, r: p.wait_finish(r) and self.load_types())
+                return
             remove_user_extension(ext)
             self.load_types()
+
+    def ft_adv_clicked(self):
+        ext, _tname, mime = self.ft_current()
+        if mime and self.ft_custom:
+            restore_type(mime)
+            notify_explorer()
+            touch_options()
+            self.load_types(select=ext)
+        else:
+            self.ft_advanced()
 
     def ft_advanced(self):
         ext, tname, mime = self.ft_current()

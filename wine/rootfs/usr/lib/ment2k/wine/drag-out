@@ -1,0 +1,285 @@
+#!/usr/bin/python3 -IS
+"""drag-out FOLDER: a Windows program drags something out of its window, over windows that are not Wine's (Wine itself can not do that).
+
+Started by ole32's DoDragDrop (dlls/ole32/dragout.c) when a drag begins; it follows the pointer by itself and talks to the window under it
+the X way (XDND version 5), as the source of the drag.  FOLDER is private to this drag:
+  files   the names, each ended by a zero byte; there from the start, written again at the drop
+  text, rtf, bmp       the other forms of the data; empty until the drop
+  state   one letter for DoDragDrop: w = over a Windows program or nowhere, n = another window that does not take it, y = takes it
+  drop    the button was released over such a window: do it;  end   the drag is over without that
+  done    y or n: the drop is finished
+Files that lie in a TEMP folder are only there while the drag lasts (7-Zip unpacks to it): the target gets the name of a copy.
+"""
+import ctypes as C
+import os
+import re
+import shutil
+import sys
+import time
+
+UL, INT, P = C.c_ulong, C.c_int, C.c_void_p
+STAGE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "ment2k/dragged")
+
+
+class ClientMessage(C.Structure):
+    _fields_ = [("type", INT), ("serial", UL), ("send_event", INT), ("display", P), ("window", UL), ("message_type", UL), ("format", INT),
+                ("l", C.c_long * 5)]
+
+
+class SelRequest(C.Structure):
+    _fields_ = [("type", INT), ("serial", UL), ("send_event", INT), ("display", P), ("owner", UL), ("requestor", UL), ("selection", UL),
+                ("target", UL), ("property", UL), ("time", UL)]
+
+
+class SelNotify(C.Structure):
+    _fields_ = [("type", INT), ("serial", UL), ("send_event", INT), ("display", P), ("requestor", UL), ("selection", UL),
+                ("target", UL), ("property", UL), ("time", UL)]
+
+
+class Event(C.Union):
+    _fields_ = [("type", INT), ("client", ClientMessage), ("req", SelRequest), ("sel", SelNotify), ("pad", C.c_long * 24)]
+
+
+HANDLER = C.CFUNCTYPE(INT, P, P)
+x = C.CDLL("libX11.so.6")
+for f, r, a in (("XOpenDisplay", P, [C.c_char_p]), ("XDefaultRootWindow", UL, [P]), ("XInternAtom", UL, [P, C.c_char_p, INT]),
+                ("XCreateSimpleWindow", UL, [P, UL, INT, INT, C.c_uint, C.c_uint, C.c_uint, UL, UL]),
+                ("XSetSelectionOwner", INT, [P, UL, UL, UL]), ("XPending", INT, [P]), ("XNextEvent", INT, [P, P]), ("XFlush", INT, [P]),
+                ("XSync", INT, [P, INT]), ("XSendEvent", INT, [P, UL, INT, C.c_long, P]), ("XFree", INT, [P]),
+                ("XQueryPointer", INT, [P, UL] + [P] * 7), ("XMaxRequestSize", C.c_long, [P]), ("XExtendedMaxRequestSize", C.c_long, [P]),
+                ("XGetWindowProperty", INT, [P, UL, UL, C.c_long, C.c_long, INT, UL, P, P, P, P, P]),
+                ("XChangeProperty", INT, [P, UL, UL, UL, INT, INT, C.c_char_p, INT]), ("XSetErrorHandler", P, [P])):
+    getattr(x, f).restype, getattr(x, f).argtypes = r, a
+
+
+def now():
+    return int(time.monotonic() * 1000) & 0xffffffff          # the X server's clock
+
+
+class Drag:
+    def __init__(self, folder):
+        self.dir = folder
+        self.dpy = x.XOpenDisplay(None)
+        if not self.dpy:
+            sys.exit(1)
+        self.quiet = HANDLER(lambda d, e: 0)                     # windows come and go
+        x.XSetErrorHandler(C.cast(self.quiet, P))
+        self.root = x.XDefaultRootWindow(self.dpy)
+        self.win = x.XCreateSimpleWindow(self.dpy, self.root, -10, -10, 1, 1, 0, 0, 0)
+        self.atoms = {}
+        self.target = self.version = 0
+        self.accepted = self.waiting = False
+        self.sent = None
+        self.state = b""
+        self.known = {}
+        self.stage = os.path.join(STAGE, "%d-%d" % (time.time(), os.getpid()))
+        have = set(os.listdir(folder))
+        self.types = [t for f, ts in (("files", ("text/uri-list",)), ("rtf", ("text/rtf", "application/rtf")),
+                                      ("text", ("UTF8_STRING", "text/plain;charset=utf-8", "text/plain")), ("bmp", ("image/bmp",)))
+                      if f in have for t in ts]
+        x.XSetSelectionOwner(self.dpy, self.a("XdndSelection"), self.win, 0)
+        ids = (UL * len(self.types))(*[self.a(t) for t in self.types])
+        x.XChangeProperty(self.dpy, self.win, self.a("XdndTypeList"), 4, 32, 0, C.cast(ids, C.c_char_p), len(ids))
+
+    def a(self, name):
+        if name not in self.atoms:
+            self.atoms[name] = x.XInternAtom(self.dpy, name.encode(), 0)
+        return self.atoms[name]
+
+    def prop(self, w, name):
+        """(format, bytes) of a property"""
+        typ, fmt, n, left, data = UL(), INT(), UL(), UL(), P()
+        if x.XGetWindowProperty(self.dpy, w, self.a(name), 0, 256, 0, 0, C.byref(typ), C.byref(fmt), C.byref(n), C.byref(left), C.byref(data)):
+            return 0, b""
+        size = n.value * {8: 1, 16: 2, 32: C.sizeof(C.c_long)}.get(fmt.value, 0)
+        out = C.string_at(data, size) if data and size else b""
+        if data:
+            x.XFree(data)
+        return fmt.value, out
+
+    def pointer(self, w):
+        root, child, rx, ry, wx, wy, mask = UL(), UL(), INT(), INT(), INT(), INT(), C.c_uint()
+        if not x.XQueryPointer(self.dpy, w, *[C.byref(v) for v in (root, child, rx, ry, wx, wy, mask)]):
+            return 0, 0, 0, 0
+        return child.value, rx.value, ry.value, mask.value
+
+    def look(self, w):
+        """0 = nothing here, look deeper; -1 = a Windows program; else the XDND version"""
+        if w not in self.known:
+            v = 0
+            if re.search(rb"\.(exe|com|scr|pif|bin)\0", self.prop(w, "WM_CLASS")[1], re.I):
+                v = -1
+            else:
+                f, d = self.prop(w, "XdndAware")
+                if f == 32 and d:
+                    v = min(C.c_long.from_buffer_copy(d[:C.sizeof(C.c_long)]).value, 5)
+            self.known[w] = v
+        return self.known[w]
+
+    def under(self):
+        """(window or 0, version, x, y, buttons): what the pointer is over; version -1 is a Windows program"""
+        w, px, py, mask = self.pointer(self.root)
+        top = w
+        while w:
+            v = self.look(w)
+            if v:
+                return (0 if v < 0 else w), v, px, py, mask
+            w = self.pointer(w)[0]
+        return 0, 0 if top else -1, px, py, mask
+
+    def tell(self, kind, *l):
+        e = Event()
+        e.client.type, e.client.window, e.client.message_type, e.client.format = 33, self.target, self.a(kind), 32
+        for i, v in enumerate((self.win,) + l):
+            e.client.l[i] = C.c_long(v).value
+        x.XSendEvent(self.dpy, self.target, 0, 0, C.byref(e))
+        x.XFlush(self.dpy)
+
+    def say(self, letter):
+        if letter != self.state:
+            self.state = letter
+            with open(os.path.join(self.dir, "state"), "r+b") as f:
+                f.write(letter)
+
+    def move(self):
+        w, v, px, py, mask = self.under()
+        if w != self.target:
+            if self.target:
+                self.tell("XdndLeave", 0)
+            self.target, self.accepted, self.waiting, self.sent = w, False, False, None
+            if w:
+                self.version = v
+                t = [self.a(n) for n in self.types[:3]] + [0, 0, 0]
+                self.tell("XdndEnter", v << 24 | (len(self.types) > 3), *t[:3])
+        if self.target and not self.waiting and self.sent != (px, py):
+            self.waiting, self.sent = time.monotonic(), (px, py)
+            self.tell("XdndPosition", 0, px << 16 | py, now(), self.a("XdndActionCopy"))
+        if self.waiting and time.monotonic() - self.waiting > 1:
+            self.waiting = False
+        self.say(b"w" if v < 0 else b"y" if self.accepted else b"n")
+        return mask
+
+    def read(self, name):
+        try:
+            with open(os.path.join(self.dir, name), "rb") as f:
+                return f.read()
+        except OSError:
+            return b""
+
+    def names(self, copy=False):
+        out = []
+        for n in [os.fsdecode(n) for n in self.read("files").split(b"\0") if n]:
+            n = os.path.join(os.path.realpath(os.path.dirname(n)), os.path.basename(n))
+            if re.search(r"/drive_c/.*/Te?mp/", n, re.I):
+                there = os.path.join(self.stage, os.path.basename(n))
+                if copy and os.path.exists(n):
+                    os.makedirs(self.stage, 0o700, exist_ok=True)
+                    if os.path.isdir(n):
+                        shutil.copytree(n, there, symlinks=True, dirs_exist_ok=True)
+                    else:
+                        shutil.copy2(n, there)
+                n = there
+            out.append(n)
+        return out
+
+    def data(self, t):
+        if t == "text/uri-list":
+            from urllib.parse import quote
+            return b"".join(b"file://" + quote(os.fsencode(n)).encode() + b"\r\n" for n in self.names())
+        return self.read({"image/bmp": "bmp", "text/rtf": "rtf", "application/rtf": "rtf"}.get(t, "text"))
+
+    def answer(self, r):
+        e = Event()
+        s = e.sel
+        s.type, s.requestor, s.selection, s.target, s.time = 31, r.requestor, r.selection, r.target, r.time
+        prop, name = r.property or r.target, next((n for n in self.types + ["TARGETS"] if self.a(n) == r.target), None)
+        if name == "TARGETS":
+            ids = (UL * (len(self.types) + 1))(*[self.a(t) for t in ["TARGETS"] + self.types])
+            x.XChangeProperty(self.dpy, r.requestor, prop, 4, 32, 0, C.cast(ids, C.c_char_p), len(ids))
+            s.property = prop
+        elif name:
+            d = self.data(name)
+            if len(d) < (x.XExtendedMaxRequestSize(self.dpy) or x.XMaxRequestSize(self.dpy)) * 4 - 100:
+                x.XChangeProperty(self.dpy, r.requestor, prop, r.target, 8, 0, d, len(d))
+                s.property = prop
+        x.XSendEvent(self.dpy, r.requestor, 0, 0, C.byref(e))
+        x.XFlush(self.dpy)
+
+    def events(self):
+        """True when the target has finished"""
+        e = Event()
+        while x.XPending(self.dpy):
+            x.XNextEvent(self.dpy, C.byref(e))
+            if e.type == 30:
+                self.answer(e.req)
+            elif e.type == 33 and e.client.message_type == self.a("XdndStatus") and e.client.l[0] == self.target:
+                self.waiting, self.accepted = False, bool(e.client.l[1] & 1)
+            elif e.type == 33 and e.client.message_type == self.a("XdndFinished"):
+                return True
+        return False
+
+    def drop(self):
+        end = time.monotonic() + 0.4
+        while self.waiting and time.monotonic() < end:            # its answer to the last move
+            self.events()
+            time.sleep(0.005)
+        ok = False
+        if self.target and self.accepted:
+            self.names(copy=True)
+            self.tell("XdndDrop", 0, now())
+            end = time.monotonic() + 8
+            while not ok and time.monotonic() < end and os.path.isdir(self.dir):
+                ok = self.events()
+                time.sleep(0.005)
+        elif self.target:
+            self.tell("XdndLeave", 0)
+        try:
+            with open(os.path.join(self.dir, "done.new"), "wb") as f:
+                f.write(b"y" if ok else b"n")
+            os.rename(os.path.join(self.dir, "done.new"), os.path.join(self.dir, "done"))
+        except OSError:
+            pass
+        end = time.monotonic() + 3                                     # some ask once more after they have finished
+        while ok and time.monotonic() < end:
+            self.events()
+            time.sleep(0.02)
+
+    def run(self):
+        up = None
+        while True:
+            self.events()
+            if os.path.exists(os.path.join(self.dir, "drop")):
+                return self.drop()
+            if os.path.exists(os.path.join(self.dir, "end")) or not os.path.isdir(self.dir):
+                break
+            mask = self.move()
+            if mask & 0x700:
+                up = None
+            elif up is None:
+                up = time.monotonic()
+            elif time.monotonic() - up > 20:                       # the program is gone
+                break
+            time.sleep(0.015)
+        if self.target:
+            self.tell("XdndLeave", 0)
+            x.XSync(self.dpy, 0)
+
+
+def tidy():
+    """copies of earlier drags; Explorer has long copied them"""
+    try:
+        for n in os.listdir(STAGE):
+            p = os.path.join(STAGE, n)
+            if time.time() - os.lstat(p).st_mtime > 6 * 3600:
+                shutil.rmtree(p, ignore_errors=True)
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    d = Drag(os.path.realpath(sys.argv[1]))
+    try:
+        d.run()
+    except OSError:
+        pass                                                          # the folder is gone: the drag is over
+    tidy()

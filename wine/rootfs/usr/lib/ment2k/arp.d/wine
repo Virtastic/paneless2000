@@ -2,10 +2,15 @@
 # Add/Remove Programs provider: Windows programs installed in the user's Wine prefix.
 # Prints one JSON object per line (shared MENT2K arp.d interface):
 #   {"id","name","publisher","version","size_bytes","icon","install_date","uninstall":[argv],"change":[argv]|null}
-# Source: HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall (+ Wow6432Node), read straight
-# from the prefix's system.reg (no Wine process is started, so listing is instant and silent).
-# Uninstall runs Wine's own uninstaller with the key (it runs UninstallString, or msiexec /x for MSI).
-import glob, json, os, re, struct, sys, time, datetime, hashlib
+# and for programs of the Windows Installer, as in Win2K's own remove.js: "two" (a Change and a Remove button, each greyed out if the
+# package forbids it), "confirm" (Windows asks, the package does not) and "repair":[argv] (the button in the support information).
+# "support":{field: text} = the other lines of the support information, "forget":[argv] = its uninstaller is gone, only take it off the list.
+# Source: Software\Microsoft\Windows\CurrentVersion\Uninstall of HKLM (+ Wow6432Node) and HKCU (programs installed for
+# this user only), read straight from the prefix's system.reg and user.reg (no Wine process is started, so listing is
+# instant and silent). While Windows programs run, these files are up to 30 seconds old: then the registry itself is asked,
+# so that a program just installed is listed and one just removed is not.
+# Uninstall runs Wine's own uninstaller with the key (it runs UninstallString), or msiexec /x for Windows Installer programs.
+import glob, json, os, re, shutil, struct, subprocess, sys, tempfile, time, datetime, hashlib
 
 PFX = os.path.realpath(os.environ.get('MENT2K_WINEPREFIX') or os.environ.get('WINEPREFIX')
                        or os.path.expanduser('~/.wine'))
@@ -42,6 +47,9 @@ def parse_value(raw):
     m = re.match(r'str\(\d\):"(.*)"$', raw)
     if m:
         return unescape(m.group(1))
+    m = re.match(r'hex\(2\):([0-9a-fA-F, ]*)$', raw)      # REG_EXPAND_SZ in an exported file
+    if m:
+        return bytes(int(x, 16) for x in re.findall(r'[0-9a-fA-F]{2}', m.group(1))).decode('utf-16-le', 'replace').split('\0')[0]
     if raw.startswith('dword:'):
         try:
             return int(raw[6:], 16)
@@ -94,6 +102,54 @@ def read_keys(path):
     return keys
 
 
+def server_runs():
+    """A Wine server of this user is running."""
+    for d in glob.glob('/proc/[0-9]*'):
+        try:
+            if os.stat(d).st_uid == os.getuid() and open(d + '/comm').read().startswith('wineserver'):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def read_live(hives):
+    """The same as read_keys() for all roots, from the running registry; None if that did not work.
+    HIVES: what the files hold (they alone know when a key was written)."""
+    env = dict(os.environ, WINEPREFIX=PFX, WINEARCH='win64', WINEDEBUG='-all')
+    tmp, out = tempfile.mkdtemp(prefix='arp-'), []
+    try:
+        jobs = []
+        for n, (hive, root) in enumerate((('HKEY_LOCAL_MACHINE', ROOTS[0]), ('HKEY_LOCAL_MACHINE', ROOTS[1]), ('HKEY_CURRENT_USER', ROOTS[0]))):
+            f = os.path.join(tmp, '%d.reg' % n)
+            jobs.append((f, hive, subprocess.Popen(['wine', 'reg', 'export', hive + '\\' + root, f, '/y'], env=env, cwd=tmp, stdin=subprocess.DEVNULL,
+                                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)))
+        for n, (f, hive, p) in enumerate(jobs):
+            rc = p.wait(timeout=12)
+            if not os.path.exists(f):
+                if n == 0:
+                    return None         # this key always exists: something is wrong, believe the files
+                continue                # no such key: nothing installed there
+            text = open(f, 'rb').read().decode('utf-16', 'replace').replace('\r\n', '\n').replace('[' + hive + '\\', '[')
+            text = re.sub(r'^\[(.*)\]$', lambda m: '[' + m.group(1).replace('\\', '\\\\') + ']', text, flags=re.M)
+            with open(f, 'w', encoding='utf-8', errors='replace') as h:
+                h.write(text)
+            keys = read_keys(f)
+            for low, (name, vals, t) in list(keys.items()):
+                old = hives[1 if n == 2 else 0].get(low)
+                keys[low] = (name, vals, old[2] if old else int(time.time()))
+            out.append((n, keys))
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    machine = {}
+    for n, keys in out:
+        if n < 2:
+            machine.update(keys)
+    return machine, dict(next((k for n, k in out if n == 2), {}))
+
+
 # ------------------------------------------------------------------ paths
 def win_to_unix(w):
     m = re.match(r'^([A-Za-z]):[\\/]*(.*)$', w or '')
@@ -127,6 +183,25 @@ def split_cmdline(s):
     if cur or has:
         out.append(cur)
     return out
+
+
+def program_gone(cmd):
+    """the file an UninstallString starts does not exist any more (only said when it names a full path)"""
+    cmd = (cmd or '').strip()
+    m = re.match(r'"([^"]+)"', cmd)
+    if m:
+        tries = [m.group(1)]
+    else:                                       # C:\\Program Files\\X\\unins.exe /S without quotes: as CreateProcess, try each blank
+        words = cmd.split(' ')
+        tries = [' '.join(words[:i + 1]) for i in range(len(words))]
+    if not re.match(r'[A-Za-z]:\\', tries[0]):
+        return False
+    return not any(os.path.isfile(win_to_unix(t + e) or '') for t in tries for e in ('', '.exe'))
+
+
+SUPPORT = (('supporturl', 'urlinfoabout'), ('contact', 'contact'), ('helpurl', 'helplink'), ('helpphone', 'helptelephone'), ('readmeurl', 'readme'),
+           ('updateinfourl', 'urlupdateinfo'), ('productid', 'productid'), ('regcompany', 'regcompany'), ('regowner', 'regowner'),
+           ('comments', 'comments'))            # the fields of support.htm in the CD's appwiz.cpl, and their registry values
 
 
 def du(path):
@@ -210,6 +285,28 @@ def pe_icon(path, index=0):
     return struct.pack('<HHH', 0, 1, 1) + best[1] + struct.pack('<I', 22) + img
 
 
+def msi_size(key):
+    """Wine's msi writes no size: the size of the folders the package's components went to."""
+    m = re.match(r'^\{(\w{8})-(\w{4})-(\w{4})-(\w{4})-(\w{12})\}$', key)
+    if not m:
+        return None
+    a = m.groups()
+    packed = ''.join(x[::-1] for x in a[:3]) + ''.join(x[i + 1] + x[i] for x in a[3:] for i in range(0, len(x), 2))
+    pf, dirs = os.path.join(PFX, 'drive_c', 'program files').lower() + '/', set()
+    try:
+        with open(os.path.join(PFX, 'system.reg'), encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if line.startswith('"' + packed + '"="'):
+                    p = win_to_unix(parse_value(line.rstrip('\n').split('=', 1)[1]) or '')
+                    if p and os.path.realpath(p).lower().startswith((pf, pf[:-1] + ' (x86)/')):
+                        p = os.path.realpath(p)
+                        dirs.add(p if os.path.isdir(p) else os.path.dirname(p))
+    except OSError:
+        return None
+    dirs = {d for d in dirs if not any(d.startswith(e + '/') for e in dirs) and os.path.basename(d).lower() != 'common files'}
+    return sum(du(d) for d in dirs) or None
+
+
 def guess_folder(vals):
     """Win2K's Add/Remove Programs guessed a program's folder from its name when the installer
     gave no InstallLocation: C:\\Program Files\\<name> or <publisher>\\<name>."""
@@ -265,7 +362,9 @@ def icon_for(key, vals):
         try:
             from PIL import Image
             import io
-            data = open(p, 'rb').read() if p.lower().endswith('.ico') else pe_icon(p, idx)
+            data = open(p, 'rb').read()             # the Windows Installer keeps an .ico under the name of an .exe
+            if data[:4] != b'\0\0\1\0':
+                data = pe_icon(p, idx)
             if data:
                 im = Image.open(io.BytesIO(data))
                 if hasattr(im, 'ico'):
@@ -293,9 +392,11 @@ def is_wine_part(name, vals):
 
 
 def main():
-    keys = read_keys(os.path.join(PFX, 'system.reg'))
+    hives = read_keys(os.path.join(PFX, 'system.reg')), read_keys(os.path.join(PFX, 'user.reg'))
+    if os.path.exists(os.path.join(PFX, 'system.reg')) and server_runs():
+        hives = read_live(hives) or hives
     seen = set()
-    for low, (path, vals, mtime) in sorted(keys.items()):
+    for hive, (path, vals, mtime) in [(n, h[k]) for n, h in zip(('HKLM', 'HKCU'), hives) for k in sorted(h)]:
         name = vals.get('displayname')
         if not isinstance(name, str) or not name.strip():
             continue
@@ -312,6 +413,8 @@ def main():
             continue
         size = vals.get('estimatedsize')
         size = size * 1024 if isinstance(size, int) and size > 0 else None
+        if size is None and msi:
+            size = msi_size(key)
         if size is None:
             loc = win_to_unix(vals.get('installlocation') or '')
             if not loc:
@@ -337,7 +440,18 @@ def main():
                 argv = split_cmdline(vals['modifypath'])
                 if argv:
                     change = [RUN, 'run'] + argv
-        print(json.dumps({
+        more = {'support': {k: vals[n].strip() for k, n in SUPPORT if isinstance(vals.get(n), str) and vals[n].strip()}}
+        if not msi and program_gone(vals.get('uninstallstring')):
+            more['forget'] = [RUN, 'run', 'reg', 'delete', hive + '\\' + path, '/f']
+        if msi:
+            more.update({'two': True, 'confirm': True})
+            if vals.get('noremove') != 1:
+                more['uninstall'] = [RUN, 'uninstall', '--msi', key]
+            else:
+                more['uninstall'] = None
+            if vals.get('norepair') != 1:
+                more['repair'] = [RUN, 'run', 'msiexec', '/i', key, 'REINSTALL=ALL', 'REINSTALLMODE=omus', '/qb']     # Wine's msiexec /f does nothing
+        print(json.dumps(dict({
             'id': 'wine:' + key,
             'name': name.strip(),
             'publisher': vals.get('publisher') or '',
@@ -345,9 +459,9 @@ def main():
             'size_bytes': size,
             'icon': icon_for(key, vals),
             'install_date': date,
-            'uninstall': [RUN, 'run', 'uninstaller', '--remove', key],
+            'uninstall': [RUN, 'uninstall', key],
             'change': change,
-        }, ensure_ascii=False))
+        }, **more), ensure_ascii=False))
 
 
 if __name__ == '__main__':

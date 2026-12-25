@@ -68,3 +68,19 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
 - No crack, no serial numbers, no accounts, no program that needs a purchase. No downloads by agents: ask the main session with name, source and size.
 - Raise no rights silently: an installer that wants administrator rights gets our password question or none, never a silent yes.
 - Wine's security updates must still reach the user: every change to Wine stays in the one patch set, with the rebuild recipe kept working.
+
+## Log
+- 2026-12-24: release 8 published. New programs missing from the Start menu until the next logon: fixed. `real` done and merged: five programs from
+  download to removal, right-click entries of programs, bold titles at 2x, Repair for .msi. `engine` started.
+- 2026-12-24, evening: `installers` finished: 41 cases, 19 fixed, 14 worked already, 8 open (its TABLE.tsv). Not merged yet: its patch 01 goes in after
+  `desktop`'s patches (tried together on a copy), its Wine part goes through `traces`. Test first after merging: Yes in the restart question.
+  Owner decides: Visual Basic 6 and MFC 4.2 runtimes (Microsoft files; Windows 2000 had them, Wine has not); Inno Setup and InstallShield test downloads.
+- 2026-12-24, 21:15: `engine` finished (crash box for 32-bit programs, full screen at 2x, Windows 3.1 programs, DOSBox for DOS programs, Compatibility page,
+  993 -> 60 wake-ups a second). Not merged. Order tried on a copy, no rejects: `desktop` 01-11, `installers` 01, `traces` 01-05 (06 drops out: `desktop` 01 has
+  the same fix), `engine` ment2k-wine, wine-wait, shortcut-target, games-dosbox, drwtsn32, then its apply-look patch on `traces`' apply-look with a higher LOOK_VERSION.
+  Its launcher patch and the Wine package must be in the same release. Still open: MPEG-1 video (one 92 KB file from gstreamer1.0-plugins-bad, which then gets no
+  security updates by itself: decide), DOSBox shows its own name in the title bar, a shortcut without a picture (`old one` in its shots).
+- 2026-12-24, 21:30: `desktop` finished (26 fixed, 8 worked, 12 open or untested) and **merged with `installers` and `engine`** (launcher parts, `traces` 03 too).
+  `desktop`'s icons went to `apps2/rootfs`. State before: `before-merge3` in the scratchpad. Waiting for `traces`: Wine package with everybody's Wine patches,
+  `apply-look` (engine's patch, LOOK_VERSION above 6), its patches 01, 02, 04, 05 (they fit). No image may be built before: launcher and package belong together.
+  Then: test all of it together in one machine, `look/`, image final26, full tests.

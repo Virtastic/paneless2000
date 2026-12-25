@@ -1,0 +1,55 @@
+# extension<TAB>ProgID<TAB>type name<TAB>content type<TAB>icon of our theme: the types our own programs open, as Windows programs
+# find them in HKEY_CLASSES_ROOT (wine-types.py). Names and ProgIDs as in Windows 2000 and Office 2000; the same names as in the
+# Command Prompt's ASSOC (cmd/winnet) and Explorer (shellns.py). "-" = nothing.
+txt	txtfile	Text Document	text/plain	text-x-generic
+log	txtfile	Text Document	text/plain	text-x-generic
+ini	inifile	Configuration Settings	text/plain	text-x-generic
+reg	regfile	Registration Entries	text/plain	text-x-generic
+bmp	Paint.Picture	Bitmap Image	image/bmp	image-bmp
+gif	giffile	GIF Image	image/gif	image-gif
+jpg	jpegfile	JPEG Image	image/jpeg	image-jpeg
+jpeg	jpegfile	JPEG Image	image/jpeg	image-jpeg
+jpe	jpegfile	JPEG Image	image/jpeg	image-jpeg
+png	pngfile	PNG Image	image/png	image-png
+tif	TIFImage.Document	TIF Image	image/tiff	image-x-generic
+tiff	TIFImage.Document	TIF Image	image/tiff	image-x-generic
+htm	htmlfile	HTML Document	text/html	text-html
+html	htmlfile	HTML Document	text/html	text-html
+xml	xmlfile	XML Document	text/xml	text-html
+mht	mhtmlfile	Microsoft MHTML Document 5.0	message/rfc822	application-x-mimearchive
+mhtml	mhtmlfile	Microsoft MHTML Document 5.0	message/rfc822	application-x-mimearchive
+wav	SoundRec	Wave Sound	audio/wav	audio-x-wav
+mp3	mp3file	MP3 Format Sound	audio/mpeg	audio-mpeg
+wma	WMAFile	Windows Media Audio file	audio/x-ms-wma	audio-mpeg
+mid	midfile	MIDI Sequence	audio/mid	audio-midi
+midi	midfile	MIDI Sequence	audio/mid	audio-midi
+avi	AVIFile	Video Clip	video/avi	video-x-generic
+mpg	mpegfile	Movie Clip	video/mpeg	video-x-generic
+mpeg	mpegfile	Movie Clip	video/mpeg	video-x-generic
+asf	ASFFile	Windows Media file	video/x-ms-asf	video-x-generic
+wmv	WMVFile	Windows Media file	video/x-ms-wmv	video-x-generic
+mp4	mp4file	MP4 File	video/mp4	video-x-generic
+m3u	m3ufile	M3U File	audio/x-mpegurl	audio-mpeg
+doc	Word.Document.8	Microsoft Word Document	application/msword	application-msword
+dot	Word.Template.8	Microsoft Word Template	application/msword	application-msword-template
+rtf	Word.RTF.8	Rich Text Format	application/msword	application-rtf
+wri	wrifile	Write Document	application/x-mswrite	application-rtf
+xls	Excel.Sheet.8	Microsoft Excel Worksheet	application/vnd.ms-excel	application-vnd.ms-excel
+csv	Excel.CSV	Microsoft Excel Comma Separated Values File	application/vnd.ms-excel	text-csv
+ppt	PowerPoint.Show.8	Microsoft PowerPoint Presentation	application/vnd.ms-powerpoint	application-vnd.ms-powerpoint
+pps	PowerPoint.SlideShow.8	Microsoft PowerPoint Slide Show	application/vnd.ms-powerpoint	application-vnd.ms-powerpoint
+docx	Word.Document.12	DOCX File	application/vnd.openxmlformats-officedocument.wordprocessingml.document	application-msword
+xlsx	Excel.Sheet.12	XLSX File	application/vnd.openxmlformats-officedocument.spreadsheetml.sheet	application-vnd.ms-excel
+pptx	PowerPoint.Show.12	PPTX File	application/vnd.openxmlformats-officedocument.presentationml.presentation	application-vnd.ms-powerpoint
+pdf	AcroExch.Document	Adobe Acrobat Document	application/pdf	x-office-document
+zip	WinZip	ZIP File	application/x-zip-compressed	application-zip
+eml	Microsoft Internet Mail Message	Internet E-Mail Message	message/rfc822	
+vcf	vcard_wab_auto_file	vCard File	text/x-vcard	text-vcard
+url	InternetShortcut	Internet Shortcut		
+hlp	hlpfile	Help File		
+chm	chm.file	Compiled HTML Help file		
+ttf	ttffile	TrueType Font file		font-ttf
+otf	otffile	OpenType Font file		font-ttf
+css	CSSfile	Cascading Style Sheet Document	text/css	text-x-generic
+msc	MSCFile	Microsoft Common Console Document		application-x-ms-msc
+shs	ShellScrap	Scrap object		application-x-ms-shs

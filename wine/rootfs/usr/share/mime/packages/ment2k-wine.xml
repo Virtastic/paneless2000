@@ -12,4 +12,9 @@
     <generic-icon name="application-x-executable"/>
     <glob pattern="*.pif"/>
   </mime-type>
+  <mime-type type="application/x-wine-extension-msp">
+    <comment>Windows Installer Patch</comment>
+    <icon name="application-x-msi"/>
+    <glob pattern="*.msp"/>
+  </mime-type>
 </mime-info>

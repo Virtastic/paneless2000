@@ -116,6 +116,16 @@ class ShortcutPage(DlgPage):
         argv = [w for w in argv if not (len(w) == 2 and w[0] == '%' and w[1] != '%')]
         if not argv:
             return ''
+        if len(argv) > 2 and os.path.basename(argv[0]) == 'ment2k-wine' and argv[1] == 'open':      # a Windows program: itself, as Windows names it
+            import compat
+            path = compat.unix(argv[2])
+            path = compat.lnk_target(path) if path and path.lower().endswith('.lnk') else path
+            if path and os.path.isfile(path):
+                self.file, self.real = os.path.realpath(path), argv[:3]
+                self.head = '"%s\\%s"' % (ns.fs_location(Gio.File.new_for_path(self.file).get_uri()).rstrip('\\'), os.path.basename(self.file))
+                if ' ' not in self.head:
+                    self.head = self.head[1:-1]
+                return ' '.join([self.head] + ['"%s"' % w if ' ' in w or not w else w for w in argv[3:]])
         self.file = argv[0] if argv[0].startswith('/') else GLib.find_program_in_path(argv[0])
         found = props._windows_name(argv)
         n = found[1] if found else 1

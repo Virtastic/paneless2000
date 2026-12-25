@@ -39,19 +39,33 @@ def can_share(it):
     return bool(it.is_dir and not it.link and it.path and it.kind != 'trashitem' and sharing_here())
 
 
+def compatibility(it, changed):
+    """[the Compatibility tab] of a Windows program or a shortcut to one"""
+    if it.is_dir or it.kind not in ('file', 'launcher') or not os.path.exists('/usr/lib/ment2k/wine/dosrun.py'):
+        return []
+    try:
+        load()
+        import compat
+        p = compat.page(it, changed)
+        return [p] if p else []
+    except Exception as e:
+        sys.stderr.write('Compatibility: %s: %s\n' % (type(e).__name__, e))
+        return []
+
+
 def pages(it, changed):
     """[page] for one item; each has a title, apply() -> False = stay open"""
-    out = []
+    out = compatibility(it, changed)
     if not it.path or it.link or it.kind not in ('file', 'folder', 'launcher', 'dir') or not os.path.exists(os.path.join(CPL2_LIB, 'sharing.py')):
         return out
     try:
         load()
         import security
         import sharing
-        if can_share(it):
-            out.append(sharing.SharingPage(it.path, it.name, changed))
         if security.possible(it.path):
-            out.append(security.SecurityPage(it.path, it.is_dir, changed))
+            out.insert(0, security.SecurityPage(it.path, it.is_dir, changed))
+        if can_share(it):
+            out.insert(0, sharing.SharingPage(it.path, it.name, changed))
     except Exception as e:                   # the General page works without them
         sys.stderr.write('Properties pages: %s: %s\n' % (type(e).__name__, e))
     return out

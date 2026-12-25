@@ -29,6 +29,7 @@ import sendto
 import model as M
 import openlist
 import views as V
+import winshell
 from fileops import msgbox, YES, NO, OK
 import pages
 import places
@@ -189,6 +190,7 @@ class PaneHeader(Gtk.DrawingArea):
 # =================================================================================================
 class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     def __init__(self, app, uri, explore=False, select=None):
+        winshell.warm()
         super().__init__(application=app)
         self.app = app
         self.ops = app.ops
@@ -450,10 +452,11 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             it = sel[0]
             ct = it.info.get_content_type() if len(sel) == 1 and it.info and not it.is_dir and it.kind != 'launcher' and it.gfile is not None else None
             if ct and self._has_files():                                    # the same as in the item's own menu
-                if ct.startswith(('text/', 'image/')):
+                if ct.startswith(('text/', 'image/')) and not openlist.has_print(ct):
                     self._mi(m, '_Print', lambda: self.app.print_file(it))
                 if ct.startswith('image/'):
                     self._mi(m, 'Set as _Wallpaper', lambda: self.app.set_wallpaper(it))
+                self._windows_entries(m, sel)
                 if not (it.path and dropping.PROGRAM.search(os.path.realpath(it.path))):
                     self._open_with_menu(m, it, ct, sel)
             if self.uri == ns.FOUND:
@@ -512,7 +515,18 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                  help='Creates a new, empty Text Document.', icon=ic('text-x-generic'))
         self._mi(m, 'Wave Sound', at(lambda: self._new_file('New Wave Sound', '.wav', _empty_wav())),
                  help='Creates a new, empty Wave Sound.', icon=ic('audio-x-wav'))
+        for name, ext, path in openlist.new_items():
+            self._mi(m, name.replace('_', '__'), at(lambda name=name, ext=ext, path=path: self._new_from(name, ext, path)),
+                     help='Creates a new, empty %s.' % name, icon=Gio.content_type_get_icon(Gio.content_type_guess('x' + ext, None)[0]))
         self._mi(m, 'Briefcase', None, help='Creates a new, empty Briefcase.', sensitive=False)
+
+    def _new_from(self, name, ext, path):
+        try:
+            with open(path, 'rb') as f:
+                data = f.read()
+        except OSError:
+            data = b''
+        self._new_file('New ' + name, ext, data)
 
     def _fill_edit(self, m):
         sel = self._acting()
@@ -1883,11 +1897,13 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 self._mi(m, 'S_earch...', lambda: self._search(item.location))
                 self._sep(m)
                 self._mi(m, 'S_haring...', lambda: PropertiesDialog(self, [item], self.uri, 'Sharing'), sensitive=pages.can_share(item))
+                self._windows_entries(m, sel, shift)
             else:
-                if ct and (ct.startswith('text/') or ct.startswith('image/')):
+                if ct and (ct.startswith('text/') or ct.startswith('image/')) and not openlist.has_print(ct):
                     self._mi(m, '_Print', lambda: self.app.print_file(item))
                 if ct and ct.startswith('image/'):
                     self._mi(m, 'Set as _Wallpaper', lambda: self.app.set_wallpaper(item))
+                self._windows_entries(m, sel, shift)
                 if item.kind != 'launcher' and (not prog or shift):
                     self._open_with_menu(m, item, ct, sel)
             if self.uri == ns.FOUND:
@@ -1917,9 +1933,18 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         own = openlist.actions(ct) if ct else []
         dflt, app = openlist.usual(ct) if own else (None, None)
         special = any(a.get_id() == dflt for _n, a in own)
-        self._mi(m, '_Open', (lambda: self._open_by(app, None, sel)) if special and app else lambda: self.activate_items(sel), bold=not special, **kw)
+        self._mi(m, openlist.open_name(ct).replace('&', '_'), (lambda: self._open_by(app, None, sel)) if special and app else lambda: self.activate_items(sel), bold=not special, **kw)
         for name, a in own:
             self._mi(m, name[:1].upper() + name[1:].replace('&', '_'), lambda a=a: self._open_by(a, None, sel), bold=a.get_id() == dflt)
+
+    def _windows_folder(self):
+        return Gio.File.new_for_uri(self.uri).get_path() if self.uri else None
+
+    def _windows_entries(self, m, sel, shift=False):
+        """what installed Windows programs add for these files (shell extensions)"""
+        paths = [it.path for it in sel if it.path and it.kind != 'launcher']
+        if paths and len(paths) == len(sel):
+            winshell.fill(m, paths, shift=shift)
 
     def _open_with_menu(self, m, item, ct, sel):
         known = openlist.programs(ct)
@@ -1984,6 +2009,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if self._is_fs():
             self._sep(m)
             has = self.app.clip.has()
+            if winshell.fill(m, folder=self._windows_folder()):
+                self._sep(m)
             self._mi(m, '_Paste', lambda: self._at(spot, self.paste), sensitive=has)
             self._mi(m, 'Paste _Shortcut', lambda: self._at(spot, self.paste_shortcut), sensitive=has)
             undo = self.ops.undo
@@ -3055,11 +3082,12 @@ class ExplorerApp(Gtk.Application):
                     if par:
                         jobs.setdefault((par.get_uri(), V.dropped_how(su, par.get_uri()) or 'copy'), []).append(su)
                 for (to, how), some in jobs.items():
-                    self.ops.transfer(win, some, to, how)
+                    self.ops.transfer(None, some, to, how)
             elif method in ('CopyInto', 'MoveInto', 'LinkInto'):
                 act = {'CopyInto': 'copy', 'MoveInto': 'move', 'LinkInto': 'link'}[method]
                 uris, to = [V.real_uri(_to_uri(s, a[0])) for s in a[1]], _to_uri(a[2], a[0])
-                self.ops.transfer(win, uris, to, uris and V.dropped_how(uris[0], to) or act)
+                # dropped on or pasted to the desktop: no folder window owns the questions, _ask brings them to the front
+                self.ops.transfer(None, uris, to, uris and V.dropped_how(uris[0], to) or act)
             elif method == 'UnlinkFiles':
                 files = [Gio.File.new_for_uri(_to_uri(s, a[0])) for s in a[1]]
                 items = [Item(f.get_uri(), ns.shortcut_name(f), f, is_dir=f.query_file_type(0, None) == Gio.FileType.DIRECTORY)

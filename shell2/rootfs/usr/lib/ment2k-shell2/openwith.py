@@ -46,10 +46,19 @@ def takes_files(app):
     return any(c in cl for c in ('%f', '%F', '%u', '%U'))
 
 
-def program_list():
+def of_windows(app):
+    """an entry of an installed Windows program (wine-types.py); it is hidden from the menus but belongs into this list"""
+    try:
+        return app.get_boolean('X-MENT2K-OpenWith')
+    except AttributeError:
+        return False
+
+
+def program_list(first=None):
+    """first: id of the entry that must be the one shown if several have the same name"""
     seen, out = set(), []
-    for a in sorted(Gio.AppInfo.get_all(), key=lambda a: not (a.get_id() or '').startswith('ment2k-')):     # ours before a stock namesake
-        if not a.should_show() or not takes_files(a) or a.get_id() in NOT_LISTED:
+    for a in sorted(Gio.AppInfo.get_all(), key=lambda a: (a.get_id() != first, not (a.get_id() or '').startswith('ment2k-'))):     # ours before a stock namesake
+        if not (a.should_show() or of_windows(a)) or not takes_files(a) or a.get_id() in NOT_LISTED:
             continue
         n = win_name(a)
         if not n or n.lower() in seen:
@@ -60,6 +69,21 @@ def program_list():
     return out
 
 
+WINDOWS = re.compile(r'\.(exe|com|bat|cmd|pif)$', re.I)
+WINE = '/usr/lib/ment2k/wine/ment2k-wine'
+
+
+def windows_name(path):
+    """how a Windows program calls itself"""
+    try:
+        sys.path.append('/usr/lib/ment2k/wine')
+        import peinfo
+        pe = peinfo.PE(path)
+        return re.sub(r'\s+', ' ', pe.version_string('FileDescription', 'ProductName')).strip() if pe.ok else ''
+    except Exception:
+        return ''
+
+
 def custom_app_for(path, name=None):
     """A user .desktop for an arbitrary program (the 'Other...' button), like Win2K's
     Applications\\<exe> registry key."""
@@ -67,10 +91,12 @@ def custom_app_for(path, name=None):
     os.makedirs(d, exist_ok=True)
     base = re.sub(r'[^A-Za-z0-9_.-]', '_', os.path.basename(path))
     did = 'ment2k-openwith-%s.desktop' % base
+    line = shlex.quote(path).replace('%', '%%')
+    if WINDOWS.search(path):                          # never started as a program of this system
+        line, name = '%s open %s' % (WINE, line), name or windows_name(path)
     with open(os.path.join(d, did), 'w') as f:
         f.write('[Desktop Entry]\nType=Application\nName=%s\nExec=%s %%f\nNoDisplay=true\n'
-                'Icon=application-x-executable\nMimeType=\n' % (name or os.path.basename(path),
-                                                               shlex.quote(path)))
+                'Icon=application-x-executable\nMimeType=\n' % (name or os.path.basename(path), line))
     try:
         return DesktopAppInfo.new_from_filename(os.path.join(d, did))
     except TypeError:
@@ -162,7 +188,7 @@ class OpenWithDialog(Gtk.Dialog):
         default = select or Gio.AppInfo.get_default_for_type(self.ctype, False)
         did = default.get_id() if default else None
         sel = None
-        for n, a in program_list():
+        for n, a in program_list(did):
             it = self.store.append([a.get_icon() or Gio.ThemedIcon.new('application-x-executable'), n, a])
             if did and a.get_id() == did:
                 sel = it
@@ -178,9 +204,13 @@ class OpenWithDialog(Gtk.Dialog):
     def other(self):
         fc = Gtk.FileChooserDialog(title='Open With...', transient_for=self, action=Gtk.FileChooserAction.OPEN)
         fc.add_buttons('_Open', Gtk.ResponseType.ACCEPT, 'Cancel', Gtk.ResponseType.CANCEL)
-        fc.set_current_folder('/usr/bin')
+        programs = os.path.expanduser('~/.wine/drive_c/Program Files')
+        fc.set_current_folder(programs if os.path.isdir(programs) else '/usr/bin')
         flt = Gtk.FileFilter()
         flt.set_name('Programs')
+        for ext in ('exe', 'com', 'bat', 'cmd', 'pif'):
+            flt.add_pattern('*.' + ext)
+            flt.add_pattern('*.' + ext.upper())
         flt.add_mime_type('application/x-executable')
         flt.add_mime_type('application/x-sharedlib')
         flt.add_mime_type('application/x-shellscript')
@@ -198,7 +228,7 @@ class OpenWithDialog(Gtk.Dialog):
                     app = DesktopAppInfo.new_from_filename(p)
                 except TypeError:
                     app = None
-            elif os.access(p, os.X_OK):
+            elif os.access(p, os.X_OK) or WINDOWS.search(p):
                 app = custom_app_for(p)
             if app:
                 self.fill(select=app)

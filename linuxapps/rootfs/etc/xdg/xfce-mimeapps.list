@@ -213,6 +213,7 @@ application/vnd.ms-htmlhelp=ment2k-hh.desktop
 application/x-chm=ment2k-hh.desktop
 application/winhlp=ment2k-winhlp32.desktop
 text/x-ms-regedit=ment2k-regfile.desktop
+text/x-setup-information=org.xfce.mousepad.desktop
 text/vbscript=org.xfce.mousepad.desktop
 text/vbscript.encode=org.xfce.mousepad.desktop
 text/jscript.encode=org.xfce.mousepad.desktop

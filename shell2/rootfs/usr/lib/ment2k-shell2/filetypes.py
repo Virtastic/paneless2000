@@ -118,7 +118,17 @@ def command_line(text):
     return ' '.join([_exec_word(w) for w in real] + ['%f'])
 
 
+MARK = 'ment2k-win-'               # entries wine-types.py keeps for the types of Windows programs
+REPLACED = 'Replaced'              # group of openwith.list: such actions the user changed or removed; they do not come back
+
+
 def shown_command(app):
+    try:
+        win = app.get_string('X-MENT2K-WinCommand')
+    except AttributeError:
+        win = None
+    if win:
+        return win
     from props import _windows_name, _windows_path
     try:
         argv = [w for w in shlex.split(app.get_commandline() or '') if not re.fullmatch(r'%[a-zA-Z]', w)]
@@ -321,6 +331,18 @@ class EditFileType(Box):
 
     def save(self):
         mime = self.mime
+        kf = openlist._load()
+        gone = kf.get_string_list(REPLACED, mime) if kf.has_group(REPLACED) and kf.has_key(REPLACED, mime) else []
+        gone += [did for did in self.gone if did.startswith(MARK)]
+        for v in self.verbs:
+            if v[1].startswith(MARK) and v[2]:           # the program's own entry stays as it is, the user gets one of his own
+                gone.append(v[1])
+                new = write_app(v[0], v[2])
+                if self.dflt == v[1]:
+                    self.dflt = new
+                v[1] = new
+        if gone:
+            openlist.put(REPLACED, mime, sorted(set(gone)))
         for v in self.verbs:
             if v[2]:
                 write_app(v[0], v[2], v[1])
@@ -342,7 +364,8 @@ class EditFileType(Box):
         except GLib.Error as e:
             message(self, e.message, Gtk.MessageType.ERROR)
         for did in self.gone:
-            self.unlink(did)
+            if not did.startswith(MARK):
+                self.unlink(did)
         name = self.pg.w[1103].get_text().strip()
         if name and name != self.tname:
             openlist.put(openlist.NAMES, mime, name)

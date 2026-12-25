@@ -10,6 +10,7 @@ import shutil
 import subprocess
 
 USER_FONTS = os.path.expanduser('~/.local/share/fonts')
+WINE_FONTS = os.path.expanduser('~/.wine/drive_c/windows/Fonts')      # what Windows programs install
 
 # name shown by Windows 2000, family, style, file name on Windows 2000
 R, B, I, Z = 'Regular', 'Bold', 'Italic', 'Bold Italic'
@@ -198,6 +199,11 @@ def font_list():
     return sorted(res, key=lambda r: r[0].lower())
 
 
+def installed(path):
+    """a font the user or one of his Windows programs installed (as opposed to those of the system)"""
+    return path.startswith((USER_FONTS + os.sep, WINE_FONTS + os.sep))
+
+
 def fonts(everything=False):
     """The folder's list: the Windows 2000 fonts plus fonts the user installed; with everything=True all others too.
     -> ([Font], number left out)"""
@@ -208,7 +214,7 @@ def fonts(everything=False):
         name = label.rsplit(' (', 1)[0] if label.endswith(')') else label
         if _hidden(fam) or name.casefold() in names:
             continue
-        if everything or path.startswith(USER_FONTS + os.sep):
+        if everything or installed(path):
             out.append(Font(name, path, fam, sty))
         else:
             hidden += 1

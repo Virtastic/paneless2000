@@ -240,6 +240,14 @@ async function downloads(win) {
     onDownloadRemoved(d) { open.delete(d); },
   }); live = true;
 }
+/** "Run this program / Open this file from its current location" keeps the file in the temporary folder, as IE 5 did, and not in My Documents.
+ *  It is the one Windows programs have (C:\...\Temp): on the disk, not in memory like /tmp, and an installer sees an ordinary path of its own. */
+function tempFolder() {
+  const home = Services.dirsvc.get("Home", Ci.nsIFile).path; let t = file(home + "/.wine/drive_c/windows/temp");
+  if (!t.exists()) { t = file(home + "/.cache/ment2k/temp"); if (!t.exists()) t.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700); }
+  try { Services.dirsvc.undefine("TmpD"); } catch (e) {} Services.dirsvc.set("TmpD", t);
+  Services.prefs.getDefaultBranch("").setBoolPref("browser.download.start_downloads_in_tmp_dir", true); Services.prefs.getDefaultBranch("").setBoolPref("browser.helperApps.deleteTempFileOnExit", true);
+}
 let watching = false;
 /** message boxes carry the program's name, as everywhere in Windows; what is asked and what the buttons do is not touched */
 function messageBox(win, doc) {
@@ -282,6 +290,7 @@ export function begin(dir, own) {
   // It has no part in the main process and takes no messages, so there is nothing in it a bad page could talk to (that is what the "safe" word below declares)
   try { ChromeUtils.registerWindowActor("Ment2kPdf", { child: { esModuleURI: BASE + "pdf.sys.mjs", events: { DOMContentLoaded: {} } }, allFrames: true, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("PDF bar", e); }
   try { ChromeUtils.registerWindowActor("Ment2kScroll", { child: { esModuleURI: BASE + "scroll.sys.mjs", events: { DOMContentLoaded: {}, pageshow: {}, resize: {} } }, messageManagerGroups: ["browsers"], safeForUntrustedWebProcess: true }); } catch (e) { err("scroll bar", e); }
+  try { tempFolder(); } catch (e) { err("temporary folder", e); }
   // the user may change these; they are Firefox's own switches
   const d = Services.prefs.getDefaultBranch("");
   d.setBoolPref("print.prefer_system_dialog", true);                      // the Windows 2000 Print dialog instead of the print page

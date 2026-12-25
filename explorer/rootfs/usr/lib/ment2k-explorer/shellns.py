@@ -793,6 +793,8 @@ EXT_NAMES = {'msc': 'Microsoft Common Console Document',
              'wri': 'Write Document', 'doc': 'Microsoft Word Document', 'bmp': 'Bitmap Image',
              'desktop': 'Shortcut', 'css': 'Cascading Style Sheet Document', 'avi': 'Video Clip',
              'csv': 'Microsoft Excel Comma Separated Values File', 'shs': 'Scrap object',
+             'cpl': 'Control Panel extension', 'scr': 'Screen Saver', 'ocx': 'ActiveX Control', 'drv': 'Device driver',
+             'vbs': 'VBScript Script File', 'js': 'JScript Script File', 'wsf': 'Windows Script File',
              'vcf': 'vCard File', 'mht': 'Microsoft MHTML Document 5.0', 'mhtml': 'Microsoft MHTML Document 5.0'}
 
 

@@ -4,9 +4,14 @@
   peinfo.py FILE    prints three tab-separated fields: subsystem (2 GUI, 3 console, empty if not PE),
                     clr (1 = a .NET program), product (ProductName or FileDescription, may be empty)
 
+  peinfo.py --kind FILE          what Windows says before it starts: ok, dos (MS-DOS program), win16 (Windows 3.1 program),
+                                 machine (for another processor), bad
+  peinfo.py --missing FILE PFX   the first library the program needs and that is nowhere to be found (empty: all there)
+
 Imported by exe-icon (icons for Explorer) as a module. Only the headers and the resources that are
 needed are read, so huge files cost no more than small ones.
 """
+import os
 import struct
 import sys
 
@@ -30,6 +35,7 @@ class PE:
             h = h[:pe] + self.f.read(4096)
         if h[pe:pe + 4] != b'PE\0\0':
             return
+        self.machine, = struct.unpack_from('<H', h, pe + 4)
         nsec, = struct.unpack_from('<H', h, pe + 6)
         optsz, = struct.unpack_from('<H', h, pe + 20)
         opt = pe + 24
@@ -50,6 +56,7 @@ class PE:
         self.clr = dirent(14)[0] != 0          # COM descriptor: managed (.NET) code
         rva = dirent(2)[0]
         self.res = self.off(rva) if rva else None
+        self.imports_at = dirent(1)[0]
         self.ok = True
 
     def off(self, rva):
@@ -57,6 +64,20 @@ class PE:
             if va <= rva < va + sz:
                 return rva - va + ra
         return None
+
+    def imports(self):
+        """names of the libraries in the import table"""
+        out, o = [], self.off(self.imports_at) if self.imports_at else None
+        while o is not None and len(out) < 512:
+            d = self.read(o, 20)
+            if len(d) < 20 or not any(d[12:16]):
+                break
+            n = self.off(struct.unpack_from('<I', d, 12)[0])
+            if n is None:
+                break
+            out.append(self.read(n, 260).split(b'\0')[0].decode('latin-1'))
+            o += 20
+        return out
 
     def read(self, o, n):
         self.f.seek(o)
@@ -141,7 +162,65 @@ class PE:
         return ''
 
 
+def kind(path):
+    try:
+        with open(path, 'rb') as f:
+            h = f.read(64)
+            if h[:2] != b'MZ':
+                return 'bad'
+            size = os.fstat(f.fileno()).st_size
+            at = struct.unpack_from('<I', h, 0x3c)[0] if len(h) == 64 else 0
+            f.seek(at)
+            sig = f.read(4) if 64 <= at < size else b''
+    except OSError:
+        return 'ok'
+    if sig == b'PE\0\0':
+        # 0x14c = 32 bit, 0x8664 = 64 bit; the rest are ARM, Itanium, Alpha, MIPS, PowerPC (all of them had Windows once)
+        try:
+            return 'ok' if PE(path).machine in (0x14c, 0x8664) else 'machine'
+        except (struct.error, AttributeError):
+            return 'bad'                        # cut off in the middle of its headers
+    if sig[:2] in (b'NE', b'LE', b'LX'):
+        return 'win16' if sig[:2] == b'NE' else 'dos'
+    # an MS-DOS program: its own header has to make sense, else it is no program at all
+    last, pages, relocs, para = struct.unpack_from('<4H', h, 2) if len(h) == 64 else (0, 0, 0, 0)
+    return 'dos' if pages and para and (pages - 1) * 512 + (last or 512) <= size and para * 16 <= size else 'bad'
+
+
+def missing(path, pfx):
+    pe = PE(path)
+    if not pe.ok:
+        return ''
+    win = os.path.join(pfx, 'drive_c', 'windows')
+    folders = [os.path.dirname(os.path.abspath(path)), os.path.join(win, 'syswow64' if pe.machine == 0x14c else 'system32'), win]
+    have = set()
+    for d in folders:
+        try:
+            have.update(n.lower() for n in os.listdir(d))
+        except OSError:
+            pass
+    side = None
+    for n in pe.imports():
+        low = n.lower() if '.' in n else n.lower() + '.dll'
+        if low in have or low.startswith(('api-ms-', 'ext-ms-')):
+            continue
+        if side is None:                        # side by side assemblies (Visual C++ 2005 and 2008)
+            side = {f.lower() for _r, _d, fs in os.walk(os.path.join(win, 'winsxs')) for f in fs}
+        if low not in side:
+            return n
+    return ''
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == '--kind':
+        print(kind(sys.argv[2]))
+        return
+    if len(sys.argv) == 4 and sys.argv[1] == '--missing':
+        try:
+            print(missing(sys.argv[2], sys.argv[3]))
+        except (OSError, struct.error, IndexError):
+            print()
+        return
     try:
         pe = PE(sys.argv[1])
     except OSError:

@@ -1,0 +1,13 @@
+# Never starts Wine: what this service starts would end with it.
+# An installer writes the registry files many times in a row; the pause takes them together, and no limit on the number of
+# starts may switch the .path unit off for the rest of the session.
+[Unit]
+Description=File types of Windows programs
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/lib/ment2k/wine/wine-types.py sync --files

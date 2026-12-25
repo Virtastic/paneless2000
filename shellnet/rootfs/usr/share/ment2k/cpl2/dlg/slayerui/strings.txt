@@ -1,0 +1,5 @@
+100 SlayerUI
+102 Windows 95 Compatibility Layer
+103 Windows 98 Compatibility Layer
+104 Windows NT4 SP5 Compatibility Layer
+1007 Compatibility

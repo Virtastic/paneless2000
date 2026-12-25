@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Print
+Exec=/usr/lib/ment2k/wine/host-open --print %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true

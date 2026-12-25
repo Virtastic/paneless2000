@@ -10,6 +10,7 @@ installs/removes a curated optional-package list (components.json) through Packa
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,8 @@ SETUP_PATTERNS = ('*.deb', '*.AppImage', '*.appimage', '*.flatpakref', '*.flatpa
 
 # ----------------------------------------------------------------------------- data
 def human(kb):
+    if not kb:
+        return ''               # not known: nothing is shown
     mb = kb / 1024.0
     if mb >= 1024:
         return '%.2fGB' % (mb / 1024)
@@ -125,7 +128,8 @@ def provider_programs():
                         'publisher': r.get('publisher') or '', 'version': r.get('version') or '',
                         'install_date': r.get('install_date') or '',
                         'uninstall': r.get('uninstall') or None, 'change': r.get('change') or None,
-                        'confirm': r.get('confirm')})
+                        'confirm': r.get('confirm'), 'two': r.get('two'), 'repair': r.get('repair') or None, 'forget': r.get('forget') or None,
+                        'support': r.get('support') if isinstance(r.get('support'), dict) else {}})
     return out
 
 
@@ -302,7 +306,7 @@ class ProgramRow(Gtk.EventBox):
         self.ext.set_no_show_all(True)
         self.props = []
         r = 0
-        for lab, val in (('Size', human(app['kb'])), ('Used', used_label(app['last'])),
+        for lab, val in (('Size' if app['kb'] else '', human(app['kb'])), ('Used', used_label(app['last'])),
                          ('Last Used On', region.short_date(app['last']) if app['last'] else S('appwiz', 12304, 'Unknown'))):
             l1 = Gtk.Label(label=lab, xalign=1); l1.set_size_request(80, -1)
             l2 = Gtk.Label(label=val, xalign=1); l2.set_size_request(85, -1); l2.set_margin_end(7)
@@ -310,7 +314,7 @@ class ProgramRow(Gtk.EventBox):
             self.props += [l1, l2]
             r += 1
         sp = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); sp.set_hexpand(True)
-        if app.get('publisher') or app.get('version'):
+        if app.get('publisher') or app.get('version') or app.get('support') or app.get('repair'):
             link = Gtk.EventBox()
             self.sup = Gtk.Label(xalign=0); self.sup.set_margin_start(26)
             self.sup.set_markup('<u>Click here for support information.</u>')
@@ -322,7 +326,7 @@ class ProgramRow(Gtk.EventBox):
         else:
             self.sup = None
         self.ext.attach(sp, 0, 0, 1, r)
-        two = bool(app.get('change'))
+        two = bool(app.get('two') or app.get('change'))     # remove.js: one button for a program with its own uninstaller only
         desc = Gtk.Label(label='To change this program or remove it from your computer, click Change or Remove.' if two
                          else 'To change this program or remove it from your computer, click Change/Remove.', xalign=0)
         desc.set_line_wrap(True); desc.set_max_width_chars(1); desc.set_hexpand(True)
@@ -336,6 +340,8 @@ class ProgramRow(Gtk.EventBox):
             btn.set_size_request(w, 23)
             btn.set_valign(Gtk.Align.CENTER); btn.set_margin_end(5); btn.set_margin_start(0 if two and text == '_Remove' else 5)
             btn.connect('clicked', cb)
+            if two and not app.get('change' if text == '_Change' else 'uninstall') and app.get('two'):
+                btn.set_sensitive(False)            # the package does not allow it
             hb.pack_start(btn, False, False, 0)
         self.ext.attach(hb, 0, r, 3, 1)
         self.box.pack_start(self.ext, False, False, 0)
@@ -531,9 +537,10 @@ class AddRemovePrograms(Gtk.Window):
         rows = self.lb.get_children()
         for r in rows:
             r.expand(False)
+        was = getattr(getattr(self, 'sel_row', None), 'app', {}).get('pkg')
         self.sel_row = None
         if rows:
-            self.select(rows[0])
+            self.select(next((r for r in rows if r.app.get('pkg') == was), rows[0]))      # the chosen program stays chosen
 
     def select(self, row):
         self.sel_row = row
@@ -591,22 +598,52 @@ class AddRemovePrograms(Gtk.Window):
         box.pack_start(Gtk.Label(label='Use the following information to get technical support for %s.' % app['name'],
                                  xalign=0), False, False, 0)
         g = Gtk.Grid(column_spacing=24, row_spacing=4); g.set_margin_start(26)
-        rows = [('Publisher:', app.get('publisher', '')), ('Version:', app.get('version', ''))]
-        if app.get('install_date'):
-            try:
-                rows.append(('Installed On:', region.short_date(time.strptime(app['install_date'], '%Y-%m-%d'))))
-            except ValueError:
-                pass
-        for i, (a, b) in enumerate(rows):
-            g.attach(Gtk.Label(label=a, xalign=0), 0, i, 1, 1)
-            v = Gtk.Label(label=b, xalign=0); v.set_selectable(True)
-            g.attach(v, 1, i, 1, 1)
+        # order and names of support.htm in the CD's appwiz.cpl; a line without a value is left out
+        sup = app.get('support') or {}
+        rows = [('Publisher:', app.get('publisher', ''), sup.get('supporturl')), ('Version:', app.get('version', ''), None),
+                ('Contact:', sup.get('contact'), None), ('Support Information:', sup.get('helpurl'), sup.get('helpurl')),
+                ('' if sup.get('helpurl') else 'Support Information:', sup.get('helpphone'), None),
+                ('Readme:', sup.get('readmeurl'), sup.get('readmeurl')), ('Product Updates:', sup.get('updateinfourl'), sup.get('updateinfourl')),
+                ('Product ID:', sup.get('productid'), None), ('Registered Company:', sup.get('regcompany'), None),
+                ('Registered Owner:', sup.get('regowner'), None), ('Comments:', sup.get('comments'), None)]
+        for i, (a, v, url) in enumerate(r for r in rows if r[1]):
+            g.attach(Gtk.Label(label=a, xalign=0, yalign=0), 0, i, 1, 1)
+            l = Gtk.Label(xalign=0, yalign=0); l.set_line_wrap(True); l.set_max_width_chars(44)
+            if url and re.match(r'(https?|ftp|mailto):', url, re.I):       # a web or mail address: nothing else is started from here
+                l.set_markup('<span foreground="#0000ff"><u>%s</u></span>' % GLib.markup_escape_text(v))
+                e = Gtk.EventBox(); e.add(l); e.set_halign(Gtk.Align.START)
+                e.connect('button-press-event', lambda _w, _e, u=url: bool(GLib.spawn_async(['exo-open', u], flags=GLib.SpawnFlags.SEARCH_PATH)))
+                e.connect('realize', lambda w: w.get_window().set_cursor(Gdk.Cursor.new_from_name(w.get_display(), 'pointer')))
+                l = e
+            else:
+                l.set_text(v); l.set_selectable(True); l.set_can_focus(False)
+            g.attach(l, 1, i, 1, 1)
         box.pack_start(g, False, False, 0)
+        if app.get('repair'):
+            hb = Gtk.Box(spacing=12); hb.set_margin_top(6)
+            t = Gtk.Label(xalign=0)
+            t.set_markup('If this program is not working properly you may reinstall it\nby clicking <b>Repair</b>.')
+            hb.pack_start(t, True, True, 0)
+            rb = Gtk.Button.new_with_mnemonic('_Repair')
+            rb.get_style_context().add_class('ment2k-button'); rb.set_size_request(75, 23); rb.set_valign(Gtk.Align.CENTER)
+            rb.connect('clicked', lambda *_: self.run_argv(list(app['repair'])))
+            hb.pack_start(rb, False, False, 0)
+            box.pack_start(hb, False, False, 0)
         b = d.add_button('Close', Gtk.ResponseType.CLOSE)
         b.get_style_context().add_class('ment2k-button'); b.set_size_request(75, 23)
-        d.show_all(); d.run(); d.destroy()
+        d.show_all(); b.grab_focus(); d.run(); d.destroy()
 
     def remove(self, app):
+        if app.get('forget'):                               # the program's own uninstaller is no longer there
+            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.YES_NO,
+                                  title=S('appwiz', 2030, 'Uninstaller Error'),
+                                  text=S('appwiz', 2031, 'An error occurred while trying to remove %1. It may have already been uninstalled.\\n\\n'
+                                         'Would you like to remove %2 from the Add/Remove programs list?')
+                                  .replace('\\n', '\n').replace('%1', app['name']).replace('%2', app['name']))
+            r = d.run(); d.destroy()
+            if r == Gtk.ResponseType.YES:
+                self.run_argv(list(app['forget']))
+            return
         argv = list(app.get('uninstall') or [])
         ask = app.get('confirm')
         if ask is None:

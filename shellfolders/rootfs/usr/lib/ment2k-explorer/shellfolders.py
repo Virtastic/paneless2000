@@ -703,7 +703,7 @@ class Fonts(Provider):
             os.makedirs(self.fi.USER_FONTS, exist_ok=True)
         except OSError:
             pass
-        self.watch_paths(self.fi.USER_FONTS, '/usr/share/fonts', '/usr/local/share/fonts')
+        self.watch_paths(self.fi.USER_FONTS, self.fi.WINE_FONTS, '/usr/share/fonts', '/usr/local/share/fonts')
 
     def stop(self):
         self.unwatch_paths()
@@ -842,7 +842,7 @@ class Fonts(Provider):
     def drop(self, win, uris):
         """font files dropped on the folder (or on its icon in Control Panel) are installed for this user"""
         paths = [p for p in (Gio.File.new_for_uri(u).get_path() for u in uris) if p]
-        paths = [p for p in paths if not p.startswith((self.fi.USER_FONTS + os.sep, '/usr/share/fonts/', '/usr/local/share/fonts/'))]
+        paths = [p for p in paths if not self.fi.installed(p) and not p.startswith(('/usr/share/fonts/', '/usr/local/share/fonts/'))]
         if not paths:
             return
         if os.environ.get('MENT2K_CPL_DRYRUN') == '1':
@@ -857,7 +857,7 @@ class Fonts(Provider):
         self.busy(win, run, error_title='Windows Fonts Folder')
 
     def can_delete(self, sel):
-        return bool(sel) and all(it.extra['f'].path.startswith(self.fi.USER_FONTS + os.sep) for it in sel)
+        return bool(sel) and all(self.fi.installed(it.extra['f'].path) for it in sel)
 
     def delete(self, win, sel):
         if not self.can_delete(sel) or not ask(win, 'Windows Fonts Folder', 'Are you sure you want to delete these fonts?'):

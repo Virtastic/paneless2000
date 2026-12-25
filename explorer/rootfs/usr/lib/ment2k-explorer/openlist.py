@@ -7,6 +7,7 @@ gi.require_version('Gio', '2.0')
 from gi.repository import Gio, GLib
 
 FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'openwith.list')
+BUILTIN = '/usr/share/ment2k/shell/type-actions.list'         # what Windows 2000 itself has: Edit for .bat, Install for .inf, Merge for .reg
 GROUP = 'Open With'
 MOST = 10
 
@@ -104,6 +105,22 @@ VERBS, OPEN, NAMES, SHOWN = 'Actions', 'Open', 'Names', 'Always Show Extension'
 _seen = [None, None]
 
 
+def _builtin():
+    kf = GLib.KeyFile()
+    try:
+        kf.load_from_file(BUILTIN, GLib.KeyFileFlags.NONE)
+        return [(g, k, kf.get_value(g, k)) for g in kf.get_groups()[0] for k in kf.get_keys(g)[0]]
+    except GLib.Error:
+        return []
+
+
+def _has(kf, group, ctype):
+    try:
+        return kf.get_value(group, ctype) is not None
+    except GLib.Error:
+        return False
+
+
 def _now():
     """the file as it is, read again only when it changed"""
     try:
@@ -113,6 +130,9 @@ def _now():
         key = 0
     if key != _seen[0]:
         _seen[:] = [key, _load() if key else GLib.KeyFile()]
+        for group, ctype, value in _builtin():
+            if not _has(_seen[1], group, ctype):
+                _seen[1].set_value(group, ctype, value)
     return _seen[1]
 
 
@@ -141,6 +161,11 @@ def usual(ctype):
     return did, app
 
 
+def open_name(ctype):
+    """what "Open" is called for this type (.reg: Merge)"""
+    return (_get('Open Name', ctype) if ctype else '') or '&Open'
+
+
 def own_name(ctype):
     return _get(NAMES, ctype) if ctype else ''
 
@@ -152,6 +177,8 @@ def always_ext(ctype):
 def put(group, ctype, value):
     """a word, a list, or None to forget it"""
     kf = _load()
+    if group == VERBS and not value and any(g == VERBS and c == ctype for g, c, _v in _builtin()):
+        value = ['-']                       # all of them removed: not back to the built-in ones
     try:
         if value:
             (kf.set_string_list if isinstance(value, list) else kf.set_string)(group, ctype, value)
@@ -161,3 +188,21 @@ def put(group, ctype, value):
         return
     os.makedirs(os.path.dirname(FILE), exist_ok=True)
     kf.save_to_file(FILE)
+
+
+# ---- New >: what installed Windows programs add to it (HKCR\.xyz\ShellNew; wine-types.py keeps one empty document of each here)
+NEW = os.path.join(GLib.get_user_data_dir(), 'ment2k', 'shellnew')
+
+
+def new_items():
+    """[(name of the type, extension with its dot, file)]"""
+    try:
+        names = sorted(os.listdir(NEW), key=str.casefold)
+    except OSError:
+        return []
+    return [os.path.splitext(n) + (os.path.join(NEW, n),) for n in names if os.path.splitext(n)[1]]
+
+
+def has_print(ctype):
+    """the type has an action "Print" of its own"""
+    return any(n.replace('&', '').lower() == 'print' for n, _a in actions(ctype))

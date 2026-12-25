@@ -84,8 +84,12 @@ def wait_box(product, cancel_file):
     win.connect('delete-event', on_cancel)
 
     t0 = time.monotonic()
+    parent = os.getppid()
 
     def tick():
+        if os.getppid() != parent:          # the launcher is gone: nobody would close the box
+            Gtk.main_quit()
+            return False
         # Windows Installer fills its bar as it goes; the real duration is unknown (30-100 s), so it
         # approaches the end and never quite gets there before the box is closed
         bar.set_fraction(min(0.97, 1 - math.exp(-(time.monotonic() - t0) / 35.0)))

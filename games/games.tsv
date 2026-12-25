@@ -34,6 +34,7 @@ warcraft3	Warcraft III	rts	wine	-	wine:Frozen Throne.exe|Warcraft III.exe	War3.m
 ra2	Red Alert 2	rts	wine	-	wine:gamemd.exe|RA2.exe	ra2.mix	RA2.exe|gamemd.exe	res=800x600;winver=winxp
 warcraft2	Warcraft II	rts	github	Wargus/stratagus@continuous:^Wargus-.*-x86_64\.AppImage$	{BIN}/run	data/rezdat.war|rezdat.war|install.mpq|install.exe	Warcraft II BNE.exe|war2.exe	importer=1
 redalert	Command & Conquer Red Alert	rts	flatpak	net.openra.OpenRA	flatpak run net.openra.OpenRA Game.Mod=ra	-	-	-
+dosbox	MS-DOS Programs (DOSBox)	accessory	apt	dosbox-x	dosbox-x -nopromptfolder	-	-	-
 simcity2000	SimCity 2000	city	apt	dosbox-x	dosbox-x -fullscreen -nopromptfolder -c "mount c {DATA_LINK}" -c "c:" -c "SC2000.EXE"	SC2000.EXE	-	-
 simcity3000	SimCity 3000 Unlimited	city	wine	-	wine:Apps/SC3U.exe	Apps/SC3U.exe	Apps/SC3U.exe	res=1024x768;winver=winxp
 simcity4	SimCity 4	city	wine	-	wine:Apps/SimCity 4.exe	Apps/SimCity 4.exe	Apps/SimCity 4.exe	res=1200x800;winver=winxp;args=-CustomResolution:enabled -r1200x800x32 -CPUCount:1 -intro:off

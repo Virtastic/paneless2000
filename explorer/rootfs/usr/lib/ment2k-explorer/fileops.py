@@ -433,6 +433,8 @@ class Ops(GObject.Object):
             ProgressDialog.asking += 1
             for d in up:
                 d.hide()
+            if args and args[0] is None and hasattr(Gio.Application.get_default(), '_focus_new_windows'):
+                Gio.Application.get_default()._focus_new_windows()       # a job of the desktop: the question must not hide behind a window
             try:
                 box['r'] = fn(*args)
             finally:

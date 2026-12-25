@@ -27,6 +27,10 @@
 #include <dlfcn.h>
 #include <string.h>
 #include <stdlib.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 #define HELPER "/usr/local/lib/ment2k/deskmenu/deskmenu-helper"
 #define CPL_DIR "/usr/share/ment2k/Control Panel"
@@ -168,6 +172,7 @@ typedef struct {     /* XfdesktopFileIconClass (xfdesktop-file-icon.h) */
   guint (*hash) (gpointer); gchar *(*get_sort_key) (gpointer);
 } FileIconClassLayout;
 
+static GtkWidget *current_icon_view (void);
 static const gchar *(*orig_peek_label) (gpointer icon);
 static GIcon *(*orig_get_gicon) (gpointer icon);
 static gboolean hide_ext = TRUE;     /* Folder Options default, like Explorer */
@@ -180,6 +185,23 @@ type_list (void)
   GKeyFile *k = g_key_file_new ();
   g_key_file_load_from_file (k, p, 0, NULL);
   g_free (p);
+  /* below it what Windows 2000 itself has: Edit for .bat, Install for .inf, Merge for .reg */
+  GKeyFile *w = g_key_file_new ();
+  if (g_key_file_load_from_file (w, "/usr/share/ment2k/shell/type-actions.list", 0, NULL)) {
+    gchar **gs = g_key_file_get_groups (w, NULL);
+    for (gchar **g = gs; *g; g++) {
+      gchar **ks = g_key_file_get_keys (w, *g, NULL, NULL);
+      for (gchar **t = ks; t && *t; t++)
+        if (!g_key_file_has_key (k, *g, *t, NULL)) {
+          gchar *v = g_key_file_get_value (w, *g, *t, NULL);
+          g_key_file_set_value (k, *g, *t, v);
+          g_free (v);
+        }
+      g_strfreev (ks);
+    }
+    g_strfreev (gs);
+  }
+  g_key_file_free (w);
   return k;
 }
 
@@ -258,10 +280,194 @@ w2k_peek_label (gpointer icon)
   return c->label;
 }
 
+/* ---- Windows programs and their shortcuts on the desktop */
+static void (*icon_invalidate) (gpointer icon);          /* xfdesktop_file_icon_invalidate_icon */
+static void (*icon_redraw) (gpointer icon);              /* xfdesktop_icon_pixbuf_changed */
+static gboolean (*orig_is_hidden) (gpointer icon);
+
+#define EXE_ICON "/usr/lib/ment2k/wine/exe-icon"         /* writes KEY-16/32/48/64.png or KEY.none */
+
+typedef struct { GWeakRef icon; gint tries; } IconWait;
+
+static IconWait *
+icon_wait_new (gpointer icon)
+{
+  IconWait *w = g_new0 (IconWait, 1);
+  g_weak_ref_init (&w->icon, icon);
+  return w;
+}
+
+static void
+icon_wait_free (IconWait *w)
+{
+  g_weak_ref_clear (&w->icon);
+  g_free (w);
+}
+
+static void
+icon_reload (gpointer icon)
+{
+  icon_invalidate (icon);
+  icon_redraw (icon);
+}
+
+static void
+exe_icon_done (GObject *proc, GAsyncResult *res, gpointer data)
+{
+  IconWait *w = data;
+  gpointer icon = g_weak_ref_get (&w->icon);
+  if (g_subprocess_wait_finish (G_SUBPROCESS (proc), res, NULL) && icon)
+    icon_reload (icon);
+  g_clear_object (&icon);
+  icon_wait_free (w);
+}
+
+/* the program's own icon, from the cache Explorer uses too (exeicons.py: same key, same files). Not there yet: it is
+ * made in the background and the icon is drawn again; until then, and for programs without one, NULL */
+static GIcon *
+program_icon (gpointer icon, GFileInfo *i)
+{
+  static const gint sizes[] = { 16, 32, 48, 64 };
+  static GQuark asked;
+  GFile *f = X.peek_file (icon);
+  const gchar *path = f ? g_file_peek_path (f) : NULL;
+  if (!path || !i || !icon_invalidate || !icon_redraw || g_file_info_get_file_type (i) != G_FILE_TYPE_REGULAR)
+    return NULL;
+  gchar *low = g_ascii_strdown (path, -1);
+  gboolean ours = g_str_has_suffix (low, ".exe") || g_str_has_suffix (low, ".scr") || g_str_has_suffix (low, ".ico");
+  g_free (low);
+  GStatBuf st;
+  if (!ours || g_stat (path, &st) || st.st_size <= 0 || st.st_size > (1 << 30))
+    return NULL;
+  GString *k = g_string_new (path);
+  g_string_append_c (k, 0);
+  g_string_append_printf (k, "%" G_GINT64_FORMAT, (gint64) st.st_size);
+  g_string_append_c (k, 0);
+  g_string_append_printf (k, "%" G_GINT64_FORMAT, (gint64) st.st_mtime);
+  gchar *key = g_compute_checksum_for_data (G_CHECKSUM_SHA1, (guchar *) k->str, k->len);
+  g_string_free (k, TRUE);
+  gchar *dir = g_build_filename (g_get_user_cache_dir (), "ment2k", "exe-icons", NULL);
+  GtkWidget *iv = current_icon_view ();
+  gint scale = iv ? gtk_widget_get_scale_factor (iv) : 1, best = 64;
+  for (guint n = 0; n < G_N_ELEMENTS (sizes); n++)
+    if (sizes[n] >= 32 * scale) { best = sizes[n]; break; }
+  gchar *png = g_strdup_printf ("%s/%s-%d.png", dir, key, best), *none = g_strdup_printf ("%s/%s.none", dir, key);
+  GIcon *gi = NULL;
+  if (!asked)
+    asked = g_quark_from_static_string ("ment2k-exe-icon");
+  if (g_file_test (png, G_FILE_TEST_EXISTS)) {
+    GFile *pf = g_file_new_for_path (png);
+    gi = g_file_icon_new (pf);
+    g_object_unref (pf);
+  } else if (!g_file_test (none, G_FILE_TEST_EXISTS) && g_strcmp0 (g_object_get_qdata (icon, asked), key)) {
+    g_object_set_qdata_full (icon, asked, g_strdup (key), g_free);      /* once for this content: a failure is not repeated */
+    GSubprocess *p = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_SILENCE | G_SUBPROCESS_FLAGS_STDERR_SILENCE, NULL, EXE_ICON, dir, path, NULL);
+    if (p) {
+      g_subprocess_wait_async (p, NULL, exe_icon_done, icon_wait_new (icon));
+      g_object_unref (p);
+    }
+  }
+  g_free (png); g_free (none); g_free (dir); g_free (key);
+  return gi;
+}
+
+/* An installer writes the icon of a shortcut a moment before the shortcut, and GTK looks at its icon folders at most every
+ * 5 seconds: the new icon would stay empty. Look again until it is there. */
+static gboolean
+shortcut_icon_retry (gpointer data)
+{
+  IconWait *w = data;
+  gpointer icon = g_weak_ref_get (&w->icon);
+  if (!icon)
+    return G_SOURCE_REMOVE;
+  if (gtk_icon_theme_rescan_if_needed (gtk_icon_theme_get_default ()) || ++w->tries >= 8) {
+    icon_reload (icon);
+    g_object_unref (icon);
+    return G_SOURCE_REMOVE;
+  }
+  g_object_unref (icon);
+  return G_SOURCE_CONTINUE;
+}
+
+static void
+shortcut_icon_check (gpointer icon)
+{
+  static GQuark asked;
+  GFile *f = X.peek_file (icon);
+  const gchar *path = f ? g_file_peek_path (f) : NULL;
+  if (!path || !g_str_has_suffix (path, ".desktop") || !icon_invalidate || !icon_redraw)
+    return;
+  GKeyFile *k = g_key_file_new ();
+  gchar *name = g_key_file_load_from_file (k, path, 0, NULL) ? g_key_file_get_string (k, "Desktop Entry", "Icon", NULL) : NULL;
+  if (name && *name && !g_path_is_absolute (name)) {
+    GtkIconTheme *t = gtk_icon_theme_get_default ();
+    if (!gtk_icon_theme_has_icon (t, name))
+      gtk_icon_theme_rescan_if_needed (t);
+    if (!asked)
+      asked = g_quark_from_static_string ("ment2k-shortcut-icon");
+    if (!gtk_icon_theme_has_icon (t, name) && g_strcmp0 (g_object_get_qdata (icon, asked), name)) {
+      g_object_set_qdata_full (icon, asked, g_strdup (name), g_free);
+      g_timeout_add_full (G_PRIORITY_DEFAULT, 400, shortcut_icon_retry, icon_wait_new (icon), (GDestroyNotify) icon_wait_free);
+    }
+  }
+  g_free (name);
+  g_key_file_unref (k);
+}
+
+/* A Windows shortcut is one icon. Windows programs write NAME.lnk, and a moment later NAME.desktop is made from it, which is
+ * the one to show: the .lnk stays out of sight as long as the other is there, and for its first seconds, until it is. */
+#define LNK_WAIT 5
+
+static gboolean
+lnk_look_again (gpointer data)
+{
+  gpointer icon = g_weak_ref_get (&((IconWait *) data)->icon);
+  if (icon) {
+    icon_redraw (icon);         /* a changed row is filtered again */
+    g_object_unref (icon);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+w2k_is_hidden (gpointer icon)
+{
+  static GQuark waiting;
+  if (orig_is_hidden (icon))
+    return TRUE;
+  GFile *f = X.peek_file (icon);
+  const gchar *path = f ? g_file_peek_path (f) : NULL;
+  gsize n = path ? strlen (path) : 0;
+  if (n < 5 || g_ascii_strcasecmp (path + n - 4, ".lnk"))
+    return FALSE;
+  gchar *base = g_strndup (path, n - 4), *twin = g_strconcat (base, ".desktop", NULL);
+  gboolean hide = g_file_test (twin, G_FILE_TEST_EXISTS);
+  g_free (base); g_free (twin);
+  GStatBuf st;
+  gint64 age = g_stat (path, &st) ? LNK_WAIT : g_get_real_time () / G_USEC_PER_SEC - st.st_ctime;
+  if (!hide && icon_redraw && age >= 0 && age < LNK_WAIT) {
+    if (!waiting)
+      waiting = g_quark_from_static_string ("ment2k-lnk-wait");
+    if (!g_object_get_qdata (icon, waiting)) {
+      g_object_set_qdata (icon, waiting, GINT_TO_POINTER (1));
+      g_timeout_add_seconds_full (G_PRIORITY_DEFAULT, LNK_WAIT + 1, lnk_look_again, icon_wait_new (icon), (GDestroyNotify) icon_wait_free);
+    }
+    hide = TRUE;
+  }
+  return hide;
+}
+
 static GIcon *
 w2k_get_gicon (gpointer icon)
 {
   GFileInfo *i = X.peek_info (icon);
+  GIcon *own = program_icon (icon, i);
+  if (own) {
+    g_file_info_set_icon (i, own);
+    g_object_unref (own);
+    return orig_get_gicon (icon);
+  }
+  shortcut_icon_check (icon);
   gchar *ct = effective_ctype (i);
   if (ct && g_strcmp0 (ct, g_file_info_get_content_type (i))) {
     GIcon *gi = g_content_type_get_icon (ct);   /* "New Text Document.txt": the Notepad icon */
@@ -1197,7 +1403,8 @@ enum {
   A_EMPTYTRASH, A_FINDCOMP, A_SENDTO_DESK, A_SENDTO_MAIL, A_SENDTO_DOCS, A_CUT, A_COPY, A_PASTE,
   A_PASTE_SHORTCUT, A_DELETE, A_OPENWITH, A_ARR_NAME, A_ARR_TYPE, A_ARR_SIZE, A_ARR_DATE, A_AUTOARRANGE,
   A_LINEUP, A_REFRESH, A_NEW_FOLDER, A_NEW_SHORTCUT, A_NEW_BRIEFCASE, A_NEW_BMP, A_NEW_WORDPAD, A_NEW_TXT,
-  A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS, A_SENDTO, A_UNDO, A_SHARING, A_RUNAS, A_OPENBY
+  A_NEW_WAV, A_AD_CUSTOMIZE, A_AD_NEWITEM, A_AD_WEB, A_AD_ICONS, A_SENDTO, A_UNDO, A_SHARING, A_RUNAS, A_OPENBY,
+  A_NEW_OTHER
 };
 
 static const gchar *
@@ -1519,6 +1726,22 @@ on_activate (GtkMenuItem *mi, gpointer data)
   }
   case A_NEW_TXT: new_file (c, "New Text Document", ".txt", NULL, 0); break;
   case A_NEW_WAV: new_file (c, "New Wave Sound", ".wav", (const gchar *) EMPTY_WAV, sizeof EMPTY_WAV); break;
+  case A_NEW_OTHER: {      /* an empty document of a Windows program's type (~/.local/share/ment2k/shellnew, wine-types.py) */
+    const gchar *file = g_object_get_data (G_OBJECT (mi), "ment2k-entry");
+    gchar *base = g_path_get_basename (file), *dot = strrchr (base, '.'), *data = NULL, *name;
+    gsize len = 0;
+    if (dot && g_file_get_contents (file, &data, &len, NULL)) {
+      gchar *ext = g_strdup (dot);
+      *dot = 0;
+      name = g_strconcat ("New ", base, NULL);
+      new_file (c, name, ext, data, len);
+      g_free (name);
+      g_free (ext);
+      g_free (data);
+    }
+    g_free (base);
+    break;
+  }
   case A_AD_CUSTOMIZE: case A_AD_NEWITEM: {
     const gchar *argv[] = { "ment2k-cpl2", "display", "Web", NULL };
     spawn (argv);
@@ -1618,7 +1841,7 @@ pic (GtkWidget *menu, const gchar *win_label, gint act, Ctx *c, gboolean sensiti
   }
   GString *s = g_string_new (NULL);
   for (const gchar *p = win_label; *p; p++)
-    if (*p == '&' && act != A_SENDTO && act != A_OPENBY)      /* a file's name keeps it */
+    if (*p == '&' && act != A_SENDTO && act != A_OPENBY && act != A_NEW_OTHER)      /* a file's name keeps it */
       g_string_append_c (s, '_');
     else if (*p == '_')
       g_string_append (s, "__");
@@ -1740,6 +1963,33 @@ send_to_folder (GtkWidget *m, Ctx *c)
   return any;
 }
 
+/* New >: the types of installed Windows programs that ask for it (HKCR\\.xyz\\ShellNew) */
+static void
+new_other (GtkWidget *nw, Ctx *c)
+{
+  gchar *dir = g_build_filename (g_get_user_data_dir (), "ment2k", "shellnew", NULL);
+  GDir *d = g_dir_open (dir, 0, NULL);
+  GList *names = NULL;
+  const gchar *n;
+  while (d && (n = g_dir_read_name (d)))
+    if (strrchr (n, '.') && *n != '.')
+      names = g_list_insert_sorted (names, g_strdup (n), (GCompareFunc) g_ascii_strcasecmp);
+  for (GList *l = names; l; l = l->next) {
+    gchar *file = g_build_filename (dir, l->data, NULL), *ct = g_content_type_guess (l->data, NULL, 0, NULL);
+    GIcon *g = g_content_type_get_icon (ct);
+    gchar *label = g_strndup (l->data, strrchr (l->data, '.') - (gchar *) l->data);
+    GtkWidget *mi = pic (nw, label, A_NEW_OTHER, c, TRUE, gtk_image_new_from_gicon (g, GTK_ICON_SIZE_MENU));
+    g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", file, g_free);
+    g_object_unref (g);
+    g_free (label);
+    g_free (ct);
+  }
+  g_list_free_full (names, g_free);
+  if (d)
+    g_dir_close (d);
+  g_free (dir);
+}
+
 /* texts and pictures have Print, as in Explorer's own menu (explorer.py) */
 static gboolean
 can_print (Ctx *c)
@@ -1747,6 +1997,16 @@ can_print (Ctx *c)
   GFileInfo *i = c->files ? g_file_query_info (c->files->data, "standard::*", 0, NULL, NULL) : NULL;
   gchar *ct = effective_ctype (i);
   gboolean ok = ct && (g_str_has_prefix (ct, "text/") || g_str_has_prefix (ct, "image/"));
+  GKeyFile *k = type_list ();                      /* not twice: a Windows program may bring its own Print */
+  gchar **ids = ok ? g_key_file_get_string_list (k, "Actions", ct, NULL, NULL) : NULL;
+  for (gchar **s = ids; s && *s; s++) {
+    GDesktopAppInfo *a = g_desktop_app_info_new (*s);
+    if (a && !g_ascii_strcasecmp (g_app_info_get_name (G_APP_INFO (a)), "Print"))
+      ok = FALSE;
+    g_clear_object (&a);
+  }
+  g_strfreev (ids);
+  g_key_file_free (k);
   g_free (ct);
   g_clear_object (&i);
   return ok;
@@ -1784,6 +2044,139 @@ static gint
 by_app_name (gconstpointer a, gconstpointer b)
 {
   return g_utf8_collate (g_app_info_get_display_name ((GAppInfo *) a), g_app_info_get_display_name ((GAppInfo *) b));
+}
+
+/* ---- right-click entries of installed Windows programs (7-Zip >, ...): the same as Explorer's winshell.py, asked of
+   /usr/lib/ment2k/wine/wine-shellmenu.py.  No such program, no list: nothing is asked. */
+#define SHELLMENU "/usr/lib/ment2k/wine/wine-shellmenu.py"
+
+static gchar *
+shellmenu_ask (const gchar *question, gdouble wait)
+{
+  struct sockaddr_un a = { .sun_family = AF_UNIX };
+  gchar *path = g_build_filename (g_get_user_runtime_dir (), "ment2k-shellmenu", NULL);
+  gint64 end = g_get_monotonic_time () + (gint64) (wait * G_USEC_PER_SEC);
+  gboolean started = FALSE;
+  gchar *res = NULL;
+  g_strlcpy (a.sun_path, path, sizeof a.sun_path);
+  g_free (path);
+  while (g_get_monotonic_time () < end) {
+    int fd = socket (AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0)
+      return NULL;
+    if (!connect (fd, (struct sockaddr *) &a, sizeof a)) {
+      GString *s = g_string_new (NULL);
+      gsize n = strlen (question), o = 0;
+      while (o < n) {
+        ssize_t w = send (fd, question + o, n - o, MSG_NOSIGNAL);
+        if (w <= 0)
+          break;
+        o += w;
+      }
+      for (;;) {
+        struct pollfd pf = { fd, POLLIN, 0 };
+        gint64 left = (end - g_get_monotonic_time ()) / 1000;
+        gchar b[8192];
+        ssize_t r;
+        if (left <= 0 || poll (&pf, 1, left) <= 0 || (r = read (fd, b, sizeof b)) <= 0)
+          break;
+        g_string_append_len (s, b, r);
+        if (!strcmp (s->str, ".\n") || g_str_has_suffix (s->str, "\n.\n")) {
+          res = g_strndup (s->str, s->len - 2);
+          break;
+        }
+      }
+      g_string_free (s, TRUE);
+      close (fd);
+      return res;
+    }
+    close (fd);
+    if (!started) {
+      const gchar *argv[] = { SHELLMENU, "serve", NULL };
+      started = TRUE;
+      spawn (argv);
+    }
+    g_usleep (30000);
+  }
+  return NULL;
+}
+
+static gpointer
+shellmenu_run (gpointer question)
+{
+  g_free (shellmenu_ask (question, 6));
+  g_free (question);
+  return NULL;
+}
+
+static void
+on_shellmenu (GtkMenuItem *mi, gpointer id)
+{
+  (void) mi;
+  g_thread_unref (g_thread_new ("shellmenu", shellmenu_run, g_strdup_printf ("RUN\t%s\n\n", (gchar *) id)));
+}
+
+/* the entries for the files of C, or for the desktop itself */
+static gboolean
+shellmenu_fill (GtkWidget *menu, Ctx *c, gboolean background)
+{
+  gchar *list = g_build_filename (g_get_user_data_dir (), "ment2k", "shellmenu.list", NULL);
+  gboolean some = FALSE, there = g_file_test (list, G_FILE_TEST_EXISTS);
+  GtkWidget *where[8] = { menu };
+  gint depth = 0;
+  g_free (list);
+  if (!there || (!background && !c->files))
+    return FALSE;
+  GString *q = g_string_new (shift_held () ? "MENU\t1\n" : "MENU\t0\n");
+  if (background)
+    g_string_append_printf (q, "B\t%s\n", desktop_dir ());
+  for (GList *l = background ? NULL : c->files; l; l = l->next) {
+    gchar *p = g_file_get_path (l->data);
+    if (!p || strchr (p, '\n') || g_str_has_suffix (p, ".desktop")) {      /* My Computer and shortcuts have none */
+      g_free (p);
+      g_string_free (q, TRUE);
+      return FALSE;
+    }
+    g_string_append_printf (q, "F\t%s\n", p);
+    g_free (p);
+  }
+  g_string_append_c (q, '\n');
+  gchar *answer = shellmenu_ask (q->str, 6);
+  g_string_free (q, TRUE);
+  gchar **lines = g_strsplit (answer ? answer : "", "\n", -1);
+  g_free (answer);
+  for (gchar **s = lines; *s; s++) {
+    gchar **f = g_strsplit (*s, "\t", 6);
+    gint d = g_strv_length (f) == 6 ? atoi (f[0]) : -1;
+    if (d < 0 || d > depth) {
+      g_strfreev (f);
+      continue;
+    }
+    depth = d;
+    if (*f[1] == 'S')
+      sep (where[d]);
+    else {
+      GtkWidget *img = NULL, *mi;
+      if (*f[4]) {
+        GFile *file = g_file_new_for_path (f[4]);
+        GIcon *g = g_file_icon_new (file);
+        img = gtk_image_new_from_gicon (g, GTK_ICON_SIZE_MENU);
+        g_object_unref (g);
+        g_object_unref (file);
+      }
+      mi = img ? pic (where[d], f[5], 0, c, !strchr (f[3], 'd'), img) : item (where[d], f[5], 0, c, strchr (f[3], 'b') != NULL, !strchr (f[3], 'd'));
+      some = TRUE;
+      if (*f[1] == 'M' && d < 7) {
+        where[d + 1] = gtk_menu_new ();
+        gtk_menu_item_set_submenu (GTK_MENU_ITEM (mi), where[d + 1]);
+        depth = d + 1;
+      } else
+        g_signal_connect_data (mi, "activate", G_CALLBACK (on_shellmenu), g_strdup (f[2]), (GClosureNotify) (void (*) (void)) g_free, 0);
+    }
+    g_strfreev (f);
+  }
+  g_strfreev (lines);
+  return some;
 }
 
 /* the programs this kind of file was opened with before (openlist.py keeps them); none: only "Open With..." */
@@ -1849,7 +2242,9 @@ open_verbs (GtkWidget *m, Ctx *c)
   gboolean own = FALSE;
   for (gchar **s = ids; usual && s && *s; s++)
     own = own || !g_strcmp0 (*s, g_app_info_get_id (usual));
-  GtkWidget *mi = item (m, "&Open", own && open ? A_OPENBY : A_OPEN, c, !own, TRUE);
+  gchar *word = ct ? g_key_file_get_string (k, "Open Name", ct, NULL) : NULL;
+  GtkWidget *mi = item (m, word ? word : "&Open", own && open ? A_OPENBY : A_OPEN, c, !own, TRUE);
+  g_free (word);
   if (own && open)
     g_object_set_data_full (G_OBJECT (mi), "ment2k-entry", g_strdup (open), g_free);
   for (gchar **s = ids; s && *s; s++) {
@@ -1922,6 +2317,8 @@ build_desktop (GtkWidget *m, Ctx *c)
   item (m, "&Line Up Icons", A_LINEUP, c, FALSE, !conf_get ("auto-arrange", 0));
   item (m, "R&efresh", A_REFRESH, c, FALSE, TRUE);
   sep (m);
+  if (shellmenu_fill (m, c, TRUE))
+    sep (m);
   item (m, "&Paste", A_PASTE, c, FALSE, can_paste);
   item (m, "Paste &Shortcut", A_PASTE_SHORTCUT, c, FALSE, files_can (X.clip_get (gdk_display_get_default ())));
   GVariant *r = ask_explorer (FALSE);
@@ -1945,6 +2342,7 @@ build_desktop (GtkWidget *m, Ctx *c)
   pic (nw, "WordPad Document", A_NEW_WORDPAD, c, TRUE, icon ("application-rtf"));
   pic (nw, "Text Document", A_NEW_TXT, c, TRUE, icon ("text-x-generic"));
   pic (nw, "Wave Sound", A_NEW_WAV, c, TRUE, icon ("audio-x-wav"));
+  new_other (nw, c);
   sep (m);
   item (m, "P&roperties", A_PROPS, c, FALSE, TRUE);
 }
@@ -2028,6 +2426,7 @@ build (GtkWidget *m, Ctx *c)
       item (m, "S&haring...", A_SHARING, c, FALSE, dir && ! g_file_test (dir, G_FILE_TEST_IS_SYMLINK) && g_file_test ("/usr/sbin/smbd", G_FILE_TEST_EXISTS));
       g_free (dir);
     }
+    shellmenu_fill (m, c, FALSE);
     sep (m);
     send_to (m, c);
     sep (m);
@@ -2053,8 +2452,10 @@ build (GtkWidget *m, Ctx *c)
     if (c->kind == K_FILE) {
       if (can_print (c))
         g_object_set_data (G_OBJECT (item (m, "&Print", A_SENDTO, c, FALSE, TRUE)), "ment2k-entry", (gpointer) "print:");
+      shellmenu_fill (m, c, FALSE);
       open_with (m, c);
-    }
+    } else
+      shellmenu_fill (m, c, FALSE);
     sep (m);
     send_to (m, c);
     sep (m);
@@ -2517,6 +2918,12 @@ install_name_rules (void)
   k->parent.peek_label = w2k_peek_label;
   orig_get_gicon = k->get_gicon;
   k->get_gicon = w2k_get_gicon;
+  icon_invalidate = (gpointer) dlsym (RTLD_DEFAULT, "xfdesktop_file_icon_invalidate_icon");
+  icon_redraw = (gpointer) dlsym (RTLD_DEFAULT, "xfdesktop_icon_pixbuf_changed");
+  if (k->is_hidden_file) {
+    orig_is_hidden = k->is_hidden_file;
+    k->is_hidden_file = w2k_is_hidden;
+  }
   hide_ext = read_hide_ext ();
   types = type_list ();
   gchar *user = g_build_filename (g_get_user_config_dir (), "ment2k", "folder-options.ini", NULL);

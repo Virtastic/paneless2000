@@ -1328,6 +1328,23 @@ PROGRAMS = {"notepad": "%SystemRoot%\\system32\\NOTEPAD.EXE %1", "wordpad": '"C:
             "impress": '"C:\\Program Files\\Microsoft Office\\Office\\POWERPNT.EXE" "%1"'}
 
 
+def registered():
+    """types that Windows programs registered: they stand in the same list as ours"""
+    p = "/usr/lib/ment2k/wine/wine-types.py"
+    if not os.path.exists(p) or not os.path.exists(os.path.expanduser("~/.wine/system.reg")):
+        return
+    try:
+        text = subprocess.run([p, "assoc"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return
+    for line in text.decode("utf-8", "replace").splitlines():
+        w = line.split("\t")
+        if len(w) == 3:
+            TYPES[w[0]] = w[1]
+            if w[2]:
+                SELF[w[1]] = w[2]
+
+
 def opener(ext):
     try:
         import gi
@@ -1355,6 +1372,7 @@ def cmd_assoc(args):
     if "=" in s:
         err("Access is denied.\nTo change which program opens a file, use Folder Options in Control Panel.")
         return 1
+    registered()
     if s:
         t = TYPES.get(s.lower())
         if not t:
@@ -1372,6 +1390,7 @@ def cmd_ftype(args):
     if "=" in s:
         err("Access is denied.\nTo change which program opens a file, use Folder Options in Control Panel.")
         return 1
+    registered()
     first = {}
     for e, t in TYPES.items():
         first.setdefault(t.lower(), (t, e))

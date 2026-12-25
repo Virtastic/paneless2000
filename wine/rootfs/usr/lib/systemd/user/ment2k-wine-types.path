@@ -1,0 +1,11 @@
+# A Windows program that stays open may register a file type: Wine then writes its registry files, at most every 30 seconds.
+[Unit]
+Description=File types of Windows programs
+StartLimitIntervalSec=0
+
+[Path]
+PathChanged=%h/.wine/system.reg
+PathChanged=%h/.wine/user.reg
+
+[Install]
+WantedBy=default.target

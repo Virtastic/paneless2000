@@ -992,6 +992,11 @@ class UserLinks:
             if os.path.islink(p) and not os.path.exists(p):
                 try:
                     os.unlink(p)
+                    top = os.path.join(USER_MENU, "Programs")
+                    d = os.path.dirname(p)
+                    while d.startswith(top + "/") and os.path.relpath(d, top) not in ("Startup", "Administrative Tools"):
+                        os.rmdir(d)               # and its folder, once empty (OSError: something is left in it)
+                        d = os.path.dirname(d)
                 except OSError:
                     pass
         if self.known != self.old:
@@ -1424,7 +1429,8 @@ class StartMenu:
         self.pmenus = []                 # the Programs menu and its submenus: ProgramsMenu
         self.expanded = False            # Personalized Menus: the chevron was used
         self.ed = smedit.Editor(sys.modules[__name__], self)
-        Gio.AppInfoMonitor.get().connect("changed", self._on_apps_changed)
+        self.apps_monitor = Gio.AppInfoMonitor.get()     # keep it: without a reference it is gone at once and never reports
+        self.apps_monitor.connect("changed", self._on_apps_changed)
 
     def _on_apps_changed(self, *_):
         self.dirty = True

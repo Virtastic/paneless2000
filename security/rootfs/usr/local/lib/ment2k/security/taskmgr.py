@@ -23,6 +23,7 @@ import types
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(1, "/usr/local/lib/ment2k/admintools")
+import ping  # noqa: E402
 import procnames  # noqa: E402
 import w2k  # noqa: E402
 from w2k import Gdk, GdkPixbuf, GLib, Gtk, Pango  # noqa: E402
@@ -981,6 +982,8 @@ class TaskManager(Gtk.ApplicationWindow):
             out.append(win)
         return out
 
+    pinger = None
+
     @staticmethod
     def responding(win):
         pid = win.get_pid()
@@ -1001,7 +1004,10 @@ class TaskManager(Gtk.ApplicationWindow):
         store = self.app_store
         sel = self.selected_xid()
         cur = [(r[1], r[2], r[3]) for r in store]
-        new = [(w.get_name(), "Running" if self.responding(w) else "Not Responding", w.get_xid()) for w in wins]
+        if self.pinger is None:
+            self.pinger = ping.Pinger()
+        good = self.pinger.answers([w.get_xid() for w in wins])
+        new = [(w.get_name(), "Running" if w.get_xid() in good and self.responding(w) else "Not Responding", w.get_xid()) for w in wins]
         if cur != new:
             store.clear()
             for w, (name, st, xid) in zip(wins, new):

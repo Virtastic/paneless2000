@@ -1,0 +1,4 @@
+DIALOG 0,0 224x132 style=48c00040 title='Shim Layer Property Page' font=MS Shell Dlg 8
+  BUTTON             id=1004   36,  63   98x10   style=50010003 ex=00000000 'Run in compatibility mode:'
+  COMBOBOX           id=1005   36,  78  152x43   style=58210003 ex=00000000 ''
+  STATIC             id=65535   7,   7  210x42   style=50020000 ex=00000000 'You can try running this application under one of the compatibility modes available below. While this does not guarantee that the application will run, it is a backdoor solution for applications that were not tested on Windows 2000.'

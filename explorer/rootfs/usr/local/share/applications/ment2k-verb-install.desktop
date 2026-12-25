@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install
+Exec=/usr/lib/ment2k/wine/ment2k-wine inf %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true

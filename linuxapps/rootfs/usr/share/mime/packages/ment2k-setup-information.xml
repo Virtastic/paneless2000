@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- .inf files of Windows programs: a text like any other, but with "Install" in its menu -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-setup-information">
+    <comment>Setup Information</comment>
+    <sub-class-of type="text/plain"/>
+    <generic-icon name="text-x-generic"/>
+    <glob pattern="*.inf"/>
+  </mime-type>
+</mime-info>

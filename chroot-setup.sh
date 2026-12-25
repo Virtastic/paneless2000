@@ -742,7 +742,11 @@ apt-get "${APT[@]}" install -y -qq --no-install-recommends wine wine64 $WINE_MIS
 cp -a "$S/wine/rootfs/." /
 chmod 755 /usr/lib/ment2k/wine/ment2k-wine /usr/lib/ment2k/wine/wine-shortcuts.py /usr/lib/ment2k/arp.d/wine \
   /usr/lib/ment2k/wine/wine-wait /usr/lib/ment2k/wine/peinfo.py /usr/lib/ment2k/wine/exe-icon \
-  /usr/lib/ment2k/wine/unpack-addons
+  /usr/lib/ment2k/wine/unpack-addons /usr/lib/ment2k/wine/wine-watch.py /usr/lib/ment2k/wine/wine-shellmenu.py \
+  /usr/lib/ment2k/wine/real-tahoma-bold.sh /usr/lib/ment2k/wine/dosrun.py /usr/lib/ment2k/wine/drag-out \
+  /usr/lib/ment2k/wine/host-open /usr/lib/ment2k/wine/wine-drives.py /usr/lib/ment2k/wine/wine-midi.py \
+  /usr/lib/ment2k/wine/wine-startup.py /usr/lib/ment2k/wine/wine-types.py
+/usr/lib/ment2k/wine/real-tahoma-bold.sh || echo "  !! wine: bold Tahoma not replaced"
 /usr/lib/ment2k/wine/unpack-addons || echo "  !! wine add-ons left as .msi (each prefix installs them itself)"
 update-mime-database /usr/share/mime
 cat >> /etc/xdg/mimeapps.list <<'MIME'
