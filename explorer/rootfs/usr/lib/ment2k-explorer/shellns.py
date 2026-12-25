@@ -125,6 +125,9 @@ WINE_PF = os.path.join(os.environ.get('MENT2K_WINEPREFIX') or os.environ.get('WI
                        or os.path.join(HOME, '.wine'), 'drive_c', 'Program Files')
 for _p in {WINE_PF, os.path.realpath(WINE_PF)}:
     ALIASES.append((_p, 'C:\\Program Files'))
+# the rest of a Windows program's drive C, when one of them asks for a folder there (run-ours)
+_p = os.path.realpath(os.path.join(os.path.dirname(WINE_PF), 'windows'))
+ALIASES.append((_p, 'C:\\windows'))
 # the shared Start menu folder (panelmenus/): Start button > Open All Users
 ALL_USERS = os.path.join(MENT2K_SHARE, 'All Users')
 ALIASES.append((ALL_USERS, 'C:\\Documents and Settings\\All Users'))

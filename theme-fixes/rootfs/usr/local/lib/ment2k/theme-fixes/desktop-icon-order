@@ -39,7 +39,7 @@ def arrange():
         i += 1; others = []
         while i < len(lines) and (lines[i].startswith(ind) or not lines[i].strip()):
             k = re.match(r'^%s"(.*)":\s*$' % re.escape(ind), lines[i])
-            if k and k.group(1) not in want: others.append(k.group(1))
+            if k and k.group(1) not in want and (not k.group(1).startswith("/") or os.path.lexists(k.group(1))): others.append(k.group(1))     # not a temporary file that is gone (sed -i)
             i += 1
         row = 0
         for p in want + others:

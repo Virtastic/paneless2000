@@ -9,7 +9,8 @@ user = os.path.basename(os.path.expanduser("~")).encode()
 
 # built by us from winelook/src and winelook/tools, not Microsoft's
 OURS = {"winelook/rootfs/usr/lib/ment2k/wine/drwtsn32.exe", "winelook/rootfs/usr/lib/ment2k/wine/w2kicons.dll", "winelook/tools/ctltest.exe",
-        "wine/rootfs/usr/lib/ment2k/wine/shellmenu32.exe", "wine/rootfs/usr/lib/ment2k/wine/shellmenu64.exe"}   # source: wine/src
+        "wine/rootfs/usr/lib/ment2k/wine/shellmenu32.exe", "wine/rootfs/usr/lib/ment2k/wine/shellmenu64.exe",
+        "winelook/rootfs/usr/lib/ment2k/wine/w2kapp32.exe", "winelook/rootfs/usr/lib/ment2k/wine/w2kapp64.exe"}   # source: wine/src, winelook/src
 BADEXT = re.compile(r"\.(exe|dll|cpl|ocx|cab|msc|sys|drv|scr|msi|chm|iso|img|raw|qcow2|vmdk|vdi|squashfs|fd|pyc|[a-z]{2}_)$", re.I)
 SECRET = [(n, re.compile(rx)) for n, rx in (
     ("GitHub token", rb"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"),

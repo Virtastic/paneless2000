@@ -376,6 +376,7 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
                 self.sel = {i}
                 self.focus = self.anchor = i
                 self._scroll_to(i)
+                GLib.timeout_add(150, lambda: self.sel == {i} and self._scroll_to(i) and False)   # a new window's scroll bar has no length yet
                 self.queue_draw()
                 self.emit('selection-changed')
                 return True

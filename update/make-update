@@ -229,7 +229,7 @@ def main():
     if gone: say('  packages that stay on machines that have them:', ' '.join(sorted(gone)))
     for p in sorted(set(new['files']).union(*(r['files'] for r in olds))):
         c, n, was = classify(p), new['files'].get(p), [r['files'].get(p) for r in olds]
-        if all(same(w, n) for w in was): continue
+        if all(same(w, n) for w in was) or c == 'never': continue          # never: a rule newer than the list of an old release (Wine's stock files: their package moves them)
         if (n is None or n['t'] == 'w') and (canon(p) in kept or p.endswith('.orig') and canon(p[:-5]) in kept or n is None and menu.match(p)): count.setdefault('stays with its package', []).append(p); continue
         if c == 'live': count.setdefault('live (left out)', []).append(p); continue
         if n and n['t'] == 'w':

@@ -84,3 +84,9 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
   `desktop`'s icons went to `apps2/rootfs`. State before: `before-merge3` in the scratchpad. Waiting for `traces`: Wine package with everybody's Wine patches,
   `apply-look` (engine's patch, LOOK_VERSION above 6), its patches 01, 02, 04, 05 (they fit). No image may be built before: launcher and package belong together.
   Then: test all of it together in one machine, `look/`, image final26, full tests.
+- 2026-12-24, 22:15: `traces` finished and merged: package `+ment2k2` (155 Wine files, all agents' patches), `apply-look` LOOK_VERSION 7, `net-look` and
+  `run-ours`, update patch 02. Its joint test passed at 1x and 2x. Build final26 (release 9) started from snap36. Building machine `traces-build` and
+  `/var/tmp/ment2k-winapps/{traces-src,traces-in,serve/traces}` stay until release 9 is out. Left for a later round: `look/` and the open lists in each REPORT.md.
+- 2026-12-25, 00:05: final26 passed everything (start tests 29 + 29, installation, update 9 on releases 1, 7 and 8, the five real programs at 1x, two of them at 2x,
+  the restart question). final27 (356cb77b) = the same plus the fix for the gap above "Windows 2000 Setup" on the try-out desktop; it is the image that goes out.
+  The stretched Start button in the pictures of the release 1 machine is no fault: `update/tests/vm/traces.sh` sets the panel size to 56 by hand.

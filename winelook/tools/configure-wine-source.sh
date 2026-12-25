@@ -1,8 +1,8 @@
 #!/bin/bash
 # configure-wine-source.sh - Debian's override_dh_auto_configure for wine 10.0~repack-12ubuntu1 (amd64 + WoW64),
-# run as (fake) root in an Ubuntu 26.04 build environment with wine's Build-Depends, source at /build/src.
+# run as (fake) root in an Ubuntu 26.04 build environment with wine's Build-Depends, source in $1 (default /build/src).
 set -e
-cd /build/src
+cd "${1:-/build/src}"
 export DEB_BUILD_MAINT_OPTIONS="hardening=+all,-stackprotector optimize=-lto"
 export VENDOR="ubuntu 10.0~repack-12ubuntu1" WINE_CPU=x86_64
 export WIDL_TIME_OVERRIDE=$(dpkg-parsechangelog -STimestamp)
@@ -20,5 +20,5 @@ autoreconf -fi 2>&1 | tail -3 || true
   --enable-maintainer-mode --libdir=/usr/lib/x86_64-linux-gnu/wine --bindir=/usr/lib/x86_64-linux-gnu/wine \
   --mandir=/usr/share/man --includedir=/usr/include/wine --datarootdir=/usr/share/wine \
   CFLAGS="$(dpkg-buildflags --get CFLAGS)" LDFLAGS="$(dpkg-buildflags --get LDFLAGS)" \
-  --enable-archs=x86_64,i386 --with-mingw ZLIB_PE_LIBS=z > /build/configure.log 2>&1
+  --enable-archs=x86_64,i386 --with-mingw ZLIB_PE_LIBS=z > ../configure.log 2>&1
 echo CONFIGURE-OK

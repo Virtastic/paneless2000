@@ -60,5 +60,8 @@ refs/
 /wine/rootfs/usr/share/wine/mono/*.msi
 /wine/rootfs/usr/share/wine/gecko/*.msi
 
-# agents' unfinished work on Windows programs: comes in once it is merged
-/winapps/*/
+# Windows programs: the work itself is merged into wine/, winelook/, explorer/ ...; only the reports and tables come along
+/winapps/shots/
+/winapps/*/*
+!/winapps/*/*.md
+!/winapps/*/*.tsv

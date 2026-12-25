@@ -5,7 +5,7 @@
   "^/etc/(machine-id|hostname|hosts|fstab|resolv\\.conf|localtime|timezone|ld\\.so\\.cache|mtab|adjtime|mailcap|\\.pwd\\.lock)$", "^/etc/(alternatives|ssl/certs|NetworkManager/system-connections|netplan|rc[0-9S]\\.d|ssh/ssh_host)(/|$)",
   "^/etc/(systemd/(system|user)|udev/rules\\.d)/(.*/)?(70-)?snap[-.]", "^/usr/share/xubuntu-docs(/|$)", "^/etc/xml(/|$)", "^/usr/share/bleachbit(/|$)", "^/usr/lib/firmware/", "^/usr/share/fonts/opentype/noto/", "^/etc/default/locale$", "^/etc/locale", "^/usr/lib/locale(/|$)", "^/usr/share/(doc|man|info|lintian)/(?!ment2k)", "^/usr/share/locale/(?!en)",
   "^/opt/thunderbird(/|$)(?!.*(ment2k|/chrome/|defaults/pref))", "\\.dpkg-(old|new|dist|tmp)$", "^/usr/lib/modules/", "^/usr/lib/python3(\\.\\d+)?/.*__pycache__/(?!ment2k)",
-  "^/usr/share/ment2k/release$", "^/usr/(lib|share)/ment2k/update(/|$)"],
+  "^/usr/share/ment2k/release$", "^/usr/lib/ment2k/wine/stock(/|$)", "^/usr/lib/x86_64-linux-gnu/wine/.*\\.ubuntu$", "^/usr/(lib|share)/ment2k/update(/|$)"],
  "cache": ["/icon-theme\\.cache$", "/gschemas\\.compiled$", "/mimeinfo\\.cache$", "/giomodule\\.cache$", "/loaders\\.cache$", "/immodules\\.cache$", "^/usr/share/mime/(?!packages/)", "/\\.uuid$",
   "^/etc/udev/hwdb\\.bin$", "^/usr/lib/udev/hwdb\\.bin$", "/fonts\\.(dir|scale)$", "^/usr/share/ment2k/All Users/"],
  "live": ["^/usr/local/lib/ment2k/installer(/|$)", "^/usr/share/ment2k/installer(/|$)", "^/usr/local/bin/(ment2k-setup|subiquity\\.os-prober)$", "ment2k-installer-", "^/etc/ment2k/setup-stock$",

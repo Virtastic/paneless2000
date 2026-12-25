@@ -26,9 +26,10 @@
 #    Recycle Bin; no "/" item), Win2K shell icons (w2kicons.dll), both registry views.
 #  * Wine's own programs (Notepad, Registry Editor, msiexec UI, ...) run DPI-unaware, so at 2x
 #    they are pixel-doubled like every Win2K-era program.
+#  * My Documents, My Pictures, Desktop: C:\Documents and Settings\<user>\...; programs Wine lacks (Calculator, Paint ...).
 #  * Every login: refreshes the prefix's copies of the DLLs that wine-ment2k-look replaces.
 set -u
-LOOK_VERSION=5
+LOOK_VERSION=7
 LIB=${MENT2K_WINE_LIB:-/usr/lib/ment2k/wine}
 
 force=0; print=0
@@ -36,7 +37,7 @@ for a in "$@"; do
     case "$a" in
         --force) force=1 ;;
         --print) print=1 ;;
-        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     esac
 done
 
@@ -76,22 +77,70 @@ if [ -f /usr/share/fonts/truetype/ment2k/TerminalVector.ttf ]; then confont=Term
 # these when the installed file differs (every login, a stat per file). Only copies that
 # carry Wine's "Wine builtin DLL" mark are replaced, never a native DLL.
 refresh_builtins() {
-    local w=${MENT2K_WINE_DLLDIR:-/usr/lib/x86_64-linux-gnu/wine} d f src dst
+    local w=${MENT2K_WINE_DLLDIR:-/usr/lib/x86_64-linux-gnu/wine} stock=${MENT2K_WINE_STOCK:-$LIB/stock} win="$WINEPREFIX/drive_c/windows" d src dst f
     for d in x86_64-windows:system32 i386-windows:syswow64; do
-        for f in user32.dll comdlg32.dll shell32.dll winecfg.exe; do
-            src="$w/${d%%:*}/$f"; dst="$WINEPREFIX/drive_c/windows/${d#*:}/$f"
-            [ -f "$src" ] && [ -f "$dst" ] || continue
-            [ "$(stat -c %s.%Y "$src")" = "$(stat -c %s.%Y "$dst")" ] && continue
-            head -c 128 "$dst" | grep -qa "Wine builtin DLL" || continue
-            cp -pf "$src" "$dst" 2>/dev/null || true
+        # the package keeps Ubuntu's own file of each one it replaces in stock/: that is the list
+        for f in "$stock/${d%%:*}"/*; do
+            f=${f##*/}; src="$w/${d%%:*}/$f"
+            for dst in "$win/${d#*:}/$f" "$win/$f"; do
+                [ "$dst" = "$win/$f" ] && [ "$d" != x86_64-windows:system32 ] && continue
+                [ -f "$src" ] && [ -f "$dst" ] || continue
+                [ "$src" -nt "$dst" ] || [ "$src" -ot "$dst" ] || continue
+                head -c 128 "$dst" | grep -qa "Wine builtin DLL" || continue
+                cp -pf "$src" "$dst" 2>/dev/null || true
+            done
+        done
+        # up to package ment2k1 the originals lay in Wine's own folder, and wineboot took them for programs
+        rm -f "$win/${d#*:}"/*.ubuntu
+    done
+}
+
+# Programs of Windows 2000 that Wine does not have: under their name stands a small program that opens the desktop's own
+# (w2kapp.c, run-ours). Never over a file that is there already.
+W2KAPPS="calc charmap cdplayer cleanmgr clipbrd dvdplay eudcedit eventvwr freecell hypertrm magnify mmc mobsync mplay32 mspaint narrator \
+ntbackup osk pbrush perfmon pinball regedt32 sndrec32 sndvol32 sol sysedit taskman utilman winmine winmsd"
+stand_ins() {
+    local a src dir n known
+    known=" $(cut -sf1 /usr/share/ment2k/startmenu/programs.txt 2>/dev/null | grep -v '[ #]' | tr '\n' ' ')"
+    for a in 64:system32 32:syswow64; do
+        src="$LIB/w2kapp${a%%:*}.exe"; dir="$WINEPREFIX/drive_c/windows/${a#*:}"
+        [ -f "$src" ] && [ -d "$dir" ] || continue
+        for n in $W2KAPPS; do
+            [ "$dir/$n.exe" -nt "$src" ] && continue      # there already: ours, or a real program
+            case $known in *" $n "*) ;; *) continue ;; esac
+            if [ -e "$dir/$n.exe" ]; then
+                grep -qa "ment2k-stand-in" "$dir/$n.exe" || continue
+                cmp -s "$src" "$dir/$n.exe" && continue
+            fi
+            cp -f "$src" "$dir/$n.exe" 2>/dev/null || true
         done
     done
+}
+
+# The user's folders under the names Windows 2000 shows: C:\Documents and Settings\<user>\My Documents instead of
+# C:\users\<user>\Documents (the same folder; the old name goes on working). Only folders that really lie in the home
+# folder, and only while drive C has the link that ment2k-wine makes.
+win_folder() {   # win_folder XDG-NAME -> the path, ready for a .reg file; nothing if it lies elsewhere
+    local d; d=$(xdg-user-dir "$1" 2>/dev/null)
+    case $d in "$HOME") return ;; "$HOME"/*) ;; *) return ;; esac
+    [ -d "$d" ] && [ "$HOME" = "/home/${HOME##*/}" ] && [ "$(readlink "$WINEPREFIX/drive_c/Documents and Settings")" = /home ] || return
+    d="C:\\Documents and Settings${d#/home}"; d=${d//\//\\}; printf '%s' "${d//\\/\\\\}"
+}
+shell_folders() {
+    local pair d
+    printf '[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders]\n'
+    for pair in Personal:DOCUMENTS "My Pictures:PICTURES" "My Music:MUSIC" "My Video:VIDEOS" "My Videos:VIDEOS" Desktop:DESKTOP \
+                "{374DE290-123F-4565-9164-39C4925E467B}:DOWNLOAD"; do
+        d=$(win_folder "${pair#*:}"); [ -n "$d" ] && printf '"%s"="%s"\n' "${pair%%:*}" "$d"
+    done
+    echo
 }
 
 if [ "$print" = 0 ]; then
     [ -f "$WINEPREFIX/system.reg" ] || exit 0          # no prefix (yet): wine/ creates it
     command -v wine >/dev/null 2>&1 || exit 0
     refresh_builtins
+    stand_ins
     stamp="$WINEPREFIX/.ment2k-look"
     # the Wine version is part of the stamp: "wineboot -u" after a Wine update re-registers
     # shell32 and resets some of the keys below, so the look is applied again then
@@ -126,6 +175,8 @@ sound() {   # sound EVENT FILE  (Win2K AppEvents scheme entry, only if the file 
 dpihex=$(printf '%08x' "$dpi")
 ICO='C:\\windows\\system32\\w2kicons.dll'
 
+type_icon() { printf '[HKEY_CLASSES_ROOT\\%s\\DefaultIcon]\n@="C:\\\\windows\\\\system32\\\\%s"' "$1" "$2"; }
+
 # Desktop items named and ordered as on Win2K (Wine: "Documents", "Trash", a "/" item for the
 # Unix root, no My Network Places), in both registry views (64- and 32-bit programs). The Linux
 # file system stays reachable as drive Z:. Win2K order (My Documents, My Computer, My Network
@@ -156,6 +207,16 @@ wine_programs_unaware() {
         done
     done
     echo
+}
+
+# Up to package ment2k1 wineboot registered Ubuntu's original comdlg32 for the Open and Save boxes of newer programs
+open_save_classes() {
+    local v c
+    for v in '' 'Wow6432Node\\'; do
+        for c in DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7 C0B4E2F3-BA21-4773-8DBA-335EC946EB8B; do
+            printf '[HKEY_CLASSES_ROOT\\%sCLSID\\{%s}\\InprocServer32]\n@="C:\\\\windows\\\\system32\\\\comdlg32.dll"\n\n' "$v" "$c"
+        done
+    done
 }
 
 gen_reg() {
@@ -265,12 +326,20 @@ $(fontrepl "Palatino Linotype" pala.ttf "P052")
 [HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\AeDebug]
 "Debugger"="C:\\\\windows\\\\system32\\\\drwtsn32.exe -p %ld -e %ld -g"
 "Auto"="1"
+; what 32-bit programs (nearly all) read: without it Wine's own debugger ended them without a word
+[HKEY_LOCAL_MACHINE\\Software\\Wow6432Node\\Microsoft\\Windows NT\\CurrentVersion\\AeDebug]
+"Debugger"="C:\\\\windows\\\\sysnative\\\\drwtsn32.exe -p %ld -e %ld -g"
+"Auto"="1"
 
 [HKEY_CURRENT_USER\\Software\\Wine\\WineDbg]
 "ShowCrashDialog"=dword:00000000
 
 [HKEY_CURRENT_USER\\Software\\Wine\\Explorer]
 "Desktop"=-
+
+; a program that switches to 640x480 or 256 colours fills the screen; the screen itself, the desktop icons and other windows stay as they are
+[HKEY_CURRENT_USER\\Software\\Wine\\X11 Driver]
+"EmulateModeset"="Y"
 
 ; Console programs: Win2K's raster font 8x12 (the face of our Command Prompt), 80 x 25, 300 lines kept
 [HKEY_CURRENT_USER\\Console]
@@ -312,8 +381,32 @@ $(fontrepl "Palatino Linotype" pala.ttf "P052")
 [HKEY_CLASSES_ROOT\\CLSID\\{00021400-0000-0000-C000-000000000046}\\DefaultIcon]
 @="$ICO,8"
 
+; "wordpad" and "wmplayer" in Run or in a program, as in Windows 2000's registry
+[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\wordpad.exe]
+@="C:\\\\Program Files\\\\Windows NT\\\\Accessories\\\\wordpad.exe"
+[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\wmplayer.exe]
+@="C:\\\\Program Files\\\\Windows Media Player\\\\wmplayer.exe"
+
+; file types without a picture of their own in Wine, as in Windows 2000's registry
+$(type_icon txtfile 'shell32.dll,-152')
+$(type_icon inifile 'shell32.dll,-151')
+$(type_icon inffile 'shell32.dll,-151')
+$(type_icon batfile 'shell32.dll,-153')
+$(type_icon cmdfile 'shell32.dll,-153')
+$(type_icon dllfile 'shell32.dll,-154')
+$(type_icon sysfile 'shell32.dll,-154')
+$(type_icon ttffile 'shell32.dll,-156')
+$(type_icon fonfile 'shell32.dll,-155')
+$(type_icon hlpfile 'shell32.dll,23')
+$(type_icon chm.file 'hh.exe,0')
+[HKEY_CLASSES_ROOT\\rtffile\\DefaultIcon]
+@="C:\\\\Program Files\\\\Windows NT\\\\Accessories\\\\wordpad.exe,0"
+$(type_icon Msi.Package 'msiexec.exe,0')
+
 EOF
 desktop_names
+shell_folders
+open_save_classes
 wine_programs_unaware
 cat <<EOF
 [HKEY_CURRENT_USER\\AppEvents\\Schemes]
@@ -341,11 +434,12 @@ trap 'rm -f "$tmp"' EXIT
 gen_reg > "$tmp"
 
 # Portable PE helpers built from winelook/src: Dr. Watson replacement, Win2K icon DLL
-sys32="$WINEPREFIX/drive_c/windows/system32"
-for f in drwtsn32.exe w2kicons.dll; do
-    if [ -f "$LIB/$f" ] && [ -d "$sys32" ] && ! cmp -s "$LIB/$f" "$sys32/$f"; then
-        cp -f "$LIB/$f" "$sys32/$f"
-    fi
+for dir in "$WINEPREFIX/drive_c/windows/system32" "$WINEPREFIX/drive_c/windows/syswow64"; do
+    for f in drwtsn32.exe w2kicons.dll; do      # 32-bit programs (most) look into syswow64
+        if [ -f "$LIB/$f" ] && [ -d "$dir" ] && ! cmp -s "$LIB/$f" "$dir/$f"; then
+            cp -f "$LIB/$f" "$dir/$f"
+        fi
+    done
 done
 
 wine regedit /S "$(winepath -w "$tmp" 2>/dev/null || echo "Z:${tmp//\//\\}")" >/dev/null 2>&1 || exit 1

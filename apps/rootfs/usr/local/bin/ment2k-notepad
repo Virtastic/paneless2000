@@ -57,8 +57,12 @@ def display_name(path):
 
 
 def shown_path(path):
-    """/home/user/a.txt as the rest of the desktop shows it: C:\\home\\user\\a.txt"""
-    return 'C:' + os.path.abspath(path).replace('/', '\\')
+    """/home/user/a.txt as the rest of the desktop shows it: C:\\home\\user\\a.txt; drive C of Windows programs is C:\\ itself"""
+    path = os.path.abspath(path)
+    drive_c = os.path.join(os.environ.get('WINEPREFIX') or os.path.expanduser('~/.wine'), 'drive_c')
+    if path.startswith(drive_c + '/'):
+        path = path[len(drive_c):]
+    return 'C:' + path.replace('/', '\\')
 
 
 def create_file(path):

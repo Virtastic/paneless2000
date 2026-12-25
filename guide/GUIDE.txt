@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `c714d814`. Your
+   It was written for the build whose checksum starts with `356cb77b`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1022,7 +1022,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build c714d814
+Known faults in build 356cb77b
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1055,10 +1055,13 @@ Known faults in build c714d814
   files, without the disc's menus. Copy-protected DVDs do not play.
 - Left out: Fax, NetMeeting and Phone Dialer. Discord is not included any
   more: install it yourself, or use it in Internet Explorer.
-- Newly installed Windows programs are missing from Start > Programs until
-  you log off and on again. Update 9 will fix this.
-- Windows programs: updates of Wine wait until we have rebuilt its Windows
-  2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.
+- Windows programs: .NET programs have a white menu bar. Two installers can
+  run at the same time, which Windows 2000 refuses. Programs that need
+  Microsoft's Visual Basic 6 or MFC 4.2 files, or a driver of their own, do
+  not run. MPEG-1 videos do not play inside Windows programs.
+- Updates of Wine (the part that runs Windows programs) wait until we have
+  rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`)
+  cannot be imported.
 - A few games show a general icon until you import your files.
 
 Not yet tested on a real Pixelbook
@@ -1092,8 +1095,9 @@ Not tested anywhere
 - Disk encryption, installing next to another system, and Secure Boot. Leave
   Secure Boot off.
 - Real game files, and playing the Wine and Steam games.
-- A real Windows installer. Our tests of `.exe` and `.msi` used small
-  programs that we made ourselves.
+- Most Windows programs. 7-Zip, Notepad++, PuTTY, IrfanView and VLC were
+  installed, used and removed in a test computer; everything else was tested
+  with small programs that we made ourselves.
 - Signing in to Gmail or Steam: that needs your own accounts. Printing on a
   real printer, and network folders on a real Windows PC.
 
@@ -1110,6 +1114,11 @@ moment while Windows prepares itself. Installed programs appear in Start >
 Programs and in Control Panel > Add/Remove Programs, where you also remove
 them. 32-bit and 64-bit programs can work, except those with copy protection
 or their own drivers.
+
+Older programs: if one refuses to run because of the Windows version,
+right-click it, choose Properties > Compatibility and pick Windows 95, 98 or
+NT 4.0. MS-DOS programs need DOSBox: type `install-games dosbox` in the
+Command Prompt once.
 
 Linux programs
 --------------
@@ -1141,7 +1150,7 @@ The Windows 2000 look is put back by itself after every update.
 A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
-Improvements come as one small file, for example `Windows2000-Update-8.deb`.
+Improvements come as one small file, for example `Windows2000-Update-9.deb`.
 It works on every older version. Your documents, programs, accounts,
 passwords and settings stay, and you don't need the USB stick.
 

@@ -1,0 +1,15 @@
+#include <windows.h>
+1 VERSIONINFO
+FILEVERSION 5,0,2195,6717
+PRODUCTVERSION 5,0,2195,6717
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo" { BLOCK "040904B0" {
+    VALUE "FileDescription", "Windows 2000 program"
+    VALUE "FileVersion", "5.00.2195.6717"
+    VALUE "ProductName", "Windows 2000"
+    VALUE "ProductVersion", "5.00.2195.6717"
+  } }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 0x4B0 }
+END

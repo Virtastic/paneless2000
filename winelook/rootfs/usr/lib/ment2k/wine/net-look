@@ -1,0 +1,127 @@
+#!/usr/bin/python3 -IS
+"""net-look [MONO_FOLDER]: .NET programs look like Windows 2000.
+
+Wine Mono's System.Drawing.dll carries Windows XP's system colours as fixed numbers (beige windows, blue highlight) and never asks
+for the real ones. This writes the values of "Windows Standard" in their place, the message box pictures of Windows 2000
+(net-icons/) over its flat ones, and real line ends into the error box of System.Windows.Forms.dll (it showed "\\n\\n").
+The files keep their size; nothing else changes. Runs once in the build, after unpack-addons; a second run finds nothing to do. Exit code 1: the tables were not found, file untouched."""
+import glob
+import hashlib
+import os
+import re
+import struct
+import sys
+
+# KnownColor 1..26 and 168..174, Windows Standard of Windows 2000
+SYSTEM = [0xD4D0C8, 0x0A246A, 0xFFFFFF, 0x808080, 0xD4D0C8, 0x808080, 0x404040, 0xD4D0C8, 0xFFFFFF, 0x000000, 0x3A6EA5, 0x808080, 0x0A246A,
+          0xFFFFFF, 0x000080, 0xD4D0C8, 0x808080, 0xD4D0C8, 0xFFFFE1, 0x000000, 0xD4D0C8, 0x000000, 0xD4D0C8, 0xFFFFFF, 0x000000, 0x000000]
+LATER = [0xD4D0C8, 0xFFFFFF, 0x808080, 0xA6CAF0, 0xC0C0C0, 0xD4D0C8, 0x0A246A]
+XP_SYSTEM = [0xD4D0C8, 0x0054E3, 0xFFFFFF, 0x808080, 0xECE9D8, 0xACA899, 0x716F64, 0xF1EFE2, 0xFFFFFF, 0x000000, 0x004E98, 0xACA899, 0x316AC5]
+XP_LATER = [0xECE9D8, 0xFFFFFF, 0xACA899, 0x3D95FF, 0x9DB9EB, 0xECE9D8, 0x316AC5]
+
+
+# pictures of SystemIcons: SHA-256 of Mono's own file -> ours
+ICONS = {
+    'ae66909614e1effe90f001a6a7b4bc009f13b45986ff6b4aef2cdae7e6c25046': 'application',
+    '5ed0627f316bf1d11d68eacc9f8aa1130b6e8992066716f07b468cf17a4d12b9': 'information',
+    '729074b0a3697ece2d81196ed8b21cbf59d8aef82aea7f187305f2ffb00c8371': 'error',
+    '31f08f31b1d557a0f7c715b751e5f9a71c0123e09c7e3c0b372a5df6354966f8': 'warning',
+    '8d5fed5db1ae4f77be56e1d644122365857c8ca7cbf6bff30d41aefd698bfa86': 'question',
+}
+HERE = os.path.dirname(os.path.realpath(__file__))
+
+
+def pack(colours):
+    return b''.join(struct.pack('<I', 0xFF000000 | c) for c in colours)
+
+
+def patch(data):
+    """-> the new file, or None"""
+    out = bytearray(data)
+    for old, new in ((XP_SYSTEM, SYSTEM), (XP_LATER, LATER)):
+        at = data.find(pack(old))
+        if at < 0 or data.find(pack(old), at + 1) >= 0:
+            return None
+        out[at:at + 4 * len(new)] = pack(new)
+    # the same values once more as code:  array[N] = value
+    for m in re.finditer(rb'\x02(?:([\x17-\x1e])|\x1f(.))(?:\x20(....))\x9e', data, re.S):
+        n = m[1][0] - 0x16 if m[1] else m[2][0]
+        value = struct.unpack('<I', m[3])[0]
+        if 1 <= n <= 26 and value >> 24 == 0xFF and m.start() < 0x4000:
+            out[m.start(3):m.end(3)] = struct.pack('<I', 0xFF000000 | SYSTEM[n - 1])
+    return bytes(out)
+
+
+def one_picture(name):
+    """the 32x32 picture with most colours, as a file of its own"""
+    data = open('%s/net-icons/%s.ico' % (HERE, name), 'rb').read()
+    count = struct.unpack('<H', data[4:6])[0]
+    best = None
+    for i in range(count):
+        e = struct.unpack('<BBBBHHII', data[6 + 16 * i:22 + 16 * i])
+        if e[0] == 32:
+            depth = struct.unpack('<H', data[e[7] + 14:e[7] + 16])[0]
+            if not best or depth > best[0]:
+                best = depth, e
+    e = best[1]
+    return struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', *e[:7], 22) + data[e[7]:e[7] + e[6]]
+
+
+def pictures(data):
+    out = bytearray(data)
+    for m in re.finditer(rb'(?=(....)\x00\x00\x01\x00\x01\x00)', data, re.S):
+        size, at = struct.unpack('<I', m[1])[0], m.start() + 4
+        if not 300 < size < 100000 or at + size > len(data):
+            continue
+        name = ICONS.get(hashlib.sha256(data[at:at + size]).hexdigest())
+        if name:
+            new = one_picture(name)
+            if len(new) <= size:
+                out[at:at + size] = new + bytes(size - len(new))
+    return bytes(out)
+
+
+def line_ends(data):
+    out = bytearray(data)
+    for m in re.finditer('Unhandled exception has occurred'.encode('utf-16-le') + b'.{100,500}?' + re.escape('\\n\\n{0}.'.encode('utf-16-le')), data, re.S):
+        at = m.end() - 16
+        out[at:at + 8] = '\r\n\r\n'.encode('utf-16-le')
+    return bytes(out)
+
+
+def write(f, data, new):
+    if new == data:
+        print('net-look: nothing to do in ' + f)
+        return
+    assert len(new) == len(data)
+    tmp = f + '.new'
+    with open(tmp, 'wb') as o:
+        o.write(new)
+    os.chmod(tmp, os.stat(f).st_mode & 0o777)
+    os.replace(tmp, f)
+    print('net-look: %d bytes changed in %s' % (sum(a != b for a, b in zip(data, new)), f))
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else '/usr/share/wine/mono'
+    files = [f for f in glob.glob(root + '/**/System.Drawing/4.*/System.Drawing.dll', recursive=True) if not os.path.islink(f)]
+    if not files:
+        print('!! net-look: no System.Drawing.dll below ' + root, file=sys.stderr)
+        return 1
+    bad = 0
+    for f in files:
+        data = open(f, 'rb').read()
+        new = data if pack(SYSTEM) in data and pack(LATER) in data else patch(data)
+        if not new:
+            print('!! net-look: colours not found in ' + f, file=sys.stderr)
+            bad = 1
+            new = data
+        write(f, data, pictures(new))
+    for f in glob.glob(root + '/**/System.Windows.Forms/4.*/System.Windows.Forms.dll', recursive=True):
+        if not os.path.islink(f):
+            data = open(f, 'rb').read()
+            write(f, data, line_ends(data))
+    return bad
+
+
+sys.exit(main())

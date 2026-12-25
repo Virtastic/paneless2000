@@ -526,7 +526,7 @@ done
 
 log "winelook: Win2K colours, metrics, fonts and crash dialog for Wine programs"
 cp -a "$S/winelook/rootfs/." /
-chmod 755 /usr/lib/ment2k/wine/apply-look
+chmod 755 /usr/lib/ment2k/wine/apply-look /usr/lib/ment2k/wine/net-look /usr/lib/ment2k/wine/run-ours
 
 log "deskmenu: Win2K right-click menus for desktop icons and the desktop (xfdesktop GTK module)"
 cp -a "$S/deskmenu/rootfs/." /
@@ -748,6 +748,7 @@ chmod 755 /usr/lib/ment2k/wine/ment2k-wine /usr/lib/ment2k/wine/wine-shortcuts.p
   /usr/lib/ment2k/wine/wine-startup.py /usr/lib/ment2k/wine/wine-types.py
 /usr/lib/ment2k/wine/real-tahoma-bold.sh || echo "  !! wine: bold Tahoma not replaced"
 /usr/lib/ment2k/wine/unpack-addons || echo "  !! wine add-ons left as .msi (each prefix installs them itself)"
+/usr/lib/ment2k/wine/net-look || echo "  !! net-look: .NET programs keep Mono's beige"
 update-mime-database /usr/share/mime
 cat >> /etc/xdg/mimeapps.list <<'MIME'
 [Default Applications]
@@ -791,7 +792,7 @@ python3 -B /usr/local/lib/ment2k/perf/finalize.py
 # after finalize.py: it replaces theme files, and Flatpak gets hard links to them
 $FA/flatpak-share || echo "  !! futureapps: flatpak-share failed"   # theme + font rules that Flatpak programs may read
 
-log "winelook: Windows 2000 builds of Wine's win32u, winex11, user32, comdlg32, shell32 and winecfg"
+log "winelook: Windows 2000 builds of Wine's files"
 # Built from Ubuntu's wine source + winelook/patches; diverts only the changed files and depends on the exact
 # libwine version (see winelook/INTEGRATION.md "Wine updates"). Skipped, with a warning, if the archive has moved on.
 WL=$(ls "$S"/winelook/debs/wine-ment2k-look_*_amd64.deb 2>/dev/null | tail -1)

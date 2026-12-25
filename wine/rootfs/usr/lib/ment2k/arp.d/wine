@@ -450,7 +450,7 @@ def main():
             else:
                 more['uninstall'] = None
             if vals.get('norepair') != 1:
-                more['repair'] = [RUN, 'run', 'msiexec', '/i', key, 'REINSTALL=ALL', 'REINSTALLMODE=omus', '/qb']     # Wine's msiexec /f does nothing
+                more['repair'] = [RUN, 'run', 'msiexec', '/i', key, 'REINSTALL=ALL', 'REINSTALLMODE=omus', '/qb']
         print(json.dumps(dict({
             'id': 'wine:' + key,
             'name': name.strip(),

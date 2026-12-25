@@ -568,6 +568,10 @@ class Engine:
             if st[:3] != 'ii ': return v in (x['version'], x['before'])
             return v == x['version'] and debfile.pkgsum([''], x['package']) != x['before_sum']
         old = [x['undo'] for x in plan['packages'] if x.get('undo') and ours(x)]; new = [x['package'] for x in plan['packages'] if not x['before'] and ours(x)]
+        look2 = [x['undo'] for x in plan['packages'] if x['package'] == 'wine-ment2k-look' and x.get('undo') in old]
+        if look2 and run('dpkg', '--compare-versions', version('wine-ment2k-look') or '0', 'ge', '10.0~repack-12ubuntu1+ment2k2', quiet=True)[0] == 0:
+            pend['readd'] = look2; save(PENDING, pend); run('dpkg', '--remove', 'wine-ment2k-look')        # it puts Wine's stock files back itself; dpkg would delete them on the way down to +ment2k1
+        old += [f for f in pend.get('readd', []) if f not in old]                                          # taken off before a power cut
         if old and self.dpkg(old, 50, 68, '--force-downgrade') and self.dpkg(old, 50, 68, '--force-downgrade'): log('!! some packages could not be put back')
         if new and not set(m.split(':')[0] for m in re.findall(r'^Remv (\S+)', run('apt-get', '-s', '-y', '-o', 'Debug::NoLocking=1', 'remove', *new)[1], re.M)) - set(new): run('dpkg', '--remove', *new)
         if run('dpkg', '--audit', quiet=True)[1].strip(): log('!! packages are not in order after the undo'); pend['broken'] = True

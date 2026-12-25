@@ -92,7 +92,7 @@ mkdir -p ~/.config/xfce4 && sed -i '/^FileManager=/d' ~/.config/xfce4/helpers.rc
 # desktop icons already copied from skel before this change:
 for f in "My Computer:mycomputer" "My Network Places:network" "Recycle Bin:recycle" "My Documents:mydocs"; do
   n=${f%%:*}; p=${f#*:}; d="$(xdg-user-dir DESKTOP)/$n.desktop"
-  [ -f "$d" ] && sed -i "s|^Exec=.*|Exec=ment2k-explorer $p|" "$d"
+  [ -f "$d" ] && ! grep -qx "Exec=ment2k-explorer $p" "$d" && new=$(sed "s|^Exec=.*|Exec=ment2k-explorer $p|" "$d") && printf '%s\n' "$new" > "$d"     # not sed -i: its temporary file got an icon place
 done
 ( /usr/local/lib/ment2k/theme-fixes/desktop-icon-order >/dev/null 2>&1 & )
 
