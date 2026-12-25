@@ -542,6 +542,7 @@ do_cmd() {         # from the MENT2K Command Prompt (same console, Win2K waiting
   case $(ext_of "$f") in bat|cmd) [ -x "$CMDLANG" ] && exec "$CMDLANG" --run "$f" "$@" ;; esac
   old_program cmd "$f" "$@" && return "$OLD_RC"
   ready_to_run "$f" || return 1
+  log "cmd $f"
   local w; w=$(winpath_of "$f")       # the program runs in cmd's current directory
   cd -L "$(logical_dir "$(pwd -P)")" 2>/dev/null
   case $(ext_of "$f") in

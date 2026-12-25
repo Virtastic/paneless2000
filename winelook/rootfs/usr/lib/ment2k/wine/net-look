@@ -3,7 +3,7 @@
 
 Wine Mono's System.Drawing.dll carries Windows XP's system colours as fixed numbers (beige windows, blue highlight) and never asks
 for the real ones. This writes the values of "Windows Standard" in their place, the menu font's size, a colour question that failed, the message box pictures of Windows 2000
-(net-icons/) over its flat ones, and real line ends into the error box of System.Windows.Forms.dll (it showed "\\n\\n").
+(net-icons/) over its flat ones, and real line ends into the texts of System.Windows.Forms.dll (they showed "\\n").
 The files keep their size; nothing else changes. Runs once in the build, after unpack-addons; a second run finds nothing to do. Exit code 1: the tables were not found, file untouched."""
 import glob
 import hashlib
@@ -112,11 +112,14 @@ def pictures(data):
 
 
 def line_ends(data):
-    out = bytearray(data)
-    for m in re.finditer('Unhandled exception has occurred'.encode('utf-16-le') + b'.{100,500}?' + re.escape('\\n\\n{0}.'.encode('utf-16-le')), data, re.S):
-        at = m.end() - 16
-        out[at:at + 8] = '\r\n\r\n'.encode('utf-16-le')
-    return bytes(out)
+    """Texts of the error box, of Open and Save and of tables hold the two characters \\ and n where a new line was meant. In Mono 9.4.0 all 64 of
+    them are such; should there ever be many more, some may be something else (a path), then nothing is touched."""
+    wrong, right = '\\n'.encode('utf-16-le'), '\r\n'.encode('utf-16-le')
+    n = data.count(wrong)
+    if n > 100:
+        print('!! net-look: %d line ends, not changed' % n, file=sys.stderr)
+        return data
+    return data.replace(wrong, right)
 
 
 def write(f, data, new):

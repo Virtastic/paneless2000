@@ -84,24 +84,51 @@ if LOG:
 NEEDS = re.compile(r'^(?:[0-9a-f]+:)*([0-9a-f]{4,}):err:module:import_dll Library (.+?) \(which is needed by L"')
 FAILED = re.compile(r'^(?:[0-9a-f]+:)*([0-9a-f]{4,}):err:module:loader_init Importing dlls for L"(.+)" failed, status c0000135')
 NET, NET_END = 'Unhandled Exception:', '[ERROR] FATAL UNHANDLED EXCEPTION:'
-library, dotnet, rest = {}, None, b''
+OPENED = re.compile(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d (?:open|cmd) (.+?\.(?:exe|lnk))(?: |$)', re.I)
+library, dotnet, rest, opened = {}, None, b'', ''
 
 
-def net_program():
-    """The .NET program started last that still runs or is just ending: the one that wrote the error."""
-    best = (0, '')
+def net_programs():
+    """{process id: name} of the .NET programs that run."""
+    found = {}
     for p in os.listdir('/proc'):
         if p.isdigit():
             try:
                 if os.stat('/proc/' + p).st_uid != os.getuid():
                     continue
                 name = open('/proc/%s/cmdline' % p, 'rb').read().split(b'\0')[0].decode('utf-8', 'replace')
-                if not re.match('[A-Za-z]:', name) or 'libmono-2.0' not in open('/proc/%s/maps' % p, errors='replace').read():
-                    continue
-                best = max(best, (int(open('/proc/%s/stat' % p).read().rsplit(')', 1)[1].split()[19]), name))
-            except (OSError, IndexError, ValueError):
+                if re.match('[A-Za-z]:', name) and 'libmono-2.0' in open('/proc/%s/maps' % p, errors='replace').read():
+                    found[p] = name.replace('/', '\\').rsplit('\\', 1)[-1]
+            except OSError:
                 pass
-    return best[1].replace('/', '\\').rsplit('\\', 1)[-1]
+    return found
+
+
+def target(link):
+    """The name of the program a Windows shortcut starts."""
+    try:
+        d = open(link, 'rb').read(65536)
+        flags, o = struct.unpack_from('<I', d, 20)[0], 76
+        if flags & 1:                                   # the item list stands before the path
+            o += 2 + struct.unpack_from('<H', d, o)[0]
+        if not flags & 2:
+            return ''
+        o += struct.unpack_from('<I', d, o + 16)[0]
+        return d[o:d.index(b'\0', o)].decode('cp1252', 'replace').rsplit('\\', 1)[-1]
+    except (OSError, struct.error, ValueError):
+        return ''
+
+
+def who(running):
+    """Which .NET program wrote the error? The one that is gone a moment later. One that ended at once was not among them any more:
+    then it is the one opened last, unless that still runs. Never a guess: '' when neither fits."""
+    for _i in range(20):
+        for p, name in running.items():
+            if not os.path.exists('/proc/%s/maps' % p) or not os.access('/proc/%s/exe' % p, os.F_OK):
+                return name
+        time.sleep(0.05)
+    name = target(opened) if opened.lower().endswith('.lnk') else os.path.basename(opened)
+    return '' if name.lower() in [n.lower() for n in running.values()] else name
 
 
 def show(*args):
@@ -110,7 +137,7 @@ def show(*args):
 
 def news():
     """What Wine and the programs wrote since the last look."""
-    global at, dotnet, rest
+    global at, dotnet, rest, opened
     try:
         while os.read(logfd, 65536):
             pass
@@ -139,11 +166,15 @@ def news():
             if dll:
                 show('nodll', m[2].replace('\\\\', '\\'), dll)
             continue
+        m = OPENED.match(line)
+        if m:
+            opened = m[1]
+            continue
         if line == NET:
-            dotnet = [net_program()]
+            dotnet = [net_programs()]
         elif dotnet is not None:
             if line.startswith(NET_END):
-                name = dotnet[0] or 'The program'
+                name = who(dotnet[0]) or 'The program'
                 show('crashed', name)
                 folder = os.path.join(C, 'ProgramData/Documents/DrWatson')
                 try:                                    # the log the box speaks of

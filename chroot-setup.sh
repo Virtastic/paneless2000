@@ -149,6 +149,12 @@ log "Win2K accessories: Calculator, Paint, Minesweeper, Solitaire, FreeCell, Sou
 apt-get "${APT[@]}" install -y -qq --no-install-recommends python3-gi-cairo python3-cairo gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
   gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-gtk3 \
   gstreamer1.0-pipewire gstreamer1.0-libav gstreamer1.0-plugins-ugly ristretto gtkterm >/dev/null || echo "  !! some accessories packages missing"
+# MPEG-1 video (.mpg, CDs of the 1990s) in Windows programs: two parts of gstreamer1.0-plugins-bad, the whole package brings 110 MB more.
+# The splitter alone is not enough: without the parser the picture is full of wrong blocks.
+( d=$(mktemp -d) && cd "$d" && chmod 755 . && apt-get "${APT[@]}" download -qq gstreamer1.0-plugins-bad >/dev/null && dpkg-deb -x gstreamer1.0-plugins-bad_*.deb x &&
+  install -m 644 x/usr/lib/x86_64-linux-gnu/gstreamer-1.0/libgst{mpegpsdemux,videoparsersbad}.so /usr/lib/x86_64-linux-gnu/gstreamer-1.0/ && cd / && rm -rf "$d"
+) || echo "  !! no MPEG-1 video for Windows programs"
+ldd /usr/lib/x86_64-linux-gnu/gstreamer-1.0/libgstvideoparsersbad.so 2>&1 | grep -q "not found" && echo "  !! MPEG-1 parser: a library is missing"
 cp -a "$S/accessories/rootfs/." /
 cp -a "$S/accessories2/rootfs/." /      # original cards, icons and dialog layouts, saver textures, help topics
 chmod 755 /usr/local/bin/ment2k-calc /usr/local/bin/ment2k-winmine /usr/local/bin/ment2k-sol \

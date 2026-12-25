@@ -100,3 +100,11 @@ behaviour (Tab, Alt letters, type-ahead, wheel, focus dots).
   - Tests: `tests/case.sh` (six ways to start), `tests/real5.sh` (five real programs: installed, started, no false box). The IrfanView file is the German edition.
   - Two Setups at once: left as it is on purpose. Windows refuses the second one, but a hidden Setup that hangs would then block every later one.
   - Open: scripts asking `WshShell.SpecialFolders("Programs")` or `("StartMenu")` get an error (Wine does not know these names); entry point not found stays silent.
+  - Checked at 2400x1600 as well. There the crash box named a program that was only open beside the crashed one: now it names the one that is gone (`who()`); seven of seven right.
+  - MPEG-1 video plays: `libgstmpegpsdemux.so` and `libgstvideoparsersbad.so` out of gstreamer1.0-plugins-bad (chroot-setup.sh). With the first alone, as proposed in
+    `engine/REPORT.md`, the picture is full of wrong blocks. The two files belong to no package: Ubuntu's security updates do not reach them, take them fresh with each release.
+  - .NET texts showed "\\n" in 64 places, also in the file questions of Open and Save: real line ends now.
+  - .vbs and .js stay with Notepad: Wine's script host shows message boxes, files, drives and the registry well, but `InputBox` does not exist, a script with an error ends
+    without a word, `Popup` was not seen, `SpecialFolders("Programs")` fails. To do first: patch vbscript.dll, wscript.exe, wshom.ocx (`tests/vbs/`).
+- 2026-12-25 02:45: all of this is in final28 (release 10, 77b85204): contents check, start 29 of 29 at 1x and 2x, full installation, fixes seen on the installed machine, 25 repeated
+  starts, update 10 from releases 9 and 1 on and off. NOT published: the user's okay covered release 9 only.
