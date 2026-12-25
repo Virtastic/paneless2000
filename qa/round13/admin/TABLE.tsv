@@ -3,7 +3,7 @@ Registry Editor: Find	regedit.exe 106	363x188	402x181	402x181	804x362	"?" answer
 Registry Editor: search box	regedit.exe 109	none (hourglass)	261x129	261x129	522x258	usually seen for less than half a second: our registry is small
 Event Viewer: Find in local ... Log	els.dll 106	not measured (same template)	384x418	384x418	768x836	End-of-log and clear questions show the question mark as the original (release 15); closes when another log is chosen, not checked against the original
 Service Control	filemgmt.dll 219	386x175	384x170	384x170	768x340	Bar stays empty while the administrator's password is asked for; "?" as above
-Set Password	localsec.dll 5109	381x214	384x140	384x140	768x280	Password dots instead of asterisks (whole system); "?" as above
+Set Password	localsec.dll 5109	381x214	384x140	384x140	768x280	asterisks everywhere since the change after release 15; "?" as above
 New User	localsec.dll 1113	423x366	384x379	384x379	768x758	"Must change password" and "Never expires" greyed as before (nothing behind them); user name up to 32 characters, original 20; dots as above
 Signature Verification (main)	sigverif.exe 101	467x270	467x270	467x270	not measured	nothing found
 Signature Verification: Advanced	sigverif.exe 107 + 105	354x313	350x305	350x305	700x610	nothing found

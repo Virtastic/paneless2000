@@ -5,6 +5,10 @@
 /* The base theme has lists and text areas in shade(white, 0.99) = #fcfcfc; Win2K's Window colour is white. */
 @define-color bg_bright #ffffff;
 
+/* A password shows asterisks (the round dots came with Windows XP).  Firefox and Thunderbird ask a GTK entry which character to use:
+   without this line every web page had dots, although keys/ sets the asterisk in our own programs. */
+entry { -GtkEntry-invisible-char: 42; }
+
 /* ---------- menus: raised 2px frame + 1px face, 17px item pitch, no icons (GTK paints the last listed shadow on top) ---------- */
 menu, .menu, .context-menu {
   border: 0 none; border-image: none;
