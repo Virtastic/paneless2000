@@ -40,8 +40,9 @@ GRAY_TEXT = color("GrayText")
 DESKTOP = rgb(58, 110, 165)     # Win2K Professional default (also the Winlogon desktop)
 
 CSS = b"""
-.ment2k-sec button { min-height: 0; min-width: 0; padding: 0; }
-.ment2k-sec button label { padding: 0; margin: 0; }
+.ment2k-sec button { min-height: 0; min-width: 0; padding: 0; margin: 0; }
+.ment2k-sec button label { padding: 0 0 1px 0; margin: 0; }
+.ment2k-sec button.w2k-low { margin-bottom: 1px; }
 .ment2k-sec button.w2k-low label { padding-bottom: 2px; }
 .ment2k-sec entry { min-height: 0; padding-top: 0; padding-bottom: 0; }
 .ment2k-sec menubar { padding: 0; min-height: 0; }
@@ -472,26 +473,48 @@ class FixedDialog(Gtk.Window):
 
 def message_box(parent, title, msg, icon="warning", buttons=("OK",), default=0, on_done=None,
                 text_width=None, winlogon=False):
-    """Win32 MessageBox look: icon at (11,11), text at x=62 (no icon: 11), buttons 75x23
-    centred with 6 px gaps, 17 px below the text, 11 px bottom margin.
+    """Win32 MessageBox. On the desktop it is a GtkMessageDialog, laid out by libment2k-msgbox.so like every other one. Boxes that belong
+    to a Winlogon dialog (no window manager's frame there) and dialogs of a fixed width (End Program) are painted here with user32's
+    measures: icon at (11,11), text at x=62 (no icon: 15), buttons 75x23 with 6 px gaps, 11 px below them.
     Calls on_done(index) (Escape/close = last button for multi-button boxes)."""
+    if not (text_width or winlogon or getattr(parent, "winlogon", False)):
+        kind = {"warning": "WARNING", "error": "ERROR", "info": "INFO", "question": "QUESTION"}.get(icon, "OTHER")
+        d = Gtk.MessageDialog(transient_for=parent, modal=parent is not None, text=msg, message_type=getattr(Gtk.MessageType, kind))
+        d.set_title(title or "")
+        d.set_position(Gtk.WindowPosition.CENTER_ON_PARENT if parent is not None else Gtk.WindowPosition.CENTER)
+        d.set_skip_taskbar_hint(parent is not None)
+        d.set_keep_above(True)
+        if len(buttons) > 1:
+            d.get_style_context().add_class("ment2k-no-letter-keys")
+        for i, b in reversed(list(enumerate(buttons))):          # GTK's order: the module turns it round
+            d.add_button(b, i)
+
+        def answer(d, r):
+            d.destroy()
+            if on_done:
+                on_done(r if 0 <= r < len(buttons) else len(buttons) - 1)
+        d.set_default_response(default)
+        d.connect("response", answer)
+        d.show_all()
+        d.get_widget_for_response(default).grab_focus()
+        d.present()
+        return d
     icons = {"warning": ["dialog-warning"], "error": ["dialog-error"],
              "info": ["dialog-information"], "question": ["dialog-question"], None: None}
     probe = Gtk.Label()
-    tw_max = text_width or 400
+    display = Gdk.Display.get_default()
+    screen = (display.get_primary_monitor() or display.get_monitor(0)).get_workarea()
+    tw_max = text_width or (screen.width * 5 + 4) // 8 - 6 - (47 if icon else 0) - 22        # user32: 5/8 of the screen
     tw, th = text_size(probe, msg)
     wrap = tw > tw_max                           # a wrapped text can be a little narrower than tw_max
     if wrap:
         tw, th = text_size(probe, msg, width=tw_max)
-    tx = 62 if icon else 11
+    tx = 62 if icon else 15
     nb = len(buttons)
     bw = nb * 75 + (nb - 1) * 6
-    cw = max(tx + tw + 13, bw + 22, 126)
-    th_eff = max(th, 32 - 13 + 13) if icon else th
-    by = 11 + max(th, 26 if icon else th) + 17 if True else 0
-    if icon and th < 32:
-        by = 11 + 32 + 13
-    ch = by + 23 + 11
+    cw = max(tx + tw + 7 + (4 if wrap else 0), bw + 22)
+    ch = 62 + max(th, 32 if icon else 0)
+    by = ch - 34
     # Message boxes owned by a Winlogon (msgina) dialog: guidebookgallery "Logon Message"
     # shows no caption icon but a Close button, so they use the self-drawn chrome + close box.
     wl = winlogon or bool(getattr(parent, "winlogon", False))
@@ -508,9 +531,7 @@ def message_box(parent, title, msg, icon="warning", buttons=("OK",), default=0, 
                 cr.set_source_surface(s, 11, 11)
                 cr.paint()
         d.paint(paint_icon)
-    ty = 11 if (not icon or th >= 26) else 11 + (32 - th) // 2 - 2
-    if icon and th < 32:
-        ty = 11 + max(0, (32 - th) // 2) - 1
+    ty = 11 + (max(0, (32 - th) // 2) if icon else 0)
     d.label(msg, tx, ty, width=tw_max if wrap else None)
     result = {"i": len(buttons) - 1 if nb > 1 else 0}
 

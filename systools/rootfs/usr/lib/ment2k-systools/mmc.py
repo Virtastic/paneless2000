@@ -643,7 +643,7 @@ class MMCWindow(Gtk.Window):
         if v is not None and v.can_refresh:
             items.append(('Re_fresh', self.do_refresh, True))
         if v is not None and v.can_export:
-            items.append(('E_xport List...', self.do_export, True))
+            items.append(('Export _List...', self.do_export, True))
         if items and items[-1] is not SEP:
             items.append(SEP)
         if v is not None and v.has_properties():
@@ -658,7 +658,7 @@ class MMCWindow(Gtk.Window):
         if v is not None and v.view_types:
             if items:
                 items.append(SEP)
-            items += [('Choose _Columns...', None, False), SEP,
+            items += [('Choose C_olumns...', None, False), SEP,
                       ('Lar_ge Icons', None, False, 'radio'),
                       ('S_mall Icons', None, False, 'radio'),
                       ('_List', None, False, 'radio'),

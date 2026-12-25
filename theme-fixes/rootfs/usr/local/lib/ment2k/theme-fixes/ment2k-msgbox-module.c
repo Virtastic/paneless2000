@@ -23,6 +23,10 @@ typedef unsigned int guint;
 typedef int gint;
 typedef void (*GCallback)(void);
 typedef struct _GList { gpointer data; struct _GList *next, *prev; } GList;
+typedef struct { int x, y, width, height; } Rect;
+extern void gtk_widget_hide(gpointer w);
+extern guint gtk_container_get_border_width(gpointer c);
+extern void g_free(gpointer p);
 
 extern GType gtk_message_dialog_get_type(void);
 extern gpointer gtk_dialog_get_action_area(gpointer dialog);
@@ -103,11 +107,9 @@ enum { ALIGN_FILL, ALIGN_START, ALIGN_END, ALIGN_CENTER };
 #ifndef AREA_TOP
 #define AREA_TOP 1
 #endif
-/* below the buttons: 5, but 3 when the text is lower than the icon (it is then level with the middle of the icon) */
 #ifndef AREA_BOTTOM
 #define AREA_BOTTOM 5
 #endif
-#define AREA_BOTTOM_LOW 3
 #define ICON_PX 32
 #ifndef HBOX_SPACING
 #define HBOX_SPACING 19
@@ -168,7 +170,6 @@ static void win2k_layout(gpointer dlg)
             gtk_label_set_xalign(l->data, 0.0f);
             gtk_label_set_justify(l->data, JUSTIFY_LEFT);
             gtk_widget_set_halign(l->data, ALIGN_START);
-            g_object_set(l->data, "max-width-chars", 100, NULL);
             if (!gtk_label_get_use_markup(l->data))
                 gtk_label_set_attributes(l->data, NULL);
         }
@@ -178,6 +179,14 @@ static void win2k_layout(gpointer dlg)
     /* icon top-left (GTK 3.24 hides the message-type image) */
     img = gtk_message_dialog_get_image(dlg);
     g_object_get(dlg, "message-type", &type, NULL);
+    if (img && type == 4) {                      /* no picture asked for: GTK shows the one for "missing" */
+        gint kind = 0;
+        gchar *name = NULL;
+        g_object_get(img, "storage-type", &kind, "icon-name", &name, NULL);
+        if (kind == 0 || (name && !strcmp(name, "image-missing")))
+            gtk_widget_hide(img);
+        g_free(name);
+    }
     if (img && type >= 0 && type <= 3) {
         static const char *names[] = { "dialog-information", "dialog-warning",
                                        "dialog-question", "dialog-error" };
@@ -193,18 +202,14 @@ static void win2k_layout(gpointer dlg)
 }
 
 /* one or two lines of text stand level with the middle of the icon (measured: Logon Message, refs in claudewin/) */
-static void win2k_level(gpointer dlg)
+static void win2k_level(gpointer dlg, gint nat)
 {
     gpointer msg = gtk_message_dialog_get_message_area(dlg), img = gtk_message_dialog_get_image(dlg);
-    gpointer area = gtk_dialog_get_action_area(dlg);
-    gint min = 0, nat = 0, low;
+    gint low;
     if (!msg)
         return;
-    gtk_widget_get_preferred_height(msg, &min, &nat);
     low = nat < ICON_PX && img && gtk_widget_get_visible(img);
     gtk_widget_set_valign(msg, low ? ALIGN_CENTER : ALIGN_START);
-    if (area)
-        gtk_widget_set_margin_bottom(area, low ? AREA_BOTTOM_LOW : AREA_BOTTOM);
 }
 
 extern gpointer gtk_widget_create_pango_layout(gpointer w, const gchar *text);
@@ -213,6 +218,23 @@ extern void pango_font_description_free(gpointer desc);
 extern void pango_layout_set_font_description(gpointer layout, gpointer desc);
 extern void pango_layout_get_pixel_size(gpointer layout, gint *width, gint *height);
 extern void g_object_unref(gpointer object);
+extern gpointer pango_layout_copy(gpointer layout);
+typedef struct { gpointer layout; gint start, length; gpointer runs; guint paragraph; } Line;      /* PangoLayoutLine; bit 0: begins a paragraph */
+extern gint pango_layout_get_line_count(gpointer layout);
+extern gpointer pango_layout_get_line_readonly(gpointer layout, gint n);
+extern void pango_layout_line_get_pixel_extents(gpointer line, void *ink, void *logical);
+extern void pango_layout_set_width(gpointer layout, gint width);
+extern void pango_layout_set_wrap(gpointer layout, gint wrap);
+extern gpointer gtk_label_get_layout(gpointer label);
+extern void gtk_label_set_line_wrap(gpointer label, gboolean wrap);
+extern void gtk_label_set_line_wrap_mode(gpointer label, gint mode);
+extern void gtk_label_set_width_chars(gpointer label, gint n);
+extern void gtk_label_set_max_width_chars(gpointer label, gint n);
+extern void gtk_widget_get_preferred_width(gpointer w, gint *min, gint *nat);
+extern void gdk_monitor_get_workarea(gpointer monitor, void *rect);
+extern gpointer gdk_display_get_default(void);
+extern gpointer gdk_display_get_primary_monitor(gpointer display);
+extern gpointer gdk_display_get_monitor(gpointer display, gint n);
 
 /* user32's rule for message boxes: never narrower than the title and two caption buttons (18 px each); a very long title ends in "..." */
 #define TITLE_MOST 760
@@ -237,6 +259,76 @@ static void title_room(gpointer dlg)
         gtk_widget_set_size_request(area, w, -1);
 }
 
+/* user32's own arithmetic (SoftModalMessageBox in the CD's user32.dll; the same as in our Wine's msgbox.c), dialog units of Tahoma 8 = 6 x 13:
+ * the box may take 5/8 of the work area, a text too high for the screen 6/8 and then all of it; the text begins 47 px further right beside a picture;
+ * 15 px before the text, 7 behind it; never narrower than the title and two buttons, or the push buttons and 22 px. Height = 62 + the higher of picture
+ * and text. Checked against the real Logon Message (494 x 126 on a screen of 800 x 600). */
+static gint user32_size(gpointer dlg)          /* returns the height of the text */
+{
+    gpointer msg = gtk_message_dialog_get_message_area(dlg), img = gtk_message_dialog_get_image(dlg);
+    gpointer content = gtk_dialog_get_content_area(dlg), area = gtk_dialog_get_action_area(dlg), hbox, lay, mon;
+    GList *kids, *l;
+    Rect work = {0, 0, 1280, 772};
+    gint pic, part, i, n, w = 0, h = 0, most = 0, room, high, min = 0, nat = 0;
+    if (!msg || !content)
+        return 0;
+    pic = img && gtk_widget_get_visible(img);
+    hbox = gtk_widget_get_parent(msg);
+    if (hbox) {
+        gtk_widget_set_margin_start(hbox, HBOX_LEFT + (pic ? 0 : 4));
+        gtk_widget_set_margin_end(hbox, HBOX_LEFT - 4);
+    }
+    mon = gdk_display_get_primary_monitor(gdk_display_get_default());
+    if (!mon)
+        mon = gdk_display_get_monitor(gdk_display_get_default(), 0);
+    if (mon)
+        gdk_monitor_get_workarea(mon, &work);
+    kids = gtk_container_get_children(msg);
+    for (part = 5; ; part += part == 5 ? 1 : 2) {
+        room = (work.width * part + 4) / 8 - 6 - (pic ? 47 : 0) - 22;
+        most = high = 0;
+        for (l = kids; l; l = l->next) {
+            if (!gtk_widget_get_visible(l->data))
+                continue;
+            if (!g_type_check_instance_is_a(l->data, gtk_label_get_type())) {      /* a field or check box below the text */
+                gtk_widget_get_preferred_height(l->data, &min, &nat);
+                high += nat;
+                continue;
+            }
+            lay = pango_layout_copy(gtk_label_get_layout(l->data));
+            pango_layout_set_width(lay, room * 1024);
+            pango_layout_set_wrap(lay, 2);       /* PANGO_WRAP_WORD_CHAR */
+            pango_layout_get_pixel_size(lay, &w, &h);
+            for (i = 0, n = pango_layout_get_line_count(lay); i + 1 < n; i++) {      /* a line broken here is as wide as with the space at its */
+                Rect line = {0, 0, 0, 0};                                          /* end: 4 px in the real picture */
+                if (((const Line *)pango_layout_get_line_readonly(lay, i + 1))->paragraph & 1)
+                    continue;
+                pango_layout_line_get_pixel_extents(pango_layout_get_line_readonly(lay, i), NULL, &line);
+                if (line.width + 4 > w && line.width + 4 <= room) w = line.width + 4;
+            }
+            g_object_unref(lay);
+            if (w > most) most = w;
+            high += h;
+        }
+        if (part == 8 || high + 62 + 25 <= work.height)
+            break;
+    }
+    for (l = kids; l; l = l->next)
+        if (g_type_check_instance_is_a(l->data, gtk_label_get_type())) {
+            gtk_label_set_line_wrap(l->data, 1);
+            gtk_label_set_line_wrap_mode(l->data, 2);
+            gtk_label_set_width_chars(l->data, -1);
+            gtk_label_set_max_width_chars(l->data, 1);      /* the size request decides, not GTK's guess */
+            gtk_widget_set_size_request(l->data, most, -1);
+        }
+    g_list_free(kids);
+    if (area) {
+        gtk_widget_get_preferred_width(area, &min, &nat);
+        gtk_widget_set_size_request(content, nat - 2 * (gint)gtk_container_get_border_width(area) + 22, -1);
+    }
+    return high;
+}
+
 static void dialog_show(gpointer dlg)
 {
     title_room(dlg);
@@ -252,7 +344,7 @@ static void msgbox_show(gpointer dlg)
     if (!title || !*title)                       /* e.g. xfce4-power-manager's questions: never an empty title bar */
         gtk_window_set_title(dlg, "Windows");
     win2k_layout(dlg);
-    win2k_level(dlg);
+    win2k_level(dlg, user32_size(dlg));
     title_room(dlg);
     g_signal_chain_from_overridden_handler(dlg);
 }
@@ -362,7 +454,6 @@ static void handmade_realize(gpointer dlg)
  * Menus: all shortcut texts of a menu start at the same left edge (GTK puts them against the right edge), 3 px further from
  * the names than GTK's. Style class: ment2k-accel (3 px padding at the right).
  * Scroll bars: the arrows go grey only when there is nothing to scroll, not at either end. Style class: ment2k-full. */
-typedef struct { int x, y, width, height; } Rect;
 extern void gtk_style_context_get(gpointer context, guint state, ...);
 extern guint gtk_style_context_get_state(gpointer context);
 extern void gtk_style_context_remove_class(gpointer context, const gchar *name);

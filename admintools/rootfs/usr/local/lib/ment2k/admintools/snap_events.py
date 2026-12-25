@@ -359,9 +359,9 @@ class LogView(mmc.ListView):
         if self.win.on_line():       # one event: only Refresh, Properties and Help
             return []
         items = [('_Open Log File...', self.do_open, True),
-                 ('Sa_ve Log File As...', self.do_save, True),
-                 ('Ne_w Log View', self.new_view, True),
-                 ('Clear all Even_ts', self.clear_all, not self.node.path)]
+                 ('Save Log File _As...', self.do_save, True),
+                 ('_New Log View', self.new_view, True),
+                 ('_Clear all Events', self.clear_all, not self.node.path)]
         if self.node.added:
             items += [mmc.SEP, ('_Delete', lambda: self.win.remove_node(self.node), True)]
         return items
@@ -405,7 +405,7 @@ class LogView(mmc.ListView):
                 ('Ol_dest First', lambda: self._order(False), True,
                  'radio' if self.newest_first else 'radio-on'),
                 mmc.SEP,
-                ('F_ind...', self.do_find, True)]
+                ('_Find...', self.do_find, True)]
 
     def _order(self, newest):
         if newest != self.newest_first:
@@ -872,7 +872,7 @@ class EventProperties(w2kui.PropertySheet):
             w2kui.msgbox(self, 'You have reached the %s of the event log. Do you want to '
                          'continue from the %s?' % (('end', 'beginning') if d > 0 else
                                                     ('beginning', 'end')),
-                         'Event Viewer', 'question', ('_Yes', '_No'), 1) == 0 and \
+                         'Event Viewer', 'question', ('_Yes', '_No')) == 0 and \
                 self._wrap(d)
 
     def _wrap(self, d):

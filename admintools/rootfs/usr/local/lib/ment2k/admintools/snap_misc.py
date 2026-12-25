@@ -86,7 +86,7 @@ class DefragView(mmc.ResultView):
         row = Gtk.Box(spacing=6)
         self.b_an = w2kui.button('_Analyze', self.analyze)
         row.pack_start(self.b_an, False, False, 0)
-        for t in ('_Defragment', '_Pause', '_Stop', '_View Report'):
+        for t in ('_Defragment', '_Pause', '_Stop', 'View _Report'):
             b = w2kui.button(t)
             b.set_sensitive(False)
             row.pack_start(b, False, False, 0)

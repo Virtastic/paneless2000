@@ -624,74 +624,28 @@ def set_transient_for_xid(win, parent):
 
 # ---------------------------------------------------------------------------------------------
 def message_box(parent, title, text, icon='warning', buttons=('OK',), default=0):
-    """Win2K MessageBox: icon at (11,11), text right of it, push buttons centred; returns index
-    of the button pressed (or len(buttons)-1 / -1 when closed)."""
-    dlg = Gtk.Window(title=title)
-    dlg.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-    dlg.set_resizable(False)
-    dlg.set_modal(True)
+    """Win2K MessageBox, laid out by libment2k-msgbox.so as every GtkMessageDialog; returns the index of the button pressed
+    (the last one when a box with several is closed, -1 with one)."""
+    kind = {'warning': 'WARNING', 'error': 'ERROR', 'info': 'INFO', 'question': 'QUESTION'}.get(icon, 'OTHER')
+    dlg = Gtk.MessageDialog(transient_for=parent, modal=True, text=text, message_type=getattr(Gtk.MessageType, kind))
+    dlg.set_title(title or '')
     dlg.set_skip_taskbar_hint(True)
-    if parent is not None:
-        dlg.set_transient_for(parent)
-        dlg.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
-    else:
-        dlg.set_position(Gtk.WindowPosition.CENTER)
-    result = [-1]
-    loop = GLib.MainLoop()
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-    box.get_style_context().add_class('ment2k-filedlg-face')
-    top = Gtk.Box(spacing=0)
-    top.set_margin_start(11)
-    top.set_margin_top(11)
-    top.set_margin_end(11)
-    names = {'warning': 'dialog-warning', 'error': 'dialog-error', 'info': 'dialog-information',
-             'question': 'dialog-question'}
-    img = Gtk.Image.new_from_icon_name(names.get(icon, icon), Gtk.IconSize.DIALOG)
-    img.set_pixel_size(32)
-    img.set_valign(Gtk.Align.START)
-    top.pack_start(img, False, False, 0)
-    lbl = Gtk.Label(label=text)
-    lbl.set_xalign(0)
-    lbl.set_yalign(0)
-    lbl.set_line_wrap(True)
-    lbl.set_max_width_chars(70)
-    lbl.set_margin_start(19)                       # text at x 65 of the window; same measures as theme-fixes' message box module
-    low = lbl.get_preferred_height()[1] < 32
-    lbl.set_valign(Gtk.Align.CENTER if low else Gtk.Align.START)
-    top.pack_start(lbl, True, True, 0)
-    box.pack_start(top, False, False, 0)
-    bb = Gtk.Box(spacing=6)
-    bb.set_halign(Gtk.Align.CENTER)
-    bb.set_margin_top(17)
-    bb.set_margin_bottom(11 if low else 13)
-    btns = []
-    for i, label in enumerate(buttons):
-        b = push_button(label)
-        b.connect('clicked', lambda b, i=i: (result.__setitem__(0, i), dlg.destroy()))
-        bb.pack_start(b, False, False, 0)
-        btns.append(b)
-    box.pack_start(bb, False, False, 0)
-    dlg.add(box)
-    dlg.connect('destroy', lambda *a: loop.quit())
+    dlg.set_position(Gtk.WindowPosition.CENTER_ON_PARENT if parent is not None else Gtk.WindowPosition.CENTER)
+    for i, label in reversed(list(enumerate(buttons))):          # GTK's order: the module turns it round
+        dlg.add_button(label, i)
 
-    def key(_w, e):
-        if e.keyval == Gdk.KEY_Escape:
-            dlg.destroy()
-            return True
-        if not e.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):      # Windows takes the letter alone, too
+    def key(d, e):                               # Windows takes the letter alone, too; the keys/ module is not loaded in this program
+        if not e.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
             c = chr(Gdk.keyval_to_unicode(e.keyval) or 0).lower()
-            for b, label in zip(btns, buttons):
-                i = label.find('_')
-                if i >= 0 and label[i + 1:i + 2].lower() == c:
-                    b.clicked()
+            for i, label in enumerate(buttons):
+                if '_' + c in label.lower():
+                    d.response(i)
                     return True
         return False
     dlg.connect('key-press-event', key)
+    dlg.set_default_response(default)
     dlg.show_all()
-    dlg.set_focus_visible(True)                    # Windows always shows the dotted rectangle
-    btns[default].grab_focus()
-    btns[default].grab_default()
-    loop.run()
-    if result[0] < 0 and len(buttons) > 1:
-        result[0] = len(buttons) - 1
-    return result[0]
+    dlg.get_widget_for_response(default).grab_focus()
+    r = dlg.run()
+    dlg.destroy()
+    return r if 0 <= r < len(buttons) else len(buttons) - 1 if len(buttons) > 1 else -1

@@ -74,7 +74,7 @@ class SharesView(mmc.ListView):
     def actions(self):
         if self.selected() is None:
             return [('New File _Share...', self.new, True)]
-        return [('S_top Sharing', self.stop, True), ('P_roperties', self.properties, True)]
+        return [('_Stop Sharing', self.stop, True), ('P_roperties', self.properties, True)]
 
     def activate(self, *_):
         self.properties()
@@ -139,7 +139,7 @@ class SessionsView(_Asked):
                    for s in _vals(d, 'sessions')])
 
     def actions(self):
-        return [('_Close Session', self.close, self.selected() is not None)]
+        return [('Close _Session', self.close, self.selected() is not None)]
 
     def close(self):
         if w2kui.msgbox(self.win, 'Are you sure you wish to close this session?', TITLE, 'warning', ('_Yes', '_No'), 1) == 0:

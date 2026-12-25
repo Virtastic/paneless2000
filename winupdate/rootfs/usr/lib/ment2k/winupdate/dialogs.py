@@ -35,19 +35,14 @@ class Dialog(Gtk.Dialog):
 
 
 def message(parent, title, text, icon='info', buttons=('OK',), default=0):
-    """Win2K message box: 32 px icon, text, centred 75x23 buttons. Returns the button text (Cancel/No/last when closed)."""
+    """Win2K message box, laid out by libment2k-msgbox.so as every GtkMessageDialog. Returns the button text (Cancel/No/last when closed)."""
     from ment2k_words import plain
-    text = plain(text)
-    lo = Gtk.Label().create_pango_layout(plain(text)); fd = Pango.FontDescription('Tahoma'); fd.set_absolute_size(11 * Pango.SCALE); lo.set_font_description(fd)
-    m = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)      # Windows wraps at 5/8 of the screen
-    tw = min(m.get_geometry().width * 5 // 8, lo.get_pixel_size()[0] + 4); w = max(tw + 65, 86 * len(buttons) + 30)
-    d = Dialog(parent, title, w, 10); out = []
-    bs = [Button(b, lambda b=b: (out.append(b), d.response(Gtk.ResponseType.OK)), minw=75, h=23, pad=20) for b in buttons]; [b.layout(d.cv, 999) for b in bs]
-    bw = max(75, max(b.t.tw for b in bs) + 20); [setattr(b, 'minw', bw) for b in bs]; pad = (w - bw * len(bs) - 6 * (len(bs) - 1)) // 2 - 11        # 11: left margin
-    ic = {'info': 'dialog-information', 'warning': 'dialog-warning', 'error': 'dialog-error', 'question': 'dialog-question'}[icon]
-    d.fit(V(H((Img(icon=ic), 51), (V(Text(text), pad=(2, 0, 0, 0)), None), minh=32), Gap(17), H(*[x for i, b in enumerate(bs) for x in (((Gap(0), 6),) if i else ()) + ((b, bw),)], pad=(0, 0, 0, pad)), pad=(9, 5, 10, 11)))
-    d.show_all(); d.focus(bs[default]); d.run(); d.destroy()
-    return out[0] if out else ('Cancel' if 'Cancel' in buttons else 'No' if 'No' in buttons else buttons[-1])
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, text=plain(text), message_type=getattr(Gtk.MessageType, icon.upper()))
+    d.set_title(title or ''); d.set_skip_taskbar_hint(True); d.get_style_context().add_class('ment2k-no-letter-keys')
+    for i, b in reversed(list(enumerate(buttons))):      # GTK's order: the module turns it round
+        d.add_button({'Yes': '_Yes', 'No': '_No', 'Retry': '_Retry'}.get(b, b), i)
+    d.set_default_response(default); d.show_all(); d.get_widget_for_response(default).grab_focus(); r = d.run(); d.destroy()
+    return buttons[r] if 0 <= r < len(buttons) else 'Cancel' if 'Cancel' in buttons else 'No' if 'No' in buttons else buttons[-1]
 
 
 def restart(parent):

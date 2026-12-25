@@ -507,7 +507,7 @@ class BackupWindow(Gtk.Window):
                  ('nb-rwizard', '_Restore Wizard', 'The Restore wizard helps you restore your previously '
                   'backed-up data in the event of a hardware failure, accidental erasure, or other data '
                   'loss or damage.', self.restore_wizard),
-                 ('nb-erd', '_Emergency Repair Disk', 'This option helps you create an Emergency Repair Disk '
+                 ('nb-erd', 'E_mergency Repair Disk', 'This option helps you create an Emergency Repair Disk '
                   'that you can use to repair and restart Windows if it is damaged.  This option does not '
                   'back up your files or programs, and it is not a replacement for regularly backing up '
                   'your system.', None)]
@@ -642,8 +642,8 @@ class BackupWindow(Gtk.Window):
         desc.set_width_chars(38)
         left.pack_start(desc, False, False, 0)
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        r_app = Gtk.RadioButton.new_with_mnemonic(None, '_Append this backup to the media.')
-        r_rep = Gtk.RadioButton.new_with_mnemonic_from_widget(r_app, '_Replace the data on the media with this backup.')
+        r_app = Gtk.RadioButton.new_with_mnemonic(None, 'A_ppend this backup to the media.')
+        r_rep = Gtk.RadioButton.new_with_mnemonic_from_widget(r_app, 'R_eplace the data on the media with this backup.')
         (r_rep if not os.path.exists(dest) else r_app).set_active(True)
         inner.pack_start(r_app, False, False, 0)
         inner.pack_start(r_rep, False, False, 0)
@@ -1372,7 +1372,7 @@ class BackupWindow(Gtk.Window):
         what.text('Select what you want to back up:', 21, 1, 275)
         r_all = what.first = what.at(Gtk.RadioButton.new_with_mnemonic(None, 'Back up _everything on my computer'), 21, 16)       # all this user may read: his own folder
         r_sel = what.at(radio(r_all, 'Back up selected _files, drives, or network data'), 21, 31)
-        r_ss = what.at(radio(r_all, 'Only back up the System _State data'), 21, 46)
+        r_ss = what.at(radio(r_all, 'Only back up the _System State data'), 21, 46)
         r_sel.set_active(True)
         what.first = r_sel
         items = P()

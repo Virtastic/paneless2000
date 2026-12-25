@@ -25,7 +25,7 @@ GOOD = 'All tests were successful.'
 
 def ask(win, text, yes=True):
     import w2kui
-    return w2kui.msgbox(win, text, T, 'question' if yes else 'info', ('Yes', 'No') if yes else ('OK',), 0) == 0
+    return w2kui.msgbox(win, text, T, None, ('Yes', 'No') if yes else ('OK',), 0) == 0
 
 
 def failure(step, name, code='0x00000000'):

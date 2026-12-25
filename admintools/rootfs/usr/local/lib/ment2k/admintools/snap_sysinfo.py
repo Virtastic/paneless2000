@@ -429,7 +429,7 @@ class Info:
 
     def actions(self):
         return super().actions() + [
-            ('All Tas_ks', [('Save As _Text File...', self.save_text, True), ('_Open System Information File...', self.open_file, True)] +
+            ('All Tas_ks', [('_Save As Text File...', self.save_text, True), ('_Open System Information File...', self.open_file, True)] +
              ([('_Close', self.close_file, True)] if getattr(self.top(), 'live', None) else []), True), mmc.SEP,
             ('Save As System _Information File...', self.save_nfo, True), ('_Find...', self.find, True), ('Print...', self.print_, True)]
 
@@ -738,7 +738,7 @@ def make_tree():
 
 # Tools > Windows, as Microsoft lists it for Windows 2000 (Resource Kit, "System Information"); Update Wizard Uninstall and
 # Windows Report Tool have nothing behind them here
-TOOLS = (('_Disk Cleanup', 'cleanmgr'), ('Dr. _Watson', 'drwtsn32'), ('Direct_X Diagnostic Tool', 'dxdiag'), ('_Hardware Wizard', 'hdwwiz'),
+TOOLS = (('_Disk Cleanup', 'cleanmgr'), ('_Dr. Watson', 'drwtsn32'), ('Direct_X Diagnostic Tool', 'dxdiag'), ('_Hardware Wizard', 'hdwwiz'),
          ('_Network Connections', 'ncpa.cpl'), ('_Backup', 'ntbackup'), ('_File Signature Verification Utility', 'sigverif'),
          ('_Update Wizard Uninstall', None), ('Windows _Report Tool', None))
 

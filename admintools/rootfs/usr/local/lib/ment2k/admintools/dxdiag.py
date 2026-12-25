@@ -306,7 +306,7 @@ class Dx(Gtk.Window):
 
     def test_sound(self, p, s):
         if w2kui.msgbox(self, 'This will test DirectSound on this device by playing a sound effect using several different audio formats.  Okay to proceed?',
-                        'DirectX Diagnostic Tool', 'question', ('_Yes', '_No'), 0) != 0:
+                        'DirectX Diagnostic Tool', None, ('_Yes', '_No'), 0) != 0:
             return
         import math
         import struct
@@ -324,7 +324,7 @@ class Dx(Gtk.Window):
                 f.flush()
                 out('pw-play', '--target', s['node'], f.name, timeout=10)
             text = 'That sound was:\n\n%s, %d-bit %dKhz, from a software buffer.\n\nDid you hear the sound play?' % ('Stereo' if chan == 2 else 'Mono', bits, rate // 1000)
-            if w2kui.msgbox(self, text, 'DirectX Diagnostic Tool', 'question', ('_Yes', '_No'), 0) != 0:
+            if w2kui.msgbox(self, text, 'DirectX Diagnostic Tool', None, ('_Yes', '_No'), 0) != 0:
                 result = 'Failure: the sound was not heard.'
                 break
         p.w[1008].get_child().get_buffer().set_text('DirectSound test results: ' + result + '\n')
@@ -354,7 +354,7 @@ class Dx(Gtk.Window):
             p.sensitive(1091, False)
 
     def test_music(self, p, name, bank):
-        if w2kui.msgbox(self, "This will test DirectMusic using the '%s' music port.  Okay to proceed?" % name, 'DirectX Diagnostic Tool', 'question',
+        if w2kui.msgbox(self, "This will test DirectMusic using the '%s' music port.  Okay to proceed?" % name, 'DirectX Diagnostic Tool', None,
                         ('Yes', 'No'), 0) != 0:
             return
         import tempfile
@@ -365,7 +365,7 @@ class Dx(Gtk.Window):
                 player = subprocess.Popen(['fluidsynth', '-q', '-i', '-n', '-a', 'pulseaudio', bank, f.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except OSError:
                 player = None
-            w2kui.msgbox(self, 'You should hear some music playing.  Click OK to continue.', 'DirectX Diagnostic Tool', 'info')
+            w2kui.msgbox(self, 'You should hear some music playing.  Click OK to continue.', 'DirectX Diagnostic Tool', None)
             bad = player is None or player.poll() not in (None, 0)
             if player and player.poll() is None:
                 player.terminate()
@@ -416,7 +416,7 @@ class Dx(Gtk.Window):
                 with open(path, 'w', newline='\r\n', encoding='utf-8') as fh:
                     fh.write('\n'.join(self.report) + '\n')
             except OSError as e:
-                w2kui.msgbox(self, 'Problem saving file\n%s' % (e.strerror or e), 'DirectX Diagnostic Tool', 'error')
+                w2kui.msgbox(self, 'Problem saving file\n%s' % (e.strerror or e), 'DirectX Diagnostic Tool', None)
 
 
 def show_help():

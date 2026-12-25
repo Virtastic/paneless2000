@@ -367,12 +367,12 @@ class DiskView(mmc.ResultView):
         v, f = self.sel_volume, self.sel_free
         mounted = bool(v and v.mount)
         part = v is not None and os.path.exists('/sys/class/block/%s/partition' % v.name)
-        rescan = [] if self.win.popped else [mmc.SEP, ('Rescan Dis_ks', self.refresh, True)]
+        rescan = [] if self.win.popped else [mmc.SEP, ('_Rescan Disks', self.refresh, True)]
         can, new = not self.busy and diskops.allowed(v), not self.busy and diskops.allowed(f)
         if f is not None:
-            return [('_Create Partition...', lambda: diskops.create_partition(self, f), new)] + rescan
+            return [('Create _Partition...', lambda: diskops.create_partition(self, f), new)] + rescan
         return [('_Open', lambda: volumes.open_mount(v), mounted),
-                ('E_xplore', lambda: volumes.open_mount(v), mounted),
+                ('_Explore', lambda: volumes.open_mount(v), mounted),
                 mmc.SEP,
                 ('_Mark Partition Active', lambda: diskops.mark_active(self, v), can and part and v.pttype == 'dos'),
                 ('Ch_ange Drive Letter and Path...', lambda: diskpages.change(self, v), diskpages.can_change(v)),

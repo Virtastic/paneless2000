@@ -311,7 +311,7 @@ class Pane(mmc.Console):
                 more += [('Edit Taskpad View...', self.edit_pad, True), ('Delete Taskpad View', self.delete_pad, True)]
             if getattr(n, 'kind', '') and n is not f.root:
                 more += [mmc.SEP, ('_Delete', lambda: f.delete_node(n), True)] + ([('Rena_me', lambda: f.rename(n), True)] if n.kind == 'folder' else [])
-        at = next((i for i, x in enumerate(items) if x is not mmc.SEP and x[0] in ('Re_fresh', 'E_xport List...')), len(items))
+        at = next((i for i, x in enumerate(items) if x is not mmc.SEP and x[0] in ('Re_fresh', 'Export _List...')), len(items))
         return items[:at] + (more + [mmc.SEP] if more else []) + items[at:]
 
     def popup_action_menu(self, ev, scope=False):
@@ -774,7 +774,7 @@ class Frame(Gtk.Window):
             if self.path and not self.flags['nosave'] and os.access(self.path, os.W_OK):
                 self.write(self.path)
             return True
-        a = w2kui.msgbox(self, 'Save console settings to %s?' % (os.path.basename(self.path) if self.path else self.name), TITLE, 'question', ('_Yes', '_No', 'Cancel'))
+        a = w2kui.msgbox(self, 'Save console settings to %s?' % (os.path.basename(self.path) if self.path else self.name), TITLE, 'warning', ('_Yes', '_No', 'Cancel'))
         return a == 1 or a == 0 and self.save()
 
     def new(self):

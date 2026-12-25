@@ -676,7 +676,7 @@ class DefragView(mmc.ResultView):
         return [('_Analyze', p.analyze, v is not None and not busy),
                 ('_Defragment', p.defragment, v is not None and not busy),
                 ('_Pause', p.pause, busy), ('_Stop', p.stop, busy),
-                ('_View Report', p.view_report, p.b_vr.get_sensitive()), mmc.SEP]
+                ('View _Report', p.view_report, p.b_vr.get_sensitive()), mmc.SEP]
 
     def destroy(self):
         if self.panel.job:

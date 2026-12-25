@@ -87,65 +87,33 @@ KIND_ICON = {Gtk.MessageType.INFO: 'dialog-information', Gtk.MessageType.WARNING
              Gtk.MessageType.ERROR: 'dialog-error', Gtk.MessageType.QUESTION: 'dialog-question'}
 
 
-class MessageBox(Gtk.Window):
-    """Win2K MessageBox: 32px icon at the left, text, buttons centred ([Yes] [No] order)."""
+class MessageBox(Gtk.MessageDialog):
+    """Win2K MessageBox; the layout is libment2k-msgbox.so's, measured on real ones. With on_response it does not wait: it opens by itself (a Bluetooth
+    device asks), so a letter typed elsewhere must not answer it. extra: a field below the text."""
 
     def __init__(self, parent, text, kind=Gtk.MessageType.INFO, title=None, buttons=('OK',),
                  on_response=None, extra=None):
-        super().__init__(title=title or (parent.get_title() if parent else
-                                         'Network and Dial-up Connections'))
-        setup_css()
-        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-        self.set_resizable(False)
-        dialog_frame(self)
+        super().__init__(transient_for=parent, message_type=kind, text=text)
+        self.set_title(title or (parent.get_title() if parent else 'Network and Dial-up Connections'))
+        self.set_position(Gtk.WindowPosition.CENTER_ON_PARENT if parent else Gtk.WindowPosition.CENTER)
         self.set_skip_taskbar_hint(parent is not None)
-        if parent:
-            self.set_transient_for(parent)
-            self.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
-        else:
-            self.set_position(Gtk.WindowPosition.CENTER)
         self.result = None
         self.on_response = on_response
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        v.set_border_width(11)
-        h = Gtk.Box(spacing=12)
-        img = icon(KIND_ICON.get(kind, 'dialog-information'), 32)
-        img.set_valign(Gtk.Align.START)
-        h.pack_start(img, False, False, 0)
-        tv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        l = label(text, wrap=True, width=56)
-        l.set_margin_top(2)
-        tv.pack_start(l, False, False, 0)
+        self._names = [b.replace('_', '') for b in buttons]
+        if on_response:
+            self.get_style_context().add_class('ment2k-no-letter-keys')
         if extra:
-            tv.pack_start(extra, False, False, 0)
-        h.pack_start(tv, True, True, 0)
-        v.pack_start(h, True, True, 0)
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.CENTER)
-        self.btns = []
-        for i, b in enumerate(buttons):
-            bt = button(b, lambda r=b: self.respond(r))
-            row.pack_start(bt, False, False, 0)
-            self.btns.append(bt)
-        v.pack_start(row, False, False, 0)
-        self.add(v)
-        self.connect('delete-event', lambda *_: self.respond(buttons[-1]) or True)
-        self.connect('key-press-event', self._key)
+            extra.set_halign(Gtk.Align.START)
+            self.get_message_area().pack_start(extra, False, False, 8)
+        for i, b in reversed(list(enumerate(buttons))):          # GTK's order: the module turns it round
+            self.add_button(b, i)
+        self.set_default_response(0)
+        self.connect('response', self._answer)
         self.show_all()
-        if self.btns:
-            self.btns[0].grab_focus()
+        (extra or self.get_widget_for_response(0)).grab_focus()
 
-    def _key(self, w, ev):
-        if ev.keyval == Gdk.KEY_Escape:
-            self.respond(self.btns[-1].get_label().replace('_', ''))
-            return True
-        if ev.state & Gdk.ModifierType.MOD1_MASK:
-            for b in self.btns:
-                t = b.get_label()
-                if '_' in t and t[t.index('_') + 1].lower() == chr(Gdk.keyval_to_unicode(ev.keyval) or 0).lower():
-                    b.clicked()
-                    return True
-        return False
+    def _answer(self, _d, r):
+        self.respond(self._names[r if 0 <= r < len(self._names) else -1])      # Esc, Close button: the last one
 
     def respond(self, r):
         self.result = r.replace('_', '')

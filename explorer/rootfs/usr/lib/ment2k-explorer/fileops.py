@@ -14,45 +14,19 @@ YES, NO, YESALL, CANCEL, OK = 1, 2, 3, 4, 5
 BTN_LABEL = {YES: '_Yes', NO: '_No', YESALL: 'Yes to _All', CANCEL: 'Cancel', OK: 'OK'}
 
 
-def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=None, extra=None):
-    """A Win2K MessageBox: 32 px icon on the left, text, centred 75x23 buttons."""
+def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=None):
+    """A Win2K MessageBox; the layout is libment2k-msgbox.so's, measured on real ones."""
     from ment2k_words import plain
-    text = plain(text)
-    dlg = Gtk.Dialog(title=title, transient_for=parent, modal=True)
-    dlg.set_resizable(False)
+    dlg = Gtk.MessageDialog(transient_for=parent, modal=True, text=plain(text), message_type={
+        'dialog-error': Gtk.MessageType.ERROR, 'dialog-warning': Gtk.MessageType.WARNING, 'dialog-question': Gtk.MessageType.QUESTION,
+        'dialog-information': Gtk.MessageType.INFO}.get(icon, Gtk.MessageType.OTHER))
+    dlg.set_title(title)
     dlg.set_skip_taskbar_hint(True)
-    dlg.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-    box = dlg.get_content_area()
-    box.set_spacing(0)
-    row = Gtk.Box(spacing=0)
-    row.set_margin_top(11); row.set_margin_start(11); row.set_margin_end(11); row.set_margin_bottom(4)
-    if icon:
-        img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG)
-        img.set_pixel_size(32)
-        img.set_valign(Gtk.Align.START)
-        img.set_margin_end(17)
-        row.pack_start(img, False, False, 0)
-    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-    lbl = Gtk.Label(label=text, xalign=0)
-    lbl.set_line_wrap(True)
-    lbl.set_max_width_chars(70)
-    lbl.set_valign(Gtk.Align.START)
-    lbl.set_margin_top(8 if '\n' not in text else 0)
-    col.pack_start(lbl, False, False, 0)
-    if extra is not None:
-        col.pack_start(extra, False, False, 0)
-    row.pack_start(col, True, True, 0)
-    box.pack_start(row, True, True, 0)
-    aa = dlg.get_action_area() if hasattr(dlg, 'get_action_area') else None
-    for b in buttons:
-        w = dlg.add_button(BTN_LABEL[b], b)
-        w.set_size_request(75, 23)
-    if aa is not None:
-        aa.set_layout(Gtk.ButtonBoxStyle.CENTER)
-        aa.set_spacing(6)
-        aa.set_margin_bottom(11)
+    for b in reversed(buttons):                                  # GTK's order: the module turns it round
+        dlg.add_button(BTN_LABEL[b], b)
     dlg.set_default_response(default or buttons[0])
     dlg.show_all()
+    dlg.get_widget_for_response(default or buttons[0]).grab_focus()
     r = dlg.run()
     dlg.destroy()
     return r if r in BTN_LABEL else (NO if NO in buttons and CANCEL not in buttons else CANCEL)     # Esc, Close button

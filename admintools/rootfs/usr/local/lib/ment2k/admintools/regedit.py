@@ -940,7 +940,7 @@ class RegEdit(Gtk.Window):
         vm.append(_item('Sp_lit', None, False))
         vm.append(Gtk.SeparatorMenuItem())
         vm.append(_item('_Refresh', self.refresh, True, 'F5', self.accel))
-        self.fav_menu = menu('F_avorites', [])
+        self.fav_menu = menu('_Favorites', [])
         self._fill_favorites()
         menu('_Help', [('_Help Topics', self.help, True), None,
                        ('_About Registry Editor', self.about, True)])

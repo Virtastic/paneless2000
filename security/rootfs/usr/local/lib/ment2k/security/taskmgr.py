@@ -1181,7 +1181,7 @@ class TaskManager(Gtk.ApplicationWindow):
                     break
             GLib.timeout_add(300, self.tick)
         w2k.message_box(self, "Task Manager Warning", msg, icon="warning", buttons=("_Yes", "_No"),
-                        default=1, on_done=done, text_width=330)
+                        default=1, on_done=done)
 
     def set_priority(self, nice):
         pid, _ = self.selected_pid()
@@ -1208,7 +1208,7 @@ class TaskManager(Gtk.ApplicationWindow):
                 failed()
         w2k.message_box(self, "Task Manager Warning", "WARNING: Changing the priority class of this process may cause "
                         "undesired results including system instability. Are you sure you want to change the priority "
-                        "class?", icon="warning", buttons=("_Yes", "_No"), default=1, on_done=done, text_width=330)
+                        "class?", icon="warning", buttons=("_Yes", "_No"), default=1, on_done=done)
 
     def proc_menu(self, tv, ev):
         if ev.button != 3:

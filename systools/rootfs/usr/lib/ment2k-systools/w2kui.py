@@ -269,54 +269,24 @@ def white_scroller(child, w=-1, h=-1):
 
 
 def msgbox(parent, text, title='', kind='info', buttons=('OK',), default=0):
-    """Win2K MessageBox. Returns the index of the pressed button (-1 if closed)."""
+    """Win2K MessageBox. Returns the index of the pressed button (-1 if closed). kind None: no picture, as MessageBox() without MB_ICON...
+    The layout is libment2k-msgbox.so's, measured on real ones; which picture a question has is up to the original program (its MB_ flags)."""
     from ment2k_words import plain
     text = plain(text)
-    d = Gtk.Dialog(title=title or '', transient_for=parent, modal=True)
-    d.set_resizable(False)
+    d = Gtk.MessageDialog(transient_for=parent, modal=True, text=text,
+                          message_type=getattr(Gtk.MessageType, (kind or 'other').upper()))
+    d.set_title(title or '')
     d.set_skip_taskbar_hint(True)
-    box = d.get_content_area()
-    box.set_spacing(0)
-    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
-    row.set_margin_start(12)
-    row.set_margin_end(14)
-    row.set_margin_top(12)
-    row.set_margin_bottom(14)
-    icon = {'info': 'ev-info', 'warning': 'ev-warning', 'error': 'ev-error',
-            'question': 'ev-warning'}.get(kind)
-    if icon:
-        img = w2kicons.image(icon, 32)
-        img.set_valign(Gtk.Align.START)
-        row.pack_start(img, False, False, 0)
-    lab = Gtk.Label(label=text, xalign=0)
-    lab.set_line_wrap(True)
-    lab.set_max_width_chars(70)
-    lab.set_valign(Gtk.Align.CENTER)
-    row.pack_start(lab, True, True, 0)
-    box.pack_start(row, True, True, 0)
-    bb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-    bb.set_halign(Gtk.Align.CENTER)
-    bb.set_margin_bottom(10)
-    res = [-1]
-    for i, t in enumerate(buttons):
-        b = button(t)
-
-        def clicked(_b, i=i):
-            res[0] = i
-            d.response(Gtk.ResponseType.OK)
-        b.connect('clicked', clicked)
-        bb.pack_start(b, False, False, 0)
-        if i == default:
-            b.set_can_default(True)
-            d.set_default(b)
-            GLib.idle_add(b.grab_focus)
-    box.pack_start(bb, False, False, 0)
-    d.get_action_area().hide()
-    d.get_action_area().set_no_show_all(True)      # show_all() would bring its empty margins back
+    for i, t in reversed(list(enumerate(buttons))):              # GTK's order: the module turns it round
+        d.add_button({'Yes': '_Yes', 'No': '_No', 'Retry': '_Retry'}.get(t, t), i)
+    d.set_default_response(default)
     d.show_all()
-    d.run()
+    b = d.get_widget_for_response(default)
+    if b is not None:
+        b.grab_focus()
+    r = d.run()
     d.destroy()
-    return res[0]
+    return r if 0 <= r < len(buttons) else -1
 
 
 def enter_is_ok(win):

@@ -1049,7 +1049,7 @@ class Console:
         if v is not None and v.can_refresh and not own:
             items.append(('Re_fresh', self.do_refresh, True))
         if v is not None and v.can_export and not own and not self.on_line():
-            items.append(('E_xport List...', self.do_export, True))
+            items.append(('Export _List...', self.do_export, True))
         if items and items[-1] is not SEP:
             items.append(SEP)
         if v is not None and v.has_properties():
@@ -1071,7 +1071,7 @@ class Console:
             if items:
                 items.append(SEP)
             icons = isinstance(v, ListView)
-            items += [('Choose _Columns...', v.choose_columns if icons else None,
+            items += [('Choose C_olumns...', v.choose_columns if icons else None,
                        icons and v.mode == 'detail' and len(v.columns) > 1), SEP]
             items += [(t, (lambda m=m: v.set_mode(m)) if icons else None, icons or m == 'detail',
                        'radio-on' if m == (v.mode if icons else 'detail') else 'radio')
