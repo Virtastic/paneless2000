@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "0b140732"           # first 8 characters of the checksum of the build described here
+BUILD = "b7239d90"           # first 8 characters of the checksum of the build described here
 UPDATED = "24 December 2026"
 
 
@@ -644,7 +644,8 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Some programs are look-alikes or restyled.** Internet Explorer is Firefox and Outlook Express is Thunderbird. Explorer, "
         "WordPad and many tools were rebuilt to match the originals.",
         "**Setup's advanced pages look modern.** The normal pages match Windows 2000; disk encryption and own partitions use Ubuntu's installer.",
-        "**Wi-Fi and Bluetooth windows are our own design**, made from Windows 2000 parts. The original had none.",
+        "**Wi-Fi:** the windows for wireless networks follow those of Windows 2000 Service Pack 4. The list of networks to choose from and the Bluetooth "
+        "windows are our own design, made from Windows 2000 parts: the original had none.",
         "**No hibernate**, on purpose.",
         "**Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally, and Active Desktop web "
         "content is not available. `chkdsk` only reads.",
@@ -663,13 +664,15 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Internet Explorer:** plain text boxes, buttons and lists on web pages look like Windows 2000. Check boxes, sliders and date fields still have a modern look.",
         "**Drive C:** shows EXT4 as its file system, because that is what it is.",
         "**Second monitor:** the page for several monitors and the choice of sound output were checked in test computers only, not with a real monitor.",
+        "**Company networks:** wireless networks with user names or certificates (802.1X) were checked with a test access point only. "
+        "The same settings for a cable were not tried.",
         "**Network:** a Wi-Fi network that hides its name is added with a right-click on the list, Add. The settings and certificates of an OpenVPN connection come from its .ovpn file and cannot be changed in its Properties.",
         "**Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. "
         "Copy-protected DVDs do not play.",
         "**Left out:** Fax, NetMeeting and Phone Dialer. Discord is not included any more: install it yourself, or use it in Internet Explorer.",
         "**Windows programs:** two installers can run at the same time, which Windows 2000 refuses. Programs that need a driver of their own do not run.",
         "**Updates of Wine** (the part that runs Windows programs) wait until we have rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.",
-        "**Games:** a few show a general icon until you import your files. The Heroes III map editor in **Game Engines** closes at once until then.",
+        "**Games:** a few show a general icon until you import your files. The Heroes III map editor in **Game Engines** tells you which files are missing.",
     ]),
     H3("Not yet tested on a real Pixelbook", "untested"),
     P("Everything that is special about the Pixelbook:"),
@@ -721,7 +724,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-15.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-16.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),

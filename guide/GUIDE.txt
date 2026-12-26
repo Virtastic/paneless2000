@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `0b140732`. Your
+   It was written for the build whose checksum starts with `b7239d90`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1014,15 +1014,17 @@ How it differs from the real Windows 2000
   rebuilt to match the originals.
 - Setup's advanced pages look modern. The normal pages match Windows 2000;
   disk encryption and own partitions use Ubuntu's installer.
-- Wi-Fi and Bluetooth windows are our own design, made from Windows 2000
-  parts. The original had none.
+- Wi-Fi: the windows for wireless networks follow those of Windows 2000
+  Service Pack 4. The list of networks to choose from and the Bluetooth
+  windows are our own design, made from Windows 2000 parts: the original had
+  none.
 - No hibernate, on purpose.
 - Some items are only for show. Directory Services Restore Mode in the F8
   menu starts normally, and Active Desktop web content is not available.
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 0b140732
+Known faults in build b7239d90
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1049,6 +1051,9 @@ Known faults in build 0b140732
 - Drive C: shows EXT4 as its file system, because that is what it is.
 - Second monitor: the page for several monitors and the choice of sound
   output were checked in test computers only, not with a real monitor.
+- Company networks: wireless networks with user names or certificates
+  (802.1X) were checked with a test access point only. The same settings for
+  a cable were not tried.
 - Network: a Wi-Fi network that hides its name is added with a right-click
   on the list, Add. The settings and certificates of an OpenVPN connection
   come from its .ovpn file and cannot be changed in its Properties.
@@ -1062,7 +1067,7 @@ Known faults in build 0b140732
   rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`)
   cannot be imported.
 - Games: a few show a general icon until you import your files. The Heroes
-  III map editor in Game Engines closes at once until then.
+  III map editor in Game Engines tells you which files are missing.
 
 Not yet tested on a real Pixelbook
 ----------------------------------
@@ -1155,7 +1160,7 @@ A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
 Improvements come as one small file, for example
-`Windows2000-Update-15.deb`. It works on every older version. Your
+`Windows2000-Update-16.deb`. It works on every older version. Your
 documents, programs, accounts, passwords and settings stay, and you don't
 need the USB stick.
 
