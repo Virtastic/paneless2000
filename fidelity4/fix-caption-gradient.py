@@ -28,7 +28,7 @@ frame style:
 In dialog styles the caption's first 18 px keep the old full-width ramp: there the two ramps
 differ by at most 1 colour level. Utility (tool window) styles are not changed.
 
-A second step draws the greyed Maximize of windows that have only Minimize (Calculator, Sound Recorder, Volume Control): the
+A second step draws the greyed Close of questions with only Yes and No ("unabove" button, marco patch 1016) and the greyed Maximize of windows that have only Minimize (Calculator, Sound Recorder, Volume Control): the
 "unstick" button of every caption, which marco +ment2k11 (patch 1012) puts in Maximize's place. DrawFrameControl(DFCS_INACTIVE):
 the sign in the shadow colour with a white copy one pixel to the right and below.
 
@@ -104,8 +104,20 @@ def grey_maximize(theme_dir):
         made[name] = d
         return d
 
-    n = 0
+    n = c = 0
     for s in root.findall('frame_style'):
+        b = next((b for b in s.findall('button') if b.get('function') == 'close' and b.get('state') == 'normal'), None)
+        inc = b.find('draw_ops/include') if b is not None else None
+        if inc is not None and s.get('name') not in SKIP_STYLES:
+            for old in [b2 for b2 in s.findall('button') if b2.get('function') == 'unabove']:
+                s.remove(old)
+            for state in ('normal', 'pressed'):
+                g = copy.deepcopy(b)
+                g.set('function', 'unabove')
+                g.set('state', state)
+                g.find('draw_ops/include').set('name', grey(inc.get('name')).get('name'))
+                s.append(g)
+            c += 1
         if s.get('name') in SKIP_STYLES or 'maximized' in s.get('name'):      # a maximized window can be restored: never greyed
             continue
         b = next((b for b in s.findall('button') if b.get('function') == 'maximize' and b.get('state') == 'normal'), None)
@@ -129,7 +141,7 @@ def grey_maximize(theme_dir):
     for i, d in enumerate([cm] + list(made.values())):
         root.insert(first + i, d)
     write(path, head, root)
-    print('fix-caption-gradient: greyed Maximize in %d styles, %d pictures' % (n, len(made)))
+    print('fix-caption-gradient: greyed Maximize in %d styles, greyed Close in %d, %d pictures' % (n, c, len(made)))
 
 
 def ellipsis(theme_dir):

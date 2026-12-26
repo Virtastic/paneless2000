@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Printers
-Comment=Adds, removes, and changes settings for printers.
+Comment=Adds, removes, and configures local and network printers
 Icon=ment2k-printers
 Exec=ment2k-cpl2 printers
 Terminal=false

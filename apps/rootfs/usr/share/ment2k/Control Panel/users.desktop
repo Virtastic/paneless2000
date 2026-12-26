@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Users and Passwords
-Comment=Manages users and passwords for this computer.
+Comment=Manages users and passwords for this computer
 Icon=system-users
 Exec=users-admin
 Terminal=false

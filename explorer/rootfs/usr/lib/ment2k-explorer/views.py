@@ -76,26 +76,29 @@ def cell_text(it, key):
 
 
 def special_info(it):
-    """what the system folders say about themselves"""
+    """what the system folders say about themselves: InfoTip of their CLSID (shell32, mydocs; strings 9730 and 10114)"""
     if it.uri.startswith('trash:'):
-        return 'Contains files and folders that you have deleted.'
+        return 'Stores deleted items until you permanently remove them from your computer'
     if ns.path_of(it.uri) == ns.DOCS:
         return 'Stores and manages documents'
     return {ns.MYCOMPUTER: 'Displays the files and folders on your computer',
-            ns.NETWORK: 'Displays computers and files on your network',
+            ns.NETWORK: 'Displays the computers on your network',
             ns.NEARME: 'Displays computers in your workgroup',
-            ns.ENTIRENET: 'Displays all computers and resources on your network',
-            ns.CONTROLPANEL: 'Use the settings in Control Panel to personalize your computer.'}.get(it.uri)
+            ns.ENTIRENET: 'Displays all computers, printers, files and folders, and people on your network',
+            ns.CONTROLPANEL: 'Customizes the appearance of your desktop and configures your computer'}.get(it.uri)
 
 
 def info_tip(it):
     """The pop-up description.  shell32: HKCR\\*\\InfoTip = prop:Type;Author;Title;Subject;Comment;Size, folders only Comment"""
     if it.kind in ('special', 'drive', 'virtual') or it.uri.startswith('trash:') and it.kind != 'trashitem':
         return special_info(it) or it.extra.get('comment') or ''
-    if it.kind == 'launcher':
-        return it.extra.get('comment') or ''
+    if it.kind == 'launcher' or it.link or (it.path or '').lower().endswith('.lnk'):     # shell32's CShellLink: the comment, else string 4098
+        import props
+        if it.extra.get('comment') == 'Browses the Internet':        # users made before release 17
+            return 'Finds and displays information and Web sites on the Internet'
+        return it.extra.get('comment') or ''.join('Location: ' + p for p in [props.shortcut_location(it)] if p)
     if it.is_dir:
-        return folderlook.read(it.path)['comment'] if it.path and it.path.startswith('/') and not it.link else ''
+        return folderlook.read(it.path)['comment'] if it.path and it.path.startswith('/') else ''
     doc = docprops.get(it.path) if it.kind == 'file' else {}
     lines = ['Type: ' + it.tname] if it.tname else []
     lines += ['%s: %s' % (k.capitalize(), doc[k]) for k in ('author', 'title', 'subject', 'comment') if doc.get(k)]

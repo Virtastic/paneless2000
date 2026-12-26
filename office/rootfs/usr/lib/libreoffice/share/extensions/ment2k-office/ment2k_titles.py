@@ -11,6 +11,8 @@ import urllib.parse
 
 import uno
 import unohelper
+from com.sun.star.frame import FeatureStateEvent, XDispatch, XDispatchProvider
+from com.sun.star.lang import XInitialization
 from com.sun.star.task import XJob
 
 KINDS = (
@@ -18,7 +20,9 @@ KINDS = (
     ("com.sun.star.sheet.SpreadsheetDocument", "Book", "Microsoft Excel - {}"),
     ("com.sun.star.presentation.PresentationDocument", "Presentation", "Microsoft PowerPoint - [{}]"),
 )
+FACTORY = {"Document": "swriter", "Book": "scalc", "Presentation": "simpress"}
 _counters = {}
+_last = [{"excel": "Book", "powerpoint": "Presentation"}.get(os.environ.get("MENT2K_OFFICE_APP"), "Document")]            # the program whose document was opened last: what New means in the window without a document
 _lock = threading.Lock()
 
 
@@ -63,6 +67,7 @@ def _apply(model, tries=0):
         if not k:
             return
         prefix, fmt = k
+        _last[0] = prefix
         name = _doc_name(model, prefix)
         try:
             model.setTitle(name)
@@ -103,5 +108,39 @@ class Titles(unohelper.Base, XJob):
         return None
 
 
+class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
+    """ment2k.office:New (toolbar and Ctrl+N of the window without a document); any other name is a greyed command"""
+    def __init__(self, ctx):
+        self.ctx = ctx
+
+    def initialize(self, args):
+        pass
+
+    def queryDispatch(self, url, target, flags):
+        return self if url.Complete == "ment2k.office:New" else None
+
+    def queryDispatches(self, requests):
+        return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)
+
+    def dispatch(self, url, args):
+        try:
+            desk = self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", self.ctx)
+            desk.loadComponentFromURL("private:factory/" + FACTORY[_last[0]], "_default", 0, ())
+        except Exception:
+            pass
+
+    def addStatusListener(self, listener, url):
+        try:
+            ev = FeatureStateEvent()
+            ev.Source, ev.FeatureURL, ev.IsEnabled, ev.Requery = self, url, True, False
+            listener.statusChanged(ev)
+        except Exception:
+            pass
+
+    def removeStatusListener(self, listener, url):
+        pass
+
+
 g_ImplementationHelper = unohelper.ImplementationHelper()
 g_ImplementationHelper.addImplementation(Titles, "org.ment2k.office.Titles", ("com.sun.star.task.Job",))
+g_ImplementationHelper.addImplementation(Commands, "org.ment2k.office.Commands", ("com.sun.star.frame.ProtocolHandler",))

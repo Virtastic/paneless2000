@@ -655,7 +655,6 @@ section("7", "limits", "Limits", "Differences and untested parts", [
     UL([
         "**Office:** the pictures in the menus are a little soft on the Pixelbook's screen, the tooltip of the New button shows an internal address, "
         "and PowerPoint's New window lists LibreOffice's own designs. The Options window has the right words but LibreOffice's layout.",
-        "**Office after a crash:** in the question about discarding recovery data, the Esc key means Yes. Click **No** to keep the data. LibreOffice itself does this.",
         "**Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.",
         "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Outlook Express, Word and Excel were not checked in schemes other than Windows Standard.",
         "**Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.",

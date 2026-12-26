@@ -15,7 +15,7 @@ What moves, what was measured and what is open: `MOTION.md`.
      and `animations/rootfs`.
    - `chroot-setup.sh`: a block "animations" after `popups/`, before `wine/`. It must stay after `explorer/`, `winupdate/`, `shell2/`,
      `cpl2/`, `network/` and after the step that makes the 2x pointers (`xcursor-add-2x.py`), and before `perf/` and `updatesafe/`.
-3. After the build: `dpkg -l marco xfce4-panel` shows `+ment2k13` and `+ment2k5`; in a session `GTK3_MODULES` begins with
+3. After the build: `dpkg -l marco xfce4-panel` shows `+ment2k14` and `+ment2k5`; in a session `GTK3_MODULES` begins with
    `libment2k-apps3.so` and ends with `libment2k-effects.so`.
 
 | Patch | Files |
@@ -32,7 +32,7 @@ What moves, what was measured and what is open: `MOTION.md`.
 
 ## Packages (both below `ubuntu0.1`, so security updates still win)
 
-- **marco `1.26.2-4.1build1+ment2k13`** = 1001 to 1005 as before, `1006` (this folder), `1007` to `1009` (`keys/marco`, patches of their own), `1014` (dialogs stay away after Show Desktop), `1011` (this folder: no size pointer under menus opened by keyboard), `1010` (this folder: full step for Size and Move with the arrow keys at 2x).
+- **marco `1.26.2-4.1build1+ment2k14`** (1016: bit 6 of the `_MOTIF_WM_HINTS` functions without CLOSE = greyed X, for Yes/No boxes) = 1001 to 1005 as before, `1006` (this folder), `1007` to `1009` (`keys/marco`, patches of their own), `1014` (dialogs stay away after Show Desktop), `1011` (this folder: no size pointer under menus opened by keyboard), `1010` (this folder: full step for Size and Move with the arrow keys at 2x).
   1006: flying title bar, outline when window contents are not shown, arrow while dragging, busy pointer from the theme, 5 s limit.
   The next marco build starts from `animations/marco/build-marco.sh`.
 - **xfce4-panel `4.20.7-1build1+ment2k4`** = 2001 to 2006 as before, `2007` (3 flashes), `2008` (at 2x the panel told the window manager

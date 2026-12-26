@@ -205,7 +205,7 @@ chmod 755 /usr/local/lib/ment2k/theme-fixes/*.py /usr/local/lib/ment2k/theme-fix
 bash "$S/theme-fixes/apply.sh"
 
 log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
-# animations/ (staged as hidpi2/marco): +ment2k13 = 1015, no size pointer after a window closed over another at 2x, 1014, dialogs stay away after Show Desktop, 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
+# animations/ (staged as hidpi2/marco): +ment2k14 = 1016, the X greyed on questions with only Yes and No, 1015, no size pointer after a window closed over another at 2x, 1014, dialogs stay away after Show Desktop, 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
 # Flatpak windows) plus patch 1004 (caption icon at 2x = 16 px mini icon pixel-doubled)
 if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/marco/debs/*.deb >/dev/null; then
   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates

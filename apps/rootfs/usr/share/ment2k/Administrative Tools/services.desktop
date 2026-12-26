@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Services
-Comment=Starts and stops services.
+Comment=Starts and stop services.
 Icon=ment2k-admin-services
 Exec=ment2k-cpl services
 Terminal=false

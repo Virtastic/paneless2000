@@ -136,7 +136,7 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 `compare-r3-ppt-menus.png`, `compare-r3-new-icons.png`, `compare-r3-new-keeps-unsaved-text.png`.
 
 ### Round 3 gaps
-- **Toolbar New tooltip reads "private:factory/swriter"** (scalc, simpress) — caused by round 2's
+- **Solved after release 16** (`tip_text()` in `officedlg/`): toolbar New tooltip read "private:factory/swriter" (scalc, simpress) — caused by round 2's
   removal of NewToolbarController: the generic toolbar controller puts .uno:AddDirect's state
   string (the factory URL) into the tooltip. Fix options, neither done today: (a) keep
   NewToolbarController and move the PopupMenu controller of .uno:AddDirect from module "" to the
@@ -178,11 +178,14 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - File > New... cannot show Ctrl+N: the only menu commands that pick up Ctrl+N either replace the
   label (.uno:AddDirect) or are `private:factory/...`, which loads the new document into the SAME
   window and silently drops unsaved changes (checked in Word and PowerPoint). Keep .uno:NewDoc.
-- File > Close of the last document still shows the Start Center; there is no setting for an
-  empty frame (source patch in sfx2/framework).
+- Solved after release 16: the window without a document (File > Close of the last one, or a recovery that was declined) is Office 2000's empty grey
+  workspace with its menus and a greyed toolbar instead of the Start Center. `tools/make-startmodule.py` makes its menus and toolbar out of Word's, Excel's and
+  PowerPoint's (**run it again when one of those changes**); `workspace()` in `officedlg/` hides the Start Center's contents, names the window after the
+  program that was open last and shows only that program's menu (Table, Data, Slide Show); `ment2k.office:New` (button, Ctrl+N) is a command of
+  `extensions/ment2k-office`. Pictures for commands that are not `.uno:` come from the registry's `Addons/AddonUI/Images`. Left: no status bar there, and the
+  New and Insert Table pictures are slightly soft at 2x.
 
 - LibreOffice's own "Untitled 1 — Microsoft Office Word" title shows for <1 s before the job renames it.
-- File > Close of the last document shows LibreOffice's Start Center (Word 2000 showed an empty grey window); closing the window quits as in Office.
 - Impress shows LibreOffice's "Select a Template" dialog at start: left to office-ppt (PowerPoint 2000 startup dialog slot).
 - Splash screens and app/document icons are redrawn from memory of Office 2000 (no authentic source on the Win2K CD; no real splash screenshot found online): verify against a real Office 2000 splash if one turns up.
 - WM_CLASS of LibreOffice windows follows the product name: "microsoft office-writer" etc. (StartupWMClass set accordingly).

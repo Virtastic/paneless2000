@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Display
-Comment=Customizes your desktop display and screen saver.
+Comment=Customizes your desktop display and screen saver
 Icon=preferences-desktop-display
 Exec=ment2k-cpl display
 Terminal=false

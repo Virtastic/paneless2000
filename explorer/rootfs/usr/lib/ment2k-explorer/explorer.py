@@ -1236,18 +1236,18 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self.status.set_fixed_simple(self.vf.status(self, sel, items))
             return
         if sel:
-            if len(sel) == 1 and not sel[0].is_dir and sel[0].size >= 0 and uri != ns.NETWORK:
+            if len(sel) == 1 and (sel[0].kind == 'launcher' or sel[0].link) and V.info_tip(sel[0]):       # the pop-up description, as defview does it
+                text = V.info_tip(sel[0])
+            elif len(sel) == 1 and not sel[0].is_dir and sel[0].size >= 0 and uri != ns.NETWORK:
                 text = 'Type: %s Size: %s' % (sel[0].tname, ns.fmt_bytes(sel[0].size))
             elif len(sel) == 1 and sel[0].kind == 'drive':
                 it = sel[0]
                 text = ('Free Space: %s, Capacity: %s' % (ns.fmt_bytes(it.extra['free']), ns.fmt_bytes(it.extra['total']))
                         if it.extra.get('total') else '1 object(s) selected')
-            elif len(sel) == 1 and sel[0].kind == 'launcher' and sel[0].extra.get('comment'):
-                text = sel[0].extra['comment']
             else:
                 text = '%d object(s) selected' % len(sel)
             size = sum(it.size for it in sel if not it.is_dir and it.size > 0)
-            stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) and uri != ns.NETWORK else ''
+            stext = ns.fmt_bytes(size) if any(not it.is_dir for it in sel) and uri not in (ns.NETWORK, ns.CONTROLPANEL) else ''
         else:
             text = '%d object(s)' % len(items) if uri != ns.FOUND else self._find_status()
             if self.model.hidden_count and not self.app.show_hidden and uri != ns.ADMIN_URI:

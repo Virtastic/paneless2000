@@ -2734,6 +2734,101 @@ desktop_press (GtkWidget *desktop, GdkEvent *e, gpointer data)
   return TRUE;
 }
 
+/* ---- pop-up descriptions
+ * xfdesktop's own say "Type: Desktop entry, Size: 96 bytes" with a big picture. The system icons have the InfoTip of their CLSID
+ * (shell32.dll, mydocs.dll, shdocvw.dll); for everything else Explorer is asked, which knows types, authors and shortcuts. The answer
+ * comes later and is kept until the file changes: the desktop never waits for it. */
+typedef struct { gchar *key, *text; gboolean busy; } Tip;
+typedef struct { GWeakRef icon, iv; gchar *key; } TipAsk;
+static GQuark tip_q;
+
+static void
+tip_free (Tip *t)
+{
+  g_free (t->key); g_free (t->text); g_free (t);
+}
+
+static void
+tip_answer (GObject *bus, GAsyncResult *res, gpointer data)
+{
+  TipAsk *a = data;
+  GVariant *r = g_dbus_connection_call_finish (G_DBUS_CONNECTION (bus), res, NULL);
+  gpointer icon = g_weak_ref_get (&a->icon), iv = g_weak_ref_get (&a->iv);
+  Tip *t = icon ? g_object_get_qdata (icon, tip_q) : NULL;
+  if (t) {
+    t->busy = FALSE;
+    if (r) {
+      g_free (t->key); g_free (t->text);
+      t->key = g_strdup (a->key);
+      g_variant_get (r, "(s)", &t->text);
+      if (iv && *t->text)
+        gtk_widget_trigger_tooltip_query (iv);
+    }
+  }
+  g_clear_pointer (&r, g_variant_unref);
+  g_clear_object (&icon); g_clear_object (&iv);
+  g_weak_ref_clear (&a->icon); g_weak_ref_clear (&a->iv);
+  g_free (a->key); g_free (a);
+}
+
+static const gchar *
+tip_text (GtkWidget *iv, gpointer icon)
+{
+  GFile *f = X.peek_file (icon);
+  GFileInfo *i = X.peek_info (icon);
+  if (!f || !i)
+    return NULL;
+  if (is_launcher (f))
+    switch (launcher_kind (f)) {
+    case K_MYCOMPUTER: return "Displays the files and folders on your computer";
+    case K_MYDOCS: return "Stores and manages documents";
+    case K_NETWORK: return "Displays the computers on your network";
+    case K_RECYCLE: return "Stores deleted items until you permanently remove them from your computer";
+    case K_IE: return "Finds and displays information and Web sites on the Internet";
+    default: ;
+    }
+  if (!tip_q)
+    tip_q = g_quark_from_static_string ("ment2k-deskmenu-tip");
+  gchar *uri = g_file_get_uri (f);
+  gchar *key = g_strdup_printf ("%" G_GUINT64_FORMAT " %" G_GUINT64_FORMAT " %s", g_file_info_get_attribute_uint64 (i, G_FILE_ATTRIBUTE_TIME_MODIFIED),
+                                g_file_info_get_attribute_uint64 (i, G_FILE_ATTRIBUTE_STANDARD_SIZE), uri);
+  Tip *t = g_object_get_qdata (icon, tip_q);
+  if (!t) {
+    t = g_new0 (Tip, 1);
+    g_object_set_qdata_full (icon, tip_q, t, (GDestroyNotify) tip_free);
+  }
+  gboolean known = t->key && !strcmp (t->key, key);
+  GDBusConnection *bus = known || t->busy ? NULL : g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  if (bus) {
+    TipAsk *a = g_new0 (TipAsk, 1);
+    g_weak_ref_init (&a->icon, icon);
+    g_weak_ref_init (&a->iv, iv);
+    a->key = g_strdup (key);
+    t->busy = TRUE;
+    g_dbus_connection_call (bus, "org.ment2k.Explorer", "/org/ment2k/Shell", "org.ment2k.Shell", "InfoTip", g_variant_new ("(s)", uri),
+                            G_VARIANT_TYPE ("(s)"), G_DBUS_CALL_FLAGS_NONE, 10000, NULL, tip_answer, a);
+    g_object_unref (bus);
+  }
+  g_free (key); g_free (uri);
+  return known && t->text && *t->text ? t->text : NULL;
+}
+
+static gboolean
+icon_tooltip (GtkWidget *iv, GtkTreeIter *it, gint x, gint y, gboolean keyboard, GtkTooltip *tip, gpointer data)
+{
+  GtkTreeModel *m = X.get_model (iv);
+  gpointer icon = m && it ? X.filter_icon (m, it) : NULL;
+  const gchar *text = icon ? tip_text (iv, icon) : NULL;
+  gint16 row, col;
+  GdkRectangle a = { 0, 0, 75, 75 };
+  if (!text)
+    return FALSE;
+  gtk_tooltip_set_text (tip, text);
+  if (X.get_pos (icon, &row, &col) && icon_place (iv, row, col, &a.x, &a.y))
+    gtk_tooltip_set_tip_area (tip, &a);
+  return TRUE;
+}
+
 static gboolean
 realize_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer data)
 {
@@ -2755,6 +2850,10 @@ realize_hook (GSignalInvocationHint *ih, guint n, const GValue *pv, gpointer dat
       g_signal_connect (o, "notify::model", G_CALLBACK (view_model_notify), NULL);
       g_signal_connect_swapped (o, "icon-moved", G_CALLBACK (view_icon_moved), NULL);
       g_signal_connect (o, "event", G_CALLBACK (icon_view_event), NULL);
+      if (g_signal_lookup ("query-icon-tooltip", G_OBJECT_TYPE (o))) {
+        g_signal_connect (o, "query-icon-tooltip", G_CALLBACK (icon_tooltip), NULL);
+        g_object_set (o, "tooltip-icon-column", -1, "tooltip-text-column", -1, NULL);      /* no answer of ours: no box at all */
+      }
       scrap_watch (GTK_WIDGET (o));
     }
     hook_model (last_iv);

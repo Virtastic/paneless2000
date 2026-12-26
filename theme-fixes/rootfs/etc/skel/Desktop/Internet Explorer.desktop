@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Internet Explorer
-Comment=Browses the Internet
+Comment=Finds and displays information and Web sites on the Internet
 Exec=exo-open --launch WebBrowser %u
 Icon=internet-web-browser
 StartupNotify=true

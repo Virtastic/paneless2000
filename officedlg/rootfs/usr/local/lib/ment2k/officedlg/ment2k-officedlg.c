@@ -9,6 +9,8 @@
  *   - Print box: laid out as Word 2000's (refs/word2000-print-csun.gif); LibreOffice's own controls are only moved, what Word
  *     did not show there is behind Options...; Status, Type, Where and Comment come from CUPS; grey = LibreOffice cannot do it
  *   - group boxes with an etched frame and plain captions, OK before Cancel, no search field in the Options box
+ *   - the window without a document: an empty grey workspace instead of LibreOffice's Start Center
+ *   - tooltips: the New button's own text instead of "private:factory/swriter", no shortcut keys (off by default in Office 2000)
  *   - About box (cui/ui/aboutdialog.ui is ours): name, icon, user and LibreOffice's real version
  * It never changes a button or what it does.
  * MENT2K_OFFICEDLG=0 turns it off. Build (needs GTK 3 headers, a built copy is shipped):
@@ -28,6 +30,9 @@ id_of (gpointer w)
   return n ? n : "";
 }
 
+static int last_program (void);
+static const gchar *app_names[] = { "Microsoft Word", "Microsoft Excel", "Microsoft PowerPoint" };
+
 static const gchar *
 program_of (GtkWindow *dialog)
 {
@@ -36,7 +41,9 @@ program_of (GtkWindow *dialog)
   for (int depth = 0; depth < 8 && p && (p = gtk_window_get_transient_for (p)); depth++) {
     const gchar *t = gtk_window_get_title (p);
     /* "Document1 - Microsoft Word", but "Microsoft Excel - Book1": a file may itself be called "Microsoft Word" */
-    if (t && g_str_has_suffix (t, " - Microsoft Word"))
+    if (g_str_has_prefix (id_of (p), "DocRecovery"))         /* after a crash there is no window of the program yet */
+      return app_names[last_program ()];
+    if (t && (g_str_has_suffix (t, " - Microsoft Word") || g_str_equal (t, names[0])))      /* the latter: no document open */
       return names[0];
     for (int i = 1; t && i < 3; i++)
       if (g_str_has_prefix (t, names[i]))
@@ -1225,6 +1232,213 @@ spelling (GtkWidget *w)
   g_hash_table_destroy (ids);
 }
 
+/* ---- the window without a document
+ * Office 2000 keeps its window, menus and toolbar when the last document is closed (or none was recovered) and shows an empty
+ * workspace. LibreOffice shows its Start Center there: its contents stay hidden, the window carries the name and icon of the program
+ * that was open last, and of the three menus Table, Data and Slide Show (office/tools/make-startmodule.py) only that program's. */
+static int last_app = -1;                                    /* 0 Word, 1 Excel, 2 PowerPoint */
+static const gchar *app_icons[] = { "libreoffice-writer", "libreoffice-calc", "libreoffice-impress" };
+static const gchar *app_menus[] = { "Table", "Data", "Slide Show" };
+
+static int
+last_program (void)
+{
+  if (last_app < 0) {
+    const gchar *e = g_getenv ("MENT2K_OFFICE_APP");
+    last_app = !g_strcmp0 (e, "excel") ? 1 : !g_strcmp0 (e, "powerpoint") ? 2 : 0;
+  }
+  return last_app;
+}
+
+static void
+menu_pick (GtkWidget *w, gpointer win)                       /* looks for the menu bar; all menus are back once a document is there */
+{
+  if (GTK_IS_MENU_BAR (w)) {
+    GList *kids = gtk_container_get_children (GTK_CONTAINER (w));
+    gboolean empty = g_object_get_data (win, "ment2k-empty") != NULL;
+    for (GList *l = kids; l; l = l->next) {
+      gchar *t = GTK_IS_MENU_ITEM (l->data) ? g_strdup (gtk_menu_item_get_label (l->data)) : NULL;
+      gboolean hide = FALSE;
+      if (!t)
+        continue;
+      for (gchar *a = t, *b = t; ; a++)
+        if (*a != '_' && !(*b++ = *a))
+          break;
+      for (int i = 0; i < 3; i++)
+        hide |= empty && i != last_program () && g_str_equal (t, app_menus[i]);
+      if (hide || g_object_get_data (l->data, "ment2k-off")) {
+        g_object_set_data (l->data, "ment2k-off", hide ? w : NULL);
+        gtk_widget_set_visible (l->data, !hide);
+      }
+      g_free (t);
+    }
+    g_list_free (kids);
+  } else if (GTK_IS_CONTAINER (w) && !g_str_equal (id_of (w), "StartCenter"))
+    gtk_container_forall (GTK_CONTAINER (w), menu_pick, win);
+}
+
+static gboolean
+menu_later (gpointer win)
+{
+  g_object_set_data (win, "ment2k-pick", NULL);
+  menu_pick (win, win);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+menu_soon (GtkWidget *win)
+{
+  if (!g_object_get_data (G_OBJECT (win), "ment2k-pick")) {
+    g_object_set_data (G_OBJECT (win), "ment2k-pick", win);
+    g_idle_add_full (G_PRIORITY_HIGH_IDLE, menu_later, g_object_ref (win), g_object_unref);
+  }
+}
+
+static void
+frame_name (GtkWindow *w, GParamSpec *p, gpointer d)
+{
+  const gchar *t = gtk_window_get_title (w), *i = gtk_window_get_icon_name (w);
+  if (g_object_get_data (G_OBJECT (w), "ment2k-empty")) {
+    if (g_strcmp0 (t, app_names[last_program ()]))
+      gtk_window_set_title (w, app_names[last_program ()]);
+    if (g_strcmp0 (i, app_icons[last_program ()]))
+      gtk_window_set_icon_name (w, app_icons[last_program ()]);
+  } else if (t && g_str_has_suffix (t, " - Microsoft Word"))
+    last_app = 0;
+  else if (t && g_str_has_prefix (t, "Microsoft Excel - "))
+    last_app = 1;
+  else if (t && g_str_has_prefix (t, "Microsoft PowerPoint - "))
+    last_app = 2;
+}
+
+static void
+workspace_gone (GtkWidget *w, gpointer win)
+{
+  if (GTK_IS_WINDOW (win)) {
+    g_object_set_data (win, "ment2k-empty", NULL);
+    menu_soon (win);
+  }
+}
+
+static void
+workspace_child (GtkWidget *w, gpointer d)
+{
+  gtk_widget_set_no_show_all (w, TRUE);
+  g_signal_connect (w, "show", G_CALLBACK (gtk_widget_hide), NULL);
+  gtk_widget_hide (w);
+}
+
+static void
+workspace (GtkWidget *w)                                     /* w: the Start Center's outermost box */
+{
+  GtkWidget *win = gtk_widget_get_toplevel (w);
+  if (!g_object_get_data (G_OBJECT (w), "ment2k-workspace")) {
+    GtkCssProvider *css = gtk_css_provider_new ();
+    g_object_set_data (G_OBJECT (w), "ment2k-workspace", w);
+    gtk_css_provider_load_from_data (css, "* { background: #808080; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff, inset 2px 2px #404040, inset -2px -2px #d4d0c8; }", -1, NULL);
+    gtk_style_context_add_provider (gtk_widget_get_style_context (w), GTK_STYLE_PROVIDER (css), 900);
+    g_object_unref (css);
+    gtk_container_foreach (GTK_CONTAINER (w), workspace_child, NULL);
+  }
+  if (GTK_IS_WINDOW (win) && !g_object_get_data (G_OBJECT (win), "ment2k-empty")) {
+    g_object_set_data (G_OBJECT (win), "ment2k-empty", w);
+    g_signal_connect_object (w, "unmap", G_CALLBACK (workspace_gone), win, 0);
+    g_signal_connect_object (w, "destroy", G_CALLBACK (workspace_gone), win, 0);
+    frame_name (GTK_WINDOW (win), NULL, NULL);
+    menu_soon (win);
+  }
+}
+
+/* ---- the windows after a crash */
+static gboolean
+recovery_key (GtkWidget *w, GdkEventKey *ev, gpointer d)     /* Enter is the default button's, also in a list */
+{
+  GtkWidget *f = gtk_window_get_focus (GTK_WINDOW (w));
+  if ((ev->keyval == GDK_KEY_Return || ev->keyval == GDK_KEY_KP_Enter) && GTK_IS_TREE_VIEW (f))
+    return gtk_window_activate_default (GTK_WINDOW (w));
+  return FALSE;
+}
+
+static void
+folder_shown (GtkEntry *real, GParamSpec *p, GtkEntry *ours) /* /home/user -> C:\home\user */
+{
+  gchar *t = g_strconcat ("C:", gtk_entry_get_text (real), NULL);
+  if (t[2] == '/' && !gtk_widget_has_focus (GTK_WIDGET (ours))) {
+    g_strdelimit (t, "/", '\\');
+    gtk_entry_set_text (ours, t);
+  }
+  g_free (t);
+}
+
+static void
+folder_typed (GtkEntry *ours, GtkEntry *real)
+{
+  const gchar *t = gtk_entry_get_text (ours);
+  gchar *s;
+  if (!gtk_widget_has_focus (GTK_WIDGET (ours)))
+    return;
+  s = g_strdelimit (g_strdup (g_ascii_strncasecmp (t, "C:", 2) ? t : t + 2), "\\", '/');
+  gtk_entry_set_text (real, s);
+  g_free (s);
+}
+
+static void
+folder_field (GtkWidget *real)                               /* LibreOffice reads its field again: it stays, hidden, behind one with Windows' path */
+{
+  GtkWidget *box = gtk_widget_get_parent (real), *ours;
+  GList *labels, *l;
+  if (g_object_get_data (G_OBJECT (real), "ment2k-folder") || !GTK_IS_BOX (box))
+    return;
+  g_object_set_data (G_OBJECT (real), "ment2k-folder", real);
+  ours = gtk_entry_new ();
+  gtk_entry_set_activates_default (GTK_ENTRY (ours), TRUE);
+  gtk_box_pack_start (GTK_BOX (box), ours, TRUE, TRUE, 0);
+  gtk_box_reorder_child (GTK_BOX (box), ours, 0);
+  folder_shown (GTK_ENTRY (real), NULL, GTK_ENTRY (ours));
+  g_signal_connect_object (real, "notify::text", G_CALLBACK (folder_shown), ours, 0);
+  g_signal_connect_object (ours, "changed", G_CALLBACK (folder_typed), real, 0);
+  labels = gtk_widget_list_mnemonic_labels (real);
+  for (l = labels; l; l = l->next)
+    if (GTK_IS_LABEL (l->data))
+      gtk_label_set_mnemonic_widget (l->data, ours);
+  g_list_free (labels);
+  gtk_widget_set_no_show_all (real, TRUE);
+  gtk_widget_hide (real);
+  gtk_widget_show (ours);
+}
+
+static void
+no_splash (GtkWidget *w)                                     /* started with --nologo: an empty grey area without a frame */
+{
+  cairo_region_t *none = cairo_region_create ();
+  gtk_window_set_accept_focus (GTK_WINDOW (w), FALSE);
+  gtk_widget_shape_combine_region (w, none);
+  gtk_widget_input_shape_combine_region (w, none);
+  cairo_region_destroy (none);
+}
+
+/* The New button has no controller of its own (office/INTEGRATION.md, round 3), so LibreOffice puts its state, an address, into the tooltip. */
+static void
+tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
+{
+  const gchar *t = gtk_label_get_text (l), *k;
+  if (g_str_has_prefix (t, "private:factory/"))
+    gtk_label_set_text (l, strstr (t, "/swriter") ? "New Blank Document" : "New");
+  else if (g_str_equal (t, "Print Directly") || g_str_equal (t, "Print Directly (Generic Printer)"))       /* no printer yet */
+    gtk_label_set_text (l, "Print");
+  else if (g_str_has_prefix (t, "Print Directly (")) {
+    gchar *s = g_strconcat ("Print", t + strlen ("Print Directly"), NULL);
+    gtk_label_set_text (l, s);
+    g_free (s);
+  }
+  else if (g_str_has_suffix (t, ")") && !strchr (t, '\n') && (k = g_strrstr (t, " (")) && k > t &&
+           (g_str_has_prefix (k, " (Ctrl+") || g_str_has_prefix (k, " (Shift+") || g_str_has_prefix (k, " (Alt+") || (k[2] == 'F' && g_ascii_isdigit (k[3])))) {
+    gchar *s = g_strndup (t, k - t);
+    gtk_label_set_text (l, s);
+    g_free (s);
+  }
+}
+
 /* the buttons of the question arrive in the box while it is being built */
 static gboolean
 on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
@@ -1250,6 +1464,11 @@ on_show (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
   gpointer w = g_value_get_object (v);
   if (GTK_IS_TREE_VIEW (w))
     size_list (w);
+  else if (GTK_IS_LABEL (w) && !g_object_get_data (w, "ment2k-tip") && g_str_equal (G_OBJECT_TYPE_NAME (gtk_widget_get_toplevel (w)), "GtkTooltipWindow")) {
+    g_object_set_data (w, "ment2k-tip", w);
+    g_signal_connect (w, "notify::label", G_CALLBACK (tip_text), NULL);
+    tip_text (w, NULL, NULL);
+  }
   else if (GTK_IS_LABEL (w) && g_str_equal (id_of (w), "secondary_label") && !*gtk_label_get_text (w))
     gtk_widget_hide (w);        /* LibreOffice shows it empty: the box gets too high and the text is not level with the icon */
   else if (GTK_IS_WINDOW (w)) {
@@ -1257,6 +1476,19 @@ on_show (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
     const gchar *t = gtk_window_get_title (w), *app = GTK_IS_MESSAGE_DIALOG (w) ? program_of (w) : NULL;
     if (app && (!t || !*t || g_str_equal (t, "Windows")))       /* Office 2000's message boxes carry the program's name */
       gtk_window_set_title (w, app);
+    if (!GTK_IS_DIALOG (w) && gtk_window_get_window_type (w) == GTK_WINDOW_TOPLEVEL && !g_object_get_data (w, "ment2k-frame")) {
+      g_object_set_data (w, "ment2k-frame", w);
+      g_signal_connect (w, "notify::title", G_CALLBACK (frame_name), NULL);
+      g_signal_connect (w, "notify::icon-name", G_CALLBACK (frame_name), NULL);
+      frame_name (w, NULL, NULL);
+    }
+    if (gtk_window_get_type_hint (w) == GDK_WINDOW_TYPE_HINT_SPLASHSCREEN)
+      no_splash (w);
+    if (g_str_has_prefix (id, "DocRecovery") && !g_object_get_data (w, "ment2k-recovery")) {
+      g_object_set_data (w, "ment2k-recovery", w);
+      gtk_window_set_icon_name (w, app_icons[last_program ()]);         /* taskbar button */
+      g_signal_connect (w, "key-press-event", G_CALLBACK (recovery_key), NULL);
+    }
     if (g_str_equal (id, "SpellingDialog"))
       spelling (w);
     if (g_str_equal (id, "OptionsDialog") && !g_object_get_data (w, "ment2k-title")) {
@@ -1284,12 +1516,18 @@ on_map (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
   gpointer w = g_value_get_object (v);
   if (GTK_IS_TREE_VIEW (w))
     size_list (w);
+  else if (GTK_IS_CONTAINER (w) && g_str_equal (id_of (w), "StartCenter"))
+    workspace (w);
+  else if (GTK_IS_MENU_ITEM (w) && GTK_IS_MENU_BAR (gtk_widget_get_parent (w)))
+    menu_soon (gtk_widget_get_toplevel (w));
   else if (GTK_IS_BOX (w) && g_str_equal (id_of (w), "searchbox"))
     plain (w, NULL);
   else if (GTK_IS_FRAME (w))
     group_box (w);
   else if (GTK_IS_BUTTON_BOX (w) && GTK_IS_DIALOG (gtk_widget_get_toplevel (w)))
     ok_first (w);
+  else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (w), "savedir") && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "DocRecoveryBrokenDialog"))
+    folder_field (w);
   else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (w), "searchEntry") && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "OptionsDialog"))
     gtk_widget_hide (w);        /* Office 2000 had none; the tree below shows every page */
   else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "FindReplaceDialog") && !g_object_get_data (w, "ment2k-cross")) {

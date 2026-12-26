@@ -78,6 +78,42 @@ def _windows_path(name):
     return ('"%s"' % p if ' ' in p else p) + (' ' + arg if arg else '')
 
 
+def shortcut_location(it):
+    """what a shortcut stands for, with its folder, as Windows would write it; '' when nobody can say"""
+    import launching
+    path = it.path or ''
+    if it.kind != 'launcher':
+        if path.lower().endswith('.lnk'):
+            import compat
+            path = compat.lnk_target(path)
+        return ns.to_win(os.path.realpath(path)) if path else ''
+    if it.extra.get('type') == 'Link':
+        url = it.extra.get('url') or ''
+        p = Gio.File.new_for_uri(url).get_path() if url.startswith('file:') else None
+        return ns.to_win(p) if p else url
+    cmd = launching.split_as(launching.split_run(it.extra.get('exec') or '')[1])[1]
+    try:
+        argv = [w for w in shlex.split(cmd) if not re.fullmatch('%[a-zA-Z]', w)]
+    except ValueError:
+        return ''
+    if not argv:
+        return ''
+    if len(argv) > 2 and _plain(argv[0]) == 'ment2k-wine' and argv[1] == 'open':       # a Windows program
+        import compat
+        p = compat.unix(argv[2])
+        p = compat.lnk_target(p) if p and p.lower().endswith('.lnk') else p
+        return ns.to_win(os.path.realpath(p)) if p else ''
+    if len(argv) == 2 and argv[1].startswith('/') and _plain(argv[0]) in ('exo-open', 'xdg-open', 'ment2k-explorer', 'ment2k-explore'):
+        return ns.to_win(argv[1])
+    found = _windows_name(argv)
+    if found:
+        return _words(_windows_path(found[0]))[0].replace('%SystemRoot%', 'C:\\WINNT')
+    p = argv[0] if argv[0].startswith('/') else GLib.find_program_in_path(argv[0])
+    if not p or OURS in p:                                 # a command of ours that has no Windows name: as in Properties
+        return 'C:\\WINNT\\system32\\' + re.sub('^Shortcut to ', '', it.name) + '.exe'
+    return ns.to_win(p)
+
+
 def _words(text):
     """Windows command line: only the quotation mark is special, a backslash is not"""
     return [m.group(1) if m.group(1) is not None else m.group(2) for m in re.finditer(r'"([^"]*)"|(\S+)', text)]

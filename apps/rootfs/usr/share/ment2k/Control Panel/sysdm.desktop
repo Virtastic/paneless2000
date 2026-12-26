@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=System
-Comment=Provides system information and changes environment settings.
+Comment=Provides system information and changes environment settings
 Icon=ment2k-sysdm
 Exec=ment2k-cpl system
 Terminal=false

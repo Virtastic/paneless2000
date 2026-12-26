@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Add/Remove Programs
-Comment=Installs and removes programs and Windows components.
+Comment=Installs and removes programs and Windows components
 Icon=system-software-install
 Exec=ment2k-cpl2 appwiz
 Terminal=false

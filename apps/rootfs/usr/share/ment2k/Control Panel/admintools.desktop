@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Administrative Tools
-Comment=Configures administrative settings for your computer.
+Comment=Configures administrative settings for your computer
 Icon=applications-administration
 Exec=ment2k-control-panel "/usr/share/ment2k/Administrative Tools"
 Terminal=false

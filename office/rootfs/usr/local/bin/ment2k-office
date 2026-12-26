@@ -19,6 +19,7 @@ if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] &
   exec /usr/local/bin/ment2k-powerpoint-startup
 fi
 export SAL_USE_VCLPLUGIN=gtk3
+export MENT2K_OFFICE_APP=$app            # what the window without a document is called (officedlg/, extensions/ment2k-office)
 # officedlg/: save question, font sizes and Find box as in Office 2000 (GTK module; its own code stays off elsewhere)
 dlg=/usr/local/lib/ment2k/officedlg/libment2k-officedlg.so
 case ":${GTK3_MODULES:-}:" in *":$dlg:"*) ;; *) [ -e "$dlg" ] && export GTK3_MODULES="${GTK3_MODULES:+$GTK3_MODULES:}$dlg" ;; esac

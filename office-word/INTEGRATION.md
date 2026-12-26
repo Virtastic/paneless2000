@@ -112,8 +112,7 @@ the Columns dialog, not Word's drop-down grid. Zoom is a button that opens the Z
 - **Dynamic labels:**
   - File > Exit reads "Exit Microsoft Office". This comes from the hard-coded label "E~xit %PRODUCTNAME".
   - Undo/Repeat read "Undo"/"Repeat", not "Can't Undo".
-- **Shortcuts in ScreenTips:** tooltips append the shortcut, e.g. "New Blank Document (Ctrl+N)". Office
-  2000 hides it by default.
+- Shortcuts in ScreenTips are taken out since release 17 (`tip_text()` in `officedlg/`), as in Office 2000.
 
 ## For office/ (shared items I did not touch)
 1. **Times New Roman is shown as missing.** The Font box shows it in italics with a yellow warning

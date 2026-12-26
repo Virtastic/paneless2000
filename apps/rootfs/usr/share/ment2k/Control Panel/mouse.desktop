@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Mouse
-Comment=Customizes your mouse settings, such as the button configuration, double-click speed, mouse pointers, and motion speed.
+Comment=Customizes your mouse settings
 Icon=input-mouse
 Exec=ment2k-cpl mouse
 Terminal=false

@@ -349,6 +349,42 @@ static void msgbox_show(gpointer dlg)
     g_signal_chain_from_overridden_handler(dlg);
 }
 
+/* MB_YESNO: Yes and No, no Cancel.  user32 then greys the Close button, and Esc and Alt+F4 do nothing: the question wants an answer.
+ * (GTK sends "delete-event" for Esc, which programs take for No, LibreOffice's recovery question even for Yes.)  Questions about deleting and
+ * replacing files are dialogs of shell32 in Windows and none of ours is a GtkMessageDialog. */
+extern const gchar *gtk_button_get_label(gpointer button);
+static gboolean wants_answer(gpointer dlg)        /* by the names: programs number their buttons as they like */
+{
+    GList *kids = gtk_container_get_children(gtk_dialog_get_action_area(dlg)), *l;
+    int yes = 0, no = 0, all = 0;
+    for (l = kids; l; l = l->next) {
+        const gchar *t;
+        if (!g_type_check_instance_is_a(l->data, gtk_button_get_type()))
+            continue;
+        t = gtk_button_get_label(l->data);
+        all++;
+        yes += t && (!strcmp(t, "_Yes") || !strcmp(t, "Yes"));
+        no += t && (!strcmp(t, "_No") || !strcmp(t, "No"));
+    }
+    g_list_free(kids);
+    return all == 2 && yes == 1 && no == 1;
+}
+
+static void msgbox_close(gpointer dlg)            /* the key binding of Esc */
+{
+    if (!wants_answer(dlg))
+        g_signal_chain_from_overridden_handler(dlg);
+}
+
+static gboolean msgbox_event(gpointer dlg, gpointer event)
+{
+    gboolean ret = 0;
+    if (*(int *)event == 0 && wants_answer(dlg))  /* GDK_DELETE: before GtkDialog's own handler of "delete-event" */
+        return 1;
+    g_signal_chain_from_overridden_handler(dlg, event, &ret);
+    return ret;
+}
+
 /* Win2K message boxes have only the Close caption button (no minimize/maximize): tell the
  * window manager through the Motif WM hints, which marco honours */
 static void msgbox_realize(gpointer dlg)
@@ -375,6 +411,9 @@ static void dialog_window_realize(gpointer w)
 /* Win2K always draws the dotted focus rectangle (GTK only after keyboard use) */
 static void msgbox_map(gpointer dlg)
 {
+    gpointer win = gtk_widget_get_window(dlg);
+    if (win && wants_answer(dlg))                 /* here, as others set the functions after "realize"; bit 6 = greyed Close (marco 1016) */
+        gdk_window_set_functions(win, (1 << 2) | (1 << 6));
     g_signal_chain_from_overridden_handler(dlg);
     gtk_window_set_focus_visible(dlg, 1);
 }
@@ -767,6 +806,8 @@ void gtk_module_init(gint *argc, gchar ***argv)
     g_signal_override_class_handler("show", gtk_message_dialog_get_type(), (GCallback)msgbox_show);
     g_signal_override_class_handler("map", gtk_message_dialog_get_type(), (GCallback)msgbox_map);
     g_signal_override_class_handler("realize", gtk_message_dialog_get_type(), (GCallback)msgbox_realize);
+    g_signal_override_class_handler("close", gtk_message_dialog_get_type(), (GCallback)msgbox_close);
+    g_signal_override_class_handler("event", gtk_message_dialog_get_type(), (GCallback)msgbox_event);
     g_type_class_ref(gtk_check_button_get_type());
     g_type_class_ref(gtk_scrollbar_get_type());
     g_type_class_ref(gtk_accel_label_get_type());

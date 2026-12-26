@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Scanners and Cameras
-Comment=Configures installed scanners and cameras.
+Comment=Configures installed scanners and cameras
 Icon=ment2k-scanners
 Exec=simple-scan
 Terminal=false

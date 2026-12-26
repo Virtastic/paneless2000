@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Scheduled Tasks
-Comment=Schedules computer tasks to run automatically.
+Comment=Schedules computer tasks to run automatically
 Icon=ment2k-schedtasks
 Exec=ment2k-cpl schedtasks
 Terminal=false

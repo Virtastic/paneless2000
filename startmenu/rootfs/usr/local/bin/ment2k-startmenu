@@ -1043,8 +1043,10 @@ def build_programs(links=None):
                              ("Accessories", "Entertainment"), ("Accessories", "Games"),
                              ("Accessories", "System Tools"))
     # --- Programs root: Win2K defaults ---
-    w((), "browser", "Internet Explorer", ["iexplore", "internet-web-browser", "web-browser"])
-    w((), "mail", "Outlook Express", ["msimn", "internet-mail", "mail-client"])
+    w((), "browser", "Internet Explorer", ["iexplore", "internet-web-browser", "web-browser"],
+      "Finds and displays information and Web sites on the Internet.")
+    w((), "mail", "Outlook Express", ["msimn", "internet-mail", "mail-client"],
+      "Sends and receives e-mail and newsgroup messages.")
     # --- Accessories ---
     ab = addressbook_target()
     if ab:
@@ -1055,12 +1057,14 @@ def build_programs(links=None):
       "Performs basic arithmetic tasks with an on-screen calculator.")
     w(A, "terminal", "Command Prompt", ["utilities-terminal"],
       "Performs text-based (command-line) functions.")
-    w(A, "imaging", "Imaging", ["kodakimg", "image-x-generic", "image-viewer"])
+    w(A, "imaging", "Imaging", ["kodakimg", "image-x-generic", "image-viewer"],
+      "Displays and edits existing image files such as scanned photographs or digital images.")
     w(A, "notepad", "Notepad", ["accessories-text-editor"],
       "Creates and edits text files using basic text formatting.")
     w(A, "paint", "Paint", ["image-viewer", "applications-graphics"],
       "Creates and edits drawings, and displays and edits scanned photos.")
-    w(A, "sync", "Synchronize", ["ment2k-mobsync", "emblem-synchronizing", "view-refresh", "folder-remote"])
+    w(A, "sync", "Synchronize", ["ment2k-mobsync", "emblem-synchronizing", "view-refresh", "folder-remote"],
+      "Updates the network copy of materials that were edited offline, such as documents, calendars, and e-mail messages.")
     w(A, "explorer", "Windows Explorer", ["system-file-manager"],
       "Displays the files and folders on your computer.")
     w(A, "wordpad", "WordPad", ["wordpad", "x-office-document"],
@@ -1071,11 +1075,11 @@ def build_programs(links=None):
     w(AX, "magnifier", "Magnifier", ["ment2k-magnify", "zoom-in", "accessories-magnifier"],
       "Enlarges selected text and other on-screen items for easier viewing.")
     w(AX, "narrator", "Narrator", ["ment2k-narrator", "preferences-desktop-accessibility"],
-      "Reads on-screen text, dialog boxes, menus, and buttons aloud.")
+      "Reads on-screen text, dialog boxes, menus, and buttons aloud if speakers or a sound output device is installed.")
     w(AX, "osk", "On-Screen Keyboard", ["ment2k-osk", "input-keyboard", "onboard"],
       "Displays a keyboard that is controlled by a mouse or switch input device.")
     w(AX, "utilman", "Utility Manager", ["ment2k-utilman", "preferences-desktop-accessibility"],
-      "Starts and stops accessibility tools.")
+      "Starts and configures accessibility tools from one window.")
     # Communications
     w(AC, "hyperterm", "HyperTerminal", ["ment2k-hypertrm", "utilities-terminal", "network-wired"],
       "Connects to other computers, Internet telnet sites, bulletin board systems, online services, and host computers "
@@ -1100,7 +1104,8 @@ def build_programs(links=None):
     w(AG, "pinball", "Pinball", ["pinball", "applications-games"], "Begins a game of 3-D Pinball.")
     w(AG, "solitaire", "Solitaire", ["sgt-solo", "applications-games"], "Begins the Solitaire card game.")
     # System Tools
-    w(AS, "backup", "Backup", ["ment2k-ntbackup", "drive-harddisk", "document-save"])
+    w(AS, "backup", "Backup", ["ment2k-ntbackup", "drive-harddisk", "document-save"],
+      "Archives data to protect it from accidental loss.")
     w(AS, "charmap", "Character Map", ["charmap", "accessories-character-map"],
       "Selects special characters and copies them to your document.")
     w(AS, "cleanup", "Disk Cleanup", ["ment2k-cleanmgr", "user-trash-full", "drive-harddisk"],
