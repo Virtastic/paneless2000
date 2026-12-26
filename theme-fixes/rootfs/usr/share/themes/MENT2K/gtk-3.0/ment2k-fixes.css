@@ -378,3 +378,16 @@ button.ment2k-wizard-button { min-width: 0; padding-left: 2px; padding-right: 2p
 
 /* a field without the keyboard hides its selection, as every edit control of Windows does (ES_NOHIDESEL is not set) */
 entry:not(:focus) selection { background-color: transparent; background-image: none; color: inherit; }
+
+/* the four buttons beside Excel's sheet tabs (office-excel/tools/make-tabbuttons.py): 15 px wide, a thin edge, always black */
+button.ment2k-sheet, button.ment2k-sheet:hover, button.ment2k-sheet:disabled, button.ment2k-sheet:active {
+  min-width: 13px; min-height: 0; padding: 0; margin: 0; border: 1px solid; border-image: none; border-radius: 0; box-shadow: none; outline: none;
+  border-color: @border_bright @border_shade @border_shade @border_bright;
+  background-color: @bg_color; background-repeat: no-repeat; background-position: center; background-size: 13px 9px; }
+button.ment2k-sheet:active { border-color: @border_shade @border_bright @border_bright @border_shade; }
+button.ment2k-sheet-first { background-image: -gtk-scaled(url("assets/ment2k-sheet-first.png"), url("assets/ment2k-sheet-first@2.png")); }
+button.ment2k-sheet-prev { background-image: -gtk-scaled(url("assets/ment2k-sheet-prev.png"), url("assets/ment2k-sheet-prev@2.png")); }
+button.ment2k-sheet-next { background-image: -gtk-scaled(url("assets/ment2k-sheet-next.png"), url("assets/ment2k-sheet-next@2.png")); }
+button.ment2k-sheet-last { background-image: -gtk-scaled(url("assets/ment2k-sheet-last.png"), url("assets/ment2k-sheet-last@2.png")); }
+entry.ment2k-tabname, entry.ment2k-tabname:focus { border: none; border-image: none; box-shadow: none; background-color: #ffffff; background-image: none; }
+entry.ment2k-tabname selection { background-color: #000000; color: #ffffff; }

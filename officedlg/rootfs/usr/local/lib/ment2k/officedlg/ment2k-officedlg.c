@@ -1501,6 +1501,8 @@ tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
   }
 }
 
+#include "sheet-tabs.h"
+
 /* the buttons of the question arrive in the box while it is being built */
 static gboolean
 on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
@@ -1584,10 +1586,14 @@ on_map (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
     menu_soon (gtk_widget_get_toplevel (w));
   else if (GTK_IS_BOX (w) && g_str_equal (id_of (w), "searchbox"))
     plain (w, NULL);
+  else if (GTK_IS_BOX (w) && g_str_equal (id_of (w), "TabButtons"))
+    sheet_tabs (w);
   else if (GTK_IS_FRAME (w))
     group_box (w);
   else if (GTK_IS_BUTTON_BOX (w) && GTK_IS_DIALOG (gtk_widget_get_toplevel (w)))
     ok_first (w);
+  else if (GTK_IS_ENTRY (w) && gtk_widget_get_parent (w) && g_str_equal (id_of (gtk_widget_get_parent (w)), "TabBarEdit"))
+    tab_name (w, NULL, NULL);
   else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (w), "savedir") && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "DocRecoveryBrokenDialog"))
     folder_field (w);
   else if (GTK_IS_ENTRY (w) && g_str_equal (id_of (w), "searchEntry") && g_str_equal (id_of (gtk_widget_get_toplevel (w)), "OptionsDialog"))
@@ -1615,6 +1621,7 @@ gtk_module_init (gint *argc, gchar ***argv)
   g_signal_add_emission_hook (g_signal_lookup ("hierarchy-changed", GTK_TYPE_WIDGET), 0, on_hierarchy, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, on_map, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("changed", GTK_TYPE_EDITABLE), 0, on_changed, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, tab_click, NULL, NULL);
 }
 
 G_MODULE_EXPORT const gchar *

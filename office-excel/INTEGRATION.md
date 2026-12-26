@@ -124,8 +124,11 @@ Assistant, Lotus 1-2-3 Help, Detect and Repair...
   Zoom button opens the Zoom dialog (zoom % is in the status bar context menu).
 - Font / Font Size box widths are computed by LibreOffice (the `toolbar:width` hint is ignored),
   so the Formatting toolbar is wider than Excel's and overflows into the >> chevron sooner.
-- Sheet tabs: LibreOffice draws flat tabs; Excel 2000's slanted trapezoid tabs need a VCL TabBar
-  change (vcl/source/control/tabbar.cxx — shared, office/'s call). The "+" button: patch 0004.
+- Sheet tabs: Excel 2000's own since release 19 (`compare-sheettabs.png`). The four buttons beside them: `svt/ui/tabbuttons.ui`, arrows (`tools/make-tabbuttons.py
+  STOCK_FILE`) and the rules at the end of `ment2k-fixes.css`; the "+" sits in a box that is never shown. The slanted shapes: `officedlg/.../sheet-tabs.h`, a pass right after LibreOffice's
+  own painting of the row (it reads the boundaries from LibreOffice's picture; LibreOffice paints on the event box *around* the canvas, and in a window not laid out yet there is nothing to
+  read: it asks again, GTK then notes `alloc_needed` once). A double click lets the name be typed in the tab (LibreOffice's Alt+click), no "Rename Sheet" box.
+  Left: the row lies below the scroll bar and is 21 lines high instead of 14; coloured tabs (not in Excel 2000) keep their colour.
 - Header font, raised 3D headers, header highlight, formula-bar fx/Sigma, "Ready": patches only.
 - Window menu title "Untitled 1 — LibreOffice Calc" → becomes "Book1 - Microsoft Excel" with
   office/'s title hook (Excel shows "1 Book1").
