@@ -487,6 +487,8 @@ do_open() {        # double-click / Run / xdg-open
   case $(ext_of "$f") in          # damaged: say so at once, without setting anything up first
     msi|msp) bad_package "$f" && return 1 ;;
     exe) not_win32 "$f" && { bad_program "$f"; return 1; } ;;
+    dll|sys|ocx|drv|vxd)          # no program: Windows' own "Caution", then Open With
+      command -v ment2k-openwith >/dev/null && exec ment2k-openwith --caution "$f" ;;
   esac
   case $(ext_of "$f") in vbs|vbe|js|jse|wsf) do_script default "$f" "$@"; return ;; esac
   old_program open "$f" "$@" && return "$OLD_RC"

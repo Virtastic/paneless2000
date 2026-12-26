@@ -29,6 +29,7 @@ import launching
 import sendto
 import model as M
 import openlist
+import exts
 import views as V
 import winshell
 from fileops import msgbox, YES, NO, OK
@@ -2872,8 +2873,8 @@ class ExplorerApp(Gtk.Application):
             self.launch_desktop(gf.get_path(), parent)
             return
         app = Gio.AppInfo.get_default_for_type(ct, False) if ct else None
-        if app is None:
-            self.open_with_file(gf, ct, parent)
+        if app is None or exts.caution(name, app):
+            self.open_with_file(gf, ct, parent, exts.caution(name, app))
             return
         ctx = self.launch_context()
         try:
@@ -2886,11 +2887,11 @@ class ExplorerApp(Gtk.Application):
         ct = item.info.get_content_type() if item.info else None
         self.open_with_file(item.gfile, ct, parent)
 
-    def open_with_file(self, gf, ct, parent):
+    def open_with_file(self, gf, ct, parent, caution=False):
         """Win2K 'Open With' dialog (Choose the program you want to use to open this file)."""
         import shutil, subprocess
         if gf.get_path() and shutil.which('ment2k-openwith'):    # shell2/
-            subprocess.Popen(['ment2k-openwith', gf.get_path()], start_new_session=True)
+            subprocess.Popen(['ment2k-openwith'] + ['--caution'] * caution + [gf.get_path()], start_new_session=True)
             return
         d = Gtk.AppChooserDialog.new(parent, Gtk.DialogFlags.MODAL, gf)
         d.set_title('Open With')
@@ -3141,7 +3142,7 @@ class ExplorerApp(Gtk.Application):
                 self.ops.transfer(win, [tmpl.get_uri()], _to_uri(a[0]), 'copy')
             elif method == 'DisplayChooserDialog':
                 gf = Gio.File.new_for_uri(_to_uri(a[0]))
-                self.open_with_file(gf, None, win)
+                self.open_with_file(gf, None, win, bool(a[1]) and exts.caution(gf.get_basename() or '', None))      # a[1]: a double-click on the desktop
             elif method == 'BulkRename':
                 self.run_cmd(['thunar', '--bulk-rename'] + [Gio.File.new_for_uri(_to_uri(f, a[0])).get_path() for f in a[1]])
         except GLib.Error as e:

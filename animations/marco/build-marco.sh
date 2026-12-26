@@ -4,9 +4,9 @@
 # (1003), hidpi2's 2x caption-icon patch (1004), taskbar2's system menu for taskbar buttons (1005), the caption animation (1006, this folder)
 # and keys' keyboard focus fix (1007),
 # its focus below topmost windows (1008) and the keyboard after a crash (1009),
-# and qa/round8/laptop's full step for Size and Move by keyboard at 2x (1010), as .debs versioned 1.26.2-4.1build1+ment2k12,
+# and qa/round8/laptop's full step for Size and Move by keyboard at 2x (1010), as .debs versioned 1.26.2-4.1build1+ment2k13,
 # the pointer under menus opened by keyboard (1011), the greyed Maximize (1012) and system menus that a program opens itself (1013),
-# and dialogs that stay away after Show Desktop (1014).
+# dialogs that stay away after Show Desktop (1014), and the pointer after a window closed over another at 2x (1015).
 #
 # Meant for the build chroot (root, Ubuntu 26.04, apt configured):
 #     bash animations/marco/build-marco.sh [OUTDIR]     (OUTDIR default: animations/marco/debs)
@@ -24,7 +24,7 @@ TB="$(cd "$H/../../taskbar2/marco" && pwd)"; KY="$(cd "$H/../../keys/marco" && p
 OUT="$(mkdir -p "${1:-$H/debs}" && cd "${1:-$H/debs}" && pwd)"
 WORK=${WORK:-/tmp/ment2k-marco-build}
 VER=1.26.2-4.1build1
-NEWVER=$VER+ment2k12
+NEWVER=$VER+ment2k13
 say() { echo "  -- animations/build-marco: $*"; }
 
 (cd "$HB/marco/source" && sha256sum -c --quiet SHA256SUMS)
@@ -46,8 +46,8 @@ cd "$WORK"
 cp "$HB"/marco/source/marco_* .
 dpkg-source --no-check -x "marco_$VER.dsc" src >/dev/null
 cd src
-cp "$HB/marco/1001_ment2k-context-help-button.patch" "$WP/marco/1002_ment2k-win2k-window-menu.patch" "$G2/1003_ment2k-no-owner-title-suffix.patch" "$HD/1004_ment2k-hidpi-mini-icon.patch" "$TB/1005_ment2k-taskbar-system-menu.patch" "$H/1006_ment2k-caption-animation.patch" "$KY/1007_ment2k-keyboard-focus.patch" "$KY/1008_ment2k-focus-under-topmost.patch" "$KY/1009_ment2k-keyboard-after-crash.patch" "$H/1010_ment2k-keyboard-size-step.patch" "$H/1011_ment2k-no-size-pointer-under-menus.patch" "$H/1012_ment2k-greyed-maximize.patch" "$H/1013_ment2k-own-system-menu.patch" "$H/1014_ment2k-show-desktop-keeps-dialogs.patch" debian/patches/
-printf '%s\n' 1001_ment2k-context-help-button.patch 1002_ment2k-win2k-window-menu.patch 1003_ment2k-no-owner-title-suffix.patch 1004_ment2k-hidpi-mini-icon.patch 1005_ment2k-taskbar-system-menu.patch 1006_ment2k-caption-animation.patch 1007_ment2k-keyboard-focus.patch 1008_ment2k-focus-under-topmost.patch 1009_ment2k-keyboard-after-crash.patch 1010_ment2k-keyboard-size-step.patch 1011_ment2k-no-size-pointer-under-menus.patch 1012_ment2k-greyed-maximize.patch 1013_ment2k-own-system-menu.patch 1014_ment2k-show-desktop-keeps-dialogs.patch >> debian/patches/series
+cp "$HB/marco/1001_ment2k-context-help-button.patch" "$WP/marco/1002_ment2k-win2k-window-menu.patch" "$G2/1003_ment2k-no-owner-title-suffix.patch" "$HD/1004_ment2k-hidpi-mini-icon.patch" "$TB/1005_ment2k-taskbar-system-menu.patch" "$H/1006_ment2k-caption-animation.patch" "$KY/1007_ment2k-keyboard-focus.patch" "$KY/1008_ment2k-focus-under-topmost.patch" "$KY/1009_ment2k-keyboard-after-crash.patch" "$H/1010_ment2k-keyboard-size-step.patch" "$H/1011_ment2k-no-size-pointer-under-menus.patch" "$H/1012_ment2k-greyed-maximize.patch" "$H/1013_ment2k-own-system-menu.patch" "$H/1014_ment2k-show-desktop-keeps-dialogs.patch" "$H/1015_ment2k-enter-real-position.patch" debian/patches/
+printf '%s\n' 1001_ment2k-context-help-button.patch 1002_ment2k-win2k-window-menu.patch 1003_ment2k-no-owner-title-suffix.patch 1004_ment2k-hidpi-mini-icon.patch 1005_ment2k-taskbar-system-menu.patch 1006_ment2k-caption-animation.patch 1007_ment2k-keyboard-focus.patch 1008_ment2k-focus-under-topmost.patch 1009_ment2k-keyboard-after-crash.patch 1010_ment2k-keyboard-size-step.patch 1011_ment2k-no-size-pointer-under-menus.patch 1012_ment2k-greyed-maximize.patch 1013_ment2k-own-system-menu.patch 1014_ment2k-show-desktop-keeps-dialogs.patch 1015_ment2k-enter-real-position.patch >> debian/patches/series
 { printf 'marco (%s) resolute; urgency=medium\n\n' "$NEWVER"
   printf '  * MENT2K: Windows 2000 context help ("?") caption button (appmenu slot,\n'
   printf '    _NET_WM_CONTEXT_HELP / _MENT2K_CONTEXT_HELP).\n'

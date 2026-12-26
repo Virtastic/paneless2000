@@ -5,6 +5,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib, GObject
 import shellns as ns
 import openlist
+import exts
 
 ATTRS = ','.join([
     'standard::name', 'standard::display-name', 'standard::type', 'standard::size', 'standard::icon',
@@ -104,6 +105,8 @@ def item_from_info(parent, info, folder_uri=None):
     ct = ns.file_type(ctype, disp if kind == 'trashitem' else name)
     if ct != ctype and kind != 'launcher':
         ctype, gicon = ct, Gio.content_type_get_icon(ct)
+    if kind in ('file', 'trashitem') and not is_dir:
+        gicon = exts.icon(ctype, disp) or gicon
     tname = ns.type_name(ctype, disp if kind != 'launcher' else name, is_dir)
     if link and not is_dir and kind == 'file':
         tname = 'Shortcut'
@@ -116,7 +119,7 @@ def item_from_info(parent, info, folder_uri=None):
         tname = 'Control Panel Applet'
     hidden = info.get_is_hidden() or info.get_is_backup() or name.startswith('.') or name.lower() == 'desktop.ini'
     if HIDE_EXT and kind in ('file', 'trashitem') and not is_dir and '.' in disp.strip('.') and ctype and \
-            not Gio.content_type_is_unknown(ctype) and not openlist.always_ext(ctype):
+            not exts.shown(ctype, disp) and not openlist.always_ext(ctype):
         base, ext = disp.rsplit('.', 1)
         if base and len(ext) <= 8:
             extra['ext'] = '.' + ext

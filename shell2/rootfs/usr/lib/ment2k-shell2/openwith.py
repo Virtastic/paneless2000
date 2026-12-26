@@ -19,6 +19,7 @@ sys.path.append('/usr/lib/ment2k/cpl2')
 import w2kdlg  # noqa: E402
 sys.path.append('/usr/lib/ment2k-explorer')
 try:
+    import exts
     import openlist                     # what Explorer's menu Open With > offers next time
 except ImportError:
     openlist = None
@@ -109,6 +110,7 @@ class OpenWithDialog(Gtk.Dialog):
 
     def __init__(self, parent=None, files=(), ctype=None, association=False, name=None):
         super().__init__(title='Open With', transient_for=parent, modal=parent is not None)
+        self.set_skip_taskbar_hint(True)            # it belongs to the folder window or the desktop
         self.files = list(files)
         self.association = association
         self.set_resizable(False)
@@ -123,10 +125,10 @@ class OpenWithDialog(Gtk.Dialog):
                 ctype = Gio.content_type_guess(self.files[0].get_basename(), None)[0]
         self.ctype = ctype or 'application/octet-stream'
         name = name or (self.files[0].get_basename() if self.files else '')
+        if self.files and self.ctype == 'text/plain' and exts.ending(name) in exts.NOOPEN:       # Explorer's file_type()
+            self.ctype = 'application/octet-stream'
         self.ext = name[1:] if name.startswith('.') and name.count('.') == 1 else os.path.splitext(name)[1][1:]
-        self.unregistered = (Gio.content_type_is_unknown(self.ctype) or
-                             self.ctype in ('application/octet-stream', 'text/plain') and not
-                             Gio.AppInfo.get_default_for_type(self.ctype, False)) and bool(self.ext)
+        self.unregistered = bool(self.ext) and not exts.registered(self.ctype, 'x.' + self.ext)      # what Explorer shows in full, too
         p = self.pg = w2kdlg.DlgPage('shell32', '1070' if self.unregistered else '1063', custom={13829: self.program_box})
         self.set_title(p.title)
         box = self.get_content_area()
@@ -174,7 +176,15 @@ class OpenWithDialog(Gtk.Dialog):
     def described(self):
         """a type nobody knows gets the description as its name, as in Windows; True: it is a type of its own now"""
         words = self.desc.get_text().strip() if self.desc is not None else ''
-        if not words or not Gio.content_type_is_unknown(self.ctype):
+        shared = self.ext.lower() in exts.LIBRARY + exts.NOOPEN and self.ext.lower() != self.ctype.rpartition('-')[2]
+        if shared and not words:                    # .dll and .sys have the type of .exe: a program chosen for them must not take programs over
+            import shellns
+            words = shellns.type_name(None, 'x.' + self.ext)
+        if not words:
+            return False
+        if not shared and not Gio.content_type_is_unknown(self.ctype):
+            if openlist:
+                openlist.put(openlist.NAMES, self.ctype, words)
             return False
         import folderoptions
         self.ctype = 'application/x-ment2k-%s' % re.sub(r'[^a-z0-9]', '-', self.ext.lower())
@@ -248,7 +258,7 @@ class OpenWithDialog(Gtk.Dialog):
         if not app:
             return
         self.result = app
-        if self.files and openlist and self.ctype != 'application/octet-stream':
+        if self.files and openlist and self.ctype != 'application/octet-stream' and self.ext.lower() not in exts.LIBRARY:
             openlist.remember(self.ctype, app)
         if self.always.get_active() or self.association:
             try:
@@ -272,12 +282,35 @@ class OpenWithDialog(Gtk.Dialog):
                 message(self, e.message, Gtk.MessageType.ERROR)
 
 
+def caution(name):
+    """shell32's "Caution" before a file like a .dll is opened; True: Open With was clicked"""
+    import exts
+    import shellns
+    ext = name.rpartition('.')[2].lower()
+    d = w2kdlg.dialog(None, 'shell32', '1103')
+    p = d.page
+    p.text(12292, p.ctrl[12292].text.replace('%s', shellns.type_name(None, name), 1).replace('%s', '.' + ext, 1))
+    if ext == 'ocx':                                # NOOPEN_OCXFILE of shell32's own registry script
+        p.text(12293, 'These files are small helper programs that can be used by other programs. Modifying them could make your computer less functional.')
+    ctype = Gio.content_type_guess(name, None)[0]       # the original asks SHGetFileInfo: the file's own icon, no warning sign
+    p.w[12297].set_from_gicon(exts.icon(ctype, name) or Gio.content_type_get_icon(ctype), Gtk.IconSize.DIALOG)
+    p.w[12297].set_pixel_size(32)
+    p.click(13169, lambda: d.response(Gtk.ResponseType.OK))
+    d.set_position(Gtk.WindowPosition.CENTER)
+    d.set_skip_taskbar_hint(True)                   # it belongs to the folder window
+    d.show_all()
+    ok = d.run() == Gtk.ResponseType.OK
+    d.destroy()
+    return ok
+
+
 def main(argv):
     ctype = None
     files = []
     assoc = False
     name = None
     args = list(argv)
+    careful = False
     while args:
         a = args.pop(0)
         if a in ('--type', '-t') and args:
@@ -285,6 +318,8 @@ def main(argv):
             assoc = True
         elif a == '--name' and args:
             name = args.pop(0)
+        elif a == '--caution':                      # a double-click on a file of Windows itself
+            careful = True
         elif a == '--association':
             assoc = True
         elif a.startswith('-'):
@@ -294,6 +329,8 @@ def main(argv):
     if not files and not ctype:
         print('usage: ment2k-openwith FILE...  |  ment2k-openwith --type MIME/TYPE [--name FILE]')
         return 2
+    if careful and files and not caution(files[0].get_basename() or ''):
+        return 1
     d = OpenWithDialog(None, files, ctype, assoc, name)
     d.run()
     res = getattr(d, 'result', None)

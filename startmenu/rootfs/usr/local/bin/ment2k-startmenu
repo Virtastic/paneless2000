@@ -1178,9 +1178,19 @@ def hide_extensions():
     return v
 
 
+def ending_shown(mime, name):
+    """Explorer's own rule (exts.py)"""
+    shellns()                                   # its folder is on the path from here on
+    try:
+        import exts
+    except ImportError:
+        return Gio.content_type_is_unknown(mime or "")
+    return exts.shown(mime, name)
+
+
 def shown_name(name, mime):
     stem, ext = os.path.splitext(name)
-    return stem if ext and stem and hide_extensions() and not Gio.content_type_is_unknown(mime or "") else name
+    return stem if ext and stem and hide_extensions() and not ending_shown(mime, name) else name
 
 
 def recent_documents():

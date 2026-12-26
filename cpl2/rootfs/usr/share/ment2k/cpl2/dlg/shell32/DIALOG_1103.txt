@@ -1,0 +1,7 @@
+DIALOG 0,0 275x95 style=90c80acc title='Caution' font=MS Shell Dlg 8
+  STATIC             id=12297    7,   7   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=12292   38,   7  225x19   style=50020080 ex=00000000 'You are attempting to open a file of type \'%s\' (%s)'
+  STATIC             id=12293   38,  30  225x19   style=50020080 ex=00000000 'These files are used by the operating system and by various programs. Editing or modifying them could damage your system.'
+  STATIC             id=65535   38,  52  225x19   style=50020080 ex=00000000 'If you still want to open the file, click Open With, otherwise, click Cancel.'
+  BUTTON             id=13169  157,  74   53x14   style=50010000 ex=00000000 '&Open With...'
+  BUTTON             id=2      214,  74   53x14   style=50010001 ex=00000000 'Cancel'

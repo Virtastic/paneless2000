@@ -79,6 +79,7 @@ class AddNetworkDialog(Gtk.Dialog):
             b.get_style_context().add_class('ment2k-button')
         self.set_default_response(Gtk.ResponseType.OK)
         self.show_all()
+        self.ssid.grab_focus()                              # not the page's tab
 
     def _sens(self, *_):
         on = self.sec.get_active_id() in PERSONAL

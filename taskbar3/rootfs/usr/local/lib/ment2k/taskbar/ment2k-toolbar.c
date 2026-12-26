@@ -14,6 +14,7 @@
 #include <gtk/gtk.h>
 #include <dlfcn.h>
 #include "ment2k-toolbar.h"
+#include "ment2k-exts.h"
 
 /* libxfce4panel-2.0 */
 typedef struct _XfcePanelPlugin XfcePanelPlugin;
@@ -272,10 +273,12 @@ shown_name (GFileInfo *i, GFile *f, GIcon **icon)
   if (!r) {
     r = g_strdup (g_file_info_get_display_name (i));
     /* "Hide file extensions for known file types" */
-    if (hide_ext () && g_file_info_get_file_type (i) != G_FILE_TYPE_DIRECTORY && (dot = strrchr (r, '.')) && dot != r && strlen (dot) <= 5
-        && g_strcmp0 (g_file_info_get_content_type (i), "application/octet-stream"))
+    if (hide_ext () && g_file_info_get_file_type (i) != G_FILE_TYPE_DIRECTORY && (dot = strrchr (r, '.')) && dot != r && strlen (dot) <= 9
+        && !exts_nameless (g_file_info_get_content_type (i), r) && !exts_shown (g_file_info_get_content_type (i), r))
       *dot = 0;
   }
+  if (!*icon && g_file_info_get_file_type (i) == G_FILE_TYPE_REGULAR)
+    *icon = exts_icon (g_file_info_get_content_type (i), g_file_info_get_display_name (i));
   if (!*icon && g_file_info_get_icon (i))
     *icon = g_object_ref (g_file_info_get_icon (i));
   g_free (path);

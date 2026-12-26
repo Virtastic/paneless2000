@@ -31,6 +31,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+#include "ment2k-exts.h"
 
 #define HELPER "/usr/local/lib/ment2k/deskmenu/deskmenu-helper"
 #define CPL_DIR "/usr/share/ment2k/Control Panel"
@@ -219,6 +220,8 @@ effective_ctype (GFileInfo *info)
       return t;
     g_free (t);
   }
+  if (ct && g_file_info_get_file_type (info) == G_FILE_TYPE_REGULAR && exts_nameless (ct, g_file_info_get_name (info)))
+    return g_strdup ("application/octet-stream");
   return g_strdup (ct);
 }
 
@@ -232,7 +235,7 @@ hidden_ext (gpointer icon, const gchar *name)
   if (!hide_ext || !name || !f || !i || is_launcher (f) || g_file_info_get_file_type (i) == G_FILE_TYPE_DIRECTORY)
     return NULL;
   const gchar *ct = g_file_info_get_content_type (i);
-  if (!ct || g_content_type_is_unknown (ct))
+  if (!ct || exts_nameless (ct, name) || exts_shown (ct, name))
     return NULL;
   if (types && g_key_file_has_key (types, "Always Show Extension", ct, NULL))
     return NULL;
@@ -473,6 +476,14 @@ w2k_get_gicon (gpointer icon)
     GIcon *gi = g_content_type_get_icon (ct);   /* "New Text Document.txt": the Notepad icon */
     g_file_info_set_icon (i, gi);              /* xfdesktop's own copy of the info, used for the icon below */
     g_object_unref (gi);
+  }
+  GFile *f = X.peek_file (icon);
+  if (i && f && g_file_info_get_file_type (i) == G_FILE_TYPE_REGULAR && !is_launcher (f) && g_file_info_get_name (i)) {
+    GIcon *gi = exts_icon (ct, g_file_info_get_name (i));     /* .dll, and endings nothing is installed for */
+    if (gi) {
+      g_file_info_set_icon (i, gi);
+      g_object_unref (gi);
+    }
   }
   g_free (ct);
   return orig_get_gicon (icon);
@@ -1682,7 +1693,7 @@ on_activate (GtkMenuItem *mi, gpointer data)
   }
   case A_OPENWITH: {
     gchar *u = g_file_get_uri (f0);
-    fm_call ("org.xfce.FileManager", "DisplayChooserDialog", g_variant_new ("(sbss)", u, TRUE, display_name (), ""));
+    fm_call ("org.xfce.FileManager", "DisplayChooserDialog", g_variant_new ("(sbss)", u, FALSE, display_name (), ""));
     g_free (u);
     break;
   }

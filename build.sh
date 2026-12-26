@@ -97,8 +97,8 @@ cp -a "$HERE/sounds" "$STAGE/sounds"
 mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
 mkdir -p "$STAGE/fidelity4" && cp -a "$HERE/fidelity4/fix-caption-gradient.py" "$STAGE/fidelity4/"   # Win2K caption gradient
 
-mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+ment2k12_*.deb "$STAGE/hidpi2/marco/debs/" \
-  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k12 only, older ones may lie next to it (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k5 (taskbar2's +ment2k3, 2007 flashing buttons, 2008, 2009 Quick Launch takes, moves and loses icons)
+mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+ment2k13_*.deb "$STAGE/hidpi2/marco/debs/" \
+  && cp -a "$HERE/animations/xfce4-panel/debs" "$STAGE/hidpi2/xfce4-panel/" && cp -a "$HERE/hidpi2/rootfs" "$STAGE/hidpi2/"   # marco +ment2k13 only, older ones may lie next to it (taskbar2's +ment2k5, 1006 flying captions, 1007 keyboard focus), xfce4-panel +ment2k5 (taskbar2's +ment2k3, 2007 flashing buttons, 2008, 2009 Quick Launch takes, moves and loses icons)
 mkdir -p "$STAGE/syserr" && cp -a "$HERE/syserr/rootfs" "$STAGE/syserr/"
 mkdir -p "$STAGE/panelmenus" && rsync -a --exclude __pycache__ "$HERE/panelmenus/rootfs" "$STAGE/panelmenus/"
 mkdir -p "$STAGE/taskbar3" && rsync -a --exclude __pycache__ "$HERE/taskbar3/rootfs" "$STAGE/taskbar3/"

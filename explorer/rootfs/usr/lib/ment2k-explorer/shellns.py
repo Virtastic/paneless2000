@@ -7,6 +7,8 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib
 import ment2k_region as region
 import netdrives
+import exts
+from exts import EXT_NAMES
 
 DESKTOP = 'shell:desktop'
 MYCOMPUTER = 'shell:mycomputer'
@@ -225,7 +227,7 @@ def file_type(ctype, name):
         guess = Gio.content_type_guess(name, None)[0]
         if guess and not Gio.content_type_is_unknown(guess):
             return guess
-    if ctype and ctype.startswith('text/plain') and '.' in name.strip('.') and not known_ext(name):
+    if ctype and ctype.startswith('text/plain') and '.' in name.strip('.') and (not known_ext(name) or exts.ending(name) in exts.NOOPEN):
         return 'application/octet-stream'       # x.xyz with text in it: no program is registered, so "XYZ File" and Open With
     return ctype
 
@@ -785,18 +787,6 @@ TYPE_NAMES = {
     'application/x-msinfo': 'MSInfo Document', 'text/x-log': 'Text Document', 'application/x-zerosize': None,
     'inode/symlink': 'Shortcut',
 }
-EXT_NAMES = {'msc': 'Microsoft Common Console Document',
-             'ini': 'Configuration Settings', 'inf': 'Setup Information', 'log': 'Text Document',
-             'txt': 'Text Document', 'bat': 'MS-DOS Batch File', 'cmd': 'Windows NT Command Script',
-             'exe': 'Application', 'dll': 'Application Extension', 'sys': 'System file',
-             'lnk': 'Shortcut', 'url': 'Internet Shortcut', 'reg': 'Registration Entries',
-             'hlp': 'Help File', 'chm': 'Compiled HTML Help file', 'cab': 'Cabinet File',
-             'wri': 'Write Document', 'doc': 'Microsoft Word Document', 'bmp': 'Bitmap Image',
-             'desktop': 'Shortcut', 'css': 'Cascading Style Sheet Document', 'avi': 'Video Clip',
-             'csv': 'Microsoft Excel Comma Separated Values File', 'shs': 'Scrap object',
-             'cpl': 'Control Panel extension', 'scr': 'Screen Saver', 'ocx': 'ActiveX Control', 'drv': 'Device driver',
-             'vbs': 'VBScript Script File', 'js': 'JScript Script File', 'wsf': 'Windows Script File',
-             'vcf': 'vCard File', 'mht': 'Microsoft MHTML Document 5.0', 'mhtml': 'Microsoft MHTML Document 5.0'}
 
 
 def type_name(content_type, name, is_dir=False):
