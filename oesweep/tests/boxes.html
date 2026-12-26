@@ -1,0 +1,14 @@
+<!doctype html><title>Boxes</title><style>.mine{appearance:none;width:18px;height:18px;border:2px solid green;border-radius:50%}.mine:checked{background:green}
+.painted input{background:#ffc;border:1px solid red;padding:6px;border-radius:9px;width:auto}
+.tick{appearance:none;width:16px;height:16px;border:1px solid #06c;background:#fff}.tick:checked::before{content:"x";color:red;display:block;line-height:12px}
+.big input{width:30px;height:30px}.sl::-moz-range-thumb{background:red}.sl2{appearance:none;background:#ccc;height:6px;border-radius:3px}
+.outer{ & .nest{appearance:none;width:14px;height:14px;background:orange} }</style>
+<p>Plain: <label><input type=checkbox checked> on</label> <label><input type=checkbox> off</label> <input type=checkbox id=ind> mixed <input type=checkbox disabled checked> <input type=checkbox disabled> <label><input type=radio name=a checked> one</label> <label><input type=radio name=a> two</label> <input type=radio disabled checked> <input type=radio disabled></p>
+<p class=painted>Page paints every input: <input type=checkbox checked> <input type=checkbox> <input type=radio checked> <input value=field></p>
+<p>The page's own: <input type=checkbox class=mine checked> <input type=checkbox class=mine> <input type=checkbox class=tick checked> <input type=checkbox class=tick> <input type=checkbox style="-webkit-appearance:none;width:12px;height:12px;background:purple"></p>
+<p class=outer>Nested rule: <input type=checkbox class=nest checked> <input type=checkbox checked></p>
+<p class=big>Large: <input type=checkbox checked> <input type=radio checked></p><p>Later: <span id=later></span></p><p>Component: <x-c></x-c></p>
+<p>Frame: <iframe height=40 srcdoc="<input type=checkbox checked> in a frame"></iframe></p>
+<p>Sliders: <input type=range> <input type=range class=sl> <input type=range class=sl2> <input type=range disabled> <progress></progress> <progress value=.4></progress></p><p id=out></p>
+<script>ind.indeterminate=true;customElements.define("x-c",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML="<style>input{appearance:none;width:14px;height:14px;background:teal}</style><input type=checkbox checked>"}});
+setTimeout(()=>{later.innerHTML="<input type=checkbox checked> <input type=checkbox class=mine checked>";out.textContent="clicks: ";document.addEventListener("change",e=>out.textContent+=e.target.type+"="+e.target.checked+" ")},1500)</script>

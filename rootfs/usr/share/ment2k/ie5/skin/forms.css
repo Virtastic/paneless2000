@@ -1,7 +1,7 @@
 /* MENT2K: form controls of web pages as Internet Explorer 5 draws them. A user sheet without !important: it wins over Firefox's own look
  * and loses to every rule of the page, so a page with a look of its own keeps it. The edges are border images because "border" in a page takes
- * them away again; box shadows would stay. Check boxes and radio buttons are left to Firefox: a page that paints all its inputs would wipe out
- * the tick. The drop-down lists are in lists.css and, for the arrow, scrollbars.css. Not for Firefox's own pages. */
+ * them away again; box shadows would stay. Check boxes and radio buttons are
+ * in boxes.sys.mjs, sliders and progress bars in sliders.css. The drop-down lists are in lists.css and, for the arrow, scrollbars.css. Not for Firefox's own pages. */
 @namespace url("http://www.w3.org/1999/xhtml");
 @-moz-document url-prefix("http://"), url-prefix("https://"), url-prefix("file://"), url-prefix("data:") {
 input:not([type="checkbox" i], [type="radio" i], [type="range" i], [type="image" i], [type="hidden" i], [type="file" i], [type="color" i]), textarea { appearance: none; border-radius: 0; border: 2px inset #d4d0c8; border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23808080' d='M0 0h8v1h-8zM0 0h1v8h-1z'/><path fill='%23ffffff' d='M0 7h8v1h-8zM7 0h1v8h-1z'/><path fill='%23404040' d='M1 1h6v1h-6zM1 1h1v6h-1z'/><path fill='%23d4d0c8' d='M1 6h6v1h-6zM6 1h1v6h-1z'/></svg>") 2 stretch; }
@@ -14,4 +14,5 @@ button, ::file-selector-button, input:is([type="reset" i], [type="button" i], [t
 input:is(:not([type]), [type="text" i], [type="password" i], [type="search" i], [type="email" i], [type="url" i], [type="tel" i], [type="number" i]):focus-visible, textarea:focus-visible, select:focus-visible { outline: 0; }
 :is(button, input:is([type="reset" i], [type="button" i], [type="submit" i])):is(:disabled, :disabled:hover, :disabled:active:hover) { color: #808080; background-color: #d4d0c8; border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23ffffff' d='M0 0h8v1h-8zM0 0h1v8h-1z'/><path fill='%23404040' d='M0 7h8v1h-8zM7 0h1v8h-1z'/><path fill='%23d4d0c8' d='M1 1h6v1h-6zM1 1h1v6h-1z'/><path fill='%23808080' d='M1 6h6v1h-6zM6 1h1v6h-1z'/></svg>") 2 stretch; }
 :is(input:not([type="reset" i], [type="button" i], [type="submit" i], [type="checkbox" i], [type="radio" i], [type="range" i], [type="image" i], [type="file" i]), textarea, select):disabled { color: #808080; background-color: #d4d0c8; }
+input[type="color" i] { appearance: none; border-radius: 0; border: 2px outset #d4d0c8; border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><path fill='%23ffffff' d='M0 0h8v1h-8zM0 0h1v8h-1z'/><path fill='%23404040' d='M0 7h8v1h-8zM7 0h1v8h-1z'/><path fill='%23d4d0c8' d='M1 1h6v1h-6zM1 1h1v6h-1z'/><path fill='%23808080' d='M1 6h6v1h-6zM6 1h1v6h-1z'/></svg>") 2 stretch; background-color: #d4d0c8; padding: 2px; }
 }

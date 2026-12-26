@@ -1,0 +1,46 @@
+/* Check boxes and radio buttons of web pages as Internet Explorer 5 draws them (made by oesweep/tools/make-boxes.py from boxes.sys.mjs.in).
+ * Firefox draws a box itself unless the page says "appearance: none", and then it ignores the page's border and background. Our sheet does the
+ * same: it holds only for boxes the page has left to the browser, and there it wins over the page (a page that paints every input would hide the
+ * tick otherwise). A box the page draws itself is found by its computed style, and the page's selectors that say so are left out of our sheet.
+ * Boxes inside a web component are never touched (":root input" does not reach into one). The page cannot see the sheet; nothing is read from
+ * the page, there are no messages. Not on paper: background pictures are not printed. */
+const CSS = `@CSS@`;
+const BOXES = 'input:is([type="checkbox" i], [type="radio" i])';
+/* the selector of a rule, those of the rules around it (nested style sheets) put in */
+function whole(r) { let s = r.selectorText; for (let p = r.parentRule; p; p = p.parentRule) if (p.selectorText) s = s.replaceAll("&", ":is(" + p.selectorText + ")"); return s; }
+export class Ment2kBoxesChild extends JSWindowActorChild {
+  handleEvent(ev) {
+    const doc = this.document, win = this.contentWindow; if (!doc || !win || this.never) return;
+    if (ev.type == "load") { if (this.inputs && ev.target?.localName == "link") this.soon(); return; }      // a style sheet that came later
+    if (ev.target != doc) return;
+    if (this.inputs) { this.soon(); return; }
+    if (!/^(https?|file|data|blob):|^about:(blank|srcdoc)/.test(doc.documentURI) || doc.nodePrincipal.isSystemPrincipal || !doc.documentElement || doc.contentType != "text/html") { this.never = true; return; }
+    this.inputs = doc.getElementsByTagName("input"); this.count = 0;
+    this.mo = new win.MutationObserver(() => { if (!this.timer) this.soon(); }); this.mo.observe(doc.documentElement, { childList: true, subtree: true });
+    this.look();
+  }
+  soon() { if (this.timer) return; const win = this.contentWindow; if (win) this.timer = win.setTimeout(() => { this.timer = 0; if (this.inputs.length != this.count || this.fresh()) this.look(); }, 120); }
+  fresh() { const n = this.document?.styleSheets.length; return n != this.sheets; }
+  look() {
+    const doc = this.document, win = this.contentWindow; if (!doc || !win || this.never) return;
+    try {
+      this.count = this.inputs.length; this.sheets = doc.styleSheets.length;
+      const all = this.count ? doc.querySelectorAll(BOXES) : []; if (!all.length) { this.set(null); return; }
+      this.set(null);
+      const own = new Set(['[style*="appearance" i]']);
+      for (const el of all) {
+        if (win.getComputedStyle(el).appearance != "none" || el.matches([...own].join(","))) continue;
+        for (const r of InspectorUtils.getMatchingCSSRules(el)) if (r.style?.getPropertyValue("appearance") == "none" && r.selectorText) own.add(whole(r));
+        if (!el.matches([...own].join(","))) return;      // said in a way we cannot name: leave this page alone
+      }
+      this.set(CSS.replaceAll("@NOT@", ":not(" + [...own].join(", ") + ")"));
+    } catch (e) { this.never = true; this.set(null); }
+  }
+  set(css) {
+    const u = this.contentWindow?.windowUtils; if (!u) return;
+    try {
+      if (this.uri) u.removeSheetUsingURIString(this.uri, u.USER_SHEET); this.uri = null;
+      if (css) { const uri = "data:text/css;charset=utf-8," + encodeURIComponent('@namespace url("http://www.w3.org/1999/xhtml"); @media screen { ' + css + " }"); u.loadSheetUsingURIString(uri, u.USER_SHEET); this.uri = uri; }
+    } catch (e) {}
+  }
+}

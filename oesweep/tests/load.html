@@ -1,0 +1,4 @@
+<!doctype html><title>load</title><style>input{margin:1px}.x{appearance:none}</style><p id=o style="font-size:30px">...</p><div id=d></div><script>
+let h="";for(let i=0;i<15000;i++)h+="<span>word "+i+" </span>";d.insertAdjacentHTML("beforeend",h);
+let n=0,last=0,worst=0,sum=0,late=0;function f(t){if(last){const g=t-last;if(g>worst)worst=g;if(g>50)late++;sum+=g}last=t;if(n++<200){d.insertAdjacentHTML("afterbegin","<label><input type=checkbox checked "+(n%9?"":"class=x")+">b"+n+"</label> ");requestAnimationFrame(f)}else o.textContent="worst "+worst.toFixed(0)+" ms, mean "+(sum/200).toFixed(1)+" ms, over 50 ms: "+late}
+setTimeout(()=>requestAnimationFrame(f),2500)</script>
