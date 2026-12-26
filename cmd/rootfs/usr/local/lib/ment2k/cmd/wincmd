@@ -200,6 +200,12 @@ def aliases():
         return _ALIASES
     _ALIASES = []
     env = os.environ.get("MENT2K_CMD_ALIASES")
+    if env is None and __name__ != "__main__":              # inside the prompt (cmdlang): shellns starts GLib's threads, and a process with
+        try:                                                # threads must not fork (Python writes a warning at every pipe): ask a short process
+            env = subprocess.run([sys.executable, "-I", os.path.realpath(__file__), "aliases"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, timeout=20).stdout.decode("utf-8", "surrogateescape")
+        except (OSError, subprocess.SubprocessError):
+            env = ""
     if env is not None:
         lines = env.split("\n")
         if lines and lines[0] == "#" + HOME:

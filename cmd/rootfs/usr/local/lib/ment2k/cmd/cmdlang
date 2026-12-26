@@ -17,6 +17,7 @@ import signal
 import stat
 import sys
 import time
+import warnings
 
 LIB = os.environ.get("MENT2K_CMD_LIB") or os.path.dirname(os.path.realpath(__file__))
 PROGRAMS = "/usr/share/ment2k/startmenu/programs.txt"
@@ -28,6 +29,7 @@ SYNTAX = "The syntax of the command is incorrect."
 WHITE = " \t\v\f\xa0"
 DELIM = WHITE + ",;="
 sys.dont_write_bytecode = True
+warnings.simplefilter("ignore")           # nobody should read Python's remarks in this window
 _MODS = {}
 
 

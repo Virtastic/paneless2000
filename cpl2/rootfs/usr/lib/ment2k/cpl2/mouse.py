@@ -276,7 +276,7 @@ class MouseProperties2(cpl.MouseProperties):
         self.active, self.own = scheme, {}
         mine = dict(pointers.saved())
         themes = [(r[1], mine.get(r[1]) or SCHEMES.get(r[1], r[1])) for r in self.scheme.get_model()
-                  if r[1] not in pointers.OWN and (mine.get(r[1]) or SCHEMES.get(r[1], r[1]) or r[1] == scheme)]
+                  if r[1] not in pointers.OWN and not r[1].endswith('-Console') and (mine.get(r[1]) or SCHEMES.get(r[1], r[1]) or r[1] == scheme)]
         self.pick_scheme(scheme)
         clear_pages(self)
 

@@ -442,6 +442,25 @@ class WmMenu:
 
 
 # ---- the console window ---------------------------------------------------------------------
+def arrow_pointer():
+    """A console window has the arrow. Vte sets a text pointer again at every movement, so in this program the pointer set is one whose
+    "text" is the arrow (/usr/share/icons/...-Console); the fields of the settings windows ask for "xterm" (text_pointer)"""
+    st, d = Gtk.Settings.get_default(), Gdk.Display.get_default()
+    name = st.get_property("gtk-cursor-theme-name") or ""
+    if hasattr(d, "set_cursor_theme") and os.path.isdir("/usr/share/icons/%s-Console/cursors" % name):
+        d.set_cursor_theme(name + "-Console", d.get_default_cursor_size())        # real pixels, the 2x included
+
+
+def text_pointer(entry):
+    def put(e, *_):
+        for w in e.get_window().get_children() if e.get_window() else ():
+            if w.get_cursor() is not None:
+                w.set_cursor(Gdk.Cursor.new_from_name(w.get_display(), "xterm"))
+    entry.connect_after("map", put)
+    entry.connect_after("state-flags-changed", put)
+    return entry
+
+
 class Console(Gtk.Window):
     def __init__(self, title, cwd, argv):
         super().__init__(title=title)
@@ -474,6 +493,7 @@ class Console(Gtk.Window):
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), mcss,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
+        arrow_pointer()
         self.term = Vte.Terminal()
         self.term.set_scroll_on_output(True)
         self.term.set_scroll_on_keystroke(True)
@@ -1236,7 +1256,7 @@ class Console(Gtk.Window):
         d.set_skip_taskbar_hint(True)
         grid = Gtk.Grid(column_spacing=6, row_spacing=6, margin=8)
         grid.attach(Gtk.Label.new_with_mnemonic("Fi_nd what:"), 0, 0, 1, 1)
-        entry = Gtk.Entry(width_chars=28)
+        entry = text_pointer(Gtk.Entry(width_chars=28))
         grid.attach(entry, 1, 0, 2, 1)
         case = Gtk.CheckButton.new_with_mnemonic("Match _case")
         grid.attach(case, 0, 1, 1, 1)
@@ -1457,7 +1477,7 @@ class W2kSpin(Gtk.Fixed):
         self.da.connect("button-press-event", self.press)
         self.da.connect("button-release-event", self.release)
         self.put(self.da, 0, 0)
-        self.entry = Gtk.Entry()
+        self.entry = text_pointer(Gtk.Entry())
         self.entry.set_has_frame(False)
         self.entry.get_style_context().add_class("m2k-spin-entry")
         self.entry.set_width_chars(1)
@@ -1758,7 +1778,7 @@ class PropertiesDialog(Gtk.Dialog):
         self.text(pg, 18, 36, "Window Preview")
         self.sunken(pg, 18, 57, 163, 114, self.draw_window_preview)
         self.text(pg, 188, 36, "_Size")
-        self.size_entry = Gtk.Entry()
+        self.size_entry = text_pointer(Gtk.Entry())
         self.size_entry.set_size_request(44, 20)
         self.size_entry.set_width_chars(1)
         pg.put(self.size_entry, 187, 57)
