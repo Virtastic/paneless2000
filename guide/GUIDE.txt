@@ -1,7 +1,7 @@
 WINDOWS 2000 ON YOUR PIXELBOOK
 Owner's guide: from USB stick to desktop, for the Google Pixelbook 2017
 (“eve”)
-Updated 24 December 2026
+Updated 26 December 2026
 
 In the text below, `these marks` surround things to type or press exactly.
 Do not type the marks themselves. Commands stand on lines of their own,
@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `67ea5f07`. Your
+   It was written for the build whose checksum starts with `7a532cc1`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1024,12 +1024,13 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 67ea5f07
+Known faults in build 7a532cc1
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
-  screen, and PowerPoint's New window lists LibreOffice's own designs. The
-  Options window has the right words but LibreOffice's layout.
+  screen, and the New window lists LibreOffice's templates and designs:
+  Office 2000's own are not ours to include. In Tools > Options, a grey
+  setting is one that LibreOffice does not have.
 - Outlook Express: invitations to meetings are shown, but have no Accept and
   Decline buttons.
 - Colour schemes: all of Windows 2000's schemes are there and can be
@@ -1042,7 +1043,7 @@ Known faults in build 67ea5f07
 - Try-out from the stick: the first Windows program or `.bat` file needs
   about 1.3 GB of memory. Install first if you want to use those.
 - Internet Explorer: plain text boxes, buttons and lists on web pages look
-  like Windows 2000. Check boxes, sliders and date fields still have a
+  like Windows 2000, check boxes and sliders too. Date fields still have a
   modern look.
 - Drive C: shows EXT4 as its file system, because that is what it is.
 - Second monitor: the page for several monitors and the choice of sound
@@ -1137,6 +1138,11 @@ Word, Excel and PowerPoint
 They are in Start > Programs and are LibreOffice with the look of Office
 2000. They open and save `.doc`, `.xls` and `.ppt`.
 
+Your own templates: save a document as a template in your template folder
+(Tools > Options > File Locations in Word shows where it is). It then
+appears under File > New. A folder that you make there becomes a tab of its
+own.
+
 Mail with Gmail
 ---------------
 
@@ -1156,7 +1162,7 @@ A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
 Improvements come as one small file, for example
-`Windows2000-Update-17.deb`. It works on every older version. Your
+`Windows2000-Update-18.deb`. It works on every older version. Your
 documents, programs, accounts, passwords and settings stay, and you don't
 need the USB stick.
 
@@ -1183,7 +1189,7 @@ replace them.
 
 
 ============================================================================
-SOURCES (checked 24 December 2026)
+SOURCES (checked 26 December 2026)
 ============================================================================
 
 Everything about the image itself comes from its own project notes and
