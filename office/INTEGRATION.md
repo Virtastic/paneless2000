@@ -190,3 +190,18 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - Splash screens and app/document icons are redrawn from memory of Office 2000 (no authentic source on the Win2K CD; no real splash screenshot found online): verify against a real Office 2000 splash if one turns up.
 - WM_CLASS of LibreOffice windows follows the product name: "microsoft office-writer" etc. (StartupWMClass set accordingly).
 - `whatsthis/src` is only read at build time of the icon zip/fonts (tools/icons/build.py, cabextract); nothing from it is shipped except the extracted bitmaps (inside the zips) and the 12 font files.
+
+## Tools > Options (for release 18)
+- Word (10 pages), Excel (8) and PowerPoint (6) have Office 2000's own Options window. `ment2k.office:Options` in the menus -> `ment2k_titles.py` -> `ment2k_options.py`
+  (Office's half: reads and writes the settings) -> `/usr/lib/ment2k/office-options/window.py` (a process of its own, so that its style never reaches Office), JSON over
+  standard input and output. `pages.py` holds every control in pixels; its first word is the key of the setting, `''` = LibreOffice has nothing like it, so it is grey.
+  Items that came with Office 2002/2003 are left out. OK sends only what was changed. `.uno:OptionsTreeDialog` opens only if ours cannot start.
+- Test: `tests/options.py word|excel|powerpoint` writes another value into every live setting, asks Office for it and puts the old one back (117 settings).
+- The documents wait through one grab per window group: each LibreOffice window is in a group of its own, a grab in the default group holds nothing.
+- `Tabs` needs its own `do_focus()`: GTK gives a container that can take the focus back to it at every Tab key. The pages lie in a Gtk.Stack: the `keys/` module turns
+  the pages of any Gtk.Notebook it finds with Ctrl+Tab.
+- `text.GlobalSettings.ViewSettings` crashes LibreOffice as long as no Word document was open: an empty one is made and closed first.
+- `etc/apparmor.d/local/libreoffice-soffice` lets the window run outside Office's profile, which wrote thousands of log lines.
+- The questions "You are switching to the overwrite mode" (Insert key), field names (Alt+F9) and linked pictures are off (`make-xcd.py`): Word 2000 never asks.
+- Left: "Show placeholders" for objects in Excel is grey (LibreOffice dropped it); "Comment & indicator" needs a comment in the workbook; the places of Office's own files
+  show the folder name `libreoffice`; Modify opens Browse for Folder, Word 2000 had a window like Open.

@@ -51,10 +51,14 @@ comp("org.openoffice.Office", "Common",
           prop("CrashReport", "b", False) +
           prop("ShowDonation", "b", False) +
           prop("PerformFileExtCheck", "b", False) +
+          prop("QuerySetInsMode", "b", False) +         # the Insert key switches to overtyping without a question
+          prop("QueryShowFieldName", "b", False) +      # Alt+F9 likewise
+          prop("ShowLinkWarningDialog", "b", False) +   # Insert > Picture > Link to File likewise
           prop("UseSystemFileDialog", "b", True)) +
      node("Save", node("Document", prop("WarnAlienFormat", "b", False))) +
      node("Help", prop("BuiltInHelpNotInstalledPopUp", "b", False) +
           prop("HelpRootURL", "s", "ms-its:office.htm?")) +
+     node("History", prop("PickListSize", "i", 4)) +     # Tools > Options > Recently used file list: 4 entries
      # pictures in menus (each app's menubar marks the items Office shows as text-only)
      node("View", node("Menu", prop("ShowIconsInMenues", "b", True) + prop("IsSystemIconsInMenus", "b", False))))
 
@@ -86,6 +90,7 @@ comp("org.openoffice", "VCL", node("DefaultFonts", node("en", fonts)))
 
 # Word 2000 Normal.dot: Times New Roman 12; headings Arial. Heights are 1/100 mm.
 comp("org.openoffice.Office", "Writer",
+     node("Revision", node("LinesChanged", prop("Color", "i", -1))) +       # Track Changes: "Auto", as in Word
      node("DefaultFont",
           prop("Standard", "s", "Times New Roman") + prop("StandardHeight", "i", 423) +
           prop("Heading", "s", "Arial") + prop("HeadingHeight", "i", 494) +

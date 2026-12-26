@@ -532,7 +532,7 @@ class DlgPage(Gtk.Fixed):
 
     def __init__(self, module, dlg_id, custom=None, skip=()):
         super().__init__()
-        head, self.ctrls = load(module, dlg_id)
+        head, self.ctrls = load(module, dlg_id) if isinstance(dlg_id, (str, int)) else dlg_id      # (Head, controls): made by the program (Office's Options)
         self.dw, self.dh, self.title = head
         self.font_class = 'w2k-tahoma' if head.style & 0x48 == 0x48 else 'w2k-mssans'
         self.get_style_context().add_class(self.font_class)
@@ -936,6 +936,7 @@ class DlgPage(Gtk.Fixed):
                     return True
                 return False
             e.connect('key-press-event', key)
+            e.set_activates_default(True)       # Enter is OK: the keys/ module leaves a field alone that has a handler of its own
 
     def watch(self, cb, ids=None):
         """Call cb() (usually sheet.changed) when any interactive control changes."""

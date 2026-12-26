@@ -6,6 +6,7 @@
 # UNO job bound to OnNew/OnLoad/OnSaveAsDone/... in Jobs.xcu. Never raises into the office.
 import os
 import re
+import sys
 import threading
 import urllib.parse
 
@@ -21,6 +22,7 @@ KINDS = (
     ("com.sun.star.presentation.PresentationDocument", "Presentation", "Microsoft PowerPoint - [{}]"),
 )
 FACTORY = {"Document": "swriter", "Book": "scalc", "Presentation": "simpress"}
+APP = {"Document": "word", "Book": "excel", "Presentation": "powerpoint"}
 _counters = {}
 _last = [{"excel": "Book", "powerpoint": "Presentation"}.get(os.environ.get("MENT2K_OFFICE_APP"), "Document")]            # the program whose document was opened last: what New means in the window without a document
 _lock = threading.Lock()
@@ -109,15 +111,16 @@ class Titles(unohelper.Base, XJob):
 
 
 class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
-    """ment2k.office:New (toolbar and Ctrl+N of the window without a document); any other name is a greyed command"""
+    """ment2k.office:New (toolbar and Ctrl+N of the window without a document) and ment2k.office:Options (Tools > Options:
+    pythonpath/ment2k_options.py); any other name is a greyed command"""
     def __init__(self, ctx):
-        self.ctx = ctx
+        self.ctx, self.frame = ctx, None
 
     def initialize(self, args):
-        pass
+        self.frame = args[0] if args else None
 
     def queryDispatch(self, url, target, flags):
-        return self if url.Complete == "ment2k.office:New" else None
+        return self if url.Complete in ("ment2k.office:New", "ment2k.office:Options") else None
 
     def queryDispatches(self, requests):
         return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)
@@ -125,9 +128,24 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
     def dispatch(self, url, args):
         try:
             desk = self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", self.ctx)
+            if url.Complete == "ment2k.office:Options":
+                self.options(self.frame or desk.getCurrentFrame())
+                return
             desk.loadComponentFromURL("private:factory/" + FACTORY[_last[0]], "_default", 0, ())
         except Exception:
             pass
+
+    def options(self, frame):
+        ctrl = frame.getController() if frame else None
+        kind = _kind(ctrl.getModel()) if ctrl and ctrl.getModel() else None
+        try:
+            from ment2k_options import show
+            if show(self.ctx, frame, APP[kind[0] if kind else _last[0]]):
+                return
+        except Exception as e:
+            print("ment2k options:", type(e).__name__, e, file=sys.stderr)
+        self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.DispatchHelper", self.ctx).executeDispatch(
+            frame, ".uno:OptionsTreeDialog", "", 0, ())
 
     def addStatusListener(self, listener, url):
         try:

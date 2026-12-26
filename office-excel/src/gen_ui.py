@@ -175,7 +175,7 @@ MENUS = [
    ]),
    (".uno:ExtensionManager", "Add-~Ins..."),
    (".uno:ConfigureDialog", "~Customize..."),
-   (".uno:OptionsTreeDialog", "~Options..."),
+   ("ment2k.office:Options", "~Options..."),
  ]),
  (".uno:DataMenu", "~Data", [
    (".uno:DataSort", "~Sort..."),
