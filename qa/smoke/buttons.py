@@ -31,13 +31,27 @@ def windows():
     return r
 
 
+def press_no(w):
+    """a question with only Yes and No has no working X, as in Windows"""
+    for top in tops(w[0]) if w else ():
+        if top and (top.get_name() or '') == w[2]:
+            names = {(n.get_name() or '').replace('_', ''): n for n in walk(top) if n.get_role() == Atspi.Role.PUSH_BUTTON and showing(n)}
+            if set(names) == {'Yes', 'No'}:
+                try:
+                    return names['No'].do_action(0)
+                except Exception:
+                    return False
+    return False
+
+
 def close(ids):
     for _ in range(3):
         left = [k for k in ids if k in windows()]
         if not left:
             return
         for k in reversed(left):
-            subprocess.run(['wmctrl', '-ic', k])
+            if not press_no(windows().get(k)):
+                subprocess.run(['wmctrl', '-ic', k])
         time.sleep(0.5)
     for k in ids:                                            # a window that does not close: end its program
         w = windows().get(k)

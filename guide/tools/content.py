@@ -16,7 +16,7 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "b7239d90"           # first 8 characters of the checksum of the build described here
+BUILD = "67ea5f07"           # first 8 characters of the checksum of the build described here
 UPDATED = "24 December 2026"
 
 
@@ -653,7 +653,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
     ]),
     H3("Known faults in build " + BUILD, "faults"),
     UL([
-        "**Office:** the pictures in the menus are a little soft on the Pixelbook's screen, the tooltip of the New button shows an internal address, "
+        "**Office:** the pictures in the menus are a little soft on the Pixelbook's screen, "
         "and PowerPoint's New window lists LibreOffice's own designs. The Options window has the right words but LibreOffice's layout.",
         "**Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.",
         "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Outlook Express, Word and Excel were not checked in schemes other than Windows Standard.",
@@ -723,7 +723,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-16.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-17.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),

@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `b7239d90`. Your
+   It was written for the build whose checksum starts with `67ea5f07`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1024,16 +1024,12 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build b7239d90
+Known faults in build 67ea5f07
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
-  screen, the tooltip of the New button shows an internal address, and
-  PowerPoint's New window lists LibreOffice's own designs. The Options
-  window has the right words but LibreOffice's layout.
-- Office after a crash: in the question about discarding recovery data, the
-  Esc key means Yes. Click No to keep the data. LibreOffice itself does
-  this.
+  screen, and PowerPoint's New window lists LibreOffice's own designs. The
+  Options window has the right words but LibreOffice's layout.
 - Outlook Express: invitations to meetings are shown, but have no Accept and
   Decline buttons.
 - Colour schemes: all of Windows 2000's schemes are there and can be
@@ -1160,7 +1156,7 @@ A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
 Improvements come as one small file, for example
-`Windows2000-Update-16.deb`. It works on every older version. Your
+`Windows2000-Update-17.deb`. It works on every older version. Your
 documents, programs, accounts, passwords and settings stay, and you don't
 need the USB stick.
 
