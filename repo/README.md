@@ -2,13 +2,15 @@
 
 # Paneless 2000
 
-**by [Virtastic](https://github.com/Virtastic)**
+**by [Virtastic](https://virtastic.app)**
 
 **The desktop of the year 2000, on a Linux system of today.**<br>
 Xubuntu 26.04 underneath, rebuilt window by window to look and work like the classic. Tuned for the Google Pixelbook 2017.
 
-[![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://github.com/Virtastic)
+[![Made by Virtastic](https://img.shields.io/badge/made%20by-Virtastic-0a246a?style=for-the-badge)](https://virtastic.app)
 [![Download ISO](https://img.shields.io/badge/download-ISO-3a6ea5?style=for-the-badge)](https://github.com/Virtastic/paneless2000/releases/latest)
+[![Documentation](https://img.shields.io/badge/read-the%20docs-2e7d32?style=for-the-badge)](docs/README.md)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/PzFfDkbSue)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-a6192e?style=for-the-badge)](LICENSE)
 
 [![Base: Xubuntu 26.04.1](https://img.shields.io/badge/base-Xubuntu%2026.04.1-0044aa)](https://xubuntu.org)
@@ -18,7 +20,9 @@ Xubuntu 26.04 underneath, rebuilt window by window to look and work like the cla
 [![Desktop: Xfce 4.20](https://img.shields.io/badge/desktop-Xfce%204.20-2284f2)](https://xfce.org)
 [![Not affiliated with Microsoft](https://img.shields.io/badge/Microsoft-not%20affiliated-lightgrey)](#not-affiliated-with-microsoft)
 
-[Tour](#take-the-tour) · [What works](#nothing-is-fake) · [Download](#download) · [Install](#install) · [Update](#update) · [Build](#build-it-yourself) · [License](#license)
+**[Website](https://virtastic.app) · [Discord](https://discord.gg/PzFfDkbSue) · [Documentation](docs/README.md) · [Changelog](docs/changelog.md)**
+
+[Tour](#take-the-tour) · [What works](#nothing-is-fake) · [Download](#download) · [Install](#install) · [Update](#update) · [Build](#build-it-yourself) · [Help](#help-and-community) · [License](#license)
 
 <img src="repo/media/desktop.png" width="900" alt="The desktop with the cascading Start menu, a My Documents window and Calculator">
 
@@ -118,6 +122,8 @@ Every control drives the real system underneath. A control with nothing behind i
 | Printers, Scheduled Tasks | CUPS, systemd timers |
 | Command Prompt | `dir`, `ipconfig`, `net`, `ping` and many more, on real folders and connections |
 
+The complete list, function by function, is in [Features](docs/features.md).
+
 **Made for the Pixelbook 2017:** sharp at 2400x1600 and 200 %, safe speaker levels, touch, pen and tablet mode, sleep and battery
 tuning. These parts switch on only on that machine, so the same ISO runs on other PCs and in a virtual machine.
 
@@ -181,7 +187,18 @@ copy /b paneless2000-amd64.iso.part1 + paneless2000-amd64.iso.part2 paneless2000
 4. Restart, remove the stick and log on. The first start takes a little longer.
 5. For the games, open a Command Prompt and type `install-games`.
 
-The full guide, with the Pixelbook's firmware, virtual machines and problem solving, is [`guide/GUIDE.html`](guide/GUIDE.html).
+The documentation has every step in detail:
+
+| | |
+|---|---|
+| Pixelbook firmware, backup | [Before you start](docs/before.md) |
+| Writing the stick on Windows, macOS and Linux | [Make the USB stick](docs/usb.md) |
+| Setup, page by page | [Install it](docs/install.md) |
+| Sound, touch, sleep, and what to do if it does not start | [First boot on the Pixelbook](docs/first-boot.md) |
+| Importing your own games | [Add the games](docs/games.md) |
+| Windows programs, Office, Gmail | [Programs, mail and updates](docs/programs.md) |
+
+To read it without internet, download [`guide/GUIDE.html`](guide/GUIDE.html) and open it in a browser: it is one file with everything in it.
 
 ## Update
 
@@ -220,56 +237,19 @@ You need a Linux PC with root rights, about 30 GB of free space in `/var/tmp`, a
    qa/smoke/boot.py path/to/paneless2000-amd64.iso
    ```
 
-<details>
-<summary><b>What is where</b></summary>
+The parts of the project, the rules, the tests and how a release is made: **[Developing Paneless 2000](docs/developing.md)**.
 
-- `build.sh` runs on the PC, `chroot-setup.sh` runs inside the new system. Together they show what goes in, and in which order.
-- `rootfs/` and every `<part>/rootfs/` are copied over `/` of the new system.
-- Each folder is one part (Explorer, Start menu, Control Panel, boot screen ...). Its `INTEGRATION.md` explains it.
-- `CLAUDE.md` has the goal, the rules and a table of all parts. Read it before changing anything.
-- `update/` makes the update files, `qa/` has the test tools and reports, `repo/` the tools for this repository.
+## Help and community
 
-</details>
-
-<details>
-<summary><b>What is not in the repository</b></summary>
-
-| Left out | Where it comes from |
+| | |
 |---|---|
-| Xubuntu ISO | xubuntu.org |
-| Wine Mono and Gecko (`*.msi`) | `repo/fetch-wine-addons.sh` (dl.winehq.org) |
-| Visual Basic 5/6 and MFC libraries (`wine/rootfs/usr/lib/ment2k/wine/w2k`) | `wine/tools/get-runtimes.sh` (your own Windows 2000 CD). Without them the build still works |
-| The base theme, Redmond97 and the three Chromebook projects | `build.sh` fetches them from GitHub at fixed commits |
-| Files from the Windows 2000 CD (`whatsthis/src`, `whatsthis2/src`) | your own CD. The build does not need them, only some tools that extract texts and pictures do |
-| Test screenshots, comparisons and downloaded reference pictures | only on the main PC. Some notes and tools name them |
-| Work folders, logs, virtual disks, finished ISOs | made again when needed. Finished ISOs are on the Releases page |
-| Older versions of our rebuilt marco and xfce4-panel packages | replaced by those in `animations/` |
+| Questions, ideas, screenshots | **[Virtastic on Discord](https://discord.gg/PzFfDkbSue)** |
+| Faults | [Issues](https://github.com/Virtastic/paneless2000/issues). Say which release you use, what you did and what you saw |
+| Everything else from Virtastic | **[virtastic.app](https://virtastic.app)** |
+| News and videos | [YouTube](https://www.youtube.com/@Virtastic-Apps) · [Reddit](https://www.reddit.com/r/virtastic) |
+| Support the work | [Patreon](https://www.patreon.com/virtastic) · [Ko-fi](https://ko-fi.com/virtastic) |
 
-The full list is `repo/gitignore`. In scripts and notes, folders of the main PC are replaced by `/path/to/paneless2000`,
-`/tmp/ment2k-scratch` and `/home/user`: set them to your own before you run a test tool that uses them.
-
-</details>
-
-<details>
-<summary><b>For maintainers: syncing and releasing</b></summary>
-
-The work happens in a folder without git. In that folder:
-
-```bash
-repo/sync.sh                     # copy into the clone, check it, show what changed
-repo/sync.sh commit "message"    # the same, then commit
-repo/sync.sh push                # push, only if the repository is still private
-repo/release.sh draft ISO UPDATE.deb    # split the ISO, upload everything as a draft that readers do not see
-repo/release.sh publish                 # check the draft's files, then show it to everyone with access
-```
-
-The clone is `/var/tmp/ment2k-repo` (`CLONE=folder` for another place). `repo/check.py` runs every time and stops at Windows
-binaries, files over 50 MB, paths of the main PC and things that look like passwords or keys. Changes made directly in the
-clone are lost at the next sync: make them in the working folder.
-
-`repo/compare-stage.sh PROJECT CLONE EMPTY-FOLDER` proves that a clone gives `build.sh` the same files as the working folder.
-
-</details>
+The Discord server is public. While this repository is private, do not post the ISO, update files or links to them there.
 
 ## Not affiliated with Microsoft
 
@@ -298,6 +278,6 @@ but whoever passes it on, or offers a changed version over a network, has to giv
 
 <div align="center">
 
-**Paneless 2000** · made by [Virtastic](https://github.com/Virtastic) · not affiliated with Microsoft
+**Paneless 2000** · made by [Virtastic](https://virtastic.app) · [Discord](https://discord.gg/PzFfDkbSue) · not affiliated with Microsoft
 
 </div>

@@ -1,0 +1,65 @@
+# What changed
+
+The number of an update file is the number of its release. The name shown on the screen is one lower: `Windows2000-Update-19.deb` is "Update Rollup 18".
+Every update contains all earlier ones.
+
+Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
+All tests ran in virtual machines.
+
+## Release 19 (26 December 2026, not published)
+
+- **Word, Excel and PowerPoint** have the status bars of Office 2000: section, page, position, REC/TRK/EXT/OVR, spelling, and Excel's right-click list with Average, Count and Sum.
+- **Excel's sheet tabs** are slanted, with the four arrow buttons. A double-click renames a sheet in its tab.
+- **Taskbar** buttons have the right width and stay pressed while a box of their window is open.
+
+## Release 18 (26 December 2026, not published)
+
+- **Office:** Tools > Options and File > New are laid out as in Office 2000. PowerPoint opens with its start-up window.
+- **Internet Explorer:** check boxes, sliders, progress bars, number and colour fields on web pages have the classic look.
+
+## Release 17 (26 December 2026, not published)
+
+- Desktop icons and Control Panel items show their original descriptions.
+- Boxes that ask Yes or No have a greyed X, as in the original.
+- Office: right tooltips, and an empty window instead of LibreOffice's Start Center.
+
+## Release 16 (25 December 2026, not published)
+
+- **Wireless networks** use the windows of Service Pack 4, company networks (802.1X) included.
+- **VPN:** PPTP offers 128-bit encryption. Before, most servers refused the connection.
+- Printer Properties and Printing Preferences open again. They did not in releases 8 to 15.
+- Passwords on web pages show as `*`.
+- Files without a program have the plain icon, and Windows asks before it opens a system file.
+
+## Release 15 (25 December 2026, not published)
+
+- Message boxes follow Windows' own rule for width, line breaks and the place of the text.
+- Renaming a file under its icon wraps and grows as on the desktop.
+- `install-games` waits while an update is being installed.
+
+## Release 14 (25 December 2026, not published)
+
+- Your folder is `C:\home\user` everywhere. The old name still works when you type it.
+- User, group and service windows are rebuilt from the original layouts.
+- Balloons wait while a full-screen game or film is in front.
+
+## Release 13 (25 December 2026)
+
+- Older programs written in Visual Basic 5 and 6 or with MFC find the files they need.
+- Internet Options opens again. It did not in releases 8 to 12.
+- Many windows are rebuilt from the original layouts: network status, Create Shortcut, Disk Cleanup, Services, Event Viewer.
+
+## Releases 10 to 12 (25 December 2026, not published)
+
+- `.vbs` and `.js` scripts run by double-click.
+- .NET programs have the right menu colours. A missing library is reported in Windows' own words.
+
+## Release 9 (25 December 2026)
+
+- Windows programs can be downloaded, installed, used and removed as on Windows 2000. 7-Zip, Notepad++, PuTTY, IrfanView and VLC were tried from the link to the removal.
+- New programs are in Start > Programs at once.
+
+## Release 8 (24 December 2026)
+
+- The ISO shrank from 6.04 GB to 2.75 GB.
+- System Properties, file Properties, Open With and Change Icon are rebuilt from the original layouts.

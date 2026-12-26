@@ -1,0 +1,872 @@
+cmdline	cmdline	System menu (click on the icon): Restore ... Close, Edit, Defaults, Properties	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window 1x and 2x, picture	
+cmdline	cmdline	System menu by Alt+Space	Command Prompt window, console window	console.dll	marco +ment2k11 (1013) and ment2k-console	works	round 11: marco 1013	
+cmdline	cmdline	Edit > Mark, by mouse and Shift+arrows, title "Mark ..."	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window; clipboard read back	
+cmdline	cmdline	Edit > Copy (Enter)	Command Prompt window, console window	console.dll	clipboard	works	r9: real keys in the window; clipboard read back: no line break at the end any more	
+cmdline	cmdline	Edit > Paste	Command Prompt window, console window	console.dll	clipboard	works	r9: real keys in the window	
+cmdline	cmdline	Edit > Select All, title "Select ..."	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window, picture	
+cmdline	cmdline	Edit > Scroll	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window, picture	
+cmdline	cmdline	Edit > Find...	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window: word found and marked, picture	Up only; Down and Match case untested
+cmdline	cmdline	QuickEdit: drag marks, right button copies, right button pastes	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window; clipboard read back	on by default (earlier decision; off in Windows 2000)
+cmdline	cmdline	Properties: Options, Font, Layout, Colors	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window: four pages in pictures, QuickEdit switched off and "Apply Properties" answered; Options at 2x	single controls of Font, Layout, Colors only looked at
+cmdline	cmdline	Defaults	Command Prompt window, console window	console.dll	ment2k-console	works	tried in the sandbox (final16 files, 1x)	a colour set in Defaults is in the next window
+cmdline	cmdline	Full screen: Alt+Enter both ways, Options > Full Screen	Command Prompt window, console window	console.dll	ment2k-console	works	r9: real keys in the window at 1x and 2x, same size after return	did nothing before
+cmdline	cmdline	F7 list, F9, F8, F2, F4, F3, Esc, Up, Home	Command Prompt window, console window	ntcmds doskey.htm	cmdlang line editor	works	r9: real keys in the window (F7 also at 2x)	
+cmdline	cmdline	Tab completion, names with spaces get quotation marks	Command Prompt window, console window	cmd.exe	cmdlang	works	r9: real keys in the window	
+cmdline	cmdline	Drag a file into the window	Command Prompt window, console window	console.dll	ment2k-console	works	dragged "a b & c.txt" with the pointer: quoted path is typed	
+cmdline	cmdline	Ctrl+C ends a program; "Terminate batch job (Y/N)?" with Y and N	Command Prompt window, console window	cmd.exe	cmdlang	works	r9: real keys in the window, picture	
+cmdline	cmdline	Title and colours: TITLE, COLOR, cmd /t	Command Prompt window, console window	ntcmds title.htm, color.htm	cmdlang, ment2k-console	works	r9: real keys in the window, picture	
+cmdline	cmdline	dir with /a /b /c /d /l /n /o /p /q /s /t /w /x /4	Command Prompt, built-in command	ntcmds dir.htm	cmdlang + wincmd	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; root of a drive without . and .. (K)	Desktop folder shows real file names (.desktop) instead of .lnk
+cmdline	cmdline	cd, chdir, cd /d, X:, pushd, popd	Command Prompt, built-in command	ntcmds chdir.htm, pushd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; F: on a USB stick r9: real keys in the window	
+cmdline	cmdline	md, rd /s /q, del with switches, ren, move, copy (a+b, /y)	Command Prompt, built-in command	ntcmds	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmdline	type, echo, rem, cls, pause, break, verify, vol, ver, path, prompt	Command Prompt, built-in command	ntcmds	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; pause r9: real keys in the window	vol: the real serial number of the disk since today
+cmdline	cmdline	date /t, time /t	Command Prompt, built-in command	ntcmds date.htm, time.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmdline	date and time: set the clock	Command Prompt, built-in command	ntcmds	cmdlang through the password question	works	tried in the live machine (final16, 1x)	date and time set the clock; Windows Time then stops, "net start w32time" starts it again
+cmdline	cmdline	set, set /a (all operators), set /p, %var:a=b%, %var:~n,m%, !var!	Command Prompt, built-in command	ntcmds set.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; set /p r9: real keys in the window	
+cmdline	cmdline	for: plain, /d, /r, /l, /f with all options, %~ modifiers	Command Prompt, built-in command	ntcmds for.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read; hidden folders are left out of /r since today (V)	
+cmdline	cmdline	if: errorlevel, exist, defined, /i, equ ..., cmdextversion, else, not	Command Prompt, built-in command	ntcmds if.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmdline	Redirection > >> < 2>&1, pipes, &, &&, two pipes, ( ), ^	Command Prompt, built-in command	ntcmds command_symbols.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmdline	assoc, ftype	Command Prompt, built-in command	ntcmds assoc.htm, ftype.htm	cmdlang + winnet, table shared with Explorer	works	r9: real keys in the window: assoc .zzz=txtfile, then t.zzz opened in Notepad; ftype shown r9: list of 120 lines typed into one cmd session in the test machine, output read	ftype NAME=command: untested
+cmdline	cmdline	start (title, /min, /max, /wait, /b, /d)	Command Prompt, built-in command	ntcmds start.htm	cmdlang + launcher	works	r9: real keys in the window: focus goes and comes back	/low ... /realtime: priority not asked from the system
+cmdline	cmdline	dpath	Command Prompt, built-in command	cmd.exe string table	cmdlang	works	r9: run in the test machine through cmd, output read	new today
+cmdline	cmdline	help, /? of every command	Command Prompt, built-in command	ntcmds help.htm	help.txt, usage.txt	works	r9: run in the test machine through cmd, output read: 104 commands; for, if, assoc, ftype, help, tracert /? were wrong and are repaired	
+cmdline	cmdline	exit, exit /b, cmd /c /k /q /d /v:on /e:off, command /c	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmdline	cmd /u (Unicode output)	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read: size of the file read	
+cmdline	cmdline	cmd /a, AutoRun of the registry	Command Prompt, built-in command	ntcmds cmd.htm	cmdlang	partial	tried in the sandbox (final16 files, 1x): cmd /a runs	AutoRun is missing: the Registry Editor has no such key and cmd reads none
+cmdline	cmdline	doskey: macros, /macros, /history	Command Prompt, built-in command	ntcmds doskey.htm	cmdlang	works	r9: list of 120 lines typed into one cmd session in the test machine, output read	
+cmdline	cmdline	Memory configuration: loadhigh, lh	Command Prompt, built-in command	ntcmds (MS-DOS subsystem)	none	n/a	r9: run in the test machine through cmd, output read: "not recognized"	not in the cmd.exe of the CD
+cmdline	cmdline	.bat and .cmd started by name, by CALL, by double click	Command Prompt, batch file	ntcmds batch_cmds.htm	cmdlang --run	works	r9: real keys in the window typed and xdg-open	
+cmdline	cmdline	goto, goto :EOF, call :label with recursion, exit /b N, shift, shift /1, %* %0-%9, %~dpnxf1	Command Prompt, batch file	ntcmds call.htm, goto.htm, shift.htm	cmdlang	works	r9: real keys in the window: test batch of 45 lines, every line as expected	
+cmdline	cmdline	setlocal, endlocal, enabledelayedexpansion, errorlevel, parentheses	Command Prompt, batch file	ntcmds setlocal.htm	cmdlang	works	r9: real keys in the window: same batch	setlocal disableextensions: untested
+cmdline	cmdline	File names with & $( ) ` % ! ^ are never run	Command Prompt, batch file	safety rule	cmdlang gives names to programs as they are	works	r9: run in the test machine through cmd, output read today: copy, type, for, --run with four planted commands, none ran	
+cmdline	cmdline	attrib, xcopy, replace, comp, fc, find, findstr, sort, tree	Command Prompt, console program	ntcmds	wincmd, wintools	works	r9: list of 120 lines typed into one cmd session in the test machine, output read and r9: run in the test machine through cmd, output read	tree shows .desktop names on the Desktop
+cmdline	cmdline	more: Space, Enter, q	Command Prompt, console program	ntcmds more.htm	wincmd	works	r9: real keys in the window, picture	
+cmdline	cmdline	ping -n -l -w -i -a -f -v -r -t	Command Prompt, console program	ntcmds ping.htm	own packets	works	r9: real keys in the window (-t), r9: run in the test machine through cmd, output read	_gateway is no longer shown as a name
+cmdline	cmdline	tracert, pathping	Command Prompt, console program	ntcmds	wincmd, wintools	works	r9: run in the test machine through cmd, output read, one hop only in the test network	
+cmdline	cmdline	ipconfig, /all, /release, /renew, /displaydns, /flushdns	Command Prompt, console program	ntcmds ipconfig.htm	NetworkManager, resolved	works	r9: real keys in the window: address gone and back (ip asked); others r9: run in the test machine through cmd, output read	/displaydns asks for the password on an installed computer
+cmdline	cmdline	ipconfig /registerdns, /showclassid, /setclassid	Command Prompt, console program	ntcmds ipconfig.htm	texts of Windows	partial	tried in the live machine (final16, 1x)	commands answer with Windows texts; no DNS registration and no class ids behind them
+cmdline	cmdline	netstat all switches	Command Prompt, console program	ntcmds netstat.htm	/proc, ss	works	r9: run in the test machine through cmd, output read; -an r9: real keys in the window	
+cmdline	cmdline	arp -a -s -d -N	Command Prompt, console program	ntcmds arp.htm	ip neigh	works	r9: real keys in the window, asked ip neigh	
+cmdline	cmdline	route print, add, delete, change, -p, metric, if	Command Prompt, console program	ntcmds route.htm	ip route, NetworkManager	works	r9: real keys in the window, asked ip route and nmcli: add, -p, delete	delete without mask and Persistent Routes are new today; change, if, -f only by text
+cmdline	cmdline	nbtstat	Command Prompt, console program	ntcmds nbtstat.htm	own NetBIOS queries	partial	tried in the live machine (final16, 1x): nbtstat -n, -a	no other Windows computer in the test network
+cmdline	cmdline	nslookup, also interactive	Command Prompt, console program	ntcmds nslookup.htm	own queries	works	r9: real keys in the window and r9: run in the test machine through cmd, output read	
+cmdline	cmdline	netsh interface ip show, dump, help	Command Prompt, console program	ntcmds netsh.htm	NetworkManager	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	netsh interface ip set dns static and dhcp	Command Prompt, console program	ntcmds netsh.htm	NetworkManager	works	r9: real keys in the window, asked nmcli before and after	
+cmdline	cmdline	netsh interface ip set address, add dns, delete	Command Prompt, console program	ntcmds netsh.htm	NetworkManager	works	tried in the live machine (final16, 1x)	set address (fixed and dhcp), set/add/delete dns, dump. Repaired: a connection made by the installer (netplan) kept DHCP
+cmdline	cmdline	netsh routing, ras, wins, dhcp ...	Command Prompt, console program	netsh.htm	none	n/a	-	server parts of Windows 2000 Server; Professional has no such services running
+cmdline	cmdline	ftp (script -s:, get, put, dir)	Command Prompt, console program	ntcmds ftp.htm	own client	works	r9: run in the test machine through cmd, output read against a test server, also with a hostile file name	
+cmdline	cmdline	ftp typed by hand with a password	Command Prompt, console program	ntcmds ftp.htm	own client	works	tried in the sandbox (final16 files, 1x): test server	login, wrong password, dir, get, put, cd, rename, delete, script -s:; the password is not shown
+cmdline	cmdline	tftp, finger, lpr, lpq	Command Prompt, console program	ntcmds	own clients	works	r9: run in the test machine through cmd, output read against test servers	
+cmdline	cmdline	rcp, rsh, rexec	Command Prompt, console program	ntcmds	own clients	partial	tried in the live machine (final16, 1x): rexec with a test server, right and wrong password	rsh and rcp have no such server to try and say "can't establish connection"
+cmdline	cmdline	telnet	Command Prompt, console program	ntcmds telnet.htm	own client	works	r9: real keys in the window: talked to a web server	
+cmdline	cmdline	w32tm -once -test, -s	Command Prompt, console program	w32tm /?	timesyncd	works	tried in the live machine (final16, 1x)	-once -test, -s; a switched off time service is found now
+cmdline	cmdline	net use, net view: lists and error texts	Command Prompt, console program	ntcmds net_use.htm, net_view.htm	GVfs, drives file of Map Network Drive	works	tried in the live machine (final16, 1x): a real Samba share in the machine	net use with *, /user, wrong password (1326), unknown share (67), no computer (53), /delete; asks for name and password in Windows' words; net view \\server. Repaired
+cmdline	cmdline	net use X: \\server\share, then X: in cmd	Command Prompt, console program	ntcmds net_use.htm	GVfs mount as a drive letter	works	tried in the live machine (final16, 1x): same share	X: dir, type, echo to it, delete the connection
+cmdline	cmdline	net user, add, *, /active, /fullname, /delete	Command Prompt, console program	ntcmds net_user.htm	password-protected account helper	works	r9: real keys in the window on the live system, asked getent and id	installed computer with its password question: untested
+cmdline	cmdline	net user /comment /passwordchg /random /times ...	Command Prompt, console program	ntcmds net_user.htm	same helper	partial	tried in the live machine (final16, 1x) and sandbox: /random, /comment	/random tells the password only after it was set; /times, /workstations, /scriptpath have nothing behind them
+cmdline	cmdline	net localgroup: list, new group, add and remove members, delete	Command Prompt, console program	ntcmds net_localgroup.htm	same helper	works	r9: real keys in the window, asked getent and net user	
+cmdline	cmdline	net group, net computer	Command Prompt, console program	ntcmds	text "only on a Domain Controller"	n/a	r9: run in the test machine through cmd, output read	same text as Windows 2000 Professional
+cmdline	cmdline	net accounts	Command Prompt, console program	ntcmds net_accounts.htm	login.defs	partial	tried in the live machine (final16, 1x)	shows the values; changing points to Local Security Policy
+cmdline	cmdline	net share, session, file, config server	Command Prompt, console program	ntcmds	Samba helper of area shellnet	works	tried in the live machine (final16, 1x)	net share name=path, /delete, list; session, file, config server answer
+cmdline	cmdline	net start, stop, pause, continue	Command Prompt, console program	ntcmds	services	works	r9: run in the test machine through cmd, output read: list, names, errors	stopping a service was not repeated here (proven for Services)
+cmdline	cmdline	net statistics, config workstation, print, time /querysntp, name	Command Prompt, console program	ntcmds	system	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	net name /add, net send	Command Prompt, console program	ntcmds net_send.htm	none	missing	tried in the sandbox (final16 files, 1x)	the Messenger service does not exist; the command says so
+cmdline	cmdline	net help, helpmsg	Command Prompt, console program	NET.HLP, NETMSG.DLL	texts	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	at: add, /every, /next, list, id, /delete /yes	Command Prompt, console program	ntcmds at.htm	user jobs	works	r9: real keys in the window: a job really ran at its time in its own window	
+cmdline	cmdline	cacls show, /e /g /r /p /t	Command Prompt, console program	ntcmds cacls.htm	file rights, ACL	works	r9: run in the test machine through cmd, output read and r9: real keys in the window (/p /t): asked getfacl	groups are new today; /d, /c and N on a folder of others: untested
+cmdline	cmdline	cipher, compact	Command Prompt, console program	ntcmds	texts, "not supported"	impossible	r9: run in the test machine through cmd, output read	ext4 has neither per-user encryption nor compression
+cmdline	cmdline	chkdsk (read only)	Command Prompt, console program	ntcmds chkdsk.htm	file system	works	r9: real keys in the window on C: and a USB stick	FAT: files are counted now
+cmdline	cmdline	chkdsk /f	Command Prompt, console program	ntcmds chkdsk.htm	UDisks through diskops.guard()	works	r9: real keys in the window on a USB test disk: N leaves it, Y repairs; C: refused r9: run in the test machine through cmd, output read	a damaged disk was not tried
+cmdline	cmdline	chkntfs	Command Prompt, console program	ntcmds chkntfs.htm	disk state	partial	tried in the live machine (final16, 1x)	shows the state; scheduling is refused: the system checks at every start
+cmdline	cmdline	format /fs:fat /fs:fat32 /fs:ntfs /q /v	Command Prompt, console program	ntcmds format.htm	UDisks through diskops.guard()	works	r9: real keys in the window on a USB test disk: N keeps it, Y formats; asked lsblk (FAT16, FAT32, NTFS)	FAT32 really makes FAT32 since today; without /q untested
+cmdline	cmdline	format c:, label c: refused	Command Prompt, console program	safety rule	diskops.guard()	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	convert	Command Prompt, console program	ntcmds convert.htm	none	impossible	r9: real keys in the window: Windows' "conversion failed" and the way round it	no tool changes FAT to NTFS in place
+cmdline	cmdline	label, vol	Command Prompt, console program	ntcmds label.htm	UDisks	works	r9: real keys in the window on a USB test disk, asked lsblk	
+cmdline	cmdline	diskcopy, diskcomp	Command Prompt, console program	ntcmds diskcopy.htm	UDisks through diskops.guard(), diskettes only	works	r9: real keys in the window with two USB test diskettes: images identical afterwards; N keeps the target	a USB diskette drive gets a letter like G:, not A:
+cmdline	cmdline	recover	Command Prompt	recover.exe	own reader (wintools)	works	r11 live machine 1x: USB test disk image with one unreadable sector: 99904 of 104000 bytes recovered, the hole is zeros, the rest equal	
+cmdline	cmdline	subst, mountvol	Command Prompt, console program	ntcmds	letters of this logon, UDisks	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	mode con cols, lines, rate, cp	Command Prompt, console program	ntcmds mode.htm	ment2k-console	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	mode com1, lpt1=com1	Command Prompt, console program	ntcmds mode.htm	serial ports	partial	tried in the sandbox (final16 files, 1x): names and errors	mode com1 without a port: "Illegal device name"; lpt1=com1 answers; no serial port to try
+cmdline	cmdline	print, print /d	Command Prompt, console program	ntcmds print.htm	CUPS	works	tried in the live machine (final16, 1x): printer on port 9100	print, copy to lpt1/prn/lpt2, type > prn, net print with /hold /release /delete; print /d. Page looked at
+cmdline	cmdline	runas	Command Prompt, console program	ntcmds runas.htm	password question of the system	works	installed machine: wrong and right password, another user and Administrator	was wrong: asked in a second window after "Attempting to start", closed it silently after a wrong password. Programs with a window as ANOTHER user are refused with "Access is denied" (they ended silently before): see REPORT.md
+cmdline	cmdline	secedit, gpresult, sfc	Command Prompt, console program	ntcmds	own reports, package check	partial	not worked on in round 10	secedit /configure is refused on purpose
+cmdline	cmdline	tlist, tlist -t	Command Prompt, console program	Support Tools	/proc with Windows names	works	r9: real keys in the window and r9: run in the test machine through cmd, output read	tree is new today
+cmdline	cmdline	kill	Command Prompt, console program	Support Tools	kill	works	tried in the sandbox (final16 files, 1x)	kill by number, name and window title, -f; texts of the Support Tools
+cmdline	cmdline	regsvr32, rundll32, msiexec: messages	Command Prompt, console program	ntcmds	wintools, Wine	works	r9: typed into Run in the test machine, window title read: boxes; r9: run in the test machine through cmd, output read: rundll32 opens control panels	
+cmdline	cmdline	msiexec /i with a real package	Command Prompt, console program	msiexec.exe	Wine	works	release 9: PuTTY's .msi installed, used and removed	
+cmdline	cmdline	cscript, wscript	Command Prompt, console program	cscript.exe	Wine	works	release 11: Windows Script Host, winapps/tests/vbs	
+cmdline	cmdline	makecab, expand, extrac32	Command Prompt, console program	ntcmds expand.htm	own cabinet code	works	r9: run in the test machine through cmd, output read: packed and unpacked, same file	
+cmdline	cmdline	edlin	Command Prompt, console program	ntcmds edlin.htm	own editor	works	r9: real keys in the window: insert, list, save, quit	C, M, R, S, T, W, A: untested
+cmdline	cmdline	debug: D E F H L M N Q R S U W	Command Prompt, console program	ntcmds debug.htm	own code	partial	not worked on in round 10	A G I O P T X run 16-bit code: impossible
+cmdline	cmdline	edit	Command Prompt, console program	ntcmds edit.htm	Notepad	partial	not worked on in round 10	Notepad opens; the blue MS-DOS editor needs 16-bit programs
+cmdline	cmdline	hostname, chcp, diskperf	Command Prompt, console program	ntcmds	system	works	r9: run in the test machine through cmd, output read	
+cmdline	cmdline	append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin	Command Prompt, console program	ntcmds dos_cmds.htm	texts	impossible	r9: run in the test machine through cmd, output read	16-bit MS-DOS does not exist here; loadfix now starts the program
+cmdline	cmdline	atmadm, ipxroute, evntcmd, tcmsetup, irftp	Command Prompt, console program	ntcmds	texts of Windows	n/a	r9: run in the test machine through cmd, output read	no ATM, IPX, SNMP, TAPI server, infrared
+cmdline	cmdline	schtasks, tasklist, reg, choice, where, driverquery	Command Prompt, console program	not on the CD	none	n/a	r9: run in the test machine through cmd, output read: "not recognized", as Windows 2000	came with Windows XP or the Resource Kit; use at, tlist, regedit
+cmdline	cmdline	Programs by name, with or without .exe, with path, with %SystemRoot%	Start > Run, name typed	programs.tsv	programs.txt	works	r9: typed into Run in the test machine, window title read: 149 names, result per name in the survey	
+cmdline	cmdline	Arguments: notepad "C:\...\r&t file.txt", cmd /k ...	Start > Run, name typed	shell32.dll	ment2k-startmenu	works	r9: typed into Run in the test machine, window title read	
+cmdline	cmdline	Console programs open a window	Start > Run, name typed	shell32.dll	cmd /c NAME	works	r9: typed into Run in the test machine, window title read: netstat, net, format, edlin flash and close as in Windows	
+cmdline	cmdline	.msc: devmgmt compmgmt diskmgmt dfrg eventvwr fsmgmt lusrmgr perfmon services; mmc FILE	Start > Run, name typed	programs.tsv	consoles	works	r9: typed into Run in the test machine, window title read	
+cmdline	cmdline	certmgr.msc, secpol.msc	Start > Run, name typed	programs.tsv	built by area consoles	works	tried in the sandbox (final16 files, 1x)	both open their console
+cmdline	cmdline	gpedit faxserv ciadv ntmsmgr wmimgmt comexp .msc	Start > Run, name typed	programs.tsv	programs.txt	partial	r10: gpedit.msc and ciadv.msc open from Start > Run	faxserv, ntmsmgr, wmimgmt, comexp: nothing real behind them
+cmdline	cmdline	.cpl: access hdwwiz inetcpl intl joy main mmsys ncpa powercfg sticpl sysdm telephon timedate appwiz	Start > Run, name typed	programs.tsv	control panels	works	r9: typed into Run in the test machine, window title read	appwiz takes several seconds
+cmdline	cmdline	desk.cpl	Start > Run, name typed	programs.tsv	Display Properties	works	tried in the sandbox (final16 files, 1x)	
+cmdline	cmdline	irprops.cpl, odbccp32.cpl, fax.cpl	Start > Run, name typed	programs.tsv	none	missing	r9: typed into Run in the test machine, window title read: the right error box	irprops needs an infrared port
+cmdline	cmdline	control and its names: mouse keyboard printers fonts desktop color date/time international folders admintools schedtasks netconnections userpasswords2 telephony	Start > Run, name typed	control.exe	control panels	works	r9: typed into Run in the test machine, window title read	
+cmdline	cmdline	Folders: . .. \ C:\ C: "My Documents" %USERPROFILE% %TEMP% %WINDIR%	Start > Run, name typed	shell32.dll	Explorer	works	r9: typed into Run in the test machine, window title read	\ is new today
+cmdline	cmdline	UNC paths	Start > Run, name typed	shell32.dll	GVfs	works	tried in the live machine (final16, 1x): same share	dir, copy, type, del, for, xcopy, attrib, findstr, if exist, > and start with \\server\share; pushd gives Z: and popd takes it back. New; before only pushd knew such paths
+cmdline	cmdline	http://, ftp://	Start > Run, name typed	shell32.dll	Internet Explorer	works	r9: typed into Run in the test machine, window title read	
+cmdline	cmdline	www.example.com, mailto:	Start > Run, name typed	shell32.dll	Internet Explorer, Outlook Express	works	tried in the sandbox (final16 files, 1x)	start www.example.com and mailto: open Internet Explorer and Outlook Express; a bare www.example.com is no command in cmd either
+cmdline	cmdline	Wrong names: right error text	Start > Run, name typed	shell32.dll	ment2k-startmenu	works	r9: typed into Run in the test machine, window title read	
+cmdline	cmdline	dxdiag drwtsn32 sigverif taskman	Start > Run, name typed	programs.tsv	built by area consoles	works	tried in the sandbox (final16 files, 1x)	all four open
+cmdline	cmdline	wab clipbrd mobsync wscript	Start > Run, name typed	programs.tsv	built by area programs	partial	tried in the sandbox (final16 files, 1x)	wab, clipbrd and mobsync open; wscript runs scripts but its own window was not seen
+cmdline	cmdline	accwiz winchat conf dialer progman packager syskey setup	Start > Run, name typed	programs.tsv	none when tested	partial	accwiz and progman are there; winchat, conf, dialer, packager and syskey are not	
+cmdline	xubuntu	The other command shell	type bash in a Command Prompt or in Run		bash	works	r9: Run opened it	the way to everything below; its prompt and names are not those of Windows
+cmdline	xubuntu	Every installed command line tool by its name	Command Prompt		programs of the system	works	r9: ls, install, touch started from cmd and Run	they answer with their own texts
+cmdline	xubuntu	Program packages: list, search, install	Add/Remove Programs		package system	n/a	-	no command of Windows 2000; Add/Remove Programs and Windows Update do it
+cmdline	xubuntu	System log	Event Viewer		journal	n/a	-	no command of Windows 2000; Event Viewer shows and filters the logs
+cmdline	xubuntu	Remote logon (ssh), secure copy (scp, sftp)	Command Prompt, by name		OpenSSH	n/a	tried in the live machine (final16, 1x): ssh -V	no command of Windows 2000; ssh, scp and sftp are there by name
+cmdline	xubuntu	Pipes with grep, sed, awk; tar, zip	Command Prompt: findstr, makecab; by name		system tools	works	tried in the live machine (final16, 1x)	grep, sed, awk in pipes with dir and type
+cmdline	xubuntu	Jobs with calendar and conditions (timers)	AT, Scheduled Tasks		timers	partial	tried in the live machine (final16, 1x): a task of the wizard ran on the minute	conditions only through bash; Windows 2000 had no such thing
+cmdline	xubuntu	Disk images (write an ISO or a raw image)	none; diskcopy for diskettes only		dd	missing		better a window with guard() than a command
+cmdline	xubuntu	Process tree	tlist -t, Task Manager		/proc	works	r9: real keys	
+consoles	consoles	Administrative Tools folder	Start > Settings > Control Panel > Administrative Tools	admin .lnk list of the CD	folder with 5 consoles	partial	r9: folder opened, 5 items	8 on the CD; missing on purpose: Component Services, Data Sources (ODBC), Telnet Server Administration
+consoles	consoles	Component Services, dcomcnfg	Start > Settings > Control Panel > Administrative Tools	comexp.msc	nothing: there is no COM+	impossible		nothing real could stand behind it
+consoles	consoles	Data Sources (ODBC)	Start > Settings > Control Panel > Administrative Tools	odbcad32.exe	libodbc2 without any driver	missing		no program here uses ODBC; not built
+consoles	consoles	Telnet Server Administration	Start > Settings > Control Panel > Administrative Tools	tlntadmn.exe	no telnet server	missing		not built: a telnet server would weaken security
+consoles	consoles	compmgmt.msc	Start > Run	compmgmt.msc	computer management console	works	r9: opened from Run	
+consoles	consoles	eventvwr.msc	Start > Run	eventvwr.msc	event viewer console	works	r9: opened from Run	
+consoles	consoles	services.msc	Start > Run	services.msc	services console	works	r9: opened from Run	
+consoles	consoles	perfmon.msc	perfmon.msc	perfmon.msc	snap_perf.py	works	r11 live 1x (opened, narrowed, maximized) and 2x: all buttons in their places; only one was visible with the new tree width	
+consoles	consoles	secpol.msc	Start > Run	secpol.msc	local security policy console	works	r9: opened from Run and from the folder; before: "Windows cannot find"	new
+consoles	consoles	certmgr.msc	certmgr.msc	cryptui.dll 198-202, 210-215	~/.pki/nssdb through libnss3 (owncerts.py, certwiz.py)	works	r11 live machine 1x, mouse and keys: .pfx imported (wrong password refused), exported as .pfx (0600) and .cer, read with openssl; deleted; the store itself asked	an authority in the file is never stored
+consoles	consoles	devmgmt.msc	Start > Run	devmgmt.msc	Device Manager console	works	r9: opened	
+consoles	consoles	diskmgmt.msc	diskmgmt.msc	dmdskmgr.dll	lsblk, udev	works	r11 live machine 1x: MBR USB disk with all kinds	
+consoles	consoles	lusrmgr.msc	Start > Run	lusrmgr.msc	Local Users and Groups console	works	r9: opened	
+consoles	consoles	fsmgmt.msc	Start > Run	fsmgmt.msc	Shared Folders console	works	r9: opened, says that sharing is not installed	
+consoles	consoles	msinfo32.msc	Start > Run	msinfo32.msc	System Information console	works	r9: opened from Run; before: "Windows cannot find"	new
+consoles	consoles	dfrg.msc	Start > Run	dfrg.msc	Disk Defragmenter	works	proven in toolsreal/REALITY.md	
+consoles	consoles	gpedit.msc	Start > Run	gpedit.msc	snap_gpedit.py, /etc/ment2k/policies.json, read by the programs themselves	works	r10: live 1x: 18 policies of the CD's SYSTEM.ADM, each one read by a program here; the effect of 15 seen	the others of SYSTEM.ADM steer parts that do not exist here and are not shown; see REPORT
+consoles	consoles	wmimgmt.msc	Start > Run	wmimgmt.msc	nothing	missing	r9: name not found	no WMI; Computer Management lacks the node
+consoles	consoles	ciadv.msc	Start > Run	ciadv.msc	console.py ciadv: the Indexing Service page as a console of its own	works	r10: installed, 2x: opened from Start > Run	shows the state of the file index; catalogs do not exist here
+consoles	consoles	ntmsmgr.msc	Start > Run	ntmsmgr.msc	nothing	missing	r9: name not found	Removable Storage is a page of Computer Management, no tape library
+consoles	consoles	ntmsoprq.msc	Start > Run	ntmsoprq.msc	nothing	missing	r9: name not found	Removable Storage operator requests
+consoles	consoles	comexp.msc	Start > Run	comexp.msc	nothing	missing	r9: name not found	see Component Services
+consoles	consoles	faxserv.msc, Fax Service Management	Fax	faxserv.msc	nothing	missing		fax belongs to programs
+consoles	consoles	dnsmgmt, ias, iis .msc	Start > Run	CD	-	n/a		not part of Professional's use
+consoles	consoles	mmc without a console: own consoles, Add/Remove Snap-in	Start > Run > mmc	mmc_w: open_mmc_consoles, mmc_install_local	ment2k-mmc (mmcauthor.py), .msc files of our own	works	r10: live 1x: snap-ins added, removed, extensions switched off, saved, opened again	a .msc of a real Windows cannot be read; it says so
+consoles	consoles	Console menu: New, Open, Save, Save As	Performance	mmc_w: open_mmc_consoles	the consoles' own files	works	r10: live 1x: New, Open, Save, Save As, wrong file, question before closing	
+consoles	consoles	Favorites tab, Organize Favorites	mmc	mmc_w: add_item_favorites, mmc_organize_favorites	in the .msc file	works	r10: live 1x: add, folder, rename, delete, open; read back from the file	
+consoles	consoles	Taskpad views and tasks	mmc	mmc_w: create_console_taskpad and 3 more	menu commands of the snap-in, programs, favorites	works	r10: live 1x: wizard from the keyboard, task runs, edit, delete; installed, 2x: navigation task, vertical list, no list, Text style	
+consoles	consoles	New Window from Here	mmc	mmc_w: mmc_author_window_root	a second child window	works	r10: live 1x: two windows, Ctrl+F6, Ctrl+F4, tile, cascade	
+consoles	consoles	View > Choose Columns (Modify Columns): hide, order	every list	mmc_w: mmc_hide_columns, mmc_reorder_columns	stored per console	works	r9: column hidden and moved in Services, seen again	new, layout mmcndmgr 1070
+consoles	consoles	View > Large Icons, Small Icons, List, Detail	every list	mmcndmgr.dll	same list	works	r9: all four seen	new
+consoles	consoles	Export List	every list	mmc_w: mmc_export_columns	text file	works	r9: 193 lines of Services written	
+consoles	consoles	Type the first letters to find a row	every list	comctl32 list	same	works	r9: "Print Sp" finds Print Spooler	new; keyboard stays on the row after a refresh
+consoles	consoles	Filter rows	every list	mmc_w: mmc_filter_columns	nothing	missing		Windows itself offers it in few snap-ins
+consoles	consoles	View > Customize: hide toolbars, tree	every console	mmc_w: snapin_hide_or_display	the console window	works	r10: live 1x: menus, toolbar switched off and on	
+consoles	consoles	Restrict author mode, snap-ins (policies)	gpedit	mmc_w: policy_* (6 pages)	nothing	n/a		needs gpedit and author mode
+consoles	consoles	F1, Help > Help Topics	every console	.chm	message with the text of the snap-in	partial	r10: live 1x: F1 shows a short text	no help book of MMC
+consoles	consoles	Computer Management: all 36 pages	Computer Management	compmgmt.msc	real data or a text that says why not	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Connect to another computer	Computer Management > Action	compmgmt.msc	nothing	missing		no remote management
+consoles	consoles	WMI Control	Computer Management > Services and Applications	wmimgmt.msc	nothing	missing	r9: node not in the tree	no counterpart
+consoles	consoles	Indexing Service	Computer Management > Services and Applications	ciadv.msc	plocate, updated every day	partial	r9: page read, says it runs and where to change it	catalogs, directories, query form missing
+consoles	consoles	Removable Storage (30 help pages)	Computer Management > Storage	rsmcon_w, ntmsmgr.msc	nothing	impossible	proven in toolsreal/REALITY.md	tape and disc libraries; page says what it is for
+consoles	consoles	Logical Drives	Computer Management > Storage	logdrive.dll	lsblk	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Logical Drives > Properties: label, security	Computer Management	logdrive.dll	the shell's drive sheet (driveprops), UDisks	works	r11 live machine 1x: USB stick put to use, label changed, lsblk asked	no Security page on a FAT disk, as in Windows
+consoles	consoles	System Information: Summary, Resources, Components	msinfo32; Computer Management	msinfo32: msinfo_display_data	/proc, /sys, udev	works	proven in toolsreal/REALITY.md	
+consoles	consoles	System Information: Software Environment	msinfo32	msinfo32	/proc, units, startup files	works	r9: all pages read; before, they showed file names of the new system and an empty startup list	PATH variable still shows its real value
+consoles	consoles	Tools > Windows menu	msinfo32 > Tools	msinfo32: msinfo_run_tool	starts our windows	works	r9: Disk Cleanup started from it	new; Update Wizard Uninstall and Windows Report Tool greyed
+consoles	consoles	Save As Text File	msinfo32 > Action	msinfo32: msinfo_save_text	text file	works	r9: 846 lines	new
+consoles	consoles	Save As System Information File, open one	msinfo32 > Action	msinfo32: msinfo_saving_data, msinfo_open_file	our own .nfo file (all pages)	works	r10: live 1x: saved, opened again on the same machine	an .nfo of Windows cannot be read; it says so
+consoles	consoles	Find	msinfo32 > Action	msinfo32: msinfo_find_command	nothing	works	round 11: msinfo32, own printout and find	
+consoles	consoles	Print	msinfo32 > Action	msinfo32: msinfo_print	nothing	works	round 11: msinfo32 and Device Manager, pages arrived at a test printer	
+consoles	consoles	Basic and Advanced view	msinfo32 > View	msinfo32: msinfo_switch_view	nothing	works	r10: live 1x: the Advanced pages come and go	
+consoles	consoles	System Monitor: chart, histogram, report, counters	Performance	sysmon.ocx	/proc, /sys	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Counter Logs, Alerts	Performance	smlogcfg.dll	systemd user units, CSV	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Trace Logs	Performance	smlogcfg.dll	nothing	impossible	proven in toolsreal/REALITY.md	page says why
+consoles	consoles	Shares, Sessions, Open Files; 10 help pages	Shared Folders	file_srv	Samba, not installed	partial	r9: page opened	belongs to shellnet (its patch 06)
+consoles	consoles	Tree, by type	Device Manager	devmgr: devmgr_viewing_device_status	sysfs, udev	works	proven in toolsreal/REALITY.md	
+consoles	consoles	View by connection	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs	works	r9: tree changed	
+consoles	consoles	Resources by type, hidden devices	Device Manager > View	devmgr: devmgr_viewing_device_by_connection	sysfs, /proc/interrupts	works	r10: installed, 2x: DMA, IO, IRQ and memory of the real devices, hidden devices shown	Resources by connection is grey
+consoles	consoles	Disable, Enable	Device Manager	devmgr: devmgr_disable_device, devmgr_enable_device	driver unbind, bind	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Update Driver	Device Manager	devmgr: devmgr_changing_drivers	Windows Update window	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Scan for hardware changes	Device Manager > Action	devmgr: devmgr_reinstall_device	the device list read anew	works	r10: installed, 2x: chosen, list read again	a device plugged in meanwhile not tried this way
+consoles	consoles	Uninstall	Device Manager	devmgr: devmgr_remove_device	nothing	greyed	proven in toolsreal/REALITY.md	drivers are part of the system
+consoles	consoles	Resources page: look	Device Manager > Properties	devmgr: devmgr_change_the_resource_settings	sysfs	works	r10: installed, 2x: page of a device looked at, letters jump in the tree	changing a setting is grey: the system gives them out
+consoles	consoles	Resources page: change by hand	Device Manager > Properties	devmgr: devmgr_change_the_resource_settings	nothing	impossible		the firmware and the system assign them
+consoles	consoles	Print	Device Manager > View	devmgr: devmgr_print_device_info	nothing	works	round 11: msinfo32 and Device Manager, pages arrived at a test printer	
+consoles	consoles	USB hub: Power and Bandwidth pages	Device Manager > Properties	devmgr: devmgr_hub_power_information, devmgr_view_bandwidth_allocations	lsusb data from sysfs	works	r10: live 1x: both pages against usbui.dll's templates	
+consoles	consoles	Device pages: port settings, IDE, ISDN, PS/2, DVD region	Device Manager > Properties	devmgr: 6 pages	-	n/a		no such hardware in a Pixelbook
+consoles	consoles	Power Management page of a device	Device Manager > Properties	devmgr: devmgr_changing_power_settings	power/wakeup of the device, udev rule	works	r10: installed: switched for a device with the password, power/wakeup and the udev rule read back, still so after a restart	
+consoles	consoles	Non-Plug and Play drivers: start, stop	Device Manager > hidden devices	devmgr: devmgr_start_stop_nonplugplay_drivers	kernel modules	missing		unloading modules by hand can crash the system
+consoles	consoles	Uniprocessor to multiprocessor	Device Manager > Computer	devmgr: devmgr_upgrade_to_multiprocessors	one kernel for both	n/a		
+consoles	consoles	New User, Delete, Set Password	Local Users and Groups	localsec: lsm_create_new_user, lsm_delete_user, lsm_change_password	useradd, gpasswd, chage; asks for the password	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Groups: New Group, members, Delete	Local Users and Groups	localsec: lsm_create_group, lsm_delete_group, lsm_add_users_to_groups	useradd, gpasswd, chage; asks for the password	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Account disabled, cannot change password, groups of a user	Local Users and Groups	localsec: lsm_disable_or_enable, lsm_modify_user_account	useradd, gpasswd, chage; asks for the password	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Rename a user	Local Users and Groups	localsec: lsm_rename_user	usermod, groupmod through ment2k-lusrmgr-helper	works	r10: live 1x: F2, name, group, subuid read back; nine wrong calls refused	
+consoles	consoles	Profile page: path, logon script, home folder	Local Users and Groups	localsec: lsm_configure_profile, lsm_profile_* (4)	home folder of the account (usermod -d -m)	works	r10: installed, 2x: C:\home\ann moved to C:\home\annie with the password	roaming profile, logon script and Connect greyed: need a server
+consoles	consoles	Password Policy: look	Local Security Policy > Account Policies	wsecedit.dll	login.defs, pam_unix	works	r9: values are those of /etc/login.defs (99999, 0)	new
+consoles	consoles	Password Policy: change	Local Security Policy > Account Policies	wsecedit.dll	login.defs, libpam-pwquality (not installed)	greyed	r9: fields grey	on purpose: a mistake keeps the owner out; see REPORT, owner's decision
+consoles	consoles	Account Lockout Policy	Local Security Policy > Account Policies	wsecedit.dll	pam_faillock (not in use)	greyed	r9: "Not defined" is what applies	on purpose
+consoles	consoles	Audit Policy	Local Security Policy > Local Policies	wsecedit.dll	systemd journal	partial	r9: made and refused an account, wrong password: Security Log has all of them	look only; Object access and Privilege use: one refusal of the sandbox seen in the journal; the others not provoked
+consoles	consoles	User Rights Assignment	Local Security Policy > Local Policies	wsecedit.dll	polkit rules	partial	r9: page read	look only; not compared line by line
+consoles	consoles	Security Options: look	Local Security Policy > Local Policies	sceregvl.inf	logon screen, kernel, swap, Samba client	partial	r9: page read, 3 settings of the logon screen proven	the other lines not compared one by one
+consoles	consoles	Do not display last user name in logon screen	Local Security Policy > Security Options	sceregvl.inf	/etc/lightdm/ment2k-greeter.conf	works	r9: Enabled and Disabled, file asked each time	new; not looked at on the logon screen itself
+consoles	consoles	Message title and text for users attempting to log on	Local Security Policy > Security Options	sceregvl.inf	the logon screen has no such box	greyed		see REPORT, owner's decision
+consoles	consoles	Public Key Policies, IP Security Policies	Local Security Policy	wsecedit.dll	nothing	partial	r9: empty lists, as on a new Windows	nothing can be added
+consoles	consoles	Certificates: trusted roots, open one	certmgr.msc	certmgr.dll	/etc/ssl/certs	works	r9: 121 roots, one opened	new
+consoles	consoles	Certificates: Export	certmgr.msc	certmgr.dll	.cer file	works	r9: file read back with openssl	new
+consoles	consoles	Security Templates, Security Configuration and Analysis	mmc	scecon_w (11), scmcon_w (8)	nothing	missing		need mmc's Add Snap-in; templates write registry rights
+consoles	consoles	Group Policy	gpedit.msc	gpedit.msc	the same	works	r10: live 1x: gpedit.msc opens, a policy set through its sheet, file read back	
+consoles	consoles	Read the three logs, details, sort, refresh	Event Viewer	els: nt_viewdetail_how_ev, nt_sort_how_ev	systemd journal	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Filter	Event Viewer > View	els: nt_filteringevents_how_ev, layout 102	same	works	r9: Information off leaves 12 warnings and errors; stays set; Restore Defaults	box redone from the CD layout
+consoles	consoles	Find	msinfo32 > Action	msinfo32: msinfo_find_command	search over all pages	works	round 11: msinfo32, own printout and find	
+consoles	consoles	Save Log File As (.evt, .txt, .csv)	Event Viewer > Action	els: nt_archivelog_how_ev	real .evt format	works	r9: .evt written and opened again	new; not tried in a real Windows
+consoles	consoles	Open Log File, New Log View	Event Viewer > Action	els: nt_viewlog_how_ev, selecting_another_log	.evt file	works	r9: both used	new
+consoles	consoles	Log size, Restore Defaults	Event Viewer > Properties	els: nt_eventsettings_how_ev, hc_shrink_log_size_warning	journald, asks for the password	works	r9: journald setting asked	new; "Do not overwrite" is grey
+consoles	consoles	Clear all Events	Event Viewer > Action	els: hc_save_log_message	journalctl	works	proven in toolsreal/REALITY.md	clears all three logs together; see REPORT, owner's decision
+consoles	consoles	Select another computer	Event Viewer	els: nt_viewevtlogs_how_nt	nothing	missing		no remote management
+consoles	consoles	Audit files and folders; halt when the log is full	Event Viewer	els: els_start_filefolder_audit and 3 more	auditd, not installed	missing		a full log must not stop the computer
+consoles	consoles	Start, Stop, Restart, startup type	Services	sys_srv: sys_srv_start_service, sys_srv_configure_startup	systemd	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Pause, Resume	Services	sys_srv: sys_srv_start_service	systemctl freeze, thaw; asks for the password	works	r9: Print Spooler frozen, then running, asked systemd	new; refused for services the desktop needs
+consoles	consoles	Recovery page: restart after a failure	Services > Properties	sys_srv: sys_srv_recovery, layout 213	systemd drop-in, asks for the password	works	r9: service killed, started again after a minute	new; Run a File and Reboot are grey
+consoles	consoles	Log On page	Services > Properties	sys_srv: sys_srv_logon_user	unit file	greyed	proven in toolsreal/REALITY.md	another account would break the service
+consoles	consoles	Hardware profile per service	Services > Properties > Log On	sys_srv: sys_srv_hardware_profiles	nothing	greyed		no hardware profiles
+consoles	consoles	Dependencies page	Services > Properties	sys_srv: srvdep_view_service_dependencies	systemd	works	r9: page read for Print Spooler	
+consoles	consoles	End Task, End Process, Set Priority, Switch To, New Task, Tile	Task Manager	taskmgr: 5 pages	/proc, signals, renice	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Select Columns	Task Manager > View	taskmgr: taskman_view_more, layout 121	/proc	works	r9: columns added, seen in the list	new, 19 of 25 columns; the grey ones have no counterpart
+consoles	consoles	Set Affinity	Task Manager > Processes	taskmgr: taskman_assign_process, layout 124	sched_setaffinity	works	r9: asked the system	new
+consoles	consoles	Update Speed, Go To Process, Cascade	Task Manager menus	taskmgr: taskman_change_view_options	same	works	r9: each used	
+consoles	consoles	End Process Tree	Task Manager > Processes	taskmgr.exe	SIGKILL to the process and its children	works	r10: installed, 2x: a test program with two children ended, nothing else	
+consoles	consoles	Debug	Task Manager > Processes	taskmgr.exe	no debugger	greyed		Windows greys it without a debugger too
+consoles	consoles	Icon in the notification area, Always On Top, Hide When Minimized	Task Manager > Options	taskmgr.exe	window manager, tray icon	works	r10: installed, 2x: Always On Top over Notepad, hidden when minimized, back by double-click and by the icon menu	the window came back without a frame: fixed
+consoles	consoles	taskman	Start > Run	taskman.exe	opens Task Manager	works	r9: opened from Run	new
+consoles	consoles	Change a value, Find	Registry Editor	regedit: regedit_change_value, regedit_find	GSettings, xfconf	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Import	Registry Editor > Registry	regedit: regedit_import	xfconf	works	r9: cursor speed changed, asked xfconf	
+consoles	consoles	Export	Registry Editor > Registry	regedit: regedit_export	REGEDIT4 file	works	r9: 104 lines	
+consoles	consoles	Favorites	Registry Editor > Favorites	regedit: regedit_add_favorite, layouts 112, 113	own list per user	works	r9: added, opened, removed	new
+consoles	consoles	Add, rename, delete a key or value	Registry Editor > Edit	regedit: regedit_add_key, regedit_add_value, regedit_rename, regedit_delete	keys belong to the programs	partial	r9: Edit menu, New and Rename seen grey	Delete puts a value back to its standard; not tried
+consoles	consoles	Right-click menus of keys and values	Registry Editor	regedit.exe	same	works	r9: both open; before: the code stopped with an error at the first line between the items	fixed; Modify and Delete are now grey without a value that can be changed
+consoles	consoles	Copy Key Name	Registry Editor > Edit	regedit: regedit_copy_key_name	clipboard	works	r10: installed, 2x: key name copied, pasted in Notepad	
+consoles	consoles	Print	Device Manager > View	devmgr: devmgr_print_device_info	the printer of the system	works	round 11: msinfo32 and Device Manager, pages arrived at a test printer	
+consoles	consoles	Connect, Disconnect Network Registry	Registry Editor > Registry	regedit: 2 pages	nothing	greyed	r9: seen grey	no remote registry
+consoles	consoles	regedt32: own window, hives, permissions, auditing, ownership	Start > Run > regedt32	regedt32: 26 pages	opens regedit	partial		there are no hives and no rights per key to stand behind it
+consoles	consoles	Create, delete, format, label, Mark Active, check	Disk Management	diskmgmt: 5 pages	UDisks	works	proven in toolsreal/REALITY.md	refuses the system disk
+consoles	consoles	Change Drive Letter and Path	Disk Management	diskmgmt: dm_drive_letter, dm_modify_access_path	udev property, /etc/ment2k/drive-letters.conf, Explorer, cmd	works	r10: live 1x: letter of a USB stick changed, seen in Explorer and Disk Management; installed: changed with the password	C: and the system volume refused
+consoles	consoles	Rescan Disks, Refresh	Disk Management > Action	diskmgmt: dm_rescan_disk, dm_refresh	UDisks2	works	r10: installed, 2x: Rescan; a stick plugged in or pulled out shows by itself	
+consoles	consoles	View > Top, Bottom, Settings, All Drive Paths	Disk Management > View	diskmgmt.msc	the window itself	works	r10: live 1x: Top, Bottom, Settings, disk list	All Drive Paths greyed: no volumes in folders here
+consoles	consoles	Dynamic disks, volumes over several disks (24 help pages)	Disk Management	diskmgmt	LVM, mdadm could	missing		a Pixelbook has one disk
+consoles	consoles	dxdiag: 6 pages	Start > Run > dxdiag	dxdiag.exe, layouts 101 to 109	/proc, Mesa, PipeWire	works	r9: all pages read; also at 2x	new
+consoles	consoles	dxdiag: Test DirectSound	dxdiag > Sound	dxdiag.exe	plays through PipeWire	works	r9: test run	new
+consoles	consoles	dxdiag: Save All Information	dxdiag	dxdiag	dxdiag.py	works	r11 live 2x: file written and read, holds the result of the DirectDraw test	
+consoles	consoles	Dr. Watson: settings, list, View, Clear	Start > Run > drwtsn32	drwtsn32.exe, layouts 502, 507	own log of crashes	works	r9: Notepad crashed on purpose, log read, cleared	new; dump file, symbols, wave file grey
+consoles	consoles	Program Error box and log after a crash	by itself	drwtsn32.exe	journal, coredump message	works	r9: box and log	
+consoles	consoles	File Signature Verification: scan, list, log	Start > Run > sigverif	sigverif.exe; wind_w: sig_verification_* (3)	checksums of the installed packages	works	r9: 29884 files, only the 4 that the image changes	new
+consoles	consoles	Driver Verifier	Start > Run > verifier	verifier.exe	nothing	missing		for driver authors; can stop the computer
+consoles	consoles	sfc	Command Prompt	sfc.exe	package check	partial	see cmdline	
+consoles	consoles	syskey	Start > Run > syskey	syskey.exe	nothing	missing		disk encryption is chosen at set-up
+consoles	consoles	Backup page, Restore page	Backup	ntbackup: ntbackup_file_to_file, ntbackup_restore_from_file	tar.zst	works	proven in toolsreal/REALITY.md	file is now named .bkf; its inside is not Microsoft's format
+consoles	consoles	Backup Wizard	Backup	ntbackup.exe	same	works	r9: Backup.bkf written; before: never wrote a file	fixed
+consoles	consoles	Restore Wizard	Backup	ntbackup.exe	same	works	r9: deleted file is back, same MD5; before: did nothing without a mark	fixed
+consoles	consoles	Schedule a backup	Backup > Schedule Jobs; wizard > Advanced	ntbackup: ntbackup_schedule_backup	systemd user timer	works	r9: ran at its minute, file written	fixed; runs only while the user is logged on
+consoles	consoles	Backup type: Normal, Copy, Incremental, Differential, Daily	Backup > Options	ntbackup: ntbackup_options_type	tar with a list of what was saved before	works	r10: live 1x: Normal, Copy, Incremental, Differential, Daily: contents of each archive read	
+consoles	consoles	Options: exclude files, restore options, log	Backup > Tools > Options	ntbackup: 5 pages	ntbackup_options.py	works	r10: live 1x: exclude list, restore choices, log	mounted-drives option not tried with a real drive
+consoles	consoles	System State	Backup	ntbackup: ntbackup_backup_sysstate, ntbackup_restore_sysstate	/etc, package list, boot files, through the password	works	r10: live 1x: saved and listed	restore to another folder only: writing it back over a running system is refused
+consoles	consoles	Emergency Repair Disk	Backup	ntbackup: recovery_create_erd	nothing	greyed	r9: seen grey	
+consoles	consoles	Tapes: erase, format, retension, catalogs	Backup	ntbackup: 5 pages	no tape drive	n/a		
+consoles	consoles	Exchange Server; Backup Operators	Backup	ntbackup: 3 pages	-	n/a		not part of Professional's use
+consoles	consoles	Disk Cleanup	Accessories > System Tools	cleanmgr.exe	trash, caches	works	proven in toolsreal/REALITY.md	
+consoles	consoles	Defragment, Analyze	Accessories > System Tools	defrag: 2 pages	e4defrag, TRIM	works	proven in toolsreal/REALITY.md	says so where it cannot analyze
+consoles	consoles	Scheduled Task Wizard, one time only	Scheduled Tasks	mstask_w: agent_add_task	systemd user timer	works	r9: Character Map opened at its minute; before: typed time was lost	fixed; list shows the Start menu's programs
+consoles	consoles	Triggers: daily, weekly, monthly	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd timers	works	r10: live 1x: daily and minutely runs waited for	weekly and monthly dates by calculation
+consoles	consoles	Triggers: when my computer starts, when I log on	Scheduled Tasks wizard	mstask_w: agent_add_task	systemd user units	works	r10: installed: restart: the logon task and the startup task ran at the real logon	both start at the logon: tasks run as the user
+consoles	consoles	Trigger: when idle; idle and power settings	Scheduled Tasks > Properties	mstask_w: agent_idle_time, agent_power_manage	watcher on the session's idle time, battery of the system	works	r10: live 1x: idle task ran after 1 minute, "only if idle" held back	battery choices not tried: no battery in the test machine
+consoles	consoles	Change a task: Run, schedule, enabled	Scheduled Tasks > Properties	mstask_w: agent_change_schedule	same	works	r9: Run changed to calc.exe, saved, read back; before: showed an internal name	fixed; Run shows and takes Windows names; Enter = OK
+consoles	consoles	Run now, delete	Scheduled Tasks	mstask_w: agent_run_now, agent_remove_task	systemctl --user	works	r9: program opened, Status: Running; deleted task has no unit left	
+consoles	consoles	End Task	Scheduled Tasks	mstask_w: agent_schedule_disable	systemctl --user stop	works	r10: live 1x: a running task stopped	
+consoles	consoles	Advanced: Stop, Pause Task Scheduler, notify of missed tasks	Scheduled Tasks > Advanced	mstask_w: 3 pages	the timers themselves; .stopped/.paused	works	r10: live 1x: Pause held a task back, Continue started again; installed, 2x: Stop Using: a task that was due did not run	Notify of missed tasks greyed
+consoles	consoles	Advanced: View Log	Scheduled Tasks > Advanced	mstask_w: agent_view_log	SchedLgU.Txt	works	r10: live 1x: opened in Notepad, start, end and faults of real runs in it	
+consoles	consoles	Advanced: AT Service Account; remote tasks	Scheduled Tasks > Advanced	mstask_w: at_service_account, view_remote	nothing	greyed	r10: 	everything runs as the user; remote tasks need remote management
+consoles	consoles	Windows Installer: install, repair, remove a package	double click .msi; msiexec	wininstl: 10 pages	Wine	works	release 9: PuTTY's .msi and own packages (winapps/installers)	
+consoles	consoles	Boot menu, F8 hint	start	grub/SOURCES.md	GRUB	works	r9: menu passed at every start of the test machine	
+consoles	consoles	Safe Mode (3 kinds), VGA mode, boot log, debugging mode	F8	cc976736	kernel options	works	proven in grub/INTEGRATION.md (Safe Mode with Networking picked)	the other kinds: options written, not all picked
+consoles	consoles	Last Known Good Configuration	F8	ntldr	GRUB entry with the kernel before the newest one	works	r11 installed machine: normal start ran kernel 7.0.0-56, chosen from F8 it ran 7.0.0-30 (uname, /proc/cmdline)	Enable VGA Mode shows a garbled picture in this test machine only: GRUB's driver for QEMU's card, a Pixelbook has none
+consoles	consoles	Recovery Console	set-up CD	ntbackup: recovery_install_console and 3 more	rescue shell of the set-up stick, F8	partial		own commands (fixmbr, listsvc) missing
+consoles	consoles	Startup and Recovery	System > Advanced	sysdm: sysdm_advancd_startrecover_*	kernel.panic; GRUB through update-grub	works	r10: installed: 45 seconds and Automatically reboot with the password, read back from grub.cfg and the settings files; installed, 2x: boot menu counts from 10	default system, memory dump, alert greyed
+consoles	consoles	Virtual memory	System > Advanced > Performance Options	sysdm: sysdm_advancd_perform_change_vmpagefile	compressed swap in memory (zram)	greyed	proven in cplreal/REALITY.md	nothing to set: size follows the memory
+consoles	consoles	Performance Options: foreground, background	System > Advanced	sysdm: sysdm_advancd_perform_usage_assign_resources	scheduler	greyed	proven in cplreal/REALITY.md	
+consoles	consoles	Registry size	System > Advanced	sysdm: sysdm_advancd_perform_change_registry	no limit	impossible		
+consoles	consoles	Memory dump	System > Advanced > Startup and Recovery	sysdm: sysdm_advancd_startrecover_recovery	kdump, not installed	greyed	proven in cplreal/REALITY.md	would keep memory reserved all the time
+consoles	consoles	Environment Variables	System > Advanced	sysdm: sysdm_advancd_environmnt_addchange_variable	environment.d	works	proven in cplreal/REALITY.md	
+consoles	consoles	User profiles: delete, copy, change type	System > User Profiles	sysdm: 3 pages	ment2k-lusrmgr-helper profile-delete	works	r10: live 1x: profile of another user replaced by a fresh one, a link to /etc inside did no harm	Change Type, Copy To greyed: no roaming profiles
+consoles	consoles	Hardware profiles	System > Hardware	sysdm: 3 pages	nothing	greyed	proven in cplreal/REALITY.md	
+consoles	consoles	Driver Signing Options	System > Hardware	sysdm: sysdm_hardware_code_signing_options	package signatures, Secure Boot	greyed	proven in cplreal/REALITY.md	would weaken security
+consoles	consoles	UPS	Power Options > UPS	pwrmn: 5 pages	package nut, not installed	greyed	proven in cplreal/REALITY.md	a laptop has its battery
+consoles	consoles	Domain, remote shutdown	System > Network Identification	sysdm: sysdm_ident_join_domain; sysprop	-	n/a		not part of Professional's use at home
+consoles	xubuntu	System journal	Event Viewer	els	journalctl	works	proven in toolsreal/REALITY.md; r9 filter, save, size	
+consoles	xubuntu	Log size and age	Event Viewer > Properties	els 101	journald.conf.d	works	r9	
+consoles	xubuntu	Services (systemd)	Services	services.msc	systemctl	works	proven in toolsreal/REALITY.md; r9 Pause, Recovery	
+consoles	xubuntu	Services of the user (systemctl --user)		not in Windows 2000	systemd --user	n/a		ours show up as Scheduled Tasks and counter logs
+consoles	xubuntu	System timers (apt, logrotate, fstrim, man-db ...)		Scheduled Tasks	systemd timers	missing	r9: 20 timers, none shown	Scheduled Tasks shows the user's own; hiding them is right, they would look foreign
+consoles	xubuntu	AppArmor profiles	Local Security Policy		aa-status	n/a	r9: 35 profiles enforced	works by itself; no page, turning it off would weaken security
+consoles	xubuntu	Password rules (login.defs)	Local Security Policy > Password Policy	wsecedit.dll	/etc/login.defs	partial	r9: values shown	look only
+consoles	xubuntu	Lockout after wrong passwords (faillock)	Local Security Policy > Account Lockout Policy	wsecedit.dll	not switched on	n/a		see REPORT, owner's decision
+consoles	xubuntu	Who may do what (polkit)	Local Security Policy > User Rights Assignment	wsecedit.dll	polkit	partial	r9: page read	look only
+consoles	xubuntu	Trusted certificates	certmgr.msc; Internet Options	certmgr.dll	ca-certificates	works	r9: 121 roots	
+consoles	xubuntu	Compressed memory (zram)	Task Manager, System Information: Page File		zram0	works	r9: 2.8 GB swap, same number in System Information	
+consoles	xubuntu	TRIM of the SSD	Disk Defragmenter	dfrg.msc	fstrim.timer weekly	works	proven in toolsreal/REALITY.md; r9: timer enabled	
+consoles	xubuntu	Search index	Computer Management > Indexing Service	ciadv.msc	plocate	partial	r9: page read	
+consoles	xubuntu	Loaded kernel modules	System Information > Software Environment > Drivers	msinfo32	lsmod	works	r9: list read	
+consoles	xubuntu	Statistics over days (sysstat)	Performance > Counter Logs	smlogcfg.dll	sysstat collects	missing		its files cannot be opened in Performance
+consoles	xubuntu	LVM, RAID, encryption of a disk	Disk Management	diskmgmt.msc	lvm2, cryptsetup	missing		chosen at set-up; opening an encrypted disk works, see shellnet
+consoles	xubuntu	SMART state of the disk	message at the screen	none	UDisks SmartFailing / SmartCriticalWarning, traywatch.py	works	r11 installed machine 1x: an own virtual NVMe disk was told to report a critical warning; the box came up within 10 minutes	no SMART page in the Properties of a disk, as in Windows 2000
+consoles	xubuntu	Package file check	File Signature Verification, sfc	sigverif.exe	package checksums	works	r9	
+consoles	xubuntu	Crash reports (apport)	Dr. Watson	drwtsn32.exe	journal	works	r9: box and log of our own instead	
+consoles	xubuntu	Backup (rsync, tar)	Backup	ntbackup.exe	tar.zst	works	r9	
+consoles	xubuntu	Boot loader menu, recovery mode	boot menu, F8	NTLDR	GRUB	works	proven in grub/INTEGRATION.md	
+consoles	xubuntu	Firmware of the disk and board (fwupd)		not in Windows 2000	fwupd	n/a		see programs
+controlpanel	controlpanel	StickyKeys and its settings	Control Panel > Accessibility Options > Keyboard	access.cpl	X server XKB	works	proven in cplreal/REALITY.md; r9: Shift five times, box, OK, asked xfconf	
+controlpanel	controlpanel	StickyKeys shortcut (Shift five times), question, icon in the notification area	keyboard	winlogon.exe 4656, stobject.dll	tray reads raw key events	works	proven in qa/round8/laptop/REPORT.md; r9 again after the change of the key reader	
+controlpanel	controlpanel	"Make sounds when modifier key is pressed"	Control Panel > Accessibility Options > Keyboard > StickyKeys Settings	access.cpl	tray plays the tones	works	tried in the live machine (final16, 1x): sound recorded	each modifier key gives its tone
+controlpanel	controlpanel	FilterKeys, times, test field	Control Panel > Accessibility Options > Keyboard	access.cpl	X server XKB	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	FilterKeys shortcut (right Shift 8 seconds), icon	keyboard	winlogon.exe	tray	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	ToggleKeys	Control Panel > Accessibility Options > Keyboard	access.cpl	tray plays a high or a low tone for Caps, Num and Scroll Lock	works	r9: switched on with the pointer; one Caps Lock press started the player once with the high tone	was greyed
+controlpanel	controlpanel	ToggleKeys shortcut (Num Lock 5 seconds)	keyboard	winlogon.exe	tray	works	r9: held Num Lock, box with the CD text	was missing
+controlpanel	controlpanel	Show extra keyboard help in programs	Control Panel > Accessibility Options > Keyboard	access.cpl	none	greyed	proven in cplreal/REALITY.md	GTK has no such switch
+controlpanel	controlpanel	SoundSentry and its settings	Control Panel > Accessibility Options > Sound	access.cpl	window manager flash	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	ShowSounds	Control Panel > Accessibility Options > Sound	access.cpl	none	greyed	proven in cplreal/REALITY.md	programs would have to supply captions
+controlpanel	controlpanel	High Contrast and its settings	Control Panel > Accessibility Options > Display	access.cpl	colour scheme written for this user (schemes/apply)	works	r9: on and off with the pointer; picture and a snapshot of all settings before and after are equal	was greyed
+controlpanel	controlpanel	High Contrast shortcut (left Alt + left Shift + Print Screen)	keyboard	winlogon.exe	tray, raw key events	works	r9: both key orders; OK switches on; the same keys switch off	was missing
+controlpanel	controlpanel	MouseKeys and speeds	Control Panel > Accessibility Options > Mouse	access.cpl	X server XKB	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	MouseKeys shortcut (left Alt + left Shift + Num Lock)	keyboard	winlogon.exe	tray	works	r9: box with the CD text	was missing
+controlpanel	controlpanel	Turn off accessibility features after idle for N minutes	Control Panel > Accessibility Options > General	access.cpl	X idle time, checked every 20 s	works	r9: StickyKeys on, limit 1 minute, nothing touched: off after 77 s (asked xfconf)	was greyed
+controlpanel	controlpanel	Give warning message / make a sound when turning a feature on	Control Panel > Accessibility Options > General	access.cpl	tray	works	tried in the live machine (final16, 1x): sound recorded	five Shifts: tone and the StickyKeys question
+controlpanel	controlpanel	SerialKey devices	Control Panel > Accessibility Options > General	access.cpl	none (serial input devices need a driver)	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Apply all settings to logon desktop / to defaults for new users	Control Panel > Accessibility Options > General	access.cpl	greeter runs as another user	greyed	proven in cplreal/REALITY.md	needs a checked helper with the administrator's password; described in REPORT.md
+controlpanel	controlpanel	Accessibility Wizard, all pages	Start > Programs > Accessories > Accessibility	accwiz.exe, 28 dialogs	xfconf (AccessX, icon size, pointers), GTK scheme, marco, tray.conf	partial	r10 live machine 1x and 2x: all pages; sticky, bounce, mouse keys, colours, large fonts, scroll bars, icons, pointers, left-handed (libinput property), visual bell, timeout asked back from the system; No at Cancel put all back	Yes greyed on ShowSounds, extra keyboard help and "default for new users": nothing real behind them. real screenshot not found; built from the dialog templates, texts and pictures of the CD, look not compared
+controlpanel	controlpanel	Utility Manager: status, Start, Stop	Start > Accessibility; Windows+U	utilman.exe	our window; starts Magnifier and Narrator	works	tried in the live machine (final16, 1x)	Start and Stop by letter and mouse, both options
+controlpanel	controlpanel	Magnifier	Start > Accessibility	magnify.exe	our magnifier window	works	tried in the live machine (final16, 1x) and sandbox	level, invert, follow mouse and keyboard focus, minimized, show, exit. A second start ends quietly now. "Follow text editing" not tried by itself
+controlpanel	controlpanel	Narrator	Start > Accessibility	narrator.exe	speech output	works	tried in the live machine (final16, 1x): speech recorded	reads the control in focus
+controlpanel	controlpanel	On-Screen Keyboard	Start > Accessibility	osk.exe	Onboard	works	proven in qa/round8/laptop/REPORT.md	only opens when started: the user's decision
+controlpanel	controlpanel	Add/Remove Hardware Wizard	Control Panel	hdwwiz.cpl	our wizard, Device Manager	works	tried in the live machine (final16, 1x)	add/troubleshoot and uninstall paths walked to the end; Finish opens Device Manager
+controlpanel	controlpanel	Change or Remove Programs: list, Remove	Control Panel > Add/Remove Programs	appwiz.cpl	package system	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Support information, Sort by	Control Panel > Add/Remove Programs	appwiz.cpl	package data	works	tried in the sandbox (final16 files, 1x) with two sample programs	Alt+S and F4 did nothing before
+controlpanel	controlpanel	Add New Programs	Control Panel > Add/Remove Programs	appwiz.cpl	package tools	works	tried in the live machine (final16, 1x)	page and its two buttons shown; the buttons' own programs belong to pkginstall and Windows Update
+controlpanel	controlpanel	Add/Remove Windows Components	Control Panel > Add/Remove Programs	sysocmgr.exe	package tools	partial	tried in the live machine (final16, 1x): Indexing Service removed; adding tried up to the last step before the download	was broken: the wizard needs pkcon, which is not in the image. Patch 12 uses PackageKit directly
+controlpanel	controlpanel	Date, time	Control Panel > Date/Time	timedate.cpl	timedatectl	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Time zone, daylight saving	Control Panel > Date/Time	timedate.cpl	timedatectl; clock follows at once	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Wallpaper, Browse, Picture Display	Control Panel > Display > Background	desk.cpl	desktop wallpaper	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Pattern	Control Panel > Display > Background	desk.cpl	none	works	round 10, system: patterns.py	
+controlpanel	controlpanel	Screen saver, wait, password, preview, settings	Control Panel > Display > Screen Saver	desk.cpl	xfce4-screensaver	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	All 36 colour schemes of the CD	Control Panel > Display > Appearance	HIVEUSD.INF, HIVEDEF.INF	own copy of the theme for this user: GTK, window frames, our own programs	works	r9: eight schemes on screen, chosen with pointer and keyboard; log off and on; back to Windows Standard leaves nothing behind	was 3 of 36, sizes only
+controlpanel	controlpanel	Item, Size, Color, Font, Bold, Italic	Control Panel > Display > Appearance	desk.cpl	same	works	r9: title bar size 18 to 26, a colour, font 6 and 10 points italic applied and seen on the real title bar	was greyed; the other items were not each tried
+controlpanel	controlpanel	Click on a part of the preview chooses the item	Control Panel > Display > Appearance	desk.cpl	same	works	r9: click on Active Window	did nothing
+controlpanel	controlpanel	Color button: 20 colours, Other...	Control Panel > Display > Appearance	desk.cpl	own list, Color box	works	r9: both clicked	went straight to the full Color box
+controlpanel	controlpanel	Save As, Delete a scheme	Control Panel > Display > Appearance	desk.cpl	file in the user's folder	works	r9: saved, chosen again, deleted	was greyed
+controlpanel	controlpanel	Schemes in programs with their own colours (Internet Explorer, Outlook Express, Word, Excel, consoles' web pages)			Firefox, Thunderbird, LibreOffice	partial	not worked on in round 10	pages and pictures drawn white stay white
+controlpanel	controlpanel	Colours of the log on box after a scheme change	log on	HIVEDEF.INF .DEFAULT	greeter	works	r9: stays standard, as in Windows	
+controlpanel	controlpanel	Active Desktop, web page as wallpaper	Control Panel > Display > Web	desk.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Effects: transition, large icons, smooth fonts, window contents	Control Panel > Display > Effects	desk.cpl	animations module, settings service	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Change Icon, all colours for icons	Control Panel > Display > Effects	desk.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Hide keyboard navigation indicators	Control Panel > Display > Effects	desk.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Screen area, 15 second question	Control Panel > Display > Settings	desk.cpl 157	xrandr	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Several monitors: icons, drag, Extend, Primary, Identify, 15 second question	Control Panel > Display > Settings	desk.cpl 156	xrandr, stored in the display profile	works	r11: whole desktop on two virtual monitors (vkms), 1x and 2x: extend, same picture, countdown runs out, Yes kept over a new logon; plug in, pull out	real cable and i915 not tried
+controlpanel	controlpanel	Advanced: Adapter, Monitor, List All Modes	Control Panel > Display > Settings	deskadp.dll, deskmon.dll	xrandr	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Advanced: Troubleshooting (acceleration), Color Management	Control Panel > Display > Settings	deskperf.dll, icmui.dll	accel.py + root helper; colourprof.py over colord	works	r11: installed machine: slider, password, restart, step seen in the X log, back to Full; Color Management in the live machine: add, default, remove	the Pixelbook graphics chip (i915) not tried
+controlpanel	controlpanel	Fax: user information, cover pages, status monitor	Control Panel > Fax	fax.cpl	none	impossible	r9: no item	no fax modem and no fax program; an item that does nothing would be a fake
+controlpanel	controlpanel	General: single or double click	Control Panel > Folder Options > General	shell32.dll	our Explorer	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	General: web content in folders, same or own window	Control Panel > Folder Options > General	shell32.dll	our Explorer	works	tried in the sandbox (final16 files, 1x)	web view, same or own window
+controlpanel	controlpanel	Active Desktop choice	Control Panel > Folder Options > General	shell32.dll	none	greyed	proven in toolsreal/REALITY.md	
+controlpanel	controlpanel	View: hidden files, extensions, path in title	Control Panel > Folder Options > View	shell32.dll	our Explorer	works	proven in cplreal/REALITY.md; proven in toolsreal/REALITY.md	
+controlpanel	controlpanel	View: the other settings, Like Current Folder, Reset	Control Panel > Folder Options > View	shell32.dll	our Explorer	works	tried in the sandbox (final16 files, 1x)	both ask as Windows does and change other folders
+controlpanel	controlpanel	File Types: list, New, Delete, Change, Advanced	Control Panel > Folder Options > File Types	shell32.dll	MIME database	partial	tried in the sandbox (final16 files, 1x)	list and Advanced; belongs to the shell area's patch 03-shell2
+controlpanel	controlpanel	Offline Files	Control Panel > Folder Options > Offline Files	cscui.dll	none	greyed	proven in toolsreal/REALITY.md	
+controlpanel	controlpanel	Fonts folder: install	Control Panel > Fonts	fontext.dll	fontconfig	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Fonts folder: open, delete, List Fonts By Similarity	Control Panel > Fonts	fontext.dll	fontconfig	works	tried in the sandbox (final16 files, 1x) and 2x	open, delete with question, List Fonts By Similarity (new)
+controlpanel	controlpanel	List, test page	Control Panel > Game Controllers	joy.cpl	joystick devices	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Calibrate, Add, Remove	Control Panel > Game Controllers	joy.cpl	possible (evdev-joystick)	greyed	proven in cplreal/REALITY.md	calibration could be built
+controlpanel	controlpanel	General: home page, temporary files, history, colours, fonts, languages, accessibility	Control Panel > Internet Options > General	inetcpl.cpl	Firefox settings	works	tried in the sandbox (final16 files, 1x); home page also tried in the live machine (final16, 1x)	every button opens by its letter; languages, colours and days are stored for the browser. Emptying cache and history not pressed
+controlpanel	controlpanel	Security, Content, Connections, Programs, Advanced	Control Panel > Internet Options > 	inetcpl.cpl	Firefox settings, NetworkManager	partial	tried in the live machine (final16, 1x)	all pages open, LAN Settings opens; single settings not tried
+controlpanel	controlpanel	Repeat delay, rate, cursor blink	Control Panel > Keyboard > Speed	main.cpl	X server	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Input locales, Add, Remove, default, hot key	Control Panel > Keyboard > Input Locales	intl.cpl	X keyboard layouts	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Language icon in the notification area	taskbar	internat.exe	tray	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Caps Lock off by Caps Lock or Shift	Control Panel > Keyboard > Input Locales	intl.cpl	XKB option shift:breaks_caps	works	r9: both choices with the pointer, then Caps Lock and Shift pressed, xset asked; kept over a log off: not tried	was greyed
+controlpanel	controlpanel	Right- or left-handed, double-click speed	Control Panel > Mouse > Buttons	main.cpl	libinput, GTK	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Single click or double click to open	Control Panel > Mouse > Buttons	main.cpl	Explorer, desktop	works	tried in the sandbox (final16 files, 1x)	Explorer follows at once
+controlpanel	controlpanel	Pointer schemes	Control Panel > Mouse > Pointers	main.cpl	cursor theme	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Single pointers: Browse (.cur, .ani), Use Default, Save As, Delete	Control Panel > Mouse > Pointers	main.cpl	own pointer theme in ~/.icons	works	tried in the live machine (final16, 1x)	Browse, Use Default, Save As, Delete; the pointer on the screen changes at Apply
+controlpanel	controlpanel	Pointer shadow, Snap to default	Control Panel > Mouse > Pointers, Motion	main.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Speed, acceleration (mouse and touchpad)	Control Panel > Mouse > Motion	main.cpl	libinput	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Wheel page	Control Panel > Mouse > Wheel	main.cpl	none	n/a	help	Windows 2000 shows it only with an IntelliMouse driver
+controlpanel	controlpanel	Folder, status, Enable, Disable	Control Panel > Network and Dial-up Connections	netshell.dll	NetworkManager	works	proven in toolsreal/REALITY.md; r9: folder seen	details belong to area shellnet
+controlpanel	controlpanel	Dialing Rules	Control Panel > Phone and Modem Options > Dialing Rules	telephon.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Modems, Advanced	Control Panel > Phone and Modem Options > 	telephon.cpl	ModemManager	partial	no modem to test with	
+controlpanel	controlpanel	Schemes with the CD's own times	Control Panel > Power Options > Power Schemes	powercfg.cpl, HIVEDEF.INF	power manager	works	r9: pretend battery; Portable/Laptop shows 15/5 and 20/5; proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Alarms: defaults 10 % and 3 %	Control Panel > Power Options > Alarms	HIVEDEF.INF GlobalPowerPolicy	tray	works	r9: page shows 10/3, message, standby at critical; the low box came at 9 %	were guessed: 10/5 with sound
+controlpanel	controlpanel	Critical alarm really goes to standby	Control Panel > Power Options > Alarms	powercfg.cpl	UPower, traywatch.py	works	r11 installed machine 1x: pretend battery of the kernel (test_power): at 9 % "Low Battery", at 3 % the machine went to standby within seconds (asked at the virtual hardware)	
+controlpanel	controlpanel	Power Meter	Control Panel > Power Options > Power Meter	batmeter.dll	UPower	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Advanced: icon, password, buttons, lid	Control Panel > Power Options > Advanced	powercfg.cpl	power manager	works	proven in qa/round8/laptop/REPORT.md	really closing a lid: not tried
+controlpanel	controlpanel	Hibernate	Control Panel > Power Options > Hibernate	powercfg.cpl	needs swap as large as memory and a resume entry	greyed	proven in cplreal/REALITY.md	installed machine: owner decision
+controlpanel	controlpanel	UPS	Control Panel > Power Options > UPS	upsui.dll	none (package nut)	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Printers folder, Add Printer	Control Panel > Printers	printui.dll	CUPS	works	tried in the live machine (final16, 1x): printer on port 9100	queue window, pause, resume, cancel, properties, test page, print from Notepad; Add Printer itself not walked with a real printer
+controlpanel	controlpanel	Your locale	Control Panel > Regional Options > General	intl.cpl	LC_* variables, taskbar clock	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Changing single formats (Numbers, Currency, Time, Date)	Control Panel > Regional Options > 	intl.cpl	the locale's own formats, shown only	works	tried in the sandbox (final16 files, 1x) and 2x	Numbers, Time and Date can be changed and Explorer, cmd, Notepad, Event Viewer, printers use them. Currency and five number fields are greyed: nothing reads them
+controlpanel	controlpanel	Input Locales	Control Panel > Regional Options > Input Locales	intl.cpl	X keyboard layouts	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Scanners and Cameras: list, Add	Control Panel	sticpl.cpl	SANE	partial	no scanner to test with	
+controlpanel	controlpanel	Scanner events, Properties, Troubleshoot	Control Panel	sticpl.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Scheduled Tasks folder, wizard, properties	Control Panel	mstask.dll	systemd timers	works	tried in the live machine (final16, 1x)	a task made with the wizard ran on the minute
+controlpanel	controlpanel	Sound events, schemes, volume	Control Panel > Sounds and Multimedia > Sounds	mmsys.cpl	sound theme, PipeWire	works	proven in cplreal/REALITY.md; proven in qa/round8/laptop/REPORT.md	
+controlpanel	controlpanel	Preferred devices	Control Panel > Sounds and Multimedia > Audio	mmsys.cpl	PipeWire	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Audio > Advanced, Use only preferred devices	Control Panel > Sounds and Multimedia > Audio	mmsys.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Hardware list	Control Panel > Sounds and Multimedia > Hardware	mmsys.cpl	Device Manager	partial	not worked on in round 10	status text is fixed
+controlpanel	controlpanel	General, Network Identification, computer name	Control Panel > System > 	sysdm.cpl	hostnamectl	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Join a domain, Network ID	Control Panel > System > Network Identification	netid.dll	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Hardware Profiles	Control Panel > System > Hardware	sysdm.cpl	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	User Profiles: Delete, Change Type, Copy To	Control Panel > System > User Profiles	sysdm.cpl	the same	works	r10: the same as User profiles in consoles	
+controlpanel	controlpanel	Environment Variables	Control Panel > System > Advanced	sysdm.cpl	environment.d, /etc/environment	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Performance Options, Startup and Recovery	Control Panel > System > Advanced	sysdm.cpl	swap, GRUB	partial	not worked on in round 10	shown; mostly greyed
+controlpanel	controlpanel	Add, Remove, Properties, Set Password, automatic log on	Control Panel > Users and Passwords > Users	netplwiz.dll	accounts, LightDM	works	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Advanced User Management	Control Panel > Users and Passwords > Advanced	netplwiz.dll	Computer Management	works	tried in the sandbox (final16 files, 1x)	opens Local Users and Groups
+controlpanel	controlpanel	Require Ctrl+Alt+Del before logging on	Control Panel > Users and Passwords > Advanced	netplwiz.dll	possible in our own greeter	greyed	proven in cplreal/REALITY.md	owner decision
+controlpanel	controlpanel	Certificates	Control Panel > Users and Passwords > Advanced	cryptui.dll	none	greyed	proven in cplreal/REALITY.md	
+controlpanel	controlpanel	Wireless Link	Control Panel	irprops.cpl	none	n/a	help irda	the item only appears with an infrared port; none here
+controlpanel	controlpanel	CSNW	Control Panel	nwc.cpl	none	n/a	help nwdoc	only with Client Service for NetWare installed
+controlpanel	controlpanel	Desktop Themes	Control Panel	themes.exe	none	missing	r9: no item	schemes, pointers and sounds behind it now exist
+controlpanel	controlpanel	Letters choose in open drop-down lists, chosen line in sight	every dialog	comctl32	our GTK module	works	r9: "h", "h", Return in the scheme list; Font list	letters did nothing
+controlpanel	xubuntu	Appearance: style, icons, fonts, font smoothing	Control Panel > Display > Appearance, Effects	desk.cpl	xsettings	works	r9; proven in cplreal/REALITY.md	schemes instead of styles; icon themes have no place on purpose
+controlpanel	xubuntu	Appearance: window scaling (HiDPI)	Control Panel > Display > Appearance (Large) and set-up		ment2k-hidpi	partial	not worked on in round 10	no switch for the user in Display Properties
+controlpanel	xubuntu	Display: resolution, refresh rate	Control Panel > Display > Settings, Advanced	desk.cpl	xrandr	works	proven in cplreal/REALITY.md	
+controlpanel	xubuntu	Display: second monitor, arrange, primary	Control Panel > Display > Settings	desk.cpl 156	xrandr	works	r11: see the row "Several monitors"	real cable not tried
+controlpanel	xubuntu	Display: mirror the picture		not in Windows 2000	xrandr, adapter.py, newmonitor.py	works	r11: Settings > Advanced > Rotation > Show the same picture on all monitors, and the question for a new monitor; two virtual monitors	modes both monitors have; real projector not tried
+controlpanel	xubuntu	Display: rotation		not in Windows 2000	xrandr, adapter.py	works	r11: Settings > Advanced > Rotation: left without an answer (goes back), 180 degrees with Yes, back to Normal; seen on the screen of the test machine	page is from an earlier round, proven now; Pixelbook turns by itself in tablet mode
+controlpanel	xubuntu	Display: profiles		not in Windows 2000	xfconf displays	n/a		one profile is kept by itself
+controlpanel	xubuntu	Desktop: wallpaper, icons shown, icon size	Control Panel > Display > Background, Effects	desk.cpl	xfdesktop	works	proven in cplreal/REALITY.md	
+controlpanel	xubuntu	Desktop: menu on right click	desktop		xfdesktop	partial	tried in the live machine (final16, 1x)	menu, Arrange Icons and New shown; not every command run
+controlpanel	xubuntu	Panel: rows, position, hide, lock	Taskbar and Start Menu Properties; drag	shell32.dll	xfce4-panel	partial	not worked on in round 10	
+controlpanel	xubuntu	Panel: add plug-ins, second panel	taskbar menu > Toolbars	browseui.dll	xfce4-panel	partial	not worked on in round 10	plug-in choice left out on purpose
+controlpanel	xubuntu	Window Manager: style, title font, button layout	Control Panel > Display > Appearance	desk.cpl	marco	works	r9	
+controlpanel	xubuntu	Window Manager: keyboard shortcuts		help: keyboard shortcuts	marco, xfce4-keyboard-shortcuts	partial	not worked on in round 10	Windows 2000's keys are fixed
+controlpanel	xubuntu	Window Manager: focus follows mouse, snapping, opacity		TweakUI only	marco	n/a		Windows 2000 has no such choice
+controlpanel	xubuntu	Workspaces		not in Windows 2000	one workspace	n/a		
+controlpanel	xubuntu	Keyboard: repeat, blink, layouts	Control Panel > Keyboard	main.cpl	X server	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	xubuntu	Keyboard: compose key		not in Windows 2000	XKB option	missing	r9: no control	
+controlpanel	xubuntu	Mouse and touchpad: speed, buttons, pointer	Control Panel > Mouse	main.cpl	libinput	works	proven in qa/round8/laptop/REPORT.md	own pointer files: see Mouse > Pointers
+controlpanel	xubuntu	Touchpad: tap, natural scrolling, off while typing	Control Panel > Mouse (a maker's page in Windows 2000)		pixelbook-touchpad.conf	partial	not worked on in round 10	fixed good values; no page to change them
+controlpanel	xubuntu	Touchpad gestures (three fingers)		not in Windows 2000	none installed	n/a		
+controlpanel	xubuntu	Night light		not in Windows 2000	no program installed	n/a	r9: no redshift, gammastep in the image	
+controlpanel	xubuntu	Colour profiles	Control Panel > Display > Settings > Advanced > Color Management	icmui.dll	colourprof.py over colord	works	r11: page built; add, set as default, remove with real mouse, colormgr shows the same	stock colord rights
+controlpanel	xubuntu	Power: display off, standby, lid, buttons, brightness when idle	Control Panel > Power Options	powercfg.cpl	power manager	works	r9; proven in qa/round8/laptop/REPORT.md	
+controlpanel	xubuntu	Power: brightness slider	keys only	not in Windows 2000	power manager	untested	-	no backlight in the test machine
+controlpanel	xubuntu	Power: battery and device list	Control Panel > Power Options > Power Meter	batmeter.dll	UPower	works	proven in qa/round8/laptop/REPORT.md	
+controlpanel	xubuntu	Screen lock, lock delay, lock before sleep	Control Panel > Display > Screen Saver; Power > Advanced	desk.cpl	light-locker, xfce4-screensaver	works	proven in cplreal/REALITY.md	
+controlpanel	xubuntu	Notifications: place, time, do not disturb, log	balloon at the icon	shell32.dll	own balloon service	partial	not worked on in round 10	no settings, as in Windows 2000
+controlpanel	xubuntu	Default applications: browser, mail	Internet Options > Programs	inetcpl.cpl	xfce4 helpers, xdg-mime	works	tried in the sandbox (final16 files, 1x) with a second, made-up mail program	repaired: mail links and the mail key ignored the choice. Another browser is not offered
+controlpanel	xubuntu	Default applications: file types	Folder Options > File Types; Open With	shell32.dll	xdg-mime	works	proven in toolsreal/REALITY.md (Open With)	
+controlpanel	xubuntu	Session and Startup: programs at start	Start > Programs > Startup	help: startup	autostart folder	partial	tried in the sandbox (final16 files, 1x)	Utility Manager writes a start entry; the Startup folder belongs to the shell area
+controlpanel	xubuntu	Session and Startup: save session, splash	Shut Down box		xfce4-session	n/a		Windows 2000 does not reopen programs, only folders
+controlpanel	xubuntu	Removable drives: mount, open	My Computer; opens by itself		thunar-volman	works	proven in qa/round8/laptop/REPORT.md (USB stick)	
+controlpanel	xubuntu	Removable drives: audio CD, camera, blank disc	CD Player, Scanners and Cameras	cdplayer.exe	thunar-volman	untested	-	no drive to plug in
+controlpanel	xubuntu	Log on screen: greeter settings	none (log on box is fixed)	msgina.dll	own greeter	works	r9: logged on	automatic log on: Users and Passwords
+controlpanel	xubuntu	Language support	Control Panel > Regional Options > General	intl.cpl	language-selector parts	works	proven in cplreal/REALITY.md	a missing language is made; translated programs need their packages
+controlpanel	xubuntu	Input method (Chinese, Japanese, Korean)	Regional Options > Input Locales	intl.cpl	IBus/fcitx not installed	missing	r9: no input method in the image	package fcitx5 with one language: to be decided
+controlpanel	xubuntu	Software sources, mirror	none	not in Windows 2000	software-properties-gtk, hidden	missing	r9: hidden from the menu	Windows Update window could offer it
+controlpanel	xubuntu	Automatic updates	Control Panel > Automatic Updates	wuaucpl.cpl	unattended-upgrades	works	proven in winupdate/	
+controlpanel	xubuntu	Additional drivers	Device Manager > Update Driver	devmgr.dll	opens Windows Update window	partial	not worked on in round 10	the driver page itself is hidden
+controlpanel	xubuntu	Install, remove programs	Control Panel > Add/Remove Programs	appwiz.cpl	apt	works	proven in cplreal/REALITY.md	
+controlpanel	xubuntu	Bluetooth	Control Panel > Bluetooth	not in Windows 2000	BlueZ	untested	-	no Bluetooth radio in the test machine
+controlpanel	xubuntu	Audio devices, volume	Sounds and Multimedia > Audio; Volume Control	mmsys.cpl	PipeWire	works	proven in cplreal/REALITY.md	
+controlpanel	xubuntu	Audio profiles (HDMI, headset, off), balance per port			sounddev.py over PipeWire/WirePlumber	partial	r11: Sounds and Multimedia > Hardware > Properties: device off and on, output of a USB sound card changed and remembered	HDMI and Bluetooth headset not at hand; no balance per port
+controlpanel	xubuntu	Network connections, Wi-Fi, VPN, proxy	Network and Dial-up Connections; Internet Options > Connections	netshell.dll	NetworkManager	partial	netsh part: see cmdline	
+controlpanel	xubuntu	Printers	Control Panel > Printers	printui.dll	CUPS	works	see Printers folder	
+controlpanel	xubuntu	Date and time, internet time	Control Panel > Date/Time	timedate.cpl	timedatectl	partial	tried in the live machine (final16, 1x)	"net start w32time" switches internet time on again; no box for it, as in Windows 2000
+controlpanel	xubuntu	Users and groups	Users and Passwords; Computer Management	netplwiz.dll	accounts	works	proven in cplreal/REALITY.md	
+controlpanel	xubuntu	About me (picture)		not in Windows 2000	mugshot, hidden	n/a		
+controlpanel	xubuntu	Accessibility: assistive technologies, key help	Accessibility Options; Utility Manager	access.cpl	XKB, Orca	works	tried in the live machine (final16, 1x)	StickyKeys, ToggleKeys, Narrator, Magnifier
+controlpanel	xubuntu	Settings editor	regedit	regedit.exe	xfconf	partial	not worked on in round 10	belongs to consoles
+controlpanel	xubuntu	Clipboard history (Clipman)	ClipBook Viewer	clipbrd.exe	hidden	n/a		belongs to programs
+controlpanel	xubuntu	Menu editor	Taskbar and Start Menu Properties > Advanced	shell32.dll, appwiz.cpl	~/Start Menu	works	r11 live machine 1x: Add... made an entry, it was in Start > Programs and started Notepad; Remove... took it out again	
+controlpanel	xubuntu	Terminal preferences	console window > Properties	conhost	own console	works	tried in the sandbox (final16 files, 1x)	the console's Properties and Defaults
+controlpanel	xubuntu	Disks	Computer Management > Disk Management	dmdskmgr.dll	UDisks2	works	proven in toolsreal/REALITY.md	
+controlpanel	xubuntu	Firmware updates		not in Windows 2000	fwupd, hidden	n/a		
+controlpanel	xubuntu	Tablet mode, on-screen keyboard settings	Accessibility > On-Screen Keyboard		pixelbook-tablet, Onboard	partial	not worked on in round 10	hinge only on the Pixelbook
+programs	programs	Start menu: names, order and folders of a fresh Windows 2000 Professional	Start > Programs	syssetup.inf ProfileItems	ment2k-startmenu	works	r9 harness: --dump against the INF; screen in round 7	r9: "Freecell" as on the CD, original info tips, Imaging and Internet Connection Wizard added; extra on purpose: Document Viewer, Word, Excel, PowerPoint, Discord
+programs	programs	Start menu: Accessibility Wizard	Accessories > Accessibility	accwiz.exe	ment2k-cpl2 accwiz	works	r10 live machine 1x and 2x: opened from the menu and with Run: accwiz	
+programs	programs	Start menu: Fax, NetMeeting, Phone Dialer	Accessories > Communications	fxsocm.inf, conf, dialer.exe	none	missing	r9 harness: --dump	see their own rows
+programs	programs	Start menu: Pinball	Accessories > Games	pinball.exe	games installer (3D Pinball decompilation needs the owner's file)	partial	r9 harness: --dump	shown after installation only
+programs	programs	Run: names of the CD's windowed programs	Start > Run	342 .exe on the CD	programs.txt	works	r9 harness: table compared with inv/programs.tsv	r9: added clipbrd, icwconn1, inetwiz, wscript, cscript, mshta, hh, winhlp32, fontview, mobsync, wab
+programs	programs	Notepad: edit, find, replace, go to, wrap, font	Notepad	notepad.chm	GTK replica	works	proven in appsreal/REALITY.md	
+programs	programs	Notepad: page setup, header and footer, print	File	notepad.chm	CUPS	works	proven in appsreal/REALITY.md	
+programs	programs	Notepad: ANSI, Unicode, big endian, UTF-8	Save As	notepad.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Notepad: .LOG, Time/Date	Edit	notepad.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Notepad: all menus as on the CD	menu bar	notepad.exe	replica	works	r9 harness: menu dump = CD resource	
+programs	programs	WordPad: create, open, save (RTF, text, Word)	File	wordpad.chm	replica, LibreOffice for .doc	works	proven in appsreal/REALITY.md	
+programs	programs	WordPad: font, paragraph, tabs, bullets, date	Format, Insert	wordpad.chm	replica	works	proven in appsreal/REALITY.md	no superscript or subscript
+programs	programs	WordPad: print, preview, page setup	File	wordpad.chm	CUPS	works	proven in appsreal/REALITY.md	
+programs	programs	WordPad: embed or link an object	Insert > Object	wordpad.chm	picture objects only	partial	proven in appsreal/REALITY.md	other kinds of objects: no OLE outside Wine
+programs	programs	WordPad: Links, Object Properties	Edit	wordpad.exe	none	greyed	proven in appsreal/REALITY.md	
+programs	programs	WordPad: all menus as on the CD	menu bar	wordpad.exe	replica	works	r9 harness: menu dump = CD resource	
+programs	programs	Paint: 16 tools, colours, flip, stretch, attributes, zoom, grid	Paint	mspaint.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Paint: open and save .bmp 1/4/8/24, .gif, .jpg, .png	File	mspaint.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Paint: use as desktop background	File > Set As Wallpaper	mspaint.chm	xfconf	works	proven in appsreal/REALITY.md	
+programs	programs	Paint: From Scanner or Camera	File	mspaint.exe, twain	none	n/a	r9 harness: the item is not in the CD's menu resource	Imaging scans
+programs	programs	Paint: print, preview	File	mspaint.chm	CUPS	works	proven in appsreal/REALITY.md	
+programs	programs	Calculator: standard, scientific, number systems, memory, digit grouping	Calculator	calc.chm	replica	works	proven in appsreal/REALITY.md: 76 checks	
+programs	programs	Calculator: statistics box	Sta	calc.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Character Map: select, copy, advanced view, search by name	Character Map	charmap.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Character Map: group by, CJK by sound	Advanced view	charmap.chm	-	works	r9 harness: Arrows and Currency filter the table; search by sound not tried	
+programs	programs	Private Character Editor: draw characters, link to a font	Run: eudcedit	eudcedit.chm	none	works	r9 harness: name typed in Run	see the new rows of round 10
+programs	programs	Imaging: open, zoom, fit, pan, full screen	Imaging	imgtasks.chm	own program (Pillow), was Ristretto	works	r9 harness	r9: new program
+programs	programs	Imaging: documents of several pages, thumbnails, go to, insert, append, delete, rotate	Page, View	imgtasks.chm	own program	works	r9 harness: multi.tif read back with Pillow	r9
+programs	programs	Imaging: annotations (line, freehand, highlighter, rectangles, text, note, stamps)	Annotation	imgtasks.chm	own program, original TIFF tag 32932	works	r9 harness: 8 kinds drawn, saved, read back	r9; files marked by a real Imaging were not at hand
+programs	programs	Imaging: image stamps, text from file	Annotation	imgtasks.chm	own program	works	r9 harness: both placed, merged into a JPG and read back	r9
+programs	programs	Imaging: new document, page size, colour, compression, resolution	File > New	imgtasks.chm	Pillow, libtiff	works	r9 harness: every colour with every compression read back	r9
+programs	programs	Imaging: scan, preview, area, reacquire, scan options	File > Acquire Image	imgtasks.chm	SANE	works	r9 harness: with SANE's test device	r9; no real scanner; document feeder not tried
+programs	programs	Imaging: print with its annotations, Image Options	File > Print	imgtasks.chm	GTK print, CUPS	works	r9 own machine at 2x: three pages reached a PostScript printer	r9; the box has the GTK layout
+programs	programs	Imaging: color management	File	imgtasks.chm	none	greyed	r9 harness	r9
+programs	programs	Imaging: send	File > Send	kodakimg.exe	xdg-email, Outlook Express	works	r10 live machine 1x: message window with the picture attached	not sent: no account
+programs	programs	Imaging: preview by double click	Explorer	kodakprv.exe	the same program	works	r9 harness: default program asked for 30 picture types	r9: tif jpg png gif bmp pcx psd webp svg wmf emf ico and camera raw
+programs	programs	Sound Recorder: record, play, insert, mix, delete, undo	Sound Recorder	soundrec.chm	GStreamer, PipeWire	works	proven in appsreal/REALITY.md: 21 checks	
+programs	programs	Sound Recorder: volume, speed, echo, reverse, format	Effects, Properties	soundrec.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Sound Recorder: put a sound into a document	Edit > Copy	soundrec.chm	none	partial	proven in appsreal/REALITY.md	no OLE package
+programs	programs	Volume Control: play, record, voice, mute, balance, devices	Volume Control	sndvol32.chm	PipeWire	works	proven in appsnew/INTEGRATION.md (test script): 27 checks	
+programs	programs	Volume Control: bass and treble	Advanced Controls	sndvol32.chm	none	greyed	proven in appsnew/INTEGRATION.md (test script)	
+programs	programs	CD Player: play, tracks, random, intro, playlists, titles	CD Player	deluxcd.chm	GStreamer cdda	partial	proven in appsnew/INTEGRATION.md (test script): 30 checks with a pretend disc	no real disc tried; the Pixelbook has no drive
+programs	programs	CD Player: download track information	Internet	deluxcd.chm	the service is gone	greyed	proven in appsnew/INTEGRATION.md (test script)	
+programs	programs	DVD Player: play, chapters, menus, languages, subtitles	dvdplay	dvdplay.chm	Parole	partial	proven in qa/round7/scan-programs/REPORT.md: listed, no disc	not changed in round 10: no drive and no disc to test with; protected discs need libdvdcss, which is not in the archive
+programs	programs	DVD Player: ratings password	Options	dvdplay.chm	none	missing	proven in qa/round7/scan-programs/REPORT.md	not built: Parole cannot read a disc's rating
+programs	programs	Media Player 6.4: sound and video files, playlists	Windows Media Player	mplayer2.chm	GStreamer	works	proven in appsreal/REALITY.md	
+programs	programs	Media Player 6.4: menus as on the CD	menu bar	mplayer2.exe	replica	works	r9 harness: menu dump	
+programs	programs	Media Player: MIDI	open .mid	mplayer2.chm	fluidsynth (in the image)	works	r9 harness: sound measured at the sound server	
+programs	programs	mplay32	Run: mplay32	mplay32.exe	opens Media Player	partial	r9 harness: Run table	the small MCI window with its own scale is not made
+programs	programs	Address Book: contacts, groups, folders, find, import, export, print	Address Book	wab.chm	Thunderbird address book	works	proven in oedialogs (its test scripts)	
+programs	programs	Address Book: open it alone	Accessories > Address Book; Run: wab	wab.exe	thunderbird -addressbook + 62-wabstart	works	r10 live machine 1x and 2x: only the book opens, no start picture, no wizard; the program ends with it	
+programs	programs	Address Book: identities, directory services	Tools, File	wab.chm	LDAP books; one identity	partial	proven in oedialogs	
+programs	programs	Search For People	Start > Search	wab.chm	Find People box	works	r10 live machine 1x and 2x: from the Start menu; a contact found (1x)	directory services on the Internet of 1999 are gone
+programs	programs	Outlook Express: menus and 19 windows	Outlook Express	msoe.chm	Thunderbird	works	proven in qa/round7/scan-programs/REPORT.md	no real mail account was used
+programs	programs	Outlook Express: mail account wizard	first start	icwconn, inetcfg.dll	Thunderbird	works	r9 harness: opened	
+programs	programs	Internet Explorer: menus	Internet Explorer	iexplore.chm	Firefox	works	proven in qa/round7/scan-programs/REPORT.md	
+programs	programs	Internet Explorer: File > Page Setup	File	shdoclc.dll, dialog 1546	Firefox print settings	works	r10 live machine 1x and 2x: values found again in the printed PDF: landscape, margins, header, footer	Paper source and Printer... greyed
+programs	programs	Internet Explorer: Source	View	shdoclc.dll	Notepad	works	r9 harness	
+programs	programs	Internet Explorer: Work Offline	File	shdoclc.dll	Firefox	works	r9 harness: ticked and unticked	
+programs	programs	Internet Explorer: Synchronize, Show Related Links, Tip of the Day	Tools, View	shdoclc.dll	none	greyed	r9 harness	nothing real behind them
+programs	programs	Internet Explorer: Organize Favorites, Import and Export	Favorites, File	shdoclc.dll	Firefox	works	R7 and R7A	
+programs	programs	Internet Explorer: Content Advisor, Profile Assistant	Internet Options > Content	inetcpl.cpl	none	greyed	proven in inetcpl/INTEGRATION.md	says that it is not available
+programs	programs	Internet Explorer: proxy, security zones, cache, AutoComplete	Internet Options	inetcpl.cpl	Firefox settings	works	proven in inetcpl/INTEGRATION.md	
+programs	programs	HyperTerminal: serial line, TCP/IP, files both ways, capture	HyperTerminal	hypertrm.chm	own program	works	proven in appsnew/INTEGRATION.md (test script): 32 checks	
+programs	programs	HyperTerminal: phone calls, wait for a call	Call	hypertrm.chm	needs a modem	impossible	proven in appsnew/INTEGRATION.md (test script)	the Pixelbook has none
+programs	programs	Phone Dialer: phone and Internet calls, speed dial, log	dialer	dialer.chm	none	missing	r9: Ubuntu 26.04 package index searched	could only be real with an Internet phone account (baresip, or twinkle 1.6 MB): owner decision
+programs	programs	Fax: send, receive, queue, status, cover pages	Printers > Fax; Fax folder	fax.chm, faxcover.chm, faxqueue.chm	none	missing	r9: Ubuntu 26.04 package index searched	needs a fax modem on USB; efax (0.1 MB) or hylafax (1.1 MB): owner decision
+programs	programs	NetMeeting: calls, video, chat, whiteboard, sharing	conf	conf.chm	none	impossible	r9: Ubuntu 26.04 package index searched	no H.323 calling program in the archive (only a module for the Asterisk exchange), Microsoft's directory servers are closed
+programs	programs	Internet Connection Wizard: proxy, script, automatic discovery, exceptions	Communications > Internet Connection Wizard	icwconn1.exe, inetcfg.dll	Firefox settings	works	r9 harness: gone through; Firefox started and its own prefs.js read	r9: new
+programs	programs	Internet Connection Wizard: mail account	last pages	inetcfg.dll 1200 on	Outlook Express's own wizard	partial	r9 harness: page; the wizard behind it opened by hand	r9
+programs	programs	Internet Connection Wizard: sign up, transfer an account	first page	icwconn1.exe 103	Microsoft's referral service is closed; modem	greyed	r9 harness	r9
+programs	programs	Internet Connection Wizard: phone line	second page	icwconn1.exe 100	Network Connection Wizard, only with a mobile modem	greyed	r9 harness	r9
+programs	programs	Network and Dial-up Connections and its wizard	Communications	netshell.dll	NetworkManager	works	proven in qa/round7/printnet and shellnet	
+programs	programs	ClipBook Viewer: show, clear, save, open the Clipboard	Run: clipbrd	clipbrd.chm	desktop clipboard	works	r9 harness: text and picture, .clp of both kinds read back	r9: new
+programs	programs	ClipBook Viewer: Local ClipBook, contents, thumbnails, full page	Run: clipbrd	clipbrd.chm	own pages in the user's folder	works	r9 harness	r9: new
+programs	programs	ClipBook Viewer: share, connect, permissions, auditing, owner	File, Security	clipbrd.chm	NetDDE	greyed	r9 harness	r9
+programs	programs	Chat	Run: winchat	winchat.chm	NetDDE	impossible	r9: Ubuntu 26.04 package index searched	nothing in Windows 2000's own protocol exists
+programs	programs	Object Packager	Run: packager	packager.chm	OLE	missing	r9 harness: Run	a real one would need OLE in WordPad
+programs	programs	Scraps: drag text to the desktop	drag	shscrap.dll	none	works	not in explorer/ or deskmenu/	see the new rows of round 10
+programs	programs	My Briefcase: create, update files	New > Briefcase	brief.chm	none	greyed	r9 harness: New menu	possible: folder pairs and a compare list; owner decision
+programs	programs	Synchronize	Accessories > Synchronize	mobsync.chm	Offline Files are not there	partial	r9 harness: opens, empty list	not changed: needs offline copies of network folders first (see REPORT)
+programs	programs	Windows Update: scan, choose, install, history	Start > Windows Update	-	apt	works	proven in winupdate/REPORT and toolsreal	r9: opened
+programs	programs	Help: Contents, Index, Search, Favorites, Options, Print	Start > Help	windows.chm	own viewer, own texts	works	r9 harness: index, search, options menu used	r9: topics for Imaging, ClipBook Viewer and the Connection Wizard; 45 own topics instead of the CD's 2000
+programs	programs	Help: files of old programs (.chm, .hlp)	double click	hh.exe, winhlp32.exe	Wine	works	H and r9 own machine: calc.chm opened	r9; .hlp not tried with a real file
+programs	programs	Solitaire: deal, options, scoring	Games	sol.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	FreeCell: deals, statistics, undo, options	Games	freecell.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	FreeCell: Ctrl+Shift+F10	hidden key	freecell.exe strings	replica	works	r9 harness: Abort wins, counted in Statistics	r9
+programs	programs	FreeCell: games -1 and -2	Select Game	freecell.exe	replica	works	r10 live machine 1x and 2x: cards compared with the loops in freecell.exe; 0 asks again	
+programs	programs	Minesweeper: levels, custom, marks, times	Games	winmine.chm	replica	works	proven in appsreal/REALITY.md	
+programs	programs	Minesweeper: xyzzy	hidden	winmine.exe	replica	works	r9 harness: exactly 10 mines found	r9
+programs	programs	Games: menus as on the CD	menu bars	sol, freecell, winmine	replicas	works	r9 harness: menu dump = CD resources	
+programs	programs	Screen savers: 3D FlowerBox, Flying Objects, Maze, Pipes, Text	Display > Screen Saver	ss*.scr	own OpenGL programs	works	r9 harness: each one drawn, settings boxes of four opened	
+programs	programs	Screen savers: Beziers, Blank, Logon, Marquee, Mystify, Starfield	Display > Screen Saver	ss*.scr	own programs	works	r9 harness: each one drawn	
+programs	programs	Screen saver: Channel	Display > Screen Saver	actsaver.scr	Active Channels are gone	impossible	-	
+programs	programs	Windows Script Host: wscript, cscript	Run, Open With	wscript.chm	Wine	works	r9 harness: script ran, box shown, file written	r9; double click opens Notepad on purpose, as a protection against scripts from mail; wscript without a file shows nothing, Windows shows its settings
+programs	programs	HTML applications (.hta)	Run: mshta	mshta.exe	Wine	partial	r9 harness: starts	r9; double click opens Notepad on purpose
+programs	programs	Registry files (.reg)	double click	regedit.exe	registry of the Windows programs (Wine)	partial	r9 harness: question, import, read with reg query	r9; our Registry Editor shows the system's settings, not that registry
+programs	programs	IExpress	Run: iexpress	iexpress.exe	none	missing	r9 harness	cabarc and extrac32 of Wine work in cmd
+programs	programs	Program Manager	Run: progman	progman.exe	Wine's	partial	r9 harness: opens with empty groups	
+programs	programs	winver	Run: winver	winver.exe	own	works	proven in appsreal/REALITY.md	
+programs	programs	System Configuration Editor	Run: sysedit	sysedit.exe	WIN.INI, SYSTEM.INI, AUTOEXEC.BAT, CONFIG.SYS of the Windows programs (Wine)	works	r10 live machine 1x and 2x: edit, save with .SYD copy, find, F3, F4, tile, cascade, maximize, print	needs mdi.py of consoles. real screenshot not found; built from the dialog templates, texts and pictures of the CD, look not compared
+programs	programs	Message boxes: Y, N, R, A, I answer	every question	user32.dll	common.py	works	r9 harness: Y in the ClipBook question	r9: the accessories' boxes had no letters; still never for delete questions (keys/)
+programs	programs	Word: menus, about 45 windows	Microsoft Word	-	LibreOffice Writer	works	proven in qa/round7/scan-programs/REPORT.md	New box and Save as Web Page are LibreOffice's
+programs	programs	Excel: menus, about 32 windows	Microsoft Excel	-	LibreOffice Calc	works	proven in qa/round7/scan-programs/REPORT.md	
+programs	programs	PowerPoint: menus, about 40 windows	Microsoft PowerPoint	-	LibreOffice Impress	works	proven in qa/round7/scan-programs/REPORT.md	
+programs	programs	Office: Print, Options	File, Tools	-	LibreOffice	works	release 18: Tools > Options has Office 2000's pages; office/tests/options.py, 117 settings checked in Word, Excel and PowerPoint	
+programs	programs	Office: Mail Merge, Add-Ins, Theme	Tools, Format	-	LibreOffice without Base	greyed	proven in qa/round7/scan-programs/REPORT.md	
+programs	xubuntu	Text: txt log md json	double click	Notepad	ment2k-notepad (was Mousepad)	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Text: ini inf	double click	Notepad	ment2k-notepad	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Scripts: vbs js cmd bat	double click	wscript, cmd	Notepad for vbs and js, Wine for bat and cmd	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for vbs and js	vbs and js open for reading on purpose
+programs	xubuntu	Tables: csv xls xlsx ods	double click	Excel	LibreOffice Calc	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Documents: rtf doc docx dot odt	double click	Word	LibreOffice Writer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); dot: r9 default program asked for the type	
+programs	xubuntu	Slides: ppt pptx pps odp	double click	PowerPoint	LibreOffice Impress	works	proven by double click: r9 own machine at 2x (trial15 plus these files); pps: r9 default program asked for the type	
+programs	xubuntu	Documents: pdf ps epub djvu	double click	none in Windows 2000	Document Viewer (Atril)	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for pdf and ps; epub from LibreOffice opened; djvu: r9 default program asked for the type	an odd hand-made epub made Atril crash
+programs	xubuntu	Web pages: htm html url	double click	Internet Explorer	Firefox	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	XML files	double click	Internet Explorer	Firefox	works	r9 own machine at 2x (trial15 plus these files): opened as a tree	r9: was called "Web Browser"; a page without a title says about:blank in the title bar
+programs	xubuntu	Web archives: mht mhtml	double click	Internet Explorer	ment2k-mht unpacks for Firefox	partial	r10 live machine 1x and 2x: page, styles and pictures; scripts in it do not run; damaged file: message	the Address bar shows the unpacked copy, not the .mht
+programs	xubuntu	Pictures: jpg png gif tif ico webp svg	double click	Imaging	Imaging	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	r9: was "Image Viewer"
+programs	xubuntu	Pictures: bmp	double click	Paint	Paint	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Pictures: psd wmf emf pcx heic, camera raw	double click	Imaging	Imaging	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for pcx; psd wmf emf opened in the r9 harness; heic and raw: r9 default program asked for the type	r9
+programs	xubuntu	Pictures: xcf	double click	-	none	missing	r9 default program asked for the type	GIMP is not in the image
+programs	xubuntu	Sound: wav mp3 mid	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); MIDI measured at the sound server	
+programs	xubuntu	Sound: wma ogg flac m4a aif, m3u pls	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files); m3u opened; pls: r9 default program asked for the type	
+programs	xubuntu	Video: mkv mp4	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Video: avi mpg mov wmv webm	double click	Media Player	GStreamer	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Archives: zip tgz	double click	(later: Compressed Folders)	Engrampa	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	its window says "Archive Manager"
+programs	xubuntu	Archives: rar 7z tar gz cab iso	double click	-	Engrampa	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for 7z tar gz; rar cab iso: r9 default program asked for the type, proven in qa/round7/apps	
+programs	xubuntu	Programs: exe msi lnk	double click	Windows	Wine	works	proven in wine/ and pkginstall/	the first start takes about a minute and shows the "Please wait" box
+programs	xubuntu	Packages: deb appimage	double click	setup	ment2k-pkgsetup	works	proven in pkginstall/	
+programs	xubuntu	Fonts: ttf	double click	Windows Font Viewer	ment2k-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Fonts: otf	double click	Windows Font Viewer	ment2k-fontview	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Mail: eml	double click	Outlook Express	Thunderbird	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	Business cards: vcf	double click	wab.exe /vcard	62-wabstart	works	r10 live machine 1x and 2x: Properties with Add to Address Book; damaged file: message	
+programs	xubuntu	Calendars: ics	double click	-	Outlook Express, import page	partial	proven by double click: r9 own machine at 2x (trial15 plus these files)	opens Thunderbird's own import page and the account wizard
+programs	xubuntu	Certificates: cer crt p7b pfx	double click	Crypto Shell Extensions	ment2k-cpl2 certificate	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for cer and crt; p7b pfx: r9 default program asked for the type, proven in shellfolders	
+programs	xubuntu	Certificate revocation lists: crl	double click	Crypto Shell Extensions	gcr-viewer	works	release 16: our Certificate window	
+programs	xubuntu	Help files: chm hlp	double click	hh, winhlp32	Wine	works	proven by double click: r9 own machine at 2x (trial15 plus these files) for chm	r9
+programs	xubuntu	Registry files: reg	double click	Registry Editor	Wine's registry	partial	proven by double click: r9 own machine at 2x (trial15 plus these files)	see programs: Registry files
+programs	xubuntu	Clipboard files: clp	double click	ClipBook Viewer	own program	works	proven by double click: r9 own machine at 2x (trial15 plus these files)	r9
+programs	xubuntu	Torrent, mdb, accdb, msg	double click	-	none	missing	r9 default program asked for the type	the Open With box comes up
+programs	xubuntu	Screenshots	Print Screen, Alt+Print Screen	Clipboard, Paint	own key handler	works	r9 harness: both keys, pasted	
+programs	xubuntu	PDF: read, search, print	-	-	Atril	works	proven in qa/round7/apps/REPORT.md	
+programs	xubuntu	Scanning	Imaging	Imaging	Imaging with SANE; Simple Scan hidden	works	r9 harness: with SANE's test device	r9
+programs	xubuntu	Print	every File > Print	printer spooler	CUPS	works	round 11: msinfo32 and Device Manager, pages arrived at a test printer	
+programs	xubuntu	Camera (built in)	-	none in Windows 2000	none	missing	r9 package list	web pages can use it; guvcview (0.1 MB) or gnome-snapshot (1.4 MB): owner decision
+programs	xubuntu	Camera or phone over USB: copy pictures	My Computer	none	GVfs mtp	works	see Phones and cameras	
+programs	xubuntu	Calendar	-	none (Outlook only)	Thunderbird's is hidden	n/a	-	
+programs	xubuntu	Notes	-	Notepad	Notepad	works	proven in appsreal/REALITY.md	
+programs	xubuntu	Burning a disc	-	none in Windows 2000	Xfburn, hidden	n/a	-	the Pixelbook has no drive
+programs	xubuntu	Saved passwords	-	Protected Storage	gnome-keyring, unseen	n/a	-	Seahorse is not shipped by Xubuntu either
+programs	xubuntu	Installing programs	Add/Remove Programs, Windows Update	the same	apt	works	proven in pkginstall/ and winupdate/	the snap store is hidden
+programs	xubuntu	Clipboard history (Clipman)	clipbrd	ClipBook Viewer	own program	works	r9 harness	r9: pages instead of a history
+programs	xubuntu	Mousepad, Ristretto, Parole, Atril's look	their Windows counterparts	Notepad, Imaging, Media Player, -	replaced or hidden	works	r9 own machine at 2x (trial15 plus these files)	
+programs	xubuntu	mate-calc, gucharmap, onboard	Calculator, Character Map, On-Screen Keyboard	the same	own programs, Onboard	works	r9 harness: --dump	
+programs	xubuntu	Thunar, bulk rename, Catfish, Appfinder	Explorer, Search, Run	the same	own programs	works	proven in explorer/ and toolsreal	bulk rename has no Windows counterpart
+programs	xubuntu	Xfce settings (display, keyboard, mouse, appearance, power, session, accessibility)	Control Panel	the same	own pages	works	proven in cplreal/REALITY.md	
+programs	xubuntu	Xfce Terminal, xterm	Command Prompt	cmd	ment2k-cmd	works	proven in appsreal/REALITY.md	
+programs	xubuntu	Task manager, disks, baobab, users-admin, time-admin, printers	Task Manager, Disk Management, Control Panel	the same	own programs	works	proven in toolsreal/REALITY.md	
+programs	xubuntu	GNOME Mines, Sudoku, puzzles	Minesweeper	-	Mines replaced, the others hidden	n/a	r9 harness: --dump	
+programs	xubuntu	Gigolo (network places)	My Network Places	the same	own	works	proven in qa/round7/printnet	
+programs	xubuntu	Blueman	-	Bluetooth came later	own page	works	proven in cplreal/REALITY.md	
+programs	xubuntu	firmware-updater, snap-store, software-properties, update-manager, synaptic	Windows Update	the same	hidden	works	proven in winupdate/	firmware updates have no Windows counterpart
+shellnet	shellnet	Share a folder: Share this folder, name, comment, Apply	folder > Properties > Sharing	ntshrui.dll 1000; file_srv, ntshrui help	Samba, own smb.conf + ment2k-share-helper	works	r9: pointer, then smbclient reads the folder from a second network (netns client over veth)	needs package samba; before: page was missing
+shellnet	shellnet	Do not share this folder	folder > Properties > Sharing	ntshrui.dll 1000	helper share-delete	works	r9: share gone, last one stops and disables smbd, port 445 closed	
+shellnet	shellnet	User limit: Maximum allowed / Allow N users	Sharing page	ntshrui.dll 1000	max connections	works	r9: limit 1, second client refused (INSUFFICIENT_RESOURCES), free again after the first left	
+shellnet	shellnet	Share permissions (Full Control, Change, Read, Allow/Deny)	Sharing > Permissions	aclui.dll 103	Samba share ACL (sharesec)	works	r9: Read = write denied, Change for one user ok, Deny wins, empty list = nobody	
+shellnet	shellnet	Select Users, Computers, or Groups	Permissions > Add..., Security > Add...	objsel.dll 101	accounts and groups of this computer	works	r9: name typed and picked	domains impossible without a domain
+shellnet	shellnet	Caching Settings (offline access)	Sharing > Caching	ntshrui.dll 1018	csc policy of the share	partial	r9: window opened, value stored in smb.conf; no Windows client here to use it	
+shellnet	shellnet	New Share / Remove Share (one folder, several names)	Sharing page	ntshrui.dll 1000	second share of the same path	works	r9: second name Songs with comment, testparm lists both paths; Remove Share button seen, not pressed	before r9 fix: the button did nothing
+shellnet	shellnet	Hidden shares (name$)	Sharing page	file_srv help	browseable = no	works	r9: Music$ not in the list, opens by name	
+shellnet	shellnet	Administrative shares C$, ADMIN$	-	file_srv help	-	impossible	-	would open the whole disk over the network by default; left out on purpose
+shellnet	shellnet	Hand under a shared folder	Explorer, all views	shell32 icon 29	overlay from shares.json	works	r9: seen under Music	
+shellnet	shellnet	Sharing... in the menu of a folder, drive, tree	context menu	ntshrui.dll	opens Properties on its Sharing page	works	r9: folder; drive and tree menu untested	before: greyed
+shellnet	shellnet	Shared Folders > Shares (list, Stop Sharing, Properties, New File Share...)	Computer Management	filemgmt.dll; file_srv help	shares.json + helper	works	r9: list, menu, Properties, New File Share with password question, Stop Sharing; testparm	
+shellnet	shellnet	Shared Folders > Sessions, Close Session	Computer Management	filemgmt.dll	smbstatus/smbcontrol through the helper	works	r9: client seen with name, address, open files; closed, client disconnected	asks for the administrator password
+shellnet	shellnet	Shared Folders > Open Files	Computer Management	filemgmt.dll	smbstatus	works	r9: a.txt opened by the client listed	Close Open File missing
+shellnet	shellnet	File and Printer Sharing for Microsoft Networks (tick)	LAN Properties	netcfgx; netcfg_w help	smbd on/off	works	r9: off = port closed, service disabled; on = back	for all connections, not per adapter
+shellnet	shellnet	Client for Microsoft Networks, Internet Protocol (ticks)	LAN Properties	netcfgx	libsmbclient, NetworkManager	partial	r9: ticks stay on	cannot be switched off alone
+shellnet	shellnet	Internet Connection Sharing	LAN Properties > Sharing	netshell.dll 16005; netcfg_w help	NetworkManager method shared, 192.168.0.1, DHCP, DNS, NAT	works	r9: second network got 192.168.0.248, names, HTTP 200 through it; off restores	page only with a second adapter, as in Windows
+shellnet	shellnet	Internet Connection Sharing > Settings... (applications, services)	same	netshell.dll	port forwards	greyed	r9 seen	NetworkManager has no port forwarding
+shellnet	shellnet	Security page: users and rights of a file/folder	Properties > Security	aclui.dll 103; aclui help	POSIX ACL (getfacl, setfacl)	works	r9: mary got Read & Execute, ls and cat worked, write refused, parent only passable	before: page was missing
+shellnet	shellnet	Security: Deny	Security page	aclui.dll 103	-	greyed	r9 seen	ext4 rights know no Deny
+shellnet	shellnet	Advanced: Access Control Settings, Permissions list	Security > Advanced...	aclui.dll 104	read from the ACL	works	r9 seen	view only, changes on the Security page
+shellnet	shellnet	Advanced: Owner	Security > Advanced... > Owner	aclui.dll 108	st_uid	partial	r9: owner shown, change greyed	changing needs an administrator tool
+shellnet	shellnet	Advanced: Auditing	Security > Advanced...	aclui.dll 106	auditd	missing	-	would need auditd and rules per file
+shellnet	shellnet	Advanced Attributes: ready for archiving	Properties > General > Advanced...	shell32.dll 1080/1081	user.DOSATTRIB	works	r9: ticked, applied, user.DOSATTRIB = 0x30 on the folder	same attribute as Samba uses
+shellnet	shellnet	Advanced Attributes: compress	same	shell32.dll	btrfs chattr +c	greyed	r9 seen on ext4/overlay	ext4 has no compression
+shellnet	shellnet	Advanced Attributes: encrypt (EFS)	same	shell32.dll	-	greyed	r9 seen	fscrypt would need new tools and keys; owner decision
+shellnet	shellnet	Drive Properties > General: label, space, Disk Cleanup	My Computer > drive > Properties	shell32.dll	UDisks SetLabel	works	r9: FAT stick renamed to MY STICK 12, lsblk shows it	before: label not real
+shellnet	shellnet	Drive Properties > Tools > Check Now	Tools	shell32.dll 1081, 28800	UDisks Check/Repair	works	r9: "Disk Check Complete" on a FAT disk	system disk: checked at start-up
+shellnet	shellnet	Drive Properties > Tools > Backup Now, Defragment Now	Tools	shell32.dll	Backup, Disk Defragmenter	works	r10: Check Now, Backup Now and Defragment Now pressed: check window and its message for the system disk, Backup and Disk Defragmenter opened	
+shellnet	shellnet	Drive Properties > Hardware	Hardware	devmgr.dll	lsblk, /sys state	works	r9: real drives and state listed	Troubleshoot greyed
+shellnet	shellnet	Drive Properties > Quota	Quota	dskquoui.dll	-	missing	-	needs package quota and mount options; owner decision
+shellnet	shellnet	Drive Properties > Web Sharing	Web Sharing	IIS	-	n/a	-	only with Internet Information Services installed
+shellnet	shellnet	\\server\share typed in the Address bar, with password question	Explorer	nwdoc, where_nw help	GVfs SMB	works	r9: before "network path not found", now asks and opens	before: refused every server without guests
+shellnet	shellnet	\\server: list of its shares, open one	Explorer	nwdoc help	GVfs smb-browse	works	r10: two test machines on one cable (installed + live): share listed	before: every share failed with an internal name
+shellnet	shellnet	Map Network Drive with letter	Tools menu, My Computer	netplwiz/mprui	GVfs mount + letter	works	r10: two test machines on one cable (installed + live): Z: = \\test-pc\sub with a different user name, files shown	
+shellnet	shellnet	Map Network Drive: Reconnect at logon, different user name	same	mprui.dll	mapped-drives.json at logon	works	r9 installed machine: other user name; drive back after log off and restart	asks again after the password was changed
+shellnet	shellnet	Entire Network	My Network Places	shell32.dll	GVfs network:// (DNS-SD)	works	r10: two test machines on one cable (installed + live): TEST-PC listed	before: opening it jumped back to My Network Places
+shellnet	shellnet	Computers Near Me	My Network Places	shell32.dll string 10113	same, only computers with shares	works	r10: two test machines on one cable (installed + live): TEST-PC listed	new; older NetBIOS-only computers do not appear
+shellnet	shellnet	Workgroup change	System > Network Identification > Properties	netid.dll 103	Samba workgroup	works	r9: "Welcome to the OFFICE workgroup.", smb.conf changed	before: greyed
+shellnet	shellnet	Join a domain, Network ID wizard	same	netid.dll	-	greyed	r9 seen	Active Directory would need sssd/winbind/realmd
+shellnet	shellnet	Desktop folder: Sharing...	right click on a desktop folder	ntshrui.dll	ment2k-deskmenu, opens Properties on Sharing	works	r9: opened the page	new
+shellnet	shellnet	Drive: Rename (menu, File menu, F2)	My Computer	shell32.dll	UDisks SetLabel	works	r9: typed HOLIDAY, lsblk shows it	not for the system disk without administrator rights
+shellnet	shellnet	Drive menus: Open, Explore, Search, Sharing, Format, Eject, Disconnect, Create Shortcut, Properties	My Computer	shell32.dll	UDisks, GVfs	works	r9: looked at for C, CD, removable, network drive	Sharing greyed on CD
+shellnet	shellnet	Drive dragged to the desktop makes a shortcut	My Computer	where_98 help	.desktop link	works	r9: dragged with the pointer	before: did nothing
+shellnet	shellnet	Create Shortcut, Rename, Delete, Cut, Copy, Paste, Send To, Undo	Explorer	folderop, common help	GIO	works	round 8 explorer	
+shellnet	shellnet	Drag and drop between folders and drives (copy, move, menu)	Explorer	where_98 help	GIO	works	round 8 explorer	
+shellnet	shellnet	Context menus of My Network Places, Recycle Bin, My Computer, shortcut, desktop	desktop	shell32.dll	ment2k-deskmenu, Explorer	works	r9: opened and read	
+shellnet	shellnet	Context menu key and Shift+F10 at the selected item	Explorer	-	Explorer	works	r9	before: at the pointer
+shellnet	shellnet	Customize This Folder: background picture and colours of the names	View menu, menu of the background	ieshwiz.exe 302, 304, 311; ieshwiz strings	desktop.ini and Folder Settings of the folder itself	works	r9: picture, white text, file read back, removed again without a trace	before: greyed
+shellnet	shellnet	Customize This Folder: folder comment	same	ieshwiz.exe 310	InfoTip in desktop.ini	works	r9: shown in the left pane	also in the pop-up description (code, not tried)
+shellnet	shellnet	Customize This Folder: HTML template	same	ieshwiz.exe 301, 305	-	greyed	r9 seen	folder.htt runs scripts when a folder opens: left out on purpose
+shellnet	shellnet	Remove customizations	same	ieshwiz.exe 307	same	works	r9: ls -A shows the original files only	
+shellnet	shellnet	Explorer views: Large Icons, Details; Choose Columns	View menu	shell32.dll	Explorer	works	round 8 explorer; r9	
+shellnet	shellnet	Explorer views: Small Icons, List, Thumbnails	View menu	shell32.dll	Explorer, tumbler	works	r10: every view chosen and looked at; pictures show themselves in Thumbnails	
+shellnet	shellnet	Free icon positions, Auto Arrange off	View > Arrange Icons	shell32.dll	Explorer (places.py)	works	r10: icons dragged, Auto Arrange on/off, Line Up Icons, arrow keys, Shift rectangle, drop from another window, still there after log off and on; 1x and 2x	whether Auto Arrange is on in a new installation is not sourced: off here
+shellnet	shellnet	Toolbar Customize, Links, Radio, Tip of the Day	View > Toolbars, Explorer Bar	browseui.dll	-	greyed	r10: looked at	their windows are in browselc.dll, shdoclc.dll and comctl32.dll of the CD, which are not unpacked here
+shellnet	shellnet	Work Offline	File menu	browseui.dll	-	works	ie5.sys.mjs: Firefox's own offline mode	
+shellnet	shellnet	History bar	View > Explorer Bar > History	shdocvw.dll	Explorer history	partial	r10: opens, opens a file, View by date / order visited, files opened from folders are listed (were missing)	By Site, Most Visited and a search with a hit not tried
+shellnet	shellnet	Open With, Always use this program	context menu	shell32.dll	GIO content types	works	r10: list, always use, submenu of programs used before, desktop and Explorer	
+shellnet	shellnet	File types: associate, modify	Folder Options > File Types	folderop help	GIO (filetypes.py)	works	r10: Change, New extension, Edit File Type with new action, default action, own name, always show extension, remove	Change Icon, Browse and the question for an extension in use not tried
+shellnet	shellnet	Properties of a file: General, Security, Summary	Explorer	shell32.dll	GIO, ACL	works	round 8 explorer; r9 Security	
+shellnet	shellnet	Properties: Version page	program files	version.dll	-	n/a	-	only Windows programs carry one
+shellnet	shellnet	Properties of several items together	Explorer	shell32.dll	Explorer	works	round 8 explorer	
+shellnet	shellnet	Properties: Previous Versions	-	-	-	n/a	-	not in Windows 2000 without a later add-on
+shellnet	shellnet	Read-only, Hidden	Properties > General	shell32.dll	mode, .hidden	works	round 8 explorer	
+shellnet	shellnet	Display hidden files and folders	Folder Options > View	folderop help	Explorer	works	r10: switched on and off	
+shellnet	shellnet	Open each folder in its own window; single click	Folder Options	folderop help	Explorer	works	r10: both tried, Restore Defaults too	
+shellnet	shellnet	Full path in title and Address bar	Folder Options > View	folderop help	Explorer	partial	r10: title bar and Address bar of My Documents change	an ordinary folder shows its full path in the Address bar also with the option off; what Windows shows then is not sourced
+shellnet	shellnet	Pop-up descriptions	Folder Options > View	folderop help	Explorer	works	round 8 explorer	
+shellnet	shellnet	Compressed files in another colour	Folder Options > View	shell32.dll	-	greyed	r11: a compressed folder on a btrfs stick made; the option is grey in Folder Options	only btrfs can compress, the system disk is ext4
+shellnet	shellnet	Folders in a separate part of memory	Folder Options > View	folderop help	-	n/a	-	
+shellnet	shellnet	Active Desktop on/off, Web content on the desktop	Display Properties > Web	folderop help	-	missing	setting is not read	a Web page behind the icons would run Web code without a browser window
+shellnet	shellnet	Compressed (zip) folders	-	-	-	n/a	-	Windows 2000 had none; see xubuntu rows
+shellnet	shellnet	Recycle Bin: delete, restore, Restore All, drag out	desktop	recycle help	GVfs trash	works	round 8 explorer	
+shellnet	shellnet	Recycle Bin: empty	desktop	recycle help	GVfs trash	works	r10: with the question	
+shellnet	shellnet	Recycle Bin: do not move files, remove at once	Recycle Bin > Properties	recycle help	Explorer	works	r10: for all drives and for C: alone; asks "Are you sure you want to delete"	the drive setting had no effect before
+shellnet	shellnet	Recycle Bin: no delete confirmation	Recycle Bin > Properties	recycle help	Explorer	works	r10: file went straight to the bin	
+shellnet	shellnet	Recycle Bin: maximum size	Recycle Bin > Properties	recycle help	setting only	greyed	r10: the slider is grey instead of a value nothing enforces	owner decision: Windows deletes the oldest files silently
+shellnet	shellnet	Search: files and folders (name, text, date, type, size), Stop	Search	find help	Explorer (searchbar.py) + search.py	works	r10: name, text, date, size, type, Look in, Stop; results are real files now (menu, drag, rename, delete with undo, views)	now a bar of Explorer as in Windows; before a window of its own
+shellnet	shellnet	Search: computers	Search > Computers; My Network Places > Search for Computers	shell32.dll; find help	GVfs network, avahi, port 445 of the typed name	works	r10: two test machines on one cable (installed + live): found from the new Search bar	new
+shellnet	shellnet	Search: people	Search > People	find help	Find People box	works	r10 live machine 2x: link in the search pane clicked	
+shellnet	shellnet	Search: Internet	Search bar > Internet	browselc.dll	opens the search page in the browser	works	r11 live machine 1x: clicked, the search page came up in Internet Explorer	
+shellnet	shellnet	Save a search	File > Save Search	find help	-	works	r10: saved to the desktop as .fnd, double click runs it again	
+shellnet	shellnet	Entire Network > Directory (Active Directory)	My Network Places	-	-	impossible	-	needs a domain
+shellnet	shellnet	Add Network Place wizard	My Network Places	webfoldr, where_nw help	places file, GVfs	works	proven over WebDAV in sweep; r9 menus	
+shellnet	shellnet	Web folders	Add Network Place	webfoldr help	GVfs dav	works	sweep	
+shellnet	shellnet	Lost network drive	My Computer	mprui.dll	Restoring Network Connections message	works	r9: server gone, message shown	
+shellnet	shellnet	Disconnect Network Drive	Tools menu	where_nw help	GVfs unmount	works	r9	
+shellnet	shellnet	Offline Files: Make Available Offline	File menu	offline_ help (9 pages)	-	missing	entry greyed	a real cache with conflict handling is a project of its own: owner decision
+shellnet	shellnet	Synchronize	Tools menu	mobsync help (6 pages)	mobsync window	partial	r9: window, no offline files behind it	as above
+shellnet	shellnet	My Briefcase	New menu, desktop	where_nw help	-	greyed	round 8	owner decision
+shellnet	shellnet	Local Area Connection: status, disable, enable	Network and Dial-up Connections	netcfg_w help	NetworkManager	works	printnet and earlier rounds	
+shellnet	shellnet	TCP/IP: address, gateway, DNS, metric	LAN Properties > TCP/IP	netcfg_w help	netplan, NetworkManager	works	scan-programs round	
+shellnet	shellnet	TCP/IP Advanced: WINS, LMHOSTS, NetBIOS, IPSec, filtering, parent suffixes	TCP/IP > Advanced	netcfgx	-	greyed	scan-programs round	
+shellnet	shellnet	Install / Uninstall a network component	LAN Properties	netcfg_w help	-	greyed	r9 seen	components are part of the system
+shellnet	shellnet	Network Connection Wizard: Internet (PPPoE)	Make New Connection	netcfg_w help	NetworkManager pppoe	works	release 16: dialer.py, own test server	
+shellnet	shellnet	Network Connection Wizard: VPN (PPTP, OpenVPN)	Make New Connection	netcfg_w help	NetworkManager plugins	works	release 16: dialer.py, own test server	
+shellnet	shellnet	Network Connection Wizard: direct cable	Make New Connection	netcfg_w help	NetworkManager shared cable	partial	selectable, profile (printnet)	
+shellnet	shellnet	Network Connection Wizard: dial-up by modem or ISDN	Make New Connection	netcfg_w help	ppp, ModemManager	greyed	r9 seen	no modem in this computer
+shellnet	shellnet	Accept incoming connections	Make New Connection	netcfg_w help	-	greyed	r9 seen	needs a VPN server package and opens the computer to the network: owner decision
+shellnet	shellnet	VPN by L2TP/IPSec	VPN Properties	netcfg_w help	-	missing	-	needs network-manager-l2tp and strongswan
+shellnet	shellnet	X.25, SLIP, IPX, NetBEUI, AppleTalk, logon scripts, callback	dial-up pages	netcfg_w help	-	impossible	-	the protocols are gone from the kernel or have no counterpart
+shellnet	shellnet	Dial-up Preferences, autodial, Operator-Assisted Dialing, Advanced Settings (bindings)	Advanced menu	netcfg_w help	-	greyed	round 8	
+shellnet	shellnet	Bridge Connections	-	-	NetworkManager bridge	n/a	-	not in Windows 2000 (new in XP)
+shellnet	shellnet	Wireless: list, connect, wrong key asks again	Wireless Network Connection	-	NetworkManager	works	r9: simulated radios, DHCP address	key box lost the keyboard: fixed
+shellnet	shellnet	Smart card or other certificate (802.1X, PEAP)	Wireless, Enter Credentials	netcfg_w help	NetworkManager 802-1x	works	release 16: own window, against a test access point; no smart card tried	
+shellnet	shellnet	802.1X with own certificate (EAP-TLS)	connection > Advanced	netcfg_w help	nm-connection-editor	works	release 16: qa/round16, against a test access point	
+shellnet	shellnet	Computer name	System > Network Identification > Properties	sysdm help	hostnamectl	works	cplreal round	
+shellnet	shellnet	DNS suffix of the computer	Network Identification > Properties > More...	netid.dll	-	works	round 11: netid.py, live and installed machine	
+shellnet	shellnet	User profiles: copy, delete, roaming	System > User Profiles	sysdm help	the same	works	r10: see User profiles in consoles	
+shellnet	shellnet	Client Service for NetWare (18 pages)	Control Panel	nwdoc help	-	impossible	-	no NetWare client exists any more
+shellnet	shellnet	Log on, Log Off, all programs end	Start > Log Off	msgina.dll	lightdm, logind	works	r9: 0 processes left, network drive released, logon window after about 2 s	before: programs and drives stayed
+shellnet	shellnet	Change Password	Ctrl+Alt+Del	msgina.dll; usercpl help	PAM, Samba account together	works	r9: old password refused by the share, new one taken	
+shellnet	shellnet	Change a user's password by an administrator	Users and Passwords, Local Users and Groups	usercpl, localsec help	chpasswd, Samba	works	r9: share password follows	
+shellnet	shellnet	Lock Computer, unlock	Ctrl+Alt+Del	msgina.dll	the project's lock window	works	r10: wrong password message, right password	the test used the lock command, Win+L was slower than 4 s to appear
+shellnet	shellnet	Unlock by an administrator logs the other user off	Computer Locked	msgina.dll	second session	partial	r9: the administrator gets his own session, the locked one stays	any other user can also log on beside it: owner decision
+shellnet	shellnet	Users: add, delete, rename, disable, groups	Local Users and Groups	localsec help	accounts	works	toolsreal round	
+shellnet	shellnet	Disabled account and network access	Local Users and Groups	localsec help	Samba account disabled too	works	r9: refused	
+shellnet	shellnet	Locked account after wrong passwords	Local Security Policy > Account Lockout Policy	wsecedit.dll	shown read-only	missing		changes how everybody logs on (pam_faillock): owner's decision
+shellnet	shellnet	Limited user: other profiles closed, sharing needs an administrator	Explorer	aclui help	modes, polkit	works	r9: mary	
+shellnet	shellnet	Roaming, mandatory profile, logon script, home folder on a server	Local Users and Groups > Profile	localsec help	-	impossible	-	needs a domain server
+shellnet	shellnet	Require Ctrl+Alt+Del, logon without password	Users and Passwords	usercpl help	greeter, accounts	untested	not tried this round	
+shellnet	shellnet	Run as...	menu of a program	-	su (runas.py)	works	r10: Shift+right click in Explorer and on the desktop, "Run as different user" of a shortcut; as the user, Administrator, second user; wrong password; log off ends the program; password not in the log	.exe through Wine not tried
+shellnet	shellnet	Autorun of a CD	insert CD	shell32.dll	Explorer (discs.py)	partial	r10: disc is made ready, AutoPlay is the bold entry and the double click, Open shows the files, Eject, inserted again	nothing starts by itself when the disc goes in: owner decision
+shellnet	shellnet	Create a peer-to-peer network, small network overview	-	sysdm help	the rows above together	works	r9: workgroup, share, second client	
+shellnet	xubuntu	Files over SSH (sftp://)	Address bar; Add Network Place	none	GVfs sftp in our Explorer	untested	no SSH server in the image and none installed for the test	opens in Explorer from Run now (same code as FTP)
+shellnet	xubuntu	FTP	Address bar; Start > Run; Add Network Place	msieftp.dll, shell32.dll	GVfs ftp in our Explorer	works	r11 live machine 1x against an own FTP server: open from Run and Address bar, open a file, copy and paste, rename, New Folder, delete; each asked at the server	before: Run gave ftp:// to the browser, which cannot do it; New Folder did nothing on any server (Windows shares too); Delete promised the Recycle Bin; File menu showed gvfs, 1000, user, run
+shellnet	xubuntu	WebDAV	Add Network Place (Web folder), Map Network Drive	-	GVfs dav	works	sweep round	
+shellnet	xubuntu	NFS	Address bar nfs://	none	GVfs nfs	untested	no NFS server without root	
+shellnet	xubuntu	Windows shares	Address bar, My Network Places, Map Network Drive	-	GVfs smb	works	r9	
+shellnet	xubuntu	Computers that announce themselves (avahi)	My Network Places > Entire Network, Computers Near Me	-	GVfs dns-sd	partial	r9	list stays empty after one of several network cards went away, until log off
+shellnet	xubuntu	Phones and cameras (MTP, PTP)	My Computer	-	GVfs mtp, gphoto2	untested	no device in the test machine	
+shellnet	xubuntu	Encrypted disk (LUKS)	My Computer, asks for the password	-	UDisks, cryptsetup	works	r9: wrong and right password, Eject locks it again	live medium: see REPORT, For others
+shellnet	xubuntu	BitLocker disk	My Computer	-	UDisks, cryptsetup bitlk	untested	no such disk to try	
+shellnet	xubuntu	exFAT disk	My Computer	-	kernel exfat	works	r9: inside the encrypted disk	
+shellnet	xubuntu	NTFS disk	My Computer	-	kernel ntfs3	works	r9: read, write, Properties	
+shellnet	xubuntu	btrfs disk	My Computer	none	UDisks, kernel	works	r11 live machine 1x: USB stick with btrfs opened without a password, folder made, picture pasted, asked with ls	
+shellnet	xubuntu	Format FAT32, exFAT, NTFS	drive > Format	-	UDisks	works	toolsreal round	
+shellnet	xubuntu	Disk label	drive > Rename, Properties	-	UDisks	works	r9	
+shellnet	xubuntu	Archives (zip, 7z, tar)	double click opens the archive program	-	engrampa	works	r10: .zip, .7z and .tar.gz open with their contents	generic icon
+shellnet	xubuntu	Trash	Recycle Bin	-	GVfs trash	works	round 8 explorer	trash of other disks not tried
+shellnet	xubuntu	Firewall (ufw)	no window: Windows 2000 had no firewall page	-	ufw, inactive as shipped	missing	-	somebody who turns it on must allow port 445 himself; sharing does not change the firewall
+shellnet	xubuntu	Share a connection (NetworkManager shared)	LAN Properties > Sharing	-	NetworkManager	works	r9	
+shellnet	xubuntu	Wireless	Wireless Network Connection	-	NetworkManager	works	r9	
+shellnet	xubuntu	Mobile broadband	Network and Dial-up Connections	-	ModemManager	untested	no modem	
+shellnet	xubuntu	WireGuard	-	-	NetworkManager	missing	no place in Windows 2000 windows yet	
+shellnet	xubuntu	Hotspot (own wireless network)	-	-	NetworkManager	missing	ICS serves cable networks only	
+shellnet	xubuntu	Access rights (ACL)	Security page	-	acl	works	r9	
+shellnet	xubuntu	Group shares, guest shares (usershare)	-	-	Samba	n/a	switched off on purpose: only the administrator shares, nobody without an account	
+shellnet	xubuntu	Several users logged on at once	Computer Locked > other user	-	logind, lightdm	works	r9: mary and test side by side	not possible in Windows 2000
+shellnet	xubuntu	Thumbnails	View > Thumbnails	-	Explorer, tumbler	works	r10: picture shown	
+shellnet	xubuntu	Desktop search index	Indexing Service	-	-	greyed	the option is shown greyed	
+consoles	consoles	Several schedules for one task	Scheduled Tasks > Properties > Schedule	mstask.dll template 402	a timer per schedule	works	r10: live 1x: two schedules in one task, both kept	
+consoles	consoles	Advanced Schedule Options: end date, repeat	Scheduled Tasks > Properties > Schedule	mstask.dll template 1771	systemd timer	works	r10: live 1x: repeated every minute from 11:42 to 11:46	"stop the task at this time" not tried
+consoles	consoles	Rename a task	Scheduled Tasks	mstask.dll	unit files	works	r10: installed, 2x: F2, sheet and timer follow; Delete asks, timer gone	
+consoles	consoles	Backup: reports	Backup > Tools > Report	ntbackup.exe	files of the last 10 runs	works	r10: live 1x: opened	Print of a report not tried
+consoles	consoles	Select Months, saving through the sheet	Scheduled Tasks > Properties > Schedule	mstask.dll template	systemd timer	works	r10: installed, 2x: January and February off: next run March 15 says systemd	
+consoles	consoles	Task Manager: menus by keyboard, letters in the lists	Task Manager	taskmgr.exe	the window itself	works	r10: installed, 2x: Shift+F10 at the selected line, letters go to the process	
+consoles	consoles	Restore to another folder	Backup > Restore	ntbackup.exe	tar	works	r10: installed, 2x: files found in the new folder	
+consoles	consoles	/report of msinfo32, damaged .nfo	msinfo32 on the command line	msinfo32.exe	text file	works	r10: installed, 2x: report written and read, message for the damaged file	
+programs	controlpanel	Accessibility Wizard: settings file .acw	Save Settings to File; double click	accwiz.exe	ment2k-round10.xml, ment2k-accwiz.desktop	works	r10 live machine 1x: saved, changed, opened again: settings came back	
+programs	controlpanel	Mouse: pointer schemes Windows Standard (large, extra large), Windows Black	Mouse > Pointers	main.cpl, accwiz.exe	pointer themes made from the CD cursors	works	r10 live machine 1x and 2x: listed in Mouse Properties; pointer changed from the wizard	
+programs	controlpanel	Large icons with large fonts: names on the desktop	Accessibility Wizard, Appearance	-	xfdesktop	partial	r10 live machine 1x: names stay cut to one line until the desktop starts again	needs a change in the xfdesktop package (dragicons/), not made
+programs	programs	Private Character Editor: draw, select, flip, copy, reference	Run: eudcedit	eudcedit.exe, eudcedit.chm	w2k/eudcedit.py writes a TrueType file	works	r10 live machine 1x and 2x: all tools but the hollow shapes used; saved, closed, opened again	Import Bitmap Font, IME table and IME Link greyed: East Asian input only. real screenshot not found; built from the dialog templates, texts and pictures of the CD, look not compared
+programs	programs	Private Character Editor: link to all or to selected fonts	File > Font Links	eudcedit.exe	~/.local/share/fonts/*.TTE + a fontconfig rule	works	r10 live machine 2x: fc-match: Arial gives ARIAL.TTE, Tahoma EUDC.TTE; the character is in Character Map and Notepad	programs with their own font handling were not tried
+programs	programs	Address Book: Send Mail	Tools > Action	wab.exe	compose window	works	r10 live machine 1x: message window with the address	
+programs	programs	Address Book: menu texts written twice	menus	wab.exe	addr.mjs	works	r10 live machine 1x: seen and fixed	fault of release 5
+programs	programs	Scraps: drag or paste text on the desktop	drag, Paste	shscrap.dll	ment2k-scrap, module in xfdesktop	works	r10 live machine 2x: dropped at four places, lies where dropped; Paste; text and format kept	a pasted one takes the next free place, not the place clicked; the file holds RTF, not an OLE object: a scrap from a real Windows does not open and says so. Text only, no pictures
+programs	programs	Scraps: into folders	drag, Ctrl+V	shscrap.dll	explorer/ scraps.py	works	r10 live machine 2x: dropped on the window and on a folder, Ctrl+V; "(2)" for the second	folder tree not tried
+programs	programs	Scraps: open	double click	shscrap.dll	WordPad	works	r10 live machine 2x: double click opens it with its format; damaged file: the original message	
+programs	programs	Paste Shortcut with text on the Clipboard	desktop and Explorer menus	shell32.dll	fileops, deskmenu module	works	r10 live machine 2x: greyed for text, Paste is not	was offered before
+programs	programs	WordPad: drag selected text with its format	drag	wordpad.exe	wordpad.py	works	r10 live machine 2x: bold text arrives bold; the selection no longer shrinks when the drag begins	the shrinking was a fault of release 5
+programs	programs	C:\AUTOEXEC.BAT: SET and PATH	Windows programs	sysedit.exe	ment2k-wine	works	r10 live machine 1x: cmd of Wine shows the variable and the path	only SET and PATH lines; nothing in it is run
+programs	programs	Game icons: Heroes III	Games	-	games/icons/homm3.png	works	picture compared: 64x64 original from the game, see SOURCES.md	
+programs	programs	Game icons: Warcraft II	Games	-	games/icons/warcraft2.png	works	picture: 281x281 enlargement, brought back to 32x32 without loss	Battle.net Edition; not compared with the .exe
+programs	programs	Game icons: Civilization II	Games	-	present stand-in	missing	searched Steam, GOG, Lutris, LaunchBox, SteamGridDB, CivFanatics: none	
+programs	xubuntu	Icons and type names of .vcf, .mht, .shs	Explorer	wab.exe, iexplore.exe, shscrap.dll	Win2K icon theme, shellns.py	works	r10 live machine 2x: seen in Explorer: vCard File, Microsoft MHTML Document 5.0, Scrap object	
+shell	shellnet	Favorites bar	View > Explorer Bar > Favorites	shdocvw.dll	Explorer (favbar.py)	works	r10: opens, folders unfold, a favorite is opened, Add... made one, Organize... opened; 1x and 2x	
+shell	shellnet	Folder, Search, History, Favorites: one bar at a time	toolbar, Ctrl+E, Ctrl+I, F3	browseui.dll	Explorer	works	r10: swapped with pointer and keys	
+shell	shellnet	Recycle Bin Properties	right click on the bin	shell32.dll 1045, 1046	recycle.py	works	r10: Global and one page per hard disk; 1x and 2x	home-made window before
+shell	shellnet	Enter presses OK from a check box, option button, list or text field	every dialog	user32.dll	our GTK module (keys)	works	r10: Folder Options, Recycle Bin Properties, Sharing page	the check box was changed, the field did nothing; combo fields not covered
+shell	shellnet	Esc closes one menu after the other; a letter finds entries without an underlined one	every menu	user32.dll	our GTK module (keys)	works	r10: Explorer, desktop, Notepad; Start menu unchanged	Esc closed all menus before
+shell	shellnet	Files opened from a folder or the desktop come into Start > Documents	Start > Documents	shell32.dll	recently-used list	works	r10: double click and Open With	only programs that did it themselves were listed before
+shell	shellnet	Explorer keeps its settings when the user logs off at once	Explorer	shell32.dll	views.json	works	r10: icon moved, window closed, logged off within a second	up to 2 seconds of changes were lost before
+shell	shellnet	Open Containing Folder	menu of a search result	shell32.dll	Explorer	works	r10: folder opened with the file selected	
+shell	shellnet	Taskbar Properties > Advanced > Add...	Taskbar and Start Menu Properties	appwiz.cpl 200, 201, 202	newlink.py + smtree.py	works	r10: three pages, New Folder named in the tree, entry appeared in the Start menu; 1x and 2x	one home-made page before
+shell	shellnet	Taskbar Properties > Advanced > Remove...	same	appwiz.cpl 400	smtree.py, Start menu	works	r10: own folder and a shared program removed to the Recycle Bin, No keeps it; 1x and 2x	flat list before
+shell	shellnet	Taskbar Properties > Advanced > Clear	same	explorer.exe 9	recently-used list, run-mru	works	r10: 4 recent documents and the Run list emptied	
+shell	shellnet	Use Personalized Menus	Taskbar and Start Menu Properties > General	explorer.exe 6	ment2k-startmenu	works	r10: usage records aged by hand; on = short menu with the arrow, off = everything	
+shell	shellnet	Same letter again goes to the next name	file list, Folders tree	comctl32	Explorer	works	r10: repeated letter and a typed word	
+system	controlpanel	First log on: the taskbar comes and stays	Log on		xfce4-panel, startmenu-panel-setup	works	20 of 20 first logons in the live machine with one panel process each; old script: 3 processes each	cause of the lost taskbar removed there; see REPORT.md
+system	controlpanel	Display > Background > Pattern, Pattern Editor	Control Panel > Display	shell32.dll 29955, 29956	own pictures drawn from the CD's patterns	works	tried in the sandbox (final16 files, 1x) and 2x	only without a wallpaper; patterns around a centred wallpaper are not drawn
+system	controlpanel	Turn the picture; same picture on all monitors	Display > Settings > Advanced	no page of Windows 2000	xrandr	works	tried in the live machine (final16, 1x) (turn, question, 15 seconds, keep); same picture: stand-in for xrandr	the Pixelbook puts the picture upright at log on in laptop mode
+system	controlpanel	Sounds and Multimedia > Audio > Advanced: Speakers, Performance	Control Panel > Sounds and Multimedia	mmsys.cpl 4866, 4897, 4898	PipeWire card profiles	partial	tried in the live machine (final16, 1x), sandbox and 2x	the test card has one profile: a change was tried with a stand-in only. Off and Pro Audio are left out (speaker limits). Performance: greyed
+system	controlpanel	Drop-down lists and number boxes by keyboard	every Control Panel page	Windows 2000 keys	w2kdlg	works	tried in the sandbox (final16 files, 1x)	Tab, Alt+letter, arrows, F4; Up and Down count
+system	controlpanel	Show My Documents on the Desktop; Internet Explorer icon on the desktop	Folder Options > View; Internet Options > Advanced		shortcut files	works	tried in the sandbox (final16 files, 1x)	did nothing while hidden files were shown
+system	controlpanel	Printing from Notepad and a printer test page	Printers		CUPS	works	tried in the live machine (final16, 1x): printer on port 9100, pages arrived	
+system	controlpanel	Users and Passwords > Advanced > Advanced opens Local Users and Groups	Control Panel > Users and Passwords	netplwiz.dll: mmc.exe lusrmgr.msc	ment2k consoles	works	tried in the sandbox (final16 files, 1x)	opened Computer Management before
+system	controlpanel	Add/Remove Programs opens once	Control Panel > Add/Remove Programs	appwiz.cpl DEFAULT.HTA: singleInstance=yes	ment2k-cpl2	works	tried in the sandbox (final16 files, 1x): second start, start while loading, minimized window	a second window opened before
+system	controlpanel	Left-handed mouse	Mouse > Buttons	main.cpl	libinput	works	tried in the live machine (final16, 1x)	the driver has it at Apply
+system	cmdline	pushd \\server\share gives a drive letter	Command Prompt	cmd.exe help	GVfs, SUBST table	works	tried in the live machine (final16, 1x)	SUBST lists the letter until POPD
+system	controlpanel	Log off, wrong password at log on, first log on of a second user	Shut Down Windows; Log On to Windows	msgina.dll	lightdm, Xfce session	works	installed machine	one taskbar process at the first log on; Windows' text after the wrong password
+system	controlpanel	Stand by from Shut Down Windows, waking, unlocking; shutting down	Shut Down Windows	msgina.dll	systemd suspend, lock screen	works	installed machine (QEMU)	locked after waking; off after 8 seconds. Not tried on the Pixelbook
+system	controlpanel	ment2k-session-setup --force (update of a user)	none: our own step		startmenu-panel-setup	works	installed machine	a user from before: one taskbar restart, then none
+look	look	Greyed Maximize of windows of fixed size	Calculator, Sound Recorder, Volume Control	real pictures	marco +ment2k11 (1012), fidelity4	works	compare/calc.png, compare/sndrec.png: 0 px	tried at 1x and 2x: a click on it, a double click on the title and dragging from it leave the window as it is; minimize, restore and moving work
+shellnet	shellnet	Folder > Properties: Sharing and Security pages	Explorer	ntshrui 1000	sharing.py	works	r11 live machine 1x: both pages missing in release 6 (TypeError), there with patch 10	SharingPage.remove() hid GTK's own remove()
+consoles	consoles	Backup Wizard and Restore Wizard, all pages, Advanced	ntbackup	ntbackup.exe 5018-5155	tar + zstd, user timers	works	r11 live machine 1x: backup, restore to another place, schedule (systemd asked)	
+consoles	consoles	dxdiag: Test DirectDraw (rectangles, box in a window, box on the full screen)	dxdiag, Display	dxdiag.exe strings	drawing through the X server (dxtest.py)	works	r11 live machine 1x: all three pictures seen; No = "Failure at step 5", a key = cancelled	screen mode is not changed to 640x480
+consoles	consoles	dxdiag: Test Direct3D	dxdiag, Display	dxdiag.exe strings	OpenGL cube, processor then chip (dxtest.py)	partial	r11 live machine 1x: cube by the processor seen, renderer asked; without a chip the hardware half refuses	hardware half needs the Pixelbook
+consoles	consoles	dxdiag: Music page, Test DirectMusic	dxdiag, Music	dxdiag.exe 117	fluidsynth with the GM sound font	works	r11 live machine 1x: stream active in the sound server while it plays, gone after OK	
+consoles	consoles	dxdiag: Network page, Test DirectPlay	dxdiag, Network	dxdiag.exe 124, 121-123	nothing	missing	no counterpart of DirectPlay	
+programs	programs	Set Program Access and Defaults	Add/Remove Programs, fourth button	sp3res.dll (texts from Microsoft's page and KB 327931)	GIO default programs of the user (progdefaults.py)	partial	r11 live machine 1x: Custom, Non-Microsoft, Microsoft Windows, Cancel; xdg-mime asked, http and mailto typed into Run opened the chosen program	per user, not per computer; Enable access is shown but grey; entry in the Start menu left out (it would differ from the reference picture)
+shellnet	shellnet	Phones and cameras (MTP)	My Computer	none	GVfs mtp in our Explorer	works	r11 live machine 1x: virtual MTP device opened, picture copied to a stick, checksum equal, phone still in My Computer afterwards	before: gone from My Computer once opened, internal path in the Address bar; PTP cameras use the same code, not tried
+consoles	consoles	msinfo32: Find	Action > Find; toolbar	msinfo32.dll dialog 101	snap_sysinfo.py	works	r11 live machine 1x: hit on the same page, hit in another category (tree opens there), message when nothing is found	built in round 10
+consoles	consoles	msinfo32: Print	Action > Print; toolbar	msinfo32.dll	mmcprint.py, CUPS	works	r11 live machine 1x: 24 pages arrived at an own network printer, first page looked at	built in round 10
+consoles	consoles	Device Manager: Print	View > Print	devmgr.dll dialog 207	devpages.py, CUPS	works	r11 live machine 1x: 31 pages arrived at an own network printer, first page looked at	"Report type" of the original is All / Selection here, because the Print box takes no extra page
+consoles	consoles	Allow system to be shut down without having to log on	Local Security Policy > Security Options	wsecedit.dll	logon screen setting, ment2k-admintools-helper	works	r11 installed machine 1x: Disabled chosen, password asked, logged off: Shutdown button of the logon box is grey	
+consoles	consoles	Disable CTRL+ALT+DEL requirement	Local Security Policy > Security Options	wsecedit.dll	logon screen setting	untested		Ctrl+Alt+Del before logon is the owner's decision, left alone
+consoles	consoles	Menu of one line of a list (event, volume, folder) and of the item in the tree	right click; Action	Event Viewer, Disk Management, all consoles	mmc.py on_line()	works	r11 live 1x and 2x: an event has Refresh, Properties, Help; a folder Open, Help; a volume no Rescan, Refresh, Export; the marked line stays navy while the menu is open	from knowledge of mmc, no picture of these menus found

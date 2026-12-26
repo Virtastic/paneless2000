@@ -33,7 +33,7 @@ The short version
  6. Repeat all the checks, then add your games. Section 6
 
 !! NOTE: Which build is this guide for?
-   It was written for the build whose checksum starts with `7a532cc1`. Your
+   It was written for the build whose checksum starts with `a79cc567`. Your
    `.sha256` file shows yours. The image is still being improved, so a newer
    build may have fixed some of the faults listed in section 7.
 
@@ -1024,7 +1024,7 @@ How it differs from the real Windows 2000
   `chkdsk` only reads.
 - Linux programs you install later appear in the Start menu too.
 
-Known faults in build 7a532cc1
+Known faults in build a79cc567
 ------------------------------
 
 - Office: the pictures in the menus are a little soft on the Pixelbook's
@@ -1162,7 +1162,7 @@ A newer version of this Windows 2000, without installing again
 --------------------------------------------------------------
 
 Improvements come as one small file, for example
-`Windows2000-Update-18.deb`. It works on every older version. Your
+`Windows2000-Update-19.deb`. It works on every older version. Your
 documents, programs, accounts, passwords and settings stay, and you don't
 need the USB stick.
 

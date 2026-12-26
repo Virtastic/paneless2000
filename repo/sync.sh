@@ -41,6 +41,7 @@ sync() {
   python3 -I "$HERE/repo/clean-paths.py" "$HERE" "$CLONE"
   git -C "$CLONE" add -A
   python3 -I "$HERE/repo/check.py" "$CLONE"
+  python3 -I "$HERE/repo/checklinks.py" "$CLONE"
   git -C "$CLONE" -c core.quotePath=false status --short | sed -n '1,60p'
   git -C "$CLONE" diff --cached --shortstat
 }

@@ -1,0 +1,21 @@
+Office: Print, Options	works	release 18: Tools > Options has Office 2000's pages; office/tests/options.py, 117 settings checked in Word, Excel and PowerPoint
+802.1X with own certificate (EAP-TLS)	works	release 16: qa/round16, against a test access point
+Smart card or other certificate (802.1X, PEAP)	works	release 16: own window, against a test access point; no smart card tried
+Work Offline	works	ie5.sys.mjs: Firefox's own offline mode
+msiexec /i with a real package	works	release 9: PuTTY's .msi installed, used and removed
+Windows Installer: install, repair, remove a package	works	release 9: PuTTY's .msi and own packages (winapps/installers)
+cscript, wscript	works	release 11: Windows Script Host, winapps/tests/vbs
+Start menu: Set Program Access and Defaults	partial	round 11: fourth button of Add/Remove Programs; no entry in the Start menu
+System menu by Alt+Space	works	round 11: marco 1013
+Find	works	round 11: msinfo32, own printout and find
+Print	works	round 11: msinfo32 and Device Manager, pages arrived at a test printer
+Certificates: Import, Request, Personal store	drop	round 11: row "Certificates: Personal store, Import, Export, Delete"
+dxdiag: Test DirectDraw, Direct3D; music, network pages	drop	round 11: one row for each page
+DNS suffix of the computer	works	round 11: netid.py, live and installed machine
+Disable CTRL+ALT+DEL requirement; shut down without logon	drop	round 11: two rows of their own
+Start menu: Set Program Access and Defaults	drop	round 11: row "Set Program Access and Defaults"
+Pattern	works	round 10, system: patterns.py
+Certificate revocation lists: crl	works	release 16: our Certificate window
+Network Connection Wizard: Internet (PPPoE)	works	release 16: dialer.py, own test server
+Network Connection Wizard: VPN (PPTP, OpenVPN)	works	release 16: dialer.py, own test server
+accwiz winchat conf dialer progman packager syskey setup	partial	accwiz and progman are there; winchat, conf, dialer, packager and syskey are not
