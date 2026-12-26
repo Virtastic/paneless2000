@@ -3,10 +3,11 @@
 #   1. "PowerPoint" dialog: Create a new presentation using AutoContent Wizard / Design Template /
 #      Blank presentation, or Open an existing presentation (MRU list + More Files...)
 #   2. "New Slide" AutoLayout picker (for Blank presentation)
-#   3. starts Impress with the matching "Default Design" template (never the LibreOffice template selector)
-# Called by office/'s `ment2k-office powerpoint` when it gets no file arguments.
+# Started by Office itself (extensions/ment2k-office, ment2k_options.py: Startup, Slide) over its window:
+#   ment2k-powerpoint-startup XID       a line of JSON on standard input, {"slide": true} = only the New Slide window; answer:
+#   {"open": TEMPLATE} {"file": PRESENTATION} {"browse": true} {"designs": true}, nothing = cancelled
 # "Don't show this dialog box again" is remembered in ~/.config/ment2k/powerpoint.ini.
-import os, sys, re, configparser, html, subprocess, urllib.parse
+import os, sys, re, json, configparser, html, urllib.parse
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk, GLib
@@ -35,22 +36,6 @@ def save_cfg(c):
     os.makedirs(os.path.dirname(INI), exist_ok=True)
     with open(INI, "w") as f:
         c.write(f)
-
-
-def launch(args):
-    env = dict(os.environ, MENT2K_PPT_STARTUP="done")
-    wrapper = "/usr/local/bin/ment2k-office"
-    if os.access(wrapper, os.X_OK):
-        cmd = [wrapper, "powerpoint"] + args
-    else:
-        cmd = ["soffice", "--impress"] + args
-    subprocess.Popen(cmd, env=env, start_new_session=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-
-def open_layout(lay):
-    f = os.path.join(TPL, "blank.otp" if lay == 0 else "layout-%d.otp" % lay)
-    launch(["-n", f] if os.path.exists(f) else [])
 
 
 def mru_files():
@@ -439,31 +424,65 @@ def run(win):
         Gtk.main_iteration()
 
 
+def over(win):
+    """in front of Office's window XID, and kept there"""
+    def realized(_w):
+        gi.require_version("GdkX11", "3.0")
+        from gi.repository import GdkX11
+        try:
+            up = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(sys.argv[1]))
+        except (TypeError, ValueError, IndexError):
+            return
+        if up is None:
+            return
+        win.get_window().set_transient_for(up)
+        _, x, y = up.get_origin()
+        w, h = win.get_size()
+        work = Gdk.Display.get_default().get_monitor_at_window(up).get_workarea()
+        win.move(max(work.x, min(x + (up.get_width() - w) // 2, work.x + work.width - w - 8)),
+                 max(work.y, min(y + (up.get_height() - h) // 2 - 12, work.y + work.height - h - 30)))
+    win.set_modal(True)
+    win.connect("realize", realized)
+
+
+def listen():
+    """Office's lines: the first says what to open, {"show": true} = the user clicked on Office, the end = Office has gone"""
+    first = json.loads(sys.stdin.readline() or "{}")
+
+    def told(src, _cond):
+        if not src.readline():
+            os._exit(0)
+        Gdk.beep()
+        for w in Gtk.Window.list_toplevels():
+            if w.get_mapped() and w.get_window():
+                from gi.repository import GdkX11
+                w.present_with_time(GdkX11.x11_get_server_time(w.get_window()))
+        return True
+    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, told)
+    return first
+
+
 def main():
+    if len(sys.argv) < 2 or not sys.argv[1].isdigit():
+        os.execv("/usr/local/bin/ment2k-office", ["ment2k-office", "powerpoint"])
     c = cfg()
-    if c.get("startup", "show_startup_dialog", fallback="yes") == "no":
-        choice = ("blank",)
-    else:
-        d = StartupDialog(); run(d); choice = d.choice
-    if choice[0] == "cancel":
-        # PowerPoint stays open with an empty window; Impress without a document = no Start Center here,
-        # so just open nothing and quit.
-        return
-    if choice[0] == "open":
-        if choice[1]:
-            launch([choice[1]])
-        else:
-            launch([".uno:Open"])
-        return
-    if choice[0] == "templates":
-        # AutoContent Wizard / Design Template -> template chooser (New Presentation dialog analogue)
-        launch([".uno:NewDoc"])
-        return
-    if c.get("startup", "show_new_slide_dialog", fallback="yes") == "no":
-        open_layout(0); return
-    n = NewSlideDialog(); run(n)
-    if n.result is not None:
-        open_layout(n.result)
+    answer = lambda **a: print(json.dumps(a), flush=True)
+    if not listen().get("slide") and c.get("startup", "show_startup_dialog", fallback="yes") != "no":
+        d = StartupDialog(); over(d); run(d)
+        kind, path = (d.choice + ("",))[:2]
+        if kind == "open":
+            return answer(file=path) if path else answer(browse=True)
+        if kind == "templates":                     # AutoContent Wizard, Design Template
+            return answer(designs=True)
+        if kind == "cancel":
+            return
+    lay = 0
+    if c.get("startup", "show_new_slide_dialog", fallback="yes") != "no":
+        n = NewSlideDialog(); over(n); run(n)
+        if n.result is None:
+            return
+        lay = n.result
+    answer(open=os.path.join(TPL, "blank.otp" if lay == 0 else "layout-%d.otp" % lay))
 
 
 if __name__ == "__main__":

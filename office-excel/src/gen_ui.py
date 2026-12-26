@@ -14,7 +14,7 @@ OUT = os.path.join(HERE, "..", "rootfs/usr/lib/libreoffice/share/config/soffice.
 S = "-"
 MENUS = [
  (".uno:PickList", "~File", [
-   (".uno:NewDoc", "~New..."),
+   ("ment2k.office:NewDialog", "~New..."),
    (".uno:OpenFromCalc", "~Open..."),
    (".uno:CloseDoc", "~Close"),
    S,
@@ -231,7 +231,7 @@ HDR = '<?xml version="1.0" encoding="UTF-8"?>\n<!-- MENT2K: Microsoft Excel 2000
 
 
 # Menu items that carry a picture in Excel 2000 (refs/excel2000-menu-*.gif); all others text-only.
-ICON = {".uno:AddDirect", ".uno:NewDoc", ".uno:OpenFromCalc", ".uno:Save", ".uno:ExportTo", ".uno:PrintPreview", ".uno:Print",
+ICON = {".uno:AddDirect", "ment2k.office:NewDialog", ".uno:OpenFromCalc", ".uno:Save", ".uno:ExportTo", ".uno:PrintPreview", ".uno:Print",
         ".uno:Undo", ".uno:Repeat", ".uno:Cut", ".uno:Copy", ".uno:Paste", ".uno:SearchDialog",
         ".uno:NormalViewMode", ".uno:PagebreakMode", ".uno:ShowAnnotations", ".uno:FullScreen",
         ".uno:InsertObjectChart", ".uno:FunctionDialog", ".uno:InsertAnnotation", ".uno:HyperlinkDialog",

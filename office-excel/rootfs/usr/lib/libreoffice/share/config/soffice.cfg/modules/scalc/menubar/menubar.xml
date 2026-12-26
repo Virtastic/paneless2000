@@ -3,7 +3,7 @@
 <menu:menubar xmlns:menu="http://openoffice.org/2001/menu" menu:id="menubar">
  <menu:menu menu:id=".uno:PickList" menu:label="~File">
   <menu:menupopup>
-   <menu:menuitem menu:id=".uno:NewDoc" menu:label="~New..."/>
+   <menu:menuitem menu:id="ment2k.office:NewDialog" menu:label="~New..."/>
    <menu:menuitem menu:id=".uno:OpenFromCalc" menu:label="~Open..."/>
    <menu:menuitem menu:id=".uno:CloseDoc" menu:label="~Close" menu:style="text"/>
    <menu:menuseparator/>

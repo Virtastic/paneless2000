@@ -35,6 +35,8 @@ What `ment2k-ppt.xcd` sets:
   - Context bars Text Formatting and Line and Filling are hidden.
 
 ### Startup flow (`ment2k-powerpoint-startup`)
+**Since release 18 Office itself starts this program over its empty window: `office/INTEGRATION.md`, last section. What follows about launching is history.**
+
 1. **"PowerPoint" dialog.** It offers:
    - Create a new presentation using: AutoContent Wizard / Design Template / Blank presentation.
    - Open an existing presentation. The list has More Files... plus the LibreOffice recent .ppt/.pptx/.pps/.odp files, shown as `C:\...\name.ppt` through explorer's `shellns.win_path`.

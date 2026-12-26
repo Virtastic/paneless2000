@@ -21,7 +21,6 @@ KINDS = (
     ("com.sun.star.sheet.SpreadsheetDocument", "Book", "Microsoft Excel - {}"),
     ("com.sun.star.presentation.PresentationDocument", "Presentation", "Microsoft PowerPoint - [{}]"),
 )
-FACTORY = {"Document": "swriter", "Book": "scalc", "Presentation": "simpress"}
 APP = {"Document": "word", "Book": "excel", "Presentation": "powerpoint"}
 _counters = {}
 _last = [{"excel": "Book", "powerpoint": "Presentation"}.get(os.environ.get("MENT2K_OFFICE_APP"), "Document")]            # the program whose document was opened last: what New means in the window without a document
@@ -111,8 +110,9 @@ class Titles(unohelper.Base, XJob):
 
 
 class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
-    """ment2k.office:New (toolbar and Ctrl+N of the window without a document) and ment2k.office:Options (Tools > Options:
-    pythonpath/ment2k_options.py); any other name is a greyed command"""
+    """ment2k.office:New (a blank document: toolbar), vnd.sun.star.script.ment2k:PowerPoint (start without a file; soffice only takes
+    commands that begin with .uno, slot, macro or vnd.sun.star.script from its command line) and ment2k.office:Options, ment2k.office:NewDialog (Tools > Options,
+    File > New: pythonpath/ment2k_options.py); any other name is a greyed command"""
     def __init__(self, ctx):
         self.ctx, self.frame = ctx, None
 
@@ -120,7 +120,8 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
         self.frame = args[0] if args else None
 
     def queryDispatch(self, url, target, flags):
-        return self if url.Complete in ("ment2k.office:New", "ment2k.office:Options") else None
+        return self if url.Complete in ("ment2k.office:New", "ment2k.office:NewDialog", "ment2k.office:Options",
+                                         "vnd.sun.star.script.ment2k:PowerPoint") else None
 
     def queryDispatches(self, requests):
         return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)
@@ -128,24 +129,33 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
     def dispatch(self, url, args):
         try:
             desk = self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", self.ctx)
-            if url.Complete == "ment2k.office:Options":
-                self.options(self.frame or desk.getCurrentFrame())
+            name = url.Complete.partition(":")[2]
+            if name == "PowerPoint":
+                import ment2k_options
+                _last[0] = "Presentation"
+                ment2k_options.powerpoint(self.ctx)
                 return
-            desk.loadComponentFromURL("private:factory/" + FACTORY[_last[0]], "_default", 0, ())
-        except Exception:
-            pass
+            self.window(self.frame or desk.getCurrentFrame(), name)
+        except Exception as e:
+            print("ment2k office:", type(e).__name__, e, file=sys.stderr)
 
-    def options(self, frame):
+    def window(self, frame, name):
         ctrl = frame.getController() if frame else None
         kind = _kind(ctrl.getModel()) if ctrl and ctrl.getModel() else None
+        app = APP[kind[0] if kind else _last[0]]
         try:
-            from ment2k_options import show
-            if show(self.ctx, frame, APP[kind[0] if kind else _last[0]]):
+            from ment2k_options import New, Window, blank, ctrl_held, named, show
+            if not kind:
+                app = named(app)
+            if name == "New" or name == "NewDialog" and ctrl_held():
+                blank(self.ctx, frame, app)
+                return
+            if show(self.ctx, frame, app, New if name == "NewDialog" else Window):
                 return
         except Exception as e:
-            print("ment2k options:", type(e).__name__, e, file=sys.stderr)
+            print("ment2k office:", type(e).__name__, e, file=sys.stderr)
         self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.DispatchHelper", self.ctx).executeDispatch(
-            frame, ".uno:OptionsTreeDialog", "", 0, ())
+            frame, ".uno:NewDoc" if name != "Options" else ".uno:OptionsTreeDialog", "", 0, ())
 
     def addStatusListener(self, listener, url):
         try:

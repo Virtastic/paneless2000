@@ -226,12 +226,11 @@ class Tabs(Gtk.EventBox):
         return False
 
 
-class Options(Gtk.Window):
-    def __init__(self, data, xid, keys):
-        super().__init__(title='Options')
-        self.app, self.old, self.data, self._keys = data['app'], data['values'], data, keys
-        self.xid, self.ready = xid, False
-        self.w, self.kind, self.info, self.page_of = {}, {}, {}, {}
+class Frame(Gtk.Window):
+    """what Options and New have in common: the frame, its place over Office, the keys, OK and Cancel"""
+    def __init__(self, title, app, xid, keys):
+        super().__init__(title=title)
+        self.app, self.xid, self._keys = app, xid, keys
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         self.set_resizable(False)
         self.set_modal(True)
@@ -246,16 +245,9 @@ class Options(Gtk.Window):
         self.connect('destroy', lambda *_: Gtk.main_quit())
         self.connect('map', lambda w: w.set_mnemonics_visible(True))            # Office's own windows always underline the letters
         self.connect('notify::mnemonics-visible', lambda w, _p: None if w.get_mnemonics_visible() else w.set_mnemonics_visible(True))
-        W, H, rows, content = pages.APPS[self.app]
-        book = Gtk.Stack()                  # not a Gtk.Notebook: the keys/ module turns the pages of one with Ctrl+Tab by itself
-        for row in rows:
-            for name in row:
-                book.add_named(self.page(name, content[name], W, H), name)
-        self.tabs = Tabs(rows, book, self.first)
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
-        outer.set_margin_start(6); outer.set_margin_end(6); outer.set_margin_top(7); outer.set_margin_bottom(7)
-        outer.pack_start(self.tabs, False, False, 0)
-        row = Gtk.Box(spacing=6)
+
+    def buttons(self, gap):
+        row = Gtk.Box(spacing=gap)
         row.set_halign(Gtk.Align.END)
         self.ok = cpl.button('OK', self.on_ok)
         cancel = cpl.button('Cancel', self.destroy)
@@ -264,13 +256,7 @@ class Options(Gtk.Window):
             b.get_style_context().add_class('ment2k-cpl2-sized')
             b.set_can_default(True)
             row.pack_start(b, False, False, 0)
-        outer.pack_start(row, False, False, 0)
-        self.add(outer)
-        self.ok.grab_default()
-        self.fill_in()
-        self.shown = self.collect()
-        self.ready = True
-        self.connect('map', lambda *_: GLib.idle_add(self.first))
+        return row
 
     # -- the window
     def over(self, _w):
@@ -312,10 +298,35 @@ class Options(Gtk.Window):
             back = ev.keyval == Gdk.KEY_Page_Up or ev.state & Gdk.ModifierType.SHIFT_MASK
             self.tabs.step(-1 if back else 1)
             return True
+        return False
+
+class Options(Frame):
+    def __init__(self, data, xid, keys):
+        super().__init__('Options', data['app'], xid, keys)
+        self.old, self.data, self.ready = data['values'], data, False
+        self.w, self.kind, self.info, self.page_of = {}, {}, {}, {}
+        W, H, rows, content = pages.APPS[self.app]
+        book = Gtk.Stack()                  # not a Gtk.Notebook: the keys/ module turns the pages of one with Ctrl+Tab by itself
+        for row in rows:
+            for name in row:
+                book.add_named(self.page(name, content[name], W, H), name)
+        self.tabs = Tabs(rows, book, self.first)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+        outer.set_margin_start(6); outer.set_margin_end(6); outer.set_margin_top(7); outer.set_margin_bottom(7)
+        outer.pack_start(self.tabs, False, False, 0)
+        outer.pack_start(self.buttons(6), False, False, 0)
+        self.add(outer)
+        self.ok.grab_default()
+        self.fill_in()
+        self.shown = self.collect()
+        self.ready = True
+        self.connect('map', lambda *_: GLib.idle_add(self.first))
+
+    def key(self, w, ev):
         if self.app == 'excel' and ev.keyval == Gdk.KEY_F9 and self.tabs.at == 'Calculation':
             self.do('calcnow')
             return True
-        return False
+        return super().key(w, ev)
 
     # -- a page from its description
     def page(self, name, content, W, H):
@@ -808,8 +819,8 @@ def swatches(cb):
     cb.connect('changed', field)
 
 
-def main():
-    GLib.set_prgname('ment2k-office-options')
+def run(make):
+    """draws make(data) and listens to Office, which sends its lines on standard input"""
     prov = Gtk.CssProvider()
     prov.load_from_data(cpl.CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -817,7 +828,7 @@ def main():
     prov.load_from_data(b'treeview.w2k-office { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; }')
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 5)
     data = json.loads(sys.stdin.readline())
-    win = Options(data, int(sys.argv[1]) if len(sys.argv) > 1 else 0, '--keys' in sys.argv)
+    win = make(data, int(sys.argv[1]) if len(sys.argv) > 1 else 0, '--keys' in sys.argv)
     win.show_all()
 
     def told(src, _cond):
@@ -835,6 +846,11 @@ def main():
     os.set_blocking(sys.stdin.fileno(), True)
     GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, told)
     Gtk.main()
+
+
+def main():
+    GLib.set_prgname('ment2k-office-options')
+    run(Options)
 
 
 if __name__ == '__main__':

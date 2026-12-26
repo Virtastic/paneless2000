@@ -10,13 +10,9 @@ case "$app" in
   powerpoint|powerpnt|impress) mod=--impress; app=powerpoint ;;
   *) echo "usage: ment2k-office word|excel|powerpoint [FILE]..." >&2; exit 2 ;;
 esac
-# office-ppt: PowerPoint 2000 start-up dialog + New Slide picker when started without files.
-# It comes back here with MENT2K_PPT_STARTUP=done and -n TEMPLATE / FILE / .uno:NewDoc / .uno:Open.
-if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] && \
-   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -x /usr/local/bin/ment2k-powerpoint-startup ]; then
-  # PowerPoint 2000 shows its splash first; it closes when the start-up dialog maps
-  [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -x /usr/local/lib/ment2k/office-splash ] &&     /usr/local/lib/ment2k/office-splash powerpoint >/dev/null 2>&1 &
-  exec /usr/local/bin/ment2k-powerpoint-startup
+# PowerPoint without a file: its empty window with the start-up window over it (extensions/ment2k-office, ment2k_options.powerpoint)
+if [ "$app" = powerpoint ] && [ $# -eq 0 ] && [ -z "${MENT2K_PPT_STARTUP:-}" ] && [ -x /usr/local/bin/ment2k-powerpoint-startup ]; then
+  set -- vnd.sun.star.script.ment2k:PowerPoint
 fi
 export SAL_USE_VCLPLUGIN=gtk3
 export MENT2K_OFFICE_APP=$app            # what the window without a document is called (officedlg/, extensions/ment2k-office)

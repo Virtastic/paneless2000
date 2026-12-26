@@ -1,3 +1,4 @@
 # Tools > Options of Word, Excel and PowerPoint is a program of its own. Under Office's profile (complain mode) it wrote thousands of lines
 # into the system log each time it opened.
-/usr/lib/ment2k/office-options/window.py rPUx,
+/usr/lib/ment2k/office-options/{window,new}.py rPUx,
+/usr/local/bin/ment2k-powerpoint-startup rPUx,

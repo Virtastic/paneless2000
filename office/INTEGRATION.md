@@ -177,7 +177,7 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - "12 pt" in the size box: Calc/Writer/Impress add the unit; no setting. Source patch.
 - File > New... cannot show Ctrl+N: the only menu commands that pick up Ctrl+N either replace the
   label (.uno:AddDirect) or are `private:factory/...`, which loads the new document into the SAME
-  window and silently drops unsaved changes (checked in Word and PowerPoint). Keep .uno:NewDoc.
+  window and silently drops unsaved changes (checked in Word and PowerPoint). Solved for release 18: last section.
 - Solved after release 16: the window without a document (File > Close of the last one, or a recovery that was declined) is Office 2000's empty grey
   workspace with its menus and a greyed toolbar instead of the Start Center. `tools/make-startmodule.py` makes its menus and toolbar out of Word's, Excel's and
   PowerPoint's (**run it again when one of those changes**); `workspace()` in `officedlg/` hides the Start Center's contents, names the window after the
@@ -205,3 +205,16 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - The questions "You are switching to the overwrite mode" (Insert key), field names (Alt+F9) and linked pictures are off (`make-xcd.py`): Word 2000 never asks.
 - Left: "Show placeholders" for objects in Excel is grey (LibreOffice dropped it); "Comment & indicator" needs a comment in the workbook; the places of Office's own files
   show the folder name `libreoffice`; Modify opens Browse for Folder, Word 2000 had a window like Open.
+
+## File > New and PowerPoint's start (for release 18)
+- `ment2k.office:NewDialog` (New... in all four menus, and Ctrl+N) -> `ment2k_options.New` -> `/usr/lib/ment2k/office-options/new.py`: Office 2000's "New" window, measured on a
+  real one. Pages: General (blank + what lies in the user's template folder), LibreOffice's usable templates under Office's page names, one page for every folder the user makes there.
+  Templates of LibreOffice's wizards stay out: raw marks such as `#to#` in them. "Template" under Create New is grey: nothing real behind it.
+- Ctrl+N is bound to the same command because the menu shows a shortcut only then; `ctrl_held()` tells the two apart: pressed, it opens a blank document at once.
+- PowerPoint without a file: `ment2k-office` hands soffice the address `vnd.sun.star.script.ment2k:PowerPoint`. soffice lets only addresses through that begin with `.uno:`, `slot:`,
+  `macro:` or `vnd.sun.star.script`, and looks only at the beginning. `ment2k_options.powerpoint()` opens the window without a document and lays the start-up window over it.
+  Cancel leaves the empty window, as in PowerPoint 2000; until release 17 the splash covered the Open window and PowerPoint ended.
+- New in PowerPoint (button, Ctrl+N, Blank Presentation) asks for the slide's layout: New Slide, the same program with `{"slide": true}`.
+- A window without a document that is not the last used program's carries the widget name `ment2k-powerpoint` (`window_program()` in officedlg).
+- `Protocols` in the registry is ONE text with spaces between the entries: a second `<value>` replaces the first without a word.
+- In a LibreOffice extension every `from gi.repository import Gtk` needs `gi.require_version` before it, or GTK 4 is loaded into Office.

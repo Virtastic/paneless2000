@@ -45,7 +45,7 @@ Courier New from the owner's Win2K CD (office/ ships them; Liberation stays as f
 - **Replace... must use `slot:5961`** as its menu command (not .uno:SearchDialog) to show Ctrl+H;
   Find... keeps .uno:SearchDialog (Ctrl+F). Tested in Word.
 - **Never use `private:factory/...` as a menu or toolbar command.** It loads the new document into
-  the same window and drops unsaved changes without asking. New... = `.uno:NewDoc` (the toolbar
+  the same window and drops unsaved changes without asking. New... = `ment2k.office:NewDialog` (the toolbar
   New button: `.uno:AddDirect`).
 - **Menu icons are on.** Items that Office 2000 shows without a picture (Close, Save As,
   Properties, Exit, toggles such as Ruler / Print Layout) need `menu:style="text"` in your
@@ -65,7 +65,7 @@ Courier New from the owner's Win2K CD (office/ ships them; Liberation stays as f
   Editor (.uno:BasicIDEAppear). Use those commands in Tools > Macro so the menu shows the keys.
 - Checkable items draw nothing when unchecked (MENT2K-Office CSS); no need to text-style toggles
   just to hide an empty box (a checked toggle with a picture still draws its tick over it).
-- File > New... (.uno:NewDoc) lists the templates in /usr/lib/libreoffice/share/template/common/:
+- LibreOffice's own Templates window (.uno:NewDoc, no longer in the menus) lists the templates in /usr/lib/libreoffice/share/template/common/:
   give each app one blank entry there (Word: ment2k-word/Normal.ott, Excel: ment2k-excel/Workbook.ots).
 
 ## Files owned by office/ — per-app agents must NOT edit or replace these

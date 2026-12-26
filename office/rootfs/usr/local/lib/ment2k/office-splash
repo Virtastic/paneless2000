@@ -77,5 +77,10 @@ if Wnck is not None:
             GLib.timeout_add(max(400, int(left * 1000)), Gtk.main_quit)
     screen.connect("window-opened", opened)
     screen.connect("window-opened", lambda _s, w: w.connect("class-changed", lambda w: opened(None, w)))       # the name may come later than the window
+    def look():             # a window that was there before the signals were connected, or got its name without one
+        for w in screen.get_windows():
+            opened(None, w)
+        return True
+    GLib.timeout_add(1000, look)
 GLib.timeout_add_seconds(30, Gtk.main_quit)
 Gtk.main()

@@ -1250,12 +1250,21 @@ last_program (void)
   return last_app;
 }
 
+static int
+window_program (gpointer win)                                   /* PowerPoint started beside Word: ment2k_options.py names its window */
+{
+  if (g_str_equal (gtk_widget_get_name (win), "ment2k-powerpoint"))
+    last_app = 2;
+  return last_program ();
+}
+
 static void
 menu_pick (GtkWidget *w, gpointer win)                       /* looks for the menu bar; all menus are back once a document is there */
 {
   if (GTK_IS_MENU_BAR (w)) {
     GList *kids = gtk_container_get_children (GTK_CONTAINER (w));
     gboolean empty = g_object_get_data (win, "ment2k-empty") != NULL;
+    int program = empty ? window_program (win) : 0;
     for (GList *l = kids; l; l = l->next) {
       gchar *t = GTK_IS_MENU_ITEM (l->data) ? g_strdup (gtk_menu_item_get_label (l->data)) : NULL;
       gboolean hide = FALSE;
@@ -1265,7 +1274,7 @@ menu_pick (GtkWidget *w, gpointer win)                       /* looks for the me
         if (*a != '_' && !(*b++ = *a))
           break;
       for (int i = 0; i < 3; i++)
-        hide |= empty && i != last_program () && g_str_equal (t, app_menus[i]);
+        hide |= empty && i != program && g_str_equal (t, app_menus[i]);
       if (hide || g_object_get_data (l->data, "ment2k-off")) {
         g_object_set_data (l->data, "ment2k-off", hide ? w : NULL);
         gtk_widget_set_visible (l->data, !hide);
@@ -1299,10 +1308,11 @@ frame_name (GtkWindow *w, GParamSpec *p, gpointer d)
 {
   const gchar *t = gtk_window_get_title (w), *i = gtk_window_get_icon_name (w);
   if (g_object_get_data (G_OBJECT (w), "ment2k-empty")) {
-    if (g_strcmp0 (t, app_names[last_program ()]))
-      gtk_window_set_title (w, app_names[last_program ()]);
-    if (g_strcmp0 (i, app_icons[last_program ()]))
-      gtk_window_set_icon_name (w, app_icons[last_program ()]);
+    int program = window_program (w);
+    if (g_strcmp0 (t, app_names[program]))
+      gtk_window_set_title (w, app_names[program]);
+    if (g_strcmp0 (i, app_icons[program]))
+      gtk_window_set_icon_name (w, app_icons[program]);
   } else if (t && g_str_has_suffix (t, " - Microsoft Word"))
     last_app = 0;
   else if (t && g_str_has_prefix (t, "Microsoft Excel - "))
@@ -1316,6 +1326,7 @@ workspace_gone (GtkWidget *w, gpointer win)
 {
   if (GTK_IS_WINDOW (win)) {
     g_object_set_data (win, "ment2k-empty", NULL);
+    gtk_widget_set_name (win, NULL);
     menu_soon (win);
   }
 }

@@ -18,6 +18,9 @@ from com.sun.star.frame import XStatusListener
 from com.sun.star.util import URL, Date
 
 WINDOW = "/usr/lib/ment2k/office-options/window.py"
+NEW = "/usr/lib/ment2k/office-options/new.py"
+STARTUP = "/usr/local/bin/ment2k-powerpoint-startup"
+MODULE = {"word": "swriter", "excel": "scalc", "powerpoint": "simpress"}
 STATUSBAR = "private:resource/statusbar/statusbar"
 INSERT = 1286                                   # com.sun.star.awt.Key.INSERT
 FACTORY = {"word": "com.sun.star.text.TextDocument", "excel": "com.sun.star.sheet.SpreadsheetDocument",
@@ -36,7 +39,7 @@ _open = []                                      # the one window that is open
 
 
 def log(*a):
-    print("ment2k options:", *a, file=sys.stderr, flush=True)
+    print("ment2k office:", *a, file=sys.stderr, flush=True)
 
 
 class _Later(unohelper.Base, XCallback):
@@ -466,17 +469,25 @@ class Settings:
 
 
 class Window:
-    def __init__(self, ctx, frame, app):
+    program = WINDOW
+
+    def begin(self, frame, app):
+        """what the window is told at its start"""
+        self.s = Settings(self.ctx, frame, app)
+        first = self.s.read()
+        if app == "excel" and self.s.doc is not None:
+            first["selection"] = self.s.chosen()
+        return first
+
+    def __init__(self, ctx, frame, app, top=None):
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("GdkX11", "3.0")
         from gi.repository import GdkX11, Gtk
-        self.ctx, self.s = ctx, Settings(ctx, frame, app)
-        first = self.s.read()
-        if app == "excel" and self.s.doc is not None:
-            first["selection"] = self.s.chosen()
+        self.ctx, self.frame = ctx, frame
+        first = self.begin(frame, app)
         tops = [w for w in Gtk.Window.list_toplevels() if w.get_mapped() and w.get_window_type() == Gtk.WindowType.TOPLEVEL]
-        tops.sort(key=lambda w: not w.is_active())
+        tops.sort(key=lambda w: (w is not top, not w.is_active()))
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME", "LD_LIBRARY_PATH", "SAL_USE_VCLPLUGIN")}
         env["GTK_THEME"] = "MENT2K"
         env["GTK3_MODULES"] = ":".join(m for m in env.get("GTK3_MODULES", "").split(":") if m and "officedlg" not in m)
@@ -484,7 +495,7 @@ class Window:
         if tops and isinstance(tops[0].get_window(), GdkX11.X11Window):
             xid = tops[0].get_window().get_xid()
         by_key = Gtk.get_current_event() is not None and Gtk.get_current_event().type.value_nick.startswith("key")
-        self.child = subprocess.Popen([WINDOW, str(xid)] + (["--keys"] if by_key else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.child = subprocess.Popen([self.program, str(xid)] + (["--keys"] if by_key else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       env=env, text=True, start_new_session=True)
         self.tell(first)
         # The documents wait: a grab keeps keys and clicks of its window group from Office, and each window of LibreOffice is in a group of its own.
@@ -546,15 +557,134 @@ class Window:
             pass
 
 
-def show(ctx, frame, app):
+class New(Window):
+    """File > New"""
+    program = NEW
+    then = None
+    tab = ""
+
+    def begin(self, _frame, app):
+        self.app = app
+        paths = self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.util.PathSettings", self.ctx)
+        user = paths.Template_user
+        urls = [paths.Template_writable] + (user.split(";") if isinstance(user, str) else list(user or ()))
+        return {"app": app, "folders": [uno.fileUrlToSystemPath(u) for u in urls if u.startswith("file:")], "tab": self.tab}
+
+    def answer(self, m):
+        self.then = m
+
+    def closed(self):
+        super().closed()                                        # first the grabs: the new document takes the keys
+        then = self.then
+        if not then:
+            return
+        if then.get("open"):
+            load(self.ctx, uno.systemPathToFileUrl(then["open"]), AsTemplate=True)
+        elif then.get("file"):
+            load(self.ctx, uno.systemPathToFileUrl(then["file"]), MacroExecutionMode=4, UpdateDocMode=3,
+                 InteractionHandler=self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.task.InteractionHandler", self.ctx))
+        elif then.get("browse"):
+            self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.DispatchHelper", self.ctx).executeDispatch(
+                self.frame, ".uno:Open", "", 0, ())
+        elif then.get("designs"):
+            show(self.ctx, self.frame, self.app, Designs, self.top)
+        else:
+            blank(self.ctx, self.frame, self.app, self.top)
+
+
+class Designs(New):
+    """the same window at PowerPoint's designs"""
+    tab = "Design Templates"
+
+
+class Startup(New):
+    """PowerPoint's start-up window: "Create a new presentation using" """
+    program = STARTUP
+    slide = False
+
+    def begin(self, frame, app):
+        self.app = app
+        return {"slide": self.slide}
+
+
+class Slide(Startup):
+    """New Slide: the layout of the first slide"""
+    slide = True
+
+
+def load(ctx, url, **args):
+    ps = []
+    for k, v in args.items():
+        p = PropertyValue()
+        p.Name, p.Value = k, v
+        ps.append(p)
+    ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", ctx).loadComponentFromURL(url, "_default", 0, tuple(ps))
+
+
+def blank(ctx, frame, app, top=None):
+    """a new document; PowerPoint asks for the layout of its first slide"""
+    if app != "powerpoint" or not show(ctx, frame, app, Slide, top):
+        load(ctx, "private:factory/" + MODULE[app])
+
+
+def powerpoint(ctx):
+    """PowerPoint was started without a file: its window without a presentation, the start-up window over it"""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    before = Gtk.Window.list_toplevels()
+    desk = ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", ctx)
+    frame = desk.findFrame("_blank", 0)
+    inside = frame.getContainerWindow()
+    mine = [w for w in Gtk.Window.list_toplevels() if w not in before and w.get_window_type() == Gtk.WindowType.TOPLEVEL]
+    for w in mine:
+        w.set_name("ment2k-powerpoint")                         # tells libment2k-officedlg.so whose window without a document this is
+    start = ctx.ServiceManager.createInstanceWithArgumentsAndContext("com.sun.star.frame.StartModule", (inside,), ctx)
+    frame.setComponent(start, start)
+    start.attachFrame(frame)
+    inside.setVisible(True)
+
+    def over(tries=0):
+        top = [w for w in mine if w.get_mapped()]
+        if top:
+            show(ctx, frame, "powerpoint", Startup, top[0])
+        elif tries < 100:
+            again(tries + 1)
+
+    def again(tries):
+        later = ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", ctx)
+        threading.Timer(0.1, lambda: later.addCallback(_Later(lambda: over(tries)), None)).start()
+    again(0)
+
+
+def named(last):
+    """the program a window without a document belongs to: the one in its title"""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    for w in Gtk.Window.list_toplevels():
+        if w.is_active() and (w.get_title() or "").startswith("Microsoft "):
+            return w.get_title()[10:].lower() if w.get_title()[10:].lower() in MODULE else last
+    return last
+
+
+def ctrl_held():
+    """Ctrl+N was pressed: the shortcut stands beside New... in the menu, but means a blank document, as in Office"""
+    import gi
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk
+    return bool(Gdk.Keymap.get_default().get_modifier_state() & Gdk.ModifierType.CONTROL_MASK)
+
+
+def show(ctx, frame, app, what=Window, top=None):
     """True: the window is there.  Anything else: LibreOffice's own window opens"""
     if _open:
         _open[0].tell({"show": True})
         return True
-    if not os.access(WINDOW, os.X_OK):
+    if not os.access(what.program, os.X_OK):
         return False
     try:
-        Window(ctx, frame, app)
+        what(ctx, frame, app, top)
         return True
     except Exception as e:
         log("window", type(e).__name__, e)

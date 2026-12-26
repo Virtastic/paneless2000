@@ -34,7 +34,7 @@ def main():
         out.insert(at + 1, copy.deepcopy(extra))
     for e in list(out.iter()):                               # Object opens an empty list here: a greyed line, as in Word
         for i, c in enumerate(list(e)):
-            if c.tag == '{%s}menu' % M and c.get('{%s}id' % M) == '.uno:ObjectMenue':
+            if c.tag in ('{%s}menu' % M, '{%s}menuitem' % M) and c.get('{%s}id' % M) == '.uno:ObjectMenue':
                 e.remove(c)
                 e.insert(i, ET.Element('{%s}menuitem' % M, {'{%s}id' % M: '.uno:Ment2kNone2', '{%s}label' % M: c.get('{%s}label' % M) or '~Object',
                                                             '{%s}style' % M: 'text'}))

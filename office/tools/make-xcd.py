@@ -144,7 +144,9 @@ ACC = {
     },
 }
 # the window without a document: Ctrl+N means the program that was open last (extensions/ment2k-office)
-ACC["com.sun.star.frame.StartModule"] = dict(ACC["com.sun.star.text.TextDocument"], N_MOD1="ment2k.office:New", N_SHIFT_MOD1=None,
+for d in ACC.values():                                         # the menu shows Ctrl+N beside New...; pressed, it opens a blank document (ment2k_titles.py)
+    d["N_MOD1"] = "ment2k.office:NewDialog"
+ACC["com.sun.star.frame.StartModule"] = dict(ACC["com.sun.star.text.TextDocument"], N_SHIFT_MOD1=None,
                                              O_SHIFT_MOD1=None, Q_MOD1=None, Y_SHIFT_MOD1=None)
 # global keys Office 2000 does not have or show (Save As, New..., Print Preview, Exit)
 GLOBAL_REMOVE = ["S_SHIFT_MOD1", "N_SHIFT_MOD1", "O_SHIFT_MOD1", "Q_MOD1"]
@@ -189,14 +191,15 @@ for cmds in ("GenericCommands", "WriterCommands", "CalcCommands", "DrawImpressCo
 
 comp("org.openoffice.Office.UI", "GenericCommands", node("UserInterface", node("Commands",
      node(".uno:Ment2kTable", prop("Label", "s", "Insert Table", loc=True) + prop("Properties", "i", 1), op="replace") +
-     node("ment2k.office:New", prop("Label", "s", "New", loc=True) + prop("Properties", "i", 1), op="replace"))))
+     node("ment2k.office:New", prop("Label", "s", "New", loc=True) + prop("Properties", "i", 1), op="replace") +
+     node("ment2k.office:NewDialog", prop("Label", "s", "~New...", loc=True) + prop("Properties", "i", 1), op="replace"))))
 comp("org.openoffice.Office", "ProtocolHandler", node("HandlerSet", node("org.ment2k.office.Commands",
-     '<prop oor:name="Protocols" oor:type="oor:string-list"><value>ment2k.office:*</value></prop>', op="replace")))
+     '<prop oor:name="Protocols" oor:type="oor:string-list"><value>ment2k.office:* vnd.sun.star.script.ment2k:*</value></prop>', op="replace")))
 # LibreOffice looks for pictures of .uno: commands only; make-startmodule.py takes ours out of the icon theme
-comp("org.openoffice.Office", "Addons", node("AddonUI", node("Images", "".join(node("org.ment2k.office." + pic,
+comp("org.openoffice.Office", "Addons", node("AddonUI", node("Images", "".join(node("org.ment2k.office." + url.partition(":")[2].lower(),
      prop("URL", "s", url) + node("UserDefinedImages", "".join(
          prop(size, "s", f"file:///usr/lib/libreoffice/share/extensions/ment2k-office/{pic}.png") for size in ("ImageSmallURL", "ImageBigURL"))),
-     op="replace") for pic, url in (("new", "ment2k.office:New"), ("table", ".uno:Ment2kTable"))))))
+     op="replace") for pic, url in (("new", "ment2k.office:New"), ("new", "ment2k.office:NewDialog"), ("table", ".uno:Ment2kTable"))))))
 comp("org.openoffice.Office.UI", "StartModuleWindowState", node("UIElements", node("States",
      node("private:resource/toolbar/standardbar",
           prop("DockPos", "s", "0,0") + prop("Docked", "b", True) + prop("Visible", "b", True) + prop("UIName", "s", "Standard", loc=True),
