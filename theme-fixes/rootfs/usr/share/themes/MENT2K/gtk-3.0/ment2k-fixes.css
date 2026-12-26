@@ -247,9 +247,13 @@ progressbar trough { background-image: none; }
   background-repeat: repeat-x, repeat; background-size: 1px 1px, 8px 8px; }
 
 /* ---------- taskbar (xfce4-panel tasklist) ----------
-   Win2K: buttons at most 160 px wide; the active window's button is sunken with a 1 px
+   Win2K: buttons 160 px wide, narrower only when they do not fit; the active window's button is sunken with a 1 px
    white/#d4d0c8 checkerboard face and bold text; labels 1 px higher than GTK centres them. */
-.tasklist { -XfceTasklist-max-button-length: 160; -XfceTasklist-minimized-icon-lucency: 100; }
+.tasklist { -XfceTasklist-max-button-length: 163; -XfceTasklist-min-button-length: 163; -XfceTasklist-minimized-icon-lucency: 100; }
+/* 160 px and a gap of 3 whatever the title, as in every real screenshot. Without the "min" the panel's own 200 wins over
+   the 160: buttons grew up to 200 px with a long title. */
+.tasklist .toggle box { margin-right: 1px; }
+.ment2k-vertical .tasklist .toggle box { margin-right: 2px; }
 .tasklist .toggle:checked box {
   background-color: #d4d0c8;
   background-image: -gtk-scaled(url("assets/ment2k-dither.png"), url("assets/ment2k-dither@2.png"));

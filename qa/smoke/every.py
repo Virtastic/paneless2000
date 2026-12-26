@@ -5,7 +5,7 @@ with  asowner  (see winapps); writes /tmp/every.txt. A console program that prin
 programs only: that is how Internet Options stayed broken from release 8 to 12. Afterwards run arguments.py and buttons.py (windows that need something to work on; the buttons inside them)."""
 import ast, os, re, subprocess, sys, time
 SEC = float(sys.argv[1]) if len(sys.argv) > 1 else 5
-SKIP = re.compile(r'hibernate|suspend|logon-cover|greeter|setup-backdrop|session-setup|shutdown|logoff|logout|end-session|end_session|powerbutton|lock|security|poweroff|reboot|games-install|install-games|screensav|setup-wizard|\.scr|sysprep')
+SKIP = re.compile(r'hibernate|suspend|logon-cover|greeter|setup-backdrop|session-setup|shutdown|logoff|logout|end-session|end_session|powerbutton|lock|security|poweroff|reboot|games-install|install-games|screensav|setup-wizard|\.scr|sysprep|panel-desktop-handler')
 
 
 def commands():

@@ -214,7 +214,7 @@ else
 fi
 cp -a "$S/helpbtn/rootfs/." /
 python3 "$S/helpbtn/make-theme3.py" "/usr/share/themes/Redmond97 Millennium"
-log "hidpi2, tray: xfce4-panel +ment2k5 (2x taskbar icons = 16 px doubled, no tray arrow, Win2K tray cells and taskbar menu, system menu on taskbar buttons), crisp-bitmap helper"
+log "hidpi2, tray: xfce4-panel +ment2k6 (2x taskbar icons = 16 px doubled, no tray arrow, Win2K tray cells and taskbar menu, system menu on taskbar buttons, button pressed while a box is open), crisp-bitmap helper"
 if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/xfce4-panel/debs/*.deb >/dev/null; then
   apt-mark hold xfce4-panel libxfce4panel-2.0-4 >/dev/null   # keep the patched panel across updates
 else
