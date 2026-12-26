@@ -315,21 +315,8 @@ write("toolbar/formatobjectbar.xml", tb_xml(FORMATTING))
 # ---------------- status bar ----------------
 # Excel 2000: "Ready" (mode) on the left taking the slack, then the AutoCalculate
 # "Sum=" panel, then the indicator panels (CAPS / NUM / SCRL / EXT / OVR ...).
-STATUS = [
- # Left, takes the slack: mode text. Stock Calc shows "Sheet n of m" here; patches/0003 turns it
- # into Excel's "Ready" / "Enter" / "Edit".
- '<statusbar:statusbaritem xlink:href=".uno:StatusDocPos" statusbar:align="left" statusbar:autosize="true" statusbar:width="120"/>',
- # AutoCalculate panel: Calc draws the selection functions ("Sum=60") in the .uno:Size item.
- '<statusbar:statusbaritem xlink:href=".uno:Size" statusbar:align="left" statusbar:ownerdraw="true" statusbar:width="130"/>',
- # Excel 2000 keyboard-indicator panels (CAPS NUM SCRL FIX OVR EXT). LibreOffice has no
- # lock-key indicators: unbound commands give empty panels of Excel's widths; OVR = Calc's
- # insert-mode item (shows "Overwrite"), EXT = selection-mode.
- '<statusbar:statusbaritem xlink:href=".uno:ment2kExcelPanelCaps" statusbar:align="center" statusbar:width="34"/>',
- '<statusbar:statusbaritem xlink:href=".uno:ment2kExcelPanelNum" statusbar:align="center" statusbar:width="34"/>',
- '<statusbar:statusbaritem xlink:href=".uno:ment2kExcelPanelScrl" statusbar:align="center" statusbar:width="34"/>',
- '<statusbar:statusbaritem xlink:href=".uno:ment2kExcelPanelFix" statusbar:align="center" statusbar:width="34"/>',
- '<statusbar:statusbaritem xlink:href=".uno:InsertMode" statusbar:align="center" statusbar:width="34"/>',
- '<statusbar:statusbaritem xlink:href=".uno:StatusSelectionMode" statusbar:align="center" statusbar:ownerdraw="true" statusbar:width="34"/>',
+STATUS = [   # Excel 2000's whole bar is one item: office/ pythonpath/ment2k_status.py draws it
+ '<statusbar:statusbaritem xlink:href=".uno:Ment2kStatus" statusbar:align="left" statusbar:autosize="true" statusbar:mandatory="true" statusbar:ownerdraw="true" statusbar:width="300"/>',
 ]
 write("statusbar/statusbar.xml", HDR + '<statusbar:statusbar xmlns:statusbar="http://openoffice.org/2001/statusbar" xmlns:xlink="http://www.w3.org/1999/xlink">\n '
       + "\n ".join(STATUS) + "\n</statusbar:statusbar>\n")

@@ -97,6 +97,9 @@ extern void gtk_file_chooser_set_filter(gpointer c, gpointer f);
 extern gpointer gtk_file_filter_to_gvariant(gpointer f);
 extern const gchar *gtk_window_get_title(gpointer w);
 extern gpointer gtk_window_get_transient_for(gpointer w);
+extern GList *gtk_window_list_toplevels(void);
+extern gboolean gtk_window_is_active(gpointer w);
+extern gboolean gtk_widget_get_visible(gpointer w);
 extern gpointer gtk_widget_get_window(gpointer w);
 extern gpointer gtk_dialog_get_widget_for_response(gpointer d, gint id);
 extern void gtk_dialog_response(gpointer d, gint id);
@@ -250,9 +253,24 @@ static void free_files(gpointer l) { g_slist_free_full((GSList *)l, g_object_unr
 /* ---------------------------------------------------------------- helpers */
 static void argv_add(GPtrArray *a, const char *s) { g_ptr_array_add(a, g_strdup(s)); }
 
+/* A program that names no owner (Word's window without a document) means the window it is working in: without one the box
+ * would have a taskbar button of its own */
+static gpointer active_window(gpointer dialog)
+{
+    GList *l, *all = gtk_window_list_toplevels();
+    gpointer found = NULL;
+    for (l = all; l && !found; l = l->next)
+        if (l->data != dialog && gtk_widget_get_visible(l->data) && gtk_window_is_active(l->data))
+            found = l->data;
+    g_list_free(all);
+    return found;
+}
+
 static void add_parent(GPtrArray *a, gpointer dialog)
 {
     gpointer parent = gtk_window_get_transient_for(dialog), gw;
+    if (!parent)
+        parent = active_window(dialog);
     if (!parent || !gdk_x11_window_get_type || !gdk_x11_window_get_xid)
         return;
     gw = gtk_widget_get_window(parent);

@@ -102,11 +102,7 @@ the Columns dialog, not Word's drop-down grid. Zoom is a button that opens the Z
   - Underline, Numbering and Bullets show style arrows.
   - These arrows come from the global controller registrations.
 - **Font Size box:** shows "12 pt", not "12".
-- **Status bar:**
-  - The page box reads "Page 1 of 1", not "Page 1  Sec 1  1/1".
-  - There is no At/Ln/Col, REC or TRK, and no spelling-status book icon.
-  - EXT is an icon, not the text EXT.
-  - These need source changes to sw.
+- **Status bar:** Word 2000's own since release 19, see the last section of `office/INTEGRATION.md`.
 - **View buttons** (Normal/Web/Print/Outline) at the bottom left of the horizontal scroll bar: not
   available. Writer's horizontal scroll bar only shows when needed.
 - **Dynamic labels:**

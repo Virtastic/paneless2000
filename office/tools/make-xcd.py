@@ -181,7 +181,9 @@ comp("org.openoffice.Office.UI", "Controller",
           node("ToolBar", "".join(f'<node oor:name="{n}" oor:op="remove"/>' for n in (
               "org.apache.openoffice.comp.framework.NewToolbarController",   # New: no doc-type arrow
               "OpenToolbarController", "WriterOpenToolbarController",        # Open: no recent-files arrow
-              "CalcOpenToolbarController", "SaveToolbarController")))))       # Save: no Save As arrow
+              "CalcOpenToolbarController", "SaveToolbarController"))) +       # Save: no Save As arrow
+          node("StatusBar", node("org.ment2k.office.Status",                   # the whole bar is one item: pythonpath/ment2k_status.py
+               prop("Command", "s", ".uno:Ment2kStatus") + prop("Module", "s", "") + prop("Controller", "s", "org.ment2k.office.Status"), op="replace"))))
 # Menu pictures: LibreOffice looks a picture up only for commands with the image flag
 # (Properties bit 1). Stock .uno:SendMailDocAsMS (Word/Excel File > Send To > Mail Recipient)
 # has none, so our envelope would never show.

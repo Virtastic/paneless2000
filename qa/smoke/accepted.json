@@ -21,7 +21,7 @@
  },
  {
   "check": "python",
-  "match": "ment2k_(titles|options)\\.py:\\d+ imports com\\.sun\\.star",
+  "match": "ment2k_(titles|options|status)\\.py:\\d+ imports com\\.sun\\.star",
   "why": "UNO names are supplied at run time by python3-uno, which is in the image"
  },
  {

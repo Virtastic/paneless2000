@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE statusbar:statusbar PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "statusbar.dtd">
-<!--
-  MENT2K office-word: Word 2000 status bar, as far as LibreOffice's Writer status controls allow.
-  Word 2000: [Page 1  Sec 1  1/1][At 1"  Ln 1  Col 1][REC][TRK][EXT][OVR][English (U.S.)][spelling]
-  Here:      [Page 1 of 1       ][object position   ]     [EXT=selection mode][OVR=insert mode][language]
-  Items are left-aligned and fixed-width (not autosize) so the boxes sit at the left like Word's,
-  leaving the rest of the bar empty. Based on LibreOffice's swriter statusbar.xml (MPL 2.0).
--->
+<!-- MENT2K: the status bar of Word 2000: one item that draws the whole bar, office/ pythonpath/ment2k_status.py -->
 <statusbar:statusbar xmlns:statusbar="http://openoffice.org/2001/statusbar" xmlns:xlink="http://www.w3.org/1999/xlink">
- <statusbar:statusbaritem xlink:href=".uno:StatePageNumber" statusbar:align="left" statusbar:mandatory="true" statusbar:width="185"/>
- <statusbar:statusbaritem xlink:href=".uno:Size" statusbar:align="left" statusbar:mandatory="false" statusbar:ownerdraw="true" statusbar:width="160"/>
- <statusbar:statusbaritem xlink:href=".uno:SelectionMode" statusbar:align="center" statusbar:ownerdraw="true" statusbar:mandatory="false" statusbar:width="28"/>
- <statusbar:statusbaritem xlink:href=".uno:InsertMode" statusbar:align="center" statusbar:mandatory="false" statusbar:width="60"/>
- <statusbar:statusbaritem xlink:href=".uno:LanguageStatus" statusbar:align="left" statusbar:mandatory="false" statusbar:width="90"/>
+ <statusbar:statusbaritem xlink:href=".uno:Ment2kStatus" statusbar:align="left" statusbar:autosize="true" statusbar:mandatory="true" statusbar:ownerdraw="true" statusbar:width="300"/>
 </statusbar:statusbar>

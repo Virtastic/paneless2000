@@ -95,9 +95,7 @@ What `ment2k-ppt.xcd` sets:
   draws small drop-down arrows on New Slide / Slide Layout.
 - **Standard toolbar:** has no Tables and Borders, Expand All or Show Formatting, and no zoom combo box. The zoom box
   needs a controller that Impress toolbars don't offer.
-- **Status bar:**
-  - No spelling-status book icon (no Impress controller).
-  - Field widths in the XML are ignored, so the fields are text-width, without sunken 3D boxes.
+- **Status bar:** PowerPoint 2000's own since release 19, see the last section of `office/INTEGRATION.md`.
 - **Notes pane:** keeps LibreOffice's "Notes" header with its own X.
 - **Placeholders:**
   - The empty border is light-gray dashed, not black dotted.

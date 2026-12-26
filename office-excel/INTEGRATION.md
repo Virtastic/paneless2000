@@ -78,10 +78,7 @@ Calc only takes the first *installed* font from that list.
    NumberFormatPercent, NumberFormatThousands (Comma), NumberFormatIncDecimals,
    NumberFormatDecDecimals, DecrementIndent, IncrementIndent, SetBorderStyle, BackgroundColor,
    Color (Font Color).
-6. **Status-bar panels:** with the gtk3 VCL the status bar draws no sunken boxes around items;
-   Excel 2000 shows a row of sunken panels on the right (CAPS/NUM/SCRL/FIX/OVR/EXT). The XML
-   already reserves Excel-width items for them; if office/ gives VCL statusbar items a sunken frame
-   they appear as in Excel.
+6. **Status bar:** drawn whole since release 19, see the last section of `office/INTEGRATION.md`. After `src/gen_ui.py` put `menubar.xml` back: it has later hand edits.
 
 ## Menu mapping (Excel 2000 item -> .uno command). Omitted = no LibreOffice equivalent
 File: New... (NewDoc = template dialog), Open..., Close, Save, Save As..., Save as Web Page...
@@ -130,7 +127,6 @@ Assistant, Lotus 1-2-3 Help, Detect and Repair...
 - Sheet tabs: LibreOffice draws flat tabs; Excel 2000's slanted trapezoid tabs need a VCL TabBar
   change (vcl/source/control/tabbar.cxx — shared, office/'s call). The "+" button: patch 0004.
 - Header font, raised 3D headers, header highlight, formula-bar fx/Sigma, "Ready": patches only.
-- Status bar: "Sum: 60" (LibreOffice string) instead of "Sum=60"; NUM/CAPS indicators don't exist.
 - Window menu title "Untitled 1 — LibreOffice Calc" → becomes "Book1 - Microsoft Excel" with
   office/'s title hook (Excel shows "1 Book1").
 - Insert > Worksheet / Edit > Clear > All open dialogs where Excel acts immediately.

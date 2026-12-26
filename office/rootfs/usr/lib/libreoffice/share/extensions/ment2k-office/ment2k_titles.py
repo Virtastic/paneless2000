@@ -172,3 +172,8 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
 g_ImplementationHelper = unohelper.ImplementationHelper()
 g_ImplementationHelper.addImplementation(Titles, "org.ment2k.office.Titles", ("com.sun.star.task.Job",))
 g_ImplementationHelper.addImplementation(Commands, "org.ment2k.office.Commands", ("com.sun.star.frame.ProtocolHandler",))
+try:
+    from ment2k_status import Bar
+    g_ImplementationHelper.addImplementation(Bar, "org.ment2k.office.Status", ("com.sun.star.frame.StatusbarController",))
+except Exception as e:
+    print("ment2k office:", type(e).__name__, e, file=sys.stderr)

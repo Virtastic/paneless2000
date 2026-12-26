@@ -1321,6 +1321,53 @@ frame_name (GtkWindow *w, GParamSpec *p, gpointer d)
     last_app = 2;
 }
 
+/* Ctrl+N, Ctrl+O...: LibreOffice's Start Center heard them, hidden it does not. The keys stand in the menus: the item that shows the
+ * pressed one does its work. */
+typedef struct { guint key; GdkModifierType mods; GtkWidget *item; } Shortcut;
+
+static void
+shortcut_label (GtkWidget *w, gpointer d)
+{
+  Shortcut *s = d;
+  guint key = 0;
+  GdkModifierType mods = 0;
+  if (GTK_IS_ACCEL_LABEL (w)) {
+    gtk_accel_label_get_accel (GTK_ACCEL_LABEL (w), &key, &mods);
+    if (key && gdk_keyval_to_lower (key) == s->key && mods == s->mods)
+      s->item = gtk_widget_get_ancestor (w, GTK_TYPE_MENU_ITEM);
+  } else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), shortcut_label, d);
+}
+
+static void
+shortcut_find (GtkWidget *w, gpointer d)
+{
+  Shortcut *s = d;
+  if (s->item)
+    return;
+  if (GTK_IS_MENU_ITEM (w)) {
+    GtkWidget *sub = gtk_menu_item_get_submenu (GTK_MENU_ITEM (w));
+    if (sub)
+      gtk_container_foreach (GTK_CONTAINER (sub), shortcut_find, d);
+    else
+      shortcut_label (w, d);
+  } else if (GTK_IS_CONTAINER (w) && !g_str_equal (id_of (w), "StartCenter"))
+    gtk_container_forall (GTK_CONTAINER (w), shortcut_find, d);
+}
+
+static gboolean
+workspace_key (GtkWidget *win, GdkEventKey *ev, gpointer d)
+{
+  Shortcut s = { gdk_keyval_to_lower (ev->keyval), ev->state & gtk_accelerator_get_default_mod_mask (), NULL };
+  if (!g_object_get_data (G_OBJECT (win), "ment2k-empty") || !(s.mods & GDK_CONTROL_MASK))
+    return FALSE;
+  shortcut_find (win, &s);
+  if (!s.item || !gtk_widget_is_sensitive (s.item))
+    return FALSE;
+  gtk_menu_item_activate (GTK_MENU_ITEM (s.item));
+  return TRUE;
+}
+
 static void
 workspace_gone (GtkWidget *w, gpointer win)
 {
@@ -1355,6 +1402,10 @@ workspace (GtkWidget *w)                                     /* w: the Start Cen
     g_object_set_data (G_OBJECT (win), "ment2k-empty", w);
     g_signal_connect_object (w, "unmap", G_CALLBACK (workspace_gone), win, 0);
     g_signal_connect_object (w, "destroy", G_CALLBACK (workspace_gone), win, 0);
+    if (!g_object_get_data (G_OBJECT (win), "ment2k-keys")) {
+      g_object_set_data (G_OBJECT (win), "ment2k-keys", win);
+      g_signal_connect (win, "key-press-event", G_CALLBACK (workspace_key), NULL);
+    }
     frame_name (GTK_WINDOW (win), NULL, NULL);
     menu_soon (win);
   }

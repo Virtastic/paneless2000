@@ -163,8 +163,7 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - Toolbar grips: with the toolbars unlocked LibreOffice draws its own grip (a column of dots);
   Office 2000's is a 2 px raised bar. The gtk3 backend has no native toolbar grip, so the drawing is
   vcl/source/window/toolbox.cxx (ImplDrawGrip): needs a LibreOffice source patch.
-- Status bar: Office 2000 has sunken panels per field; vcl/source/window/status.cxx draws only
-  separators. Source patch.
+- Status bar: solved for release 19, last section.
 - Excel's selected row/column headers are filled black: Calc fills them with ColorScheme
   CALCCELLFOCUS (sc/source/ui/view/hdrcont.cxx), the same colour as the cell cursor, which
   office-excel sets to black. Excel 2000 keeps the header grey with bold text. No setting
@@ -218,3 +217,18 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - A window without a document that is not the last used program's carries the widget name `ment2k-powerpoint` (`window_program()` in officedlg).
 - `Protocols` in the registry is ONE text with spaces between the entries: a second `<value>` replaces the first without a word.
 - In a LibreOffice extension every `from gi.repository import Gtk` needs `gi.require_version` before it, or GTK 4 is loaded into Office.
+
+## The status bars (for release 19)
+- `statusbar.xml` of the three programs holds one single item, `.uno:Ment2kStatus`; `pythonpath/ment2k_status.py` (service `org.ment2k.office.Status`, bound in
+  `tools/make-xcd.py`) draws the whole bar. Boxes and texts lie on the pixels of `office-word/refs/word2000-two-rows-full-toolbars-msedu.png`,
+  `office-excel/refs/excel2000-empty-sheet-versionmuseum.gif` (counted from the right edge) and `office-ppt/refs/csun-*.gif`. Excel's boxes: EXT CAPS NUM SCRL OVR FIX.
+- Word: page, section (changes of the page style), page/pages, At, Ln, Col, REC (always grey) TRK EXT OVR (double click switches), language, the spelling book (tick, cross).
+  Excel: Ready/Enter/Edit, the sum of a selection with its right-click list, the lights of the keyboard. PowerPoint: slide or view, design, book.
+- What cost time: Office hands its values to the **constructor**, and an exception in there ends the whole program; the visible area in `getViewData()` is in **twips**, `getPosition()` in
+  1/100 mm; `isValid()` of the spelling checker exists twice and Python always gets the one with Windows' language number; a command signs off with its part of Office
+  (`disposing`), then all are asked again; at 1x letters are set one by one in Tahoma's own widths (LibreOffice makes l and i a pixel wider).
+- **A change of the extension needs a new version number in `description.xml`**, or users who had Office open before keep the old one.
+- Test: `tests/status.py 200` compares line and column with Writer's own movement (200 of 200). Cost: 2.6 ms a key in a document of 102 pages, nothing while idle.
+- Left: 4 pixels higher than Office's bar, a grey line above it, the first box starts 1 pixel (PowerPoint 3) later: vcl's own margins. Overwriting is refused while changes are tracked.
+- Empty window: Ctrl+N, Ctrl+O and every other shortcut its menus show work again (`workspace_key()` in `officedlg/`; dead since the Start Center is hidden, releases 17 and 18),
+  and Open has no taskbar button of its own there (`active_window()` in `filedlg/`: a box without an owner belongs to the program's active window).
