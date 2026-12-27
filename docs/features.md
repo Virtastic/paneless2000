@@ -29,9 +29,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | [Control Panel](#controlpanel) | 140 | 16 | 16 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 171 | 10 | 10 | 0 | 14 | 5 |
 | [Explorer, network and sharing](#shellnet) | 124 | 7 | 12 | 4 | 8 | 3 |
-| [Programs and accessories](#programs) | 149 | 12 | 9 | 0 | 5 | 2 |
+| [Programs and accessories](#programs) | 170 | 13 | 10 | 0 | 5 | 2 |
 | [Command Prompt](#cmdline) | 110 | 9 | 0 | 0 | 2 | 2 |
-| **All** | **708** | **54** | **47** | **7** | **30** | **12** |
+| **All** | **729** | **55** | **48** | **7** | **30** | **12** |
 
 <a id="controlpanel"></a>
 
@@ -618,7 +618,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>177 functions</b></summary>
+<summary><b>200 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -797,6 +797,29 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Game icons: Civilization II | Games | present stand-in | no |
 | Icons and type names of .vcf, .mht, .shs | Explorer | Win2K icon theme, shellns.py | yes |
 | Set Program Access and Defaults | Add/Remove Programs, fourth button | GIO default programs of the user (progdefaults.py) | partly |
+| Office: Customize, a command dropped at a place inside an open menu (black line) |  |  | yes |
+| Office: Customize, a new toolbar floats beside the window and docks by dragging |  |  | yes |
+| Office: Customize, Change Button Image with 42 pictures |  |  | yes |
+| Office: letters in a menu opened with the mouse |  |  | yes |
+| Word: right-click menu of a link and of a list |  |  | yes |
+| Excel: right-click menus inside an opened chart |  |  | yes |
+| Excel: Chart Options, Chart Location |  |  | yes |
+| Excel: Chart Window, Sized with Window; Assign Macro on a chart |  |  | greyed out |
+| Office: height of the status bars and of the sheet tabs |  |  | yes |
+| Office: status bar of the empty window |  |  | yes |
+| Word: Word Count |  |  | yes |
+| Word: Break |  |  | yes |
+| Word: Insert Table |  |  | yes |
+| Word: Page Numbers |  |  | yes |
+| Word: Date and Time |  |  | yes |
+| Word: Find and Replace |  |  | yes |
+| Word: Go To |  |  | yes |
+| Word: Font |  |  | yes |
+| Word: Paragraph |  |  | yes |
+| Word: Tabs |  |  | yes |
+| Word: Page Setup |  |  | yes |
+| Excel: Sort, Sort Warning, Sort Options |  |  | yes |
+| Word: Symbol; Excel: Format Cells, Page Setup in Office 2000's layout |  |  | partly |
 | NetMeeting: Remote Desktop Sharing |  |  | yes |
 | NetMeeting: safety against a hostile caller |  |  | yes |
 

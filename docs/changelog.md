@@ -11,6 +11,8 @@ All tests ran in virtual machines.
 
 - **Office:** a document that is not there any more gets Word's and Excel's own message, with the Windows path. The right-click menu of the Font and Size boxes no longer offers "Insert Emoji".
 - **Tools > Customize** in Word, Excel and PowerPoint is Office 2000's own window: toolbars, commands to drag, Modify Selection with the Button Editor, options, Word's Customize Keyboard. Menus of the three programs no longer fade in, as in Office 2000.
+- **Word 2000's own boxes:** Word Count, Break, Insert Table, Page Numbers, Date and Time, Find, Replace and Go To, Font, Paragraph, Tabs and Page Setup; Excel's Sort; right-click menus
+  of links, lists and charts, Chart Options and Chart Location. Other boxes, such as Format Cells and all of PowerPoint's, still have LibreOffice's layout.
 - **Repaired:** in releases 18 to 20 a click on "Use the INS key for paste" (Tools > Options > Edit in Word) changed what the Delete key does. The update puts Delete right again.
 - **Word:** no blue "Header" tag any more after a click near the top of a page.
 - **Command Prompt:** `edit` is the MS-DOS Editor, key for key as the original (it opened Notepad before). `debug` has its missing commands, except those that would run 16-bit code. `edlin` and `nbtstat` work, `mode con cols= lines=` really changes the window.

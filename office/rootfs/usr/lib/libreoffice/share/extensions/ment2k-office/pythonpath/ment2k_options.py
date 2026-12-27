@@ -626,10 +626,16 @@ def load(ctx, url, **args):
     ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", ctx).loadComponentFromURL(url, "_default", 0, tuple(ps))
 
 
+renewed = {}                                                   # app -> its template, changed since the program started: LibreOffice looks for it only once
+
+
 def blank(ctx, frame, app, top=None):
     """a new document; PowerPoint asks for the layout of its first slide"""
     if app != "powerpoint" or not show(ctx, frame, app, Slide, top):
-        load(ctx, "private:factory/" + MODULE[app])
+        if app in renewed:
+            load(ctx, renewed[app], AsTemplate=True)
+        else:
+            load(ctx, "private:factory/" + MODULE[app])
 
 
 def powerpoint(ctx):
@@ -679,6 +685,13 @@ def ctrl_held():
     gi.require_version("Gdk", "3.0")
     from gi.repository import Gdk
     return bool(Gdk.Keymap.get_default().get_modifier_state() & Gdk.ModifierType.CONTROL_MASK)
+
+
+def first_thread(ctx, fn):
+    """GTK belongs to the program's first thread; a command that another program sends (automation, our tests) comes in one of its own"""
+    if threading.get_native_id() == os.getpid():
+        return fn()
+    ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", ctx).addCallback(_Later(fn), None)
 
 
 def show(ctx, frame, app, what=Window, top=None):

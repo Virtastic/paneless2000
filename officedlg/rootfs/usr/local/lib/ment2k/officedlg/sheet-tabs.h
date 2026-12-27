@@ -1,12 +1,14 @@
 /* Excel 2000's slanted sheet tabs. LibreOffice paints flat ones on the canvas of the whole window; right after it this pass reads where they lie
-   (a change of colour in the third line, or a grey stroke between two of them), keeps what stands in them and draws the shapes measured on
-   office-excel/refs/excel2000-empty-sheet-versionmuseum.gif: edges one pixel to the side every two lines, each tab over its right neighbour, the chosen one over
-   both. Children of the canvas (the field for a new name) are left alone. Anything it cannot read stays as LibreOffice painted it. */
+   (a change of colour in the first line, or a grey stroke between two of them), keeps what stands in them and draws the shapes measured on
+   office/refs/wikipedia-office2000-win2000.png: 15 lines, the first one grey, edges one pixel to the side every two lines, each tab over its right neighbour,
+   the chosen one over both, and the small raised boxes that divide the row and split the sheet. ment2k_layout.py puts the row and the scroll bar in their
+   places. Children of the canvas (the field for a new name) are left alone. Anything it cannot read stays as LibreOffice painted it. */
 
 #define TAB_BG 0xffd4d0c8u
 #define TAB_SHADE 0xff808080u
 #define TAB_BLACK 0xff000000u
 #define TAB_WHITE 0xffffffffu
+#define TAB_SPLIT 0xff949088u           /* LibreOffice's shadow colour */
 
 typedef struct { int left, right; guint32 fill; } SheetTab;
 
@@ -17,15 +19,17 @@ tab_pixel (const guchar *d, int stride, int x, int y)
 }
 
 static gboolean
-tab_stroke (const guchar *d, int stride, int x, int s, int h)
+tab_stroke (const guchar *d, int stride, int x, int s, int w)
 {
-  int from = 6 * s, to = MIN (13 * s, h), y;
-  guint32 c = tab_pixel (d, stride, x, from);
-  if (c == TAB_BLACK || c == TAB_WHITE || c == tab_pixel (d, stride, x, 2 * s))         /* letters are black; a stroke does not reach the top */
+  int y;
+  guint32 c = tab_pixel (d, stride, x, 6 * s), face = tab_pixel (d, stride, x, 0);
+  if (c == TAB_BLACK || c == TAB_WHITE || c == face)            /* letters are black, and have black beside them */
     return FALSE;
-  for (y = from; y < to; y++)
-    if (tab_pixel (d, stride, x, y) != c)
+  for (y = 6 * s; y < 9 * s; y++) {           /* at 2x it begins at 11, not at 10 */
+    guint32 l = x > 0 ? tab_pixel (d, stride, x - 1, y) : face, r = x + 1 < w ? tab_pixel (d, stride, x + 1, y) : face;
+    if (tab_pixel (d, stride, x, y) != c || (l != c && l != face) || (r != c && r != face))
       return FALSE;
+  }
   return TRUE;
 }
 
@@ -34,20 +38,20 @@ static int
 tab_read (const guchar *d, int stride, int w, int h, int s, SheetTab *tab, int max)
 {
   int n = 0, x, start = 0;
-  guint32 now = tab_pixel (d, stride, 0, 2 * s);
+  guint32 now = tab_pixel (d, stride, 0, 0);
   for (x = 1; x < w && n < max; x++) {
-    guint32 c = tab_pixel (d, stride, x, 2 * s);
-    gboolean stroke = tab_stroke (d, stride, x, s, h);
+    guint32 c = tab_pixel (d, stride, x, 0);
+    gboolean stroke = tab_stroke (d, stride, x, s, w);
     if (c == now && !stroke)
       continue;
     if (x - start > 4 * s) {
       tab[n].left = start; tab[n].right = x; tab[n].fill = now; n++;
     }
     if (stroke)
-      while (x + 1 < w && tab_stroke (d, stride, x + 1, s, h))
+      while (x + 1 < w && tab_stroke (d, stride, x + 1, s, w))
         x++;
     start = stroke ? x + 1 : x;
-    now = tab_pixel (d, stride, MIN (start, w - 1), 2 * s);
+    now = tab_pixel (d, stride, MIN (start, w - 1), 0);
   }
   /* what is left: nothing behind the last tab, or a tab the window cuts off */
   if (n < max && start < w - 4 * s) {
@@ -66,23 +70,46 @@ tab_read (const guchar *d, int stride, int w, int h, int s, SheetTab *tab, int m
 static void
 tab_paint (const guchar *in, guchar *out, int stride, int w, int h, int s, const SheetTab *t)
 {
-  int x, y, last = h - s, lines = h / s;
+  int x, y, last = h - s;
+  int down = (t->fill == TAB_BG ? 2 : 1) * s;           /* LibreOffice sets the names higher than Excel */
   for (y = 0; y < h; y++) {
-    int line = y / s, half = lines / 4;
-    int a = t->left + (line / 2 - half) * s, b = t->right + (half - line / 2) * s;       /* the black pixel on each side */
+    int line = y / s;
+    int a = t->left + (line / 2 - 4) * s, b = t->right + (4 - line / 2) * s;    /* the black pixel on each side */
     guint32 *o = (guint32 *) (out + y * stride);
     for (x = MAX (a, 0); x < b + s && x < w; x++) {
       guint32 c = t->fill;
-      if (x < a + s || x >= b)
+      if (line == 0)
+        c = t->fill == TAB_BG ? TAB_SHADE : x < a + s || x >= b ? TAB_SHADE : t->fill;
+      else if (x < a + s || x >= b)
         c = TAB_BLACK;
-      else if (y >= last)
+      else if (y >= last || (t->fill == TAB_BG && x >= b - s))
         c = TAB_SHADE;
       else if (x < a + 2 * s)
         c = TAB_WHITE;
-      else if (x > t->left && x < t->right && y >= s && y < last - 3 * s)
-        c = tab_pixel (in, stride, x, y);
+      else if (x > t->left && x < t->right - s && y >= down + s && y < last - s)
+        c = tab_pixel (in, stride, x, y - down);
       o[x] = c;
     }
+  }
+}
+
+/* a small raised box: white, face, grey and black at its right (and at the bottom when it lies) */
+static void
+tab_box (cairo_t *cr, int x, int y, int w, int h)
+{
+  static const double grey[3][3] = { { 1, 1, 1 }, { 0xd4 / 255., 0xd0 / 255., 0xc8 / 255. }, { .50196, .50196, .50196 } };
+  int i;
+  cairo_set_source_rgb (cr, 0, 0, 0);
+  cairo_rectangle (cr, x, y, w, h);
+  cairo_fill (cr);
+  for (i = 2; i >= 0; i--) {
+    int left = i == 1, right = i == 2 ? 1 : 2;
+    cairo_set_source_rgb (cr, grey[i][0], grey[i][1], grey[i][2]);
+    if (w < h)
+      cairo_rectangle (cr, x + left, y + left, w - left - right, h - left);
+    else
+      cairo_rectangle (cr, x + left, y + left, w - left, h - left - right);
+    cairo_fill (cr);
   }
 }
 
@@ -135,7 +162,7 @@ tab_draw (GtkWidget *canvas, cairo_t *cr, gpointer data)
   SheetTab tab[128];
   cairo_t *c;
   GList *kids, *l;
-  int s, n, i, x, y, w, h, stride;
+  int s, n, i, x, y, w, h, stride, room = 0;
 
   if (busy || !box || !win || !gtk_widget_get_mapped (box) || !gtk_widget_translate_coordinates (box, canvas, 0, 0, &r.x, &r.y))
     return FALSE;
@@ -143,6 +170,22 @@ tab_draw (GtkWidget *canvas, cairo_t *cr, gpointer data)
   r.x += gtk_widget_get_allocated_width (box);
   r.width = gtk_widget_get_allocated_width (canvas) - r.x;
   r.height = gtk_widget_get_allocated_height (box);
+  kids = gtk_container_get_children (GTK_CONTAINER (canvas));
+  for (l = kids; l; l = l->next) {              /* the scroll bar in the same row, and the box that splits the sheet at its end */
+    GdkRectangle a;
+    gtk_widget_get_allocation (l->data, &a);
+    if (!gtk_widget_get_mapped (l->data) || a.y != r.y || a.height != r.height || a.x < r.x + 8 || a.width < 20)
+      continue;
+    if (a.x - r.x < r.width) {
+      r.width = a.x - r.x;
+      room = 5;
+    }
+    a.x += a.width;
+    a.width = 5;
+    if (gdk_cairo_get_clip_rectangle (cr, &clip) && gdk_rectangle_intersect (&clip, &a, NULL))
+      tab_box (cr, a.x, a.y, 5, a.height);
+  }
+  g_list_free (kids);
   if (r.width < 8 || r.height < 14 || !gdk_cairo_get_clip_rectangle (cr, &clip) || !gdk_rectangle_intersect (&clip, &r, NULL))
     return FALSE;
   /* LibreOffice's own picture of the whole row, whatever part is being drawn now */
@@ -160,7 +203,7 @@ tab_draw (GtkWidget *canvas, cairo_t *cr, gpointer data)
   cairo_surface_flush (in);
   cairo_surface_flush (out);
   stride = cairo_image_surface_get_stride (in);
-  if (*(const guint32 *) (cairo_image_surface_get_data (in) + 2 * s * stride) >> 24 != 0xff) {
+  if (*(const guint32 *) (cairo_image_surface_get_data (in)) >> 24 != 0xff) {
     int tries = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (canvas), "ment2k-tabs-tries"));
     if (tries < 50) {                           /* a new workbook: not painted yet */
       g_object_set_data (G_OBJECT (canvas), "ment2k-tabs-tries", GINT_TO_POINTER (tries + 1));
@@ -187,9 +230,9 @@ tab_draw (GtkWidget *canvas, cairo_t *cr, gpointer data)
     guchar *d = cairo_image_surface_get_data (out);
     for (y = 0; y < h; y++)
       for (x = 0; x < w; x++)
-        *(guint32 *) (d + y * stride + x * 4) = TAB_BG;
-    if (tab[0].left < 5 * s)
-      tab[0].left += 5 * s;                     /* the first one begins at the buttons, not under them */
+        *(guint32 *) (d + y * stride + x * 4) = y < s && x < w - (room ? room + 1 : 0) * s ? TAB_SHADE : TAB_BG;
+    if (tab[0].left < 4 * s)
+      tab[0].left += 4 * s;                     /* the first one begins at the buttons, not under them */
     for (i = n - 1; i >= 0; i--)
       if (tab[i].fill == TAB_BG)
         tab_paint (cairo_image_surface_get_data (in), d, stride, w, h, s, &tab[i]);
@@ -215,6 +258,8 @@ tab_draw (GtkWidget *canvas, cairo_t *cr, gpointer data)
     cairo_set_source_surface (cr, out, r.x, r.y);
     cairo_pattern_set_filter (cairo_get_source (cr), CAIRO_FILTER_NEAREST);
     cairo_paint (cr);
+    if (room)
+      tab_box (cr, r.x + r.width - room, r.y + 1, room, r.height - 1);
     cairo_restore (cr);
   }
   cairo_surface_destroy (in);

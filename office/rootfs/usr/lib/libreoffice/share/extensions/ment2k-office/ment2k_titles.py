@@ -124,21 +124,30 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
     """ment2k.office:New (a blank document: toolbar), vnd.sun.star.script.ment2k:PowerPoint (start without a file; soffice only takes
     commands that begin with .uno, slot, macro or vnd.sun.star.script from its command line) and ment2k.office:Options, ment2k.office:NewDialog (Tools > Options,
     File > New: pythonpath/ment2k_options.py), ment2k.office:Customize (Tools > Customize) and ment2k.office:AutoText?GROUP&NAME (an AutoText entry on a
-    toolbar; both pythonpath/ment2k_customize.py); any other name is a greyed command"""
+    toolbar; both pythonpath/ment2k_customize.py), ment2k.office:Chart?... (menus of an opened chart: pythonpath/ment2k_boxes.py); any other name is a greyed command"""
     def __init__(self, ctx):
         self.ctx, self.frame = ctx, None
 
     def initialize(self, args):
         self.frame = args[0] if args else None
+        try:                                    # the toolbar of the window without a document asks for its commands: that window has a status bar, too
+            from ment2k_status import empty
+            empty(self.ctx, self.frame)
+        except Exception:
+            pass
 
     def queryDispatch(self, url, target, flags):
-        return self if url.Complete in ("ment2k.office:New", "ment2k.office:NewDialog", "ment2k.office:Options", "ment2k.office:Customize",
-                                         "vnd.sun.star.script.ment2k:PowerPoint") or url.Complete.startswith("ment2k.office:AutoText?") else None
+        return self if url.Complete in ("ment2k.office:New", "ment2k.office:NewDialog", "ment2k.office:Options", "ment2k.office:Customize", "ment2k.office:Tabs",
+                                         "vnd.sun.star.script.ment2k:PowerPoint") or url.Complete.startswith(("ment2k.office:AutoText?", "ment2k.office:Chart?")) else None
 
     def queryDispatches(self, requests):
         return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)
 
     def dispatch(self, url, args):
+        from ment2k_options import first_thread
+        first_thread(self.ctx, lambda: self.open(url, args))
+
+    def open(self, url, args):
         try:
             desk = self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", self.ctx)
             name = url.Complete.partition(":")[2]
@@ -147,9 +156,17 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
                 _last[0] = "Presentation"
                 ment2k_options.powerpoint(self.ctx)
                 return
+            if name == "Tabs":
+                from ment2k_word import tabs
+                tabs(self.ctx, self.frame or desk.getCurrentFrame())
+                return
             if name.startswith("AutoText?"):
                 from ment2k_customize import autotext
                 autotext(self.ctx, self.frame or desk.getCurrentFrame(), url.Complete.partition("?")[2])
+                return
+            if name.startswith("Chart?"):
+                from ment2k_boxes import chart
+                chart(self.ctx, name[6:])
                 return
             if name.startswith("ConfigureDialog"):                  # LibreOffice's own rows, see ment2k_customize.py
                 name = "Customize"
@@ -185,7 +202,15 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
     def addStatusListener(self, listener, url):
         try:
             ev = FeatureStateEvent()
-            ev.Source, ev.FeatureURL, ev.IsEnabled, ev.Requery = self, url, True, False
+            on = True
+            if url.Complete == "ment2k.office:Tabs":
+                c = self.frame.getController() if self.frame else None
+                m = c.getModel() if c else None
+                on = m is not None and m.supportsService("com.sun.star.text.TextDocument")
+            if url.Complete.startswith("ment2k.office:Chart?") and not url.Complete.endswith(("Options", "Clear")):
+                from ment2k_boxes import chart_now
+                on = (chart_now(self.ctx) or ("", ""))[1] == "excel"
+            ev.Source, ev.FeatureURL, ev.IsEnabled, ev.Requery = self, url, on, False
             listener.statusChanged(ev)
         except Exception:
             pass
@@ -198,7 +223,9 @@ g_ImplementationHelper = unohelper.ImplementationHelper()
 g_ImplementationHelper.addImplementation(Titles, "org.ment2k.office.Titles", ("com.sun.star.task.Job",))
 g_ImplementationHelper.addImplementation(Commands, "org.ment2k.office.Commands", ("com.sun.star.frame.ProtocolHandler",))
 try:
+    import ment2k_status
     from ment2k_status import Bar
+    ment2k_status.last = _last
     g_ImplementationHelper.addImplementation(Bar, "org.ment2k.office.Status", ("com.sun.star.frame.StatusbarController",))
 except Exception as e:
     print("ment2k office:", type(e).__name__, e, file=sys.stderr)

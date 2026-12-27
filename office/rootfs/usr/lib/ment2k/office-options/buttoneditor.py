@@ -40,11 +40,35 @@ PICTURES = {
     'hourglass': spans(['kkkkkkkkkkk', '.kwwwwwwwk', '.kwwwwwwwk', '..kyyyyyk', '...kyyyk', '....kyk', '....kyk', '...kwywk', '..kwwywwk', '.kwwyyywwk', '.kyyyyyyyk', 'kkkkkkkkkkk'], 2, 2),
     'phone': spans(['..kkkkkkkkk', '.krrrrrrrrrk', 'krrkkkkkkkrrk', 'krk.krrrk.krk', '.k..krrrk..k', '...krkkkrk', '..krrkwkrrk', '..krrkkkrrk', '..krrrrrrrk', '..kkkkkkkkk'], 1, 3),
     'speaker': spans(['.....kk', '....kyk..s', '...kyyk...s', 'kkkkyyk.s..s', 'kyykyyk..s.s', 'kyykyyk..s.s', 'kyykyyk..s.s', 'kkkkyyk.s..s', '...kyyk...s', '....kyk..s', '.....kk'], 2, 2),
-    'lamp': spans(['....kkkk', '...kyyyyk', '..kyywyyyk', '..kywyyyyk', '..kyyyyyyk', '..kyyyyyyk', '...kyyyyk', '....kyyk', '....kssk', '....kllk', '....kssk', '.....kk'], 2, 2),
-    'flag': spans(['kk', 'krrrr..rrr', 'krrrrrrrrrr', 'krrrrrrrrrr', 'krrrrrrrrrr', 'krrrrrrrrrr', 'k...rrrr..r', 'k', 'k', 'k', 'k', 'k', 'k'], 2, 1),
     'question': spans(['...yyyyy', '..yykkkyy', '..yk...kyy', '.......kyy', '......kyy', '.....kyy', '....kyy', '....kyy', '....yy', '', '....kyy', '....kyy'], 2, 2),
+    'pig': spans(['.........k', '...kkkkkkkk', '..kllllllllk', '.kllllllllllk', 'kkllllllllklk', '.klllllllllllk', '.kllllllllllsk', '.kllllllllllk', '..klllllllsk', '..kkskkkkskk', '..kk.k..k.kk'], 1, 3),
+    'ink': spans(['.....kk', '.....kk', '....kkkk', '....kkkk', '..kkkkkkkk', '..klkkkklk', '.kllkwwkllk', '.kllkwwkllk', '.klllkkllsk', '.kllllllssk', '.kllllllssk', '..kkkkkkkk'], 2, 2),
+    'send': spans(['.........bbbb', '..........bbb', '.........bbbb', 'kkkkk...bbb.b', 'kokkw..bbbkk', 'kokwwwbbwkok', 'kokwwwwwwkok', 'kookkkkkkook', 'kooooooooook', 'kookkkkkkook', 'kookwwkkkook', 'kookwwkkkook', '.kkkkkkkkkk'], 1, 1),
+    'fetch': spans(['bb', 'bbb', '.bbb..b', 'kkbbb.bk.kkk', 'kokbbbbkkkok', 'kokwbbbbwkok', 'kokbbbbbwkok', 'kookkkkkkook', 'kooooooooook', 'kookkkkkkook', 'kookwwkkkook', 'kookwwkkkook', '.kkkkkkkkkk'], 2, 1),
+    'microphone': spans(['........kkkk', '.......kwlsk', '.......kllsk', '......kbkssk', '.....kbbbkk', '....kbbbk', '...kbbbk', '..kbbbk', '.kbbbk', '.kbbk', '..kk..kk', '..k..k..k', '...kk....kk'], 1, 1),
+    'balloon': spans(['....kkkkkk', '..kkwwwwwwkk', '.kwwwwwwwwwwk', 'kwwwwwwwwwwwwk', 'kwwwwwwwwwwwwk', '.kwwwwwwwwwwk', '..kkwwwwwwkk', '...kwwkkkk', '...kwk', '..kwk', '..kk'], 1, 2),
+    'camera': spans(['.kkk.kkk', 'k...k...k', 'k.k.k.k.k', 'k...k...k..k', '.kkkkkkk..kk', '.kssssssskwk', '.ksllllllkwk', '.kslkkkllkwk', '.ksllllllkwk', '.ksssssssk.kk', '.kkkkkkkkk..k'], 2, 2),
+    'calculator': spans(['kkkkkkkkkk', 'kssssssssk', 'ksccccccsk', 'ksccccccsk', 'kssssssssk', 'kswswswrsk', 'kssssssssk', 'kswswswrsk', 'kssssssssk', 'kswswswnsk', 'kssssssssk', 'kswswswnsk', 'kssssssssk', 'kkkkkkkkkk'], 3, 1),
+    'bucket': spans(['....kkkk', '..kk....kk', '.k........k', '.kkkkkkkkkk', 'kkrwrrwrrrkk', '.kkkkkkkkkk', '.kbbbbbbbnk', '.kbcbbbbbnk', '.kbcbbbbbnk', '..kbbbbbnk', '..kbcbbbnk', '..kbbbbbnk', '...kkkkkk'], 2, 1),
+    'dustbin': spans(['....kkk', '.kkkkkkkkk', 'kwwwwwwwwwk', '.kkkkkkkkk', '.kwksksksk', '.kwksksksk', '.kwksksksk', '.kwksksksk', '.kwksksksk', '.kwksksksk', '.kwksksksk', '..kkkkkkk'], 3, 2),
+    'feet': spans(['.sss', 'sssss', 'sssss...sss', 'sssss..sssss', '.sss...sssss', '.sss...sssss', '........sss', '.sss....sss', '.sss', '........sss', '........sss'], 2, 2),
+    'pin': spans(['.......kk', '......krrk', '.....krrrrk', '....kkrrrrrk', '...krrkrrrmk', '...krrrkrmk', '....krrrkk', '...skkrrk', '..s..kkk', '.s', 's'], 2, 2),
+    'keyboard': spans(['..........k', '.........k', '....kkkkkk', '...k', 'kkkkkkkkkkkkkk', 'kooooooooooook', 'kowowowowowook', 'kooooooooooook', 'koowowowowowok', 'kooooooooooook', 'koowwwwwwwoook', 'kkkkkkkkkkkkkk'], 1, 2),
+    'fish': spans(['......kkk', 'kk...kyyykk', 'kyk.kynyynyk', '.kykynyynyywk', '.kyyynyynyykyk', '.kyyynyynyyyyk', '.kykynyynyyyk', 'kyk.kynyynyk', 'kk...kyyykk', '......kkk'], 1, 3),
+    'gears': spans(['...k.k', '.kkskskk', '.kslllsk', 'ksl.k.lsk', '.sl...ls', 'ksl.k.lskk.k', '.kslllskskks', '.kkskskkslllsk', '...k.k.ksl.lsk', '.......kslllsk', '........kskks', '.........k.k'], 1, 2),
+    'scales': spans(['......k', '.kkkkkkkkkkk', '.k....k....k', 'k.k...k...k.k', 'k.k...k...k.k', 'kkkk..k..kkkk', 'oookk.k.kkooo', '.oo...k...oo', '......k', '......k', '.....kkk', '...kkkkkkk'], 1, 2),
+    'person': spans(['..kkk', '..kkk', '..kkk', '...k', '.kkkkk', 'kkkkkkk', 'k.kkk.k', 'k.kkk.k', 'k.kkk.k', '..k.k', '..k.k', '..k.k', '..k.k', '.kk.kk'], 4, 1),
+    'head': spans(['...kkkkk', '..kkkkkkkk', '.kkkkwwwwwk', '.kkkwwwwwwk', '.kkkwwwwkwwk', '.kkwkwwwwwwwk', '.kkwkwwwwwwk', '.kkkwwwwwkkk', '..kkwwwwwwk', '..kwwwwwkkk', '..kwwwkkk', '.kwwwwk'], 1, 2),
+    'runner': spans(['..........kk', 'ss.......kkk', '.....kkkkkk', 's...k...kk.k', '.......kk..kk', 'sss...kkk', '......kkkk', 's....kk..kk', '..kkkk...k', '..k......k', '.........kk'], 1, 2),
+    'ball': spans(['....kkkkk', '..kkkkkkkkk', '.kkkwwwkkkkk', '.kkwwkwwkkkk', 'kkkwwkwwkkkkk', 'kkkkwwwkkkkkk', 'kkkwwkwwkkkkk', 'kkkwwkwwkkkkk', '.kkkwwwkkkkk', '.kkkkkkkkksk', '..kkkkkkksk', '....kkkkk'], 1, 2),
     'empty': spans(['ssssssssssss'] + ['s..........s'] * 10 + ['ssssssssssss'], 2, 2),
 }
+
+
+# in the order of the original's palette, six in a row
+PALETTE = ('smile', 'sad', 'pig', 'ink', 'send', 'fetch', 'microphone', 'speaker', 'bell', 'note', 'phone', 'balloon', 'camera', 'calculator', 'heart', 'diamond',
+           'spade', 'club', 'bucket', 'cup', 'dustbin', 'pencil', 'empty', 'feet', 'left', 'right', 'up', 'down', 'pin', 'keyboard', 'book', 'fish', 'key', 'gears',
+           'scales', 'hourglass', 'person', 'head', 'runner', 'eye', 'ball', 'question')
 
 
 def drawn(name):

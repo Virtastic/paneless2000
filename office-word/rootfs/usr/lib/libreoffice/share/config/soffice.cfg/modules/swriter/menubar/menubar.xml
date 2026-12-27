@@ -80,7 +80,7 @@
     <menu:menupopup>
       <menu:menuitem menu:id=".uno:InsertBreak" menu:label="~Break..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:PageNumberWizard" menu:label="Page N~umbers..." menu:style="text"/>
-      <menu:menuitem menu:id=".uno:InsertDateField" menu:label="Date and ~Time" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:InsertDateField" menu:label="Date and ~Time..." menu:style="text"/>
       <menu:menu menu:id=".uno:AutoTextMenu" menu:label="~AutoText">
         <menu:menupopup>
           <menu:menuitem menu:id=".uno:EditGlossary" menu:label="AutoTe~xt..." menu:style="text"/>
@@ -118,6 +118,7 @@
       <menu:menuitem menu:id=".uno:BulletsAndNumberingDialog" menu:label="Bullets and ~Numbering..."/>
       <menu:menuitem menu:id=".uno:BorderDialog" menu:label="~Borders and Shading..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:FormatColumns" menu:label="~Columns..."/>
+      <menu:menuitem menu:id="ment2k.office:Tabs" menu:label="~Tabs..." menu:style="text"/>
       <menu:menuitem menu:id=".uno:FormatDropcap" menu:label="~Drop Cap..." menu:style="text"/>
       <menu:menu menu:id=".uno:ChangeCaseMenu" menu:label="Chang~e Case">
         <menu:menupopup>

@@ -3,7 +3,7 @@
 Office started like this and nothing else on the screen:
   ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'      (excel --calc, powerpnt --impress)
   customize.py word|excel|powerpoint [STEP ...]          one line for each check; exit code 1 if one failed
-Steps: ways lists toolbars commands menus modify mouse options keyboard keep resets    (keep: leaves an own toolbar; "kept" looks for it after a restart)
+Steps: ways lists toolbars commands menus openmenus free pictures modify mouse options keyboard keep resets    (keep: leaves an own toolbar; "kept" looks for it after a restart)
 """
 import configparser
 import ctypes
@@ -15,10 +15,10 @@ import gi
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib
 import uno
-from com.sun.star.awt import KeyEvent
+from com.sun.star.awt import KeyEvent, Point
 from com.sun.star.beans import PropertyValue
 
-app, steps = sys.argv[1], sys.argv[2:] or ['ways', 'lists', 'toolbars', 'commands', 'menus', 'modify', 'mouse', 'options', 'keyboard', 'keep', 'resets']
+app, steps = sys.argv[1], sys.argv[2:] or ['ways', 'lists', 'toolbars', 'commands', 'menus', 'openmenus', 'free', 'pictures', 'modify', 'mouse', 'options', 'keyboard', 'keep', 'resets']
 MODULE = {'word': 'com.sun.star.text.TextDocument', 'excel': 'com.sun.star.sheet.SpreadsheetDocument', 'powerpoint': 'com.sun.star.presentation.PresentationDocument'}[app]
 FORMATTING = 'private:resource/toolbar/' + {'word': 'textobjectbar', 'excel': 'formatobjectbar', 'powerpoint': 'pptformatting'}[app]
 DRAWING = 'private:resource/toolbar/' + ('toolbar' if app == 'powerpoint' else 'drawbar')
@@ -114,6 +114,8 @@ def click(x, y, n=1, twice=False):
 
 def drag(x, y, x2, y2, ctrl=False):
     move(x, y); button(1, 1)
+    for i in range(1, 7):                                                   # slowly at first, as a hand does: LibreOffice takes a handle only then
+        move(x + (i if x2 > x else -i), y + (i if y2 > y else -i))
     for i in range(1, 11):
         move(x + (x2 - x) * i / 10, y + (y2 - y) * i / 10)
     wait(0.3)
@@ -280,7 +282,7 @@ def ways():
 def toolbars():
     open_window(); tab('Toolbars')
     was = lm.isElementVisible(DRAWING)
-    bar_row('Drawing', True)
+    bar_row('Drawing', True); wait(1)
     check('tick: Drawing goes %s' % ('away' if was else 'on'), lm.isElementVisible(DRAWING) != was)
     bar_row('Drawing'); key('space'); wait(0.6)
     check('space bar: Drawing is back', lm.isElementVisible(DRAWING) == was)
@@ -321,8 +323,15 @@ def make(name):
     url = own()[name]
     for other in own().values():                                            # one row each is measured below: only this one
         (lm.showElement if other == url else lm.hideElement)(other)
+    if lm.isElementFloating(url):                                           # a new one lies free
+        dock(url)
     wait(0.6)
     return url
+
+
+def dock(url):
+    rows = [lm.getElementPos(u).Y for u in [BAR + 'standardbar', FORMATTING, *own().values()] if u != url and lm.isElementVisible(u) and not lm.isElementFloating(u)]
+    lm.dockWindow(url, uno.Enum('com.sun.star.ui.DockingArea', 'DOCKINGAREA_TOP'), Point(0, max(rows) + 1))
 
 
 def category(name):
@@ -393,6 +402,154 @@ def menus():
     at('Customize', 200, 88)
     tab('Toolbars'); bar_row('Worksheet Menu Bar' if app == 'excel' else 'Menu Bar'); at('Customize', 304, 174); wait(0.8); key('Return'); wait(1)
     check('Reset...: the menu bar as before', ui.isDefaultSettings(MENU) and len(inside(1)) == n)
+
+
+def lines(*way):
+    """the commands of a menu; way: the numbers of the menus it lies in"""
+    s = ui.getSettings(MENU, False)
+    for i in way:
+        s = props(s.getByIndex(i))['ItemDescriptorContainer']
+    return [props(s.getByIndex(i)).get('CommandURL') or '|' for i in range(s.getCount())]
+
+
+def line(i, *way):
+    """the middle of line i of the open Insert menu: lines of 19 px, separators of 10, the menu below its name"""
+    ox, oy = office()
+    y = oy + 18 + 3
+    rows = lines(3, *way)
+    for c in rows[:i]:
+        y += 19 if c != '|' else 10
+    return ox + 160, y + (9 if rows[i:i + 1] != ['|'] else 5)
+
+
+INSERT = 111                                                                 # where that name stands in the menu bar
+
+
+def shown(title):
+    """the Insert menu open, whatever was before"""
+    click(title[0] - 70, title[1]); click(*title); wait(0.4)
+
+
+def reset_menus():
+    tab('Toolbars'); bar_row('Worksheet Menu Bar' if app == 'excel' else 'Menu Bar'); at('Customize', 304, 174); wait(0.8); key('Return'); wait(1)
+
+
+def openmenus():
+    """menus stay open in Customize: a command goes to the very place where it is let go"""
+    url = make('Mine')
+    tab('Commands'); category('File')
+    ox, oy = corner('Customize'); fx, fy = office()
+    was, title = lines(3), (fx + INSERT, fy + 8)
+    x, y = line(2)
+    # from the list: over the name, which opens the menu, then down to the upper half of the third line
+    move(ox + 200, oy + 88 + 66); button(1, 1)
+    for p in ((ox + 190, oy + 100), (title[0], title[1] + 40), title, (x, y - 40), (x, y - 3)):
+        move(*p); wait(0.4)
+    button(1, 0); wait(1)
+    check('let go before the third line of Insert', lines(3) == was[:2] + ['.uno:Save'] + was[2:], lines(3)[:5])
+    drag(*line(2), line(0)[0], line(0)[1] - 6)
+    check('dragged to the top of its menu', lines(3) == ['.uno:Save'] + was, lines(3)[:4])
+    x, y = line(3)
+    drag(*line(0), x, y + 6, ctrl=True)
+    check('with Ctrl: a copy further down', lines(3) == ['.uno:Save'] + was[:3] + ['.uno:Save'] + was[3:], lines(3)[:6])
+    n = len(commands(url))
+    drag(*line(4), *bar_place(url, 0))                      # its other end may lie under the open menu
+    check('out of the menu onto a toolbar', len(commands(url)) == n + 1 and commands(url)[0] == '.uno:Save' and lines(3) == ['.uno:Save'] + was, (commands(url), lines(3)[:6]))
+    shown(title)
+    click(*line(0)); at('Customize', 218, 240); wait(0.6); key('n'); wait(0.3); press('ctrl+a'); write('My words'); key('Return'); wait(1)
+    s = props(props(ui.getSettings(MENU, False).getByIndex(3))['ItemDescriptorContainer'].getByIndex(0))
+    check('Name: of a line', s['Label'] == 'My words', s)
+    click(*line(1)); menu_key('g')
+    check('Begin a Group in a menu', lines(3)[:3] == ['.uno:Save', '|', was[0]], lines(3)[:4])
+    click(*line(2)); menu_key('g')
+    check('Begin a Group again', lines(3) == ['.uno:Save'] + was, lines(3)[:4])
+    drag(*line(0), fx + 700, fy + 420)
+    check('off the menu: gone', lines(3) == was, lines(3)[:4])
+    category('New Menu'); shown(title)
+    drag(ox + 200, oy + 88, line(1)[0], line(1)[1] - 5)
+    new = lines(3)
+    check('New Menu inside a menu', len(new) == len(was) + 1 and 'CustomMenu' in new[1] and lines(3, 1) == [], new[:4])
+    shown(title); click(*line(1)); menu_key('d')
+    check('Delete: the new menu gone', lines(3) == was, lines(3)[:4])
+    sub_ = next(i for i, c in enumerate(was) if c != '|' and has(3, i))
+    inner = lines(3, sub_)
+    shown(title); edit = lines(1)
+    x, y = line(sub_)
+    move(x, y); button(1, 1)                                                 # a menu goes between the names of the menu bar
+    for p in ((x, y - 20), (x - 20, fy + 40), (fx + 30, fy + 8), (fx + 29, fy + 8)):
+        move(*p); wait(0.4)
+    button(1, 0); wait(1)
+    check('a menu from inside Insert onto the menu bar, whole', len(lines()) > 5 and lines(1) == inner and lines(2) == edit and was[sub_] not in lines(4), (lines(1), lines(4)))
+    reset_menus()
+    check('Reset...: the menus as before', ui.isDefaultSettings(MENU) and lines(3) == was)
+
+
+def has(*way):
+    s = ui.getSettings(MENU, False)
+    for i in way[:-1]:
+        s = props(s.getByIndex(i))['ItemDescriptorContainer']
+    return props(s.getByIndex(way[-1])).get('ItemDescriptorContainer') is not None
+
+
+def free():
+    """a new toolbar lies free beside the window; its title moves it, docks it at the top and frees it again"""
+    open_window(); tab('Toolbars')
+    for u in own().values():
+        lm.hideElement(u)
+    if 'Free bar' not in own():
+        at('Customize', 304, 86); there('New Toolbar'); write('Free bar'); key('Return'); wait(1.2)
+    url = own()['Free bar']
+    check('a new toolbar lies free', lm.isElementVisible(url) and lm.isElementFloating(url))
+    e, c = titled('Free bar').get_frame_extents(), titled('Customize').get_frame_extents()
+    check('beside the Customize window', e.x >= c.x + c.width and c.y <= e.y < c.y + c.height, ((e.x, e.y), (c.x, c.y, c.width, c.height)))
+    tab('Commands'); category('File'); ox, oy = corner('Customize')
+    for i in range(3):
+        e = titled('Free bar').get_frame_extents()
+        drag(ox + 200, oy + 88 + 66, e.x + e.width - 8, e.y + 38)
+    check('commands dropped on it', commands(url) == ['.uno:Save'] * 3, commands(url))
+    e = titled('Free bar').get_frame_extents()
+    drag(e.x + 25, e.y + 10, e.x + 25, e.y + 110)
+    f = titled('Free bar').get_frame_extents()
+    check('moved by its title', (f.x, f.y - e.y) == (e.x, 100), ((e.x, e.y), (f.x, f.y)))
+    fx, fy = office()
+    drag(f.x + 25, f.y + 10, fx + 60, fy + 17 + 20); wait(0.6)              # onto the toolbars
+    check('docked by dragging it to the top', not lm.isElementFloating(url) and lm.isElementDocked(url), lm.getElementPos(url).Y)
+    dock(url); wait(0.8)                                                     # to the beginning of a row, where bar_place() counts from
+    x, y = bar_place(url, 0)
+    drag(x - 17, y, fx + 300, fy + 400); wait(0.6)
+    check('its handle frees it again', lm.isElementFloating(url))
+    e = titled('Free bar')
+    if e:
+        e = e.get_frame_extents(); click(e.x + e.width - 11, e.y + 10); wait(0.6)
+    check('its cross puts it away', not lm.isElementVisible(url))
+    ui.removeSettings(url); ui.store()
+
+
+def pictures():
+    """each of the 42 pictures of Change Button Image"""
+    url = make('Mine')
+    open_window(); tab('Commands')
+    if not commands(url):
+        category('File'); at('Customize', 200, 88 + 22, twice=True); wait(0.6)
+    click(*bar_place(url, 0)); c = commands(url)[0]; seen = set()
+    im = ui.getImageManager()
+
+    def now():
+        a, b = PropertyValue(), PropertyValue()
+        a.Name, a.Value, b.Name, b.Value = 'URL', 'file:///tmp/customize-test.png', 'MimeType', 'image/png'
+        new('com.sun.star.graphic.GraphicProvider').storeGraphic(im.getImages(0, (c,))[0], (a, b))
+        return open('/tmp/customize-test.png', 'rb').read()
+    old = now()
+    for i in range(42):
+        at('Customize', 218, 240); wait(0.4); key('b'); wait(0.4);
+        for _ in range(i // 6):
+            key('Down')
+        for _ in range(i % 6):
+            key('Right')
+        key('Return'); wait(0.6)
+        seen.add(now())
+    check('Change Button Image: 42 different pictures', len(seen) == 42 and old not in seen, len(seen))
+    menu_key('s'); check('Reset Button Image', now() == old)
 
 
 def menu_key(letters):

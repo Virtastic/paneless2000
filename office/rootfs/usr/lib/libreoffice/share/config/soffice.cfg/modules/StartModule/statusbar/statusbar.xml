@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the status bar of the window without a document: drawn by share/extensions/ment2k-office like the others -->
+<statusbar:statusbar xmlns:statusbar="http://openoffice.org/2001/statusbar" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <statusbar:statusbaritem xlink:href=".uno:Ment2kStatus" statusbar:align="left" statusbar:autosize="true" statusbar:mandatory="true" statusbar:ownerdraw="true" statusbar:width="300"/>
+</statusbar:statusbar>

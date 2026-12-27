@@ -149,7 +149,7 @@ for d in ACC.values():                                         # the menu shows 
 ACC["com.sun.star.frame.StartModule"] = dict(ACC["com.sun.star.text.TextDocument"], N_SHIFT_MOD1=None,
                                              O_SHIFT_MOD1=None, Q_MOD1=None, Y_SHIFT_MOD1=None)
 # global keys Office 2000 does not have or show (Save As, New..., Print Preview, Exit)
-GLOBAL_REMOVE = ["S_SHIFT_MOD1", "N_SHIFT_MOD1", "O_SHIFT_MOD1", "Q_MOD1"]
+GLOBAL_REMOVE = ["S_SHIFT_MOD1", "N_SHIFT_MOD1", "O_SHIFT_MOD1", "Q_MOD1", "C_MOD2"]         # Alt+C: LibreOffice's own for Font
 
 def keys(d):
     return "".join(f'<node oor:name="{k}" oor:op="remove"/>' if c is None
@@ -191,6 +191,11 @@ for cmds in ("GenericCommands", "WriterCommands", "CalcCommands", "DrawImpressCo
     comp("org.openoffice.Office.UI", cmds, node("UserInterface", node("Commands",
          node(".uno:SendMailDocAsMS", prop("Properties", "i", 1)))))
 
+# Excel 2000's Chart toolbar: its words, and the picture flag that the stock Data Table command lacks
+comp("org.openoffice.Office.UI", "ChartCommands", node("UserInterface", node("Commands", "".join(
+     node(".uno:" + c, prop("TooltipLabel", "s", tip, loc=True) + prop("Properties", "i", 1)) for c, tip in (
+         ("FormatSelection", "Format Selected Object"), ("DiagramType", "Chart Type"), ("ToggleLegend", "Legend"), ("InsertMenuDataTable", "Data Table"),
+         ("DataInRows", "By Row"), ("DataInColumns", "By Column"))))))
 comp("org.openoffice.Office.UI", "GenericCommands", node("UserInterface", node("Commands",
      node(".uno:Ment2kTable", prop("Label", "s", "Insert Table", loc=True) + prop("Properties", "i", 1), op="replace") +
      node("ment2k.office:New", prop("Label", "s", "New", loc=True) + prop("Properties", "i", 1), op="replace") +

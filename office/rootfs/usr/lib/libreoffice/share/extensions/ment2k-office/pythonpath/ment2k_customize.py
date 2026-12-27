@@ -13,7 +13,7 @@ import tempfile
 
 import uno
 import unohelper
-from com.sun.star.awt import KeyEvent, Point
+from com.sun.star.awt import KeyEvent, Point, Size
 from com.sun.star.beans import PropertyValue
 from com.sun.star.frame import XDispatchProviderInterceptor, XInterceptorInfo
 
@@ -21,7 +21,7 @@ from ment2k_options import FACTORY, Settings, Window, log
 
 CUSTOMIZE = "/usr/lib/ment2k/office-options/customize.py"
 BAR = "private:resource/toolbar/"
-MENU = "private:resource/menubar/menubar"
+MENU = "private:resource/menubar/menubar"          # a menu in it: MENU#3, the menu of its fourth name; MENU#3/2, one inside that
 OWN = "custom_toolbar_"
 STATES = {"word": "UI.WriterWindowState", "excel": "UI.CalcWindowState", "powerpoint": "UI.ImpressWindowState"}
 INI = os.path.expanduser("~/.config/ment2k/office.ini")
@@ -87,6 +87,26 @@ def words(label):
 
 def camel(label):
     return "".join(w[:1].upper() + w[1:] for w in re.findall(r"[A-Za-z0-9]+", label))
+
+
+def way(url):
+    """MENU#3/2 -> [3, 2]"""
+    return [int(x) for x in url.partition("#")[2].split("/") if x]
+
+
+def address(way):
+    return MENU + ("#" + "/".join(str(i) for i in way) if way else "")
+
+
+def shifted(url, box, at, by):
+    """the address of a menu after an item came into the menu `box` at `at` (by 1) or left it (by -1); None if it was that one"""
+    a, b = way(url), way(box)
+    if not url.startswith(MENU) or not box.startswith(MENU) or len(a) <= len(b) or a[:len(b)] != b or a[len(b)] < at:
+        return url
+    if by < 0 and a[len(b)] == at:
+        return None
+    a[len(b)] += by
+    return address(a)
 
 
 class Ini:
@@ -199,7 +219,7 @@ class Bars:
         else:
             self.state(url, Visible=bool(on), **({"ContextSensitive": False} if on and not self.steady(url) else {}))
 
-    def new(self, name):
+    def new(self, name, beside=None):
         while True:
             url = "%s%s%08x" % (BAR, OWN, random.getrandbits(32))
             if not self.ui.hasSettings(url):
@@ -209,10 +229,27 @@ class Bars:
         self.ui.insertSettings(url, s)
         self.ui.store()
         if self.lm is not None:
-            rows = [self.lm.getElementPos(u).Y for u in self.names() if u != url and self.on_top(u)]
             self.show(url, True)
-            self.lm.dockWindow(url, TOP, Point(0, max(rows, default=-1) + 1))       # a row of its own, not hidden behind the end of another
+            self.lm.floatWindow(url)
+            if beside:
+                self.put_beside(url, beside)
         return url
+
+    def put_beside(self, url, beside):
+        """next to the Customize window, as Office does: `beside` = its place on the screen, x, y, width, height"""
+        from gi.repository import Gdk
+        x, y, w, h = beside
+        g = Gdk.Display.get_default().get_monitor_at_point(x + w // 2, y + h // 2).get_geometry()
+        want = (x + w + 8 if x + w + 8 + 120 <= g.x + g.width else max(g.x, x - 128), y + 24)
+        top = self.free_window(url)
+        office = top and top.get_transient_for()
+        o = office.get_window().get_origin() if office and office.get_window() else (0, 0)          # LibreOffice counts from its own window
+        self.lm.setElementPos(url, Point(want[0] - o[-2], want[1] - o[-1]))
+
+    def free_window(self, url):
+        from gi.repository import Gdk, Gtk
+        name = self.names().get(url)
+        return next((t for t in Gtk.Window.list_toplevels() if t.get_type_hint() == Gdk.WindowTypeHint.TOOLBAR and t.get_mapped() and t.get_title() == name), None)
 
     def on_top(self, url):
         if not self.lm.isElementVisible(url) or not self.lm.isElementDocked(url):
@@ -280,11 +317,25 @@ class Bars:
         return WORDS.get(command) or words(d.get("Label") or d.get("Name") or "")
 
     def save(self, url, s):
+        """s: what get() gave.  A menu inside the menu bar is part of it: the whole is written"""
+        if "#" in url:
+            url, s = MENU, self.whole
         self.ui.replaceSettings(url, s)
         self.ui.store()
 
-    def get(self, url):
-        return self.ui.getSettings(url, True)
+    def get(self, url, write=True):
+        s = self.ui.getSettings(url.partition("#")[0], write)
+        if write:
+            self.whole = s
+        for i in way(url):
+            s = props(s.getByIndex(i))["ItemDescriptorContainer"]
+        return s
+
+    def has_menu(self, url, at):
+        try:
+            return props(self.get(url, False).getByIndex(at)).get("ItemDescriptorContainer") is not None
+        except Exception:
+            return False
 
     def menubar(self):
         """[(name, command, container)] of the menu bar as it is now"""
@@ -474,7 +525,7 @@ class Bars:
 
     # -- one item of a toolbar or of the menu bar
     def item(self, url, at):
-        s = self.ui.getSettings(url, False)
+        s = self.get(url, False)
         if not 0 <= at < s.getCount():
             return None
         d = props(s.getByIndex(at))
@@ -482,7 +533,7 @@ class Bars:
             return None
         c = d["CommandURL"]
         style = d.get("Style", 0) & (TEXT | ICON)
-        return {"url": url, "at": at, "command": c, "menu": url == MENU,
+        return {"url": url, "at": at, "command": c, "menu": url == MENU or d.get("ItemDescriptorContainer") is not None,
                 "name": (d.get("Label") or self.raw_label(c)).replace("&", "&&").replace("~", "&"),
                 "style": next(k for k, v in STYLES.items() if v == style), "begin": at > 0 and bool(props(s.getByIndex(at - 1)).get("Type")),
                 "first": at == 0, "picture": self.picture([c]).get(c, "")}
@@ -494,37 +545,56 @@ class Bars:
             return ""
 
     def add(self, url, at, r):
-        """a command of the list onto a toolbar, in front of item `at`; returns its place"""
-        if r["m"]:
-            if url != MENU:
-                return None
-            s = self.get(MENU)
-            at = min(max(at, 0), s.getCount())
-            if r["c"] == "newmenu":
-                n = 1
-                have = {props(s.getByIndex(i))["CommandURL"] for i in range(s.getCount())}
-                while "vnd.openoffice.org:CustomMenu%d" % n in have:
-                    n += 1
-                box = self.ui.createSettings()
-                insert(s, at, {"CommandURL": "vnd.openoffice.org:CustomMenu%d" % n, "Label": "New Menu", "Type": 0, "Style": 0, "HelpURL": "",
-                               "ItemDescriptorContainer": box})
-            else:
-                n, c, box = next(m for m in self.default_menus() if m[1] == r["c"])
-                have = {props(s.getByIndex(i))["CommandURL"] for i in range(s.getCount())}
-                if c in have:
-                    c = "vnd.openoffice.org:CustomMenu%d" % (100 + random.randrange(9000))      # the same menu a second time
-                insert(s, at, {"CommandURL": c, "Label": self.menu_label(r["c"]) or n, "Type": 0, "Style": 0, "HelpURL": "", "ItemDescriptorContainer": box})
-            self.save(MENU, s)
-            return at
-        s = self.get(url)
+        """a command of the list onto a toolbar or into a menu, in front of item `at`; returns its place"""
+        s = self.get(url) if url.startswith(MENU) or not r["m"] else None
+        if s is None:                                       # LibreOffice's toolbars hold no menus of one's own
+            return None
         at = min(max(at, 0), s.getCount())
-        d = {"CommandURL": r["c"], "Label": self.office_words(r), "Type": 0, "Style": self.first_style(r), "IsVisible": True}
-        if url == MENU:                                     # straight into the menu bar: a word like the others there
-            d = dict(d, HelpURL="", Style=0, Label=r["l"])
-            del d["IsVisible"]
-        insert(s, at, d)
+        if r["m"]:
+            have = self.menu_names(self.whole)
+            n = 1
+            while "vnd.openoffice.org:CustomMenu%d" % n in have:
+                n += 1
+            c, label, box = "vnd.openoffice.org:CustomMenu%d" % n, "New Menu", None
+            if r["c"] == "newmenu":
+                box = self.ui.createSettings()
+            else:
+                name, _, box = next(m for m in self.default_menus() if m[1] == r["c"])
+                label = self.menu_label(r["c"]) or name
+                if r["c"] not in have:                      # else the same menu a second time
+                    c = r["c"]
+            insert(s, at, {"CommandURL": c, "Label": label, "Type": 0, "Style": 0, "HelpURL": "", "ItemDescriptorContainer": box})
+        elif url.startswith(MENU):
+            insert(s, at, self.for_menu({"CommandURL": r["c"], "Label": self.office_words(r) if url != MENU else r["l"], "Style": self.first_style(r)}, url))
+        else:
+            insert(s, at, {"CommandURL": r["c"], "Label": self.office_words(r), "Type": 0, "Style": self.first_style(r), "IsVisible": True})
         self.save(url, s)
         return at
+
+    def menu_names(self, s):
+        """the commands of all menus, one inside another too"""
+        out = set()
+        for i in range(s.getCount()):
+            d = props(s.getByIndex(i))
+            if d.get("ItemDescriptorContainer") is not None:
+                out |= {d["CommandURL"]} | self.menu_names(d["ItemDescriptorContainer"])
+        return out
+
+    def for_menu(self, d, url):
+        """a button as a line of a menu"""
+        new = {"CommandURL": d["CommandURL"], "Label": d.get("Label") or self.raw_label(d["CommandURL"]), "Type": 0, "HelpURL": d.get("HelpURL", ""),
+               "Style": TEXT if d.get("Style", 0) & TEXT and not d.get("Style", 0) & ICON and url != MENU else 0}
+        if d.get("ItemDescriptorContainer") is not None:
+            new["ItemDescriptorContainer"] = d["ItemDescriptorContainer"]
+        return new
+
+    def for_bar(self, d):
+        """a line of a menu as a button; None: a menu cannot go there"""
+        c = d["CommandURL"]
+        if d.get("ItemDescriptorContainer") is not None:
+            return None
+        row = {"c": c, "l": words(d.get("Label")) or self.label(c), "t": bool(d.get("Style", 0) & TEXT), "m": False}
+        return {"CommandURL": c, "Label": "" if row["l"] == self.label(c) else d.get("Label", ""), "Type": 0, "Style": self.first_style(row), "IsVisible": True}
 
     def first_style(self, r):
         plain = not r["c"].startswith(".uno:") or "?" in r["c"]
@@ -546,19 +616,6 @@ class Bars:
                 return d.get("Label") or ""
         return ""
 
-    def add_inside(self, at, r):
-        """a command let go on a menu of the menu bar: at the end of that menu"""
-        s = self.get(MENU)
-        d = props(s.getByIndex(at))
-        box = d.get("ItemDescriptorContainer")
-        if box is None or r["m"]:
-            return False
-        insert(box, box.getCount(), {"CommandURL": r["c"], "Label": self.office_words(r) or self.raw_label(r["c"]), "Type": 0, "Style": 0, "HelpURL": ""})
-        d["ItemDescriptorContainer"] = box
-        replace(s, at, d)
-        self.save(MENU, s)
-        return True
-
     def tidy(self, s):
         """no line at an end, no two lines side by side"""
         i = 0
@@ -579,26 +636,35 @@ class Bars:
         return d
 
     def move(self, url, at, to, place, copy):
-        """a button dragged to another place"""
+        """a button or a line of a menu dragged to another place; returns (address, number) of the new place"""
         s = self.get(url)
         d = props(s.getByIndex(at))
-        if (url == MENU) != (to == MENU):
-            return None
         if url == to:
             if not copy and place in (at, at + 1):
-                return at
+                return url, at
             insert(s, place, d)
             if not copy:
                 s.removeByIndex(at + (place <= at))
                 place -= place > at
             self.save(url, s)
-            return place
+            return url, place
+        if to.startswith(MENU) != url.startswith(MENU):
+            d = self.for_menu(d, to) if to.startswith(MENU) else self.for_bar(d)
+        elif to.startswith(MENU) and not copy and (to + "/").startswith(address(way(url) + [at]) + "/"):        # a menu into itself
+            return None
+        if d is None:
+            return None
+        if copy and d.get("ItemDescriptorContainer") is not None:
+            return None
         t = self.get(to)
         insert(t, place, d)
         self.save(to, t)
         if not copy:
+            url, at = shifted(url, to, place, 1), at
             self.take(url, at)
-        return place
+            to = shifted(to, url, at, -1)
+            place = min(place, self.get(to, False).getCount() - 1)
+        return to, place
 
     def change(self, url, at, **new):
         s = self.get(url)
@@ -606,30 +672,50 @@ class Bars:
         if "name" in new:
             d["Label"] = new["name"].replace("&&", "\0").replace("&", "~").replace("\0", "&")
         if "style" in new:
-            d["Style"] = d.get("Style", 0) & ~(TEXT | ICON) | STYLES[new["style"]]
+            style = STYLES[new["style"]]
+            d["Style"] = d.get("Style", 0) & ~(TEXT | ICON) | (TEXT if style == ICON and url.startswith(MENU) else style)       # no picture there either way
         replace(s, at, d)
         self.save(url, s)
 
     def as_new(self, url, at, c):
-        """Reset of one button: name and style as in the built-in toolbar, else as when it was dragged out of the list"""
+        """Reset of one button: name and style as in the built-in toolbar or menu, else as when it was dragged out of the list.  A menu: its
+        own lines again too, as in Office"""
         s = self.get(url)
         d = props(s.getByIndex(at))
-        d["Label"], d["Style"] = "", 0
         was = None
         if not self.own(url):
             try:
-                o = self.ui.getDefaultSettings(url)
-                was = next((i for i in (props(o.getByIndex(n)) for n in range(o.getCount())) if i.get("CommandURL") == c), None)
+                was = self.first_seen(self.ui.getDefaultSettings(url.partition("#")[0]), c, d.get("ItemDescriptorContainer") is not None)
             except Exception as e:
                 log("customize", "default", type(e).__name__, e)
-        if was is not None:
-            d["Label"], d["Style"] = was.get("Label", ""), was.get("Style", 0)
+        if d.get("ItemDescriptorContainer") is not None:
+            if was is None:                                 # a menu of the user's own
+                return
+            d = was
         else:
-            row = next((r for n, what in CATEGORIES[self.app] if what not in ("all", "newmenu", "menus") for r in self.commands(n) if r["c"] == c), None)
-            if row is not None:
-                d["Label"], d["Style"] = self.office_words(row), self.first_style(row)
+            d["Label"], d["Style"] = "", 0
+            if was is not None:
+                d["Label"], d["Style"] = was.get("Label", ""), was.get("Style", 0)
+            else:
+                row = next((r for n, what in CATEGORIES[self.app] if what not in ("all", "newmenu", "menus") for r in self.commands(n) if r["c"] == c), None)
+                if row is not None:
+                    d["Label"], d["Style"] = self.office_words(row), self.first_style(row)
+                if url.startswith(MENU):
+                    d = self.for_menu(d, url)
         replace(s, at, d)
         self.save(url, s)
+
+    def first_seen(self, s, c, menu):
+        for i in range(s.getCount()):
+            d = props(s.getByIndex(i))
+            box = d.get("ItemDescriptorContainer")
+            if d.get("CommandURL") == c and (box is not None) == menu:
+                return d
+            if box is not None:
+                d = self.first_seen(box, c, menu)
+                if d is not None:
+                    return d
+        return None
 
     def begin(self, url, at, on):
         s = self.get(url)
@@ -728,11 +814,13 @@ class Customize(Window):
     def __init__(self, ctx, frame, app, top=None):
         super().__init__(ctx, frame, app, top)
         self.painted = []
+        self.opened = []                                    # the menus that are open, the outer one first: [Opened]
         for wall in self.walls:
             wall.connect("motion-notify-event", self.moved)
             wall.connect("button-release-event", self.released)
 
     def closed(self):
+        self.close_menus()
         self.pick(None)
         for w, h in self.painted:
             if w.handler_is_connected(h):
@@ -802,7 +890,7 @@ class Customize(Window):
         return self.bars.toolbars()
 
     def ask_new(self, m):
-        url = self.bars.new(m["name"])
+        url = self.bars.new(m["name"], m.get("beside"))
         return {"url": url, "toolbars": self.bars.toolbars()}
 
     def ask_rename(self, m):
@@ -827,6 +915,7 @@ class Customize(Window):
 
     def ask_drag(self, m):
         """a command of the list is over (x, y); says whether it may be let go there"""
+        self.hover(m["x"], m["y"])
         at = self.where(m["x"], m["y"], m["menu"])
         self.show_mark(at)
         return at is not None
@@ -841,7 +930,7 @@ class Customize(Window):
         r = m["row"]
         if r["m"]:
             at = (MENU, self.bars.ui.getSettings(MENU, False).getCount(), False)
-        elif self.selected and self.selected["url"] != MENU:
+        elif self.selected and (self.selected["url"] != MENU):
             at = (self.selected["url"], self.selected["at"] + 1, False)
         else:
             own = [t["url"] for t in self.bars.toolbars() if t["own"] and t["on"]]
@@ -851,14 +940,15 @@ class Customize(Window):
 
     def put_command(self, at, r):
         url, i, inside = at
-        if inside:
-            if not self.bars.add_inside(i, r):
-                return False
-        else:
-            i = self.bars.add(url, i, r)
-            if i is None:
-                return False
+        if inside:                                          # let go on the name of a menu: at the end of that menu
+            url = address(way(url) + [i])
+            i = self.bars.get(url, False).getCount()
+        i = self.bars.add(url, i, r)
+        if i is None:
+            return False
+        self.follow(url, i, 1)
         self.pick((url, i))
+        self.fit(url)
         return True
 
     def ask_modify(self, m):
@@ -868,13 +958,13 @@ class Customize(Window):
         op, c = m["op"], self.selected["command"]
         if op == "delete":
             b.take(url, at)
+            self.follow(url, at, -1)
             self.pick(None)
+            self.fit(url)
             return None
         if op == "reset":
-            if url == MENU:
-                b.change(url, at, name=b.menu_label(c).replace("~", "&") or "")
-            else:
-                b.as_new(url, at, c)
+            b.as_new(url, at, c)
+            if not self.selected["menu"]:
                 b.picture_reset([c])
         elif op == "name":
             b.change(url, at, name=m["name"])
@@ -886,7 +976,9 @@ class Customize(Window):
             b.picture_set(c, m["small"], m["large"])
         elif op == "nopicture":
             b.picture_reset([c])
+        self.follow()
         self.pick((url, at))
+        self.fit(url)
         return self.selected
 
     # -- Keyboard
@@ -920,7 +1012,7 @@ class Customize(Window):
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("Atk", "1.0")
-        from gi.repository import Atk, Gtk
+        from gi.repository import Atk, Gdk, Gtk
         out, names = [], {}
         if self.bars.lm is None:
             return out
@@ -951,7 +1043,10 @@ class Customize(Window):
             for i in range(min(a.get_n_accessible_children(), 60)):
                 find(a.ref_accessible_child(i), root, sheet, depth + 1)
 
-        for t in Gtk.Window.list_toplevels():
+        for o in reversed(self.opened):
+            out.append((o.url, o.menu, o.rows(), (0, 0, o.menu.get_allocated_width(), o.menu.get_allocated_height())))
+        tops = Gtk.Window.list_toplevels()                                        # a toolbar that lies free is over the window
+        for t in sorted(tops, key=lambda t: t.get_type_hint() != Gdk.WindowTypeHint.TOOLBAR):
             if not t.get_mapped() or t.get_window_type() != Gtk.WindowType.TOPLEVEL or t in self.walls:
                 continue
             for sheet in self.sheets(t):
@@ -1018,7 +1113,7 @@ class Customize(Window):
     def hit(self, x, y):
         """(address, item or None, items, bar, sheet) at a place on the screen"""
         all = self.surfaces()
-        for more, (url, sheet, items, bar) in [(0, s) for s in all] + [(40, s) for s in all if s[0] != MENU]:     # then the free place right of a toolbar
+        for more, (url, sheet, items, bar) in [(0, s) for s in all] + [(40, s) for s in all if not s[0].startswith(MENU)]:     # then the free place right of a toolbar
             ox, oy = self.origin(sheet)
             px, py = x - ox, y - oy
             if bar[0] <= px < bar[0] + bar[2] + more and bar[1] <= py < bar[1] + bar[3]:
@@ -1032,15 +1127,98 @@ class Customize(Window):
         if h is None:
             return None
         url, at, items, bar, _sheet, px, py = h
-        if menu and url != MENU:
+        if menu and not url.startswith(MENU):
             return None
         if url == MENU and not menu:
-            return (url, at, True) if at is not None and self.bars.menubar()[at][2] is not None else None
-        up = bar[3] > bar[2]
+            return (url, at, True) if at is not None and self.bars.has_menu(MENU, at) else None
+        up = "#" in url or bar[3] > bar[2]
         for i, ix, iy, iw, ih in items:
             if (py < iy + ih / 2) if up else (py < iy + ih and px < ix + iw / 2):
                 return url, i, False
-        return url, items[-1][0] + 1 if items else self.bars.ui.getSettings(url, False).getCount(), False
+        return url, items[-1][0] + 1 if items else self.bars.get(url, False).getCount(), False
+
+    # -- open menus.  LibreOffice's own ones leave out what is not possible just now and close at every click; these show the lines as they stand in
+    # the settings, one for one
+    def close_menus(self, keep=0):
+        while len(self.opened) > keep:
+            self.opened.pop().close()
+
+    def open_menu(self, url):
+        """opens the menu at that address and those it lies in"""
+        w = way(url)
+        for n in range(1, len(w) + 1):
+            u = address(w[:n])
+            if len(self.opened) >= n and self.opened[n - 1].url == u:
+                continue
+            self.close_menus(n - 1)
+            if n == 1:
+                bar, items = self.menus()
+                spot = next((r for r in items if r[0] == w[0]), None)
+                ox, oy = self.origin(bar)
+                area = spot and (ox + spot[1], oy + spot[2], spot[3], spot[4])
+            else:
+                o = self.opened[-1]
+                spot = next((r for r in o.rows() if r[0] == w[n - 1]), None)
+                ox, oy = self.origin(o.menu)
+                area = spot and (ox + spot[1], oy + spot[2], spot[3], spot[4])
+            if not area or not self.bars.has_menu(address(w[:n - 1]), w[n - 1]):
+                break
+            self.opened.append(Opened(self, u, area))
+        self.repaint()
+
+    def follow(self, box=None, at=0, by=0):
+        """after a change: the same menus again, with their new lines"""
+        if not self.opened:
+            return
+        url = self.opened[-1].url
+        if box:
+            u = shifted(url, box, at, by)
+            url = u if u else box
+        self.close_menus()
+        if "#" in url:
+            self.open_menu(url)
+            self.settle(url)
+
+    def settle(self, url):
+        """LibreOffice builds its menu bar anew a moment after a change: then the names lie elsewhere"""
+        from gi.repository import GLib
+
+        def again():
+            if self.opened and self.opened[-1].url == url:
+                self.close_menus()
+                self.open_menu(url)
+            return False
+        GLib.timeout_add(350, again)
+
+    def hover(self, x, y):
+        """a dragged command opens the menu it is over"""
+        h = self.hit(x, y)
+        if h is None or not h[0].startswith(MENU) or h[1] is None:
+            return
+        url, at = h[0], h[1]
+        if self.bars.has_menu(url, at):
+            self.open_menu(address(way(url) + [at]))
+            self.close_menus(len(way(url)) + 1)
+        else:
+            self.close_menus(len(way(url)))
+
+    def fit(self, *urls):
+        """a toolbar of the user's own that lies free gets as wide as its buttons: LibreOffice would put the new ones below each other"""
+        from gi.repository import Gdk, GLib
+        lm = self.bars.lm
+        free = [u for u in urls if self.bars.own(u) and lm is not None and lm.isElementFloating(u)]
+
+        def now():
+            for url, sheet, items, _bar in self.surfaces():
+                if url in free:
+                    width = sum(w for _i, _x, _y, w, _h in items)
+                    screen = Gdk.Display.get_default().get_monitor_at_window(sheet.get_window()).get_geometry().width
+                    if len({y for _i, _x, y, _w, _h in items}) > 1 or width + 40 < sheet.get_allocated_width():
+                        lm.setElementSize(url, Size(max(24, min(width + 2, screen * 2 // 3)), 24))
+            self.repaint()
+            return False
+        if free:
+            GLib.timeout_add(120, now)
 
     def pick(self, what):
         """marks a button (black frame) and tells the window"""
@@ -1057,6 +1235,7 @@ class Customize(Window):
             for w in self.sheets(t) + ([self.menus()[0]] if self.menus() else []):
                 if w not in known:
                     self.painted.append((w, w.connect_after("draw", self.paint)))
+        self.painted = [(w, h) for w, h in self.painted if w.get_toplevel().is_toplevel()]          # menus that are closed again
         for url, sheet, _i, _b in self.surfaces():
             if sheet not in [w for w, _ in self.painted]:
                 self.painted.append((sheet, sheet.connect_after("draw", self.paint)))
@@ -1090,7 +1269,7 @@ class Customize(Window):
             i, x, y, w, h = spot
             for r in ((x, y, w, 2), (x, y + h - 2, w, 2), (x, y, 2, h), (x + w - 2, y, 2, h)):
                 cr.rectangle(*r)
-        elif bar[3] > bar[2]:
+        elif "#" in self.mark[0] or bar[3] > bar[2]:
             y = spot[2] if spot else items[-1][2] + items[-1][4] if items else bar[1] + 10
             for r in ((bar[0] + 2, y - 1, bar[2] - 4, 2), (bar[0] + 2, y - 3, 2, 6), (bar[0] + bar[2] - 4, y - 3, 2, 6)):
                 cr.rectangle(*r)
@@ -1108,20 +1287,79 @@ class Customize(Window):
 
     # -- the mouse on Office's own window: mark, move (Ctrl: copy), pull off
     def pressed(self, _w, ev):
-        h = self.hit(ev.x_root, ev.y_root) if ev.type.value_nick == "button-press" else None
+        if ev.type.value_nick != "button-press":
+            return True
+        if ev.button == 1 and self.let_through(ev):
+            return True
+        h = self.hit(ev.x_root, ev.y_root)
         if h is None:
-            if ev.type.value_nick == "button-press":
-                self.tell({"show": True})
+            self.close_menus()
+            self.tell({"show": True})
             return True
         url, at = h[0], h[1]
+        if not url.startswith(MENU):
+            self.close_menus()
         if at is None or self.bars.item(url, at) is None:
             return True
+        inner = address(way(url) + [at])
+        if url.startswith(MENU) and ev.button == 1:                     # a click on a menu opens it, another one closes it
+            there = len(self.opened) > len(way(url)) and self.opened[len(way(url))].url == inner
+            self.close_menus(len(way(url)))
+            if self.bars.has_menu(url, at) and not there:
+                self.open_menu(inner)
         self.pick((url, at))
         if ev.button == 1:
             self.drag = [url, at, ev.x_root, ev.y_root, False]
         elif ev.button == 3:
             self.tell({"menu": [ev.x_root, ev.y_root]})
         return True
+
+    # -- a toolbar as a whole: LibreOffice moves, docks and frees it itself, as when this window is not there
+    def let_through(self, ev):
+        """a click on the title of a toolbar that lies free, or on the handle of one in its row"""
+        import gi
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib
+        for url, sheet, items, bar in self.surfaces():
+            if url.startswith(MENU):
+                continue
+            ox, oy = self.origin(sheet)
+            px, py = ev.x_root - ox, ev.y_root - oy
+            free = sheet.get_toplevel().get_type_hint() == Gdk.WindowTypeHint.TOOLBAR
+            if free:
+                if not (0 <= px < sheet.get_allocated_width() and 0 <= py < 20):
+                    continue
+            elif not (bar[0] <= px < bar[0] + 9 and bar[1] <= py < bar[1] + bar[3] and not (items and px >= items[0][1])):
+                continue
+            for wall in self.walls:
+                wall.grab_remove()
+            press = ev.copy()
+            pointer = ev.device or Gdk.Display.get_default().get_default_seat().get_pointer()
+
+            def start():
+                from gi.repository import Gtk
+                Gtk.main_do_event(press)
+                GLib.timeout_add(60, wait)
+                return False
+
+            def wait():
+                _w, _x, _y, mask = Gdk.Screen.get_default().get_root_window().get_device_position(pointer)
+                if mask & Gdk.ModifierType.BUTTON1_MASK:
+                    return True
+                GLib.timeout_add(150, back)
+                return False
+
+            def back():
+                for wall in self.walls:
+                    wall.grab_add()
+                if self.walls:
+                    self.tell({"toolbars": self.bars.toolbars()})
+                    self.repaint()
+                return False
+            self.close_menus()
+            GLib.idle_add(start)
+            return True
+        return False
 
     def moved(self, _w, ev):
         d = self.drag
@@ -1130,8 +1368,15 @@ class Customize(Window):
         if not d[4] and abs(ev.x_root - d[2]) < 5 and abs(ev.y_root - d[3]) < 5:
             return True
         d[4] = True
-        at = self.where(ev.x_root, ev.y_root, d[0] == MENU)
-        self.show_mark(at if at and (at[0] == MENU) == (d[0] == MENU) else None)
+        if self.bars.has_menu(d[0], d[1]):                               # a menu: into the menu bar or another menu, never into itself
+            own = address(way(d[0]) + [d[1]])
+            if self.opened and (self.opened[-1].url + "/").startswith(own + "/"):
+                self.close_menus(len(way(d[0])))
+            at = self.where(ev.x_root, ev.y_root, True)
+        else:
+            self.hover(ev.x_root, ev.y_root)
+            at = self.where(ev.x_root, ev.y_root, False)
+        self.show_mark(at)
         self.pointer(ev, "move" if self.mark and not ev.state & 4 else "copy" if self.mark else "remove")
         return True
 
@@ -1161,27 +1406,129 @@ class Customize(Window):
         if at is None:
             if not copy:
                 self.bars.take(d[0], d[1])
+                self.follow(d[0], d[1], -1)
                 self.pick(None)
+                self.fit(d[0])
             return True
-        i = self.bars.move(d[0], d[1], at[0], at[1], copy)
-        if i is not None:
-            self.pick((at[0], i))
+        url, i, inside = at
+        if inside:
+            url = address(way(url) + [i])
+            i = self.bars.get(url, False).getCount()
+        open_ = self.opened[-1].url if self.opened else None
+        new = self.bars.move(d[0], d[1], url, i, copy)
+        if new is not None:
+            if open_:
+                self.close_menus()
+                self.open_menu(new[0] if "#" in new[0] else open_)
+                if self.opened:
+                    self.settle(self.opened[-1].url)
+            self.pick(new)
+            self.fit(d[0], new[0])
         return True
+
+
+class Opened:
+    """one open menu: GTK's own menu, shown without its grabs, so that every click still goes to Customize.  libment2k-officedlg.so knows it by its
+    name and leaves its lines alone"""
+    def __init__(self, owner, url, area):
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gdk, GdkPixbuf, GObject, Gtk
+        self.owner, self.url = owner, url
+        bars, s = owner.bars, owner.bars.get(url, False)
+        self.menu = m = Gtk.Menu()
+        m.set_name("office-customize-menu")
+        live = {}
+
+        def look(menu):
+            for r in menu.get_children():
+                if r.find_property("accel"):
+                    live.setdefault(r.get_property("text").replace("_", ""), (r.get_property("accel"), r.get_property("toggled")))
+                if isinstance(r, Gtk.MenuItem) and r.get_submenu() is not None:
+                    look(r.get_submenu())
+        got = owner.menus()
+        names = [c for c in got[0].get_children() if c.get_visible()] if got else []
+        if way(url)[0] < len(names) and names[way(url)[0]].get_submenu() is not None:
+            look(names[way(url)[0]].get_submenu())
+        ds = [props(s.getByIndex(i)) for i in range(s.getCount())]
+        pics = bars.picture([d["CommandURL"] for d in ds if d.get("CommandURL")])
+        row = GObject.type_from_name("GtkModelMenuItem")
+        for d in ds:
+            if d.get("Type"):
+                m.append(Gtk.SeparatorMenuItem())
+                continue
+            c, label = d["CommandURL"], d.get("Label") or bars.raw_label(d["CommandURL"])
+            accel, ticked = live.get(words(label), ("", False))
+            has = {"text": label.replace("_", "__").replace("~~", "\0").replace("~", "_").replace("\0", "~"), "accel": accel}
+            if ticked:
+                has.update({"action-role": 1, "toggled": True})
+            if pics.get(c) and not d.get("Style", 0) & TEXT and d.get("ItemDescriptorContainer") is None:
+                has["icon"] = GdkPixbuf.Pixbuf.new_from_file(pics[c])
+            r = GObject.new(row, **{k.replace("-", "_"): v for k, v in has.items()})
+            if d.get("ItemDescriptorContainer") is not None:
+                r.set_submenu(Gtk.Menu())
+            m.append(r)
+        m.show_all()                                        # its lines; not itself
+        m.show()
+        top = self.top = m.get_toplevel()
+        owner.top.get_group().add_window(top)               # where the grab is: no click reaches GTK's menu
+        w, h = m.get_preferred_size()[1].width, m.get_preferred_size()[1].height
+        if not ds:                                          # an empty menu: a small square, as in Office
+            m.set_size_request(24, 24)
+            w = h = 24
+        x, y, aw, ah = area
+        g = Gdk.Display.get_default().get_monitor_at_point(x, y).get_geometry()
+        if len(way(url)) == 1:
+            x, y = x, y + ah if y + ah + h <= g.y + g.height or y - h < g.y else y - h
+        else:
+            x, y = x + aw - 3 if x + aw - 3 + w <= g.x + g.width else x - w + 3, y - 3
+        x, y = max(g.x, min(x, g.x + g.width - w)), max(g.y, min(y, g.y + g.height - h))
+        top.resize(w, h)
+        top.move(x, y)
+        top.show()
+
+    def rows(self):
+        """[(number, x, y, w, h)] on the menu"""
+        out = []
+        o = self.menu.get_window().get_origin() if self.menu.get_window() else (0, 0)
+        for i, r in enumerate(self.menu.get_children()):
+            a, win = r.get_allocation(), r.get_window()
+            if win is not None:
+                p = win.get_origin()
+                out.append((i, a.x + p[-2] - o[-2], a.y + p[-1] - o[-1], a.width, a.height))
+        return out
+
+    def close(self):
+        self.top.hide()
+        self.menu.destroy()
+
+
+COMMANDS = (".uno:WordCountDialog", ".uno:InsertBreak", ".uno:InsertTable", ".uno:PageNumberWizard", ".uno:InsertDateField",
+            ".uno:SearchDialog", "slot:5961", ".uno:GotoPage", ".uno:GotoPage?Ment2kKey:bool=true",
+            ".uno:FontDialog", ".uno:FontDialog?Ment2kKey:bool=true", ".uno:ParagraphDialog", ".uno:AddDirect",
+            ".uno:PageDialog", ".uno:PageFormatDialog", ".uno:DataSort")
 
 
 class Instead(unohelper.Base, XDispatchProviderInterceptor, XInterceptorInfo):
     """.uno:ConfigureDialog of a document's window opens ours: it stands behind the last row of LibreOffice's own list of toolbars and in the
-    menu of a toolbar's arrow, where no menu file of ours reaches"""
+    menu of a toolbar's arrow, where no menu file of ours reaches.  In the same way commands of Word open Word 2000's boxes (ment2k_word.py)"""
     def __init__(self, handler):
         self.handler, self.slave, self.master, self.off = handler, None, None, False
 
     def getInterceptedURLs(self):
-        return (".uno:ConfigureDialog*",)
+        return (".uno:ConfigureDialog*",) + COMMANDS
 
     def queryDispatch(self, url, target, flags):
         if url.Complete.startswith(".uno:ConfigureDialog") and not self.off:
             return self.handler
-        return self.slave.queryDispatch(url, target, flags) if self.slave is not None else None
+        real = self.slave.queryDispatch(url, target, flags) if self.slave is not None else None
+        if url.Complete in COMMANDS and not self.off:
+            try:
+                from ment2k_word import take
+                return take(self.handler.ctx, self.handler.frame, url, real)
+            except Exception as e:
+                log("word", type(e).__name__, e)
+        return real
 
     def queryDispatches(self, requests):
         return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)

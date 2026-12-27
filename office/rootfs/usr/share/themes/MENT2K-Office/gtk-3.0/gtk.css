@@ -79,8 +79,12 @@ menu:not(.ment2k-menu) menuitem:hover > check:checked, menu:not(.ment2k-menu) me
   border-color: #808080 #ffffff #ffffff #808080; }
 /* a command with a picture of its own that is switched on: the picture itself is the pressed button */
 menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked check:checked, menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked radio:checked {
-  -gtk-icon-source: none; }
-menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked:hover image { border-color: transparent; }
+  -gtk-icon-source: none; background: none; border-color: transparent; }       /* GTK paints it over the picture */
+menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked image,
+menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked:hover:not(:disabled) image {
+  background-color: #d4d0c8; background-repeat: repeat;
+  background-image: -gtk-scaled(url("../../MENT2K/gtk-3.0/assets/ment2k-dither.png"), url("../../MENT2K/gtk-3.0/assets/ment2k-dither@2.png"));
+  border-color: #808080 #ffffff #ffffff #808080; }
 /* nothing for a command that is switched off (LibreOffice marks Print Preview or Find as checkable, too) */
 menu:not(.ment2k-menu) menuitem check:not(:checked), menu:not(.ment2k-menu) menuitem radio:not(:checked) {
   -gtk-icon-source: none; background: none; border-color: transparent; box-shadow: none; }
@@ -92,3 +96,6 @@ toolbar separator, toolbar separator.vertical {
   border-style: solid; border-width: 0 1px 0 1px; border-color: #808080 #ffffff #ffffff #808080; }
 toolbar separator.horizontal {
   border-width: 1px 0 1px 0; border-color: #808080 #ffffff #ffffff #808080; }
+/* Excel's row of sheet tabs is 15 lines: a grey line along the top, the four buttons below it */
+button.ment2k-sheet, button.ment2k-sheet:hover, button.ment2k-sheet:disabled { border-top-color: #808080; box-shadow: inset 0 1px #ffffff; background-position: 0 3px; }
+button.ment2k-sheet:active { border-color: #808080 #ffffff #ffffff #808080; box-shadow: none; background-position: 0 3px; }

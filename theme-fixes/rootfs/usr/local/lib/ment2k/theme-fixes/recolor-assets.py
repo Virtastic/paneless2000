@@ -16,7 +16,7 @@ mark = os.path.join(theme, ".ment2k-theme-fixes-assets")
 G, K, D, F, W = (128,128,128,255), (0,0,0,255), (64,64,64,255), (212,208,200,255), (255,255,255,255)
 MAP = {(192,192,192): (212,208,200), (223,223,223): (212,208,200), (148,145,140): (128,128,128), (0,0,128): (10,36,106)}
 SCROLL = {**MAP, (208,208,208): (212,208,200)}                   # the scroll boxes' own light grey (every GTK 3 scroll bar had a wrong outer line)
-SKIP = ("branding", "status_badge", "hglass", "Wait", "folders", "test.png", "Untitled", "thumbnail", "expander",
+SKIP = ("branding", "ment2k-sheet-", "status_badge", "hglass", "Wait", "folders", "test.png", "Untitled", "thumbnail", "expander",
         "arrow-", "combobox-arrow", "vcl-combobox-arrow", "icon-", "ment2k-btn", "ment2k-tab")   # the last two are finished: measured on real pictures
 
 def fix(path):

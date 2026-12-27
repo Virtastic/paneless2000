@@ -1782,6 +1782,8 @@ toolbar_rows (GtkWidget *menu, GtkWidget *list, GtkWidget *win)
   g_list_free (from);
 }
 
+static GtkWidget *free_menu;                    /* the toolbar whose menu is opening, see free_menu_open() */
+static void free_menu_rows (GtkWidget *menu);
 static GtkWidget *last_frame;                   /* the document window a button went down in */
 
 static gboolean
@@ -1805,6 +1807,198 @@ bar_click (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
   return TRUE;
 }
 
+/* a row that goes, together with the line above it when nothing is left between that line and the next one (or the end) */
+static void
+drop_row (GtkWidget *menu, const gchar *name)
+{
+  GtkWidget *row = row_named (menu, name), *above = NULL;
+  GList *rows, *l;
+  gboolean seen = FALSE, first = TRUE;
+  if (!row)
+    return;
+  gtk_widget_hide (row);
+  rows = gtk_container_get_children (GTK_CONTAINER (menu));
+  for (l = rows; l; l = l->next) {
+    if (l->data == row)
+      seen = TRUE;
+    else if (GTK_IS_SEPARATOR_MENU_ITEM (l->data)) {
+      if (seen)
+        break;
+      above = gtk_widget_get_visible (l->data) ? l->data : NULL;
+      first = TRUE;
+    } else if (gtk_widget_get_visible (l->data))
+      first = FALSE;
+  }
+  if (first && above)
+    gtk_widget_hide (above);
+  g_list_free (rows);
+}
+
+/* The right-click menus inside an opened chart. LibreOffice builds them in its code: other rows for every part, in its own words. Excel 2000's rows, letters
+   and order are those of Microsoft's list of its command bars (KB 213552: Object/Plot, Plot Area, Series, Floor and Walls, Trendline, Format Axis). Ours press
+   LibreOffice's row where it has one ("=..."), else the entry of the chart's menu bar ("Menu/Entry", office/tools/make-chartmenu.py), whose state they follow. */
+struct chart_row { const gchar *text, *picture, *from; };
+#define SOURCE { "Chart _Type...", "charttype", "Chart/Chart Type..." }, { "_Source Data...", NULL, "Chart/Source Data..." }
+#define CLEAR { "Cle_ar", NULL, "Edit/Clear/All" }
+#define PLACE { "Chart _Options...", NULL, "Chart/Chart Options..." }, { "_Location...", NULL, "Chart/Location..." }, { "" }, \
+              { "3-D _View...", NULL, "Chart/3-D View..." }, { "Ch_art Window", NULL, "View/Chart Window" }, { "" }
+static const struct chart_row
+  chart_area[] = { { "" }, SOURCE, PLACE, { "Cu_t", "cut", "=Cut" }, { "_Copy", "copy", "=Copy" }, { "_Paste", "paste", "=Paste" }, CLEAR, { "" },
+                   { "Bring to Fron_t", "front", "Chart/Bring to Front" }, { "Send to Bac_k", "back", "Chart/Send to Back" }, { "" },
+                   { "Assig_n Macro...", NULL, "" }, { NULL } },
+  chart_plot[] = { { "" }, SOURCE, PLACE, CLEAR, { NULL } },
+  chart_series[] = { { "" }, SOURCE, { "Add T_rendline...", NULL, "Chart/Add Trendline..." }, { "" }, CLEAR, { NULL } },
+  chart_floor[] = { { "" }, { "3-D _View...", NULL, "Chart/3-D View..." }, CLEAR, { NULL } },
+  chart_other[] = { { "" }, CLEAR, { NULL } };
+static const struct { const gchar *theirs, *ours; const struct chart_row *rows; } chart_parts[] = {
+  { "Format Chart Area...", "F_ormat Chart Area...", chart_area }, { "Format Wall...", "F_ormat Plot Area...", chart_plot },
+  { "Format Data Series...", "F_ormat Data Series...", chart_series }, { "Format Data Point...", "F_ormat Data Point...", chart_series },
+  { "Format Floor...", "F_ormat Floor...", chart_floor }, { "Format Axis...", "F_ormat Axis...", chart_other },
+  { "Format Major Grid...", "F_ormat Gridlines...", chart_other }, { "Format Minor Grid...", "F_ormat Gridlines...", chart_other },
+  { "Format Title...", "F_ormat Chart Title...", chart_other }, { "Format Legend...", "F_ormat Legend...", chart_other },
+  { "Format Legend Entry...", "F_ormat Legend Entry...", chart_other }, { "Format Data Labels...", "F_ormat Data Labels...", chart_other },
+  { "Format Single Data Label...", "F_ormat Data Labels...", chart_other }, { "Format Trend Line...", "F_ormat Trendline...", chart_other },
+  { "Format Mean Value Line...", "F_ormat Trendline...", chart_other }, { "Format X Error Bars...", "F_ormat Error Bars...", chart_other },
+  { "Format Y Error Bars...", "F_ormat Error Bars...", chart_other }, { "Format Data Table...", "F_ormat Data Table...", chart_other },
+  { "Format Stock Loss...", "F_ormat Down Bars...", chart_other }, { "Format Stock Gain...", "F_ormat Up Bars...", chart_other },
+};
+
+static void
+axis_title (GtkWidget *w, gpointer found)       /* the list of the chart's parts, in its toolbar, says which title is chosen */
+{
+  if (GTK_IS_ENTRY (w) && g_str_has_suffix (gtk_entry_get_text (GTK_ENTRY (w)), "Axis Title"))
+    *(gboolean *) found = TRUE;
+  else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), axis_title, found);
+}
+
+static GtkWidget *
+bar_entry (GtkWidget *win, const gchar *path, gboolean fresh)   /* an entry of the window's menu bar by its names */
+{
+  GtkWidget *at = NULL, *row = NULL;
+  gchar **names = g_strsplit (path, "/", 0), **n;
+  find_bar (win, &at);
+  for (n = names; at && *n; n++) {
+    row = row_named (at, *n);
+    at = row ? gtk_menu_item_get_submenu (GTK_MENU_ITEM (row)) : NULL;
+    if (at && fresh && !gtk_widget_get_visible (at)) {          /* LibreOffice asks for the states when a menu opens: its window stays closed */
+      g_object_set_data (G_OBJECT (at), "ment2k-asked", at);
+      gtk_widget_show (at);
+      gtk_widget_hide (at);
+      g_object_set_data (G_OBJECT (at), "ment2k-asked", NULL);
+    }
+  }
+  if (n && *n)
+    row = NULL;
+  g_strfreev (names);
+  return row;
+}
+
+static GtkWidget *
+chart_original (gpointer row)
+{
+  const gchar *from = g_object_get_data (row, "ment2k-row");
+  return *from == '=' ? row_named (g_object_get_data (row, "ment2k-list"), from + 1) : *from ? bar_entry (g_object_get_data (row, "ment2k-window"), from, FALSE) : NULL;
+}
+
+static gboolean
+chart_follow (gpointer row)
+{
+  GtkWidget *it = chart_original (row);
+  gint left = GPOINTER_TO_INT (g_object_get_data (row, "ment2k-left")) - 1;
+  gtk_widget_set_sensitive (row, it && gtk_widget_get_sensitive (it));
+  g_object_set_data (row, "ment2k-left", GINT_TO_POINTER (left));
+  return left > 0 && gtk_widget_get_parent (row) ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
+}
+
+static gboolean
+chart_press (gpointer row)
+{
+  GtkWidget *it = chart_original (row);
+  if (it)
+    gtk_menu_item_activate (GTK_MENU_ITEM (it));
+  return G_SOURCE_REMOVE;
+}
+
+static void
+chart_pressed (GtkWidget *row, gpointer d)
+{
+  const gchar *from = g_object_get_data (G_OBJECT (row), "ment2k-row");
+  if (*from == '=')                                             /* at once: LibreOffice's menu is gone afterwards */
+    chart_press (row);
+  else
+    g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, chart_press, g_object_ref (row), g_object_unref);
+}
+
+static void
+chart_put (GtkWidget *menu, GtkWidget *win, const gchar *text, const gchar *picture, const gchar *from)
+{
+  GtkWidget *row;
+  GdkPixbuf *pb = NULL;
+  if (!*text)
+    row = gtk_separator_menu_item_new ();
+  else {
+    if (picture) {
+      gchar *path = g_strdup_printf ("/usr/share/ment2k/officedlg/%s.png", picture);
+      pb = gdk_pixbuf_new_from_file (path, NULL);
+      g_free (path);
+    }
+    row = g_object_new (g_type_from_name ("GtkModelMenuItem"), "text", text, pb ? "icon" : NULL, pb, NULL);
+    g_clear_object (&pb);
+    g_object_set_data (G_OBJECT (row), "ment2k-list", menu);
+    g_object_set_data_full (G_OBJECT (row), "ment2k-window", g_object_ref (win), g_object_unref);
+    g_object_set_data (G_OBJECT (row), "ment2k-left", GINT_TO_POINTER (15));
+    g_signal_connect (row, "activate", G_CALLBACK (chart_pressed), NULL);
+  }
+  g_object_set_data_full (G_OBJECT (row), "ment2k-row", g_strdup (from ? from : ""), g_free);
+  gtk_menu_shell_append (GTK_MENU_SHELL (menu), row);
+  gtk_widget_show (row);
+  if (*text) {
+    if (from && *from && *from != '=')
+      bar_entry (win, from, TRUE);
+    chart_follow (row);
+    g_timeout_add_full (G_PRIORITY_HIGH, 20, chart_follow, g_object_ref (row), g_object_unref);
+  }
+}
+
+static gboolean
+chart_menu (GtkWidget *menu)
+{
+  GList *rows, *l;
+  const struct chart_row *r;
+  gchar *from = NULL;
+  gint i, part = -1;
+  if (!last_frame || !g_type_from_name ("GtkModelMenuItem") || !row_named (menu, "Data Ranges...") || !bar_entry (last_frame, "Chart/Chart Options...", FALSE))
+    return FALSE;
+  rows = gtk_container_get_children (GTK_CONTAINER (menu));
+  for (l = rows; l && part < 0; l = l->next) {
+    gchar *s = row_name (l->data);
+    for (i = 0; part < 0 && i < (gint) G_N_ELEMENTS (chart_parts); i++)
+      if (g_str_equal (s, chart_parts[i].theirs))
+        part = i;
+    g_free (s);
+  }
+  if (part >= 0) {
+    const gchar *text = chart_parts[part].ours;
+    gboolean axis = FALSE;
+    g_object_set_data (G_OBJECT (menu), "ment2k-ours", menu);
+    for (l = rows; l; l = l->next)
+      gtk_widget_hide (l->data);
+    if (g_str_equal (text, "F_ormat Chart Title...")) {
+      axis_title (last_frame, &axis);
+      if (axis)
+        text = "F_ormat Axis Title...";
+    }
+    from = g_strconcat ("=", chart_parts[part].theirs, NULL);
+    chart_put (menu, last_frame, text, "format", from);
+    g_free (from);
+    for (r = chart_parts[part].rows; r->text; r++)
+      chart_put (menu, last_frame, r->text, r->picture, r->from);
+  }
+  g_list_free (rows);
+  return part >= 0;
+}
+
 static void
 context_menu (GtkWidget *menu)
 {
@@ -1813,15 +2007,38 @@ context_menu (GtkWidget *menu)
   gboolean spelling_menu = FALSE, there[3] = { FALSE, FALSE, FALSE }, text = FALSE;
   static const gchar *const edit[3][3] = { { "Cut", "Cu_t", "cut" }, { "Copy", "_Copy", "copy" }, { "Paste", "_Paste", "paste" } };
   GtkWidget *ignore = NULL, *list;
+  if (g_str_equal (gtk_widget_get_name (menu), "office-customize-menu"))      /* Tools > Customize shows a menu to be changed: ment2k_customize.py */
+    return;
+  if (GTK_IS_MENU_ITEM (gtk_menu_get_attach_widget (GTK_MENU (menu))) && row_named (menu, "Chart Options...")) {        /* Excel 2000 has them in the right-click menu only */
+    static const gchar *const only[] = { "Bring to Front", "Send to Back" };
+    for (i = 0; i < 2; i++)
+      if (row_named (menu, only[i]))
+        gtk_widget_hide (row_named (menu, only[i]));
+    return;
+  }
   if (GTK_IS_MENU_ITEM (gtk_menu_get_attach_widget (GTK_MENU (menu))) && row_named (menu, "Lock Toolbars") && !g_object_get_data (G_OBJECT (menu), "ment2k-asked"))
     toolbar_rows (menu, menu, NULL);
   if (GTK_IS_MENU_ITEM (gtk_menu_get_attach_widget (GTK_MENU (menu))) || g_object_get_data (G_OBJECT (menu), "ment2k-rows"))
     return;                                  /* a menu of the menu bar or a submenu */
+  if (free_menu && row_named (menu, "Visible Buttons")) {
+    g_object_set_data (G_OBJECT (menu), "ment2k-rows", menu);
+    free_menu_rows (menu);
+    return;
+  }
   g_object_set_data (G_OBJECT (menu), "ment2k-rows", menu);
   if (pressed == 3 && row_named (menu, "Customize Toolbar...") && (list = toolbar_list (last_frame, TRUE))) {
     toolbar_rows (menu, list, last_frame);
     return;
   }
+  if (chart_menu (menu))
+    return;
+  /* Word 2000: on a link the submenu "Hyperlink" stands in place of the command; no Synonyms there, nor in a list (Microsoft KB 229749) */
+  if ((list = row_named (menu, "Hyperlink")) && gtk_menu_item_get_submenu (GTK_MENU_ITEM (list)) && gtk_widget_get_visible (list)) {
+    drop_row (menu, "Hyperlink...");
+    drop_row (menu, "Synonyms");
+  }
+  if (row_named (menu, "Increase Indent") || row_named (menu, "Decrease Indent"))
+    drop_row (menu, "Synonyms");
   rows = gtk_container_get_children (GTK_CONTAINER (menu));
   if (GTK_IS_ENTRY (gtk_menu_get_attach_widget (GTK_MENU (menu))) || row_named (menu, "Insert Emoji")) {      /* a text field: GTK's emoji, LibreOffice's character box */
     for (l = rows; l; l = l->next) {
@@ -1877,6 +2094,196 @@ context_menu (GtkWidget *menu)
         grey_row (menu, edit[i][1], edit[i][2], i);
   }
   g_list_free (rows);
+}
+
+/* ---- a toolbar that lies free. LibreOffice paints its title itself, grey, with the arrow and the cross at the right end. Office 2000's is 15 px high in
+   the title bars' colour: a white arrow at the left, the name in plain letters, a raised button with the cross at the right (measured on a picture of
+   Word 2000's "Tables and Borders", qa/round21/office/INTEGRATION.md). Painted over LibreOffice's; a click on our arrow or cross goes to its own. */
+static gboolean
+free_bar (GtkWidget *win)
+{
+  return GTK_IS_WINDOW (win) && gtk_window_get_window_type (GTK_WINDOW (win)) == GTK_WINDOW_TOPLEVEL && !gtk_window_get_decorated (GTK_WINDOW (win))
+         && gtk_window_get_type_hint (GTK_WINDOW (win)) == GDK_WINDOW_TYPE_HINT_TOOLBAR;
+}
+
+static void
+colour (cairo_t *cr, GtkWidget *w, const gchar *name, const gchar *otherwise)
+{
+  GdkRGBA c;
+  if (!gtk_style_context_lookup_color (gtk_widget_get_style_context (w), name, &c))
+    gdk_rgba_parse (&c, otherwise);
+  gdk_cairo_set_source_rgba (cr, &c);
+}
+
+static void
+block (cairo_t *cr, gdouble x, gdouble y, gdouble w, gdouble h)
+{
+  cairo_rectangle (cr, x, y, w, h);
+  cairo_fill (cr);
+}
+
+static gboolean
+free_bar_draw (GtkWidget *sheet, cairo_t *cr, gpointer d)
+{
+  static const gchar *const cross[] = { "##  ##", " #### ", "  ##  ", " #### ", "##  ##" };
+  GtkWidget *win = gtk_widget_get_toplevel (sheet);
+  gint w = gtk_widget_get_allocated_width (sheet), h = gtk_widget_get_allocated_height (sheet), x, y, b = w - 16;
+  const gchar *name = gtk_window_get_title (GTK_WINDOW (win));
+  if (!free_bar (win))
+    return FALSE;
+  cairo_set_antialias (cr, CAIRO_ANTIALIAS_NONE);
+  colour (cr, win, "bg_color", "#d4d0c8");
+  block (cr, 0, 0, w, 23);
+  block (cr, 0, 0, 3, h);
+  block (cr, w - 3, 0, 3, h);
+  block (cr, 0, h - 2, w, 2);
+  colour (cr, win, "border_bright", "#ffffff");
+  block (cr, 0, 0, w - 1, 1);
+  block (cr, 0, 0, 1, h - 1);
+  colour (cr, win, "border_shade", "#808080");
+  block (cr, w - 2, 1, 1, h - 2);
+  block (cr, 1, h - 2, w - 2, 1);
+  colour (cr, win, "border_dark", "#404040");
+  block (cr, w - 1, 0, 1, h);
+  block (cr, 0, h - 1, w, 1);
+  colour (cr, win, "selected_bg_color", "#0a246a");
+  block (cr, 3, 3, w - 7, 15);
+  colour (cr, win, "selected_fg_color", "#ffffff");
+  for (y = 0; y < 4; y++)
+    block (cr, 6 + y, 9 + y, 7 - 2 * y, 1);
+  if (name && b > 24) {
+    PangoLayout *l = gtk_widget_create_pango_layout (win, name);
+    PangoFontDescription *f = pango_font_description_from_string ("Tahoma");
+    pango_font_description_set_absolute_size (f, 11 * PANGO_SCALE);
+    pango_layout_set_font_description (l, f);
+    cairo_save (cr);
+    cairo_rectangle (cr, 19, 3, b - 20, 15);
+    cairo_clip (cr);
+    cairo_move_to (cr, 19, 15 - PANGO_PIXELS (pango_layout_get_baseline (l)));
+    pango_cairo_show_layout (cr, l);
+    cairo_restore (cr);
+    pango_font_description_free (f);
+    g_object_unref (l);
+  }
+  colour (cr, win, "border_dark", "#404040");
+  block (cr, b, 4, 11, 13);
+  colour (cr, win, "border_bright", "#ffffff");
+  block (cr, b, 4, 10, 12);
+  colour (cr, win, "border_shade", "#808080");
+  block (cr, b + 1, 5, 9, 11);
+  colour (cr, win, "bg_color", "#d4d0c8");
+  block (cr, b + 1, 5, 8, 10);
+  colour (cr, win, "fg_color", "#000000");
+  for (y = 0; y < 5; y++)
+    for (x = 0; x < 6; x++)
+      if (cross[y][x] == '#')
+        block (cr, b + 2 + x, 8 + y, 1, 1);
+  return FALSE;
+}
+
+static void
+free_bar_watch (GtkWidget *w, gpointer win)
+{
+  if (GTK_IS_EVENT_BOX (w)) {
+    if (!g_object_get_data (G_OBJECT (w), "ment2k-free")) {
+      g_object_set_data (G_OBJECT (w), "ment2k-free", w);
+      g_signal_connect_after (w, "draw", G_CALLBACK (free_bar_draw), NULL);
+      g_signal_connect_object (win, "notify::title", G_CALLBACK (gtk_widget_queue_draw), w, G_CONNECT_SWAPPED);
+    }
+  } else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), free_bar_watch, win);
+}
+
+/* The arrow opens LibreOffice's menu of that toolbar with Office 2000's one line in it, "Add or Remove Buttons"; "Customize..." stands at the end of the
+   list of buttons. It opens when the button of the mouse is up again: a menu that opens away from the pointer would close at once. */
+static gboolean
+free_menu_place (gpointer menu)
+{
+  GtkWidget *bar = free_menu, *top = gtk_widget_get_toplevel (menu);
+  gint x, y;
+  g_clear_weak_pointer (&free_menu);
+  if (!bar || !gtk_widget_get_mapped (menu) || !gtk_widget_get_window (bar))
+    return G_SOURCE_REMOVE;
+  gdk_window_get_origin (gtk_widget_get_window (bar), &x, &y);
+  gtk_window_move (GTK_WINDOW (top), x + 3, y + 18);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+free_menu_customize (GtkWidget *row, gpointer original)
+{
+  gtk_menu_item_activate (original);
+}
+
+static void
+free_menu_rows (GtkWidget *menu)
+{
+  GList *rows = gtk_container_get_children (GTK_CONTAINER (menu)), *l;
+  GtkWidget *buttons = row_named (menu, "Visible Buttons"), *customize = row_named (menu, "Customize Toolbar..."), *list, *row;
+  for (l = rows; l; l = l->next)
+    if (l->data != buttons)
+      gtk_widget_hide (l->data);
+  g_list_free (rows);
+  g_object_set (buttons, "text", "_Add or Remove Buttons", NULL);
+  if (customize && (list = gtk_menu_item_get_submenu (GTK_MENU_ITEM (buttons))) && !row_named (list, "Customize...")) {
+    row = gtk_separator_menu_item_new ();
+    gtk_menu_shell_append (GTK_MENU_SHELL (list), row);
+    gtk_widget_show (row);
+    row = g_object_new (g_type_from_name ("GtkModelMenuItem"), "text", "_Customize...", NULL);
+    g_signal_connect_object (row, "activate", G_CALLBACK (free_menu_customize), customize, 0);
+    gtk_menu_shell_append (GTK_MENU_SHELL (list), row);
+    gtk_widget_show (row);
+  }
+  g_idle_add_full (G_PRIORITY_HIGH, free_menu_place, g_object_ref (menu), g_object_unref);
+}
+
+static gboolean
+free_menu_open (gpointer sheet)
+{
+  GdkEvent *e;
+  if (!gtk_widget_get_mapped (sheet))
+    return G_SOURCE_REMOVE;
+  e = gdk_event_new (GDK_BUTTON_PRESS);
+  e->button.window = g_object_ref (gtk_widget_get_window (sheet));
+  e->button.time = GDK_CURRENT_TIME;
+  e->button.button = 1;
+  e->button.x = gtk_widget_get_allocated_width (sheet) - 31;
+  e->button.y = 12;
+  gdk_event_set_device (e, gdk_seat_get_pointer (gdk_display_get_default_seat (gtk_widget_get_display (sheet))));
+  g_set_weak_pointer (&free_menu, sheet);
+  gtk_main_do_event (e);
+  gdk_event_free (e);
+  return G_SOURCE_REMOVE;
+}
+
+/* LibreOffice's cross lies 14 px from the right end, its arrow 31 px: a click on our cross is moved there before LibreOffice sees it, one on our title
+   where LibreOffice has them goes to the edge above them, which moves the toolbar too */
+static gboolean
+free_bar_click (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
+{
+  static gboolean on_arrow;
+  GtkWidget *w = g_value_get_object (v);
+  GdkEventButton *e = g_value_get_boxed (v + 1);
+  gint width = gtk_widget_get_allocated_width (w);
+  if (!g_object_get_data (G_OBJECT (w), "ment2k-free") || !free_bar (gtk_widget_get_toplevel (w)) || e->window != gtk_widget_get_window (w) || e->button != 1
+      || free_menu)
+    return TRUE;
+  if (e->type == GDK_BUTTON_RELEASE && on_arrow) {
+    on_arrow = FALSE;
+    e->button = 9;                                      /* LibreOffice knows no such button */
+    g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, free_menu_open, g_object_ref (w), g_object_unref);
+    return TRUE;
+  }
+  if (e->y < 3 || e->y >= 18)
+    return TRUE;
+  if (e->x >= width - 16 && e->x < width - 5) {
+    e->x = width - 14; e->y = 12;
+  } else if (e->x < 16) {
+    on_arrow = e->type == GDK_BUTTON_PRESS;
+    e->button = 9;
+  } else if (e->x >= width - 42)
+    e->y = 4;
+  return TRUE;
 }
 
 static gboolean
@@ -2038,7 +2445,9 @@ static gboolean
 on_map (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
 {
   gpointer w = g_value_get_object (v);
-  if (GTK_IS_IMAGE (w))
+  if (free_bar (w))
+    free_bar_watch (w, w);
+  else if (GTK_IS_IMAGE (w))
     menu_picture (w);
   else if (GTK_IS_CHECK_MENU_ITEM (w)) {
     if (!g_object_get_data (w, "ment2k-watched")) {
@@ -2075,6 +2484,51 @@ on_map (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
   return TRUE;
 }
 
+/* ---- a letter in a menu that was opened with the mouse: GTK gives it to the menu bar as long as no row is marked (Format, then P, opened File).
+ * The same rule as menu_key() of the keys module, which stays out of Office */
+static guint
+row_letter (GtkWidget *w)
+{
+  if (GTK_IS_LABEL (w))
+    return gtk_label_get_mnemonic_keyval (GTK_LABEL (w));
+  guint k = GDK_KEY_VoidSymbol;
+  if (GTK_IS_CONTAINER (w)) {
+    GList *l = gtk_container_get_children (GTK_CONTAINER (w));
+    for (GList *i = l; i && k == GDK_KEY_VoidSymbol; i = i->next)
+      k = row_letter (i->data);
+    g_list_free (l);
+  }
+  return k;
+}
+
+static gboolean
+menu_letter (GtkWidget *grab, GdkEventKey *ev, gpointer data)
+{
+  if (ev->type != GDK_KEY_PRESS || ev->is_modifier || (ev->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK)) || !GTK_IS_MENU_SHELL (grab))
+    return FALSE;
+  gunichar c = gdk_keyval_to_unicode (ev->keyval);
+  if (!g_unichar_isalnum (c))
+    return FALSE;
+  GtkWidget *s = grab, *i, *sub;
+  while ((i = gtk_menu_shell_get_selected_item (GTK_MENU_SHELL (s))) && (sub = gtk_menu_item_get_submenu (GTK_MENU_ITEM (i))) && gtk_widget_get_mapped (sub))
+    s = sub;
+  if (!GTK_IS_MENU (s) || i)                              /* a marked row: GTK does it right */
+    return FALSE;
+  while ((i = gtk_menu_shell_get_parent_shell (GTK_MENU_SHELL (s))) && GTK_IS_MENU (i))
+    s = i;                                                /* a submenu that only hangs open */
+  if (!i)
+    return FALSE;
+  GList *l = gtk_container_get_children (GTK_CONTAINER (s));
+  GtkWidget *hit = NULL;
+  for (GList *n = l; n && !hit; n = n->next)
+    if (gtk_widget_get_visible (n->data) && !GTK_IS_SEPARATOR_MENU_ITEM (n->data) && row_letter (n->data) == gdk_keyval_to_lower (ev->keyval))
+      hit = n->data;
+  g_list_free (l);
+  if (hit && gtk_widget_is_sensitive (hit))
+    gtk_widget_mnemonic_activate (hit, FALSE);
+  return TRUE;                                            /* no such row: nothing happens, as in Windows */
+}
+
 G_MODULE_EXPORT void
 gtk_module_init (gint *argc, gchar ***argv)
 {
@@ -2086,12 +2540,17 @@ gtk_module_init (gint *argc, gchar ***argv)
     return;
   g_type_class_ref (GTK_TYPE_WIDGET);
   g_type_class_ref (GTK_TYPE_ENTRY);
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+  gtk_key_snooper_install ((GtkKeySnoopFunc) menu_letter, NULL);
+G_GNUC_END_IGNORE_DEPRECATIONS
   g_signal_add_emission_hook (g_signal_lookup ("show", GTK_TYPE_WIDGET), 0, on_show, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("hierarchy-changed", GTK_TYPE_WIDGET), 0, on_hierarchy, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, on_map, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("changed", GTK_TYPE_EDITABLE), 0, on_changed, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, tab_click, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, bar_click, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, free_bar_click, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("button-release-event", GTK_TYPE_WIDGET), 0, free_bar_click, NULL, NULL);
 }
 
 G_MODULE_EXPORT const gchar *

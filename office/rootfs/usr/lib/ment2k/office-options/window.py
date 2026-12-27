@@ -347,19 +347,19 @@ class Options(Frame):
             top = y - h // 2
             grey = 0x08000000 if o.get('off') else 0
             if kind == HEAD:
-                custom[put('STATIC', x, y - 7, W - 5 - x, 14, 0x20000)] = lambda _c, t=text: Heading(w2kdlg.plain(t))
+                custom[put('STATIC', x, y - 7, w or W - 5 - x, 14, 0x20000)] = lambda _c, t=text: Heading(w2kdlg.plain(t))
                 continue
             if kind == TEXT:
                 i = put('STATIC', x, y - 7, w or width(text) + 4, 14, 0x20000 | grey, text)
             elif kind == CHECK:
                 i = put('BUTTON', x, top, w or width(text) + 20, o.get('h', h), 0x10003, text)
             elif kind == RADIO:
-                before = note and note[-1][1] == RADIO
+                before = note and note[-1][1] == RADIO or o.get('same')
                 i = put('BUTTON', x, top, width(text) + 20, h, 0x10009 | (0 if before else 0x20000), text)
             elif kind == EDIT:
                 i = put('EDIT', x, top, w, h, 0x810080, ex=0x200)
             elif kind == COMBO:
-                i = put('COMBOBOX', x, top, w, h, 0x210003)
+                i = put('COMBOBOX', x, top, w, h, 0x210002 if o.get('edit') else 0x210003)      # edit: a field one can type in
             elif kind == BUTTON:
                 i = put('BUTTON', x, y - 12, w, h, 0x10000, text)
             elif kind == SPIN:
@@ -394,7 +394,11 @@ class Options(Frame):
         elif kind == EDIT and not have:
             w.set_text(o.get('shown', '')); w.set_sensitive(False)
         elif kind == SPIN:
-            if have:
+            if have and 'turn' in o:                            # no plain number: the page's own method takes the steps
+                p.w[o['arrows']].cb = getattr(self, o['turn'])
+                w.connect('key-press-event', lambda _w, ev: {Gdk.KEY_Up: 1, Gdk.KEY_Down: -1}.get(ev.keyval) and (getattr(self, o['turn'])({Gdk.KEY_Up: 1, Gdk.KEY_Down: -1}[ev.keyval]) or True) or False)
+                w.set_activates_default(True)
+            elif have:
                 p.updown(o['arrows'], i, o['lo'], o['hi'])
                 w.set_max_length(max(2, len(str(o['hi']))))
                 w.connect('changed', digits)
@@ -404,7 +408,7 @@ class Options(Frame):
             items = [tuple(x) for x in self.data['formats']] if o['items'] == 'formats' else list(o['items'])
             if have:
                 now = self.old[key]
-                if items and now not in [v for v, _ in items] and not isinstance(now, bool):
+                if items and now not in [v for v, _ in items] and not isinstance(now, bool) and not o.get('edit'):
                     items.append((now, 'Custom' if isinstance(now, int) else str(now)))
                 w._values = [v for v, _ in items]
                 for _v, t in items:
@@ -421,6 +425,8 @@ class Options(Frame):
         if not key:
             return
         if kind == RADIO:
+            if o.get('same') and key in self.w:                 # a heading in between begins a new group of the dialog
+                w.join_group(self.w[key][0][1])
             self.w.setdefault(key, []).append((o['val'], w))
         else:
             self.w[key] = w
@@ -543,6 +549,8 @@ class Options(Frame):
             for val, b in w:
                 if val == v:
                     b.set_active(True)
+        elif kind == COMBO and self.info[key].get('edit'):
+            w.get_child().set_text(v or '')
         elif kind == COMBO:
             w.set_active(w._values.index(v) if v in w._values else -1)
         elif isinstance(v, float):
@@ -558,6 +566,8 @@ class Options(Frame):
             return w.get_active()
         if kind == RADIO:
             return next((val for val, b in w if b.get_active()), None)
+        if kind == COMBO and self.info[key].get('edit'):
+            return w.get_child().get_text()
         if kind == COMBO:
             i = w.get_active()
             return w._values[i] if hasattr(w, '_values') and i >= 0 else None
@@ -826,7 +836,7 @@ def run(make):
     prov.load_from_data(cpl.CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     prov = Gtk.CssProvider()
-    prov.load_from_data(b'treeview.w2k-office { -GtkTreeView-vertical-separator: 0; -GtkTreeView-horizontal-separator: 0; }')
+    prov.load_from_data(b'treeview.w2k-office { -GtkTreeView-vertical-separator: 0; -GtkTreeView-expander-size: 8; -GtkTreeView-horizontal-separator: 0; }')
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 5)
     data = json.loads(sys.stdin.readline())
     win = make(data, int(sys.argv[1]) if len(sys.argv) > 1 else 0, '--keys' in sys.argv)
@@ -843,6 +853,8 @@ def run(make):
             win.present_with_time(GdkX11.x11_get_server_time(win.get_window()))
         if 'cells' in m:
             win.cells(m['cells'])
+        elif hasattr(win, 'told'):                              # boxes.py
+            win.told(m)
         return True
     os.set_blocking(sys.stdin.fileno(), True)
     GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, told)

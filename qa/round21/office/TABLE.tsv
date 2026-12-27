@@ -1,0 +1,27 @@
+control	state	proof (office/tests/boxes.py and customize.py: real keyboard and mouse, every answer asked from Office; at 1x, and at 2x all of boxes.py and six steps of customize.py; charts at 1x only)
+Word: menus, about 45 windows	works	round 21: Word Count, Break, Insert Table, Page Numbers, Date and Time, Find and Replace, Go To, Font, Paragraph, Tabs and Page Setup are Word 2000's own boxes; Symbol, Borders and Shading, Columns, Style keep LibreOffice's layout; tests/boxes.py
+Excel: menus, about 32 windows	works	round 21: menus, letters and pictures of an opened chart, Sort, Chart Options and Chart Location are Excel 2000's; Format Cells, Page Setup and the format boxes of a chart keep LibreOffice's layout
+PowerPoint: menus, about 40 windows	works	round 21: status bar and empty window as in Office 2000, Customize complete; its boxes keep LibreOffice's layout
++programs: Office: Customize, a command dropped at a place inside an open menu (black line)	works	customize.py step openmenus: first, middle, last place and in a submenu, order read back from Office
++programs: Office: Customize, a new toolbar floats beside the window and docks by dragging	works	customize.py step free: floating, title bar 15 px, moved, docked at the top, floated again; it lies 3 to 6 px higher than in the original picture
++programs: Office: Customize, Change Button Image with 42 pictures	works	customize.py step pictures: each of the 42 read back from Office; all drawn for this
++programs: Office: letters in a menu opened with the mouse	works	Format, then P: Paragraph opens (before: the letter went to the menu bar and opened another menu); looked at in Word, same code in Excel and PowerPoint
++programs: Word: right-click menu of a link and of a list	works	Edit Hyperlink rows once, no Synonyms in a list; looked at
++programs: Excel: right-click menus inside an opened chart	works	chart area, plot area, series, axis, legend, title, walls: each row opens or does LibreOffice's function; By Row and By Column greyed as LibreOffice has them for this data
++programs: Excel: Chart Options, Chart Location	works	values read back from the chart, Cancel leaves the chart's values as they were, one Undo step
++programs: Excel: Chart Window, Sized with Window; Assign Macro on a chart	greyed	LibreOffice has no chart window and no macro on a chart
++programs: Office: height of the status bars and of the sheet tabs	works	status bar 21 px (PowerPoint 22), row of tabs 15 px beside the scroll bar, measured on real pictures: office/tests/status.py, looked at 1x and 2x
++programs: Office: status bar of the empty window	works	all three programs, looked at
++programs: Word: Word Count	works	boxes.py count; pages, words, characters, paragraphs, lines from Word's own document, with footnotes on request
++programs: Word: Break	works	boxes.py breaks: page, column, text wrapping and the four section breaks; no real picture of the box found
++programs: Word: Insert Table	works	boxes.py table: size, one Undo step; AutoFormat; "AutoFit to contents" greyed (LibreOffice has no such table)
++programs: Word: Page Numbers	works	boxes.py numbers; position, alignment, first page, formats, start at; chapter numbers greyed
++programs: Word: Date and Time	works	boxes.py date: text or field, Default... button, languages; no real picture of the box found
++programs: Word: Find and Replace	works	boxes.py find, replace; 15 patterns with ^ signs and wildcards, directions, formats; Sounds like, word forms and the marks for comments, notes, fields, graphics and sections greyed
++programs: Word: Go To	works	boxes.py goto; page, section, line, bookmark, comment, notes, field, table, graphic, object, heading
++programs: Word: Font	works	boxes.py font; 25 attributes written, read back and undone one by one, mixed selections, cells, without a selection, Default...; four animations and "Points and above" greyed
++programs: Word: Paragraph	works	boxes.py paragraph; 21 settings written, read back and undone one by one, the paragraphs around it unchanged
++programs: Word: Tabs	works	boxes.py tabs; Format > Tabs (new row) and the button in Paragraph; Bar greyed
++programs: Word: Page Setup	works	boxes.py page: margins, paper, landscape, a new section from here on, one Undo step; header distances and line numbers read back from the saved .docx; 2 pages per sheet, vertical alignment, section start, suppress endnotes and other trays greyed; Default... not tried
++programs: Excel: Sort, Sort Warning, Sort Options	works	boxes.py sort (Excel): list and header found, three keys, both directions, with and without the cells beside it, Undo; own order of a list applies to every key and was not tried, nor were merged cells (LibreOffice's box opens there); no real picture of Sort Warning found
++programs: Word: Symbol; Excel: Format Cells, Page Setup in Office 2000's layout	partial	they work, in LibreOffice's layout: looked at, not rebuilt

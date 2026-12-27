@@ -706,6 +706,9 @@ class Customize(Frame):
         if 'selected' in m:
             self.selected = m['selected']
             self.may_modify()
+        if 'toolbars' in m:                                             # one was put away or came back by the mouse
+            r = self.bars.now()
+            self.show_bars(m['toolbars'], r['url'] if r else 0)
         if 'menu' in m:                                                 # right click on a button of Office's toolbar
             self.menu_at = m['menu']
             self.modify(True)
@@ -768,7 +771,8 @@ class Customize(Frame):
             n += 1
         name = NameBox(self, 'New Toolbar', 'Custom %d' % n, self.names(), True).wait()
         if name:
-            got = office.ask('new', name=name)
+            e = self.get_window().get_frame_extents()
+            got = office.ask('new', name=name, beside=[e.x, e.y, e.width, e.height])
             if got:
                 self.newest = got['url']
                 self.show_bars(got['toolbars'], got['url'])
@@ -1004,9 +1008,9 @@ class Customize(Frame):
             self.set_picture(p)
 
     def palette(self):
-        from buttoneditor import PICTURES, drawn
+        from buttoneditor import PALETTE, drawn
         m = Gtk.Menu()
-        for i, name in enumerate(PICTURES):
+        for i, name in enumerate(PALETTE):
             it = Gtk.MenuItem()
             it.get_style_context().add_class('w2k-picture-row')
             face = Gtk.DrawingArea()                                                    # no Gtk.Image: the menus of the look give one no room

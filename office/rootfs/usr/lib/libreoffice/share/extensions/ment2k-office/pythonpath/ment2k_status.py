@@ -10,12 +10,15 @@ import time
 
 import uno
 import unohelper
-from com.sun.star.awt import FontDescriptor, Point, XCallback, XKeyHandler
+from com.sun.star.awt import FontDescriptor, Point, XCallback, XKeyHandler, XWindowListener
 from com.sun.star.beans import PropertyValue
 from com.sun.star.frame import XStatusbarController, XStatusListener
 from com.sun.star.util import URL, XModifyListener
 from com.sun.star.view import XSelectionChangeListener
 
+import ment2k_layout
+
+last = ["Document"]                              # ment2k_titles puts its own list here: the kind of document that was open last
 PARTS = ("ButtonFace", 0xD4D0C8), ("ButtonShadow", 0x808080), ("ButtonHilight", 0xFFFFFF), ("ButtonText", 0)
 MODULES = {"com.sun.star.text.TextDocument": "word", "com.sun.star.sheet.SpreadsheetDocument": "excel",
            "com.sun.star.presentation.PresentationDocument": "powerpoint"}
@@ -29,12 +32,33 @@ PPT = (("slide", 3, 196), ("design", 202, 196), ("book", 402, 25))
 EXCEL = (("calc", 379, 34), ("sum", 343, 130), ("EXT", 211, 28), ("CAPS", 181, 35), ("NUM", 144, 30), ("SCRL", 112, 34), ("OVR", 76, 29), ("FIX", 45, 23))   # from the right edge
 WIDTHS = "34486b72446844446666666666448885a7677667745658786876676a666444866665664662352866664546686655458"   # Tahoma 8: space to ~, pixels in base 16
 GRIP = 18                                       # the corner that sizes the window: boxes end before it
+BAR = "private:resource/statusbar/statusbar"
 MARGIN = 501                                    # LibreOffice's grey edge around a page, and between two (1/100 mm)
 BOOK = ("..kkkkk.kkkkk...", ".kwwwwwkwwwwwk..", ".kwsssskwsssswk.", ".kwwwwwkwwwwwk..", ".kwsssskwsssswk.", ".kwwwwwkwwwwwk..", ".kwsssskwsssswk.",
         ".kwwwwwkwwwwwk..", ".kkkkkkkkkkkkk..", "..ggggggggggggg.")
 TICK = ("..............r.", ".............rr.", "............rr..", "...........rr...", ".......r..rr....", ".......rrrr.....", "........rr......")
 CROSS = (".........rr..rr.", "..........rrrr..", "...........rr...", "..........rrrr..", ".........rr..rr.")
 INK = {"k": 0x000000, "w": 0xFFFFFF, "s": 0xC0C0C0, "g": 0x808080, "r": 0xC00000}
+
+
+_asked = []
+
+
+def empty(ctx, frame):
+    """LibreOffice makes no status bar for the window without a document; Office's has one"""
+    if frame is None or any(f == frame for f in _asked):
+        return
+    _asked.append(frame)
+
+    def look():
+        _asked.remove(frame)
+        try:
+            ctrl = frame.getController()
+            if ctrl is not None and ctrl.getModel() is None and frame.LayoutManager.getElement(BAR) is None:
+                frame.LayoutManager.createElement(BAR)
+        except Exception as e:
+            log("empty", type(e).__name__, e)
+    ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", ctx).addCallback(_Later(look), None)
 
 
 def palette():
@@ -91,6 +115,20 @@ class _Changes(unohelper.Base, XSelectionChangeListener, XModifyListener):
         self.bar = None
 
 
+class _Height(unohelper.Base, XWindowListener):
+    def __init__(self, bar):
+        self.bar = bar
+
+    def windowResized(self, _ev):
+        if not self.bar.dead and self.bar.window.getPosSize().Height != self.bar.tall_as():
+            self.bar.ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", self.bar.ctx).addCallback(_Later(self.bar.height), None)
+
+    def windowMoved(self, _ev):
+        pass
+
+    windowShown = windowHidden = disposing = windowMoved
+
+
 class _Keys(unohelper.Base, XKeyHandler):
     """Excel says Enter while a new value is typed and Edit while the old one is changed (F2 or a double click)"""
     typed = False                               # the last key was a letter or a digit
@@ -115,7 +153,7 @@ class Bar(unohelper.Base, XStatusbarController):
         self.line = None                        # (page, top of the line, its number)
         self.words, self.checked, self.last = {}, None, 0.0
         self.mode, self.keymap, self.breaks, self.metric = "Ready", None, None, None
-        self.doubled, self.window, self.lost = False, None, False
+        self.doubled, self.window, self.lost, self.sheets, self.tall, self.again = False, None, False, None, None, False
         try:
             import gi
             gi.require_version("Gdk", "3.0")
@@ -137,8 +175,25 @@ class Bar(unohelper.Base, XStatusbarController):
                 self.item = a.Value
         try:
             self.soon()
+            if self.window is not None:
+                self.tall = _Height(self)
+                self.window.addWindowListener(self.tall)
+                self.height()
         except Exception as e:
             log(type(e).__name__, e)
+
+    def tall_as(self):
+        return ment2k_layout.POWERPOINT if self.app == "powerpoint" else ment2k_layout.BAR
+
+    def height(self):
+        """LibreOffice makes the bar higher than Office's"""
+        try:
+            if not self.dead and self.window is not None and self.window.getPosSize().Height != self.tall_as():
+                self.window.setPosSize(0, 0, 0, self.tall_as(), 8)
+                if self.frame is not None and self.frame.LayoutManager is not None:
+                    self.frame.LayoutManager.doLayout()
+        except Exception as e:
+            log("height", type(e).__name__, e)
 
     def update(self):
         self.soon()
@@ -161,6 +216,13 @@ class Bar(unohelper.Base, XStatusbarController):
             return
         self.dead = True
         self.unwatch()
+        if self.sheets:
+            self.sheets.close()
+        if self.tall:
+            try:
+                self.window.removeWindowListener(self.tall)
+            except Exception:
+                pass
         self.frame = self.item = self.ctrl = self.doc = None
 
     def mouseButtonDown(self, ev):
@@ -219,9 +281,21 @@ class Bar(unohelper.Base, XStatusbarController):
         except Exception as e:
             log("click", type(e).__name__, e)
 
-    def paint(self, g, rect, _style):
+    def paint(self, g, _rect, _style):
+        """LibreOffice's place for the item leaves lines free above and below and six pixels at each side, so the bar itself is drawn on right after it"""
         try:
-            self.draw(g, rect)
+            self.draw(g, self.window.getPosSize().Width, -6, -2)
+            if not self.again:
+                self.again = True
+                self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", self.ctx).addCallback(_Later(self.whole), None)
+        except Exception as e:
+            log("paint", type(e).__name__, e)
+
+    def whole(self):
+        self.again = False
+        try:
+            if not self.dead:
+                self.draw(self.window.createGraphics(), self.window.getPosSize().Width, 0, 1)
         except Exception as e:
             log("paint", type(e).__name__, e)
 
@@ -274,12 +348,24 @@ class Bar(unohelper.Base, XStatusbarController):
         """The document may come after the bar: called at every refresh until there is one"""
         ctrl = self.frame.getController() if self.frame else None
         doc = ctrl.getModel() if ctrl else None
+        if doc is not None and doc.supportsService("com.sun.star.chart2.ChartDocument") and doc.getParent() is not None:
+            doc = doc.getParent()               # a chart that is open in the document: the bar stays the program's
+            ctrl = doc.getCurrentController()
+        if doc is None and self.doc is None:    # the window without a document: the bar of its program, empty
+            self.app = {"Book": "excel", "Presentation": "powerpoint"}.get(last[0], "word")
+            if self.app == "excel" and self.keymap is None:
+                self.lights()
+            self.height()
         if doc is None or self.ctrl is not None and ctrl == self.ctrl and not self.lost:
             return
         self.unwatch()
         self.lost = False
         self.ctrl, self.doc, self.line, self.checked = ctrl, doc, None, None
         self.app = next((a for s, a in MODULES.items() if doc.supportsService(s)), None)
+        self.height()
+        if self.sheets:
+            self.sheets.close()
+        self.sheets = ment2k_layout.Sheets(self.ctx, ctrl.getFrame() if ctrl is not None else self.frame, log) if self.app == "excel" else None
         self.commands, self.changes = _Commands(self), _Changes(self)
         for name in WATCH.get(self.app, ()):
             try:
@@ -357,7 +443,10 @@ class Bar(unohelper.Base, XStatusbarController):
             return
         self.watch()
         try:
-            {"word": self.word, "excel": self.excel, "powerpoint": self.powerpoint}.get(self.app, dict)()
+            if self.doc is None and self.app != "excel":
+                self.texts = {}
+            else:
+                {"word": self.word, "excel": self.excel, "powerpoint": self.powerpoint}.get(self.app, dict)()
         except Exception as e:
             log("refresh", type(e).__name__, e)
         now = repr(sorted(self.texts.items()))
@@ -500,6 +589,8 @@ class Bar(unohelper.Base, XStatusbarController):
         if self.keymap:
             k = self.keymap[0]
             t["CAPS"], t["NUM"], t["SCRL"] = k.get_caps_lock_state(), k.get_num_lock_state(), k.get_scroll_lock_state()
+        if self.ctrl is None:
+            return
         cells = self.ctrl.getSelection()
         try:                                    # one cell alone has no sum in Excel
             a = cells.getRangeAddress()
@@ -582,21 +673,20 @@ class Bar(unohelper.Base, XStatusbarController):
     # ---- drawing ----
     def full(self):
         try:
-            return self.frame.getContainerWindow().IsMaximized
+            return (self.ctrl.getFrame() if self.ctrl is not None else self.frame).getContainerWindow().IsMaximized     # an opened chart has a frame inside it
         except Exception:
             return True
 
     def boxes(self, width):
         if self.app == "excel":
-            return [(n, width - right, w) for n, right, w in EXCEL]
+            return [(n, width - right + 17 * self.full(), w) for n, right, w in EXCEL]
         return [(n, x, w) for n, x, w in (WORD if self.app == "word" else PPT if self.app == "powerpoint" else ())]
 
     def hit(self, pos):
         r = self.item.ItemRect                  # the boxes count from the bar's own edge
         return next((n for n, x, w in self.boxes(r.X + r.Width) if x <= pos.X < x + w), None)
 
-    def draw(self, g, r):
-        x0, y0, width = r.X - 6, r.Y, r.Width + 6      # LibreOffice keeps 6 pixels free at the left
+    def draw(self, g, width, x0, y0):
         FACE, SHADOW, LIGHT, BLACK = palette()
 
         def fill(x, y, w, h, colour):
@@ -604,12 +694,17 @@ class Bar(unohelper.Base, XStatusbarController):
             g.setFillColor(colour)
             g.drawRect(x0 + x, y0 + y, w, h)
 
-        fill(0, 0, width, r.Height, FACE)
+        ppt = self.app == "powerpoint"
+        fill(0, -1, width, self.tall_as(), FACE)
+        if ppt:
+            fill(0, -1, width, 1, SHADOW)
+        else:
+            fill(0, 0, width, 1, LIGHT)
         d = FontDescriptor()
         d.Name, d.Height = "Tahoma", 11
         font = g.getDevice().getFont(d)
         g.setFont(font)
-        top = 2
+        top = 3
         t = self.texts
 
         def advance(c):
@@ -631,20 +726,20 @@ class Bar(unohelper.Base, XStatusbarController):
 
         boxes = self.boxes(width)
         if self.app == "excel":
-            line = width - 387
-            fill(line, 0, 1, 18, SHADOW)
-            fill(line + 1, 0, 1, 18, LIGHT)
+            line = width - 387 + 17 * self.full()
+            fill(line, 2, 1, 18, SHADOW)
+            fill(line + 1, 2, 1, 18, LIGHT)
             text(6, t.get("mode"))
         for name, x, w in boxes:
-            room = width - GRIP
-            left, x, w = x, max(x, 6), w - max(0, 6 - x)
-            if left < 0 or x >= room:
+            room = width - (5 if self.full() else GRIP)
+            left = x
+            if x < 0 or x >= room:
                 continue
             fill(x, top, min(w, room - x), 1, SHADOW)
-            fill(x, top, 1, 17, SHADOW)
-            fill(x, top + 16, min(w, room - x), 1, LIGHT)
+            fill(x, top, 1, 17 + ppt, SHADOW)
+            fill(x, top + 16 + ppt, min(w, room - x), 1, LIGHT)
             if x + w <= room:
-                fill(x + w - 1, top, 1, 17, LIGHT)
+                fill(x + w - 1, top, 1, 17 + ppt, LIGHT)
             elif name == "book":
                 continue                        # half a box stays empty
             if name in ("REC", "TRK", "EXT", "OVR") and self.app == "word":
