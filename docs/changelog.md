@@ -6,6 +6,16 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
+## Release 20 (not finished)
+
+- **System:** Virtual Memory changes the real paging file, Performance Options gives programs or services more of the processor, Startup and Recovery chooses which system starts.
+- **Administrative Tools:** Local Security Policy, Registry Editor (new, rename, delete, import, export) and the Indexing Service do real work. F1 opens help in every console.
+- **Programs:** Object Packager and Program Manager are there. WordPad documents hold objects, Sound Recorder puts sounds into documents.
+- **Explorer:** Owner page, File Types with New, Delete, Change and Advanced, sorting of the desktop that stays, History bar.
+- **Internet Explorer:** files of this computer show as `C:\...` in the title bar and in Internet Options too, with "My Computer" in the status bar. The address is black throughout.
+- **Desktop Themes** and colour schemes that Internet Explorer and Outlook Express follow too.
+- **Word, Excel and PowerPoint:** menus with the rows, ticks and pictures of Office 2000, right-click menus included. A right click on a toolbar or the menu bar shows the list of toolbars. AutoFit to Contents fits the columns.
+
 ## Release 19 (26 December 2026, not published)
 
 - **Word, Excel and PowerPoint** have the status bars of Office 2000: section, page, position, REC/TRK/EXT/OVR, spelling, and Excel's right-click list with Average, Count and Sum.

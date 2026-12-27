@@ -1,0 +1,13 @@
+DIALOG 0,0 237x220 style=90c800cc title='File Types' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  108x8    style=50020000 ex=00000000 'Registered file &types:'
+  SysListView32      id=1000     7,  18  223x83   style=5081004d ex=00000000 ''
+  SysAnimate32       id=1028     7,  18  223x83   style=50800007 ex=00000000 ''
+  BUTTON             id=1001   126, 108   50x14   style=50010000 ex=00000000 '&New'
+  BUTTON             id=1002   180, 108   50x14   style=50010000 ex=00000000 '&Delete'
+  STATIC             id=1007    64, 150   18x20   style=50000003 ex=00000000 ''
+  STATIC             id=1017    14, 151   50x8    style=50020000 ex=00000000 'Opens with:'
+  EDIT               id=1018    82, 151   88x14   style=50000880 ex=00000000 ''
+  BUTTON             id=1019   173, 148   50x15   style=50010000 ex=00000000 '&Change...'
+  STATIC             id=1020    14, 170  211x24   style=50020000 ex=00000000 '-'
+  BUTTON             id=1021   173, 201   50x15   style=50010000 ex=00000000 'Ad&vanced'
+  BUTTON             id=1022     7, 136  223x87   style=50000007 ex=00000000 '-'

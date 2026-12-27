@@ -145,7 +145,7 @@ the Columns dialog, not Word's drop-down grid. Zoom is a button that opens the Z
    - .uno:SendMail should be Word's E-mail button (envelope over a page); it shows an unrelated picture.
    - .uno:AddDirect looks blue-tinted rather than Word's white page.
    - .uno:Zoom: Word has no icon (it is a combo), so a plain magnifier is fine.
-7. View > Toolbars still lists LibreOffice's "Reset" and "Lock Toolbars". "Lock Toolbars" is on,
+7. "Lock Toolbars" is on (hidden from View > Toolbars since release 20),
    so there are no grab handles, while Word 2000 toolbars have the double-bar handle.
 
 ## QA (CLAUDE.md rule): refs/ + compare-*.png

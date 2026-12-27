@@ -6,15 +6,18 @@
 (net.KEY in ~/.config/ment2k/tray.conf, read by ment2k-nettray). Internet Protocol (TCP/IP) > Properties
 opens tcpip.py, which writes the connection's NetworkManager profile.
 
-"File and Printer Sharing" is the switch of the Samba service (sharing.py): it stands for every connection, not for this one alone.
+The tick of "File and Printer Sharing" keeps the Samba service off this network card (sharing.py), the one of TCP/IP switches the protocol
+off in the connection's profile (ipswitch.py). The Client cannot be switched off for one card: nothing in Samba's or GVfs' client does that.
 The Authentication page (802.1X) is eap.py.  The Sharing page is Internet Connection Sharing (ics.py); as in Windows it is there only when the computer has a second adapter.
 """
 import os
 import sys
 
+from gi.repository import Gio
+
 from checklist import CheckList
-from cplbase import Gtk, DRY, cpl, dry_spawn, log, sunken, surface
-from w2kdlg import DlgPage, add_page, fit_sheet
+from cplbase import Gtk, DRY, GLib, cpl, dry_spawn, log, message, sunken, surface
+from w2kdlg import DlgPage, S, add_page, fit_sheet
 import sharing
 
 sys.path.append('/usr/local/lib/ment2k/tray')
@@ -30,13 +33,24 @@ TCPIP = ('Internet Protocol (TCP/IP)', 'netcomp-protocol-16',
 
 
 class ConnectionProperties(cpl.Sheet):
+    card = ''                                       # VPN and dial-up have none: their tick of sharing is that of the whole computer
+    ip = ip0 = None                                 # Internet Protocol (TCP/IP): None = cannot be switched here
+
     def __init__(self, key='', name='Local Area Connection', device='', kind='ethernet', uuid=''):
         super().__init__('%s Properties' % name, 'ment2k-conn-lan', apply_cb=self.save)
-        self.server = sharing.load()['on']
+        self.card = key if os.path.exists('/sys/class/net/' + key) and key else ''
+        self.server = self.sharing_on()
         ssid = bytes.fromhex(uuid[5:]) if uuid.startswith('ssid:') else None
         front = ssid is not None or uuid.startswith('auth:')
         uuid = '' if ssid is not None else uuid.removeprefix('auth:')
         self.key, self.kind, self.uuid = key, kind, uuid
+        try:
+            import ipswitch
+            import tcpip
+            self.uuid = uuid or ('' if ssid is not None else tcpip.find_profile(kind == 'wifi'))
+            self.ip = self.ip0 = ipswitch.is_on(self.uuid)
+        except Exception as e:                      # no NetworkManager library
+            log('TCP/IP switch: %s: %s' % (type(e).__name__, e))
         self.comps = [CLIENT] + [SERVER] * sharing.installed() + [TCPIP]
         p = self.gen = DlgPage('netshell', '16004', custom={15007: self.build_list})
         add_page(self, p)
@@ -82,16 +96,19 @@ class ConnectionProperties(cpl.Sheet):
             self.notebook.set_current_page(1)
 
     def build_list(self, _c):
-        self.list = CheckList([(self.server if c is SERVER else True, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
+        self.list = CheckList([(self.server if c is SERVER else getattr(self, 'ip', None) is not False if c is TCPIP else True, c[0], c[1]) for c in self.comps], tick=self.tick, always=True)
         self.view = self.list.view
         sw = sunken(self.view)
         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         return sw
 
     def tick(self, row, on):
-        """Only sharing can be switched off: without the other two this computer would have no network at all"""
         if self.comps[row] is SERVER:
             self.list.store[row][0] = self.server = on
+            self.changed()
+        elif self.comps[row] is TCPIP and getattr(self, 'ip', None) is not None:
+            self.list.store[row][0] = self.ip = on
+            self.selected()
             self.changed()
 
     def current(self):
@@ -101,10 +118,10 @@ class ConnectionProperties(cpl.Sheet):
     def selected(self, *_):
         c = self.current()
         self.gen.text(15020, c[2] if c else '')
-        self.gen.sensitive(15011, c is TCPIP)
+        self.gen.sensitive(15011, c is TCPIP and self.ip is not False)
 
     def protocol(self):
-        if self.current() is not TCPIP:
+        if self.current() is not TCPIP or self.ip is False or not self.save_ip():
             return
         uuid = self.uuid
         try:
@@ -131,17 +148,54 @@ class ConnectionProperties(cpl.Sheet):
 
     def save(self):
         """False: the window stays open"""
+        if self.ip is False and self.ip0 and self.no_protocol():
+            return False
         if DRY:
             log('would set net.%s = %s' % (self.key, self.gen.check(15001)))
         else:
             trayconf.put('net.' + self.key, self.gen.check(15001))
-        return self.save_server() and (self.auth is None or self.auth.apply()) and (self.ics is None or self.ics.apply())
+        return self.save_server() and (self.auth is None or self.auth.apply()) and (self.ics is None or self.ics.apply()) and self.save_ip()
+
+    def no_protocol(self):
+        """netshell.dll asks this when no protocol is ticked. True: back to the list"""
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.YES_NO,
+                              text=S('netshell', 16038))
+        d.set_title(S('netshell', 16037))
+        r = d.run()
+        d.destroy()
+        return r == Gtk.ResponseType.YES
 
     def save_server(self):
-        """file and printer sharing is one switch for the whole computer; False: it could not be set"""
-        if SERVER in self.comps and self.server != sharing.load()['on']:
-            rc, text = sharing.helper([{'do': 'server', 'on': self.server}], self)
+        """False: it could not be set"""
+        if SERVER in self.comps and self.server != ConnectionProperties.sharing_on(self):
+            rc, text = sharing.helper([dict({'do': 'server', 'on': self.server}, **({'card': self.card} if getattr(self, 'card', '') else {}))], self)
             if rc:
                 sharing.failed(self, rc, text, SERVER[0])
                 return False
+        return True
+
+    def sharing_on(self):
+        card = getattr(self, 'card', '')
+        return sharing.on_card(card) if card else sharing.load()['on']
+
+    def save_ip(self):
+        """False: it could not be set"""
+        if self.ip == self.ip0:
+            return True
+        if DRY:
+            log('would switch TCP/IP', self.ip)
+            return True
+        import ipswitch
+        self.set_sensitive(False)
+        try:
+            self.uuid = ipswitch.switch(self.uuid, self.ip)
+        except GLib.Error as e:
+            log('TCP/IP switch:', e.message)
+            denied = 'PermissionDenied' in (Gio.dbus_error_get_remote_error(e) or '')
+            message(self, 'You do not have sufficient privileges to change the settings of this connection.' if denied else e.message,
+                    Gtk.MessageType.ERROR, 'Network and Dial-up Connections')
+            return False
+        finally:
+            self.set_sensitive(True)
+        self.ip0 = self.ip
         return True

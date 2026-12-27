@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft PowerPoint: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:InsertSlide" menu:label="~New Slide..."/>
+  <menu:menuitem menu:id=".uno:DeleteSlide" menu:label="~Delete Slide" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menu menu:id=".uno:SlideLayoutMenu" menu:label="Slide ~Layout">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=0" menu:label="Title Slide" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=1" menu:label="Bulleted List" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=3" menu:label="2 Column Text" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=12" menu:label="Text &amp; Object" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=15" menu:label="Object &amp; Text" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=14" menu:label="Object over Text" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=16" menu:label="Text over Object" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=18" menu:label="4 Objects" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=19" menu:label="Title Only" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=32" menu:label="Centered Text" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=20" menu:label="Blank" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menuitem menu:id=".uno:ThemeDialog" menu:label="Slide ~Color Scheme..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:SlideSetup" menu:label="Bac~kground..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:PresentationLayout" menu:label="Apply Design ~Template..."/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:SlideChangeWindow" menu:label="Slide T~ransition..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:HideSlide" menu:label="~Hide Slide"/>
+  <menu:menuitem menu:id=".uno:ShowSlide" menu:label="~Hide Slide" menu:style="text"/>
+</menu:menupopup>

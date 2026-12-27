@@ -199,7 +199,7 @@
       <menu:menuitem menu:id=".uno:AutoFormat" menu:label="Table Auto~Format..." />
       <menu:menu menu:id=".uno:TableAutoFitMenu" menu:label="~AutoFit">
         <menu:menupopup>
-          <menu:menuitem menu:id=".uno:SetOptimalColumnWidth" menu:label="AutoFit to ~Contents" menu:style="text" />
+          <menu:menuitem menu:id=".uno:SetMinimalColumnWidth" menu:label="AutoFit to ~Contents" menu:style="text" />
           <menu:menuitem menu:id=".uno:SetColumnWidth" menu:label="~Fixed Column Width" menu:style="text" />
           <menu:menuseparator />
           <menu:menuitem menu:id=".uno:DistributeRows" menu:label="Distribute Rows Eve~nly" />

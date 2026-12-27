@@ -1,0 +1,48 @@
+--- a/toolsreal/rootfs/usr/local/lib/ment2k/admintools/perfdata.py
++++ b/toolsreal/rootfs/usr/local/lib/ment2k/admintools/perfdata.py
+@@ -8,6 +8,7 @@
+ import re
+ import time
+ 
++import ment2k_pagefile as pagefile
+ import procnames
+ 
+ HZ = os.sysconf('SC_CLK_TCK')
+@@ -191,12 +192,17 @@
+ 
+ 
+ def _committed(a, b, i, dt):
+-    return b['mem']['Committed_AS'] * 1024.0
++    m = b['mem']                             # the numbers of Task Manager: memory and paging files in use, of all there is
++    return (m['MemTotal'] - m['MemAvailable'] + m['SwapTotal'] - m['SwapFree']) * 1024.0
++
++
++def _limit(a, b, i, dt):
++    return (b['mem']['MemTotal'] + b['mem']['SwapTotal']) * 1024.0
+ 
+ 
+ def _page_file(a, b, i, dt):
+-    m = b['mem']
+-    return 100.0 * (m['SwapTotal'] - m['SwapFree']) / m['SwapTotal'] if m.get('SwapTotal') else 0.0
++    kb = pagefile.total()
++    return 100.0 * pagefile.used() / kb if kb else 0.0
+ 
+ 
+ def _pcpu(*idx):
+@@ -231,14 +237,14 @@
+                            'The free space on the drive, in megabytes.'),
+     }),
+     'Memory': ('mem', False, {
+-        '% Committed Bytes In Use': (lambda a, b, i, dt: 100.0 * b['mem']['Committed_AS'] / b['mem']['CommitLimit'], 1,
++        '% Committed Bytes In Use': (lambda a, b, i, dt: 100.0 * _committed(a, b, i, dt) / _limit(a, b, i, dt), 1,
+                                      'Memory promised to programs, compared with the commit limit (physical memory '
+                                      'plus paging file).'),
+         'Available Bytes': (_now('mem', 'MemAvailable', KB), 1e-8, 'Physical memory that programs can still get, in bytes.'),
+         'Available KBytes': (_now('mem', 'MemAvailable'), 1e-5, 'Physical memory that programs can still get, in kilobytes.'),
+         'Available MBytes': (_now('mem', 'MemAvailable', KBMB), .01, 'Physical memory that programs can still get, in megabytes.'),
+         'Cache Bytes': (_now('mem', 'Cached', KB), 1e-8, 'Memory that holds recently used file data, in bytes.'),
+-        'Commit Limit': (_now('mem', 'CommitLimit', KB), 1e-8, 'The most memory that can be committed, in bytes.'),
++        'Commit Limit': (_limit, 1e-8, 'The most memory that can be committed, in bytes.'),
+         'Committed Bytes': (_committed, 1e-8, 'Memory that programs have asked for and been promised, in bytes.'),
+         'Page Faults/sec': (_rate('vm', 'pgfault'), .01, 'How often a program touched memory that was not mapped for it yet. '
+                             'Most of these need no disk access.', 'vm'),

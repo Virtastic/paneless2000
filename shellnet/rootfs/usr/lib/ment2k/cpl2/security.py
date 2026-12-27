@@ -2,16 +2,19 @@
 
 ext4 and btrfs know three rights (read, write, execute) for the owner, a group, everybody and, through access control lists,
 any other user or group. They have no refusals, so the Deny column is grey. "Full Control" has the right to change the rights,
-which only the owner has. Only the owner's own files can be changed here; other people's are shown."""
+which only the owner has. Only the owner's own files can be changed here; other people's are shown until he takes them on the
+Owner page: ment2k-owner-helper does that, and asks for an administrator's password every time."""
+import json
 import os
 import pwd
 import grp
 import stat
 import subprocess
 
-from cplbase import DRY, Gtk, cpl, log, message
+from gi.repository import Gio
+from cplbase import DRY, GLib, Gtk, cpl, log, message
 from aclui import AclPage, Entry, EVERYONE, names_view, picture, shown
-from sharing import yes
+from sharing import shown_path, yes
 from w2kdlg import DlgPage, S, add_page, fit_sheet
 
 R, W_, X, P = 4, 2, 1, 8                                    # P: may change the rights (the owner)
@@ -19,6 +22,7 @@ FILE = [('Full Control', 15), ('Modify', 7), ('Read & Execute', 5), ('Read', 4),
 FOLDER = [('Full Control', 15), ('Modify', 7), ('Read & Execute', 5), ('List Folder Contents', 5), ('Read', 4), ('Write', 2)]
 WITH_RIGHTS = ('ext2', 'ext3', 'ext4', 'btrfs', 'xfs', 'f2fs', 'overlay', 'tmpfs', 'zfs')
 TITLE = 'Security'
+OWNER = '/usr/local/libexec/ment2k-owner-helper'
 
 
 def possible(path):
@@ -118,10 +122,9 @@ class SecurityPage(AclPage):
     def __init__(self, path, folder, changed):
         self.path, self.folder = path, folder
         self.was, self.st = read(path)
-        mine = self.st.st_uid == os.getuid()
         self.own = 'user:' + name_of(self.st.st_uid)
         super().__init__(FOLDER if folder else FILE, [Entry(w, v) for w, v in self.was.items()], R | X, changed, can_deny=False,
-                         editable=mine, title=TITLE, keep=lambda e: e.who == self.own, limit=lambda e: P)
+                         editable=self.st.st_uid == os.getuid(), title=TITLE, keep=lambda e: e.who == self.own, limit=lambda e: P)
         o = self.outer[1005]
         o.set_no_show_all(False)
         self.click(1005, lambda: Advanced(self))
@@ -156,6 +159,22 @@ class SecurityPage(AclPage):
         self.entries[:] = [Entry(w, v) for w, v in self.was.items()]
         self.fill()
         return True
+
+    def new_owner(self):
+        """the owner has changed: read everything again; what was changed here and not stored yet stays"""
+        now = self.rows()
+        mine = {w: now.get(w) for w in set(now) | set(self.was) if now.get(w) != self.was.get(w) and w != self.own}
+        self.was, self.st = read(self.path)
+        self.own, self.editable = 'user:' + name_of(self.st.st_uid), self.st.st_uid == os.getuid()
+        rows = dict(self.was)
+        if self.editable:
+            for w, v in mine.items():
+                if v is None and w != self.own:
+                    rows.pop(w, None)
+                elif v is not None:
+                    rows[w] = v
+        self.entries[:] = [Entry(w, v) for w, v in rows.items()]
+        self.fill()
 
     def inside(self, change):
         """everything below that belongs to this user; files and folders with a leading dot (settings, keys) are left alone"""
@@ -220,7 +239,7 @@ class Advanced(cpl.Sheet):
     """Access Control Settings for NAME: every entry in words, and the owner"""
 
     def __init__(self, page):
-        super().__init__(S('aclui', 33).replace('%1', os.path.basename(page.path)), 'ment2k-share', parent=page.get_toplevel())
+        super().__init__(S('aclui', 33).replace('%1', os.path.basename(page.path)), 'ment2k-share', parent=page.get_toplevel(), apply_cb=self.on_apply)
         rights = {b: t for t, b in reversed(page.rights)}
         store = Gtk.ListStore(str, object, str, str, str, str)
         try:                                            # rights that new files in the folder get as well
@@ -236,14 +255,128 @@ class Advanced(cpl.Sheet):
             a.hide(i)
         a.w[2007].get_buffer().set_text(S('aclui', 66))
         add_page(self, a)
-        who = 'user:' + name_of(page.st.st_uid)
-        one = Gtk.ListStore(str, object, str)
-        one.append([who, picture(who), shown(who)])
-        o = DlgPage('aclui', '108', custom={5002: lambda _c: cpl.sunken(names_view(one, [('Name', 0)]))})
-        o.text(5001, shown(who))
-        o.hide(5003)
-        for i in (5002, 5004, 5006):
-            o.sensitive(i, False)
-        add_page(self, o)
+        self.owner = OwnerPage(page, self.changed)
+        add_page(self, self.owner)
         fit_sheet(self)
         self.show_all()
+
+    def on_apply(self):
+        """False: the window stays open"""
+        if not self.owner.apply():
+            return False
+        self.apply.set_sensitive(False)
+        return True
+
+    def on_ok(self):
+        if not self.apply.get_sensitive() or self.on_apply():
+            self.destroy()
+
+
+ADMINS = 'group:sudo'                                       # Explorer's word for the system's own account, as in its Owner column
+
+
+def give(parent, path, to, deep):
+    """(exit code, text) of the root part"""
+    ask = json.dumps({'path': os.path.realpath(path), 'to': to, 'deep': deep})
+    if DRY:
+        log('would run', OWNER, ask)
+        return 0, ''
+    try:
+        p = Gio.Subprocess.new(['pkexec', OWNER], Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+    except GLib.Error as e:
+        return 1, e.message
+    loop, got = GLib.MainLoop(), []
+
+    def done(q, res):
+        try:
+            err = q.communicate_utf8_finish(res)[2]
+        except GLib.Error as e:
+            err = e.message
+        got.append((q.get_exit_status() if q.get_if_exited() else 1, (err or '').strip()))
+        loop.quit()
+    p.communicate_utf8_async(ask, None, done)
+    parent.set_sensitive(False)
+    loop.run()
+    parent.set_sensitive(True)
+    return got[0]
+
+
+class OwnerPage(DlgPage):
+    """As in Windows 2000 a file can be taken by the user who is logged on or given to Administrators, to nobody else."""
+
+    def __init__(self, page, changed):
+        self.sec = page
+        self.store = Gtk.ListStore(str, object, str)
+        for to, who in (('administrators', ADMINS), ('me', 'user:' + GLib.get_user_name())):
+            self.store.append([to, picture(who), shown(who)])
+        super().__init__('aclui', '108', custom={5002: self._list})
+        self.changed = changed
+        self.hide(5003)
+        label = next((w for w in self.get_children() if isinstance(w, Gtk.Label) and 'owner to' in w.get_text()), None)
+        if label is not None:
+            label.set_mnemonic_widget(self.tv)
+        css = Gtk.CssProvider()                                 # a field that can only be read is grey (Microsoft's own picture of this page)
+        css.load_from_data(b'entry { background-color: #d4d0c8; background-image: none; }')
+        self.w[5001].get_style_context().add_provider(css, 900)
+        if not page.folder:
+            self.hide(5004)
+        self.free = os.path.exists(OWNER) and subprocess.run([OWNER, 'check', os.path.realpath(page.path)], capture_output=True).returncode == 0
+        for i in (5002, 5004, 5006):
+            self.sensitive(i, self.free)
+        self.tv.get_selection().connect('changed', lambda *_: GLib.idle_add(self.look))      # after came()
+        if page.folder:
+            self.on(5004, 'toggled', lambda *_: self.look())
+        self.show_owner()
+
+    def _list(self, _c):
+        """nothing is chosen at first; the letter of "Change owner to:" and Tab go to the list itself"""
+        self.tv = tv = names_view(self.store, [('Name', 0)])
+        tv.get_selection().set_mode(Gtk.SelectionMode.SINGLE)
+
+        def came(*_):
+            if tv.get_selection().count_selected_rows() == 0:
+                GLib.idle_add(lambda: tv.get_selection() and tv.get_selection().unselect_all())
+            return False
+        tv.connect('focus-in-event', came)
+        return cpl.sunken(tv)
+
+    def show_owner(self):
+        uid = self.sec.st.st_uid
+        self.text(5001, shown(ADMINS if uid == 0 else 'user:' + name_of(uid)))
+
+    def wish(self):
+        """'me', 'administrators' or None; without a line chosen the tick alone hands on the owner the folder has"""
+        m, it = self.tv.get_selection().get_selected()
+        if it:
+            return m[it][0]
+        if self.deep():
+            return {0: 'administrators', os.getuid(): 'me'}.get(self.sec.st.st_uid)
+
+    def deep(self):
+        return bool(self.sec.folder and self.w[5004].get_active())
+
+    def look(self):
+        if self.tv.get_selection() and self.wish():             # None: called late, OK has closed the window
+            self.changed()
+
+    def apply(self):
+        to, top = self.wish(), self.get_toplevel()
+        if not to:
+            return True
+        if not self.deep() and self.sec.st.st_uid == (0 if to == 'administrators' else os.getuid()):
+            return True                                         # it is his already
+        rc, text = give(top, self.sec.path, to, self.deep())
+        if rc in (126, 127):                                    # the question was closed
+            return False
+        self.sec.new_owner()
+        self.show_owner()
+        if rc:
+            if rc == 3:
+                d = json.loads(text)
+                text = '%s\n%s' % (shown_path(d['first'][0]), d['first'][1])
+            message(top, S('aclui', 29).replace('%n%n%1', '\n\n' + text).replace('%2', os.path.basename(self.sec.path)), Gtk.MessageType.ERROR, TITLE)
+            return False
+        self.tv.get_selection().unselect_all()
+        if self.sec.folder:
+            self.w[5004].set_active(False)
+        return True

@@ -7,7 +7,10 @@ time). One request as JSON on standard input, so that no password is ever on a c
    "password": optional, see account}
   {"do": "share-delete", "name"}
   {"do": "server", "on"}          the tick of File and Printer Sharing: off stops the service, the shares stay
+  {"do": "server", "on", "card"}  the same for one network card: the service gets no traffic from it (systemd's RestrictNetworkInterfaces)
   {"do": "workgroup", "name"}
+  {"do": "security", "key", "value"}   Local Security Policy: "sign-client" or "sign-server" with true (every message must be signed) or
+                                  false (as shipped: signed when the other side asks for it), "idle" with 0 to 99999 minutes
   {"do": "account", "password"}   the account that asks may connect from other computers. Samba keeps passwords in a form of its
                                   own, so it needs the logon password once; a wrong one is refused
   {"do": "close", "pid"}          disconnect one session
@@ -33,7 +36,10 @@ LIST, CONF = DIR + '/shares.json', DIR + '/smb.conf'
 MARK = '# ---- shares: written by the Sharing page of a folder, changes made below by hand are lost\n'
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
 CACHE = ('manual', 'documents', 'programs', 'disable')
+CARDS = '/etc/systemd/system/smbd.service.d/50-ment2k-cards.conf'
 RIGHTS = {'full': 'FULL', 'change': 'CHANGE', 'read': 'READ'}
+SIGN = {'sign-client': 'client signing', 'sign-server': 'server signing'}
+CARD = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}')
 TAKEN = ('global', 'homes', 'printers', 'ipc$', 'admin$', 'print$')
 
 
@@ -60,7 +66,8 @@ def load():
         d = {}
     except ValueError:
         die('The list of shares cannot be read (%s).' % LIST)
-    return {'on': d.get('on', True), 'shares': d.get('shares', []), 'accounts': d.get('accounts', [])}
+    return {'on': d.get('on', True), 'shares': d.get('shares', []), 'accounts': d.get('accounts', []),
+            'off': [c for c in d.get('off', []) if isinstance(c, str) and CARD.fullmatch(c)]}
 
 
 def write(path, text, mode=0o644):
@@ -113,7 +120,26 @@ def stale(d):
     write(SEEN, json.dumps(new), 0o600)
 
 
+def cards(d):
+    """The cards sharing is switched off for, told to systemd. Another file of the service is not touched."""
+    want = '[Service]\nRestrictNetworkInterfaces=~%s\n' % ' '.join(d['off']) if d['off'] else ''
+    try:
+        with open(CARDS) as f:
+            have = f.read()
+    except FileNotFoundError:
+        have = ''
+    if want == have:
+        return
+    if want:
+        os.makedirs(os.path.dirname(CARDS), 0o755, exist_ok=True)
+        write(CARDS, want)
+    else:
+        os.unlink(CARDS)
+    run(['systemctl', 'daemon-reload'])
+
+
 def service(d):
+    cards(d)
     if d['on'] and d['shares']:
         run(['systemctl', 'enable', '--quiet', 'smbd.service'])
         run(['systemctl', 'reload-or-restart', 'smbd.service'])
@@ -261,7 +287,16 @@ def do(d, act, r):
     elif act == 'server':
         if not isinstance(r.get('on'), bool):
             die('Invalid request.')
-        d['on'] = r['on']
+        card = r.get('card')
+        if card is None:
+            d['on'] = r['on']
+        else:
+            there = [c for c in os.listdir('/sys/class/net') if c != 'lo' and CARD.fullmatch(c)]
+            if not isinstance(card, str) or card not in there + d['off']:
+                die('The network connection is not there any more.')
+            if r['on'] and not d['on']:                                # was off for all of them: on for this one only
+                d['on'], d['off'] = True, sorted(set(d['off'] + there))
+            d['off'] = sorted(set(d['off']) - {card} if r['on'] else set(d['off']) | {card})
         save(d)
     elif act == 'workgroup':
         n = r.get('name')
@@ -270,6 +305,26 @@ def do(d, act, r):
         with open(CONF) as f:
             t = f.read()
         write(CONF, re.sub(r'(?m)^(\s*workgroup\s*=).*$', lambda m: m.group(1) + ' ' + n.upper(), t, count=1))
+        if d['on'] and d['shares']:
+            service(d)
+    elif act == 'security':
+        key, v = r.get('key'), r.get('value')
+        if not isinstance(key, str):
+            die('Invalid request.', 2)
+        if key in SIGN and type(v) is bool:
+            line = '   %s = mandatory' % SIGN[key] if v else None
+        elif key == 'idle' and type(v) is int and 0 <= v <= 99999:
+            line = '   deadtime = %d' % v
+        else:
+            die('Invalid request.', 2)
+        with open(CONF) as f:
+            head, mark_, rest = f.read().partition(MARK)
+        head = re.sub(r'(?m)^[ \t]*%s[ \t]*=.*\n' % SIGN.get(key, 'deadtime'), '', head)
+        if line:
+            head, n = re.subn(r'(?m)^\[global\][ \t]*\n', lambda m: m.group(0) + line + '\n', head, count=1)
+            if n != 1:
+                die('The settings of File and Printer Sharing cannot be read.')
+        write(CONF, head + mark_ + rest)
         if d['on'] and d['shares']:
             service(d)
     elif act == 'account':

@@ -10,12 +10,25 @@
    17 Are you sure you want to delete %s's profile?
    18 Confirm Delete
    20 Profile Error
+   63 Warning
+   69 You must enter a value between 0 and 500 for the number of seconds to wait for a user selection.
    75 (none)
    76 Small Memory Dump (64 KB)
    77 Kernel Memory Dump
    78 Complete Memory Dump
    79 Dump File:
    80 Small Dump Directory:
+  101 System Control Panel Applet
+  123 The initial paging file size must be between 2 MB and %d MB, and cannot exceed the amount of free space on the drive you have selected.
+  124 Enter a maximum page file size that is greater than or equal to the initial page file size, and less than %d MB.
+  125 There is not enough space on this drive for the paging file size specified.  Please enter a smaller number or free some disk space.
+  126 Drive %c: is too small for the maximum paging file size specified.  Please enter a smaller number.
+  128 MB
+  134 An error occurred while saving the changes.  Some changes will not be remembered.
+  136 There is not enough space on this drive to create the page file size specified.  At least %d Megabytes of free disk space must be left after the page file is created.  Specify a smaller page file size or free some disk space.
+  139 If the pagefile on volume %c: has an initial size of less than %d megabytes, then the system may not be able to create a debugging information file if a STOP error occurs. Continue anyway?
+  150 Enter a numeric value for the initial page file size.
+  151 Enter a numeric value for the maximum page file size.
   160 Variable
   161 Value
   200 New System Variable

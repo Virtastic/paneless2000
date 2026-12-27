@@ -1,0 +1,13 @@
+DIALOG 0,0 128x137 style=90c820c4 title='Options' font=MS Shell Dlg 8
+  BUTTON             id=128      6,   8   72x10   style=50010003 ex=00000000 '&Auto Rewind'
+  BUTTON             id=256      6,  24   71x10   style=50010003 ex=00000000 'Auto &Repeat'
+  BUTTON             id=203      4,  41  122x91   style=50000007 ex=00000000 'OLE Object'
+  BUTTON             id=0       10,  55  110x28   style=50000007 ex=00000000 ''
+  BUTTON             id=32      16,  54   91x10   style=50010003 ex=00000000 '&Control Bar On Playback'
+  STATIC             id=202     14,  68   27x8    style=50020000 ex=00000000 'Cap&tion:'
+  EDIT               id=160     48,  66   67x12   style=50810080 ex=00000000 ''
+  BUTTON             id=8       10,  88  105x10   style=50010003 ex=00000000 '&Border around object'
+  BUTTON             id=16      10, 102  103x10   style=50010003 ex=00000000 '&Play in client document'
+  BUTTON             id=64      10, 116  101x10   style=50010003 ex=00000000 '&Dither picture to VGA colors'
+  BUTTON             id=1       84,   6   40x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2       84,  23   40x14   style=50010000 ex=00000000 'Cancel'

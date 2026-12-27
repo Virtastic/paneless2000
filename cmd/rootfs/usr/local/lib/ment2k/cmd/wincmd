@@ -2093,6 +2093,7 @@ def label_line(label, value):
         "Subnet Mask": "Subnet Mask . . . . . . . . . . . :",
         "Default Gateway": "Default Gateway . . . . . . . . . :",
         "DHCP Server": "DHCP Server . . . . . . . . . . . :",
+        "DHCP Class ID": "DHCP Class ID . . . . . . . . . . :",
         "DNS Servers": "DNS Servers . . . . . . . . . . . :",
         "Lease Obtained": "Lease Obtained. . . . . . . . . . :",
         "Lease Expires": "Lease Expires . . . . . . . . . . :",
@@ -2105,6 +2106,19 @@ def pick(ads, pattern):
     """The network connections whose name fits EL* or Local Area Connection -> [(name, adapter)]"""
     named = [("Local Area Connection" + ("" if i == 0 else " %d" % (i + 1)), a) for i, a in enumerate(ads)]
     return [x for x in named if match(x[0], pattern)] if pattern else named
+
+
+def class_id(dev):
+    """The connection of a network card and the DHCP class it sends to the server: (name, class), ("", "") without one"""
+    con = run(["nmcli", "-e", "no", "-g", "GENERAL.CONNECTION", "device", "show", dev]).strip()
+    return con, run(["nmcli", "-e", "no", "-g", "ipv4.dhcp-vendor-class-identifier", "connection", "show", con]).strip() if con else ""
+
+
+def set_class_id(dev, value):
+    """Kept with the connection, and told to the DHCP server with the next question for an address, which is asked at once"""
+    con = class_id(dev)[0]
+    return bool(con) and all(subprocess.run(["nmcli"] + c, capture_output=True, stdin=subprocess.DEVNULL).returncode == 0 for c in (
+        ["connection", "modify", con, "ipv4.dhcp-vendor-class-identifier", value], ["device", "reapply", dev]))
 
 
 def ipconfig_do(op, rest):
@@ -2122,12 +2136,21 @@ def ipconfig_do(op, rest):
         err('Error: The adapter name "%s" is invalid' % rest[0] if rest else "Error: No adapters bound to TCP/IP")
         return 1
     if op in ("showclassid", "setclassid"):
+        new, rc = " ".join(rest[1:]), 0
+        if len(new) > 255 or re.search(r"[^ -~]", new):
+            err("Error: Command line is incomplete or arguments conflict.")
+            return 1
         for name, a in want:
             if op == "showclassid":
-                out('There are no DHCP classes for adapter "%s".' % name)
+                now = class_id(a["ifname"])[1]
+                out('DHCP Class ID for Adapter "%s":\n\n%s' % (name, L + "DHCP ClassID Name . . . . . . . . : " + now) if now else
+                    'There are no DHCP classes for adapter "%s".' % name)
+            elif set_class_id(a["ifname"], new):
+                out('DHCP ClassId successfully modified for adapter "%s"' % name)
             else:
                 err('Error: Access is denied.\nDHCP ClassId was not modified for adapter "%s"' % name)
-        return 0 if op == "showclassid" else 1
+                rc = 1
+        return rc
     rc = did = 0
     for name, a in want:
         dev = a["ifname"]
@@ -2143,9 +2166,12 @@ def ipconfig_do(op, rest):
             out("IP Address for adapter %s is already released" % name)
             continue
         cmd = {"release": ["nmcli", "device", "disconnect", dev], "renew": ["nmcli", "device", "connect", dev],
-               "registerdns": ["nmcli", "device", "reapply", dev]}[op]
+               "registerdns": ["nmcli", "device", "connect", dev]}[op]       # the computer's name goes with the question for the lease
         r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, LC_ALL="C"))
-        if r.returncode and op != "registerdns":
+        if r.returncode and op == "registerdns":
+            err("Error: %s: Refreshing DNS names" % ("DHCP Server unreachable" if r.returncode in (3, 4) else "Unexpected network failure or insufficient access"))
+            rc = 1
+        elif r.returncode:
             verb = "releasing" if op == "release" else "renewing"
             if a.get("operstate") != "UP" and op == "renew" and r.returncode in (4, 10):
                 out("No operation can be performed on adapter %s as this connection has its media/cable disconnected." % name)
@@ -2158,7 +2184,7 @@ def ipconfig_do(op, rest):
     if not did:
         err("Error: No adapters bound to TCP/IP are enabled for DHCP")
         return 1
-    if op == "registerdns":
+    if op == "registerdns" and not rc:
         out("Registration of the DNS resource records for all adapters of this computer has been initiated. Any errors will be reported in the Event Viewer in 15 minutes.")
     elif op == "renew" and not rc:
         show_config(False, [n for n, _a in want] if rest else None)
@@ -2306,6 +2332,8 @@ def show_config(full, only=None):
                 lines.append(label_line("Subnet Mask", prefix_to_mask(x.get("prefixlen", 0))))
             lines.append(label_line("Default Gateway", gws.get(ifn, "")))
             if full:
+                if dhcp and class_id(ifn)[1]:
+                    lines.append(label_line("DHCP Class ID", class_id(ifn)[1]))
                 opts = {}
                 for k, vs in nm.items():
                     if k.startswith("DHCP4.OPTION"):
@@ -2712,6 +2740,18 @@ def volume_at(path, what="chkdsk"):
     return diskops, v
 
 
+def boot_check(root, on=None):
+    """A check of the disk at the next start. on=None: is one scheduled? else schedules or cancels it with the administrator's
+    password -> exit code: 0 done, 126 or 127 the question was closed, else it cannot be done for this volume"""
+    if on is None:
+        dev = run(["findmnt", "-n", "-o", "SOURCE", "--target", root]).strip().split("[")[0]
+        return os.path.exists("/run/ment2k-admintools/disk-check/" + (os.path.basename(os.path.realpath(dev)) or "-"))
+    if not os.path.ismount(root):
+        return 1
+    return subprocess.run(["pkexec", "--disable-internal-agent", "/usr/local/libexec/ment2k-admintools-helper", "disk-check", os.path.realpath(root),
+                           "on" if on else "off"], capture_output=True, stdin=subprocess.DEVNULL).returncode
+
+
 def fat_name(dev):
     return "FAT" if run(["lsblk", "-dno", "FSVER", dev]).strip() in ("FAT12", "FAT16") else "FAT32"
 
@@ -2744,8 +2784,14 @@ def cmd_chkdsk(args):
             return 3
         out("The type of the file system is %s." % (v.fs_display if getattr(v, "fs_display", "") else run(["findmnt", "-n", "-o", "FSTYPE", "--target", p]).strip().upper() or "RAW"))
         if not diskops.allowed(v):
-            # Windows checks its own disk at the next start; the file system here is checked at every start by the system itself
-            out("Cannot lock current drive.\n\nThis volume is in use. The system checks it by itself whenever the computer starts.")
+            out("Cannot lock current drive.\n")
+            if ask("Chkdsk cannot run because the volume is in use by another\nprocess.  Would you like to schedule this volume to be\n"
+                   "checked the next time the system restarts? (Y/N) ", "YN") != "Y":
+                return 3
+            rc = boot_check(unixpath(name + "\\") or "/", True)
+            out("\nThis volume will be checked the next time the system restarts." if rc == 0 else
+                "Access Denied as you do not have sufficient privileges." if rc in (126, 127) else
+                "\nChkdsk could not schedule this volume to be checked\nthe next time the system restarts.")
             return 3
         if ask("Chkdsk closes the open files on this volume. Would you like to go on? (Y/N) ", "YN") != "Y":
             return 3

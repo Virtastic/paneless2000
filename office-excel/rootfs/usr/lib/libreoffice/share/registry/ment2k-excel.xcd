@@ -58,9 +58,43 @@
      <prop oor:name="Visible" oor:type="xs:boolean"><value>false</value></prop>
      <prop oor:name="DockPos" oor:type="xs:string"><value>0,3</value></prop>
      <prop oor:name="DockingArea" oor:type="xs:int"><value>1</value></prop>
-     <prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Find</value></prop>
+     <prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Find</value></prop><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop>
     </node>
-   </node>
+   <node oor:name="private:resource/toolbar/alignmentbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/arrowsbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/arrowshapes" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/basicshapes" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/calloutshapes" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/classificationbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/colorbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/connectorsbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/datastreams" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/drawobjectbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/extrusionobjectbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/flowchartshapes" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/fontworkobjectbar" oor:op="fuse"><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">WordArt</value></prop></node>
+<node oor:name="private:resource/toolbar/fontworkshapetype" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/formcontrols" oor:op="fuse"><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Control Toolbox</value></prop></node>
+<node oor:name="private:resource/toolbar/formdesign" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/formsfilterbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/formsnavigationbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/formtextobjectbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/fullscreenbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/graffilterbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/graphicobjectbar" oor:op="fuse"><prop oor:name="UIName" oor:type="xs:string"><value xml:lang="en-US">Picture</value></prop></node>
+<node oor:name="private:resource/toolbar/insertbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/insertcellsbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/linesbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/mediaobjectbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/notebookbarshortcuts" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/previewbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/singlemode" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/starshapes" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/symbolshapes" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/textobjectbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/toolbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+<node oor:name="private:resource/toolbar/viewerbar" oor:op="fuse"><prop oor:name="HideFromToolbarMenu" oor:type="xs:boolean"><value>true</value></prop></node>
+</node>
   </node>
  </oor:component-data>
 

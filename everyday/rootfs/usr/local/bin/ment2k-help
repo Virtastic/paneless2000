@@ -878,7 +878,10 @@ def main(argv):
         w.set_title(w.topics[start]["title"])
     w.connect("destroy", Gtk.main_quit)
     w.show_all()
-    w.tree.grab_focus()
+    if w.tree.get_selection().get_selected()[1]:
+        w.tree.grab_focus()
+    else:                                                    # a topic that is not in the contents: the tree would go to its first line and open that
+        (w.web or w.text).grab_focus()
     if index is not None:
         w.notebook.set_current_page(1)
         w.idx_entry.set_text(index)

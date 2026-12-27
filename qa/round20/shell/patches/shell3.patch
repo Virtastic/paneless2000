@@ -1,0 +1,21 @@
+--- a/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt
++++ b/shell3/rootfs/usr/share/ment2k/startmenu/programs.txt
+@@ -17,16 +17,14 @@
+ pbrush	ment2k-mspaint
+ wordpad	ment2k-wordpad
+ write	ment2k-wordpad
+-packager	ment2k-packager
+-progman	ment2k-progman
+ # games
+ freecell	ment2k-freecell
+ pinball	ment2k-game pinball	/usr/share/applications/ment2k-game-pinball.desktop
+ sol	ment2k-sol
+ winmine	ment2k-winmine
+ # sound and video
+-mplay32	ment2k-mplay32
+-mplayer	ment2k-mplay32
++mplay32	ment2k-mplayer2
++mplayer	ment2k-mplayer2
+ mplayer2	ment2k-mplayer2
+ sndrec32	ment2k-sndrec32
+ cdplayer	/usr/local/bin/cdplayer	/usr/local/bin/cdplayer

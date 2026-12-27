@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft Excel: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuitem menu:id=".uno:PasteSpecial" menu:label="Paste ~Special..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:InsertColumnsBefore" menu:label="~Insert" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:DeleteColumns" menu:label="~Delete" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:ClearContents" menu:label="Clear Co~ntents" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:FormatCellDialog" menu:label="~Format Cells..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:ColumnWidth" menu:label="~Column Width..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:HideColumn" menu:label="~Hide" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:ShowColumn" menu:label="~Unhide" menu:style="text"/>
+</menu:menupopup>

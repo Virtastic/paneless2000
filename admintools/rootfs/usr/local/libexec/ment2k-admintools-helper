@@ -14,13 +14,21 @@
   service-recovery <unit> <n> <days> <minutes>
                                        Services, Recovery: restart a service that failed n times (0 none, 1, 2, 3 = every time)
   policy <Name> none|0|1|2             Group Policy: a policy from /usr/share/ment2k/policies.json, for everybody (none = not configured)
-  startup-options <seconds> true|false System > Startup and Recovery: seconds the list of operating systems is shown (0 = not shown,
-                                       at most 500) and whether the computer restarts by itself after a system failure
+  startup-options <seconds> true|false [<system>]
+                                       System > Startup and Recovery: seconds the list of operating systems is shown (0 = not shown,
+                                       at most 500), whether the computer restarts by itself after a system failure, and which system
+                                       of the list starts by itself (its id in /boot/grub/ment2k-systems)
+  paging-file <MB>                     System > Performance Options > Virtual Memory: the size of /swap.img (0 = no paging file)
+  optimize applications|services       System > Performance Options: the standard, or three times the processor share for the services
   logon-setting <key> true|false       Local Security Policy: one of LOGON_KEYS of the logon screen
+  disk-check <mount point> on|off      chkdsk /F, chkntfs /C, Check Now: a full check of a disk of /etc/fstab at the next start, once
 """
+import fcntl
 import json
 import os
 import re
+import signal
+import stat
 import subprocess
 import sys
 
@@ -29,8 +37,16 @@ JOURNAL = '/etc/systemd/journald.conf.d/90-ment2k-eventlog.conf'
 UNITS = '/etc/systemd/system'
 BOOT, PANIC = '/etc/default/grub.d/95-ment2k-startup.cfg', '/etc/sysctl.d/90-ment2k-startup.conf'
 LETTERS, DRIVES = '/etc/ment2k/drive-letters.conf', '/run/ment2k-drives'
+SYSTEMS = '/boot/grub/ment2k-systems'
+PAGEFILE, FSTAB = '/swap.img', '/etc/fstab'
+KEEP_FREE = 500            # MB that stay free on the drive (Windows 2000 left 5: too few for a system that writes logs); also in sysdlg.py
+LARGEST = 16777215         # MB: the largest file of an ext4 drive; also in sysdlg.py
+NO_SPACE = ('There is not enough space on this drive to create the page file size specified.  At least %d Megabytes of free disk space '
+            'must be left after the page file is created.  Specify a smaller page file size or free some disk space.' % KEEP_FREE)
+NO_MEMORY = 'Insufficient memory for this operation;\n\nclose one or more Windows applications to increase available memory.'
 WAKE = '/etc/udev/rules.d/90-ment2k-device-wake.rules'
 GREETER = '/etc/lightdm/ment2k-greeter.conf'
+CHECKS, MANY = '/run/ment2k-admintools/disk-check', 16000
 LOGON_KEYS = ('require-ctrl-alt-del', 'remember-last-user', 'show-shutdown')
 
 
@@ -190,6 +206,18 @@ def service_recovery(unit, n, days, minutes):
         die('The service could not take the new settings.')
 
 
+INDEX = {'start': ['start', 'plocate-updatedb.timer'], 'start-always': ['enable', '--now', 'plocate-updatedb.timer'],
+         'stop': ['stop', 'plocate-updatedb.timer', 'plocate-updatedb.service'], 'rescan': ['start', 'plocate-updatedb.service']}
+
+
+def index(word):
+    """Indexing Service: the timer that renews plocate's index, and one renewal at once"""
+    if word not in INDEX:
+        die('Unknown action.', 2)
+    if subprocess.run(['systemctl'] + INDEX[word], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        die('The Indexing Service could not be controlled.')
+
+
 def policy(name, value):
     with open('/usr/share/ment2k/policies.json', encoding='utf-8') as f:
         known = {p['name']: [str(n) for n, _t in p['choice'][1]] if 'choice' in p else ['1'] for p in json.load(f)}
@@ -207,10 +235,185 @@ def policy(name, value):
     write('/etc/ment2k/policies.json', json.dumps(now, indent=1, sort_keys=True) + '\n')
 
 
-def startup_options(seconds, reboot):
+# ---- the paging file
+def swaps():
+    """{path: (bytes, used KB)} of what is paged to now"""
+    with open('/proc/swaps') as f:
+        return {l.split()[0]: ((int(l.split()[2]) + 4) << 10, int(l.split()[3])) for l in f.read().splitlines()[1:] if l.strip()}
+
+
+def tool(*args):
+    return subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                          env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}).returncode == 0
+
+
+def sync_folder(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    os.fsync(fd)
+    os.close(fd)
+
+
+def fstab(on):
+    """The one line of the paging file, there or not; every other line stays as it is"""
+    with open(FSTAB, encoding='utf-8', errors='surrogateescape') as f:
+        old = f.read()
+    mine = [l for l in old.splitlines(True) if l.split()[:1] == [PAGEFILE]]
+    if on == bool(mine):
+        return
+    new = old + ('' if old.endswith('\n') or not old else '\n') + PAGEFILE + '\tnone\tswap\tsw\t0\t0\n' if on else \
+        ''.join(l for l in old.splitlines(True) if l.split()[:1] != [PAGEFILE])
+    tmp = FSTAB + '.ment2k-new'
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, 'w', encoding='utf-8', errors='surrogateescape') as f:
+        f.write(new)
+        f.flush()
+        os.fchmod(f.fileno(), stat.S_IMODE(os.stat(FSTAB).st_mode))
+        os.fsync(f.fileno())
+    os.replace(tmp, FSTAB)
+    sync_folder('/etc')
+    tool('systemctl', 'daemon-reload')
+
+
+def allocate(fd, size):
+    """Real space for every byte (no holes); the file is on the disk before this returns"""
+    os.posix_fallocate(fd, 0, size)
+    if os.fstat(fd).st_blocks * 512 < size:
+        raise OSError('the file has holes')
+    os.fsync(fd)
+
+
+def swap_header(size, number=None):
+    """mkswap, with the file's old number if it had one. It writes one block: after a power cut the old header or the new one is there,
+    and because the file is never shorter than its header says, both are a valid paging file."""
+    return tool('mkswap', *(['-U', number] if number else []), PAGEFILE, str(size // 1024))
+
+
+def swap_known(fd):
+    """(number, bytes) that the file's header says, (None, 0) without one"""
+    head = os.pread(fd, 4096, 0)
+    if head[4086:] != b'SWAPSPACE2':
+        return None, 0
+    n = head[1036:1052].hex()
+    return '-'.join((n[:8], n[8:12], n[12:16], n[16:20], n[20:])), (int.from_bytes(head[1028:1032], 'little') + 1) * 4096
+
+
+def paging_file(mb):
+    """Give /swap.img another size, make it or take it away. At every moment the drive holds a system that starts: the line in fstab is
+    there only while a valid file is, and a file is never shorter than its header says. Any failure brings the old size back."""
+    if mb and mb < 2:
+        die('Invalid number.')
+    with open('/proc/self/mountinfo') as f:
+        root = [l.split(' - ')[1].split()[0] for l in f if l.split()[4] == '/']
+    if root[-1:] != ['ext4'] or not os.path.isfile('/boot/grub/grub.cfg'):
+        die('The paging file cannot be changed here: Windows is not installed on a hard disk.')
+    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):          # not in the middle
+        signal.signal(s, signal.SIG_IGN)
+    lock = os.open('/run/ment2k-paging-file.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    fresh = PAGEFILE + '.ment2k-new'
+    if os.path.lexists(fresh):                                        # left by a power cut
+        os.unlink(fresh)
+    try:
+        st = os.lstat(PAGEFILE)
+    except FileNotFoundError:
+        st = None
+    if st and (not stat.S_ISREG(st.st_mode) or st.st_uid or st.st_nlink != 1):
+        die('Another file exists with the filename "C:\\pagefile.sys".')
+    active, used = swaps().get(PAGEFILE, (0, None))
+    size, old = mb << 20, active or (st.st_size if st else 0)
+    v = os.statvfs('/')
+    if mb and size > old and v.f_bavail * v.f_frsize - max(0, size - (st.st_blocks * 512 if st else 0)) < KEEP_FREE << 20:
+        die(NO_SPACE)
+    if active and size == active and st.st_size == size:
+        return fstab(True)
+    if used:                                                          # what is in the file has to fit into the memory meanwhile
+        with open('/proc/meminfo') as f:
+            m = {l.split(':')[0]: int(l.split()[1]) for l in f}
+        if used > m['MemAvailable'] - m['MemTotal'] // 10:
+            die(NO_MEMORY)
+    if not mb:
+        fstab(False)
+        if used is not None and not tool('swapoff', PAGEFILE):
+            fstab(True)
+            die(NO_MEMORY)
+        if st:
+            os.unlink(PAGEFILE)
+            sync_folder('/')
+        return
+    if not st:
+        return new_file(fresh, size)
+    if used is not None and not tool('swapoff', PAGEFILE):
+        die(NO_MEMORY)
+    fd = os.open(PAGEFILE, os.O_RDWR | os.O_NOFOLLOW)
+    (me, said), ok = swap_known(fd), False
+    try:
+        os.fchmod(fd, 0o600)
+        if size >= old:
+            allocate(fd, size)                                        # longer than its header says: harmless
+        ok = swap_header(size, me)
+        if ok:
+            os.fsync(fd)
+            os.ftruncate(fd, size)
+            os.fsync(fd)
+            ok = tool('swapon', PAGEFILE)
+    except OSError:
+        pass
+    if not ok:
+        if me:
+            if swap_known(fd)[1] != said:                             # the new header is there already, but the file cannot be used
+                allocate(fd, said)
+                swap_header(said, me)
+                os.fsync(fd)
+            os.ftruncate(fd, max(4096, swap_known(fd)[1]))
+        os.close(fd)
+        if used is not None:
+            tool('swapon', PAGEFILE)
+        die('An error occurred while saving the changes.  Some changes will not be remembered.')
+    os.close(fd)
+    fstab(True)
+
+
+def new_file(fresh, size):
+    fd = os.open(fresh, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        allocate(fd, size)
+        os.close(fd)
+        os.replace(fresh, PAGEFILE)                                   # still nobody's: fstab comes last
+        if not swap_header(size):
+            raise OSError
+        sync_folder('/')
+        if not tool('swapon', PAGEFILE):
+            raise OSError
+        fstab(True)
+    except OSError:
+        if PAGEFILE in swaps():
+            tool('swapoff', PAGEFILE)
+        for f in (fresh, PAGEFILE):
+            if os.path.lexists(f):
+                os.unlink(f)
+        die('An error occurred while saving the changes.  Some changes will not be remembered.')
+
+
+def optimize(what):
+    """systemd keeps the desktop (user.slice) and the services (system.slice, the screen's own server among them) apart, with the same share
+    of a busy processor. For the services: three to one. Kept for later starts, and true at once."""
+    if what not in ('applications', 'services'):
+        die('Invalid setting.')
+    if not tool('systemctl', 'set-property', 'system.slice', 'CPUWeight=' + ('300' if what == 'services' else '')):
+        die('Access is denied.')
+
+
+def startup_options(seconds, reboot, system=None):
     n = number(seconds, 0, 500)
     if reboot not in ('true', 'false'):
         die('Invalid setting.')
+    first = True
+    if system is not None:
+        with open(SYSTEMS, encoding='utf-8') as f:
+            known = [l.split('\t')[0] for l in f.read().splitlines() if '\t' in l]
+        if system not in known or not re.fullmatch(r'[A-Za-z0-9_.:/-]{1,120}', system):
+            die('Invalid operating system.')
+        first = system == known[0]
     try:
         with open(BOOT) as f:
             old = f.read()
@@ -218,7 +421,9 @@ def startup_options(seconds, reboot):
         old = None
     text = ('# written by System Properties, Startup and Recovery\nGRUB_TIMEOUT_STYLE=%s\nGRUB_TIMEOUT=%d\nGRUB_RECORDFAIL_TIMEOUT=%d\n'
             % ('menu' if n else 'hidden', n, n or 30))
-    if text != old and (n or old is not None):       # 0 seconds and never changed: that is how it is anyway
+    if system is not None:                           # by its id: a new kernel or another disk does not move it. Gone = the first one starts
+        text += "GRUB_DEFAULT='%s'\n" % ('0' if first else system)
+    if text != old and (n or old is not None or system):    # 0 seconds and never changed: that is how it is anyway
         if not os.path.isfile('/boot/grub/grub.cfg'):
             die('The start of this computer cannot be changed here: Windows is not installed on a hard disk.')
         write(BOOT, text)
@@ -261,6 +466,39 @@ def logon_setting(key, value):
             out.append('[greeter]')
         out.append('%s=%s' % (key, value))
     write(GREETER, '\n'.join(out) + '\n')
+
+
+def disk_check(where, value):
+    """The file system's own count of starts without a check is set to its limit: e2fsck then checks everything at the next start and
+    begins to count anew, so this happens once and nothing has to be undone. The note for chkntfs is in /run and is gone after the start."""
+    if value not in ('on', 'off'):
+        die('Invalid setting.')
+    env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+
+    def ask(*cmd):
+        return subprocess.run(cmd, capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL).stdout
+
+    rows = [line.split() for line in ask('findmnt', '-s', '-r', '-n', '-o', 'TARGET,FSTYPE,PASSNO').splitlines()]
+    if not any(r[0] == where and r[1] in ('ext2', 'ext3', 'ext4') and r[2] not in ('0', '') for r in rows if len(r) == 3):
+        die('This volume is not checked when the computer starts.')
+    dev = os.path.realpath(ask('findmnt', '-n', '-o', 'SOURCE', '--mountpoint', where).strip())
+    if not dev.startswith('/dev/') or not os.path.exists('/sys/class/block/' + os.path.basename(dev)):
+        die('This volume is not checked when the computer starts.')
+    m = re.search(r'^Maximum mount count:\s*(-?\d+)', ask('tune2fs', '-l', dev), re.M)
+    if not m:
+        die('The state of this volume could not be read.')
+    top = int(m.group(1))
+    if value == 'on':
+        cmd = ['-C', str(top)] if 0 < top < MANY else ['-c', str(MANY), '-C', str(MANY)]
+    else:
+        cmd = ['-C', '1'] + (['-c', '-1'] if top == MANY else [])
+    if subprocess.run(['tune2fs'] + cmd + [dev], capture_output=True, env=env, stdin=subprocess.DEVNULL).returncode:
+        die('The check could not be scheduled.')
+    note = os.path.join(CHECKS, os.path.basename(dev))
+    if value == 'on':
+        write(note, '')
+    elif os.path.exists(note):
+        os.unlink(note)
 
 
 def main():
@@ -310,12 +548,20 @@ def main():
         service_pause(sys.argv[2], 'freeze' if act == 'service-pause' else 'thaw')
     elif act == 'service-recovery' and len(sys.argv) == 6:
         service_recovery(*sys.argv[2:])
+    elif act == 'index' and len(sys.argv) == 3:
+        index(sys.argv[2])
     elif act == 'policy' and len(sys.argv) == 4:
         policy(*sys.argv[2:])
-    elif act == 'startup-options' and len(sys.argv) == 4:
+    elif act == 'paging-file' and len(sys.argv) == 3:
+        paging_file(number(sys.argv[2], 0, LARGEST))
+    elif act == 'optimize' and len(sys.argv) == 3:
+        optimize(sys.argv[2])
+    elif act == 'startup-options' and len(sys.argv) in (4, 5):
         startup_options(*sys.argv[2:])
     elif act == 'logon-setting' and len(sys.argv) == 4:
         logon_setting(*sys.argv[2:])
+    elif act == 'disk-check' and len(sys.argv) == 4:
+        disk_check(*sys.argv[2:])
     else:
         die('Unknown action.', 2)
 

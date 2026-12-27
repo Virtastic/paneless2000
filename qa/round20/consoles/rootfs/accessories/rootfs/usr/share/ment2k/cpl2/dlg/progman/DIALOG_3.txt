@@ -1,0 +1,8 @@
+DIALOG 0,0 172x71 style=80c800c0 title='New Program Object' font=MS Shell Dlg 8
+  BUTTON             id=65535    9,   6  105x54   style=50020007 ex=00000000 'New'
+  BUTTON             id=116     16,  16   82x12   style=50020009 ex=00000000 'Program &Item'
+  BUTTON             id=117     16,  29   92x12   style=50000009 ex=00000000 '&Personal Program Group'
+  BUTTON             id=118     16,  42   92x12   style=50000009 ex=00000000 '&Common Program Group'
+  BUTTON             id=1      125,   6   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      125,  23   40x14   style=50030000 ex=00000000 'Cancel'
+  BUTTON             id=127    125,  43   40x14   style=50030000 ex=00000000 '&Help'

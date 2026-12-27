@@ -4,6 +4,7 @@
 # nothing underneath it says so with Windows' own text and changes nothing.
 #   wintools NAME [ARGS]      also from Start > Run (regsvr32, rundll32)
 import datetime
+import fnmatch
 import glob
 import json
 import os
@@ -960,36 +961,79 @@ def convert(args):
 
 @tool("chkntfs")
 def chkntfs(args):
+    """The texts of ulib.dll. A disk with errors is checked at every start by itself; /C asks for a full check at the next one"""
     sw, rest = W.parse_switches(args, "")
-    if sw:
-        k = sw[0].lower()
-        if k == "t":
-            out("The AUTOCHK initiation count down time is set to 0 second(s).")
+    if not sw and not rest:
+        err("You must specify at least one drive name.")
+        return 1
+    if len(sw) > 1:
+        err("Specify only one of /D, /X, /C, and /E.")
+        return 1
+    k = sw[0].lower() if sw else ""
+    if k == "t":
+        out("The AUTOCHK initiation count down time is set to 0 seconds.")
+        return 0
+    if k.startswith("t:"):
+        if not k[2:].isdigit() or int(k[2:]) > 259200:
+            err("The specified AUTOCHK initiation count down time cannot be less than zero or\nlarger than 259200 seconds.  The default is 10 seconds.")
+        elif int(k[2:]) == 0:
             return 0
-        if k in ("d", "x", "c") or k.startswith("t:"):
-            err("Access Denied as you do not have sufficient privileges.")
-            return 1
-        err("CHKNTFS: Incorrect command-line format.")
+        else:
+            err("Unable to set the AUTOCHK initiation count down time.")       # the check begins without waiting
         return 1
-    if not rest:
-        err("CHKNTFS: Incorrect command-line format.")
+    if k not in ("", "d", "x", "c"):
+        err("Invalid parameter - /%s" % sw[0])
         return 1
+    if k in ("x", "c") and not rest:
+        err("You must specify at least one drive name.")
+        return 1
+    if k == "d":
+        rest = [l + ":" for l, p in sorted(W.drives().items()) if W.boot_check(p)]
     rc = 0
     for d in rest:
-        root = W.unixpath(d if ":" in d else d + ":")
+        if re.search(r"[*?]", d):
+            err("CHKNTFS: drive specifiers may not contain wildcards.")
+            return 1
+        if not re.fullmatch(r"[A-Za-z]:\\?", d):
+            err("%s is not a valid drive specification." % d)
+            return 1
+        d = d[:2].upper()
+        root = W.unixpath(d + "\\")
         if root is None or not os.path.isdir(root):
-            err("The system cannot find the drive specified.")
+            err("Drive %s does not exist." % d)
             rc = 3
             continue
-        dev = run(["findmnt", "-n", "-o", "SOURCE,FSTYPE", "--target", root]).split()
-        out("The type of the file system is %s." % W.fs_name(dev[1] if len(dev) > 1 else ""))
+        dev = (run(["findmnt", "-n", "-o", "SOURCE,FSTYPE", "--target", root]).split() + ["", ""])[:2]
+        if dev[1] in ("cifs", "nfs", "nfs4", "fuse.sshfs", "fuse.gvfsd-fuse"):
+            err("CHKNTFS cannot be used for the network drive %s." % d)
+            rc = 1
+            continue
+        if dev[1] in ("iso9660", "udf"):
+            err("CHKNTFS cannot be used for the cdrom drive %s." % d)
+            rc = 1
+            continue
+        out("The type of the file system is %s." % W.fs_name(dev[1]))
+        if k:
+            now = W.boot_check(root)
+            r = 0 if k != "c" and not now else W.boot_check(root, k == "c")
+            if r:
+                err("Access Denied as you do not have sufficient privileges." if r in (126, 127) else
+                    "\nChkdsk could not schedule this volume to be checked\nthe next time the system restarts.")
+                rc = 1
+            elif k == "x":
+                out("A volume with errors is still checked when the computer starts.")
+            continue
+        if W.boot_check(root):
+            out("Chkdsk has been scheduled manually to run on next reboot\non volume %s." % d)
+            rc = max(rc, 1)
+            continue
         dirty = False
         try:
             with open("/sys/fs/ext4/%s/errors_count" % os.path.basename(os.path.realpath(dev[0]))) as f:
                 dirty = int(f.read()) > 0
-        except (OSError, ValueError, IndexError):
+        except (OSError, ValueError):
             pass
-        out("%s is %sdirty.%s" % (d[:2].upper(), "" if dirty else "not ", " You may use the /C option to schedule chkdsk for\n    this drive." if dirty else ""))
+        out("%s is dirty.  You may use the /C option to schedule chkdsk for\n    this drive." % d if dirty else "%s is not dirty." % d)
         rc = max(rc, int(dirty))
     return rc
 
@@ -3589,6 +3633,22 @@ def w32tm(args):
     return 1
 
 
+# files of packages that Windows itself has changed: no other version belongs there
+OURS = ("/usr/share/ment2k/", "/usr/lib/x86_64-linux-gnu/libmousepad.so", "/usr/lib/libreoffice/program/bootstraprc", "/usr/share/applications/atril.desktop")
+
+
+def left_out():
+    """The files that were never installed on purpose (path-exclude in dpkg's settings) -> a function that knows them"""
+    pats = []
+    for f in sorted(glob.glob("/etc/dpkg/dpkg.cfg.d/*")):
+        try:
+            with open(f) as h:
+                pats += re.findall(r"^path-exclude=(\S+)", h.read(), re.M)
+        except OSError:
+            continue
+    return lambda p: any(fnmatch.fnmatchcase(p, x) or p + "/*" == x for x in pats)
+
+
 @tool("sfc")
 def sfc(args):
     k = args[0].lower() if args else ""
@@ -3603,6 +3663,8 @@ def sfc(args):
             # not the settings files, and only a changed or missing file: rights a user may not read do not count
             if m and not m.group(2) and m.group(1)[2] == "5" or l.startswith("missing") and " c /" not in l and "Permission denied" not in l:
                 bad.append(m.group(3) if m else l.split(None, 1)[1].split(" (")[0].strip())
+        gone = left_out()
+        bad = [p for p in bad if not p.startswith(OURS) and not (gone(p) and not os.path.exists(p))]
         for p in bad:
             out(winpath(p))
         out("\n%d protected file(s) differ from their original versions." % len(bad) if bad else "\nAll protected files are intact.")

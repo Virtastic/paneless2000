@@ -515,50 +515,82 @@ def new_password(v):
         out(msg(3728))
 
 
-def user_change(names, opts):
+USER_OPTS = ("active", "add", "comment", "countrycode", "delete", "expires", "fullname", "homedir", "homedirreq", "passwordchg", "passwordreq",
+             "profilepath", "random", "scriptpath", "times", "usercomment", "workstations")
+AS_IT_IS = {"countrycode": ("0", "00", "000"), "homedirreq": ("no", "yes"), "passwordreq": ("yes",), "profilepath": ("",), "scriptpath": ("",), "times": ("all",),
+            "usercomment": ("",), "workstations": ("", "*")}       # the only values these have on this computer
+
+
+def user_options(opts):
+    """/NAME[:value], shortened as net.exe allows it -> {name: value or True}, or None after the message"""
     o = {}
     for x in opts:
         k, c, v = x[1:].partition(":")
-        o[k.lower()] = v if c else True
-    bad = next((k for k in o if k not in ("add", "delete", "del", "random", "active", "fullname", "comment", "usercomment", "passwordchg", "passwordreq",
-                                          "countrycode", "expires", "homedir", "homedirreq", "profilepath", "scriptpath", "times", "workstations")), None)
-    if bad or not names:
+        fit = [n for n in USER_OPTS if n == k.lower()] or [n for n in USER_OPTS if k and n.startswith(k.lower())]
+        if len(fit) != 1:
+            fail(3507 if fit else 3506, x.partition(":")[0].upper())
+            return None
+        n, v = fit[0], v.strip('"') if c else True
+        if n in ("active", "passwordchg", "passwordreq", "homedirreq"):
+            v = {"y": "yes", "n": "no"}.get(str(v).lower(), str(v).lower())
+        if n == "expires" and v is not True:
+            d = region.parse_date(v, 2079) if v.lower() != "never" else ()
+            if d is None:
+                fail(3767)
+                return None
+            v = "%04d-%02d-%02d" % d if d else "never"
+        if v is True and n not in ("add", "delete", "random", "profilepath", "workstations") or n in ("active", "passwordchg", "passwordreq", "homedirreq") and v not in ("yes", "no"):
+            fail(3952, "/" + n.upper())
+            return None
+        if n in AS_IT_IS:
+            if ("" if v is True else v.lower()) not in AS_IT_IS[n]:
+                err("The option /%s has only its standard value on this computer.\n" % n.upper())
+                return None
+            continue
+        o[n] = v
+    return o
+
+
+def user_change(names, opts):
+    o = user_options(opts)
+    if o is None:
+        return 2
+    if not names or len(names) > 2 or "add" in o and "delete" in o:
         return net_syntax(["USER"], to=err)
     n = names[0]
-    if "random" in o:
+    told = None
+    if o.pop("random", None):
         import secrets
-        names = [n, "".join(secrets.choice("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))]
-        del o["random"]
-        if "add" not in o and not any(p.pw_name.lower() == n.lower() for p in people()):
-            return fail(2221)
-        r = user_change(names, ["/%s" % k if v is True else "/%s:%s" % (k, v) for k, v in o.items()])
-        if not r:                                               # told only when it was really set
-            out("Password for %s is: %s\n" % (n, names[1]))
-        return r
-    if "add" in o:
-        pw = new_password(names[1]) if len(names) > 1 else None
-        if not pw or len(pw) < 6:
-            return fail(2245)
-        return change({"do": "user-add", "name": n.lower(), "full": o.get("fullname") if isinstance(o.get("fullname"), str) else "",
-                       "desc": o.get("comment") if isinstance(o.get("comment"), str) else "", "password": pw, "fixed": str(o.get("passwordchg", "")).lower() == "no",
-                       "disabled": str(o.get("active", "")).lower() == "no"})
+        told = "".join(secrets.choice("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+        names = [n, told]
     u = next((p for p in people() if p.pw_name.lower() == n.lower()), None)
-    if u is None:
+    if u is None and "add" not in o:
         return fail(2221)
-    if "delete" in o or "del" in o:
+    if "delete" in o:
         return change({"do": "user-delete", "name": u.pw_name})
-    if len(names) > 1:
-        pw = new_password(names[1])
-        if not pw or len(pw) < 6:
-            return fail(2245)
-        return change({"do": "user-password", "name": u.pw_name, "password": pw})
-    if {"active", "fullname", "comment", "passwordchg"} & set(o):
-        f = u.pw_gecos.split(",") + [""] * 5
-        yes = lambda k: None if k not in o else str(o[k]).lower() in ("yes", "y")
-        return change({"do": "user-set", "name": u.pw_name, "full": o.get("fullname", f[0]), "desc": o.get("comment", f[4]),
-                       "fixed": None if yes("passwordchg") is None else not yes("passwordchg"), "disabled": yes("active") is False if "active" in o else locked(u)})
-    err("This account option is not available on this computer.\n")
-    return 2
+    pw = new_password(names[1]) if len(names) > 1 else None
+    if (pw is not None or "add" in o or len(names) > 1) and len(pw or "") < 6:
+        return fail(2245)
+    if "add" in o:
+        if "homedir" in o:
+            err("The home folder of a new user is C:\\home\\%s. It can be moved when the account has been created.\n" % n.lower())
+            return 2
+        r = change({"do": "user-add", "name": n.lower(), "full": o.get("fullname", ""), "desc": o.get("comment", ""), "password": pw,
+                    "fixed": o.get("passwordchg") == "no", "disabled": o.get("active") == "no", "expires": o.get("expires")})
+    else:                                                       # everything in one go: the password question comes once
+        f, jobs = u.pw_gecos.split(",") + [""] * 5, []
+        if {"active", "fullname", "comment", "passwordchg", "expires"} & set(o):
+            jobs.append({"do": "user-set", "name": u.pw_name, "full": o.get("fullname", f[0]), "desc": o.get("comment", f[4]),
+                         "fixed": o["passwordchg"] == "no" if "passwordchg" in o else None, "disabled": o["active"] == "no" if "active" in o else locked(u),
+                         "expires": o.get("expires")})
+        if pw is not None:
+            jobs.append({"do": "user-password", "name": u.pw_name, "password": pw})
+        if "homedir" in o and W.unixpath(o["homedir"]) != u.pw_dir:
+            jobs.append({"do": "user-home", "name": u.pw_name, "home": (W.unixpath(o["homedir"]) or "").rstrip("/")})
+        r = change({"do": "several", "jobs": jobs}) if jobs else done()
+    if told and not r:                                          # told only when it was really set
+        out(msg(3968, n, told) + "\n")
+    return r
 
 
 def locked(u):
@@ -586,7 +618,13 @@ def net_user(a):
     for l in run(["chage", "-l", u.pw_name]).splitlines():      # allowed for one's own account only
         k, _, v = l.partition(":")
         ch[k.strip()] = v.strip()
-    when = lambda k: ch.get(k) and ("Never" if ch[k].lower() == "never" else ch[k]) or "(unknown)"
+
+    def when(k):
+        v = ch.get(k, "")
+        try:                                                    # chage writes "Dec 25, 2026"
+            return region.short_date(time.mktime(time.strptime(v, "%b %d, %Y")))
+        except ValueError:
+            return "Never" if v.lower() == "never" else v or "(unknown)"
     full, _, rest = u.pw_gecos.partition(",")
     note = (u.pw_gecos.split(",") + [""] * 5)[4]
     pair("User name", u.pw_name)
@@ -599,8 +637,10 @@ def net_user(a):
     out()
     pair("Password last set", when("Last password change"))
     pair("Password expires", when("Password expires"))
+    fixed = ch.get("Minimum number of days between password change", "") == "99999"
+    pair("Password changeable", "Never" if fixed else when("Last password change"))
     pair("Password required", "Yes")
-    pair("User may change password", "Yes")
+    pair("User may change password", "No" if fixed else "Yes" if ch else "(unknown)")
     out()
     pair("Workstations allowed", "All")
     pair("Logon script")
@@ -930,10 +970,12 @@ def net_view(a):
 
 def net_accounts(a):
     if any(x.lower().split(":")[0] in ("/forcelogoff", "/minpwlen", "/maxpwage", "/minpwage", "/uniquepw") for x in a):
-        err("The rules for passwords are changed in Administrative Tools, Local Security Policy.\n")
+        err("The rules for passwords and logon belong to the system and cannot be changed with this command.\n")
         return 2
-    if a:
-        return elsewhere()
+    if any(x.lower() == "/sync" for x in a):
+        return fail(2106)
+    if any(x.lower() != "/domain" for x in a):
+        return net_syntax(["ACCOUNTS"], to=err)
     d = {}
     try:
         for l in open("/etc/login.defs"):
@@ -950,8 +992,24 @@ def net_accounts(a):
             n = m.group(1) if m else n
         except OSError:
             pass
-    for k, v in ((4570, "Never"), (4572, d.get("PASS_MIN_DAYS", "0")), (4573, "Unlimited" if int(mx) > 9999 else mx), (4574, n), (4575, "None"),
-                 (4578, "Never"), (4576, "WORKSTATION")):
+    def rules(module, f):
+        """The options of a line of PAM, as Local Security Policy reads them"""
+        try:
+            with open("/etc/pam.d/" + f) as h:
+                m = re.search(r"^[^#\n]*" + re.escape(module) + r"(.*)$", h.read(), re.M)
+        except OSError:
+            m = None
+        return None if m is None else dict(re.findall(r"(\w+)=(\d+)", m.group(1)))
+    past, lock = rules("pam_pwhistory.so", "common-password"), rules("pam_faillock.so", "common-auth")
+    if lock is not None:
+        try:
+            with open("/etc/security/faillock.conf") as h:
+                lock = {**dict(re.findall(r"^\s*(\w+)\s*=\s*(\d+)", h.read(), re.M)), **lock}
+        except OSError:
+            pass
+    for k, v in ((4570, "Never"), (4572, d.get("PASS_MIN_DAYS", "0")), (4573, "Unlimited" if int(mx) > 9999 else mx), (4574, n), (4575, "None" if past is None else past.get("remember", "10")),
+                 (4578, "Never" if lock is None else lock.get("deny", "3")), *(() if lock is None else (
+                     (4579, str(int(lock.get("unlock_time", 600)) // 60)), (4580, str(int(lock.get("fail_interval", 900)) // 60)))), (4576, "WORKSTATION")):
         pair(msg(k).strip(), v, 54)
     return done()
 

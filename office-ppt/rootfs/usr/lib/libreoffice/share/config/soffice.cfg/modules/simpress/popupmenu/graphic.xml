@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft PowerPoint: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:ExternalEdit" menu:label="~Edit Picture" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:AvailableToolbars?Toolbar:string=graphicobjectbar" menu:label="Show Picture Toolba~r" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menu menu:id=".uno:ObjectMenu" menu:label="~Grouping">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:FormatGroup" menu:label="~Group" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:FormatUngroup" menu:label="~Ungroup" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:ArrangeMenu" menu:label="O~rder">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:BringToFront" menu:label="Bring to Fron~t" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:SendToBack" menu:label="Send to Bac~k" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:Forward" menu:label="Bring ~Forward" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:Backward" menu:label="Send ~Backward" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:AnimationEffects" menu:label="~Action Settings..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:CustomAnimation" menu:label="Custo~m Animation..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:TransformDialog" menu:label="~Format Picture..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="~Hyperlink..."/>
+</menu:menupopup>

@@ -586,7 +586,7 @@
 /* security zone pane: inetcpl.cpl's Internet zone icon; the size grip sits on top of its corner
    (comctl32 leaves the grip out while the window is maximized) */
 #statuspanel::after {
-  content: "Internet";
+  content: var(--ment2k-zone, "Internet");
   order: 3;
   flex: none;
   box-sizing: border-box;
@@ -599,12 +599,14 @@
     linear-gradient(var(--ie-hilite), var(--ie-hilite)) no-repeat left bottom / 100% 1px,
     linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 100% 1px,
     linear-gradient(var(--ie-shadow), var(--ie-shadow)) no-repeat left top / 1px 100%,
-    image-set(url("ie5/zone-internet-1x.png") 1x, url("ie5/zone-internet-2x.png") 2x) no-repeat 2px 1px / 16px 16px,
+    var(--ment2k-zone-icon, image-set(url("ie5/zone-internet-1x.png") 1x, url("ie5/zone-internet-2x.png") 2x)) no-repeat 2px 1px / 16px 16px,
     var(--ie-face);
   font: var(--ie-font);
   line-height: 17px;
   color: #000;
 }
+/* a file of this computer (ment2k.cfg sets the mark): zone 0 */
+:root[ment2k-local] { --ment2k-zone: "My Computer"; --ment2k-zone-icon: image-set(url("ie5/zone-computer-1x.png") 1x, url("ie5/zone-computer-2x.png") 2x); }
 :root { --ment2k-sizegrip: image-set(url("ie5/sizegrip-1x.png") 1x, url("ie5/sizegrip-2x.png") 2x); }
 :root:is([sizemode="maximized"], [sizemode="fullscreen"]) { --ment2k-sizegrip: none; }
 

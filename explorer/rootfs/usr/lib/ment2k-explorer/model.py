@@ -4,6 +4,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib, GObject
 import shellns as ns
+import nearby
 import openlist
 import exts
 
@@ -258,6 +259,8 @@ class FolderModel(GObject.Object):
                 self.emit('items-added', list(self.items))
                 self.emit('loading', False)
             return
+        if uri in (ns.ENTIRENET, ns.NEARME):
+            nearby.get().listeners.append(self._schedule_refresh)
         gf = ns.gfile_for(uri)
         self._enumerate(gf)
 
@@ -282,6 +285,8 @@ class FolderModel(GObject.Object):
     def cancel(self):
         self._token = None
         ns.WATCHERS.discard(self)
+        if self.uri in (ns.ENTIRENET, ns.NEARME) and self._schedule_refresh in nearby.get().listeners:
+            nearby.get().listeners.remove(self._schedule_refresh)
         if self._virtual is not None:
             self._virtual.unsubscribe(self._schedule_refresh)
             self._virtual = None
@@ -347,7 +352,7 @@ class FolderModel(GObject.Object):
             except GLib.Error as e:
                 if keep:
                     self.emit('items-added', list(self.items))
-                else:
+                elif not self._add_nearby():
                     self.emit('error', e.message)
                 self.emit('loading', False)
                 return
@@ -364,6 +369,7 @@ class FolderModel(GObject.Object):
                 self.emit('loading', False)
                 return
             if not infos:
+                self._add_nearby()
                 en.close_async(GLib.PRIORITY_LOW, None, None, None)
                 self.emit('loading', False)
                 return
@@ -399,6 +405,18 @@ class FolderModel(GObject.Object):
 
         self._mydocs_added = False
         gf.enumerate_children_async(ATTRS, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, cancel, on_enum)
+
+    def _add_nearby(self):
+        """The computers that GVfs left out of its list -> were there any?"""
+        if self.uri not in (ns.ENTIRENET, ns.NEARME):
+            return False
+        have = {(it.gfile.get_uri() if it.gfile else it.uri).rstrip('/').lower() for it in self.items}
+        more = [Item(u, name, Gio.File.new_for_uri(u), is_dir=True, tname=ns.type_name('', name, True), gicon=gicon_named('network-server'), kind='file')
+                for name, u in nearby.get().computers() if u.rstrip('/').lower() not in have]
+        self.items.extend(more)
+        if more:
+            self.emit('items-added', more)
+        return bool(more)
 
     def _on_monitor(self, mon, f, other, ev):
         if ev in (Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED, Gio.FileMonitorEvent.MOVED_IN,

@@ -205,15 +205,18 @@ def mount(parent, uri, user=None, password=None, quiet=False, title=TITLE):
         o.reply(Gio.MountOperationResult.HANDLED)
 
     def question(o, msg, choices):
-        # a server's identity (ssh key, certificate): the full text and every choice, nothing chosen in advance
-        d = Gtk.MessageDialog(transient_for=dlg, modal=True, message_type=WARN, buttons=Gtk.ButtonsType.NONE, text=msg)
-        d.set_title(TITLE)
+        # a server's identity (ssh key, certificate): the full text and every choice; Enter alone never says yes
+        new = uri.startswith('sftp:') and len(choices) == 2 and new_key(msg)
+        d = Gtk.MessageDialog(transient_for=dlg, modal=True, message_type=WARN, buttons=Gtk.ButtonsType.NONE, text=new or msg)
+        d.set_title(title)
         d.get_style_context().add_class('ment2k-no-letter-keys')
-        for i, c in reversed(list(enumerate(choices))):         # GTK's order: libment2k-msgbox.so turns it round
+        for i, c in reversed(list(enumerate(('_Yes', '_No') if new else choices))):      # GTK's order: libment2k-msgbox.so turns it round
             d.add_button(c, i)
+        d.set_default_response(len(choices) - 1)
         r = d.run()
         d.destroy()
-        if r < 0:
+        if r < 0 or new and r == 1:                             # No: say nothing more
+            res['err'] = ''
             o.reply(Gio.MountOperationResult.ABORTED)
         else:
             o.set_choice(r)
@@ -252,8 +255,24 @@ def mount(parent, uri, user=None, password=None, quiet=False, title=TITLE):
     return None if res.get('ok') else res.get('err', '')
 
 
+def new_key(msg):
+    """GVfs' "Identity Verification Failed" question about an SSH server seen for the first time, in the words of Windows; None: some other question.
+    GVfs does not understand the wording of newer ssh programs and then has no fingerprint ("???"): said openly, never left out."""
+    m = re.search(r'identity of \W?([^\s\u201c\u201d"]+)\W? failed, this happens when you log in to a computer the first time', msg)
+    if not m:
+        return None
+    key = re.search(r'sent by the remote computer is \W?((?:SHA256:|MD5:)?[\w+/=:]{16,})', msg)
+    return ('This computer has not connected to %s before, so the identity of that computer cannot be verified.\n\n%s\n\n'
+            'If you continue, its key is remembered. Do you want to continue?') % (
+        m.group(1), 'The fingerprint of its key is %s.' % key.group(1) if key else
+        'The fingerprint of its key could not be read. If you are not sure that this is the right computer, click No and ask its administrator.')
+
+
 def explain(e, shown):
     q = Gio.io_error_quark()
+    if 'Host key verification failed' in e.message:              # GVfs has no number of its own for it; the key is not the remembered one
+        return ('The key of this computer is not the one that was remembered when you connected to it before. Either the computer was set up again, '
+                'or another computer is answering in its place. No connection was made.\n\nAsk the administrator of that computer before you try again.')
     if e.matches(q, Gio.IOErrorEnum.PERMISSION_DENIED):
         return 'Access is denied.'
     if e.matches(q, Gio.IOErrorEnum.NOT_SUPPORTED):

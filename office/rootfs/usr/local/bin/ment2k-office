@@ -47,6 +47,13 @@ if [ -z "$running" ]; then
     sed -i "s|</oor:items>|<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>\n</oor:items>|" "$reg"
   fi
   [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
+  # LibreOffice keeps the pictures it has drawn once and never looks whether ours have changed (an update)
+  cache="$cfg/libreoffice/4/cache"
+  now=$(stat -Lc %s-%Y /usr/share/libreoffice/share/config/images_office2000*.zip 2>/dev/null)
+  if [ "$now" != "$(cat "$cache/ment2k-pictures" 2>/dev/null)" ]; then
+    rm -rf "$cache/office2000" "$cache/office2000_svg"
+    mkdir -p "$cache" && printf '%s\n' "$now" > "$cache/ment2k-pictures"
+  fi
 fi
 # not when Office runs already: the window is there before the splash could see it open, and it would stay for 30 s
 if [ -z "$running" ] && [ -z "${MENT2K_OFFICE_NOSPLASH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && \

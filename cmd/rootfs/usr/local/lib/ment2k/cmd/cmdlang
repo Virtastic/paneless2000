@@ -2580,6 +2580,8 @@ class Editor:
             "OR": "f3", "[13~": "f3", "OS": "f4", "[14~": "f4", "[15~": "f5", "[17~": "f6", "[18~": "f7", "[19~": "f8", "[20~": "f9",
             "[18;3~": "af7", "[21;3~": "af10", "[Z": "backtab"}
 
+    COMPLETE = {"\t": None, ("backtab",): None, "\x06": "f", "\x04": "d"}     # keys that complete names; "d": folders only
+
     def __init__(self, c):
         self.c = c
         self.at = None                                  # place in the history
@@ -2701,8 +2703,8 @@ class Editor:
                     return "".join(self.buf)
                 if k == "\x03":
                     raise KeyboardInterrupt
-                if k in ("\t", ("backtab",), "\x06", "\x04"):
-                    self.complete(k == ("backtab",), {"\x06": "f", "\x04": "d"}.get(k))
+                if k in self.COMPLETE:
+                    self.complete(k == ("backtab",), self.COMPLETE[k])
                     continue
                 self.tab = None
                 if isinstance(k, str):
@@ -2996,9 +2998,66 @@ def switched_off(batch):
     return True
 
 
+def registry():
+    """HKEY_LOCAL_MACHINE and HKEY_CURRENT_USER\\Software\\Microsoft\\Command Processor -> [{lower case name: text or number}, ...], as they are in
+    the two files in which the registry of the Windows programs is kept (what the Registry Editor writes is in there after a few seconds)"""
+    out, home = [], os.environ.get("WINEPREFIX") or os.path.join(os.path.expanduser("~"), ".wine")
+    head = rb"[software\\microsoft\\command processor]"
+    for name in ("system.reg", "user.reg"):
+        d = {}
+        try:
+            with open(os.path.join(home, name), "rb") as f:
+                data = f.read()
+            i = data.lower().find(b"\n" + head)
+            if i >= 0:
+                body = data[i + 1 + len(head):]
+                j = body.find(b"\n[")
+                body = (body if j < 0 else body[:j]).decode("utf-8", "replace")
+                for m in re.finditer(r'(?m)^"((?:[^"\\]|\\.)*)"=(?:(?:str\([12]\):)?"((?:[^"\\]|\\.)*)"|dword:([0-9a-f]+))', body):
+                    d[m.group(1).lower()] = int(m.group(3), 16) if m.group(3) else re.sub(
+                        r"\\(x[0-9a-f]{1,4}|.)", lambda n: chr(int(n.group(1)[1:], 16)) if n.group(1)[1:] else n.group(1), m.group(2))
+        except OSError:
+            pass
+        out.append(d)
+    return out
+
+
+def autorun(c, keys):
+    """The commands of the registry's AutoRun, first the machine's, then the user's. /D leaves them out."""
+    for d in keys:
+        t = d.get("autorun")
+        if isinstance(t, str) and t.strip():
+            c.typed = t
+            try:
+                c.execute(t)
+            except LeaveBatch:
+                pass
+            except KeyboardInterrupt as e:
+                if not e.args:
+                    out("^C")
+
+
+def settings(c, keys):
+    """The other values of that key; the switches of the command line count more"""
+    d = {k: v for part in keys for k, v in part.items() if isinstance(v, int)}
+    c.ext = bool(d.get("enableextensions", 1))
+    c.delayed = bool(d.get("delayedexpansion", 0))
+    if d.get("defaultcolor"):
+        c_color(c, " %x" % (d["defaultcolor"] & 0xff))
+    for name, only, usual in (("completionchar", None, ("\t", ("backtab",), "\x06")), ("pathcompletionchar", "d", ("\x04",))):
+        n = d.get(name)
+        if n == 0x20:                                          # a space: none
+            for k in usual:
+                Editor.COMPLETE.pop(k, None)
+        elif n and n < 0x20 and n not in (3, 8, 10, 13):
+            Editor.COMPLETE[chr(n)] = only
+
+
 def start(c, rest):
-    """cmd's own command line: /C, /K, /Q, /V:ON ... -> exit code"""
+    """cmd's own command line: /C, /K, /D, /Q, /V:ON ... -> exit code"""
     t, run, keep, keepq = rest.strip(), None, True, False
+    keys = registry()
+    settings(c, keys)
     while t:
         m = re.match(r"/([^\s/\"]*)", t)
         if not m:
@@ -3019,6 +3078,12 @@ def start(c, rest):
             c.delayed = False
         elif o in ("e:off", "y"):
             c.ext = False
+        elif o in ("e:on", "x"):
+            c.ext = True
+        elif o == "f:off":
+            Editor.COMPLETE.clear()
+        elif o == "d":
+            keys = []
         elif o == "s":
             keepq = True
         elif re.fullmatch(r"t:[0-9a-f]{1,2}", o):
@@ -3034,6 +3099,7 @@ def start(c, rest):
                 if keepq or run.count('"') != 2 or re.search(r"[&<>()@^|]", w) or c.find(w)[0] is None:
                     e = run.rfind('"')
                     run = run[1:e] + run[e + 1:] if e > 0 else run[1:]
+            autorun(c, keys)
             c.interactive = keep
             c.typed = run
             try:
@@ -3051,7 +3117,9 @@ def start(c, rest):
         elif not keep:
             return 0
         else:
-            out("%s\n%s\n" % (VERSION, COPYRIGHT))
+            out("%s\n%s" % (VERSION, COPYRIGHT))
+            autorun(c, keys)
+            out()
         return interact(c)
     except Leave as e:
         return e.code
@@ -3085,6 +3153,9 @@ def main():
         p = os.path.abspath(argv[1])
         rest = "".join(' "%s"' % a if re.search(r"[\s,;=&|<>^()]", a) else " " + a for a in argv[2:])
         try:
+            keys = registry()
+            settings(c, keys)
+            autorun(c, keys)
             return c.run_batch(p, '"%s"' % W.winpath(p), rest)
         except Leave as e:
             return e.code

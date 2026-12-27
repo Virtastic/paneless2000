@@ -37,9 +37,16 @@ def load():
     try:
         with open(LIST) as f:
             d = json.load(f)
-        return {'on': bool(d.get('on', True)), 'shares': list(d.get('shares', [])), 'accounts': list(d.get('accounts', []))}
+        return {'on': bool(d.get('on', True)), 'shares': list(d.get('shares', [])), 'accounts': list(d.get('accounts', [])),
+                'off': list(d.get('off', []))}
     except (OSError, ValueError):
-        return {'on': True, 'shares': [], 'accounts': []}
+        return {'on': True, 'shares': [], 'accounts': [], 'off': []}
+
+
+def on_card(card):
+    """Is File and Printer Sharing ticked for this network card?"""
+    d = load()
+    return d['on'] and card not in d['off']
 
 
 def is_shared(path):

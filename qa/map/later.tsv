@@ -19,3 +19,5 @@ Certificate revocation lists: crl	works	release 16: our Certificate window
 Network Connection Wizard: Internet (PPPoE)	works	release 16: dialer.py, own test server
 Network Connection Wizard: VPN (PPTP, OpenVPN)	works	release 16: dialer.py, own test server
 accwiz winchat conf dialer progman packager syskey setup	partial	accwiz and progman are there; winchat, conf, dialer, packager and syskey are not
+Shares, Sessions, Open Files; 10 help pages	works	release 20: two real connections listed with their time, one closed from the window (smbstatus 3 -> 2)
+Add/Remove Windows Components	works	release 20: IIS ticked, installed with the password question, http://localhost answers 200

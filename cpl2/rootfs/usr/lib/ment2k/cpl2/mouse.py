@@ -3,10 +3,12 @@ the Win2K mouse picture (left/right-handed variants) and the jack-in-the-box tes
 32 frames 48x64: first double-click opens the box and holds, second closes it)."""
 import ctypes
 import os
+import re
 
 import cairo
 from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
                      sunken, spawn, message, act)
+import hwinfo
 import pointers
 import w2kdlg
 from w2kdlg import DlgPage, add_page, fit_sheet, S
@@ -135,8 +137,12 @@ class BareCell(Gtk.CellRendererPixbuf):
         cr.paint()
 
 
-def hardware_page(sheet, devices, kind, icon_name, maker):
-    """devmgr.dll's Hardware page (Mouse, Keyboard)."""
+def hardware_page(sheet, devices, kind, icon_name, maker, find=None, more=None, properties=None):
+    """devmgr.dll's Hardware page (Mouse, Keyboard, Sounds). Device Manager's list says how the selected device is: find(list, row)
+    gives its device, more(list) the names of further ones that have no row yet, properties(row, name) opens another window."""
+    find = find or (lambda devs, i: hwinfo.by_input_name(devs, devices[i]) if i < len(devices) else None)
+    known = []                                                      # one Device (or None) for each row, once the list is there
+
     def devlist(c):
         tv, st = list_view([('Name', 252), ('Type', 85)], icon_col=True)
         name = tv.get_column(0)
@@ -155,14 +161,40 @@ def hardware_page(sheet, devices, kind, icon_name, maker):
         tv.append_column(rest)
         for d in devices:
             st.append([icon_name, d, kind, None])
-        sheet.dev_view = tv
+        sheet.dev_view, sheet.dev_store = tv, st
         return sunken(tv)
     p = add_page(sheet, DlgPage('devmgr', '1410', custom={1412: devlist}))
     p.w[1411].set_mnemonic_widget(sheet.dev_view)
-    for cid, t in ((1415, maker), (1416, 'Not available'), (1417, 'Unknown'), (1414, 'This device is working properly.')):
-        p.text(cid, p.ctrl[cid].text + ' ' + t)
+
+    def chosen():
+        m, it = sheet.dev_view.get_selection().get_selected()
+        return m.get_path(it).get_indices()[0] if it else -1
+
+    def show(*_):
+        i = chosen()
+        d = known[i] if 0 <= i < len(known) else None
+        for cid, t in ((1415, (d.manufacturer if d else '') or maker), (1416, hwinfo.revision(d) if d else 'Not available'),
+                       (1417, d and d.location or 'Unknown'),
+                       (1414, d.status_text if d else '' if not known else 'Not available')):      # empty until the list is there
+            p.text(cid, p.ctrl[cid].text + ' ' + t)
+
+    def arrived(devs):
+        known[:] = [find(devs, i) for i in range(len(sheet.dev_store))]
+        for d in more(devs) if more else ():
+            sheet.dev_store.append([icon_name, d.name, kind, None])
+            known.append(d)
+        if chosen() < 0 and len(sheet.dev_store):
+            sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
+        show()
+
+    def open_properties():
+        i = chosen()
+        if i >= 0 and not (properties and properties(i, sheet.dev_store[i][1])):
+            hwinfo.properties(known[i] if i < len(known) else None)
+    sheet.dev_view.get_selection().connect('changed', show)
+    p.connect('map', lambda *_: hwinfo.ask(arrived) if not known else None)
     p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
-    p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
+    p.click(1419, open_properties)
     for cid, dy, dh in ((1413, -1, 1), (1414, 1, 0), (1415, 1, 0), (1416, 1, 0), (1417, 1, 0)):      # measured: frame from 1 px higher, texts 1 px lower
         if cid in p.outer:
             r = p.outer[cid]._w2k_rect
@@ -264,6 +296,20 @@ CURSORS = {'Normal Select': 'left_ptr', 'Help Select': 'question_arrow', 'Workin
            'Alternate Select': 'center_ptr', 'Link Select': 'hand2'}
 
 
+TOUCH = {101: 'Tapping Enabled', 102: 'Disable While Typing Enabled', 104: 'Natural Scrolling Enabled'}
+
+
+def touchpads(devs):
+    """{device: {what: 0 or 1}} of the touchpads, asked of the X server"""
+    out = {}
+    for d in devs:
+        t = cpl.run(['xinput', 'list-props', d], 3)
+        got = {k: int(m.group(1)) for k, m in ((k, re.search(r'libinput %s \(\d+\):\s*([01])' % n, t)) for k, n in TOUCH.items()) if m}
+        if 101 in got:                                      # only a touchpad can be tapped (a touch screen has no such property)
+            out[d] = got
+    return out
+
+
 class MouseProperties2(cpl.MouseProperties):
     """The apps/ sheet's settings code on main.cpl's own pages."""
     btn = None
@@ -315,6 +361,23 @@ class MouseProperties2(cpl.MouseProperties):
             p.move_ctrl(cid, w=32, h=32)
         p.sensitive(109, False)
         self.speed = Slider(p.w[101], 10, lambda v: v, lambda n: max(0.1, float(n)), accel, self.changed)
+
+        self.touch = touchpads(self.devs)
+        if self.touch:                                  # laptop makers added a page of their own to this window
+            p = self.tch = add_page(self, DlgPage('main', 'TOUCHPAD'))
+            for cid, name in ((106, 'ment2k-mouse-click'), (111, 'input-keyboard'), (110, 'ment2k-mouse-speed')):
+                p.w[cid].set_from_icon_name(name, Gtk.IconSize.DND)
+                p.w[cid].set_pixel_size(32)
+                p.move_ctrl(cid, w=32, h=32)
+            now = next(iter(self.touch.values()))
+            for k in TOUCH:
+                if k in now:
+                    p.check(k, bool(now[k]))
+                else:
+                    p.sensitive(k, False)
+            p.check(103, not now.get(104))
+            p.sensitive(103, 104 in now)
+            p.watch(self.changed, ids=(101, 102, 103, 104))
 
         hardware_page(self, self.devs or ['PS/2 Compatible Mouse'], 'Mice and other pointing devices', 'input-mouse',
                       '(Standard mouse types)')
@@ -490,6 +553,9 @@ class MouseProperties2(cpl.MouseProperties):
 
     def save(self):
         super().save()
+        for d, had in self.touch.items():               # xfsettingsd sets it now, at every logon and when the touchpad comes back
+            for k in had:
+                cpl.xfq_set('pointers', '/%s/Properties/libinput_%s' % (cpl.xfce_dev_key(d), TOUCH[k].replace(' ', '_')), 'int', int(self.tch.check(k)))
         now = self.scheme.get_active_id()
         if now:
             if now != self.active:

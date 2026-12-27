@@ -143,9 +143,7 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
   non-Office modules (no arrow in Word/Excel/PowerPoint; the button image then comes from the
   document-type icons res/sx03251.png etc., which the zip would have to carry; recheck Draw, Math,
   Base and Start Center File > New); (b) source patch in framework/.../generictoolbarcontroller.cxx.
-- **2x menu pictures are soft**: the gtk3 menu gets LibreOffice's 1x (16 px) bitmap as PNG
-  (vcl/unx/gtk3 GtkSalMenu::NativeSetItemIcon) and GTK scales it up smoothly; toolbars are crisp.
-  Source patch (write the image at the window's scale).
+- 2x menu pictures: solved for release 20, last section.
 - Excel still has 14 menu items without style="text" and without our picture, so colibre's picture
   shows: View > Normal, Page Break Preview, Comments, Full Screen; Format > Cells; Tools >
   Protection > Protect Sheet, Auditing > Trace Precedents/Dependents/Error, Remove All Arrows,
@@ -232,3 +230,25 @@ Compare images: `screenshots/compare-r3-word-menus.png`, `compare-r3-excel-menus
 - Left: 4 pixels higher than Office's bar, a grey line above it, the first box starts 1 pixel (PowerPoint 3) later: vcl's own margins. Overwriting is refused while changes are tracked.
 - Empty window: Ctrl+N, Ctrl+O and every other shortcut its menus show work again (`workspace_key()` in `officedlg/`; dead since the Start Center is hidden, releases 17 and 18),
   and Open has no taskbar button of its own there (`active_window()` in `filedlg/`: a box without an owner belongs to the program's active window).
+
+## Menus and pictures as in Office 2000 (release 20)
+- **Pictures were soft** in menus and 34 instead of 32 dots big in toolbars: LibreOffice draws an SVG that stays inside its area half a dot off on a canvas one dot
+  too big, and one that sticks out exactly in place with the rest cut off. `tools/icons/png2svgzip.py` therefore puts one rect outside each picture. Proof: all 390
+  pictures drawn by LibreOffice's own loader (`private:graphicrepository/`) equal their PNG dot for dot.
+- LibreOffice keeps drawn pictures in `~/.config/libreoffice/4/cache` and never looks whether ours changed: `ment2k-office` empties it when the zips changed.
+- **Layout** (theme `MENT2K-Office`, figures read from `office-excel/refs/excel2000-menu-view-csun.gif`): rows 19 px, text 24 px from the edge with or without a
+  picture, separators 4 + 2 + 4 px that stop 15 px before the edges, ticks on a pressed light 19 x 19 button. A picture lies on a raised button while its row is
+  selected; the navy bar begins 1 px after it (`office-word/refs/word2000-file-menu-full-babani.png`).
+- `officedlg/` `menu_picture()`: enlarges dot by dot at 2x and draws a greyed picture as Office did (grey with a white edge); `mark_row()` gives the row the classes
+  `ment2k-picture` and `ment2k-ticked`. GTK gives no widget less than 1 px and takes a negative margin on a label as a reason to cut its first letter off.
+
+## Right-click menus (release 20)
+- 59 `popupmenu/*.xml` and two `spellmenu.ui`, written by `tools/popupmenus/make-popups.py` and `make-spellmenus.py`: change the tables there, never the XML. `updatesafe` diverts the
+  stock files by itself. What was pressed and where each menu comes from: `qa/round20/officemenus/TABLE.tsv`.
+- LibreOffice leaves out what is impossible at the place, Office greys it: `context_menu()` in `officedlg/` adds the grey Cut, Copy, Paste and the second indent command, keeps five
+  suggestions of the spelling menu (bold) and hides "Ignore". Its pictures lie in `/usr/share/ment2k/officedlg`.
+- **List of toolbars** (View > Toolbars, right click on a toolbar or the menu bar): `toolbar_rows()`. Office's own rows stay in the menu unseen, because GTK finds them by their place;
+  ours stand behind them and press them. LibreOffice sets the ticks only when View and the list inside it open, so `toolbar_list()` shows and hides both menus without their windows.
+  Which toolbars are in the list: `HideFromToolbarMenu` and `UIName` in the three `.xcd` files.
+- One picture of `tools/icons/art.py` changed: `tools/icons/redraw.py ZIP NAME`, then `png2svgzip.py`; build.py needs the CD's bitmaps.
+- Left: the Customize window is LibreOffice's; inside an opened chart the menu is LibreOffice's; both "Hyperlink..." and "Hyperlink" on a link.

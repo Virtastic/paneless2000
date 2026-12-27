@@ -64,6 +64,7 @@ class Request:
         self.current_file = None     # path (save: preselect existing file)
         self.accept_label = None
         self.choices = []            # [(id, label, [(key, label)], default)]
+        self.branch = None           # a registry key: "Export range" is shown
         self.overwrite_confirm = True
         self.modal = True
 

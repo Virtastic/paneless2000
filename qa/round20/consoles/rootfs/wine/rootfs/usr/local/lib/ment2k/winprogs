@@ -1,0 +1,38 @@
+#!/bin/bash
+# winprogs - small Windows programs that Wine brings along, under their Windows 2000 names (Run, cmd, double-click):
+#   winprogs wscript|cscript|mshta [FILE ARGS...]     Windows Script Host and HTML applications
+#   winprogs script|consolescript FILE                a script by double-click, and its "Open with Command Prompt"
+#   winprogs hh|winhlp32 [FILE]                       Help viewers; without a file: our own Help window
+#   winprogs regfile FILE                             a .reg file: the Registry Editor asks, then adds it to the registry
+set -u
+WINE=/usr/lib/ment2k/wine/ment2k-wine
+name=${1:-}; [ $# -gt 0 ] && shift
+case $name in hh|winhlp32) TITLE="Windows Help" ;; mshta) TITLE="Microsoft HTML Application Host" ;; *) TITLE="Windows Script Host" ;; esac
+
+file_of() {            # a file as typed in Run (C:\..., "My Documents\...") or as Explorer gives it -> the real path
+  local f=$1
+  if [ ! -e "$f" ] && [[ $f == *\\* ]]; then f=$(/usr/local/lib/ment2k/cmd/wincmd unixpath "$f" 2>/dev/null || printf '%s' "$f"); fi
+  printf '%s' "$f"
+}
+
+case $name in
+  script) exec "$WINE" script default "$@" ;;
+  consolescript) exec "$WINE" script cscript "$@" ;;
+  wscript|cscript|mshta)
+    f=; [ $# -gt 0 ] && [[ $1 != //* ]] && { f=$(file_of "$1"); shift; }
+    if [ -n "$f" ]; then
+      [ -f "$f" ] && f=$(readlink -f -- "$f") && cd "$(dirname "$f")" 2>/dev/null
+      [ -f "$f" ] && [ $name != mshta ] && exec "$WINE" script $name "$f" "$@"
+      [ -f "$f" ] && { w=$("$WINE" path "$f" "$TITLE") || exit 1; f=$w; }
+      exec "$WINE" run "$name.exe" "$f" "$@"
+    fi
+    exec "$WINE" run "$name.exe" "$@" ;;
+  hh|winhlp32)
+    f=; [ $# -gt 0 ] && f=$(file_of "$1")
+    [ -f "$f" ] || exec ment2k-help "$@"
+    w=$("$WINE" path "$f" "$TITLE") || exit 1
+    exec "$WINE" run "$name.exe" "$w" ;;
+  regfile)
+    exec regedit "$(file_of "${1:-}")" ;;                # the Registry Editor asks, and puts every value where it belongs
+  *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

@@ -1,0 +1,103 @@
+    0 Desktop Themes
+    1 Current Windows settings
+    2 Previous Windows settings
+    3 .Theme
+    4 Theme Files|*.Theme|
+    5 THEMES\\
+    6 Preview of '%s'
+    7 PLUS!.HLP
+    8 Preview 
+    9 Other...
+   10 Not enough memory to 
+   11 run Desktop Themes.
+   12 save a theme.
+   13 list other themes.
+   14 preview pointers, sounds, etc.
+   15 apply selected settings.
+   16 The file '%s' is not a valid theme, and is removed from the list.
+   17 The file '%s' is not a valid theme.
+   18 Could not delete the '%s' theme file.
+   19 Could not apply all of the settings in the '%s' theme. Check the Previews dialog for possible problems.
+   20 Could not save a theme to the file '%s'.
+   21 The theme cannot be applied because drive %c\n needs at least %ld KB of free space.\n\nDelete unwanted files from drive %c and try again.
+   22 Task Scheduler is not currently running. This prevents monthly theme rotation.\n\nDo you want to start Task Scheduler?
+   23 An error occurred starting Task Scheduler. MSTASK.EXE could not be found.
+   24 An error occurred starting Task Scheduler.
+   25 An error occurred while accessing Task Scheduler.
+   26 An error occurred while creating the wallpaper preview. The wallpaper will not be displayed in the preview window.
+   27 The confirmed password does not match the password. Please type them again.
+   29 This version of Desktop Themes requires Windows 2000.
+   30 Unable to start Task Scheduler because you do not have administrative privileges. Contact your system administrator for assistance.
+   31 This version of Desktop Themes requires Windows 98 or later.
+   32 Are you sure you want to delete the '%s' theme?
+   33 Untitled.Theme
+   34 Save Theme
+   35 Open Theme
+   36 ~PREV001.THEME.TMP
+   37 \nThis file already exists.\n\nReplace existing file?
+   43 What's This?
+   44 My Computer
+   45 Network Neighborhood
+   46 Recycle Bin
+   47 My Documents
+   48 Previews
+   49 Pointers
+   50 Sounds
+   51 Visuals
+   52 Active Window
+   53 Inactive Window
+   54 Minimized Window
+   55 Very Long Icon Title
+   56 Normal
+   57 Disabled
+   58 Selected
+   59 Message Box
+   60 OK
+   61 Miniature Title Bar
+   62 Window Text
+   63 Message Text
+   64 Normal select
+   65 Help select
+   66 Working in background
+   67 Busy
+   68 Handwriting
+   69 Unavailable
+   70 Vertical resize
+   71 Horizontal resize
+   72 Precision select
+   73 Text select
+   74 Diagonal resize 1
+   75 Diagonal resize 2
+   76 Move
+   77 Alternate select
+   80 Default sound
+   81 Program error
+   82 Maximize
+   83 Menu command
+   84 Menu popup
+   85 Minimize
+   86 Open program
+   87 Close program
+   88 Restore down
+   89 Restore up
+   90 Ring in
+   91 Ring out
+   92 Asterisk
+   93 Default beep
+   94 Exclamation
+   95 Exit Windows
+   96 Critical stop
+   97 Question
+   98 Start Windows
+   99 Empty Recycle Bin
+  100 New Mail Notification
+  106 Wallpaper bitmap
+  107 My Computer icon
+  108 Network Neighborhood icon
+  109 Recycle Bin full icon
+  110 Recycle Bin empty icon
+  111 My Documents icon
+  112 Screen saver
+  700 PLUS!98.HLP
+  701 Desktop Themes.JOB
+  702 Created by Microsoft Desktop Themes.

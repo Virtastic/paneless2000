@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft Excel: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:TableDeselectAll" menu:label="~Ungroup Sheets" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:Insert" menu:label="~Insert..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:Remove" menu:label="~Delete" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:RenameTable" menu:label="~Rename" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:Move" menu:label="~Move or Copy..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:TableSelectAll" menu:label="~Select All Sheets" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~View Code" menu:style="text"/>
+</menu:menupopup>

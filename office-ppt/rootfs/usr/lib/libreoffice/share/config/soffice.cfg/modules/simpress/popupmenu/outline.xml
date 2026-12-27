@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft PowerPoint: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:OutlineLeft" menu:label="P~romote"/>
+  <menu:menuitem menu:id=".uno:OutlineRight" menu:label="~Demote"/>
+  <menu:menuitem menu:id=".uno:OutlineUp" menu:label="Move ~Up"/>
+  <menu:menuitem menu:id=".uno:OutlineDown" menu:label="Move Dow~n"/>
+  <menu:menuitem menu:id=".uno:OutlineCollapse" menu:label="Co~llapse" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:OutlineExpand" menu:label="E~xpand" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:FontDialog" menu:label="~Font..."/>
+  <menu:menuitem menu:id=".uno:OutlineBullet" menu:label="~Bullets and Numbering..."/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="~Hyperlink..."/>
+</menu:menupopup>

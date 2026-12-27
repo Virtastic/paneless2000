@@ -1,0 +1,47 @@
+--- a/shellfolders/rootfs/usr/lib/ment2k/cpl2/hdwwiz.py
++++ b/shellfolders/rootfs/usr/lib/ment2k/cpl2/hdwwiz.py
+@@ -4,6 +4,7 @@
+ (refs/reskit-add-printer-welcome.gif, technet-hdwwiz-*.gif). The artwork is drawn here."""
+ import threading
+ 
++import hwinfo
+ from cplbase import Gtk, Gdk, GLib, cpl, dry_spawn, message, sunken, DRY, log, rgb, WINDOW
+ from gi.repository import Gio
+ from w2kdlg import mx, my, Etched
+@@ -330,10 +331,10 @@
+     # ------------------------------------------------------------------ devices
+     @staticmethod
+     def problem(info):
+-        return 'The drivers for this device are not installed. (Code 28)' if info.get('Driver', '-') == '' else ''
++        return '' if info.status == 'ok' else info.status_text
+ 
+     def scan(self, view, page, with_new):
+-        """lspci and sysfs, in a thread; the search page stays up for a moment, as on Windows"""
++        """in a thread; the search page stays up for a moment, as on Windows"""
+         origin = self.page
+ 
+         def fill(devs):
+@@ -342,20 +343,15 @@
+             view.store.clear()
+             if with_new:
+                 view.store.append(['', 'Add a new device', None])
+-            rows = [(cpl.DEV_ICONS.get(cat, 'dialog-question'), n, dict(info, category=cat))
+-                    for cat, items in devs.items() if cat != 'Computer' for n, info in items]
+-            rows.sort(key=lambda r: not self.problem(r[2]))         # devices with a problem come first
++            rows = [(cpl.DEV_ICONS.get(d.display_class, 'dialog-question'), d.name, d) for d in devs if d.cls != 'Computer' and not d.hidden]
++            rows.sort(key=lambda r: (not self.problem(r[2]), r[2].display_class, r[1]))         # devices with a problem come first
+             for r in rows:
+                 view.store.append(list(r))
+             self.goto(page)
+             return False
+ 
+         def work():
+-            try:
+-                devs = cpl.scan_devices()
+-            except Exception as e:                  # a broken sysfs entry must not end the wizard
+-                log('scan_devices', e); devs = {}
+-            GLib.timeout_add(1200 if with_new else 0, fill, devs)
++            GLib.timeout_add(1200 if with_new else 0, fill, hwinfo.scan())          # Device Manager's own list
+         threading.Thread(target=work, daemon=True).start()
+ 
+     def fill_eject(self):

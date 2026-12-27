@@ -150,7 +150,7 @@ def inputs():
 def system():
     s = dict(snap_sysinfo.summary())
     m = snap_sysinfo._meminfo()
-    total, free = m.get('SwapTotal', 0), m.get('SwapFree', 0)
+    total, free = (m.get(a, 0) + m.get(b, 0) for a, b in (('MemTotal', 'SwapTotal'), ('MemAvailable', 'SwapFree')))    # as Windows counts it here: Task Manager's limit
     cpus = int(s.get('Logical Processors', 1))
     return {1030: '%s, %s' % (time.strftime('%A, %B ') + time.strftime('%d, %Y').lstrip('0'), w2kui.win_time(time.localtime())), 1031: s['System Name'],
             1032: 'Microsoft Windows 2000 Professional (5.0, Build 2195)', 1036: 'English (Regional Setting: %s)' % s.get('Locale', 'English'),

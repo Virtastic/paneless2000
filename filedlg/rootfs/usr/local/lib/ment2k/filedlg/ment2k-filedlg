@@ -5,6 +5,7 @@
 #       [--multiple] [--folder PATH] [--name NAME] [--file PATH] [--no-overwrite-confirm]
 #       [--filter-variant "('Text', [(0, '*.txt')])"]... [--current-filter N]
 #       [--choice "id<TAB>label<TAB>default<TAB>key=label<TAB>..."]... [--accept-label L]
+#       [--branch "KEY"]: regedit's "Export range" below the rest; answers CHOICE branch<TAB>key (empty = All)
 #       print:     [--set key=value]... [--has-selection] [--current-page N] [--pages N]
 #       pagesetup: [--paper NAME] [--orientation portrait|landscape] [--margins t,b,l,r] (inches)
 # Output (one item per line):  OK | CANCEL, then PATH <path> / URI <uri> / FILTER <n> /
@@ -34,6 +35,7 @@ def main():
     ap.add_argument('--filter-variant', action='append', default=[])
     ap.add_argument('--current-filter', type=int, default=-1)
     ap.add_argument('--choice', action='append', default=[])
+    ap.add_argument('--branch')
     ap.add_argument('--accept-label')
     ap.add_argument('--set', action='append', default=[])
     ap.add_argument('--has-selection', action='store_true')
@@ -80,6 +82,7 @@ def main():
             if len(parts) >= 3:
                 opts = [tuple(p.split('=', 1)) for p in parts[3:] if '=' in p]
                 r.choices.append((parts[0], parts[1], opts, parts[2]))
+        r.branch = a.branch
         if a.mode == 'folder':
             from ment2k_filedlg.browse import BrowseDialog
             res = BrowseDialog(r).run()

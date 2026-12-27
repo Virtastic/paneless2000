@@ -1508,6 +1508,8 @@ static gboolean
 on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
 {
   gpointer w = g_value_get_object (v);
+  if (GTK_IS_MENU_ITEM (w) && gtk_widget_get_parent (w) && g_object_get_data (G_OBJECT (gtk_widget_get_parent (w)), "ment2k-ours") && !g_object_get_data (G_OBJECT (w), "ment2k-row"))
+    gtk_widget_hide (w);        /* LibreOffice fills its list of toolbars again while ours is in it */
   if (GTK_IS_BUTTON (w)) {
     GtkWidget *top = gtk_widget_get_toplevel (w);
     if (GTK_IS_MESSAGE_DIALOG (top) && g_str_equal (id_of (top), "QuerySaveDialog") && !g_object_get_data (G_OBJECT (top), "ment2k-save")) {
@@ -1522,12 +1524,292 @@ on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer da
   return TRUE;
 }
 
+/* Right-click menus. LibreOffice leaves out what is not possible at the place, Office 2000 shows it greyed: Cut and Copy with nothing selected, Paste
+   with nothing to paste, the second indent command of a list. Its spelling menu has up to eight suggestions and an "Ignore" for this one place; Word 2000 had five, in bold, and
+   only "Ignore All". Called before GTK works out the size and the place of the menu. */
+static gchar *
+row_name (GtkWidget *row)
+{
+  gchar *s = NULL, *r, *w;
+  if (g_object_class_find_property (G_OBJECT_GET_CLASS (row), "text"))
+    g_object_get (row, "text", &s, NULL);
+  if (!s)
+    s = g_strdup (GTK_IS_SEPARATOR_MENU_ITEM (row) ? NULL : gtk_menu_item_get_label (GTK_MENU_ITEM (row)));
+  if (!s)
+    return g_strdup ("");
+  for (r = w = s; *r; r++)
+    if (*r != '_')
+      *w++ = *r;
+  *w = 0;
+  return s;
+}
+
+static void
+grey_row (GtkWidget *menu, const gchar *text, const gchar *picture, gint at)
+{
+  GType type = g_type_from_name ("GtkModelMenuItem");
+  gchar *path = g_strdup_printf ("/usr/share/ment2k/officedlg/%s.png", picture);
+  GdkPixbuf *pb = gdk_pixbuf_new_from_file (path, NULL);
+  GtkWidget *row;
+  g_free (path);
+  if (type && pb) {
+    row = g_object_new (type, "text", text, "icon", pb, NULL);
+    gtk_widget_set_sensitive (row, FALSE);
+    gtk_menu_shell_insert (GTK_MENU_SHELL (menu), row, at);
+    gtk_widget_show (row);
+  }
+  g_clear_object (&pb);
+}
+
+static void
+bold_label (GtkWidget *w, gpointer data)
+{
+  if (GTK_IS_LABEL (w)) {
+    PangoAttrList *l = pango_attr_list_new ();
+    pango_attr_list_insert (l, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
+    gtk_label_set_attributes (GTK_LABEL (w), l);
+    pango_attr_list_unref (l);
+  } else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), bold_label, NULL);
+}
+
+static void menu_tick (GtkWidget *w);
+
+/* The list of toolbars. Office 2000 has Standard and Formatting first, then the others by name, then Customize..., and the same list on a right click on
+   a toolbar or the menu bar. LibreOffice sorts them all by name, adds "Reset" and "Lock Toolbars", and has a menu of its own on toolbars and none on the
+   menu bar. Its own rows stay where they are, unseen (GTK finds them by their place), ours stand behind them and press them. */
+static guint pressed;                           /* the last mouse button that went down */
+
+static void
+find_bar (GtkWidget *w, gpointer found)
+{
+  if (GTK_IS_MENU_BAR (w))
+    *(GtkWidget **) found = w;
+  else if (GTK_IS_CONTAINER (w))
+    gtk_container_forall (GTK_CONTAINER (w), find_bar, found);
+}
+
+static GtkWidget *
+row_named (GtkWidget *menu, const gchar *name)
+{
+  GList *rows = menu ? gtk_container_get_children (GTK_CONTAINER (menu)) : NULL, *l;
+  GtkWidget *found = NULL;
+  for (l = rows; l && !found; l = l->next) {
+    gchar *s = row_name (l->data);
+    if (g_str_equal (s, name) && !g_object_get_data (l->data, "ment2k-row"))
+      found = l->data;
+    g_free (s);
+  }
+  g_list_free (rows);
+  return found;
+}
+
+static GtkWidget *
+toolbar_list (GtkWidget *win, gboolean fresh)           /* View > Toolbars of this window */
+{
+  GtkWidget *bar = NULL, *view, *row;
+  if (!win)
+    return NULL;
+  find_bar (win, &bar);
+  row = bar ? row_named (bar, "View") : NULL;
+  view = row ? gtk_menu_item_get_submenu (GTK_MENU_ITEM (row)) : NULL;
+  if (!view)
+    return NULL;
+  if (fresh && !gtk_widget_get_visible (view)) {        /* LibreOffice sets the ticks when the menus open: their windows stay closed here */
+    gtk_widget_show (view);
+    if ((row = row_named (view, "Toolbars")) && gtk_menu_item_get_submenu (GTK_MENU_ITEM (row))) {
+      g_object_set_data (G_OBJECT (gtk_menu_item_get_submenu (GTK_MENU_ITEM (row))), "ment2k-asked", row);
+      gtk_widget_show (gtk_menu_item_get_submenu (GTK_MENU_ITEM (row)));
+    }
+    if ((row = row_named (view, "Toolbars")) && gtk_menu_item_get_submenu (GTK_MENU_ITEM (row))) {
+      gtk_widget_hide (gtk_menu_item_get_submenu (GTK_MENU_ITEM (row)));
+      g_object_set_data (G_OBJECT (gtk_menu_item_get_submenu (GTK_MENU_ITEM (row))), "ment2k-asked", NULL);
+    }
+    gtk_widget_hide (view);
+  }
+  row = row_named (view, "Toolbars");
+  return row ? gtk_menu_item_get_submenu (GTK_MENU_ITEM (row)) : NULL;
+}
+
+static GtkWidget *
+original (gpointer row)
+{
+  GtkWidget *win = g_object_get_data (row, "ment2k-window");
+  return row_named (win ? toolbar_list (win, FALSE) : g_object_get_data (row, "ment2k-list"), g_object_get_data (row, "ment2k-row"));
+}
+
+static gboolean
+follow (gpointer row)                                   /* LibreOffice says a moment later which toolbars are there: the tick comes by itself */
+{
+  GtkWidget *it = original (row);
+  gint left = GPOINTER_TO_INT (g_object_get_data (row, "ment2k-left")) - 1;
+  if (it && gtk_widget_get_sensitive (it) && GTK_IS_CHECK_MENU_ITEM (it) && !g_str_equal (g_object_get_data (row, "ment2k-row"), "Customize...")) {
+    gboolean on = gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (it));
+    if (on != gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (row))) {
+      g_object_set (row, "toggled", on, NULL);
+      menu_tick (row);
+    }
+  }
+  g_object_set_data (row, "ment2k-left", GINT_TO_POINTER (left));
+  return left > 0 && gtk_widget_get_parent (row) ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
+}
+
+static gboolean
+press_later (gpointer row)                              /* after the menu has closed */
+{
+  GtkWidget *it = original (row);
+  if (it)
+    gtk_menu_item_activate (GTK_MENU_ITEM (it));
+  return G_SOURCE_REMOVE;
+}
+
+static void
+toolbar_row (GtkWidget *row, gpointer d)
+{
+  g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, press_later, g_object_ref (row), g_object_unref);
+}
+
+static void
+toolbar_rows (GtkWidget *menu, GtkWidget *list, GtkWidget *win)
+{
+  GType type = g_type_from_name ("GtkModelMenuItem");
+  GList *rows = gtk_container_get_children (GTK_CONTAINER (menu)), *from, *l;
+  gint pass;
+  if (!type)
+    return;
+  g_object_set_data (G_OBJECT (menu), "ment2k-ours", menu);
+  for (l = rows; l; l = l->next)
+    if (g_object_get_data (l->data, "ment2k-row"))
+      gtk_widget_destroy (l->data);
+    else
+      gtk_widget_hide (l->data);
+  g_list_free (rows);
+  from = gtk_container_get_children (GTK_CONTAINER (list));
+  for (pass = 0; pass < 4; pass++) {
+    if (pass == 3) {
+      GtkWidget *line = gtk_separator_menu_item_new ();
+      g_object_set_data (G_OBJECT (line), "ment2k-row", "");
+      gtk_menu_shell_append (GTK_MENU_SHELL (menu), line);
+      gtk_widget_show (line);
+    }
+    for (l = from; l; l = l->next) {
+      gchar *s = row_name (l->data);
+      gint at = g_str_equal (s, "Standard") ? 0 : g_str_equal (s, "Formatting") ? 1 : g_str_equal (s, "Customize...") ? 3 : 2;
+      if (*s && at == pass && !g_object_get_data (l->data, "ment2k-row") && !g_str_equal (s, "Reset") && !g_str_equal (s, "Lock Toolbars")) {
+        gboolean on = GTK_IS_CHECK_MENU_ITEM (l->data) && gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (l->data));
+        GtkWidget *row = g_object_new (type, "text", at == 3 ? "_Customize..." : s, "action-role", at == 3 ? 0 : 1, "toggled", on, NULL);
+        g_object_set_data_full (G_OBJECT (row), "ment2k-row", g_strdup (s), g_free);
+        g_object_set_data (G_OBJECT (row), "ment2k-left", GINT_TO_POINTER (15));
+        g_timeout_add_full (G_PRIORITY_HIGH, 20, follow, g_object_ref (row), g_object_unref);
+        if (win)
+          g_object_set_data_full (G_OBJECT (row), "ment2k-window", g_object_ref (win), g_object_unref);
+        else
+          g_object_set_data_full (G_OBJECT (row), "ment2k-list", g_object_ref (list), g_object_unref);
+        g_signal_connect (row, "activate", G_CALLBACK (toolbar_row), NULL);
+        gtk_menu_shell_append (GTK_MENU_SHELL (menu), row);
+        gtk_widget_show (row);
+      }
+      g_free (s);
+    }
+  }
+  g_list_free (from);
+}
+
+static GtkWidget *last_frame;                   /* the document window a button went down in */
+
+static gboolean
+bar_click (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
+{
+  GtkWidget *w = g_value_get_object (v), *win = gtk_widget_get_toplevel (w), *bar, *list, *menu;
+  GdkEvent *e = g_value_get_boxed (v + 1);
+  pressed = e->button.button;
+  if (!GTK_IS_WINDOW (win) || gtk_window_get_window_type (GTK_WINDOW (win)) != GTK_WINDOW_TOPLEVEL)
+    return TRUE;
+  g_set_weak_pointer (&last_frame, win);
+  bar = GTK_IS_MENU_BAR (w) ? w : gtk_widget_get_ancestor (w, GTK_TYPE_MENU_BAR);
+  if (e->type != GDK_BUTTON_PRESS || pressed != 3 || !bar || gtk_menu_shell_get_selected_item (GTK_MENU_SHELL (bar)) || !(list = toolbar_list (win, TRUE)))
+    return TRUE;
+  menu = gtk_menu_new ();
+  g_object_set_data (G_OBJECT (menu), "ment2k-rows", menu);
+  gtk_menu_attach_to_widget (GTK_MENU (menu), win, NULL);
+  toolbar_rows (menu, list, win);
+  g_signal_connect (menu, "selection-done", G_CALLBACK (gtk_widget_destroy), NULL);
+  gtk_menu_popup_at_pointer (GTK_MENU (menu), e);
+  return TRUE;
+}
+
+static void
+context_menu (GtkWidget *menu)
+{
+  GList *rows, *l;
+  gint i, less = -1, more = -1, words = 0;
+  gboolean spelling_menu = FALSE, there[3] = { FALSE, FALSE, FALSE }, text = FALSE;
+  static const gchar *const edit[3][3] = { { "Cut", "Cu_t", "cut" }, { "Copy", "_Copy", "copy" }, { "Paste", "_Paste", "paste" } };
+  GtkWidget *ignore = NULL, *list;
+  if (GTK_IS_MENU_ITEM (gtk_menu_get_attach_widget (GTK_MENU (menu))) && row_named (menu, "Lock Toolbars") && !g_object_get_data (G_OBJECT (menu), "ment2k-asked"))
+    toolbar_rows (menu, menu, NULL);
+  if (GTK_IS_MENU_ITEM (gtk_menu_get_attach_widget (GTK_MENU (menu))) || g_object_get_data (G_OBJECT (menu), "ment2k-rows"))
+    return;                                  /* a menu of the menu bar or a submenu */
+  g_object_set_data (G_OBJECT (menu), "ment2k-rows", menu);
+  if (pressed == 3 && row_named (menu, "Customize Toolbar...") && (list = toolbar_list (last_frame, TRUE))) {
+    toolbar_rows (menu, list, last_frame);
+    return;
+  }
+  rows = gtk_container_get_children (GTK_CONTAINER (menu));
+  for (l = rows, i = 0; l; l = l->next, i++) {
+    gchar *s = row_name (l->data);
+    gint k;
+    for (k = 0; k < 3; k++)
+      if (g_str_equal (s, edit[k][0]))
+        there[k] = TRUE;
+    if (i == 0)                              /* all three left out: text in Word and PowerPoint, an empty slide */
+      text = g_str_equal (s, "Font...") || g_str_equal (s, "Ruler") || g_str_has_suffix (s, "crease Indent");
+    if (g_str_equal (s, "Decrease Indent"))
+      less = i;
+    else if (g_str_equal (s, "Increase Indent"))
+      more = i;
+    else if (g_str_equal (s, "Ignore"))
+      ignore = l->data;
+    else if (g_str_equal (s, "Ignore All"))
+      spelling_menu = TRUE;
+    g_free (s);
+  }
+  if (spelling_menu) {
+    if (ignore)
+      gtk_widget_hide (ignore);
+    for (l = rows; l && !GTK_IS_SEPARATOR_MENU_ITEM (l->data) && l->data != ignore; l = l->next)
+      if (gtk_widget_get_visible (l->data)) {
+        if (++words > 5)
+          gtk_widget_hide (l->data);
+        else if (gtk_widget_is_sensitive (l->data))
+          bold_label (l->data, NULL);
+      }
+  }
+  if (less >= 0 && more < 0)
+    grey_row (menu, "_Increase Indent", "indent", less + 1);
+  else if (more >= 0 && less < 0)
+    grey_row (menu, "_Decrease Indent", "outdent", more);
+  if (!spelling_menu && (text || there[0] || there[1] || there[2])) {
+    if (text) {
+      GtkWidget *line = gtk_separator_menu_item_new ();
+      gtk_menu_shell_insert (GTK_MENU_SHELL (menu), line, 0);
+      gtk_widget_show (line);
+    }
+    for (i = 0; i < 3; i++)
+      if (!there[i])
+        grey_row (menu, edit[i][1], edit[i][2], i);
+  }
+  g_list_free (rows);
+}
+
 static gboolean
 on_show (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
 {
   gpointer w = g_value_get_object (v);
   if (GTK_IS_TREE_VIEW (w))
     size_list (w);
+  else if (GTK_IS_MENU (w))
+    context_menu (w);
   else if (GTK_IS_LABEL (w) && !g_object_get_data (w, "ment2k-tip") && g_str_equal (G_OBJECT_TYPE_NAME (gtk_widget_get_toplevel (w)), "GtkTooltipWindow")) {
     g_object_set_data (w, "ment2k-tip", w);
     g_signal_connect (w, "notify::label", G_CALLBACK (tip_text), NULL);
@@ -1574,11 +1856,119 @@ on_show (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
   return TRUE;
 }
 
+/* Office 2000's menus: beside a picture or a tick the navy bar begins after its button. The theme (MENT2K-Office) cannot see what a row holds, so
+   the row gets a class here. */
+static void
+mark_row (GtkWidget *row, const gchar *name, gboolean on)
+{
+  GtkStyleContext *c = gtk_widget_get_style_context (row);
+  if (on)
+    gtk_style_context_add_class (c, name);
+  else
+    gtk_style_context_remove_class (c, name);
+}
+
+static void
+menu_tick (GtkWidget *w)
+{
+  mark_row (w, "ment2k-ticked", gtk_check_menu_item_get_active (GTK_CHECK_MENU_ITEM (w)));
+}
+
+/* The pictures in a menu. LibreOffice hands the menu a 16 px picture, which GTK enlarges smoothly on a 200 % screen and only makes paler when the
+   command is greyed. Here it is enlarged dot by dot, as Windows' own small pictures are everywhere else, and greyed as Office 2000 did it (and as greyed
+   text looks): the dark dots in the shadow colour with a white edge below and to the right. Asked again whenever the menu opens or the command
+   changes its state; the first picture is kept, because LibreOffice puts a new one in only when the picture itself changes. */
+#define PIC 16
+static GdkPixbuf *
+greyed (GdkPixbuf *pb)
+{
+  GdkPixbuf *src = gdk_pixbuf_add_alpha (pb, FALSE, 0, 0, 0);
+  gint w = gdk_pixbuf_get_width (src), h = gdk_pixbuf_get_height (src), x, y, step;
+  GdkPixbuf *out = gdk_pixbuf_new (GDK_COLORSPACE_RGB, TRUE, 8, w, h);
+  guchar *s = gdk_pixbuf_get_pixels (src), *d = gdk_pixbuf_get_pixels (out);
+  gint sr = gdk_pixbuf_get_rowstride (src), dr = gdk_pixbuf_get_rowstride (out);
+  gdk_pixbuf_fill (out, 0);
+  for (step = 1; step >= 0; step--)          /* the white edge first, the grey dots over it */
+    for (y = 0; y + step < h; y++)
+      for (x = 0; x + step < w; x++) {
+        guchar *a = s + y * sr + 4 * x, *b = d + (y + step) * dr + 4 * (x + step);
+        if (a[3] > 127 && (a[0] * 30 + a[1] * 59 + a[2] * 11) / 100 < 176) {
+          b[0] = b[1] = b[2] = step ? 255 : 128;
+          b[3] = 255;
+        }
+      }
+  g_object_unref (src);
+  return out;
+}
+
+static void
+menu_picture (GtkWidget *w)
+{
+  gint k = gtk_widget_get_scale_factor (w);
+  GtkImageType kind = gtk_image_get_storage_type (GTK_IMAGE (w));
+  GdkPixbuf *pb = NULL, *now, *big;
+  cairo_surface_t *s;
+  GtkWidget *row = gtk_widget_get_ancestor (w, GTK_TYPE_MENU_ITEM);
+  if (!row)
+    return;
+  mark_row (row, "ment2k-picture", kind != GTK_IMAGE_EMPTY);
+  if (GTK_IS_BOX (gtk_widget_get_parent (w)))
+    gtk_box_set_spacing (GTK_BOX (gtk_widget_get_parent (w)), 0);   /* the text starts where it does in a row without a picture */
+  if (kind == GTK_IMAGE_PIXBUF) {
+    if ((pb = gtk_image_get_pixbuf (GTK_IMAGE (w))))
+      g_object_ref (pb);
+  } else if (kind == GTK_IMAGE_GICON) {
+    GIcon *icon = NULL;
+    gtk_image_get_gicon (GTK_IMAGE (w), &icon, NULL);
+    if (GDK_IS_PIXBUF (icon))                /* one of ours, see context_menu() */
+      pb = g_object_ref (GDK_PIXBUF (icon));
+    else if (G_IS_BYTES_ICON (icon)) {
+      GInputStream *in = g_loadable_icon_load (G_LOADABLE_ICON (icon), PIC, NULL, NULL, NULL);
+      if (in) {
+        pb = gdk_pixbuf_new_from_stream (in, NULL, NULL);
+        g_object_unref (in);
+      }
+    }
+  } else if (kind == GTK_IMAGE_SURFACE && (pb = g_object_get_data (G_OBJECT (w), "ment2k-picture"))) {
+    if (GPOINTER_TO_INT (g_object_get_data (G_OBJECT (w), "ment2k-drawn")) == 1 + gtk_widget_is_sensitive (w))
+      return;                                /* only the highlight moved */
+    g_object_ref (pb);
+  }
+  if (!pb)
+    return;
+  if (gdk_pixbuf_get_width (pb) <= 24 && gdk_pixbuf_get_height (pb) <= 24) {
+    if (kind != GTK_IMAGE_SURFACE)
+      g_object_set_data_full (G_OBJECT (w), "ment2k-picture", g_object_ref (pb), g_object_unref);
+    now = gtk_widget_is_sensitive (w) ? g_object_ref (pb) : greyed (pb);
+    big = gdk_pixbuf_scale_simple (now, gdk_pixbuf_get_width (pb) * k, gdk_pixbuf_get_height (pb) * k, GDK_INTERP_NEAREST);
+    s = gdk_cairo_surface_create_from_pixbuf (big, k, NULL);
+    gtk_image_set_from_surface (GTK_IMAGE (w), s);
+    g_object_set_data (G_OBJECT (w), "ment2k-drawn", GINT_TO_POINTER (1 + gtk_widget_is_sensitive (w)));
+    cairo_surface_destroy (s);
+    g_object_unref (big);
+    g_object_unref (now);
+    if (!g_object_get_data (G_OBJECT (w), "ment2k-watched")) {
+      g_object_set_data (G_OBJECT (w), "ment2k-watched", w);
+      g_signal_connect (w, "state-flags-changed", G_CALLBACK (menu_picture), NULL);
+    }
+  }
+  g_object_unref (pb);
+}
+
 static gboolean
 on_map (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
 {
   gpointer w = g_value_get_object (v);
-  if (GTK_IS_TREE_VIEW (w))
+  if (GTK_IS_IMAGE (w))
+    menu_picture (w);
+  else if (GTK_IS_CHECK_MENU_ITEM (w)) {
+    if (!g_object_get_data (w, "ment2k-watched")) {
+      g_object_set_data (w, "ment2k-watched", w);
+      g_signal_connect (w, "toggled", G_CALLBACK (menu_tick), NULL);
+    }
+    menu_tick (w);
+  }
+  else if (GTK_IS_TREE_VIEW (w))
     size_list (w);
   else if (GTK_IS_CONTAINER (w) && g_str_equal (id_of (w), "StartCenter"))
     workspace (w);
@@ -1622,6 +2012,7 @@ gtk_module_init (gint *argc, gchar ***argv)
   g_signal_add_emission_hook (g_signal_lookup ("map", GTK_TYPE_WIDGET), 0, on_map, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("changed", GTK_TYPE_EDITABLE), 0, on_changed, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, tab_click, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("button-press-event", GTK_TYPE_WIDGET), 0, bar_click, NULL, NULL);
 }
 
 G_MODULE_EXPORT const gchar *

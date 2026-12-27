@@ -148,7 +148,7 @@ MAP = {
     "properties": "setdocumentproperties",
     "delete": "delete deleterows? deletecolumns? delete_?",
     "closedoc": "closedoc closewin",
-    "fonts": "fontdialog",
+    "fonts": "", "font": "fontdialog",
     "newfolder": "newfolder?",
     "refresh": "refresh? reload",
     "stop": "stop? browsestop?",
@@ -215,6 +215,8 @@ with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
     for p in sorted(files):
         z.writestr(p, png(files[p]))
     # keep colibre aliases whose target we ship (and whose own name we don't)
+    # right-click menus: lists' Decrease/Increase Indent and Edit Comment (tools/add-icon-links.py of qa/round20/officemenus)
+    links.update({"cmd/sc_decrementlevel.png": "cmd/sc_incrementindent.png", "cmd/sc_incrementlevel.png": "cmd/sc_decrementindent.png", "cmd/sc_editannotation.png": "cmd/sc_insertannotation.png"})
     keep = [f"{s} {t}" for s, t in sorted(links.items()) if t in files and s not in files]
     z.writestr("links.txt", "\n".join(keep) + "\n")
 print("zip:", zpath, len(files), "images,", len(keep), "links")

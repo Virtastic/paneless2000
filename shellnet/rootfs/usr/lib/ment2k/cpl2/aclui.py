@@ -21,7 +21,7 @@ def computer():
 
 def shown(who):
     """('user:mary') -> 'mary (COMPUTER\\mary)', as Windows writes it"""
-    kind, _, n = who.partition(':')
+    kind, _, n = who.replace('user:root', 'group:sudo').partition(':')      # the system's own account: Administrators, as in Explorer's Owner column
     if not n:
         return who
     n = BUILTIN.get(n, n) if kind == 'group' else n
@@ -29,7 +29,7 @@ def shown(who):
 
 
 def picture(who, size=16):
-    return surface('%s-%d' % (ICON.get(who.partition(':')[0], 'objsel-105'), size), 'ico')
+    return surface('%s-%d' % ('objsel-105' if who == 'user:root' else ICON.get(who.partition(':')[0], 'objsel-105'), size), 'ico')
 
 
 def people():

@@ -1,0 +1,45 @@
+--- a/startmenu/rootfs/usr/local/lib/ment2k/startmenu/smedit.py
++++ b/startmenu/rootfs/usr/local/lib/ment2k/startmenu/smedit.py
+@@ -40,6 +40,10 @@
+ class Layout:
+     def __init__(self, conf_dir):
+         self.file = os.path.join(conf_dir, "startmenu-layout.json")
++        self.read()
++
++    def read(self):
++        """Program Manager changes the same file: always read before a change, or its changes would be lost."""
+         self.hidden, self.order = set(), {}
+         try:
+             with open(self.file, encoding="utf-8") as f:
+@@ -152,6 +156,7 @@
+         """Give the item (a folder: everything in it) files of its own.  Returns (path, undo)."""
+         if self.own(e):
+             return e.file, None
++        self.layout.read()
+         made, hid = [], []
+ 
+         def one(x):
+@@ -741,6 +746,7 @@
+         return owner.children if not owner.builder else owner.builder()
+ 
+     def sort(self, owner):
++        self.layout.read()
+         if owner is not None and self.layout.order.pop("/".join(owner.names), None) is not None:
+             self.layout.save()
+         self.again(owner)
+@@ -836,6 +842,7 @@
+                 self.error(d, "Error Renaming File or Folder", "Cannot rename %s: Access is denied." % old)
+                 return
+             if owner is not None and not real:
++                self.layout.read()
+                 self.layout.renamed("/".join(owner.names), old, new)
+                 self.layout.save()
+             self.sm.dirty = True
+@@ -1223,6 +1230,7 @@
+         names = [n for n in names if n != name]
+         i = names.index(ref) + (1 if below else 0) if ref in names else len(names)
+         names.insert(i, name)
++        self.layout.read()
+         self.layout.order["/".join(folder.names)] = names
+         self.layout.save()
+ 

@@ -3,6 +3,7 @@
 Logs:  System      = kernel + system services (uid < 1000)
        Security    = authentication / authorization (auth & authpriv facilities, sudo, su,
                      sshd, polkit, login, PAM users) -> Success Audit / Failure Audit
+                     and what the kernel's access control refused (AppArmor)
        Application = the user's own programs and user units (everything else)
 Type:  priority 0-3 Error, 4 Warning, 5-7 Information.  Source = SYSLOG_IDENTIFIER as Windows 2000 names it (svcnames.py).
 Event: a stable number (MESSAGE_ID, else a hash of source + message with digits removed).
@@ -16,6 +17,7 @@ import pwd
 import re
 import struct
 import subprocess
+import sys
 import time
 import zlib
 
@@ -76,6 +78,38 @@ def _text(v):
     return v if isinstance(v, str) else ('' if v is None else str(v))
 
 
+# what the kernel's access control refused (AppArmor) is a Failure Audit; texts of msaudite.dll 560 and 577, names of the rights from msobjs.dll
+REFUSED = 'apparmor="DENIED"'
+ACCESS = {'r': 'ReadData (or ListDirectory)', 'w': 'WriteData (or AddFile)', 'c': 'WriteData (or AddFile)',
+          'a': 'AppendData (or AddSubdirectory or CreatePipeInstance)', 'x': 'Execute/Traverse', 'm': 'Execute/Traverse', 'd': 'DELETE'}
+
+
+def refused(msg):
+    """(event ID, category, user, text) of such a record"""
+    f = {k: v.strip('"') for k, v in re.findall(r'(\w+)=("[^"]*"|\S+)', msg)}
+    user = _user(f['fsuid']) if f.get('fsuid', '').isdigit() else ''
+    pc = w2kui.computer_name().split('.')[0].upper()
+    who = [('Primary User Name', user or '-'), ('Primary Domain', pc), ('Primary Logon ID', '-'), ('Client User Name', '-'), ('Client Domain', '-'),
+           ('Client Logon ID', '-')]
+    tabs = lambda rows: '\n'.join('\t%s:\t%s' % r for r in rows)  # noqa: E731
+    if f.get('class') != 'file' and 'name' not in f:
+        return 577, 'Privilege Use', user, 'Privileged Service Called:\n' + tabs(
+            [('Server', 'Security'), ('Service', f.get('comm', '-'))] + who + [('Privileges', f.get('capname', f.get('class', '-')))])
+    name = f.get('name', '')
+    if re.fullmatch(r'(?:[0-9A-F]{2})+', name):                     # a name with a space in it comes in hexadecimal
+        name = bytes.fromhex(name).decode('utf-8', 'replace')
+    try:
+        sys.path.append('/usr/lib/ment2k-explorer')
+        import shellns
+        name = shellns.to_win(name)
+    except Exception:                                                # noqa: BLE001: the name as it is
+        pass
+    rights = list(dict.fromkeys(ACCESS[c] for c in f.get('denied_mask', '') if c in ACCESS))
+    return 560, 'Object Access', user, 'Object Open:\n' + tabs(
+        [('Object Server', 'Security'), ('Object Type', 'File'), ('Object Name', name), ('New Handle ID', '-'), ('Operation ID', '-'),
+         ('Process ID', f.get('pid', '-'))] + who + [('Accesses', '\n\t\t\t'.join(rights) or '-'), ('Privileges', '-')])
+
+
 def classify(e):
     comm = _text(e.get('_COMM'))
     ident = _text(e.get('SYSLOG_IDENTIFIER'))
@@ -83,7 +117,7 @@ def classify(e):
     if fac in ('4', '10') or comm in SEC_COMMS or ident in SEC_COMMS:
         return 'sec'
     if e.get('_TRANSPORT') == 'kernel':
-        return 'sys'
+        return 'sec' if REFUSED in _text(e.get('MESSAGE')) else 'sys'
     uid = _text(e.get('_UID'))
     if e.get('_SYSTEMD_USER_UNIT') or (uid.isdigit() and int(uid) >= 1000):
         return 'app'
@@ -145,6 +179,9 @@ def to_event(e, log):
     key = mid or (ident + ':' + re.sub(r'0x[0-9a-f]+|\d+', '#', msg)[:80])
     ev.event = str(number or zlib.crc32(key.encode('utf-8', 'replace')) % 9999 + 1)
     ev.user = _user(_text(e.get('_UID'))) if e.get('_TRANSPORT') != 'kernel' else 'N/A'
+    if log == 'sec' and e.get('_TRANSPORT') == 'kernel':
+        number, ev.category, user, ev.message = refused(msg)
+        ev.event, ev.source, ev.user = str(number), 'Security', user or 'SYSTEM'
     ev.computer = (_text(e.get('_HOSTNAME')) or w2kui.computer_name()).split('.')[0].upper()
     return ev
 
@@ -171,6 +208,9 @@ def read_log(log, n=MAX_EVENTS):
         for c in sorted(SEC_COMMS):
             args += ['+', '_COMM=%s' % c]
         raw = _journal(args, n)
+        more = _journal(['_TRANSPORT=kernel', '--grep=apparmor=.DENIED'], n)
+        if more:
+            raw = sorted(raw + more, key=lambda e: int(_text(e.get('__REALTIME_TIMESTAMP')) or 0), reverse=True)
     elif log == 'sys':
         raw = _journal(['--system'], n * 2)
     else:

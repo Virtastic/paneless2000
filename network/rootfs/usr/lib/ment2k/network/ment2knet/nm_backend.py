@@ -326,7 +326,7 @@ class NMBackend:
                     a.state = 'disabled' if not self.client.wireless_get_enabled() else 'disconnected'
                 else:
                     a.state = 'unplugged'
-            elif st == NM.DeviceState.DISCONNECTED and not wifi and not d.get_autoconnect():
+            elif st == NM.DeviceState.DISCONNECTED and not wifi and (not d.get_autoconnect() or self._held(d)):
                 a.state = 'disabled'
             else:
                 a.state = 'disconnected'
@@ -359,15 +359,38 @@ class NMBackend:
         win2k_names(res)
         return res
 
-    def _last_uuid(self, d):
-        best, ts = None, -1
+    def _profiles(self, d):
         # (NMDevice.filter_connections() crashes PyGObject: GPtrArray ownership bug)
         for c in self.client.get_connections():
             try:
-                if not d.connection_compatible(c):
-                    continue
+                if d.connection_compatible(c):
+                    yield c
             except GLib.Error:
                 continue
+
+    def _held(self, d):
+        """Was the connection disabled before the computer was started again? Then no profile of the card connects by itself."""
+        s = [c.get_setting_connection() for c in self._profiles(d)]
+        return bool(s) and not any(x.get_autoconnect() for x in s if x)
+
+    def _keep(self, c, on, then):
+        """Disable and Enable last, as in Windows: the profile connects by itself or not. `then` comes in any case."""
+        s = c.get_setting_connection() if c else None
+        if s is None or s.get_autoconnect() == on:
+            return then()
+        s.set_property('autoconnect', on)
+
+        def fin(con, res, *_):
+            try:
+                con.commit_changes_finish(res)
+            except GLib.Error:                  # not allowed to change it: disabled until the next start, then
+                pass
+            then()
+        c.commit_changes_async(True, None, fin, None)
+
+    def _last_uuid(self, d):
+        best, ts = None, -1
+        for c in self._profiles(d):
             sc = c.get_setting_connection()
             if sc and sc.get_timestamp() > ts:
                 best, ts = c.get_uuid(), sc.get_timestamp()
@@ -571,7 +594,8 @@ class NMBackend:
             d.set_autoconnect(False)
         except Exception:
             pass
-        d.disconnect_async(None, fin, None)
+        ac = d.get_active_connection()
+        self._keep(ac and ac.get_connection(), False, lambda: d.disconnect_async(None, fin, None))
 
     def enable(self, a, done=None):
         d = self.device(a.key)
@@ -583,7 +607,9 @@ class NMBackend:
             d.set_autoconnect(True)
         except Exception:
             pass
-        self.client.activate_connection_async(None, d, None, None, self._act_done(done), None)
+        uuid = self._last_uuid(d) if self._held(d) else None
+        c = self.client.get_connection_by_uuid(uuid) if uuid else None
+        self._keep(c, True, lambda: self.client.activate_connection_async(c, d, None, None, self._act_done(done), None))
 
     def _act_done(self, done, watch=True, add=False):
         def fin(c, res, *_):

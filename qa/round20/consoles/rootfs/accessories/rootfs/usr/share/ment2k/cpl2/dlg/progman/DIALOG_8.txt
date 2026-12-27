@@ -1,0 +1,10 @@
+DIALOG 0,0 200x64 style=80c800c0 title='Move Program Item' font=MS Shell Dlg 8
+  STATIC             id=115      5,   3   70x10   style=50000000 ex=00000000 'Move Program Item:'
+  STATIC             id=116     80,   3   73x10   style=5000008c ex=00000000 'A'
+  STATIC             id=65535    5,  13   74x10   style=50000000 ex=00000000 'From Program Group:'
+  STATIC             id=128     80,  13   73x10   style=5000008c ex=00000000 'B'
+  STATIC             id=65535    5,  25   45x10   style=50000000 ex=00000000 '&To Group:'
+  COMBOBOX           id=119      5,  37  130x40   style=50a10103 ex=00000000 ''
+  BUTTON             id=1      154,   6   40x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      154,  23   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=127    154,  44   40x14   style=50010000 ex=00000000 '&Help'

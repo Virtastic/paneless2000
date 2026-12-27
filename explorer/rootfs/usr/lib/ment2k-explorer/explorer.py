@@ -1044,7 +1044,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self._pending_select = child
 
     def _on_go_text(self, ab, text):
-        if self.uri and text == ns.win_path(self.uri):       # Enter on the address as it stands
+        if self.uri and text == self.address.shown:          # Enter on the address as it stands
             self.refresh()
             return
         u = ns.vfolder_named(text) or ns.parse_address(text)

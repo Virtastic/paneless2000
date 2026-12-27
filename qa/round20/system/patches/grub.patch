@@ -1,0 +1,34 @@
+--- a/grub/rootfs/etc/grub.d/42_ment2k_f8
++++ b/grub/rootfs/etc/grub.d/42_ment2k_f8
+@@ -25,6 +25,31 @@
+ [ "$SECONDS_SET" = 0 ] && ntldr_30='if [ "${timeout_style}" = menu -a "${timeout}" = 10 -a -z "${ment2k_back}" ]; then
+ 	set timeout=30
+ fi'
++# "Display list of operating systems" was switched off there: 30_os-prober turned the menu on all the same.
++grep -qx 'GRUB_TIMEOUT=0' "$R/etc/default/grub.d/95-ment2k-startup.cfg" 2>/dev/null && ntldr_30='if [ "${timeout_style}" = menu -a "${timeout}" = 10 -a -z "${ment2k_back}" ]; then
++	set timeout_style=hidden
++	set timeout=0
++fi'
++
++# The rows of the menu (id, tab, title), readable for everybody: Startup and Recovery offers them as the default operating
++# system (grub.cfg itself is for root only). They are read from what the scripts before this one have written, the file behind
++# our standard output; the entries between 09_ment2k and 25_ment2k_end are hidden and left out.
++cfg=$(readlink "/proc/$$/fd/1" 2>/dev/null || true)
++list="$R/boot/grub/ment2k-systems"
++if [ -f "$cfg" ] && [ -d "$R/boot/grub" ]; then
++  awk -v q="'" -v hide="${MENT2K_HIDE_STOCK_LINUX:-true}" '
++    /^### BEGIN / { n = $3; sub(".*/", "", n); off = (hide == "true" && n > "09_ment2k" && n < "25_ment2k_end") }
++    index($0, "menuentry " q) == 1 && !off {
++      s = substr($0, 12); title = ""
++      while ((i = index(s, q)) > 0) {                     # GRUB writes an apostrophe as four signs
++        title = title substr(s, 1, i - 1); s = substr(s, i + 1)
++        if (substr(s, 1, 3) == "\\" q q) { title = title q; s = substr(s, 4) } else break
++      }
++      id = ""
++      if (match(s, /(--id|_id_option) +[^ ]+/)) { id = substr(s, RSTART, RLENGTH); sub(/^[^ ]+ +/, "", id); gsub(q, "", id) }
++      if (id != "" && title !~ /\t/) print id "\t" title
++    }' "$cfg" > "$list.new" && chmod 644 "$list.new" && mv -f "$list.new" "$list" || rm -f "$list.new"
++fi
+ 
+ cat <<EOT
+ ### MENT2K: F8 Advanced Options Menu ###

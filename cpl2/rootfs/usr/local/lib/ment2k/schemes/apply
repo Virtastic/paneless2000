@@ -30,7 +30,11 @@ BEFORE = os.path.join(os.path.dirname(ms.CONF), 'before-high-contrast.json')
 STOCK = os.environ.get('MENT2K_SCHEMES', '/usr/share/ment2k/cpl2/schemes.json')
 THEMES = os.environ.get('MENT2K_THEMES', '/usr/share/themes')
 FRAME = 'Redmond97 Millennium'
-VERSION = 10                                                         # of this program's output
+# Internet Explorer and Outlook Express are drawn by style sheets of ours; both put the copies in LOOK over them when they start
+WEB = {'ie5': '/usr/share/ment2k/ie5', 'oe': '/usr/share/ment2k/oe', 'firefox': '/usr/share/ment2k/firefox/chrome'}
+LOOK = os.path.join(DATA, 'ment2k', 'web-look')
+CONTROLS = re.compile(r'^(arrow|chevron|ddarrow|ddarrow-disabled|ie-ddarrow|sizegrip)(-[12]x|@2)?\.png$')
+VERSION = 11                                                         # of this program's output
 SIZES = ('caption_h', 'border', 'scroll', 'menu_h', 'smcaption_h')
 FONTS = ('caption_font', 'menu_font', 'status_font', 'message_font', 'icon_font', 'smcaption_font')
 
@@ -130,6 +134,92 @@ def svg(text, c):
              '#000000': 'ButtonText', '#0a246a': 'Hilight'}
     return ms.WORD.sub(lambda m: c[names[ms.full(m.group(0))]],
                        ms.HEX.sub(lambda m: c.get(names.get(ms.full(m.group(0))), m.group(0)), text))
+
+
+def control(name, text, c):
+    """A check box, arrow ... as an SVG picture of rows of pixels: what a white is depends on the place, as in png()."""
+    field = name.startswith(('check', 'radio', 'tree')) and '-dis' not in name
+
+    def path(m):
+        tag = m.group(0)
+        f = re.search(r"""fill=(["'])(#[0-9a-fA-F]{3,6}|white|black)\1""", tag)
+        at = re.search(r' d="M(\d+) (\d+)h(\d+)', tag)
+        if not f or not field:
+            return svg(tag, c)
+        col = ms.full(f.group(2))
+        if col == '#ffffff':
+            role = 'Window'
+            if at:
+                x, y, w = map(int, at.groups())
+                if name.startswith('radio'):
+                    edge = ((x + w / 2 - 6) ** 2 + (y + .5 - 6) ** 2) ** .5 > 4.9 and x + y > 11
+                else:
+                    edge = x >= 11 or y >= 11
+                role = 'ButtonHilight' if edge else 'Window'
+            return tag.replace(f.group(2), c[role])
+        return tag.replace(f.group(2), c['WindowText']) if col == '#000000' else svg(tag, c)
+    text = re.sub(r'<(?:path|rect)[^>]*>', path, text)
+    if 'fill=' not in text:                                         # black without saying so
+        text = text.replace('<svg ', '<svg fill="%s" ' % c['ButtonText'], 1)
+    return text
+
+
+def inline(text, c):
+    """The pictures written into a style sheet."""
+    def one(m):
+        t = re.sub(r"fill='(%23[0-9a-fA-F]{3,6}|white|black)'",
+                   lambda f: "fill='%s'" % svg(f.group(1).replace('%23', '#'), c).replace('#', '%23'), m.group(0))
+        return t if 'fill=' in t else t.replace('<svg ', "<svg fill='%s' " % c['ButtonText'].replace('#', '%23'), 1)
+    return re.sub(r'url\("data:image/svg\+xml,<svg [^"]*"\)', one, text)
+
+
+def web(dst, c, mark):
+    """The style sheets of Internet Explorer and Outlook Express. Only sheets and pictures: a program never takes a script from here."""
+    c = {k: v for k, v in c.items() if k != 'HotTrackingColor'}     # links on a page are no part of a scheme
+    for part, src in WEB.items():
+        for base, _sub, files in os.walk(src):
+            for f in files:
+                p, ext = os.path.join(base, f), os.path.splitext(f)[1]
+                q = os.path.join(dst, part, os.path.relpath(p, src))
+                drawn = ext in ('.css', '.svg') and not f.startswith('color-') or CONTROLS.match(f)
+                if not drawn and part != 'firefox':
+                    continue
+                os.makedirs(os.path.dirname(q), exist_ok=True)
+                if ext == '.png' and drawn:
+                    png(p, q, c)
+                elif drawn:
+                    with open(p, encoding='utf-8') as i:
+                        t = i.read()
+                    t = control(f, t, c) if ext == '.svg' else inline(ms.css(t, c), c)
+                    with open(q, 'w', encoding='utf-8') as o:
+                        o.write(t)
+                elif f == 'ment2k-version':                         # Internet Explorer takes the folder again when this changes
+                    with open(p, encoding='utf-8') as i, open(q, 'w', encoding='utf-8') as o:
+                        o.write(i.read().strip() + '-' + mark + '\n')
+                else:
+                    shutil.copyfile(p, q)
+
+
+def profiles(src):
+    """Internet Explorer reads this folder of its profile before our start-up file (ment2k.cfg) can change it: change it now. Only ever the
+    one that file put there; a folder of the user's own has no ment2k-version."""
+    def stamp(d):
+        try:
+            with open(os.path.join(d, 'ment2k-version'), encoding='utf-8') as f:
+                return f.read().strip()
+        except OSError:
+            return None
+    want = stamp(src)
+    for base in ('.config/mozilla/firefox', '.mozilla/firefox'):
+        for d in glob.glob(os.path.join(glob.escape(os.path.join(HOME, base)), '*', 'chrome')):
+            if want and stamp(d) not in (None, want) and not os.path.islink(d):
+                new, old = d + '.new', d + '.old'
+                for x in (new, old):
+                    shutil.rmtree(x, ignore_errors=True)
+                shutil.copytree(src, new, copy_function=shutil.copyfile)
+                os.rename(d, old)
+                os.rename(new, d)
+                shutil.rmtree(old, ignore_errors=True)
 
 
 SKIP = ('branding', 'status_badge', 'hglass', 'folders', 'thumbnail', 'Untitled', 'test.png', 'icon-')
@@ -320,6 +410,12 @@ def newest():
                 if f.endswith(('.css', '.xml')):
                     st = os.stat(os.path.join(base, f))
                     h.update(('%s %d %d\n' % (f, st.st_size, int(st.st_mtime))).encode())
+    for d in WEB.values():
+        for base, _sub, files in sorted(os.walk(d)):
+            for f in sorted(files):
+                if f.endswith(('.css', '.svg', 'ment2k-version')):
+                    st = os.stat(os.path.join(base, f))
+                    h.update(('%s %d %d\n' % (f, st.st_size, int(st.st_mtime))).encode())
     return h.hexdigest()
 
 
@@ -348,6 +444,7 @@ def make(s):
     with open(g3, 'a', encoding='utf-8') as f:
         f.write('\n' + extra(s, c))
     frame(os.path.join(THEMES, FRAME, 'metacity-1'), os.path.join(new, 'frame', 'metacity-1'), s, c)
+    web(os.path.join(new, 'web'), c, k)
     open(os.path.join(new, 'done'), 'w').close()
     shutil.rmtree(out, ignore_errors=True)
     os.rename(new, out)
@@ -434,6 +531,7 @@ def qt(c):
 
 def use(s, live=True):
     """s None: Windows Standard."""
+    names = ms.load().get('icon_font')
     if s and live and s['colors'].get('Background'):
         desktop_color(s['colors']['Background'])
     if s is not None and is_standard(s):
@@ -443,6 +541,8 @@ def use(s, live=True):
     if s is None:
         for t in ('MENT2K', 'MENT2K-Office'):
             link(None, os.path.join(themes, t))
+        link(None, LOOK)
+        profiles(WEB['firefox'])
         if os.path.exists(ms.CONF):
             os.unlink(ms.CONF)
         qt(None)
@@ -453,6 +553,8 @@ def use(s, live=True):
         k, out = make(s)
         for t in ('MENT2K', 'MENT2K-Office'):
             link(os.path.join(out, t) if os.path.isdir(os.path.join(out, t)) else None, os.path.join(themes, t))
+        link(os.path.join(out, 'web'), LOOK)
+        profiles(os.path.join(out, 'web', 'firefox'))
         keep, name = out, 'MENT2K-Frame-' + k
         link(os.path.join(out, 'frame'), os.path.join(HOME, '.themes', name))
         write(ms.CONF, dict(s, colors=dict(ms.STANDARD, **s['colors'])))
@@ -467,6 +569,9 @@ def use(s, live=True):
         run('xfconf-query', '-c', 'xsettings', '-p', '/Net/ThemeName', '-s', 'MENT2K-Office')
         run('sleep', '0.4')
         run('xfconf-query', '-c', 'xsettings', '-p', '/Net/ThemeName', '-s', 'MENT2K')
+        if names != (s or {}).get('icon_font'):             # the desktop keeps the size of every name and would cut the new ones off
+            run('sleep', '0.6')
+            run('xfdesktop', '--reload')
     for p in glob.glob(os.path.join(HOME, '.themes', 'MENT2K-Frame-*')):
         if os.path.basename(p) != name:
             link(None, p)

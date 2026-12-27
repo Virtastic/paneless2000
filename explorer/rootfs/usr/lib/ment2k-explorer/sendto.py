@@ -18,6 +18,7 @@ XML = """
     <method name="DesktopMenu"><arg type="s" name="undo" direction="out"/><arg type="a(sss)" name="send_to" direction="out"/></method>
     <method name="Clipboard"><arg type="as" name="files" direction="in"/><arg type="b" name="cut" direction="in"/></method>
     <method name="InfoTip"><arg type="s" name="file" direction="in"/><arg type="s" name="text" direction="out"/></method>
+    <method name="TypeNames"><arg type="as" name="files" direction="in"/><arg type="as" name="types" direction="out"/></method>
     <method name="SendTo"><arg type="s" name="entry" direction="in"/><arg type="as" name="files" direction="in"/></method>
   </interface>
 </node>
@@ -136,6 +137,19 @@ def tip(uri):
         return ''
 
 
+def type_names(uris):
+    """what the Type column of a folder window says about these files"""
+    import model
+    out = []
+    for uri in uris:
+        try:
+            gf = Gio.File.new_for_uri(uri)
+            out.append(model.item_from_info(gf.get_parent(), gf.query_info(model.ATTRS, 0, None), model.ns.DESKTOP).tname)
+        except Exception:  # noqa: BLE001 - gone in the meantime
+            out.append('')
+    return out
+
+
 def register(app, conn):
     def call(_c, _s, _p, _i, method, params, inv):
         if method == 'DesktopMenu':
@@ -143,6 +157,8 @@ def register(app, conn):
             inv.return_value(GLib.Variant('(sa(sss))', (u[0] if u else '', [(n, g.to_string() if g else '', e) for n, g, e in entries()])))
         elif method == 'InfoTip':                # the desktop's pop-up descriptions are the ones of a folder window
             inv.return_value(GLib.Variant('(s)', (tip(params.unpack()[0]),)))
+        elif method == 'TypeNames':              # the desktop's Arrange Icons > by Type
+            inv.return_value(GLib.Variant('(as)', (type_names(params.unpack()[0]),)))
         elif method == 'Clipboard':             # an Open window leaves: what was cut or copied there stays
             app.clip.set(*params.unpack())
             inv.return_value(None)

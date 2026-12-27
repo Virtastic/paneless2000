@@ -157,7 +157,8 @@ def disks():
                     d['VENDOR'].strip() if d['VENDOR'].strip() not in ('', 'ATA') else '(Standard disk drives)' if d['TYPE'] == 'disk' else
                     '(Standard CD-ROM drives)', {'usb': 'on USB Mass Storage Device', 'nvme': 'on PCI Express bus', 'mmc': 'on SD/MMC bus'}.get(
                         d['TRAN'], '%s bus' % d['TRAN'].upper() if d['TRAN'] else 'Unknown'),
-                    'This device is working properly.' if good else 'This device is not working properly (%s).' % state, d['NAME']))
+                    'This device is working properly.' if good else 'This device is not present, is not working properly, or does not '
+                    'have all its drivers installed. (Code 24)', d['NAME']))      # Device Manager's own sentence
     return out
 
 
@@ -194,6 +195,17 @@ class Hardware(Gtk.Fixed):
             w.set_text('%s: %s' % (k, v))
 
 
+def at_start(d, where):
+    """One full check at the next start, with the administrator's password -> the helper's exit code"""
+    got, loop = [], GLib.MainLoop()
+    d.set_sensitive(False)
+    threading.Thread(target=lambda: (got.append(subprocess.run(['pkexec', '/usr/local/libexec/ment2k-admintools-helper', 'disk-check', where, 'on'],
+                                                               capture_output=True).returncode), GLib.idle_add(loop.quit)), daemon=True).start()
+    loop.run()
+    d.set_sensitive(True)
+    return got[0]
+
+
 def check_disk(parent, info, v):
     """Check Disk (shell32 dialog 28800)"""
     d = w2kdlg.dialog(parent, 'shell32', '28800', title='Check Disk %s' % (info['letter'] + ':\\' if info['letter'] else info['name']))
@@ -203,8 +215,16 @@ def check_disk(parent, info, v):
     p.outer[28803].hide()
     while d.run() == Gtk.ResponseType.OK:
         if v is None or not diskops.allowed(v):
-            message(d, 'The disk check could not be performed because Windows is using this disk. The system volume is checked automatically when the '
-                    'computer starts, if that is necessary.', I, 'Checking Disk')
+            q = Gtk.MessageDialog(transient_for=d, modal=True, message_type=W, buttons=Gtk.ButtonsType.YES_NO, title='Checking Disk',
+                                  text='The disk check could not be performed because exclusive\naccess to the drive could not be obtained. Do you want\n'
+                                       'to schedule this disk check to occur the next time you\nrestart the computer?')
+            q.set_default_response(Gtk.ResponseType.YES)
+            a = q.run()
+            q.destroy()
+            if a == Gtk.ResponseType.YES:
+                rc = at_start(d, info['mountpoint'])
+                if rc not in (0, 126, 127):
+                    message(d, 'Windows was unable to complete the disk check.', E, 'Checking Disk')
             break
         got, loop, repair = [], GLib.MainLoop(), p.check(28801)
         p.text(28808, 'Checking...')

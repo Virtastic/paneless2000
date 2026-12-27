@@ -1,6 +1,7 @@
 # MENT2K Explorer - pages of the Properties window that come from the Control Panel's module folder: Sharing, Security, and the
 # Advanced Attributes box (shell32 dialogs 1054, 1055). They are loaded when the first Properties window opens.
 import os
+import re
 import subprocess
 import sys
 import gi
@@ -36,7 +37,9 @@ def sharing_here():
 
 
 def can_share(it):
-    return bool(it.is_dir and not it.link and it.path and it.kind != 'trashitem' and sharing_here())
+    if not it.path or re.match(r'/run/user/\d+/gvfs/', it.path):      # a folder of another computer (ftp, sftp, a network share)
+        return False
+    return bool(it.is_dir and not it.link and it.kind != 'trashitem' and sharing_here())
 
 
 def compatibility(it, changed):

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft Word: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:UpdateSelectedField" menu:label="~Update Field" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:FieldDialog" menu:label="~Edit Field..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:UpdateCurIndex" menu:label="~Update Field" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:EditCurIndex" menu:label="~Edit Field..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:RemoveTableOf" menu:label="Cle~ar" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:IndexEntryDialog" menu:label="~Edit Field..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:AuthoritiesEntryDialog" menu:label="~Edit Field..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:ContentControlProperties" menu:label="Propert~ies..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:EditFootnote" menu:label="N~ote Options..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:CurrentFootnoteDialog" menu:label="N~ote Options..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:IncrementLevel" menu:label="~Decrease Indent"/>
+  <menu:menuitem menu:id=".uno:DecrementLevel" menu:label="~Increase Indent"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:FontDialog" menu:label="~Font..."/>
+  <menu:menuitem menu:id=".uno:ParagraphDialog" menu:label="~Paragraph..."/>
+  <menu:menuitem menu:id=".uno:BulletsAndNumberingDialog" menu:label="Bullets and ~Numbering..."/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="~Hyperlink..."/>
+  <menu:menu menu:id=".uno:HyperlinkMenu" menu:label="~Hyperlink">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:EditHyperlink" menu:label="~Edit Hyperlink..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:OpenHyperlinkOnCursor" menu:label="~Open" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:CopyHyperlinkLocation" menu:label="~Copy Hyperlink" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:RemoveHyperlink" menu:label="~Remove Hyperlink" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:ThesaurusFromContext" menu:label="S~ynonyms" menu:style="text"/>
+</menu:menupopup>

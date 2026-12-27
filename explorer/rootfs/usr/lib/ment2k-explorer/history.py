@@ -386,9 +386,21 @@ class HistoryBar(Gtk.Box):
         self.entry.set_width_chars(8)
         lab.set_mnemonic_widget(self.entry)
         self.entry.connect('activate', lambda e: self._search())
-        now = Gtk.Button(label='Search _Now', use_underline=True, halign=Gtk.Align.START)
+        # shdoclc's dialog 3211: both buttons below the right end of the field, grey until there is something to search for or to stop
+        lab.set_text_with_mnemonic('_Search for:')
+        now, stop = Gtk.Button(label='Search Now'), Gtk.Button(label='Stop')
+        both = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        narrow = Gtk.CssProvider()
+        narrow.load_from_data(b'button { padding-left: 2px; padding-right: 2px; min-width: 0; }')
+        for b in (now, stop):
+            b.set_size_request(75, 23)
+            b.get_style_context().add_provider(narrow, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 50)
+            b.set_sensitive(False)
+            b.show()
+            both.pack_start(b, False, False, 0)
+        self.entry.connect('changed', lambda e: now.set_sensitive(bool(e.get_text().strip())))
         now.connect('clicked', lambda b: self._search())
-        for w in (lab, self.entry, now):
+        for w in (lab, self.entry, both):
             w.show()
             self.row.pack_start(w, False, False, 0)
         self.row.set_no_show_all(True)

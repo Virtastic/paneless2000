@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft Word: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menu menu:id=".uno:ArrangeMenu" menu:label="O~rder">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:BringToFront" menu:label="Bring to Fron~t" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:SendToBack" menu:label="Send to Bac~k" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:ObjectForwardOne" menu:label="Bring ~Forward" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:ObjectBackOne" menu:label="Send ~Backward" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:SetObjectToForeground" menu:label="B~ring in Front of Text" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:SetObjectToBackground" menu:label="Send Be~hind Text" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:FrameDialog" menu:label="~Format Text Box..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="~Hyperlink..."/>
+</menu:menupopup>

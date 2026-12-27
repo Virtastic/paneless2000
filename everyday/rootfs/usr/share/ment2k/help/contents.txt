@@ -12,6 +12,7 @@ Internet, E-mail, and Communications
   Windows Update|update.htm
 Working with Programs
   Using the Start menu|startmenu.htm
+  Program Manager|progman.htm
   Installing and playing games|games.htm
   Accessories
     Calculator|calc.htm
@@ -43,6 +44,24 @@ Troubleshooting and Maintenance
   Freeing space on your hard disk|diskspace.htm
   Backing up and restoring files|backup.htm
   Starting in safe mode|safemode.htm
+  Administrative Tools
+    Microsoft Management Console|mmc.htm
+    Computer Management|compmgmt.htm
+    Event Viewer|eventvwr.htm
+    Services|services.htm
+    Performance|perfmon.htm
+    System Information|sysinfo.htm
+    Device Manager|devmgr.htm
+    Local Users and Groups|lusrmgr.htm
+    Shared Folders|shares.htm
+    Disk Management|diskmgmt.htm
+    Disk Defragmenter|defrag.htm
+    Removable Storage|removable.htm
+    Indexing Service|indexing.htm
+    Local Security Settings|secpol.htm
+    Group Policy|gpedit.htm
+    Certificates|certmgr.htm
+    Registry Editor|regedit.htm
 Networking
   Connecting to a wireless network|wireless.htm
   Viewing your network connections|connections.htm

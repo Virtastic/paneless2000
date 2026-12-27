@@ -9,6 +9,7 @@ Snap-ins are trees of Node objects; a selected node creates a ResultView for the
 import csv
 import json
 import os
+import subprocess
 
 import gi
 
@@ -22,6 +23,13 @@ import w2kui  # noqa: E402
 
 SEP = None   # menu separator marker
 COLUMNS = os.path.expanduser('~/.config/ment2k/mmc-columns.json')     # what Choose Columns was left at, per list
+
+
+# icon of a snap-in's item: its topic in Windows Help; the items below it have the same
+TOPICS = {'compmgmt': 'compmgmt', 'systools': 'compmgmt', 'storage': 'compmgmt', 'svcapps': 'compmgmt', 'eventvwr': 'eventvwr', 'eventlog-log': 'eventvwr',
+          'services': 'services', 'devmgr': 'devmgr', 'disk': 'diskmgmt', 'logdrives': 'diskmgmt', 'defrag': 'defrag', 'removable': 'removable',
+          'indexing': 'indexing', 'lusrmgr': 'lusrmgr', 'shares': 'shares', 'perflogs': 'perfmon', 'sysmon': 'perfmon', 'sec-folder': 'secpol',
+          'gpedit': 'gpedit', 'certs': 'certmgr', 'sysinfo': 'sysinfo'}
 
 
 class Node:
@@ -1022,6 +1030,17 @@ class Console:
         return saved
 
     def do_help(self):
+        """Windows Help at the topic of the snap-in that the item belongs to, as each snap-in of Windows 2000 opens its own book"""
+        n, name = self.node, None
+        while n is not None and name is None:
+            n, name = n.parent, TOPICS.get(n.icon)
+        name = '%s.htm' % (name or 'mmc')
+        if os.path.exists('/usr/share/ment2k/help/topics/' + name):
+            try:
+                subprocess.Popen(['ment2k-help', name], start_new_session=True)
+                return
+            except OSError:
+                pass
         text = (self.node.help_text if self.node and self.node.help_text else self.help_text)
         w2kui.msgbox(self.top, text or self.app_title, self.app_title, 'info')
 
@@ -1192,6 +1211,9 @@ class Console:
             m.attach_to_widget(self.top, None)
             popup_at(m, w, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, ev)
             m.select_first(True)
+            return True
+        if ev.keyval == Gdk.KEY_F1:
+            self.do_help()
             return True
         if ev.keyval == Gdk.KEY_F5:
             self.do_refresh()

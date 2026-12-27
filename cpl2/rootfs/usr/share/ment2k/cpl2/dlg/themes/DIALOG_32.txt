@@ -1,0 +1,8 @@
+DIALOG 0,0 212x188 style=50000040 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  200x10   style=50020000 ex=00000000 '&Sound event:'
+  LISTBOX            id=612      7,  17  197x80   style=50a30153 ex=00000000 ''
+  STATIC             id=65535    7, 134   41x10   style=50020000 ex=00000000 'Icon:'
+  STATIC             id=130      7, 144   52x38   style=50001a0e ex=00000000 ''
+  STATIC             id=65535    7, 104  144x8    style=50020000 ex=00000000 'File Name:'
+  EDIT               id=620      7, 113  197x14   style=50830880 ex=00000000 ''
+  BUTTON             id=602     66, 144   15x13   style=50030080 ex=00000000 ''

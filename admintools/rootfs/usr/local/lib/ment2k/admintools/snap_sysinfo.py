@@ -14,6 +14,7 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
+import ment2k_pagefile as pagefile  # noqa: E402
 import mmc  # noqa: E402
 import w2kui  # noqa: E402
 
@@ -99,7 +100,6 @@ def summary():
     ncpu = os.cpu_count() or 1
     mhz = int(float(cpu.get('cpu MHz', '0') or 0))
     m = _meminfo()
-    swaps = [l.split()[0] for l in _read('/proc/swaps').splitlines()[1:] if l.split()]
     proc = 'x86 Family %s Model %s Stepping %s %s ~%d Mhz' % (
         cpu.get('cpu family', '?'), cpu.get('model', '?'), cpu.get('stepping', '?'),
         cpu.get('vendor_id', ''), mhz)
@@ -127,8 +127,8 @@ def summary():
         ('Available Physical Memory', _kb(m.get('MemAvailable', 0))),
         ('Total Virtual Memory', _kb(m.get('MemTotal', 0) + m.get('SwapTotal', 0))),
         ('Available Virtual Memory', _kb(m.get('MemAvailable', 0) + m.get('SwapFree', 0))),
-        ('Page File Space', _kb(m.get('SwapTotal', 0))),
-        ('Page File', 'C:\\pagefile.sys' if swaps else ''),
+        ('Page File Space', _kb(pagefile.total())),
+        ('Page File', 'C:\\pagefile.sys' if pagefile.files() else ''),
     ]
     return rows
 

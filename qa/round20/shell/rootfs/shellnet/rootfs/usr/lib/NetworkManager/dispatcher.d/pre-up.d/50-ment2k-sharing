@@ -1,0 +1,6 @@
+#!/bin/sh
+# File and Printer Sharing is switched off for some network cards (LAN Properties). systemd looks a card's name up when it reads
+# the service's files: for a card that was not there then it has to read them again before the connection is up.
+f=/etc/systemd/system/smbd.service.d/50-ment2k-cards.conf
+[ -n "$1" ] && [ -f "$f" ] && grep -qwF -- "$1" "$f" && systemctl daemon-reload
+exit 0

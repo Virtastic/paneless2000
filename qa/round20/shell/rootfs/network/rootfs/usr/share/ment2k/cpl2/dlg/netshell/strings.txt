@@ -1,0 +1,144 @@
+  900 %1 %2
+  901 %1\n\n%2
+ 1000 Name
+ 1001 Type
+ 1002 Status
+ 1003 Device Name
+ 1004 Owner
+ 1010 Make New Connection
+ 1011 Make a New Connection
+ 1020 Direct
+ 1021 Incoming
+ 1022 LAN
+ 1023 Dial-up
+ 1024 Virtual Private Network
+ 1025 Connection Manager
+ 1026 Unknown
+ 1027 
+ 1040 Disconnected
+ 1041 Connecting
+ 1042 Connected
+ 1043 Disconnecting
+ 1044 Unavailable - device missing
+ 1045 Unavailable - device disabled
+ 1046 Unavailable - device malfunctioning
+ 1047 Network cable unplugged
+ 1048 Disabled
+ 1049 Disabling
+ 1050 Enabled
+ 1051 Enabling
+ 1055 %1 Properties
+ 1056 Connection Properties cannot be displayed at this time because %1 is accessing the same information. Please close the %1 window(s) and try again.
+ 1057 <Unknown Application>
+ 1060 Network and Dial-up Connections
+ 1061 Error Renaming Connection
+ 1062 Cannot rename this connection. A connection with the name you specified already exists. Specify a different name.
+ 1063 Cannot rename this connection.
+ 1064 Cannot rename this connection. A connection name cannot contain tabs or any of the following characters: \\/:*?<>|"
+ 1070 Error Disconnecting
+ 1071 It is not possible to disconnect at this time. This connection may be using one or more protocols that do not support Plug-and-Play, or it may have been initiated by another user or the system account.
+ 1072 Error Connecting
+ 1073 It is not possible to connect at this time. No network was detected. You may need to plug in your network cable to complete the connection.
+ 1078 The connection you selected cannot be deleted.
+ 1079 One or more of the connections you selected cannot be deleted.
+ 1080 Confirm Connection Delete
+ 1081 Confirm Multiple Connection Delete
+ 1082 Are you sure you want to delete '%1'?
+ 1083 Are you sure you want to delete these %1 connections?
+ 1084 Disconnect %s?
+ 1086 Disconnect %s
+ 1087 Synchronize changes before disconnecting?
+ 1088 Confirm Change Synchronization
+ 1089 Error Deleting Connection
+ 1090 You cannot delete an active connection. Please disconnect and try again.
+ 1091 One or more of the connections you selected for deletion are active. Please disconnect and try again.
+ 1092 The Make New Connection Wizard cannot be deleted.
+ 1093 Error Renaming Connection
+ 1094 You cannot rename a connection while it is being activated. Please wait until the connection is complete and try again.
+ 1095 The Properties page for the selected connection is already open.
+ 1096 You do not have sufficient privileges for accessing connection properties. Contact your administrator.
+ 1097 You do not have sufficient privileges to activate this connection. Contact your administrator.
+ 1098 You do not have sufficient privileges to disconnect this connection. Contact your administrator.
+ 1099 A connection attempt is already in progress.
+ 1100 An unexpected error occurred.
+ 1101 Insufficient memory to complete the requested action.
+ 1102 Dial-up connection cannot be found.
+ 1103 You do not have permission to open the Network and Dial-up Connections folder.
+ 1104 Connect %1
+ 1150 Copy of %1
+ 1151 Copy (%1) of %2
+ 2200 Click here for more information...
+ 2201 Network cable unplugged
+ 2202 Speed: %s
+ 2203 Sent: %s bytes
+ 2204 Sent: %s packets
+ 2205 Received: %s bytes
+ 2206 Received: %s packets
+ 2207 Network cable unplugged
+ 2210 C&onnect
+ 2211 Disc&onnect
+ 2212 En&able
+ 2213 Disa&ble
+16037 There are no protocols installed or enabled
+16038 You must install and enable at least one protocol for this connection to work. Do you want to select a protocol now ?
+23001 Network Connection Status Monitor
+23010 Disconnected
+23011 Connecting
+23012 Connected
+23013 Disconnecting
+23014 Hardware Not Present
+23015 Hardware Disabled
+23016 Hardware Malfunction
+23020 &Close
+23021 &Disconnect
+23030 %d.%1d bps
+23031 %d.%1d Kbps
+23032 %d.%1d Mbps
+23033 %d.%1d Gbps
+23034 %d.%1d Tbps
+23040 Connection Status
+23041 %1 Status
+23042 The connection could not be disconnected.
+23050 Bytes:
+23051 Packets:
+23052 &Suspend
+23053 Re&sume
+23054 Suspending the selected device will result in disconnecting %1 entirely. Do you want to disconnect?
+23055 Property
+23056 Value
+23057 PPP
+23058 SLIP
+23059 TCP/IP
+23060 IPX
+23061 NetBEUI
+23062 AppleTalk
+23063 Server type
+23064 Transports
+23065 Server IP address
+23066 Client IP address
+23067 Client IPX address
+23068 Client computer name
+23069  day
+23070  days
+23072 Authentication
+23073 Encryption
+23074 IPSEC Encryption
+23075 Compression
+23076 PAP
+23077 SPAP
+23078 MS CHAP
+23079 MD5 CHAP
+23080 MS CHAP V2
+23081 EAP
+23093 MPPE 56
+23094 MPPE 40
+23095 MPPE 128
+23096 IPSec, ESP DES-56
+23097 IPSec, ESP DES-40
+23098 IPSec, ESP 3DES
+23103 MPPC
+23104 STAC
+23105 (none)
+23113 PPP multilink framing
+23114 On
+23115 Off

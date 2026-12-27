@@ -169,15 +169,11 @@ def removable_node():
 
 
 def indexing_node():
-    """plocate's daily index of all file names; Search > Search Options > Indexing Service switches it (shell2/search.py)."""
-    if os.path.islink('/etc/systemd/system/timers.target.wants/plocate-updatedb.timer'):
-        t = 'The Indexing Service is running. It keeps an index of the file names on this computer.'
-    elif os.path.exists('/usr/bin/plocate'):
-        t = 'The Indexing Service is not running.'
-    else:
-        t = 'The Indexing Service is not installed on this computer.'
-    return stub('Indexing Service', 'indexing', t + ' To change this, click Search on the Start menu, then '
-                'Search Options, then Indexing Service.')
+    if not os.path.exists('/usr/bin/plocate'):
+        return stub('Indexing Service', 'indexing', 'The Indexing Service is not installed on this computer. To add it, double-click '
+                    'Add/Remove Programs in Control Panel, and then click Add/Remove Windows Components.')
+    import snap_index
+    return snap_index.make_node()
 
 
 def defrag_node():

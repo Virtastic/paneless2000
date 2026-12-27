@@ -1,0 +1,10 @@
+DIALOG 0,0 212x103 style=90c821c4 title='Edit DWORD Value' font=MS Shell Dlg 8
+  STATIC             id=65535    6,  35   61x8    style=50020000 ex=00000000 '&Value data:'
+  EDIT               id=1001     6,  46   82x12   style=50810080 ex=00000000 ''
+  BUTTON             id=65535   98,  35  108x39   style=50000007 ex=00000000 'Base'
+  BUTTON             id=1002   109,  46   60x10   style=50030009 ex=00000000 '&Hexadecimal'
+  BUTTON             id=1003   109,  59   60x10   style=50000009 ex=00000000 '&Decimal'
+  BUTTON             id=1      100,  81   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      156,  81   50x14   style=50030000 ex=00000000 'Cancel'
+  STATIC             id=65535    6,   6   69x8    style=50020000 ex=00000000 'Value &name:'
+  EDIT               id=1000     6,  17  200x12   style=50810880 ex=00000000 ''

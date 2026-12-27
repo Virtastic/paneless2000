@@ -16,11 +16,12 @@ import w2klist  # noqa: E402
 import w2kui  # noqa: E402
 
 HELP = ('Device Manager\n\nShows the hardware installed on this computer. A yellow "!" '
-        'marks a device that has no driver; a red "X" marks a device that is disabled.')
+        'marks a device that has a problem; a red "X" marks a device that is disabled.')
 
 
 class DevMgrView(mmc.ResultView):
     can_refresh = False
+    wanted = None                       # the device whose Properties the program was started for
 
     def __init__(self, win, node):
         super().__init__(win, node)
@@ -54,6 +55,11 @@ class DevMgrView(mmc.ResultView):
             devs = []
         self.devs = devs
         self.populate()
+        want, DevMgrView.wanted = DevMgrView.wanted, None
+        for d in devs:
+            if want and d.syspath == want:
+                DeviceProperties(self.win, d).present()
+                break
 
     def populate(self):
         self.store.clear()
@@ -245,18 +251,9 @@ class DeviceProperties(w2kui.PropertySheet):
         tv.set_cursor_visible(False)
         tv.set_wrap_mode(Gtk.WrapMode.WORD)
         tv.set_left_margin(2)
-        text = d.status_text + '\n\n'
-        if d.status == 'ok':
-            text += ('If you are having problems with this device, click Troubleshooter to '
-                     'start the troubleshooter.')
-        elif d.status == 'nodriver':
-            text += 'To reinstall the drivers for this device, click Reinstall Driver.'
-        else:
-            text += 'To enable this device, click Enable Device.'
-        tv.get_buffer().set_text(text)
+        tv.get_buffer().set_text(d.status_text + '\n\n' + d.advice)
         st.pack_start(w2kui.white_scroller(tv, -1, 72), False, False, 0)
-        bl = {'ok': '_Troubleshooter...', 'nodriver': 'Re_install Driver...',
-              'disabled': 'E_nable Device'}[d.status]
+        bl = {'nodriver': 'Re_install Driver...', 'disabled': 'E_nable Device'}.get(d.status, '_Troubleshooter...')
         b = w2kui.button(bl, width=110)
         b.set_halign(Gtk.Align.END)
         if d.status == 'disabled':
@@ -410,7 +407,10 @@ def make_node(standalone=False):
     return mmc.Node(title, 'devmgr', children=[], view=DevMgrView, help_text=HELP)
 
 
-def main():
+def main(*args):
+    """devmgmt [--device SYSPATH]: with a device, its Properties open too"""
+    if len(args) == 2 and args[0] == '--device':
+        DevMgrView.wanted = args[1]
     node = make_node(True)
     win = mmc.MMCWindow('Device Manager', 'devmgr', [node], show_tree=False, size=(600, 480),
                         help_text=HELP)

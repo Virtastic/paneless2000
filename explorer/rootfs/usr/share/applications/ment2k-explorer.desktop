@@ -6,6 +6,7 @@ GenericName=Windows Explorer
 Comment=Displays the files and folders on your computer
 Icon=system-file-manager
 Exec=ment2k-explorer %U
+X-GIO-NoFuse=true
 Terminal=false
 StartupNotify=true
 Categories=System;FileTools;FileManager;

@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 from cplbase import Gtk, Gdk, Sheet, spawn, edge, fill, rgb, WINDOW, SELBG, FACE
 from gi.repository import Gio, GLib, Pango, PangoCairo
@@ -14,6 +15,27 @@ from ui import (YES_NO, Page, CheckTree, Node, VTrackbar, ask, check, combo, cus
 
 HOME = 'browser.startup.homepage'
 DAYS = 'ment2k.ie.history_days'
+
+
+def shown(urls):
+    """Files of this computer as Internet Explorer's Address bar writes them: C:\\WINNT\\Web\\home.htm"""
+    def one(u):
+        path = Gio.File.new_for_uri(u).get_path() if u.lower().startswith('file:///') else None
+        return 'C:' + path.replace('/', '\\') if path else u
+    return '|'.join(one(u) for u in urls.split('|'))
+
+
+def typed(u):
+    """C:\\... or D:\\... -> its file:// address, everything else as it is"""
+    if not re.match(r'[a-z]:[\\/]', u, re.I):
+        return u
+    if '/usr/lib/ment2k-explorer' not in sys.path:
+        sys.path.append('/usr/lib/ment2k-explorer')
+    import shellns
+    path = shellns.from_win(u.replace('/', '\\'))
+    return Gio.File.new_for_path(path).get_uri() if path else u
+
+
 KEEP_ALL = 999                                         # shown until a number has been chosen: nothing is deleted before that
 
 
@@ -34,7 +56,7 @@ class General(Page):
             push(1483, 7, 197, 56, 14, 'C&olors...'), push(1494, 68, 197, 56, 14, 'Fo&nts...'),
             push(1495, 129, 197, 56, 14, '&Languages...'), push(1496, 190, 197, 55, 14, 'Acc&essibility...')])
         self.sheet, br, st = sheet, sheet.br, sheet.st
-        self.home = sheet.v[HOME] or ''
+        self.home = shown(sheet.v[HOME] or '')
         self.days = KEEP_ALL if sheet.v[DAYS] is None or sheet.v[DAYS] < 0 else sheet.v[DAYS]
         self.text(1487, self.home)
         self.text(1492, str(self.days))
@@ -42,9 +64,9 @@ class General(Page):
         self.w[1492].get_style_context().add_class('ment2k-tight')      # three digits in the original's narrow field
         self.updown(1493, 1492, 0, 999)
         here = os.environ.get('MENT2K_IE_URL', '')
-        self.click(1486, lambda: self.text(1487, here))
+        self.click(1486, lambda: self.text(1487, shown(here)))
         self.sensitive(1486, bool(re.match(r'(https?|file|ftp)://|about:blank$', here)))
-        self.click(1485, lambda: self.text(1487, S.HOME_PAGE))
+        self.click(1485, lambda: self.text(1487, shown(S.HOME_PAGE)))
         self.click(404, lambda: self.text(1487, 'about:blank'))
         for cid, fn in ((624, D.delete_files), (1490, D.cache_settings), (1489, D.clear_history), (1483, D.colors),
                         (1494, D.fonts), (1495, D.languages), (1496, D.accessibility)):
@@ -67,13 +89,14 @@ class General(Page):
         if u != self.home:
             if not u:
                 u = 'about:blank'
+            u = '|'.join(typed(p.strip()) for p in u.split('|'))
             fixed = '|'.join(p.strip() if re.match(r'[a-z][a-z0-9+.-]*:', p.strip(), re.I) and not re.match(r'[\w.-]+:\d', p.strip())
                              else 'http://' + p.strip() for p in u.split('|') if p.strip())
             if any(not re.match(r'(https?|file|ftp)://\S|about:(blank|home)$', p) for p in fixed.split('|')):
                 tell(self.sheet, 'The address of the home page is not valid. It must begin with http://, https:// or file://.', Gtk.MessageType.WARNING)
                 return False
-            self.home = fixed
-            self.text(1487, fixed)
+            self.home = shown(fixed)
+            self.text(1487, self.home)
             new[HOME] = None if fixed == S.HOME_PAGE else fixed
         n = int(self.text(1492) or 0)
         if n != self.days:
@@ -403,8 +426,8 @@ class Programs(Page):
             if home:
                 self.sheet.br.set({HOME: None})
                 g = self.sheet.pages[0]
-                g.home = S.HOME_PAGE
-                g.text(1487, S.HOME_PAGE)
+                g.home = shown(S.HOME_PAGE)
+                g.text(1487, g.home)
             if r == 'failed':
                 tell(self.sheet, 'The search provider could not be reset.', Gtk.MessageType.WARNING)
 

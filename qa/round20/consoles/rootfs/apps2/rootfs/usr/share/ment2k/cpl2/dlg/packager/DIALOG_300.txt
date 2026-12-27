@@ -1,0 +1,5 @@
+DIALOG 0,0 183x34 style=80c800c4 title='Label' font=MS Shell Dlg 8
+  STATIC             id=301     11,   4   25x8    style=50000000 ex=00000000 '&Label:'
+  EDIT               id=302     10,  15  128x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1      146,   2   32x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2      146,  18   32x14   style=50010000 ex=00000000 'Cancel'

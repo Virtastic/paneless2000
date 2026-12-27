@@ -30,7 +30,7 @@ from w2k.common import (Gtk, Gdk, GLib, PangoCairo, MenuBuilder, about, help_top
                         hline, vline, thin_sunken, draw_text, install_css, load_ini, save_ini)
 from w2k import filetools
 import ment2k_scheme  # noqa: E402
-from . import rich, rtf
+from . import ole, rich, rtf
 from .dlu import DluDialog, selected_row
 
 APP = "WordPad"
@@ -440,6 +440,7 @@ class WordPad:
         self.ini = load_ini("wordpad")
         self.sec = self.ini["wordpad"]
         self.enc, self.eol = "ansi", "\r\n"
+        self.shown = []                   # packages whose contents are open: (mark, file)
         self.pics, self.clip, self.view = rich.Pictures(), rich.Clip(), None
         self.recent = [p for p in (self.sec.get("file%d" % i) for i in range(1, 5)) if p]
 
@@ -496,7 +497,7 @@ class WordPad:
                        ("_Find...", "<Control>f", self.find), ("Find _Next", "F3", self.find_next),
                        ("R_eplace...", "<Control>h", self.replace), "-",
                        ("Lin_ks...", None, None), ("Object P_roperties", "<Alt>Return", None),
-                       ("_Object", None, self.edit_picture)]),
+                       ("_Object", None, self.object_menu)]),
             ("_View", [("check", "_Toolbar", None, lambda on: self.show_band(self.tb_band, on, "toolbar"), True),
                        ("check", "_Format Bar", None, lambda on: self.show_band(self.fmt_band, on, "formatbar"), True),
                        ("check", "_Ruler", None, lambda on: self.show_band(self.ruler, on, "ruler"), True),
@@ -1293,8 +1294,14 @@ class WordPad:
         if ob is not None and getattr(self, "_menus_ready", False):
             pic = self.selected_picture()
             ob = self.object_item
-            ob.set_sensitive(pic is not None)
-            ob.set_label("Bitmap Image _Object" if pic is not None else "_Object")
+            name, verbs = self.object_verbs(pic)
+            if (name, len(verbs)) != self._verbs:
+                self._verbs = (name, len(verbs))
+                ob.set_label(name + " _Object" if name else "_Object")
+                ob.set_submenu(self.mb.menu([(t, None, cb) for t, cb in verbs]) if len(verbs) > 1 else None)
+                if len(verbs) > 1:
+                    ob.get_submenu().show_all()
+            ob.set_sensitive(bool(verbs))
 
     def _draw_bullets(self, tv, cr):
         win = tv.get_window(Gtk.TextWindowType.TEXT)
@@ -1788,8 +1795,21 @@ class WordPad:
         """how: "rtf", "image" or "text"; else the best the Clipboard has."""
         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         has = rich.offers(cb)
-        for k in ([how] if how else ["rtf", "text", "image"]):
-            if k not in has or (k == "image" and self.kind != "rtf"):
+        for k in ([how] if how else ["rtf", "files", "wave", "text", "image"]):
+            if k not in has or (k in ("image", "files", "wave") and self.kind != "rtf"):
+                continue
+            if k == "files":
+                files = [f for f in rich.read_files(cb) if os.path.isfile(f)]
+                for f in files:
+                    self.insert_file(f)
+                if files:
+                    return
+                continue
+            if k == "wave":
+                d = rich.read_wave(cb)
+                if d is not None and len(d) <= ole.LIMIT:
+                    self.insert_raw(ole.group(ole.Obj("SoundRec", "Wave Sound.wav", "Wave Sound", d)))
+                    return
                 continue
             if k == "text" or self.kind != "rtf":
                 text = cb.wait_for_text()
@@ -1813,7 +1833,7 @@ class WordPad:
 
     def paste_special(self):
         has = rich.offers(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD))
-        kinds = [(k, t) for k, t in (("rtf", "Rich Text (RTF)"), ("text", "Unformatted Text"), ("image", "Device Independent Bitmap"))
+        kinds = [(k, t) for k, t in (("files", "Package"), ("wave", "Wave Sound"), ("rtf", "Rich Text (RTF)"), ("text", "Unformatted Text"), ("image", "Device Independent Bitmap"))
                  if k in has and (self.kind == "rtf" or k == "text")]
         if not kinds:
             self.win.get_display().beep()
@@ -1850,7 +1870,10 @@ class WordPad:
         def show(*_):
             i = selected_row(tv)
             if i is not None:
-                p.text(510, "Inserts the contents of the Clipboard into your document as %s." % what[kinds[i][0]])
+                k, t = kinds[i]
+                p.text(510, "Inserts the contents of the clipboard into your document as %s." % what[k] if k in what else
+                       "Inserts the contents of the clipboard into your document so that you may activate it using %s." % (
+                           "Sound Recorder" if k == "wave" else "the program which created it"))
         sel.connect("changed", show)
         sel.select_path(Gtk.TreePath(0))
         tv.connect("row-activated", lambda *_: d.response(Gtk.ResponseType.OK))
@@ -1882,6 +1905,196 @@ class WordPad:
         except GLib.Error:
             message(self.win, APP, "Unable to open %s.\nThe picture is damaged or of a type that WordPad does not know." % filetools.shown_path(path), "warning")
             return False
+
+    # ------------------------------------------------------------ objects
+    _verbs = ("", 0)
+
+    def insert_raw(self, raw):
+        doc = rtf.Document()
+        doc.paras[0].add(rtf.Pic(raw), self.cur)
+        self.insert_doc(doc)
+
+    def insert_file(self, path, parent=None):
+        """A picture as a picture, a sound as a sound, every other file as a package"""
+        if GdkPixbuf.Pixbuf.get_file_info(path)[0] is not None:
+            return self.insert_picture_file(path)
+        try:
+            self.insert_raw(ole.group(ole.from_file(path)))
+            return True
+        except ole.TooLarge:
+            message(parent or self.win, "Insert Object", "%s is too large to be put into a document." % filetools.shown_path(path), "warning")
+        except OSError:
+            message(parent or self.win, "Insert Object", "Unable to open file %s. Access denied." % filetools.shown_path(path), "warning")
+        return False
+
+    def object_verbs(self, pic):
+        """(the name of its type, [(menu text, what it does)]); the first is what a double click does"""
+        if pic is None:
+            return "", []
+        cls = re.search(r"\\objclass\s+([^{}\\]*)", pic.raw[:4096]) if pic.raw.startswith("{\\object") else None
+        if not pic.raw.startswith("{\\object") or cls and re.match(r"PBrush|Paint\.Picture", cls.group(1)):
+            return "Bitmap Image", [("_Edit", self.edit_picture)]
+        kind = ole.KINDS.get(cls.group(1).strip().lower()) if cls else None
+        if kind == "Package":
+            return kind, [("Activate _Contents", self.open_object), ("_Edit Package", self.edit_package)]
+        if kind == "Wave Sound":
+            return kind, [("_Play", self.open_object), ("_Edit", self.edit_sound)]
+        return "", [("_Object", self.open_object)]
+
+    def object_menu(self):
+        """Edit > ... Object; with a submenu GTK calls this when that opens"""
+        if self._verbs[1] < 2:
+            self.open_object()
+
+    def open_object(self):
+        pic = self.selected_picture()
+        name = self.object_verbs(pic)[0]
+        if name == "Bitmap Image":
+            self.edit_picture()
+            return
+        obj = ole.read(pic.raw) if pic is not None else None
+        if obj is None:
+            if pic is not None:
+                message(self.win, APP, "The server application, source file, or item cannot be found.\nMake sure the application is properly installed, "
+                        "and that it has not been deleted, moved, renamed, or corrupted.", "warning")
+            return
+        sel = self.buf.get_selection_bounds()
+        if obj.kind == "Wave Sound":
+            self.run_with(["ment2k-sndrec32", "/play", "/close"], obj, None)
+            return
+        for mark, path in self.shown:                      # it is open already: the same file, with what was changed in it
+            if not mark.get_deleted() and self.buf.get_iter_at_mark(mark).equal(sel[0]) and os.path.exists(path):
+                subprocess.Popen(["xdg-open", path], start_new_session=True)
+                return
+        if ole.is_program(obj) and message(
+                self.win, APP, "%s in this document is a program or contains commands.\nIt may contain viruses or do other harm to your computer. "
+                "Open it only\nif you are certain that it comes from a trustworthy source.\n\nDo you want to open it?" % obj.name, "warning",
+                ("Yes", "No"), "No") != "Yes":
+            return
+        self.run_with(["xdg-open"], obj, self.buf.create_mark(None, sel[0], True))
+
+    def edit_sound(self):
+        obj = ole.read(self.selected_picture().raw)
+        if obj is not None:
+            self.run_with(["ment2k-sndrec32"], obj, self.buf.create_mark(None, self.buf.get_selection_bounds()[0], True))
+
+    def run_with(self, cmd, obj, mark):
+        """Opens the contents with a program. With a mark, what is saved there comes into the document as long as WordPad runs"""
+        path = None
+        try:
+            path = ole.lay_out(obj)
+            proc = subprocess.Popen(cmd + [path], start_new_session=True)
+        except OSError:
+            if path:
+                shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+            message(self.win, APP, "Failed to launch server application.", "warning")
+            return
+        if mark is None:                                   # only shown: gone when the program ends
+            GLib.timeout_add(500, lambda: proc.poll() is None or bool(shutil.rmtree(os.path.dirname(path), ignore_errors=True)))
+            return
+        if cmd == ["xdg-open"]:                            # it ends at once; /tmp is emptied when the computer starts
+            self.shown.append((mark, path))
+            GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, lambda *_: None)
+            alive = lambda: not mark.get_deleted()
+        else:
+            alive = lambda: proc.poll() is None
+
+        def changed():
+            with open(path, "rb") as f:
+                d = f.read(ole.LIMIT + 1)
+            if d == obj.data or len(d) > ole.LIMIT:
+                return
+            now = ole.read(self.object_at(mark) or "")
+            if now is None or now.name != obj.name:
+                return
+            now.data = obj.data = d
+            self.replace_at(mark, ole.write(now, ole.picture_of(self.object_at(mark))))
+        self.follow(path, changed, alive, mark, cmd != ["xdg-open"])
+
+    def follow(self, path, changed, alive, mark, clean):
+        """Looks at a file twice a second; changed() is called when it was written and has been left alone since"""
+        last = [self._stamp(path), None]
+
+        def look():
+            now = self._stamp(path)
+            if now is not None and now != last[0]:
+                if now == last[1] or not alive():
+                    last[0] = now
+                    try:
+                        changed()
+                    except OSError:
+                        pass
+                last[1] = now
+            if alive():
+                return True
+            if mark is not None and not mark.get_deleted():
+                self.buf.delete_mark(mark)
+            if clean:
+                shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+            return False
+        GLib.timeout_add(500, look)
+
+    @staticmethod
+    def _stamp(path):
+        try:
+            s = os.stat(path)
+            return s.st_mtime_ns, s.st_size, s.st_ino
+        except OSError:
+            return None
+
+    def object_at(self, mark):
+        pb = self.buf.get_iter_at_mark(mark).get_pixbuf()
+        return self.pics.pic(pb).raw if pb is not None else None
+
+    def replace_at(self, mark, raw):
+        """The object at the mark, or at the place of the mark when there is none yet"""
+        it = self.buf.get_iter_at_mark(mark)
+        if it.get_pixbuf() is not None:
+            e = it.copy()
+            e.forward_char()
+            self.buf.select_range(it, e)
+        else:
+            self.buf.place_cursor(it)
+        self.insert_raw(raw)
+
+    def edit_package(self, new=False):
+        """Object Packager with the package; File > Update brings it back"""
+        pic = None if new else self.selected_picture()
+        at = self.buf.get_selection_bounds() or (self.buf.get_iter_at_mark(self.buf.get_insert()),)
+        mark = self.buf.create_mark(None, at[0], True)
+        folder = tempfile.mkdtemp(prefix="ment2k-package-")
+        path = os.path.join(folder, "object")
+        with open(path, "w", encoding="latin-1") as f:
+            f.write(pic.raw if pic is not None else "")
+        name = os.path.basename(self.path) if self.path else "Document"
+        try:
+            proc = subprocess.Popen(["ment2k-packager", "--object", path, name])
+        except OSError:
+            shutil.rmtree(folder, ignore_errors=True)
+            message(self.win, APP, "Failed to launch server application.", "warning")
+            return
+
+        def changed():
+            with open(path, encoding="latin-1") as f:
+                raw = f.read()
+            if ole.read(raw) is not None:
+                self.replace_at(mark, raw)
+        self.follow(path, changed, lambda: proc.poll() is None, mark, True)
+
+    def new_sound(self):
+        from w2k.sndwave import Sound
+        import io
+        b = io.BytesIO()
+        b.close = lambda: None                             # wave closes what it writes to
+        Sound(22050, 1).write(b)
+        at = self.buf.get_selection_bounds() or (self.buf.get_iter_at_mark(self.buf.get_insert()),)
+        off = at[0].get_offset()
+        self.insert_raw(ole.group(ole.Obj("SoundRec", "Wave Sound.wav", "Wave Sound", b.getvalue())))
+        s = self.buf.get_iter_at_offset(off)
+        e = s.copy()
+        e.forward_char()
+        self.buf.select_range(s, e)
+        self.edit_sound()
 
     def edit_picture(self):
         """Open the selected picture in Paint; what is saved there appears here."""
@@ -1934,10 +2147,15 @@ class WordPad:
     def context_menu(self, ev):
         """WordPad's own right-click menu (menu 152)."""
         m, has = Gtk.Menu(), self.buf.get_has_selection()
-        pic = self.selected_picture() is not None
+        name, verbs = self.object_verbs(self.selected_picture())
+        extra = ()
+        if len(verbs) > 1:
+            extra = (None, (name + " _Object", verbs, True))
+        elif verbs:
+            extra = (None, ("_Edit Bitmap Image Object" if name else "_Object", verbs[0][1], True))
         for e in ((("Cu_t", self.cut, has), ("_Copy", self.copy, has), ("_Paste", self.paste, True), None,
                    ("_Font...", self.font_dialog, True), ("_Bullet Style", None, True), ("P_aragraph...", self.paragraph, True))
-                  + ((None, ("_Edit Bitmap Image Object", self.edit_picture, True)) if pic else ())):
+                  + extra):
             if e is None:
                 m.append(Gtk.SeparatorMenuItem())
                 continue
@@ -1947,7 +2165,10 @@ class WordPad:
                 it.connect("toggled", lambda w: self.set_bullet(w.get_active()))
             else:
                 it = Gtk.MenuItem.new_with_mnemonic(e[0])
-                it.connect("activate", lambda _i, cb=e[1]: cb())
+                if isinstance(e[1], list):
+                    it.set_submenu(self.mb.menu([(t, None, cb) for t, cb in e[1]]))
+                else:
+                    it.connect("activate", lambda _i, cb=e[1]: cb())
             it.set_sensitive(e[2])
             m.append(it)
         m.attach_to_widget(self.vb, None)            # not to the text: its font would come along
@@ -1985,7 +2206,7 @@ class WordPad:
                 self.tv.grab_focus()
                 return True
         if ev.button == 1 and ev.type == Gdk.EventType.DOUBLE_BUTTON_PRESS and self.selected_picture() is not None:
-            self.edit_picture()
+            self.open_object()
             return True
         if ev.button == 1 and ev.type == Gdk.EventType.BUTTON_PRESS and not ev.state & Gdk.ModifierType.SHIFT_MASK:
             sel = self.buf.get_selection_bounds()              # pressed on the selection: it will be dragged, not drawn anew
@@ -2193,7 +2414,9 @@ class WordPad:
         for cid in (2114, 2116, 2115, 2104, 2110, 2105, 2102, 2113, 99):
             p.hide(cid)                                    # controls, links and icons need OLE
         lst = Gtk.ListStore(str)
-        lst.append(["Bitmap Image"])
+        kinds = [("Bitmap Image", self.new_picture), ("Package", lambda: self.edit_package(True)), ("Wave Sound", self.new_sound)]
+        for k in kinds:
+            lst.append([k[0]])
         tv = Gtk.TreeView(model=lst)
         tv.set_headers_visible(False)
         tv.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererText(), text=0))
@@ -2205,6 +2428,7 @@ class WordPad:
         p.hide(2103)
         sw.set_size_request(w, h)
         p.put(sw, x, y)
+        p.w[2111].set_mnemonic_widget(tv)                 # Alt+T
         tv.connect("row-activated", lambda *_: d.response(Gtk.ResponseType.OK))
 
         def mode(*_):
@@ -2212,12 +2436,13 @@ class WordPad:
             sw.set_visible(new)
             for cid, on in ((2111, new), (2112, not new), (2107, not new), (2106, not new)):
                 p.outer[cid].set_visible(on)
-            p.text(2109, "Inserts a new Bitmap Image object into your document." if new else
-                   "Inserts the picture in the file into your document.")
+            i = selected_row(tv)
+            p.text(2109, "Inserts a new %s object into your document." % kinds[i or 0][0] if new else
+                   "Inserts the contents of the file as an object into your document so that you may activate it using the program which created it.")
+        tv.get_selection().connect("changed", mode)
 
         def browse():
-            a = filetools.file_dialog(d, False, [("All Picture Files", ["*.bmp", "*.gif", "*.jpg", "*.jpeg", "*.png", "*.tif", "*.tiff",
-                                                                         "*.ico", "*.xpm"]), ("All Files (*.*)", ["*"])], title="Browse")
+            a = filetools.file_dialog(d, False, [("All Files (*.*)", ["*"])], title="Browse")
             if a:
                 p.text(2107, a.path)
         p.click(2106, browse)
@@ -2228,21 +2453,24 @@ class WordPad:
         mode()
         while d.run() == Gtk.ResponseType.OK:
             if p.check(2100):
+                make = kinds[selected_row(tv) or 0][1]
                 d.destroy()
-                pb = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 320, 240)
-                pb.fill(0xffffffff)
-                at = self.buf.get_selection_bounds() or (self.buf.get_iter_at_mark(self.buf.get_insert()),)
-                off = at[0].get_offset()
-                self.insert_picture(pb)
-                self.paint(pb, self.buf.create_mark(None, self.buf.get_iter_at_offset(off), True))
+                make()
                 return
-            path = os.path.expanduser(p.text(2107).strip())
-            if GdkPixbuf.Pixbuf.get_file_info(path)[0] is None:
-                message(d, "Insert Object", "WordPad can only insert pictures." if os.path.exists(path) else
-                        "File not found.\nPlease check that the correct path and filename are given.", "warning")
-            elif self.insert_picture_file(path):
+            path = filetools.real_path(p.text(2107).strip().strip('"'))
+            if not path or not os.path.isfile(path):
+                message(d, "Insert Object", "File %s does not exist." % p.text(2107).strip(), "warning")
+            elif self.insert_file(path, d):
                 break
         d.destroy()
+
+    def new_picture(self):
+        pb = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 320, 240)
+        pb.fill(0xffffffff)
+        at = self.buf.get_selection_bounds() or (self.buf.get_iter_at_mark(self.buf.get_insert()),)
+        off = at[0].get_offset()
+        self.insert_picture(pb)
+        self.paint(pb, self.buf.create_mark(None, self.buf.get_iter_at_offset(off), True))
 
     def font_dialog(self):
         from w2k import fontdlg

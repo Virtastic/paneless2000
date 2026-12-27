@@ -1,0 +1,93 @@
+1 Program Manager
+2 Progman
+3 PMGroup
+4 PMItem
+7 Settings
+40 Delete
+41 Are you sure you want to delete item '%s'?
+42 Are you sure you want to delete group '%s'?
+50 Change Icon
+51 Cannot find any icons in this file
+52 Invalid Path
+53 The path %s is invalid.
+54 Network Path Specified
+55 Removable Path Specified
+56 The specified path points to a file that may not be available during later Windows sessions.  Do you want to continue?
+60 Application Execution Error
+61 Unexpected DOS error: %d.
+62 Insufficient memory to run this application; close one or more Windows applications and try again.
+63 Cannot find file %s (or one of its components); check to ensure the path and filename are correct and that all required libraries are available.
+64 Too many other files are currently in use.
+65 No association exists for the specified file.
+66 Cannot start more than one copy of the specified program.
+67 Cannot open file. Start the application used to create this file, and open it from there.
+70 Copy Program Item
+71 Copy Program Item:
+72 Groups
+73 Cannot open program group '%s'
+74 Insufficient memory to perform this operation; close one or more Windows applications and try again.
+75 Program group '%s' is invalid or damaged; recreate the group.
+76 Cannot save program group '%s' because of insufficient memory.
+77 Group Error
+78 Program group '%s' is write-protected.  Its contents will not be updated.
+79 Icon Extraction Error
+80 Program group '%s' is write-protected.  Its icons cannot be updated for the new display device.
+81 Cannot save program groups because conversion to original format failed.
+110 Extremely Low on Memory
+111 Close an application and try again.
+112 Program group '%s' is write-protected.  The program group cannot be modified.
+113 Group Properties Error
+114 Cannot rename the program group information.
+115 This program group already contains the maximum number of items.
+116 The specified application is not a Windows or DOS program.
+117 This application requires a newer version of Microsoft Windows.
+118 This application requires Standard or Enhanced Mode Windows.
+119 This program group is already loaded.
+120 Start Up
+121  + 
+122 The program group has been modified by another program or user and will be reloaded; try the operation again.
+123 None
+124 E&xit
+125 Duplicate Shortcut Key
+126 %s is using the same shortcut key: Press OK to accept this or Cancel to select a new key.
+127 Browse
+129 Programs#*.exe;*.pif;*.com;*.bat;*.cmd#All Files (*.*)#*.*#
+130 Icon Files#*.ico;*.exe;*.dll#Programs (*.exe)#*.exe#Libraries (*.dll)#*.dll#Icons (*.ico)#*.ico#All Files (*.*)#*.*#
+131 You have created the maximum number of personal groups possible in Program Manager.\nTo create a new group you must first delete a personal group to make room.
+133 Access to the specified device, path or file is denied.
+134 An error occurred sending the command to the application.
+135 Extremely Low on Memory, unable to load group %s.
+136 PIF.INF
+137 pif
+138 setup /@ 
+139 Unable to show help information.
+141 There is no association for %s.
+142 The working directory is invalid.
+144 ' specified in win.ini
+145 ' specified in the startup group
+146 ' specified on the command line
+147 Item '%s' in group '%s' 
+148 There is not enough memory to convert all the program icons.\nThe icons which are not converted will appear black.You can\nfix this by choosing FILE.PROPERTIES from the program manager\n(with the defective item highlighted) \nnd pressing OK.
+149 progman.exe
+150 This program or one of its components is compressed.\n\nPlease uncompress it and try again.
+151 One of the library files needed to run this application is damaged. Please reinstall this application.
+152 This file is in use by some other application.
+154 Unable to load a library required for this operation.
+155 There are no icons available for the file specified. \n\nYou can choose an icon from those available for Program Manager.
+156 Cannot open program group '%s'. Do you want the Program Manager to still try to load it in the future ?
+164 An error has occurred in the registry.\nThe Program Manager's settings and groups cannot be accessed.
+165 Could not delete the group %s.
+167  (Common)
+168 Common Program Group Properties
+169 Common Group Error
+170 The Common Program Groups cannot be accessed. Do you want to create a Personal Program Group?
+171 You do not have permission to shutdown this computer.
+172 Shutdown Computer
+173 startup
+174 You have created the maximum number of common groups possible in Program Manager.\nTo create a new group you must first delete a common group to make room.
+175 &Logoff...
+176 S&hutdown...
+177 The application has chosen not to close.  It may be completing a lengthy task.  
+178 Forcing the application to close may lose data.  Do you wish to force the application to close?
+179 Not enough quota is available to process this command.
+180 &Update Program Groups

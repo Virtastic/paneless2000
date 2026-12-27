@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 from w2kui import (Gtk, Gdk, GLib, Gio, Pango, W2KSheet as Sheet, button, group, sunken, label, message, Bitmap,
                    FolderOptions, FO_DEFAULTS, CheckList, xfq_set, have, type_name, explorer_modules)
@@ -110,35 +111,43 @@ def notify_explorer():
 
 
 # ----------------------------------------------------------------------------- File Types data
-def registered_extensions():
-    """[(EXT, mime)] from shared-mime-info globs (simple '*.ext' globs, highest weight wins)."""
-    best = {}
-    dirs = [os.path.join(GLib.get_user_data_dir(), 'mime')] + \
-        [os.path.join(d, 'mime') for d in GLib.get_system_data_dirs()]
-    for d in reversed(dirs):
-        p = os.path.join(d, 'globs2')
+# what the original's registry (HIVECLS.INF, shell32's own list: EditFlags) says about these types
+HIDDEN_TYPES = ('LNK', 'PIF', 'DLL', 'DRV', 'SYS', 'PNF', 'VXD', 'OCX')           # FTA_Exclude: not in the list
+LOCKED = ('EXE',)                                                                # FTA_NoEdit
+KEPT = ('EXE', 'COM', 'BAT', 'CMD')                                              # FTA_NoRemove, FTA_NoNewVerb
+NO_DEFAULT = ('BAT', 'CMD')                                                      # FTA_NoEditDflt
+
+
+DELETED = 'application/x-ment2k-deleted-'
+NO_PROGRAM = 'ment2k-no-program.desktop'                     # opens "Open With"
+
+
+def all_globs():
+    """[(weight, content type, pattern)], the user's last"""
+    out = []
+    for d in list(reversed(GLib.get_system_data_dirs())) + [GLib.get_user_data_dir()]:
         try:
-            lines = open(p, encoding='utf-8', errors='replace').read().splitlines()
+            with open(os.path.join(d, 'mime', 'globs2'), encoding='utf-8', errors='replace') as f:
+                lines = f.read().splitlines()
         except OSError:
             continue
-        for l in lines:
-            if not l or l.startswith('#'):
-                continue
-            parts = l.split(':')
-            if len(parts) < 3:
-                continue
-            w, mime, glob = parts[0], parts[1], parts[2]
-            m = re.fullmatch(r'\*\.([A-Za-z0-9_+~-]+)', glob)
-            if not m:
-                continue
+        for ln in lines:
+            parts = ln.split(':', 2)
+            if len(parts) == 3 and parts[0].isdigit():
+                out.append((int(parts[0]), parts[1], parts[2]))
+    return out
+
+
+def registered_extensions():
+    """[(EXT, mime)] from shared-mime-info globs (simple '*.ext' globs, highest weight wins, then the user's own)."""
+    best = {}
+    for w, mime, glob in all_globs():
+        m = re.fullmatch(r'\*\.([A-Za-z0-9_+~-]+)(:cs)?', glob)
+        if m:
             ext = m.group(1).upper()
-            try:
-                wi = int(w)
-            except ValueError:
-                wi = 50
-            if ext not in best or wi > best[ext][0]:
-                best[ext] = (wi, mime)
-    return sorted(((e, v[1]) for e, v in best.items()), key=lambda x: x[0])
+            if ext not in best or w >= best[ext][0]:
+                best[ext] = (w, mime)
+    return sorted((e, v[1]) for e, v in best.items() if e not in HIDDEN_TYPES and not v[1].startswith(DELETED))
 
 
 USER_MIME_XML = os.path.join(GLib.get_user_data_dir(), 'mime', 'packages', 'ment2k-filetypes.xml')
@@ -166,12 +175,69 @@ def _own_type(mime, change):
 
 
 def add_user_extension(ext, mime, comment):
-    """New extension: a user shared-mime-info package + update-mime-database.  comment: the name of a new type"""
+    """New extension: a user shared-mime-info package + update-mime-database.  comment: the name of a new type.  -> the type it has now
+
+    The system's files stay as they are. An ending that one of its types has gets a type of the user's own above it, declared as a kind
+    of the wanted type and of the old ones: with two types for one name GIO takes the one that fits what is in the file."""
+    ext = ext.lower()
+    remove_user_extension(ext)                                      # it can belong to one type only
+    old = sorted({m for _w, m, g in all_globs() if g.split(':')[0].lower() == '*.' + ext and m != mime})
+    kinds, icon, generic = list(old), None, None
+    if old and mime and not mime.startswith('application/x-ment2k-'):
+        kinds.insert(0, mime)
+        icon = (Gio.content_type_get_icon(mime).to_string().split() + [None, None, None])[2]
+        generic = Gio.content_type_get_generic_icon_name(mime)
+        mime = 'application/x-ment2k-' + re.sub(r'[^a-z0-9]', '-', ext)
+
     def change(ET, mt):
-        if comment and mt.find('{%s}comment' % MIME_NS) is None:
+        for tag in ('comment', 'sub-class-of', 'icon', 'generic-icon'):
+            for e in mt.findall('{%s}%s' % (MIME_NS, tag)):
+                if tag != 'comment' or comment:
+                    mt.remove(e)
+        if comment:
             ET.SubElement(mt, '{%s}comment' % MIME_NS).text = comment
-        ET.SubElement(mt, '{%s}glob' % MIME_NS, pattern='*.' + ext.lower())
-    _own_type(mime, change)
+        for k in kinds:
+            ET.SubElement(mt, '{%s}sub-class-of' % MIME_NS, type=k)
+        if icon:
+            ET.SubElement(mt, '{%s}icon' % MIME_NS, name=icon)
+        if generic:
+            ET.SubElement(mt, '{%s}generic-icon' % MIME_NS, name=generic)
+        ET.SubElement(mt, '{%s}glob' % MIME_NS, pattern='*.' + ext, weight='80')      # above the system's own (50)
+    if old:
+        _own_type(mime, change)
+    else:
+        def simple(ET, mt):
+            if comment and mt.find('{%s}comment' % MIME_NS) is None:
+                ET.SubElement(mt, '{%s}comment' % MIME_NS).text = comment
+            ET.SubElement(mt, '{%s}glob' % MIME_NS, pattern='*.' + ext)
+        _own_type(mime, simple)
+    return mime
+
+
+def set_default(mime, desktop_id):
+    """the user's own program for a type; None: none of his own"""
+    kf, path = GLib.KeyFile(), os.path.join(GLib.get_user_config_dir(), 'mimeapps.list')
+    try:
+        kf.load_from_file(path, GLib.KeyFileFlags.KEEP_COMMENTS)
+    except GLib.Error:
+        if os.path.exists(path) and os.path.getsize(path):
+            return
+    try:
+        if desktop_id:
+            kf.set_string('Default Applications', mime, desktop_id)
+        else:
+            kf.remove_key('Default Applications', mime)
+        kf.save_to_file(path)
+    except GLib.Error:
+        pass
+
+
+def delete_extension(ext):
+    """The ending has no type any more. When one of the system's types has it, a double-click asks for the program from now on."""
+    remove_user_extension(ext)
+    if any(g.split(':')[0].lower() == '*.' + ext.lower() for _w, _m, g in all_globs()):
+        mime = add_user_extension(ext, DELETED + re.sub(r'[^a-z0-9]', '-', ext.lower()), '%s File' % ext.upper())
+        set_default(mime, NO_PROGRAM)
 
 
 def set_type_icon(mime, name):
@@ -204,7 +270,7 @@ def remove_user_extension(ext):
             if g.get('pattern', '').lower() == '*.' + ext.lower():
                 mt.remove(g)
                 found = True
-        if found and not mt.findall('{%s}glob' % ns) and mt.find('{%s}icon' % ns) is None:
+        if found and not mt.findall('{%s}glob' % ns) and (mt.find('{%s}icon' % ns) is None or mt.find('{%s}sub-class-of' % ns) is not None):
             root.remove(mt)
     if found:
         ET.ElementTree(root).write(USER_MIME_XML, encoding='utf-8', xml_declaration=True)
@@ -481,21 +547,49 @@ class FolderOptionsSheet(Sheet):
 
     # ---------------------------------------------------------------- File Types
     def build_filetypes(self):
-        p = self.page('File Types')
-        p.set_spacing(4)
-        p.pack_start(mlabel('Registered file _types:'), False, False, 0)
-        p.get_children()[-1].set_use_underline(True)
+        """shell32's own page (dialog 1099)"""
+        if '/usr/lib/ment2k/cpl2' not in sys.path:
+            sys.path.append('/usr/lib/ment2k/cpl2')
+        import w2kdlg
+        import w2kdraw
+        pg = self.ft_page = w2kdlg.DlgPage('shell32', '1099', skip=(1028,), custom={1000: self.ft_list})
+        pg.get_style_context().remove_class('w2k-tahoma')         # the sheet has pages without DS_SHELLFONT: all of it in MS Sans Serif
+        pg.get_style_context().add_class('w2k-mssans')
+        pg.font_class = 'w2k-mssans'
+        self.b_new, self.b_del, self.b_change, self.b_adv = (pg.w[i] for i in (1001, 1002, 1019, 1021))
+        for i, fn in ((1001, self.ft_new), (1002, self.ft_delete), (1019, self.ft_change), (1021, self.ft_adv_clicked)):
+            pg.click(i, fn)
+        lab = next(w for w in pg.get_children() if isinstance(w, Gtk.Label) and w.get_text().startswith('Registered'))
+        lab.set_mnemonic_widget(self.ft)
+        self.ow_name, self.ft_text, self.ft_group = pg.w[1018], pg.w[1020], pg.w[1022]
+        self.ow_icon = pg.w[1007]
+        self.ow_name.set_can_focus(False)                        # only shown
+        self.ow_icon.set_halign(Gtk.Align.START)
+        self.ow_icon.set_valign(Gtk.Align.START)
+        self.draw_icon = lambda gicon: w2kdraw.icon_surface(gicon, 16, self.get_scale_factor())
+        self.page('File Types', pg).set_border_width(0)
+        pg.set_margin_start(3)
+        pg.set_margin_top(1)
+        self.ft.get_selection().connect('changed', self.ft_sel)
+        self.ft.connect('row-activated', lambda *a: self.ft_advanced())
+        self.ft.connect('key-press-event', lambda _w, ev: ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (self.activate_default() or True))   # Enter is OK
+        self.ft_loaded = False
+        self.ft_group.set_text("Details for '' extension")
+        self.ft_text.set_text('')
+        for b in (self.b_change, self.b_adv, self.b_del):
+            b.set_sensitive(False)
+
+    def ft_list(self, _c):
         self.ft_store = Gtk.ListStore(object, str, str, str)     # gicon, EXT, type name, mime
-        self.ft = Gtk.TreeView(model=self.ft_store)
-        p.get_children()[0].set_mnemonic_widget(self.ft)
+        self.ft = Gtk.TreeView(model=self.ft_store, search_column=1)   # typing "bat" goes to BAT (keys module)
         c1 = Gtk.TreeViewColumn('Extensions')
         pr = Gtk.CellRendererPixbuf()
-        pr.set_property('stock-size', Gtk.IconSize.MENU)
+        pr.set_fixed_size(18, 16)
         tr = Gtk.CellRendererText()
         tr.set_padding(2, 0)
         c1.pack_start(pr, False)
         c1.pack_start(tr, True)
-        c1.add_attribute(pr, 'gicon', 0)
+        c1.set_cell_data_func(pr, lambda _c, cell, m, it, _d: cell.set_property('surface', self.draw_icon(m[it][0])))
         c1.add_attribute(tr, 'text', 1)
         c1.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
         c1.set_fixed_width(87)
@@ -506,43 +600,10 @@ class FolderOptionsSheet(Sheet):
         c2.set_sort_column_id(2)
         self.ft.append_column(c1)
         self.ft.append_column(c2)
+        self.ft.set_fixed_height_mode(False)
         sw = sunken(self.ft)
-        sw.set_size_request(-1, 150)
         sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.ALWAYS)
-        p.pack_start(sw, True, True, 0)
-        row = Gtk.Box(spacing=6)
-        row.set_halign(Gtk.Align.END)
-        self.b_new = button('_New', self.ft_new)
-        self.b_del = button('_Delete', self.ft_delete)
-        row.pack_start(self.b_new, False, False, 0)
-        row.pack_start(self.b_del, False, False, 0)
-        p.pack_start(row, False, False, 2)
-
-        det = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        ow = Gtk.Box(spacing=6)
-        ow.pack_start(label('Opens with:'), False, False, 0)
-        self.ow_icon = Gtk.Image()
-        self.ow_icon.set_pixel_size(16)
-        ow.pack_start(self.ow_icon, False, False, 4)
-        self.ow_name = label('')
-        ow.pack_start(self.ow_name, True, True, 0)
-        self.b_change = button('_Change...', self.ft_change)
-        ow.pack_start(self.b_change, False, False, 0)
-        det.pack_start(ow, False, False, 0)
-        self.ft_text = label("", wrap=True, width=48)
-        self.ft_text.set_size_request(292, 42)
-        det.pack_start(self.ft_text, False, False, 0)
-        r2 = Gtk.Box()
-        self.b_adv = button('Ad_vanced', self.ft_adv_clicked)
-        r2.pack_end(self.b_adv, False, False, 0)
-        det.pack_start(r2, False, False, 0)
-        self.ft_group = group("Details for '' extension", det)
-        p.pack_start(self.ft_group, False, False, 0)
-        self.ft.get_selection().connect('changed', self.ft_sel)
-        self.ft.connect('row-activated', lambda *a: self.ft_advanced())
-        self.ft_loaded = False
-        for b in (self.b_change, self.b_adv, self.b_del):
-            b.set_sensitive(False)
+        return sw
 
     def on_switch(self, nb, page, n):
         if n == 2 and not self.ft_loaded:
@@ -586,27 +647,27 @@ class FolderOptionsSheet(Sheet):
         ext, tname, mime = self.ft_current()
         if not ext:
             return
-        self.ft_group.set_label("Details for '%s' extension" % ext)
+        self.ft_group.set_text("Details for '%s' extension" % ext)
         app = Gio.AppInfo.get_default_for_type(mime, False)
-        if app:
-            self.ow_icon.set_from_gicon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
-                                        Gtk.IconSize.MENU)
+        if app and (app.get_id() or '').startswith('ment2k-action-'):       # an action of the user's: the program it starts
+            app = next((x for x in Gio.AppInfo.get_all() if x.get_executable() == app.get_executable() and x.should_show()), app)
+        if app and app.get_id() != NO_PROGRAM:
+            self.ow_icon.set_from_surface(self.draw_icon(app.get_icon() or Gio.ThemedIcon.new('application-x-executable')))
             self.ow_name.set_text(openwith.win_name(app))
         else:
             self.ow_icon.clear()
             self.ow_name.set_text('Unknown application')
-        self.ow_icon.set_pixel_size(16)
         self.ft_custom = customized(mime)
         if self.ft_custom:
             self.ft_text.set_text("You have customized files with extension '%s'.  To restore these files to their default "
                                   "type (%s), click Restore." % (ext, tname))
         else:
-            self.ft_text.set_text("Files with extension '%s' are of type '%s'. To change settings that affect "
+            self.ft_text.set_text("Files with extension '%s' are of type '%s'.  To change settings that affect "
                                   "all '%s' files, click Advanced." % (ext, tname, tname))
         self.b_adv.set_label('_Restore' if self.ft_custom else 'Ad_vanced')
         for b in (self.b_change, self.b_adv):
-            b.set_sensitive(True)
-        self.b_del.set_sensitive(ext in user_extensions() or program_extensions().get(ext) == mime)
+            b.set_sensitive(ext not in LOCKED)
+        self.b_del.set_sensitive(ext not in KEPT)
 
     def ft_change(self):
         ext, tname, mime = self.ft_current()
@@ -615,6 +676,9 @@ class FolderOptionsSheet(Sheet):
         d = openwith.OpenWithDialog(self, [], mime, association=True, name='.' + ext.lower())
         d.run()
         d.destroy()
+        for r in self.ft_store:                                  # the description typed there is the name of the type
+            if r[3] == mime:
+                r[2] = type_name(mime, 'x.' + r[1].lower(), False, self.ns)
         self.ft_sel()
 
     def ft_new(self):
@@ -628,13 +692,38 @@ class FolderOptionsSheet(Sheet):
                                       {e: type_name(m, 'x.' + e.lower(), False, self.ns) for e, m in (self._ft_rows if self.ft_loaded else [])})
         if got:
             ext, mime = got
-            add_user_extension(ext, mime or 'application/x-ment2k-%s' % ext.lower(), None if mime else '%s File' % ext.upper())
-            self.load_types(select=ext.upper())
+            own = 'application/x-ment2k-' + re.sub(r'[^a-z0-9]', '-', ext.lower())
+            now = add_user_extension(ext, mime or own, None if mime else '%s File' % ext.upper())
+            import openlist
+            openlist.put(openlist.NAMES, own, None)
+            set_default(DELETED + own[len('application/x-ment2k-'):], None)
+            if mime:                                             # the ending takes the name of the type it now belongs to
+                openlist.put(openlist.NAMES, now, dict(types)[mime])
+            set_default(own, NO_PROGRAM if not mime and any(m != own and g.split(':')[0].lower() == '*.' + ext.lower() for _w, m, g in all_globs()) else None)
+            notify_explorer()
+            touch_options()
+            self.when_known(ext, lambda m: m == now, ext.upper())
+
+    def when_known(self, ext, right, select):
+        """GIO looks at its database every five seconds only: the list is read again as soon as this program knows the change, too"""
+        self.get_window().set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'wait'))
+        tries = [0]
+
+        def look():
+            tries[0] += 1
+            if tries[0] < 28 and not right(Gio.content_type_guess('x.' + ext.lower(), None)[0]):
+                return True
+            self.load_types(select=select)
+            return False
+        GLib.timeout_add(250, look)
 
     def ft_delete(self):
         ext, tname, mime = self.ft_current()
         if not ext:
             return
+        m, it = self.ft.get_selection().get_selected()
+        after = m.iter_next(it) or m.iter_previous(it)
+        near = m[after][1] if after else None
         if self.yesno('File Types', 'If you remove a registered file extension, you will not be able to open '
                                     'files with this extension by double-clicking their icons.\n\n'
                                     'Are you sure you want to remove this file extension?'):
@@ -643,8 +732,11 @@ class FolderOptionsSheet(Sheet):
                 proc = Gio.Subprocess.new(['/usr/lib/ment2k/wine/wine-types.py', 'forget', ext], Gio.SubprocessFlags.STDOUT_SILENCE)
                 proc.wait_async(None, lambda p, r: p.wait_finish(r) and self.load_types())
                 return
-            remove_user_extension(ext)
-            self.load_types()
+            self.get_window().set_cursor(Gdk.Cursor.new_from_name(self.get_display(), 'wait'))
+            delete_extension(ext)
+            notify_explorer()
+            touch_options()
+            self.when_known(ext, lambda m: m != mime, near)
 
     def ft_adv_clicked(self):
         ext, _tname, mime = self.ft_current()
@@ -658,7 +750,7 @@ class FolderOptionsSheet(Sheet):
 
     def ft_advanced(self):
         ext, tname, mime = self.ft_current()
-        if not mime:
+        if not mime or ext in LOCKED:
             return
         import filetypes
         if filetypes.EditFileType(self, ext, tname, mime, set_type_icon).run_and_destroy():

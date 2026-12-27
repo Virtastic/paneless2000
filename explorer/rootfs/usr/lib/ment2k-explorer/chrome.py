@@ -318,7 +318,11 @@ class AddressBar(Gtk.Box):
 
     def set_location(self, uri):
         self.uri = uri
-        t = ns.win_path(uri, full=getattr(self, 'full', False))
+        # Folder Options > View > "Display the full path in the address bar", off at first (shell32's own registry script): then
+        # browseui asks a folder for its name inside the folder above (SHGDN_INFOLDER) and shows "WINNT", not "C:\\WINNT"
+        full = getattr(self, 'full', False)
+        t = ns.display_name(uri) if not full and uri.startswith(('file:', 'smb:')) else ns.win_path(uri, full=full)
+        self.shown = t
         self.entry.set_text(t)
         self.go.tip = 'Go to "%s"' % t
         self.go.set_tooltip_text(self.go.tip)

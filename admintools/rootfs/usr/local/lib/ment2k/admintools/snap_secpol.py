@@ -5,12 +5,14 @@ Names from wsecedit.dll and sceregvl.inf, dialogs by their templates (wsecedit 2
   Account Lockout Policy  pam_faillock in /etc/pam.d/common-auth
   Audit Policy            what the event log records of its own accord (AUDIT)
   User Rights Assignment  polkit's rules for the session's user, the capabilities only root has
-  Security Options        the logon screen's settings, the kernel, swap, polkit, Samba's client settings
-A policy nothing here stands behind is "Not defined".  Only the three settings of the logon screen can be changed (LOGON),
-with an administrator's password (ment2k-admintools-helper).  The others are read-only on purpose: a wrong password or
-lockout rule keeps the owner out of the computer.
+  Security Options        the logon screen's settings, the kernel, swap, polkit, Samba (testparm)
+A policy nothing here stands behind is "Not defined".  The three settings of the logon screen (LOGON) and three of file sharing (SHARING)
+can be changed, with an administrator's password (ment2k-admintools-helper, ment2k-share-helper).  The others are read-only on
+purpose: a wrong password or lockout rule keeps the owner out of the computer, and a protection that is on stays on.
 """
 import configparser
+import grp
+import json
 import os
 import re
 import subprocess
@@ -36,7 +38,7 @@ LOGON = {'Disable CTRL+ALT+DEL requirement for logon': ('require-ctrl-alt-del', 
          'Allow system to be shut down without having to log on': ('show-shutdown', True, True)}
 AUDIT = (('Audit account logon events', 3), ('Audit account management', 3), ('Audit directory service access', 0),
          ('Audit logon events', 3), ('Audit object access', 2), ('Audit policy change', 0), ('Audit privilege use', 3),
-         ('Audit process tracking', 0), ('Audit system events', 1))
+         ('Audit process tracking', 1), ('Audit system events', 3))
 AUDIT_TEXT = ('No auditing', 'Success', 'Failure', 'Success, Failure')
 
 
@@ -77,11 +79,6 @@ def greeter(key, default):
         return default
 
 
-def samba(option, default):
-    m = re.findall(r'^\s*%s\s*=\s*(.+?)\s*$' % option.replace(' ', r'\s+'), read('/etc/samba/smb.conf'), re.M | re.I)
-    return m[-1].lower() if m else default
-
-
 def polkit(action):
     """Who may do it without an administrator's password, in the session at the computer"""
     try:
@@ -93,10 +90,11 @@ def polkit(action):
 
 
 class Policy:
-    """One line: kind is number, choice, audit, rights or text; `change(value)` where it can be changed"""
+    """One line: kind is number, choice (yes or no), list, audit, rights or text; `change(value)` where it can be changed"""
 
-    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None):
+    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None, top=999):
         self.name, self.value, self.kind, self.unit, self.heading, self.data, self.change = name, value, kind, unit, heading, data, change
+        self.top = top
 
     def text(self):
         if self.value is None:
@@ -109,6 +107,8 @@ class Policy:
             return ','.join(self.value)
         if self.kind == 'choice':
             return ONOFF[bool(self.value)]
+        if self.kind == 'list':
+            return self.data[self.value]
         return self.value
 
 
@@ -149,11 +149,21 @@ def audit_policies():
     return [Policy(n, v, 'audit') for n, v in AUDIT]
 
 
+def network_users():
+    """Who may connect to what is shared: the accounts with a network password, while something is shared at all"""
+    try:
+        with open('/etc/samba/shares.json', encoding='utf-8') as f:
+            d = json.load(f)
+        return list(d['accounts']) if d.get('on', True) and d['shares'] else []
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
 def rights():
     admin, none = ['Administrators'], []
     both = ['Administrators', 'Users']
     return [Policy(n, v, 'rights') for n, v in (
-        ('Access this computer from the network', none),
+        ('Access this computer from the network', network_users()),
         ('Act as part of the operating system', none),
         ('Add workstations to domain', none),
         ('Back up files and directories', admin),
@@ -161,6 +171,7 @@ def rights():
         ('Change the system time', polkit('org.freedesktop.timedate1.set-time')),
         ('Create a pagefile', admin),
         ('Create a token object', none),
+        ('Create global objects', both if os.access('/dev/shm', os.W_OK) else admin),
         ('Create permanent shared objects', none),
         ('Debug programs', admin if read('/proc/sys/kernel/yama/ptrace_scope').strip() != '0' else both),
         ('Deny access to this computer from the network', none),
@@ -170,6 +181,7 @@ def rights():
         ('Enable computer and user accounts to be trusted for delegation', none),
         ('Force shutdown from a remote system', none),
         ('Generate security audits', admin),
+        ('Impersonate a client after authentication', admin),
         ('Increase quotas', admin),
         ('Increase scheduling priority', admin),
         ('Load and unload device drivers', admin),
@@ -189,61 +201,158 @@ def rights():
         ('Take ownership of files or other objects', admin))]
 
 
-def swap_is_memory():
-    """True if what was paged out is gone when the computer is off: the paging file is in the memory itself"""
+def pagefile_cleared():
+    """True if what was paged out is gone when the computer is off: every paging file is in the memory itself"""
     swaps = [line.split()[0] for line in read('/proc/swaps').splitlines()[1:] if line.strip()]
     return all(os.path.basename(s).startswith('zram') for s in swaps)
 
 
+def smb_settings():
+    """Every setting of the file sharing service and its client, as Samba itself understands its file"""
+    try:
+        out = subprocess.run(['testparm', '-sv'], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return {k.strip().lower(): v.strip() for k, v in (line.split('=', 1) for line in out.splitlines() if '=' in line)}
+
+
+def lm_level(smb):
+    """0 to 5: what the client sends and what the server takes"""
+    if not smb:
+        return None
+    if smb.get('client ntlmv2 auth', 'Yes') != 'Yes':
+        return 0 if smb.get('client lanman auth') == 'Yes' else 2
+    if smb.get('ntlm auth') in ('ntlmv1-permitted', 'Yes'):
+        return 3 if smb.get('lanman auth') == 'Yes' else 4
+    return 5
+
+
+def unsigned_driver():
+    """0 taken silently, 1 with a warning (the kernel notes it as tainted), 2 refused"""
+    lock = re.search(r'\[(\w+)\]', read('/sys/kernel/security/lockdown'))
+    return 2 if read('/sys/module/module/parameters/sig_enforce').strip() == 'Y' or lock and lock.group(1) != 'none' else 1
+
+
+def group_empty(name):
+    try:
+        return not grp.getgrnam(name).gr_mem
+    except KeyError:
+        return True
+
+
+def rescue_shell():
+    """Safe Mode with Command Prompt starts a command prompt with all rights and asks nobody's password"""
+    return 'SYSTEMD_SULOGIN_FORCE=1' in read('/etc/grub.d/42_ment2k_f8')
+
+
+DRIVER = ('Silently succeed', 'Warn but allow installation', 'Do not allow installation')
+# the lines of sceregvl.inf: name, kind (0 yes/no, 1 number, 2 text, 3 list) and its unit or choices
+OPTIONS = (
+    ('Additional restrictions for anonymous connections', 3, ('None. Rely on default permissions', 'Do not allow enumeration of SAM accounts and shares',
+                                                              'No access without explicit anonymous permissions')),
+    ('Allow server operators to schedule tasks (domain controllers only)', 0, None),
+    ('Allow system to be shut down without having to log on', 0, None),
+    ('Allowed to eject removable NTFS media', 3, ('Administrators', 'Administrators and Power Users', 'Administrators and Interactive Users')),
+    ('Amount of idle time required before disconnecting session', 1, ('minutes', 'Do not disconnect clients:', 'Disconnect when idle time exceeds:')),
+    ('Audit the access of global system objects', 0, None),
+    ('Audit use of Backup and Restore privilege', 0, None),
+    ('Automatically log off users when logon time expires (local)', 0, None),
+    ('Clear virtual memory pagefile when system shuts down', 0, None),
+    ('Digitally sign client communication (always)', 0, None),
+    ('Digitally sign client communication (when possible)', 0, None),
+    ('Digitally sign server communication (always)', 0, None),
+    ('Digitally sign server communication (when possible)', 0, None),
+    ('Disable CTRL+ALT+DEL requirement for logon', 0, None),
+    ('Do not display last user name in logon screen', 0, None),
+    ('LAN Manager Authentication Level', 3, (
+        'Send LM & NTLM responses', 'Send LM & NTLM - use NTLMv2 session security if negotiated', 'Send NTLM response only', 'Send NTLMv2 response only',
+        'Send NTLMv2 response only\\refuse LM', 'Send NTLMv2 response only\\refuse LM & NTLM')),
+    ('Message text for users attempting to log on', 2, None),
+    ('Message title for users attempting to log on', 2, None),
+    ('Number of previous logons to cache (in case domain controller is not available)', 1, ('logons', 'Do not cache logons:', 'Cache:')),
+    ('Prevent system maintenance of computer account password', 0, None),
+    ('Prevent users from installing printer drivers', 0, None),
+    ('Prompt user to change password before expiration', 1, ('days', 'Begin prompting this many days before password expires:',
+                                                            'Begin prompting this many days before password expires:')),
+    ('Recovery Console: Allow automatic administrative logon', 0, None),
+    ('Recovery Console: Allow floppy copy and access to all drives and all folders', 0, None),
+    ('Rename administrator account', 2, None),
+    ('Rename guest account', 2, None),
+    ('Restrict CD-ROM access to locally logged-on user only', 0, None),
+    ('Restrict floppy access to locally logged-on user only', 0, None),
+    ('Secure channel: Digitally encrypt or sign secure channel data (always)', 0, None),
+    ('Secure channel: Digitally encrypt secure channel data (when possible)', 0, None),
+    ('Secure channel: Digitally sign secure channel data (when possible)', 0, None),
+    ('Secure channel: Require strong (Windows 2000 or later) session key', 0, None),
+    ('Send unencrypted password to connect to third-party SMB servers', 0, None),
+    ('Shut down system immediately if unable to log security audits', 0, None),
+    ('Smart card removal behavior', 3, ('No Action', 'Lock Workstation', 'Force Logoff')),
+    ('Strengthen default permissions of global system objects (e.g. Symbolic Links)', 0, None),
+    ('Unsigned driver installation behavior', 3, DRIVER),
+    ('Unsigned non-driver installation behavior', 3, DRIVER))
+# what the Samba settings of our own helper are called (ment2k-share-helper, "security")
+SHARING = {'Digitally sign client communication (always)': 'sign-client', 'Digitally sign server communication (always)': 'sign-server',
+           'Amount of idle time required before disconnecting session': 'idle'}
+
+
 def options():
-    signed = read('/sys/module/module/parameters/sig_enforce').strip() == 'Y'
-    ntlm = {'yes': 'Send NTLMv2 response only', 'no': 'Send NTLM response only'}[samba('client ntlmv2 auth', 'yes') if samba('client ntlmv2 auth', 'yes') in ('yes', 'no') else 'yes']
-    eject = 'Administrators and Interactive Users' if len(polkit('org.freedesktop.udisks2.eject-media')) == 2 else 'Administrators'
+    smb = smb_settings()
     known = {
-        'LAN Manager Authentication Level': ('text', ntlm),
-        'Allowed to eject removable NTFS media': ('text', eject),
-        'Unsigned driver installation behavior': ('text', 'Do not allow installation' if signed else 'Warn but allow installation'),
-        'Prompt user to change password before expiration': ('number', login_defs('PASS_WARN_AGE', 7)),
-        'Clear virtual memory pagefile when system shuts down': ('choice', swap_is_memory()),
-        'Send unencrypted password to connect to third-party SMB servers': ('choice', samba('client plaintext auth', 'no') in ('yes', 'true', '1')),
-        'Digitally sign client communication (when possible)': ('choice', samba('client signing', 'default') not in ('disabled', 'off', 'no', 'false', '0')),
-        'Digitally sign client communication (always)': ('choice', samba('client signing', 'default') in ('mandatory', 'force', 'required')),
-        'Shut down system immediately if unable to log security audits': ('choice', False),
-        'Audit the access of global system objects': ('choice', False),
-        'Audit use of Backup and Restore privilege': ('choice', False)}
+        'Allowed to eject removable NTFS media': 2 if len(polkit('org.freedesktop.udisks2.eject-media')) == 2 else 0,
+        'Audit the access of global system objects': False,
+        'Audit use of Backup and Restore privilege': False,
+        'Clear virtual memory pagefile when system shuts down': pagefile_cleared(),
+        'Prevent users from installing printer drivers': polkit('org.opensuse.cupspkhelper.mechanism.printeraddremove') == ['Administrators'],
+        'Prompt user to change password before expiration': login_defs('PASS_WARN_AGE', 7),
+        'Recovery Console: Allow automatic administrative logon': rescue_shell(),
+        'Recovery Console: Allow floppy copy and access to all drives and all folders': rescue_shell(),
+        'Restrict CD-ROM access to locally logged-on user only': group_empty('cdrom'),
+        'Restrict floppy access to locally logged-on user only': group_empty('floppy'),
+        'Shut down system immediately if unable to log security audits': False,
+        'Strengthen default permissions of global system objects (e.g. Symbolic Links)':
+            all(read('/proc/sys/fs/protected_' + k).strip() == '1' for k in ('symlinks', 'hardlinks')),
+        'Unsigned driver installation behavior': unsigned_driver()}
+    if smb:
+        client, server = smb.get('client signing', 'default'), smb.get('server signing', 'default')
+        known.update({
+            'Additional restrictions for anonymous connections': number(smb, 'restrict anonymous', 0),
+            'Amount of idle time required before disconnecting session': number(smb, 'deadtime', 10080),
+            'Digitally sign client communication (always)': client in ('mandatory', 'required'),
+            'Digitally sign client communication (when possible)': True,        # SMB 2 and 3 always can
+            'Digitally sign server communication (always)': server in ('mandatory', 'required'),
+            'Digitally sign server communication (when possible)': True,
+            'LAN Manager Authentication Level': lm_level(smb),
+            'Prevent system maintenance of computer account password': number(smb, 'machine password timeout', 604800) == 0,
+            'Secure channel: Digitally encrypt or sign secure channel data (always)': smb.get('client schannel') == 'Yes',
+            'Secure channel: Digitally encrypt secure channel data (when possible)': smb.get('winbind sealed pipes') == 'Yes',
+            'Secure channel: Digitally sign secure channel data (when possible)': smb.get('client schannel') in ('Yes', 'auto'),
+            'Secure channel: Require strong (Windows 2000 or later) session key': smb.get('require strong key') == 'Yes',
+            'Send unencrypted password to connect to third-party SMB servers': smb.get('client plaintext auth') == 'Yes'})
     out = []
-    for n in ('Additional restrictions for anonymous connections', 'Allow server operators to schedule tasks (domain controllers only)',
-              'Allow system to be shut down without having to log on', 'Allowed to eject removable NTFS media',
-              'Amount of idle time required before disconnecting session', 'Audit the access of global system objects',
-              'Audit use of Backup and Restore privilege', 'Automatically log off users when logon time expires (local)',
-              'Clear virtual memory pagefile when system shuts down', 'Digitally sign client communication (always)',
-              'Digitally sign client communication (when possible)', 'Digitally sign server communication (always)',
-              'Digitally sign server communication (when possible)', 'Disable CTRL+ALT+DEL requirement for logon',
-              'Do not display last user name in logon screen', 'LAN Manager Authentication Level',
-              'Message text for users attempting to log on', 'Message title for users attempting to log on',
-              'Number of previous logons to cache (in case domain controller is not available)',
-              'Prevent system maintenance of computer account password', 'Prevent users from installing printer drivers',
-              'Prompt user to change password before expiration', 'Recovery Console: Allow automatic administrative logon',
-              'Recovery Console: Allow floppy copy and access to all drives and all folders', 'Rename administrator account',
-              'Rename guest account', 'Restrict CD-ROM access to locally logged-on user only',
-              'Restrict floppy access to locally logged-on user only',
-              'Secure channel: Digitally encrypt or sign secure channel data (always)',
-              'Secure channel: Digitally encrypt secure channel data (when possible)',
-              'Secure channel: Digitally sign secure channel data (when possible)',
-              'Secure channel: Require strong (Windows 2000 or later) session key',
-              'Send unencrypted password to connect to third-party SMB servers',
-              'Shut down system immediately if unable to log security audits', 'Smart card removal behavior',
-              'Strengthen default permissions of global system objects (e.g. Symbolic Links)',
-              'Unsigned driver installation behavior', 'Unsigned non-driver installation behavior'):
+    for n, kind, more in OPTIONS:
+        v = known.get(n)
+        change = None
         if n in LOGON and os.path.exists(GREETER):
             key, when, default = LOGON[n]
-            out.append(Policy(n, greeter(key, default) == when, change=lambda on, key=key, when=when: set_logon(key, on == when)))
-        elif n in known:
-            kind, v = known[n]
-            out.append(Policy(n, v, kind, 'days' if kind == 'number' else '', 'Begin prompting this many days before password expires:'))
+            v = greeter(key, default) == when
+            change = lambda on, key=key, when=when: set_logon(key, on == when)  # noqa: E731
+        elif n in SHARING and smb:
+            change = lambda v, key=SHARING[n]: set_sharing(key, v)  # noqa: E731
+        if kind == 1:
+            out.append(Policy(n, v, 'number', more[0], more[2] if v else more[1], change=change, top=99999))
         else:
-            out.append(Policy(n, None))
+            out.append(Policy(n, v, ('choice', '', 'text', 'list')[kind], data=more, change=change))
     return out
+
+
+def set_sharing(key, value):
+    """A setting of file sharing, through the helper of the Sharing pages (asks for an administrator's password)"""
+    try:
+        p = subprocess.run(['pkexec', '/usr/local/libexec/ment2k-share-helper'], capture_output=True, text=True, timeout=300,
+                           input=json.dumps({'do': 'security', 'key': key, 'value': value}))
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)
+    return p.returncode == 0, '' if p.returncode in (0, 126, 127) else p.stderr.strip()
 
 
 def set_logon(key, value):
@@ -286,7 +395,7 @@ class Rights(Gtk.DrawingArea):
 def open_policy(win, p, done):
     """The dialog of a policy.  OK changes it where Policy.change is there; else its fields are grey."""
     import tpl
-    number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230}[p.kind]
+    number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230, 'list': 235}[p.kind]
     custom = {}
     if p.kind == 'rights':
         custom[305] = lambda _c: w2kui.white_scroller(Rights(p.value))
@@ -302,6 +411,8 @@ def open_policy(win, p, done):
         g.text(229, text)
         g.text(234, '' if p.value is None else str(p.value))
         g.text(235, p.unit)
+        g.updown(233, 234, 0, p.top)
+        g.w[234].set_max_length(len(str(p.top)))
         lock = (234, 233, 332, 235)
     elif p.kind == 'audit':
         g.text(301, text)
@@ -319,16 +430,28 @@ def open_policy(win, p, done):
         lock = (237, 238)
     elif p.kind == 'text':
         g.text(229, text)
-        g.text(234, text)
+        g.text(234, '' if p.value is None else text)
         lock = (234,)
+    elif p.kind == 'list':
+        g.text(229, text)
+        g.combo(343, list(p.data))
+        if p.value is not None:
+            g.w[343].set_active(p.value)
+        lock = (343,)
     else:
         lock = (246,)
     if not p.change:
         for cid in lock:
             g.sensitive(cid, False)
     d.show_all()
-    if d.run() == tpl.OK and p.change and g.check(237) != p.value:
-        on = g.check(237)
+    ok = d.run() == tpl.OK
+    new = p.value
+    if ok and p.change:
+        if p.kind == 'number':
+            new = min(int(g.text(234)), p.top) if g.text(234).isdigit() else p.value
+        else:
+            new = g.check(237)
+    if new != p.value:
         d.destroy()
 
         def after(res):
@@ -336,7 +459,7 @@ def open_policy(win, p, done):
             if not ok and err:
                 w2kui.msgbox(win, err, 'Local Security Settings', 'error')
             done()
-        w2kui.bg(p.change, after, on)
+        w2kui.bg(p.change, after, new)
         return
     d.destroy()
 

@@ -1,0 +1,9 @@
+DIALOG 0,0 248x118 style=90c800c0 title='Not enough colors' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  232x28   style=50020000 ex=00000000 'This theme contains too many colors to be displayed correctly on your current display.  (Note: to increase the number of colors on your display, use the Display control panel.)'
+  STATIC             id=65535    7,  39  232x10   style=50020000 ex=00000000 'Which settings would you like to apply?'
+  BUTTON             id=700     16,  51  164x12   style=50030009 ex=00000000 '&All settings'
+  BUTTON             id=701     16,  65  168x12   style=50010009 ex=00000000 'All settings &except icons, pointers, and colors'
+  BUTTON             id=702     16,  79  164x12   style=50010009 ex=00000000 '&No settings'
+  BUTTON             id=730      7,  97  114x12   style=50030003 ex=00000000 '&Don\'t show this message again'
+  BUTTON             id=1      137,  97   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      191,  97   50x14   style=50030000 ex=00000000 'Cancel'

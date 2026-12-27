@@ -1,0 +1,62 @@
+--- a/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
++++ b/rootfs/usr/share/ment2k/ie5/ie5.sys.mjs
+@@ -174,6 +174,51 @@
+   win.addEventListener("deactivate", () => active || show(false));
+ }
+ 
++/** Files of this computer in the Address bar as Windows writes them, C:\\home\\user\\page.htm, both shown and typed. Without this a typed path went to the
++ *  search engine. Only an address that Firefox itself says is a file is shown this way; a Web archive shows its own file (ment2k-mht notes it beside
++ *  the unpacked page, in a folder no Web page can write to). */
++function paths(win) {
++  const bar = win.gURLBar; if (!bar?.setURI || bar.ment2kPaths) return; bar.ment2kPaths = true;
++  const winPath = p => "C:" + p.replace(/\//g, "\\"), MHT = Services.dirsvc.get("Home", Ci.nsIFile).path + "/.cache/ment2k/mht/";
++  const shown = uri => {
++    if (!uri?.schemeIs("file")) return null; const p = uri.QueryInterface(Ci.nsIFileURL).file.path;
++    if (p.startsWith(MHT)) try { const s = readText(MHT_NOTE(p)).trim(); if (s.startsWith("/")) return winPath(s); } catch (e) {}
++    return winPath(p) + (uri.hasRef ? "#" + uri.ref : "");
++  };
++  const MHT_NOTE = p => Services.io.newFileURI(file(p.slice(0, p.lastIndexOf("/")) + "/archive.path")).spec;
++  /** the real name of a typed path: capital and small letters are the same to Windows. null: there is none */
++  const real = text => {
++    let f = file("/");
++    for (const n of text.slice(2).split(/[\\/]+/).filter(Boolean)) {
++      if (n == "." || n == "..") return null; let next = f.clone(); next.append(n);
++      if (!next.exists()) { next = null; try { for (const e of f.directoryEntries) if (e.leafName.toLowerCase() == n.toLowerCase()) { next = e; break; } } catch (e) {} }
++      if (!next) return null; f = next;
++    }
++    return f;
++  };
++  const old = bar.setURI;
++  bar.setURI = function (...a) {
++    const r = old.apply(this, a);
++    try { const b = win.gBrowser.selectedBrowser, s = b.userTypedValue === null && shown(b.currentURI); if (s && this.value && this.value != s) this.value = s; } catch (e) { err("address", e); }
++    return r;
++  };
++  const go = bar.handleCommand;
++  bar.handleCommand = function (...a) {
++    const t = (this.value || "").trim().replace(/^"(.*)"$/, "$1");
++    if (!/^[a-z]:([\\/]|$)/i.test(t)) return go.apply(this, a);
++    const b = win.gBrowser.selectedBrowser, here = shown(b.currentURI);
++    this.view?.close?.();
++    if (here && here == t) { b.userTypedValue = null; win.BrowserCommands.reload(); b.focus(); return; }
++    const [path, ref] = /^c:/i.test(t) ? t.split("#", 2) : [t], f = /^c:/i.test(t) ? real(t) || real(path) : null;
++    if (/^c:/i.test(t) && !f) return Services.prompt.alert(win, "Microsoft Internet Explorer", `Cannot find '${t}'. Make sure the path or Internet address is correct.`);
++    b.userTypedValue = null; this.setURI();
++    if (!f || f.isDirectory()) start(["/usr/local/bin/ment2k-explorer"], [t]);                       // a folder or another drive: Explorer, as in Windows
++    else if (/\.mht(ml)?$/i.test(f.leafName)) start(["/usr/local/bin/ment2k-mht"], [f.path]);
++    else { b.fixupAndLoadURIString(Services.io.newFileURI(f).spec + (ref && !real(t) ? "#" + ref : ""), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); b.focus(); }
++  };
++  try { bar.setURI(); } catch (e) { err("address", e); }
++}
++
+ /** the bars at the left carry the names of Internet Explorer; other places of Firefox that open its own About window get ours */
+ function names(win) {
+   const doc = win.document; win.openAboutDialog = () => dlg(win, "about", 357, 299);
+@@ -308,6 +353,6 @@
+     const url = "chrome://places/locale/places.properties", t = readText(url).replace(/^(\w+)=.*$/gm, (l, k) => Object.hasOwn(words, k) ? k + "=" + words[k] : l);
+     handle.push(Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup).registerChrome(Services.io.newFileURI(file(dir + "/chrome.manifest")), [["override", url, "data:text/plain;charset=utf-8," + encodeURIComponent(t)]]));
+   } catch (e) { err("folder names", e); }
+-  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); letters(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
++  const watch = { observe(s, topic) { try { if (topic == "browser-delayed-startup-finished") { keysAndTabs(s); menus(s); contextMenu(s); padlock(s); names(s); letters(s); paths(s); if (s.PrintUtils?.getPrintSettings) pageSetup(s); if (!watching) { watching = true; downloads(s).catch(e => err("downloads", e)); } } else ready(s); } catch (e) { err(topic, e); } } };
+   Services.obs.addObserver(watch, "chrome-document-interactive"); Services.obs.addObserver(watch, "content-document-interactive"); Services.obs.addObserver(watch, "browser-delayed-startup-finished");
+ }

@@ -23,6 +23,8 @@ At GDK scale 2 the frame/shape are the 1x pixels doubled and the text is native 
 Anchor: the notification area = right end of the taskbar.  The tip points at
 (screen right - MENT2K_BALLOON_TRAY_OFFSET (default 70 logical px, the tray icons left of
 the clock), top of the taskbar + 3) where the taskbar top is the bottom of _NET_WORKAREA.
+With the taskbar at the top the balloon hangs below it with its stem upwards; at the left or
+right edge the tip points at the tray icons over the clock (taskbar_edge()).
 Hints "x"/"y" from the sender override the anchor.
 
 Fallback: MENT2K_BALLOON=0 in the (activation) environment, or the file
@@ -32,6 +34,7 @@ Started by D-Bus with the first notification (org.freedesktop.Notifications.serv
 login, and gone again after IDLE_EXIT seconds without one: ~20 MB that are rarely in use.
 """
 import os
+import subprocess
 import sys
 import time
 
@@ -83,6 +86,7 @@ TIMEOUT_MIN, TIMEOUT_MAX, TIMEOUT_DEFAULT = 10000, 30000, 10000
 
 CLOSE_X = os.environ.get('MENT2K_BALLOON_CLOSE', '0') == '1'
 TRAY_OFFSET = int(os.environ.get('MENT2K_BALLOON_TRAY_OFFSET', '70'))
+SIDE_X, SIDE_Y = 14, 56    # taskbar at a side: the first tray icon, from the bar's left edge and the screen's bottom
 
 
 def strip_markup(text):
@@ -111,6 +115,23 @@ def icon_for(n):
     if 'error' in low:
         return 'dialog-error'
     return name or 'dialog-information'
+
+
+def taskbar_edge(geo, work):
+    """(edge, thickness) of the taskbar: 'bottom', 'top', 'left' or 'right'"""
+    for edge, size in (('bottom', geo.y + geo.height - work.y - work.height), ('top', work.y - geo.y),
+                       ('left', work.x - geo.x), ('right', geo.x + geo.width - work.x - work.width)):
+        if size > 8:
+            return edge, size
+    try:                                  # Auto hide keeps no room free: ask the taskbar's settings
+        out = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', '/panels/panel-1/position'],
+                             capture_output=True, text=True, timeout=3).stdout
+        snap = int(out.split(';')[0].split('=')[1])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        snap = 0
+    # xfce4-panel's SnapPosition: 1-3 right edge, 5-7 left edge, 9 and 11-12 top
+    edge = 'right' if snap in (1, 2, 3) else 'left' if snap in (5, 6, 7) else 'top' if snap in (9, 11, 12) else 'bottom'
+    return edge, 2
 
 
 class Balloon(Gtk.Window):
@@ -212,18 +233,22 @@ class Balloon(Gtk.Window):
     # ---- placement + shape ------------------------------------------------------------
     def anchor(self):
         hints = self.n['hints']
-        scr = self.get_screen()
+        self.stem_up = False
         if 'x' in hints and 'y' in hints:
             return int(hints['x']), int(hints['y'])
         display = Gdk.Display.get_default()
         mon = display.get_primary_monitor() or display.get_monitor(0)
         geo = mon.get_geometry()
         work = mon.get_workarea()
-        tb_top = work.y + work.height
-        if tb_top >= geo.y + geo.height:      # no bottom taskbar reserved: tip at the bottom edge
-            tb_top = geo.y + geo.height - 2
-        _ = scr
-        return geo.x + geo.width - TRAY_OFFSET, tb_top + 3
+        edge, size = taskbar_edge(geo, work)
+        if edge == 'top':
+            self.stem_up = True
+            return geo.x + geo.width - TRAY_OFFSET, geo.y + size - 3
+        if edge == 'left':
+            return geo.x + STEM_INSET + 2, geo.y + geo.height - SIDE_Y
+        if edge == 'right':
+            return geo.x + geo.width - max(size, SIDE_X) + SIDE_X, geo.y + geo.height - SIDE_Y
+        return geo.x + geo.width - TRAY_OFFSET, geo.y + geo.height - size + 3
 
     def place(self):
         ax, ay = self.anchor()
@@ -238,7 +263,8 @@ class Balloon(Gtk.Window):
             x = ax - STEM_INSET
             self.stem_x = STEM_INSET
             self.stem_left = False
-        y = ay - self.win_h
+        y = ay if self.stem_up else ay - self.win_h
+        self.top = STEM_H if self.stem_up else 0           # where the body begins
         self.move(x, y)
         self.build_mask()
 
@@ -280,6 +306,8 @@ class Balloon(Gtk.Window):
                         else:
                             if sx <= x <= sx + span:
                                 inside[y * W + x] = 1
+        if self.stem_up:
+            inside = bytearray(b''.join(inside[y * W:(y + 1) * W] for y in reversed(range(H))))
         frame = bytearray(W * H)
         for y in range(H):
             for x in range(W):
@@ -329,6 +357,7 @@ class Balloon(Gtk.Window):
         cr.set_source_rgb(*BLACK)
         self._runs(self.frame, cr)
         cr.fill()
+        cr.translate(0, self.top)
         x = PAD_L
         if self.icon:
             cr.save()
@@ -384,7 +413,7 @@ class Balloon(Gtk.Window):
 
     # ---- input -------------------------------------------------------------------------
     def on_click(self, w, ev):
-        x, y = ev.x, ev.y
+        x, y = ev.x, ev.y - self.top
         for (bx, by, bw, bh), key in self.buttons:
             if bx <= x < bx + bw and by <= y < by + bh:
                 self.daemon.action(self.n['id'], key)

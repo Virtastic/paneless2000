@@ -27,12 +27,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 114 | 24 | 20 | 3 | 4 | 1 |
-| [Administrative Tools](#consoles) | 145 | 16 | 16 | 1 | 21 | 5 |
-| [Explorer, network and sharing](#shellnet) | 101 | 10 | 16 | 6 | 9 | 5 |
-| [Programs and accessories](#programs) | 133 | 17 | 11 | 0 | 10 | 4 |
-| [Command Prompt](#cmdline) | 102 | 15 | 0 | 0 | 3 | 3 |
-| **All** | **609** | **82** | **63** | **10** | **47** | **18** |
+| [Control Panel](#controlpanel) | 124 | 15 | 20 | 3 | 3 | 1 |
+| [Administrative Tools](#consoles) | 155 | 8 | 14 | 1 | 21 | 5 |
+| [Explorer, network and sharing](#shellnet) | 106 | 6 | 16 | 5 | 9 | 5 |
+| [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
+| [Command Prompt](#cmdline) | 106 | 11 | 0 | 0 | 3 | 3 |
+| **All** | **646** | **50** | **61** | **9** | **45** | **18** |
 
 <a id="controlpanel"></a>
 
@@ -70,7 +70,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Change or Remove Programs: list, Remove | Control Panel > Add/Remove Programs | package system | yes |
 | Support information, Sort by | Control Panel > Add/Remove Programs | package data | yes |
 | Add New Programs | Control Panel > Add/Remove Programs | package tools | yes |
-| Add/Remove Windows Components | Control Panel > Add/Remove Programs | package tools | partly |
+| Add/Remove Windows Components | Control Panel > Add/Remove Programs | package tools | yes |
 | Date, time | Control Panel > Date/Time | timedatectl | yes |
 | Time zone, daylight saving | Control Panel > Date/Time | timedatectl; clock follows at once | yes |
 | Wallpaper, Browse, Picture Display | Control Panel > Display > Background | desktop wallpaper | yes |
@@ -97,7 +97,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Active Desktop choice | Control Panel > Folder Options > General |  | greyed out |
 | View: hidden files, extensions, path in title | Control Panel > Folder Options > View | our Explorer | yes |
 | View: the other settings, Like Current Folder, Reset | Control Panel > Folder Options > View | our Explorer | yes |
-| File Types: list, New, Delete, Change, Advanced | Control Panel > Folder Options > File Types | MIME database | partly |
+| File Types: list, New, Delete, Change, Advanced | Control Panel > Folder Options > File Types | MIME database | yes |
 | Offline Files | Control Panel > Folder Options > Offline Files |  | greyed out |
 | Fonts folder: install | Control Panel > Fonts | fontconfig | yes |
 | Fonts folder: open, delete, List Fonts By Similarity | Control Panel > Fonts | fontconfig | yes |
@@ -117,7 +117,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Speed, acceleration (mouse and touchpad) | Control Panel > Mouse > Motion | libinput | yes |
 | Folder, status, Enable, Disable | Control Panel > Network and Dial-up Connections | NetworkManager | yes |
 | Dialing Rules | Control Panel > Phone and Modem Options > Dialing Rules |  | greyed out |
-| Modems, Advanced | Control Panel > Phone and Modem Options > | ModemManager | partly |
+| Modems, Advanced | Control Panel > Phone and Modem Options > | ModemManager | yes |
 | Schemes with the CD's own times | Control Panel > Power Options > Power Schemes | power manager | yes |
 | Alarms: defaults 10 % and 3 % | Control Panel > Power Options > Alarms | tray | yes |
 | Critical alarm really goes to standby | Control Panel > Power Options > Alarms | UPower, traywatch.py | yes |
@@ -135,18 +135,18 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Sound events, schemes, volume | Control Panel > Sounds and Multimedia > Sounds | sound theme, PipeWire | yes |
 | Preferred devices | Control Panel > Sounds and Multimedia > Audio | PipeWire | yes |
 | Audio > Advanced, Use only preferred devices | Control Panel > Sounds and Multimedia > Audio |  | greyed out |
-| Hardware list | Control Panel > Sounds and Multimedia > Hardware | Device Manager | partly |
+| Hardware list | Control Panel > Sounds and Multimedia > Hardware | Device Manager | yes |
 | General, Network Identification, computer name | Control Panel > System > | hostnamectl | yes |
 | Join a domain, Network ID | Control Panel > System > Network Identification |  | greyed out |
 | Hardware Profiles | Control Panel > System > Hardware |  | greyed out |
 | User Profiles: Delete, Change Type, Copy To | Control Panel > System > User Profiles | the same | yes |
 | Environment Variables | Control Panel > System > Advanced | environment.d, /etc/environment | yes |
-| Performance Options, Startup and Recovery | Control Panel > System > Advanced | swap, GRUB | partly |
+| Performance Options, Startup and Recovery | Control Panel > System > Advanced | swap, GRUB | yes |
 | Add, Remove, Properties, Set Password, automatic log on | Control Panel > Users and Passwords > Users | accounts, LightDM | yes |
 | Advanced User Management | Control Panel > Users and Passwords > Advanced | Computer Management | yes |
 | Require Ctrl+Alt+Del before logging on | Control Panel > Users and Passwords > Advanced | possible in our own greeter | greyed out |
 | Certificates | Control Panel > Users and Passwords > Advanced |  | greyed out |
-| Desktop Themes | Control Panel |  | no |
+| Desktop Themes | Control Panel |  | yes |
 | Letters choose in open drop-down lists, chosen line in sight | every dialog | our GTK module | yes |
 | Appearance: style, icons, fonts, font smoothing | Control Panel > Display > Appearance, Effects | xsettings | yes |
 | Appearance: window scaling (HiDPI) | Control Panel > Display > Appearance (Large) and set-up | ment2k-hidpi | partly |
@@ -155,15 +155,15 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Display: mirror the picture |  | xrandr, adapter.py, newmonitor.py | yes |
 | Display: rotation |  | xrandr, adapter.py | yes |
 | Desktop: wallpaper, icons shown, icon size | Control Panel > Display > Background, Effects | xfdesktop | yes |
-| Desktop: menu on right click | desktop | xfdesktop | partly |
-| Panel: rows, position, hide, lock | Taskbar and Start Menu Properties; drag | xfce4-panel | partly |
+| Desktop: menu on right click | desktop | xfdesktop | yes |
+| Panel: rows, position, hide, lock | Taskbar and Start Menu Properties; drag | xfce4-panel | yes |
 | Panel: add plug-ins, second panel | taskbar menu > Toolbars | xfce4-panel | partly |
 | Window Manager: style, title font, button layout | Control Panel > Display > Appearance | marco | yes |
 | Window Manager: keyboard shortcuts |  | marco, xfce4-keyboard-shortcuts | partly |
 | Keyboard: repeat, blink, layouts | Control Panel > Keyboard | X server | yes |
 | Keyboard: compose key |  | XKB option | no |
 | Mouse and touchpad: speed, buttons, pointer | Control Panel > Mouse | libinput | yes |
-| Touchpad: tap, natural scrolling, off while typing | Control Panel > Mouse (a maker's page in Windows 2000) | pixelbook-touchpad.conf | partly |
+| Touchpad: tap, natural scrolling, off while typing | Control Panel > Mouse (a maker's page in Windows 2000) | pixelbook-touchpad.conf | yes |
 | Colour profiles | Control Panel > Display > Settings > Advanced > Color Management | colourprof.py over colord | yes |
 | Power: display off, standby, lid, buttons, brightness when idle | Control Panel > Power Options | power manager | yes |
 | Power: brightness slider | keys only | power manager | not tested |
@@ -185,7 +185,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Bluetooth | Control Panel > Bluetooth | BlueZ | not tested |
 | Audio devices, volume | Sounds and Multimedia > Audio; Volume Control | PipeWire | yes |
 | Audio profiles (HDMI, headset, off), balance per port |  | sounddev.py over PipeWire/WirePlumber | partly |
-| Network connections, Wi-Fi, VPN, proxy | Network and Dial-up Connections; Internet Options > Connections | NetworkManager | partly |
+| Network connections, Wi-Fi, VPN, proxy | Network and Dial-up Connections; Internet Options > Connections | NetworkManager | yes |
 | Printers | Control Panel > Printers | CUPS | yes |
 | Date and time, internet time | Control Panel > Date/Time | timedatectl | partly |
 | Users and groups | Users and Passwords; Computer Management | accounts | yes |
@@ -255,11 +255,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Type the first letters to find a row | every list |  | yes |
 | Filter rows | every list |  | no |
 | View > Customize: hide toolbars, tree | every console | the console window | yes |
-| F1, Help > Help Topics | every console | message with the text of the snap-in | partly |
+| F1, Help > Help Topics | every console | message with the text of the snap-in | yes |
 | Computer Management: all 36 pages | Computer Management | real data or a text that says why not | yes |
 | Connect to another computer | Computer Management > Action |  | no |
 | WMI Control | Computer Management > Services and Applications |  | no |
-| Indexing Service | Computer Management > Services and Applications | plocate, updated every day | partly |
+| Indexing Service | Computer Management > Services and Applications | plocate, updated every day | yes |
 | Removable Storage (30 help pages) | Computer Management > Storage |  | not possible |
 | Logical Drives | Computer Management > Storage | lsblk | yes |
 | Logical Drives > Properties: label, security | Computer Management | the shell's drive sheet (driveprops), UDisks | yes |
@@ -274,7 +274,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | System Monitor: chart, histogram, report, counters | Performance | /proc, /sys | yes |
 | Counter Logs, Alerts | Performance | systemd user units, CSV | yes |
 | Trace Logs | Performance |  | not possible |
-| Shares, Sessions, Open Files; 10 help pages | Shared Folders | Samba, not installed | partly |
+| Shares, Sessions, Open Files; 10 help pages | Shared Folders | Samba, not installed | yes |
 | Tree, by type | Device Manager | sysfs, udev | yes |
 | View by connection | Device Manager > View | sysfs | yes |
 | Resources by type, hidden devices | Device Manager > View | sysfs, /proc/interrupts | yes |
@@ -296,9 +296,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Password Policy: look | Local Security Policy > Account Policies | login.defs, pam\_unix | yes |
 | Password Policy: change | Local Security Policy > Account Policies | login.defs, libpam-pwquality (not installed) | greyed out |
 | Account Lockout Policy | Local Security Policy > Account Policies | pam\_faillock (not in use) | greyed out |
-| Audit Policy | Local Security Policy > Local Policies | systemd journal | partly |
-| User Rights Assignment | Local Security Policy > Local Policies | polkit rules | partly |
-| Security Options: look | Local Security Policy > Local Policies | logon screen, kernel, swap, Samba client | partly |
+| Audit Policy | Local Security Policy > Local Policies | systemd journal | yes |
+| User Rights Assignment | Local Security Policy > Local Policies | polkit rules | yes |
+| Security Options: look | Local Security Policy > Local Policies | logon screen, kernel, swap, Samba client | yes |
 | Do not display last user name in logon screen | Local Security Policy > Security Options | /etc/lightdm/ment2k-greeter.conf | yes |
 | Message title and text for users attempting to log on | Local Security Policy > Security Options | the logon screen has no such box | greyed out |
 | Public Key Policies, IP Security Policies | Local Security Policy |  | partly |
@@ -333,7 +333,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Import | Registry Editor > Registry | xfconf | yes |
 | Export | Registry Editor > Registry | REGEDIT4 file | yes |
 | Favorites | Registry Editor > Favorites | own list per user | yes |
-| Add, rename, delete a key or value | Registry Editor > Edit | keys belong to the programs | partly |
+| Add, rename, delete a key or value | Registry Editor > Edit | keys belong to the programs | yes |
 | Right-click menus of keys and values | Registry Editor |  | yes |
 | Copy Key Name | Registry Editor > Edit | clipboard | yes |
 | Print | Device Manager > View | the printer of the system | yes |
@@ -379,8 +379,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Last Known Good Configuration | F8 | GRUB entry with the kernel before the newest one | yes |
 | Recovery Console | set-up CD | rescue shell of the set-up stick, F8 | partly |
 | Startup and Recovery | System > Advanced | kernel.panic; GRUB through update-grub | yes |
-| Virtual memory | System > Advanced > Performance Options | compressed swap in memory (zram) | greyed out |
-| Performance Options: foreground, background | System > Advanced | scheduler | greyed out |
+| Virtual memory | System > Advanced > Performance Options | compressed swap in memory (zram) | yes |
+| Performance Options: foreground, background | System > Advanced | scheduler | yes |
 | Registry size | System > Advanced | no limit | not possible |
 | Memory dump | System > Advanced > Startup and Recovery | kdump, not installed | greyed out |
 | Environment Variables | System > Advanced | environment.d | yes |
@@ -397,7 +397,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Trusted certificates | certmgr.msc; Internet Options | ca-certificates | yes |
 | Compressed memory (zram) | Task Manager, System Information: Page File | zram0 | yes |
 | TRIM of the SSD | Disk Defragmenter | fstrim.timer weekly | yes |
-| Search index | Computer Management > Indexing Service | plocate | partly |
+| Search index | Computer Management > Indexing Service | plocate | yes |
 | Loaded kernel modules | System Information > Software Environment > Drivers | lsmod | yes |
 | Statistics over days (sysstat) | Performance > Counter Logs | sysstat collects | no |
 | LVM, RAID, encryption of a disk | Disk Management | lvm2, cryptsetup | no |
@@ -458,7 +458,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Security page: users and rights of a file/folder | Properties > Security | POSIX ACL (getfacl, setfacl) | yes |
 | Security: Deny | Security page |  | greyed out |
 | Advanced: Access Control Settings, Permissions list | Security > Advanced... | read from the ACL | yes |
-| Advanced: Owner | Security > Advanced... > Owner | st\_uid | partly |
+| Advanced: Owner | Security > Advanced... > Owner | st\_uid | yes |
 | Advanced: Auditing | Security > Advanced... | auditd | no |
 | Advanced Attributes: ready for archiving | Properties > General > Advanced... | user.DOSATTRIB | yes |
 | Advanced Attributes: compress |  | btrfs chattr +c | greyed out |
@@ -493,7 +493,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Free icon positions, Auto Arrange off | View > Arrange Icons | Explorer (places.py) | yes |
 | Toolbar Customize, Links, Radio, Tip of the Day | View > Toolbars, Explorer Bar |  | greyed out |
 | Work Offline | File menu |  | yes |
-| History bar | View > Explorer Bar > History | Explorer history | partly |
+| History bar | View > Explorer Bar > History | Explorer history | yes |
 | Open With, Always use this program | context menu | GIO content types | yes |
 | File types: associate, modify | Folder Options > File Types | GIO (filetypes.py) | yes |
 | Properties of a file: General, Security, Summary | Explorer | GIO, ACL | yes |
@@ -501,7 +501,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Read-only, Hidden | Properties > General | mode, .hidden | yes |
 | Display hidden files and folders | Folder Options > View | Explorer | yes |
 | Open each folder in its own window; single click | Folder Options | Explorer | yes |
-| Full path in title and Address bar | Folder Options > View | Explorer | partly |
+| Full path in title and Address bar | Folder Options > View | Explorer | yes |
 | Pop-up descriptions | Folder Options > View | Explorer | yes |
 | Compressed files in another colour | Folder Options > View |  | greyed out |
 | Active Desktop on/off, Web content on the desktop | Display Properties > Web |  | no |
@@ -556,12 +556,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Run as... | menu of a program | su (runas.py) | yes |
 | Autorun of a CD | insert CD | Explorer (discs.py) | partly |
 | Create a peer-to-peer network, small network overview |  | the rows above together | yes |
-| Files over SSH (sftp://) | Address bar; Add Network Place | GVfs sftp in our Explorer | not tested |
+| Files over SSH (sftp://) | Address bar; Add Network Place | GVfs sftp in our Explorer | yes |
 | FTP | Address bar; Start > Run; Add Network Place | GVfs ftp in our Explorer | yes |
 | WebDAV | Add Network Place (Web folder), Map Network Drive | GVfs dav | yes |
 | NFS | Address bar nfs:// | GVfs nfs | not tested |
 | Windows shares | Address bar, My Network Places, Map Network Drive | GVfs smb | yes |
-| Computers that announce themselves (avahi) | My Network Places > Entire Network, Computers Near Me | GVfs dns-sd | partly |
+| Computers that announce themselves (avahi) | My Network Places > Entire Network, Computers Near Me | GVfs dns-sd | yes |
 | Phones and cameras (MTP, PTP) | My Computer | GVfs mtp, gphoto2 | not tested |
 | Encrypted disk (LUKS) | My Computer, asks for the password | UDisks, cryptsetup | yes |
 | BitLocker disk | My Computer | UDisks, cryptsetup bitlk | not tested |
@@ -609,7 +609,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | WordPad: create, open, save (RTF, text, Word) | File | replica, LibreOffice for .doc | yes |
 | WordPad: font, paragraph, tabs, bullets, date | Format, Insert | replica | yes |
 | WordPad: print, preview, page setup | File | CUPS | yes |
-| WordPad: embed or link an object | Insert > Object | picture objects only | partly |
+| WordPad: embed or link an object | Insert > Object | picture objects only | yes |
 | WordPad: Links, Object Properties | Edit |  | greyed out |
 | WordPad: all menus as on the CD | menu bar | replica | yes |
 | Paint: 16 tools, colours, flip, stretch, attributes, zoom, grid | Paint | replica | yes |
@@ -633,7 +633,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Imaging: preview by double click | Explorer | the same program | yes |
 | Sound Recorder: record, play, insert, mix, delete, undo | Sound Recorder | GStreamer, PipeWire | yes |
 | Sound Recorder: volume, speed, echo, reverse, format | Effects, Properties | replica | yes |
-| Sound Recorder: put a sound into a document | Edit > Copy |  | partly |
+| Sound Recorder: put a sound into a document | Edit > Copy |  | yes |
 | Volume Control: play, record, voice, mute, balance, devices | Volume Control | PipeWire | yes |
 | Volume Control: bass and treble | Advanced Controls |  | greyed out |
 | CD Player: play, tracks, random, intro, playlists, titles | CD Player | GStreamer cdda | partly |
@@ -643,7 +643,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Media Player 6.4: sound and video files, playlists | Windows Media Player | GStreamer | yes |
 | Media Player 6.4: menus as on the CD | menu bar | replica | yes |
 | Media Player: MIDI | open .mid | fluidsynth (in the image) | yes |
-| mplay32 | Run: mplay32 | opens Media Player | partly |
+| mplay32 | Run: mplay32 | opens Media Player | yes |
 | Address Book: contacts, groups, folders, find, import, export, print | Address Book | Thunderbird address book | yes |
 | Address Book: open it alone | Accessories > Address Book; Run: wab | thunderbird -addressbook + 62-wabstart | yes |
 | Address Book: identities, directory services | Tools, File | LDAP books; one identity | partly |
@@ -672,7 +672,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | ClipBook Viewer: Local ClipBook, contents, thumbnails, full page | Run: clipbrd | own pages in the user's folder | yes |
 | ClipBook Viewer: share, connect, permissions, auditing, owner | File, Security | NetDDE | greyed out |
 | Chat | Run: winchat | NetDDE | not possible |
-| Object Packager | Run: packager | OLE | no |
+| Object Packager | Run: packager | OLE | yes |
 | Scraps: drag text to the desktop | drag |  | yes |
 | My Briefcase: create, update files | New > Briefcase |  | greyed out |
 | Synchronize | Accessories > Synchronize | Offline Files are not there | partly |
@@ -691,9 +691,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Screen saver: Channel | Display > Screen Saver | Active Channels are gone | not possible |
 | Windows Script Host: wscript, cscript | Run, Open With | Wine | yes |
 | HTML applications (.hta) | Run: mshta | Wine | partly |
-| Registry files (.reg) | double click | registry of the Windows programs (Wine) | partly |
+| Registry files (.reg) | double click | registry of the Windows programs (Wine) | yes |
 | IExpress | Run: iexpress |  | no |
-| Program Manager | Run: progman | Wine's | partly |
+| Program Manager | Run: progman | Wine's | yes |
 | winver | Run: winver | own | yes |
 | System Configuration Editor | Run: sysedit | WIN.INI, SYSTEM.INI, AUTOEXEC.BAT, CONFIG.SYS of the Windows programs (Wine) | yes |
 | Message boxes: Y, N, R, A, I answer | every question | common.py | yes |
@@ -711,7 +711,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Documents: pdf ps epub djvu | double click | Document Viewer (Atril) | yes |
 | Web pages: htm html url | double click | Firefox | yes |
 | XML files | double click | Firefox | yes |
-| Web archives: mht mhtml | double click | ment2k-mht unpacks for Firefox | partly |
+| Web archives: mht mhtml | double click | ment2k-mht unpacks for Firefox | yes |
 | Pictures: jpg png gif tif ico webp svg | double click | Imaging | yes |
 | Pictures: bmp | double click | Paint | yes |
 | Pictures: psd wmf emf pcx heic, camera raw | double click | Imaging | yes |
@@ -732,7 +732,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Certificates: cer crt p7b pfx | double click | ment2k-cpl2 certificate | yes |
 | Certificate revocation lists: crl | double click | gcr-viewer | yes |
 | Help files: chm hlp | double click | Wine | yes |
-| Registry files: reg | double click | Wine's registry | partly |
+| Registry files: reg | double click | Wine's registry | yes |
 | Clipboard files: clp | double click | own program | yes |
 | Torrent, mdb, accdb, msg | double click |  | no |
 | Screenshots | Print Screen, Alt+Print Screen | own key handler | yes |
@@ -816,7 +816,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | help, /? of every command | Command Prompt, built-in command | help.txt, usage.txt | yes |
 | exit, exit /b, cmd /c /k /q /d /v:on /e:off, command /c | Command Prompt, built-in command | cmdlang | yes |
 | cmd /u (Unicode output) | Command Prompt, built-in command | cmdlang | yes |
-| cmd /a, AutoRun of the registry | Command Prompt, built-in command | cmdlang | partly |
+| cmd /a, AutoRun of the registry | Command Prompt, built-in command | cmdlang | yes |
 | doskey: macros, /macros, /history | Command Prompt, built-in command | cmdlang | yes |
 | .bat and .cmd started by name, by CALL, by double click | Command Prompt, batch file | cmdlang --run | yes |
 | goto, goto :EOF, call :label with recursion, exit /b N, shift, shift /1, %\* %0-%9, %~dpnxf1 | Command Prompt, batch file | cmdlang | yes |
@@ -827,7 +827,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | ping -n -l -w -i -a -f -v -r -t | Command Prompt, console program | own packets | yes |
 | tracert, pathping | Command Prompt, console program | wincmd, wintools | yes |
 | ipconfig, /all, /release, /renew, /displaydns, /flushdns | Command Prompt, console program | NetworkManager, resolved | yes |
-| ipconfig /registerdns, /showclassid, /setclassid | Command Prompt, console program | texts of Windows | partly |
+| ipconfig /registerdns, /showclassid, /setclassid | Command Prompt, console program | texts of Windows | yes |
 | netstat all switches | Command Prompt, console program | /proc, ss | yes |
 | arp -a -s -d -N | Command Prompt, console program | ip neigh | yes |
 | route print, add, delete, change, -p, metric, if | Command Prompt, console program | ip route, NetworkManager | yes |
@@ -858,7 +858,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | cipher, compact | Command Prompt, console program | texts, "not supported" | not possible |
 | chkdsk (read only) | Command Prompt, console program | file system | yes |
 | chkdsk /f | Command Prompt, console program | UDisks through diskops.guard() | yes |
-| chkntfs | Command Prompt, console program | disk state | partly |
+| chkntfs | Command Prompt, console program | disk state | yes |
 | format /fs:fat /fs:fat32 /fs:ntfs /q /v | Command Prompt, console program | UDisks through diskops.guard() | yes |
 | format c:, label c: refused | Command Prompt, console program | diskops.guard() | yes |
 | convert | Command Prompt, console program |  | not possible |
@@ -898,7 +898,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | www.example.com, mailto: | Start > Run, name typed | Internet Explorer, Outlook Express | yes |
 | Wrong names: right error text | Start > Run, name typed | ment2k-startmenu | yes |
 | dxdiag drwtsn32 sigverif taskman | Start > Run, name typed | built by area consoles | yes |
-| wab clipbrd mobsync wscript | Start > Run, name typed | built by area programs | partly |
+| wab clipbrd mobsync wscript | Start > Run, name typed | built by area programs | yes |
 | accwiz winchat conf dialer progman packager syskey setup | Start > Run, name typed | none when tested | partly |
 | The other command shell | type bash in a Command Prompt or in Run | bash | yes |
 | Every installed command line tool by its name | Command Prompt | programs of the system | yes |

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft Excel: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:DataDataPilotRun" menu:label="~Wizard..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:RecalcPivotTable" menu:label="~Refresh Data" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:DataPilotFilter" menu:label="~Field Settings..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:DeletePivotTable" menu:label="~Delete" menu:style="text"/>
+</menu:menupopup>

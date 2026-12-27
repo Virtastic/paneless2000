@@ -768,12 +768,17 @@ grid_size (GtkWidget *iv, gint *nrows, gint *ncols)
   *ncols = MAX (c, 1);
 }
 
-/* move an icon to (row, col): set its position, then tell the view the row changed; the view
- * re-places it there (or at the next free slot) and emits icon-moved, which saves the position */
+/* move an icon to (row, col) the way a drag does: icon-moved sets the position, stores it and tells the view. Never set the position before:
+ * xfdesktop then finds nothing changed and does not store it (Arrange Icons was forgotten at the next logon until release 19). No view: not stored */
 static void
-move_icon (GtkTreeModel *m, IconRow *r, gint row, gint col)
+move_icon (GtkWidget *iv, GtkTreeModel *m, IconRow *r, gint row, gint col)
 {
   GtkTreeIter it;
+  gint16 nr = -1, nc = -1;
+  if (iv && gtk_tree_model_get_iter (m, &it, r->path))
+    g_signal_emit_by_name (iv, "icon-moved", iv, &it, row, col);
+  if (X.get_pos (r->icon, &nr, &nc) && nr == row && nc == col)
+    return;
   X.set_pos (r->icon, row, col);
   if (g_getenv ("MENT2K_DESKMENU_DEBUG"))
     g_message ("deskmenu: move %s -> %d,%d", g_file_peek_path (X.peek_file (r->icon)), row, col);
@@ -800,6 +805,46 @@ special_rank (gpointer icon)
   }
 }
 
+static GQuark type_q;
+
+/* "by Type" goes by the names Explorer shows ("MS-DOS Batch File", "Text Document"), not by the system's own descriptions: ask it for all of
+ * them at once. No answer: cmp_icons falls back to the descriptions. */
+static void
+ask_types (GList *rows)
+{
+  GPtrArray *icons = g_ptr_array_new ();
+  GVariantBuilder b;
+  g_variant_builder_init (&b, G_VARIANT_TYPE ("as"));
+  type_q = g_quark_from_static_string ("ment2k-type-name");
+  for (GList *l = rows; l; l = l->next) {
+    gpointer icon = ((IconRow *) l->data)->icon;
+    GFile *f = X.peek_file (icon);
+    g_object_set_qdata (icon, type_q, NULL);
+    if (f) {
+      gchar *u = g_file_get_uri (f);
+      g_variant_builder_add (&b, "s", u);
+      g_ptr_array_add (icons, icon);
+      g_free (u);
+    }
+  }
+  GVariant *arg = g_variant_ref_sink (g_variant_new ("(as)", &b));
+  GDBusConnection *bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  GVariant *r = bus ? g_dbus_connection_call_sync (bus, "org.ment2k.Explorer", "/org/ment2k/Shell", "org.ment2k.Shell", "TypeNames", arg,
+                                                   G_VARIANT_TYPE ("(as)"), G_DBUS_CALL_FLAGS_NONE, 3000, NULL, NULL) : NULL;
+  if (r) {
+    gchar **names;
+    g_variant_get (r, "(^as)", &names);
+    if (g_strv_length (names) == icons->len)
+      for (guint i = 0; i < icons->len; i++)
+        g_object_set_qdata_full (icons->pdata[i], type_q, g_utf8_casefold (names[i], -1), g_free);
+    g_strfreev (names);
+    g_variant_unref (r);
+  }
+  g_clear_object (&bus);
+  g_variant_unref (arg);
+  g_ptr_array_free (icons, TRUE);
+}
+
 static gint
 cmp_icons (gconstpointer pa, gconstpointer pb, gpointer data)
 {
@@ -815,7 +860,10 @@ cmp_icons (gconstpointer pa, gconstpointer pb, gpointer data)
     gboolean db = g_file_info_get_file_type (ib) == G_FILE_TYPE_DIRECTORY;
     if (da != db)
       return da ? -1 : 1;     /* Win2K: folders first */
-    if (key == SORT_TYPE) {
+    const gchar *na = type_q ? g_object_get_qdata (a, type_q) : NULL, *nb = type_q ? g_object_get_qdata (b, type_q) : NULL;
+    if (key == SORT_TYPE && na && nb) {
+      r = g_utf8_collate (na, nb);
+    } else if (key == SORT_TYPE) {
       gchar *ta = effective_ctype (ia), *tb = effective_ctype (ib);
       gchar *xa = ta ? g_content_type_get_description (ta) : g_strdup (""), *xb = tb ? g_content_type_get_description (tb) : g_strdup ("");
       r = g_utf8_collate (xa, xb);
@@ -858,6 +906,8 @@ arrange (GtkWidget *iv, SortKey key)
     return;
   grid_size (iv, &nrows, &ncols);
   slots = nrows * ncols;
+  if (key == SORT_TYPE)
+    ask_types (rows);
   rows = g_list_sort_with_data (rows, cmp_icons, GINT_TO_POINTER (key));
   if (g_getenv ("MENT2K_DESKMENU_DEBUG"))
     g_message ("deskmenu: arrange %d icons in %dx%d", n, nrows, ncols);
@@ -891,12 +941,12 @@ arrange (GtkWidget *iv, SortKey key)
           ;
       occ[i] = NULL;
       occ[j] = other;
-      move_icon (m, other, j % nrows, j / nrows);
+      move_icon (iv, m, other, j % nrows, j / nrows);
     }
     if (r >= 0 && c >= 0 && r < nrows && c < ncols && occ[c * nrows + r] == ir)
       occ[c * nrows + r] = NULL;
     occ[i] = ir;
-    move_icon (m, ir, i % nrows, i / nrows);
+    move_icon (iv, m, ir, i % nrows, i / nrows);
   }
   g_free (occ);
   g_list_free_full (rows, (GDestroyNotify) icon_row_free);
@@ -1325,7 +1375,7 @@ new_wait_tick (gpointer data)
       gint16 r = -1, c = -1;
       gboolean there = mine && X.get_pos (icon, &r, &c) && r == w->row && c == w->col;
       if (mine && !busy && !there)
-        move_icon (m, mine, w->row, w->col);
+        move_icon (w->iv, m, mine, w->row, w->col);
       if (w->old && !busy && !there && ++w->tries < 30) {       /* the view may still count the old icon's slot as taken */
         g_list_free_full (rows, (GDestroyNotify) icon_row_free);
         return G_SOURCE_CONTINUE;
@@ -1366,7 +1416,7 @@ park (Rename *r)
   }
   for (gint i = nr * nc - 1; mine && i >= 0; i--)
     if (!used[i]) {
-      move_icon (m, mine, i % nr, i / nr);
+      move_icon (NULL, m, mine, i % nr, i / nr);       /* for a moment only: not stored */
       break;
     }
   g_free (used);
@@ -2310,11 +2360,11 @@ build_desktop (GtkWidget *m, Ctx *c)
   gboolean can_paste = X.clip_can (X.clip_get (gdk_display_get_default ()));
   GtkWidget *ad = sub (m, "Active &Desktop");
   item (ad, "&Customize My Desktop", A_AD_CUSTOMIZE, c, FALSE, TRUE);
-  item (ad, "&New Desktop Item...", A_AD_NEWITEM, c, FALSE, TRUE);
+  /* no web pages on the desktop: nothing to add, show, lock or synchronize */
+  item (ad, "&New Desktop Item...", A_AD_NEWITEM, c, FALSE, FALSE);
   sep (ad);
-  check (ad, "Show &Web Content", A_AD_WEB, c, FALSE, TRUE);
+  check (ad, "Show &Web Content", A_AD_WEB, c, FALSE, FALSE);
   check (ad, "Show &Desktop Icons", A_AD_ICONS, c, c->iv && gtk_widget_get_mapped (c->iv), TRUE);
-  /* nothing to lock or synchronize without Active Desktop content */
   check (ad, "Lock Desktop &Items", 0, c, FALSE, FALSE);
   item (ad, "S&ynchronize", 0, c, FALSE, FALSE);
   sep (m);
@@ -2348,7 +2398,7 @@ build_desktop (GtkWidget *m, Ctx *c)
   pic (nw, "&Folder", A_NEW_FOLDER, c, TRUE, icon ("folder"));
   pic (nw, "&Shortcut", A_NEW_SHORTCUT, c, TRUE, link_icon ());
   sep (nw);
-  item (nw, "Briefcase", A_NEW_BRIEFCASE, c, FALSE, TRUE);
+  item (nw, "Briefcase", A_NEW_BRIEFCASE, c, FALSE, FALSE);      /* as in Explorer's New menu: there is no Briefcase, only a folder of that name */
   pic (nw, "Bitmap Image", A_NEW_BMP, c, TRUE, icon ("image-bmp"));
   pic (nw, "WordPad Document", A_NEW_WORDPAD, c, TRUE, icon ("application-rtf"));
   pic (nw, "Text Document", A_NEW_TXT, c, TRUE, icon ("text-x-generic"));

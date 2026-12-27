@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft PowerPoint: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+  <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+  <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:InsertRowsBefore" menu:label="~Insert Rows"/>
+  <menu:menuitem menu:id=".uno:DeleteRows" menu:label="~Delete Rows"/>
+  <menu:menuitem menu:id=".uno:InsertColumnsBefore" menu:label="I~nsert Columns"/>
+  <menu:menuitem menu:id=".uno:DeleteColumns" menu:label="De~lete Columns"/>
+  <menu:menuitem menu:id=".uno:MergeCells" menu:label="~Merge Cells"/>
+  <menu:menuitem menu:id=".uno:SplitCell" menu:label="S~plit Cell..."/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:TableDialog" menu:label="Bord~ers and Fill..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:FontDialog" menu:label="~Font..."/>
+  <menu:menuitem menu:id=".uno:OutlineBullet" menu:label="~Bullets and Numbering..."/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="~Hyperlink..."/>
+  <menu:menu menu:id=".uno:HyperlinkMenu" menu:label="~Hyperlink">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:EditHyperlink" menu:label="~Edit Hyperlink..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:OpenHyperlinkOnCursor" menu:label="~Open" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:CopyHyperlinkLocation" menu:label="~Copy Hyperlink" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:RemoveHyperlink" menu:label="~Remove Hyperlink" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+</menu:menupopup>

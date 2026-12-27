@@ -21,6 +21,7 @@ except ImportError:
 
 HISTORY = 'shell:history'
 W0, H0 = 555, 320
+BRANCH_H = 97                   # regedit.exe 100: what stands below the common dialog
 MRU_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'filedlg-mru.json')
 
 
@@ -111,7 +112,7 @@ class FileDialog(FileCommands, Gtk.Window):
         if ment2k_helpbtn:
             ment2k_helpbtn.enable(self)
         nchoice = len(req.choices)
-        self.H0 = H0 + 26 * nchoice
+        self.H0 = H0 + 26 * nchoice + (BRANCH_H if req.branch is not None else 0)
         self.set_default_size(W0, self.H0)
         self.set_size_request(W0, self.H0)
         w2k.set_transient_for_xid(self, req.parent)
@@ -204,6 +205,20 @@ class FileDialog(FileCommands, Gtk.Window):
                 ck.set_active(default == 'true')
                 fx.put(ck, 0, 0)
                 self.choice_widgets.append((cid, None, ck))
+        self.range = None
+        if req.branch is not None:
+            from .printdlg import GroupBox
+            every = Gtk.RadioButton.new_with_mnemonic(None, '_All')
+            one = Gtk.RadioButton.new_with_mnemonic_from_widget(every, 'S_elected branch')
+            key = Gtk.Entry()
+            key.set_text(req.branch)
+            key.set_activates_default(True)
+            key.get_accessible().set_name('Selected branch')
+            (one if req.branch else every).set_active(True)
+            key.connect('changed', lambda *_: one.set_active(True))
+            self.range = (GroupBox('Export range'), every, one, key)
+            for wdg in self.range:
+                fx.put(wdg, 0, 0)
         for wdg in (self.view, self.header):
             wdg.get_style_context().add_class('ment2k-filedlg-icontitle')
         self._laid = None
@@ -257,6 +272,7 @@ class FileDialog(FileCommands, Gtk.Window):
         dx = W - W0
         nch = len(self.choice_widgets)
         c = 26 * nch
+        low = BRANCH_H if self.range else 0
         lh = self.look_lbl.get_preferred_height()[1]
         self._place(self.look_lbl, 6, 8 + (22 - lh) // 2, 86, lh)
         self._place(self.look, 99, 8, 261, 22)
@@ -282,6 +298,10 @@ class FileDialog(FileCommands, Gtk.Window):
                 self._place(wdg, 195, y, 246 + dx, 21)
             else:
                 self._place(wdg, 195, y, 246 + dx, 21)
+        if self.range:
+            y = H - low + 2
+            for wdg, box in zip(self.range, ((6, 0, 294, 88), (18, 19, 114, 20), (18, 41, 114, 20), (45, 62, 243, 20))):
+                self._place(wdg, box[0], y + box[1], *box[2:])
         self._place(self.grip, W - 13, H - 13, 13, 13)
         return False
 
@@ -636,7 +656,7 @@ class FileDialog(FileCommands, Gtk.Window):
         self.finish(True)
 
     def choice_values(self):
-        out = []
+        out = [('branch', self.range[3].get_text().strip() if self.range[2].get_active() else '')] if self.range else []
         for cid, lbl, wdg in self.choice_widgets:
             if lbl is None:
                 out.append((cid, 'true' if wdg.get_active() else 'false'))

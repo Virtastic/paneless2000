@@ -1,0 +1,354 @@
+--- a/everyday/rootfs/usr/local/bin/ment2k-help
++++ b/everyday/rootfs/usr/local/bin/ment2k-help
+@@ -878,7 +878,10 @@
+         w.set_title(w.topics[start]["title"])
+     w.connect("destroy", Gtk.main_quit)
+     w.show_all()
+-    w.tree.grab_focus()
++    if w.tree.get_selection().get_selected()[1]:
++        w.tree.grab_focus()
++    else:                                                    # a topic that is not in the contents: the tree would go to its first line and open that
++        (w.web or w.text).grab_focus()
+     if index is not None:
+         w.notebook.set_current_page(1)
+         w.idx_entry.set_text(index)
+--- a/everyday/rootfs/usr/share/ment2k/help/contents.txt
++++ b/everyday/rootfs/usr/share/ment2k/help/contents.txt
+@@ -12,6 +12,7 @@
+   Windows Update|update.htm
+ Working with Programs
+   Using the Start menu|startmenu.htm
++  Program Manager|progman.htm
+   Installing and playing games|games.htm
+   Accessories
+     Calculator|calc.htm
+@@ -43,6 +44,24 @@
+   Freeing space on your hard disk|diskspace.htm
+   Backing up and restoring files|backup.htm
+   Starting in safe mode|safemode.htm
++  Administrative Tools
++    Microsoft Management Console|mmc.htm
++    Computer Management|compmgmt.htm
++    Event Viewer|eventvwr.htm
++    Services|services.htm
++    Performance|perfmon.htm
++    System Information|sysinfo.htm
++    Device Manager|devmgr.htm
++    Local Users and Groups|lusrmgr.htm
++    Shared Folders|shares.htm
++    Disk Management|diskmgmt.htm
++    Disk Defragmenter|defrag.htm
++    Removable Storage|removable.htm
++    Indexing Service|indexing.htm
++    Local Security Settings|secpol.htm
++    Group Policy|gpedit.htm
++    Certificates|certmgr.htm
++    Registry Editor|regedit.htm
+ Networking
+   Connecting to a wireless network|wireless.htm
+   Viewing your network connections|connections.htm
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/certmgr.htm
+@@ -0,0 +1,14 @@
++<html><head><meta charset="utf-8"><title>Certificates</title><meta name="keywords" content="certificates;Trusted Root Certification Authorities;private keys"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Certificates</h1>
++<p>A certificate proves who a person or a Web site is. Certificates shows your own certificates and the authorities that this computer trusts.</p>
++<h2>To see a certificate</h2>
++<ol><li>Click <b>Personal</b> or <b>Trusted Root Certification Authorities</b>, and then click <b>Certificates</b>.</li>
++<li>Double-click the certificate. The pages show who issued it, how long it is valid, and what it is for.</li></ol>
++<h2>To import or export a certificate</h2>
++<ol><li>Click <b>Certificates</b> under <b>Personal</b>.</li>
++<li>On the <b>Action</b> menu, point to <b>All Tasks</b>, and then click <b>Import</b> or <b>Export</b>.</li>
++<li>Follow the instructions in the wizard.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Keep a file that holds a private key in a safe place, and give it a good password.</li></ul>
++<p class="related"><a href="mmc.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/compmgmt.htm
+@@ -0,0 +1,13 @@
++<html><head><meta charset="utf-8"><title>Computer Management</title><meta name="keywords" content="Computer Management;Administrative Tools;System Tools;Storage;Services and Applications"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Computer Management</h1>
++<p>Computer Management brings the tools for this computer together in one window.</p>
++<h2>To open Computer Management</h2>
++<ol><li>Click <b>Start</b>, point to <b>Settings</b>, and then click <b>Control Panel</b>.</li>
++<li>Double-click <b>Administrative Tools</b>, and then double-click <b>Computer Management</b>.</li></ol>
++<h2>What you find in it</h2>
++<p><b>System Tools</b> holds <a href="eventvwr.htm">Event Viewer</a>, <a href="sysinfo.htm">System Information</a>, <a href="perfmon.htm">Performance Logs and Alerts</a>, <a href="shares.htm">Shared Folders</a>, <a href="devmgr.htm">Device Manager</a>, and <a href="lusrmgr.htm">Local Users and Groups</a>.</p><p><b>Storage</b> holds <a href="diskmgmt.htm">Disk Management</a>, <a href="defrag.htm">Disk Defragmenter</a>, <a href="diskmgmt.htm">Logical Drives</a>, and <a href="removable.htm">Removable Storage</a>.</p><p><b>Services and Applications</b> holds <a href="services.htm">Services</a> and <a href="indexing.htm">Indexing Service</a>.</p>
++<h2>Notes</h2>
++<ul class="note"><li>Only this computer can be managed. Other computers cannot be connected to.</li>
++<li>Changes that concern the whole computer ask for the password of an administrator, each time.</li></ul>
++<p class="related"><a href="mmc.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/defrag.htm
+@@ -0,0 +1,12 @@
++<html><head><meta charset="utf-8"><title>Disk Defragmenter</title><meta name="keywords" content="Disk Defragmenter;defragmenting;disks, analyzing"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Disk Defragmenter</h1>
++<p>Files that are changed often can end up in many pieces on the disk. Disk Defragmenter puts the pieces together.</p>
++<h2>To defragment a volume</h2>
++<ol><li>Click <b>Start</b>, point to <b>Programs</b>, <b>Accessories</b>, and <b>System Tools</b>, and then click <b>Disk Defragmenter</b>.</li>
++<li>Click the volume, and then click <b>Analyze</b>. The report says whether it is worthwhile.</li>
++<li>Click <b>Defragment</b>.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>You can go on working in the meantime, but the computer is slower.</li>
++<li>Some kinds of volumes cannot be analyzed. Disk Defragmenter says so.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/devmgr.htm
+@@ -0,0 +1,17 @@
++<html><head><meta charset="utf-8"><title>Device Manager</title><meta name="keywords" content="Device Manager;devices;drivers;hardware, disabling"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Device Manager</h1>
++<p>Device Manager shows the hardware in this computer. A yellow exclamation point marks a device that has no driver. A red X marks a device that is disabled.</p>
++<h2>To see the properties of a device</h2>
++<ol><li>Click the plus sign next to its type.</li>
++<li>Double-click the device. The pages show its state, its driver, and its resources.</li></ol>
++<h2>To disable or enable a device</h2>
++<ol><li>Click the device.</li>
++<li>On the <b>Action</b> menu, click <b>Disable</b> or <b>Enable</b>.</li></ol>
++<h2>To look for new hardware</h2>
++<ul><li>On the <b>Action</b> menu, click <b>Scan for hardware changes</b>.</li></ul>
++<h2>Notes</h2>
++<ul class="note"><li>The <b>View</b> menu sorts the devices by type or by connection, and shows hidden devices.</li>
++<li>Drivers are part of the system and cannot be uninstalled one by one.</li>
++<li>Changes that concern the whole computer ask for the password of an administrator, each time.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/diskmgmt.htm
+@@ -0,0 +1,19 @@
++<html><head><meta charset="utf-8"><title>Disk Management</title><meta name="keywords" content="Disk Management;disks;partitions;volumes;drive letters;formatting;Logical Drives"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Disk Management</h1>
++<p>Disk Management shows the disks of this computer and the partitions on them. Logical Drives lists the drives with their size and free space.</p>
++<h2>To create a partition</h2>
++<ol><li>Right-click free space of a disk, and then click <b>Create Partition</b>.</li>
++<li>Follow the instructions.</li></ol>
++<h2>To format or delete a partition</h2>
++<ol><li>Right-click the partition.</li>
++<li>Click <b>Format</b> or <b>Delete Partition</b>.</li></ol>
++<h2>To change a drive letter</h2>
++<ol><li>Right-click the volume, and then click <b>Change Drive Letter and Path</b>.</li>
++<li>Click <b>Edit</b>, choose the letter, and then click <b>OK</b>.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Formatting or deleting a partition destroys everything on it. Back up your files first.</li>
++<li>The disk that Windows is installed on cannot be changed here.</li>
++<li>After you connect a disk, click <b>Rescan Disks</b> on the <b>Action</b> menu.</li>
++<li>Changes that concern the whole computer ask for the password of an administrator, each time.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/eventvwr.htm
+@@ -0,0 +1,18 @@
++<html><head><meta charset="utf-8"><title>Event Viewer</title><meta name="keywords" content="Event Viewer;events;logs, event;Application log;Security log;System log"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Event Viewer</h1>
++<p>Event Viewer shows what programs, the security system, and Windows itself have recorded, in the Application, Security, and System logs.</p>
++<h2>To see an event</h2>
++<ol><li>In the console tree, click a log.</li>
++<li>Double-click the event. Use the arrow buttons to go to the next or the previous event.</li></ol>
++<h2>To find or filter events</h2>
++<ol><li>Click the log.</li>
++<li>On the <b>View</b> menu, click <b>Find</b> or <b>Filter</b>.</li>
++<li>Choose the types, the source, and the dates, and then click <b>Find Next</b> or <b>OK</b>.</li></ol>
++<h2>To keep a log</h2>
++<ol><li>Click the log.</li>
++<li>On the <b>Action</b> menu, click <b>Save Log File As</b>. To look at it later, click <b>Open Log File</b>.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Administrators see every event. Other users see their own only.</li>
++<li>Clearing one log clears all three.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/gpedit.htm
+@@ -0,0 +1,12 @@
++<html><head><meta charset="utf-8"><title>Group Policy</title><meta name="keywords" content="Group Policy;policies;Administrative Templates"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Group Policy</h1>
++<p>With Group Policy an administrator decides what everybody who uses this computer sees and may do: the Start menu, the desktop, Control Panel, and more.</p>
++<h2>To set a policy</h2>
++<ol><li>Click <b>Start</b>, click <b>Run</b>, type <b>gpedit.msc</b>, and then click <b>OK</b>.</li>
++<li>Click the plus signs next to <b>User Configuration</b> and <b>Administrative Templates</b>, and then click a folder.</li>
++<li>Double-click the policy. The <b>Explain</b> tab says what it does.</li>
++<li>Click <b>Enabled</b> or <b>Disabled</b>, and then click <b>OK</b>. <b>Not Configured</b> takes the policy away.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Changes that concern the whole computer ask for the password of an administrator, each time.</li></ul>
++<p class="related"><a href="secpol.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/indexing.htm
+@@ -0,0 +1,18 @@
++<html><head><meta charset="utf-8"><title>Indexing Service</title><meta name="keywords" content="Indexing Service;searching, faster;catalogs"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Indexing Service</h1>
++<p>Indexing Service keeps a list of the names of all files on this computer. With it, searching for a file by its name takes a moment only.</p>
++<h2>To turn the service on or off</h2>
++<ol><li>Click <b>Start</b>, point to <b>Search</b>, and then click <b>For Files or Folders</b>.</li>
++<li>Click <b>Search Options</b>, and then click <b>Indexing Service</b>.</li>
++<li>Choose <b>Yes</b> or <b>No</b>, and then click <b>OK</b>.</li></ol>
++<h2>To query the catalog</h2>
++<ol><li>Click <b>Start</b>, click <b>Run</b>, type <b>ciadv.msc</b>, and then click <b>OK</b>.</li>
++<li>Click the plus sign next to <b>System</b>, and then click <b>Query the Catalog</b>.</li>
++<li>Type the words that the name of the file has in it, and then click <b>Search</b>. For names with * and ?, click <b>Advanced query</b>.</li>
++<li>Click a file in the list to open it.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>To bring the list up to date at once, click <b>System</b>, and then click <b>Rescan (Full)</b> on the <b>Action</b> menu.</li>
++<li>The list is brought up to date once a day.</li>
++<li>It holds the names of files and folders, not the words inside them. To look for words, type them in <b>Containing text</b>.</li></ul>
++<p class="related"><a href="search.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/lusrmgr.htm
+@@ -0,0 +1,18 @@
++<html><head><meta charset="utf-8"><title>Local Users and Groups</title><meta name="keywords" content="Local Users and Groups;users;groups;accounts;passwords, setting"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Local Users and Groups</h1>
++<p>Local Users and Groups shows the accounts of this computer and the groups they belong to. What a user may do follows from the groups.</p>
++<h2>To add a user</h2>
++<ol><li>In the console tree, click <b>Users</b>.</li>
++<li>On the <b>Action</b> menu, click <b>New User</b>.</li>
++<li>Type the name and the password, click <b>Create</b>, and then click <b>Close</b>.</li></ol>
++<h2>To set a password for a user</h2>
++<ul><li>Right-click the user, and then click <b>Set Password</b>.</li></ul>
++<h2>To put a user into a group</h2>
++<ol><li>Double-click the user, and then click the <b>Member Of</b> tab.</li>
++<li>Click <b>Add</b>, and choose the group.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>When you delete a user, the folder with the user's files is kept.</li>
++<li>Only administrators should belong to the Administrators group.</li>
++<li>Changes that concern the whole computer ask for the password of an administrator, each time.</li></ul>
++<p class="related"><a href="users.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/mmc.htm
+@@ -0,0 +1,16 @@
++<html><head><meta charset="utf-8"><title>Microsoft Management Console</title><meta name="keywords" content="MMC;consoles;snap-ins"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Microsoft Management Console</h1>
++<p>Microsoft Management Console (MMC) holds the tools you manage this computer with. Each tool is a snap-in. The left pane is the console tree, and the right pane shows the details of the item you click there.</p>
++<h2>To make a console of your own</h2>
++<ol><li>Click <b>Start</b>, click <b>Run</b>, type <b>mmc</b>, and then click <b>OK</b>.</li>
++<li>On the <b>Console</b> menu, click <b>Add/Remove Snap-in</b>, and then click <b>Add</b>.</li>
++<li>Click a snap-in, click <b>Add</b>, and then click <b>Close</b> and <b>OK</b>.</li>
++<li>On the <b>Console</b> menu, click <b>Save As</b>, and type a name.</li></ol>
++<h2>To change what a console shows</h2>
++<ol><li>On the <b>View</b> menu, click <b>Customize</b> to show or hide the console tree and the toolbars.</li>
++<li>On the <b>View</b> menu, click <b>Choose Columns</b> to hide columns or change their order.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>To print or keep a list, click <b>Export List</b> on the <b>Action</b> menu.</li>
++<li>Consoles saved by another computer that runs Windows cannot be opened here.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/perfmon.htm
+@@ -0,0 +1,18 @@
++<html><head><meta charset="utf-8"><title>System Monitor, and Performance Logs and Alerts</title><meta name="keywords" content="Performance;System Monitor;counters;counter logs;alerts"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>System Monitor, and Performance Logs and Alerts</h1>
++<p>System Monitor draws how busy the computer is. Performance Logs and Alerts writes the same numbers to a file, or tells you when one of them goes over a limit.</p>
++<h2>To add a counter to System Monitor</h2>
++<ol><li>Click the <b>+</b> button above the chart.</li>
++<li>Click a performance object, click a counter, click <b>Add</b>, and then click <b>Close</b>.</li></ol>
++<h2>To make a counter log</h2>
++<ol><li>Click <b>Counter Logs</b>. On the <b>Action</b> menu, click <b>New Log Settings</b>, and type a name.</li>
++<li>Click <b>Add</b>, choose the counters, and then click <b>OK</b>.</li>
++<li>Start or stop the log with the <b>Action</b> menu.</li></ol>
++<h2>To make an alert</h2>
++<ol><li>Click <b>Alerts</b>. On the <b>Action</b> menu, click <b>New Alert Settings</b>, and type a name.</li>
++<li>Choose the counter and the limit. The <b>Action</b> tab says what happens then.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Logs and alerts run until you log off.</li>
++<li>Trace logs are not available on this computer.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/progman.htm
+@@ -0,0 +1,16 @@
++<html><head><meta charset="utf-8"><title>Program Manager</title><meta name="keywords" content="Program Manager;progman;program groups;program items"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Program Manager</h1>
++<p>Program Manager shows the programs of the Start menu in groups. What you change here changes the Start menu too.</p>
++<h2>To start a program</h2>
++<ul><li>Open the group, and then double-click the program item.</li></ul>
++<h2>To add a group or an item</h2>
++<ol><li>On the <b>File</b> menu, click <b>New</b>.</li>
++<li>Click <b>Program Item</b> or <b>Personal Program Group</b>, and then click <b>OK</b>.</li>
++<li>Type a description. For an item, type the command line too, or click <b>Browse</b>.</li></ol>
++<h2>To move or copy an item</h2>
++<ul><li>Drag the item to another group. To copy it, hold down CTRL while you drag.</li></ul>
++<h2>Notes</h2>
++<ul class="note"><li>To open Program Manager, click <b>Start</b>, click <b>Run</b>, and then type <b>progman</b>.</li>
++<li>Programs in the <b>Startup</b> group start when you log on.</li></ul>
++<p class="related"><a href="startmenu.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/removable.htm
+@@ -0,0 +1,10 @@
++<html><head><meta charset="utf-8"><title>Removable Storage</title><meta name="keywords" content="Removable Storage;tapes;media libraries"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Removable Storage</h1>
++<p>Removable Storage is meant for libraries of tapes and discs that several programs share. This computer has none.</p>
++<h2>To use a memory card or a USB drive</h2>
++<ol><li>Connect the drive.</li>
++<li>Double-click <b>My Computer</b>. The drive has a letter of its own there.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Before you take a drive away, use the <b>Unplug or Eject Hardware</b> icon on the taskbar.</li></ul>
++<p class="related"><a href="diskmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/secpol.htm
+@@ -0,0 +1,12 @@
++<html><head><meta charset="utf-8"><title>Local Security Settings</title><meta name="keywords" content="Local Security Policy;security settings;audit policy;user rights;security options;password policy"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Local Security Settings</h1>
++<p>Local Security Settings shows the security policies of this computer. <b>Local Setting</b> is what is set here, and <b>Effective Setting</b> is what applies now. A policy that nothing on this computer follows says <b>Not defined</b>.</p>
++<h2>To see or change a policy</h2>
++<ol><li>In the console tree, click <b>Account Policies</b> or <b>Local Policies</b>, and then click the kind of policy.</li>
++<li>Double-click the policy.</li>
++<li>If it can be changed, choose the setting, and then click <b>OK</b>.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>A policy whose choices are dimmed is decided by the system and can only be read.</li>
++<li>Changes that concern the whole computer ask for the password of an administrator, each time.</li></ul>
++<p class="related"><a href="gpedit.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/services.htm
+@@ -0,0 +1,18 @@
++<html><head><meta charset="utf-8"><title>Services</title><meta name="keywords" content="services;services, starting;services, stopping;startup type"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Services</h1>
++<p>A service is a program that runs in the background, whether or not anybody is logged on. Services shows each one with its state and the way it starts.</p>
++<h2>To start, stop, pause, or restart a service</h2>
++<ol><li>Click the service.</li>
++<li>On the <b>Action</b> menu, click <b>Start</b>, <b>Stop</b>, <b>Pause</b>, <b>Resume</b>, or <b>Restart</b>.</li></ol>
++<h2>To change how a service starts</h2>
++<ol><li>Double-click the service.</li>
++<li>In <b>Startup type</b>, click <b>Automatic</b> (it starts with Windows), <b>Manual</b> (a user or another service starts it), or <b>Disabled</b> (it cannot be started).</li>
++<li>Click <b>OK</b>.</li></ol>
++<h2>To have a service restarted after a failure</h2>
++<ol><li>Double-click the service, and then click the <b>Recovery</b> tab.</li>
++<li>Next to <b>First failure</b>, click <b>Restart the Service</b>.</li></ol>
++<h2>Notes</h2>
++<ul class="note"><li>Changes that concern the whole computer ask for the password of an administrator, each time.</li>
++<li>The <b>Dependencies</b> tab shows which other services stop when you stop this one.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/shares.htm
+@@ -0,0 +1,11 @@
++<html><head><meta charset="utf-8"><title>Shared Folders</title><meta name="keywords" content="Shared Folders;sharing folders;sessions;open files"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>Shared Folders</h1>
++<p>Shared Folders shows the folders that this computer shares on the network, the users who are connected, and the files they have open.</p>
++<h2>To see who is connected</h2>
++<ul><li>In the console tree, click <b>Sessions</b>. Click <b>Open Files</b> to see which files are in use.</li></ul>
++<h2>To share a folder</h2>
++<ul><li>In My Computer, right-click the folder, and then click <b>Sharing</b>.</li></ul>
++<h2>Notes</h2>
++<ul class="note"><li>Folders can be shared only when File and Printer Sharing for Microsoft Networks is installed.</li></ul>
++<p class="related"><a href="netplaces.htm">Related Topics</a></p>
++</body></html>
+--- /dev/null
++++ b/everyday/rootfs/usr/share/ment2k/help/topics/sysinfo.htm
+@@ -0,0 +1,12 @@
++<html><head><meta charset="utf-8"><title>System Information</title><meta name="keywords" content="System Information;hardware resources;system summary;msinfo32"><link rel="stylesheet" href="w2khelp.css"></head><body>
++<h1>System Information</h1>
++<p>System Information collects what there is to know about this computer: its hardware, its devices, and the software that runs.</p>
++<h2>To find something</h2>
++<ul><li>On the toolbar or the <b>Action</b> menu, click <b>Find</b>, and type the word.</li></ul>
++<h2>To save or print the information</h2>
++<ul><li>On the <b>Action</b> menu, click <b>Save As Text File</b> or <b>Save As System Information File</b>, or click <b>Print</b>.</li></ul>
++<h2>Notes</h2>
++<ul class="note"><li>The <b>View</b> menu switches between basic and advanced information.</li>
++<li>The <b>Tools</b> menu opens other programs that help to find a problem.</li></ul>
++<p class="related"><a href="compmgmt.htm">Related Topics</a></p>
++</body></html>

@@ -1,0 +1,3170 @@
+#!/usr/bin/python3 -I
+# cmdlang - the command language of Windows 2000's cmd.exe: what is typed at the prompt, cmd /c and /k, and .bat and .cmd
+# files. The commands themselves are functions of wincmd (dir, copy ...), winnet (net, netstat ...) and wintools (at, format,
+# findstr ...); every other program of the system runs by its name.
+#
+# One rule holds everywhere: a line is taken apart first, and names of files, values of variables and FOR letters are put in
+# afterwards. They are never read as commands again, and no shell ever sees them.
+import datetime
+import glob
+import json
+import os
+import random
+import re
+import select
+import shutil
+import signal
+import stat
+import sys
+import time
+import warnings
+
+LIB = os.environ.get("MENT2K_CMD_LIB") or os.path.dirname(os.path.realpath(__file__))
+PROGRAMS = "/usr/share/ment2k/startmenu/programs.txt"
+WINE = "/usr/lib/ment2k/wine/ment2k-wine"
+VERSION = os.environ.get("MENT2K_CMD_VERSION") or "Microsoft Windows 2000 [Version 5.00.2195]"
+COPYRIGHT = os.environ.get("MENT2K_CMD_COPYRIGHT") or "(C) Copyright 1985-2000 Microsoft Corp."
+TITLE = "C:\\WINNT\\System32\\cmd.exe"
+SYNTAX = "The syntax of the command is incorrect."
+WHITE = " \t\v\f\xa0"
+DELIM = WHITE + ",;="
+sys.dont_write_bytecode = True
+warnings.simplefilter("ignore")           # nobody should read Python's remarks in this window
+_MODS = {}
+
+
+def module(name):
+    """wincmd, winnet or wintools, loaded when first needed."""
+    if name not in _MODS:
+        import importlib.machinery
+        import importlib.util
+        loader = importlib.machinery.SourceFileLoader("ment2k_" + name, os.path.join(LIB, name))
+        m = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+        sys.modules[loader.name] = _MODS[name] = m
+        loader.exec_module(m)
+    return _MODS[name]
+
+
+W = module("wincmd")
+out, err = W.out, W.err
+
+
+def broken():
+    """A fault of ours: the window must go on, and nobody should read Python in it"""
+    if os.environ.get("MENT2K_CMD_DEBUG"):
+        import traceback
+        traceback.print_exc()
+    err("The system cannot execute the specified program.")
+    return 1
+
+
+class Unexpected(Exception):            # a line that cannot be taken apart
+    pass
+
+
+class Leave(Exception):                 # EXIT
+    def __init__(self, code):
+        self.code = code
+
+
+class LeaveBatch(Exception):            # EXIT /B, GOTO :EOF, the end of the job after Ctrl+C
+    def __init__(self, everything=False):
+        self.everything = everything
+
+
+class Goto(Exception):
+    pass
+
+
+class Replaced(Exception):              # a batch file started without CALL: the one before does not go on
+    pass
+
+
+# ---- taking a line apart -------------------------------------------------------------------------
+class Node:
+    __slots__ = ("kind", "text", "redirs", "a", "b", "extra")
+
+    def __init__(self, kind, text="", redirs=None, a=None, b=None, extra=None):
+        self.kind, self.text, self.redirs, self.a, self.b, self.extra = kind, text, redirs or [], a, b, extra
+
+
+class Parser:
+    """text: a line after its %NAMES% were put in; more(): the next line of a block that is still open, or None."""
+
+    def __init__(self, text, more=None):
+        self.s, self.i, self.more, self.depth = text, 0, more, 0
+
+    def fill(self):
+        l = self.more() if self.more else None
+        if l is None:
+            return False
+        self.s += "\n" + l
+        return True
+
+    def peek(self, n=1):
+        return self.s[self.i:self.i + n]
+
+    def blank(self, chars=WHITE):
+        while self.peek() and self.peek() in chars:
+            self.i += 1
+
+    def bad(self):
+        """Raises: the word that stands here was not expected."""
+        self.blank()
+        m = re.match(r"&&|\|\||[&|()<>]|[^\s&|()<>]+", self.s[self.i:])
+        raise Unexpected(m.group() if m else "")
+
+    def line(self):
+        """Everything up to the end of the line; None when there is nothing."""
+        self.blank(DELIM)
+        if not self.peek():
+            return None
+        if self.peek() == ")":                       # at the start of a line it is ignored, with what follows
+            return None
+        n = self.seq()
+        self.blank()
+        if self.peek():
+            self.bad()
+        return n
+
+    def seq(self):
+        n = self.oror()
+        while True:
+            self.blank()
+            if self.peek() != "&" or self.peek(2) == "&&":
+                return n
+            self.i += 1
+            self.blank(DELIM)
+            if self.peek() in ("", "\n") or self.peek() == ")" and self.depth:
+                return n
+            n = Node("&", a=n, b=self.oror())
+
+    def oror(self):
+        n = self.andand()
+        while self.blank() or self.peek(2) == "||":
+            self.i += 2
+            n = Node("||", a=n, b=self.andand())
+        return n
+
+    def andand(self):
+        n = self.pipe()
+        while self.blank() or self.peek(2) == "&&":
+            self.i += 2
+            n = Node("&&", a=n, b=self.pipe())
+        return n
+
+    def pipe(self):
+        n = self.command()
+        if self.blank() or self.peek() == "|" and self.peek(2) != "||":
+            self.i += 1
+            return Node("|", a=n, b=self.pipe())
+        return n
+
+    def command(self):
+        self.blank(DELIM)
+        redirs = []
+        while self.redirection(redirs):              # >x echo y
+            self.blank(DELIM)
+        c = self.peek()
+        if c == "@":
+            self.i += 1
+            return Node("@", a=self.command(), redirs=redirs)
+        if c == "(":
+            return self.block(redirs)
+        if c in ("", "\n", "&", "|", ")"):
+            self.bad()
+        m = re.match(r"(?i)(if|for|rem)(?=[\s,;=/(]|$)", self.s[self.i:])
+        w = m.group(1).lower() if m else ""
+        if w == "rem":
+            e = self.s.find("\n", self.i)
+            t = self.s[self.i:e if e >= 0 else len(self.s)]
+            self.i += len(t)
+            return Node("cmd", t, redirs)
+        if w and "/?" not in self.s[self.i:self.i + 8]:
+            self.i += len(w)
+            n = self.if_() if w == "if" else self.for_()
+            n.redirs = redirs + n.redirs
+            return n
+        return self.simple(redirs)
+
+    def block(self, redirs):
+        self.i += 1
+        self.depth += 1
+        items = []
+        while True:
+            self.blank(DELIM + "\n")
+            c = self.peek()
+            if not c:
+                if not self.fill():
+                    raise Unexpected("")
+                continue
+            if c == ")":
+                self.i += 1
+                break
+            if c == ":":                               # a label or :: remark inside a block
+                e = self.s.find("\n", self.i)
+                self.i = e if e >= 0 else len(self.s)
+                continue
+            items.append(self.seq())
+            self.blank()
+            if self.peek() not in ("", "\n", ")"):
+                self.bad()
+        self.depth -= 1
+        if not items:
+            raise Unexpected(")")
+        while self.blank() or self.redirection(redirs):
+            pass
+        return Node("block", a=items, redirs=redirs)
+
+    def quoted(self):
+        """At a quotation mark: the text up to the next one (or the end of the line)."""
+        e = self.i + 1
+        while e < len(self.s) and self.s[e] not in '"\n':
+            e += 1
+        if self.s[e:e + 1] == '"':
+            e += 1
+        t, self.i = self.s[self.i:e], e
+        return t
+
+    def caret(self):
+        """At a ^: the character it protects; at the end of a line the first one of the next line."""
+        self.i += 1
+        if not self.peek() and not self.fill():
+            return ""
+        if self.peek() == "\n":
+            self.i += 1
+        c = self.peek()
+        self.i += 1
+        return c
+
+    def redirection(self, redirs):
+        m = re.match(r"([0-9]?)(>>|>|<)", self.s[self.i:])
+        if not m:
+            return False
+        self.i += m.end()
+        fd = int(m.group(1)) if m.group(1) else 0 if m.group(2) == "<" else 1
+        d = re.match(r"[ \t]*&([0-9])", self.s[self.i:])
+        if d:
+            self.i += d.end()
+            redirs.append((fd, m.group(2) + "&", d.group(1)))
+            return True
+        self.blank(DELIM)
+        t = self.word("")
+        if not t:
+            self.bad()
+        redirs.append((fd, m.group(2), t))
+        return True
+
+    def word(self, stop):
+        """One word, with its quotation marks."""
+        t = ""
+        while True:
+            c = self.peek()
+            if not c or c in DELIM + "\n&|<>" + stop or c == ")" and self.depth:
+                return t
+            if c == '"':
+                t += self.quoted()
+            elif c == "^":
+                t += self.caret()
+            else:
+                t += c
+                self.i += 1
+
+    def simple(self, redirs):
+        t = ""
+        while True:
+            c = self.peek()
+            if not c or c in "\n&|" or c == ")" and self.depth:
+                break
+            if c == '"':
+                t += self.quoted()
+            elif c == "^":
+                t += self.caret()
+            elif c in "<>" or c.isdigit() and self.s[self.i + 1:self.i + 2] in ("<", ">") and (not t or t[-1] in DELIM + '"'):
+                self.redirection(redirs)
+            else:
+                t += c
+                self.i += 1
+        return Node("cmd", t, redirs)
+
+    def if_(self):
+        icase, neg = False, False
+        while True:
+            self.blank(DELIM)
+            m = re.match(r"(?i)(/i|not)(?=[\s,;=]|$)", self.s[self.i:])
+            if not m:
+                break
+            self.i += m.end()
+            if m.group(1).lower() == "not":
+                neg = not neg
+            else:
+                icase = True
+        d, self.depth = self.depth, 0                  # if (%1)==() : brackets are text here
+        m = re.match(r"(?i)(exist|errorlevel|defined|cmdextversion)(?=[\s,;=])", self.s[self.i:])
+        if m:
+            self.i += m.end()
+            self.blank(DELIM)
+            cond = (m.group(1).lower(), self.word(""), "")
+        else:
+            a = self.operand()
+            self.blank()
+            if self.peek(2) == "==":
+                self.i += 2
+                op = "=="
+            else:
+                m = re.match(r"(?i)(equ|neq|lss|leq|gtr|geq)(?=[\s,;=])", self.s[self.i:])
+                if not m:
+                    self.bad()
+                op = m.group(1).lower()
+                self.i += m.end()
+            self.blank(DELIM)
+            cond = (op, a, self.word(""))
+        self.depth = d
+        if not cond[1] or cond[0] not in ("exist", "errorlevel", "defined", "cmdextversion") and not cond[2]:
+            self.bad()
+        self.blank(DELIM)
+        yes = self.seq()
+        self.blank()
+        no = None
+        last = yes
+        while last.kind in ("&", "&&", "||", "|"):
+            last = last.b
+        if last.kind in ("block", "if", "for", "@"):
+            m = re.match(r"(?i)else(?=[\s(,;=]|$)", self.s[self.i:])
+            if m:
+                self.i += m.end()
+                self.blank(DELIM)
+                no = self.seq()
+        return Node("if", a=yes, b=no, extra=(cond, neg, icase))
+
+    def operand(self):
+        t = ""
+        while True:
+            c = self.peek()
+            if not c or c in WHITE + "\n&|<>" or self.peek(2) == "==":
+                return t
+            if c == '"':
+                t += self.quoted()
+            elif c == "^":
+                t += self.caret()
+            else:
+                t += c
+                self.i += 1
+
+    def for_(self):
+        mode, opt = "", None
+        self.blank(DELIM)
+        m = re.match(r"(?i)/([dlrf])(?=[\s,;=\"])", self.s[self.i:])
+        if m:
+            mode = m.group(1).lower()
+            self.i += m.end()
+            self.blank(DELIM)
+            if mode == "f" and self.peek() == '"' or mode == "f" and self.peek() not in ("%", ""):
+                opt = self.word("")
+            elif mode == "r" and self.peek() != "%":
+                opt = self.word("")
+            self.blank(DELIM)
+        m = re.match(r"%([^\s%])[\s,;=]+(?i:in)[\s,;=]*\(", self.s[self.i:])
+        if not m:
+            self.bad()
+        var = m.group(1)
+        self.i += m.end()
+        t, cmdq = "", None
+        while True:                                     # the set, up to its bracket; it may go over several lines
+            c = self.peek()
+            if not c:
+                if not self.fill():
+                    raise Unexpected("")
+                continue
+            if c == ")" and not cmdq:
+                self.i += 1
+                break
+            if c == '"':
+                t += self.quoted()
+            elif c == "^":
+                t += self.caret()
+            else:
+                if c in "'`" and mode == "f" and (cmdq == c or not t.strip()):
+                    cmdq = None if cmdq else c           # ('dir (x)') : brackets of the command
+                t += " " if c == "\n" else c
+                self.i += 1
+        self.blank(DELIM)
+        m = re.match(r"(?i)do(?=[\s,;=(@]|$)", self.s[self.i:])
+        if not m:
+            self.bad()
+        self.i += m.end()
+        self.blank(DELIM)
+        return Node("for", a=self.seq(), extra=(mode, opt, var, t))
+
+
+def unquote(s):
+    return s.replace('"', "")
+
+
+def words(s, delims=DELIM, quotes=False):
+    """The words of a command line. Quotation marks group and go away (quotes=True: they stay)."""
+    res, cur, q = [], None, False
+    for c in s:
+        if c == '"':
+            q = not q
+            cur = (cur or "") + (c if quotes else "")
+        elif c in delims and not q:
+            if cur is not None:
+                res.append(cur)
+            cur = None
+        else:
+            cur = (cur or "") + c
+    if cur is not None:
+        res.append(cur)
+    return res
+
+
+# ---- the environment --------------------------------------------------------------------------------
+class Env:
+    """What SET shows. Windows' own names are for this program only; what the user sets goes on to the programs as well, and
+    what the session brought along is found by its name but not listed."""
+
+    def __init__(self):
+        e = os.environ
+        base = e.get("MENT2K_CMD_BASE")
+        names = set(base.split("\n")) if base else set(e)
+        e["MENT2K_CMD_BASE"] = "\n".join(sorted(names))
+        home, user = W.HOME, W.USER
+        host = os.uname().nodename.split(".")[0].upper()
+        short = user[:6].upper() + "~1" if len(user) > 8 else user.upper()
+        cpu = {}
+        try:
+            with open("/proc/cpuinfo") as f:
+                for l in f:
+                    if not l.strip():
+                        break
+                    k, _, v = l.partition(":")
+                    cpu[k.strip()] = v.strip()
+        except OSError:
+            pass
+        n = lambda k: int(cpu[k]) if cpu.get(k, "").isdigit() else 0
+        fam, model, step = n("cpu family") or 6, n("model"), n("stepping")
+        prof = W.winpath(home)
+        temp = "C:\\home\\%s\\LOCALS~1\\Temp" % short
+        self.v = {}
+        for k, x in (("ALLUSERSPROFILE", "C:\\home\\All Users"), ("APPDATA", prof + "\\.config"),
+                     ("CommonProgramFiles", "C:\\Program Files\\Common Files"), ("COMPUTERNAME", host),
+                     ("ComSpec", "C:\\WINNT\\system32\\cmd.exe"), ("HOMEDRIVE", prof[:2]), ("HOMEPATH", prof[2:]),
+                     ("LOGONSERVER", "\\\\" + host), ("NUMBER_OF_PROCESSORS", str(len(os.sched_getaffinity(0)))),
+                     ("OS", "Windows_NT"), ("Os2LibPath", "C:\\WINNT\\system32\\os2\\dll;"),
+                     ("PATHEXT", ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH"), ("PROCESSOR_ARCHITECTURE", "x86"),
+                     ("PROCESSOR_IDENTIFIER", "x86 Family %d Model %d Stepping %d, %s" % (fam, model, step, cpu.get("vendor_id", "GenuineIntel"))),
+                     ("PROCESSOR_LEVEL", str(fam)), ("PROCESSOR_REVISION", "%02x%02x" % (model & 255, step)),
+                     ("ProgramFiles", "C:\\Program Files"), ("PROMPT", "$P$G"), ("SystemDrive", "C:"), ("SystemRoot", "C:\\WINNT"),
+                     ("TEMP", temp), ("TMP", temp), ("USERDOMAIN", host), ("USERNAME", user), ("USERPROFILE", prof), ("windir", "C:\\WINNT")):
+            self.v[k.upper()] = (k, x, False)
+        try:                                           # the folder behind TEMP (Local Settings is ~/.cache, see Explorer's shellns)
+            os.makedirs(os.path.join(e.get("XDG_CACHE_HOME") or os.path.join(home, ".cache"), "Temp"), exist_ok=True)
+        except OSError:
+            pass
+        for k in e:
+            if k not in names and k != "MENT2K_CMD_BASE":
+                self.v[k.upper()] = (k, e[k], True)
+
+    @staticmethod
+    def ours(k):
+        return k.startswith("MENT2K_") or k == "_"
+
+    def path(self):
+        return ";".join(W.winpath(p) for p in os.environ.get("PATH", "").split(":") if p)
+
+    def get(self, name):
+        u = name.upper()
+        if u == "PATH":
+            return self.path()
+        if u in self.v:
+            return self.v[u][1]
+        if name in os.environ and not self.ours(name):
+            return os.environ[name]
+        return next((v for k, v in os.environ.items() if k.upper() == u and not self.ours(k)), None)
+
+    def set(self, name, value):
+        u = name.upper()
+        if u == "PATH":
+            if value.strip(" ;"):                       # without any folder nothing would be found again
+                os.environ["PATH"] = ":".join(W.userpath(p.strip().strip('"')) or p for p in value.split(";") if p.strip())
+            return
+        old = self.v.get(u)
+        k = old[0] if old else next((x for x in os.environ if x.upper() == u), name)
+        if not value:
+            self.v.pop(u, None)
+            if not old or old[2] or k in os.environ:
+                os.environ.pop(k, None)
+            return
+        exported = old[2] if old else True
+        self.v[u] = (k, value, exported)
+        if exported and "\0" not in value and "=" not in k and k:
+            os.environ[k] = value
+
+    def listed(self):
+        l = [(k, v) for k, v, _x in self.v.values()] + [("Path", self.path())]
+        return sorted(l, key=lambda x: x[0].upper())
+
+    def save(self):
+        return dict(self.v), dict(os.environ)
+
+    def restore(self, s):
+        self.v = dict(s[0])
+        for k in [k for k in os.environ if k not in s[1]]:
+            del os.environ[k]
+        os.environ.update(s[1])
+
+
+# ---- a batch file that runs --------------------------------------------------------------------------
+class Batch:
+    def __init__(self, path, name, args, text=None):
+        self.path, self.args, self.pos, self.locals = path, [name] + args, 0, []
+        self.tail = ""
+        if text is None:
+            with open(path, "rb") as f:
+                b = f.read().split(b"\x1a")[0]
+            if b[:3] == b"\xef\xbb\xbf":
+                b = b[3:]
+            try:
+                t = b.decode("utf-8")
+            except UnicodeDecodeError:
+                t = b.decode("cp437")                    # the character set of the console of old
+            text = [l[:-1] if l.endswith("\r") else l for l in t.split("\n")]
+            if text and not text[-1]:
+                text.pop()
+        self.lines = text
+
+
+INTERNAL = {}
+
+
+def internal(*names):
+    def d(f):
+        for n in names:
+            INTERNAL[n] = f
+        return f
+    return d
+
+
+# commands that are functions of the modules: name -> module. The ones in BUILTIN are cmd's own, the others are programs (.exe, .com)
+BUILTIN = {n: "wincmd" for n in "dir vol copy del erase ren rename move type md mkdir rd rmdir date time".split()}
+TOOLS = {n: "wincmd" for n in "attrib xcopy find more sort tree ipconfig ping tracert chkdsk tlist kill help".split()}
+TOOLS.update({n: "winnet" for n in ("net", "net1", "netstat")})
+# names that mean something else to the other programs of the system: with -options these are asked for
+BOTH = set("find sort more tree date mkdir rmdir rename hostname expand ftp telnet nslookup route arp print at edlin ping dir comp replace format mode".split())
+
+
+class Cmd:
+    def __init__(self):
+        self.env = Env()
+        self.level = 0                                   # ERRORLEVEL
+        self.echo = True
+        self.batch = None
+        self.forv = {}
+        self.delayed = False
+        self.ext = True
+        self.dirs = []                                   # PUSHD
+        self.lent = {}                                   # letters that PUSHD gave to a share: {depth: letter}
+        self.views = {}                                  # the letter the prompt showed before PUSHD: {depth: letter or None}
+        self.drivecwd = {}
+        self.title = os.environ.get("MENT2K_CMD_TITLE") or TITLE
+        self.macros = {}
+        self.history = []
+        self.histsize = int(os.environ.get("MENT2K_CMD_HISTSIZE") or 50)
+        self.dups = os.environ.get("MENT2K_CMD_DISCARD_DUPS") != "1"
+        self.insert = os.environ.get("MENT2K_CMD_INSERT", "1") != "0"
+        self.cmdline = "cmd"
+        self.verify = False
+        self.interactive = False
+        self.piped = False                                  # a part of a pipeline?
+        self.noblank = False
+        self.depth = 0
+        self.clock = time.monotonic()                    # when the user gave the command
+        self._table = self._gui = None
+        try:
+            self.cwd = os.environ.get("PWD") if os.path.samefile(os.environ.get("PWD", ""), ".") else os.getcwd()
+        except OSError:
+            self.cwd = W.HOME
+            os.chdir(self.cwd)
+        os.environ["PWD"] = self.cwd
+
+    # ---- %NAMES% ----
+    def value(self, name):
+        v = self.env.get(name)
+        if v is not None:
+            return v
+        now = datetime.datetime.now()
+        u = name.upper()
+        if u == "CD":
+            return W.winpath(self.cwd)
+        if u == "DATE":
+            return W.dos_day(now)
+        if u == "TIME":
+            return W.dos_clock(now)
+        if u == "RANDOM":
+            return str(random.randrange(32768))
+        if u == "ERRORLEVEL":
+            return str(self.level)
+        if u == "CMDEXTVERSION":
+            return "1"
+        if u == "CMDCMDLINE":
+            return self.cmdline
+        return None
+
+    def sub(self, v, spec):
+        """%NAME:~1,3% and %NAME:this=that%"""
+        m = re.fullmatch(r"~\s*(-?\d*)\s*(?:,\s*(-?\d*))?\s*", spec)
+        if m:
+            a = int(m.group(1) or 0)
+            a = max(0, len(v) + a) if a < 0 else min(a, len(v))
+            e = len(v)
+            if m.group(2):
+                n = int(m.group(2))
+                e = len(v) + n if n < 0 else a + n
+            return v[a:max(a, e)]
+        old, eq, new = spec.partition("=")
+        if not eq or not old:
+            return None
+        if old[0] == "*" and len(old) > 1:
+            i = v.lower().find(old[1:].lower())
+            return v if i < 0 else new + v[i + len(old) - 1:]
+        return re.sub(re.escape(old), lambda _m: new, v, flags=re.I)
+
+    def percent(self, s, batch=None, line=False):
+        """line: the result is still to be read as commands. What a batch file was given (%1, %~nx0 ...) is a name there and never an
+        operator: outside quotation marks its & | < > ^ get a ^, so that echo %~nx1 cannot start a program from the name of a file.
+        (Windows 2000 does start it.) Variables stay as they are: batch files keep whole commands in them."""
+        b = self.batch if batch is None else batch
+        r, i, n = [], 0, len(s)
+
+        def given(v):
+            if not line or not re.search(r"[&|<>^]", v):
+                return v
+            t = "".join(r)
+            q = t.count('"') % 2 == 1
+            up = not q and (len(t) - len(t.rstrip("^"))) % 2 == 1           # a ^ already stands in front of it
+            o = ""
+            for ch in v:
+                o += "^" + ch if ch in "&|<>^" and not q and not up else ch
+                q, up = q != (ch == '"'), False
+            return o
+        while i < n:
+            j = s.find("%", i)
+            if j < 0:
+                r.append(s[i:])
+                break
+            r.append(s[i:j])
+            i = j + 1
+            if b:
+                c = s[i:i + 1]
+                if c == "%":
+                    r.append("%")
+                    i += 1
+                    continue
+                if c == "*":
+                    r.append(given(b.tail))
+                    i += 1
+                    continue
+                if c.isdigit() and c.isascii():
+                    r.append(given(b.args[int(c)] if int(c) < len(b.args) else ""))
+                    i += 1
+                    continue
+                if c == "~":
+                    m = re.match(r"~((?:[fdpnxsatzFDPNXSATZ]|\$[^:%\s]+:)*)([0-9])", s[i:])
+                    if m:
+                        k = int(m.group(2))
+                        r.append(given(self.modify(b.args[k] if k < len(b.args) else "", m.group(1), b.path if k == 0 else None)))
+                        i += m.end()
+                        continue
+            e = s.find("%", i)
+            if e > i:
+                name, colon, spec = s[i:e].partition(":")
+                v = self.value(name) if name else None
+                if v is not None and colon and self.ext:
+                    v = self.sub(v, spec) if spec else v + ":"
+                if v is not None:
+                    r.append(v)
+                    i = e + 1
+                    continue
+                if b:
+                    if colon and re.match(r"~|[^=]+=", spec) or not colon:
+                        i = e + 1
+                        if colon:                          # of a name that is not there only the change is left
+                            r.append(spec)
+                        continue
+            if not b:
+                r.append("%")
+        return "".join(r)
+
+    def modify(self, v, mods, full=None):
+        """%~dpnx1: parts of a file name"""
+        v = v.strip()
+        if len(v) > 1 and v[0] == '"' and v[-1] == '"':
+            v = v[1:-1]
+        v = v.replace('"', "") if mods else v
+        if not mods:
+            return v
+        mods = mods.lower()
+        m = re.search(r"\$([^:]+):", mods)
+        if m:
+            mods = mods.replace(m.group(), "")
+            hit = None
+            for d in ([self.cwd] if m.group(1).upper() == "PATH" else []) + [W.userpath(x) or "" for x in (self.env.get(m.group(1)) or "").split(";") if x]:
+                p = W.resolve_ci(os.path.join(d, v)) if v else ""
+                if p and os.path.exists(p):
+                    hit = p
+                    break
+            if not hit:
+                return ""
+            v, mods = W.winpath(hit), mods or "f"
+        if not v and not full:
+            v = "."
+        p = full or W.userpath(v) or v
+        w = W.winpath(os.path.abspath(p)) if not full else W.winpath(full)
+        if v.endswith(("\\", "/")) and not w.endswith("\\"):
+            w += "\\"
+        d, rest = w[:2], w[2:]
+        path, base = rest[:rest.rfind("\\") + 1], rest[rest.rfind("\\") + 1:]
+        nm, dot, ex = base.rpartition(".")
+        if not dot:
+            nm, ex = base, ""
+        ex = dot + ex
+        r = []
+        try:
+            st = os.stat(p)
+        except OSError:
+            st = None
+        if "a" in mods:
+            a = W.attributes(p, st) if st else set()
+            r.append("".join(c if c in a else "-" for c in "drahsc") + "---" if st else "")
+        if "t" in mods:
+            r.append(W.wintime(st.st_mtime, " ") if st else "")
+        if "z" in mods:
+            r.append(str(st.st_size) if st else "")
+        t = ""
+        if "f" in mods or not set(mods) & set("dpnx") and "s" in mods:
+            t = w
+        else:
+            for k, x in (("d", d), ("p", path), ("n", nm), ("x", ex)):
+                t += x if k in mods else ""
+        if "s" in mods and t:
+            t = "\\".join(W.short_name(c) or c if c and ":" not in c else c for c in t.split("\\"))
+        return " ".join([x for x in r if x] + ([t] if t else []))
+
+    def later(self, s):
+        """What is put in when a command runs: the letters of FOR, then !NAME!."""
+        if self.forv and "%" in s:
+            r, i = [], 0
+            while i < len(s):
+                c = s[i]
+                if c == "%" and i + 1 < len(s):
+                    if s[i + 1] == "~":
+                        m = re.match(r"~((?:[fdpnxsatzFDPNXSATZ]|\$[^:%\s]+:)*)", s[i + 1:])
+                        k, e = m.end(), None
+                        while k >= 1:                       # the last letter that is a letter of FOR ends it
+                            x = s[i + 1 + k:i + 2 + k]
+                            if x in self.forv and x:
+                                e = i + 1 + k
+                                break
+                            k -= 1
+                        if e:
+                            r.append(self.modify(self.forv[s[e]], s[i + 2:e]))
+                            i = e + 1
+                            continue
+                    elif s[i + 1] in self.forv:
+                        r.append(self.forv[s[i + 1]])
+                        i += 2
+                        continue
+                r.append(c)
+                i += 1
+            s = "".join(r)
+        if self.delayed and "!" in s:
+            r, i = [], 0
+            while i < len(s):
+                if s[i] == "^" and i + 1 < len(s):
+                    r.append(s[i + 1])
+                    i += 2
+                    continue
+                if s[i] == "!":
+                    e = s.find("!", i + 1)
+                    if e > 0:
+                        name, colon, spec = s[i + 1:e].partition(":")
+                        v = self.value(name) if name else ""
+                        if v and colon:
+                            v = self.sub(v, spec)
+                        r.append(v or "")
+                        i = e + 1
+                        continue
+                    i += 1
+                    continue
+                r.append(s[i])
+                i += 1
+            s = "".join(r)
+        return s
+
+    # ---- the prompt ----
+    def prompt(self):
+        s, r, i = self.env.get("PROMPT") or "$P$G", "", 0
+        now = datetime.datetime.now()
+        codes = {"P": lambda: W.winpath(self.cwd), "G": lambda: ">", "L": lambda: "<", "B": lambda: "|", "Q": lambda: "=", "S": lambda: " ",
+                 "$": lambda: "$", "_": lambda: "\n", "N": lambda: W.drive_of(self.cwd), "D": lambda: self.value("DATE"), "T": lambda: self.value("TIME"),
+                 "V": lambda: VERSION, "E": lambda: "\x1b", "H": lambda: "\b", "A": lambda: "&", "C": lambda: "(", "F": lambda: ")",
+                 "+": lambda: "+" * len(self.dirs), "M": lambda: ""}
+        while i < len(s):
+            if s[i] == "$" and i + 1 < len(s):
+                r += codes.get(s[i + 1].upper(), lambda: "")()
+                i += 2
+            else:
+                r += s[i]
+                i += 1
+        while "\b" in r:                                     # $H takes the character before it away
+            r = re.sub("(^|[^\b])\b", "", r, count=1)
+        return r
+
+    def say_title(self, extra=""):
+        if sys.stdout.isatty() and not (self.batch and not self.interactive):
+            sys.stdout.write("\x1b]0;%s\a" % re.sub(r"[\x00-\x1f\x7f]", " ", self.title + extra))
+
+    # ---- running what was taken apart ----
+    def show(self, n):
+        """A command as ECHO ON shows it."""
+        def red(t):
+            for fd, op, x in n.redirs:
+                t = t.rstrip(" ") + " %d%s%s " % (fd, op, self.later(x))
+            return t
+        if n.kind == "cmd":
+            return red(self.later(n.text))
+        if n.kind == "@":
+            return "@" + self.show(n.a)
+        if n.kind == "block":
+            return red("(\n" + "\n".join(self.show(x) for x in n.a) + "\n) ")
+        if n.kind == "if":
+            (op, a, b), neg, ic = n.extra
+            t = "if " + ("/I " if ic else "") + ("not " if neg else "")
+            t += "%s %s " % (op, a) if not b and op not in ("==", "equ") else "%s %s %s " % (a, op.upper() if op != "==" else op, b)
+            return t + self.show(n.a) + (" else " + self.show(n.b) if n.b else "")
+        if n.kind == "for":
+            mode, opt, var, st = n.extra
+            return "for %s%s%%%s in (%s) do %s" % ("/%s " % mode.upper() if mode else "", opt + " " if opt else "", var, st, self.show(n.a))
+        return "%s %s %s" % (self.show(n.a).rstrip(" "), n.kind, self.show(n.b))
+
+    def display(self, n):
+        if self.echo and n.kind != "@":
+            sys.stdout.write("\n" + self.prompt() + self.show(n).rstrip("\n") + "\n")
+
+    def run(self, n):
+        """Runs a node -> its result: 0 is success. Sets ERRORLEVEL."""
+        while n.kind == "@" and not n.redirs:
+            n = n.a
+        k = n.kind
+        if k == "&":
+            self.run(n.a)
+            return self.run(n.b)
+        if k == "&&":
+            rc = self.run(n.a)
+            return self.run(n.b) if not rc else rc
+        if k == "||":
+            rc = self.run(n.a)
+            return self.run(n.b) if rc else rc
+        if k == "|":
+            return self.pipeline(n)
+        undo = self.redirect(n.redirs)
+        if undo is None:
+            self.level = 1
+            return 1
+        try:
+            if k == "block":
+                rc = 0
+                for x in n.a:
+                    rc = self.run(x)
+                return rc
+            if k == "@":
+                return self.run(n.a)
+            if k == "if":
+                if self.test(*n.extra):
+                    return self.run(n.a)
+                return self.run(n.b) if n.b else 0
+            if k == "for":
+                return self.loop(n)
+            return self.simple(self.later(n.text))
+        finally:
+            self.undo(undo)
+
+    def redirect(self, redirs):
+        undo = []
+        if not redirs:
+            return undo
+        flush()
+        for fd, op, t in redirs:
+            t = unquote(self.later(t)).strip()
+            msg = None
+            try:
+                if op.endswith("&"):
+                    new = os.dup(int(t))
+                elif W.is_nul(t):
+                    new = os.open("/dev/null", os.O_RDWR)
+                elif re.fullmatch(r"(?i)con:?|conin\$|conout\$", t):
+                    new = os.open("/dev/tty", os.O_RDWR)
+                elif re.fullmatch(r"(?i)(lpt[1-9]|prn):?", t):
+                    new = self.printer()
+                else:
+                    p = W.userpath(t)
+                    if p is None or not os.path.isdir(os.path.dirname(p) or "."):
+                        msg = "The system cannot find the path specified."
+                        raise OSError
+                    if os.path.isdir(p):
+                        msg = "Access is denied."
+                        raise OSError
+                    new = os.open(p, os.O_RDONLY if op == "<" else os.O_WRONLY | os.O_CREAT | (os.O_APPEND if op == ">>" else os.O_TRUNC), 0o666)
+            except (OSError, ValueError) as e:
+                self.undo(undo)
+                if msg is None and op.endswith("&"):
+                    msg = "The handle could not be duplicated\nduring redirection of handle %d." % fd
+                err(msg or W.win_error(e))
+                return None
+            if new <= 9:                                      # not in the way of the handles 0 to 9
+                import fcntl
+                x = fcntl.fcntl(new, fcntl.F_DUPFD_CLOEXEC, 10)
+                os.close(new)
+                new = x
+            try:
+                import fcntl
+                old = fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 10)
+            except OSError:
+                old = None
+            undo.append((fd, old))
+            os.dup2(new, fd)
+            os.close(new)
+        return undo
+
+    def printer(self):
+        """> LPT1: what is written goes to the default printer"""
+        r, w = os.pipe()
+        flush()
+        if os.fork() == 0:
+            os.close(w)
+            os.dup2(r, 0)
+            os.setsid()
+            os.execvp("lp", ["lp", "-s", "-t", "Local Downlevel Document"])
+        os.close(r)
+        return w
+
+    @staticmethod
+    def undo(undo):
+        if undo:
+            flush()
+            for fd, old in reversed(undo):
+                if old is None:
+                    os.close(fd)
+                else:
+                    os.dup2(old, fd)
+                    os.close(old)
+
+    def pipeline(self, n):
+        flush()
+        tty = None if self.piped else term_state()
+        r, w = os.pipe()
+        pids = []
+        for node, mine, fd in ((n.a, w, 1), (n.b, r, 0)):
+            pid = os.fork()
+            if pid == 0:
+                try:
+                    os.dup2(mine, fd)
+                    os.close(r)
+                    os.close(w)
+                    self.interactive = False
+                    self.piped = True               # the other part may be asking for a password right now: leave the screen's echo alone
+                    self.child()
+                    rc = self.run(node)
+                except (Leave, LeaveBatch, Goto, Replaced) as e:
+                    rc = getattr(e, "code", self.level)
+                except KeyboardInterrupt:
+                    rc = 1
+                except BrokenPipeError:
+                    rc = 0
+                finish(rc)
+            pids.append(pid)
+        os.close(r)
+        os.close(w)
+        rc = 0
+        try:
+            for p in pids:
+                rc = self.wait(p)
+        finally:
+            term_restore(tty)
+        self.level = rc
+        return rc
+
+    @staticmethod
+    def child():
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
+    def wait(self, pid):
+        stopped = False
+        while True:
+            try:
+                _p, st = os.waitpid(pid, 0)
+                break
+            except KeyboardInterrupt:                       # the program got it too: it decides
+                stopped = True
+        if stopped:
+            raise KeyboardInterrupt
+        if os.WIFSIGNALED(st):
+            return -1073741510 if os.WTERMSIG(st) == signal.SIGINT else 128 + os.WTERMSIG(st)
+        rc = os.WEXITSTATUS(st)
+        return rc
+
+    def test(self, cond, neg, icase):
+        op, a, b = cond
+        a, b = self.later(a), self.later(b)
+        if op == "exist":
+            r = self.exists(unquote(a))
+        elif op == "errorlevel":
+            m = re.match(r"\s*(-?\d+)", unquote(a))
+            r = self.level >= int(m.group(1)) if m else False
+        elif op == "defined":
+            r = self.value(unquote(a)) is not None and a.upper() not in ("CD", "DATE", "TIME", "RANDOM", "ERRORLEVEL", "CMDEXTVERSION", "CMDCMDLINE") \
+                or self.env.get(unquote(a)) is not None
+        elif op == "cmdextversion":
+            r = a.isdigit() and int(a) <= 1
+        else:
+            x, y = number(a), number(b)
+            if op == "==" or x is None or y is None:
+                x, y = (a.lower(), b.lower()) if icase else (a, b)
+            r = {"==": x == y, "equ": x == y, "neq": x != y, "lss": x < y, "leq": x <= y, "gtr": x > y, "geq": x >= y}[op]
+        return r != neg
+
+    def exists(self, a):
+        if W.is_nul(a):
+            up = W.userpath(re.sub(r"(?i)nul:?$", "", a) or ".")
+            return up is not None and os.path.isdir(up)
+        p = W.userpath(a)
+        if p is None:
+            return False
+        if W.wild(os.path.basename(p)):
+            d = os.path.dirname(p)
+            return any(W.match(n, os.path.basename(p)) for n in (os.listdir(d or ".") if os.path.isdir(d or ".") else []))
+        return os.path.lexists(p)
+
+    # ---- FOR ----
+    def loop(self, n):
+        mode, opt, var, st = n.extra
+        st = self.later(st)
+        rc = 0
+        old = dict(self.forv)
+        try:
+            for vals in self.items(mode, self.later(opt) if opt else None, var, st):
+                self.forv = dict(old)
+                for k, v in vals:
+                    self.forv[k] = v
+                if (self.batch or self.interactive) and self.echo and n.a.kind != "@":
+                    self.display(n.a)
+                rc = self.run(n.a)
+        finally:
+            self.forv = old
+        return rc
+
+    def items(self, mode, opt, var, st):
+        if mode == "l":
+            v = [number(x) or 0 for x in words(st)]
+            a, step, e = (v + [0, 0, 0])[:3]
+            while step > 0 and a <= e or step < 0 and a >= e or step == 0 and a <= e:
+                yield [(var, str(a))]
+                a += step
+            return
+        if mode == "f":
+            yield from self.lines(opt, var, st)
+            return
+        if mode == "r":
+            top = W.userpath(unquote(opt)) if opt else self.cwd
+            if top is None or not os.path.isdir(top):
+                return
+            for d, subs, files in os.walk(top):
+                subs[:] = sorted((s for s in subs if s[0] != "."), key=str.upper)       # hidden folders are not searched
+                w = W.winpath(d).rstrip("\\")
+                for x in words(st, quotes=True):
+                    x = unquote(x)
+                    if W.wild(x):
+                        for f in sorted(files, key=str.upper):
+                            if W.match(f, x) and not W.attributes(os.path.join(d, f)) & {"h", "s"}:
+                                yield [(var, w + "\\" + f)]
+                    else:
+                        yield [(var, w + "\\" + x)]
+            return
+        for x in words(st, quotes=True):
+            t = unquote(x)
+            if not W.wild(t):
+                yield [(var, x)]
+                continue
+            p = W.userpath(t)
+            if p is None:
+                continue
+            d, pat = os.path.split(p)
+            lead = t[:max(t.rfind("\\"), t.rfind("/"), t.rfind(":")) + 1]
+            for f in list(W.walk_files(d, pat, dirs=mode == "d")):
+                yield [(var, lead + os.path.basename(f))]
+
+    def lines(self, opt, var, st):
+        o = {"eol": ";", "skip": 0, "delims": " \t", "tokens": "1", "usebackq": False}
+        t = opt.strip() if opt else ""
+        t = t[1:-1] if len(t) > 1 and t[0] == '"' == t[-1] else t.strip('"')
+        while t:
+            t = t.lstrip()
+            m = re.match(r"(?i)(usebackq|eol=(.)|skip=(\d+)|tokens=([\d,*-]+)|delims=(.*?)(?=\s+(?:usebackq|eol=|skip=|tokens=)|$)|eol=$)", t)
+            if not m:
+                if t:
+                    raise Unexpected(t.split()[0])
+                break
+            k = m.group(1)[:4].lower()
+            if k == "useb":
+                o["usebackq"] = True
+            elif k == "eol=":
+                o["eol"] = m.group(2) or ""
+            elif k == "skip":
+                o["skip"] = int(m.group(3))
+            elif k == "toke":
+                o["tokens"] = m.group(4)
+            else:
+                o["delims"] = m.group(5)
+            t = t[m.end():]
+        s = st.strip()
+        q = {'"': "file", "`": "cmd", "'": "text"} if o["usebackq"] else {'"': "text", "'": "cmd"}
+        kind = q.get(s[:1]) if len(s) > 1 and s[-1] == s[0] else None
+        if kind == "text":
+            data = [s[1:-1]]
+        elif kind == "cmd":
+            data = self.capture(s[1:-1])
+        else:
+            data = []
+            for f in words(s):
+                p = W.userpath(f)
+                try:
+                    with open("/dev/null" if W.is_nul(f) else p or "", "rb") as h:
+                        data += h.read().split(b"\x1a")[0].decode("utf-8", "surrogateescape").replace("\r\n", "\n").split("\n")
+                    if data and not data[-1]:
+                        data.pop()
+                except OSError:
+                    err("The system cannot find the file %s." % f)
+                    self.level = 1
+                    return
+        want, rest = [], False
+        for x in o["tokens"].split(","):
+            m = re.fullmatch(r"(\d+)-(\d+)(\*?)", x)
+            if m:
+                want += range(int(m.group(1)), int(m.group(2)) + 1)
+                rest = rest or bool(m.group(3))
+            elif re.fullmatch(r"\d+\*?", x):
+                want.append(int(x.rstrip("*")))
+                rest = rest or x.endswith("*")
+            elif x == "*":
+                rest = True
+        want = sorted(set(want))
+        for l in data[o["skip"]:]:
+            if not l or o["eol"] and l.startswith(o["eol"]):
+                continue
+            toks, i, d = {}, 0, o["delims"]
+            top = want[-1] if want else 0
+            for k in range(1, top + 1):
+                while i < len(l) and l[i] in d:
+                    i += 1
+                if i >= len(l):
+                    break
+                e = i
+                while e < len(l) and l[e] not in d:
+                    e += 1
+                toks[k] = l[i:e]
+                i = e
+            if rest:
+                while i < len(l) and l[i] in d:
+                    i += 1
+            if want and want[0] not in toks or not want and rest and i >= len(l):
+                continue
+            vals = [toks.get(k, "") for k in want] + ([l[i:]] if rest else [])
+            yield [(chr(ord(var) + k), v) for k, v in enumerate(vals)]
+
+    def capture(self, line):
+        """The lines a command writes: FOR /F ... IN ('command')"""
+        flush()
+        r, w = os.pipe()
+        pid = os.fork()
+        if pid == 0:
+            os.dup2(w, 1)
+            os.close(r)
+            os.close(w)
+            self.batch, self.interactive, self.echo = None, False, False
+            self.child()
+            finish(self.guarded(line))
+        os.close(w)
+        with os.fdopen(r, "rb") as f:
+            try:
+                data = f.read()
+            finally:
+                self.wait(pid)
+        t = data.decode("utf-8", "surrogateescape").replace("\r\n", "\n").split("\n")
+        if t and not t[-1]:
+            t.pop()
+        return t
+
+    def guarded(self, line):
+        try:
+            self.execute(line)
+            return self.level
+        except Leave as e:
+            return e.code
+        except (LeaveBatch, Replaced):
+            return self.level
+        except KeyboardInterrupt:
+            return 1
+
+    # ---- one command ----
+    def simple(self, text):
+        s = text.lstrip(DELIM)
+        if not s.strip():
+            return 0
+        m = re.match(r"([A-Za-z]:)[\s,;=]*$", s)
+        if m:
+            rc = self.drive(m.group(1)[0].upper())
+            self.level = rc or self.level
+            return rc
+        m = re.match(r"([A-Za-z]+)(.*)$", s, re.S)
+        name = m.group(1).lower() if m else ""
+        if name in ("for", "if", "assoc", "ftype", "help") and re.match(r"[\s,;=]*/\?", m.group(2)):
+            self.level = 0
+            self.tool("wincmd", "help", [name])
+            return 0
+        if name in INTERNAL or name in BUILTIN:
+            rest = m.group(2)
+            c = rest[:1]
+            w = re.match(r"[^\s,;=\"]*", s).group()
+            if not c or c in DELIM + '/\\"(+[]:' or c == "." and not (re.fullmatch(r"(?i)[a-z]+\.(exe|com|bat|cmd)", w) or os.path.isfile(w)):
+                linux = name in BOTH and re.match(r"\s+(-[A-Za-z-]|\+%)", rest)
+                if not linux:
+                    if "/?" in rest and name == "chcp":
+                        module("wintools").usage("chcp")
+                        return 0
+                    if "/?" in rest and name not in ("echo", "title", "set", "rem", "prompt") or rest.strip() == "/?":
+                        self.tool("wincmd", "help", [name])
+                        self.level = 0
+                        return 0
+                    f = INTERNAL.get(name)
+                    if f:
+                        rc = f(self, rest)
+                    else:
+                        rc = getattr(module("wincmd"), "COMMANDS")[name](self.switches(rest))
+                    if rc is not None:
+                        self.level = rc
+                    return rc or 0
+        # a program: its name may be in quotation marks
+        i, q = 0, False
+        while i < len(s) and (q or s[i] not in DELIM):
+            q = q != (s[i] == '"')
+            i += 1
+        name, rest = unquote(s[:i]), s[i:]
+        k = name.find("/")                                    # net/?  format/q
+        if k > 0 and not os.path.exists(name) and name[:k].lower() in TOOLS:
+            name, rest = name[:k], name[k:] + rest
+        rc = self.program(name, rest)
+        self.level = rc
+        return rc
+
+    @staticmethod
+    def switches(rest):
+        """The words of an internal command: copy a,b  del *.txt/q  dir c:\\/w"""
+        res = []
+        for w in words(rest):
+            m = re.match(r"([^/]+)((?:/-?[A-Za-z](?::[^/]*)?)+)$", w)
+            if m and not os.path.exists(w):
+                res += [m.group(1), m.group(2)]
+            elif w:
+                res.append(w)
+        return res
+
+    def table(self):
+        """name -> [(program, needed file)] from the table of Start > Run"""
+        if self._table is None:
+            self._table = {}
+            try:
+                with open(PROGRAMS, encoding="utf-8") as f:
+                    for l in f:
+                        p = l.rstrip("\n").split("\t")
+                        if len(p) > 1 and p[0] and p[0][0] != "#" and p[1] != "cmd" and not p[1].startswith("cmd "):
+                            self._table.setdefault(p[0].lower(), []).append((p[1], p[2] if len(p) > 2 else ""))
+            except OSError:
+                pass
+        return self._table
+
+    def windows_app(self, name, args):
+        """A program with a window, by its Windows name -> (argv, words used up) or None"""
+        import shlex
+        n = name.lower()
+        n = n[:-4] if n.endswith(".exe") else n
+        keys = [(n, 0)]
+        if n == "control" and args:
+            a = args[0].lower().split(",")[0]
+            keys = [("control " + a, 1), (a, 1)] if a.endswith(".cpl") else [("control " + a, 1), (n, 0)]
+        elif n == "mmc" and args:
+            keys = [(re.split(r"[\\/]", args[0].lower())[-1], 1)]
+        for k, used in keys:
+            for prog, need in self.table().get(k, []):
+                if need and not os.path.exists(need):
+                    continue
+                argv = shlex.split(prog)
+                if shutil.which(argv[0]):
+                    return argv, used
+        return None
+
+    def find(self, name):
+        """What a name means, in the order of Windows -> (kind, what)"""
+        low = name.lower()
+        base = re.sub(r"\.(exe|com)$", "", low)
+        exts = [x.lower() for x in (self.env.get("PATHEXT") or ".COM;.EXE;.BAT;.CMD").split(";") if x]
+        known = tuple(exts) + (".msi", ".lnk", ".pif", ".scr")
+        kind = lambda p: "batch" if p.lower().endswith((".bat", ".cmd")) else "windows"
+        if re.match(r"(?i)[a-z]:|.*[\\/]", name) or name in (".", "..") or name.startswith("~"):
+            p = W.userpath(os.path.expanduser(name) if name.startswith("~") else name)
+            if p is None:
+                return None, None
+            if os.path.isfile(p):
+                if p.lower().endswith(known):
+                    return kind(p), p
+                if os.access(p, os.X_OK) and is_program(p):
+                    b = os.path.basename(p)
+                    return "elf", p
+                return "document", p
+            for e in exts:
+                q = W.resolve_ci(p + e)
+                if os.path.isfile(q):
+                    return kind(q), q
+            # C:\WINNT\system32\ping.exe, C:\WINNT\notepad.exe
+            d, b = os.path.split(p)
+            wd = W.winpath(os.path.abspath(d or ".")).lower() if d else ""
+            if wd in ("c:\\winnt", "c:\\winnt\\system32") or not os.path.lexists(p) and re.match(r"(?i)^c:\\winnt(\\system32)?\\[^\\]+$", name):
+                r = self.find(re.split(r"[\\/]", name)[-1])
+                if r[0] in ("tool", "app", "cmd", "elf"):
+                    return r
+            return ("folder", p) if os.path.isdir(p) else (None, None)
+        if base in ("cmd", "command") and low in (base, base + ".exe", base + ".com"):
+            return "cmd", None
+        try:
+            here = {n.lower(): n for n in reversed(sorted(os.listdir(self.cwd)))}
+        except OSError:
+            here = {}
+        for c in ([low] if low.endswith(known) else []) + [low + e for e in exts]:
+            if c in here and os.path.isfile(os.path.join(self.cwd, here[c])):
+                p = os.path.join(self.cwd, here[c])
+                return kind(p), p
+        if low in (base, base + ".exe", base + ".com"):
+            if base in TOOLS:
+                return "tool", (TOOLS[base], base)
+            if base in getattr(module("wintools"), "COMMANDS", {}):
+                return "tool", ("wintools", base)
+            if base in ("shutdown", "reboot", "poweroff", "halt", "assoc", "ftype"):
+                return "own", base
+        if base in self.table() or base == "mmc":
+            return "app", low
+        hit = None
+        for d in os.environ.get("PATH", "").split(":"):
+            for c in (name, base):
+                p = os.path.join(d or ".", c)
+                if os.path.isfile(p) and os.access(p, os.X_OK):
+                    return "elf", p
+            if d in ("/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/games") and low == name:
+                continue
+            try:
+                names = os.listdir(d)
+            except OSError:
+                continue
+            for c in ([low] if low.endswith(known) else []) + [low + e for e in exts]:
+                m = next((n for n in names if n.lower() == c), None)
+                if m:
+                    return kind(m), os.path.join(d, m)
+            m = next((n for n in names if n.lower() == low), None)
+            if m and not hit and os.access(os.path.join(d, m), os.X_OK):
+                hit = os.path.join(d, m)
+        if hit:
+            return "elf", hit
+        if low in here:
+            p = os.path.join(self.cwd, here[low])
+            return ("folder", p) if os.path.isdir(p) else ("document", p)
+        return None, None
+
+    def program(self, name, rest, call=False):
+        kind, what = self.find(name)
+        args = words(rest, WHITE)
+        if kind == "tool" and what[1] in BOTH and args and re.match(r"-[A-Za-z-]", args[0]) and self.linux_args(what[1], args):
+            p = shutil.which(what[1])
+            if p:
+                kind, what = "elf", p
+        if kind is None:
+            if re.match(r"(?i)(https?|ftp|mailto):", name):
+                return self.detached(["xdg-open", name])
+            m = re.match(r"(?i)([a-z]):", name)
+            if m and W.unixpath(name) is None:
+                err(W.no_drive())
+            elif re.search(r"[\\/]", name) and not os.path.isdir(os.path.dirname(W.userpath(name) or "") or "."):
+                err("The system cannot find the path specified.")
+            else:
+                err("'%s' is not recognized as an internal or external command,\noperable program or batch file." % name)
+            return 9009 if self.batch else 1
+        if kind == "batch":
+            if self.batch and not call:                         # without CALL the first file ends here
+                self.run_batch(what, name, rest, chain=True)
+                raise Replaced
+            return self.run_batch(what, name, rest)
+        if kind == "cmd":
+            return self.nested(rest)
+        if kind == "tool":
+            if what[1] in ("assoc", "ftype"):
+                args = [rest.strip()] if rest.strip() else []
+            raw = rest.strip() if what[1] in getattr(module("wintools"), "RAW", ()) else None
+            if "/?" in rest and what[0] == "wincmd" and what[1] != "help" and W.help_text(what[1].upper()):
+                return self.tool("wincmd", "help", [what[1]])
+            return self.forked(lambda: self.tool(what[0], what[1], args if raw is None else [raw]))
+        if kind == "own":
+            if what in ("assoc", "ftype"):
+                return self.forked(lambda: self.tool("winnet", what, [rest.strip()] if rest.strip() else []))
+            a = {"reboot": ["/r"], "poweroff": ["/s"], "halt": ["/s"]}.get(what, args)
+            return self.external([os.path.join(LIB, "shutdown-cmd")] + a)
+        if kind == "app":
+            r = self.windows_app(what, args)
+            if not r:
+                err("'%s' is not recognized as an internal or external command,\noperable program or batch file." % name)
+                return 1
+            argv, used = r
+            a = args[used:]
+            if os.path.basename(argv[0]) != "ment2k-explorer":        # Explorer reads Windows paths itself
+                a = [self.real(x) for x in a]
+            return self.detached(argv + a, wait=bool(self.batch) and os.path.basename(argv[0]) not in ("ment2k-explorer", "firefox"))
+        if kind == "windows":
+            if not os.path.exists(WINE):
+                err("The system cannot execute the specified program.")
+                return 1
+            if what.lower().endswith((".exe", ".com", ".msi", ".lnk", ".pif", ".scr", ".vbs", ".vbe", ".js", ".jse", ".wsf")):
+                return self.external((["env", "MENT2K_BATCH=1"] if self.batch or not self.interactive else []) + [WINE, "cmd", what] + args)
+            return self.external([WINE, "open", what] + args)
+        if kind == "folder":
+            if os.path.isdir(what) and re.search(r"[\\/]$", name):
+                err("'%s' is not recognized as an internal or external command,\noperable program or batch file." % name)
+                return 1
+            err("'%s' is not recognized as an internal or external command,\noperable program or batch file." % name)
+            return 1
+        if kind == "document":
+            return self.detached(["xdg-open", what])
+        argv = [what] + self.unix_args(rest)
+        if self.interactive and not self.batch and self.has_window(what) and sys.stdout.isatty():
+            return self.detached(argv)
+        return self.external(argv)
+
+    @staticmethod
+    def linux_args(name, args):
+        """-options of the other program of that name, not of the Windows one"""
+        win = {"route": "fp", "arp": "asdgN", "ftp": "vdingsAaw", "expand": "rd", "ping": None, "nslookup": None, "telnet": "aeftlVx?", "dir": "", "at": ""}
+        w = win.get(name, "")
+        if w is None:
+            return False
+        return args[0][1:2] not in w or args[0].startswith("--") or not w
+
+    @staticmethod
+    def real(a):
+        if re.match(r"(?i)[a-z]:|.*\\", a) and "://" not in a:
+            p = W.userpath(a)
+            if p is not None and (os.path.lexists(p) or re.match(r"(?i)[a-z]:", a)):
+                return p
+        return a
+
+    def unix_args(self, rest):
+        """The words for a program that is not from Windows: '...', ~ and * as it is used to; C:\\x is the real path."""
+        res, i, n = [], 0, len(rest)
+        while i < n:
+            while i < n and rest[i] in WHITE:
+                i += 1
+            if i >= n:
+                break
+            t, pat, q = "", False, None
+            while i < n and (q or rest[i] not in WHITE):
+                c = rest[i]
+                if q:
+                    if c == q:
+                        q = None
+                    else:
+                        t += glob.escape(c)
+                elif c == '"' or c == "'" and rest.find("'", i + 1) > 0:
+                    q = c
+                else:
+                    pat = pat or c in "*?["
+                    t += c
+                i += 1
+            if pat:
+                p = t.replace("\\", "/") if "\\" in t else t
+                m = re.match(r"(?i)([a-z]:/[^*?\[]*/)(.*)", p)
+                if m:
+                    p = glob.escape(W.userpath(m.group(1)) or m.group(1)).rstrip("/") + "/" + m.group(2)
+                hits = sorted(glob.glob(os.path.expanduser(p)))
+                if hits:
+                    res += [h if not h.startswith("-") else "./" + h for h in hits]
+                    continue
+            t = re.sub(r"\[([*?\[])\]", r"\1", t)
+            res.append(os.path.expanduser(t) if t.startswith("~") else self.real(t))
+        return res
+
+    def has_window(self, path):
+        """Is this a program with a window? The prompt does not wait for those."""
+        if self._gui is None:
+            self._gui = set()
+            for d in ("/usr/share/applications", "/usr/local/share/applications", os.path.join(W.HOME, ".local/share/applications")):
+                for f in glob.glob(d + "/*.desktop"):
+                    try:
+                        with open(f, encoding="utf-8", errors="replace") as h:
+                            t = h.read()
+                    except OSError:
+                        continue
+                    m = re.search(r"(?m)^Exec=(?:env\s+(?:\S+=\S*\s+)*)?\"?([^\s\"]+)", t)
+                    if m and not re.search(r"(?m)^Terminal=true", t):
+                        self._gui.add(os.path.basename(m.group(1)))
+        return os.path.basename(path) in self._gui - {"sh", "bash", "python3", "env", "pkexec"}
+
+    def tool(self, mod, name, args):
+        m = module(mod)
+        W.IN_BATCH = bool(self.batch)
+        try:
+            return m.COMMANDS[name](args) or 0
+        except BrokenPipeError:
+            return 0
+
+    def forked(self, f):
+        """Like a program of its own: Ctrl+C ends it, and it cannot change anything here."""
+        flush()
+        tty = None if self.piped else term_state()
+        self.say_command()
+        pid = os.fork()
+        if pid == 0:
+            self.child()
+            try:
+                rc = f()
+            except KeyboardInterrupt:
+                out("^C")
+                rc = 1
+            except SystemExit as e:
+                rc = e.code if isinstance(e.code, int) else 1
+            except (Unexpected, Leave, LeaveBatch, Goto, Replaced):
+                raise
+            except Exception:
+                rc = broken()
+            finish(rc)
+        try:
+            return self.wait(pid)
+        except KeyboardInterrupt:
+            raise KeyboardInterrupt("said") from None                # the program itself has written ^C
+        finally:
+            term_restore(tty)
+            self.say_title()
+
+    def say_command(self):
+        if self.interactive and not self.batch and sys.stdin.isatty():
+            self.say_title(" - " + getattr(self, "typed", ""))
+            sys.stdout.flush()
+
+    def external(self, argv):
+        flush()
+        tty = None if self.piped else term_state()
+        self.say_command()
+        pid = os.fork()
+        if pid == 0:
+            for s in (signal.SIGINT, signal.SIGQUIT, signal.SIGPIPE, signal.SIGTSTP):
+                signal.signal(s, signal.SIG_DFL)
+            try:
+                os.execve(argv[0] if "/" in argv[0] else shutil.which(argv[0]) or argv[0], argv, os.environ)
+            except OSError as e:
+                if e.errno == 8:                               # a script without its first line
+                    try:
+                        os.execve("/bin/sh", ["sh", argv[0]] + argv[1:], os.environ)
+                    except OSError:
+                        pass
+                err("The system cannot execute the specified program." if e.errno != 13 else "Access is denied.")
+            os._exit(1)
+        try:
+            return self.wait(pid)
+        finally:
+            term_restore(tty)
+            self.say_title()
+
+    def detached(self, argv, wait=False, cwd=None, nice=0):
+        """A program with a window: it goes on when the Command Prompt is closed."""
+        flush()
+        if not shutil.which(argv[0]):
+            err("The system cannot find the file %s." % argv[0])
+            return 1
+        if os.environ.get("MENT2K_RUNAS"):                  # RUNAS: another user's programs cannot open windows on this desktop
+            err("Access is denied.")
+            return 5
+        pid = os.fork()
+        if pid == 0:
+            try:
+                if not wait and os.fork():
+                    os._exit(0)
+                os.setsid()
+                for s in (signal.SIGINT, signal.SIGQUIT, signal.SIGPIPE, signal.SIGTSTP):
+                    signal.signal(s, signal.SIG_DFL)
+                nul = os.open("/dev/null", os.O_RDWR)
+                for fd in (0, 1, 2):
+                    os.dup2(nul, fd)
+                if cwd:
+                    os.chdir(cwd)
+                    os.environ["PWD"] = cwd
+                if nice:
+                    try:
+                        os.nice(nice)
+                    except OSError:
+                        pass
+                os.environ.pop("MENT2K_CMD_TITLE", None)
+                # the window comes up in front, unless the user has gone on to another one since then (X time is this clock)
+                os.environ["DESKTOP_STARTUP_ID"] = "cmd-%d_TIME%d" % (os.getpid(), int(self.clock * 1000) & 0xFFFFFFFF)
+                os.execvp(argv[0], argv)
+            finally:
+                os._exit(1)
+        return self.wait(pid)
+
+    # ---- batch files ----
+    def run_batch(self, path, name, rest, chain=False, label=None):
+        try:
+            b = Batch(path, name, words(rest, DELIM, quotes=True))
+        except OSError as e:
+            err(W.win_error(e))
+            return 1
+        b.tail = rest.strip()
+        return self.play(b, chain)
+
+    def play(self, b, chain=False):
+        if self.depth > 200:
+            err("******  B A T C H   R E C U R S I O N  exceeds STACK limits ******\n"
+                "Recursion Count=%d, Stack Usage=90 percent\n"
+                "******       B A T C H   PROCESSING IS   A B O R T E D      ******" % self.depth)
+            raise LeaveBatch(True)
+        old, first = self.batch, self.batch is None
+        echo = self.echo
+        self.batch = b
+        self.depth += 1
+        W.IN_BATCH = True
+        try:
+            while b.pos < len(b.lines):
+                l = b.lines[b.pos]
+                b.pos += 1
+                try:
+                    try:
+                        self.batch_line(l, b)
+                    except KeyboardInterrupt:
+                        if self.stop_job():
+                            raise LeaveBatch(True)
+                except Goto:
+                    pass
+                except Replaced:
+                    break
+                except LeaveBatch as e:
+                    if e.everything and not first:
+                        raise
+                    break
+                except Unexpected as e:
+                    if self.echo:
+                        out("\n" + self.prompt() + self.percent(l).strip())
+                    err("%s was unexpected at this time." % e if str(e) else SYNTAX)
+                    self.level = 255
+                    if not first:
+                        raise LeaveBatch(True)
+                    break
+        finally:
+            while b.locals:
+                self.endlocal(b)
+            self.batch = old
+            self.depth -= 1
+            if first:
+                self.echo = echo
+                W.IN_BATCH = False
+        return self.level
+
+    def batch_line(self, l, b):
+        if re.match(r"[\s,;=]*:", l):
+            return
+
+        def more():
+            if b.pos >= len(b.lines):
+                return None
+            x = b.lines[b.pos]
+            b.pos += 1
+            return self.percent(x, line=True)
+        n = Parser(self.percent(l, line=True), more).line()
+        if n is None:
+            return
+        self.display(n)
+        self.run(n)
+
+    def stop_job(self):
+        flush()
+        while True:
+            sys.stdout.write("Terminate batch job (Y/N)? ")
+            sys.stdout.flush()
+            try:
+                a = W.read_line()
+            except KeyboardInterrupt:
+                out()
+                return True
+            if a is None or a.strip()[:1].lower() == "y":
+                return True
+            if a.strip()[:1].lower() == "n":
+                return False
+
+    def goto(self, label):
+        b = self.batch
+        want = label.lower()
+        for i in list(range(b.pos, len(b.lines))) + list(range(0, b.pos)):
+            m = re.match(r"[\s,;=]*:\s*([^\s:+,;=&|<>()]*)", b.lines[i])
+            if m and m.group(1).lower() == want and want:
+                b.pos = i + 1
+                return True
+        err("The system cannot find the batch label specified - %s" % label)
+        self.level = 1
+        return False
+
+    # ---- a line, from wherever ----
+    def execute(self, line, more=None):
+        """Runs a typed line, or the one of cmd /c."""
+        nxt = (lambda: (lambda x: None if x is None else self.percent(x, line=True))(more())) if more else None
+        try:
+            n = Parser(self.percent(line, line=True), nxt).line()
+            if n is None:
+                return False
+            self.run(n)
+        except Unexpected as e:
+            err("%s was unexpected at this time." % e if str(e) else SYNTAX)
+            self.level = 1
+        except (Replaced, Goto):
+            pass
+        except (OSError, ValueError, TypeError, LookupError, AttributeError):
+            self.level = broken()
+        except LeaveBatch as e:
+            if not e.everything:
+                raise
+        except RecursionError:
+            err("Out of memory.")
+            self.level = 1
+        return True
+
+    # ---- where we are ----
+    def drive(self, l):
+        if l == W.drive_of(self.cwd):
+            return 0
+        root = W.drive_root(l)
+        if root is None or not os.path.isdir(root):
+            err(W.no_drive())
+            return 1
+        d = self.drivecwd.get(l)
+        return self.go(d if d and os.path.isdir(d) else root, l)
+
+    def go(self, p, letter=None):
+        try:
+            os.chdir(p)
+        except OSError as e:
+            err("Access is denied." if e.errno == 13 else "The system cannot find the path specified.")
+            return 1
+        self.drivecwd[W.drive_of(self.cwd)] = self.cwd
+        sub = W.substituted()
+        if letter or W.VIEW and (W.VIEW not in sub or not W._under(os.path.normpath(os.path.join(self.cwd, p)), sub[W.VIEW])):
+            W.VIEW = letter if letter in sub else None
+        self.cwd = os.path.normpath(p) if os.path.isabs(p) else os.path.normpath(os.path.join(self.cwd, p))
+        os.environ["PWD"] = self.cwd
+        return 0
+
+    def folder(self, d):
+        """The folder a user means with CD or PUSHD -> path, or None after the error text"""
+        if d.startswith("\\\\"):
+            err("'%s' is an invalid current directory path.  UNC paths are not supported." % d)
+            return None
+        d = d.rstrip(" ") or d
+        p = os.path.expanduser(d) if d[:1] == "~" and not os.path.exists(d) else W.userpath(d)
+        if p is None:
+            err(W.no_drive())
+        elif W.wild(os.path.basename(p)) and not os.path.isdir(p):
+            hit = next(iter(sorted(W.walk_files(os.path.dirname(p) or ".", os.path.basename(p), False, "", True))), None)
+            if hit:
+                return os.path.normpath(os.path.join(self.cwd, hit))
+            err("The system cannot find the path specified.")
+        elif os.path.isdir(p):
+            return os.path.normpath(os.path.join(self.cwd, p))
+        else:
+            err("The directory name is invalid." if os.path.exists(p) else "The system cannot find the path specified.")
+        return None
+
+    # ---- cmd inside cmd ----
+    def nested(self, rest):
+        flush()
+        pid = os.fork()
+        if pid == 0:
+            self.batch, self.depth, self.history, self.interactive, self.echo = None, 0, [], False, True
+            self.macros = {}
+            W.IN_BATCH = False
+            self.cmdline = "cmd" + rest
+            finish(start(self, rest))
+        return self.wait(pid)
+
+
+def flush():
+    for f in (sys.stdout, sys.stderr):
+        try:
+            f.flush()
+        except (BrokenPipeError, ValueError):
+            pass
+        except OSError:
+            pass
+
+
+def finish(rc):
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except (OSError, ValueError):
+        pass
+    os._exit((rc or 0) & 255)
+
+
+def number(s):
+    m = re.fullmatch(r"\s*([-+]?)(0[xX][0-9a-fA-F]+|\d+)\s*", s)
+    if not m:
+        return None
+    t = m.group(2)
+    try:
+        v = int(t, 16) if t[:2].lower() == "0x" else int(t, 8) if len(t) > 1 and t[0] == "0" else int(t)
+    except ValueError:
+        return None
+    return -v if m.group(1) == "-" else v
+
+
+def is_program(p):
+    try:
+        with open(p, "rb") as f:
+            return f.read(2) in (b"\x7fE", b"#!")
+    except OSError:
+        return os.access(p, os.X_OK)
+
+
+def term_state():
+    try:
+        import termios
+        return termios.tcgetattr(0) if os.isatty(0) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def term_restore(t):
+    if t:
+        try:
+            import termios
+            termios.tcsetattr(0, termios.TCSADRAIN, t)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+# ---- cmd's own commands ---------------------------------------------------------------------------
+@internal("echo")
+def c_echo(c, rest):
+    t = rest[1:]
+    if rest[:1] in ("", *WHITE):
+        w = t.strip().lower()
+        if w in ("on", "off"):
+            c.echo = w == "on"
+            return None
+        if not w:
+            out("ECHO is %s." % ("on" if c.echo else "off"))
+            return None
+    out(t)
+    return None
+
+
+@internal("rem")
+def c_rem(c, rest):
+    return None
+
+
+@internal("ver")
+def c_ver(c, rest):
+    out("\n" + VERSION)
+    return None
+
+
+@internal("cls")
+def c_cls(c, rest):
+    if sys.stdout.isatty():
+        sys.stdout.write("\x1b[H\x1b[2J\x1b[3J")
+    else:
+        sys.stdout.write("\f")
+    c.noblank = True
+    return None
+
+
+@internal("pause")
+def c_pause(c, rest):
+    sys.stdout.write("Press any key to continue . . . ")
+    sys.stdout.flush()
+    k = W.getkey() if os.isatty(0) else os.read(0, 1)
+    out()
+    if k == "\x03":
+        raise KeyboardInterrupt
+    return None
+
+
+@internal("title")
+def c_title(c, rest):
+    c.title = rest[1:] if rest[:1] in DELIM else rest
+    if sys.stdout.isatty():
+        sys.stdout.write("\x1b]0;%s\a" % re.sub(r"[\x00-\x1f\x7f]", " ", c.title))
+    return None
+
+
+@internal("prompt")
+def c_prompt(c, rest):
+    t = rest.strip()
+    if t == "/?":
+        return c.tool("wincmd", "help", ["prompt"])
+    c.env.set("PROMPT", t or "$P$G")
+    return None
+
+
+@internal("path")
+def c_path(c, rest):
+    t = rest.strip().lstrip("=").strip()
+    if not t:
+        out("PATH=" + c.env.path())
+    elif t != ";":
+        c.env.set("PATH", t)
+    return None
+
+
+@internal("dpath")
+def c_dpath(c, rest):
+    t = rest.strip().lstrip("=").strip()
+    if t:
+        c.env.set("DPATH", "" if t == ";" else t)
+    else:
+        out("DPATH=" + c.env.get("DPATH") if c.env.get("DPATH") else "No Data Path")
+    return None
+
+
+@internal("break")
+def c_break(c, rest):
+    return None
+
+
+@internal("keys")
+def c_keys(c, rest):
+    return None
+
+
+@internal("verify")
+def c_verify(c, rest):
+    t = rest.strip().lower()
+    if not t:
+        out("VERIFY is %s." % ("on" if c.verify else "off"))
+    elif t in ("on", "off"):
+        c.verify = t == "on"
+    else:
+        err("An incorrect parameter was\nentered for the command.")
+        return 1
+    return None
+
+
+@internal("chcp")
+def c_chcp(c, rest):
+    t = rest.strip()
+    if t.lower().startswith(".com"):
+        t = t[4:].strip()
+    if t:
+        if t not in module("wintools").CODEPAGES:
+            err("Invalid code page" if t.isdigit() else "Parameter format not correct - %s" % t)
+            return 1
+        c.codepage = t
+    out("Active code page: %s" % getattr(c, "codepage", "437"))
+    return 0
+
+
+@internal("vol")
+def c_vol(c, rest):
+    return W.cmd_vol(words(rest))
+
+
+@internal("color")
+def c_color(c, rest):
+    a = rest.strip().upper()
+    if not a:
+        sys.stdout.write("\x1b]110\a\x1b]111\a" if sys.stdout.isatty() else "")
+        return None
+    if not re.fullmatch(r"[0-9A-F]{1,2}", a):
+        c.tool("wincmd", "help", ["color"])
+        return 1
+    a = a.rjust(2, "0")
+    if a[0] == a[1]:
+        return 1
+    pal = "000000 000080 008000 008080 800000 800080 808000 C0C0C0 808080 0000FF 00FF00 00FFFF FF0000 FF00FF FFFF00 FFFFFF".split()
+    if sys.stdout.isatty():
+        sys.stdout.write("\x1b]10;#%s\a\x1b]11;#%s\a" % (pal[int(a[1], 16)], pal[int(a[0], 16)]))
+    return None
+
+
+@internal("cd", "chdir")
+def c_cd(c, rest):
+    t = rest.strip()
+    d = re.match(r"(?i)/d(?=[\s\\/\"]|$)", t)
+    if d:
+        t = t[2:].strip()
+    t = unquote(t.lstrip(",;="))
+    if not t:
+        out(W.winpath(c.cwd))
+        return 0
+    m = re.fullmatch(r"([A-Za-z]):", t)
+    here = W.drive_of(c.cwd)
+    if m:
+        l = m.group(1).upper()
+        if d:
+            return c.drive(l)
+        root = W.drive_root(l)
+        if root is None:
+            err(W.no_drive())
+            return 1
+        out(W.winpath(c.cwd if l == here else c.drivecwd.get(l, root)))
+        return 0
+    p = c.folder(t)
+    if p is None:
+        return 1
+    l = t[0].upper() if re.match(r"[A-Za-z]:", t) else None
+    if l and l != here and not d:                             # another drive's folder; the drive stays
+        c.drivecwd[l] = p
+        return 0
+    return c.go(p, l)
+
+
+@internal("pushd")
+def c_pushd(c, rest):
+    t = unquote(rest.strip())
+    if not t:
+        for d in reversed(c.dirs):
+            out(W.winpath(d))
+        return None
+    p = None
+    if t.startswith("\\\\"):                                    # \\server\share that is connected already
+        p = share_folder(t)
+        if p is None:
+            err(W._neterr or "The system cannot find the path specified.")
+            return 1
+        sub = W.substituted()                                   # the share gets a drive letter until POPD: Z:, Y: ...
+        used = set(W.drives()) | set(sub)
+        let = next((x for x in "ZYXWVUTSRQPONMLKJIHGFED" if x not in used), None)
+        if let:
+            srv, name = re.match(r"\\\\([^\\]+)\\([^\\]+)", t).groups()
+            sub[let] = W.share_mount(srv, name)
+            W.save_substituted(sub)
+            old, view = c.cwd, W.VIEW
+            rc = c.go(p, let)
+            if rc:
+                sub.pop(let)
+                W.save_substituted(sub)
+                return rc
+            c.dirs.append(old)
+            c.lent[len(c.dirs)], c.views[len(c.dirs)] = let, view
+            return 0
+    p = p or c.folder(t)
+    if p is None:
+        return 1
+    old, view = c.cwd, W.VIEW
+    rc = c.go(p)
+    if not rc:
+        c.dirs.append(old)
+        c.views[len(c.dirs)] = view
+    return rc
+
+
+def share_folder(t):
+    """\\\\server\\share\\x, when Explorer or NET USE has opened it"""
+    p = W.share_path(t)
+    return p if p and os.path.isdir(p) else None
+
+
+@internal("popd")
+def c_popd(c, rest):
+    if not c.dirs:
+        return None
+    let, view = c.lent.pop(len(c.dirs), None), c.views.pop(len(c.dirs), None)
+    rc = c.go(c.dirs.pop(), view)
+    if let:
+        sub = W.substituted()
+        if sub.pop(let, None):
+            W.save_substituted(sub)
+    return rc
+
+
+@internal("shift")
+def c_shift(c, rest):
+    b = c.batch
+    m = re.fullmatch(r"\s*(?:/([0-8]))?\s*", rest)
+    if not m:
+        err("Invalid parameter to SHIFT command")
+        return 1
+    if b:
+        i = int(m.group(1) or 0)
+        del b.args[i:i + 1]
+    return None
+
+
+@internal("setlocal")
+def c_setlocal(c, rest):
+    opts = rest.lower().split()
+    bad = [o for o in opts if o not in ("enableextensions", "disableextensions", "enabledelayedexpansion", "disabledelayedexpansion")]
+    b = c.batch
+    if b:
+        b.locals.append((c.env.save(), c.cwd, c.delayed, c.ext))
+    if bad:
+        err("Invalid parameter to SETLOCAL command")
+        return 1
+    if b:
+        for o in opts:
+            if o.endswith("delayedexpansion"):
+                c.delayed = o[0] == "e"
+            else:
+                c.ext = o[0] == "e"
+    return 0 if opts else None
+
+
+def endlocal(c, b):
+    if b and b.locals:
+        s, cwd, c.delayed, c.ext = b.locals.pop()
+        c.env.restore(s)
+        if cwd != c.cwd and os.path.isdir(cwd):
+            c.go(cwd)
+
+
+Cmd.endlocal = endlocal
+
+
+@internal("endlocal")
+def c_endlocal(c, rest):
+    endlocal(c, c.batch)
+    return None
+
+
+@internal("goto")
+def c_goto(c, rest):
+    m = re.match(r"[\s,;=]*(:?)\s*([^\s:+,;=]*)", rest)
+    if not c.batch:
+        return None
+    label = m.group(2)
+    if not label:
+        err("No batch label specified to GOTO command.")
+        c.level = 1
+        raise LeaveBatch
+    if m.group(1) and label.lower() == "eof":
+        raise LeaveBatch
+    if c.goto(label):
+        raise Goto
+    raise LeaveBatch
+
+
+@internal("call")
+def c_call(c, rest):
+    t = rest.lstrip(DELIM)
+    if "%" in t:
+        t = c.percent(t)
+    if not t.strip():
+        return None
+    if t[0] == ":":
+        if not c.batch:
+            err("Invalid attempt to call batch label outside of batch script.")
+            return 1
+        w = words(t, DELIM, quotes=True)
+        label = w[0][1:]
+        b = Batch(c.batch.path, w[0], w[1:], c.batch.lines)
+        b.tail = t[len(w[0]):].strip()
+        if label.lower() == "eof":
+            return None
+        b.pos = c.batch.pos
+        old, c.batch = c.batch, b
+        try:
+            if not c.goto(label):
+                return 1
+        finally:
+            c.batch = old
+        return c.play(b)
+    i, q = 0, False
+    while i < len(t) and (q or t[i] not in DELIM):
+        q = q != (t[i] == '"')
+        i += 1
+    name = unquote(t[:i])
+    base = re.match(r"[A-Za-z]*", name).group().lower()
+    if base in INTERNAL or base in BUILTIN:
+        return c.simple(t)
+    if c.find(name)[0] == "batch":
+        return c.program(name, t[i:], call=True)
+    return c.simple(t)
+
+
+@internal("exit")
+def c_exit(c, rest):
+    w = rest.split()
+    b = bool(w) and w[0].lower() == "/b"
+    if b:
+        w = w[1:]
+    v = number(w[0]) if w else None
+    if v is not None:
+        c.level = v
+    if b and c.batch:
+        raise LeaveBatch
+    raise Leave(c.level)
+
+
+# ---- SET ----
+class SetError(Exception):
+    pass
+
+
+class Sum:
+    """SET /A: whole numbers of 32 bits, with the operators and texts of cmd.exe"""
+    OPS = [["|"], ["^"], ["&"], ["<<", ">>"], ["+", "-"], ["*", "/", "%"]]
+
+    def __init__(self, c, text):
+        self.c = c
+        self.t = []
+        i = 0
+        while i < len(text):
+            if text[i] in WHITE + '"':
+                i += 1
+                continue
+            m = re.match(r"<<=|>>=|<<|>>|[-+*/%&^|]=|[-+*/%&^|()~!=,]|\d[0-9a-zA-Z]*|[^-+*/%&^|()~!=,<>\s\"]+", text[i:])
+            if not m:
+                raise SetError("Missing operator.")
+            self.t.append(m.group())
+            i += m.end()
+        self.i = 0
+
+    def tok(self, k=0):
+        return self.t[self.i + k] if self.i + k < len(self.t) else ""
+
+    @staticmethod
+    def wrap(v):
+        return (v + 2 ** 31) % 2 ** 32 - 2 ** 31
+
+    def all(self):
+        if not self.t:
+            raise SetError("Missing operand.")
+        v = self.assign()
+        while self.tok() == ",":
+            self.i += 1
+            v = self.assign()
+        if self.tok() == ")":
+            raise SetError("Unbalanced parenthesis.")
+        if self.tok():
+            raise SetError("Missing operator.")
+        return v
+
+    def assign(self):
+        name, op = self.tok(), self.tok(1)
+        if op in ("=", "+=", "-=", "*=", "/=", "%=", "&=", "^=", "|=", "<<=", ">>="):
+            if re.match(r"\d|[-+*/%&^|()~!=,]", name):
+                raise SetError("Environment variable name required to left of assignment operator.")
+            self.i += 2
+            v = self.assign()
+            if op != "=":
+                v = self.calc(op[:-1], self.name(name), v)
+            self.c.env.set(name, str(v))
+            return v
+        return self.level(0)
+
+    def level(self, k):
+        if k == len(self.OPS):
+            return self.unary()
+        v = self.level(k + 1)
+        while self.tok() in self.OPS[k]:
+            op = self.tok()
+            self.i += 1
+            v = self.calc(op, v, self.level(k + 1))
+        return v
+
+    def calc(self, op, a, b):
+        if op in "/%":
+            if b == 0:
+                raise SetError("Divide by zero error.")
+            q = abs(a) // abs(b)
+            q = q if (a < 0) == (b < 0) else -q
+            return self.wrap(q if op == "/" else a - b * q)
+        return self.wrap({"+": lambda: a + b, "-": lambda: a - b, "*": lambda: a * b, "&": lambda: a & b, "^": lambda: a ^ b, "|": lambda: a | b,
+                          "<<": lambda: a << b if 0 <= b < 32 else 0, ">>": lambda: a >> min(max(b, 0), 31)}[op]())
+
+    def name(self, n):
+        v = (self.c.env.get(n) or "0").strip()
+        x = number(v)
+        if x is None:
+            m = re.match(r"[-+]?\d+", v)
+            x = int(m.group()) if m else 0
+        return self.wrap(x)
+
+    def unary(self):
+        t = self.tok()
+        self.i += 1
+        if t == "(":
+            v = self.assign()
+            if self.tok() != ")":
+                raise SetError("Unbalanced parenthesis.")
+            self.i += 1
+            return v
+        if t in ("-", "+", "~", "!"):
+            v = self.unary()
+            return self.wrap({"-": -v, "+": v, "~": ~v, "!": int(not v)}[t])
+        if not t or not re.match(r"[^-+*/%&^|()~!=,<>]", t):
+            raise SetError("Missing operand.")
+        if t[0].isdigit():
+            v = number(t)
+            if v is None:
+                raise SetError("Invalid number.  Numeric constants are either decimal (17),\nhexadecimal (0x11), or octal (021).")
+            return self.wrap(v)
+        return self.name(t)
+
+
+@internal("set")
+def c_set(c, rest):
+    t = rest.lstrip(DELIM)
+    low = t[:2].lower()
+    if low == "/?":
+        return c.tool("wincmd", "help", ["set"])
+    if low == "/a":
+        try:
+            v = Sum(c, t[2:]).all()
+        except SetError as e:
+            err(str(e))
+            return 1
+        if not c.batch:
+            sys.stdout.write(str(v))
+        return None
+    ask = low == "/p"
+    if ask:
+        t = t[2:].lstrip(DELIM)
+    if t[:1] == '"':                                          # set "x=y"
+        e = t.rfind('"')
+        t = t[1:e] if e > 0 else t[1:]
+    if not t.strip():
+        if ask:
+            err(SYNTAX)
+            return 1
+        for k, v in c.env.listed():
+            out("%s=%s" % (k, v))
+        return None
+    n, eq, v = t.partition("=")
+    if not eq:
+        if ask:
+            err(SYNTAX)
+            return 1
+        n = t.strip()
+        hits = [(k, v) for k, v in c.env.listed() if k.upper().startswith(n.upper())]
+        if not hits:                                            # what the session brought along, when asked for by name
+            hits = sorted((k, v) for k, v in os.environ.items() if k.upper().startswith(n.upper()) and not Env.ours(k))
+        for k, x in hits:
+            out("%s=%s" % (k, x))
+        if not hits:
+            err("Environment variable %s not defined" % n)
+            return 1
+        return None
+    if not n:
+        err(SYNTAX)
+        return 1
+    if ask:
+        p = v.strip()
+        sys.stdout.write(p[1:-1] if len(p) > 1 and p[0] == p[-1] == '"' else v)
+        sys.stdout.flush()
+        a = W.read_line()
+        if not a:
+            return 1
+        c.env.set(n, a)
+        return None
+    c.env.set(n, v)
+    return None
+
+
+# ---- START ----
+@internal("start")
+def c_start(c, rest):
+    t = rest.strip()
+    title, cwd, wait, same, nice, size = None, None, False, False, 0, ""
+    if t[:1] == '"':
+        e = t.find('"', 1)
+        title, t = t[1:e if e > 0 else None], t[e + 1:].lstrip() if e > 0 else ""
+    while True:
+        m = re.match(r"/([^\s/\"]+)", t)
+        if not m or os.path.exists(t.split()[0]):
+            break
+        o = m.group(1).lower()
+        if o[0] == "d" and o not in ("dir",):
+            t = t[2:].lstrip() if len(o) == 1 else t[2:]
+            i, q = 0, False
+            while i < len(t) and (q or t[i] not in WHITE):
+                q = q != (t[i] == '"')
+                i += 1
+            cwd, t = unquote(t[:i]), t[i:].lstrip()
+            continue
+        if o in ("wait", "w"):
+            wait = True
+        elif o == "b":
+            same = True
+        elif o in ("low", "belownormal"):
+            nice = 19 if o == "low" else 10
+        elif o in ("min", "max"):
+            size = o
+        elif o not in ("i", "normal", "high", "realtime", "abovenormal", "separate", "shared"):
+            err("Invalid switch - \"%s\"." % m.group())
+            return 1
+        t = t[m.end():].lstrip()
+    folder = c.cwd
+    if cwd is not None:
+        folder = W.userpath(cwd)
+        if folder is None or not os.path.isdir(folder):
+            err("The current directory is invalid.")
+            return 1
+        folder = os.path.abspath(folder)
+    console = ["ment2k-console", "--title", title or TITLE, "--working-directory", folder]
+    if size and "--" + size in console_options():
+        console.append("--" + size)
+    me = [os.path.join(LIB, "cmd-shell")]
+    if not t:
+        return c.detached(console, wait, folder, nice)
+    i, q = 0, False
+    while i < len(t) and (q or t[i] not in DELIM):
+        q = q != (t[i] == '"')
+        i += 1
+    name, args = unquote(t[:i]), t[i:]
+    if re.match(r"(?i)[a-z][a-z0-9+.-]+:(//|[^\\/])", name) and not re.match(r"[A-Za-z]:", name):
+        return c.detached(["xdg-open", name])
+    if re.match(r"(?i)www\.[^\\/]+\.", name) and not os.path.exists(W.userpath(name) or ""):
+        return c.detached(["xdg-open", "http://" + name])
+    base = re.match(r"[A-Za-z]*", name).group().lower()
+    old = c.cwd
+    if folder != old:
+        os.chdir(folder)
+        c.cwd = folder
+    try:
+        kind, what = c.find(name)
+    finally:
+        if folder != old:
+            os.chdir(old)
+            c.cwd = old
+    if kind in ("folder",) or name in (".", ".."):
+        return c.detached(["ment2k-explorer", what or folder])
+    if kind == "document":
+        return c.detached(["xdg-open", what])
+    if kind == "app":
+        r = c.windows_app(what, words(args, WHITE))
+        if r:
+            a = [c.real(x) for x in words(args, WHITE)[r[1]:]] if os.path.basename(r[0][0]) != "ment2k-explorer" else words(args, WHITE)[r[1]:]
+            return c.detached(r[0] + a, wait, folder, nice)
+    if kind == "windows":
+        return c.detached([WINE, "open", what] + words(args, WHITE), wait, folder, nice)
+    if kind == "elf" and c.has_window(what):
+        return c.detached([what] + c.unix_args(args), wait, folder, nice)
+    if kind or base in INTERNAL or base in BUILTIN:
+        if same:                                               # /B: in this window, without waiting for it
+            flush()
+            pid = os.fork()
+            if pid == 0:
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
+                c.interactive = False
+                os.dup2(os.open("/dev/null", os.O_RDONLY), 0)
+                finish(c.guarded(t))
+            return c.wait(pid) if wait else None
+        keep = kind == "batch" or not kind or kind == "cmd"
+        run = me + (["/k" if keep else "/c", t] if kind != "cmd" else words(args, WHITE, quotes=True))
+        if kind == "batch":
+            run = me + ["/k", '"%s"%s' % (W.winpath(what), args)] if "%" not in what else me + ["--run", what] + words(args)
+        return c.detached(console[:2] + [title or name] + console[3:] + ["-x"] + run, wait, folder, nice)
+    err("The system cannot find the file %s." % name)
+    return 1
+
+
+_OPTS = None
+
+
+def console_options():
+    global _OPTS
+    if _OPTS is None:
+        try:
+            with open(shutil.which("ment2k-console") or "", encoding="utf-8") as f:
+                _OPTS = set(re.findall(r'"(--[a-z]+)"', f.read()))
+        except OSError:
+            _OPTS = set()
+    return _OPTS
+
+
+# ---- DOSKEY ----
+@internal("doskey")
+def c_doskey(c, rest):
+    t = rest.strip()
+    low = t.lower()
+    if low in ("/macros", "/macros:all", "/macros:cmd.exe"):
+        for k, v in c.macros.items():
+            out("%s=%s" % (k, v))
+        return 0
+    if low in ("/history", "/h"):
+        for l in c.history:
+            out(l)
+        return 0
+    m = re.match(r"(?i)/(reinstall|insert|overstrike|listsize=(\d+)|exename=(\S+)|macrofile=(\"[^\"]*\"|\S+))\s*(.*)$", t)
+    if m:
+        o = m.group(1).lower()
+        if o == "reinstall":
+            c.history.clear()
+        elif o in ("insert", "overstrike"):
+            c.insert = o == "insert"
+        elif m.group(2):
+            c.histsize = max(1, min(999, int(m.group(2))))
+            del c.history[:-c.histsize]
+        elif m.group(4):
+            p = W.userpath(unquote(m.group(4)))
+            try:
+                with open(p or "", encoding="utf-8", errors="surrogateescape") as f:
+                    for l in f:
+                        if "=" in l:
+                            c_doskey(c, " " + l.strip())
+            except OSError:
+                err("The system cannot find the file specified.")
+                return 1
+        elif m.group(3) and m.group(3).lower() not in ("cmd.exe", "cmd"):
+            return 0
+        return c_doskey(c, m.group(5)) if m.group(5) else 0
+    if t.startswith("/"):
+        err("Invalid macro definition.")
+        return 1
+    if not t:
+        return 0
+    k, eq, v = t.partition("=")
+    k = k.strip().lower()
+    if not eq or not k or re.search(r"\s", k):
+        err("Invalid macro definition.")
+        return 1
+    if v.strip():
+        c.macros[k] = v
+    else:
+        c.macros.pop(k, None)
+    return 0
+
+
+def macro(c, line):
+    """A typed line that begins with a DOSKEY macro -> the lines it stands for"""
+    m = re.match(r"(\S+)(.*)$", line, re.S)
+    if not m or m.group(1).lower() not in c.macros:
+        return [line]
+    args = m.group(2).split()
+    r, i, v = [""], 0, c.macros[m.group(1).lower()]
+    while i < len(v):
+        x = v[i + 1:i + 2].lower()
+        if v[i] == "$" and x:
+            i += 2
+            if x == "t":
+                r.append("")
+            elif x == "*":
+                r[-1] += m.group(2).lstrip()
+            elif x in "123456789":
+                r[-1] += args[int(x) - 1] if int(x) <= len(args) else ""
+            else:
+                r[-1] += {"g": ">", "l": "<", "b": "|", "$": "$"}.get(x, "$" + x)
+        else:
+            r[-1] += v[i]
+            i += 1
+    return r
+
+
+# ---- typing a line: the keys of the console window ------------------------------------------------
+class Editor:
+    KEYS = {"[A": "up", "OA": "up", "[B": "down", "OB": "down", "[C": "right", "OC": "right", "[D": "left", "OD": "left", "[H": "home", "OH": "home",
+            "[1~": "home", "[F": "end", "OF": "end", "[4~": "end", "[2~": "insert", "[3~": "delete", "[5~": "pgup", "[6~": "pgdn",
+            "[1;5C": "wright", "[1;5D": "wleft", "[1;5H": "chome", "[1;5F": "cend", "OP": "f1", "[11~": "f1", "OQ": "f2", "[12~": "f2",
+            "OR": "f3", "[13~": "f3", "OS": "f4", "[14~": "f4", "[15~": "f5", "[17~": "f6", "[18~": "f7", "[19~": "f8", "[20~": "f9",
+            "[18;3~": "af7", "[21;3~": "af10", "[Z": "backtab"}
+
+    COMPLETE = {"\t": None, ("backtab",): None, "\x06": "f", "\x04": "d"}     # keys that complete names; "d": folders only
+
+    def __init__(self, c):
+        self.c = c
+        self.at = None                                  # place in the history
+        self.share = None
+        d = os.environ.get("XDG_RUNTIME_DIR")
+        if d and os.path.isdir(d):
+            self.share = os.path.join(d, "ment2k-cmd-%d" % os.getpid())
+
+    def publish(self, on):
+        """The list for the window's F7 box; there only while a line is typed."""
+        if not self.share:
+            return
+        try:
+            if on:
+                fd = os.open(self.share, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as f:
+                    f.write("%d\n" % (self.at if self.at is not None else len(self.c.history) - 1) + "\n".join(self.c.history))
+            else:
+                os.unlink(self.share)
+        except OSError:
+            pass
+
+    @staticmethod
+    def width(ch):
+        import unicodedata
+        o = ord(ch)
+        if o < 0x7F:
+            return 1 if o >= 32 else 2
+        return 0 if unicodedata.combining(ch) else 2 if unicodedata.east_asian_width(ch) in "WF" else 1
+
+    def place(self, n):
+        """row and column of the n-th character"""
+        r, k = 0, self.start
+        for ch in self.buf[:n]:
+            w = self.width(ch)
+            if k + w > self.cols:
+                r, k = r + 1, 0
+            k += w
+            if k >= self.cols:
+                r, k = r + 1, 0
+        return r, k
+
+    def draw(self, frm=0):
+        """Writes the line again from character frm and puts the cursor in its place."""
+        r, k = self.place(frm)
+        s = self.move(self.row, r) + "\r" + ("\x1b[%dC" % k if k else "")
+        s += "".join("^" + chr(ord(x) + 64) if ord(x) < 32 else x if not 0xDC80 <= ord(x) <= 0xDCFF else "?" for x in self.buf[frm:])
+        er, ek = self.place(len(self.buf))
+        if ek == 0 and er:
+            s += "\r\n"
+        s += "\x1b[J"
+        r, k = self.place(self.pos)
+        s += self.move(er, r) + "\r" + ("\x1b[%dC" % k if k else "")
+        self.row = r
+        self.put(s)
+
+    @staticmethod
+    def move(a, b):
+        return "\x1b[%dA" % (a - b) if b < a else "\x1b[%dB" % (b - a) if b > a else ""
+
+    @staticmethod
+    def put(s):
+        b = s.encode("utf-8", "surrogateescape")
+        while b:
+            b = b[os.write(1, b):]
+
+    def key(self):
+        """-> a character, or the name of a key in a tuple"""
+        while True:
+            b = os.read(0, 1)
+            if not b:
+                raise EOFError
+            if b == b"\x1b":
+                s = ""
+                while select.select([0], [], [], 0.04)[0]:
+                    s += os.read(0, 1).decode("latin-1")
+                    if re.fullmatch(r"\[[0-9;?]*[@-~]|O.|[^\[O]", s):
+                        break
+                if not s:
+                    return ("esc",)
+                m = re.fullmatch(r"\[99([0-2]);(\d+)(?:;(\d))?~", s)          # answers of the window's own boxes
+                if m:
+                    return ("box", int(m.group(1)), int(m.group(2)), m.group(3))
+                k = self.KEYS.get(s)
+                if k:
+                    return (k,)
+                continue
+            n = 3 if b[0] >= 0xF0 else 2 if b[0] >= 0xE0 else 1 if b[0] >= 0xC0 else 0
+            for _ in range(n):
+                b += os.read(0, 1)
+            return b.decode("utf-8", "surrogateescape")
+
+    def read(self, prompt):
+        """One line; None: end of the input. KeyboardInterrupt: Ctrl+C"""
+        import termios
+        import tty
+        last = prompt.split("\n")[-1]
+        self.cols = max(2, shutil.get_terminal_size((80, 25)).columns)
+        flush()
+        self.put(prompt.replace("\n", "\r\n"))
+        self.start = sum(self.width(x) for x in re.sub(r"\x1b\[[0-9;?]*[@-~]", "", last)) % self.cols
+        self.buf, self.pos, self.row, self.tab = [], 0, 0, None
+        old = termios.tcgetattr(0)
+        tty.setraw(0, termios.TCSADRAIN)
+        ins = self.c.insert
+        self.cursor(ins)
+        self.publish(True)
+        try:
+            while True:
+                k = self.key()
+                now = shutil.get_terminal_size((80, 25)).columns
+                if now != self.cols and now > 1:
+                    self.cols = now
+                if k in ("\r", "\n"):
+                    self.c.clock = time.monotonic()
+                    self.pos = len(self.buf)
+                    self.draw(self.pos)
+                    self.put("\r\n")
+                    return "".join(self.buf)
+                if k == "\x03":
+                    raise KeyboardInterrupt
+                if k in self.COMPLETE:
+                    self.complete(k == ("backtab",), self.COMPLETE[k])
+                    continue
+                self.tab = None
+                if isinstance(k, str):
+                    if k in ("\x7f", "\x08"):
+                        if self.pos:
+                            self.pos -= 1
+                            del self.buf[self.pos]
+                            self.draw(self.pos)
+                    elif k >= " " or k == "\x1a":
+                        n = self.pos
+                        if ins or n >= len(self.buf):
+                            self.buf.insert(n, k)
+                        else:
+                            self.buf[n] = k
+                        self.pos += 1
+                        if self.pos == len(self.buf) and self.place(self.pos)[1] and k >= " " and not 0xDC80 <= ord(k) <= 0xDCFF:
+                            self.put(k)
+                        else:
+                            self.draw(n)
+                    continue
+                r = self.command(k[0], k)
+                if k[0] == "insert":
+                    ins = not ins
+                    self.cursor(ins)
+                if r == "run":
+                    self.put("\r\n")
+                    return "".join(self.buf)
+        except EOFError:
+            return None
+        finally:
+            self.cursor(True)
+            termios.tcsetattr(0, termios.TCSADRAIN, old)
+            self.publish(False)
+
+    def cursor(self, insert):
+        """Another size of the cursor while overwriting"""
+        if insert != self.c.insert:
+            self.put("\x1b[2 q")
+            self.big = True
+        elif getattr(self, "big", False):
+            self.put("\x1b[0 q")
+            self.big = False
+
+    def line(self, s, pos=None):
+        self.buf = list(s)
+        self.pos = len(self.buf) if pos is None else pos
+        self.draw()
+
+    def command(self, k, key):
+        h, b, n = self.c.history, self.buf, self.pos
+        if k == "left" and n:
+            self.pos -= 1
+        elif k == "right" and n < len(b):
+            self.pos += 1
+        elif k in ("right", "f1") and h and n == len(b):           # one more character of the last command
+            t = h[-1 if self.at is None else self.at]
+            if n < len(t):
+                b.append(t[n])
+                self.pos += 1
+                self.draw(n)
+            return None
+        elif k == "home":
+            self.pos = 0
+        elif k == "end":
+            self.pos = len(b)
+        elif k == "wleft":
+            while self.pos and b[self.pos - 1] == " ":
+                self.pos -= 1
+            while self.pos and b[self.pos - 1] != " ":
+                self.pos -= 1
+        elif k == "wright":
+            while self.pos < len(b) and b[self.pos] != " ":
+                self.pos += 1
+            while self.pos < len(b) and b[self.pos] == " ":
+                self.pos += 1
+        elif k == "delete" and n < len(b):
+            del b[n]
+            self.draw(n)
+        elif k == "chome":
+            del b[:n]
+            self.pos = 0
+            self.draw()
+        elif k == "cend":
+            del b[n:]
+            self.draw(n)
+        elif k == "esc":
+            self.line("")
+            self.at = None
+        elif k in ("up", "f5", "down", "pgup", "pgdn") and h:
+            a = self.at
+            if k in ("up", "f5"):
+                a = len(h) - 1 if a is None else max(0, a - (1 if "".join(b) == h[a] else 0))
+            elif k == "down":
+                a = min(len(h) - 1, a + 1) if a is not None else None
+            else:
+                a = 0 if k == "pgup" else len(h) - 1
+            if a is not None:
+                self.at = a
+                self.line(h[a])
+                self.publish(True)
+        elif k == "f3" and h:
+            t = h[-1 if self.at is None else self.at]
+            if n < len(t):
+                b[n:] = list(t[n:])
+                self.pos = len(b)
+                self.draw(n)
+        elif k == "f6":
+            b.insert(n, "\x1a")
+            self.pos += 1
+            self.draw(n)
+        elif k == "f8" and h:
+            t = "".join(b[:n]).lower()
+            a = len(h) if self.at is None else self.at
+            for i in list(range(a - 1, -1, -1)) + list(range(len(h) - 1, a - 1, -1)):
+                if h[i].lower().startswith(t):
+                    self.at = i
+                    self.line(h[i], n)
+                    break
+        elif k == "af7":
+            h.clear()
+            self.at = None
+            self.publish(True)
+        elif k == "af10":
+            self.c.macros.clear()
+        elif k == "box":
+            what, v = key[1], key[2]
+            if what == 0 and v < len(h):                          # chosen in F7's list, or by its number (F9)
+                self.at = v
+                self.line(h[v])
+                self.publish(True)
+                return "run" if key[3] == "1" else None
+            if what == 1 and h and v < 0x110000:                 # F2: copy up to this character
+                t = h[-1 if self.at is None else self.at]
+                e = t.find(chr(v), n + 1)
+                if e > 0:
+                    b[n:e] = list(t[n:e])
+                    self.pos = e
+                    self.draw(n)
+            if what == 2 and v < 0x110000:                       # F4: delete up to this character
+                e = "".join(b).find(chr(v), n + 1)
+                if e > 0:
+                    del b[n:e]
+                    self.draw(n)
+            return None
+        if self.pos != n and k in ("left", "right", "home", "end", "wleft", "wright"):
+            a, x = self.place(n), self.place(self.pos)
+            self.put(self.move(a[0], x[0]) + "\r" + ("\x1b[%dC" % x[1] if x[1] else ""))
+            self.row = x[0]
+        return None
+
+    def complete(self, back, only):
+        """Tab: the names that begin like the last word, one after the other"""
+        if not self.tab:
+            t = "".join(self.buf[:self.pos])
+            i, q = 0, False
+            for j, ch in enumerate(t):
+                if ch == '"':
+                    q = not q
+                elif not q and ch in DELIM + "&|<>()":
+                    i = j + 1
+            word = unquote(t[i:])
+            first = re.match(r"\s*([A-Za-z]+)", t)
+            dirs = only == "d" or not only and first and first.group(1).lower() in ("cd", "chdir", "md", "mkdir", "rd", "rmdir", "pushd") and i > 0
+            names = []
+            k = max(word.rfind("\\"), word.rfind("/"), word.rfind(":")) + 1
+            head, stem = word[:k], word[k:]
+            d = W.userpath(head) if head else self.c.cwd
+            if d is not None and os.path.isdir(d):
+                pat = stem if W.wild(stem) else stem + "*"
+                hidden = W.hidden_names(d)
+                for n in sorted(os.listdir(d), key=str.upper):
+                    if W.match(n, pat) and (not W.is_hidden(n) or stem.startswith(".")) and n not in hidden \
+                            and (not dirs or os.path.isdir(os.path.join(d, n))):
+                        names.append(head + n)
+            if not names:
+                self.put("\a")
+                return
+            self.tab = [i, names, len(names) if back else -1, self.buf[self.pos:]]
+        i, names, a, rest = self.tab
+        a = (a + (-1 if back else 1)) % len(names)
+        w = names[a]
+        if re.search(r"[\s&()\[\]{}^=;!'+,`~%]", w):
+            w = '"%s"' % w
+        self.buf = self.buf[:i] + list(w) + rest
+        self.pos = i + len(w)
+        self.tab[2] = a
+        self.draw(i)
+
+
+# ---- the prompt ------------------------------------------------------------------------------------
+def remember(c, line):
+    if not line.strip():
+        return
+    if not c.dups:
+        c.history[:] = [x for x in c.history if x != line]
+    if not c.history or c.history[-1] != line:
+        c.history.append(line)
+    del c.history[:-c.histsize]
+
+
+def interact(c):
+    tty = os.isatty(0)
+    c.interactive = True
+    ed = Editor(c) if tty else None
+    if tty:
+        try:                                         # Ctrl+Z is a character here; nothing gets stopped by it
+            import termios
+            t = termios.tcgetattr(0)
+            t[6][termios.VSUSP] = b"\0"
+            termios.tcsetattr(0, termios.TCSADRAIN, t)
+        except (ImportError, OSError):
+            pass
+
+    def line(prompt):
+        if tty and os.isatty(1):
+            l = ed.read(prompt)
+        else:
+            sys.stdout.write(prompt)
+            sys.stdout.flush()
+            l = W.read_line()
+            if l is not None and not tty:
+                out(l)
+        return l
+
+    while True:
+        c.say_title()
+        try:
+            l = line(c.prompt() if c.echo else "")
+        except KeyboardInterrupt:
+            out("^C\n")
+            continue
+        if l is None:
+            return c.level
+        if tty:
+            t = c.history[ed.at] if ed.at is not None and ed.at < len(c.history) else None
+            remember(c, l)
+            if t != l or not c.dups:
+                ed.at = None
+        c.typed = l.strip()
+        c.noblank = False
+        ran = False
+        try:
+            for x in macro(c, l):
+                ran = c.execute(x, lambda: line("More? ")) or ran
+        except LeaveBatch:
+            pass
+        except KeyboardInterrupt as e:
+            if not e.args:
+                out("^C")
+            ran = True
+        except BrokenPipeError:
+            pass
+        if ran and not c.noblank and c.echo:
+            out()
+        if not os.path.isdir(c.cwd):                  # the folder is gone
+            c.go(next(p for p in parents(c.cwd) if os.path.isdir(p)))
+
+
+def parents(p):
+    while p != "/":
+        p = os.path.dirname(p)
+        yield p
+
+
+def policy(name):
+    """a policy of gpedit.msc: 0, 1, 2 or None"""
+    try:
+        with open("/etc/ment2k/policies.json", encoding="utf-8") as f:
+            return json.load(f).get(name)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def switched_off(batch):
+    """"Disable the command prompt": 1 = batch files, too"""
+    v = policy("DisableCMD")
+    if not (v == 1 or v and not batch):
+        return False
+    print("The command prompt has been disabled by your administrator.")
+    if os.isatty(0):
+        print("Press any key to continue . . . ", end="", flush=True)
+        import termios
+        import tty
+        old = termios.tcgetattr(0)
+        try:
+            tty.setcbreak(0)
+            os.read(0, 1)
+        finally:
+            termios.tcsetattr(0, termios.TCSADRAIN, old)
+        print()
+    return True
+
+
+def registry():
+    """HKEY_LOCAL_MACHINE and HKEY_CURRENT_USER\\Software\\Microsoft\\Command Processor -> [{lower case name: text or number}, ...], as they are in
+    the two files in which the registry of the Windows programs is kept (what the Registry Editor writes is in there after a few seconds)"""
+    out, home = [], os.environ.get("WINEPREFIX") or os.path.join(os.path.expanduser("~"), ".wine")
+    head = rb"[software\\microsoft\\command processor]"
+    for name in ("system.reg", "user.reg"):
+        d = {}
+        try:
+            with open(os.path.join(home, name), "rb") as f:
+                data = f.read()
+            i = data.lower().find(b"\n" + head)
+            if i >= 0:
+                body = data[i + 1 + len(head):]
+                j = body.find(b"\n[")
+                body = (body if j < 0 else body[:j]).decode("utf-8", "replace")
+                for m in re.finditer(r'(?m)^"((?:[^"\\]|\\.)*)"=(?:(?:str\([12]\):)?"((?:[^"\\]|\\.)*)"|dword:([0-9a-f]+))', body):
+                    d[m.group(1).lower()] = int(m.group(3), 16) if m.group(3) else re.sub(
+                        r"\\(x[0-9a-f]{1,4}|.)", lambda n: chr(int(n.group(1)[1:], 16)) if n.group(1)[1:] else n.group(1), m.group(2))
+        except OSError:
+            pass
+        out.append(d)
+    return out
+
+
+def autorun(c, keys):
+    """The commands of the registry's AutoRun, first the machine's, then the user's. /D leaves them out."""
+    for d in keys:
+        t = d.get("autorun")
+        if isinstance(t, str) and t.strip():
+            c.typed = t
+            try:
+                c.execute(t)
+            except LeaveBatch:
+                pass
+            except KeyboardInterrupt as e:
+                if not e.args:
+                    out("^C")
+
+
+def settings(c, keys):
+    """The other values of that key; the switches of the command line count more"""
+    d = {k: v for part in keys for k, v in part.items() if isinstance(v, int)}
+    c.ext = bool(d.get("enableextensions", 1))
+    c.delayed = bool(d.get("delayedexpansion", 0))
+    if d.get("defaultcolor"):
+        c_color(c, " %x" % (d["defaultcolor"] & 0xff))
+    for name, only, usual in (("completionchar", None, ("\t", ("backtab",), "\x06")), ("pathcompletionchar", "d", ("\x04",))):
+        n = d.get(name)
+        if n == 0x20:                                          # a space: none
+            for k in usual:
+                Editor.COMPLETE.pop(k, None)
+        elif n and n < 0x20 and n not in (3, 8, 10, 13):
+            Editor.COMPLETE[chr(n)] = only
+
+
+def start(c, rest):
+    """cmd's own command line: /C, /K, /D, /Q, /V:ON ... -> exit code"""
+    t, run, keep, keepq = rest.strip(), None, True, False
+    keys = registry()
+    settings(c, keys)
+    while t:
+        m = re.match(r"/([^\s/\"]*)", t)
+        if not m:
+            break
+        o = m.group(1).lower()
+        if o[:1] in ("c", "k", "r"):
+            keep = o[0] == "k"
+            run = t[2:].strip()
+            break
+        if o == "?":
+            c.tool("wincmd", "help", ["cmd"])
+            return 0
+        if o == "q":
+            c.echo = False
+        elif o in ("v:on", "v"):
+            c.delayed = True
+        elif o == "v:off":
+            c.delayed = False
+        elif o in ("e:off", "y"):
+            c.ext = False
+        elif o in ("e:on", "x"):
+            c.ext = True
+        elif o == "f:off":
+            Editor.COMPLETE.clear()
+        elif o == "d":
+            keys = []
+        elif o == "s":
+            keepq = True
+        elif re.fullmatch(r"t:[0-9a-f]{1,2}", o):
+            c_color(c, " " + o[2:])
+        t = t[m.end():].lstrip()
+    if run is None and not t.startswith("/") and t:       # cmd dir: cmd.exe of Windows 2000 ignores it, a link of ours may use it
+        run, keep = t, False
+    try:
+        if run:
+            if run[0] == '"':
+                body = run[1:].find('"') + 1
+                w = run[1:body]
+                if keepq or run.count('"') != 2 or re.search(r"[&<>()@^|]", w) or c.find(w)[0] is None:
+                    e = run.rfind('"')
+                    run = run[1:e] + run[e + 1:] if e > 0 else run[1:]
+            autorun(c, keys)
+            c.interactive = keep
+            c.typed = run
+            try:
+                c.execute(run)
+            except LeaveBatch:
+                pass
+            except KeyboardInterrupt as e:
+                if not e.args:
+                    out("^C")
+                if not keep:
+                    return 1
+            if not keep:
+                return c.level
+            out()
+        elif not keep:
+            return 0
+        else:
+            out("%s\n%s" % (VERSION, COPYRIGHT))
+            autorun(c, keys)
+            out()
+        return interact(c)
+    except Leave as e:
+        return e.code
+
+
+def joined(argv):
+    """The words another program gave -> one command line. A word with a blank or an operator in it is put in quotation marks,
+    so that the name of a file stays a name."""
+    r = []
+    i = next((i for i, a in enumerate(argv) if re.match(r"(?i)/[ckr]", a)), None)
+    if i is not None and len(argv) == i + 2 and argv[i].lower() in ("/c", "/k", "/r"):
+        return " ".join(argv)                         # cmd /c "one text": as it is
+    for a in argv:
+        r.append('"%s"' % a if a == "" or '"' not in a and re.search(r"[\s&|<>()^,;=]", a) and not re.fullmatch(r"&&?|\|\|?|[<>()]|>>|\S+=\S+", a) else a)
+    return " ".join(r)
+
+
+def main():
+    argv = sys.argv[1:]
+    for f in ("stdout", "stderr", "stdin"):
+        getattr(sys, f).reconfigure(errors="surrogateescape")
+    signal.signal(signal.SIGTSTP, signal.SIG_IGN)
+    if argv[:1] == ["--window"]:                       # cmd without a terminal: in a window of its own
+        argv = argv[1:]
+        if not (os.isatty(0) or os.isatty(1) or stat.S_ISFIFO(os.fstat(1).st_mode)):
+            os.execvp("ment2k-console", ["ment2k-console", "--title", TITLE, "-x", os.path.join(LIB, "cmd-shell")] + argv)
+    c = Cmd()
+    if switched_off(argv[:1] == ["--run"] or bool(re.search(r"(?i)(^|\s)/[cr]", " ".join(argv)))):
+        return 1
+    if argv[:1] == ["--run"] and len(argv) > 1:       # a batch file by its real name: nothing in it is read as a command
+        p = os.path.abspath(argv[1])
+        rest = "".join(' "%s"' % a if re.search(r"[\s,;=&|<>^()]", a) else " " + a for a in argv[2:])
+        try:
+            keys = registry()
+            settings(c, keys)
+            autorun(c, keys)
+            return c.run_batch(p, '"%s"' % W.winpath(p), rest)
+        except Leave as e:
+            return e.code
+        except (LeaveBatch, KeyboardInterrupt):
+            return c.level or 1
+    rest = joined(argv)
+    c.cmdline = ("cmd " + rest).strip()
+    return start(c, rest)
+
+
+if __name__ == "__main__":
+    finish(main())

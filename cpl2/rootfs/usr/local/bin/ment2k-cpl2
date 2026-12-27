@@ -5,6 +5,7 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
   ment2k-cpl2 system [TAB]    System Properties (General, Network Identification, Hardware, User Profiles, Advanced)
   ment2k-cpl2 telephon [TAB]  Phone and Modem Options (Dialing Rules, Modems, Advanced)
   ment2k-cpl2 display [TAB]   Display Properties (Background, Screen Saver, Appearance, Web, Effects, Settings)
+  ment2k-cpl2 themes [/r]     Desktop Themes (themes.exe; Start > Run only)   /r: the next theme of the folder, for the monthly task
   ment2k-cpl2 connection KEY NAME DEVICE KIND [UUID]   <Connection> Properties (netshell; started by network/)
   ment2k-cpl2 envvars [XID]   Environment Variables, over window XID (System Properties > Advanced)
   ment2k-cpl2 power [TAB]     Power Options Properties (xfce4-power-manager)
@@ -96,6 +97,7 @@ APPLETS = {
     'telephon': ('telephon', 'PhoneModem'),
     'display': ('display', 'DisplayProperties'),
     'desk': ('display', 'DisplayProperties'),
+    'themes': ('themes', 'show'),
     'connection': ('connprops', 'ConnectionProperties'),
     'tcpip': ('tcpip', 'show'),
     'wlanlogon': ('eap', 'relogon'),

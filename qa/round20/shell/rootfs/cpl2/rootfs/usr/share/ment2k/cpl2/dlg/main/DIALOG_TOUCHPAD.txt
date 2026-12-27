@@ -1,0 +1,11 @@
+DIALOG 0,0 252x218 style=80c800c4 title='Touchpad' font=MS Shell Dlg 8
+  BUTTON             id=94      5,   5  237x45   style=50020007 ex=00000000 'Tapping'
+  STATIC             id=106    13,  20   16x16   style=50000003 ex=00000000 ''
+  BUTTON             id=101    39,  22  190x10   style=50010003 ex=00000000 '&Tap the touchpad to click'
+  BUTTON             id=95      5,  55  237x45   style=50020007 ex=00000000 'Typing'
+  STATIC             id=111    13,  70   16x16   style=50000003 ex=00000000 ''
+  BUTTON             id=102    39,  72  190x10   style=50010003 ex=00000000 'Turn the touchpad &off while you type'
+  BUTTON             id=96      5, 105  237x55   style=50020007 ex=00000000 'Scrolling with two fingers'
+  STATIC             id=110    13, 120   16x16   style=50000003 ex=00000000 ''
+  BUTTON             id=103    39, 122  190x10   style=50010009 ex=00000000 'Move the scroll box with your &fingers'
+  BUTTON             id=104    39, 137  190x10   style=50000009 ex=00000000 'Move the &page with your fingers'

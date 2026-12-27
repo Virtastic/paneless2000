@@ -1,0 +1,329 @@
+--- /dev/null
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/hwinfo.py
+@@ -0,0 +1,59 @@
++"""The Hardware pages (Mouse, Keyboard, Sounds, drives) and the Add/Remove Hardware wizard ask here what Device Manager knows
++about a device: its true state, maker, place and revision. The list itself is Device Manager's (admintools/devices.py)."""
++import importlib.util
++import os
++import sys
++import threading
++
++from cplbase import GLib, read, spawn
++
++LIST = '/usr/local/lib/ment2k/admintools/devices.py'
++
++
++def scan():
++    """[Device]; [] if the list cannot be had"""
++    try:
++        if 'ment2k_devices' not in sys.modules:
++            spec = importlib.util.spec_from_file_location('ment2k_devices', LIST)
++            mod = importlib.util.module_from_spec(spec)
++            spec.loader.exec_module(mod)
++            sys.modules['ment2k_devices'] = mod
++        return sys.modules['ment2k_devices'].scan()
++    except Exception as e:                                          # noqa: BLE001 - a page without this is still a page
++        print('hwinfo: %r' % e, file=sys.stderr)
++        return []
++
++
++def ask(done):
++    """done([Device]) later, in the window's own thread"""
++    threading.Thread(target=lambda: GLib.idle_add(done, scan()), daemon=True).start()
++
++
++def revision(d):
++    """the hardware's own revision: PCI has one byte, USB a number like 1.10"""
++    path = d.syspath or ''
++    while path.startswith('/sys/devices/'):
++        pci, usb = read(path + '/revision').strip(), read(path + '/bcdDevice').strip()
++        if pci.startswith('0x'):
++            return '%d' % int(pci, 16)
++        if len(usb) == 4:
++            return '%s.%s' % (usb[:2].lstrip('0') or '0', usb[2:])
++        path = os.path.dirname(path)
++    return 'Not available'
++
++
++def by_input_name(devs, name):
++    """the device behind a pointer or keyboard, by the name the kernel gave it"""
++    return next((d for d in devs if d.extra.get('kname') == name), None)
++
++
++def by_card(devs, number):
++    """the device a sound card belongs to: itself or the nearest one above it"""
++    path = os.path.realpath('/sys/class/sound/card%s/device' % number)
++    mine = [d for d in devs if d.syspath and (path + '/').startswith(d.syspath + '/')]
++    return max(mine, key=lambda d: len(d.syspath), default=None)
++
++
++def properties(d):
++    """Device Manager with the device's own Properties"""
++    spawn(['devmgmt', '--device', d.syspath] if d is not None and d.syspath else ['ment2k-cpl', 'devmgr'])
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/mouse.py
+@@ -7,6 +7,7 @@
+ import cairo
+ from cplbase import (Gtk, GLib, Gdk, cpl, paint, surface, logical_size, pick_tab, edge, icon, list_view,
+                      sunken, spawn, message, act)
++import hwinfo
+ import pointers
+ import w2kdlg
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+@@ -135,8 +136,12 @@
+         cr.paint()
+ 
+ 
+-def hardware_page(sheet, devices, kind, icon_name, maker):
+-    """devmgr.dll's Hardware page (Mouse, Keyboard)."""
++def hardware_page(sheet, devices, kind, icon_name, maker, find=None, more=None, properties=None):
++    """devmgr.dll's Hardware page (Mouse, Keyboard, Sounds). Device Manager's list says how the selected device is: find(list, row)
++    gives its device, more(list) the names of further ones that have no row yet, properties(row, name) opens another window."""
++    find = find or (lambda devs, i: hwinfo.by_input_name(devs, devices[i]) if i < len(devices) else None)
++    known = []                                                      # one Device (or None) for each row, once the list is there
++
+     def devlist(c):
+         tv, st = list_view([('Name', 252), ('Type', 85)], icon_col=True)
+         name = tv.get_column(0)
+@@ -155,14 +160,40 @@
+         tv.append_column(rest)
+         for d in devices:
+             st.append([icon_name, d, kind, None])
+-        sheet.dev_view = tv
++        sheet.dev_view, sheet.dev_store = tv, st
+         return sunken(tv)
+     p = add_page(sheet, DlgPage('devmgr', '1410', custom={1412: devlist}))
+     p.w[1411].set_mnemonic_widget(sheet.dev_view)
+-    for cid, t in ((1415, maker), (1416, 'Not available'), (1417, 'Unknown'), (1414, 'This device is working properly.')):
+-        p.text(cid, p.ctrl[cid].text + ' ' + t)
++
++    def chosen():
++        m, it = sheet.dev_view.get_selection().get_selected()
++        return m.get_path(it).get_indices()[0] if it else -1
++
++    def show(*_):
++        i = chosen()
++        d = known[i] if 0 <= i < len(known) else None
++        for cid, t in ((1415, (d.manufacturer if d else '') or maker), (1416, hwinfo.revision(d) if d else 'Not available'),
++                       (1417, d and d.location or 'Unknown'),
++                       (1414, d.status_text if d else '' if not known else 'Not available')):      # empty until the list is there
++            p.text(cid, p.ctrl[cid].text + ' ' + t)
++
++    def arrived(devs):
++        known[:] = [find(devs, i) for i in range(len(sheet.dev_store))]
++        for d in more(devs) if more else ():
++            sheet.dev_store.append([icon_name, d.name, kind, None])
++            known.append(d)
++        if chosen() < 0 and len(sheet.dev_store):
++            sheet.dev_view.get_selection().select_path(Gtk.TreePath.new_first())
++        show()
++
++    def open_properties():
++        i = chosen()
++        if i >= 0 and not (properties and properties(i, sheet.dev_store[i][1])):
++            hwinfo.properties(known[i] if i < len(known) else None)
++    sheet.dev_view.get_selection().connect('changed', show)
++    p.connect('map', lambda *_: hwinfo.ask(arrived) if not known else None)
+     p.click(1418, lambda: spawn(['ment2k-help', '--index', icon_name.split('-')[1]]))
+-    p.click(1419, lambda: spawn(['ment2k-cpl', 'devmgr']))
++    p.click(1419, open_properties)
+     for cid, dy, dh in ((1413, -1, 1), (1414, 1, 0), (1415, 1, 0), (1416, 1, 0), (1417, 1, 0)):      # measured: frame from 1 px higher, texts 1 px lower
+         if cid in p.outer:
+             r = p.outer[cid]._w2k_rect
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/printers.py
+@@ -6,7 +6,8 @@
+ import shutil
+ import threading
+ 
+-from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, run, message, dry_spawn, pixbuf, image, log, pick_tab)
++import hwinfo
++from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, read, run, message, dry_spawn, pixbuf, image, log, pick_tab)
+ import w2kdlg
+ from cupsinfo import cups_printers, default_printer, cmd_add, cmd_jobs, cmd_properties
+ from w2kdlg import DlgPage, add_page, fit_sheet, S
+@@ -147,11 +148,23 @@
+ def sane_devices():
+     mock = os.environ.get('MENT2K_SCANNERS_MOCK')
+     if mock is not None:
+-        return [d for d in mock.split(',') if d]
++        return [('', d) for d in mock.split(',') if d]
+     if not shutil.which('scanimage'):
+         return []
+     out = run(['scanimage', '-L'], 15)
+-    return [m.group(2).strip() for m in re.finditer(r"device `([^']+)' is a (.+)", out)]
++    return [(m.group(1), m.group(2).strip()) for m in re.finditer(r"device `([^']+)' is a (.+)", out)]
++
++
++def scanner_device(sane):
++    """the USB device behind a scanner's name like genesys:libusb:001:004, as Device Manager lists it; None for one in the network"""
++    at = re.search(r'libusb:0*(\d+):0*(\d+)$', sane)
++    for d in hwinfo.scan() if at else ():
++        path = d.syspath or ''
++        while path.startswith('/sys/devices/') and not os.path.exists(path + '/busnum'):
++            path = os.path.dirname(path)
++        if (read(path + '/busnum').strip(), read(path + '/devnum').strip()) == at.groups():
++            return d
++    return None
+ 
+ 
+ class ScannersAndCameras(Sheet):
+@@ -162,18 +175,23 @@
+         tv = p.w[1000]
+         store = tv.get_model()
+         p.click(1001, self.wizard)
+-        p.click(1002, lambda: dry_spawn(['simple-scan']))
++        p.click(1002, self.properties)
+         p.sensitive(1003, False); p.sensitive(1015, False); p.hide(1042)
+         p.sensitive(1002, False)
+ 
+         # `scanimage -L` probes every SANE backend (8-15 s): show the sheet at once, like sticpl.cpl,
+         # and fill the list when the probe returns.
+         def fill(devs):
+-            for d in devs:
+-                store.append(['scanner', d, d])
+-            p.sensitive(1002, len(store) > 0)
++            store.clear()
++            for sane, name in devs:
++                store.append(['scanner', name, sane])
++            p.sensitive(1002, False)                    # until one is selected
++            if len(store):
++                tv.get_selection().select_path(0)
+             return False
+-        threading.Thread(target=lambda: GLib.idle_add(fill, sane_devices()), daemon=True).start()
++        self.look = lambda: threading.Thread(target=lambda: GLib.idle_add(fill, sane_devices()), daemon=True).start()
++        self.look()
++        tv.get_selection().connect('changed', lambda s: p.sensitive(1002, s.get_selected()[1] is not None))
+         tv.connect('row-activated', lambda *_: dry_spawn(['simple-scan']))
+         fit_sheet(self)
+         self.show_all()
+@@ -181,6 +199,15 @@
+         if hasattr(self, 'apply'):
+             self.apply.set_sensitive(False)
+ 
++    def properties(self):
++        """Device Manager's Properties of the scanner; one in the network is no device of this computer: the scanning program"""
++        m, it = self.p.w[1000].get_selection().get_selected()
++        d = scanner_device(m[it][2]) if it else None
++        if d is not None:
++            hwinfo.properties(d)
++        elif it:
++            dry_spawn(['simple-scan'])
++
+     def wizard(self):
+         """Scanner and Camera Installation Wizard (sti_ci): welcome page, then hand-off to simple-scan
+         (SANE detects USB/network devices itself; no driver install step exists on Linux)."""
+@@ -222,3 +249,4 @@
+         cancel.connect('clicked', lambda *_: d.response(Gtk.ResponseType.CANCEL))
+         d.show_all()
+         d.run(); d.destroy()
++        self.look()                                     # what is connected by now
+--- a/cpl2/rootfs/usr/lib/ment2k/cpl2/telephon.py
++++ b/cpl2/rootfs/usr/lib/ment2k/cpl2/telephon.py
+@@ -1,9 +1,12 @@
+ """Phone and Modem Options on its original pages: tapiui.dll 101 (Dialing Rules) and 113 (Advanced), modemui.dll 20011 (Modems).
+ Nothing here dials by location, so that page has no made-up entry and its buttons are greyed; the modems are the ones the system's
+-own modem service knows."""
++own modem service knows, and their Properties are Device Manager's."""
++import glob
++import os
+ import re
+ 
+-from cplbase import Gtk, cpl, run, pick_tab
++import hwinfo
++from cplbase import Gtk, cpl, read, run, pick_tab
+ from mouse import BareCell
+ from w2kdlg import DlgPage, add_page, fit_sheet
+ 
+@@ -29,18 +32,43 @@
+     tv.append_column(rest)
+ 
+ 
++def com_name(tty):
++    """COM1... as HyperTerminal and Device Manager count: the built-in ports by their number, then the USB adapters from COM3 on"""
++    def number(p):
++        return int(re.sub(r'\D', '', os.path.basename(p)) or 0)
++    built = [os.path.basename(p) for p in glob.glob('/sys/class/tty/ttyS*') if read(p + '/type', '0').strip() not in ('', '0')]
++    names, n = {t: number(t) + 1 for t in built}, 3
++    for t in sorted(glob.glob('/dev/ttyUSB*')) + sorted(glob.glob('/dev/ttyACM*')):
++        while n in names.values():
++            n += 1
++        names[os.path.basename(t)] = n
++    return 'COM%d' % names[tty] if tty in names else ''
++
++
++def modems():
++    """[(name, port, device)] from the modem service; device = its place in Device Manager's list"""
++    out = []
++    for n in re.findall(r'/Modem/(\d+)', run(['mmcli', '-L'], 5)):
++        v = dict(re.findall(r'^([\w.-]+)\s*: (.*)$', run(['mmcli', '-m', n, '-K'], 5), re.M))
++        name = ' '.join(x for x in (v.get('modem.generic.manufacturer', ''), v.get('modem.generic.model', '')) if x not in ('', '--'))
++        port = v.get('modem.generic.primary-port', '')
++        out.append((name or 'Standard Modem', com_name(port) or ('USB' if '/usb' in v.get('modem.generic.device', '') else 'PCI'),
++                    os.path.realpath('/sys/class/tty/%s' % port) if port.startswith('ttyS') else v.get('modem.generic.device', '')))
++    return out
++
++
+ class PhoneModem(cpl.Sheet):
+     def __init__(self, tab=None):
+         super().__init__('Phone and Modem Options', 'phone')
+         p = add_page(self, DlgPage('tapiui', '101'))
+         columns(p.w[1033], (('Location', 230), ('Area Code', 100)))
+         m = add_page(self, DlgPage('modemui', '20011'))
+-        found = []
+-        for line in run(['mmcli', '-L'], 5).splitlines():
+-            mm = re.search(r'/Modem/(\d+)\s+\[[^\]]*\]\s*(.*)', line)
+-            if mm:
+-                found.append((mm.group(2).strip(), 'Modem %s' % mm.group(1)))
+-        columns(m.w[113], (('Modem', 230), ('Attached To', 100)), found)
++        found = modems()
++        columns(m.w[113], (('Modem', 230), ('Attached To', 100)), [r[:2] for r in found])
++        tv = m.w[113]
++        tv.get_selection().connect('changed', lambda s: m.sensitive(109, s.get_selected()[1] is not None))
++        m.click(109, lambda: self.properties(found[tv.get_selection().get_selected_rows()[1][0].get_indices()[0]][2]))
++        tv.connect('row-activated', lambda _t, path, _c: self.properties(found[path.get_indices()[0]][2]))
+         a = add_page(self, DlgPage('tapiui', '113'))
+         # what really handles modems here: ModemManager, with the modem families it knows
+         if run(['systemctl', 'is-active', 'ModemManager'], 5).strip() == 'active':
+@@ -49,6 +77,14 @@
+         for page, buttons in ((p, (1030, 1031, 1032)), (m, (110, 112, 109)), (a, (1005, 1024, 1031))):
+             for b in buttons:
+                 page.sensitive(b, False)
++        if found:
++            tv.get_selection().select_path(0)
+         fit_sheet(self)
+         self.show_all()
+         pick_tab(self, tab)
++
++    @staticmethod
++    def properties(place):
++        """Device Manager's own Properties of the modem or of the port it hangs on, with its true state"""
++        mine = [d for d in hwinfo.scan() if d.syspath and ((d.syspath + '/').startswith(place + '/') or (place + '/').startswith(d.syspath + '/'))]
++        hwinfo.properties(max(mine, key=lambda d: (d.syspath == place, d.cls in ('Modems', 'Network adapters'), len(d.syspath)), default=None))
+--- /dev/null
++++ b/cpl2/rootfs/usr/lib/python3/dist-packages/ment2k_pagefile.py
+@@ -0,0 +1,24 @@
++"""The paging file as every window counts it (Virtual Memory, Performance Options, System Information, Performance, dxdiag).
++
++A paging file is room on a drive: /swap.img, or a swap partition. The compressed part of the memory (zram) is no file and is on no
++drive; it counts only where Windows adds everything up (Task Manager's limit, Total Virtual Memory)."""
++import os
++
++
++def files():
++    """[(path, KB, KB in use)] of the paging files in use"""
++    try:
++        with open('/proc/swaps') as f:
++            rows = [l.split() for l in f.read().splitlines()[1:] if l.strip()]
++    except OSError:
++        return []
++    return [(r[0], int(r[2]) + 4, int(r[3])) for r in rows if not os.path.basename(r[0]).startswith('zram')]      # + its first page
++
++
++def total():
++    """KB of all paging files"""
++    return sum(kb for _p, kb, _u in files())
++
++
++def used():
++    return sum(u for _p, _kb, u in files())

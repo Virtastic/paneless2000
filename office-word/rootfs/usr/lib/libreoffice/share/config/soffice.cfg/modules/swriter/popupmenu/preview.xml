@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Microsoft Word: right-click menu of Office 2000, written by qa/round20/officemenus/tools/make-popups.py: change it there. Based on LibreOffice's file (MPL 2.0). -->
+<menu:menupopup xmlns:menu="http://openoffice.org/2001/menu">
+  <menu:menuitem menu:id=".uno:PageUp" menu:label="P~revious Page" menu:style="text"/>
+  <menu:menuitem menu:id=".uno:PageDown" menu:label="~Next Page" menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:PrintPagePreview" menu:label="~Print..." menu:style="text"/>
+  <menu:menuitem menu:id=".uno:Zoom" menu:label="~Zoom..." menu:style="text"/>
+  <menu:menuseparator/>
+  <menu:menuitem menu:id=".uno:ClosePreview" menu:label="~Close" menu:style="text"/>
+</menu:menupopup>

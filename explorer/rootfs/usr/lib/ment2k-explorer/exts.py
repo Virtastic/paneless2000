@@ -47,7 +47,8 @@ def registered(ctype, name):
         _monitor = Gio.AppInfoMonitor.get()
         _monitor.connect('changed', _forget)
     if ctype not in _known:
-        _known[ctype] = Gio.AppInfo.get_default_for_type(ctype, False) is not None
+        app = Gio.AppInfo.get_default_for_type(ctype, False)
+        _known[ctype] = app is not None and app.get_id() != 'ment2k-no-program.desktop'      # its type was deleted in Folder Options
     return _known[ctype]
 
 

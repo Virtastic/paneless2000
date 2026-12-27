@@ -36,7 +36,7 @@ DEFINE = {
 
 HEX = re.compile(r'#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])')
 WORD = re.compile(r'(?<![\w@.#/-])(white|black)(?![\w./-])')
-MENU = re.compile(r'\bmenu\b|menubar|menuitem|\.menu\b|context-menu|popup-menu', re.I)
+MENU = re.compile(r'\bmenu\b|menupopup|menubar|menuitem|\.menu\b|context-menu|popup-menu', re.I)
 TIP = re.compile(r'tooltip|balloon|infotip', re.I)
 BUTTON = re.compile(r'\bbutton\b|\.button|toolbar|tasklist|notebook|\btab\b|\bheader\b|xfce4-panel|statusbar|scrollbar|\bcombobox\b(?!.*(entry|window))', re.I)
 PICKED = re.compile(r':selected|selection|:hover|:checked|progress|\.selected|:focus|-selected|highlight', re.I)
@@ -50,9 +50,25 @@ def full(h):
     return h if len(h) == 7 else '#' + ''.join(c * 2 for c in h[1:])
 
 
+def variable(name, h):
+    """The same for a variable of a style sheet of Internet Explorer or Outlook Express (--face: #d4d0c8), which says by its name what it is."""
+    fore = re.search(r'text|-fg$|(?<!background)-color$', name) and not re.search(r'background|-bg|border|accent|indicator|selected-item-color|outline', name)
+    if h == '#ffffff':
+        return 'ButtonHilight' if re.search(r'hilite|hilight', name) else 'HilightText' if re.search(r'sel(ected)?.*text|number-fg', name) else 'Window'
+    if h == '#000000':
+        return 'WindowFrame' if 'border' in name else 'MenuText' if 'menu' in name else 'ButtonText' if re.search(r'button|toolb', name) else 'WindowText'
+    if h == '#d4d0c8':
+        return 'ButtonLight' if name == '--light' else 'Menu' if 'mface' in name else 'ButtonFace'
+    if h == '#808080':
+        return 'GrayText' if fore or name == '--gray' else 'AppWorkspace' if 'body-bg' in name else 'ButtonShadow'
+    return {'#404040': 'ButtonDkShadow', '#0a246a': 'Hilight', '#ffffe1': 'InfoWindow', '#a6caf0': 'GradientActiveTitle'}.get(h)
+
+
 def role(prop, sel, value, h):
     """The system colour that colour h (#rrggbb) of Windows Standard is in this declaration; None: leave it alone."""
     prop, last = prop.lower(), sel.split(',')[-1]
+    if prop.startswith('--'):
+        return variable(prop, h)
     line = prop.startswith(('border', 'outline')) or prop == 'box-shadow'       # edges
     fore = prop in ('color', 'caret-color', '-gtk-secondary-caret-color', '-gtk-icon-palette', 'text-decoration-color')
     gradient = 'gradient' in value

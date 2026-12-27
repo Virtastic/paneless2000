@@ -217,6 +217,7 @@ class EditFileType(Box):
         tv.set_headers_visible(False)
         tv.get_selection().connect('changed', lambda *_: self.sel())
         tv.connect('row-activated', lambda *_: self.edit())
+        tv.connect('key-press-event', lambda _w, ev: ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (self.activate_default() or True))   # Enter is OK
         self.verbs = [[n, a.get_id(), None] for n, a in openlist.actions(mime)]        # name, id, new command
         self.dflt, self.open = openlist.usual(mime)
         self.gone, self.open_line = [], None
@@ -249,9 +250,11 @@ class EditFileType(Box):
     def sel(self):
         _i, r = self.current()
         kind = r[2] if r else ''
+        import folderoptions
+        self.pg.sensitive(1108, self.ext.upper() not in folderoptions.KEPT)
         self.pg.sensitive(1109, kind in ('open', 'own'))
         self.pg.sensitive(1110, kind == 'own')
-        self.pg.sensitive(1111, kind in ('open', 'own'))
+        self.pg.sensitive(1111, kind in ('open', 'own') and self.ext.upper() not in folderoptions.NO_DEFAULT)
 
     def new(self):
         d = Action(self, taken=[r[0] for r in self.rows()])

@@ -51,7 +51,8 @@ exts_registered (const gchar *ct, const gchar *ext)
   gpointer v = g_hash_table_lookup (exts_known, ct);
   if (!v) {
     GAppInfo *app = g_app_info_get_default_for_type (ct, FALSE);
-    v = GINT_TO_POINTER (app ? 1 : 2);
+    /* ment2k-no-program: its type was deleted in Folder Options */
+    v = GINT_TO_POINTER (app && g_strcmp0 (g_app_info_get_id (app), "ment2k-no-program.desktop") ? 1 : 2);
     g_clear_object (&app);
     g_hash_table_insert (exts_known, g_strdup (ct), v);
   }

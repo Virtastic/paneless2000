@@ -1,0 +1,583 @@
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/cmdlang
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/cmdlang
+@@ -2580,6 +2580,8 @@
+             "OR": "f3", "[13~": "f3", "OS": "f4", "[14~": "f4", "[15~": "f5", "[17~": "f6", "[18~": "f7", "[19~": "f8", "[20~": "f9",
+             "[18;3~": "af7", "[21;3~": "af10", "[Z": "backtab"}
+ 
++    COMPLETE = {"\t": None, ("backtab",): None, "\x06": "f", "\x04": "d"}     # keys that complete names; "d": folders only
++
+     def __init__(self, c):
+         self.c = c
+         self.at = None                                  # place in the history
+@@ -2701,8 +2703,8 @@
+                     return "".join(self.buf)
+                 if k == "\x03":
+                     raise KeyboardInterrupt
+-                if k in ("\t", ("backtab",), "\x06", "\x04"):
+-                    self.complete(k == ("backtab",), {"\x06": "f", "\x04": "d"}.get(k))
++                if k in self.COMPLETE:
++                    self.complete(k == ("backtab",), self.COMPLETE[k])
+                     continue
+                 self.tab = None
+                 if isinstance(k, str):
+@@ -2996,9 +2998,66 @@
+     return True
+ 
+ 
++def registry():
++    """HKEY_LOCAL_MACHINE and HKEY_CURRENT_USER\\Software\\Microsoft\\Command Processor -> [{lower case name: text or number}, ...], as they are in
++    the two files in which the registry of the Windows programs is kept (what the Registry Editor writes is in there after a few seconds)"""
++    out, home = [], os.environ.get("WINEPREFIX") or os.path.join(os.path.expanduser("~"), ".wine")
++    head = rb"[software\\microsoft\\command processor]"
++    for name in ("system.reg", "user.reg"):
++        d = {}
++        try:
++            with open(os.path.join(home, name), "rb") as f:
++                data = f.read()
++            i = data.lower().find(b"\n" + head)
++            if i >= 0:
++                body = data[i + 1 + len(head):]
++                j = body.find(b"\n[")
++                body = (body if j < 0 else body[:j]).decode("utf-8", "replace")
++                for m in re.finditer(r'(?m)^"((?:[^"\\]|\\.)*)"=(?:(?:str\([12]\):)?"((?:[^"\\]|\\.)*)"|dword:([0-9a-f]+))', body):
++                    d[m.group(1).lower()] = int(m.group(3), 16) if m.group(3) else re.sub(
++                        r"\\(x[0-9a-f]{1,4}|.)", lambda n: chr(int(n.group(1)[1:], 16)) if n.group(1)[1:] else n.group(1), m.group(2))
++        except OSError:
++            pass
++        out.append(d)
++    return out
++
++
++def autorun(c, keys):
++    """The commands of the registry's AutoRun, first the machine's, then the user's. /D leaves them out."""
++    for d in keys:
++        t = d.get("autorun")
++        if isinstance(t, str) and t.strip():
++            c.typed = t
++            try:
++                c.execute(t)
++            except LeaveBatch:
++                pass
++            except KeyboardInterrupt as e:
++                if not e.args:
++                    out("^C")
++
++
++def settings(c, keys):
++    """The other values of that key; the switches of the command line count more"""
++    d = {k: v for part in keys for k, v in part.items() if isinstance(v, int)}
++    c.ext = bool(d.get("enableextensions", 1))
++    c.delayed = bool(d.get("delayedexpansion", 0))
++    if d.get("defaultcolor"):
++        c_color(c, " %x" % (d["defaultcolor"] & 0xff))
++    for name, only, usual in (("completionchar", None, ("\t", ("backtab",), "\x06")), ("pathcompletionchar", "d", ("\x04",))):
++        n = d.get(name)
++        if n == 0x20:                                          # a space: none
++            for k in usual:
++                Editor.COMPLETE.pop(k, None)
++        elif n and n < 0x20 and n not in (3, 8, 10, 13):
++            Editor.COMPLETE[chr(n)] = only
++
++
+ def start(c, rest):
+-    """cmd's own command line: /C, /K, /Q, /V:ON ... -> exit code"""
++    """cmd's own command line: /C, /K, /D, /Q, /V:ON ... -> exit code"""
+     t, run, keep, keepq = rest.strip(), None, True, False
++    keys = registry()
++    settings(c, keys)
+     while t:
+         m = re.match(r"/([^\s/\"]*)", t)
+         if not m:
+@@ -3019,6 +3078,12 @@
+             c.delayed = False
+         elif o in ("e:off", "y"):
+             c.ext = False
++        elif o in ("e:on", "x"):
++            c.ext = True
++        elif o == "f:off":
++            Editor.COMPLETE.clear()
++        elif o == "d":
++            keys = []
+         elif o == "s":
+             keepq = True
+         elif re.fullmatch(r"t:[0-9a-f]{1,2}", o):
+@@ -3034,6 +3099,7 @@
+                 if keepq or run.count('"') != 2 or re.search(r"[&<>()@^|]", w) or c.find(w)[0] is None:
+                     e = run.rfind('"')
+                     run = run[1:e] + run[e + 1:] if e > 0 else run[1:]
++            autorun(c, keys)
+             c.interactive = keep
+             c.typed = run
+             try:
+@@ -3051,7 +3117,9 @@
+         elif not keep:
+             return 0
+         else:
+-            out("%s\n%s\n" % (VERSION, COPYRIGHT))
++            out("%s\n%s" % (VERSION, COPYRIGHT))
++            autorun(c, keys)
++            out()
+         return interact(c)
+     except Leave as e:
+         return e.code
+@@ -3085,6 +3153,9 @@
+         p = os.path.abspath(argv[1])
+         rest = "".join(' "%s"' % a if re.search(r"[\s,;=&|<>^()]", a) else " " + a for a in argv[2:])
+         try:
++            keys = registry()
++            settings(c, keys)
++            autorun(c, keys)
+             return c.run_batch(p, '"%s"' % W.winpath(p), rest)
+         except Leave as e:
+             return e.code
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wincmd
+@@ -2093,6 +2093,7 @@
+         "Subnet Mask": "Subnet Mask . . . . . . . . . . . :",
+         "Default Gateway": "Default Gateway . . . . . . . . . :",
+         "DHCP Server": "DHCP Server . . . . . . . . . . . :",
++        "DHCP Class ID": "DHCP Class ID . . . . . . . . . . :",
+         "DNS Servers": "DNS Servers . . . . . . . . . . . :",
+         "Lease Obtained": "Lease Obtained. . . . . . . . . . :",
+         "Lease Expires": "Lease Expires . . . . . . . . . . :",
+@@ -2107,6 +2108,19 @@
+     return [x for x in named if match(x[0], pattern)] if pattern else named
+ 
+ 
++def class_id(dev):
++    """The connection of a network card and the DHCP class it sends to the server: (name, class), ("", "") without one"""
++    con = run(["nmcli", "-e", "no", "-g", "GENERAL.CONNECTION", "device", "show", dev]).strip()
++    return con, run(["nmcli", "-e", "no", "-g", "ipv4.dhcp-vendor-class-identifier", "connection", "show", con]).strip() if con else ""
++
++
++def set_class_id(dev, value):
++    """Kept with the connection, and told to the DHCP server with the next question for an address, which is asked at once"""
++    con = class_id(dev)[0]
++    return bool(con) and all(subprocess.run(["nmcli"] + c, capture_output=True, stdin=subprocess.DEVNULL).returncode == 0 for c in (
++        ["connection", "modify", con, "ipv4.dhcp-vendor-class-identifier", value], ["device", "reapply", dev]))
++
++
+ def ipconfig_do(op, rest):
+     """IPCONFIG /RELEASE, /RENEW, /REGISTERDNS, /DISPLAYDNS, /SHOWCLASSID, /SETCLASSID"""
+     out("\nWindows 2000 IP Configuration\n")
+@@ -2122,12 +2136,21 @@
+         err('Error: The adapter name "%s" is invalid' % rest[0] if rest else "Error: No adapters bound to TCP/IP")
+         return 1
+     if op in ("showclassid", "setclassid"):
++        new, rc = " ".join(rest[1:]), 0
++        if len(new) > 255 or re.search(r"[^ -~]", new):
++            err("Error: Command line is incomplete or arguments conflict.")
++            return 1
+         for name, a in want:
+             if op == "showclassid":
+-                out('There are no DHCP classes for adapter "%s".' % name)
++                now = class_id(a["ifname"])[1]
++                out('DHCP Class ID for Adapter "%s":\n\n%s' % (name, L + "DHCP ClassID Name . . . . . . . . : " + now) if now else
++                    'There are no DHCP classes for adapter "%s".' % name)
++            elif set_class_id(a["ifname"], new):
++                out('DHCP ClassId successfully modified for adapter "%s"' % name)
+             else:
+                 err('Error: Access is denied.\nDHCP ClassId was not modified for adapter "%s"' % name)
+-        return 0 if op == "showclassid" else 1
++                rc = 1
++        return rc
+     rc = did = 0
+     for name, a in want:
+         dev = a["ifname"]
+@@ -2143,9 +2166,12 @@
+             out("IP Address for adapter %s is already released" % name)
+             continue
+         cmd = {"release": ["nmcli", "device", "disconnect", dev], "renew": ["nmcli", "device", "connect", dev],
+-               "registerdns": ["nmcli", "device", "reapply", dev]}[op]
++               "registerdns": ["nmcli", "device", "connect", dev]}[op]       # the computer's name goes with the question for the lease
+         r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, LC_ALL="C"))
+-        if r.returncode and op != "registerdns":
++        if r.returncode and op == "registerdns":
++            err("Error: %s: Refreshing DNS names" % ("DHCP Server unreachable" if r.returncode in (3, 4) else "Unexpected network failure or insufficient access"))
++            rc = 1
++        elif r.returncode:
+             verb = "releasing" if op == "release" else "renewing"
+             if a.get("operstate") != "UP" and op == "renew" and r.returncode in (4, 10):
+                 out("No operation can be performed on adapter %s as this connection has its media/cable disconnected." % name)
+@@ -2158,7 +2184,7 @@
+     if not did:
+         err("Error: No adapters bound to TCP/IP are enabled for DHCP")
+         return 1
+-    if op == "registerdns":
++    if op == "registerdns" and not rc:
+         out("Registration of the DNS resource records for all adapters of this computer has been initiated. Any errors will be reported in the Event Viewer in 15 minutes.")
+     elif op == "renew" and not rc:
+         show_config(False, [n for n, _a in want] if rest else None)
+@@ -2306,6 +2332,8 @@
+                 lines.append(label_line("Subnet Mask", prefix_to_mask(x.get("prefixlen", 0))))
+             lines.append(label_line("Default Gateway", gws.get(ifn, "")))
+             if full:
++                if dhcp and class_id(ifn)[1]:
++                    lines.append(label_line("DHCP Class ID", class_id(ifn)[1]))
+                 opts = {}
+                 for k, vs in nm.items():
+                     if k.startswith("DHCP4.OPTION"):
+@@ -2712,6 +2740,18 @@
+     return diskops, v
+ 
+ 
++def boot_check(root, on=None):
++    """A check of the disk at the next start. on=None: is one scheduled? else schedules or cancels it with the administrator's
++    password -> exit code: 0 done, 126 or 127 the question was closed, else it cannot be done for this volume"""
++    if on is None:
++        dev = run(["findmnt", "-n", "-o", "SOURCE", "--target", root]).strip().split("[")[0]
++        return os.path.exists("/run/ment2k-admintools/disk-check/" + (os.path.basename(os.path.realpath(dev)) or "-"))
++    if not os.path.ismount(root):
++        return 1
++    return subprocess.run(["pkexec", "--disable-internal-agent", "/usr/local/libexec/ment2k-admintools-helper", "disk-check", os.path.realpath(root),
++                           "on" if on else "off"], capture_output=True, stdin=subprocess.DEVNULL).returncode
++
++
+ def fat_name(dev):
+     return "FAT" if run(["lsblk", "-dno", "FSVER", dev]).strip() in ("FAT12", "FAT16") else "FAT32"
+ 
+@@ -2744,8 +2784,14 @@
+             return 3
+         out("The type of the file system is %s." % (v.fs_display if getattr(v, "fs_display", "") else run(["findmnt", "-n", "-o", "FSTYPE", "--target", p]).strip().upper() or "RAW"))
+         if not diskops.allowed(v):
+-            # Windows checks its own disk at the next start; the file system here is checked at every start by the system itself
+-            out("Cannot lock current drive.\n\nThis volume is in use. The system checks it by itself whenever the computer starts.")
++            out("Cannot lock current drive.\n")
++            if ask("Chkdsk cannot run because the volume is in use by another\nprocess.  Would you like to schedule this volume to be\n"
++                   "checked the next time the system restarts? (Y/N) ", "YN") != "Y":
++                return 3
++            rc = boot_check(unixpath(name + "\\") or "/", True)
++            out("\nThis volume will be checked the next time the system restarts." if rc == 0 else
++                "Access Denied as you do not have sufficient privileges." if rc in (126, 127) else
++                "\nChkdsk could not schedule this volume to be checked\nthe next time the system restarts.")
+             return 3
+         if ask("Chkdsk closes the open files on this volume. Would you like to go on? (Y/N) ", "YN") != "Y":
+             return 3
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/winnet
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/winnet
+@@ -515,50 +515,82 @@
+         out(msg(3728))
+ 
+ 
+-def user_change(names, opts):
++USER_OPTS = ("active", "add", "comment", "countrycode", "delete", "expires", "fullname", "homedir", "homedirreq", "passwordchg", "passwordreq",
++             "profilepath", "random", "scriptpath", "times", "usercomment", "workstations")
++AS_IT_IS = {"countrycode": ("0", "00", "000"), "homedirreq": ("no", "yes"), "passwordreq": ("yes",), "profilepath": ("",), "scriptpath": ("",), "times": ("all",),
++            "usercomment": ("",), "workstations": ("", "*")}       # the only values these have on this computer
++
++
++def user_options(opts):
++    """/NAME[:value], shortened as net.exe allows it -> {name: value or True}, or None after the message"""
+     o = {}
+     for x in opts:
+         k, c, v = x[1:].partition(":")
+-        o[k.lower()] = v if c else True
+-    bad = next((k for k in o if k not in ("add", "delete", "del", "random", "active", "fullname", "comment", "usercomment", "passwordchg", "passwordreq",
+-                                          "countrycode", "expires", "homedir", "homedirreq", "profilepath", "scriptpath", "times", "workstations")), None)
+-    if bad or not names:
++        fit = [n for n in USER_OPTS if n == k.lower()] or [n for n in USER_OPTS if k and n.startswith(k.lower())]
++        if len(fit) != 1:
++            fail(3507 if fit else 3506, x.partition(":")[0].upper())
++            return None
++        n, v = fit[0], v.strip('"') if c else True
++        if n in ("active", "passwordchg", "passwordreq", "homedirreq"):
++            v = {"y": "yes", "n": "no"}.get(str(v).lower(), str(v).lower())
++        if n == "expires" and v is not True:
++            d = region.parse_date(v, 2079) if v.lower() != "never" else ()
++            if d is None:
++                fail(3767)
++                return None
++            v = "%04d-%02d-%02d" % d if d else "never"
++        if v is True and n not in ("add", "delete", "random", "profilepath", "workstations") or n in ("active", "passwordchg", "passwordreq", "homedirreq") and v not in ("yes", "no"):
++            fail(3952, "/" + n.upper())
++            return None
++        if n in AS_IT_IS:
++            if ("" if v is True else v.lower()) not in AS_IT_IS[n]:
++                err("The option /%s has only its standard value on this computer.\n" % n.upper())
++                return None
++            continue
++        o[n] = v
++    return o
++
++
++def user_change(names, opts):
++    o = user_options(opts)
++    if o is None:
++        return 2
++    if not names or len(names) > 2 or "add" in o and "delete" in o:
+         return net_syntax(["USER"], to=err)
+     n = names[0]
+-    if "random" in o:
++    told = None
++    if o.pop("random", None):
+         import secrets
+-        names = [n, "".join(secrets.choice("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))]
+-        del o["random"]
+-        if "add" not in o and not any(p.pw_name.lower() == n.lower() for p in people()):
+-            return fail(2221)
+-        r = user_change(names, ["/%s" % k if v is True else "/%s:%s" % (k, v) for k, v in o.items()])
+-        if not r:                                               # told only when it was really set
+-            out("Password for %s is: %s\n" % (n, names[1]))
+-        return r
+-    if "add" in o:
+-        pw = new_password(names[1]) if len(names) > 1 else None
+-        if not pw or len(pw) < 6:
+-            return fail(2245)
+-        return change({"do": "user-add", "name": n.lower(), "full": o.get("fullname") if isinstance(o.get("fullname"), str) else "",
+-                       "desc": o.get("comment") if isinstance(o.get("comment"), str) else "", "password": pw, "fixed": str(o.get("passwordchg", "")).lower() == "no",
+-                       "disabled": str(o.get("active", "")).lower() == "no"})
++        told = "".join(secrets.choice("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
++        names = [n, told]
+     u = next((p for p in people() if p.pw_name.lower() == n.lower()), None)
+-    if u is None:
++    if u is None and "add" not in o:
+         return fail(2221)
+-    if "delete" in o or "del" in o:
++    if "delete" in o:
+         return change({"do": "user-delete", "name": u.pw_name})
+-    if len(names) > 1:
+-        pw = new_password(names[1])
+-        if not pw or len(pw) < 6:
+-            return fail(2245)
+-        return change({"do": "user-password", "name": u.pw_name, "password": pw})
+-    if {"active", "fullname", "comment", "passwordchg"} & set(o):
+-        f = u.pw_gecos.split(",") + [""] * 5
+-        yes = lambda k: None if k not in o else str(o[k]).lower() in ("yes", "y")
+-        return change({"do": "user-set", "name": u.pw_name, "full": o.get("fullname", f[0]), "desc": o.get("comment", f[4]),
+-                       "fixed": None if yes("passwordchg") is None else not yes("passwordchg"), "disabled": yes("active") is False if "active" in o else locked(u)})
+-    err("This account option is not available on this computer.\n")
+-    return 2
++    pw = new_password(names[1]) if len(names) > 1 else None
++    if (pw is not None or "add" in o or len(names) > 1) and len(pw or "") < 6:
++        return fail(2245)
++    if "add" in o:
++        if "homedir" in o:
++            err("The home folder of a new user is C:\\home\\%s. It can be moved when the account has been created.\n" % n.lower())
++            return 2
++        r = change({"do": "user-add", "name": n.lower(), "full": o.get("fullname", ""), "desc": o.get("comment", ""), "password": pw,
++                    "fixed": o.get("passwordchg") == "no", "disabled": o.get("active") == "no", "expires": o.get("expires")})
++    else:                                                       # everything in one go: the password question comes once
++        f, jobs = u.pw_gecos.split(",") + [""] * 5, []
++        if {"active", "fullname", "comment", "passwordchg", "expires"} & set(o):
++            jobs.append({"do": "user-set", "name": u.pw_name, "full": o.get("fullname", f[0]), "desc": o.get("comment", f[4]),
++                         "fixed": o["passwordchg"] == "no" if "passwordchg" in o else None, "disabled": o["active"] == "no" if "active" in o else locked(u),
++                         "expires": o.get("expires")})
++        if pw is not None:
++            jobs.append({"do": "user-password", "name": u.pw_name, "password": pw})
++        if "homedir" in o and W.unixpath(o["homedir"]) != u.pw_dir:
++            jobs.append({"do": "user-home", "name": u.pw_name, "home": (W.unixpath(o["homedir"]) or "").rstrip("/")})
++        r = change({"do": "several", "jobs": jobs}) if jobs else done()
++    if told and not r:                                          # told only when it was really set
++        out(msg(3968, n, told) + "\n")
++    return r
+ 
+ 
+ def locked(u):
+@@ -586,7 +618,13 @@
+     for l in run(["chage", "-l", u.pw_name]).splitlines():      # allowed for one's own account only
+         k, _, v = l.partition(":")
+         ch[k.strip()] = v.strip()
+-    when = lambda k: ch.get(k) and ("Never" if ch[k].lower() == "never" else ch[k]) or "(unknown)"
++
++    def when(k):
++        v = ch.get(k, "")
++        try:                                                    # chage writes "Dec 25, 2026"
++            return region.short_date(time.mktime(time.strptime(v, "%b %d, %Y")))
++        except ValueError:
++            return "Never" if v.lower() == "never" else v or "(unknown)"
+     full, _, rest = u.pw_gecos.partition(",")
+     note = (u.pw_gecos.split(",") + [""] * 5)[4]
+     pair("User name", u.pw_name)
+@@ -599,8 +637,10 @@
+     out()
+     pair("Password last set", when("Last password change"))
+     pair("Password expires", when("Password expires"))
++    fixed = ch.get("Minimum number of days between password change", "") == "99999"
++    pair("Password changeable", "Never" if fixed else when("Last password change"))
+     pair("Password required", "Yes")
+-    pair("User may change password", "Yes")
++    pair("User may change password", "No" if fixed else "Yes" if ch else "(unknown)")
+     out()
+     pair("Workstations allowed", "All")
+     pair("Logon script")
+@@ -930,10 +970,12 @@
+ 
+ def net_accounts(a):
+     if any(x.lower().split(":")[0] in ("/forcelogoff", "/minpwlen", "/maxpwage", "/minpwage", "/uniquepw") for x in a):
+-        err("The rules for passwords are changed in Administrative Tools, Local Security Policy.\n")
++        err("The rules for passwords and logon belong to the system and cannot be changed with this command.\n")
+         return 2
+-    if a:
+-        return elsewhere()
++    if any(x.lower() == "/sync" for x in a):
++        return fail(2106)
++    if any(x.lower() != "/domain" for x in a):
++        return net_syntax(["ACCOUNTS"], to=err)
+     d = {}
+     try:
+         for l in open("/etc/login.defs"):
+@@ -950,8 +992,24 @@
+             n = m.group(1) if m else n
+         except OSError:
+             pass
+-    for k, v in ((4570, "Never"), (4572, d.get("PASS_MIN_DAYS", "0")), (4573, "Unlimited" if int(mx) > 9999 else mx), (4574, n), (4575, "None"),
+-                 (4578, "Never"), (4576, "WORKSTATION")):
++    def rules(module, f):
++        """The options of a line of PAM, as Local Security Policy reads them"""
++        try:
++            with open("/etc/pam.d/" + f) as h:
++                m = re.search(r"^[^#\n]*" + re.escape(module) + r"(.*)$", h.read(), re.M)
++        except OSError:
++            m = None
++        return None if m is None else dict(re.findall(r"(\w+)=(\d+)", m.group(1)))
++    past, lock = rules("pam_pwhistory.so", "common-password"), rules("pam_faillock.so", "common-auth")
++    if lock is not None:
++        try:
++            with open("/etc/security/faillock.conf") as h:
++                lock = {**dict(re.findall(r"^\s*(\w+)\s*=\s*(\d+)", h.read(), re.M)), **lock}
++        except OSError:
++            pass
++    for k, v in ((4570, "Never"), (4572, d.get("PASS_MIN_DAYS", "0")), (4573, "Unlimited" if int(mx) > 9999 else mx), (4574, n), (4575, "None" if past is None else past.get("remember", "10")),
++                 (4578, "Never" if lock is None else lock.get("deny", "3")), *(() if lock is None else (
++                     (4579, str(int(lock.get("unlock_time", 600)) // 60)), (4580, str(int(lock.get("fail_interval", 900)) // 60)))), (4576, "WORKSTATION")):
+         pair(msg(k).strip(), v, 54)
+     return done()
+ 
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wintools
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wintools
+@@ -4,6 +4,7 @@
+ # nothing underneath it says so with Windows' own text and changes nothing.
+ #   wintools NAME [ARGS]      also from Start > Run (regsvr32, rundll32)
+ import datetime
++import fnmatch
+ import glob
+ import json
+ import os
+@@ -960,36 +961,79 @@
+ 
+ @tool("chkntfs")
+ def chkntfs(args):
++    """The texts of ulib.dll. A disk with errors is checked at every start by itself; /C asks for a full check at the next one"""
+     sw, rest = W.parse_switches(args, "")
+-    if sw:
+-        k = sw[0].lower()
+-        if k == "t":
+-            out("The AUTOCHK initiation count down time is set to 0 second(s).")
++    if not sw and not rest:
++        err("You must specify at least one drive name.")
++        return 1
++    if len(sw) > 1:
++        err("Specify only one of /D, /X, /C, and /E.")
++        return 1
++    k = sw[0].lower() if sw else ""
++    if k == "t":
++        out("The AUTOCHK initiation count down time is set to 0 seconds.")
++        return 0
++    if k.startswith("t:"):
++        if not k[2:].isdigit() or int(k[2:]) > 259200:
++            err("The specified AUTOCHK initiation count down time cannot be less than zero or\nlarger than 259200 seconds.  The default is 10 seconds.")
++        elif int(k[2:]) == 0:
+             return 0
+-        if k in ("d", "x", "c") or k.startswith("t:"):
+-            err("Access Denied as you do not have sufficient privileges.")
+-            return 1
+-        err("CHKNTFS: Incorrect command-line format.")
++        else:
++            err("Unable to set the AUTOCHK initiation count down time.")       # the check begins without waiting
+         return 1
+-    if not rest:
+-        err("CHKNTFS: Incorrect command-line format.")
++    if k not in ("", "d", "x", "c"):
++        err("Invalid parameter - /%s" % sw[0])
+         return 1
++    if k in ("x", "c") and not rest:
++        err("You must specify at least one drive name.")
++        return 1
++    if k == "d":
++        rest = [l + ":" for l, p in sorted(W.drives().items()) if W.boot_check(p)]
+     rc = 0
+     for d in rest:
+-        root = W.unixpath(d if ":" in d else d + ":")
++        if re.search(r"[*?]", d):
++            err("CHKNTFS: drive specifiers may not contain wildcards.")
++            return 1
++        if not re.fullmatch(r"[A-Za-z]:\\?", d):
++            err("%s is not a valid drive specification." % d)
++            return 1
++        d = d[:2].upper()
++        root = W.unixpath(d + "\\")
+         if root is None or not os.path.isdir(root):
+-            err("The system cannot find the drive specified.")
++            err("Drive %s does not exist." % d)
+             rc = 3
+             continue
+-        dev = run(["findmnt", "-n", "-o", "SOURCE,FSTYPE", "--target", root]).split()
+-        out("The type of the file system is %s." % W.fs_name(dev[1] if len(dev) > 1 else ""))
++        dev = (run(["findmnt", "-n", "-o", "SOURCE,FSTYPE", "--target", root]).split() + ["", ""])[:2]
++        if dev[1] in ("cifs", "nfs", "nfs4", "fuse.sshfs", "fuse.gvfsd-fuse"):
++            err("CHKNTFS cannot be used for the network drive %s." % d)
++            rc = 1
++            continue
++        if dev[1] in ("iso9660", "udf"):
++            err("CHKNTFS cannot be used for the cdrom drive %s." % d)
++            rc = 1
++            continue
++        out("The type of the file system is %s." % W.fs_name(dev[1]))
++        if k:
++            now = W.boot_check(root)
++            r = 0 if k != "c" and not now else W.boot_check(root, k == "c")
++            if r:
++                err("Access Denied as you do not have sufficient privileges." if r in (126, 127) else
++                    "\nChkdsk could not schedule this volume to be checked\nthe next time the system restarts.")
++                rc = 1
++            elif k == "x":
++                out("A volume with errors is still checked when the computer starts.")
++            continue
++        if W.boot_check(root):
++            out("Chkdsk has been scheduled manually to run on next reboot\non volume %s." % d)
++            rc = max(rc, 1)
++            continue
+         dirty = False
+         try:
+             with open("/sys/fs/ext4/%s/errors_count" % os.path.basename(os.path.realpath(dev[0]))) as f:
+                 dirty = int(f.read()) > 0
+-        except (OSError, ValueError, IndexError):
++        except (OSError, ValueError):
+             pass
+-        out("%s is %sdirty.%s" % (d[:2].upper(), "" if dirty else "not ", " You may use the /C option to schedule chkdsk for\n    this drive." if dirty else ""))
++        out("%s is dirty.  You may use the /C option to schedule chkdsk for\n    this drive." % d if dirty else "%s is not dirty." % d)
+         rc = max(rc, int(dirty))
+     return rc
+ 
+@@ -3589,6 +3633,22 @@
+     return 1
+ 
+ 
++# files of packages that Windows itself has changed: no other version belongs there
++OURS = ("/usr/share/ment2k/", "/usr/lib/x86_64-linux-gnu/libmousepad.so", "/usr/lib/libreoffice/program/bootstraprc", "/usr/share/applications/atril.desktop")
++
++
++def left_out():
++    """The files that were never installed on purpose (path-exclude in dpkg's settings) -> a function that knows them"""
++    pats = []
++    for f in sorted(glob.glob("/etc/dpkg/dpkg.cfg.d/*")):
++        try:
++            with open(f) as h:
++                pats += re.findall(r"^path-exclude=(\S+)", h.read(), re.M)
++        except OSError:
++            continue
++    return lambda p: any(fnmatch.fnmatchcase(p, x) or p + "/*" == x for x in pats)
++
++
+ @tool("sfc")
+ def sfc(args):
+     k = args[0].lower() if args else ""
+@@ -3603,6 +3663,8 @@
+             # not the settings files, and only a changed or missing file: rights a user may not read do not count
+             if m and not m.group(2) and m.group(1)[2] == "5" or l.startswith("missing") and " c /" not in l and "Permission denied" not in l:
+                 bad.append(m.group(3) if m else l.split(None, 1)[1].split(" (")[0].strip())
++        gone = left_out()
++        bad = [p for p in bad if not p.startswith(OURS) and not (gone(p) and not os.path.exists(p))]
+         for p in bad:
+             out(winpath(p))
+         out("\n%d protected file(s) differ from their original versions." % len(bad) if bad else "\nAll protected files are intact.")

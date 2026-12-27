@@ -135,6 +135,20 @@ def _heading(b, cr, col, tv, last, flat):
     return True
 
 
+def hug(entry, x):
+    """The field in which a name is changed: it covers the name only, and grows with it, as in Windows"""
+    old = layout(entry, entry.get_text()).get_pixel_size()[0]          # the old name is below it and must not show
+
+    def fit(*_):
+        entry.set_size_request(max(old, layout(entry, entry.get_text()).get_pixel_size()[0]) + 18, -1)
+    entry.set_width_chars(1)
+    entry.set_margin_start(x)
+    entry.set_halign(Gtk.Align.START)
+    entry.connect('changed', fit)
+    fit()
+    return entry
+
+
 class Cell(Gtk.CellRendererText):
     """One field of a list. `picture` is set for the first column (None = room for one, False = no room)"""
     __gtype_name__ = 'Ment2kListCell'
@@ -178,10 +192,8 @@ class Cell(Gtk.CellRendererText):
         put(cr, lo, tx, y + 2, fore if sel else BLACK)
 
     def do_start_editing(self, ev, w, path, bg, area, flags):
-        if self.first:
-            area = Gdk.Rectangle()
-            area.x, area.y, area.width, area.height = bg.x + 18, bg.y, max(20, bg.width - 18), bg.height
-        return Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
+        e = Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
+        return hug(e, 18 + self.box()) if self.first else e
 
     def box(self):
         return 16 if self.state else 0
@@ -361,11 +373,8 @@ class Branch(Gtk.CellRendererText):
         put(cr, lo, lx + 2, y + 1, fore)
 
     def do_start_editing(self, ev, w, path, bg, area, flags):
-        d = Gtk.TreePath.new_from_string(path).get_depth()
-        area = Gdk.Rectangle()
-        area.x, area.y = bg.x + self.left(d) + 19, bg.y
-        area.width, area.height = max(60, bg.width - area.x), 16
-        return Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
+        e = Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
+        return hug(e, self.left(Gtk.TreePath(path).get_depth()) + 17 + (16 if self.state else 0))
 
 
 def tree(tv, icon_column=0, text_column=1, root_lines=True, opened=None, state=None):

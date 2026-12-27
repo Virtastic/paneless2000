@@ -79,6 +79,8 @@
  2211 Disc&onnect
  2212 En&able
  2213 Disa&ble
+16037 There are no protocols installed or enabled
+16038 You must install and enable at least one protocol for this connection to work. Do you want to select a protocol now ?
 23001 Network Connection Status Monitor
 23010 Disconnected
 23011 Connecting

@@ -8,10 +8,12 @@ import re
 import shutil
 import struct
 
-from cplbase import Gtk, Gdk, GLib, cpl, run, spawn, message, paint, pick_tab, DRY, log
+from cplbase import Gtk, Gdk, GLib, cpl, read, run, spawn, message, paint, pick_tab, DRY, log
 import audioadv
+import hwinfo
 import sounddev
 import w2kdlg
+from mouse import hardware_page
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 
 HOME_THEMES = os.path.expanduser('~/.local/share/sounds')
@@ -92,6 +94,9 @@ def write_theme(tid, name, sounds):
     shutil.rmtree(root, ignore_errors=True)
     os.rename(new, root)
     os.utime(HOME_THEMES)                           # libcanberra's cache looks at this folder's time
+
+
+KIND = 'Sound, video and game controllers'
 
 
 class SoundsProperties2(cpl.SoundsProperties):
@@ -285,12 +290,14 @@ class SoundsProperties2(cpl.SoundsProperties):
         if card:
             audioadv.Advanced(self, card, lambda: GLib.timeout_add(600, self.new_devices))
 
-    def hw_properties(self):
-        """Hardware > Properties: the sound device that is selected in the list"""
-        m, it = self.hw_view.get_selection().get_selected()
-        name = m[it][1] if it else ''
-        if not name or not sounddev.open_for(self, name, lambda: GLib.timeout_add(600, self.new_devices)):
-            super().hw_properties()                          # a device the sound service does not know
+    def build_hardware(self):
+        """The sound cards, and sound devices that give no card because something is wrong with them"""
+        cards = re.findall(r'^ *(\d+) \[[^\]]*\]: .*? - (.*)$', read('/proc/asound/cards'), re.M)
+        self.hw = hardware_page(self, [name for _n, name in cards], KIND, 'audio-card', '(Generic audio)',
+                                lambda devs, i: hwinfo.by_card(devs, cards[i][0]) if i < len(cards) else None,
+                                lambda devs: [d for d in devs if d.cls == KIND and d.status not in ('ok', 'nodriver')],
+                                lambda _i, name: sounddev.open_for(self, name, lambda: GLib.timeout_add(600, self.new_devices)))
+        self.hw_view = self.dev_view
 
     def new_devices(self):
         """Another speaker setup: other devices"""

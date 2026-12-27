@@ -16,7 +16,7 @@ from com.sun.star.frame import XStatusbarController, XStatusListener
 from com.sun.star.util import URL, XModifyListener
 from com.sun.star.view import XSelectionChangeListener
 
-FACE, SHADOW, LIGHT, BLACK = 0xD4D0C8, 0x808080, 0xFFFFFF, 0
+PARTS = ("ButtonFace", 0xD4D0C8), ("ButtonShadow", 0x808080), ("ButtonHilight", 0xFFFFFF), ("ButtonText", 0)
 MODULES = {"com.sun.star.text.TextDocument": "word", "com.sun.star.sheet.SpreadsheetDocument": "excel",
            "com.sun.star.presentation.PresentationDocument": "powerpoint"}
 LANGUAGES = {"en-US": "English (U.S.)", "en-GB": "English (U.K.)", "en-AU": "English (Australia)", "en-CA": "English (Canada)"}
@@ -35,6 +35,16 @@ BOOK = ("..kkkkk.kkkkk...", ".kwwwwwkwwwwwk..", ".kwsssskwsssswk.", ".kwwwwwkwww
 TICK = ("..............r.", ".............rr.", "............rr..", "...........rr...", ".......r..rr....", ".......rrrr.....", "........rr......")
 CROSS = (".........rr..rr.", "..........rrrr..", "...........rr...", "..........rrrr..", ".........rr..rr.")
 INK = {"k": 0x000000, "w": 0xFFFFFF, "s": 0xC0C0C0, "g": 0x808080, "r": 0xC00000}
+
+
+def palette():
+    """Face, shadow, light and text in the colour scheme in use (Display Properties > Appearance); Windows Standard when there is none."""
+    try:
+        import ment2k_scheme
+        c = ment2k_scheme.colors()
+        return tuple(int(c[name][1:], 16) for name, _ in PARTS)
+    except Exception:
+        return tuple(standard for _, standard in PARTS)
 
 
 def log(*a):
@@ -587,6 +597,7 @@ class Bar(unohelper.Base, XStatusbarController):
 
     def draw(self, g, r):
         x0, y0, width = r.X - 6, r.Y, r.Width + 6      # LibreOffice keeps 6 pixels free at the left
+        FACE, SHADOW, LIGHT, BLACK = palette()
 
         def fill(x, y, w, h, colour):
             g.setLineColor(colour)

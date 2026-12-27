@@ -453,6 +453,11 @@ def start(tray):
     except Exception as e:                                # noqa: BLE001
         print('traywatch: shellkeep: %r' % e, file=sys.stderr)
     try:
+        import nearme                                     # Computers Near Me after a network card went away
+        w.near = nearme.NearMe()
+    except Exception as e:
+        print('traywatch: nearme: %r' % e, file=sys.stderr)
+    try:
         import monitorpaper                               # a monitor used for the first time gets the background of the others
         w.monitors = monitorpaper.Monitors()
     except Exception as e:                                # noqa: BLE001

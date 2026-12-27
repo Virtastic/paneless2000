@@ -6,7 +6,8 @@ import re
 import shutil
 import threading
 
-from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, run, message, dry_spawn, pixbuf, image, log, pick_tab)
+import hwinfo
+from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Pango, Sheet, read, run, message, dry_spawn, pixbuf, image, log, pick_tab)
 import w2kdlg
 from cupsinfo import cups_printers, default_printer, cmd_add, cmd_jobs, cmd_properties
 from w2kdlg import DlgPage, add_page, fit_sheet, S
@@ -147,11 +148,23 @@ class PrintersFolder(FolderWindow):
 def sane_devices():
     mock = os.environ.get('MENT2K_SCANNERS_MOCK')
     if mock is not None:
-        return [d for d in mock.split(',') if d]
+        return [('', d) for d in mock.split(',') if d]
     if not shutil.which('scanimage'):
         return []
     out = run(['scanimage', '-L'], 15)
-    return [m.group(2).strip() for m in re.finditer(r"device `([^']+)' is a (.+)", out)]
+    return [(m.group(1), m.group(2).strip()) for m in re.finditer(r"device `([^']+)' is a (.+)", out)]
+
+
+def scanner_device(sane):
+    """the USB device behind a scanner's name like genesys:libusb:001:004, as Device Manager lists it; None for one in the network"""
+    at = re.search(r'libusb:0*(\d+):0*(\d+)$', sane)
+    for d in hwinfo.scan() if at else ():
+        path = d.syspath or ''
+        while path.startswith('/sys/devices/') and not os.path.exists(path + '/busnum'):
+            path = os.path.dirname(path)
+        if (read(path + '/busnum').strip(), read(path + '/devnum').strip()) == at.groups():
+            return d
+    return None
 
 
 class ScannersAndCameras(Sheet):
@@ -162,24 +175,38 @@ class ScannersAndCameras(Sheet):
         tv = p.w[1000]
         store = tv.get_model()
         p.click(1001, self.wizard)
-        p.click(1002, lambda: dry_spawn(['simple-scan']))
+        p.click(1002, self.properties)
         p.sensitive(1003, False); p.sensitive(1015, False); p.hide(1042)
         p.sensitive(1002, False)
 
         # `scanimage -L` probes every SANE backend (8-15 s): show the sheet at once, like sticpl.cpl,
         # and fill the list when the probe returns.
         def fill(devs):
-            for d in devs:
-                store.append(['scanner', d, d])
-            p.sensitive(1002, len(store) > 0)
+            store.clear()
+            for sane, name in devs:
+                store.append(['scanner', name, sane])
+            p.sensitive(1002, False)                    # until one is selected
+            if len(store):
+                tv.get_selection().select_path(0)
             return False
-        threading.Thread(target=lambda: GLib.idle_add(fill, sane_devices()), daemon=True).start()
+        self.look = lambda: threading.Thread(target=lambda: GLib.idle_add(fill, sane_devices()), daemon=True).start()
+        self.look()
+        tv.get_selection().connect('changed', lambda s: p.sensitive(1002, s.get_selected()[1] is not None))
         tv.connect('row-activated', lambda *_: dry_spawn(['simple-scan']))
         fit_sheet(self)
         self.show_all()
         p.hide(1042)
         if hasattr(self, 'apply'):
             self.apply.set_sensitive(False)
+
+    def properties(self):
+        """Device Manager's Properties of the scanner; one in the network is no device of this computer: the scanning program"""
+        m, it = self.p.w[1000].get_selection().get_selected()
+        d = scanner_device(m[it][2]) if it else None
+        if d is not None:
+            hwinfo.properties(d)
+        elif it:
+            dry_spawn(['simple-scan'])
 
     def wizard(self):
         """Scanner and Camera Installation Wizard (sti_ci): welcome page, then hand-off to simple-scan
@@ -222,3 +249,4 @@ class ScannersAndCameras(Sheet):
         cancel.connect('clicked', lambda *_: d.response(Gtk.ResponseType.CANCEL))
         d.show_all()
         d.run(); d.destroy()
+        self.look()                                     # what is connected by now

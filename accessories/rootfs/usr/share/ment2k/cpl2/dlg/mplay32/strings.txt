@@ -1,0 +1,90 @@
+100 Media Player
+101 Open
+102 Not enough memory available to complete this operation.  Quit one or more applications to increase available memory and then try again.
+104 This device is being used by another application.  Wait until it is finished, and then try again.
+105 Media Player cannot open this file. Make sure the filename is correct and that the file is in a format that Media Player recognizes.
+107 This device cannot play.
+109 The multimedia device you selected is not ready or open.
+111 There is not enough memory to copy this selection to the clipboard./n/nClose one or more files or programs, and then try again.
+112 Locate %s %s
+114 %s
+115 Your system cannot play sound files because you don't have the required hardware or drivers installed. Double-click Add/Remove Hardware in the Control Panel to install MCI device drivers.
+116 Your system cannot play video files because you don't have the required hardware or drivers installed. Double-click Add/Remove Hardware in the Control Panel to install MCI device drivers.
+117 Your system cannot play instrument music files because you don't have the required hardware or drivers installed. Double-click Add/Remove Hardware in the Control Panel to install MCI device drivers.
+118 The file %s is not a sound file.
+119 The file %s is not a video file.
+120 The file %s is not an instrument music file.
+121 Set Selection - Time Mode
+122 Set Selection - Frame Mode
+123 Set Selection - Track Mode
+124 sec
+125 min
+126 hrs
+127 msec
+128 frame
+129 This object has been changed.  Update %s before proceeding?
+132 %s (not ready)
+133 %s (%s)
+134 &%d %s...
+135 &%d %s
+136 All files
+138 Media Clip
+139 Media Player cannot play this device because the device does not support milliseconds or frames.
+140 You have typed numbers outside the acceptable range. Try typing a different number.
+141 MPLAYER.INI
+142 MPLAYER.HLP
+143 There are no MCI device drivers installed on your system.  Double-click Add/Remove Hardware in the Control Panel to install MCI device drivers.
+144 &Play
+145 &Edit
+146 Unable to register OLE server
+147 MPLAYER.CHM
+149 (Bogus)
+151 The dynamic link library %s cannot be loaded.  Media Player cannot continue.
+152 The procedure %hs cannot be found in the dynamic link library %s.  Media Player cannot continue.
+153 Scale: Time (hh%cmm)
+154 Scale: Time (mm%css)
+155 Scale: Time (sec)
+156 Scale: Time (msec)
+157 Scale: Frames
+158 Scale: Tracks
+159 Scale: Unavailable
+160 &Close
+161 &Update %s
+162 No Picture
+163 E&xit
+164 E&xit && Return to %s
+170 not ready
+171 paused
+172 playing
+173 stopped
+174 open
+175 parked
+176 recording
+177 seeking
+178 (unknown)
+185 &Edit
+186 &Insert Clip
+187 &Scale
+188 &Command
+189 &Help
+192 %s in %s
+193 0=rtl
+195 Media Player settings have been changed by another program.  As a result, Media Player may not work correctly.\n\nTo fix this problem, click Yes. To exit without fixing this problem, click No.
+196 There was an error updating the registry.
+197 A network error has occurred.  %s
+198 An unknown network error has occurred.
+199 The compact disc does not contain any playable tracks.  Please insert an audio compact disc.
+200 400
+250 Media Player cannot open this file. Either access to the file is denied or the file is currently opened by another application.
+501 Play
+502 Pause
+503 Stop
+504 Eject
+505 Previous Mark
+506 Rewind
+507 Fast Forward
+508 Next Mark
+509 Start Selection
+510 End Selection
+511 Scroll Backward
+512 Scroll Forward

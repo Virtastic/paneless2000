@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """recount.py: the feature map of today -> qa/map/MAP.tsv and docs/features.md, prints the counts and what is open.
-round 9 and 10 (qa/round10/MAP.tsv) + round 11's rows + later.tsv (function, state, proof: add a line there whenever a function is finished)."""
+round 9 and 10 (qa/round10/MAP.tsv) + round 11's rows + later.tsv + round 20's tables (function, state, proof: add a line to later.tsv
+whenever a function is finished; one that round 20 has a line for is changed in its TABLE.tsv)."""
 import collections, csv, glob, os, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 STATES = {'works', 'partial', 'greyed', 'missing', 'n/a', 'untested', 'impossible'}
@@ -26,10 +27,10 @@ for p in sorted(glob.glob('round11/*/MAP.tsv')):
         else:
             at[key(name)].append(len(rows)); rows.append(full); new += 1
 gone = set()
-for r in read('map/later.tsv'):
-    if key(r[0]) not in at: sys.exit('later.tsv: no such function: ' + r[0])
+for r in read('map/later.tsv') + [r for p in sorted(glob.glob('round20/*/TABLE.tsv')) if 'officemenus' not in p for r in read(p)[1:]]:
+    if key(r[0]) not in at: sys.exit('later.tsv or round20: no such function: ' + r[0])
     if r[1] == 'drop': gone.update(at[key(r[0])]); continue                              # another row says the same, better
-    if r[1] not in STATES: sys.exit('later.tsv: no such state: ' + r[1])
+    if r[1] not in STATES: sys.exit('later.tsv or round20: no such state: ' + r[1])
     for i in at[key(r[0])]:
         x = (rows[i] + [''] * 9)[:9]; x[6], x[7], x[8] = r[1], r[2] if len(r) > 2 else '', ''; rows[i] = x
 rows = [r for i, r in enumerate(rows) if i not in gone]

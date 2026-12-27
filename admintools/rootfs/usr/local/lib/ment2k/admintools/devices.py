@@ -50,9 +50,24 @@ CLASS_ICONS = {
 }
 HIDDEN_CLASSES = {'Non-Plug and Play Drivers', 'Storage volumes'}
 
-STATUS_OK = 'This device is working properly.'
-STATUS_NODRIVER = 'The drivers for this device are not installed. (Code 28)'
-STATUS_DISABLED = 'This device is disabled. (Code 22)'
+# What the kernel says about a device, in devmgr.dll's words: (sentence, what to do about it)
+TROUBLE = 'Click Troubleshooter to start the troubleshooter for this device.'
+STATUS = {
+    'ok': ('This device is working properly.',
+           'If you are having problems with this device, click Troubleshooter to start the troubleshooter.'),
+    # no driver of this Windows fits the device
+    'nodriver': ('The drivers for this device are not installed. (Code 28)',
+                 'To reinstall the drivers for this device, click Reinstall Driver.'),
+    # switched off here, or its USB port refuses it
+    'disabled': ('This device is disabled. (Code 22)', 'Click Enable Device to enable this device.'),
+    # there is a driver, it is loaded, but it did not take the device or the device does nothing
+    'nostart': ('This device cannot start. (Code 10)', TROUBLE),
+    # there is a driver, but it is not loaded
+    'notloaded': ('This device is not working properly because Windows cannot load the drivers required for this device. (Code 31)',
+                  TROUBLE),
+    # the drive no longer answers
+    'gone': ('This device is not present, is not working properly, or does not have all its drivers installed. (Code 24)', TROUBLE),
+}
 
 ACPI_NAMES = {
     'PNP0000': 'Programmable interrupt controller',
@@ -107,7 +122,7 @@ class Device:
         self.location = kw.get('location', '')
         self.driver = kw.get('driver', '')        # bound kernel driver
         self.module = kw.get('module', '')        # kernel module
-        self.status = kw.get('status', 'ok')      # ok | nodriver | disabled
+        self.status = kw.get('status', 'ok')      # a key of STATUS
         self.resources = kw.get('resources', [])  # [(type, setting)]
         self.hidden = kw.get('hidden', False)
         self.bus = kw.get('bus', '')
@@ -127,12 +142,15 @@ class Device:
 
     @property
     def overlay(self):
-        return {'nodriver': 'ovl-problem', 'disabled': 'ovl-disabled'}.get(self.status)
+        return {'ok': None, 'disabled': 'ovl-disabled'}.get(self.status, 'ovl-problem')
 
     @property
     def status_text(self):
-        return {'nodriver': STATUS_NODRIVER, 'disabled': STATUS_DISABLED}.get(self.status,
-                                                                             STATUS_OK)
+        return STATUS[self.status][0]
+
+    @property
+    def advice(self):
+        return STATUS[self.status][1]
 
 
 def _read(path, default=''):
@@ -175,7 +193,8 @@ def lspci_names():
             cur = {}
             continue
         k, _, v = line.partition(':')
-        cur[k.strip()] = v.strip()
+        k, v = k.strip(), v.strip()
+        cur[k] = cur['Module'] + ' ' + v if k == 'Module' and k in cur else v        # several drivers can fit
     return res
 
 
@@ -266,6 +285,53 @@ def _pci_resources(path, irqmap):
             w = 16 if e > 0xffffffff else 8
             res.append(('Memory Range', '%0*X-%0*X' % (w, s, w, e)))
     return res
+
+
+def _loaded(module):
+    """in the kernel now, as a module or built in"""
+    return os.path.isdir(os.path.join(SYS, 'module', module.replace('-', '_')))
+
+
+def _without_driver(modules):
+    """The state of a device that no driver has taken; modules = the drivers that fit it"""
+    if not modules:
+        return 'nodriver'
+    return 'nostart' if any(_loaded(m) for m in modules) else 'notloaded'
+
+
+def _usb_modules(path):
+    """the drivers that fit one of the device's functions"""
+    ids = {_read(p) for p in glob.glob(os.path.join(path, os.path.basename(path) + ':*', 'modalias'))}
+    out = []
+    for i in sorted(i for i in ids if i):
+        out += _run(['modprobe', '-R', i]).split()
+    return out
+
+
+def _health(devs):
+    """Devices with a driver that do not work all the same: what the kernel reports, and what a working one always has."""
+    cards = [os.path.realpath(os.path.join(c, 'device')) for c in glob.glob(os.path.join(SYS, 'class/sound/card*'))]
+    on_bus = [c for c in cards if re.search(r'/(0000:[0-9a-f:.]+|usb\d+/.*)$', c)]
+    for d in devs:
+        if d.status != 'ok' or not d.syspath:
+            continue
+        code = int(d.extra.get('class', '0') or '0', 16)
+        if _read(os.path.join(d.syspath, 'power/runtime_status')) == 'error':
+            d.status = 'nostart'
+        elif d.cls in ('Disk drives', 'DVD/CD-ROM drives'):
+            if _read(os.path.join(d.syspath, 'device/state')) in ('offline', 'transport-offline', 'dead', 'deleting', 'deleting (no IO)'):
+                d.status = 'gone'
+        elif d.bus == 'PCI' and code in (0x0200, 0x0280):
+            if not any(glob.glob(os.path.join(d.syspath, *deep, kind, '*'))
+                       for kind in ('net', 'ieee80211', 'wwan') for deep in ((), ('*',), ('*', '*'))):
+                d.status = 'nostart'
+        elif d.bus == 'PCI' and code >> 8 == 0x03 and d.driver in ('i915', 'xe', 'amdgpu', 'radeon', 'nouveau'):
+            if not glob.glob(os.path.join(d.syspath, 'drm/card*')):
+                d.status = 'nostart'
+        elif d.bus == 'PCI' and code in (0x0401, 0x0403):
+            # a card on the platform bus (Pixelbook) can belong to this controller without lying below it
+            if len(cards) == len(on_bus) and not any(c == d.syspath or c.startswith(d.syspath + '/') for c in cards):
+                d.status = 'nostart'
 
 
 def scan(show_all=True):
@@ -363,7 +429,7 @@ def scan(show_all=True):
         # Linux needs no driver for bridges, RAM controllers and base system peripherals;
         # Windows 2000 shows those as working "System devices" too.
         if not drv and base not in (0x05, 0x06, 0x08, 0x11, 0x0b):
-            status = 'nodriver'
+            status = _without_driver(info.get('Module', '').split())
         if real in disabled:
             status = 'disabled'
         bus, dev, fn = slot.split(':')[1], slot.split(':')[2].split('.')[0], slot.split('.')[-1]
@@ -410,13 +476,16 @@ def scan(show_all=True):
                                manufacturer='(Generic USB Hub)', bus='USB'))
             continue
         classes = [i[0] for i in ifaces]
-        anydrv = [i for i in ifaces if i[1]]
-        status = 'ok' if anydrv else 'nodriver'
-        if real in disabled:
+        anydrv = [i for i in ifaces if i[1] or i[3] in disabled]      # a function switched off here keeps its place in the tree
+        status = 'ok' if anydrv else _without_driver(_usb_modules(path))
+        if not ifaces:                                      # without a configuration: refused by its port, or it cannot start
+            status = 'nostart'
+        if real in disabled or _read(os.path.join(path, 'authorized')) == '0':
             status = 'disabled'
-        if status == 'nodriver':
-            devs.append(Device('Other devices', product or 'Unknown Device', syspath=real,
-                               location=loc, status='nodriver', **common))
+        if not anydrv:
+            devs.append(Device('Other devices' if status == 'nodriver' else 'Universal Serial Bus controllers',
+                               product or 'Unknown Device', syspath=real, location=loc, status=status,
+                               can_disable=real in disabled, **common))
             continue
         kinds = set(classes)
         if len(kinds) > 1:
@@ -425,7 +494,7 @@ def scan(show_all=True):
                                manufacturer='(Standard USB Host Controller)', bus='USB'))
         done_cls = set()
         for icls, idrv, imod, ipath in ifaces:
-            if not idrv or icls in done_cls:
+            if not idrv and ipath not in disabled or icls in done_cls:
                 continue
             done_cls.add(icls)
             if icls == '03':
@@ -456,7 +525,7 @@ def scan(show_all=True):
             else:
                 d = Device('Universal Serial Bus controllers', product or 'USB Device',
                            syspath=ipath, location=loc, driver=idrv, module=imod, **common)
-            if status == 'disabled':
+            if status == 'disabled' or ipath in disabled:
                 d.status = 'disabled'
             d.can_disable = True
             devs.append(d)
@@ -651,6 +720,8 @@ def scan(show_all=True):
             for irq, acts in irqmap.items():
                 if want in acts and ((irq == 1) == (d.cls == 'Keyboards')):
                     d.resources.append(('IRQ', str(irq)))
+
+    _health(devs)
 
     # Non-Plug and Play drivers (hidden): loaded modules not bound to any listed device -----
     used = {d.module for d in devs if d.module} | {d.driver for d in devs if d.driver}

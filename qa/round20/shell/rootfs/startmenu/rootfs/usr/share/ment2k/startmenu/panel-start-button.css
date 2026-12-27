@@ -1,0 +1,30 @@
+/* MENT2K Start button (panel launcher plugin with show-label=true).
+   Load it from ~/.config/gtk-3.0/gtk.css (@import url("file:///usr/share/ment2k/startmenu/panel-start-button.css");)
+   or append it to the MENT2K theme's panel CSS.  "#launcher-5" must match the
+   launcher's plugin id (it replaces whiskermenu plugin-5 in the MENT2K profile).
+   Win2K, measured from a native 800x600 screenshot: button 55x22, 2px from the
+   taskbar's left edge; raised flag at (4,2), bold "Start" text from x=22;
+   pressed = everything 1px down/right (class ment2k-down: theme-fixes' GTK module; then ment2k-startmenu's
+   overlay lies on top, same pixels).
+   The panel ignores the launcher's own padding, so the 2 px at the left are a transparent border; GTK paints
+   the LAST listed shadow on top. The colours are the theme's own names, so they follow a colour scheme.
+   Checked pixel by pixel in xfce4-panel 4.20 (taskbar2/). */
+#launcher-5 button {
+  min-width: 0; min-height: 22px;
+  margin: 3px 0 2px 0;            /* panel size 27: 3px above, 2px below */
+  padding: 0 4px 0 22px;          /* 22 + "Start" (29px) + 4 = 55px */
+  border: 0 solid transparent; border-left-width: 2px; border-radius: 0; border-image: none;
+  background-color: @bg_color;
+  background-image: -gtk-scaled(url("file:///usr/share/ment2k/startmenu/start-flag.png"),
+                                url("file:///usr/share/ment2k/startmenu/start-flag@2.png"));
+  background-repeat: no-repeat;
+  background-position: 4px 2px;
+  background-size: 16px 16px;
+  box-shadow: inset -2px -2px @border_shade, inset 1px 1px @border_bright, inset -1px -1px @border_dark; }
+#launcher-5 button:active, #launcher-5 button:checked, #launcher-5 button.ment2k-down {
+  background-position: 5px 3px;
+  padding: 1px 3px 0 23px;
+  box-shadow: inset 2px 2px @border_shade, inset -2px -2px @bg_color, inset 1px 1px @border_dark, inset -1px -1px @border_bright; }
+#launcher-5 button label {
+  font-family: Tahoma, sans-serif; font-weight: bold; font-size: 11px;
+  color: @panel_fg_color; padding: 0; margin: 0; }

@@ -1,0 +1,2973 @@
+--- a/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
++++ b/admintools/rootfs/usr/local/libexec/ment2k-admintools-helper
+@@ -17,6 +17,7 @@
+   startup-options <seconds> true|false System > Startup and Recovery: seconds the list of operating systems is shown (0 = not shown,
+                                        at most 500) and whether the computer restarts by itself after a system failure
+   logon-setting <key> true|false       Local Security Policy: one of LOGON_KEYS of the logon screen
++  disk-check <mount point> on|off      chkdsk /F, chkntfs /C, Check Now: a full check of a disk of /etc/fstab at the next start, once
+ """
+ import json
+ import os
+@@ -31,6 +32,7 @@
+ LETTERS, DRIVES = '/etc/ment2k/drive-letters.conf', '/run/ment2k-drives'
+ WAKE = '/etc/udev/rules.d/90-ment2k-device-wake.rules'
+ GREETER = '/etc/lightdm/ment2k-greeter.conf'
++CHECKS, MANY = '/run/ment2k-admintools/disk-check', 16000
+ LOGON_KEYS = ('require-ctrl-alt-del', 'remember-last-user', 'show-shutdown')
+ 
+ 
+@@ -190,6 +192,18 @@
+         die('The service could not take the new settings.')
+ 
+ 
++INDEX = {'start': ['start', 'plocate-updatedb.timer'], 'start-always': ['enable', '--now', 'plocate-updatedb.timer'],
++         'stop': ['stop', 'plocate-updatedb.timer', 'plocate-updatedb.service'], 'rescan': ['start', 'plocate-updatedb.service']}
++
++
++def index(word):
++    """Indexing Service: the timer that renews plocate's index, and one renewal at once"""
++    if word not in INDEX:
++        die('Unknown action.', 2)
++    if subprocess.run(['systemctl'] + INDEX[word], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
++        die('The Indexing Service could not be controlled.')
++
++
+ def policy(name, value):
+     with open('/usr/share/ment2k/policies.json', encoding='utf-8') as f:
+         known = {p['name']: [str(n) for n, _t in p['choice'][1]] if 'choice' in p else ['1'] for p in json.load(f)}
+@@ -263,6 +277,39 @@
+     write(GREETER, '\n'.join(out) + '\n')
+ 
+ 
++def disk_check(where, value):
++    """The file system's own count of starts without a check is set to its limit: e2fsck then checks everything at the next start and
++    begins to count anew, so this happens once and nothing has to be undone. The note for chkntfs is in /run and is gone after the start."""
++    if value not in ('on', 'off'):
++        die('Invalid setting.')
++    env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
++
++    def ask(*cmd):
++        return subprocess.run(cmd, capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL).stdout
++
++    rows = [line.split() for line in ask('findmnt', '-s', '-r', '-n', '-o', 'TARGET,FSTYPE,PASSNO').splitlines()]
++    if not any(r[0] == where and r[1] in ('ext2', 'ext3', 'ext4') and r[2] not in ('0', '') for r in rows if len(r) == 3):
++        die('This volume is not checked when the computer starts.')
++    dev = os.path.realpath(ask('findmnt', '-n', '-o', 'SOURCE', '--mountpoint', where).strip())
++    if not dev.startswith('/dev/') or not os.path.exists('/sys/class/block/' + os.path.basename(dev)):
++        die('This volume is not checked when the computer starts.')
++    m = re.search(r'^Maximum mount count:\s*(-?\d+)', ask('tune2fs', '-l', dev), re.M)
++    if not m:
++        die('The state of this volume could not be read.')
++    top = int(m.group(1))
++    if value == 'on':
++        cmd = ['-C', str(top)] if 0 < top < MANY else ['-c', str(MANY), '-C', str(MANY)]
++    else:
++        cmd = ['-C', '1'] + (['-c', '-1'] if top == MANY else [])
++    if subprocess.run(['tune2fs'] + cmd + [dev], capture_output=True, env=env, stdin=subprocess.DEVNULL).returncode:
++        die('The check could not be scheduled.')
++    note = os.path.join(CHECKS, os.path.basename(dev))
++    if value == 'on':
++        write(note, '')
++    elif os.path.exists(note):
++        os.unlink(note)
++
++
+ def main():
+     if os.geteuid() != 0 or len(sys.argv) < 2:
+         die('usage: pkexec %s ACTION [ARG]' % sys.argv[0], 2)
+@@ -310,12 +357,16 @@
+         service_pause(sys.argv[2], 'freeze' if act == 'service-pause' else 'thaw')
+     elif act == 'service-recovery' and len(sys.argv) == 6:
+         service_recovery(*sys.argv[2:])
++    elif act == 'index' and len(sys.argv) == 3:
++        index(sys.argv[2])
+     elif act == 'policy' and len(sys.argv) == 4:
+         policy(*sys.argv[2:])
+     elif act == 'startup-options' and len(sys.argv) == 4:
+         startup_options(*sys.argv[2:])
+     elif act == 'logon-setting' and len(sys.argv) == 4:
+         logon_setting(*sys.argv[2:])
++    elif act == 'disk-check' and len(sys.argv) == 4:
++        disk_check(*sys.argv[2:])
+     else:
+         die('Unknown action.', 2)
+ 
+--- /dev/null
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/hives.py
+@@ -0,0 +1,284 @@
++"""The registry of the Windows programs, for the Registry Editor: the keys that Windows programs read and write themselves.
++
++Reading: from the two files Wine keeps (3 MB are there in a blink), or, while a Windows program runs, from the running registry.
++Writing: a registration file, which Wine's own reg.exe adds. What was written is kept here too, so nothing is read twice.
++"""
++import os
++import re
++import subprocess
++import sys
++import tempfile
++
++sys.path.append(os.environ.get('MENT2K_WINELIB', '/usr/lib/ment2k/wine'))
++import winreg_file as W  # noqa: E402
++
++PFX = os.environ.get('WINEPREFIX') or os.path.join(os.path.expanduser('~'), '.wine')
++RUN = '/usr/lib/ment2k/wine/ment2k-wine'
++HIVES = {'HKEY_LOCAL_MACHINE': 'system.reg', 'HKEY_CURRENT_USER': 'user.reg'}
++KINDS = {0: 'REG_NONE', 1: 'REG_SZ', 2: 'REG_EXPAND_SZ', 3: 'REG_BINARY', 4: 'REG_DWORD', 5: 'REG_DWORD_BIG_ENDIAN', 6: 'REG_LINK', 7: 'REG_MULTI_SZ',
++         8: 'REG_RESOURCE_LIST', 9: 'REG_FULL_RESOURCE_DESCRIPTOR', 10: 'REG_RESOURCE_REQUIREMENTS_LIST', 11: 'REG_QWORD'}
++NUMBER = {v: k for k, v in KINDS.items()}
++HEAD = re.compile(r'^\[(-?)(HKEY_[^\r\n]*)\][ \t]*\r?$', re.M)
++VALUE = re.compile(r'^[ \t]*(?:@|"((?:[^"\\]|\\.)*)")[ \t]*=[ \t]*(?:(-)[ \t]*\r?$|(?:str\((\d+)\):)?"((?:[^"\\]|\\.)*)"|dword:([0-9a-fA-F]{1,8})|'
++                   r'hex(?:\(([0-9a-fA-F]+)\))?:((?:[^\\\r\n]|\\[ \t]*\r?\n)*))', re.M | re.S)
++EITHER = re.compile('(?P<head>%s)|(?P<value>%s)' % (HEAD.pattern, VALUE.pattern), re.M | re.S)
++
++
++def _plain(s):
++    return re.sub(r'\\(.)', r'\1', s, flags=re.S)
++
++
++def of_bytes(kind, raw):
++    """(type, data) of a value given as bytes"""
++    name = KINDS.get(kind, 'REG_BINARY')
++    if kind in (1, 2, 7):
++        s = raw[:len(raw) & ~1].decode('utf-16-le', 'replace')
++        return name, [x for x in s.rstrip('\0').split('\0')] if kind == 7 and s.strip('\0') else [] if kind == 7 else s.split('\0')[0]
++    if kind == 4:
++        return name, int.from_bytes(raw, 'little') if len(raw) == 4 else None
++    if kind == 11 and len(raw) == 8:
++        return name, int.from_bytes(raw, 'little')
++    return name if kind != 11 else 'REG_BINARY', raw
++
++
++def to_bytes(kind, data):
++    if kind in ('REG_SZ', 'REG_EXPAND_SZ'):
++        return ((data or '') + '\0').encode('utf-16-le', 'surrogatepass')
++    if kind == 'REG_MULTI_SZ':
++        return (''.join(x + '\0' for x in data) + '\0').encode('utf-16-le', 'surrogatepass')
++    if kind in ('REG_DWORD', 'REG_QWORD'):
++        n = 4 if kind == 'REG_DWORD' else 8
++        return ((data or 0) & (1 << 8 * n) - 1).to_bytes(n, 'little')
++    return bytes(data or b'')
++
++
++def _data(m, base, plain, narrow=False):
++    """(type, data) of a match of VALUE whose groups begin at `base`"""
++    kind, text, number, hexkind, hexes = (m.group(base + n) for n in (2, 3, 4, 5, 6))
++    if text is not None:
++        kind = int(kind or 1)
++        s = plain(text)
++        return of_bytes(kind, s.encode('utf-16-le', 'surrogatepass')) if kind not in (1, 2) else (KINDS[kind], s)
++    if number is not None:
++        return 'REG_DWORD', int(number, 16)
++    raw = bytes(int(x, 16) for x in re.findall(r'[0-9a-fA-F]{1,2}', re.sub(r'\\[ \t]*\r?\n', '', hexes)))
++    k = int(hexkind or '3', 16)
++    if narrow and k in (1, 2, 7):                       # REGEDIT4 has these in the language's own letters
++        raw = raw.decode('cp1252', 'replace').encode('utf-16-le')
++    return of_bytes(k, raw)
++
++
++def parse(raw):
++    """A registration file -> [(key path, wanted (False: delete it), [(name, type, data)])]; type None: delete the value"""
++    if raw[:2] == b'\xff\xfe':
++        text = raw.decode('utf-16', 'replace')
++    else:
++        try:
++            text = raw.decode('utf-8-sig')
++        except UnicodeDecodeError:
++            text = raw.decode('cp1252', 'replace')
++    first = text.lstrip().split('\n', 1)[0].strip()
++    if first not in ('REGEDIT4', 'Windows Registry Editor Version 5.00'):
++        raise ValueError('not a registry script')
++    out = []
++    for m in EITHER.finditer(text):
++        if m.group('head'):
++            out.append((m.group(3), not m.group(2), []))
++        elif out and out[-1][1]:
++            name = _plain(m.group(5) or '')
++            out[-1][2].append((name, None, None) if m.group(6) else (name,) + _data(m, 5, _plain, first == 'REGEDIT4'))
++    return out
++
++
++def esc(s):
++    return s.replace('\\', '\\\\').replace('"', '\\"')
++
++
++def line(name, kind, data, narrow=False):
++    """One value of a registration file"""
++    head = '@=' if name == '' else '"%s"=' % esc(name)
++    if kind is None:
++        return head + '-'
++    if kind == 'REG_SZ' and not re.search('[\0-\x1f]', data or ''):
++        return head + '"%s"' % esc(data or '')
++    if kind == 'REG_DWORD' and data is not None:
++        return head + 'dword:%08x' % (data & 0xffffffff)
++    raw, k = to_bytes(kind, data) if not (kind == 'REG_DWORD' and data is None) else b'', NUMBER.get(kind, 3)
++    if narrow and k in (1, 2, 7):
++        raw = raw.decode('utf-16-le', 'replace').encode('cp1252', 'replace')
++    head += 'hex:' if k == 3 else 'hex(%x):' % k
++    out, row = [], head
++    for i, b in enumerate(raw):                         # lines of 80 letters, as regedit.exe writes them
++        row += '%02x' % b + (',' if i < len(raw) - 1 else '')
++        if len(row) > 76 and i < len(raw) - 1:
++            out.append(row + '\\')
++            row = '  '
++    return '\r\n'.join(out + [row])
++
++
++class Node:
++    __slots__ = ('name', 'kids', '_vals', '_body')
++
++    def __init__(self, name):
++        self.name, self.kids, self._vals, self._body = name, {}, None, None
++
++    @property
++    def vals(self):
++        """{lower case name: (name, type, data)}"""
++        if self._vals is None:
++            self._vals = {}
++            if self._body:
++                plain = W.unescape if self._body[0] else _plain
++                for m in VALUE.finditer(self._body[1]):
++                    n = plain(m.group(1) or '')
++                    self._vals[n.lower()] = (n,) + _data(m, 1, plain)
++                self._body = None
++        return self._vals
++
++
++_roots = {}
++
++
++def server_runs():
++    for p in os.listdir('/proc'):
++        if p.isdigit():
++            try:
++                if os.stat('/proc/' + p).st_uid == os.getuid():
++                    with open('/proc/%s/comm' % p) as f:
++                        if f.read().startswith('wineserver'):
++                            return True
++            except OSError:
++                pass
++    return False
++
++
++def _walk(root, path, make):
++    n = root
++    for part in path.split('\\') if path else ():
++        k = n.kids.get(part.lower())
++        if k is None:
++            if not make:
++                return None
++            k = n.kids[part.lower()] = Node(part)
++        n = k
++    return n
++
++
++def _from_file(name):
++    root = Node('')
++    try:
++        with open(os.path.join(PFX, name), 'rb') as f:
++            text = f.read().decode('utf-8', 'replace')
++    except OSError:
++        return root
++    heads = list(re.finditer(r'^\[(.*)\] \d+[ \t]*\r?$', text, re.M))
++    for i, m in enumerate(heads):
++        n = _walk(root, W.unescape(m.group(1)), True)
++        n._body = True, text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
++    return root
++
++
++def _from_server(hive):
++    root, folder = Node(''), tempfile.mkdtemp(prefix='reg-', dir=os.path.join(PFX, 'drive_c'))
++    try:
++        r = subprocess.run([RUN, 'run', 'reg', 'export', hive, 'C:\\%s\\x.reg' % os.path.basename(folder), '/y'], stdin=subprocess.DEVNULL,
++                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
++        with open(os.path.join(folder, 'x.reg'), 'rb') as f:
++            text = f.read().decode('utf-16', 'replace')
++        if r.returncode:
++            return None
++    except (OSError, subprocess.SubprocessError):
++        return None
++    finally:
++        import shutil
++        shutil.rmtree(folder, ignore_errors=True)
++    heads = list(HEAD.finditer(text))
++    for i, m in enumerate(heads):
++        n = _walk(root, m.group(2)[len(hive) + 1:], True)
++        n._body = False, text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
++    return root
++
++
++def forget():
++    _roots.clear()
++
++
++def find(path):
++    """The Node of a full path, or None"""
++    hive, _, rest = path.partition('\\')
++    hive = hive.upper()
++    if hive not in HIVES:
++        return None
++    if hive not in _roots:
++        there = os.path.isfile(os.path.join(PFX, HIVES[hive])) and not os.path.exists(os.path.join(PFX, '.ment2k-creating'))
++        _roots[hive] = (server_runs() and _from_server(hive) or _from_file(HIVES[hive])) if there else Node('')
++    return _walk(_roots[hive], _linked(rest), False)
++
++
++def _linked(rest):
++    """SYSTEM\\CurrentControlSet is a link to the first control set"""
++    return re.sub(r'(?i)^(system)\\currentcontrolset(?=\\|$)', r'\1\\ControlSet001', rest)
++
++
++def script(ops, narrow=False):
++    """The text of a registration file for (key path, wanted, [(name, type, data)])"""
++    out = ['REGEDIT4' if narrow else 'Windows Registry Editor Version 5.00', '']
++    for path, wanted, vals in ops:
++        out += ['[%s%s]' % ('' if wanted else '-', path)] + [line(*v, narrow=narrow) for v in vals] + ['']
++    return '\r\n'.join(out) + '\r\n'
++
++
++def write(ops):
++    """Put them into the registry; OSError if that did not work"""
++    if any(re.search(r'[\r\n\0]', p) for p, _w, _v in ops):
++        raise OSError('a key name with a line end')
++    if subprocess.run([RUN, 'prefix'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
++        raise OSError('no registry')
++    for hive in HIVES:
++        find(hive)                                      # what is there now, before the change
++    fd, fn = tempfile.mkstemp('.reg', 'reg-', os.path.join(PFX, 'drive_c'))
++    try:
++        with os.fdopen(fd, 'wb') as f:
++            f.write(b'\xff\xfe' + script(ops).encode('utf-16-le', 'surrogatepass'))
++        r = subprocess.run([RUN, 'run', 'reg', 'import', 'C:\\' + os.path.basename(fn)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
++                           stderr=subprocess.DEVNULL, timeout=300)
++    except subprocess.SubprocessError as e:
++        raise OSError(str(e))
++    finally:
++        os.unlink(fn)
++    if r.returncode:
++        raise OSError('reg.exe: %d' % r.returncode)
++    for path, wanted, vals in ops:
++        hive, _, rest = path.partition('\\')
++        root, rest = _roots.get(hive.upper()), _linked(rest)
++        if root is None:
++            continue
++        if not wanted:
++            up, _, last = rest.rpartition('\\')
++            n = _walk(root, up, False)
++            if n is not None:
++                n.kids.pop(last.lower(), None)
++            continue
++        n = _walk(root, rest, True)
++        for name, kind, data in vals:
++            if kind is None:
++                n.vals.pop(name.lower(), None)
++            else:
++                n.vals[name.lower()] = name, kind, data
++
++
++def copy(node, path):
++    """What makes the same key again at another place"""
++    out = [(path, True, list(node.vals.values()))]
++    for k in node.kids.values():
++        out += copy(k, path + '\\' + k.name)
++    return out
++
++
++def windows_program(text):
++    """Is the program of this command line one that somebody installed for Windows?"""
++    try:
++        got = W.command(W.Paths(PFX), text)
++    except (OSError, ValueError):
++        return False
++    return bool(got) and not W.is_builtin(got[0])
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/mmc.py
+@@ -9,6 +9,7 @@
+ import csv
+ import json
+ import os
++import subprocess
+ 
+ import gi
+ 
+@@ -24,6 +25,13 @@
+ COLUMNS = os.path.expanduser('~/.config/ment2k/mmc-columns.json')     # what Choose Columns was left at, per list
+ 
+ 
++# icon of a snap-in's item: its topic in Windows Help; the items below it have the same
++TOPICS = {'compmgmt': 'compmgmt', 'systools': 'compmgmt', 'storage': 'compmgmt', 'svcapps': 'compmgmt', 'eventvwr': 'eventvwr', 'eventlog-log': 'eventvwr',
++          'services': 'services', 'devmgr': 'devmgr', 'disk': 'diskmgmt', 'logdrives': 'diskmgmt', 'defrag': 'defrag', 'removable': 'removable',
++          'indexing': 'indexing', 'lusrmgr': 'lusrmgr', 'shares': 'shares', 'perflogs': 'perfmon', 'sysmon': 'perfmon', 'sec-folder': 'secpol',
++          'gpedit': 'gpedit', 'certs': 'certmgr', 'sysinfo': 'sysinfo'}
++
++
+ class Node:
+     """A console-tree item."""
+ 
+@@ -1022,6 +1030,17 @@
+         return saved
+ 
+     def do_help(self):
++        """Windows Help at the topic of the snap-in that the item belongs to, as each snap-in of Windows 2000 opens its own book"""
++        n, name = self.node, None
++        while n is not None and name is None:
++            n, name = n.parent, TOPICS.get(n.icon)
++        name = '%s.htm' % (name or 'mmc')
++        if os.path.exists('/usr/share/ment2k/help/topics/' + name):
++            try:
++                subprocess.Popen(['ment2k-help', name], start_new_session=True)
++                return
++            except OSError:
++                pass
+         text = (self.node.help_text if self.node and self.node.help_text else self.help_text)
+         w2kui.msgbox(self.top, text or self.app_title, self.app_title, 'info')
+ 
+@@ -1193,6 +1212,9 @@
+             popup_at(m, w, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, ev)
+             m.select_first(True)
+             return True
++        if ev.keyval == Gdk.KEY_F1:
++            self.do_help()
++            return True
+         if ev.keyval == Gdk.KEY_F5:
+             self.do_refresh()
+             return True
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/regedit.py
+@@ -1,13 +1,17 @@
+ """Registry Editor (regedit.exe) over real data, in the places Windows 2000 keeps it.
+ 
+-  HKEY_CLASSES_ROOT     the file types of ASSOC and FTYPE (read-only)
+-  HKEY_CURRENT_USER     Control Panel\\Desktop, Keyboard and Mouse: the settings Control Panel changes (xfconf, writable);
+-                        Software\\...\\Run: the session's own start-up programs (read-only)
++  HKEY_CLASSES_ROOT     the file types of ASSOC and FTYPE
++  HKEY_CURRENT_USER     Control Panel\\Desktop, Keyboard and Mouse: the settings Control Panel changes (xfconf);
++                        Control Panel\\International: Regional Options; Environment: the user's variables;
++                        Software\\...\\Run: the session's own start-up programs
+   HKEY_LOCAL_MACHINE    HARDWARE (CPU and BIOS from /proc and /sys), SOFTWARE, SYSTEM\\CurrentControlSet\\Services (systemd units,
+-                        named by services.tsv), all read-only
++                        named by services.tsv)
+   HKEY_USERS            .DEFAULT and the user's SID (= HKEY_CURRENT_USER)
+-Linux settings stores (GSettings, the xfconf channels) are not listed. Import and export use the REGEDIT4 text format.
++and, together with these, the registry of the Windows programs (hives.py): what they keep, and everything that is added here. Class Both
++puts the two into one tree: the system's own part comes first and only its own settings can be changed there, the rest is free, as in Windows.
++Linux settings stores (GSettings, the xfconf channels) are not listed. Import and export use the formats of Windows 2000 and REGEDIT4.
+ """
++import hashlib
+ import importlib.machinery
+ import importlib.util
+ import json
+@@ -15,19 +19,25 @@
+ import pwd
+ import re
+ import subprocess
++import sys
++import threading
+ import time
+ 
+ import gi
+ 
+ gi.require_version('Gtk', '3.0')
+ gi.require_version('Gdk', '3.0')
+-from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
++gi.require_version('PangoCairo', '1.0')
++from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+ 
++import hives  # noqa: E402
+ import w2kicons  # noqa: E402
+ import w2klist  # noqa: E402
+ import w2kui  # noqa: E402
+ 
+ NOT_SET = '(value not set)'
++HEXA = 1002                 # regedit.exe 111: Hexadecimal
++PLAIN = ('REG_SZ', 'REG_EXPAND_SZ', 'REG_MULTI_SZ')
+ 
+ 
+ # ------------------------------------------------------------------ registry model
+@@ -40,19 +50,20 @@
+     def display(self):
+         if self.type in ('REG_DWORD', 'REG_QWORD'):
+             if self.data is None:
+-                return ''
++                return '(invalid DWORD value)'
+             return ('0x%08x (%d)' if self.type == 'REG_DWORD' else '0x%016x (%d)') % (
+                 self.data & (0xffffffff if self.type == 'REG_DWORD' else (1 << 64) - 1),
+                 self.data)
+         if self.type == 'REG_MULTI_SZ':
+             return ' '.join(self.data)
+-        if self.type == 'REG_BINARY':
+-            return ' '.join('%02x' % b for b in self.data)
++        if isinstance(self.data, (bytes, bytearray)):
++            return ' '.join('%02x' % b for b in self.data) or '(zero-length binary value)'
+         return self.data if self.data is not None else NOT_SET
+ 
+ 
+ class Key:
+     writable = False
++    sealed = False          # True: nothing of the Windows programs belongs in here
+ 
+     def __init__(self, name, subkeys=None, values=None):
+         self.name = name
+@@ -91,6 +102,21 @@
+     def reset_value(self, val):
+         raise PermissionError
+ 
++    def add_value(self, val):
++        raise PermissionError
++
++    def rename_value(self, val, name):
++        raise PermissionError
++
++    def add_key(self, name):
++        raise PermissionError
++
++    def remove(self):
++        raise PermissionError
++
++    def rename(self, name):
++        raise PermissionError
++
+     def invalidate(self):
+         self._vals = None
+ 
+@@ -246,7 +272,7 @@
+             paper,
+             Setting('WallpaperStyle', 'xfce4-desktop', _backdrops('image-style'), 0, lambda v: '2' if v == 3 else '0')],
+             [sz('MenuShowDelay', '400')]),
+-        Key('International', values=_intl_values()),
++        IntlKey('International'),
+         SettingsKey('Keyboard', [
+             Setting('KeyboardDelay', 'keyboards', '/Default/KeyRepeat/Delay', 500, lambda v: str(min(3, max(0, round(int(v) / 250) - 1))),
+                     _number(0, 3, lambda n: (n + 1) * 250)),
+@@ -257,17 +283,117 @@
+             Setting('SwapMouseButtons', 'pointers', _mice, True, lambda v: '0' if v else '1', lambda t: not _flag(t))])])
+ 
+ 
++class EnvKey(Key):
++    """The user's variables: the same file as System Properties > Environment Variables"""
++    FILE = os.path.join(GLib.get_user_config_dir(), 'environment.d', '50-ment2k-user.conf')
++    OWN_PATH = '${PATH}:'                  # the user's PATH is added to the system's
++
++    def read(self):
++        out = {}
++        for ln in _read(self.FILE).splitlines():
++            m = re.match(r'\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)', ln)
++            if m:
++                v = m.group(2).strip()
++                v = v[1:-1] if len(v) > 1 and v[0] == v[-1] and v[0] in '"\'' else v
++                out[m.group(1)] = v[len(self.OWN_PATH):] if m.group(1) == 'PATH' and v.startswith(self.OWN_PATH) else v
++        return out
++
++    def write(self, d):
++        os.makedirs(os.path.dirname(self.FILE), exist_ok=True)
++        with open(self.FILE + '.new', 'w', encoding='utf-8') as f:
++            f.write('# Written by System Properties > Environment Variables\n' + ''.join(
++                '%s=%s\n' % (k, (self.OWN_PATH if k == 'PATH' else '') + v) for k, v in sorted(d.items())))
++        os.replace(self.FILE + '.new', self.FILE)
++
++    def load_values(self):
++        temp = '%USERPROFILE%\\Local Settings\\Temp'
++        return [Value('TEMP', 'REG_EXPAND_SZ', temp, 's'), Value('TMP', 'REG_EXPAND_SZ', temp, 's')] + [
++            sz(k, v) for k, v in self.read().items() if k not in ('TEMP', 'TMP')]
++
++    @staticmethod
++    def takes(name, data):
++        if name.upper() in ('TEMP', 'TMP'):
++            return False
++        sys.path.append('/usr/lib/ment2k/cpl2')
++        import envrules
++        return isinstance(data, str) and envrules.problem(name, data, False) is None
++
++    def set_value(self, val, data):
++        if not self.takes(val.name, data):
++            raise PermissionError
++        self.write(dict(self.read(), **{val.name: data}))
++
++    def reset_value(self, val):
++        d = self.read()
++        if val.name not in d or val.name in ('TEMP', 'TMP'):
++            raise PermissionError
++        del d[val.name]
++        self.write(d)
++
++    def rename_value(self, val, name):
++        if not self.takes(name, val.data):
++            raise PermissionError
++        d = self.read()
++        d[name] = d.pop(val.name)
++        self.write(d)
++
++
+ class RunKey(Key):
+     """Programs that start with this user's session (~/.config/autostart), as the Run key lists them"""
++    DIR = os.path.join(GLib.get_user_config_dir(), 'autostart')
++    LINE = 'X-Windows-Command'
++
++    @classmethod
++    def file_of(cls, name):
++        """The file of the entry that is shown under this name"""
++        for n in sorted(os.listdir(cls.DIR)) if os.path.isdir(cls.DIR) else []:
++            if n.endswith('.desktop') and re.search(r'(?m)^Name=%s$' % re.escape(name), _read(os.path.join(cls.DIR, n))):
++                return os.path.join(cls.DIR, n)
++        return None
++
++    def set_value(self, val, data):
++        """A command as it is typed in Run"""
++        fn = self.file_of(val.name) or os.path.join(self.DIR, 'run-%s.desktop' % hashlib.sha1(val.name.lower().encode()).hexdigest()[:10])
++        if not isinstance(data, str) or not data.strip() or re.search('[\0-\x1f]', val.name + data) or not val.name:
++            raise PermissionError
++        word = re.sub(r'(["`$\\])', r'\\\1', 'start "" ' + data).replace('\\', '\\\\').replace('%', '%%')
++        os.makedirs(self.DIR, exist_ok=True)
++        with open(fn + '.new', 'w', encoding='utf-8') as f:
++            f.write('[Desktop Entry]\nType=Application\nName=%s\nExec=/usr/local/lib/ment2k/cmd/cmdlang /d /c "%s"\n%s=%s\n' % (
++                val.name, word, self.LINE, data.replace('\\', '\\\\')))
++        os.replace(fn + '.new', fn)
++
++    def reset_value(self, val):
++        fn = self.file_of(val.name)
++        if fn is None:
++            raise PermissionError
++        if os.path.exists(os.path.join('/etc/xdg/autostart', os.path.basename(fn))):        # else the computer's own entry would run again
++            with open(fn, 'w') as f:
++                f.write('[Desktop Entry]\nType=Application\nHidden=true\n')
++        else:
++            os.unlink(fn)
++
++    def rename_value(self, val, name):
++        fn = self.file_of(val.name)
++        if fn is None or re.search('[\0-\x1f]', name) or not name:
++            raise PermissionError
++        with open(fn, encoding='utf-8') as f:
++            text = f.read()
++        with open(fn + '.new', 'w', encoding='utf-8') as f:
++            f.write(re.sub(r'(?m)^Name(\[.*\])?=.*\n', lambda m: '' if m.group(1) else 'Name=%s\n' % name, text))
++        os.replace(fn + '.new', fn)
+ 
+     def load_values(self):
+         import procnames
+-        out, d = [], os.path.join(GLib.get_user_config_dir(), 'autostart')
++        out, d = [], self.DIR
+         for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+             kf = GLib.KeyFile()
+             try:
+                 kf.load_from_file(os.path.join(d, n), GLib.KeyFileFlags.NONE)
+                 name, line = kf.get_string('Desktop Entry', 'Name'), kf.get_string('Desktop Entry', 'Exec')
++                if self.LINE in kf.get_keys('Desktop Entry')[0]:
++                    out.append(sz(name, kf.get_string('Desktop Entry', self.LINE)))
++                    continue
+                 hidden = kf.has_group('Desktop Entry') and 'Hidden' in kf.get_keys('Desktop Entry')[0] and kf.get_boolean('Desktop Entry', 'Hidden')
+             except GLib.Error:
+                 continue
+@@ -277,21 +403,28 @@
+ 
+ 
+ def hkcu():
+-    temp = '%USERPROFILE%\\Local Settings\\Temp'
+     return Key('HKEY_CURRENT_USER', [
+         Key('AppEvents'), Key('Console'), control_panel(),
+-        Key('Environment', values=[Value('TEMP', 'REG_EXPAND_SZ', temp, 's'), Value('TMP', 'REG_EXPAND_SZ', temp, 's')]),
++        EnvKey('Environment'),
+         Key('Identities'), Key('Keyboard Layout'), Key('Printers'),
+         Key('Software', [Key('Classes'), Key('Microsoft', [Key('Windows', [Key('CurrentVersion', [
+             Key('Explorer'), Key('Policies'), RunKey('Run')])])]), Key('Policies')]),
+         Key('UNICODE Program Groups')])
+ 
+ 
+-def _intl_values():
+-    out = [sz('sShortDate', 'M/d/yyyy'), sz('sTimeFormat', 'h:mm:ss tt')]
+-    if os.environ.get('LANG', '').startswith('en_US'):
+-        out = [sz('Locale', '00000409'), sz('sCountry', 'United States'), sz('sLanguage', 'ENU')] + out
+-    return out
++class IntlKey(Key):
++    """Regional Options: what is chosen there"""
++
++    def load_values(self):
++        import ment2k_region
++        r = ment2k_region.get()
++        out = [sz(n, r[k]) for n, k in (('iCountry', 'icountry'), ('iCurrDigits', 'cdig'), ('iDigits', 'digits'), ('iLZero', 'lzero'), ('iMeasure', 'measure'),
++                                        ('iNegNumber', 'negnum'), ('s1159', 'am'), ('s2359', 'pm'), ('sCurrency', 'cur'), ('sDate', 'dsep'),
++                                        ('sDecimal', 'dec'), ('sGrouping', 'grp'), ('sList', 'list'), ('sLongDate', 'ldate'), ('sShortDate', 'sdate'),
++                                        ('sThousand', 'tho'), ('sTime', 'tsep'), ('sTimeFormat', 'time')) if isinstance(r.get(k), str)]
++        if ment2k_region.name() == 'en_US':
++            out += [sz('Locale', '00000409'), sz('sCountry', 'United States'), sz('sLanguage', 'ENU')]
++        return out
+ 
+ 
+ # ---- HKLM
+@@ -324,6 +457,12 @@
+         return out
+ 
+ 
++def sealed(*args):
++    k = Key(*args)
++    k.sealed = True
++    return k
++
++
+ def hklm_hardware():
+     dmi = '/sys/class/dmi/id/'
+     system = Key('System', [CPUKey(), Key('FloatingPointProcessor'), Key('MultifunctionAdapter')],
+@@ -333,7 +472,7 @@
+                                [_read(dmi + 'bios_vendor'), _read(dmi + 'bios_version')], 'as'),
+                          sz('SystemManufacturer', _read(dmi + 'sys_vendor')),
+                          sz('SystemProductName', _read(dmi + 'product_name'))])
+-    return Key('HARDWARE', [Key('ACPI'), Key('DESCRIPTION', [system]), Key('DEVICEMAP'),
++    return sealed('HARDWARE', [Key('ACPI'), Key('DESCRIPTION', [system]), Key('DEVICEMAP'),
+                             Key('RESOURCEMAP')])
+ 
+ 
+@@ -406,6 +545,8 @@
+ 
+ 
+ class ServicesKey(Key):
++    sealed = True
++
+     def __init__(self):
+         super().__init__('Services')
+ 
+@@ -436,7 +577,7 @@
+ 
+ 
+ def hklm():
+-    return Key('HKEY_LOCAL_MACHINE', [hklm_hardware(), Key('SAM', [Key('SAM')]), Key('SECURITY'),
++    return Key('HKEY_LOCAL_MACHINE', [hklm_hardware(), sealed('SAM', [Key('SAM')]), sealed('SECURITY'),
+                                       hklm_software(), hklm_system()])
+ 
+ 
+@@ -487,207 +628,469 @@
+         return [Key('shell', [Key('open', [Key('command', values=[sz('', cmd)])])])] if cmd else []
+ 
+ 
+-def hku(cu):
+-    sid = 'S-1-5-21-1004336348-1177238915-682003330-%d' % os.getuid()
+-    alias = Key(sid, cu.subkeys())
+-    alias._sub = cu._sub
+-    return Key('HKEY_USERS', [Key('.DEFAULT', [Key('Control Panel'), Key('Software')]), alias])
++def user_sid():
++    return 'S-1-5-21-1004336348-1177238915-682003330-%d' % os.getuid()
++
++
++class Both(Key):
++    """A key of the system's part (`own`, or None) and the same key of the Windows programs' registry (`places`, the first one counts)"""
++    HIDDEN = ('software\\wine',)
++
++    def __init__(self, name, own, places):
++        super().__init__(name)
++        self.own, self.places = own, places
++
++    @property
++    def writable(self):
++        return True
++
++    def nodes(self):
++        return [(p, n) for p, n in ((p, hives.find(p)) for p in self.places) if n is not None]
++
++    def load_subkeys(self):
++        own = {k.name.lower(): k for k in (self.own.subkeys() if self.own else [])}
++        names = {low: k.name for low, k in own.items()}
++        for p, n in self.nodes():
++            for low, k in n.kids.items():
++                if (p.partition('\\')[2] + '\\' + low).lower().lstrip('\\') not in self.HIDDEN:
++                    names.setdefault(low, k.name)
++        return [own[low] if low in own and own[low].sealed else self.child(name, own.get(low)) for low, name in names.items()]
++
++    def child(self, name, own=None):
++        k = (BothRun if isinstance(own, RunKey) else Both)(name, own, [p + '\\' + name for p in self.places])
++        k.parent = self
++        return k
++
++    def load_values(self):
++        out = {v.name.lower(): v for v in (self.own.values() if self.own else [])}
++        self.system = set(out)                                  # these belong to the system
++        for _p, n in self.nodes():
++            for low, (name, kind, data) in n.vals.items():
++                out.setdefault(low, Value(name, kind, data))
++        return list(out.values())
++
++    def ours(self, val):
++        self.values()
++        return val.name.lower() in self.system
++
++    def invalidate(self):
++        self._vals = None
++        if self.own:
++            self.own.invalidate()
++
++    def place(self, name=None):
++        """Where a value is, or where a new one goes"""
++        there = self.nodes()
++        for p, n in there:
++            if name is not None and name.lower() in n.vals:
++                return p
++        return there[0][0] if there else self.places[-1]
++
++    def put(self, *vals):
++        write([(self.place(vals[0][0]), True, list(vals))])
++        self.invalidate()
++
++    def set_value(self, val, data):
++        if self.ours(val):
++            self.own.set_value(val, data)
++        elif isinstance(self.own, EnvKey) and self.own.takes(val.name, data):
++            self.own.set_value(val, data)                       # a new variable, now that it has a value
++            self.put((val.name, None, None))
++        else:
++            self.put((val.name, val.type, data))
++        self.invalidate()
++
++    def reset_value(self, val):
++        if self.ours(val):
++            self.own.reset_value(val)
++        else:
++            self.put((val.name, None, None))
++        self.invalidate()
++
++    def add_value(self, val):
++        self.put((val.name, val.type, val.data))
++
++    def rename_value(self, val, name):
++        if self.ours(val):
++            self.own.rename_value(val, name)
++        else:
++            self.put((val.name, None, None), (name, val.type, val.data))
++        self.invalidate()
++
++    def add_key(self, name):
++        write([(self.place() + '\\' + name, True, [])])
++        k = self.child(name)
++        self.subkeys().append(k)
++        return k
++
++    def remove(self):
++        if self.own or self.parent is None:
++            raise PermissionError
++        write([(p, False, []) for p, _n in self.nodes()])
++        self.parent.subkeys().remove(self)
++
++    def rename(self, name):
++        if self.own or self.parent is None:
++            raise PermissionError
++        ops = []
++        for p, n in self.nodes():
++            new = p.rsplit('\\', 1)[0] + '\\' + name
++            ops += ([] if new.lower() == p.lower() else hives.copy(n, new)) + [(p, False, [])]
++            if new.lower() == p.lower():                        # only the size of the letters changes
++                ops += hives.copy(n, new)
++        write(ops)
++        self.name, self.places = name, [p.rsplit('\\', 1)[0] + '\\' + name for p in self.places]
++        self._sub = None
++
++
++class BothRun(Both):
++    """HKEY_CURRENT_USER's Run: programs for Windows in the Windows programs' own list, all others in the session's"""
++
++    def set_value(self, val, data):
++        ours, theirs = self.ours(val), isinstance(data, str) and (not data.strip() or hives.windows_program(data))
++        if ours and theirs:
++            self.own.reset_value(val)
++        if theirs or not isinstance(data, str):
++            self.put((val.name, val.type, data))
++        else:
++            self.own.set_value(val, data)
++            if not ours:
++                self.put((val.name, None, None))
++        self.invalidate()
++
++
++def write(ops):
++    """hives.write() beside the window, which shows the hourglass and takes no clicks meanwhile"""
++    if not Gtk.main_level():
++        return hives.write(ops)
++    loop, wrong = GLib.MainLoop(), []
++
++    def work():
++        try:
++            hives.write(ops)
++        except Exception as e:                                  # noqa: BLE001: given on below
++            wrong.append(e)
++        GLib.idle_add(loop.quit)
++    shut, tops = Gtk.Invisible(), [w.get_window() for w in Gtk.Window.list_toplevels() if w.get_window() and w.get_visible()]
++    shut.show()
++    shut.grab_add()
++    for w in tops:
++        w.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), 'wait'))
++    threading.Thread(target=work, daemon=True).start()
++    loop.run()
++    for w in tops:
++        w.set_cursor(None)
++    shut.grab_remove()
++    shut.destroy()
++    if wrong:
++        raise OSError(str(wrong[0]))
++
++
++def shown_path(path):
++    """The place of a key in the Windows programs' registry, for the names that are only another way to it"""
++    hive, _, rest = path.partition('\\')
++    hive, rest = hive.upper(), '\\' + rest if rest else ''
++    if hive == 'HKEY_CLASSES_ROOT':
++        return 'HKEY_LOCAL_MACHINE\\Software\\Classes' + rest
++    if hive == 'HKEY_USERS' and rest[1:].lower().split('\\')[0] == user_sid().lower():
++        return 'HKEY_CURRENT_USER' + rest[1 + len(user_sid()):]
++    if hive == 'HKEY_CURRENT_CONFIG':
++        return 'HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Hardware Profiles\\Current' + rest
++    return hive + rest
+ 
+ 
+ def build_root():
+-    cu = hkcu()
+-    root = Key('My Computer', [HKCR(), cu, hklm(), hku(cu),
+-                               Key('HKEY_CURRENT_CONFIG', [Key('Software'), Key('System')])])
+-    return root
+-
+-
+-# ------------------------------------------------------------------ REGEDIT4 files
+-def _esc(s):
+-    return s.replace('\\', '\\\\').replace('"', '\\"')
+-
+-
+-def export_lines(key, out, depth=0, limit=12):
+-    out.append('')
+-    out.append('[%s]' % key.path().split('\\', 1)[-1])
+-    for v in key.values():
+-        name = '@' if v.name == '' else '"%s"' % _esc(v.name)
+-        if v.type in ('REG_SZ', 'REG_EXPAND_SZ'):
+-            out.append('%s="%s"' % (name, _esc(v.data or '')))
+-        elif v.type == 'REG_DWORD':
+-            out.append('%s=dword:%08x' % (name, v.data & 0xffffffff))
+-        elif v.type == 'REG_QWORD':
+-            out.append('%s=hex(b):%s' % (name, ','.join('%02x' % b for b in
+-                                                        (v.data & (1 << 64) - 1).to_bytes(8, 'little'))))
+-        elif v.type == 'REG_MULTI_SZ':
+-            raw = ''.join(x + '\0' for x in v.data) + '\0'
+-            out.append('%s=hex(7):%s' % (name, ','.join('%02x' % b for b in raw.encode('latin-1', 'replace'))))
+-        elif v.type == 'REG_BINARY':
+-            out.append('%s=hex:%s' % (name, ','.join('%02x' % b for b in v.data)))
++    cu, lm = 'HKEY_CURRENT_USER', 'HKEY_LOCAL_MACHINE'
++    user = Both(user_sid(), hkcu(), [cu])
++    return Key('My Computer', [
++        Both('HKEY_CLASSES_ROOT', HKCR(), [cu + '\\Software\\Classes', lm + '\\Software\\Classes']), Both(cu, hkcu(), [cu]), Both(lm, hklm(), [lm]),
++        Key('HKEY_USERS', [sealed('.DEFAULT', [Key('Control Panel'), Key('Software')]), user]),
++        Both('HKEY_CURRENT_CONFIG', Key('HKEY_CURRENT_CONFIG', [Key('Software'), Key('System')]), [shown_path('HKEY_CURRENT_CONFIG')])])
++
++
++# ------------------------------------------------------------------ registration files
++def export_ops(key, out, depth=0, limit=60):
++    out.append((key.path().split('\\', 1)[-1], True, [(v.name, v.type, v.data) for v in key.values() if v.data is not None or v.type == 'REG_DWORD']))
+     if depth < limit:
+         for k in key.subkeys():
+-            export_lines(k, out, depth + 1, limit)
++            export_ops(k, out, depth + 1, limit)
++    return out
+ 
+ 
+-def parse_reg(text):
+-    """-> [(key path, [(name, type, data)])]"""
+-    lines = text.replace('\r\n', '\n').split('\n')
+-    if not lines or not lines[0].strip().startswith(('REGEDIT4', 'Windows Registry Editor')):
+-        raise ValueError('not a registry script')
+-    joined, buf = [], ''
+-    for ln in lines[1:]:
+-        if ln.endswith('\\'):
+-            buf += ln[:-1].strip()
+-            continue
+-        joined.append(buf + ln.strip() if buf else ln)
+-        buf = ''
+-    res, cur = [], None
+-    for ln in joined:
+-        s = ln.strip()
+-        if not s or s.startswith(';'):
+-            continue
+-        if s.startswith('[') and s.endswith(']'):
+-            cur = (s[1:-1], [])
+-            res.append(cur)
+-            continue
+-        if cur is None:
+-            continue
+-        m = re.match(r'^(@|"((?:[^"\\]|\\.)*)")=(.*)$', s)
+-        if not m:
++def export_text(keys, narrow=False):
++    ops = []
++    for k in keys:
++        export_ops(k, ops)
++    return hives.script(ops, narrow)
++
++
++def save_file(fn, keys, narrow=False):
++    text = export_text(keys, narrow)
++    with open(fn, 'wb') as f:
++        f.write(text.encode('cp1252', 'replace') if narrow else b'\xff\xfe' + text.encode('utf-16-le', 'surrogatepass'))
++
++
++def enter(ops, root):
++    """The information of a registration file into the registry -> how much of it could not be written"""
++    failed, left = 0, []
++    for path, wanted, vals in ops:
++        k = root
++        for part in path.split('\\'):
++            k = next((s for s in k.subkeys() if s.name.lower() == part.lower()), None) if k else None
++        own = k.own if isinstance(k, Both) else k
++        if not wanted:
++            failed += own is not None
++            if own is None:
++                left.append((shown_path(path), False, []))
+             continue
+-        name = '' if m.group(1) == '@' else re.sub(r'\\(.)', r'\1', m.group(2))
+-        data = m.group(3)
+-        if data.startswith('"'):
+-            cur[1].append((name, 'REG_SZ', re.sub(r'\\(.)', r'\1', data[1:-1])))
+-        elif data.startswith('dword:'):
+-            cur[1].append((name, 'REG_DWORD', int(data[6:], 16)))
+-        elif data.startswith('hex(7):'):
+-            b = bytes(int(x, 16) for x in data[7:].split(',') if x)
+-            cur[1].append((name, 'REG_MULTI_SZ', [x for x in b.decode('latin-1').split('\0') if x]))
+-        elif data.startswith('hex(b):'):
+-            b = bytes(int(x, 16) for x in data[7:].split(',') if x)
+-            cur[1].append((name, 'REG_QWORD', int.from_bytes(b, 'little', signed=True)))
+-        elif data.startswith('hex:'):
+-            cur[1].append((name, 'REG_BINARY', bytes(int(x, 16) for x in data[4:].split(',') if x)))
+-    return res
+-
+-
+-# ------------------------------------------------------------------ edit dialogs
+-class EditDialog(Gtk.Dialog):
+-    def __init__(self, parent, title, val):
+-        super().__init__(title=title, transient_for=parent, modal=True)
+-        self.set_resizable(False)
+-        self.val = val
+-        self.result = None
+-        box = self.get_content_area()
+-        for m in ('set_margin_start', 'set_margin_end', 'set_margin_top', 'set_margin_bottom'):
+-            getattr(box, m)(10)
+-        box.set_spacing(3)
+-        nl = Gtk.Label.new_with_mnemonic('Value _name:')
+-        nl.set_xalign(0)
+-        box.pack_start(nl, False, False, 0)
+-        name = w2kui.ro_entry(val.name or '(Default)')
+-        box.pack_start(name, False, False, 0)
+-        box.pack_start(Gtk.Box(), False, False, 4)
+-        self.body = box
+-        self.bb = Gtk.Box(spacing=6)
+-        self.bb.set_halign(Gtk.Align.END)
+-        self.bb.set_margin_top(8)
+-        self.get_action_area().hide()
+-
+-    def finish_layout(self):
+-        ok = w2kui.button('OK', self._ok)
+-        self.bb.pack_start(ok, False, False, 0)
+-        self.bb.pack_start(w2kui.button('Cancel', lambda: self.response(Gtk.ResponseType.CANCEL)),
+-                           False, False, 0)
+-        self.body.pack_start(self.bb, False, False, 0)
+-        ok.set_can_default(True)                 # Enter = OK
+-        self.set_default(ok)
+-        self.show_all()
+-
+-    def _ok(self):
++        rest = []
++        for name, kind, data in vals:
++            mine = {v.name.lower(): v for v in own.values()}.get(name.lower()) if own else None
++            try:
++                if mine is not None and kind is None:
++                    own.reset_value(mine)
++                elif mine is not None:
++                    own.set_value(mine, data)
++                elif isinstance(k, BothRun) and kind in ('REG_SZ', 'REG_EXPAND_SZ') and data.strip() and not hives.windows_program(data):
++                    own.set_value(sz(name, data), data)
++                elif isinstance(own, EnvKey) and kind in ('REG_SZ', 'REG_EXPAND_SZ') and own.takes(name, data):
++                    own.set_value(sz(name, data), data)
++                else:
++                    rest.append((name, kind, data))
++            except Exception:                                   # noqa: BLE001: the system's own; the Windows programs still get it
++                failed += 1
++                if kind is not None:
++                    rest.append((name, kind, data))
++        if own is not None:
++            own.invalidate()
++        if rest or own is None:
++            left.append((shown_path(path), True, rest))
++    if left:
+         try:
+-            self.result = self.collect()
+-        except ValueError:
+-            return
+-        self.response(Gtk.ResponseType.OK)
+-
+-    def run_edit(self):
+-        r = self.run()
+-        self.destroy()
+-        return self.result if r == Gtk.ResponseType.OK else None
+-
+-
+-class EditString(EditDialog):
+-    def __init__(self, parent, val):
+-        super().__init__(parent, 'Edit String', val)
+-        self.set_default_size(370, -1)
+-        l = Gtk.Label.new_with_mnemonic('_Value data:')
+-        l.set_xalign(0)
+-        self.body.pack_start(l, False, False, 0)
+-        self.e = Gtk.Entry()
+-        self.e.set_text(val.data or '')
+-        self.e.set_activates_default(True)
+-        l.set_mnemonic_widget(self.e)
+-        self.body.pack_start(self.e, False, False, 0)
+-        self.finish_layout()
+-        self.e.grab_focus()
+-
+-    def collect(self):
+-        return self.e.get_text()
+-
+-
+-class EditDword(EditDialog):
+-    def __init__(self, parent, val):
+-        super().__init__(parent, 'Edit DWORD Value', val)
+-        row = Gtk.Box(spacing=10)
+-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+-        l = Gtk.Label.new_with_mnemonic('_Value data:')
+-        l.set_xalign(0)
+-        left.pack_start(l, False, False, 0)
+-        self.e = Gtk.Entry()
+-        self.e.set_width_chars(16)
+-        self.e.set_activates_default(True)
+-        left.pack_start(self.e, False, False, 0)
+-        row.pack_start(left, True, True, 0)
+-        rb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+-        self.hex = Gtk.RadioButton.new_with_mnemonic(None, '_Hexadecimal')
+-        self.dec = Gtk.RadioButton.new_with_mnemonic_from_widget(self.hex, '_Decimal')
+-        rb.pack_start(self.hex, False, False, 0)
+-        rb.pack_start(self.dec, False, False, 0)
+-        row.pack_start(w2kui.groupbox('Base', rb), False, False, 0)
+-        self.body.pack_start(row, False, False, 0)
+-        self.e.set_text('%x' % (val.data or 0))
+-        self.hex.connect('toggled', self._base)
+-        self.finish_layout()
+-        self.e.grab_focus()
++            write(left)
++        except OSError:
++            failed += len(left)
++    return failed
+ 
+-    def _base(self, *_):
+-        try:
+-            n = int(self.e.get_text() or '0', 10 if self.hex.get_active() else 16)
+-        except ValueError:
+-            n = 0
+-        self.e.set_text(('%x' if self.hex.get_active() else '%d') % n)
+ 
+-    def collect(self):
+-        return int(self.e.get_text() or '0', 16 if self.hex.get_active() else 10)
++# ------------------------------------------------------------------ edit dialogs: regedit.exe 102, 111 and 103
++class Hex(Gtk.DrawingArea):
++    """The field for bytes of "Edit Binary Value": place, eight bytes, the same as letters. Typing puts new bytes in, as in Windows."""
++    ROW = 8
++
++    def __init__(self, data):
++        super().__init__(can_focus=True, hexpand=True, vexpand=True)
++        self.data, self.at, self.low, self.text, self.mark = bytearray(data), 0, False, False, None      # low: the second digit is next
++        self.adj = Gtk.Adjustment(value=0, lower=0, step_increment=1)
++        self.adj.connect('value-changed', lambda *_: self.queue_draw())
++        self.set_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK | Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.KEY_PRESS_MASK)
++        self.lo = self.create_pango_layout('0')
++        self.lo.set_font_description(Pango.FontDescription('Courier New 9'))
++        self.cw, self.ch = self.lo.get_pixel_size()
++        self.connect('draw', self._draw)
++        self.connect('key-press-event', self._key)
++        self.connect('button-press-event', self._press)
++        self.connect('motion-notify-event', self._move)
++        self.connect('scroll-event', self._wheel)
++        self.connect('size-allocate', lambda *_: self._range())
++        self.connect('focus-in-event', lambda *_: self.queue_draw())
++        self.connect('focus-out-event', lambda *_: self.queue_draw())
++        self.get_accessible().set_name('Value data')
++
++    def rows(self):
++        return max(1, self.get_allocated_height() // self.ch)
++
++    def _range(self):
++        n = len(self.data) // self.ROW + 1
++        self.adj.configure(min(self.adj.get_value(), max(0, n - self.rows())), 0, max(n, self.rows()), 1, self.rows(), self.rows())
++
++    def show(self):
++        self._range()
++        r, v = self.at // self.ROW, int(self.adj.get_value())
++        self.adj.set_value(r if r < v else r - self.rows() + 1 if r >= v + self.rows() else v)
++        self.queue_draw()
++
++    def x_of(self, col, text):
++        return 4 + self.cw * (32 + col if text else 7 + 3 * col)
++
++    def sel(self):
++        return (self.at, self.at) if self.mark is None else (min(self.at, self.mark), max(self.at, self.mark))
++
++    def _draw(self, _w, cr):
++        cr.set_source_rgb(1, 1, 1)
++        cr.paint()
++        a, b = self.sel()
++        focus = self.has_focus()
++
++        def put(x, y, s, on=False):
++            if on:
++                cr.set_source_rgb(*((10 / 255, 36 / 255, 106 / 255) if focus else (212 / 255, 208 / 255, 200 / 255)))
++                cr.rectangle(x, y, self.cw * len(s), self.ch)
++                cr.fill()
++            cr.set_source_rgb(*((1, 1, 1) if on and focus else (0, 0, 0)))
++            cr.move_to(x, y)
++            self.lo.set_text(s, -1)
++            PangoCairo.show_layout(cr, self.lo)
++        first = int(self.adj.get_value())
++        for i in range(self.rows() + 1):
++            o = (first + i) * self.ROW
++            if o > len(self.data):
++                break
++            y = 2 + i * self.ch
++            put(4, y, '%04X' % o)
++            for c, v in enumerate(self.data[o:o + self.ROW]):
++                on = a <= o + c < b
++                put(self.x_of(c, False), y, '%02X' % v, on)
++                put(self.x_of(c, True), y, chr(v) if 32 <= v < 127 or v > 160 else '.', on)
++            if focus and a == b and o <= self.at < o + self.ROW:
++                cr.set_source_rgb(0, 0, 0)
++                cr.rectangle(self.x_of(self.at - o, self.text) + (self.cw if self.low and not self.text else 0), y, 1, self.ch)
++                cr.fill()
++
++    def _hit(self, x, y):
++        row = int(self.adj.get_value()) + max(0, int((y - 2) // self.ch))
++        text = x >= self.x_of(0, True) - self.cw // 2
++        col = (x - self.x_of(0, text)) / (self.cw if text else 3 * self.cw)
++        return min(len(self.data), row * self.ROW + max(0, min(self.ROW - (1 if text else 0), int(col + (.5 if text else .3))))), text
++
++    def _press(self, _w, ev):
++        self.grab_focus()
++        if ev.button == 1:
++            self.at, self.text = self._hit(ev.x, ev.y)
++            self.mark, self.low = None, False
++            self.start = self.at
++            self.show()
++        return True
++
++    def _move(self, _w, ev):
++        self.at, _t = self._hit(ev.x, ev.y)
++        self.mark = self.start if self.at != self.start else None
++        self.show()
++
++    def _wheel(self, _w, ev):
++        self.adj.set_value(self.adj.get_value() + (-3 if ev.direction == Gdk.ScrollDirection.UP else 3))
++        return True
++
++    def _drop(self):
++        """Take the marked bytes away"""
++        a, b = self.sel()
++        del self.data[a:b]
++        self.at, self.mark = a, None
++        return b > a
++
++    def _key(self, _w, ev):
++        k, shift, ctrl = ev.keyval, ev.state & Gdk.ModifierType.SHIFT_MASK, ev.state & Gdk.ModifierType.CONTROL_MASK
++        step = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1, Gdk.KEY_Up: -self.ROW, Gdk.KEY_Down: self.ROW, Gdk.KEY_Page_Up: -self.ROW * self.rows(),
++                Gdk.KEY_Page_Down: self.ROW * self.rows(), Gdk.KEY_Home: -(self.at % self.ROW), Gdk.KEY_End: self.ROW - 1 - self.at % self.ROW}.get(k)
++        if step is not None:
++            if ctrl and k in (Gdk.KEY_Home, Gdk.KEY_End):
++                step = -self.at if k == Gdk.KEY_Home else len(self.data)
++            if shift and self.mark is None:
++                self.mark = self.at
++            if not shift:
++                self.mark = None
++            n = self.at + step
++            self.at, self.low = n if 0 <= n <= len(self.data) else (self.at if abs(step) > 1 and k in (Gdk.KEY_Up, Gdk.KEY_Down) else max(0, min(len(self.data), n))), False
++        elif ctrl and k in (Gdk.KEY_a, Gdk.KEY_A):
++            self.mark, self.at, self.low = 0, len(self.data), False
++        elif ctrl and k in (Gdk.KEY_c, Gdk.KEY_C, Gdk.KEY_x, Gdk.KEY_X):
++            a, b = self.sel()
++            if b > a:
++                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(' '.join('%02X' % v for v in self.data[a:b]), -1)
++                if k in (Gdk.KEY_x, Gdk.KEY_X):
++                    self._drop()
++        elif ctrl and k in (Gdk.KEY_v, Gdk.KEY_V):
++            t = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() or ''
++            if re.fullmatch(r'(?:[0-9A-Fa-f]{2}\s*)+', t):
++                self._drop()
++                new = bytes.fromhex(''.join(t.split()))
++                self.data[self.at:self.at] = new
++                self.at += len(new)
++        elif k in (Gdk.KEY_BackSpace, Gdk.KEY_Delete):
++            if not self._drop():
++                if k == Gdk.KEY_BackSpace and self.at and not self.low:
++                    self.at -= 1
++                del self.data[self.at:self.at + 1]
++            self.low = False
++        else:
++            u = Gdk.keyval_to_unicode(k)
++            if ctrl or ev.state & Gdk.ModifierType.MOD1_MASK or not 32 <= u < 256:
++                return False
++            if self.text:
++                self._drop()
++                self.data.insert(self.at, u)
++                self.at += 1
++            else:
++                if chr(u) not in '0123456789abcdefABCDEF':
++                    self.error_bell()
++                    return True
++                self._drop()
++                if self.low:
++                    self.data[self.at] = self.data[self.at] & 0xf0 | int(chr(u), 16)
++                    self.at += 1
++                else:
++                    self.data.insert(self.at, int(chr(u), 16) << 4)
++                self.low = not self.low
++        self.show()
++        return True
++
++
++def edit_value(parent, val):
++    """The original's window for this kind of value -> the new data, or None"""
++    import tpl
++    if val.type in ('REG_SZ', 'REG_EXPAND_SZ'):
++        d = tpl.dlg(parent, 'regedit', 102)
++        d.page.text(1000, val.name or '(Default)')
++        e = d.page.w[1001]
++        e.set_text(val.data or '')
++        d.show_all()
++        e.grab_focus()
++        out = e.get_text() if d.run() == tpl.OK else None
++        d.destroy()
++        return out
++    if val.type in ('REG_DWORD', 'REG_QWORD'):
++        d = tpl.dlg(parent, 'regedit', 111)
++        g = d.page
++        g.text(1000, val.name or '(Default)')
++        e, top = g.w[1001], 0xffffffff if val.type == 'REG_DWORD' else (1 << 64) - 1
++        e.set_text('%x' % ((val.data or 0) & top))
++        g.check(HEXA, True)
+ 
++        def number(base):
++            try:
++                return min(int(e.get_text() or '0', base), top)
++            except ValueError:
++                return 0
++
++        def typed(ed, new, _n, _p):
++            if not re.fullmatch('[0-9a-fA-F]*' if g.check(HEXA) else '[0-9]*', new) or \
++                    len(ed.get_text()) - (len(ed.get_chars(*ed.get_selection_bounds())) if ed.get_selection_bounds() else 0) + len(new) > (len('%x' % top) if g.check(HEXA) else len(str(top))):
++                ed.stop_emission_by_name('insert-text')
++                ed.error_bell()
++        e.connect('insert-text', typed)
++        g.w[HEXA].connect('toggled', lambda w: e.set_text(('%x' if w.get_active() else '%d') % number(10 if w.get_active() else 16)))
++        d.show_all()
++        e.grab_focus()
++        out = number(16 if g.check(HEXA) else 10) if d.run() == tpl.OK else None
++        d.destroy()
++        return out
++    raw = val.data if isinstance(val.data, (bytes, bytearray)) else hives.to_bytes(val.type, val.data)
+ 
+-class EditMulti(EditDialog):
+-    def __init__(self, parent, val):
+-        super().__init__(parent, 'Edit Multi-String', val)
+-        self.set_default_size(370, -1)
+-        l = Gtk.Label.new_with_mnemonic('_Value data:')
+-        l.set_xalign(0)
+-        self.body.pack_start(l, False, False, 0)
+-        self.tv = Gtk.TextView()
+-        self.tv.get_buffer().set_text('\n'.join(val.data))
+-        self.body.pack_start(w2kui.white_scroller(self.tv, -1, 130), False, False, 0)
+-        self.finish_layout()
+-
+-    def collect(self):
+-        b = self.tv.get_buffer()
+-        return [x for x in b.get_text(b.get_start_iter(), b.get_end_iter(), False).split('\n')
+-                if x]
++    def field(_c):
++        f = Gtk.Frame(shadow_type=Gtk.ShadowType.IN)
++        box = Gtk.Box()
++        box.pack_start(hexes, True, True, 0)
++        box.pack_start(Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL, adjustment=hexes.adj), False, False, 0)
++        f.add(box)
++        return f
++    hexes = Hex(raw)
++    d = tpl.dlg(parent, 'regedit', 103, custom={1001: field})
++    d.page.text(1000, val.name or '(Default)')
++    d.show_all()
++    hexes.grab_focus()
++    out = bytes(hexes.data) if d.run() == tpl.OK else None
++    d.destroy()
++    return out if out is None or val.type != 'REG_MULTI_SZ' else hives.of_bytes(7, out)[1]
+ 
+ 
+ # ------------------------------------------------------------------ main window
+@@ -710,12 +1113,15 @@
+ 
+         self.tstore = Gtk.TreeStore(object, str, object)
+         self.tree = Gtk.TreeView(model=self.tstore)
+-        w2klist.tree(self.tree)
++        self.key_cell = w2klist.tree(self.tree)
+         self.tree.connect('test-expand-row', self._expand)
+         self.tree.get_selection().connect('changed', self._tree_sel)
+         self.tree.connect('button-press-event', self._tree_button)
+         import treekeys
+         treekeys.attach(self.tree)
++        self.key_col = self.tree.get_column(0)
++        self.key_cell.connect('edited', self._key_named)
++        self.key_cell.connect('editing-canceled', self._named_done)
+ 
+         self.vstore = Gtk.ListStore(object, str, str, str, object)
+         self.vlist = Gtk.TreeView(model=self.vstore)
+@@ -728,11 +1134,16 @@
+             c.pack_start(r, True)
+             if i == 0:
+                 c.set_cell_data_func(r, self._first, None)
++                r.connect('edited', self._value_named)
++                r.connect('editing-canceled', self._named_done)
++                self.name_col, self.name_cell = c, r
+             else:
+                 c.add_attribute(r, 'text', i + 1)
+             self.vlist.append_column(c)
+         self.vlist.append_column(Gtk.TreeViewColumn(''))
+         w2klist.dress(self.vlist, flat=True)
++        self.vlist.w2k_full = False                             # only the name is marked, as in the original
++        self.vlist.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+         self.vlist.connect('row-activated', lambda *_: self.modify())
+         self.vlist.connect('button-press-event', self._val_button)
+ 
+@@ -806,16 +1217,23 @@
+         self.show_values()
+         self.status.set(0, key.path())
+ 
+-    def show_values(self):
++    def show_values(self, select=None, last=False):
++        """last: the value `select` is new and stands at the end, as in Windows"""
+         self.vstore.clear()
+         key = self.key
+         vals = key.values()
+         if key is not self.root and not any(v.name == '' for v in vals):
+-            self.vstore.append([w2kicons.surface('reg-sz'), '(Default)', 'REG_SZ', NOT_SET, None])
+-        for v in self._in_order(vals):
+-            icon = 'reg-sz' if v.type in ('REG_SZ', 'REG_EXPAND_SZ', 'REG_MULTI_SZ') else 'reg-bin'
++            self.vstore.append([w2kicons.surface('reg-sz'), '(Default)', 'REG_SZ', NOT_SET, Value('', 'REG_SZ', None)])
++        order = self._in_order(vals)
++        if last:
++            order.sort(key=lambda v: v.name == select)
++        for v in order:
++            icon = 'reg-sz' if v.type in PLAIN else 'reg-bin'
+             self.vstore.append([w2kicons.surface(icon), v.name or '(Default)', v.type,
+                                 v.display(), v])
++        for row in self.vstore if select is not None else ():
++            if row[4].name == select:
++                self.vlist.set_cursor(row.path)
+ 
+     def _tree_button(self, tv, ev):
+         if ev.button == 3:
+@@ -823,14 +1241,17 @@
+             pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
+             if pi:
+                 tv.set_cursor(pi[0])
+-            m = Gtk.Menu()
+-            for label_, cb, sens in (('E_xpand', self._expand_sel, True),
+-                                     ('_New', None, False), mmc_sep(),
++            m, it = self.tree.get_selection().get_selected()
++            path = m.get_path(it)
++            opened = self.tree.row_expanded(path)
++            menu, free = Gtk.Menu(), self._free_key()
++            for label_, cb, sens in ((('Collapse', lambda: self.tree.collapse_row(path), True) if opened else ('Expand', self._expand_sel, m.iter_has_child(it))),
++                                     ('_New', self._new_menu(), self.key is not self.root),
+                                      ('_Find...', self.find, True), mmc_sep(),
+-                                     ('_Delete', None, False), ('_Rename', None, False),
+-                                     mmc_sep(), ('_Export', self.export, True), mmc_sep(),
+-                                     ('_Copy Key Name', self.copy_name, True)):
+-                m.append(_item(label_, cb, sens))
++                                     ('_Delete', self.delete_key, free), ('_Rename', self.rename_key, free),
++                                     mmc_sep(), ('_Copy Key Name', self.copy_name, True)):
++                menu.append(_item(label_, cb, sens))
++            m = menu
+             m.show_all()
+             m.popup_at_pointer(ev)
+             return True
+@@ -845,63 +1266,213 @@
+         if ev.button == 3:
+             tv.grab_focus()
+             pi = tv.get_path_at_pos(int(ev.x), int(ev.y))
+-            if pi:
++            if pi and not tv.get_selection().path_is_selected(pi[0]):
+                 tv.set_cursor(pi[0])
+-            v = self._sel_val()
+-            w = self.key.writable and v is not None
++            vals = self._sel_vals() if pi else []
+             m = Gtk.Menu()
+-            for label_, cb, sens in (('_Modify', self.modify, w), mmc_sep(),
+-                                     ('_Delete', self.delete_value, w),
+-                                     ('_Rename', None, False)):
+-                m.append(_item(label_, cb, sens))
++            if not pi:
++                tv.get_selection().unselect_all()
++                m.append(_item('_New', self._new_menu(), self.key is not self.root))
++            else:
++                for label_, cb, sens in (('_Modify', self.modify, len(vals) == 1), mmc_sep(),
++                                         ('_Delete', self.delete_value, True),
++                                         ('_Rename', self.rename_value, len(vals) == 1 and bool(vals[0].name))):
++                    m.append(_item(label_, cb, sens))
+             m.show_all()
+             m.popup_at_pointer(ev)
+             return True
+         return False
+ 
++    def _sel_vals(self):
++        m, rows = self.vlist.get_selection().get_selected_rows()
++        return [m[p][4] for p in rows]
++
+     def _sel_val(self):
+-        m, it = self.vlist.get_selection().get_selected()
+-        return m[it][4] if it else None
++        vals = self._sel_vals()
++        return vals[0] if len(vals) == 1 else None
++
++    def _free_key(self):
++        """not My Computer and not one of the five below it"""
++        return self.key is not self.root and self.key.parent is not self.root
++
++    def _new_menu(self):
++        m = Gtk.Menu()
++        for label_, cb in (('_Key', self.new_key), (None, None), ('_String Value', lambda: self.new_value('REG_SZ', '')),
++                           ('_Binary Value', lambda: self.new_value('REG_BINARY', b'')), ('_DWORD Value', lambda: self.new_value('REG_DWORD', 0))):
++            m.append(_item(label_, cb))
++        return m
+ 
+     # editing
+     def modify(self):
+         v = self._sel_val()
+         if v is None:
+             return
+-        if not self.key.writable:
+-            w2kui.msgbox(self, 'Cannot edit %s: Error writing the value\'s new contents.'
+-                         % (v.name or '(Default)'), 'Error Editing Value', 'error')
+-            return
+-        dlg = {'REG_DWORD': EditDword, 'REG_QWORD': EditDword,
+-               'REG_MULTI_SZ': EditMulti}.get(v.type, EditString)
+-        if v.type == 'REG_BINARY':
+-            w2kui.msgbox(self, 'Binary values cannot be edited here.', 'Registry Editor', 'info')
+-            return
+-        new = dlg(self, v).run_edit()
+-        if new is None:
++        name, was = v.name or '(Default)', v.data
++        new = edit_value(self, v)
++        if new is None or new == was:
+             return
+         try:
+             self.key.set_value(v, new)
+-        except Exception:
+-            w2kui.msgbox(self, 'Cannot edit %s: Error writing the value\'s new contents.'
+-                         % v.name, 'Error Editing Value', 'error')
++        except Exception:                                       # noqa: BLE001: whatever it was, it is not written
++            w2kui.msgbox(self, "Cannot edit %s:  Error writing the value's new contents." % name, 'Error Editing Value', 'error')
+         self.key.invalidate()
+-        self.show_values()
++        self.show_values(v.name)
+ 
+     def delete_value(self):
+-        v = self._sel_val()
+-        if v is None or not self.key.writable:
++        vals = self._sel_vals()
++        if not vals:
+             return
+-        if w2kui.msgbox(self, 'Are you sure you want to delete this value?', 'Confirm Value Delete', 'warning',
+-                        ('_Yes', '_No'), 1) != 0:
++        if w2kui.msgbox(self, 'Are you sure you want to delete %s?' % ('this value' if len(vals) == 1 else 'these values'), 'Confirm Value Delete',
++                        'warning', ('_Yes', '_No')) != 0:
+             return
+-        try:
+-            self.key.reset_value(v)
+-        except Exception:
+-            w2kui.msgbox(self, 'Unable to delete all specified values.',
+-                         'Error Deleting Values', 'error')
++        bad = False
++        for v in vals:
++            try:
++                if v.data is None and not v.name:               # (value not set)
++                    raise PermissionError
++                self.key.reset_value(v)
++            except Exception:                                   # noqa: BLE001
++                bad = True
+         self.key.invalidate()
+         self.show_values()
++        if bad:
++            w2kui.msgbox(self, 'Unable to delete all specified values.', 'Error Deleting Values', 'error')
++
++    def _free_name(self, start, names):
++        low = {n.lower() for n in names}
++        return next(start % n for n in range(1, 10000) if (start % n).lower() not in low)
++
++    def new_value(self, kind, data):
++        v = Value(self._free_name('New Value #%d', [x.name for x in self.key.values()]), kind, data)
++        try:
++            self.key.add_value(v)
++        except Exception:                                       # noqa: BLE001
++            w2kui.msgbox(self, 'Cannot create value: Error writing to the registry.', 'Error Creating Value', 'error')
++            return
++        self.show_values(v.name, last=True)
++        self.rename_value()
++
++    def rename_value(self):
++        m, rows = self.vlist.get_selection().get_selected_rows()
++        if len(rows) == 1 and m[rows[0]][4].name:
++            self.vlist.grab_focus()
++            self.name_cell.set_property('editable', True)
++            GLib.idle_add(self.vlist.set_cursor_on_cell, rows[0], self.name_col, self.name_cell, True)
++
++    def _named_done(self, cell):
++        """The keyboard goes back to the tree or the list"""
++        cell.set_property('editable', False)
++        GLib.idle_add(lambda: (self.tree if cell is self.key_cell else self.vlist).grab_focus())
++
++    def _value_named(self, cell, path, new):
++        self._named_done(cell)
++        v = self.vstore[path][4]
++        if new == v.name:
++            return
++        err = None
++        if not new:
++            err = 'The specified value name is empty. Type another name and try again.'
++        elif new.lower() != v.name.lower() and new.lower() in (x.name.lower() for x in self.key.values()):
++            err = 'The specified value name already exists. Type another name and try again.'
++        else:
++            try:
++                self.key.rename_value(v, new)
++            except Exception:                                   # noqa: BLE001
++                err = 'Error while renaming value.'
++        if err:
++            w2kui.msgbox(self, 'Cannot rename %s:  %s' % (v.name, err), 'Error Renaming Value', 'error')
++        self.show_values(v.name if err else new)
++
++    def _row_of(self, key):
++        """The line of a key in the tree (its parent is open)"""
++        def look(it):
++            while it is not None:
++                k = self.tstore[it][2]
++                if k is key:
++                    return it
++                if k is not None and self.tstore.iter_has_child(it):
++                    r = look(self.tstore.iter_children(it))
++                    if r is not None:
++                        return r
++                it = self.tstore.iter_next(it)
++            return None
++        return look(self.tstore.get_iter_first())
++
++    def new_key(self):
++        up = self.key
++        try:
++            k = up.add_key(self._free_name('New Key #%d', [x.name for x in up.subkeys()]))
++        except Exception:                                       # noqa: BLE001
++            w2kui.msgbox(self, 'Cannot create key: Error while opening the key %s.' % up.name, 'Error Creating Key', 'error')
++            return
++        it = self._row_of(up)
++        path = self.tstore.get_path(it)
++        first = self.tstore.iter_children(it)
++        if first is None or self.tstore[first][2] is not None:  # already read: the new one goes to the end, as in Windows
++            self._add(it, k)
++        self.tree.expand_row(path, False)
++        self.tree.set_cursor(self.tstore.get_path(self._row_of(k)), None, False)
++        self.rename_key()
++
++    def rename_key(self):
++        if self._free_key():
++            m, it = self.tree.get_selection().get_selected()
++            self.tree.grab_focus()
++            self.key_cell.set_property('editable', True)
++            GLib.idle_add(self.tree.set_cursor_on_cell, m.get_path(it), self.key_col, self.key_cell, True)
++
++    def _key_named(self, cell, path, new):
++        self._named_done(cell)
++        k, old = self.tstore[path][2], self.tstore[path][1]
++        if new == old:
++            return
++        if not new:
++            err = 'The specified key name is empty. Type another name and try again.'
++        elif '\\' in new:
++            err = 'The specified key name contains illegal characters.'
++        elif len(new) > 255:
++            err = 'The specified key name is too long. Type a shorter name and try again.'
++        elif any(s is not k and s.name.lower() == new.lower() for s in k.parent.subkeys()):
++            err = 'The specified key name already exists. Type another name and try again.'
++        else:
++            try:
++                k.rename(new)
++                self.tstore[path][1] = new
++                it = self.tstore.get_iter(path)                 # what is below it is read again
++                self.tree.collapse_row(self.tstore.get_path(it))
++                while self.tstore.iter_children(it) is not None:
++                    self.tstore.remove(self.tstore.iter_children(it))
++                if k.subkeys():
++                    self.tstore.append(it, [None, '', None])
++                self.status.set(0, k.path())
++                return
++            except Exception:                                   # noqa: BLE001
++                err = 'Error while renaming key.'
++        w2kui.msgbox(self, 'Cannot rename %s:  %s' % (old, err), 'Error Renaming Key', 'error')
++
++    def delete_key(self):
++        if not self._free_key():
++            return
++        k = self.key
++        if w2kui.msgbox(self, 'Are you sure you want to delete this key?', 'Confirm Key Delete', 'warning', ('_Yes', '_No')) != 0:
++            return
++        try:
++            k.remove()
++        except Exception:                                       # noqa: BLE001
++            w2kui.msgbox(self, 'Cannot delete %s:  Error while deleting key.' % k.name, 'Error Deleting Key', 'error')
++            return
++        it = self._row_of(k)
++        self.tree.set_cursor(self.tstore.get_path(self.tstore.iter_parent(it)), None, False)
++        self.tstore.remove(it)
++
++    def _in_list(self):
++        return self.get_focus() is self.vlist
++
++    def delete(self):
++        self.delete_value() if self._in_list() else self.delete_key()
++
++    def rename(self):
++        self.rename_value() if self._in_list() else self.rename_key()
+ 
+     # menus
+     def _menus(self):
+@@ -919,17 +1490,22 @@
+                            ('_Connect Network Registry...', None, False),
+                            ('_Disconnect Network Registry...', None, False), None,
+                            ('_Print...', None, False), None, ('E_xit', self.destroy, True)])
+-        em = menu('_Edit', [('_Modify', self.modify, True), None,
+-                       ('_New', None, False), None, ('_Delete', self.delete_value, True),
+-                       ('_Rename', None, False), None,
++        em = menu('_Edit', [('_Modify', self.modify, True),
++                       None, ('_New', self._new_menu(), True), None, ('_Delete', self.delete, True, 'Delete'),
++                       ('_Rename', self.rename, True), None,
+                        ('_Copy Key Name', self.copy_name, True), None,
+                        ('_Find...', self.find, True, '<Control>f'),
+                        ('Find Ne_xt', self.find_next, True, 'F3')])
+-        change = [em.get_children()[i] for i in (0, 4)]         # Modify and Delete need a value that can be changed
++        entries = em.get_children()
+ 
+         def on_edit(*_):
+-            for mi in change:
+-                mi.set_sensitive(self._sel_val() is not None and self.key.writable)
++            inside, vals = self._in_list(), self._sel_vals()
++            for mi in entries[:2]:                              # only over the list of values, as in Windows
++                mi.set_visible(inside)
++            entries[0].set_sensitive(len(vals) == 1)
++            entries[2].set_sensitive(self.key is not self.root)
++            entries[4].set_sensitive(bool(vals) if inside else self._free_key())
++            entries[5].set_sensitive(len(vals) == 1 and bool(vals[0].name) if inside else self._free_key())
+         em.connect('show', on_edit)
+         vm = menu('_View', [])
+         sb = Gtk.CheckMenuItem.new_with_mnemonic('Status _Bar')
+@@ -946,9 +1522,23 @@
+                        ('_About Registry Editor', self.about, True)])
+ 
+     def _key(self, w, ev):
++        if ev.keyval == Gdk.KEY_F1:
++            self.help()
++            return True
+         if ev.keyval == Gdk.KEY_F5:
+             self.refresh()
+             return True
++        if isinstance(self.get_focus(), Gtk.Entry):             # a name is being typed
++            return False
++        if ev.keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete):
++            self.delete()
++            return True
++        if ev.keyval == Gdk.KEY_F2:
++            self.rename()
++            return True
++        if ev.keyval in (Gdk.KEY_Tab, Gdk.KEY_F6, Gdk.KEY_ISO_Left_Tab):
++            (self.tree if self._in_list() else self.vlist).grab_focus()
++            return True
+         if ev.keyval == Gdk.KEY_F3:
+             self.find_next()
+             return True
+@@ -958,8 +1548,31 @@
+         return False
+ 
+     def refresh(self):
+-        self.key.invalidate()
+-        self.show_values()
++        """Everything is read again; what is open stays open"""
++        opened, here = [], self.key.path().split('\\')[1:]
++        self.tree.map_expanded_rows(lambda _t, p: opened.append(self.tstore[p][2].path().split('\\')[1:]))
++        hives.forget()
++        self.root = build_root()
++        self.tstore.clear()
++        it = self._add(None, self.root)
++        self.tree.expand_row(self.tstore.get_path(it), False)
++
++        def row(path):
++            it = self.tstore.get_iter_first()
++            for part in path:
++                self.tree.expand_row(self.tstore.get_path(it), False)
++                c = self.tstore.iter_children(it)
++                while c is not None and (self.tstore[c][2] is None or self.tstore[c][1].lower() != part.lower()):
++                    c = self.tstore.iter_next(c)
++                if c is None:
++                    return it
++                it = c
++            return it
++        for path in sorted(opened, key=len):
++            self.tree.expand_row(self.tstore.get_path(row(path)), False)
++        p = self.tstore.get_path(row(here))
++        self.tree.set_cursor(p, None, False)
++        self.tree.scroll_to_cell(p, None, False, 0, 0)
+ 
+     def copy_name(self):
+         Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(
+@@ -1054,66 +1667,43 @@
+         d.destroy()
+ 
+     # export / import
++    def _files(self, *args):
++        """The common dialog with this program's own fields -> (file, number of the kind, branch), or None"""
++        sys.path.append('/usr/lib/ment2k-accessories')
++        from w2k import filetools
++        xid = self.get_window().get_xid()
++        out = filetools.run_modal([filetools.HELPER, '--parent', 'x11:%x' % xid, *args,
++                                   '--filter-variant', "('Registration Files', [(0, '*.reg')])"] + (
++            ['--filter-variant', "('Win9x/NT4 Registration Files (REGEDIT4)', [(0, '*.reg')])"] if '--branch' in args else []) + [
++                '--filter-variant', "('All Files (*.*)', [(0, '*')])"])
++        if not out or out[0] != 'OK':
++            return None
++        got = dict(ln.split(' ', 1) for ln in out[1:] if ' ' in ln)
++        return got.get('PATH'), int(got.get('FILTER', 0)), got.get('CHOICE', '\t').partition('\t')[2]
++
+     def export(self):
+-        d = Gtk.FileChooserDialog(title='Export Registry File', transient_for=self,
+-                                  action=Gtk.FileChooserAction.SAVE)
+-        d.add_buttons('_Save', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+-        d.set_do_overwrite_confirmation(True)
+-        d.set_current_name('%s.reg' % (self.key.name if self.key is not self.root else 'registry'))
+-        f = Gtk.FileFilter()
+-        f.set_name('Registration Files (*.reg)')
+-        f.add_pattern('*.reg')
+-        d.add_filter(f)
+-        r = d.run()
+-        fn = d.get_filename()
+-        d.destroy()
+-        if r != Gtk.ResponseType.OK or not fn:
+-            return
+-        out = ['REGEDIT4']
+-        keys = self.root.subkeys() if self.key is self.root else [self.key]
+-        for k in keys:
+-            export_lines(k, out)
+-        with open(fn, 'w', newline='\r\n') as fh:
+-            fh.write('\n'.join(out) + '\n\n')
++        """regedit.exe 37 and 100: which format, and all or one branch"""
++        branch = '' if self.key is self.root else self.key.path().split('\\', 1)[-1]
++        while True:
++            r = self._files('--mode', 'save', '--title', 'Export Registry File', '--branch', branch)
++            if r is None or not r[0]:
++                return
++            fn, kind, branch = r
++            keys = [self.find_key(branch)] if branch else self.root.subkeys()
++            if keys != [None]:
++                break
++            w2kui.msgbox(self, 'The selected branch does not exist. Make sure that the correct path is given.', 'Export Registry File', 'error')
++        fn += '' if '.' in os.path.basename(fn) else '.reg'
++        try:
++            save_file(fn, keys, kind == 1)
++        except OSError:
++            w2kui.msgbox(self, 'Cannot export %s: Error writing the file. There may be a disk or file system error.' % shown_file(fn), 'Registry Editor', 'error')
+ 
+     def import_(self):
+-        d = Gtk.FileChooserDialog(title='Import Registry File', transient_for=self,
+-                                  action=Gtk.FileChooserAction.OPEN)
+-        d.add_buttons('_Open', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+-        r = d.run()
+-        fn = d.get_filename()
+-        d.destroy()
+-        if r != Gtk.ResponseType.OK or not fn:
+-            return
+-        try:
+-            with open(fn, encoding='utf-8', errors='replace') as fh:
+-                data = parse_reg(fh.read().lstrip('\ufeff'))
+-        except (OSError, ValueError):
+-            w2kui.msgbox(self, 'Cannot import %s: The specified file is not a registry script.'
+-                         ' You can only import binary registry files from within the registry '
+-                         'editor.' % fn, 'Registry Editor', 'error')
+-            return
+-        failed = 0
+-        for path, vals in data:
+-            key = self.find_key(path)
+-            if key is None or not key.writable:
+-                failed += len(vals) or 1
+-                continue
+-            cur = {v.name: v for v in key.values()}
+-            for name, _t, val in vals:
+-                try:
+-                    key.set_value(cur[name], val)
+-                except Exception:
+-                    failed += 1
+-            key.invalidate()
+-        self.show_values()
+-        if failed:
+-            w2kui.msgbox(self, 'Cannot import %s: Not all data was successfully written to '
+-                         'the registry. Some keys are open by the system or other processes, '
+-                         'or are read-only.' % fn, 'Registry Editor', 'error')
+-        else:
+-            w2kui.msgbox(self, 'Information in %s has been successfully entered into the '
+-                         'registry.' % fn, 'Registry Editor', 'info')
++        r = self._files('--mode', 'open', '--title', 'Import Registry File')
++        if r and r[0]:
++            import_file(self, r[0], self.root)
++            self.refresh()
+ 
+     def find_key(self, path):
+         k = self.root
+@@ -1246,7 +1836,9 @@
+         return Gtk.SeparatorMenuItem()
+     mi = Gtk.MenuItem.new_with_mnemonic(label_)
+     mi.set_sensitive(bool(sens and cb))
+-    if cb:
++    if isinstance(cb, Gtk.Menu):
++        mi.set_submenu(cb)
++    elif cb:
+         mi.connect('activate', lambda *_: cb())
+     if accel:
+         key, mod = Gtk.accelerator_parse(accel)
+@@ -1256,8 +1848,78 @@
+     return mi
+ 
+ 
+-def main():
+-    win = RegEdit()
+-    win.connect('destroy', Gtk.main_quit)
+-    win.show_all()
+-    Gtk.main()
++def shown_file(fn):
++    """C:\\home\\user\\x.reg"""
++    try:
++        sys.path.append('/usr/lib/ment2k-explorer')
++        import shellns
++        return shellns.to_win(fn) or fn
++    except Exception:                                            # noqa: BLE001: the name as it is
++        return fn
++
++
++def import_file(win, fn, root=None):
++    """The information of a file into the registry, with the messages of regedit.exe. True if all of it is there now."""
++    name, bad = shown_file(fn), None
++    try:
++        with open(fn, 'rb') as f:
++            raw = f.read()
++    except OSError:
++        raw, bad = b'', 'Error opening the file. There may be a disk or file system error.'
++    if not bad:
++        try:
++            if enter(hives.parse(raw), root or build_root()):
++                bad = 'Not all data was successfully written to the registry.  Some keys are open by the system or other processes.'
++        except ValueError:
++            bad = 'The specified file is not a registry script. You can import only registry files.'
++    if win is not False:
++        if bad:
++            w2kui.msgbox(win, 'Cannot import %s: %s' % (name, bad), 'Registry Editor', 'error')
++        else:
++            w2kui.msgbox(win, 'Information in %s has been successfully entered into the registry.' % name, 'Registry Editor', 'info')
++    return not bad
++
++
++def main(*args):
++    """regedit [/s] FILE: add a file to the registry (/s: ask and say nothing); regedit /e FILE [KEY]: export"""
++    quiet = export = False
++    files = []
++    for a in args:
++        if a.lower() in ('/s', '-s'):
++            quiet = True
++        elif a.lower() in ('/e', '-e', '/ea'):
++            export = True
++        elif a.lower() not in ('/i', '/v', '/m'):               # /m: one more window, which is what always comes
++            files.append(a)
++    if not files and not export:
++        win = RegEdit()
++        win.connect('destroy', Gtk.main_quit)
++        win.show_all()
++        Gtk.main()
++        return
++    w2kui.init_css()
++    if not files:
++        w2kui.msgbox(None, 'Command line argument requires a filename and none was specified.', 'Registry Editor', 'error')
++        sys.exit(1)
++    if export:
++        root = build_root()
++        k = root
++        for part in files[1].split('\\') if files[1:] else ():
++            k = next((s for s in k.subkeys() if s.name.lower() == part.lower()), None) if k else None
++        if k is None:
++            quiet or w2kui.msgbox(None, 'The selected branch does not exist. Make sure that the correct path is given.', 'Registry Editor', 'error')
++            sys.exit(1)
++        try:
++            save_file(files[0], root.subkeys() if k is root else [k])
++        except OSError:
++            quiet or w2kui.msgbox(None, 'Cannot export %s: Error writing the file. There may be a disk or file system error.' % shown_file(files[0]),
++                                  'Registry Editor', 'error')
++            sys.exit(1)
++        return
++    ok = True
++    for fn in files:
++        if not quiet and w2kui.msgbox(None, 'Are you sure you want to add the information in %s to the registry?' % shown_file(fn), 'Registry Editor',
++                                      'question', ('_Yes', '_No')) != 0:
++            continue
++        ok = import_file(False if quiet else None, fn) and ok
++    sys.exit(0 if ok else 1)
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_events.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_events.py
+@@ -3,6 +3,7 @@
+ Logs:  System      = kernel + system services (uid < 1000)
+        Security    = authentication / authorization (auth & authpriv facilities, sudo, su,
+                      sshd, polkit, login, PAM users) -> Success Audit / Failure Audit
++                     and what the kernel's access control refused (AppArmor)
+        Application = the user's own programs and user units (everything else)
+ Type:  priority 0-3 Error, 4 Warning, 5-7 Information.  Source = SYSLOG_IDENTIFIER as Windows 2000 names it (svcnames.py).
+ Event: a stable number (MESSAGE_ID, else a hash of source + message with digits removed).
+@@ -16,6 +17,7 @@
+ import re
+ import struct
+ import subprocess
++import sys
+ import time
+ import zlib
+ 
+@@ -76,6 +78,38 @@
+     return v if isinstance(v, str) else ('' if v is None else str(v))
+ 
+ 
++# what the kernel's access control refused (AppArmor) is a Failure Audit; texts of msaudite.dll 560 and 577, names of the rights from msobjs.dll
++REFUSED = 'apparmor="DENIED"'
++ACCESS = {'r': 'ReadData (or ListDirectory)', 'w': 'WriteData (or AddFile)', 'c': 'WriteData (or AddFile)',
++          'a': 'AppendData (or AddSubdirectory or CreatePipeInstance)', 'x': 'Execute/Traverse', 'm': 'Execute/Traverse', 'd': 'DELETE'}
++
++
++def refused(msg):
++    """(event ID, category, user, text) of such a record"""
++    f = {k: v.strip('"') for k, v in re.findall(r'(\w+)=("[^"]*"|\S+)', msg)}
++    user = _user(f['fsuid']) if f.get('fsuid', '').isdigit() else ''
++    pc = w2kui.computer_name().split('.')[0].upper()
++    who = [('Primary User Name', user or '-'), ('Primary Domain', pc), ('Primary Logon ID', '-'), ('Client User Name', '-'), ('Client Domain', '-'),
++           ('Client Logon ID', '-')]
++    tabs = lambda rows: '\n'.join('\t%s:\t%s' % r for r in rows)  # noqa: E731
++    if f.get('class') != 'file' and 'name' not in f:
++        return 577, 'Privilege Use', user, 'Privileged Service Called:\n' + tabs(
++            [('Server', 'Security'), ('Service', f.get('comm', '-'))] + who + [('Privileges', f.get('capname', f.get('class', '-')))])
++    name = f.get('name', '')
++    if re.fullmatch(r'(?:[0-9A-F]{2})+', name):                     # a name with a space in it comes in hexadecimal
++        name = bytes.fromhex(name).decode('utf-8', 'replace')
++    try:
++        sys.path.append('/usr/lib/ment2k-explorer')
++        import shellns
++        name = shellns.to_win(name)
++    except Exception:                                                # noqa: BLE001: the name as it is
++        pass
++    rights = list(dict.fromkeys(ACCESS[c] for c in f.get('denied_mask', '') if c in ACCESS))
++    return 560, 'Object Access', user, 'Object Open:\n' + tabs(
++        [('Object Server', 'Security'), ('Object Type', 'File'), ('Object Name', name), ('New Handle ID', '-'), ('Operation ID', '-'),
++         ('Process ID', f.get('pid', '-'))] + who + [('Accesses', '\n\t\t\t'.join(rights) or '-'), ('Privileges', '-')])
++
++
+ def classify(e):
+     comm = _text(e.get('_COMM'))
+     ident = _text(e.get('SYSLOG_IDENTIFIER'))
+@@ -83,7 +117,7 @@
+     if fac in ('4', '10') or comm in SEC_COMMS or ident in SEC_COMMS:
+         return 'sec'
+     if e.get('_TRANSPORT') == 'kernel':
+-        return 'sys'
++        return 'sec' if REFUSED in _text(e.get('MESSAGE')) else 'sys'
+     uid = _text(e.get('_UID'))
+     if e.get('_SYSTEMD_USER_UNIT') or (uid.isdigit() and int(uid) >= 1000):
+         return 'app'
+@@ -145,6 +179,9 @@
+     key = mid or (ident + ':' + re.sub(r'0x[0-9a-f]+|\d+', '#', msg)[:80])
+     ev.event = str(number or zlib.crc32(key.encode('utf-8', 'replace')) % 9999 + 1)
+     ev.user = _user(_text(e.get('_UID'))) if e.get('_TRANSPORT') != 'kernel' else 'N/A'
++    if log == 'sec' and e.get('_TRANSPORT') == 'kernel':
++        number, ev.category, user, ev.message = refused(msg)
++        ev.event, ev.source, ev.user = str(number), 'Security', user or 'SYSTEM'
+     ev.computer = (_text(e.get('_HOSTNAME')) or w2kui.computer_name()).split('.')[0].upper()
+     return ev
+ 
+@@ -171,6 +208,9 @@
+         for c in sorted(SEC_COMMS):
+             args += ['+', '_COMM=%s' % c]
+         raw = _journal(args, n)
++        more = _journal(['_TRANSPORT=kernel', '--grep=apparmor=.DENIED'], n)
++        if more:
++            raw = sorted(raw + more, key=lambda e: int(_text(e.get('__REALTIME_TIMESTAMP')) or 0), reverse=True)
+     elif log == 'sys':
+         raw = _journal(['--system'], n * 2)
+     else:
+--- /dev/null
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_index.py
+@@ -0,0 +1,375 @@
++"""Indexing Service (ciadmin.dll): the console over plocate, whose index of all file names is what Search uses here.
++
++One catalog, as Windows 2000 Professional has one ("System"): its folders come from /etc/updatedb.conf, its size and number of files from the
++index itself, its state from the timer that renews it. The query form follows ciquery.htm of the CD; it finds names, because the index has no
++words of the files. Start, Stop and Rescan ask for the password of an administrator (ment2k-admintools-helper index)."""
++import fnmatch
++import os
++import shlex
++import subprocess
++import sys
++
++import gi
++
++gi.require_version('Gtk', '3.0')
++gi.require_version('Gdk', '3.0')
++from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
++
++import mmc  # noqa: E402
++import privileged  # noqa: E402
++import w2kui  # noqa: E402
++
++TITLE, DB, CONF, TIMER = 'Indexing Service', '/var/lib/plocate/plocate.db', '/etc/updatedb.conf', 'plocate-updatedb.timer'
++PAGE = 25                                    # as many as one page of ciquery.htm
++MOST = 5000
++
++
++def shellns():
++    if '/usr/lib/ment2k-explorer' not in sys.path:
++        sys.path.append('/usr/lib/ment2k-explorer')
++    import shellns as m
++    return m
++
++
++def win(path):
++    return shellns().win_path(GLib.filename_to_uri(path, None), full=True) or path
++
++
++def active(unit):
++    return subprocess.run(['systemctl', 'is-active', unit], stdout=subprocess.PIPE, text=True).stdout.strip() in ('active', 'activating', 'reloading')
++
++
++def state():
++    """(is it there, is it on, is it reading the disk)"""
++    if not os.path.exists('/usr/bin/plocate'):
++        return False, False, False
++    return True, active(TIMER), active('plocate-updatedb.service')
++
++
++def catalog():
++    here, on, busy = state()
++    size = docs = ''
++    if os.path.exists(DB):
++        size = '%d' % max(1, round(os.stat(DB).st_size / 1048576))
++        p = subprocess.run(['plocate', '-c', '/'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
++        docs = w2kui.fmt_int(int(p.stdout)) if p.stdout.strip().isdigit() else ''
++    return here, on, busy, size, docs
++
++
++def folders():
++    """[(folder, is it in the index)] from updatedb.conf"""
++    out = [('/', True)]
++    try:
++        with open(CONF, encoding='utf-8') as f:
++            for ln in f:
++                k, _, v = ln.strip().partition('=')
++                if k.strip() == 'PRUNEPATHS':
++                    out += [(p, False) for w in shlex.split(v) for p in w.split() if os.path.isdir(p)]
++    except (OSError, ValueError):
++        pass
++    return out
++
++
++class Control:
++    """Start, Stop and Rescan: the same three for the service and its catalog"""
++
++    def ask_start(self):
++        if subprocess.run(['systemctl', '-q', 'is-enabled', 'plocate-updatedb.timer'], check=False).returncode == 0:
++            return self.go('start')                          # it starts with the computer already: nothing to ask
++        r = w2kui.msgbox(self.win, 'Would you like the Indexing Service to start automatically whenever you start the computer?', 'Enable Indexing?', 'question',
++                         ('Yes', 'No', 'Cancel'))
++        if r in (0, 1):
++            self.go('start-always' if r == 0 else 'start')
++
++    def rescan(self):
++        if w2kui.msgbox(self.win, 'Initiate a full rescan of C:\\?', 'Full rescan?', 'question', ('Yes', 'No')) == 0:
++            self.go('rescan')
++
++    def go(self, what):
++        w2kui.bg(privileged.run, self.went, 'index', what)
++        if what == 'rescan':
++            GLib.timeout_add_seconds(2, lambda: self.widget.get_mapped() and self.refresh() and False)
++
++    def went(self, res):
++        ok, err = res if isinstance(res, tuple) else (False, str(res))
++        if err:
++            w2kui.msgbox(self.win, err, TITLE, 'error')
++        self.refresh()
++
++    def control_items(self):
++        here, on, busy = self.now
++        return [('_Start', self.ask_start, here and not on), ('St_op', lambda: self.go('stop'), on), ('Pa_use', None, False)]
++
++
++class CatalogsView(mmc.ListView, Control):
++    can_refresh = True
++
++    def __init__(self, window, node):
++        super().__init__(window, node, [('Catalog', 90), ('Location', 150), ('Size (Mb)', 60, 'num'), ('Total Docs', 70, 'num'), ('Docs to Index', 80, 'num'),
++                                        ('Word Lists', 65, 'num'), ('Saved Indexes', 85, 'num'), ('Status', 110)])
++        self.now = state()
++        self.refresh()
++
++    def refresh(self):
++        w2kui.bg(catalog, self.filled)
++
++    def filled(self, r):
++        if isinstance(r, Exception):
++            return
++        here, on, busy, size, docs = r
++        self.now = here, on, busy
++        self.set_rows([('folder', ['System', win(os.path.dirname(DB)), size, docs, '', '0', '1' if size else '0',
++                                   'Scanning' if busy else 'Started' if on else 'Stopped'], self.node.children()[0])] if here else [])
++        self.win.update_ui()
++
++    def activate(self, payload):
++        self.win.select_node(payload)
++
++    def actions(self):
++        items = self.control_items()
++        if self.selected() is not None:
++            items = [('_Rescan (Full)', self.rescan, not self.now[2]), mmc.SEP] + items
++        return items
++
++    def description(self):
++        return 'Indexing Service on Local Machine'
++
++
++class CatalogView(mmc.ChildrenView, Control):
++    can_refresh = True
++
++    def __init__(self, window, node):
++        super().__init__(window, node)
++        self.now = state()
++
++    def refresh(self):
++        self.now = state()
++        self.win.update_ui()
++
++    def actions(self):
++        return [('_Rescan (Full)', self.rescan, self.now[0] and not self.now[2])]
++
++
++class DirectoriesView(mmc.ListView, Control):
++    can_refresh = True
++
++    def __init__(self, window, node):
++        super().__init__(window, node, [('Directory', 260), ('Alias', 120), ('Include in Catalog', 110)])
++        self.now = state()
++        self.refresh()
++
++    def refresh(self):
++        self.now = state()
++        self.set_rows([('folder', [win(p), '', 'Yes' if yes else 'No'], p) for p, yes in folders()])
++
++    def activate(self, path):
++        subprocess.Popen(['ment2k-explorer', path], start_new_session=True)
++
++    def actions(self):
++        return [('_New', [('_Directory', None, False)], True), ('_Rescan (Full)', self.rescan, self.now[0] and not self.now[2])]
++
++
++# ------------------------------------------------------------------------------- the query form
++def find(words, advanced):
++    """The files the index knows by these names, with size and date; what is gone meanwhile is left out"""
++    try:
++        pats = shlex.split(words)
++    except ValueError:
++        pats = words.split()
++    if not pats:
++        return []
++    p = subprocess.run(['plocate', '-0', '-i', '-b', '-l', str(MOST)] + ([] if advanced else ['-N']) + ['--'] + pats, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
++    out = []
++    for raw in p.stdout.split(b'\0'):
++        path = os.fsdecode(raw)
++        try:
++            st = os.lstat(path) if path else None
++        except OSError:
++            st = None
++        if st is not None:
++            name, low = os.path.basename(path), pats[0].lower()
++            stem = os.path.splitext(name.lower())[0]
++            rank = 3 if low in (stem, name.lower()) else 2 if name.lower().startswith(low) or advanced and fnmatch.fnmatch(name.lower(), low) else 1
++            out.append((rank, name, path, st.st_size, st.st_mtime))
++    return out
++
++
++class QueryView(mmc.ResultView):
++    """Query the Catalog"""
++
++    def __init__(self, window, node):
++        super().__init__(window, node)
++        self.hits, self.first, self.job = [], 0, 0
++        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=12)
++        head = Gtk.Label()
++        head.set_markup('<span font="Liberation Serif bold 18" foreground="#0000ff">Indexing Service Query Form</span>')
++        page.pack_start(head, False, False, 0)
++        form = Gtk.Grid(row_spacing=4, column_spacing=6, margin=8)
++        self.head = Gtk.Label(xalign=0)
++        form.attach(self.head, 0, 0, 2, 1)
++        self.entry = Gtk.Entry(width_chars=46, max_length=100)
++        self.entry.connect('activate', lambda *_: self.search())
++        self.head.set_mnemonic_widget(self.entry)
++        form.attach(self.entry, 0, 1, 1, 1)
++        self.b_go = w2kui.button('Search', self.search, width=60)
++        self.b_go.set_halign(Gtk.Align.START)
++        form.attach(self.b_go, 1, 1, 1, 1)
++        self.std = Gtk.RadioButton.new_with_label(None, 'Standard query (free text)')
++        self.adv = Gtk.RadioButton.new_with_label_from_widget(self.std, 'Advanced query')
++        self.std.connect('toggled', lambda *_: self.kind())
++        form.attach(self.std, 0, 2, 2, 1)
++        form.attach(self.adv, 0, 3, 1, 1)
++        form.attach(self.link('Tips for searching', self.tips), 1, 3, 1, 1)
++        row = Gtk.Box(spacing=6)
++        self.sort, self.order = w2kui.combo(), w2kui.combo()
++        for c, names in ((self.sort, ('Rank', 'Title', 'Path', 'Size', 'Modified')), (self.order, ('Descending', 'Ascending'))):
++            for t in names:
++                c.append_text(t)
++            c.set_active(0)
++            c.connect('changed', lambda *_: self.sorted())
++        for t, c in (('Sort by: ', self.sort), ('Order by: ', self.order)):
++            lab = Gtk.Label()
++            lab.set_markup('<b>%s</b>' % t)
++            row.pack_start(lab, False, False, 0)
++            row.pack_start(c, False, False, 0)
++        form.attach(row, 0, 4, 2, 1)
++        box = Gtk.EventBox(halign=Gtk.Align.CENTER)
++        frame = Gtk.Frame(shadow_type=Gtk.ShadowType.OUT)
++        frame.add(form)
++        box.add(frame)
++        page.pack_start(Gtk.Separator(), False, False, 0)
++        nav = Gtk.Box(spacing=6)
++        self.count = Gtk.Label(xalign=0)
++        nav.pack_start(self.count, True, True, 0)
++        self.b_prev, self.b_next = w2kui.button('Previous', lambda: self.turn(-PAGE)), w2kui.button('Next', lambda: self.turn(PAGE))
++        nav.pack_start(self.b_prev, False, False, 0)
++        nav.pack_start(self.b_next, False, False, 0)
++        page.pack_start(nav, False, False, 0)
++        self.table = Gtk.Grid(row_spacing=1, column_spacing=1)
++        page.pack_start(self.table, False, False, 0)
++        css = Gtk.CssProvider()
++        css.load_from_data(b'.q { background: #ffffcc; } .h { background: #99cccc; font-weight: bold; } label.c { padding: 1px 4px; } frame.q > border { border: 3px outset #d4d0c8; } label.s { font-family: "Liberation Serif"; font-size: 12pt; } .p { background: white; }')
++        self.css = css
++        page.pack_start(box, False, False, 0)
++        page.reorder_child(box, 1)
++        self.style(box, 'q')
++        self.style(frame, 'q')
++        self.style(form, 'q')
++
++        def serif(w):                                        # the page has no font of its own: Times, as Internet Explorer shows it
++            if isinstance(w, Gtk.Label) and w is not head:
++                self.style(w, 's')
++            elif isinstance(w, Gtk.Container) and not isinstance(w, Gtk.ComboBox) and type(w) is not Gtk.Button:
++                w.foreach(serif)
++        serif(page)
++        ev = Gtk.EventBox()
++        self.style(ev, 'p')
++        ev.add(page)
++        self.widget = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
++        self.widget.add(ev)
++        self.kind()
++        self.widget.connect('map', lambda *_: self.widget.show_all() or self.show())
++
++    def style(self, w, name):
++        w.get_style_context().add_provider(self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 5)
++        w.get_style_context().add_class(name)
++        return w
++
++    def link(self, text, cb, line=False):
++        lab = Gtk.Label(xalign=0 if line else 1)
++        lab.set_markup('<a href="x"><span foreground="#0000ff">%s</span></a>' % GLib.markup_escape_text(text))
++        lab.set_track_visited_links(False)
++        lab.connect('activate-link', lambda *_: cb() or True)
++        if line:
++            lab.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
++        return lab
++
++    def tips(self):
++        subprocess.Popen(['ment2k-help', 'indexing.htm'], start_new_session=True)
++
++    def kind(self):
++        self.head.set_markup('<b>Enter your %s query below:</b>' % ('free text' if self.std.get_active() else 'advanced'))
++
++    def search(self):
++        t = self.entry.get_text().strip()
++        if not t:
++            return
++        self.job += 1
++        job = self.job
++        self.count.set_markup('<i>Issuing query...</i>')
++        self.b_go.set_sensitive(False)
++
++        def done(r):
++            if job == self.job:
++                self.b_go.set_sensitive(True)
++                self.hits = [] if isinstance(r, Exception) else r
++                self.sorted()
++        w2kui.bg(find, done, t, self.adv.get_active())
++
++    def sorted(self):
++        k = self.sort.get_active()
++        self.hits.sort(key=lambda h: h[1].lower())
++        self.hits.sort(key=lambda h: (h[0], h[1].lower(), h[2].lower(), h[3], h[4])[k], reverse=self.order.get_active() == 0)
++        self.first = 0
++        if self.job:
++            self.show()
++
++    def turn(self, n):
++        self.first += n
++        self.show()
++        self.widget.get_vadjustment().set_value(0)
++
++    def show(self):
++        for w in self.table.get_children():
++            w.destroy()
++        n = len(self.hits)
++        for b, on in ((self.b_prev, self.first > 0), (self.b_next, self.first + PAGE < n)):
++            b.set_visible(n > 0)
++            b.set_sensitive(on)
++        self.table.set_visible(n > 0)
++        if not n:
++            self.count.set_markup('<i>No results</i>' if self.job else '')
++            return
++        last = min(n, self.first + PAGE)
++        self.count.set_markup('<i>Query matched %s record(s). Now showing %d to %d.</i>' % (w2kui.fmt_int(n), self.first + 1, last))
++        rows = [('#', 'Title', 'Size', 'Modified', 'Path')]
++        rows += [(str(self.first + i + 1) + '.', h[1], w2kui.fmt_int(h[3]), w2kui.win_date(h[4]), h[2]) for i, h in enumerate(self.hits[self.first:last])]
++        for y, r in enumerate(rows):
++            for x, t in enumerate(r):
++                if y and x in (1, 4):
++                    lab = self.link(t if x == 1 else win(t), lambda p=r[4]: self.open(p), True)
++                    lab.set_size_request(150 if x == 1 else 260, -1)
++                    lab.set_hexpand(x == 4)
++                else:
++                    lab = Gtk.Label(label=t, xalign=1 if y and x in (0, 2, 3) else .5)
++                self.style(lab, 'c')
++                self.style(lab, 's')
++                self.style(lab, 'q' if y else 'h')
++                self.table.attach(lab, x, y, 1, 1)
++        self.table.show_all()
++
++    def open(self, path):
++        """A document opens in its program; of a program only its folder does"""
++        if not os.path.lexists(path):
++            w2kui.msgbox(self.win, '%s\n\nThis file cannot be found.' % win(path), TITLE, 'warning')
++            return
++        kind = Gio.content_type_guess(path, None)[0] or ''
++        if os.path.isdir(path) or os.access(path, os.X_OK) or Gio.content_type_is_a(kind, 'application/x-executable') or path.endswith('.desktop'):
++            subprocess.Popen(['ment2k-explorer', path if os.path.isdir(path) else os.path.dirname(path)], start_new_session=True)
++            return
++        try:
++            Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(path, None), Gdk.Display.get_default().get_app_launch_context())
++        except GLib.Error:
++            subprocess.Popen(['ment2k-explorer', os.path.dirname(path)], start_new_session=True)
++
++    def focus(self):
++        self.entry.grab_focus()
++
++
++def make_node():
++    cat = mmc.Node('System', 'folder', view=CatalogView, children=[
++        mmc.Node('Directories', 'folder', children=[], view=DirectoriesView),
++        mmc.Node('Properties', 'folder', children=[], view=lambda w, n: mmc.MessageView(
++            w, n, 'This catalog holds the names of files and folders. It stores no properties of documents.')),
++        mmc.Node('Query the Catalog', 'folder', children=[], view=QueryView)])
++    return mmc.Node(TITLE, 'indexing', children=[cat], view=CatalogsView)
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_misc.py
+@@ -169,15 +169,11 @@
+ 
+ 
+ def indexing_node():
+-    """plocate's daily index of all file names; Search > Search Options > Indexing Service switches it (shell2/search.py)."""
+-    if os.path.islink('/etc/systemd/system/timers.target.wants/plocate-updatedb.timer'):
+-        t = 'The Indexing Service is running. It keeps an index of the file names on this computer.'
+-    elif os.path.exists('/usr/bin/plocate'):
+-        t = 'The Indexing Service is not running.'
+-    else:
+-        t = 'The Indexing Service is not installed on this computer.'
+-    return stub('Indexing Service', 'indexing', t + ' To change this, click Search on the Start menu, then '
+-                'Search Options, then Indexing Service.')
++    if not os.path.exists('/usr/bin/plocate'):
++        return stub('Indexing Service', 'indexing', 'The Indexing Service is not installed on this computer. To add it, double-click '
++                    'Add/Remove Programs in Control Panel, and then click Add/Remove Windows Components.')
++    import snap_index
++    return snap_index.make_node()
+ 
+ 
+ def defrag_node():
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_secpol.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/snap_secpol.py
+@@ -5,12 +5,14 @@
+   Account Lockout Policy  pam_faillock in /etc/pam.d/common-auth
+   Audit Policy            what the event log records of its own accord (AUDIT)
+   User Rights Assignment  polkit's rules for the session's user, the capabilities only root has
+-  Security Options        the logon screen's settings, the kernel, swap, polkit, Samba's client settings
+-A policy nothing here stands behind is "Not defined".  Only the three settings of the logon screen can be changed (LOGON),
+-with an administrator's password (ment2k-admintools-helper).  The others are read-only on purpose: a wrong password or
+-lockout rule keeps the owner out of the computer.
++  Security Options        the logon screen's settings, the kernel, swap, polkit, Samba (testparm)
++A policy nothing here stands behind is "Not defined".  The three settings of the logon screen (LOGON) and three of file sharing (SHARING)
++can be changed, with an administrator's password (ment2k-admintools-helper, ment2k-share-helper).  The others are read-only on
++purpose: a wrong password or lockout rule keeps the owner out of the computer, and a protection that is on stays on.
+ """
+ import configparser
++import grp
++import json
+ import os
+ import re
+ import subprocess
+@@ -36,7 +38,7 @@
+          'Allow system to be shut down without having to log on': ('show-shutdown', True, True)}
+ AUDIT = (('Audit account logon events', 3), ('Audit account management', 3), ('Audit directory service access', 0),
+          ('Audit logon events', 3), ('Audit object access', 2), ('Audit policy change', 0), ('Audit privilege use', 3),
+-         ('Audit process tracking', 0), ('Audit system events', 1))
++         ('Audit process tracking', 1), ('Audit system events', 3))
+ AUDIT_TEXT = ('No auditing', 'Success', 'Failure', 'Success, Failure')
+ 
+ 
+@@ -77,11 +79,6 @@
+         return default
+ 
+ 
+-def samba(option, default):
+-    m = re.findall(r'^\s*%s\s*=\s*(.+?)\s*$' % option.replace(' ', r'\s+'), read('/etc/samba/smb.conf'), re.M | re.I)
+-    return m[-1].lower() if m else default
+-
+-
+ def polkit(action):
+     """Who may do it without an administrator's password, in the session at the computer"""
+     try:
+@@ -93,10 +90,11 @@
+ 
+ 
+ class Policy:
+-    """One line: kind is number, choice, audit, rights or text; `change(value)` where it can be changed"""
++    """One line: kind is number, choice (yes or no), list, audit, rights or text; `change(value)` where it can be changed"""
+ 
+-    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None):
++    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None, top=999):
+         self.name, self.value, self.kind, self.unit, self.heading, self.data, self.change = name, value, kind, unit, heading, data, change
++        self.top = top
+ 
+     def text(self):
+         if self.value is None:
+@@ -109,6 +107,8 @@
+             return ','.join(self.value)
+         if self.kind == 'choice':
+             return ONOFF[bool(self.value)]
++        if self.kind == 'list':
++            return self.data[self.value]
+         return self.value
+ 
+ 
+@@ -149,11 +149,21 @@
+     return [Policy(n, v, 'audit') for n, v in AUDIT]
+ 
+ 
++def network_users():
++    """Who may connect to what is shared: the accounts with a network password, while something is shared at all"""
++    try:
++        with open('/etc/samba/shares.json', encoding='utf-8') as f:
++            d = json.load(f)
++        return list(d['accounts']) if d.get('on', True) and d['shares'] else []
++    except (OSError, ValueError, KeyError, TypeError):
++        return []
++
++
+ def rights():
+     admin, none = ['Administrators'], []
+     both = ['Administrators', 'Users']
+     return [Policy(n, v, 'rights') for n, v in (
+-        ('Access this computer from the network', none),
++        ('Access this computer from the network', network_users()),
+         ('Act as part of the operating system', none),
+         ('Add workstations to domain', none),
+         ('Back up files and directories', admin),
+@@ -161,6 +171,7 @@
+         ('Change the system time', polkit('org.freedesktop.timedate1.set-time')),
+         ('Create a pagefile', admin),
+         ('Create a token object', none),
++        ('Create global objects', both if os.access('/dev/shm', os.W_OK) else admin),
+         ('Create permanent shared objects', none),
+         ('Debug programs', admin if read('/proc/sys/kernel/yama/ptrace_scope').strip() != '0' else both),
+         ('Deny access to this computer from the network', none),
+@@ -170,6 +181,7 @@
+         ('Enable computer and user accounts to be trusted for delegation', none),
+         ('Force shutdown from a remote system', none),
+         ('Generate security audits', admin),
++        ('Impersonate a client after authentication', admin),
+         ('Increase quotas', admin),
+         ('Increase scheduling priority', admin),
+         ('Load and unload device drivers', admin),
+@@ -189,63 +201,160 @@
+         ('Take ownership of files or other objects', admin))]
+ 
+ 
+-def swap_is_memory():
+-    """True if what was paged out is gone when the computer is off: the paging file is in the memory itself"""
++def pagefile_cleared():
++    """True if what was paged out is gone when the computer is off: every paging file is in the memory itself"""
+     swaps = [line.split()[0] for line in read('/proc/swaps').splitlines()[1:] if line.strip()]
+     return all(os.path.basename(s).startswith('zram') for s in swaps)
+ 
+ 
++def smb_settings():
++    """Every setting of the file sharing service and its client, as Samba itself understands its file"""
++    try:
++        out = subprocess.run(['testparm', '-sv'], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL).stdout
++    except (OSError, subprocess.SubprocessError):
++        return {}
++    return {k.strip().lower(): v.strip() for k, v in (line.split('=', 1) for line in out.splitlines() if '=' in line)}
++
++
++def lm_level(smb):
++    """0 to 5: what the client sends and what the server takes"""
++    if not smb:
++        return None
++    if smb.get('client ntlmv2 auth', 'Yes') != 'Yes':
++        return 0 if smb.get('client lanman auth') == 'Yes' else 2
++    if smb.get('ntlm auth') in ('ntlmv1-permitted', 'Yes'):
++        return 3 if smb.get('lanman auth') == 'Yes' else 4
++    return 5
++
++
++def unsigned_driver():
++    """0 taken silently, 1 with a warning (the kernel notes it as tainted), 2 refused"""
++    lock = re.search(r'\[(\w+)\]', read('/sys/kernel/security/lockdown'))
++    return 2 if read('/sys/module/module/parameters/sig_enforce').strip() == 'Y' or lock and lock.group(1) != 'none' else 1
++
++
++def group_empty(name):
++    try:
++        return not grp.getgrnam(name).gr_mem
++    except KeyError:
++        return True
++
++
++def rescue_shell():
++    """Safe Mode with Command Prompt starts a command prompt with all rights and asks nobody's password"""
++    return 'SYSTEMD_SULOGIN_FORCE=1' in read('/etc/grub.d/42_ment2k_f8')
++
++
++DRIVER = ('Silently succeed', 'Warn but allow installation', 'Do not allow installation')
++# the lines of sceregvl.inf: name, kind (0 yes/no, 1 number, 2 text, 3 list) and its unit or choices
++OPTIONS = (
++    ('Additional restrictions for anonymous connections', 3, ('None. Rely on default permissions', 'Do not allow enumeration of SAM accounts and shares',
++                                                              'No access without explicit anonymous permissions')),
++    ('Allow server operators to schedule tasks (domain controllers only)', 0, None),
++    ('Allow system to be shut down without having to log on', 0, None),
++    ('Allowed to eject removable NTFS media', 3, ('Administrators', 'Administrators and Power Users', 'Administrators and Interactive Users')),
++    ('Amount of idle time required before disconnecting session', 1, ('minutes', 'Do not disconnect clients:', 'Disconnect when idle time exceeds:')),
++    ('Audit the access of global system objects', 0, None),
++    ('Audit use of Backup and Restore privilege', 0, None),
++    ('Automatically log off users when logon time expires (local)', 0, None),
++    ('Clear virtual memory pagefile when system shuts down', 0, None),
++    ('Digitally sign client communication (always)', 0, None),
++    ('Digitally sign client communication (when possible)', 0, None),
++    ('Digitally sign server communication (always)', 0, None),
++    ('Digitally sign server communication (when possible)', 0, None),
++    ('Disable CTRL+ALT+DEL requirement for logon', 0, None),
++    ('Do not display last user name in logon screen', 0, None),
++    ('LAN Manager Authentication Level', 3, (
++        'Send LM & NTLM responses', 'Send LM & NTLM - use NTLMv2 session security if negotiated', 'Send NTLM response only', 'Send NTLMv2 response only',
++        'Send NTLMv2 response only\\refuse LM', 'Send NTLMv2 response only\\refuse LM & NTLM')),
++    ('Message text for users attempting to log on', 2, None),
++    ('Message title for users attempting to log on', 2, None),
++    ('Number of previous logons to cache (in case domain controller is not available)', 1, ('logons', 'Do not cache logons:', 'Cache:')),
++    ('Prevent system maintenance of computer account password', 0, None),
++    ('Prevent users from installing printer drivers', 0, None),
++    ('Prompt user to change password before expiration', 1, ('days', 'Begin prompting this many days before password expires:',
++                                                            'Begin prompting this many days before password expires:')),
++    ('Recovery Console: Allow automatic administrative logon', 0, None),
++    ('Recovery Console: Allow floppy copy and access to all drives and all folders', 0, None),
++    ('Rename administrator account', 2, None),
++    ('Rename guest account', 2, None),
++    ('Restrict CD-ROM access to locally logged-on user only', 0, None),
++    ('Restrict floppy access to locally logged-on user only', 0, None),
++    ('Secure channel: Digitally encrypt or sign secure channel data (always)', 0, None),
++    ('Secure channel: Digitally encrypt secure channel data (when possible)', 0, None),
++    ('Secure channel: Digitally sign secure channel data (when possible)', 0, None),
++    ('Secure channel: Require strong (Windows 2000 or later) session key', 0, None),
++    ('Send unencrypted password to connect to third-party SMB servers', 0, None),
++    ('Shut down system immediately if unable to log security audits', 0, None),
++    ('Smart card removal behavior', 3, ('No Action', 'Lock Workstation', 'Force Logoff')),
++    ('Strengthen default permissions of global system objects (e.g. Symbolic Links)', 0, None),
++    ('Unsigned driver installation behavior', 3, DRIVER),
++    ('Unsigned non-driver installation behavior', 3, DRIVER))
++# what the Samba settings of our own helper are called (ment2k-share-helper, "security")
++SHARING = {'Digitally sign client communication (always)': 'sign-client', 'Digitally sign server communication (always)': 'sign-server',
++           'Amount of idle time required before disconnecting session': 'idle'}
++
++
+ def options():
+-    signed = read('/sys/module/module/parameters/sig_enforce').strip() == 'Y'
+-    ntlm = {'yes': 'Send NTLMv2 response only', 'no': 'Send NTLM response only'}[samba('client ntlmv2 auth', 'yes') if samba('client ntlmv2 auth', 'yes') in ('yes', 'no') else 'yes']
+-    eject = 'Administrators and Interactive Users' if len(polkit('org.freedesktop.udisks2.eject-media')) == 2 else 'Administrators'
++    smb = smb_settings()
+     known = {
+-        'LAN Manager Authentication Level': ('text', ntlm),
+-        'Allowed to eject removable NTFS media': ('text', eject),
+-        'Unsigned driver installation behavior': ('text', 'Do not allow installation' if signed else 'Warn but allow installation'),
+-        'Prompt user to change password before expiration': ('number', login_defs('PASS_WARN_AGE', 7)),
+-        'Clear virtual memory pagefile when system shuts down': ('choice', swap_is_memory()),
+-        'Send unencrypted password to connect to third-party SMB servers': ('choice', samba('client plaintext auth', 'no') in ('yes', 'true', '1')),
+-        'Digitally sign client communication (when possible)': ('choice', samba('client signing', 'default') not in ('disabled', 'off', 'no', 'false', '0')),
+-        'Digitally sign client communication (always)': ('choice', samba('client signing', 'default') in ('mandatory', 'force', 'required')),
+-        'Shut down system immediately if unable to log security audits': ('choice', False),
+-        'Audit the access of global system objects': ('choice', False),
+-        'Audit use of Backup and Restore privilege': ('choice', False)}
++        'Allowed to eject removable NTFS media': 2 if len(polkit('org.freedesktop.udisks2.eject-media')) == 2 else 0,
++        'Audit the access of global system objects': False,
++        'Audit use of Backup and Restore privilege': False,
++        'Clear virtual memory pagefile when system shuts down': pagefile_cleared(),
++        'Prevent users from installing printer drivers': polkit('org.opensuse.cupspkhelper.mechanism.printeraddremove') == ['Administrators'],
++        'Prompt user to change password before expiration': login_defs('PASS_WARN_AGE', 7),
++        'Recovery Console: Allow automatic administrative logon': rescue_shell(),
++        'Recovery Console: Allow floppy copy and access to all drives and all folders': rescue_shell(),
++        'Restrict CD-ROM access to locally logged-on user only': group_empty('cdrom'),
++        'Restrict floppy access to locally logged-on user only': group_empty('floppy'),
++        'Shut down system immediately if unable to log security audits': False,
++        'Strengthen default permissions of global system objects (e.g. Symbolic Links)':
++            all(read('/proc/sys/fs/protected_' + k).strip() == '1' for k in ('symlinks', 'hardlinks')),
++        'Unsigned driver installation behavior': unsigned_driver()}
++    if smb:
++        client, server = smb.get('client signing', 'default'), smb.get('server signing', 'default')
++        known.update({
++            'Additional restrictions for anonymous connections': number(smb, 'restrict anonymous', 0),
++            'Amount of idle time required before disconnecting session': number(smb, 'deadtime', 10080),
++            'Digitally sign client communication (always)': client in ('mandatory', 'required'),
++            'Digitally sign client communication (when possible)': True,        # SMB 2 and 3 always can
++            'Digitally sign server communication (always)': server in ('mandatory', 'required'),
++            'Digitally sign server communication (when possible)': True,
++            'LAN Manager Authentication Level': lm_level(smb),
++            'Prevent system maintenance of computer account password': number(smb, 'machine password timeout', 604800) == 0,
++            'Secure channel: Digitally encrypt or sign secure channel data (always)': smb.get('client schannel') == 'Yes',
++            'Secure channel: Digitally encrypt secure channel data (when possible)': smb.get('winbind sealed pipes') == 'Yes',
++            'Secure channel: Digitally sign secure channel data (when possible)': smb.get('client schannel') in ('Yes', 'auto'),
++            'Secure channel: Require strong (Windows 2000 or later) session key': smb.get('require strong key') == 'Yes',
++            'Send unencrypted password to connect to third-party SMB servers': smb.get('client plaintext auth') == 'Yes'})
+     out = []
+-    for n in ('Additional restrictions for anonymous connections', 'Allow server operators to schedule tasks (domain controllers only)',
+-              'Allow system to be shut down without having to log on', 'Allowed to eject removable NTFS media',
+-              'Amount of idle time required before disconnecting session', 'Audit the access of global system objects',
+-              'Audit use of Backup and Restore privilege', 'Automatically log off users when logon time expires (local)',
+-              'Clear virtual memory pagefile when system shuts down', 'Digitally sign client communication (always)',
+-              'Digitally sign client communication (when possible)', 'Digitally sign server communication (always)',
+-              'Digitally sign server communication (when possible)', 'Disable CTRL+ALT+DEL requirement for logon',
+-              'Do not display last user name in logon screen', 'LAN Manager Authentication Level',
+-              'Message text for users attempting to log on', 'Message title for users attempting to log on',
+-              'Number of previous logons to cache (in case domain controller is not available)',
+-              'Prevent system maintenance of computer account password', 'Prevent users from installing printer drivers',
+-              'Prompt user to change password before expiration', 'Recovery Console: Allow automatic administrative logon',
+-              'Recovery Console: Allow floppy copy and access to all drives and all folders', 'Rename administrator account',
+-              'Rename guest account', 'Restrict CD-ROM access to locally logged-on user only',
+-              'Restrict floppy access to locally logged-on user only',
+-              'Secure channel: Digitally encrypt or sign secure channel data (always)',
+-              'Secure channel: Digitally encrypt secure channel data (when possible)',
+-              'Secure channel: Digitally sign secure channel data (when possible)',
+-              'Secure channel: Require strong (Windows 2000 or later) session key',
+-              'Send unencrypted password to connect to third-party SMB servers',
+-              'Shut down system immediately if unable to log security audits', 'Smart card removal behavior',
+-              'Strengthen default permissions of global system objects (e.g. Symbolic Links)',
+-              'Unsigned driver installation behavior', 'Unsigned non-driver installation behavior'):
++    for n, kind, more in OPTIONS:
++        v = known.get(n)
++        change = None
+         if n in LOGON and os.path.exists(GREETER):
+             key, when, default = LOGON[n]
+-            out.append(Policy(n, greeter(key, default) == when, change=lambda on, key=key, when=when: set_logon(key, on == when)))
+-        elif n in known:
+-            kind, v = known[n]
+-            out.append(Policy(n, v, kind, 'days' if kind == 'number' else '', 'Begin prompting this many days before password expires:'))
++            v = greeter(key, default) == when
++            change = lambda on, key=key, when=when: set_logon(key, on == when)  # noqa: E731
++        elif n in SHARING and smb:
++            change = lambda v, key=SHARING[n]: set_sharing(key, v)  # noqa: E731
++        if kind == 1:
++            out.append(Policy(n, v, 'number', more[0], more[2] if v else more[1], change=change, top=99999))
+         else:
+-            out.append(Policy(n, None))
++            out.append(Policy(n, v, ('choice', '', 'text', 'list')[kind], data=more, change=change))
+     return out
+ 
+ 
++def set_sharing(key, value):
++    """A setting of file sharing, through the helper of the Sharing pages (asks for an administrator's password)"""
++    try:
++        p = subprocess.run(['pkexec', '/usr/local/libexec/ment2k-share-helper'], capture_output=True, text=True, timeout=300,
++                           input=json.dumps({'do': 'security', 'key': key, 'value': value}))
++    except (OSError, subprocess.SubprocessError) as e:
++        return False, str(e)
++    return p.returncode == 0, '' if p.returncode in (0, 126, 127) else p.stderr.strip()
++
++
+ def set_logon(key, value):
+     return privileged.run('logon-setting', key, 'true' if value else 'false')
+ 
+@@ -286,7 +395,7 @@
+ def open_policy(win, p, done):
+     """The dialog of a policy.  OK changes it where Policy.change is there; else its fields are grey."""
+     import tpl
+-    number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230}[p.kind]
++    number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230, 'list': 235}[p.kind]
+     custom = {}
+     if p.kind == 'rights':
+         custom[305] = lambda _c: w2kui.white_scroller(Rights(p.value))
+@@ -302,6 +411,8 @@
+         g.text(229, text)
+         g.text(234, '' if p.value is None else str(p.value))
+         g.text(235, p.unit)
++        g.updown(233, 234, 0, p.top)
++        g.w[234].set_max_length(len(str(p.top)))
+         lock = (234, 233, 332, 235)
+     elif p.kind == 'audit':
+         g.text(301, text)
+@@ -319,16 +430,28 @@
+         lock = (237, 238)
+     elif p.kind == 'text':
+         g.text(229, text)
+-        g.text(234, text)
++        g.text(234, '' if p.value is None else text)
+         lock = (234,)
++    elif p.kind == 'list':
++        g.text(229, text)
++        g.combo(343, list(p.data))
++        if p.value is not None:
++            g.w[343].set_active(p.value)
++        lock = (343,)
+     else:
+         lock = (246,)
+     if not p.change:
+         for cid in lock:
+             g.sensitive(cid, False)
+     d.show_all()
+-    if d.run() == tpl.OK and p.change and g.check(237) != p.value:
+-        on = g.check(237)
++    ok = d.run() == tpl.OK
++    new = p.value
++    if ok and p.change:
++        if p.kind == 'number':
++            new = min(int(g.text(234)), p.top) if g.text(234).isdigit() else p.value
++        else:
++            new = g.check(237)
++    if new != p.value:
+         d.destroy()
+ 
+         def after(res):
+@@ -336,7 +459,7 @@
+             if not ok and err:
+                 w2kui.msgbox(win, err, 'Local Security Settings', 'error')
+             done()
+-        w2kui.bg(p.change, after, on)
++        w2kui.bg(p.change, after, new)
+         return
+     d.destroy()
+ 
+--- a/admintools/rootfs/usr/local/lib/ment2k/admintools/w2klist.py
++++ b/admintools/rootfs/usr/local/lib/ment2k/admintools/w2klist.py
+@@ -135,6 +135,20 @@
+     return True
+ 
+ 
++def hug(entry, x):
++    """The field in which a name is changed: it covers the name only, and grows with it, as in Windows"""
++    old = layout(entry, entry.get_text()).get_pixel_size()[0]          # the old name is below it and must not show
++
++    def fit(*_):
++        entry.set_size_request(max(old, layout(entry, entry.get_text()).get_pixel_size()[0]) + 18, -1)
++    entry.set_width_chars(1)
++    entry.set_margin_start(x)
++    entry.set_halign(Gtk.Align.START)
++    entry.connect('changed', fit)
++    fit()
++    return entry
++
++
+ class Cell(Gtk.CellRendererText):
+     """One field of a list. `picture` is set for the first column (None = room for one, False = no room)"""
+     __gtype_name__ = 'Ment2kListCell'
+@@ -178,10 +192,8 @@
+         put(cr, lo, tx, y + 2, fore if sel else BLACK)
+ 
+     def do_start_editing(self, ev, w, path, bg, area, flags):
+-        if self.first:
+-            area = Gdk.Rectangle()
+-            area.x, area.y, area.width, area.height = bg.x + 18, bg.y, max(20, bg.width - 18), bg.height
+-        return Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
++        e = Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
++        return hug(e, 18 + self.box()) if self.first else e
+ 
+     def box(self):
+         return 16 if self.state else 0
+@@ -361,11 +373,8 @@
+         put(cr, lo, lx + 2, y + 1, fore)
+ 
+     def do_start_editing(self, ev, w, path, bg, area, flags):
+-        d = Gtk.TreePath.new_from_string(path).get_depth()
+-        area = Gdk.Rectangle()
+-        area.x, area.y = bg.x + self.left(d) + 19, bg.y
+-        area.width, area.height = max(60, bg.width - area.x), 16
+-        return Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
++        e = Gtk.CellRendererText.do_start_editing(self, ev, w, path, bg, area, flags)
++        return hug(e, self.left(Gtk.TreePath(path).get_depth()) + 17 + (16 if self.state else 0))
+ 
+ 
+ def tree(tv, icon_column=0, text_column=1, root_lines=True, opened=None, state=None):
+--- /dev/null
++++ b/admintools/rootfs/usr/share/ment2k/cpl2/dlg/regedit/DIALOG_102.txt
+@@ -0,0 +1,7 @@
++DIALOG 0,0 252x84 style=90c821c4 title='Edit String' font=MS Shell Dlg 8
++  STATIC             id=65535    6,  35  161x8    style=50020000 ex=00000000 '&Value data:'
++  EDIT               id=1001     6,  46  240x12   style=50810080 ex=00000000 ''
++  BUTTON             id=1      142,  64   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      196,  64   50x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535    6,   6  134x8    style=50020000 ex=00000000 'Value &name:'
++  EDIT               id=1000     6,  17  240x12   style=50810880 ex=00000000 ''
+--- /dev/null
++++ b/admintools/rootfs/usr/share/ment2k/cpl2/dlg/regedit/DIALOG_103.txt
+@@ -0,0 +1,7 @@
++DIALOG 0,0 232x178 style=90c821c4 title='Edit Binary Value' font=MS Shell Dlg 8
++  STATIC             id=65535    6,  33  220x8    style=50020000 ex=00000000 '&Value data:'
++  HEX                id=1001     6,  44  220x110  style=50a10000 ex=00000200 ''
++  BUTTON             id=1      120, 158   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      176, 158   50x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=65535    6,   6  220x8    style=50020000 ex=00000000 'Value &name:'
++  EDIT               id=1000     6,  17  220x12   style=50810880 ex=00000000 ''
+--- /dev/null
++++ b/admintools/rootfs/usr/share/ment2k/cpl2/dlg/regedit/DIALOG_111.txt
+@@ -0,0 +1,10 @@
++DIALOG 0,0 212x103 style=90c821c4 title='Edit DWORD Value' font=MS Shell Dlg 8
++  STATIC             id=65535    6,  35   61x8    style=50020000 ex=00000000 '&Value data:'
++  EDIT               id=1001     6,  46   82x12   style=50810080 ex=00000000 ''
++  BUTTON             id=65535   98,  35  108x39   style=50000007 ex=00000000 'Base'
++  BUTTON             id=1002   109,  46   60x10   style=50030009 ex=00000000 '&Hexadecimal'
++  BUTTON             id=1003   109,  59   60x10   style=50000009 ex=00000000 '&Decimal'
++  BUTTON             id=1      100,  81   50x14   style=50030001 ex=00000000 'OK'
++  BUTTON             id=2      156,  81   50x14   style=50030000 ex=00000000 'Cancel'
++  STATIC             id=65535    6,   6   69x8    style=50020000 ex=00000000 'Value &name:'
++  EDIT               id=1000     6,  17  200x12   style=50810880 ex=00000000 ''
+--- /dev/null
++++ b/admintools/rootfs/usr/share/ment2k/cpl2/dlg/wsecedit/DIALOG_235.txt
+@@ -0,0 +1,11 @@
++DIALOG 0,0 252x162 style=80c800c0 title='Local Security Policy Setting' font=MS Shell Dlg 8
++  BUTTON             id=304      0,   0    0x0    style=40002403 ex=00000000 ''
++  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#245'
++  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Dialog name'
++  STATIC             id=373      7,  70  238x8    style=50020000 ex=00000000 '&Local policy setting:'
++  COMBOBOX           id=343      7,  80  238x80   style=50210103 ex=00000000 ''
++  STATIC             id=370      7, 114  238x24   style=50020000 ex=00000000 'If domain-level policy settings are defined, they override local policy settings.'
++  BUTTON             id=1      141, 141   50x14   style=50010001 ex=00000000 'OK'
++  BUTTON             id=2      195, 141   50x14   style=50010000 ex=00000000 'Cancel'
++  STATIC             id=363      7,  36  238x8    style=50020000 ex=00000000 'Effective policy setting:'
++  EDIT               id=229      7,  46  238x14   style=50810880 ex=00000000 ''
+--- a/admintools/rootfs/usr/share/polkit-1/actions/org.ment2k.admintools.policy
++++ b/admintools/rootfs/usr/share/polkit-1/actions/org.ment2k.admintools.policy
+@@ -10,7 +10,7 @@
+     <defaults>
+       <allow_any>auth_admin</allow_any>
+       <allow_inactive>auth_admin</allow_inactive>
+-      <allow_active>auth_admin_keep</allow_active>
++      <allow_active>auth_admin</allow_active>
+     </defaults>
+     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/ment2k-admintools-helper</annotate>
+   </action>

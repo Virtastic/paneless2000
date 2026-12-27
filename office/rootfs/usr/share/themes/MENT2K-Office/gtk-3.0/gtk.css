@@ -54,18 +54,35 @@ box.linked > button.combo:only-child:active image {
 scrolledwindow.ment2k-flat, scrolledwindow.ment2k-flat.frame, scrolledwindow.ment2k-flat > viewport, scrolledwindow.ment2k-flat > viewport.frame {
   border: none; border-image: none; box-shadow: none; padding: 0; background-color: transparent; }
 
-/* Office 2000 menus show pictures (New, Open, Save, Print, Cut, Copy, Paste...): undo MENT2K's
-   "no menu icons" rule for LibreOffice. The picture sits in the column left of the text (net
-   width 0), so items with and without one keep the Win2K text position. */
+/* Office 2000's menus (its own command bars, not Windows' menus), measured on office-excel/refs/excel2000-menu-{view,file}-csun.gif:
+   rows of 19 px, text 24 px from the menu's edge whether there is a picture or not, separators of 4 + 2 + 4 px that stop 15 px
+   before both edges. Picture and tick lie on a 19 x 19 button at the left: flat, raised while the row is selected (the navy bar
+   begins 1 px after it: office-word/refs/word2000-file-menu-full-babani.png), pressed and light for a tick. The classes
+   ment2k-picture and ment2k-ticked come from officedlg/ (mark_row). MENT2K's "no menu icons" rule is undone here. */
+menu:not(.ment2k-menu) menuitem { padding: 3px 17px 3px 18px; min-height: 13px; }   /* + 4 px that GTK keeps for the tick */
 menu:not(.ment2k-menu) menuitem image {
-  opacity: 1; min-width: 16px; min-height: 16px; padding: 0;
-  margin: 0 -5px 0 -17px; }   /* GtkModelMenuItem puts 6 px between picture and text */
-/* Win2K draws nothing for an unchecked menu item (LibreOffice marks toggle commands such as
-   Print Preview or Find checkable); a checked one keeps its check mark. GTK ignores opacity on
-   the check node, so the picture itself is taken away (the 16 px space stays, so labels and
-   menu pictures keep their place). */
-menu menuitem check:not(:checked),
-menu menuitem check:disabled:not(:checked) {
+  opacity: 1; min-width: 16px; min-height: 16px; padding: 0 1px 1px 0; border: 1px solid transparent;
+  margin: -3px 3px -3px -21px; }   /* together 1 px wide, the least GTK gives a widget; officedlg/ takes away GTK's 6 px gap after it */
+menu:not(.ment2k-menu) menuitem.ment2k-picture > box { margin-left: -1px; }   /* and this takes back that 1 px */
+menu:not(.ment2k-menu) separator { margin: 4px 12px; }
+menu:not(.ment2k-menu) menuitem.ment2k-picture:hover,
+menu:not(.ment2k-menu) menuitem.ment2k-ticked:hover {
+  background-color: transparent; background-image: linear-gradient(to right, #d4d0c8 20px, #0a246a 20px); }
+menu:not(.ment2k-menu) menuitem.ment2k-picture:hover:not(:disabled) image { border-color: #ffffff #808080 #808080 #ffffff; }
+menu:not(.ment2k-menu) menuitem check, menu:not(.ment2k-menu) menuitem radio {
+  min-width: 13px; min-height: 13px; padding: 2px; margin: -3px 1px -3px -20px; border: 1px solid transparent; }
+menu:not(.ment2k-menu) menuitem check:checked, menu:not(.ment2k-menu) menuitem radio:checked,
+menu:not(.ment2k-menu) menuitem:hover > check:checked, menu:not(.ment2k-menu) menuitem:hover > radio:checked {
+  -gtk-icon-source: -gtk-scaled(url("../../MENT2K/gtk-3.0/assets/ment2k-menu-check.png"), url("../../MENT2K/gtk-3.0/assets/ment2k-menu-check@2.png"));
+  background-color: #d4d0c8; background-repeat: repeat;
+  background-image: -gtk-scaled(url("../../MENT2K/gtk-3.0/assets/ment2k-dither.png"), url("../../MENT2K/gtk-3.0/assets/ment2k-dither@2.png"));
+  border-color: #808080 #ffffff #ffffff #808080; }
+/* a command with a picture of its own that is switched on: the picture itself is the pressed button */
+menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked check:checked, menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked radio:checked {
+  -gtk-icon-source: none; }
+menu:not(.ment2k-menu) menuitem.ment2k-picture.ment2k-ticked:hover image { border-color: transparent; }
+/* nothing for a command that is switched off (LibreOffice marks Print Preview or Find as checkable, too) */
+menu:not(.ment2k-menu) menuitem check:not(:checked), menu:not(.ment2k-menu) menuitem radio:not(:checked) {
   -gtk-icon-source: none; background: none; border-color: transparent; box-shadow: none; }
 
 /* Office 2000 toolbar separators: an etched 2 px line (grey left, white right). LibreOffice's
