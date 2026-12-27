@@ -18,6 +18,11 @@ GEMINI.md
 /winapps/BRIEF.md
 /winapps/PLAN.md
 
+# the owner's list for the day the repository goes public
+/repo/GOING-PUBLIC.md
+# its files are copied to .github/
+/repo/github/
+
 # passwords, keys, sign-ins
 .env
 .env.*

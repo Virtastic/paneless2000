@@ -7,7 +7,7 @@ def anchors(p):
     for h in re.findall(r'^#+ (.+)$', t, re.M):
         h = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', h).lower(); a.add(re.sub(r'[^\w\- ]', '', h).strip().replace(' ', '-'))
     return a
-pages = [os.path.join(top, n) for n in ('README.md', 'NOTICE.md')] + [os.path.join(top, 'docs', n) for n in sorted(os.listdir(top + '/docs')) if n.endswith('.md')]
+pages = [os.path.join(top, n) for n in ('README.md', 'NOTICE.md', '.github/CONTRIBUTING.md', '.github/SECURITY.md')] + [os.path.join(top, 'docs', n) for n in sorted(os.listdir(top + '/docs')) if n.endswith('.md')]
 for p in pages:
     t = re.sub(r'```.*?```', '', open(p, encoding='utf-8').read(), flags=re.S)
     for l in re.findall(r'\]\(([^)\s]+)\)', t) + re.findall(r'(?:src|href)="([^"]+)"', t):

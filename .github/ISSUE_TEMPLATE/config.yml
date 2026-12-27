@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://discord.gg/PzFfDkbSue
+    about: Ask on the Virtastic Discord
+  - name: Documentation
+    url: https://github.com/Virtastic/paneless2000/tree/windows-2000/docs
+    about: Installing, first start, games, programs

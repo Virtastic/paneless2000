@@ -245,6 +245,8 @@ The parts of the project, the rules, the tests and how a release is made: **[Dev
 |---|---|
 | Questions, ideas, screenshots | **[Virtastic on Discord](https://discord.gg/PzFfDkbSue)** |
 | Faults | [Issues](https://github.com/Virtastic/paneless2000/issues). Say which release you use, what you did and what you saw |
+| Security holes | [Report them privately](.github/SECURITY.md), never in an issue |
+| Taking part | [Contributing](.github/CONTRIBUTING.md) |
 | Everything else from Virtastic | **[virtastic.app](https://virtastic.app)** |
 | News and videos | [YouTube](https://www.youtube.com/@Virtastic-Apps) · [Reddit](https://www.reddit.com/r/virtastic) |
 | Support the work | [Patreon](https://www.patreon.com/virtastic) · [Ko-fi](https://ko-fi.com/virtastic) |

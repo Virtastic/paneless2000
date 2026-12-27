@@ -1,0 +1,31 @@
+name: Something does not work
+description: A program, window or setting that fails or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security holes: please use the **Security** tab, not this form. Leave out passwords and personal data."
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: "Name of the ISO or of the last update file"
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      placeholder: Pixelbook 2017, another PC, or a virtual machine
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?

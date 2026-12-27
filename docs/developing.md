@@ -53,6 +53,7 @@ Try it on an installed machine with the oldest release and with the newest one. 
 | Sections 1 to 8, and `guide/GUIDE.html` | `guide/tools/content.py`, then run `guide/tools/make-guide.py` and `guide/tools/make-docs.py` |
 | [Features](features.md) | `qa/map/later.tsv`, then run `qa/map/recount.py` |
 | README, NOTICE, LICENSE | in `repo/`. The sync copies them to the top |
+| Contributing, security, forms for issues | in `repo/github/`. The sync copies them to `.github/` |
 | Contents page, this page, changelog | directly in `docs/` |
 
 ## What is not in the repository
