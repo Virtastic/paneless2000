@@ -26,7 +26,7 @@ Settings and SpeedDials: `~/.config/ment2k/netmeeting/` (0600). Received files: 
 - Ports: 5060 (UDP, TCP), 5061 (TLS), 1503 (only while an accepted call is awaited), UDP 49152 to 65150. The image has no active firewall; a user who turns one on must open these.
 - The key `f` in a message of `link.py` is the sender: a tool must not use it for anything else (it cost the 2x scale of shared windows once).
 - Every call, file and request for control is a question; those boxes have `ment2k-no-letter-keys` and never take the focus. Names from the other side go through `clean()`.
-- Secure call = data only, over TLS; its window says that calls with sound and picture are not encrypted. Do not make it promise more.
+- Passwords only over TLS: a meeting with a password is always a secure one. Secure call = data only, over TLS; its window says that calls with sound and picture are not encrypted. Do not make it promise more.
 - Remote Desktop Sharing never unlocks: refused while locked, `ment2k-lock` at the end. Locking or another console ends it, every sharing, camera and microphone.
 - A link lives as long as its call (`Call.over` -> `Conf.cut`). Keys for one shared program: only what `Share.fits` in xcap.py allows; a new desktop shortcut needs nothing, a new allowed key a run of `fits.py`.
 - `files.py` SAFE: what "Open" may open, by name and by content. Never add a type that Wine or a script runner takes.
@@ -35,7 +35,7 @@ Settings and SpeedDials: `~/.config/ment2k/netmeeting/` (0600). Received files: 
 1. New user: `ss -lntu` shows none of the ports; Start > Programs > Accessories > Communications > NetMeeting: first-run wizard to the end; ports open; Call > Exit: closed.
 2. Two machines on one network: call by computer name, Chat, Whiteboard, File Transfer, Sharing with Request Control, Hang Up.
 3. `tests/`: `push.sh NAME`, `devs.sh`, then `core.py`, `media.py`; `two.sh`, `call.sh`, `gui.py`; `share1.sh`, `share2.py` (press a key at "NOW A LOCAL KEY"); `gui2.sh`; `machines.sh M1 M2` (two machines).
-4. `tests/review/` (the review's findings): `fits.py net1.py media1.py win1.py keys3.py dialer.py shortcut.py` in the session, `lock.sh lock2.sh dialer.sh` as root, `devs.sh` again after a lock.
+4. `tests/review/` (the review's findings): `names.py` (doubled or undefined names), `fits.py net1.py media1.py win1.py keys3.py second.py dialer.py shortcut.py` in the session, `logon.sh lock.sh lock2.sh dialer.sh` as root, `devs.sh` again after a lock.
 
 ## For the owner's guide
 1. Start > Programs > Accessories > Communications > NetMeeting; fill in the name and go through the Audio Tuning Wizard (a headset avoids echo).

@@ -120,6 +120,16 @@ def run_passwd(user, old, new, timeout=30):
     return status, transcript
 
 
+def member():
+    """w2kdomain on a member of a domain, else None"""
+    try:
+        sys.path.append("/usr/local/lib/ment2k/domain")
+        import w2kdomain
+        return w2kdomain if w2kdomain.member() else None
+    except ImportError:
+        return None
+
+
 def network_password(user, old, new):
     """Folders shared from this computer: Samba keeps a password of its own, which its owner can change the same way."""
     try:
@@ -146,8 +156,13 @@ class ChangePasswordDialog:
                 ("&New Password:", 173), ("&Confirm New Password:", 200)]
         for s, y in rows:
             d.label(s, 11, y + 4, mnemonic=True)
-        self.e_user = d.entry(136, 92, 242, text_=self.user)
-        self.c_domain = d.combo(136, 119, 242, [w2k.computer_name()])
+        dom, name = w2k.domain_and_name(self.user)
+        self.e_user = d.entry(136, 92, 242, text_=name)
+        self.places = [w2k.computer_name()]
+        if member():
+            self.places = sorted({member().member()["domain"], dom} - {w2k.computer_name()}) + self.places
+        self.c_domain = d.combo(136, 119, 242, [p if p != w2k.computer_name() or len(self.places) == 1 else p + " (this computer)"
+                                                for p in self.places], self.places.index(dom))
         self.e_old = d.entry(136, 146, 242, password=True)
         self.e_new = d.entry(136, 173, 242, password=True)
         self.e_conf = d.entry(136, 200, 242, password=True)
@@ -191,13 +206,20 @@ class ChangePasswordDialog:
             self.msg(MSG_MISMATCH, "warning", again)
             return
         user, old, new = self.e_user.get_text().strip(), self.e_old.get_text(), self.e_new.get_text()
+        domain = member()
+        user = domain.account(user, self.places[self.c_domain.get_active()]) if domain else user
         self.d.set_sensitive(False)
         win = self.d.get_window()
         if win:
             win.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "wait"))
 
         def work():
-            status, tr = run_passwd(user, old, new)
+            if domain and domain.is_domain(user) and user != os.environ.get("USER"):
+                status, tr = domain.change_password(user, old, new)
+            else:                               # one's own through PAM, which gives the new one to the keyring as well
+                status, tr = run_passwd(user, old, new)
+                if domain and domain.is_domain(user) and domain.sentence(tr):
+                    status = "says:" + domain.sentence(tr)
             if status == "ok" and user == os.environ.get("USER"):
                 network_password(user, old, new)
             if status != "ok":
@@ -232,6 +254,8 @@ class ChangePasswordDialog:
             self.msg(acctpolicy.too_new() or acctpolicy.TOO_NEW, "warning")
         elif status == "denied":
             self.msg(MSG_DENIED, "error")
+        elif status.startswith("says:"):    # the domain's own answer
+            self.msg(status[5:], "warning")
         else:
             self.msg(MSG_FAILED, "error")
         return False

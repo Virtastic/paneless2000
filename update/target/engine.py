@@ -572,6 +572,8 @@ class Engine:
         log('undo of release', pend['release'], 'try', pend['tries']); self.undoing = True; n = max(len(plan['ops']), 1)
         acct = '/usr/local/lib/ment2k/security/acctpolicy.py'                      # its rules for logons and passwords must not outlive it
         if os.path.exists(acct) and any(o['p'] == acct and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', acct, 'off')
+        dom = '/usr/local/libexec/ment2k-domain-helper'                            # a member of a domain goes back to its workgroup while the program for it is there
+        if os.path.exists(dom) and any(o['p'] == dom and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', dom, '--leave')
         for h in ('efs', 'quota', 'ras'):                                              # what they switched on goes with them: PAM profile, units, quotas of the drives, open ports
             h = '/usr/local/libexec/ment2k-%s-helper' % h
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run('env', '-u', 'PKEXEC_UID', h, 'off')

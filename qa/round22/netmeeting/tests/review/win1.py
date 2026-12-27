@@ -40,7 +40,7 @@ w.request(); mine = w.mine(); key(w, "y"); ok("2 given back: at once, and the he
 sh.on_message(M, "M", state, b""); ok("2 and it does not come back by itself", not w.mine())
 sh.on_message(M, "M", {"t": "share", "k": "grant"}, b""); q = [*sh.questions.values()][0]; sh.on_message(M, "M", state, b""); ok("2 an offer that nobody has accepted gives nothing", not w.mine())
 q.end(True); sh.on_message(M, "M", state, b""); ok("2 Accept to an offer: control, and the window comes to the front", w.mine() and bool(P0)); sh.on_message(M, "M", dict(state, who=None), b""); ok("2 the other side can end it", not w.mine())
-D_ = "d" * 12; P0.clear(); w = look(D_); v.ph.parties["x"] = types.SimpleNamespace(id=D_, asked="rds", call=types.SimpleNamespace(secure=True)); sh.on_message(D_, "M", state, b""); one = w.mine() and bool(P0) if hasattr(phone.Phone, "desk") else False
+D_ = "d" * 12; P0.clear(); w = look(D_); v.ph.parties["x"] = types.SimpleNamespace(id=D_, asked="rds", begun=False, call=types.SimpleNamespace(secure=True)); sh.on_message(D_, "M", state, b""); one = w.mine() and bool(P0) if hasattr(phone.Phone, "desk") else False
 w.request() if w.mine() else 0; sh.on_message(D_, "M", state, b""); ok("2 Remote Desktop Sharing that we logged on to: control at once, but it does not come back after we gave it up", one and not w.mine()); v.ph.parties.clear()
 # ---- 12 shared views
 for i in range(6): sh.on_message("%012x" % i, "M", dict(wins, w=6000, h=5000), b"")

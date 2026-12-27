@@ -1,0 +1,8 @@
+DIALOG 0,0 247x92 style=80c800c0 title='Domain Username And Password' font=MS Shell Dlg 8
+  STATIC             id=65535    7,  36   22x8    style=50020000 ex=00000000 '&Name:'
+  EDIT               id=1014    62,  33  178x14   style=50830080 ex=00000000 ''
+  STATIC             id=65535    7,  54   34x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1015    62,  51  178x14   style=508100a0 ex=00000000 ''
+  BUTTON             id=1      136,  71   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      190,  71   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=1017     7,   7  233x20   style=50020000 ex=00000000 'Enter the name and password of an account with permission to join the domain.'

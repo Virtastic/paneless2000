@@ -18,6 +18,6 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | | Why |
 |---|---|
 | NetMeeting's calls to programs of its own time (H.323) | nothing in Ubuntu speaks it any more; NetMeeting here calls other computers with this system and today's SIP programs |
-| Joining a company domain | not built |
+| Some parts of a company domain | most group policies, roaming profiles and the Directory folder; joining, logon, shares and printers work (tried with a Samba controller, not a real Windows server) |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |

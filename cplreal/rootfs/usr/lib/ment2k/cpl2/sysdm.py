@@ -10,6 +10,7 @@ import pwd
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -17,6 +18,9 @@ import ment2k_release
 from cplbase import Gtk, GLib, Pango, cpl, message, read, run, spawn, pick_tab
 from mouse import BareCell
 from w2kdlg import DlgPage, S, add_page, fit_sheet
+
+sys.path.append('/usr/local/lib/ment2k/domain')
+import w2kdomain  # noqa: E402
 
 PROFILE_HELPER = '/usr/local/libexec/ment2k-lusrmgr-helper'
 
@@ -126,24 +130,31 @@ class SystemProperties(cpl.Sheet):
     # ---- Network Identification
     def identification(self):
         p = self.netid = add_page(self, DlgPage('netid', '112', custom={1001: field, 116: field}))
-        p.text(117, S('netid', 5, 'Workgroup:'))
         p.icon(1026, 'netid-102-16')
-        self.known, self.restart = cpl.identification(), False
+        self.known, self.restart = self.identity(), False
         p.click(115, lambda: self.dialog('sysdlg', 'computername', done=self.renamed))
+        p.click(119, lambda: self.dialog('sysdlg', 'networkid', done=self.renamed))
+        p.sensitive(119, w2kdomain.possible())
         self.connect('destroy', self.ask_restart)
+
+    @staticmethod
+    def identity():
+        return cpl.identification(), w2kdomain.state().get('realm')
 
     def show_netid(self):
         p = self.netid
         p.text(1001, cpl.full_name_of(*cpl.identification()))
-        p.text(116, cpl.workgroup())
+        d = w2kdomain.state()
+        p.text(117, S('netid', 6, 'Domain:') if d else S('netid', 5, 'Workgroup:'))
+        p.text(116, d['realm'] if d else cpl.workgroup())
         p.outer[1017].hide()                                    # reasons why the name cannot be changed: there are none here
         for cid in (1026, 1019):
             p.outer[cid].set_visible(os.path.exists(cpl.NETID_STAMP))
 
     def renamed(self):
         self.show_netid()
-        if cpl.identification() != self.known:                  # asked when the window closes, as in the original
-            self.known, self.restart = cpl.identification(), True
+        if self.identity() != self.known:                       # asked when the window closes, as in the original
+            self.known, self.restart = self.identity(), True
 
     def ask_restart(self, *_):
         if not self.restart:
@@ -197,9 +208,9 @@ class SystemProperties(cpl.Sheet):
         sel.connect('changed', lambda s: p.sensitive(1001, s.get_selected()[1] is not None and      # never the one in use, as in Windows 2000
                                                      store[s.get_selected()[1]][4] != os.path.expanduser('~')))
         host, rows = socket.gethostname().split('.')[0].upper(), []
-        for pw in sorted(pwd.getpwall(), key=lambda u: u.pw_name.lower()):
-            if 1000 <= pw.pw_uid < 60000 and os.path.isdir(pw.pw_dir) and not pw.pw_shell.endswith('/subiquity-shell'):
-                rows.append((store.append(['%s\\%s' % (host, pw.pw_name), '', S('sysdm', 14, 'Local'), self.day(pw.pw_dir), pw.pw_dir]), pw.pw_dir))
+        for pw in sorted(pwd.getpwall() + w2kdomain.profiles(), key=lambda u: u.pw_name.lower()):
+            if (1000 <= pw.pw_uid < 60000 or pw.pw_uid >= w2kdomain.FIRST_ID) and os.path.isdir(pw.pw_dir) and not pw.pw_shell.endswith('/subiquity-shell'):
+                rows.append((store.append(['%s\\%s' % (host, pw.pw_name) if '\\' not in pw.pw_name else pw.pw_name, '', S('sysdm', 14, 'Local'), self.day(pw.pw_dir), pw.pw_dir]), pw.pw_dir))
         if rows:
             sel.select_path(Gtk.TreePath.new_first())
 
@@ -227,9 +238,10 @@ class SystemProperties(cpl.Sheet):
 
         def work():
             try:
-                r = subprocess.run(['pkexec', PROFILE_HELPER], capture_output=True, text=True,
-                                   input=json.dumps({'do': 'profile-delete', 'name': name.rpartition('\\')[2]}))
-                err = '' if r.returncode in (0, 126, 127) else r.stderr.strip() or 'Access is denied.'
+                far = name.rpartition('\\')[0] != w2kdomain.computer()
+                r = subprocess.run(['pkexec', w2kdomain.HELPER if far else PROFILE_HELPER], capture_output=True, text=True,
+                                   input=json.dumps({'do': 'profile-delete', 'account' if far else 'name': name if far else name.rpartition('\\')[2]}))
+                err = '' if r.returncode in (126, 127) or r.returncode == 0 and (not far or '"ok"' in r.stdout) else r.stderr.strip() or 'Access is denied.'
             except OSError as e:
                 err = e.strerror
             GLib.idle_add(done, err)
@@ -240,6 +252,9 @@ class SystemProperties(cpl.Sheet):
             for r in store:
                 if r[0] == name and os.path.isdir(r[4]):
                     r[3] = self.day(r[4])
+                elif r[0] == name:                              # of a domain account nothing stays
+                    store.remove(r.iter)
+                    break
         threading.Thread(target=work, daemon=True).start()
 
     # ---- Advanced

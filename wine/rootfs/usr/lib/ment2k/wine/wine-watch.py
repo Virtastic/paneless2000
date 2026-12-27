@@ -13,7 +13,7 @@ import ctypes, fcntl, os, re, select, struct, subprocess, sys, time
 
 PFX, SERVER = os.path.realpath(sys.argv[1]), sys.argv[2]
 C = os.path.join(PFX, 'drive_c')
-USER = os.environ.get('USER') or os.path.basename(os.path.expanduser('~'))
+USER = (os.environ.get('USER') or os.path.basename(os.path.expanduser('~'))).rpartition('\\')[2]          # KESTREL\ann is ann for Wine
 MENU = 'Microsoft/Windows/Start Menu/Programs'
 ROOTS = [os.path.join(C, 'ProgramData', MENU), os.path.join(C, 'users', USER, 'AppData/Roaming', MENU),
          os.path.join(C, 'users', USER, 'Desktop'), os.path.join(C, 'users/Public/Desktop')]

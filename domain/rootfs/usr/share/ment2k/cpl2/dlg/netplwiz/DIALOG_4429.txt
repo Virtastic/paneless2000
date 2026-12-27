@@ -1,0 +1,6 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=4253    21,   1  275x40   style=50020000 ex=00000000 'Formatted using IDS_COMPNOTFOUND'
+  STATIC             id=65535   21,  51   69x8    style=50020000 ex=00000000 'C&omputer name:'
+  EDIT               id=4505    91,  48  159x14   style=50810088 ex=00000000 ''
+  STATIC             id=65535   21,  69   69x8    style=50020000 ex=00000000 'Computer &domain:'
+  EDIT               id=1028    91,  66  159x14   style=50810088 ex=00000000 ''

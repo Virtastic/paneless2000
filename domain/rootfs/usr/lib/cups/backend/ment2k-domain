@@ -1,0 +1,23 @@
+#!/bin/sh
+# Printers of the domain (\\server\printer added by a user of the domain): prints as the user who sent the document, with the Kerberos ticket of
+# his logon, so nobody is asked for a password. CUPS runs this as root because of its mode 0700; Samba's wrapper becomes the user at once.
+[ $# = 0 ] && exit 0
+[ $# -ge 5 ] || exit 1
+case "$DEVICE_URI" in ment2k-domain://*) ;; *) echo 'ERROR: not a printer of the domain' >&2; exit 5 ;; esac
+export DEVICE_URI="smb:${DEVICE_URI#ment2k-domain:}"
+if [ -e /var/lib/ment2k/domain/state.json ]; then
+	case "$2" in
+	*\\*)
+		export AUTH_INFO_REQUIRED=negotiate
+		exec /usr/libexec/samba/smbspool_krb5_wrapper "$@" ;;
+	esac
+	echo 'ERROR: Only users who are logged on to the domain can use this printer.' >&2
+	exit 5                                  # cancels this document only
+fi
+# the computer has left the domain: name and password, as for every other shared printer
+if [ -z "$AUTH_USERNAME" ]; then
+	echo 'ATTR: auth-info-required=username,password' >&2
+	exit 2
+fi
+[ "$(id -u)" = 0 ] && exec setpriv --reuid=lp --regid=lp --clear-groups /usr/bin/smbspool "$@"
+exec /usr/bin/smbspool "$@"

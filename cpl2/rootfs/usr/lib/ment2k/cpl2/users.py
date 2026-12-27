@@ -120,6 +120,15 @@ def last_admin(user):
     return admins == {user}
 
 
+def far():
+    """domainusers.py on a computer that belongs to a domain, else None"""
+    try:
+        import domainusers
+        return domainusers if domainusers.w2kdomain.member() else None
+    except ImportError:
+        return None
+
+
 def current_user():
     return os.environ.get('MENT2K_USERS_ME') or pwd.getpwuid(os.getuid()).pw_name
 
@@ -144,7 +153,8 @@ class UsersAndPasswords(Sheet):
         add_page(self, p)
         p.icon(1032, 'netplwiz-102-32')
         tv = p.w[1001]
-        store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, str)       # icon, user name, group, full name
+        store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, str, str)       # icon, user name, group, full name, domain
+        self.far = far()
         tv.set_model(store)
         for c in tv.get_columns():
             tv.remove_column(c)
@@ -159,6 +169,9 @@ class UsersAndPasswords(Sheet):
         col.add_attribute(tr, 'text', 1)
         col.set_min_width(180); col.set_resizable(True)
         tv.append_column(col)
+        if self.far:
+            tv.append_column(Gtk.TreeViewColumn(S('netplwiz', 12170, 'Domain'), Gtk.CellRendererText(), text=4))
+            col.set_min_width(110)
         col2 = Gtk.TreeViewColumn(S('netplwiz', 12171, 'Group'), Gtk.CellRendererText(), text=2)
         tv.append_column(col2)
         tv.set_headers_visible(True)
@@ -178,13 +191,18 @@ class UsersAndPasswords(Sheet):
     def reload(self):
         self.store.clear()
         for login, full, group in users():
-            self.store.append([pixbuf('netplwiz-108-16', 'ico'), login, group, full])
+            self.store.append([pixbuf('netplwiz-108-16', 'ico'), login, group, full, self.far.w2kdomain.computer() if self.far else ''])
+        for name, group in self.far.rows() if self.far else ():
+            dom, login = self.far.w2kdomain.split(name)
+            self.store.append([pixbuf('netplwiz-108-16', 'ico'), login, group, '', dom])
         tv = self.pu.w[1001]
         if len(self.store):
             tv.get_selection().select_path(Gtk.TreePath.new_first())
 
     def sel(self):
         m, it = self.pu.w[1001].get_selection().get_selected()
+        if it and self.far and m[it][4] != self.far.w2kdomain.computer():
+            return m[it][4] + '\\' + m[it][1], m[it][3], m[it][2]
         return (m[it][1], m[it][3], m[it][2]) if it else (None, None, None)
 
     def on_sel(self):
@@ -201,6 +219,9 @@ class UsersAndPasswords(Sheet):
         else:
             p.text(1019, S('netplwiz', 12186, 'To change the password for %1, click Set Password.').replace('%1', name))
             p.outer[1021].set_no_show_all(False); p.outer[1021].show()
+            if '\\' in name:                        # its password is kept by the domain
+                p.text(1019, S('netplwiz', 12196, 'You cannot change the password for %1.').replace('%1', name))
+                p.sensitive(1021, False)
 
     def on_must_logon(self, b):
         if b.get_active():
@@ -275,6 +296,11 @@ class UsersAndPasswords(Sheet):
 
     def add_user(self):
         """Add User Wizard: General -> password -> Group Membership."""
+        if self.far:                                # a member of a domain gets its users from there, as in Windows 2000; Advanced makes new ones
+            d = self.far.AddNewUser(self, self.far.browse)
+            d.run()
+            d.destroy()
+            return self.reload()
         d = Gtk.Dialog(title=S('netplwiz', 12166, 'Add User Wizard'), transient_for=self, modal=True)
         d.set_resizable(False)
         area = d.get_content_area(); area.set_border_width(0)
@@ -352,6 +378,12 @@ class UsersAndPasswords(Sheet):
         r = q.run(); q.destroy()
         if r != Gtk.ResponseType.YES:
             return
+        if '\\' in u:
+            why = self.far.ask(do='access-remove', account=u)
+            if why:
+                message(self, S('netplwiz', 12183, 'The user %1 could not be removed.').replace('%1', u).replace('\\n', '\n') + '\n' + why,
+                        Gtk.MessageType.ERROR, title=S('netplwiz', 12182, 'Users and Passwords'))
+            return self.reload()
         if last_admin(u):
             message(self, LAST_ADMIN, title=S('netplwiz', 12182, 'Users and Passwords'))
             return
@@ -365,6 +397,9 @@ class UsersAndPasswords(Sheet):
         u, full, g = self.sel()
         if not u:
             return
+        if '\\' in u:
+            self.far.properties(self, u, g)
+            return self.reload()
         d = Gtk.Dialog(title='%s Properties' % u, transient_for=self, modal=True)
         d.set_resizable(False)
         nb = Gtk.Notebook()

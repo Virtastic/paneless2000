@@ -178,6 +178,8 @@ def shadow(u):
 
 def usable(u):
     """True if this account can log on with a password now."""
+    if '\\' in u:                                    # an account of the domain: only while the domain can be reached
+        return False
     s = shadow(u)
     with open('/etc/shells') as f:
         shells = f.read().split()
@@ -498,6 +500,8 @@ def change(r):
         add, rem = r.get('add', []), r.get('remove', [])
         if not all(isinstance(x, list) and len(x) == 2 for x in list(add) + list(rem)):
             die('Invalid request.')
+        far = {k: [x for x in v if isinstance(x[0], str) and '\\' in x[0]] for k, v in (('add', add), ('remove', rem))}       # KESTREL\ann
+        add, rem = [x for x in add if x not in far['add']], [x for x in rem if x not in far['remove']]
         jobs = [('-a', user(u).pw_name, group(g)) for u, g in add] + [('-d', user(u).pw_name, group(g)) for u, g in rem]
         for op, u, g in jobs:
             if op == '-d' and g.gr_name == ADMINS:
@@ -507,6 +511,11 @@ def change(r):
         for op, u, g in jobs:
             if (u in g.gr_mem) != (op == '-a'):
                 run(['gpasswd', op, u, g.gr_name])
+        if far['add'] or far['remove']:              # what accounts of the domain may do here is kept by the domain's own helper
+            p = subprocess.run(['/usr/local/libexec/ment2k-domain-helper'], input=json.dumps(dict(far, do='members')), capture_output=True, text=True, env=ENV)
+            said = json.loads(p.stdout or '{}')
+            if not said.get('ok'):
+                die(said.get('message') or 'Access is denied.')
     else:
         die('Unknown action.', 2)
 

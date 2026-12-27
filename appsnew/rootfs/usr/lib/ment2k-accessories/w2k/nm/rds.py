@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from . import store
-from .phone import Phone
+from .phone import Phone, answering
 from .store import clean
 from .watch import Watch
 from .ui import Gdk, GLib, Gtk, S, ask, w2kdlg
@@ -46,6 +46,7 @@ class Desk(Phone):
             return 488, "secure"
         return None
 
+    @answering
     def on_incoming(self, c, sdp, msg):
         nm = msg.get("x-netmeeting")
         from .net import data_line
@@ -195,6 +196,8 @@ class Service:
         if s and self.sign and s.sharing():
             who = self.name_of(s.who) if s.who else ""
             self.sign.show(TITLE + (": %s controls this computer" % who if who else ": %s is connected" % self.who()), who)
+        elif s and self.sign:                                           # the helper has died: nothing is shown any more
+            self.over()
 
     def disconnected(self, _p):
         self.over()

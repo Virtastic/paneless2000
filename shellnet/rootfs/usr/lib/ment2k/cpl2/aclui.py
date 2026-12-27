@@ -5,6 +5,8 @@ the rights of files and folders."""
 import grp
 import pwd
 import socket
+import sys
+import threading
 
 from cplbase import Gtk, Gdk, GLib, message, sunken, surface
 import w2kdlg
@@ -13,6 +15,28 @@ from w2kdlg import DlgPage, S, mx, my
 EVERYONE = 'Everyone'
 ICON = {'user': 'objsel-102', 'group': 'objsel-105', EVERYONE: 'objsel-105'}
 BUILTIN = {'sudo': 'Administrators', 'users': 'Users'}
+
+
+sys.path.append('/usr/local/lib/ment2k/domain')
+try:
+    import w2kdomain
+except ImportError:
+    w2kdomain = None
+
+
+def wait(fn, *args):
+    """ask the domain in a thread; the windows go on drawing"""
+    out, loop = [], GLib.MainLoop()
+
+    def work():
+        try:
+            out.append(fn(*args))
+        except Exception:                                                    # noqa: BLE001 - no answer
+            out.append(None)
+        GLib.idle_add(loop.quit)
+    threading.Thread(target=work, daemon=True).start()
+    loop.run()
+    return out[0]
 
 
 def computer():
@@ -24,6 +48,8 @@ def shown(who):
     kind, _, n = who.replace('user:root', 'group:sudo').partition(':')      # the system's own account: Administrators, as in Explorer's Owner column
     if not n:
         return who
+    if '\\' in n:                                                            # an account of the domain
+        return '%s (%s)' % (n.rpartition('\\')[2], n)
     n = BUILTIN.get(n, n) if kind == 'group' else n
     return '%s (%s\\%s)' % (n, computer(), n)
 
@@ -66,17 +92,47 @@ def _look_in(_c):
     return cb
 
 
-def pick(parent, title='Select Users, Computers, or Groups', only=None, many=True, items=None):
-    """The chosen names of people(), [] after Cancel. items: [(name, text shown)] in place of people()"""
+def pick(parent, title='Select Users, Computers, or Groups', only=None, many=True, items=None, domain=True):
+    """The chosen names of people(), [] after Cancel. items: [(name, text shown)] in place of people(). domain: accounts of the domain too,
+    where this computer is a member of one: 'user:KESTREL\\ann'"""
+    joined = w2kdomain.member() if domain and w2kdomain else {}
     d = w2kdlg.dialog(parent, 'objsel', '101', title=title, custom={1005: _look_in})
     p = d.page
     d.get_style_context().add_class('ment2k-no-letter-keys')
-    p.combo(1005, [computer()])
-    p.w[1005].set_active(0)
+    p.combo(1005, [computer()] + ([joined['domain']] if joined else []))
+    p.w[1005].set_active(1 if joined and w2kdomain.is_domain(GLib.get_user_name()) else 0)
+    where = lambda: p.w[1005].get_active_text()
     p.hide(207)
     store = Gtk.ListStore(str, object, str, str)
-    for w, label in items if items is not None else [(w, shown(w).split(' (')[0]) for w in people() if only is None or only(w)]:
-        store.append([w, picture(w), label, '' if w == EVERYONE else computer()])
+
+    def fill():
+        """the accounts of the place in "Look in". The domain is asked in the background; who is not in the list yet can be typed"""
+        at = where()
+        store.clear()
+        if at == computer():
+            for w, label in items if items is not None else [(w, shown(w).split(' (')[0]) for w in people() if only is None or only(w)]:
+                store.append([w, picture(w), label, '' if w == EVERYONE else computer()])
+            return
+
+        def came(names):
+            if where() == at and store.get_iter_first() is None:
+                for w in names:
+                    if only is None or only(w):
+                        store.append([w, picture(w), w.rpartition('\\')[2], joined['realm'] if at == joined['domain'] else at])
+            return False
+        threading.Thread(target=lambda: GLib.idle_add(came, ['user:' + n for n in w2kdomain.users(at)] + ['group:' + n for n in w2kdomain.groups(at)]),
+                         daemon=True).start()
+
+    def trusted(more):
+        for t in more[1:]:
+            p.w[1005].append_text(t)
+        return False
+    if joined:
+        threading.Thread(target=lambda: GLib.idle_add(trusted, w2kdomain.domains()), daemon=True).start()
+    fill()
+    p.w[1005].connect('changed', lambda *_: fill())
+    label_of = lambda w: w.partition(':')[2] if '\\' in w else next((r[2] for r in store if r[0] == w),
+                                                                             shown(w).partition(' (')[2].rstrip(')') or w)
     tv = names_view(store, [('Name', 200), ('In Folder', 170)])
     tv.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE if many else Gtk.SelectionMode.BROWSE)
     box = sunken(tv)
@@ -97,14 +153,26 @@ def pick(parent, title='Select Users, Computers, or Groups', only=None, many=Tru
 
     def put(*_):
         m, rows = tv.get_selection().get_selected_rows()
-        new = [m[r][2] for r in rows]
+        new = [label_of(m[r][0]) for r in rows]
         buf.set_text('; '.join(new[:1] if not many else typed() + [n for n in new if n not in typed()]))
 
     def resolve():
         out = []
         for t in typed():
-            n = t.split('\\')[-1].split(' (')[0].lower()
-            hit = next((r[0] for r in store if r[2].lower() == n), None)
+            n, hit = t.split('\\')[-1].split(' (')[0].lower(), None
+            far = w2kdomain.account(t, where()) if joined else ''
+            if '\\' in far:
+                d.set_sensitive(False)
+                known = wait(w2kdomain.sid, far)
+                d.set_sensitive(True)
+                text.grab_focus()
+                hit = known and '%s:%s' % (known[1], far)
+                hit = hit if hit and (only is None or only(hit)) else None
+            elif where() == computer():
+                hit = next((r[0] for r in store if r[2].lower() == n), None)
+            else:                                                            # TEST-PC\mary while the list shows the domain
+                here = items if items is not None else [(w, shown(w).split(' (')[0]) for w in people() if only is None or only(w)]
+                hit = next((w for w, label in here if label.lower() == n), None)
             if hit is None:
                 message(d, S('objsel', 156, 'Cannot find %1.  Correct the spelling or click Remove to delete the item.').replace('%1', '"%s"' % t),
                         Gtk.MessageType.ERROR, 'Name Not Found')
@@ -115,11 +183,11 @@ def pick(parent, title='Select Users, Computers, or Groups', only=None, many=Tru
     def names(*_):
         r = resolve()
         if r:
-            label = {row[0]: row[2] for row in store}
-            buf.set_text('; '.join(label[w] for w in r))
+            buf.set_text('; '.join(label_of(w) for w in r))
     add.connect('clicked', put)
     check.connect('clicked', names)
     tv.connect('row-activated', put)
+    text.connect('key-press-event', lambda _w, ev: ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (d.response(Gtk.ResponseType.OK), True)[1])
     d.show_all()
     text.grab_focus()
     buf.select_range(buf.get_start_iter(), buf.get_end_iter())        # typing takes the hint's place

@@ -465,6 +465,15 @@ def groups():
     return dict(sorted(res.items(), key=lambda x: x[0].lower()))
 
 
+def given(group):
+    """the accounts of the domain that the administrator put into a group of this computer"""
+    try:
+        with open("/var/lib/ment2k/domain/access.json") as f:
+            return sorted(n for n, x in json.load(f)["accounts"].items() if group in map(lambda y: group_names().get(y, y), x["groups"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
 def pair(label, value="", width=29):
     out(("%-*s%s" % (width, label, value)).rstrip())
 
@@ -713,7 +722,7 @@ def net_localgroup(a):
     pair("Alias name", g, 15)
     pair("Comment", G[g][0], 15)
     out("\nMembers\n\n" + RULE)
-    for n in G[g][1]:
+    for n in [x for x in G[g][1] if "\\" not in x] + given(g):
         out(n)
     return done()
 
@@ -1053,8 +1062,11 @@ def net_config(a):
     out()
     pair("Software version", "Windows 2000", 37)
     out()
-    pair("Workstation domain", "WORKGROUP", 37)
-    pair("Logon domain", me(), 37)
+    member = domain_part("member", [])
+    pair("Workstation domain", member["domain"] if member else "WORKGROUP", 37)
+    if member:
+        pair("Workstation Domain DNS Name", member["realm"], 37)
+    pair("Logon domain", W.ACCOUNT.rpartition("\\")[0] or me(), 37)
     return done()
 
 
@@ -1365,6 +1377,17 @@ NET = {"user": net_user, "localgroup": net_localgroup, "start": net_start, "stop
        "print": net_print}
 
 
+def domain_part(name, a):
+    """domain/domainnet.py answers what is asked of a domain -> exit code, None: it is about this computer"""
+    try:
+        import types
+        sys.path.append("/usr/local/lib/ment2k/domain")
+        import domainnet
+    except ImportError:
+        return None
+    return domainnet.answer(types.SimpleNamespace(**globals()), name, a)
+
+
 def cmd_net(args):
     low = [x.lower() for x in args]
     if not args:
@@ -1381,6 +1404,9 @@ def cmd_net(args):
         return net_syntax(words)
     if name not in NET:
         return net_syntax([], to=err)
+    far = domain_part(name, args[1:])                           # /domain, and members of this computer's groups that belong to a domain
+    if far is not None:
+        return far
     return NET[name](args[1:])
 
 

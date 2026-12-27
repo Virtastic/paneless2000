@@ -1,0 +1,4 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  BUTTON             id=1021    21,  16  275x20   style=50002409 ex=00000000 '&This computer is part of a business network, and I use it to connect to other computers at work'
+  BUTTON             id=1022    21,  39  275x20   style=50002409 ex=00000000 'This &computer is for home use and is not part of a business network'
+  STATIC             id=65535   21,   1  275x8    style=50020000 ex=00000000 'Select the option that best describes your computer:'

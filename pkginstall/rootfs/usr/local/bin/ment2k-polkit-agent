@@ -63,6 +63,19 @@ def machine():
     return socket.gethostname().split('.')[0].upper()
 
 
+sys.path.append('/usr/local/lib/ment2k/domain')
+try:
+    import w2kdomain
+except ImportError:
+    w2kdomain = None
+
+
+def account(text, dom):
+    """what was typed -> the system's name: KESTREL\\ann for a user of the domain, else the name on this computer"""
+    n = w2kdomain.account(text, dom) if w2kdomain and w2kdomain.member() else ''
+    return n if '\\' in n else text.split('\\')[-1].strip()
+
+
 class RunAsDialog(Gtk.Window):
     """shell32 DIALOG 1007 'Run As Other User'. done(password or None, username)."""
 
@@ -80,7 +93,8 @@ class RunAsDialog(Gtk.Window):
         self.pg = pg
         ev = Gtk.EventBox(); ev.add(pg)
         self.add(ev)
-        me = '%s\\%s' % (machine(), os.environ.get('USER') or os.getlogin())
+        me = os.environ.get('USER') or os.getlogin()
+        me = me if '\\' in me else '%s\\%s' % (machine(), me)
         # Win2K's general sentence, unless polkit says what the password is for: that must be readable
         # in the box itself (at most 4 lines fit; the tooltip always has all of it)
         pg.text(256, note or pg.ctrl[256].text.replace('%s', me))
@@ -94,8 +108,9 @@ class RunAsDialog(Gtk.Window):
             lab = pg.w[rid].get_child()
             if isinstance(lab, Gtk.Label):
                 lab.set_line_wrap(False); lab.set_max_width_chars(-1)
+        dom, _, user = user.rpartition('\\')
         pg.w[257].set_text(user)
-        pg.w[261].set_text(machine())
+        pg.w[261].set_text(dom or machine())
         if note:
             tip = note + ('\n\n' + detail if detail else '')
             pg.outer[12297].set_tooltip_text(tip)
@@ -148,7 +163,7 @@ class RunAsDialog(Gtk.Window):
         if not self.pg.w[260].get_active():
             self.finish(None, None)                  # continue as myself = no elevation
             return
-        self.finish(self.pg.w[258].get_text(), self.pg.w[257].get_text().split('\\')[-1].strip())
+        self.finish(self.pg.w[258].get_text(), account(self.pg.w[257].get_text(), self.pg.w[261].get_text().strip()))
 
     def cancel(self, *_):
         self.finish(None, None)
@@ -242,8 +257,19 @@ def run_agent():
             self.session.initiate()
             return True
 
-        def ask(self):
-            if not self.start(self.default_user()):
+        # With an account lockout policy a conversation that is given up counts as a wrong password: Cancel, or the name of another
+        # administrator, would lock the one whose name stands in the box. The box comes first then, and PAM once OK was pressed.
+        def ask(self, user=None):
+            try:
+                with open('/etc/pam.d/common-auth') as f:
+                    first = 'pam_faillock.so' in f.read()
+            except OSError:
+                first = False
+            self.user = user or self.default_user()
+            if first and self.user in dict(self.users()):
+                self.session = None
+                self.dialog = RunAsDialog(self.user, self.answered, note=self.message, detail=self.detail)
+            elif not self.start(self.user):
                 self.finish(False)
 
         def request(self, session):
@@ -284,8 +310,8 @@ def run_agent():
             self.tries += 1
             if self.tries >= 3:
                 self.finish(False)
-            elif not self.start(self.user):
-                self.finish(False)
+            else:
+                self.ask(self.user)
 
         def abort(self):
             if self.dialog is not None:

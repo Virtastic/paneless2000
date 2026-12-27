@@ -10,10 +10,11 @@ import socket
 import ssl
 import threading
 import time
+import traceback
 
 from . import store
 from .link import DATA_PORT, Conf
-from .sip import Bad, Bucket, Changed, Sip, clean, local_ip, uri_parts  # noqa: F401  (Bad, Changed, uri_parts: for the callers)
+from .sip import Bad, Bucket, Call, Changed, Sip, clean, local_ip, uri_parts  # noqa: F401  (Bad, Changed, uri_parts: for the callers)
 
 AUDIO = {"opus": ("96", "opus/48000/2"), "g722": ("9", "G722/8000"), "pcmu": ("0", "PCMU/8000"), "pcma": ("8", "PCMA/8000")}
 VIDEO = {"h264": ("97", "H264/90000", "profile-level-id=42e01f;packetization-mode=1"), "vp8": ("98", "VP8/90000", "")}
@@ -142,8 +143,24 @@ class Net(threading.Thread):
             self.join(3)
 
     def do(self, fn, *a, **k):
+        def run():
+            try:
+                fn(*a, **k)
+            except Exception:
+                traceback.print_exc()
+                for c in (getattr(fn, "__self__", None),) + a[:1]:
+                    if isinstance(c, Call) and c.state == "incoming":   # a caller whom nobody can answer does not wait here
+                        self.drop(c)
         if self.is_alive():
-            self.loop.call_soon_threadsafe(lambda: fn(*a, **k))
+            self.loop.call_soon_threadsafe(run)
+
+    def drop(self, call):
+        """(network thread) an answer went wrong: this call ends, whatever state it is in"""
+        try:
+            call.reject(500) if call.state == "incoming" else call.hangup()
+        except Exception:
+            traceback.print_exc()
+        call.over(500, "")
 
     def go(self, coro):
         if not self.is_alive() or self.loop.is_closed():
@@ -262,7 +279,8 @@ class Net(threading.Thread):
         if a[0] in self.used or not 0 <= int(now) - int(a[0][:8], 16) <= 120 or not hmac.compare_digest(a[0], self.question(call.address, a[0][:16])):
             return None
         t = call.invite.get("x-netmeeting-ticket")
-        call.known = call.secure and any(hmac.compare_digest(hashlib.sha256(t.encode()).hexdigest(), str(k)) for k in tickets)
+        whole = bool(re.fullmatch(r"[0-9a-f]{64}", a[1]) and re.fullmatch(r"([0-9a-f]{32})?", t))      # anything else is a wrong password
+        call.known = whole and bool(t) and call.secure and any(hmac.compare_digest(hashlib.sha256(t.encode()).hexdigest(), str(k)) for k in tickets)
         who = "ticket " + t if call.known else call.address
         b = self.guess.pop(who, None) or Bucket(5, 1 / 60)
         self.guess[who] = b
@@ -275,7 +293,7 @@ class Net(threading.Thread):
         if b.left < 1 or pools and not pool:
             return "wait"
         self.used[a[0]] = now
-        if store.proven(verifier, a[0], self.print if call.secure else "", a[1]):
+        if whole and store.proven(verifier, a[0], self.print if call.secure else "", a[1]):
             return True
         b.wrong = now
         b.take()

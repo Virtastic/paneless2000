@@ -306,6 +306,9 @@ def show(which='performance', parent='0', *_):
     if which == 'computername':                              # Network Identification > Properties
         import netid
         return netid.show(parent)
+    if which == 'networkid':                                 # Network Identification > Network ID
+        import netidwiz
+        return netidwiz.show(parent)
     module, dlg, fill = DIALOGS[which]
     d = dialog(None, module, dlg)
     for cid in fill(d):

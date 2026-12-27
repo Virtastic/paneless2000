@@ -1,0 +1,3 @@
+# The names of a domain's users: Ubuntu's list only holds the old places of winbind's socket. Without this a confined program that may
+# ask for user names (fusermount3 for the network folders in Explorer, cupsd) knows nobody of the domain. No domain: there is no socket.
+@{run}/samba/winbindd/pipe rw,

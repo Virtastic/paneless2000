@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x16   style=50020000 ex=00000000 'Adding a user to this computer grants the user access to all the resources on this computer and to all shared resources on the network.'
+  STATIC             id=65535   21,  24  275x16   style=50000000 ex=00000000 'Type your network user account information, or type the account information of another user on your network.'
+  BUTTON             id=1051    21,  47   87x10   style=50030009 ex=00000000 '&Add the following user:'
+  BUTTON             id=1052    21, 104  110x10   style=50000009 ex=00000000 'D&o not add a user at this time.'
+  STATIC             id=1041    33,  67   55x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010    89,  64  207x14   style=50810080 ex=00000000 ''
+  STATIC             id=1030    33,  86   55x8    style=50020000 ex=00000000 'User &domain:'
+  EDIT               id=1028    89,  83  207x14   style=50810088 ex=00000000 ''

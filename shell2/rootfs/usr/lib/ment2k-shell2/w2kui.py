@@ -170,6 +170,7 @@ def win_path(path, ns=None):
     home = os.path.expanduser('~')
     if path == home or path.startswith(home + '/'):
         user = os.environ.get('USER', 'User')
+        user = os.path.basename(home) if '\\' in user else user             # C:\home\ann.KESTREL
         return 'C:\\home\\%s%s' % (user, path[len(home):].replace('/', '\\'))
     return 'C:' + (path.replace('/', '\\') or '\\')
 

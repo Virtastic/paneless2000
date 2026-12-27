@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x8    style=50020000 ex=00000000 'To connect your computer to a Windows network, you need the following information:'
+  STATIC             id=65535   21,  16  164x8    style=50020000 ex=00000000 '•  User name'
+  STATIC             id=65535   21,  31  164x8    style=50020000 ex=00000000 '•  Password'
+  STATIC             id=65535   21,  44  164x8    style=50020000 ex=00000000 '•  User account domain'
+  STATIC             id=65535   21,  64  164x8    style=50020000 ex=00000000 'You might also need:'
+  STATIC             id=65535   21,  79  164x8    style=50020000 ex=00000000 '•  Computer name'
+  STATIC             id=65535   21, 111  275x17   style=50020000 ex=00000000 'If you do not have this information, contact your network administrator before proceeding.'
+  STATIC             id=65535   21,  93  164x8    style=50020000 ex=00000000 '•  Computer domain'

@@ -60,7 +60,7 @@ def _owner(it):
         name = pwd.getpwuid(st.st_uid).pw_name
     except KeyError:
         return ''
-    return 'BUILTIN\\Administrators' if name == 'root' else '%s\\%s' % (ns._hostname(), name)
+    return 'BUILTIN\\Administrators' if name == 'root' else name if '\\' in name else '%s\\%s' % (ns._hostname(), name)
 
 
 def raw(it, key):

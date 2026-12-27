@@ -1,0 +1,10 @@
+[Unit]
+Description=Asks the domain for its group policy (only while this computer is a member)
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=90min
+RandomizedDelaySec=5s
+
+[Install]
+WantedBy=timers.target

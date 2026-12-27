@@ -8,6 +8,7 @@ import json
 import os
 import pwd
 import grp
+import re
 import stat
 import subprocess
 
@@ -52,6 +53,7 @@ def read(path):
         if k == 'mask':
             mask = bits(v)
     for k, n, v in lines:
+        n = re.sub(r'\\(\\|[0-7]{3})', lambda m: '\\' if m.group(1) == '\\' else chr(int(m.group(1), 8)), n)      # as getfacl writes KESTREL\ann
         b = bits(v)
         if k == 'user':
             who = 'user:' + (n or name_of(st.st_uid))
@@ -96,6 +98,7 @@ def spec(change, st, folder, deep=False):
         t = word((v or 0) & 7)
         if deep and v and v & X:                              # programs and folders only, not every document
             t = t[:2] + 'X'
+        n = n.replace('\\', '\\134')
         if who == EVERYONE:
             put.append('o::' + t)
         elif me:
@@ -230,7 +233,7 @@ class SecurityPage(AclPage):
                  'still cannot see what else is in there.' % (names, '\n'.join(sorted({os.path.basename(d) for d, _w, _s in shut}))), TITLE):
             for d, w, _s in shut:
                 kind, _, n = w.partition(':')
-                bad = setfacl(['-m', '%s:%s:--x' % (kind[0], n)], d)
+                bad = setfacl(['-m', '%s:%s:--x' % (kind[0], n.replace('\\', '\\134'))], d)
                 if bad:
                     message(self.get_toplevel(), bad, Gtk.MessageType.ERROR, TITLE)
 

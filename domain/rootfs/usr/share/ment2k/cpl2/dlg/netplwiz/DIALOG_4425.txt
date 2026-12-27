@@ -1,0 +1,4 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x34   style=50020000 ex=00000000 'Type the name of the workgroup to which this computer belongs. Windows uses this name in My Network Places to show you other computers in your workgroup.\n\nIf you do not know the name of your workgroup, go to the next screen.'
+  STATIC             id=65535   21,  45   69x8    style=50020000 ex=00000000 '&Workgroup name:'
+  EDIT               id=4504    91,  43  159x14   style=50810088 ex=00000000 ''

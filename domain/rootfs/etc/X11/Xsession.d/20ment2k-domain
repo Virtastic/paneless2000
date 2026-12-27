@@ -1,0 +1,5 @@
+# A user of the domain: "Your password will expire in 5 days. Do you want to change it now?" before the desktop, as Winlogon asks it.
+# Users of this computer (numbers below 1000000) never come here; the logon goes on whatever happens to it.
+if [ "$(id -u)" -ge 1000000 ] && [ -x /usr/local/lib/ment2k/domain/domainsession.py ]; then
+  timeout -k 5 900 /usr/local/lib/ment2k/domain/domainsession.py --before >/dev/null 2>&1 </dev/null || true
+fi

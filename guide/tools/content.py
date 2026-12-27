@@ -789,6 +789,14 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
     ]),
     P("Receiving is off, as in Windows 2000: turn it on in **Fax Service Management > Devices > Properties > Enable receive**. **Phone Dialer** is in the same menu. "
       "A dial-up connection is made with **Network and Dial-up Connections > Make New Connection**."),
+    H3("Joining a company domain", "domain"),
+    STEPS("domain", [
+        "The network has to use the domain's own DNS server (TCP/IP Properties), and the clock has to be about right.",
+        "**My Computer > Properties > Network Identification > Properties**, choose **Domain**, type its name and click **OK**. **Network ID** is the wizard for the same thing.",
+        "Type this computer's administrator password, then a domain account that may join computers. Restart after \"Welcome to the ... domain.\"",
+        "In Log On to Windows click **Options >>** and choose the domain or \"(this computer)\". Your own account keeps working, always.",
+    ]),
+    P("To leave, choose **Workgroup** in the same window. Tried with a Samba domain controller only, not with a real Windows server. Most group policies and roaming profiles are not applied."),
     H3("NetMeeting and the camera", "netmeeting"),
     STEPS("netmeeting", [
         "**Start > Programs > Accessories > Communications > NetMeeting**. Fill in your name and go through the Audio Tuning Wizard. A headset avoids echo.",

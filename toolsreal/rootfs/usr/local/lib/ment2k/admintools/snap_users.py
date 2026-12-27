@@ -238,10 +238,23 @@ def members_list(icon):
     return tv, lambda _c: w2kui.white_scroller(tv)
 
 
+def far_members(group):
+    """accounts of the domain that were made members of this group (their groups through the domain are not listed one by one)"""
+    import sys
+    try:
+        if '/usr/local/lib/ment2k/domain' not in sys.path:
+            sys.path.append('/usr/local/lib/ment2k/domain')
+        import w2kdomain
+        return {n for n, x in w2kdomain.access().items() if group in x.get('groups', [])} if w2kdomain.state() else set()
+    except ImportError:
+        return set()
+
+
 def pick(parent, title, kind, names):
     """The chosen names; the window is the one of the Sharing and Security pages (objsel.dll 101)"""
     import aclui
-    return [w.partition(':')[2] for w in aclui.pick(parent, title, items=[(kind + ':' + n, n) for n in sorted(names, key=str.lower)])]
+    return [w.partition(':')[2] for w in aclui.pick(parent, title, items=[(kind + ':' + n, n) for n in sorted(names, key=str.lower)],
+                                                                domain=kind == 'user')]
 
 
 def busy(d, _ev):
@@ -522,7 +535,7 @@ class GroupProperties(w2kui.PropertySheet, GroupBase):
         p.text(1171, GROUPS.get(g.gr_name, ''))
         p.w[1171].set_editable(False)                # the system keeps no text for a group
         p.w[1171].get_style_context().add_class('w2k-readonly-box')
-        self.was = set(g.gr_mem)
+        self.was = {n for n in g.gr_mem if '\\' not in n} | far_members(g.gr_name)
         self.now = set(self.was)
         self.members(p)
         self.fill()

@@ -137,7 +137,7 @@ class Classes:
 class Paths:
     def __init__(self, prefix):
         self.prefix = os.path.realpath(prefix)
-        user = os.environ.get('USER') or os.path.basename(os.path.expanduser('~'))
+        user = (os.environ.get('USER') or os.path.basename(os.path.expanduser('~'))).rpartition('\\')[2]       # KESTREL\ann is ann for Wine
         env = {'systemroot': 'C:\\windows', 'windir': 'C:\\windows', 'systemdrive': 'C:', 'programfiles': 'C:\\Program Files',
                'programfiles(x86)': 'C:\\Program Files', 'programw6432': 'C:\\Program Files', 'commonprogramfiles': 'C:\\Program Files\\Common Files',
                'commonprogramfiles(x86)': 'C:\\Program Files\\Common Files', 'programdata': 'C:\\ProgramData', 'allusersprofile': 'C:\\ProgramData',

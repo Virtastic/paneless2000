@@ -77,6 +77,14 @@ def main():
         traceback.print_exc()
         fallback()
         return
+    try:                                        # a member of a domain: "Log on to:" and what the domain answers; else nothing
+        sys.path.append("/usr/local/lib/ment2k/domain")
+        import domainlogon
+        domainlogon.install(mod, lockscreen)
+    except ImportError:
+        pass
+    except Exception:
+        traceback.print_exc()
     orig = mod.Greeter
     new_password = None
     try:

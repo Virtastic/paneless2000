@@ -849,6 +849,8 @@ apt-get clean
 
 log "functions that waited for the owner's decision (qa/round22/, user 2026-12-27: \"All of them\"): their Ubuntu packages"
 # one line a part; everything these packages start by themselves is switched off below, the Windows 2000 windows switch it on
+cp -a "$S/domain/rootfs/." /             # after security, shellnet and toolsreal: new files only
+chmod 700 /usr/lib/cups/backend/ment2k-domain   # CUPS runs it as root only this way, and only then can it use the user's ticket
 PKG22=(
   libpam-pwquality                                    # logon: Password Policy (acctpolicy.py)
   # input: Chinese, Japanese and Korean typing; nothing starts until a user adds such an input locale. array30-large, not array30
@@ -856,6 +858,7 @@ PKG22=(
   nut-server                                          # power: drivers for a UPS; its own services are masked (rootfs/etc/systemd/system/nut*)
   efax                                                # telephony: sends and receives faxes; started only by ment2k-faxd
   fscrypt libpam-fscrypt quota                        # files: Encrypting File System, disk quotas; both off (recipe 35-efs-quota)
+  winbind libnss-winbind libpam-winbind               # domain: joining a Windows domain; all three off until then (recipe 33-domain)
   # vpn: Incoming Connections; all four by name, or apt takes go-l2tp. Never network-manager-l2tp: a user could become root through it (qa/round22/vpn)
   xl2tpd strongswan-starter strongswan-swanctl libstrongswan-standard-plugins
   fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
@@ -864,9 +867,10 @@ for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recom
 python3 -I /usr/local/lib/ment2k/security/acctpolicy.py repair || [ $? = 10 ]     # libpam-pwquality switches its own rules on when it is installed
 rm -f /etc/avahi/services/nut.service               # would announce a UPS server that never runs
 sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/35-efs-quota" apply || [ $? = 10 ]
+sh /usr/lib/ment2k/reapply.d/33-domain apply || [ $? = 10 ]
 sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/37-vpn-services" apply || [ $? = 10 ]
-for u in xl2tpd strongswan-starter ment2k-ras; do ! systemctl is-enabled -q $u.service 2>/dev/null || echo "  !! round22: $u would start by itself"; done
-if grep -rnE '^[^#]*(pwquality|faillock|pwhistory|pam_fscrypt)' /etc/pam.d; then echo "  !! round22: rules for passwords are on in a fresh system"; fi
+for u in winbind xl2tpd strongswan-starter ment2k-ras; do ! systemctl is-enabled -q $u.service 2>/dev/null || echo "  !! round22: $u would start by itself"; done
+if grep -rnE '^[^#]*(winbind|pwquality|faillock|pwhistory|pam_fscrypt)' /etc/pam.d; then echo "  !! round22: rules for passwords or a domain are on in a fresh system"; fi
 
 log "syserr: Windows 2000's words for the system's own errors (\"Access is denied.\"), viewer title, console greeting"
 cp -a "$S/syserr/rootfs/." /             # late: nothing in the build itself reads these texts

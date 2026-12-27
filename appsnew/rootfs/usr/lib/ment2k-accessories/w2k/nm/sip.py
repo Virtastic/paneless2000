@@ -233,6 +233,8 @@ class Call:
              ("To", "%s;tag=%s" % (self.remote, self.rtag) if self.rtag else self.remote), ("Call-ID", self.id), ("CSeq", "%d ACK" % self.lseq)]
         self.peer.send(Msg("ACK", uri, head=h + [("Route", r) for r in self.route]).bytes())
 
+    line = None                                                         # the connection that was opened for this call alone
+
     def over(self, code, reason, tell=True, msg=None):
         if self.state == "over":
             return
@@ -240,6 +242,8 @@ class Call:
         if self.task and self.task is not asyncio.current_task():
             self.task.cancel()
         self.sip.loop.call_later(33, self.sip.calls.pop, self.id, None)    # late answers still find it
+        if self.line:
+            self.sip.loop.call_later(.1 if msg else 2, self.line.close)  # after the last words. Six open ones, and the other computer takes no more
         self.sip.ended(self)
         if tell:
             self.sip.event("over", self, code, reason, was, msg)
@@ -630,7 +634,7 @@ class Sip:
                                                  ("CSeq", "1 INVITE"), ("Contact", self.contact(peer)), ("Allow", METHODS), ("User-Agent", AGENT), ("Content-Type", "application/sdp")] + list(extra), body=c.sdp)
         self.calls[c.id] = c
         if secure:
-            self.conns[peer.key] = w
+            self.conns[peer.key] = c.line = w
             self.loop.create_task(self._reader(r, w, peer))
         c.task = self.loop.create_task(self._ask(c))
         return c

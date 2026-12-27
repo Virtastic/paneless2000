@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x22   style=50020000 ex=00000000 'Type your Windows user account and domain information. If you do not have this information, ask your network administrator.'
+  STATIC             id=65535   21,  29   49x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010    71,  26  164x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535   21,  47   49x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1013    71,  44  164x14   style=508100a0 ex=00000000 ''
+  STATIC             id=65535   21,  65   49x8    style=50020000 ex=00000000 '&Domain:'
+  EDIT               id=1028    71,  63  164x14   style=50810088 ex=00000000 ''
+  BUTTON             id=4501    21,  84  275x10   style=50010003 ex=00000000 'Log on using a dial-up &connection'

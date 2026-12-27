@@ -17,6 +17,7 @@ Xubuntu 26.04 underneath, rebuilt window by window to look and work like the cla
 [![Architecture: x86-64](https://img.shields.io/badge/architecture-x86--64-555555)](#what-you-need)
 [![Firmware: UEFI](https://img.shields.io/badge/firmware-UEFI-555555)](#what-you-need)
 [![Tuned for: Pixelbook 2017](https://img.shields.io/badge/tuned%20for-Pixelbook%202017-555555)](#what-you-need)
+[![ISO size: 2.8 GB](https://img.shields.io/badge/ISO-2.8%20GB-555555)](#download)
 [![Desktop: Xfce 4.20](https://img.shields.io/badge/desktop-Xfce%204.20-2284f2)](https://xfce.org)
 [![Not affiliated with Microsoft](https://img.shields.io/badge/Microsoft-not%20affiliated-lightgrey)](#not-affiliated-with-microsoft)
 
@@ -95,11 +96,11 @@ from there. Wine does the work and does not show itself. Many programs run, not 
 |---|---|
 | <img width="440" src="repo/media/administration.png" alt="Services with Device Manager in front"> | <img width="440" src="repo/media/command-prompt.png" alt="A Command Prompt with ipconfig and dir, and Task Manager's Performance page"> |
 
-### Updates and games
+### Updates
 
-| Real Ubuntu updates, picked from the classic page | Solitaire, FreeCell and Minesweeper |
-|---|---|
-| <img width="440" src="repo/media/windows-update.png" alt="Windows Update listing the updates it found"> | <img width="440" src="repo/media/games.png" alt="Solitaire, FreeCell and Minesweeper"> |
+Real Ubuntu updates, picked from the classic page:
+
+<img width="600" src="repo/media/windows-update.png" alt="Windows Update listing the updates it found">
 
 ## Nothing is fake
 
@@ -122,9 +123,6 @@ The complete list, function by function, is in [Features](docs/features.md).
 **Made for the Pixelbook 2017:** sharp at 2400x1600 and 200 %, safe speaker levels, touch, pen and tablet mode, sleep and battery
 tuning. These parts switch on only on that machine, so the same ISO runs on other PCs and in a virtual machine.
 
-**28 more games:** `install-games` sets up engines for classic strategy, simulation, role-playing and shooter games, each with its icon and
-sorted by genre. No game data is included: you add your own copies.
-
 ### Good to know
 
 - Windows programs that need their own drivers, or have copy protection, do not run.
@@ -143,8 +141,9 @@ sorted by genre. No game data is included: you add your own copies.
 
 ## Download
 
-One line gets the newest version, joins its two parts (GitHub takes files up to 2 GB) and checks the result. It needs 5.6 GB of free space
-and the [GitHub command line](https://cli.github.com), signed in once with `gh auth login`.
+**The ISO is 2.8 GB.** GitHub takes files up to 2 GB only, so it comes in two parts. One line gets the newest version, joins the parts and checks
+the result. You need the [GitHub command line](https://cli.github.com), signed in once with `gh auth login`, and twice the space of the ISO until the
+parts are joined.
 
 **Linux**
 
@@ -202,7 +201,6 @@ curl.exe -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releas
 2. Start the computer from the stick. The desktop opens without changing anything on the disk, so you can try it first.
 3. Open **Windows 2000 Setup** on the desktop and follow the pages. Nothing is written before the last question.
 4. Restart, remove the stick and log on. The first start takes a little longer.
-5. For the games, open a Command Prompt and type `install-games`.
 
 The documentation has every step in detail:
 
@@ -212,7 +210,6 @@ The documentation has every step in detail:
 | Writing the stick on Windows, macOS and Linux | [Make the USB stick](docs/usb.md) |
 | Setup, page by page | [Install it](docs/install.md) |
 | Sound, touch, sleep, and what to do if it does not start | [First boot on the Pixelbook](docs/first-boot.md) |
-| Importing your own games | [Add the games](docs/games.md) |
 | Windows programs, Office, Gmail | [Programs, mail and updates](docs/programs.md) |
 
 To read it without internet, download [`guide/GUIDE.html`](guide/GUIDE.html) and open it in a browser: it is one file with everything in it.

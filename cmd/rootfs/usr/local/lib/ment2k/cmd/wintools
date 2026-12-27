@@ -534,8 +534,29 @@ def people():
     return {u.pw_name for u in pwd.getpwall() if u.pw_uid == 0 or 1000 <= u.pw_uid < 60000}
 
 
+def domain_name(n):
+    """KESTREL\\ann or ann@kestrel.test -> the system's name of that account when this computer is a member of a domain, else None"""
+    if not re.search(r"[\\@]", n) or not os.path.exists("/var/lib/ment2k/domain/state.json"):
+        return None
+    sys.path.append("/usr/local/lib/ment2k/domain")
+    import w2kdomain
+    n = w2kdomain.account(n)
+    return n if "\\" in n and n.split("\\")[0].upper() not in ("BUILTIN", "NT AUTHORITY") else None
+
+
+def _known(n):
+    import pwd
+    try:
+        return pwd.getpwnam(n)
+    except KeyError:
+        return None
+
+
 def who(n):
     """a name of the system -> the one Windows shows"""
+    n = re.sub(r"\\(\\|[0-7]{3})", lambda m: "\\" if m.group(1) == "\\" else chr(int(m.group(1), 8)), n)      # as getfacl writes it
+    if "\\" in n:
+        return n
     if n == "root":
         return "BUILTIN\\Administrators"
     return host_name() + "\\" + n
@@ -560,6 +581,8 @@ def group_list():
 
 
 def group_name(g):
+    if "\\" in g:
+        return who(g)
     w, own = group_list().get(g, (g, True))
     return (host_name() if own else "BUILTIN") + "\\" + w
 
@@ -607,6 +630,13 @@ def cacls(args):
     spec, known = [], people()
 
     def name(n):
+        far = domain_name(n)
+        if far:
+            import grp
+            try:
+                return far.replace("\\", "\\134") if _known(far) else "g:" + grp.getgrnam(far).gr_name.replace("\\", "\\134")
+            except KeyError:
+                return None
         n = n.split("\\")[-1]
         if n.lower() in ("everyone",):
             return "o"
@@ -642,7 +672,7 @@ def cacls(args):
     for p in todo:
         try:
             st = os.stat(p)
-            owner = pwd.getpwuid(st.st_uid).pw_name
+            owner = pwd.getpwuid(st.st_uid).pw_name.replace("\\", "\\134")
         except (OSError, KeyError):
             owner = ""
         cmd = ["setfacl"] + (["-b"] if "e" not in o else [])
@@ -1983,8 +2013,9 @@ def runas(args):
         usage("runas")
         return 1
     n = user.split("\\")[-1].split("@")[0]
-    root = n.lower() in ("administrator", "root")
-    real = "root" if root else next((x for x in people() if x.lower() == n.lower()), None)
+    far = domain_name(user)
+    root = not far and n.lower() in ("administrator", "root")
+    real = "root" if root else (far if _known(far) else None) if far else next((x for x in people() if x.lower() == n.lower()), None)
     line = " ".join(prog)
     shown = W.USER if root else user                        # an administrator proves himself with his own password here
     if not sys.stdin.isatty():
@@ -4453,16 +4484,37 @@ def gpresult(args):
     out("Created on %s at %s\n\n" % (now.strftime("%A, %B %d, %Y"), now.strftime("%I:%M:%S %p").lstrip("0")))
     out("Operating System Information:\n\nOperating System Type:\t\tProfessional\nOperating System Version:\t5.0.2195\nTerminal Server Mode:\t\tNot supported\n")
     bar = "\n###############################################################\n"
+    d, far = {}, "\\" in W.ACCOUNT
+    if os.path.exists("/var/lib/ment2k/domain/state.json"):
+        sys.path.append("/usr/local/lib/ment2k/domain")
+        import w2kdomain
+        d = w2kdomain.member()
     if "/c" not in a:
-        out(bar + "\n  User Group Policy results for:\n\n  %s\\%s\n\n  Domain Type:\t\tNone (Local user account)\n\n  Roaming profile:\t(None)\n  Local profile:\t%s\n" % (host_name(), W.USER, winpath(W.HOME)))
+        kind = "Windows 2000\n  Domain Name:\t\t%s" % W.ACCOUNT.split("\\")[0] if far else "None (Local user account)"
+        out(bar + "\n  User Group Policy results for:\n\n  %s\n\n  Domain Type:\t\t%s\n\n  Roaming profile:\t(None)\n  Local profile:\t%s\n" % (who(W.ACCOUNT), kind, winpath(W.HOME)))
         try:
-            gs = [n for n, (_c, m) in N.groups().items() if W.USER in m]
+            gs = [n for n, (_c, m) in N.groups().items() if W.ACCOUNT in m]
         except Exception:  # noqa: BLE001
             gs = []
-        out("  The user is a member of the following security groups:\n\n" + "\n".join("\t%s\\%s" % x for x in [(host_name(), g) for g in gs] + [("\\Everyone"[1:], "")] if x[1]) + "\n\t\\Everyone\n")
+        out("  The user is a member of the following security groups:\n\n" + "\n".join("\t%s\\%s" % x for x in [(host_name(), g) for g in gs] + [("\\Everyone"[1:], "")] if x[1]) + "\n\t\\Everyone\n" + ("\n" + "".join("\t%s\n" % g for g in _far_groups()) if far else ""))
     if "/u" not in a:
-        out(bar + "\n  Computer Group Policy results for:\n\n  %s\n\n  Domain Name:\t\t%s\n  Domain Type:\t\tNone (Local computer)\n" % (host_name(), host_name()))
+        out(bar + "\n  Computer Group Policy results for:\n\n  %s\n\n  Domain Name:\t\t%s\n  Domain Type:\t\t%s\n"
+            % ((d["domain"] + "\\" + host_name() + "$", d["domain"], "Windows 2000") if d else (host_name(), host_name(), "None (Local computer)")))
+        if d and w2kdomain.policy().get("gpos"):
+            out("===============================================================\n\n  The computer received \"Registry\" settings from these GPOs:\n\n"
+                + "".join("\t%s\n" % g for g in w2kdomain.policy()["gpos"]))
     return 0
+
+
+def _far_groups():
+    import grp
+    r = []
+    for g in os.getgroups():
+        try:
+            r.append(grp.getgrgid(g).gr_name)
+        except KeyError:
+            pass
+    return sorted({g for g in r if "\\" in g and g.lower() != W.ACCOUNT.lower()}, key=str.lower)
 
 
 @tool("pentnt")

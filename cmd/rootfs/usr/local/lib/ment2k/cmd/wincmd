@@ -24,7 +24,9 @@ import time
 import ment2k_region as region
 
 HOME = os.environ.get("HOME") or pwd.getpwuid(os.getuid()).pw_dir
-USER = os.environ.get("USER") or pwd.getpwuid(os.getuid()).pw_name
+ACCOUNT = os.environ.get("USER") or pwd.getpwuid(os.getuid()).pw_name                   # KESTREL\\ann on a member of a domain
+USER = ACCOUNT.rpartition("\\")[2]
+FOLDER = os.path.basename(HOME) if os.path.dirname(HOME) == "/home" and USER != ACCOUNT else USER       # C:\\home\\ann.KESTREL
 DRIVE_STATE = os.environ.get("MENT2K_DRIVE_STATE", "/run/ment2k-drives")
 
 
@@ -260,7 +262,7 @@ def _under(p, root):
     return p == root or p.startswith(root.rstrip("/") + "/")
 
 
-PROFILES = "c:\\home\\" + USER.lower() + "\\"
+PROFILES = "c:\\home\\" + FOLDER.lower() + "\\"
 
 
 def winpath(p, upper_drive=True, names=False):
@@ -303,7 +305,7 @@ def drive_of(p):
 
 def _c_alias(rest, in_profile):
     """C:\\WINNT\\system32\\x -> /usr/bin/x (longest Win2K path first, like shellns.parse_address)."""
-    prof = "home/" + USER.lower()
+    prof = "home/" + FOLDER.lower()
     low = rest.lower()
     for real, win in sorted(aliases(), key=lambda a: -len(a[1])):
         r = win[3:].replace("\\", "/")
@@ -314,10 +316,18 @@ def _c_alias(rest, in_profile):
     return None
 
 
+def short_folder():
+    """C:\\home\\ann.KESTREL -> ANN~1.KES, a longer name -> ADMINI~1"""
+    name, dot, end = FOLDER.partition(".") if USER != ACCOUNT else (FOLDER, "", "")
+    if len(name) > 8 or len(end) > 3:
+        return ((name[:6] + "~1").upper() + (dot + end[:3]).upper()).replace(" ", "")
+    return FOLDER.upper()
+
+
 # 8.3 names: cmd's own %TEMP% (C:\DOCUME~1\ADMINI~1\LOCALS~1\Temp) and what people type
 SHORT = {"docume~1": "Documents and Settings", "progra~1": "Program Files", "locals~1": "Local Settings",
          "applic~1": "Application Data", "mydocu~1": "My Documents", "common~1": "Common Files",
-         USER[:6].lower() + "~1": USER}
+         short_folder().lower(): FOLDER}
 
 
 def long_names(rest):
@@ -456,8 +466,8 @@ def unixpath(w):
             hit = _c_alias(rest, True) or _c_alias(rest, False)
             if hit:
                 return hit
-        if letter == "C" and (low + "/").startswith("home/" + USER.lower() + "/"):
-            return os.path.join(HOME, rest[len("home/" + USER) + 1:])
+        if letter == "C" and (low + "/").startswith("home/" + FOLDER.lower() + "/"):
+            return os.path.join(HOME, rest[len("home/" + FOLDER) + 1:])
         return os.path.join(base, rest) if rest else base
     if "\\" in s:
         s = s.replace("\\", "/")

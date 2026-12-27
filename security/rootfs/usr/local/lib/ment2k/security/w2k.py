@@ -564,6 +564,12 @@ def computer_name():
     return socket.gethostname().split(".")[0].upper()[:15]
 
 
+def domain_and_name(user):
+    """KESTREL\\ann -> ("KESTREL", "ann"), test -> (this computer, "test"): a user of this computer has no backslash in the name"""
+    dom, back, name = user.rpartition("\\")
+    return (dom, name) if back else (computer_name(), user)
+
+
 def full_name(user):
     import pwd
     try:

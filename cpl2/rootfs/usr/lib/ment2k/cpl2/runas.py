@@ -150,6 +150,17 @@ def account(text):
     return next((a for a in accounts() if a.lower() == n.lower()), None)
 
 
+def far(text, dom):
+    """the account of the domain that is meant, None: one of this computer"""
+    sys.path.append('/usr/local/lib/ment2k/domain')
+    try:
+        import w2kdomain
+    except ImportError:
+        return None
+    n = w2kdomain.account(text, dom) if w2kdomain.member() else ''
+    return n if '\\' in n else None
+
+
 def command(path):
     """-> (words, folder to start in)"""
     if not path.endswith('.desktop'):
@@ -187,7 +198,8 @@ def show(*argv):
             raise SystemExit(1)
     import socket
     machine = socket.gethostname().split('.')[0].upper()
-    me = '%s\\%s' % (machine, pwd.getpwuid(os.getuid()).pw_name)
+    me = pwd.getpwuid(os.getuid()).pw_name
+    me = me if '\\' in me else '%s\\%s' % (machine, me)
     win = Gtk.Window(title='Run As Other User')
     win.set_resizable(False)
     win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
@@ -242,12 +254,17 @@ def show(*argv):
             return
         user, pw = account(pg.w[257].get_text()), pg.w[258].get_text()
         dom = pg.w[261].get_text().strip()
+        there = far(pg.w[257].get_text(), dom)
         busy[0] = True
         box.set_sensitive(False)
         win.get_window().set_cursor(Gdk.Cursor.new_from_name(win.get_display(), 'wait'))
 
         def work():
-            if user is None or dom and dom.upper() not in (machine, '.', 'LOCALHOST'):
+            if there:
+                import w2kdomain
+                status = w2kdomain.reason(there, pw)
+                why = w2kdomain.LOGON.get(status, 'Logon failure: unknown user name or bad password.') if status else run_as(there, pw, words, cwd)
+            elif user is None or dom and dom.upper() not in (machine, '.', 'LOCALHOST'):
                 time.sleep(1)
                 why = 'Logon failure: unknown user name or bad password.'
             else:

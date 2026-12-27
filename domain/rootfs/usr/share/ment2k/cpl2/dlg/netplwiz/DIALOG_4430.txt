@@ -1,0 +1,13 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Add New User' font=MS Shell Dlg 8
+  STATIC             id=65535    0,   0   88x155  style=5000080e ex=00000000 '#4412'
+  STATIC             id=65535  100,   7  187x8    style=50020000 ex=00000000 'What level of access do you want to grant this user?'
+  STATIC             id=65535  112,  33  175x16   style=50020000 ex=00000000 'Users can modify the computer and install programs, but cannot read files that belong to other users.'
+  STATIC             id=65535  112,  69  175x24   style=50020000 ex=00000000 'Users can operate the computer and save documents, but cannot install programs or make potentially damaging changes to the system files and settings.'
+  BUTTON             id=1050   100,  23   89x10   style=50020009 ex=00000000 '&Standard user'
+  BUTTON             id=1026   100,  57   96x10   style=50000009 ex=00000000 '&Restricted user'
+  BUTTON             id=1053   100,  99   44x10   style=50000009 ex=00000000 '&Other:'
+  STATIC             id=4511    -1,  -1    0x0    style=50020000 ex=00000000 'Other &Group:'
+  COMBOBOX           id=1024   147,  98  140x200  style=50230103 ex=00000000 ''
+  STATIC             id=1025   147, 114  140x32   style=50020000 ex=00000000 'Group Description'
+  STATIC             id=65535  203,  23   84x8    style=50020002 ex=00000000 '(Power Users Group)'
+  STATIC             id=65535  202,  57   85x8    style=50020002 ex=00000000 '(Users Group)'

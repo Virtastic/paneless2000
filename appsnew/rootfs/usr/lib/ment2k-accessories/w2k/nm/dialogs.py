@@ -234,6 +234,17 @@ def host_meeting(app):
     p.check(1063, m.get("out", False))
     for i, t in TOOL_ID.items():
         p.check(i, m.get("tools", {}).get(t, False))
+    was = [p.check(1202)]
+
+    def typed(e):                                                       # a password is only asked for over an encrypted line
+        if e.get_text():
+            if p.w[1202].get_sensitive():
+                was[0] = p.check(1202)
+            p.check(1202, True)
+        elif not p.w[1202].get_sensitive():
+            p.check(1202, was[0])
+        p.sensitive(1202, not e.get_text())
+    p.w[1061].connect("changed", typed)
     d.show_all()
     if d.run() == OK:
         m = {"name": clean(p.text(1177)) or S(420), "secure": p.check(1202), "in": p.check(1062), "out": p.check(1063), "tools": {t: p.check(i) for i, t in TOOL_ID.items()}}
@@ -304,41 +315,6 @@ def rds_logon(app, call, again):
     p.w[1000].connect("changed", lambda e: p.sensitive(1, bool(e.get_text())))
     d.show_all()
     p.w[1000].grab_focus()
-    if again:
-        tell(d, "The password is not correct. Please try again.")
-    out = p.w[1000].get_text() if d.run() == OK else None
-    d.destroy()
-    return out
-
-
-def cert_text(app, call, alone=False):
-    """what is known in a secure call: that nobody can read along, and the number of the called computer's certificate, which both sides can compare; no
-    name is proven"""
-    more = "NetMeeting shows it on that computer under Tools, Options, Security." if alone else "Both computers show the same number: to be sure that nobody is between you, read it to each other."
-    return "Issued to: NetMeeting (%s)\nIssued by: NetMeeting Certificate (privacy only)\nNumber: %s\n%s\n\nThe call is encrypted. No name is proven by this certificate. %s" % (
-        call.address if call.out else "this computer", store.number(call.print), S(446).strip(), more)
-
-
-def rds_logon(app, call, again):
-    """dialog 113 when we call a computer with Remote Desktop Sharing. It has a password of its own: name and domain have no meaning here."""
-    d = nm_dialog(app.win, 113)
-    d.get_style_context().add_class("ment2k-no-letter-keys")
-    p = d.page
-    for w in p.get_children():
-        if isinstance(w, Gtk.Label) and w._w2k_rect[1] < 20:
-            w.set_text("Type the Remote Desktop Sharing password of that computer. The password itself is not sent.")
-    for i in (1013, 1014):
-        p.sensitive(i, False)
-    p.w[1015].get_buffer().set_text(cert_text(app, call, True))
-    p.sensitive(1, False)
-    p.w[1000].connect("changed", lambda e: p.sensitive(1, bool(e.get_text())))
-    d.show_all()
-    p.w[1000].grab_focus()
-    if known and known != call.print:
-        if not ask(d, S(301), "The certificate of %s is not the one it had when you last connected. Somebody could be between you and that computer, or NetMeeting was set up again there.\n\n"
-                   "The number is now %s.\n\nDo you want to continue?" % (call.address, store.number(call.print)), "_Yes", "_No"):
-            d.destroy()
-            return None
     if again:
         tell(d, "The password is not correct. Please try again.")
     out = p.w[1000].get_text() if d.run() == OK else None

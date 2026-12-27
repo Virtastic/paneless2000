@@ -18,7 +18,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | | Why |
 |---|---|
 | NetMeeting's calls to programs of its own time (H.323) | nothing in Ubuntu speaks it any more; NetMeeting here calls other computers with this system and today's SIP programs |
-| Joining a company domain | not built |
+| Some parts of a company domain | most group policies, roaming profiles and the Directory folder; joining, logon, shares and printers work (tried with a Samba controller, not a real Windows server) |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |
 
@@ -26,12 +26,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 139 | 16 | 17 | 3 | 1 | 0 |
-| [Administrative Tools](#consoles) | 167 | 8 | 10 | 0 | 14 | 5 |
-| [Explorer, network and sharing](#shellnet) | 121 | 6 | 13 | 4 | 7 | 5 |
+| [Control Panel](#controlpanel) | 140 | 16 | 16 | 3 | 1 | 0 |
+| [Administrative Tools](#consoles) | 171 | 10 | 10 | 0 | 14 | 5 |
+| [Explorer, network and sharing](#shellnet) | 124 | 7 | 12 | 4 | 8 | 3 |
 | [Programs and accessories](#programs) | 149 | 12 | 9 | 0 | 5 | 2 |
 | [Command Prompt](#cmdline) | 110 | 9 | 0 | 0 | 2 | 2 |
-| **All** | **700** | **51** | **49** | **7** | **29** | **14** |
+| **All** | **708** | **54** | **47** | **7** | **30** | **12** |
 
 <a id="controlpanel"></a>
 
@@ -136,7 +136,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Audio > Advanced, Use only preferred devices | Control Panel > Sounds and Multimedia > Audio |  | greyed out |
 | Hardware list | Control Panel > Sounds and Multimedia > Hardware | Device Manager | yes |
 | General, Network Identification, computer name | Control Panel > System > | hostnamectl | yes |
-| Join a domain, Network ID | Control Panel > System > Network Identification |  | greyed out |
+| Join a domain, Network ID | Control Panel > System > Network Identification |  | yes |
 | Hardware Profiles | Control Panel > System > Hardware |  | greyed out |
 | User Profiles: Delete, Change Type, Copy To | Control Panel > System > User Profiles | the same | yes |
 | Environment Variables | Control Panel > System > Advanced | environment.d, /etc/environment | yes |
@@ -226,7 +226,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>204 functions</b></summary>
+<summary><b>210 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -396,6 +396,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Hardware profiles | System > Hardware |  | greyed out |
 | Driver Signing Options | System > Hardware | package signatures, Secure Boot | greyed out |
 | UPS | Power Options > UPS | package nut, not installed | yes |
+| Domain, remote shutdown | System > Network Identification |  | partly |
 | System journal | Event Viewer | journalctl | yes |
 | Log size and age | Event Viewer > Properties | journald.conf.d | yes |
 | Services (systemd) | Services | systemctl | yes |
@@ -433,6 +434,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Allow system to be shut down without having to log on | Local Security Policy > Security Options | logon screen setting, ment2k-admintools-helper | yes |
 | Disable CTRL+ALT+DEL requirement | Local Security Policy > Security Options | logon screen setting | yes |
 | Menu of one line of a list (event, volume, folder) and of the item in the tree | right click; Action | mmc.py on\_line() | yes |
+| Log on to a domain (Log on to:, user@domain, DOMAIN\user) |  |  | yes |
+| Log on with cached account information (domain not reachable) |  |  | yes |
+| Password of a domain account: expiry reminder, change, must change at next logon |  |  | yes |
+| Computer Locked, Windows Security and Task Manager with a domain user |  |  | yes |
+| Group Policy of the domain |  |  | partly |
 | Local Security Policy: Import Policy, Export Policy |  |  | yes |
 
 </details>
@@ -442,7 +448,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Explorer, network and sharing
 
 <details>
-<summary><b>156 functions</b></summary>
+<summary><b>158 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -484,7 +490,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Entire Network | My Network Places | GVfs network:// (DNS-SD) | yes |
 | Computers Near Me | My Network Places | same, only computers with shares | yes |
 | Workgroup change | System > Network Identification > Properties | Samba workgroup | yes |
-| Join a domain, Network ID wizard |  |  | greyed out |
+| Join a domain, Network ID wizard |  |  | yes |
 | Desktop folder: Sharing... | right click on a desktop folder | ment2k-deskmenu, opens Properties on Sharing | yes |
 | Drive: Rename (menu, File menu, F2) | My Computer | UDisks SetLabel | yes |
 | Drive menus: Open, Explore, Search, Sharing, Format, Eject, Disconnect, Create Shortcut, Properties | My Computer | UDisks, GVfs | yes |
@@ -524,7 +530,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Search: people | Search > People | Find People box | yes |
 | Search: Internet | Search bar > Internet | opens the search page in the browser | yes |
 | Save a search | File > Save Search |  | yes |
-| Entire Network > Directory (Active Directory) | My Network Places |  | not possible |
+| Entire Network > Directory (Active Directory) | My Network Places |  | no |
 | Add Network Place wizard | My Network Places | places file, GVfs | yes |
 | Web folders | Add Network Place | GVfs dav | yes |
 | Lost network drive | My Computer | Restoring Network Connections message | yes |
@@ -560,7 +566,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Disabled account and network access | Local Users and Groups | Samba account disabled too | yes |
 | Locked account after wrong passwords | Local Security Policy > Account Lockout Policy | shown read-only | yes |
 | Limited user: other profiles closed, sharing needs an administrator | Explorer | modes, polkit | yes |
-| Roaming, mandatory profile, logon script, home folder on a server | Local Users and Groups > Profile |  | not possible |
+| Roaming, mandatory profile, logon script, home folder on a server | Local Users and Groups > Profile |  | partly |
 | Require Ctrl+Alt+Del, logon without password | Users and Passwords | greeter, accounts | partly |
 | Run as... | menu of a program | su (runas.py) | yes |
 | Autorun of a CD | insert CD | Explorer (discs.py) | partly |
@@ -593,6 +599,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Desktop search index | Indexing Service |  | greyed out |
 | Folder > Properties: Sharing and Security pages | Explorer | sharing.py | yes |
 | Phones and cameras (MTP) | My Computer | GVfs mtp in our Explorer | yes |
+| Single sign-on to shares of the domain (Kerberos) |  |  | yes |
+| Printer of the domain (\\server\printer) without a password |  |  | yes |
 | VPN by L2TP/IPSec: certificate for a dialled connection |  |  | no |
 | Accept incoming connections: modem and callback |  |  | greyed out |
 | Accept incoming connections: PPTP callers |  |  | no |

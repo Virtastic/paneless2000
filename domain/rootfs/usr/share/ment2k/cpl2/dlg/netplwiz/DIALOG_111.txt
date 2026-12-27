@@ -1,0 +1,9 @@
+DIALOG 0,0 294x154 style=90c800c8 title='Add New User' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x16   style=50020000 ex=00000000 'Type the domain and user name of a user to give them permission to use this computer.'
+  STATIC             id=65535  100,  32   49x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1010   150,  30  137x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535  100,  51   49x8    style=50020000 ex=00000000 '&Domain:'
+  EDIT               id=1028   150,  48  137x14   style=50810088 ex=00000000 ''
+  BUTTON             id=1027   237,  69   50x14   style=50010000 ex=00000000 'B&rowse...'
+  STATIC             id=65535    0,   0   88x155  style=5000080e ex=00000000 '#4412'
+  STATIC             id=65535  100, 102  187x8    style=50020000 ex=00000000 'To continue, click Next.'

@@ -110,7 +110,7 @@ def login1_can(method):
 
 
 def options():
-    user = getpass.getuser()
+    user = getpass.getuser().rpartition('\\')[2]
     opts = [
         ("logout", "Log off %s" % user,
          "Ends your session, leaving the computer running on full power."),

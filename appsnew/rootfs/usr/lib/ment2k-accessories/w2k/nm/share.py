@@ -171,22 +171,20 @@ class View:
     def mine(self):
         return self.master == self.app.phone.conf.id
 
-    begun = False
-
     def release(self):
         """our mouse and keyboard are our own again, at once and not only when the other side agrees"""
         if self.mine():
             self.keys_up()
             self.say("rel")
-            self.master = None
+            self.master, self.took = None, -99
             self.cursor()
             self.look()
 
     def given(self):
         """the other side says that we control it. True when that is what we wanted: we have it already, have asked for it, have just accepted it, or have
         called its Remote Desktop Sharing with the password (then once, at the beginning)"""
-        if not self.begun and self.app.phone.desk(self.who):
-            self.begun, self.took = True, time.monotonic()
+        if self.app.phone.desk(self.who):
+            self.took = time.monotonic()
         return self.mine() or self.asking or time.monotonic() - self.took < 15
 
     # -- pictures
@@ -512,6 +510,7 @@ class Share(Tool):
         super().__init__(app)
         self.sharer = Sharer(app.phone, self.changed, self.listed, self.local, lambda x, y: self.sign and self.sign.pointer(x, y))
         self.views, self.questions, self.sign, self.rows, self.granting, self.request = {}, {}, None, [], None, None
+        self.sharer.withdraw = self.withdraw
         self.sharer.f = Gdk.Display.get_default().get_monitor(0).get_scale_factor()
         self.forward = None                                             # who has been offered the control by the one who has it
         self.auto = self.quiet = False
@@ -627,6 +626,10 @@ class Share(Tool):
         p.sensitive(58, s.allow and not self.quiet)
         p.sensitive(59, s.allow)
         self.win.set_title(S(122, S(121 if not call else 117 if s.desktop else 119 if s.clients else 116, **A), **A))
+
+    def withdraw(self):
+        """offers of control that nobody has answered yet are not good for what is shared from now on"""
+        self.granting = self.forward = None
 
     def changed(self):
         """what is shared or who controls is different now"""

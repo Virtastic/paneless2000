@@ -25,8 +25,9 @@ CPL_DIR = os.path.join(MENT2K_SHARE, 'Control Panel')
 ADMIN_DIR = os.path.join(MENT2K_SHARE, 'Administrative Tools')
 ADMIN_URI = Gio.File.new_for_path(ADMIN_DIR).get_uri()
 
-USER = os.environ.get('USER') or pwd.getpwuid(os.getuid()).pw_name
 HOME = os.path.realpath(os.path.expanduser('~'))
+_DOMAIN, _, USER = (os.environ.get('USER') or pwd.getpwuid(os.getuid()).pw_name).rpartition('\\')         # KESTREL\ann on a member of a domain
+FOLDER = os.path.basename(HOME) if _DOMAIN and os.path.dirname(HOME) == '/home' else USER                 # C:\home\ann.KESTREL
 
 
 def _xdg(kind, fallback):
@@ -70,7 +71,7 @@ for _p in list(SPECIAL):
     if r:
         SPECIAL[_p] = (SPECIAL[_p][0], SPECIAL[_p][1], r)
 
-PROFILE = 'C:\\home\\' + USER
+PROFILE = 'C:\\home\\' + FOLDER
 
 # ---------------------------------------------------------------------------------------------
 # Win2K names for system folders (presentation only, reversible). branding/ puts the C:\ root
@@ -84,11 +85,12 @@ DRIVE_C = os.environ.get('MENT2K_DRIVE_C', '/usr/share/ment2k/drive-c')   # over
 # "Local Settings" (Win2K's hidden per-user cache folder) is ~/.cache; %TEMP% is its Temp folder, in the
 # 8.3 form Win2K gives that variable.  cmd/'s cmdrc sets the same value.
 CACHE = os.environ.get('XDG_CACHE_HOME') or os.path.join(HOME, '.cache')
-_SHORT_USER = USER[:6].upper() + '~1' if len(USER) > 8 else USER.upper()
+_n, _dot, _end = FOLDER.partition('.') if _DOMAIN else (FOLDER, '', '')                                  # ANN~1.KES
+_SHORT_USER = (_n[:6] + '~1' + _dot + _end[:3]).upper().replace(' ', '') if len(_n) > 8 or len(_end) > 3 else FOLDER.upper()
 TEMP = 'C:\\home\\' + _SHORT_USER + '\\LOCALS~1\\Temp'
 SHORT_NAMES = {'docume~1': 'Documents and Settings', 'progra~1': 'Program Files', 'locals~1': 'Local Settings',
                'applic~1': 'Application Data', 'mydocu~1': 'My Documents', 'common~1': 'Common Files',
-               USER[:6].lower() + '~1': USER}
+               _SHORT_USER.lower(): FOLDER}
 
 
 def _aliases():
@@ -166,7 +168,7 @@ WIN_ENV = {
     'COMMONPROGRAMFILES': 'C:\\Program Files\\Common Files',
     'ALLUSERSPROFILE': 'C:\\home\\All Users',
     'APPDATA': PROFILE + '\\Application Data', 'TEMP': TEMP, 'TMP': TEMP,
-    'USERNAME': USER, 'COMPUTERNAME': _hostname(), 'USERDOMAIN': _hostname(), 'OS': 'Windows_NT',
+    'USERNAME': USER, 'COMPUTERNAME': _hostname(), 'USERDOMAIN': _DOMAIN or _hostname(), 'OS': 'Windows_NT',
 }
 
 
@@ -616,7 +618,7 @@ def parse_address(text):
     if m:
         letter = m.group(1).upper()
         rest = re.sub(r'/+', '/', m.group(2).replace('\\', '/')).strip('/')
-        prof = 'home/' + USER
+        prof = 'home/' + FOLDER
         if letter == 'C':
             if '~' in rest:
                 rest = '/'.join(SHORT_NAMES.get(c.lower(), c) for c in rest.split('/'))

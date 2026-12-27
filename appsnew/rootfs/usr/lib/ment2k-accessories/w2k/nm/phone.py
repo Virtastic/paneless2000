@@ -1,8 +1,10 @@
 """What NetMeeting does with calls, without any window: placing, answering, refusing, passwords, meetings, hanging up.
 
 Runs in the window thread; ui is the program (main.py) or Remote Desktop Sharing (rds.py). The network thread calls the on_... methods through Net.post."""
+import functools
 import re
 import secrets
+import traceback
 
 from . import store
 from .net import Changed, Net, choose, data_line, make_sdp, own_addresses, resolve, sockets
@@ -11,6 +13,7 @@ from .store import clean
 
 LOCKED = "The other computer is locked. Remote Desktop Sharing works there only while its user is logged on and the computer is not locked."
 PLAIN = "The other computer wants the password of Remote Desktop Sharing, but the connection is not encrypted. No password was sent.\n\nMake sure that you call the right computer, and place a secure call."
+PLAIN_MEETING = "The other computer wants a password for the meeting, but the connection is not encrypted. No password was sent.\n\nTo join a meeting that has a password, place a secure call."
 WAIT = "There were too many wrong passwords. Wait a few minutes, and then try again."
 
 
@@ -33,6 +36,25 @@ def address(text):
     return user, host, int(m[3] or 0), 0
 
 
+def answering(fn):
+    """whatever goes wrong while a call is answered ends that call: nobody waits, and nobody else is kept out by it"""
+    @functools.wraps(fn)
+    def run(self, c, *a, **k):
+        try:
+            return fn(self, c, *a, **k)
+        except Exception:
+            traceback.print_exc()
+            p = self.parties.pop(c.id, None)
+            self.net.do(self.net.drop, c)
+            if p:
+                self._ended(p)
+            else:
+                c.gone = True
+                self._drop_sockets(getattr(c, "party", None))
+                self.ui.stop_ring(c, False)
+    return run
+
+
 class Party:
     """somebody we have a call with"""
 
@@ -41,6 +63,7 @@ class Party:
         self.audio = self.video = None                                  # (their address, port, codec, payload number)
         self.asocks, self.vsocks, self.data = None, None, ""
         self.since, self.ours, self.text = 0, False, False
+        self.begun = False                                              # Remote Desktop Sharing: we have got the control that comes with the logon
         self.auto, self.asked, self.trust = False, "", ""               # nobody clicked Accept; the kind of password we gave; a certificate the user has agreed to
 
 
@@ -82,6 +105,7 @@ class Phone:
 
     # ---------------------------------------------------------------- meetings
     def host(self, name, password, secure, only_in, only_out, tools):
+        secure = secure or bool(password)                               # no password is asked for or given over a line that others can read
         self.meeting = {"name": name, "secure": secure, "in": only_in, "out": only_out, "tools": tools, "lock": store.make_verifier(password) if password else None}
         props = {k: self.meeting[k] for k in ("name", "secure", "in", "out", "tools")}
         self.net.do(self.conf.start, True, props)
@@ -259,6 +283,7 @@ class Phone:
             return 488, "secure"
         return None
 
+    @answering
     def on_incoming(self, c, sdp, msg):
         nm = msg.get("x-netmeeting")
         m = data_line(sdp) if nm else None
@@ -281,6 +306,7 @@ class Phone:
         self.net.do(self.net.sip.ringing, c)
         self.ui.ring(c, bool(self.in_call()))                          # -> accept() or ignore()
 
+    @answering
     def accept(self, c, auto=False):
         """the click on Accept. auto: "Automatically Accept Calls", so nobody is there, and neither microphone nor camera go on for this call"""
         if c.state != "incoming":
@@ -392,8 +418,8 @@ class Phone:
             self._drop_sockets(c.party)
             ask = (msg.get("x-netmeeting-ask") if msg else "").split(" ")
             if code == 403 and len(ask) == 3 and re.fullmatch(r"[0-9a-f]{32}", ask[1]) and re.fullmatch(r"[0-9a-f]{32}", ask[2]) and ask[0] in ("meeting", "again", "rds", "rdsagain"):
-                if ask[0].startswith("rds") and not c.secure:
-                    return self._failed(d, PLAIN, c)                    # Remote Desktop Sharing never asks like that
+                if not c.secure:                                        # neither Remote Desktop Sharing nor a meeting asks like that
+                    return self._failed(d, PLAIN if ask[0].startswith("rds") else PLAIN_MEETING, c)
                 self.dialing = None
                 return self.ui.need_password(d, c, ask[0], clean(msg.get("x-netmeeting-name")), ask[1], ask[2])
             why = clean(msg.get("x-netmeeting-why")) if msg else ""
@@ -435,8 +461,11 @@ class Phone:
         self.ui.people_changed()
 
     def desk(self, i):
-        """is this person the Remote Desktop Sharing of a computer that we have logged on to?"""
-        return any(p.id == i and p.asked.startswith("rds") and p.call.secure for p in self.parties.values())
+        """is this the first control by the Remote Desktop Sharing of a computer that we have logged on to? True once in a call"""
+        p = next((p for p in self.parties.values() if p.id == i and p.asked.startswith("rds") and p.call.secure and not p.begun), None)
+        if p:
+            p.begun = True
+        return bool(p)
 
     def remove(self, i):
         """the host sends somebody out"""

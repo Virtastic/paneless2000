@@ -1,0 +1,12 @@
+DIALOG 0,0 317x143 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=1054    21,   1  275x8    style=50020000 ex=00000000 'What level of access do you want to grant <user>?'
+  STATIC             id=65535   33,  27  263x16   style=50000000 ex=00000000 'Users can modify the computer and install programs, but cannot read files that belong to other users.'
+  STATIC             id=65535   33,  60  263x16   style=50000000 ex=00000000 'Users can operate the computer and save documents, but cannot install programs or make potentially damaging changes to the system files and settings.'
+  BUTTON             id=1050    21,  16  106x10   style=50020009 ex=00000000 '&Standard user'
+  BUTTON             id=1026    21,  49   96x10   style=50000009 ex=00000000 '&Restricted user'
+  BUTTON             id=1053    21,  82   44x10   style=50000009 ex=00000000 '&Other:'
+  STATIC             id=4511    -1,  -1    0x0    style=50020000 ex=00000000 'Other &Group:'
+  COMBOBOX           id=1024    66,  80  179x200  style=50210103 ex=00000000 ''
+  STATIC             id=1025    66,  97  230x39   style=50020000 ex=00000000 'Group Description'
+  STATIC             id=65535  175,  49   70x8    style=50020002 ex=00000000 '(Users Group)'
+  STATIC             id=65535  138,  16  107x8    style=50020002 ex=00000000 '(Power Users Group)'

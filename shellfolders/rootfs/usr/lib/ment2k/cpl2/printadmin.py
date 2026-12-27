@@ -9,6 +9,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 from urllib.parse import quote, unquote, urlsplit
 
 import ment2k_region as region
@@ -104,7 +105,7 @@ def port_name(uri, info=''):
         return 'IP_' + host + ('' if port in (None, 9100) else ':%d' % port), 'Standard TCP/IP Port'
     if scheme == 'lpd':
         return '%s:%s' % (host, path), 'LPR Port'
-    if scheme == 'smb':
+    if scheme in ('smb', 'ment2k-domain'):
         return '\\\\%s\\%s' % (host, path.replace('/', '\\')), 'Local Port'
     if scheme in ('ipp', 'ipps', 'http', 'https'):
         return '%s://%s%s/%s' % ('https' if scheme.endswith('s') else 'http', host, ':%d' % port if port else '', path), 'Internet Port'
@@ -320,11 +321,28 @@ def unique_name(name, taken):
     return name
 
 
+def _signed_on(uri):
+    """True when the print server knows the user from his logon to the domain: nobody has to type a password for a document then"""
+    sys.path.append('/usr/local/lib/ment2k/domain')
+    try:
+        import w2kdomain
+        tkt = w2kdomain.member() and w2kdomain.is_domain(w2kdomain.me()) and w2kdomain.ticket()
+        r = tkt and w2kdomain.samba(['smbclient', '-g', '-L', '//' + (urlsplit(uri).hostname or '')], tkt, 15)
+        return bool(r and r.returncode == 0)
+    except Exception:
+        return False
+    finally:
+        sys.path.remove('/usr/local/lib/ment2k/domain')
+
+
 def add_printer(name, uri, model, ppd='', location='', comment='', shared=False):
     q = queue_name(name)
     argv = ['lpadmin', '-p', q, '-v', uri, '-D', comment or name, '-L', location,
             '-o', 'printer-is-shared=%s' % ('true' if shared else 'false')]
-    if uri.startswith('smb:'):                 # CUPS asks for the user name and password when a document needs them
+    if uri.startswith('smb:') and _signed_on(uri):
+        argv[4] = 'ment2k-domain:' + uri[4:]   # /usr/lib/cups/backend/ment2k-domain: with the ticket of whoever CUPS knows to be the sender
+        argv += ['-o', 'auth-info-required=negotiate', '-o', 'printer-op-policy=authenticated']
+    elif uri.startswith('smb:'):               # CUPS asks for the user name and password when a document needs them
         argv += ['-o', 'auth-info-required=username,password']
     argv += ['-P', ppd] if ppd else ['-m', model]
     return change(argv + ['-E'], 180)

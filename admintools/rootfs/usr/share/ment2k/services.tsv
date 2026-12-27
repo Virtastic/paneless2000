@@ -55,6 +55,9 @@ ment2k-account-policy	Account Policies	AcctPolicy	Completes a change of the acco
 ment2k-allusers	All Users Start Menu	AllUsers	Shows the shared Start menu to everyone who uses this computer.
 ment2k-clear-pagefile	Virtual Memory Cleanup	ClearPage	Clears the paging file when the computer shuts down, if Local Security Policy asks for it.
 ment2k-fax	Fax Service	Fax	Helps you send and receive faxes
+ment2k-domain-boot	Domain Membership	DomainMember	Completes a change of the domain that a power failure interrupted.
+ment2k-domain-policy	Group Policy	GPClient	Applies the settings of the domain to this computer.
+ment2k-domain-watch	Net Logon Monitor	NetlogonMon	Restarts Net Logon when it no longer answers, so that logons do not wait for it.
 ment2k-firefox-snap-cleanup	Internet Explorer Cleanup	IECleanup	Removes an unused copy of the browser once after Setup.
 ment2k-hibernate-boot	Hibernate File Cleanup	HibFile	Empties the hibernate file after a normal start.
 ment2k-installer-branding	Windows 2000 Setup	Setup	Prepares Windows 2000 Setup.

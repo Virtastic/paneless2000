@@ -27,6 +27,8 @@ All tests ran in virtual machines.
   you make the icon; a key of at least 20 characters, and only the users you tick.
 - **VPN by WireGuard** in the Network Connection Wizard, with the file from the server. Dialling out by L2TP is left out: Ubuntu's part for it has a security hole.
 - **Internet Connection Sharing:** its page appears again, and the laptop can be a wireless hotspot.
+- **Windows domains:** join one with Network Identification or its wizard, log on with a domain account (also when the controller is not reachable), use its shares and
+  printers without another password, give permissions to its users. Leaving puts everything back. Tried with a Samba controller, not with a real Windows server.
 - **NetMeeting:** calls with sound and picture, Chat, Whiteboard, File Transfer, Sharing with control, Remote Desktop Sharing. It listens only while it is open, and every call,
   file and request for control is a question first. Sound and picture are not encrypted, as in the original.
 - **Camera:** a window for the built-in camera, opened from Control Panel > Scanners and Cameras: Take Picture, Record Clip.

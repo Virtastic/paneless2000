@@ -431,7 +431,14 @@ class Env:
         e["MENT2K_CMD_BASE"] = "\n".join(sorted(names))
         home, user = W.HOME, W.USER
         host = os.uname().nodename.split(".")[0].upper()
-        short = user[:6].upper() + "~1" if len(user) > 8 else user.upper()
+        short = W.short_folder()
+        domain, server = W.ACCOUNT.rpartition("\\")[0] or host, "\\\\" + host
+        if domain != host:                             # logged on to a domain: domain/domainsession.py knows who answered
+            try:
+                with open(os.path.join(e.get("XDG_RUNTIME_DIR", ""), "ment2k-domain.json")) as f:
+                    server = json.load(f).get("logonserver") or server
+            except (OSError, ValueError):
+                pass
         cpu = {}
         try:
             with open("/proc/cpuinfo") as f:
@@ -450,13 +457,13 @@ class Env:
         for k, x in (("ALLUSERSPROFILE", "C:\\home\\All Users"), ("APPDATA", prof + "\\.config"),
                      ("CommonProgramFiles", "C:\\Program Files\\Common Files"), ("COMPUTERNAME", host),
                      ("ComSpec", "C:\\WINNT\\system32\\cmd.exe"), ("HOMEDRIVE", prof[:2]), ("HOMEPATH", prof[2:]),
-                     ("LOGONSERVER", "\\\\" + host), ("NUMBER_OF_PROCESSORS", str(len(os.sched_getaffinity(0)))),
+                     ("LOGONSERVER", server), ("NUMBER_OF_PROCESSORS", str(len(os.sched_getaffinity(0)))),
                      ("OS", "Windows_NT"), ("Os2LibPath", "C:\\WINNT\\system32\\os2\\dll;"),
                      ("PATHEXT", ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH"), ("PROCESSOR_ARCHITECTURE", "x86"),
                      ("PROCESSOR_IDENTIFIER", "x86 Family %d Model %d Stepping %d, %s" % (fam, model, step, cpu.get("vendor_id", "GenuineIntel"))),
                      ("PROCESSOR_LEVEL", str(fam)), ("PROCESSOR_REVISION", "%02x%02x" % (model & 255, step)),
                      ("ProgramFiles", "C:\\Program Files"), ("PROMPT", "$P$G"), ("SystemDrive", "C:"), ("SystemRoot", "C:\\WINNT"),
-                     ("TEMP", temp), ("TMP", temp), ("USERDOMAIN", host), ("USERNAME", user), ("USERPROFILE", prof), ("windir", "C:\\WINNT")):
+                     ("TEMP", temp), ("TMP", temp), ("USERDOMAIN", domain), ("USERNAME", user), ("USERPROFILE", prof), ("windir", "C:\\WINNT")):
             self.v[k.upper()] = (k, x, False)
         try:                                           # the folder behind TEMP (Local Settings is ~/.cache, see Explorer's shellns)
             os.makedirs(os.path.join(e.get("XDG_CACHE_HOME") or os.path.join(home, ".cache"), "Temp"), exist_ok=True)

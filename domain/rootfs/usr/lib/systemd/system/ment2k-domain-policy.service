@@ -1,0 +1,9 @@
+[Unit]
+Description=Group policy and administrators of the domain
+ConditionPathExists=/var/lib/ment2k/domain/state.json
+After=winbind.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ment2k-domain-helper --policy
+TimeoutStartSec=10min

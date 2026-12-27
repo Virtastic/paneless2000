@@ -1,0 +1,3 @@
+DIALOG 0,0 317x193 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=4508   115,   8  190x34   style=50020000 ex=00000000 'Completing the Network Identification Wizard'
+  STATIC             id=1057   115,  42  190x134  style=50020000 ex=00000000 'To close this wizard, click Finish.'

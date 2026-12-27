@@ -100,7 +100,7 @@ def ci_join(base, rel):
     return cur
 
 
-USER = os.environ.get('USER') or os.path.basename(HOME)
+USER = (os.environ.get('USER') or os.path.basename(HOME)).rpartition('\\')[2]          # KESTREL\ann is ann for Wine
 C = os.path.join(PFX, 'drive_c')
 START_MENUS = ('ProgramData/Microsoft/Windows/Start Menu/Programs',
                'users/%s/AppData/Roaming/Microsoft/Windows/Start Menu/Programs' % USER)

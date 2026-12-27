@@ -498,13 +498,14 @@ SystemDrive='C:'
 SystemRoot='C:\WINNT'
 _m2k_short=${USER:0:6}; _m2k_short=${_m2k_short^^}
 ((${#USER} > 8)) && _m2k_short+='~1' || _m2k_short=${USER^^}
+[[ $USER == *\\* ]] && _m2k_short=${HOME##*/}             # a user of a domain: C:\\home\\ann.KESTREL
 TEMP="C:\\home\\$_m2k_short\\LOCALS~1\\Temp"
 TMP=$TEMP
 unset _m2k_short
 # the folder behind it (Local Settings is ~/.cache, see Explorer's shellns.py)
 [[ -d ${XDG_CACHE_HOME:-$HOME/.cache}/Temp ]] || command mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/Temp" 2>/dev/null
-USERDOMAIN=$COMPUTERNAME
-USERNAME=$USER
+USERDOMAIN=$COMPUTERNAME; [[ $USER == *\\* ]] && USERDOMAIN=${USER%%\\*}
+USERNAME=${USER##*\\}
 USERPROFILE="C:$HOMEPATH"
 windir='C:\WINNT'
 

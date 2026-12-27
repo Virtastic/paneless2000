@@ -93,7 +93,7 @@ class Backdrop(Gtk.Window):
 class SecurityApp:
     def __init__(self, backdrop=True):
         self.user = getpass.getuser()
-        self.domain = w2k.computer_name()
+        self.domain, self.name = w2k.domain_and_name(self.user)
         self.fullname = w2k.full_name(self.user)
         self.logon = logon_time()
         self.backdrop = Backdrop() if backdrop else None
@@ -111,7 +111,7 @@ class SecurityApp:
         d.set_position(Gtk.WindowPosition.CENTER)
         d.banner()
         d.group(11, 90, 396, 85, "Logon Information")
-        who = f"{self.domain}\\{self.user}"
+        who = f"{self.domain}\\{self.name}"
         line = (f"{self.fullname} is logged on as {who}." if self.fullname
                 else f"You are logged on as {who}.")
         d.label(line, 22, 110)

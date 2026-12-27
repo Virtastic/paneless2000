@@ -66,7 +66,7 @@ class EnvironmentVariables:
     def __init__(self, parent_xid=None):
         d = self.d = w2kdlg.dialog(None, 'sysdm', '105')
         p = self.p = d.page
-        p.text(411, S('sysdm', 8, '&User variables for %s').replace('&', '') % pwd.getpwuid(os.getuid()).pw_name)
+        p.text(411, S('sysdm', 8, '&User variables for %s').replace('&', '') % pwd.getpwuid(os.getuid()).pw_name.rpartition('\\')[2])
         self.sides = {}
         _css()
         for system, view, new, edit, delete in ((False, 402, 412, 413, 414), (True, 400, 407, 408, 409)):

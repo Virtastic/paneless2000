@@ -14,6 +14,7 @@ class Sharer:
         """changed(): what is shared or who controls is different now; listed(rows): programs; local(): the person here has taken control back"""
         self.phone, self.changed, self.listed, self.local, self.at = phone, changed, listed, local, pointer
         self.proc, self.clients, self.desktop, self.true = None, [], False, False
+        self.withdraw = lambda: None                                    # called when control that was offered must not be taken any more
         self.allow, self.who = False, None                              # may others ask for control; who has it
         self.waiting, self.event, self.n = set(), None, 0
         self.f = 1                                                      # how many points of this screen make one of Windows 2000's
@@ -34,8 +35,8 @@ class Sharer:
         j = json.dumps(h).encode()
         try:
             os.write(self.proc.stdin.fileno(), struct.pack(">IH", 2 + len(j), len(j)) + j)
-        except BlockingIOError:                                         # it does not follow: better no control than one with half an order
-            self.quit()
+        except BlockingIOError:                                         # it does not follow: better no sharing than one with half an order
+            self.stop()
         except OSError:
             pass
 
@@ -65,21 +66,28 @@ class Sharer:
                     self.event.clear()
                     await conf.say_wait({"t": "share", "k": "end", "n": self.n})
                     if self.waiting:
-                        try:                                            # the next picture when the others have this one
-                            await asyncio.wait_for(self.event.wait(), 4)
-                        except asyncio.TimeoutError:
-                            pass
-                    self.tell({"c": "ack"})
+                        for _ in range(16):                             # the next picture when the others have this one
+                            try:
+                                await asyncio.wait_for(self.event.wait(), .25)
+                                break
+                            except asyncio.TimeoutError:
+                                if proc.poll() is not None:             # nobody waits for a dead helper
+                                    break
+                    post(self.next, proc)
         except (asyncio.IncompleteReadError, OSError, ValueError, KeyError):
             pass
         finally:
             t.close()
             post(self.ended, proc)
 
+    def next(self, proc):
+        if proc is self.proc:
+            self.tell({"c": "ack"})
+
     def ended(self, proc):
         if proc is self.proc:
             self.quit()
-            if self.sharing():
+            if self.clients or self.desktop:
                 self.stop()
 
     def acked(self, who):
@@ -112,6 +120,7 @@ class Sharer:
         return self.desktop or bool(self.clients)
 
     def share(self, clients, desktop, true):
+        self.withdraw()
         self.clients, self.desktop, self.true = list(clients), desktop, true
         if not self.sharing():
             return self.stop()
@@ -124,6 +133,7 @@ class Sharer:
     def stop(self):
         was, self.clients, self.desktop = self.sharing(), [], False
         self.allow, self.who = False, None
+        self.withdraw()
         self.quit()
         if was:
             self.phone.say({"t": "share", "k": "close"})
@@ -136,7 +146,8 @@ class Sharer:
             self.state()
 
     def state(self):
-        self.phone.say({"t": "share", "k": "state", "desktop": self.desktop, "allow": self.allow, "who": self.who, "scale": self.f})
+        if self.sharing():
+            self.phone.say({"t": "share", "k": "state", "desktop": self.desktop, "allow": self.allow, "who": self.who, "scale": self.f})
         self.changed()
 
     # -- control
@@ -150,6 +161,8 @@ class Sharer:
 
     def set_allow(self, on):
         self.allow = on
+        if not on:
+            self.withdraw()
         if not on and self.who:
             return self.control(None)
         self.state()

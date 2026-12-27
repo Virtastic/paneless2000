@@ -1,0 +1,9 @@
+# package | why | installed size | what it brings
+winbind 2:4.23.6 (main) | talks to the domain: accounts, groups, logon, cached logon, Kerberos tickets | 3 packages together 2,045 kB, no other new dependency (apt-get install -s --no-install-recommends) | service winbind.service, group winbindd_priv
+libnss-winbind (main) | names of domain users and groups in the system | in the sum | changes /etc/nsswitch.conf when a computer runs normally
+libpam-winbind (main) | logon, unlock, Run As and password change of domain users | in the sum | PAM profile "winbind" with Default: yes
+# No menu entry, tray icon, notification, debconf question or window. Samba itself (samba, samba-common-bin, smbclient, samba-libs, libwbclient0) is in the image already.
+# All three switch themselves on when they are installed: recipe reapply.d/33-domain takes that back right after every package run
+# (service off, winbind out of nsswitch.conf, the package's PAM profile off; only our own profile ment2k-domain is ever used, and only while joined).
+# dpkg with SYSTEMD_OFFLINE=1 (as the update does it): tried on a fresh machine, afterwards only /etc/group differed (winbindd_priv), no service, no open port.
+# Compared: SSSD (sssd-ad libnss-sss libpam-sss adcli) = 18 packages, 8,122 kB, with realmd 9,566 kB; a second set of libraries beside Samba's, and shares and printers would still need Samba's.

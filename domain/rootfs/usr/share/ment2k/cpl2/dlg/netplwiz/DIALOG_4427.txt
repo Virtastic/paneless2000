@@ -1,0 +1,4 @@
+DIALOG 0,0 317x193 style=40000048 title='' font=MS Shell Dlg 8
+  STATIC             id=4508   115,   8  190x32   style=50020000 ex=00000000 'Welcome to the Network Identification Wizard'
+  STATIC             id=65535  115,  44  188x19   style=50020000 ex=00000000 'This wizard helps you connect your computer to a network.'
+  STATIC             id=65535  115,  67  188x8    style=50020000 ex=00000000 'To continue, click Next.'

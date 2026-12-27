@@ -224,7 +224,7 @@ class ProcTable:
         if uid not in self.users:
             import pwd
             try:
-                self.users[uid] = "SYSTEM" if uid == 0 else pwd.getpwuid(uid).pw_name
+                self.users[uid] = "SYSTEM" if uid == 0 else pwd.getpwuid(uid).pw_name.rpartition("\\")[2]
             except KeyError:
                 self.users[uid] = str(uid)
         return self.users[uid]

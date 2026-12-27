@@ -42,6 +42,8 @@ def viewer(path):
     want = SAFE.get(os.path.splitext(path)[1][1:].lower(), "").split()
     if not want or not head or head.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(PROGRAM):
         return None
+    if want[0] == ASF.split()[0] and not head.startswith(b"\x30\x26\xb2\x75"):       # "[Reference]" is a list of addresses that calls itself the same
+        return None
     kinds = [Gio.content_type_guess(n, head)[0] for n in (os.path.basename(path), None)]
     if kinds[0] not in want or kinds[1] not in want or "text/plain" in want and b"\0" in head:
         return None

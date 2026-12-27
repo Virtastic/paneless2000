@@ -79,7 +79,7 @@ A.ev.clear(); n = len(A.media.log); A.ph.place(B.ip, secure=True); ok("secure ca
 ok("same number on both sides", pa.call.print == B.ph.net.print == pb.call.print and len(pa.call.print) == 64, store.number(pa.call.print)); ok("no sound in a secure call", not any(e[0] == "start" for e in A.media.log[n:]))
 C.ev.clear(); C.ph.place(B.ip); ok("open call into a secure meeting refused", wait(all_, lambda: C.got("call_failed")) and C.got("call_failed")[0][1] == 811, C.got("call_failed")); A.ph.hangup(); wait(all_, lambda: not B.ph.parties)
 # 5. meeting with a password and restrictions
-B.ph.host("Plan", "geheim1", False, True, True, {"chat": True, "share": True, "wb": False, "ft": True}); A.ev.clear(); A.ph.place(B.ip); ok("asks for the password", wait(all_, lambda: A.got("need_password")), A.got("need_password")[0][3:5] if A.got("need_password") else "")
+B.ph.host("Plan", "geheim1", False, True, True, {"chat": True, "share": True, "wb": False, "ft": True}); A.ev.clear(); A.ph.place(B.ip, secure=True); ok("asks for the password", wait(all_, lambda: A.got("need_password")), A.got("need_password")[0][3:5] if A.got("need_password") else "")
 _, d, c, kind, name, salt, nonce = A.got("need_password")[0]; A.ev.clear(); A.ph.answer_password(d, c, "wrong", salt, nonce); ok("wrong password", wait(all_, lambda: A.got("need_password")) and A.got("need_password")[0][3] == "again")
 _, d, c, kind, name, salt, nonce = A.got("need_password")[0]; A.ph.answer_password(d, c, "geheim1", salt, nonce); ok("right password", wait(all_, lambda: names(A) == ["B Test"]))
 B.ev.clear(); A.ph.chat("may I?"); wait(all_, lambda: 0, .7); ok("tool kept by the host", not B.got("msg")); ok("properties known", A.ph.conf.props and A.ph.conf.props["name"] == "Plan", A.ph.conf.props)
@@ -87,7 +87,7 @@ ok("only host places calls", A.ph.place(C.ip) == 23); B.ph.say({"t": "tool", "to
 B.ph.remove(A.ph.conf.id); ok("removed from meeting", wait(all_, lambda: not A.ph.parties)); 
 wait(all_, lambda: not A.ph.conf.room, 3); wait(all_, lambda: 0, .3)
 for i in range(7):
-    A.ev.clear(); A.ph.place(B.ip); wait(all_, lambda: A.got("need_password")); _, d, c, kind, name, salt, nonce = A.got("need_password")[0]; A.ev.clear(); A.ph.answer_password(d, c, "geheim1" if i == 6 else "no%d" % i, salt, nonce); wait(all_, lambda: A.got("need_password") or A.ph.parties)
+    A.ev.clear(); A.ph.place(B.ip, secure=True); wait(all_, lambda: A.got("need_password")); _, d, c, kind, name, salt, nonce = A.got("need_password")[0]; A.ev.clear(); A.ph.answer_password(d, c, "geheim1" if i == 6 else "no%d" % i, salt, nonce); wait(all_, lambda: A.got("need_password") or A.ph.parties)
 ok("guessing is stopped", not A.ph.parties); B.ph.hangup()
 # 6. the line breaks
 A.ph.set["speed"] = 3; C.ph.place(B.ip); wait(all_, lambda: names(C)); sh("ip link set vc down"); print("   (50 s for the broken line)"); ok("broken line noticed", wait(all_, lambda: not B.ph.parties and not C.ph.parties, 70)); sh("ip link set vc up")

@@ -1,0 +1,21 @@
+# Ends what a power cut stopped while the computer was joining or leaving a domain: joining is undone, leaving is finished. In a domain without
+# cached logons it also keeps the domain's names out of sudo until the domain has answered
+[Unit]
+Description=Network Identification: finish an interrupted change of the domain
+ConditionPathExists=|/var/lib/ment2k/domain/journal.json
+ConditionPathExists=|/var/lib/ment2k/domain/left
+ConditionPathExists=|/var/lib/ment2k/domain/state.json
+DefaultDependencies=no
+RequiresMountsFor=/var /etc /usr
+After=local-fs.target systemd-tmpfiles-setup.service
+Before=sysinit.target winbind.service smbd.service display-manager.service systemd-resolved.service systemd-hostnamed.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ment2k-domain-helper --boot
+TimeoutStartSec=60
+
+[Install]
+WantedBy=sysinit.target

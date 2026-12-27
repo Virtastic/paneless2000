@@ -184,6 +184,12 @@ def sid(who):
     if who == 'Everyone':
         return 'S-1-1-0'
     kind, _, n = who.partition(':')
+    if '\\' in n and os.path.exists('/var/lib/ment2k/domain/state.json'):       # KESTREL\ann: its number in the domain
+        sys.path.append('/usr/local/lib/ment2k/domain')
+        import w2kdomain
+        far = w2kdomain.sid(n) if len(n) < 280 and not re.search(r'[\x00-\x1f\x7f]', n) else None
+        if far and far[1] == kind:
+            return far[0]
     try:
         if kind == 'user':
             return 'S-1-22-1-%d' % pwd.getpwnam(n).pw_uid
