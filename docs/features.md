@@ -31,8 +31,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | [Administrative Tools](#consoles) | 155 | 8 | 14 | 1 | 21 | 5 |
 | [Explorer, network and sharing](#shellnet) | 106 | 6 | 16 | 5 | 9 | 5 |
 | [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
-| [Command Prompt](#cmdline) | 106 | 11 | 0 | 0 | 3 | 3 |
-| **All** | **646** | **50** | **61** | **9** | **45** | **18** |
+| [Command Prompt](#cmdline) | 109 | 8 | 0 | 0 | 3 | 3 |
+| **All** | **649** | **47** | **61** | **9** | **45** | **18** |
 
 <a id="controlpanel"></a>
 
@@ -831,7 +831,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | netstat all switches | Command Prompt, console program | /proc, ss | yes |
 | arp -a -s -d -N | Command Prompt, console program | ip neigh | yes |
 | route print, add, delete, change, -p, metric, if | Command Prompt, console program | ip route, NetworkManager | yes |
-| nbtstat | Command Prompt, console program | own NetBIOS queries | partly |
+| nbtstat | Command Prompt, console program | own NetBIOS queries | yes |
 | nslookup, also interactive | Command Prompt, console program | own queries | yes |
 | netsh interface ip show, dump, help | Command Prompt, console program | NetworkManager | yes |
 | netsh interface ip set dns static and dhcp | Command Prompt, console program | NetworkManager | yes |
@@ -878,8 +878,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | cscript, wscript | Command Prompt, console program | Wine | yes |
 | makecab, expand, extrac32 | Command Prompt, console program | own cabinet code | yes |
 | edlin | Command Prompt, console program | own editor | yes |
-| debug: D E F H L M N Q R S U W | Command Prompt, console program | own code | partly |
-| edit | Command Prompt, console program | Notepad | partly |
+| debug: D E F H L M N Q R S U W | Command Prompt, console program | own code | yes |
+| edit | Command Prompt, console program | Notepad | yes |
 | hostname, chcp, diskperf | Command Prompt, console program | system | yes |
 | append, fastopen, nlsfunc, setver, share, graftabl, graphics, forcedos, mem, exe2bin | Command Prompt, console program | texts | not possible |
 | Programs by name, with or without .exe, with path, with %SystemRoot% | Start > Run, name typed | programs.txt | yes |

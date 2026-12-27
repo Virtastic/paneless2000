@@ -1,0 +1,1460 @@
+--- a/cmd/rootfs/usr/local/lib/ment2k/cmd/wintools
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/wintools
+@@ -1218,17 +1218,9 @@
+             out("    Keyboard rate:  %d\n    Keyboard delay: %d" % (min(31, int(m.group(2))), max(0, min(3, int(m.group(1)) // 250 - 1))))
+         out("    Code page:      437\n")
+ 
+-    def ports():
+-        for i in range(4):
+-            t = run(["stty", "-F", "/dev/ttyS%d" % i, "-a"]) if os.path.exists("/sys/class/tty/ttyS%d/device/resources" % i) else ""
+-            m = re.search(r"speed (\d+) baud", t)
+-            if m:
+-                par = "None" if "-parenb" in t else "Odd" if " parodd" in t else "Even"
+-                out("\nStatus for device COM%d:\n-----------------------\n    Baud:            %s\n    Parity:          %s\n    Data Bits:       %s\n    Stop Bits:       %s\n    Timeout:         OFF\n"
+-                    "    XON/XOFF:        %s\n    CTS handshaking: %s" % (i + 1, m.group(1), par, "7" if "cs7" in t else "8", "1" if "-cstopb" in t else "2",
+-                                                                         "OFF" if "-ixon" in t else "ON", "OFF" if "-crtscts" in t else "ON"))
+     if not a or a == "/status":
+-        ports()
++        for n in com_ports():
++            com_status(n)
+         con()
+         return 0
+     m = re.match(r"con:?(?=\s|$)(.*)", a)
+@@ -1266,43 +1258,180 @@
+             if sys.stdout.isatty():
+                 sys.stdout.write("\x1b[8;%d;%dt\x1b[H\x1b[2J" % (l, c))
+         return 0
+-    m = re.match(r"lpt(\d):?(.*)", a)
++    m = re.match(r"lpt([1-3]):?\s*(?:=\s*(\S*)|(/status)?)$", a)
+     if m:
+-        if "=" in m.group(2):
+-            err("Cannot reroute printer output to serial device %s." % m.group(2).strip(" =:").upper())
+-            return 1
+-        out("\nStatus for device LPT%s:\n-----------------------\n    Printer output is not being rerouted.\n" % m.group(1))
++        n, to = m.group(1), m.group(2)
++        if to is not None:
++            c = re.fullmatch(r"com(\d+):?", to)
++            if c and "COM" + c.group(1) not in com_ports():
++                err("Illegal device name - COM%s" % c.group(1))
++                return 1
++            if to and not c or not W.lpt_route(n, com_ports()["COM" + c.group(1)] if c else ""):
++                err("Cannot reroute printer output to serial device %s." % to.strip(":").upper())
++                return 1
++        elif not m.group(3):
++            W.lpt_route(n, "")                               # MODE LPT1 alone ends the rerouting
++        now = W.lpt_route(n)
++        com = next((k for k, d in com_ports().items() if d == now), None)
++        if to:
++            out("\nLPT%s: rerouted to %s:\n" % (n, com))
++        else:
++            out("\nStatus for device LPT%s:\n-----------------------\n    Printer output is %s\n" % (n, "being rerouted to serial port %s" % com if com else "not being rerouted."))
+         return 0
+-    m = re.match(r"com(\d):?\s*(.*)", a)
++    m = re.match(r"com(\d+):?(?:\s+(.*)|$)", a)
+     if m:
+-        dev = "/dev/ttyS%d" % (int(m.group(1)) - 1)
+-        if not os.path.exists(dev) or not run(["stty", "-F", dev]):
+-            err("Illegal device name - COM%s" % m.group(1))
+-            return 1
+-        t = m.group(2)
+-        if t in ("", "/status"):
+-            ports()
+-            return 0
+-        v = dict(re.findall(r"(baud|parity|data|stop|xon|octs)\s*=\s*(\w+)", t))
+-        if not v:
+-            p = [x.strip() for x in t.split(",")]
+-            v = {k: x for k, x in zip(("baud", "parity", "data", "stop"), p) if x}
+-        baud = {"11": "110", "15": "150", "30": "300", "60": "600", "12": "1200", "24": "2400", "48": "4800", "96": "9600", "19": "19200"}
+-        s = []
+-        if "baud" in v:
+-            s.append(baud.get(v["baud"], v["baud"]))
+-        s += {"n": ["-parenb"], "e": ["parenb", "-parodd"], "o": ["parenb", "parodd"]}.get(v.get("parity"), [])
+-        s += {"7": ["cs7"], "8": ["cs8"]}.get(v.get("data"), []) + {"1": ["-cstopb"], "2": ["cstopb"]}.get(v.get("stop"), [])
+-        s += {"on": ["ixon", "ixoff"], "off": ["-ixon", "-ixoff"]}.get(v.get("xon"), []) + {"on": ["crtscts"], "off": ["-crtscts"]}.get(v.get("octs"), [])
+-        if not s or subprocess.run(["stty", "-F", dev] + s, capture_output=True).returncode:
+-            err("Invalid parameter - %s" % t)
++        n, t = "COM" + m.group(1), (m.group(2) or "").strip()
++        if n not in com_ports():
++            err("Illegal device name - %s" % n)
+             return 1
+-        ports()
+-        return 0
++        return com_status(n) if t in ("", "/status") else com_set(n, t)
+     err('Illegal device name - %s' % args[0].upper())
+     return 1
+ 
+ 
++def com_ports():
++    """{COMn: device}, numbered as Device Manager and HyperTerminal do: ttyS0 is COM1; adapters on USB have the free numbers from 3 on"""
++    r = {}
++    for p in glob.glob("/sys/class/tty/ttyS*"):
++        try:
++            with open(p + "/type") as f:
++                if f.read().strip() not in ("", "0"):         # 0: a place in the driver with no port behind it
++                    r["COM%d" % (int(p.rsplit("ttyS", 1)[1]) + 1)] = "/dev/" + os.path.basename(p)
++        except (OSError, ValueError):
++            continue
++    r = {k: r[k] for k in sorted(r, key=lambda k: int(k[3:]))}
++    n = 3
++    for d in sorted(glob.glob("/dev/ttyUSB*")) + sorted(glob.glob("/dev/ttyACM*")):
++        while "COM%d" % n in r:
++            n += 1
++        r["COM%d" % n] = d
++    return r
++
++
++BAUDS = (75, 110, 150, 300, 600, 1200, 1800, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600)
++CMSPAR = 0o10000000000                                       # mark and space: not among Python's names
++
++
++def com_open(n):
++    import termios
++    try:
++        f = os.open(com_ports()[n], os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
++        try:
++            return f, termios.tcgetattr(f)
++        except termios.error:
++            os.close(f)
++    except (OSError, KeyError):
++        pass
++    err("Device %s is not currently available." % n)
++    return None, None
++
++
++def com_status(n, f=None):
++    import fcntl
++    import termios as T
++    own = f is None
++    if own:
++        f, t = com_open(n)
++        if f is None:
++            return 1
++    else:
++        t = T.tcgetattr(f)
++    c, lines = t[2], None
++    try:
++        lines = struct.unpack("I", fcntl.ioctl(f, T.TIOCMGET, b"\0" * 4))[0]
++    except OSError:
++        pass
++    if own:
++        os.close(f)
++    on = lambda x: "ON" if x else "OFF"
++    speed = {getattr(T, "B%d" % b): b for b in BAUDS if hasattr(T, "B%d" % b)}
++    bits = {T.CS5: 5, T.CS6: 6, T.CS7: 7, T.CS8: 8}[c & T.CSIZE]
++    parity = "None" if not c & T.PARENB else ("Mark" if c & T.PARODD else "Space") if c & CMSPAR else "Odd" if c & T.PARODD else "Even"
++    out("\nStatus for device %s:\n%s" % (n, "-" * (19 + len(n))))
++    for k, v in (("Baud", speed.get(t[4], 0)), ("Parity", parity), ("Data Bits", bits), ("Stop Bits", ("1.5" if bits == 5 else 2) if c & T.CSTOPB else 1),
++                 ("Timeout", "OFF"), ("XON/XOFF", on(t[0] & T.IXON)), ("CTS handshaking", on(c & T.CRTSCTS)), ("DSR handshaking", "OFF"),
++                 ("DSR sensitivity", "OFF"), ("DTR circuit", on(lines is None or lines & T.TIOCM_DTR)),
++                 ("RTS circuit", "HANDSHAKE" if c & T.CRTSCTS else on(lines is None or lines & T.TIOCM_RTS))):
++        out("    %-16s %s" % (k + ":", v))
++    out("")
++    return 0
++
++
++def com_set(n, text):
++    import fcntl
++    import termios as T
++    keys = ("baud", "parity", "data", "stop", "to", "xon", "odsr", "octs", "dtr", "rts", "idsr")
++    v = {}
++    if "=" in text:
++        for w in re.sub(r"\s*=\s*", "=", text).split():
++            k, _e, x = w.partition("=")
++            if k not in keys or not x or k in v:
++                err("Invalid parameter - %s" % w.upper())
++                return 1
++            v[k] = x
++    else:                                                    # mode com1 96,n,8,1
++        p = [x.strip() for x in text.split(",")]
++        if len(p) > 5:
++            err("Invalid number of parameters")
++            return 1
++        if len(p) == 5 and p[4] not in ("", "b", "e", "n", "p", "r", "x"):
++            err("Invalid parameter - %s" % p[4].upper())
++            return 1
++        v = {k: x for k, x in zip(keys[:4], p) if x}
++        if len(p) == 5 and p[4] == "x":                      # the others: how often MS-DOS tried again, nothing here
++            v["xon"] = "on"
++    b = v.get("baud")
++    if b is not None:
++        b = {"11": "110", "15": "150", "30": "300", "60": "600", "12": "1200", "24": "2400", "48": "4800", "96": "9600", "19": "19200"}.get(b, b)
++        if not b.isdigit() or int(b) not in BAUDS:
++            err("Invalid baud rate specified")
++            return 1
++    good = {"parity": "neoms", "data": "5678", "stop": ("1", "1.5", "2"), "dtr": ("on", "off", "hs"), "rts": ("on", "off", "hs", "tg")}
++    for k, x in v.items():
++        if k != "baud" and x not in good.get(k, ("on", "off")):
++            err("Invalid parameter - %s=%s" % (k.upper(), x.upper()))
++            return 1
++    data = v.get("data")
++    f, t = com_open(n)
++    if f is None:
++        return 1
++    try:
++        c = t[2]
++        if data:
++            c = c & ~T.CSIZE | getattr(T, "CS" + data)
++        five = c & T.CSIZE == T.CS5
++        if any(v.get(k) == "on" for k in ("to", "odsr", "idsr")) or v.get("dtr") == "hs" or v.get("rts") == "tg" or v.get("stop") == ("2" if five else "1.5"):
++            err("The specified options are not supported by this serial device")
++            return 1
++        if "parity" in v:
++            c &= ~(T.PARENB | T.PARODD | CMSPAR)
++            c |= {"n": 0, "e": T.PARENB, "o": T.PARENB | T.PARODD, "m": T.PARENB | T.PARODD | CMSPAR, "s": T.PARENB | CMSPAR}[v["parity"]]
++        if "stop" in v:
++            c = c & ~T.CSTOPB | (0 if v["stop"] == "1" else T.CSTOPB)
++        if "octs" in v or "rts" in v:
++            c = c | T.CRTSCTS if v.get("octs") == "on" or v.get("rts") == "hs" else c & ~T.CRTSCTS
++        c &= ~T.HUPCL                                        # it stays so when this program ends
++        t[2] = c
++        if "xon" in v:
++            t[0] = t[0] | T.IXON | T.IXOFF if v["xon"] == "on" else t[0] & ~(T.IXON | T.IXOFF)
++        if b:
++            t[4] = t[5] = getattr(T, "B" + b)
++        T.tcsetattr(f, T.TCSANOW, t)
++        now = T.tcgetattr(f)
++        if now[4] != t[4] or (now[2] ^ c) & (T.CSIZE | T.PARENB | T.PARODD | T.CSTOPB | T.CRTSCTS | CMSPAR):
++            err("The specified options are not supported by this serial device")
++            return 1
++        for k, bit in (("dtr", T.TIOCM_DTR), ("rts", T.TIOCM_RTS)):
++            if v.get(k) in ("on", "off"):
++                fcntl.ioctl(f, T.TIOCMBIS if v[k] == "on" else T.TIOCMBIC, struct.pack("I", bit))
++        return com_status(n, f)
++    except (OSError, T.error):
++        err("Failure to access device: %s" % n)
++        return 1
++    finally:
++        os.close(f)
++
++
+ CODEPAGES = {"437", "850", "852", "855", "857", "860", "861", "863", "865", "866", "869", "874", "932", "936", "949", "950", "1250", "1251", "1252", "1253", "1254", "1257", "65001"}
+ 
+ 
+@@ -1332,7 +1461,13 @@
+         err("No file to print")
+         return 1
+     q = []
+-    if dev and not re.fullmatch(r"(?i)(lpt\d|prn):?", dev):
++    com = "" if dev and not re.fullmatch(r"(?i)(lpt\d|prn):?", dev) else W.lpt_route(dev or "PRN")
++    if dev and re.fullmatch(r"(?i)com\d+:?", dev):
++        com = com_ports().get(dev.upper().rstrip(":"))
++        if not com:
++            err("Unable to initialize device %s" % dev)
++            return 1
++    if dev and not com and not re.fullmatch(r"(?i)(lpt\d|prn):?", dev):
+         q = queue(dev)
+         if not q:
+             err("Unable to initialize device %s" % dev)
+@@ -1345,7 +1480,12 @@
+             rc = 1
+             continue
+         w = winpath(os.path.abspath(p))
+-        if subprocess.run(["lp", "-s"] + q + ["-t", os.path.basename(p), "--", os.path.abspath(p)], capture_output=True).returncode:
++        if com:
++            with open(p, "rb") as f:
++                bad = not W.to_serial(com, f.fileno())
++        else:
++            bad = subprocess.run(["lp", "-s"] + q + ["-t", os.path.basename(p), "--", os.path.abspath(p)], capture_output=True).returncode
++        if bad:
+             err("Unable to initialize device PRN")
+             return 1
+         out("%s is currently being printed" % w)
+@@ -2530,69 +2670,163 @@
+                 s.sendto(q, (ip, 137))
+                 b = s.recv(2048)
+                 n = b[56]
+-                rows = [(b[57 + 18 * i:72 + 18 * i].decode("cp437").rstrip(), b[72 + 18 * i], struct.unpack_from("!H", b, 73 + 18 * i)[0]) for i in range(n)]
++                rows = [(re.sub(r"[\0-\x1f]", ".", b[57 + 18 * i:72 + 18 * i].decode("cp437")).rstrip(), b[72 + 18 * i], struct.unpack_from("!H", b, 73 + 18 * i)[0]) for i in range(n)]
+                 return rows, "-".join("%02X" % x for x in b[57 + 18 * n:63 + 18 * n])
+             except (OSError, IndexError, struct.error):
+                 continue
+     return None
+ 
+ 
++NBT = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp/none", "ment2k-nbt.json")    # names that NBTSTAT found: 10 minutes, as Windows
++
++
++def nbt_names(add=None):
++    """The remote name cache of this logon -> {"names": {name: [suffix, address, when]}, "count": n}"""
++    try:
++        with open(NBT) as f:
++            d = json.load(f)
++        d = {"names": {k: v for k, v in d["names"].items() if time.time() - v[2] < 600}, "count": int(d["count"])}
++    except (OSError, ValueError, KeyError, TypeError, IndexError):
++        d = {"names": {}, "count": 0}
++    if add:
++        d["names"][add[0]] = add[1:] + (time.time(),)
++        d["count"] += 1
++    if add is not None:
++        try:
++            with open(NBT, "w") as f:
++                json.dump(d, f)
++        except OSError:
++            pass
++    return d
++
++
++def nbt_find(name, casts):
++    """NetBIOS name query by broadcast, as Windows finds a computer without a name server -> address or None"""
++    name = name.upper()[:15]
++    c = nbt_names()["names"].get(name)
++    if c:
++        return c[1]
++    for suf in (0x20, 0x00):
++        raw = name.encode("cp437", "replace").ljust(15) + bytes([suf])
++        n = os.getpid() * 2 + (suf > 0) & 0xFFFF
++        q = struct.pack("!HHHHHH", n, 0x0110, 1, 0, 0, 0) + b"\x20" + b"".join(bytes([65 + (x >> 4), 65 + (x & 15)]) for x in raw) + b"\0" + struct.pack("!HH", 0x20, 1)
++        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as so:
++            so.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
++            for _ in range(3):                               # three times, 750 ms apart
++                for b in casts:
++                    try:
++                        so.sendto(q, (b, 137))
++                    except OSError:
++                        pass
++                end = time.monotonic() + .75
++                while time.monotonic() < end:
++                    so.settimeout(max(.01, end - time.monotonic()))
++                    try:
++                        r = so.recv(2048)
++                    except OSError:
++                        break
++                    if len(r) >= 62 and r[:2] == q[:2] and r[2] & 0x80 and not r[3] & 15 and struct.unpack_from("!H", r, 6)[0]:
++                        ip = socket.inet_ntoa(r[58:62])
++                        nbt_names((name, suf, ip))
++                        return ip
++    return None
++
++
+ @tool("nbtstat")
+ def nbtstat(args):
+-    if not args:
++    if not args or args[0][:1] not in "-/" or len(args[0]) < 2:
+         usage("nbtstat")
+         return 1
+     k = args[0][1:]
+-    if k in ("RR",):
++    every = int(args[-1]) if len(args) > 1 and args[-1].isdigit() and (k.lower() != "a" or len(args) > 2) else 0
++    if k == "RR":
+         err("    Failed Release and Refresh of Registered names\n    Please retry after 2 minutes")
+         return 1
+-    if k in ("R",):
++    if k == "R":
+         subprocess.run(["resolvectl", "flush-caches"], capture_output=True)
++        try:
++            os.unlink(NBT)
++        except OSError:
++            pass
+         out("    Successful purge and preload of the NBT Remote Cache Name Table.")
+         return 0
++    if k.lower() not in ("a", "c", "n", "r", "s") or k.lower() == "a" and len(args) < 2:
++        usage("nbtstat")
++        return 1
++    if k == "A" and not ipv4(args[1]):
++        err('    The IP address is not in the correct format. It needs to be\n    dotted decimal, for example 11.11.12.13\n    You entered "%s"' % args[1])
++        return 1
++    while True:
++        rc = nbt_show(k, args[1] if k.lower() == "a" else None)
++        if not every:
++            return rc
++        W.no_echoctl()
++        sys.stdout.flush()
++        time.sleep(every)
++
++
++def nbt_show(k, who):
++    if k == "r":
++        d, own = nbt_names(), node_status("127.0.0.1")
++        out("\n    NetBIOS Names Resolution and Registration Statistics\n    ----------------------------------------------------\n")
++        out("    Resolved By Broadcast     = %d\n    Resolved By Name Server   = 0\n\n    Registered By Broadcast   = %d\n    Registered By Name Server = 0" % (d["count"], len(own[0]) if own else 0))
++        if d["names"]:
++            out("\n    NetBIOS Names Resolved By Broadcast\n---------------------------------------------")
++            for n, v in d["names"].items():
++                out("           %-15s<%02X>" % (n, v[0]))
++        return 0
+     ads, _gw = W.adapters()
+-    mine = [(n, x["local"]) for n, a in W.pick(ads, None) for x in a.get("addr_info", []) if x.get("family") == "inet"]
++    inet = [(n, x) for n, a in W.pick(ads, None) for x in a.get("addr_info", []) if x.get("family") == "inet"]
++    mine = [(n, x["local"]) for n, x in inet]
++
++    def through(a, ip):
++        """whether this computer reaches that address with its own address a"""
++        m = re.search(r"\bsrc (\S+)", run(["ip", "-4", "route", "get", ip]) if ipv4(ip) else "")
++        return not m or m.group(1) == a or m.group(1) not in [x for _n, x in mine] and a == mine[0][1]
++    r = local = None
++    con = []
+     if k.lower() == "a":
+-        if len(args) < 2:
+-            usage("nbtstat")
+-            return 1
+-        if k == "A" and not ipv4(args[1]):
+-            err('    The IP address is not in the correct format. It needs to be\n    dotted decimal, for example 11.11.12.13\n    You entered "%s"' % args[1])
+-            return 1
+-        ip = args[1] if ipv4(args[1]) else W.resolve4(args[1])
++        ip = who if ipv4(who) else nbt_find(who, [x["broadcast"] for _n, x in inet if x.get("broadcast")]) or W.resolve4(who)
+         r = node_status(ip) if ip else None
+-        for n, a in mine:
+-            out("\n%s:\nNode IpAddress: [%s] Scope Id: []\n" % (n, a))
+-            if r is None:
++    elif k == "n":
++        local = node_status("127.0.0.1")
++    elif k in "sS":
++        for l in run(["ss", "-Htni", "state", "established", "( dport = :445 or dport = :139 or sport = :445 or sport = :139 )"]).splitlines():
++            if l[:1].isspace() and con:
++                con[-1][2:] = [int(m.group(1)) if m else 0 for m in (re.search(r"\bbytes_%s:(\d+)" % x, l) for x in ("received", "sent"))]
++            elif len(l.split()) >= 4:
++                a, b = l.split()[2:4]
++                con.append([a.rsplit(":", 1)[1] in ("139", "445"), re.sub(r"^\[?(?:::ffff:)?|\]$", "", b.rsplit(":", 1)[0]), 0, 0])
++    size = lambda n: "%dB" % n if n < 1024 else "%dKB" % (n >> 10) if n < 1 << 20 else "%dMB" % (n >> 20)
++    for n, a in mine:
++        out("\n%s:\nNode IpAddress: [%s] Scope Id: []\n" % (n, a))
++        names = {x: v for x, v in nbt_names()["names"].items() if through(a, v[1])} if k == "c" else {}
++        here = [c for c in con if through(a, c[1])]
++        if k.lower() == "a":
++            if r is None or not through(a, ip):
+                 out("    Host not found.")
+                 continue
+             out("           NetBIOS Remote Machine Name Table\n\n       Name               Type         Status\n    ---------------------------------------------")
+             for name, suf, fl in r[0]:
+                 out("    %-15s<%02X>  %-10s  %s" % (name, suf, "GROUP" if fl & 0x8000 else "UNIQUE", "Conflict" if fl & 0x800 else "Registered"))
+             out("\n    MAC Address = %s\n" % r[1])
+-        return 0 if r else 1
+-    if k == "r":
+-        out("\n    NetBIOS Names Resolution and Registration Statistics\n    ----------------------------------------------------\n")
+-        out("    Resolved By Broadcast     = 0\n    Resolved By Name Server   = 0\n\n    Registered By Broadcast   = 0\n    Registered By Name Server = 0")
+-        return 0
+-    if k in ("n", "c", "s", "S"):
+-        con = [l.split() for l in run(["ss", "-Htn", "state", "established", "( dport = :445 or dport = :139 )"]).splitlines()]
+-        local = node_status("127.0.0.1") if k == "n" else None
+-        for n, a in mine:
+-            out("\n%s:\nNode IpAddress: [%s] Scope Id: []\n" % (n, a))
+-            if k in "sS" and con:
+-                out("                     NetBIOS Connection Table\n\n    Local Name             State    In/Out  Remote Host           Input   Output\n    " + "-" * 76)
+-                for c in con:
+-                    out("    %-15s<00>  Connected    Out   %-20s" % (host_name()[:15], c[3].rsplit(":", 1)[0]))
+-            elif local:
+-                out("                NetBIOS Local Name Table\n\n       Name               Type         Status\n    ---------------------------------------------")
+-                for name, suf, fl in local[0]:
+-                    out("    %-15s<%02X>  %-10s  Registered" % (name, suf, "GROUP" if fl & 0x8000 else "UNIQUE"))
+-            else:
+-                out("    No %s" % ("Connections" if k in "sS" else "names in cache"))
+-        return 0
+-    usage("nbtstat")
+-    return 1
++        elif k == "n" and local:
++            out("                NetBIOS Local Name Table\n\n       Name               Type         Status\n    ---------------------------------------------")
++            for name, suf, fl in local[0]:
++                out("    %-15s<%02X>  %-10s  Registered" % (name, suf, "GROUP" if fl & 0x8000 else "UNIQUE"))
++        elif names:
++            out("                  NetBIOS Remote Cache Name Table\n\n        Name              Type       Host Address    Life [sec]\n    ------------------------------------------------------------")
++            for name, v in names.items():
++                out("    %-15s<%02X>  %-10s      %-15s     %d" % (name, v[0], "UNIQUE", v[1], 600 - (time.time() - v[2])))
++        elif here:
++            out("                     NetBIOS Connection Table\n\n    Local Name             State    In/Out  Remote Host           Input   Output\n    " + "-" * 76)
++            for incoming, peer, got, sent in here:
++                if k == "s":
++                    peer = next(("%-15s<20>" % x for x, v in nbt_names()["names"].items() if v[1] == peer), None) or next(("%-15s<20>" % x for x, suf, fl in (node_status(peer) or [[]])[0] if suf == 0x20), peer)
++                out("    %-15s<%s>  Connected    %-3s   %-20s %6s  %6s" % (host_name()[:15], "20" if incoming else "00", "In" if incoming else "Out", peer, size(got), size(sent)))
++        else:
++            out("    No %s" % ("Connections" if k in "sS" else "names in cache"))
++    return 0 if r or k.lower() != "a" else 1
+ 
+ 
+ @tool("finger")
+@@ -2714,52 +2948,360 @@
+     return 0
+ 
+ 
++# ---- rexec, rsh, rcp: commands on a computer with the services of the same name (TCP 512 and 514) -------------------------
++def remote(host, ip, port, who, cmd):
++    """Connected and accepted -> socket, or None after the error text. A server of RSH believes only a port below 1024; programs
++    of a user do not get one here, so a strict server answers "Permission denied" and that is what is shown."""
++    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++    try:
++        if port == 514:
++            for p in range(1023, 1000, -1):
++                try:
++                    s.bind(("", p))
++                    break
++                except PermissionError:
++                    break
++                except OSError:
++                    continue
++        s.settimeout(15)
++        s.connect((ip, port))
++        s.settimeout(None)
++        s.sendall(b"0\0" + b"".join(x.encode("utf-8", "surrogateescape") + b"\0" for x in who) + cmd.encode("utf-8", "surrogateescape") + b"\0")
++        c = s.recv(1)
++        if c == b"\0":
++            return s
++        while c and not c.endswith(b"\n") and len(c) < 1000:
++            x = s.recv(1)
++            if not x:
++                break
++            c += x
++        err(re.sub(r"[^\t -~\u00a0-\uffff]", "", c.decode("utf-8", "replace")) or "%s: can't establish connection" % host)
++    except OSError:
++        err("%s: can't establish connection" % host)
++    s.close()
++    return None
++
++
++def remote_run(s, null):
++    """what is typed or piped goes there, what comes back is written"""
++    import select
++    sys.stdout.flush()
++    W.no_echoctl()                                           # the prompt writes ^C
++    src = [] if null else [0]
++    try:
++        if null:
++            s.shutdown(socket.SHUT_WR)
++        while True:
++            for f in select.select([s] + src, [], [])[0]:
++                if f == 0:
++                    b = os.read(0, 65536)
++                    if b:
++                        s.sendall(b)
++                    else:
++                        src = []
++                        s.shutdown(socket.SHUT_WR)
++                else:
++                    b = s.recv(65536)
++                    if not b:
++                        return 0
++                    while b:
++                        b = b[os.write(1, b):]
++    except OSError:
++        return 1
++    finally:
++        s.close()
++
++
+ @tool("rexec")
+ def rexec(args):
+-    o, rest = switches(args, ("l",))
++    return remote_shell("rexec", args)
++
++
++@tool("rsh")
++def rsh(args):
++    return remote_shell("rsh", args)
++
++
++def remote_shell(name, args):
++    user, null, rest, i = None, False, [], 0
++    while i < len(args):                                     # the switches stand before the command, which may have its own
++        a = args[i]
++        if len(rest) < 2 and a.lower() in ("-l", "/l"):
++            i += 1
++            if i == len(args):
++                err("Option l requires an additional argument")
++                return 1
++            user = args[i]
++        elif len(rest) < 2 and a.lower() in ("-n", "/n"):
++            null = True
++        elif not rest and a[:1] == "-":
++            err("Option %s is not valid" % a[1:2])
++            return 1
++        else:
++            rest.append(a)
++        i += 1
++    if not rest:
++        usage(name)
++        return 1
+     if len(rest) < 2:
+-        usage("rexec")
++        err("%s: remote terminal session not supported" % name)
+         return 1
+     host, cmd = rest[0], " ".join(rest[1:])
+     ip = W.resolve4(host)
+     if ip is None:
+         err("%s: Unknown Host" % host)
+         return 1
+-    import getpass
+-    user = o.get("l") or W.USER
+-    pw = getpass.getpass("Password (%s:%s): " % (host, user))
+-    try:
+-        with socket.create_connection((ip, 512), 15) as s:
+-            s.settimeout(None)
+-            s.sendall(b"0\0" + user.encode() + b"\0" + pw.encode() + b"\0" + cmd.encode("utf-8", "surrogateescape") + b"\0")
+-            ok = s.recv(1) == b"\0"
+-            while True:
+-                b = s.recv(4096)
+-                if not b:
+-                    break
+-                sys.stdout.write(b.decode("utf-8", "replace"))
+-            return 0 if ok else 1
+-    except OSError:
+-        err("%s: can't establish connection" % host)
++    user = user or W.USER
++    if name == "rexec":
++        import getpass
++        who = (user, getpass.getpass("Password (%s:%s): " % (host, user)))
++    else:
++        who = (W.USER, user)
++    s = remote(host, ip, 512 if name == "rexec" else 514, who, cmd)
++    return remote_run(s, null) if s else 1
++
++
++@tool("rcp")
++def rcp(args):
++    ascii_, both, hidden, deep, names = True, set(), False, False, []
++    for a in args:
++        if re.fullmatch(r"[-/][abhrABHR]", a):
++            x = a[1].lower()
++            both |= {x} & {"a", "b"}
++            ascii_, hidden, deep = ascii_ and x != "b", hidden or x == "h", deep or x == "r"
++        elif a[:1] == "-" and len(a) > 1:
++            err("Option %s is not valid" % a[1])
++            return 1
++        else:
++            names.append(a)
++    if len(both) > 1:
++        err("rcp: Cannot specify both ascii and binary modes")
++        return 1
++    if len(names) < 2:
++        usage("rcp")
+         return 1
+ 
++    def split(n):
++        """computer[.user]:path -> (computer, user, path); None: a file of this computer"""
++        m = re.match(r"([^:\\/]{2,}):(.*)$", n, re.S)
++        if not m:
++            return None
++        h, u = m.group(1), W.USER
++        if "." in h and not ipv4(h):
++            h, _d, u = h.rpartition(".")
++        return h, u or W.USER, m.group(2) or "."
+ 
+-def no_rsh(args, name):
+-    """RSH and RCP servers want the caller to have a port below 1024, which a user's program does not get."""
+-    o, rest = switches(args, ("l",))
+-    if len(rest) < 2:
+-        usage(name)
++    def dial(to, cmd):
++        ip = W.resolve4(to[0])
++        if ip is None:
++            err("%s: Unknown Host" % to[0])
++            return None
++        return remote("rcp", ip, 514, (W.USER, to[1]), cmd)
++    flags = " -r" if deep else ""
++    *src, dst = names
++    to, rc = split(dst), 0
++    if to:
++        files = []
++        for n in src:
++            fr = split(n)
++            if fr:                                           # from one computer to another: the first one does it
++                s = dial(fr, "rcp%s %s %s.%s:%s" % (flags, fr[2], to[0], to[1], to[2]))
++                rc |= remote_run(s, True) if s else 1
++                continue
++            for shown, p in W.expand([n]):
++                if p is None or not os.path.lexists(p):
++                    err("rcp: %s: file not found" % shown)
++                    rc = 1
++                elif os.path.basename(p).startswith(".") and not hidden:
++                    err("rcp: %s is hidden." % shown)
++                    rc = 1
++                else:
++                    files.append((shown, p))
++        if not files:
++            return rc
++        s = dial(to, "rcp%s%s -t %s" % (flags, " -d" if len(files) > 1 else "", to[2]))
++        return rc | (rcp_send(s, files, ascii_, hidden, deep) if s else 1)
++    q = userpath(dst)
++    if q is None:
++        err("rcp: %s: file not found" % dst)
+         return 1
+-    host = rest[0] if name == "rsh" else next((x.split(":")[0].split(".")[0] for x in rest if re.match(r"[^\\/:]{2,}:", x)), "")
+-    if name == "rcp" and not host:
++    if len(src) > 1 and not os.path.isdir(q):
+         err("rcp: ambiguous target")
+         return 1
+-    err("%s: can't establish connection" % (host if name == "rsh" else "rcp"))
+-    return 1
++    for n in src:
++        fr = split(n)
++        if fr:
++            s = dial(fr, "rcp%s -f %s" % (flags, fr[2]))
++            rc |= rcp_take(s, q, ascii_) if s else 1
++            continue
++        for shown, p in W.expand([n]):
++            try:
++                if p is None or not os.path.exists(p):
++                    raise FileNotFoundError
++                t = os.path.join(q, os.path.basename(p)) if os.path.isdir(q) else q
++                if os.path.isdir(p):
++                    if not deep:
++                        raise IsADirectoryError
++                    shutil.copytree(p, t, dirs_exist_ok=True)
++                elif os.path.realpath(p) != os.path.realpath(t):
++                    shutil.copyfile(p, t)
++            except FileNotFoundError:
++                err("rcp: %s: file not found" % shown)
++                rc = 1
++            except IsADirectoryError:
++                err("rcp: %s: not a plain file" % shown)
++                rc = 1
++            except (OSError, shutil.Error):
++                err("rcp: %s: permission denied" % shown)
++                rc = 1
++    return rc
++
++
++def rcp_line(s, first=b""):
++    b = first
++    while not b.endswith(b"\n") and len(b) < 5000:
++        c = s.recv(1)
++        if not c:
++            break
++        b += c
++    return b
++
++
++def rcp_send(s, files, ascii_, hidden, deep):
++    def answer():
++        c = s.recv(1)
++        if c == b"\0":
++            return True
++        if c not in (b"\1", b"\2"):
++            raise ConnectionError
++        err(re.sub(r"[^\t -~\u00a0-\uffff]", "", rcp_line(s).decode("utf-8", "replace")))
++        if c == b"\2":
++            raise SystemExit(1)
++        return False
+ 
++    def one(shown, p):
++        name = os.path.basename(os.path.abspath(p))
++        if "\n" in name:
++            err("rcp: %s: permission denied" % shown)
++            return 1
++        rec = name.encode("utf-8", "surrogateescape") + b"\n"
++        if os.path.isdir(p):
++            if not deep:
++                err("rcp: %s: not a plain file" % shown)
++                return 1
++            s.sendall(b"D0755 0 " + rec)
++            if not answer():
++                return 1
++            bad = 0
++            for x in sorted(os.listdir(p)):
++                if (hidden or not x.startswith(".")) and not os.path.islink(os.path.join(p, x)):
++                    bad |= one(shown + "\\" + x, os.path.join(p, x))
++            s.sendall(b"E\n")
++            return bad | (not answer())
++        try:
++            if not os.path.isfile(p):
++                raise OSError
++            with open(p, "rb") as f:
++                b = f.read()
++        except OSError:
++            err("rcp: %s: %s" % (shown, "permission denied" if os.path.isfile(p) else "not a plain file"))
++            return 1
++        if ascii_:
++            b = b.replace(b"\r\n", b"\n")
++        s.sendall(b"C0644 %d " % len(b) + rec)
++        if not answer():
++            return 1
++        s.sendall(b + b"\0")
++        return int(not answer())
++    try:
++        answer()
++        return int(any([one(*x) for x in files]))
++    except SystemExit:
++        return 1
++    except OSError:
++        err("rcp: lost connection")
++        return 1
++    finally:
++        s.close()
+ 
+-COMMANDS["rsh"] = lambda a: no_rsh(a, "rsh") if "/?" not in a else int(not usage("rsh"))
+-COMMANDS["rcp"] = lambda a: no_rsh(a, "rcp") if "/?" not in a else int(not usage("rcp"))
++
++def rcp_take(s, q, ascii_):
++    """Files from there. The names are the other computer's words: one with a folder in it is refused."""
++    rc, where, first = 0, [q], True
++    write = _load("dosedit").write_file
++    try:
++        s.sendall(b"\0")
++        while True:
++            l = rcp_line(s)
++            if not l:
++                if first:
++                    raise ConnectionError
++                return rc
++            first = False
++            k, t = l[:1], l[1:].decode("utf-8", "surrogateescape").rstrip("\n")
++            if k in (b"\1", b"\2"):
++                err(re.sub(r"[^\t -~\u00a0-\uffff]", "", t.encode("utf-8", "replace").decode("utf-8", "replace")))
++                rc = 1
++                if k == b"\2":
++                    return rc
++                continue
++            if k == b"E":
++                if len(where) < 2:
++                    raise ValueError
++                where.pop()
++                s.sendall(b"\0")
++                continue
++            if k == b"T":
++                s.sendall(b"\0")
++                continue
++            m = re.fullmatch(r"([0-7]{4}) (\d{1,15}) (.+)", t, re.S)
++            if k not in (b"C", b"D") or not m or m.group(3) in (".", "..") or "/" in m.group(3) or "\0" in m.group(3):
++                err("rcp: protocol error: %s" % ("expected control record" if not m else "bad mode"))
++                return 1
++            p = where[-1]
++            if os.path.isdir(p):
++                p = os.path.join(p, m.group(3))
++            if k == b"D":
++                try:
++                    os.makedirs(p, exist_ok=True)
++                except OSError:
++                    s.sendall(b"\2rcp: %s: permission denied\n" % m.group(3).encode("utf-8", "surrogateescape"))
++                    err("rcp: %s: permission denied" % winpath(p))
++                    return 1
++                where.append(p)
++                s.sendall(b"\0")
++                continue
++            s.sendall(b"\0")
++            left, data = int(m.group(2)), bytearray()
++            while left:
++                b = s.recv(min(left, 1 << 20))
++                if not b:
++                    raise ConnectionError
++                data += b
++                left -= len(b)
++            end = s.recv(1)
++            if end != b"\0":
++                err(re.sub(r"[^\t -~]", "", rcp_line(s).decode("utf-8", "replace")))
++                rc = 1
++                s.sendall(b"\0")
++                continue
++            if ascii_:
++                data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
++            try:
++                write(p, lambda: iter([bytes(data)]))
++                s.sendall(b"\0")
++            except OSError:
++                err("rcp: %s: permission denied" % winpath(p))
++                s.sendall(b"\1rcp: permission denied\n")
++                rc = 1
++    except ValueError:
++        err("rcp: protocol error: expected control record")
++        return 1
++    except OSError:
++        err("rcp: protocol error: lost connection")
++        return 1
++    finally:
++        s.close()
+ 
+ 
+ @tool("rasdial")
+@@ -3739,348 +4281,300 @@
+     return 0
+ 
+ 
+-# ---- the two editors of MS-DOS ---------------------------------------------------------------------------
++# ---- the editors of MS-DOS and DEBUG ---------------------------------------------------------------------------
++EDLIN = """Edit line                   line#
++Append                      [#lines]A
++Copy                        [startline],[endline],toline[,times]C
++Delete                      [startline][,endline]D
++End (save file)             E
++Insert                      [line]I
++List                        [startline][,endline]L
++Move                        [startline],[endline],tolineM
++Page                        [startline][,endline]P
++Quit (throw away changes)   Q
++Replace                     [startline][,endline][?]R[oldtext][CTRL+Znewtext]
++Search                      [startline][,endline][?]Stext
++Transfer                    [toline]T[drive:][path]filename
++Write                       [#lines]W"""
++
++
++class EndedLine(str):
++    """A line of a file that remembers how it ended"""
++    end = None
++
++
+ @tool("edlin")
+ def edlin(args):
+-    """The line editor. Commands: line, A C D E I L M P Q R S T W, several of them with ; between"""
++    """The line editor: every command, its defaults and answers as EDLIN.EXE of the CD (compared with it)"""
+     f = next((a for a in args if a[:1] != "/"), None)
+     p = userpath(f) if f else None
+     if p is None:
+-        err("File name must be specified")
++        out("File name must be specified")
++        return 1
++    if os.path.splitext(p)[1].lower() == ".bak":
++        out("Cannot edit .BAK file--rename file")
+         return 1
+-    if os.path.isdir(p):
+-        err("Invalid drive or file name")
++    if os.path.isdir(p) or not os.path.isdir(os.path.dirname(os.path.abspath(p))):
++        out("Invalid drive or file name")
+         return 1
++
++    def read(q):
++        with open(q, "rb") as h:
++            b = h.read()
++        r = []
++        for x in b.decode("utf-8", "surrogateescape").removesuffix("\x1a").split("\n"):
++            l = EndedLine(x[:-1] if x[-1:] == "\r" else x)
++            l.end = "\r\n" if x[-1:] == "\r" else "\n"
++            r.append(l)
++        if r[-1] == "":
++            r.pop()
++        else:
++            r[-1].end = None
++        return r
+     new = not os.path.exists(p)
+     try:
+-        crlf = new or b"\r\n" in open(p, "rb").read(65536)
+-        t = [] if new else lines_of(p)
++        t = [] if new else read(p)
++        if not new and not os.access(p, os.W_OK):
++            out("File is READ-ONLY")
++            return 1
+     except OSError as e:
+         err(W.win_error(e))
+         return 1
+-    cur, last = 1, ["", ""]
++    eol = "\n" if t and t[0].end == "\n" else "\r\n"
++    cur, find, put = 1, "", ""
++    gone = []                                               # W: lines that have left the memory for the file
++    tty = os.isatty(0)
+     out("New file" if new else "End of input file")
+ 
+-    def ask_line(pr):
++    def line(pr):
++        """what is typed; Ctrl+Z may stand in it. None: Ctrl+C or the end of the input"""
+         sys.stdout.write(pr)
+         sys.stdout.flush()
++        b = b""
+         try:
+-            return W.read_line()
++            while not b.endswith(b"\n"):
++                c = os.read(0, 1)
++                if not c:
++                    if b:
++                        break
++                    raise EOFError
++                b += c
+         except KeyboardInterrupt:
+-            out("" if sys.stdin.isatty() else "^C")             # the window has written it already
++            out("" if tty else "^C")                         # the window has written it already
+             return None
++        return b.decode("utf-8", "surrogateescape").rstrip("\r\n")
++
++    def key(pr, enter=None):
++        """one key without Enter: Y or N"""
++        import termios
++        old = termios.tcgetattr(0) if tty else None
++        try:
++            if tty:
++                sys.stdout.flush()
++                mode = termios.tcgetattr(0)
++                mode[3] &= ~(termios.ICANON | termios.ECHO)
++                termios.tcsetattr(0, termios.TCSADRAIN, mode)
++            while True:
++                sys.stdout.write(pr)
++                sys.stdout.flush()
++                c = os.read(0, 1).decode("latin-1")
++                if not c:
++                    raise EOFError
++                out(c if c.isprintable() else "")
++                c = c.upper()
++                if not tty and c in "YN":
++                    line("")                                 # a script has Enter behind it
++                if c in "\r\n" and enter:
++                    return enter
++                if c in ("Y", "N"):
++                    return c
++        except KeyboardInterrupt:
++            out("^C")
++            return "N"
++        finally:
++            if old:
++                termios.tcsetattr(0, termios.TCSADRAIN, old)
+ 
+     def show(a, b):
+-        for i in range(max(1, a), min(b, len(t)) + 1):
++        for n, i in enumerate(range(a, min(b, len(t)) + 1)):
++            if n and n % 24 == 0 and key("Continue (Y/N)?") == "N":
++                return i - 1
+             out("%8d:%s%s" % (i, "*" if i == cur else " ", t[i - 1]))
++        return min(b, len(t))
+ 
+     def save():
+         if not new:
+             shutil.copyfile(p, os.path.splitext(p)[0] + ".bak")
+-        end = "\r\n" if crlf else "\n"
+-        with open(p, "wb") as h:
+-            h.write((end.join(t) + (end if t else "")).encode("utf-8", "surrogateescape"))
+-    while True:
+-        l = ask_line("*")
+-        if l is None:
+-            if not os.isatty(0):
+-                return 0
+-            continue
+-        for c in [l] if re.match(r"[^a-zA-Z]*[rRsS]", l) else l.split(";"):
+-            c = c.strip()
+-            m = re.match(r"((?:[\d#.+\-]*\s*,?\s*)*)(\??)\s*([A-Za-z]?)(.*)$", c)
+-            nums = []
+-            try:
+-                for x in m.group(1).replace(" ", "").split(",") if m.group(1).strip() else []:
+-                    if x == "":
+-                        nums.append(None)
+-                        continue
+-                    v = 0
+-                    for sg, k in re.findall(r"([+-]?)(\d+|#|\.)", x):
+-                        k = len(t) + 1 if k == "#" else cur if k == "." else int(k)
+-                        v = (v or cur) + k if sg == "+" else (v or cur) - k if sg == "-" else k
+-                    nums.append(max(1, v))
+-            except ValueError:
+-                nums = None
+-            k, rest = m.group(3).lower(), m.group(4)
+-            if nums is None or k and k not in "acdeilmpqrstw":
+-                err("Entry error")
++        text = "".join(x + (getattr(x, "end", None) or eol) for x in gone + t)
++        _load("dosedit").write_file(p, lambda: iter([text.encode("utf-8", "surrogateescape")]))
++
++    class Entry(Exception):
++        pass
++
++    def command(c):
++        """one command at the beginning of the text -> what follows it"""
++        nonlocal cur, find, put
++        n, pos = [], 0
++        m = re.match(r"[\s;]*", c)
++        c = c[m.end():]
++        while True:                                          # the line numbers
++            m = re.match(r"\s*(?:([.#])|([+-]?)(\d*))\s*", c[pos:])
++            k, sg, d = m.groups()
++            if int(d or 0) > 65529:
++                raise Entry
++            v = len(t) + 1 if k == "#" else cur if k == "." else max(1, cur + int(d or 0)) if sg == "+" else max(1, cur - int(d or 0)) if sg else int(d) if d else None
++            n.append(v)
++            pos += m.end()
++            if c[pos:pos + 1] != ",":
+                 break
+-            get = lambda i, d: nums[i] if len(nums) > i and nums[i] is not None else d
+-            if not k:
+-                if not nums and c:
+-                    err("Entry error")
+-                    break
+-                cur = get(0, min(cur + 1, len(t) + 1))
+-                if cur <= len(t):
+-                    show(cur, cur)
+-                    x = ask_line("%8d:*" % cur)
+-                    if x:
+-                        t[cur - 1] = x
+-                cur = min(cur, len(t) + 1)
+-            elif k == "l":
+-                a = get(0, max(1, cur - 11))
+-                show(a, get(1, a + 22))
+-            elif k == "p":
+-                a = get(0, cur + (1 if cur > 1 else 0))
+-                b = min(get(1, a + 22), len(t))
+-                cur = max(1, b)
+-                show(a, b)
+-            elif k == "i":
+-                n = min(get(0, cur), len(t) + 1)
+-                while True:
+-                    cur = n
+-                    x = ask_line("%8d:*" % n)
+-                    if x is None or x.startswith("\x1a"):
+-                        break
+-                    t.insert(n - 1, x)
+-                    n += 1
+-            elif k == "d":
+-                a = get(0, cur)
+-                b = get(1, a)
+-                if b < a:
+-                    err("Entry error")
+-                    break
++            pos += 1
++        if len(n) > 4:
++            raise Entry
++        given = len(n) if len(n) > 1 or n[0] is not None else 0
++        q = c[pos:pos + 1] == "?"
++        k, rest = c[pos + q:pos + q + 1].lower(), c[pos + q + 1:]
++        arg = lambda i, d: n[i] if len(n) > i and n[i] is not None else d
++        most = {"": 1, "c": 4, "m": 3, "a": 1, "w": 1, "i": 1, "t": 1, "e": 0, "q": 0}.get(k, 2)
++        if k and k not in "acdeilmpqrstw;?" or given > most:
++            raise Entry
++        if q and not k:
++            out(EDLIN)
++            return rest
++        if k in ("", ";"):
++            cur = min(arg(0, cur), len(t) + 1)
++            if cur <= len(t):
++                show(cur, cur)
++                x = line("%8d:*" % cur)
++                if x and x[0] != "\x1a":
++                    y = EndedLine(x)
++                    y.end = getattr(t[cur - 1], "end", None)
++                    t[cur - 1] = y
++            return rest
++        if k in "lpdrs":
++            a = arg(0, {"l": max(1, cur - 11), "p": cur + (cur > 1), "d": cur}.get(k, cur + 1))
++            b = arg(1, {"l": a + 23, "p": a + 22, "d": a}.get(k, len(t)))
++            if b < a and (len(n) > 1 and n[1] is not None):
++                raise Entry
++        if k == "l":
++            show(a, b)
++        elif k == "p":
++            if a <= len(t):
++                cur = min(b, len(t))
++                cur = max(1, show(a, b))
++        elif k == "d":
++            if a <= len(t):
+                 del t[a - 1:b]
+                 cur = a
+-            elif k in "cm":
+-                a, b = get(0, cur), get(1, get(0, cur))
+-                d = get(2, None)
+-                if d is None or a < d <= b or b < a:
+-                    err("Must specify destination line number" if d is None else "Entry error")
++        elif k == "i":
++            i = min(arg(0, cur), len(t) + 1)
++            while True:
++                cur = i
++                x = line("%8d:*" % i)
++                if x is None or x[:1] == "\x1a":
+                     break
+-                part = t[a - 1:b]
+-                if k == "c":
+-                    t[d - 1:d - 1] = part * get(3, 1)
+-                else:
+-                    del t[a - 1:b]
+-                    d -= len(part) if d > a else 0
+-                    t[d - 1:d - 1] = part
+-                cur = d
+-            elif k in "rs":
+-                x = re.split("\x1a|\\^Z", rest, maxsplit=1)
+-                last = [x[0] or last[0], x[1] if len(x) > 1 else "" if x[0] else last[1]]
+-                a, b, found = get(0, cur + 1), get(1, len(t)), False
+-                for i in range(a, min(b, len(t)) + 1):
+-                    if not last[0] or last[0] not in t[i - 1]:
+-                        continue
+-                    if k == "s":
+-                        out("%8d:%s%s" % (i, "*" if i == cur else " ", t[i - 1]))
+-                        if m.group(2) and ask("O.K.? ", "YN") != "Y":
+-                            continue
+-                        cur = i
+-                    else:
+-                        y = t[i - 1].replace(last[0], last[1])
+-                        out("%8d:%s%s" % (i, "*" if i == cur else " ", y))
+-                        if m.group(2) and ask("O.K.? ", "YN") != "Y":
+-                            continue
++                t.insert(i - 1, x.split("\x1a")[0])
++                i += 1
++                if "\x1a" in x:
++                    cur = i
++                    break
++        elif k in "cm":
++            a, b, d, times = arg(0, cur), arg(1, cur), arg(2, None), arg(3, 1)
++            if d is None or b < a or a < d <= b or times < 1:
++                raise Entry
++            part = t[a - 1:b]
++            d = min(d, len(t) + 1)
++            if k == "m":
++                del t[a - 1:b]
++                d -= len(part) if d > a else 0
++            t[d - 1:d - 1] = part * (times if k == "c" else 1)
++            cur = d
++        elif k in "rs":
++            x, _z, y = re.sub(r"\^Z", "\x1a", rest).partition("\x1a")
++            find = x or find
++            if k == "r":
++                put, rest = y if _z else put, ""
++            else:
++                rest = y
++            hit = False
++            for i in range(a, min(b, len(t)) + 1) if find else ():
++                at = t[i - 1].find(find)
++                while at >= 0:
++                    y = t[i - 1]
++                    if k == "r":
++                        y = EndedLine(y[:at] + put + y[at + len(find):] if q else y.replace(find, put))
++                        y.end = getattr(t[i - 1], "end", None)
++                    hit = True
++                    out("%8d:%s%s" % (i, "*" if i == cur else " ", y))
++                    yes = not q or key("O.K.? ", "Y") == "Y"
++                    if yes:
+                         t[i - 1], cur = y, i
+-                    found = True
+-                    if k == "s":
++                        if k == "s":
++                            return rest
++                    if not q or k == "s":
+                         break
+-                if not found:
+-                    err("Not found")
+-            elif k == "t":
+-                q = userpath(rest.strip())
+-                try:
+-                    t[get(0, cur) - 1:get(0, cur) - 1] = lines_of(q or "")
+-                except OSError:
+-                    err("File not found")
+-            elif k == "e":
+-                try:
+-                    save()
+-                except OSError as e:
+-                    err(W.win_error(e))
+-                    break
+-                return 0
+-            elif k == "q":
+-                if ask("Abort edit (Y/N)? ", "YN") == "Y":
+-                    return 0
++                    at = t[i - 1].find(find, at + len(put if yes else find))
++            if not hit or k == "s":
++                out("Not found")
++        elif k == "t":
++            x, _z, rest = rest.partition(";")
++            q = userpath(x.strip().strip('"')) if x.strip() else None
++            if not q or os.path.isdir(q):
++                out("Invalid drive or file name")
++                return ""
++            try:
++                more = read(q)
++            except OSError:
++                out("File not found")
++                return ""
++            cur = min(arg(0, cur), len(t) + 1)
++            t[cur - 1:cur - 1] = more
++        elif k == "a":
++            out("End of input file")
++        elif k == "w":
++            i = min(arg(0, 0), len(t))
++            gone.extend(t[:i])
++            del t[:i]
++            cur = max(1, cur - i)
++        elif k == "e":
++            try:
++                save()
++            except OSError as e:
++                import errno
++                out("Disk full." if e.errno in (errno.ENOSPC, errno.EDQUOT) else "File Creation Error")
++                return ""                                    # nothing is lost: still in the editor
++            raise SystemExit(0)
++        elif k == "q" and key("Abort edit (Y/N)? ") == "Y":
++            raise SystemExit(0)
++        return rest
++    try:
++        while True:
++            c = line("*")
++            if c is None:
++                continue
++            if not c.strip():
++                cur = min(cur + 1, len(t) + 1)
++                c = "."
++            try:
++                while c.strip(" ;"):
++                    c = command(c)
++            except Entry:
++                out("Entry error")
++    except SystemExit:
++        return 0
++    except EOFError:                                         # the script ends without E: the file stays as it was
++        out("")
++        return 0
+ 
+ 
+-@tool("debug")
+-def debug(args):
+-    """DEBUG for looking at files and changing them: C D E F H L M N Q S U W and R. Programs for 16-bit MS-DOS cannot run on this
+-    computer, so A, G, P, T and the port and disk commands say so."""
+-    mem = bytearray(65536)
+-    reg = dict.fromkeys(("AX", "BX", "CX", "DX", "SP", "BP", "SI", "DI", "DS", "ES", "SS", "CS", "IP"), 0)
+-    seg = 0x0B3E
+-    reg.update(SP=0xFFEE, DS=seg, ES=seg, SS=seg, CS=seg, IP=0x100)
+-    name = {"p": None}
++@tool("edit")
++def edit(args):
++    """MS-DOS Editor: a full-screen program of its own"""
++    return _load("dosedit").main(args, W)
+ 
+-    def load(at=0x100):
+-        try:
+-            with open(name["p"] or "", "rb") as f:
+-                b = f.read()
+-        except OSError:
+-            err("File not found")
+-            return
+-        if len(b) > 65536 - at:
+-            err("Insufficient memory")
+-            return
+-        mem[at:at + len(b)] = b
+-        reg["BX"], reg["CX"] = len(b) >> 16, len(b) & 0xFFFF
+-    if args:
+-        name["p"] = userpath(args[0])
+-        load()
+ 
+-    def num(s, n=4):
+-        if not re.fullmatch(r"[0-9a-fA-F]{1,%d}" % n, s):
+-            raise ValueError
+-        return int(s, 16)
+-
+-    def addr(s):
+-        a, c, o = s.rpartition(":")
+-        if c and a.upper() not in ("DS", "CS", "ES", "SS") and num(a) != seg:
+-            raise ValueError
+-        return num(o)
+-
+-    def span(w, d):
+-        a = addr(w[0])
+-        if len(w) > 1 and w[1][:1].lower() == "l":
+-            return a, a + num(w[1][1:] or w.pop(2)) - 1, w[2:]
+-        return (a, addr(w[1]), w[2:]) if len(w) > 1 else (a, a + d - 1, [])
+-
+-    def data(l):
+-        r = bytearray()
+-        for q, x in re.findall(r"""("[^"]*"|'[^']*')|([^\s,]+)""", l):
+-            r += q[1:-1].encode("cp437", "replace") if q else bytes([num(x, 2)])
+-        if not r:
+-            raise ValueError
+-        return bytes(r)
+-
+-    def regs():
+-        out("  ".join("%s=%04X" % (k, reg[k]) for k in ("AX", "BX", "CX", "DX", "SP", "BP", "SI", "DI")))
+-        out("  ".join("%s=%04X" % (k, reg[k]) for k in ("DS", "ES", "SS", "CS", "IP")) + "   NV UP EI PL NZ NA PO NC")
+-        unasm(reg["IP"], 1)
+-
+-    def unasm(a, count=None, end=None):
+-        import tempfile
+-        with tempfile.NamedTemporaryFile() as t:
+-            t.write(mem[a:min(65536, (end or a + 48) + 8)])
+-            t.flush()
+-            r = run(["objdump", "-D", "-z", "-b", "binary", "-m", "i8086", "-M", "intel", "--adjust-vma=%d" % a, t.name])
+-        n = 0
+-        for l in r.splitlines():
+-            m = re.match(r"\s*([0-9a-f]+):\t([0-9a-f ]+?)\s*\t(.*)$", l)
+-            if m:
+-                at = int(m.group(1), 16)
+-                if end is not None and at > end or count is not None and n >= count:
+-                    break
+-                op = m.group(3).split(None, 1)
+-                out("%04X:%04X %-13s %-7s %s" % (seg, at, m.group(2).replace(" ", "").upper(), op[0].upper(), re.sub(r"0x", "", op[1]).upper() if len(op) > 1 else ""))
+-                a, n = at + len(m.group(2).split()), n + 1
+-        return a
+-    dump = code = 0x100
+-    while True:
+-        sys.stdout.write("-")
+-        sys.stdout.flush()
+-        try:
+-            l = W.read_line()
+-        except KeyboardInterrupt:
+-            out("" if sys.stdin.isatty() else "^C")             # the window has written it already
+-            continue
+-        if l is None:
+-            return 0
+-        l = l.strip()
+-        if not l:
+-            continue
+-        k, r = l[0].lower(), l[1:].strip()
+-        w = r.replace(",", " ").split()
+-        try:
+-            if k == "q":
+-                return 0
+-            if k == "?":
+-                out("assemble     A [address]\ncompare      C range address\ndump         D [range]\nenter        E address [list]\nfill         F range list\ngo           G [=address] [addresses]\n"
+-                    "hex          H value1 value2\ninput        I port\nload         L [address] [drive] [firstsector] [number]\nmove         M range address\nname         N [pathname] [arglist]\n"
+-                    "output       O port byte\nproceed      P [=address] [number]\nquit         Q\nregister     R [register]\nsearch       S range list\ntrace        T [=address] [value]\n"
+-                    "unassemble   U [range]\nwrite        W [address] [drive] [firstsector] [number]")
+-            elif k == "d":
+-                a, b, _r = span(w, 128) if w else (dump, dump + 127, 0)
+-                b = min(b, 65535)
+-                for x in range(a & ~15, b + 1, 16):
+-                    c = ["%02X" % mem[i] if a <= i <= b else "  " for i in range(x, x + 16)]
+-                    out("%04X:%04X  %s%s%s   %s" % (seg, x, " ".join(c[:8]), "-" if a <= x + 7 and x + 8 <= b else " ", " ".join(c[8:]),
+-                                                  "".join((chr(mem[i]) if 32 <= mem[i] < 127 else ".") if a <= i <= b else " " for i in range(x, x + 16))))
+-                dump = (b + 1) & 0xFFFF
+-            elif k == "u":
+-                code = unasm(*((lambda s: (s[0], None, s[1]))(span(w, 32)) if w else (code, None, code + 31)))
+-            elif k == "r":
+-                if not w:
+-                    regs()
+-                    continue
+-                n = w[0].upper()
+-                if n not in reg:
+-                    out("br Error")
+-                    continue
+-                out("%s %04X" % (n, reg[n]))
+-                x = input_(":")
+-                if x and x.strip():
+-                    reg[n] = num(x.strip())
+-            elif k == "h":
+-                a, b = num(w[0]), num(w[1])
+-                out("%04X  %04X" % ((a + b) & 0xFFFF, (a - b) & 0xFFFF))
+-            elif k == "n":
+-                name["p"] = userpath(r.strip('"')) if r else None
+-            elif k == "l":
+-                if len(w) > 1:
+-                    raise PermissionError
+-                load(addr(w[0]) if w else 0x100)
+-            elif k == "w":
+-                if len(w) > 1:
+-                    raise PermissionError
+-                n, a = reg["BX"] << 16 | reg["CX"], addr(w[0]) if w else 0x100
+-                if not name["p"]:
+-                    out("(W)rite error, no destination defined")
+-                elif name["p"].lower().endswith((".exe", ".hex")):
+-                    out("EXE and HEX files cannot be written")
+-                else:
+-                    with open(name["p"], "wb") as f:
+-                        f.write(mem[a:a + n])
+-                    out("Writing %05X bytes" % n)
+-            elif k == "e":
+-                a = addr(w[0])
+-                t = re.sub(r"^\S+?(?:[\s,]+|$)", "", r)
+-                if t:
+-                    b = data(t)
+-                    mem[a:a + len(b)] = b[:65536 - a]
+-                while not t:
+-                    x = input_("%04X:%04X  %02X." % (seg, a, mem[a]))
+-                    if not x or not x.strip():
+-                        break
+-                    mem[a] = num(x.strip(), 2)
+-                    a = (a + 1) & 0xFFFF
+-            elif k in "fs":
+-                a, b, _r = span(w, 128)
+-                m = re.match(r"\S+?[\s,]+(?:[lL]\s*)?[0-9a-fA-F:]+[\s,]*(.*)$", r)
+-                t = data(m.group(1))
+-                if k == "f":
+-                    n = b - a + 1
+-                    mem[a:b + 1] = (t * (n // len(t) + 1))[:n]
+-                else:
+-                    i = mem.find(t, a, b + 1)
+-                    while i >= 0:
+-                        out("%04X:%04X" % (seg, i))
+-                        i = mem.find(t, i + 1, b + 1)
+-            elif k in "mc":
+-                a, b, x = span(w, 128)
+-                d = addr(x[0])
+-                if k == "m":
+-                    mem[d:d + b - a + 1] = bytes(mem[a:b + 1])[:65536 - d]
+-                else:
+-                    for i in range(b - a + 1):
+-                        if mem[a + i] != mem[(d + i) & 0xFFFF]:
+-                            out("%04X:%04X  %02X  %02X  %04X:%04X" % (seg, a + i, mem[a + i], mem[(d + i) & 0xFFFF], seg, (d + i) & 0xFFFF))
+-            elif k in "agiopt" or k == "x":
+-                err("The system cannot execute 16-bit MS-DOS code.")
+-            else:
+-                raise ValueError
+-        except PermissionError:
+-            err("Access is denied.")
+-        except OSError as e:
+-            err(W.win_error(e))
+-        except (ValueError, IndexError, AttributeError):
+-            out(" " * (len(l) + 1) + "^ Error")
++@tool("debug")
++def debug(args):
++    return _load("dosdebug").main(args, W, _load("dosedit").write_file)
+ 
+ 
+ def fixed(text, code=1, names=()):

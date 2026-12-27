@@ -1,0 +1,176 @@
+--- a/cmd/rootfs/usr/local/bin/ment2k-console
++++ b/cmd/rootfs/usr/local/bin/ment2k-console
+@@ -512,6 +512,8 @@
+         self.term.connect("child-exited", lambda *a: self.destroy())
+         self.term.connect("button-press-event", self.on_term_press)
+         self.term.connect("key-press-event", self.on_term_key)
++        self.term.connect("key-release-event", self.on_term_release)
++        self.term.connect("resize-window", self.on_size_asked)
+         self.term.connect("selection-changed", self.on_selection_changed)
+         self.term.connect_after("draw", self.draw_mark)
+         self.box = None                # F7, F9, F2 or F4's box
+@@ -543,6 +545,10 @@
+         self.connect("motion-notify-event", self.on_motion)
+         self.connect("leave-notify-event", self.on_leave)
+         self.connect("key-press-event", self.on_key)
++        self.connect("delete-event", self.on_delete)
++        self.ending = None             # the "End Program" box
++        self.alt_down = False          # Alt went to a full-screen program such as edit
++        self.connect("focus-out-event", self.alt_is_ours)
+         self.connect("notify::is-active", lambda *a: self.queue_draw())
+         self._fs = False
+         self._popups = 0
+@@ -602,6 +608,7 @@
+                                  % ratio).encode())
+         self.term.set_cursor_shape(Vte.CursorShape.BLOCK if size == "large" else Vte.CursorShape.UNDERLINE)
+         self.buffer_h = max(s.getint("buffer_h"), s.getint("window_h"))
++        self.buffer_w = s.getint("buffer_w")
+         rows = max(1, s.getint("window_h"))
+         cols = max(1, min(s.getint("window_w"), s.getint("buffer_w")))
+         self.term.set_scrollback_lines(max(0, self.buffer_h - rows))
+@@ -616,6 +623,25 @@
+         if s.get("display") == "fullscreen" and first:
+             self.full_screen(True)
+ 
++    def on_size_asked(self, _term, cols, rows):
++        """A program asks for so many columns and lines (mode con cols=, lines=; edit /h): the window as far as the screen
++        has room, the rest of the lines behind the scroll bar."""
++        if self._fs or self.get_window() is None:
++            return
++        cw, ch = self.term.get_char_width(), self.term.get_char_height()
++        fw = 2 * (BORDER + EDGE) + SBW
++        fh = 2 * (BORDER + EDGE) + CAPTION + CAPGAP
++        a = self.get_display().get_monitor_at_window(self.get_window()).get_workarea()
++        w, h = max(12, min(cols, (a.width - fw) // cw)), max(1, min(rows, (a.height - fh) // ch))
++        self.buffer_h, self.buffer_w = max(self.buffer_h, rows), max(self.settings.getint("buffer_w"), w)
++        self.update_hints()
++        self.term.set_size(w, h)
++        self.resize(fw + w * cw, fh + h * ch)
++        x, y = self.get_position()                           # all of it on the screen
++        nx, ny = max(a.x, min(x, a.x + a.width - fw - w * cw)), max(a.y, min(y, a.y + a.height - fh - h * ch))
++        if (nx, ny) != (x, y):
++            self.move(nx, ny)
++
+     def full_screen(self, on):
+         """The text mode of the whole screen: no frame, the same rows and columns as large as they fit, black around them."""
+         if on == self._fs:
+@@ -656,7 +682,7 @@
+         g.width_inc, g.height_inc = cw, ch
+         g.min_width = g.base_width + 12 * cw
+         g.min_height = g.base_height + 1 * ch
+-        g.max_width = g.base_width + self.settings.getint("buffer_w") * cw
++        g.max_width = g.base_width + self.buffer_w * cw
+         g.max_height = g.base_height + self.buffer_h * ch
+         self.set_geometry_hints(None, g, Gdk.WindowHints.BASE_SIZE | Gdk.WindowHints.RESIZE_INC |
+                                 Gdk.WindowHints.MIN_SIZE | Gdk.WindowHints.MAX_SIZE)
+@@ -1063,6 +1089,50 @@
+         except (OSError, KeyError, ValueError, AttributeError):
+             return None
+ 
++    def dos_program(self):
++        """True or False: the full-screen program in front here (edit) has text that is not saved; None: no such program"""
++        try:
++            f = os.path.join(os.environ["XDG_RUNTIME_DIR"], "ment2k-dos-%d" % os.tcgetpgrp(self.term.get_pty().get_fd()))
++            with open(f) as h:
++                pid, unsaved = h.read().split()
++            os.kill(int(pid), 0)
++            return unsaved == "1"
++        except (OSError, KeyError, ValueError, AttributeError):
++            return None
++
++    def on_delete(self, *_a):
++        """Closing the window ends the program in it: Windows asks first when that program still waits for an answer."""
++        if self.ending:
++            self.ending.present_with_time(Gtk.get_current_event_time())
++            return True
++        if not self.dos_program():
++            return False
++        try:
++            if "/usr/local/lib/ment2k/popups" not in sys.path:
++                sys.path.insert(1, "/usr/local/lib/ment2k/popups")
++            import popdlg
++        except ImportError:
++            return False
++
++        def answer(what):
++            self.ending = None
++            if what == "end":
++                self.destroy()
++        # winsrv.dll's box, as end_session.py has it
++        self.ending = d = popdlg.Dialog("End Program - " + self.caption_text(), 232, 134, answer)
++        popdlg.no_letters(d)
++        d.icon("application-x-executable", 7, 8)
++        d.text(36, 8, 185, 24, "The system cannot end this program because it is waiting for a response from you.")
++        d.text(36, 32, 185, 16, "To return to Windows and check the status of the program, click Cancel.")
++        d.text(36, 60, 185, 30, "If you choose to end the program immediately, you will lose any unsaved data. "
++                                "To end the program now, click End Now.")
++        d.button(123, 112, 46, 14, "_End Now", "end")
++        d.button(175, 112, 46, 14, "Cancel", "cancel", default=True)
++        d.set_transient_for(self)
++        d.popup()
++        d.present_with_time(Gtk.get_current_event_time())
++        return True
++
+     def open_box(self, kind):
+         c = self.commands()
+         if c is None:
+@@ -1312,13 +1382,22 @@
+     def on_key(self, w, e):
+         mods = e.state & Gtk.accelerator_get_default_mod_mask()
+         if e.keyval == Gdk.KEY_space and mods == Gdk.ModifierType.MOD1_MASK:
++            self.alt_is_ours()
+             self.popup_system_menu(None, at_icon=True)
+             return True
+         if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and mods == Gdk.ModifierType.MOD1_MASK:
++            self.alt_is_ours()
+             self.full_screen(not self._fs)
+             return True
+         return False
+ 
++    def alt_is_ours(self, *_a):
++        """Alt went down for the window (Alt+Enter, Alt+Tab), not for the menu bar of the program in it"""
++        if self.alt_down:
++            self.alt_down = False
++            self.term.feed_child(b"\033[57443;1:2u")
++        return False
++
+     def on_term_key(self, w, e):
+         k = e.keyval
+         if self.box:
+@@ -1354,6 +1433,26 @@
+                 return True       # keys don't reach the program while marking
+         if k == Gdk.KEY_Insert and not (e.state & Gtk.accelerator_get_default_mod_mask()):
+             return False          # the command interpreter changes to overwriting itself
++        if k in (Gdk.KEY_Alt_L, Gdk.KEY_Insert, Gdk.KEY_KP_Insert, Gdk.KEY_Escape) and self.dos_program() is not None:
++            mods = e.state & Gtk.accelerator_get_default_mod_mask()
++            if k == Gdk.KEY_Escape:                      # as one code: Esc and then a letter quickly would arrive as Alt+letter
++                if mods:
++                    return False
++                self.term.feed_child(b"\033[27u")
++                return True
++            if k == Gdk.KEY_Alt_L:                       # alone it opens the program's menu bar
++                if not self.alt_down:
++                    self.term.feed_child(b"\033[57443;1:1u")
++                self.alt_down = True
++            elif mods in (Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.CONTROL_MASK):      # VTE keeps these two for itself
++                self.term.feed_child(b"\033[2;2~" if mods == Gdk.ModifierType.SHIFT_MASK else b"\033[2;5~")
++                return True
++        return False
++
++    def on_term_release(self, w, e):
++        if e.keyval in (Gdk.KEY_Alt_L, Gdk.KEY_Meta_L) and self.alt_down:
++            self.alt_down = False
++            self.term.feed_child(b"\033[57443;1:3u")
+         return False
+ 
+     def block_press(self, e, block=True):
+@@ -1385,6 +1484,9 @@
+                 self.track_popup(m)
+                 self._menu = m
+             return True
++        if e.button == 1 and self.mode is None and not e.state & Gdk.ModifierType.SHIFT_MASK and self.dos_program() is not None:
++            self.term.grab_focus()
++            return False          # the program reads the mouse; with Shift it selects as always
+         if e.button == 1 and not self.settings.getbool("quickedit") and self.mode != "Mark":
+             return True           # without QuickEdit the mouse only selects in Mark mode
+         if e.button == 1 and e.type == Gdk.EventType.BUTTON_PRESS:

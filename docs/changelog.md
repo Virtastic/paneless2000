@@ -12,6 +12,7 @@ All tests ran in virtual machines.
 - **Tools > Customize** in Word, Excel and PowerPoint is Office 2000's own window: toolbars, commands to drag, Modify Selection with the Button Editor, options, Word's Customize Keyboard. Menus of the three programs no longer fade in, as in Office 2000.
 - **Repaired:** in releases 18 to 20 a click on "Use the INS key for paste" (Tools > Options > Edit in Word) changed what the Delete key does. The update puts Delete right again.
 - **Word:** no blue "Header" tag any more after a click near the top of a page.
+- **Command Prompt:** `edit` is the MS-DOS Editor, key for key as the original (it opened Notepad before). `debug` has its missing commands, except those that would run 16-bit code. `edlin` and `nbtstat` work, `mode con cols= lines=` really changes the window.
 
 ## Release 20 (27 December 2026, not published)
 

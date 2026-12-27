@@ -1,0 +1,760 @@
+--- /dev/null
++++ b/cmd/rootfs/usr/local/lib/ment2k/cmd/dosdebug
+@@ -0,0 +1,757 @@
++#!/usr/bin/python3 -I
++# dosdebug - DEBUG, the program tester of MS-DOS, for looking at files and changing them: C D E F H L M N Q R S U W on the
++# megabyte of memory that a 16-bit program sees, with an own disassembler for the 8086 and the 8087.
++# Texts, columns and the place of "^ Error" are those of DEBUG.EXE of the Windows 2000 CD (compared line by line).
++#   A G P T, I and O need an 8086 and its ports: there is none here, they say so and change nothing.
++#   L and W with a drive and sectors would go round the file system: refused as for a disk that cannot be read or written.
++import os
++import re
++import struct
++import sys
++
++SEG = 0x0B3E                     # where DEBUG of Windows 2000 puts the program
++TOP = 0xA0000                    # the end of its memory
++R16 = ("AX", "CX", "DX", "BX", "SP", "BP", "SI", "DI")
++R8 = ("AL", "CL", "DL", "BL", "AH", "CH", "DH", "BH")
++SREG = ("ES", "CS", "SS", "DS")
++BASE = ("BX+SI", "BX+DI", "BP+SI", "BP+DI", "SI", "DI", "BP", "BX")
++ALU = ("ADD", "OR", "ADC", "SBB", "AND", "SUB", "XOR", "CMP")
++SHIFT = ("ROL", "ROR", "RCL", "RCR", "SHL", "SHR", "???", "SAR")
++COND = ("JO", "JNO", "JB", "JNB", "JZ", "JNZ", "JBE", "JA", "JS", "JNS", "JPE", "JPO", "JL", "JGE", "JLE", "JG")
++ONE = {0x26: "ES:", 0x27: "DAA", 0x2E: "CS:", 0x2F: "DAS", 0x36: "SS:", 0x37: "AAA", 0x3E: "DS:", 0x3F: "AAS", 0x90: "NOP", 0x98: "CBW",
++       0x99: "CWD", 0x9B: "WAIT", 0x9C: "PUSHF", 0x9D: "POPF", 0x9E: "SAHF", 0x9F: "LAHF", 0xA4: "MOVSB", 0xA5: "MOVSW", 0xA6: "CMPSB",
++       0xA7: "CMPSW", 0xAA: "STOSB", 0xAB: "STOSW", 0xAC: "LODSB", 0xAD: "LODSW", 0xAE: "SCASB", 0xAF: "SCASW", 0xC3: "RET", 0xCB: "RETF",
++       0xCE: "INTO", 0xCF: "IRET", 0xD7: "XLAT", 0xF0: "LOCK", 0xF2: "REPNZ", 0xF3: "REPZ", 0xF4: "HLT", 0xF5: "CMC", 0xF8: "CLC",
++       0xF9: "STC", 0xFA: "CLI", 0xFB: "STI", 0xFC: "CLD", 0xFD: "STD"}
++# the 8087: instructions on memory by (first byte, middle field) and on its stack
++FMEM = {0xD8: "FADD FMUL FCOM FCOMP FSUB FSUBR FDIV FDIVR", 0xD9: "FLD - FST FSTP FLDENV FLDCW FSTENV FSTCW",
++        0xDA: "FIADD FIMUL FICOM FICOMP FISUB FISUBR FIDIV FIDIVR", 0xDB: "FILD - FIST FISTP - FLD - FSTP",
++        0xDC: "FADD FMUL FCOM FCOMP FSUB FSUBR FDIV FDIVR", 0xDD: "FLD - FST FSTP FRSTOR - FSAVE FSTSW",
++        0xDE: "FIADD FIMUL FICOM FICOMP FISUB FISUBR FIDIV FIDIVR", 0xDF: "FILD - FIST FISTP FBLD FILD FBSTP FISTP"}
++FSIZE = {0xD8: "DWORD", 0xD9: "DWORD", 0xDA: "DWORD", 0xDB: "DWORD", 0xDC: "QWORD", 0xDD: "QWORD", 0xDE: "WORD", 0xDF: "WORD"}
++FD9 = {0xD0: "FNOP", 0xE0: "FCHS", 0xE1: "FABS", 0xE4: "FTST", 0xE5: "FXAM", 0xE8: "FLD1", 0xE9: "FLDL2T", 0xEA: "FLDL2E", 0xEB: "FLDPI",
++       0xEC: "FLDLG2", 0xED: "FLDLN2", 0xEE: "FLDZ", 0xF0: "F2XM1", 0xF1: "FYL2X", 0xF2: "FPTAN", 0xF3: "FPATAN", 0xF4: "FXTRACT",
++       0xF6: "FDECSTP", 0xF7: "FINCSTP", 0xF8: "FPREM", 0xF9: "FYL2XP1", 0xFA: "FSQRT", 0xFC: "FRNDINT", 0xFD: "FSCALE"}
++FREG = {0xD8: "FADD FMUL FCOM FCOMP FSUB FSUBR FDIV FDIVR", 0xD9: "FLD FXCH - FSTP", 0xDC: "FADD FMUL FCOM FCOMP FSUBR FSUB FDIVR FDIV",
++        0xDD: "FFREE FXCH FST FSTP", 0xDE: "FADDP FMULP FCOMP - FSUBRP FSUBP FDIVRP FDIVP", 0xDF: "FFREE FXCH FST FSTP"}
++HELP = """assemble     A [address]
++compare      C range address
++dump         D [range]
++enter        E address [list]
++fill         F range list
++go           G [=address] [addresses]
++hex          H value1 value2
++input        I port
++load         L [address] [drive] [firstsector] [number]
++move         M range address
++name         N [pathname] [arglist]
++output       O port byte
++proceed      P [=address] [number]
++quit         Q
++register     R [register]
++search       S range list
++trace        T [=address] [value]
++unassemble   U [range]
++write        W [address] [drive] [firstsector] [number]
++allocate expanded memory        XA [#pages]
++deallocate expanded memory      XD [handle]
++map expanded memory pages       XM [Lpage] [Ppage] [handle]
++display expanded memory status  XS"""
++FLAGS = (("OV", "NV", 11), ("DN", "UP", 10), ("EI", "DI", 9), ("NG", "PL", 7), ("ZR", "NZ", 6), ("AC", "NA", 4), ("PE", "PO", 2), ("CY", "NC", 0))
++NO_8086 = "The system cannot execute 16-bit MS-DOS code."
++
++
++class Code:
++    """One instruction: bytes, text and the memory it works on."""
++    def __init__(self, get, ip):
++        self.get, self.ip, self.n = get, ip, 0           # get(offset) -> byte
++        self.mem = None                                  # (base registers, offset, segment register)
++        self.pad = 35
++        self.text = self.decode()
++
++    def u8(self):
++        self.n += 1
++        return self.get((self.ip + self.n - 1) & 0xFFFF)
++
++    def u16(self):
++        return self.u8() | self.u8() << 8
++
++    def signed(self):
++        d = self.u8()
++        return "%s%02X" % (("-", 256 - d) if d > 127 else ("+", d)), d - 256 if d > 127 else d
++
++    def ea(self, m):
++        """the operand in memory of a modrm byte, as [..]"""
++        mod, rm = m >> 6, m & 7
++        if mod == 0 and rm == 6:
++            o = self.u16()
++            self.mem = ("", o, "DS")
++            return "[%04X]" % o
++        t, o = "", 0
++        if mod == 1:
++            t, o = self.signed()
++        elif mod == 2:
++            o = self.u16()
++            t = "+%04X" % o
++        self.mem = (BASE[rm], o, "SS" if "BP" in BASE[rm] else "DS")
++        return "[%s%s]" % (BASE[rm], t)
++
++    def rm(self, m, w, size=False):
++        if m >= 0xC0:
++            return (R16 if w else R8)[m & 7]
++        return (("WORD PTR " if w else "BYTE PTR ") if size else "") + self.ea(m)
++
++    def decode(self):
++        op = self.u8()
++        w = op & 1
++        reg = R16 if w else R8
++        if op in ONE:
++            return ONE[op] + "\t"
++        if op < 0x40:
++            k = op & 7
++            if k < 4:
++                m = self.u8()
++                a, b = self.rm(m, w), reg[m >> 3 & 7]
++                return "%s\t%s,%s" % (ALU[op >> 3], *((b, a) if op & 2 else (a, b)))
++            if k == 4:
++                return "%s\tAL,%02X" % (ALU[op >> 3], self.u8())
++            if k == 5:
++                return "%s\tAX,%04X" % (ALU[op >> 3], self.u16())
++            if op != 0x0F:
++                return "%s\t%s" % ("POP" if w else "PUSH", SREG[op >> 3 & 3])
++        elif op < 0x60:
++            return "%s\t%s" % (("INC", "DEC", "PUSH", "POP")[(op >> 3) - 8], R16[op & 7])
++        elif 0x70 <= op < 0x80 or 0xE0 <= op < 0xE4 or op == 0xEB:
++            d = self.signed()[1]
++            return "%s\t%04X" % (COND[op & 15] if op < 0x80 else "JMP" if op == 0xEB else ("LOOPNZ", "LOOPZ", "LOOP", "JCXZ")[op & 3], (self.ip + self.n + d) & 0xFFFF)
++        elif 0x80 <= op < 0x84:
++            m = self.u8()
++            a = self.rm(m, w, True)
++            return "%s\t%s,%s" % (ALU[m >> 3 & 7], a, "%04X" % self.u16() if op == 0x81 else self.signed()[0] if op == 0x83 else "%02X" % self.u8())
++        elif op in (0x84, 0x85, 0x86, 0x87, 0x8A, 0x8B, 0x8D, 0xC4, 0xC5):
++            m = self.u8()
++            r = (R16 if op in (0x8D, 0xC4) else reg)[m >> 3 & 7]
++            a = self.rm(m, w or op == 0xC4)
++            return "%s\t%s,%s" % ({0x84: "TEST", 0x85: "TEST", 0x86: "XCHG", 0x87: "XCHG", 0x8D: "LEA", 0xC4: "LES", 0xC5: "LDS"}.get(op, "MOV"), r, a)
++        elif op in (0x88, 0x89):
++            m = self.u8()
++            return "MOV\t%s,%s" % (self.rm(m, w), reg[m >> 3 & 7])
++        elif op in (0x8C, 0x8E):
++            m = self.u8()
++            a, s = self.rm(m, 1), SREG[m >> 3 & 3]
++            return "MOV\t%s,%s" % ((a, s) if op == 0x8C else (s, a))
++        elif op == 0x8F:
++            return "POP\t" + self.rm(self.u8(), 1)
++        elif 0x91 <= op < 0x98:
++            return "XCHG\t%s,AX" % R16[op & 7]
++        elif op in (0x9A, 0xEA):
++            o, s = self.u16(), self.u16()
++            return "%s\t%04X:%04X" % ("CALL" if op == 0x9A else "JMP", s, o)
++        elif 0xA0 <= op < 0xA4:
++            o = self.u16()
++            self.mem = ("", o, "DS")
++            return "MOV\t" + ("[%04X],%s" if op & 2 else "%s,[%04X]") % ((o, reg[0]) if op & 2 else (reg[0], o))
++        elif op in (0xA8, 0xA9):
++            return "TEST\tAX,%04X" % self.u16() if w else "TEST\tAL,%02X" % self.u8()
++        elif 0xB0 <= op < 0xC0:
++            return "MOV\t%s,%04X" % (R16[op & 7], self.u16()) if op >= 0xB8 else "MOV\t%s,%02X" % (R8[op & 7], self.u8())
++        elif op in (0xC2, 0xCA):
++            return "%s\t%04X" % ("RET" if op == 0xC2 else "RETF", self.u16())
++        elif op in (0xC6, 0xC7):
++            a = self.rm(self.u8(), w, True)
++            return "MOV\t%s,%s" % (a, "%04X" % self.u16() if w else "%02X" % self.u8())
++        elif op == 0xCC:
++            return "INT\t3"
++        elif op == 0xCD:
++            return "INT\t%02X" % self.u8()
++        elif 0xD0 <= op < 0xD4:
++            m = self.u8()
++            return "%s\t%s,%s" % (SHIFT[m >> 3 & 7], self.rm(m, w, True), "CL" if op & 2 else "1")
++        elif op in (0xD4, 0xD5):
++            b = self.u8()                                # always by ten, unless somebody wrote another number
++            return ("AAD\t" if w else "AAM\t") + ("" if b == 10 else "%02X" % b)
++        elif 0xD8 <= op < 0xE0:
++            return self.fpu(op)
++        elif 0xE4 <= op < 0xE8:
++            p = self.u8()
++            return ("OUT\t%02X,%s" % (p, reg[0])) if op & 2 else "IN\t%s,%02X" % (reg[0], p)
++        elif op in (0xE8, 0xE9):
++            d = self.u16()
++            return "%s\t%04X" % ("JMP" if w else "CALL", (self.ip + self.n + d) & 0xFFFF)
++        elif 0xEC <= op < 0xF0:
++            return "OUT\tDX," + reg[0] if op & 2 else "IN\t%s,DX" % reg[0]
++        elif op in (0xF6, 0xF7):
++            m = self.u8()
++            k = m >> 3 & 7
++            t = "%s\t%s" % (("TEST", "???", "NOT", "NEG", "MUL", "IMUL", "DIV", "IDIV")[k], self.rm(m, w, True))
++            return t if k else t + (",%04X" % self.u16() if w else ",%02X" % self.u8())
++        elif op in (0xFE, 0xFF):
++            m = self.u8()
++            k = m >> 3 & 7
++            return "%s%s" % (("INC\t", "DEC\t", "CALL\t", "CALL\tFAR ", "JMP\t", "JMP\tFAR ", "PUSH\t", "???\t")[k], self.rm(m, w, k < 2))
++        self.pad = 35
++        return "DB\t%02X" % op
++
++    def fpu(self, op):
++        m = self.u8()
++        k = m >> 3 & 7
++        if m < 0xC0:
++            n = FMEM[op].split()[k]
++            size = "TBYTE" if op in (0xDB, 0xDF) and k in (1, 4, 5, 6, 7) else FSIZE[op]
++            if op == 0xDF and k in (5, 7):
++                size = "QWORD"
++            if n == "-":                                 # no such instruction: the operand is read twice
++                a = self.ea(m)
++                b = self.ea(m)
++                return "ESC\t%02X,%s%s%s" % ((op & 7) << 3 | k, a, "TBYTE PTR " if op in (0xDB, 0xDF) else "", b)
++            size = "" if op in (0xD9, 0xDD) and k > 3 else size + " PTR "
++            return "\t%s\t%s%s" % (n, size, self.ea(m))
++        st = "ST(%d)" % (m & 7)
++        esc = "ESC\t%02X,%s" % ((op & 7) << 3 | k, (R16 if op & 1 else R8)[m & 7])
++        if op == 0xD9 and m >= 0xD0 and k != 3:
++            return "\t" + FD9[m] if m in FD9 else esc if m < 0xE0 else ""
++        if op == 0xDB and 0xE0 <= m < 0xE4:
++            return "\t" + ("FENI", "FDISI", "FCLEX", "FINIT")[m & 3]
++        if op == 0xDE and k == 3:
++            return "\tFCOMPP\tST(1)" if m == 0xD9 else esc
++        L = FREG.get(op, "").split()
++        if k >= len(L):
++            return esc
++        two = op in (0xD8, 0xDC, 0xDE) and k not in (2, 3)
++        return "\t%s\t%s" % (L[k], st if not two else "ST," + st if op == 0xD8 else st + ",ST")
++
++    def line(self, seg, full=True):
++        """as U writes it"""
++        s = "%04X:%04X " % (seg, self.ip)
++        if not self.text:
++            return s
++        s += "".join("%02X" % self.get((self.ip + i) & 0xFFFF) for i in range(self.n)).ljust(14)
++        if self.text[0] == "\t":
++            return (s + self.text).ljust(60)
++        a, b = self.text.split("\t")
++        return s + a + "\t" + b.ljust(35)
++
++
++class Wrong(Exception):
++    """^ Error under this column of the line"""
++
++
++class Say(Exception):
++    pass
++
++
++class Line:
++    """What was typed after the letter of the command."""
++    def __init__(self, s, at):
++        self.s, self.p = s, at
++
++    def blanks(self):
++        """to the next word: blanks and at most one comma"""
++        n = 0
++        while self.p < len(self.s) and (self.s[self.p] in " \t" or self.s[self.p] == "," and not n):
++            n += self.s[self.p] == ","
++            self.p += 1
++
++    def more(self):
++        self.blanks()
++        return self.p < len(self.s)
++
++    def end(self):
++        if self.more():
++            raise Wrong(self.p)
++
++    def hex(self, digits=4):
++        self.blanks()
++        v, n = 0, 0
++        while self.p < len(self.s) and self.s[self.p] in "0123456789abcdefABCDEF":
++            if n == digits:
++                raise Wrong(self.p)
++            v, n = v << 4 | int(self.s[self.p], 16), n + 1
++            self.p += 1
++        if not n:
++            raise Wrong(self.p)
++        return v
++
++    def address(self, D, seg):
++        """(segment, offset)"""
++        self.blanks()
++        r = self.s[self.p:self.p + 2].upper()
++        if r in SREG and self.s[self.p + 2:self.p + 3] == ":":
++            self.p += 3
++            return D.reg[r], self.hex()
++        v = self.hex()
++        if self.s[self.p:self.p + 1] == ":":
++            self.p += 1
++            return v, self.hex()
++        return seg, v
++
++    def range(self, D, seg, length):
++        """(segment, first, last)"""
++        seg, a = self.address(D, seg)
++        self.blanks()
++        if self.s[self.p:self.p + 1] in ("l", "L"):
++            self.p += 1
++            n = self.hex()
++            b = a + (n or 0x10000) - 1
++            if b > 0xFFFF and (n or a):
++                raise Wrong(self.p)
++            return seg, a, b
++        if self.p >= len(self.s) or self.s[self.p] not in "0123456789abcdefABCDEF":
++            return seg, a, min(a + length - 1, 0xFFFF)
++        b = self.hex()
++        if b < a:
++            raise Wrong(self.p)
++        return seg, a, b
++
++    def list(self):
++        r = bytearray()
++        while self.more():
++            q = self.s[self.p]
++            if q in "'\"":
++                self.p += 1
++                while True:
++                    if self.p >= len(self.s):
++                        raise Wrong(self.p)
++                    c = self.s[self.p]
++                    self.p += 1
++                    if c == q:
++                        if self.s[self.p:self.p + 1] != q:
++                            break
++                        self.p += 1
++                    r += c.encode("cp437", "replace")
++            else:
++                r.append(self.hex(2))
++                if self.p < len(self.s) and self.s[self.p] not in " \t,'\"":
++                    raise Wrong(self.p)
++        if not r:
++            raise Wrong(self.p)
++        return bytes(r)
++
++
++class Debug:
++    def __init__(self, W, write):
++        self.W, self.write = W, write
++        self.mem = bytearray(0x110000)
++        self.name = None                                 # as typed; None: never named
++        self.fresh()
++        self.tail("")
++
++    def fresh(self):
++        self.reg = dict.fromkeys(("AX", "BX", "CX", "DX", "SP", "BP", "SI", "DI", "DS", "ES", "SS", "CS", "IP"), 0)
++        self.reg.update(SP=0xFFEE, DS=SEG, ES=SEG, SS=SEG, CS=SEG, IP=0x100)
++        self.fl = 1 << 9 | 0xF002                        # EI, everything else off
++        self.dump, self.code = None, None
++
++    def out(self, s=""):
++        self.W.out(s)
++
++    # -- memory
++    def at(self, seg, o):
++        return (seg << 4) + (o & 0xFFFF)
++
++    def bytes(self, seg, a, b):
++        i = seg << 4
++        return bytes(self.mem[i + a:i + b + 1])
++
++    def put(self, seg, o, data):
++        """in the segment, from its end on at its beginning again"""
++        i, n = seg << 4, len(data)
++        k = min(n, 0x10000 - o)
++        self.mem[i + o:i + o + k] = data[:k]
++        if n > k:
++            self.mem[i:i + n - k] = data[k:]
++
++    def tail(self, t):
++        """the first 256 bytes of a program: INT 20 and the rest of its command line"""
++        i = SEG << 4
++        self.mem[i:i + 256] = bytes(256)
++        self.mem[i:i + 10] = bytes.fromhex("CD20FF9F009AF0FE1DF0")
++        t = t.upper().encode("cp437", "replace")[:126]
++        self.mem[i + 0x80:i + 0x82 + len(t)] = bytes([len(t)]) + t + b"\r"
++
++    # -- files
++    def path(self):
++        """the file that was named -> the real path, None: there is none"""
++        m = re.match(r'\s*(?:"([^"]*)"|(\S+))', self.name or "")
++        t = (m.group(1) or m.group(2)) if m else ""
++        return self.W.userpath(t) if t else None
++
++    def kind(self):
++        m = re.match(r'\s*(?:"([^"]*)"|(\S+))', self.name or "")
++        return os.path.splitext((m.group(1) or m.group(2) or "") if m else "")[1].lower()
++
++    def load(self, seg=None, o=0x100):
++        p = self.path()
++        if p is None:
++            self.out("File not found")
++            return
++        try:
++            with open(p, "rb") as f:
++                b = f.read(TOP + 1)
++        except OSError as e:
++            self.out("File not found" if isinstance(e, FileNotFoundError) else "Access denied")
++            return
++        k = self.kind()
++        seg = self.reg["CS"] if seg is None else seg
++        if k == ".exe" and b[:2] in (b"MZ", b"ZM"):
++            return self.load_exe(b)
++        if k == ".hex":
++            return self.load_hex(b, seg, o if o != 0x100 else 0)
++        i = (seg << 4) + o
++        if len(b) > TOP - i:
++            self.out("Insufficient memory")
++            return
++        self.mem[i:i + len(b)] = b
++        self.reg["AX"], self.reg["BX"], self.reg["CX"] = 0, len(b) >> 16, len(b) & 0xFFFF
++        if k == ".com":
++            self.reg["SP"] = 0xFFFE
++
++    def load_exe(self, b):
++        try:
++            _m, last, pages, nrel, head, _mi, _ma, ss, sp, _ck, ip, cs, rel = struct.unpack_from("<13H", b)
++            size = pages * 512 - (512 - last if last else 0)
++            image = bytearray(b[head * 16:size])
++            for i in range(nrel):
++                o, s = struct.unpack_from("<2H", b, rel + 4 * i)
++                a = s * 16 + o
++                struct.pack_into("<H", image, a, (struct.unpack_from("<H", image, a)[0] + SEG + 16) & 0xFFFF)
++        except struct.error:
++            self.out("Error in EXE or HEX file")
++            return
++        i = SEG + 16 << 4
++        if len(image) > TOP - i:
++            self.out("Insufficient memory")
++            return
++        self.mem[i:i + len(image)] = image
++        n = max(0, len(b) - head * 16)
++        r = self.reg
++        r["BX"], r["CX"], r["DS"], r["ES"] = n >> 16, n & 0xFFFF, SEG, SEG
++        r["SS"], r["SP"], r["CS"], r["IP"] = (ss + SEG + 16) & 0xFFFF, sp, (cs + SEG + 16) & 0xFFFF, ip
++
++    def load_hex(self, b, seg, o):
++        base, n = seg, 0
++        try:
++            for l in b.decode("ascii").split():
++                if l[0] != ":":
++                    raise ValueError
++                d = bytes.fromhex(l[1:])
++                k, a, t = d[0], d[1] << 8 | d[2], d[3]
++                if len(d) < k + 4:
++                    raise ValueError
++                if t == 1:
++                    break
++                if t == 2:
++                    base = seg + (d[4] << 8 | d[5])
++                elif t == 0:
++                    self.put(base & 0xFFFF, (a + o) & 0xFFFF, d[4:4 + k])
++                    n = max(n, a + k)
++        except (ValueError, IndexError):
++            self.out("Error in EXE or HEX file")
++
++    def save(self, seg, o):
++        if self.name is None:
++            self.out("(W)rite error, no destination defined")
++            return
++        if self.kind() in (".exe", ".hex"):
++            self.out("EXE and HEX files cannot be written")
++            return
++        p = self.path()
++        n = self.reg["BX"] << 16 | self.reg["CX"]
++        i = (seg << 4) + o
++        if p is None:
++            self.out("File creation error")
++            return
++        if i + n > len(self.mem):
++            self.out("Insufficient space on disk")
++            return
++        try:
++            self.write(p, lambda: iter([bytes(self.mem[i:i + n])]))
++        except OSError as e:
++            import errno
++            self.out("Insufficient space on disk" if e.errno in (errno.ENOSPC, errno.EDQUOT) else "File creation error")
++            return
++        self.out("Writing %05X bytes" % n)
++
++    # -- the commands
++    def regs(self):
++        r = self.reg
++        self.out("  ".join("%s=%04X" % (k, r[k]) for k in ("AX", "BX", "CX", "DX", "SP", "BP", "SI", "DI")) + "  ")
++        self.out("  ".join("%s=%04X" % (k, r[k]) for k in ("DS", "ES", "SS", "CS", "IP")) + "   " + self.flags())
++        ip, over = r["IP"], None
++        while True:                                      # a segment prefix together with what it belongs to
++            c = self.instruction(r["CS"], ip)
++            t = c.line(r["CS"])
++            k = c.text[:-1]
++            if k not in ("ES:", "CS:", "SS:", "DS:", "LOCK", "REPNZ", "REPZ"):
++                break
++            self.out(t)
++            over, ip = k[:2] if k[2] == ":" else over, (ip + 1) & 0xFFFF
++            if ip == r["IP"]:
++                return
++        if c.mem:
++            b, o, s = c.mem
++            s = over or s
++            o = (o + sum(r[x] for x in b.split("+") if x)) & 0xFFFF
++            i, op = self.at(r[s], o), c.get(c.ip)
++            w = op & 1 or op in (0x8C, 0x8E, 0xC4)
++            t += "%s:%04X=%s" % (s, o, "%02X%02X" % (self.mem[self.at(r[s], o + 1)], self.mem[i]) if w else "%02X" % self.mem[i])
++        self.out(t)
++        self.code = r["CS"], r["IP"]
++
++    def flags(self):
++        return "".join((a if self.fl >> n & 1 else b) + " " for a, b, n in FLAGS)
++
++    def instruction(self, seg, ip):
++        i = seg << 4
++        return Code(lambda o: self.mem[i + o], ip)
++
++    def c_d(self, l):
++        if l.more():
++            seg, a, b = l.range(self, self.reg["DS"], 128)
++            l.end()
++        else:
++            seg, a = self.dump or (self.reg["DS"], 0x100)
++            b = min(a + 127, 0xFFFF)
++        m = self.bytes(seg, a & ~15, b | 15)
++        for x in range(a & ~15, b + 1, 16):
++            row = m[x - (a & ~15):][:16]
++            c = ["%02X" % v if a <= x + i <= b else "  " for i, v in enumerate(row)]
++            s = "%04X:%04X  " % (seg, x) + "".join(v + ("-" if i == 7 and a <= x + 7 and x + 8 <= b else " ") for i, v in enumerate(c)) + "  "
++            self.out(s + "".join((chr(v) if 32 <= v < 127 else ".") if x + i >= a else " " for i, v in enumerate(row) if x + i <= b))
++        self.dump = seg, (b + 1) & 0xFFFF
++
++    def c_u(self, l):
++        if l.more():
++            seg, a, b = l.range(self, self.reg["CS"], 32)
++            l.end()
++        else:
++            seg, a = self.code or (self.reg["CS"], self.reg["IP"])
++            b = min(a + 31, 0xFFFF)
++        while a <= b:
++            c = self.instruction(seg, a)
++            self.out(c.line(seg))
++            a += c.n
++        self.code = seg, a & 0xFFFF
++
++    def c_r(self, l):
++        if not l.more():
++            self.regs()
++            return
++        k = l.s[l.p:l.p + 2].upper()
++        if k[:1] == "F" and k[1:].strip() == "":
++            l.p += 1
++            l.end()
++            t = self.ask(self.flags() + " -")
++            v, seen = self.fl, set()
++            t = re.sub(r"[\s,]", "", t or "").upper()
++            for i in range(0, len(t), 2):
++                f = next((x for x in FLAGS if t[i:i + 2] in x[:2]), None)
++                if not f or f[2] in seen:
++                    self.out("df Error" if f else "bf Error")
++                    break
++                seen.add(f[2])
++                self.fl = self.fl & ~(1 << f[2]) | (t[i:i + 2] == f[0]) << f[2]
++            return
++        l.p += 2
++        if l.p < len(l.s) and l.s[l.p:].strip():
++            while l.s[l.p] in " \t":
++                l.p += 1
++            raise Wrong(l.p)
++        if k == "PC":                                    # the flags as a number
++            t = self.ask("PC %04X\n:" % self.fl)
++            if t and t.strip():
++                x = Line(t, 0)
++                v = x.hex()
++                x.end()
++                self.fl = v
++            return
++        if k not in self.reg:
++            raise Say("br Error")
++        t = self.ask("%s %04X\n:" % (k, self.reg[k]))
++        if t and t.strip():
++            x = Line(t, 0)
++            v = x.hex()
++            x.end()
++            self.reg[k] = v
++            if k in ("CS", "IP"):
++                self.code = None
++
++    def c_h(self, l):
++        a, b = l.hex(), l.hex()
++        l.end()
++        self.out("%04X  %04X" % ((a + b) & 0xFFFF, (a - b) & 0xFFFF))
++
++    def c_n(self, l):
++        self.name = l.s[l.p:]
++        self.tail(self.name)
++
++    def files(self, l, what):
++        """the address of L and W; sectors of a disk are refused"""
++        if not l.more():
++            return self.reg["CS"], 0x100
++        a = l.address(self, self.reg["CS"])
++        if l.more():
++            d = l.hex()
++            l.hex()
++            l.hex()
++            l.end()
++            raise Say("Disk error %s drive %s" % (what, chr(65 + d)) if d < 26 else "Invalid drive specification")
++        return a
++
++    def c_l(self, l):
++        a = self.files(l, "reading")
++        self.load(*a)
++
++    def c_w(self, l):
++        self.save(*self.files(l, "writing"))
++
++    def c_f(self, l):
++        seg, a, b = l.range(self, self.reg["DS"], 128)
++        t = l.list()
++        n = b - a + 1
++        self.put(seg, a, (t * (n // len(t) + 1))[:n])
++
++    def c_s(self, l):
++        seg, a, b = l.range(self, self.reg["DS"], 128)
++        t = l.list()
++        m = self.bytes(seg, a, b)
++        i = m.find(t)
++        while i >= 0:
++            self.out("%04X:%04X " % (seg, a + i))
++            i = m.find(t, i + 1)
++
++    def c_m(self, l):
++        seg, a, b = l.range(self, self.reg["DS"], 128)
++        to, o = l.address(self, self.reg["DS"])
++        l.end()
++        self.put(to, o, self.bytes(seg, a, b))
++
++    def c_c(self, l):
++        seg, a, b = l.range(self, self.reg["DS"], 128)
++        to, o = l.address(self, self.reg["DS"])
++        l.end()
++        for i in range(b - a + 1):
++            x, y = self.mem[self.at(seg, a + i)], self.mem[self.at(to, o + i)]
++            if x != y:
++                self.out("%04X:%04X  %02X  %02X  %04X:%04X" % (seg, a + i, x, y, to, (o + i) & 0xFFFF))
++
++    def c_e(self, l):
++        seg, a = l.address(self, self.reg["DS"])
++        if l.more():
++            self.put(seg, a, l.list())
++            return
++        self.enter(seg, a)
++
++    def c_x(self, l):
++        k = l.s[l.p:l.p + 1].lower()
++        if not k:
++            raise Say("Missing or invalid EMS parameter")
++        if k not in "sadm":
++            raise Wrong(l.p)
++        raise Say("EMS not installed")
++
++    # -- the keyboard
++    def ask(self, prompt):
++        """a line that was typed, None at the end of the input"""
++        sys.stdout.write(prompt)
++        sys.stdout.flush()
++        t = self.W.read_line()
++        if not os.isatty(0):
++            self.out(t or "")                            # DEBUG writes what it reads, so a script shows its commands
++        return t
++
++    def enter(self, seg, a):
++        """E without a list: each byte with its value; blank goes on, - goes back, Enter ends"""
++        import signal
++        tty = os.isatty(0)
++        old = None
++        if tty:
++            import termios
++            old = termios.tcgetattr(0)
++            new = termios.tcgetattr(0)
++            new[3] &= ~(termios.ICANON | termios.ECHO)
++            new[6][termios.VMIN], new[6][termios.VTIME] = 1, 0
++            sys.stdout.flush()
++            termios.tcsetattr(0, termios.TCSADRAIN, new)
++        w = sys.stdout.write
++        try:
++            w("%04X:%04X  " % (seg, a))
++            while True:
++                w("%02X." % self.mem[self.at(seg, a)])
++                sys.stdout.flush()
++                t = ""
++                while True:
++                    c = os.read(0, 1)
++                    if c in (b"", b"\n", b"\r", b" ", b"-"):
++                        break
++                    if c == b"\x1b" and tty:             # an arrow key: not a digit
++                        import select
++                        while select.select([0], [], [], 0.02)[0]:
++                            os.read(0, 1)
++                        continue
++                    if c in (b"\x08", b"\x7f"):
++                        if t:
++                            t = t[:-1]
++                            w("\b \b")
++                    elif len(t) < 2 and c in b"0123456789abcdefABCDEF":
++                        t += c.decode()
++                        w(t[-1])
++                    sys.stdout.flush()
++                if t:
++                    self.mem[self.at(seg, a)] = int(t, 16)
++                if c == b" ":
++                    a = (a + 1) & 0xFFFF
++                    w(" " * (5 - len(t)) + ("" if a & 7 else "\n%04X:%04X  " % (seg, a)))
++                elif c == b"-":
++                    a = (a - 1) & 0xFFFF
++                    w("-\n%04X:%04X  " % (seg, a))
++                else:
++                    w("\n")
++                    return
++        except KeyboardInterrupt:
++            if tty:
++                w("^C")
++            raise
++        finally:
++            if old is not None:
++                termios.tcsetattr(0, termios.TCSADRAIN, old)
++
++    def run(self):
++        while True:
++            try:
++                s = self.ask("-")
++                if s is None:
++                    return 0
++                s = s.rstrip("\r")
++                p = len(s) - len(s.lstrip(" \t"))
++                if p == len(s):
++                    continue
++                k = s[p].lower()
++                l = Line(s, p + 1)
++                if k == "q":
++                    return 0
++                if k == "?":
++                    self.out(HELP)
++                elif k in "agiopt":
++                    self.out(NO_8086)
++                elif hasattr(self, "c_" + k) and k.isalpha():
++                    getattr(self, "c_" + k)(l)
++                else:
++                    raise Wrong(p)
++            except KeyboardInterrupt:
++                self.out("" if sys.stdin.isatty() else "^C")     # the window has written it already
++            except Wrong as e:
++                self.out(" " * (e.args[0] + 1) + "^ Error")
++            except Say as e:
++                self.out(e.args[0])
++
++
++def main(args, W, write):
++    D = Debug(W, write)
++    if args:
++        q = lambda a: '"%s"' % a if re.search(r"\s", a) else a
++        D.name = q(args[0])
++        D.load()
++        if D.path() and os.path.isfile(D.path()):
++            D.tail("".join(" " + q(a) for a in args[1:]))
++    return D.run()

@@ -906,7 +906,7 @@ class Cmd:
                 elif re.fullmatch(r"(?i)con:?|conin\$|conout\$", t):
                     new = os.open("/dev/tty", os.O_RDWR)
                 elif re.fullmatch(r"(?i)(lpt[1-9]|prn):?", t):
-                    new = self.printer()
+                    new = self.printer(t)
                 else:
                     p = W.userpath(t)
                     if p is None or not os.path.isdir(os.path.dirname(p) or "."):
@@ -937,14 +937,17 @@ class Cmd:
             os.close(new)
         return undo
 
-    def printer(self):
-        """> LPT1: what is written goes to the default printer"""
+    def printer(self, name):
+        """> LPT1: what is written goes to the default printer, or to the serial port that MODE LPT1=COM1 named"""
         r, w = os.pipe()
         flush()
         if os.fork() == 0:
             os.close(w)
             os.dup2(r, 0)
             os.setsid()
+            com = W.lpt_route(name)
+            if com:
+                os._exit(0 if W.to_serial(com, 0) else 1)
             os.execvp("lp", ["lp", "-s", "-t", "Local Downlevel Document"])
         os.close(r)
         return w

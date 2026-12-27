@@ -68,3 +68,12 @@ refs/
 /winapps/*/*
 !/winapps/*/*.md
 !/winapps/*/*.tsv
+# parts agents are still working on: take a line out when the part is checked and merged
+/qa/round21/consoles/
+/qa/round21/office/
+/qa/round22/*/
+# merged parts: the files themselves lie in the project, the agents' copies are not needed
+/qa/round21/*/rootfs/
+/qa/round21/*/patches/
+/qa/round22/*/rootfs/
+/qa/round22/*/patches/

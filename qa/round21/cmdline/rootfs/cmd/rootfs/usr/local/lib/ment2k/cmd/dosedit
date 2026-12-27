@@ -1,0 +1,3184 @@
+#!/usr/bin/python3 -I
+# dosedit - the MS-DOS Editor of Windows 2000 (EDIT, version 2.0.026) for the Command Prompt.
+#
+# A full-screen program for the console window (ment2k-console): menus, dialog boxes, nine files, split window, mouse.
+# Measured against the original cell by cell; see qa/round21/cmdline. On purpose different from it, so that no file is damaged:
+#   * line ends (CR LF, LF, mixed), a missing last line end, tabs, blanks at line ends and the encoding of a file stay as they are;
+#     the original writes CR LF everywhere, turns tabs of changed lines into blanks and cuts blanks off;
+#   * no limit of 65280 lines; a file is written beside the old one and takes its place only when all of it is on the disk;
+#   * names are the real, long ones (/S has nothing to do here).
+# No gi in this file: it runs inside cmdlang.
+import bisect
+import codecs
+import errno
+import os
+import re
+import select
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
+
+LIB = "/usr/local/lib/ment2k/cmd"
+HELPFILE = "/usr/share/ment2k/cmd/edithelp.txt"
+MAXFILES = 9
+
+USAGE = """
+MS-DOS Editor   Version 2.0.026   Copyright (c) Microsoft Corp 1995.
+
+EDIT [/B] [/H] [/R] [/S] [/<nnn>] [/?] [file(s)]
+
+  /B       - Forces monochrome mode.
+  /H       - Displays the maximum number of lines possible for your hardware.
+  /R       - Load file(s) in read-only mode.
+  /S       - Forces the use of short filenames.
+  /<nnn>   - Load binary file(s), wrapping lines to <nnn> characters wide.
+  /?       - Displays this help screen.
+  [file]   - Specifies initial files(s) to load.  Wildcards and multiple
+             filespecs can be given.
+"""
+
+GLYPH = {i: c for i, c in enumerate("\u00a0☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼")}
+GLYPH[127] = "⌂"
+
+# ---- texts ------------------------------------------------------------------------------------------
+S_MAIN = " F1=Help                                             │  Line:%d    Col:%d"
+S_BIN = " F1=Help                                    │  Line:%d   Col:%d   Value:%d"
+S_CTRLQ = "^Q: F=Find  A=Replace  Y=Delete to end   F1=Help     │  Line:%d    Col:%d"
+S_CTRLP = " Enter the control key to insert"
+S_DLG = " F1=Help  Enter=Execute  Esc=Cancel  Tab=Next Field"
+S_HELP = " Enter=Cancel  Down=Next topic line  Up=Previous topic line"
+S_SIZE = " Use arrow keys to resize window  -  Enter=Accept  Esc=Cancel"
+S_MSIZE = " Move mouse to resize window"
+S_DRAG = " Drag down the titlebar to open a second window"
+S_CLTOP = " Release the mouse to close top window"
+S_CLBOT = " Release the mouse to close bottom window"
+S_SEARCH = " Searching - press Esc to cancel                     │ Searching line: %d"
+S_LOAD = " Loading %s - %d%% complete"
+S_SAVE = " Saving %s - %d%% complete"
+S_WAITP = " Waiting for printer to respond..."
+
+E_ACCESS = "Edit was unable to access the file\n'%s'"
+E_PATH = "Edit was unable to find the path\n'%s'"
+E_CREATE = "Edit was unable to create or access the file\n'%s'"
+E_FULL = "Disk full error while writing file\n'%s'"
+E_PROTECT = "The drive is write-protected - cannot write to\n'%s'"
+E_NODRIVE = "The drive doesn't exist - cannot access\n'%s'"
+E_PRINTER = "Printer error on '%s'"
+E_WRITE = "Write error while accessing file\n'%s'"
+E_READ = "Read error while accessing file\n'%s'"
+E_NOMATCH = "   Edit was unable to find a match.   "
+E_NOMORE = "    No more matches found.    "
+E_DONE = "      Change complete.      "
+E_TOOMANY = "You can load no more than 9 files at a time."
+E_READONLY = "You cannot modify a read-only file."
+E_REGION = "You must select a region first."
+E_TAB = "The tab distance must be between 1 and 60 characters"
+E_MEMORY = "Out of far memory!"
+
+MENUS = [
+    ("&File", 1, "Commands for manipulating files", [
+        ("&New", "new", "Creates a new file", 101), ("&Open...", "open", "Loads an existing file from disk", 102),
+        ("&Save", "save", "Saves current file", 104), ("Save &As...    ", "saveas", "Saves current file with new name", 105),
+        ("&Close", "close", "Closes current file", 103), None,
+        ("&Print...", "print", "Prints currently loaded file to printer", 106), None, ("E&xit", "exit", "Exits the editor", 107)]),
+    ("&Edit", 7, "Commands for editing files", [
+        ("Cu&t       Ctrl+X", "cut", "Deletes selected text and copies it to buffer", 112),
+        ("&Copy      Ctrl+C", "copy", "Copies selected text to buffer", 113),
+        ("&Paste     Ctrl+V", "paste", "Inserts buffer contents at current location", 114),
+        ("Cl&ear     Del", "clear", "Deletes selected text without copying it to buffer", 115)]),
+    ("&Search", 13, "Commands for searching and replacing text", [
+        ("&Find...               ", "find", "Finds specified text", 121),
+        ("Repeat &Last Find    F3", "again", "Finds next occurrence of text specified in previous search", 122),
+        ("&Replace...            ", "replace", "Finds and changes specified text", 123)]),
+    ("&View", 21, "List of currently-loaded files", None),
+    ("&Options", 27, "Commands for setting editor options", [
+        ("&Settings...    ", "settings", "Changes editor settings", 141), ("&Colors...", "colors", "Changes editor screen colors", 142)]),
+    ("&Help", 36, "Help on Edit", [
+        ("&Commands...", "commands", "Help on Edit commands", 152), ("&About...", "about", "About Edit", 153)]),
+]
+TITLES_AT = [3, 9, 15, 23, 29, 38]
+
+COLORNAMES = "Black,Blue,Green,Cyan,Red,Magenta,Brown,White,Gray,BrBlue,BrGreen,BrCyan,BrRed,Pink,Yellow,BrWhite".split(",")
+ITEMS = ("Normal Text,Selected Text,Window Border,Menubar,Status Line,Keyboard Accelerators,Disabled Items,Dialogs,"
+         "Dialog Titlebar,Dialog Buttons,Dialog Scrollbars").split(",")
+NORMAL, SELECTED, BORDER, MENUBAR, STATUS, ACCEL, DISABLED, DIALOGS, DTITLE, DBUTTON, DSCROLL = range(11)
+# (the background of Keyboard Accelerators and Disabled Items can be chosen, and does nothing: also in the original)
+DEFAULT = [0x17, 0x70, 0x07, 0x70, 0x70, 0x7F, 0x78, 0x70, 0xF0, 0xF0, 0x0F]
+MONO = [0x07, 0x70, 0x07, 0x70, 0x70, 0x7F, 0x78, 0x70, 0x70, 0x07, 0x0F]
+SHADOW = 0x08
+
+
+def swap(a):
+    return (a >> 4 | a << 4) & 0xFF
+
+
+def plain(s):
+    """a menu text without its &, and the place of the letter"""
+    i = s.find("&")
+    return (s, -1) if i < 0 else (s[:i] + s[i + 1:], i)
+
+
+# ---- the terminal -----------------------------------------------------------------------------------
+class Screen:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.ch = [[" "] * w for _ in range(h)]
+        self.at = [[7] * w for _ in range(h)]
+        self.cur = None                                  # (x, y, block) or None
+
+    def put(self, x, y, s, a):
+        if not 0 <= y < self.h:
+            return
+        r, t = self.ch[y], self.at[y]
+        for c in s:
+            if 0 <= x < self.w:
+                r[x] = c
+                t[x] = a
+            x += 1
+
+    def attr(self, x, y, n, a):
+        if 0 <= y < self.h:
+            for i in range(max(x, 0), min(x + n, self.w)):
+                self.at[y][i] = a
+
+    def shadow(self, x, y, w, h):
+        """as the original: two columns to the right, one row below"""
+        for j in range(y + 1, y + h):
+            self.attr(x + w, j, 2, SHADOW)
+        self.attr(x + 1, y + h, w + 1, SHADOW)
+
+    def box(self, x, y, w, h, a):
+        self.put(x, y, "┌" + "─" * (w - 2) + "┐", a)
+        for j in range(y + 1, y + h - 1):
+            self.put(x, j, "│" + " " * (w - 2) + "│", a)
+        self.put(x, y + h - 1, "└" + "─" * (w - 2) + "┘", a)
+
+
+class Term:
+    """Raw keyboard and mouse of the console window, and writing only the cells that changed."""
+    SEQ = {"A": "up", "B": "down", "C": "right", "D": "left", "H": "home", "F": "end", "P": "f1", "Q": "f2", "R": "f3", "S": "f4", "Z": "backtab"}
+    TILDE = {1: "home", 2: "ins", 3: "del", 4: "end", 5: "pgup", 6: "pgdn", 7: "home", 8: "end", 11: "f1", 12: "f2", 13: "f3", 14: "f4", 15: "f5",
+             17: "f6", 18: "f7", 19: "f8", 20: "f9", 21: "f10", 23: "f11", 24: "f12"}
+    ON = "\x1b[?1049h\x1b[?1002h\x1b[?1006h\x1b[?2004h\x1b[?7l"
+    OFF = "\x1b[?7h\x1b[?2004l\x1b[?1006l\x1b[?1002l\x1b[0m\x1b[0 q\x1b[?25h\x1b[?1049l"
+
+    def __init__(self):
+        import termios
+        import tty
+        self.fd = sys.stdin.fileno()
+        self.ofd = sys.stdout.fileno()
+        self.old = termios.tcgetattr(self.fd)
+        self.buf = b""
+        self.queue = []
+        self.last = None
+        self.button = 0
+        self.gone = False                                # the window was closed
+        r, self.wake = os.pipe()
+        self.pipe = r
+        os.set_blocking(self.wake, False)
+        os.set_blocking(r, False)
+        self.oldsig = {}
+        for s in (signal.SIGWINCH, signal.SIGHUP, signal.SIGTERM):
+            self.oldsig[s] = signal.signal(s, self.on_signal)
+        for s in (signal.SIGINT, signal.SIGTSTP, signal.SIGQUIT):
+            self.oldsig[s] = signal.signal(s, signal.SIG_IGN)
+        tty.setraw(self.fd, termios.TCSAFLUSH)
+        self.write(self.ON)
+
+    def on_signal(self, n, _f):
+        if n != signal.SIGWINCH:
+            self.gone = True
+        try:
+            os.write(self.wake, b"x")
+        except OSError:
+            pass
+
+    def close(self):
+        import termios
+        if not self.gone:
+            self.write(self.OFF)
+        try:
+            termios.tcsetattr(self.fd, termios.TCSAFLUSH, self.old)
+        except (termios.error, OSError):
+            pass
+        for s, h in self.oldsig.items():
+            signal.signal(s, h if h is not None else signal.SIG_DFL)
+
+    def write(self, s):
+        b = s.encode("utf-8", "replace")
+        while b:
+            try:
+                b = b[os.write(self.ofd, b):]
+            except BlockingIOError:
+                select.select([], [self.ofd], [])
+            except OSError:
+                self.gone = True
+                return
+
+    def size(self):
+        try:
+            s = os.get_terminal_size(self.ofd)
+            return max(s.columns, 20), max(s.lines, 6)
+        except OSError:
+            return 80, 25
+
+    def beep(self):
+        self.write("\a")
+
+    @staticmethod
+    def sgr(a):
+        f, b = a & 15, a >> 4
+        m = lambda i: (i & 1) << 2 | i & 2 | (i & 4) >> 2                # blue and red change places
+        return "\x1b[%d;%dm" % ((90 if f & 8 else 30) + m(f & 7), (100 if b & 8 else 40) + m(b & 7))
+
+    def show(self, scr):
+        o = ["\x1b[?25l"]
+        full = self.last is None or (self.last.w, self.last.h) != (scr.w, scr.h)
+        if full:
+            o.append("\x1b[0m\x1b[2J")
+        a = None
+        for y in range(scr.h):
+            nc, na = scr.ch[y], scr.at[y]
+            if not full and nc == self.last.ch[y] and na == self.last.at[y]:
+                continue
+            x0, x1 = 0, scr.w
+            if not full:
+                lc, la = self.last.ch[y], self.last.at[y]
+                while nc[x0] == lc[x0] and na[x0] == la[x0]:
+                    x0 += 1
+                while nc[x1 - 1] == lc[x1 - 1] and na[x1 - 1] == la[x1 - 1]:
+                    x1 -= 1
+                if any(len(c) != 1 for c in nc) or any(len(c) != 1 for c in lc):
+                    x0, x1 = 0, scr.w                    # wide letters: the whole row
+            o.append("\x1b[%d;%dH" % (y + 1, x0 + 1))
+            x = x0
+            while x < x1:
+                if na[x] != a:
+                    a = na[x]
+                    o.append(self.sgr(a))
+                c = nc[x]
+                if len(c) == 1 and ord(c) < 0x250 or 0x2500 <= ord(c[:1] or " ") < 0x25A0:
+                    o.append(c)
+                else:                                    # the font may give this one another width: say where the next cell is
+                    o.append(c + "\x1b[%d;%dH" % (y + 1, x + 2) if c else "")
+                    if not c and x + 1 < x1:
+                        o.append("\x1b[%d;%dH" % (y + 1, x + 2))
+                x += 1
+        if scr.cur and 0 <= scr.cur[0] < scr.w and 0 <= scr.cur[1] < scr.h:
+            o.append("\x1b[%d q\x1b[%d;%dH\x1b[?25h" % (1 if scr.cur[2] else 3, scr.cur[1] + 1, scr.cur[0] + 1))
+        self.last = scr
+        self.write("".join(o))
+
+    # -- input
+    def event(self, timeout=None):
+        """("key", name) ("char", c) ("mouse", x, y, kind) ("paste", text) ("alt", True, False or None) ("resize",) ("gone",) or None"""
+        end = None if timeout is None else time.monotonic() + timeout
+        while True:
+            if self.queue:
+                return self.queue.pop(0)
+            if self.gone:
+                return ("gone",)
+            left = None if end is None else max(0, end - time.monotonic())
+            try:
+                r = select.select([self.fd, self.pipe], [], [], left)[0]
+            except InterruptedError:
+                continue
+            if not r:
+                return None
+            if self.pipe in r:
+                try:
+                    os.read(self.pipe, 64)
+                except OSError:
+                    pass
+                if not self.gone:
+                    self.queue.append(("resize",))
+                continue
+            try:
+                b = os.read(self.fd, 65536)
+            except OSError:
+                b = b""
+            if not b:
+                self.gone = True
+                continue
+            self.buf += b
+            while self.parse():
+                pass
+            while self.buf:                              # an Esc alone, or a letter that is not complete yet
+                r = select.select([self.fd], [], [], 0.05 if not self.buf.startswith(b"\x1b[200~") else 5)[0]
+                more = b""
+                if r:
+                    try:
+                        more = os.read(self.fd, 65536)
+                    except OSError:
+                        pass
+                self.buf += more
+                if not more:
+                    b, self.buf = self.buf[:1], self.buf[1:]
+                    if b == b"\x1b":
+                        self.queue.append(("key", "esc"))
+                while self.parse():
+                    pass
+
+    def parse(self):
+        """one event from the bytes in hand; False when there is none (yet)"""
+        b = self.buf
+        if not b:
+            return False
+        c = b[0]
+        if c != 0x1B:
+            n = 1 if c < 0xC0 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4
+            if len(b) < n:
+                return False
+            self.buf = b[n:]
+            self.queue += self.letter(b[:n])
+            return True
+        if len(b) == 1:
+            return False
+        if b[1:2] == b"[":
+            m = re.match(rb"\x1b\[200~(.*?)\x1b\[201~", b, re.S)
+            if m:
+                self.buf = b[m.end():]
+                self.queue.append(("paste", m.group(1).decode("utf-8", "replace")))
+                return True
+            if b.startswith(b"\x1b[200~"):
+                return False
+            m = re.match(rb"\x1b\[<(\d+);(\d+);(\d+)([Mm])", b)
+            if m:
+                self.buf = b[m.end():]
+                self.mouse(int(m.group(1)), int(m.group(2)) - 1, int(m.group(3)) - 1, m.group(4) == b"M")
+                return True
+            m = re.match(rb"\x1b\[([0-9;:<=>?]*)([@-~])", b)
+            if not m:
+                if re.match(rb"\x1b\[[0-9;:<=>?]*$", b):
+                    return False
+                self.buf = b[2:]
+                return True
+            self.buf = b[m.end():]
+            p, f = m.group(1).decode(), m.group(2).decode()
+            n = [int(x) if x.isdigit() else 0 for x in re.split("[;:]", p)] if p else []
+            if f == "u" and n[:1] == [57443]:            # the Alt key alone, from ment2k-console
+                self.queue.append(("alt", {2: None, 3: False}.get(n[-1], True)))     # down, up; None: it was for the window
+                return True
+            if f == "u" and n[:1] == [27]:               # Esc from ment2k-console: never mistaken for the start of Alt+letter
+                self.queue.append(("key", "esc"))
+                return True
+            mod = n[1] if len(n) > 1 else 1
+            k = self.TILDE.get(n[0] if n else 0) if f == "~" else self.SEQ.get(f)
+            if k == "backtab":
+                self.queue.append(("key", "shift-tab"))
+            elif k:
+                self.queue.append(("key", self.mods(mod) + k))
+            return True
+        if b[1:2] == b"O":
+            if len(b) < 3:
+                return False
+            k = self.SEQ.get(chr(b[2]))
+            self.buf = b[3:]
+            if k:
+                self.queue.append(("key", k))
+            return True
+        if b[1] == 0x1B:
+            self.buf = b[1:]
+            self.queue.append(("key", "esc"))
+            return True
+        c = b[1]
+        n = 1 if c < 0xC0 else 2 if c < 0xE0 else 3 if c < 0xF0 else 4
+        if len(b) < 1 + n:
+            return False
+        self.buf = b[1 + n:]
+        for e in self.letter(b[1:1 + n]):
+            self.queue.append(("key", "alt-" + (e[1].lower() if e[0] == "char" else e[1])))
+        return True
+
+    @staticmethod
+    def mods(m):
+        m -= 1
+        return ("ctrl-" if m & 4 else "") + ("alt-" if m & 2 else "") + ("shift-" if m & 1 else "")
+
+    @staticmethod
+    def letter(b):
+        c = b[0]
+        if c == 0x7F or c == 8:
+            return [("key", "bs")]
+        if c == 9:
+            return [("key", "tab")]
+        if c == 13:
+            return [("key", "enter")]
+        if c < 32:
+            return [("key", "ctrl-" + ("@" if not c else chr(c + 96) if c < 27 else "[\\]^_"[c - 27]))]
+        t = b.decode("utf-8", "ignore")
+        return [("char", t)] if t else []
+
+    def mouse(self, code, x, y, press):
+        b = code & 3
+        if code & 64:
+            self.queue.append(("mouse", x, y, "wheelup" if b == 0 else "wheeldown"))
+        elif code & 32:
+            if self.button:
+                self.queue.append(("mouse", x, y, "drag"))
+        elif b == 0 and press:
+            self.button = 1
+            self.queue.append(("mouse", x, y, "down"))
+        elif not press and self.button:
+            self.button = 0
+            self.queue.append(("mouse", x, y, "up"))
+
+
+# ---- letters and cells -------------------------------------------------------------------------------
+def simple(s):
+    return s.isascii() and s.isprintable()
+
+
+def width(c):
+    o = ord(c)
+    if o < 0x300:
+        return 1
+    if unicodedata.combining(c) or o in (0x200D, 0xFE0F, 0xFE0E):
+        return 0
+    return 2 if unicodedata.east_asian_width(c) in "WF" else 1
+
+
+def glyph(c):
+    """What the screen shows for a letter: never a control character for the terminal."""
+    o = ord(c)
+    if o < 32 or o == 127:
+        return GLYPH[o] if o else " "
+    if o == 0xA0:
+        return " "
+    if o < 0x7F:
+        return c
+    if 0xDC80 <= o <= 0xDCFF or unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"):
+        return "·"
+    return c
+
+
+class Cells:
+    """The cells of a line: disp (what each cell shows; "" is the second half of a wide letter), start (letter of each cell or None)"""
+    def __init__(self, s, tab):
+        self.n = len(s)
+        if simple(s):
+            self.disp, self.start = s, None
+            return
+        d, st = [], []
+        for i, c in enumerate(s):
+            if c == "\t" and tab:
+                k = tab - len(d) % tab
+                d += [" "] * k
+                st += [i] * k
+                continue
+            w = width(c)
+            if w == 0:
+                if d:
+                    j = len(d) - 1
+                    while j and d[j] == "":
+                        j -= 1
+                    d[j] += c
+                continue
+            d.append(glyph(c))
+            st.append(i)
+            if w == 2:
+                d.append("")
+                st.append(i)
+        self.disp, self.start = d, st
+
+    def __len__(self):
+        return len(self.disp)
+
+    def index(self, col):
+        """the letter at a column (columns after the end count on)"""
+        if self.start is None:
+            return col
+        return self.start[col] if col < len(self.start) else self.n + col - len(self.start)
+
+    def col(self, i):
+        if self.start is None:
+            return i
+        return bisect.bisect_left(self.start, i) if i < self.n else len(self.start) + i - self.n
+
+
+# ---- files ------------------------------------------------------------------------------------------
+class Trouble(Exception):
+    """text of the box, help topic"""
+    def __init__(self, text, topic=200):
+        Exception.__init__(self, text)
+        self.text, self.topic = text, topic
+
+
+class Doc:
+    def __init__(self, path=None, shown=None):
+        self.path = path                                 # real path, None: not saved yet
+        self.shown = shown
+        self.ro = False
+        self.wrap = 0                                    # binary: bytes in a line
+        self.enc, self.bom = "utf-8", b""
+        self.crlf = True
+        self.lines = [""]                                # all lines, a CR before the LF still at the end (never in the last one)
+        self.nofinal = False                             # the file ends without a line end; the last empty line is not in it
+        self.fresh = True
+        self.changed = False
+        self.pos = (0, 0, 0, 0)                          # top, left, line, column when it was last seen
+        self.cache = {}
+
+    # -- lines
+    def text(self, i):
+        s = self.lines[i]
+        return s[:-1] if s.endswith("\r") and i < len(self.lines) - 1 and not self.wrap else s
+
+    def set(self, i, s):
+        o = self.lines[i]
+        self.lines[i] = s + "\r" if o.endswith("\r") and i < len(self.lines) - 1 and not self.wrap else s
+        self.changed = True
+
+    def insert(self, i, rows):
+        """new lines before line i"""
+        e = "\r" if self.crlf and not self.wrap else ""
+        self.lines[i:i] = [r + e for r in rows]
+        self.changed = True
+
+    def split(self, i, k):
+        s = self.text(i)
+        self.insert(i, [s[:k]])
+        self.set(i + 1, s[k:])
+
+    def join(self, i):
+        """line i takes the next one"""
+        a = self.text(i)
+        self.lines[i:i + 1] = []
+        self.set(i, a + self.text(i))
+
+    def cells(self, i, tab):
+        s = self.text(i)
+        c = self.cache.get(s)
+        if c is None or c[0] != tab:
+            if len(self.cache) > 400:
+                self.cache.clear()
+            c = self.cache[s] = (tab, Cells(s, 0 if self.wrap else tab))
+        return c[1]
+
+    def takes(self, c):
+        """can the file hold this letter?"""
+        try:
+            c.encode(self.enc, "surrogateescape" if self.enc != "utf-8" else "strict")
+            return True
+        except UnicodeError:
+            return False
+
+    # -- reading
+    def load(self, data, wrap=0, oem="cp437"):
+        self.fresh = False
+        if wrap:
+            self.wrap, self.enc, self.crlf = wrap, "cp437", False
+            t = data.decode("cp437")
+            self.lines = [t[i:i + wrap] for i in range(0, len(t), wrap)] + [""]
+            return
+        for bom, enc in ((codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"), (codecs.BOM_UTF16_BE, "utf-16-be")):
+            if data.startswith(bom):
+                try:
+                    t = data[len(bom):].decode(enc)
+                    if t.encode(enc) == data[len(bom):]:
+                        self.enc, self.bom = enc, bom
+                        break
+                except UnicodeError:
+                    pass
+        else:
+            try:
+                t = data.decode("utf-8")
+            except UnicodeError:
+                self.enc = oem
+                t = data.decode(oem, "surrogateescape")
+                if t.encode(oem, "surrogateescape") != data:
+                    self.enc = "latin-1"
+                    t = data.decode("latin-1")
+        self.lines = t.split("\n")
+        del t
+        n = len(self.lines)
+        if n > 1:
+            crs = sum(1 for s in self.lines[:-1] if s.endswith("\r"))
+            self.crlf = crs * 2 > n - 1
+        if self.lines[-1] or n == 1:                     # no line end at the end: one is shown, and not written
+            self.nofinal = True
+            if self.lines[-1] or n > 1:
+                if self.crlf or self.lines[-1].endswith("\r"):
+                    self.lines[-1] += "\r"
+                self.lines.append("")
+
+    def pieces(self):
+        """what the file is to hold, in parts"""
+        if self.wrap:
+            for i in range(0, len(self.lines), 4096):
+                yield "".join(self.lines[i:i + 4096]).encode("cp437")
+            return
+        L, n = self.lines, len(self.lines)
+        errs = "strict" if self.enc.startswith("utf") else "surrogateescape"
+        if self.bom:
+            yield self.bom
+        for i in range(0, n - 1, 8192):
+            t = "\n".join(L[i:min(i + 8192, n - 1)])
+            if i + 8192 >= n - 1 and self.nofinal and not L[-1]:
+                t = t[:-1] if t.endswith("\r") else t
+                yield t.encode(self.enc, errs)
+                return
+            yield (t + "\n").encode(self.enc, errs)
+        if L[-1]:
+            yield (L[-1] + ("" if self.nofinal else "\r\n" if self.crlf else "\n")).encode(self.enc, errs)
+
+
+def write_file(path, pieces, tick=lambda n: None):
+    """All of the new text or the old file: beside it first, then in its place. In place only where that cannot be done
+    (a hard link, someone else's file, a folder that takes no new files), and then only when the disk has the room."""
+    real = os.path.realpath(path)
+    old = None
+    try:
+        old = os.stat(real)
+        if stat.S_ISDIR(old.st_mode):
+            raise OSError(errno.EISDIR, "")
+        if not os.access(real, os.W_OK):
+            raise OSError(errno.EACCES, "")
+    except FileNotFoundError:
+        pass
+    if old is not None and not stat.S_ISREG(old.st_mode):
+        raise OSError(errno.EACCES, "")
+    folder = os.path.dirname(real) or "/"
+    if old is None or old.st_nlink == 1 and old.st_uid == os.geteuid():
+        fd = tmp = None
+        try:
+            fd, tmp = tempfile.mkstemp(prefix=".~edit", dir=folder)
+        except OSError:
+            if old is None:
+                raise
+        if tmp:
+            try:
+                n = 0
+                with os.fdopen(fd, "wb") as f:
+                    for b in pieces():
+                        f.write(b)
+                        n += len(b)
+                        tick(n)
+                    f.flush()
+                    if old is not None:
+                        if old.st_gid != os.fstat(f.fileno()).st_gid:
+                            os.chown(f.fileno(), -1, old.st_gid)
+                        os.fchmod(f.fileno(), stat.S_IMODE(old.st_mode))
+                        for a in os.listxattr(real):
+                            os.setxattr(f.fileno(), a, os.getxattr(real, a))
+                    else:
+                        um = os.umask(0)
+                        os.umask(um)
+                        os.fchmod(f.fileno(), 0o666 & ~um)
+                    os.fsync(f.fileno())
+                os.replace(tmp, real)
+                return
+            except OSError as e:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                if old is None or e.errno in (errno.ENOSPC, errno.EDQUOT, errno.EIO, errno.EROFS, errno.EFBIG):
+                    raise
+    data = b"".join(pieces())
+    with open(real, "r+b") as f:
+        if len(data) > old.st_size:
+            try:
+                os.posix_fallocate(f.fileno(), 0, len(data))
+            except OSError:
+                f.truncate(old.st_size)
+                raise
+        f.write(data)
+        f.truncate()
+        f.flush()
+        os.fsync(f.fileno())
+    tick(len(data))
+
+
+# ---- a window on a file -------------------------------------------------------------------------------
+class View:
+    def __init__(self, doc):
+        self.doc = doc
+        self.top = self.left = self.cy = self.cx = 0
+        self.mark = None                                 # (line, column) where the selection began
+        self.y0, self.h = 1, 1                           # row of the title, rows of text
+
+    def show(self, doc):
+        self.doc.pos = (self.top, self.left, self.cy, self.cx)
+        self.doc = doc
+        self.top, self.left, self.cy, self.cx = doc.pos
+        self.mark = None
+        self.clamp()
+
+    def clamp(self):
+        n = len(self.doc.lines)
+        self.cy = max(0, min(self.cy, n - 1))
+        self.top = max(0, min(self.top, n - 1))
+        if self.mark and self.mark[0] >= n:
+            self.mark = None
+
+    def region(self):
+        """("part", line, from, to) in columns, ("lines", from, to) or None"""
+        if not self.mark:
+            return None
+        ay, ax = self.mark
+        if ay == self.cy:
+            return ("part", ay, min(ax, self.cx), max(ax, self.cx)) if ax != self.cx else None
+        return "lines", min(ay, self.cy), max(ay, self.cy)
+
+
+# ---- dialog boxes ---------------------------------------------------------------------------------------
+class Ctl:
+    """kind: label, info, field, check, radio, button, list; place and size as in the original's own tables"""
+    def __init__(self, kind, x, y, w, h=1, text="", key=None, value=None, topic=None):
+        self.kind, self.x, self.y, self.w, self.h, self.key = kind, x, y, w, h, key
+        self.text, i = plain(text) if kind != "info" else (text, -1)
+        self.at, self.letter = i, self.text[i].lower() if i >= 0 else None
+        self.value = value                               # field: text; check: bool; radio: group value
+        self.pos = len(value) if kind == "field" else 0
+        self.off = 0
+        self.all = False                                 # field: everything is selected
+        self.on = True
+        self.items, self.sel, self.top = [], 0, 0
+        self.lit = False                                 # list: the bar is on item sel
+        self.topic = topic
+
+
+    def stop(self):
+        return self.on and self.kind in ("field", "check", "radio", "button", "list")
+
+
+class Dialog:
+    def __init__(self, app, title, x, y, w, h, ctls, topic=None, status=S_DLG):
+        self.app, self.title, self.w, self.h = app, title, w, h
+        self.dx, self.dy = x, y                          # None: in the middle
+        self.ctls = ctls
+        self.topic, self.status = topic, status
+        self.focus = next((i for i, c in enumerate(ctls) if c.stop()), 0)
+        self.grab = None
+        self.alt = True
+        self.select()
+
+    # -- helpers
+    def __getitem__(self, key):
+        return next(c for c in self.ctls if c.key == key)
+
+    def radios(self, c):
+        return [r for r in self.ctls if r.kind == "radio" and r.key == c.key]
+
+    def group(self, key):
+        return next((r.text for r in self.ctls if r.kind == "radio" and r.key == key and r.value), None)
+
+    def current(self):
+        return self.ctls[self.focus]
+
+    def default(self):
+        c = self.current()
+        return c if c.kind == "button" else next((b for b in self.ctls if b.kind == "button"), None)
+
+    def select(self):
+        c = self.current()
+        if c.kind == "field":
+            c.all, c.pos, c.off = True, len(c.value), 0
+            if len(c.value) > c.w - 2:
+                self.reach(c)
+
+    def go(self, i):
+        c = self.current()
+        c.all = False
+        self.focus = i
+        self.select()
+
+    def step(self, d):
+        n, i = len(self.ctls), self.focus
+        cur = self.current()
+        for _ in range(n):
+            i = (i + d) % n
+            c = self.ctls[i]
+            if not c.stop() or c.kind == "radio" and (not c.value or cur.kind == "radio" and cur.key == c.key and c is not cur):
+                continue
+            break
+        self.go(i)
+
+    # -- drawing
+    def place(self):
+        W, H = self.app.w, self.app.h
+        x = (W - self.w) // 2 if self.dx is None else self.dx + (W - 80) // 2
+        y = (H - self.h) // 2 if self.dy is None else H - 25 + self.dy
+        return max(0, min(x, W - self.w)), max(0, min(y, H - self.h - 1))
+
+    def draw(self, s):
+        A = self.app
+        x, y = self.place()
+        a = A.color[DIALOGS]
+        for j in range(self.h):
+            s.put(x, y + j, " " * self.w, a)
+        t = " " * ((self.w - len(self.title)) // 2) + self.title
+        if A.mono:
+            t = ("─" * ((self.w - len(self.title) - 2) // 2) + " " + self.title + " ").ljust(self.w, "─")
+        s.put(x, y, t.ljust(self.w), A.color[DTITLE])
+        s.shadow(x, y, self.w, self.h)
+        cur, dflt = self.current(), self.default()
+        for c in self.ctls:
+            getattr(self, "draw_" + c.kind)(s, x + c.x, y + 1 + c.y, c, a, c is cur, dflt)
+
+    def letters(self, s, x, y, c, a, off=0):
+        if c.at >= 0 and c.on:
+            s.put(x + off + c.at, y, c.text[c.at], (a & 0xF0) | self.app.color[ACCEL] & 15)
+
+    def draw_label(self, s, x, y, c, a, cur, dflt):
+        for j, t in enumerate(c.text.split("\n")):
+            s.put(x, y + j, t, a if c.on else self.app.greyed(a))
+        self.letters(s, x, y, c, a)
+
+    def draw_info(self, s, x, y, c, a, cur, dflt):
+        s.put(x, y, c.text[:c.w], a if c.value is None else c.value)
+
+    def draw_field(self, s, x, y, c, a, cur, dflt):
+        n = c.w - 2
+        t = "".join(glyph(k) if width(k) == 1 else "·" for k in c.value[c.off:c.off + n])
+        g = a if c.on else self.app.greyed(a)
+        s.put(x, y, "[" + t.ljust(n, "∙") + "]", g)
+        if cur:
+            if c.all:
+                s.attr(x + 1, y, len(t), swap(a))
+            s.cur = (x + 1 + c.pos - c.off, y, self.app.over)
+
+    def draw_check(self, s, x, y, c, a, cur, dflt):
+        s.put(x, y, "[%s] %s" % ("X" if c.value else " ", c.text), a if c.on else self.app.greyed(a))
+        if self.grab is c:
+            s.attr(x, y, 3, swap(a))
+        self.letters(s, x, y, c, a, 4)
+        if cur:
+            s.cur = (x + 1, y, self.app.over)
+
+    def draw_radio(self, s, x, y, c, a, cur, dflt):
+        s.put(x, y, "(%s) %s" % ("•" if c.value else " ", c.text), a if c.on else self.app.greyed(a))
+        if self.grab is c:
+            s.attr(x, y, 3, swap(a))
+        self.letters(s, x, y, c, a, 4)
+        if cur:
+            s.cur = (x + 1, y, self.app.over)
+
+    def draw_button(self, s, x, y, c, a, cur, dflt):
+        b = self.app.color[DBUTTON]
+        down = self.grab is c                            # pressed: one cell to the right, over its shadow
+        l, r = ("►", "◄") if c is dflt and not down else (" ", " ")
+        n = len(c.text) + 2
+        if not self.app.mono:
+            s.put(x, y, " " * n + "▄", a)
+            s.put(x + 1, y + 1, ("▀" if not down else " ") * n, a)
+        s.put(x + down, y, l + c.text + r, b)
+        if c.at >= 0 and not self.app.mono and not down:
+            s.put(x + 1 + c.at + down, y, c.text[c.at], (b & 0xF0) | 4)
+        if cur:
+            s.cur = (x + 1 + len(c.text) - len(c.text.lstrip()), y, self.app.over)
+
+    def draw_list(self, s, x, y, c, a, cur, dflt):
+        s.box(x, y, c.w, c.h, a)
+        n = c.h - 2
+        for j in range(n):
+            i = c.top + j
+            if i < len(c.items):
+                t = "".join(glyph(k) if width(k) == 1 else "·" for k in " " + c.items[i][0])[:c.w - 2].ljust(c.w - 2)
+                s.put(x + 1, y + 1 + j, t, swap(a) if i == c.sel and c.lit else a)
+        if len(c.items) > n:
+            bar(s, x + c.w - 1, y + 1, n, c.top, len(c.items), self.app.color[DSCROLL])
+        if cur:
+            s.cur = (x + 2, y + 1 + c.sel - c.top, self.app.over)
+
+    # -- running
+    def run(self):
+        """key of the button, None for Esc"""
+        self.app.modal.append(self)
+        try:
+            while True:
+                r = self.handle(self.app.next())
+                if r is not False:
+                    return r
+        finally:
+            self.app.modal.remove(self)
+
+    def changed(self, c):
+        """another item or text: for the boxes that follow it"""
+
+    def pressed(self, c):
+        """a button: its key ends the box; False: goes on"""
+        if c.key == "help":
+            self.app.help(self.topic)
+            return False
+        return None if c.key == "cancel" else c.key
+
+    def enter(self):
+        d = self.default()
+        return self.pressed(d) if d else None
+
+    def pick(self, c, i, double=False):
+        i = max(0, min(i, len(c.items) - 1))
+        if not c.items:
+            return
+        c.sel, c.lit = i, True
+        n = c.h - 2
+        c.top = min(max(c.top, i - n + 1), i)
+        self.changed(c)
+
+    def reach(self, c):
+        """the cursor of a field in sight"""
+        c.off = max(min(c.off, c.pos), c.pos - c.w + 3)
+
+    def act(self, i):
+        """the letter of a control, or a click on it"""
+        c = self.ctls[i]
+        if c.kind in ("label", "info"):
+            while i + 1 < len(self.ctls) and not self.ctls[i].stop():
+                i += 1
+            if self.ctls[i].stop():
+                self.go(i)
+            return False
+        if not c.stop():
+            return False
+        self.go(i)
+        if c.kind == "check":
+            c.value = not c.value
+            self.changed(c)
+        elif c.kind == "radio":
+            for r in self.radios(c):
+                r.value = r is c
+            self.changed(c)
+        elif c.kind == "button":
+            return self.pressed(c)
+        return False
+
+    def handle(self, e):
+        c = self.current()
+        if e[0] == "mouse":
+            return self.on_mouse(*e[1:])
+        if e[0] == "paste":
+            if c.kind == "field":
+                self.type(c, re.split(r"[\r\n]", e[1])[0])
+            return False
+        if e[0] == "char":
+            if c.kind == "field":
+                self.type(c, e[1])
+                return False
+            if e[1] == " " and c.kind in ("check", "radio", "button"):
+                return self.act(self.focus)
+            if c.kind == "list":
+                n = len(c.items)
+                for k in range(1, n + 1):
+                    i = (c.sel + k - (not c.lit)) % n
+                    if c.items[i][0].lstrip("[- ").lower().startswith(e[1].lower()):
+                        self.pick(c, i)
+                        break
+                return False
+            for i, k in enumerate(self.ctls):
+                if k.letter == e[1].lower() and k.on:
+                    return self.act(i)
+            return False
+        if e[0] != "key":
+            return False
+        k = e[1]
+        if k == "esc":
+            return None
+        if k == "ins":
+            self.app.over = not self.app.over
+            return False
+        if k == "enter":
+            r = self.enter()
+            if r is False:
+                self.select()
+            return r
+        if k in ("tab", "shift-tab"):
+            self.step(1 if k == "tab" else -1)
+        elif k == "f1":
+            if self.topic:
+                self.app.help(self.topic)
+        elif k.startswith("alt-"):
+            for i, t in enumerate(self.ctls):
+                if t.letter == k[4:] and t.on:
+                    return self.act(i)
+        elif c.kind == "field":
+            self.field_key(c, k)
+        elif c.kind == "radio" and k in ("up", "down", "left", "right"):
+            dx, dy = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}[k]
+            g = [r for r in self.radios(c) if (r.y == c.y and (r.x - c.x) * dx > 0 if dx else r.x == c.x and (r.y - c.y) * dy > 0)]
+            if g:
+                self.act(self.ctls.index(min(g, key=lambda r: abs(r.x - c.x) + abs(r.y - c.y))))
+        elif c.kind == "list":
+            n = c.h - 2
+            d = {"up": -1, "down": 1, "pgup": -(n - 1), "pgdn": n - 1, "home": -len(c.items), "end": len(c.items)}.get(k)
+            if d and c.items:
+                self.pick(c, c.sel + d if c.lit or k not in ("up", "down") else c.sel)
+        elif k in ("up", "left"):
+            self.step(-1)
+        elif k in ("down", "right"):
+            self.step(1)
+        return False
+
+    # -- the text field
+    def type(self, c, t):
+        t = "".join(k for k in t if k >= " " and k != "\x7f")
+        if not t:
+            return
+        if c.all:
+            c.value, c.pos, c.all, c.off = "", 0, False, 0
+        c.value = c.value[:c.pos] + t + c.value[c.pos + (len(t) if self.app.over else 0):]
+        c.pos += len(t)
+        self.reach(c)
+        self.changed(c)
+
+    def field_key(self, c, k):
+        a, c.all = c.all, False
+        k = k.replace("shift-", "") if k != "shift-ins" else k
+        v, p = c.value, c.pos
+        if k in ("left", "ctrl-s"):
+            c.pos = max(0, p - 1)
+        elif k in ("right", "ctrl-d"):
+            c.pos = min(len(v), p + 1)
+        elif k == "home":
+            c.pos = 0
+        elif k == "end":
+            c.pos = len(v)
+        elif k in ("bs", "del", "ctrl-g"):
+            if k == "bs" and p:
+                c.value, c.pos = v[:p - 1] + v[p:], p - 1
+            elif k != "bs":
+                c.value = v[:p] + v[p + 1:]
+            self.changed(c)
+        elif k in ("ctrl-v", "shift-ins"):
+            b = self.app.clip
+            c.all = a
+            if b:
+                self.type(c, b[1][0])
+        else:
+            c.all = a
+        self.reach(c)
+
+    # -- the mouse
+
+    def hit(self, x, y):
+        x0, y0 = self.place()
+        x, y = x - x0, y - y0 - 1
+        for i, c in enumerate(self.ctls):
+            w = len(c.text) + (2 if c.kind == "button" else 4 if c.kind in ("check", "radio") else 0) if c.kind not in ("field", "list") else c.w
+            if c.x <= x < c.x + w and c.y <= y < c.y + (c.h if c.kind == "list" else 1):
+                return i, c, x - c.x, y - c.y
+        return None, None, 0, 0
+
+    def on_mouse(self, x, y, what):
+        i, c, cx, cy = self.hit(x, y)
+        now = time.monotonic()
+        if what in ("wheelup", "wheeldown"):
+            if c is not None and c.kind == "list":
+                n = max(0, len(c.items) - c.h + 2)
+                c.top = max(0, min(n, c.top + (3 if what == "wheeldown" else -3)))
+            return False
+        if what == "down":
+            self.grab = c
+            if c is None or not c.stop() and c.kind != "label":
+                return False
+            if c.kind in ("button", "check", "radio"):
+                self.go(i)
+            elif c.kind == "field":
+                if c is not self.current():
+                    self.go(i)
+                else:
+                    c.all = False
+                    c.pos = min(len(c.value), max(0, cx - 1) + c.off)
+            elif c.kind == "list" and cx >= c.w - 1:
+                self.list_mouse(c, cx, cy, True)
+            elif c.kind == "list":
+                if self.focus != i:
+                    self.go(i)
+                self.list_mouse(c, cx, cy, True)
+                if self.last_click[0] == (i, c.sel) and now - self.last_click[1] < 0.5:
+                    self.last_click = (None, 0)
+                    return self.enter()
+                self.last_click = ((i, c.sel), now)
+            else:
+                self.act(i)
+        elif what == "drag" and self.grab is not None:
+            g = self.grab
+            if g.kind == "list":
+                x0, y0 = self.place()
+                self.list_mouse(g, x - x0 - g.x, y - y0 - 1 - g.y, False)
+        elif what == "up":
+            g, self.grab = self.grab, None
+            if g is not None and c is g:
+                if g.kind == "button":
+                    return self.pressed(g)
+                if g.kind in ("check", "radio"):
+                    self.act(i)
+        return False
+
+    last_click, on_bar = (None, 0), False
+
+    def list_mouse(self, c, x, y, first):
+        n = c.h - 2
+        if first:
+            self.on_bar = x >= c.w - 1
+        if self.on_bar:
+            if len(c.items) > n:
+                t = bar_click(y - 1, n, c.top, len(c.items), first)
+                d, c.top = t - c.top, t
+                if d:
+                    self.pick(c, c.sel + d)
+        elif 1 <= y <= n and c.top + y - 1 < len(c.items):
+            self.pick(c, c.top + y - 1)
+
+
+# ---- scroll bars, as the original counts them ---------------------------------------------------------------
+def muldiv(a, b, c):
+    return (a * b + c // 2) // c if c else 0
+
+
+def bar_state(track, top, total, vis):
+    """(first cell, cells) of the thumb; and the greatest top"""
+    vis = max(vis, 1)
+    if track <= 0:
+        return 0, 0, max(0, total - vis)
+    if total <= vis:
+        return 0, track, 0
+    n = total
+    f = lambda v: min(track - 1, muldiv(v, track, n))
+    inv = lambda p: min(n - 1, muldiv(p, n, track))
+    thumb, most = min(track, f(vis - 1) + 1), total - vis
+    for _ in range(100):
+        if track > thumb and inv(track - thumb) < most and inv(1):
+            n += inv(1)
+        else:
+            break
+    t = f(top)
+    if t + thumb > track or top >= most:
+        t = track - thumb
+    return t, thumb, most
+
+
+def bar(s, x, y, h, top, total, a, vis=None):
+    if h < 2:
+        s.put(x, y, "│" * h, a)
+        return
+    s.put(x, y, "↑", a)
+    s.put(x, y + h - 1, "↓", a)
+    t, n, _ = bar_state(h - 2, top, total, vis or h)
+    for j in range(h - 2):
+        s.put(x, y + 1 + j, "█" if t <= j < t + n else "░", a)
+
+
+def bar_click(p, h, top, total, first, vis=None):
+    """a press (first) or a drag on row p of the bar -> the new top"""
+    vis = vis or h
+    t, n, most = bar_state(h - 2, top, total, vis)
+    if first and p <= 0:
+        return max(0, top - 1)
+    if first and p >= h - 1:
+        return min(most, top + 1)
+    if first and p - 1 < t:
+        return max(0, top - max(1, vis))
+    if first and p - 1 >= t + n:
+        return min(most, top + max(1, vis))
+    if first:
+        return top
+    free = h - 2 - n
+    return max(0, min(most, muldiv(max(0, min(p - 1, free)), most, free))) if free > 0 else top
+
+
+# ---- the program --------------------------------------------------------------------------------------------
+class Quit(Exception):
+    pass
+
+
+class Editor:
+    def __init__(self, term, paths, oem="cp437", mono=False, config=None, mark=None):
+        """term: Term; paths: wincmd (winpath, userpath, resolve_ci, drives); mark: file that tells the console window about us"""
+        self.term, self.W, self.oem, self.mono = term, paths, oem, mono
+        self.config, self.markfile, self.marked = config, mark, None
+        self.w, self.h = term.size()
+        self.docs, self.views, self.active = [], [], 0
+        self.modal = []
+        self.clip = None                                 # ("part" or "lines", [text ...])
+        self.over = False
+        self.alt = False                                 # the letters of the menu bar show
+        self.status = None
+        self.prefix = None                               # ^Q or ^P
+        self.sizing = None                               # row of the lower title while it moves
+        self.opening = False                             # it was drawn out of the upper title just now
+        self.later = None                                # an event for the next round
+        self.find = {"what": "", "with": "", "word": False, "case": False}
+        self.tab, self.port, self.color = 8, "LPT1", list(DEFAULT)
+        self.dir, self.mask = os.getcwd(), "*.*"         # where the Open box is
+        self.read_settings()
+        if mono:
+            self.color = list(MONO)
+
+    # -- settings
+    def read_settings(self):
+        try:
+            with open(self.config, encoding="ascii", errors="replace") as f:
+                v = dict(re.findall(r"(?m)^(\w+)=(.*)$", f.read(4096)))
+        except (OSError, TypeError):
+            return
+        if v.get("TabStops", "").isdigit() and 1 <= int(v["TabStops"]) <= 60:
+            self.tab = int(v["TabStops"])
+        if re.fullmatch(r"LPT[123]|COM[12]", v.get("Port", "")):
+            self.port = v["Port"]
+        if re.fullmatch(r"([0-9A-F]{2} ?){11}", v.get("Colors", "")):
+            self.color = [int(x, 16) for x in v["Colors"].split()]
+
+    def write_settings(self):
+        if not self.config:
+            return
+        old = self.color
+        if self.mono:                                    # the colours of this one are not the chosen ones
+            keep, self.color = self.color, list(DEFAULT)
+            t, p = self.tab, self.port
+            self.read_settings()
+            old, self.color, self.tab, self.port = self.color, keep, t, p
+        try:
+            os.makedirs(os.path.dirname(self.config), exist_ok=True)
+            text = "[Edit]\nTabStops=%d\nPort=%s\nColors=%s\n" % (self.tab, self.port, " ".join("%02X" % c for c in old))
+            write_file(self.config, lambda: [text.encode()])
+        except OSError:
+            pass
+
+    def tell(self):
+        """for ment2k-console: our process, and whether text is not saved (it asks before it closes the window then)"""
+        if self.markfile:
+            t = "%d %d\n" % (os.getpid(), any(d.changed for d in self.docs))
+            if t != self.marked:
+                self.marked = t
+                try:
+                    fd = os.open(self.markfile, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+                    with os.fdopen(fd, "w") as f:
+                        f.write(t)
+                except OSError:
+                    self.markfile = None
+
+    # -- the screen
+    @property
+    def view(self):
+        return self.views[self.active]
+
+    @property
+    def doc(self):
+        return self.view.doc
+
+    def greyed(self, a):
+        return (a & 0xF0) | self.color[DISABLED] & 15
+
+    def layout(self):
+        last = self.h - 2
+        if len(self.views) == 2:
+            a, b = self.views
+            if self.sizing is not None:
+                b.y0 = self.sizing
+            else:
+                b.y0 = self.fit(b.y0)
+            a.y0, a.h = 1, b.y0 - 2
+            b.h = last - b.y0
+        elif self.views:
+            self.views[0].y0, self.views[0].h = 1, last - 1
+
+    def fit(self, y):
+        """row of the lower title: both windows keep three lines"""
+        return max(min(5, self.h // 2), min(y, max(self.h - 5, self.h // 2)))
+
+    def next(self, timeout=None):
+        """shows everything and waits for a key or the mouse"""
+        while True:
+            if self.later:
+                e, self.later = self.later, None
+                return e
+            self.tell()
+            self.term.show(self.paint())
+            e = self.term.event(timeout)
+            if e is None:
+                return ("none",)
+            if e[0] == "resize":
+                self.w, self.h = self.term.size()
+                self.layout()
+                for v in self.views:
+                    v.clamp()
+                self.reach()
+                self.term.last = None
+                if self.sizing is not None:
+                    return e
+                continue
+            if e[0] == "gone":
+                raise Quit
+            return e
+
+    def paint(self):
+        s = Screen(self.w, self.h)
+        self.layout()
+        bar_ = self.color[MENUBAR]
+        s.put(0, 0, " " * self.w, bar_)
+        for (t, _x, _d, _i), x in zip(MENUS, TITLES_AT):
+            s.put(x, 0, plain(t)[0], bar_)
+            if self.alt:
+                s.put(x, 0, plain(t)[0][0], (bar_ & 0xF0) | self.color[ACCEL] & 15)
+        if self.sizing is not None and len(self.views) == 2 and not 1 < self.sizing <= self.h - 2:
+            v = self.views[self.sizing <= 1]             # the one that stays when the mouse is released there
+            old, v.y0, v.h = (v.y0, v.h), 1, self.h - 3
+            self.paint_view(s, v, 0, False)
+            v.y0, v.h = old
+        else:
+            for i, v in enumerate(self.views):
+                self.paint_view(s, v, i, i == self.active)
+        self.paint_status(s)
+        for m in self.modal:
+            s.cur = None
+            m.draw(s)
+        return s
+
+    def paint_view(self, s, v, i, on):
+        b, n = self.color[BORDER], self.color[NORMAL]
+        W = self.w
+        if self.opening:
+            on = not i                                   # the upper window keeps its title and is empty
+        s.put(0, v.y0, ("├" if i else "┌") + "─" * (W - 2) + ("┤" if i else "┐"), b)
+        t = " " + compact(v.doc.shown, W - 30 if W > 60 else W - 8) + (" (R)" if v.doc.ro else "") + " "
+        if self.sizing is not None and i:
+            s.put(17, v.y0, "↕", b)
+            s.put(W - 18, v.y0, "↕", b)
+        else:
+            s.put((W - len(t)) // 2, v.y0, t, swap(b) if on else b)
+        if self.empty:
+            s.put(0, v.y0, "┌" + "─" * (W - 2) + "┐", b)
+        r = v.region()
+        sel = self.color[SELECTED]
+        d = v.doc
+        for j in range(v.h):
+            y, k = v.y0 + 1 + j, v.top + j
+            s.put(0, y, "│", b)
+            s.put(W - 1, y, "│", b)
+            a = sel if r and r[0] == "lines" and r[1] <= k < r[2] else n
+            row = s.ch[y]
+            for x in range(1, W - 1):
+                s.at[y][x] = a
+            if k < len(d.lines) and not (self.opening and not i):
+                c = d.cells(k, self.tab).disp[v.left:v.left + W - 2]
+                if c and c[0] == "":
+                    c = [" "] + list(c[1:])
+                row[1:1 + len(c)] = c
+                if len(c) == W - 2 and len(d.cells(k, self.tab).disp) > v.left + W - 2 and d.cells(k, self.tab).disp[v.left + W - 2] == "":
+                    row[W - 2] = " "
+            if r and r[0] == "part" and r[1] == k:
+                p, q = max(0, r[2] - v.left), min(W - 2, r[3] - v.left)
+                if q > p:
+                    s.attr(1 + p, y, q - p, sel)
+        if on:
+            if self.sizing is None and not self.empty:
+                bar(s, W - 1, v.y0 + 1, v.h, v.top, len(d.lines), b)
+            s.cur = (1 + v.cx - v.left, v.y0 + 1 + v.cy - v.top, self.over)
+            if self.sizing is not None or not v.h:
+                s.cur = None
+
+    def paint_status(self, s):
+        v = self.view if self.views else None
+        t = self.status
+        if self.modal and t is None:
+            t = self.modal[-1].status
+        elif t is None and v:
+            t = self.main_status()
+        s.put(0, self.h - 1, (t or "").ljust(self.w), self.color[STATUS])
+
+    def main_status(self):
+        v = self.view
+        n = v.cy + 1, v.cx + 1
+        if self.prefix == "P":
+            return S_CTRLP
+        if self.prefix == "Q":
+            return S_CTRLQ % n
+        if v.doc.wrap:
+            c = v.doc.lines[v.cy][v.cx:v.cx + 1] or " "
+            return S_BIN % (n + (c.encode("cp437")[0],))
+        return S_MAIN % n
+
+    def busy(self, text):
+        """a message on the status line while something long runs; True: Esc was pressed"""
+        self.status = text
+        self.term.show(self.paint())
+        self.status = None
+        e = self.term.event(0)
+        if e and e[0] == "gone":
+            raise Quit
+        return bool(e and e == ("key", "esc"))
+
+    # -- boxes
+    def box(self, text, buttons=("ok",), title="Edit", topic=None, status=None):
+        """A message; the name of the button, None for Esc"""
+        T = {"ok": "  OK  ", "yes": "  &Yes  ", "no": "  &No  ", "retry": " &Retry ", "cancel": " Cancel ", "help": " &Help "}
+        rows = [r for r in text.split("\n")]
+        if topic:
+            buttons = tuple(buttons) + ("help",)
+        labels = [T[b] for b in buttons]
+        bw = [len(plain(t)[0]) + 3 for t in labels]
+        w = min(self.w - 2, max(max(len(r) for r in rows) + 6, sum(bw) + 2 * len(bw), 30))
+        rows = [compact(r, w - 4) if r.startswith("'") else r for r in rows]
+        c = [Ctl("info", (w - len(r)) // 2, 1 + i, len(r), 1, r) for i, r in enumerate(rows)]
+        for i, (b, t, n) in enumerate(zip(buttons, labels, bw)):
+            m = n if i or len(bw) == 1 else 8 if topic else 10 if b == "ok" else n       # centred in its part
+            c.append(Ctl("button", (w * (2 * i + 1) - m * len(bw)) // (2 * len(bw)), len(rows) + 2, n, 2, t, b))
+        if status is None:
+            k = "Enter=" + ("OK" if "ok" in buttons else "Retry" if "retry" in buttons else "Yes")
+            status = (" F1=Help  " if topic else " ") + k + ("  Esc=Cancel" if "cancel" in buttons else "")
+        return Dialog(self, title, None, None, w, len(rows) + 5, c, topic, status).run()
+
+    def trouble(self, e):
+        """shows it; True: try again"""
+        return self.box(e.text, ("retry", "cancel") if e.topic == 200 else ("ok",), topic=e.topic) == "retry"
+
+    def help(self, topic):
+        t = help_text(topic)
+        if t is None:
+            self.box(" Edit was unable to find this help topic.  Make sure \n that the helpfile EDIT.HLP is in the same directory\n"
+                     " as the editor, and that it hasn't been modified.    ", title="No Help")
+        else:
+            HelpBox(self, t[0], t[1]).run()
+
+    # -- files
+    def win(self, path):
+        return self.W.winpath(path)
+
+    def real(self, text, folder=None):
+        """a typed name -> the real path, in the folder of the dialog box; None: no such drive"""
+        t = text.strip().strip('"')
+        if re.match(r"(?i)[a-z]:|[\\/~]", t):
+            old = os.getcwd()
+            try:
+                os.chdir(folder or self.dir)
+                p = self.W.userpath(t)
+            except OSError:
+                p = self.W.userpath(t)
+            finally:
+                try:
+                    os.chdir(old)
+                except OSError:
+                    pass
+            return None if p is None else os.path.normpath(os.path.join(folder or self.dir, p))
+        return self.W.resolve_ci(os.path.normpath(os.path.join(folder or self.dir, t.replace("\\", "/"))))
+
+    def read(self, path, wrap=0):
+        """the file as a Doc; a name that is not there yet is a new file"""
+        shown = self.win(path)
+        d = Doc(path, shown)
+        try:
+            st = os.stat(path)
+        except FileNotFoundError:
+            if not os.path.isdir(os.path.dirname(path) or "/"):
+                raise Trouble(E_PATH % shown, 204)
+            if re.search(r'[<>:"|?*]', os.path.basename(path)):
+                raise Trouble(E_CREATE % shown, 204)
+            d.lines, d.nofinal = [""], False
+            d.wrap = 0
+            return d
+        except OSError as e:
+            raise Trouble((E_PATH if e.errno == errno.ENOTDIR else E_CREATE) % shown, 200)
+        if stat.S_ISDIR(st.st_mode) or not stat.S_ISREG(st.st_mode):
+            raise Trouble(E_CREATE % shown, 200)
+        b, n, t0 = [], 0, time.monotonic()
+        try:
+            with open(path, "rb") as f:
+                while True:
+                    x = f.read(1 << 22)
+                    if not x:
+                        break
+                    b.append(x)
+                    n += len(x)
+                    if time.monotonic() - t0 > 0.3 and self.views:
+                        self.busy(S_LOAD % (compact(shown, 50), min(100, n * 100 // max(1, st.st_size))))
+            d.load(b"".join(b), wrap, self.oem)
+        except PermissionError:
+            raise Trouble(E_CREATE % shown, 200)
+        except OSError:
+            raise Trouble(E_READ % shown, 202)
+        except MemoryError:
+            raise Trouble(E_MEMORY, None)
+        return d
+
+    def add(self, d):
+        """a loaded file into the window"""
+        if self.views:
+
+            self.docs.append(d)
+            self.view.show(d)
+        else:
+            self.docs.append(d)
+            self.views = [View(d)]
+
+    def room(self):
+        if len(self.docs) >= MAXFILES:
+            self.box(E_TOOMANY)
+            return False
+        return True
+
+    def load(self, path, ro=False, wrap=0):
+        for d in self.docs:
+            if d.path and os.path.realpath(d.path) == os.path.realpath(path):
+                self.view.show(d)
+                return True
+        if not self.room():
+            return False
+        try:
+            d = self.read(path, wrap)
+        except Trouble as e:
+            self.trouble(e)
+            return False
+        d.ro = ro
+        self.add(d)
+        return True
+
+    def save(self, d, path=None):
+        """True when all of it is on the disk"""
+        if path is None and d.ro:
+            self.box(E_READONLY)
+            return False
+        if path is None and d.path is None:
+            return self.save_as(d)
+        to = path or d.path
+        shown = self.win(to)
+        t0 = time.monotonic()
+        total = max(1, sum(map(len, d.lines)) + len(d.lines)) if len(d.lines) > 50000 else 1
+
+        def tick(n):
+            nonlocal t0
+            if time.monotonic() - t0 > 0.3:
+                t0 = time.monotonic()
+                self.busy(S_SAVE % (compact(shown, 50), min(100, n * 100 // total)))
+        try:
+            write_file(to, d.pieces, tick)
+        except OSError as e:
+            self.trouble(Trouble({errno.ENOSPC: E_FULL, errno.EDQUOT: E_FULL, errno.EROFS: E_PROTECT, errno.ENOENT: E_PATH, errno.ENOTDIR: E_PATH,
+                                  errno.EIO: E_WRITE}.get(e.errno, E_CREATE) % shown,
+                                 {errno.ENOENT: 204, errno.ENOTDIR: 204, errno.EIO: 202, errno.ENOSPC: 202, errno.EDQUOT: 202}.get(e.errno, 200)))
+            return False
+        except MemoryError:
+            self.box(E_MEMORY)
+            return False
+        d.path, d.shown, d.changed, d.fresh = to, shown, False, False
+        if d.lines[-1] and not d.nofinal and not d.wrap:
+            d.lines.append("")                           # the line end that was written
+        if path is not None:
+            d.ro = False
+        self.tell()
+        return True
+
+    def ask_save(self, d):
+        """False: the person wants to go on"""
+        if not d.changed:
+            return True
+        r = self.box("The file\n'%s'\nhas not been saved yet.  Save it now?" % d.shown, ("yes", "no", "cancel"), "Save File")
+        if r == "yes":
+            return self.save(d)
+        return r == "no"
+
+    # -- commands of the menus
+    def blank(self):
+        """a new file, with the first number that is free"""
+        n = 1
+        while any(d.path is None and d.shown == "UNTITLED%d" % n for d in self.docs):
+            n += 1
+        return Doc(None, "UNTITLED%d" % n)
+
+    def do_new(self):
+        if self.room():
+            d = self.blank()
+            self.docs.append(d)
+            self.view.show(d)
+
+    def do_open(self):
+        FileBox(self, False).run()
+
+    def do_save(self):
+        self.save(self.doc)
+
+    def do_saveas(self):
+        self.save_as(self.doc)
+
+    def save_as(self, d):
+        return FileBox(self, True, d).run() == "saved"
+
+    def do_close(self):
+        d = self.doc
+        if not self.ask_save(d):
+            return
+        i = self.docs.index(d)
+        if len(self.docs) == 1:
+            self.docs.append(self.blank())
+        self.docs.remove(d)
+        n = self.docs[min(i, len(self.docs) - 1)]
+        for v in self.views:
+            if v.doc is d:
+                v.show(n)
+
+    def do_exit(self):
+        for d in list(self.docs):
+            if d.changed:
+                self.view.show(d)
+            if not self.ask_save(d):
+                return
+        raise Quit
+
+    def do_print(self):
+        v = self.view
+        r = v.region()
+        c = [Ctl("info", 6, 1, 30, 1, "Print to the printer on %s" % self.port),
+             Ctl("radio", 9, 3, 22, 1, "&Selected Text Only", "what", bool(r)), Ctl("radio", 9, 4, 21, 1, "&Complete Document", "what", not r),
+             Ctl("button", 3, 7, 9, 2, "  OK  ", "ok"), Ctl("button", 15, 7, 11, 2, " Cancel ", "cancel"), Ctl("button", 29, 7, 9, 2, " &Help ", "help")]
+        d = Dialog(self, "Print", None, None, 41, 10, c, 8)
+        d.focus = 1 if r else 2
+        if d.run() != "ok":
+            return
+        if d.ctls[1].value and not r:
+            self.box(E_REGION)
+            return
+        L = self.clipping(r)[1] if d.ctls[1].value else [v.doc.text(i) for i in range(len(v.doc.lines))]
+        self.print_lines(L)
+
+    def print_lines(self, L):
+        text = "\n".join("".join(k or "" for k in Cells(s, self.tab).disp) if "\t" in s else s for s in L) + "\n"
+        while True:
+            self.status = S_WAITP
+            self.term.show(self.paint())
+            self.status = None
+            if send_to_printer(self.port, text, os.path.basename(self.doc.path or self.doc.shown), self.W):
+                return
+            if self.box(E_PRINTER % self.port, ("retry", "cancel"), topic=203) != "retry":
+                return
+
+    def editable(self):
+        if self.doc.ro:
+            self.box(E_READONLY)
+            return False
+        return True
+
+    def clipping(self, r):
+        d = self.doc
+        if r[0] == "lines":
+            return "lines", [d.text(i) for i in range(r[1], r[2])]
+        s, c = d.text(r[1]), d.cells(r[1], self.tab)
+        return "part", [s[c.index(r[2]):c.index(r[3])].ljust(0)]
+
+    def do_copy(self):
+        r = self.view.region()
+        if not r:
+            self.box(E_REGION)
+            return False
+        self.clip = self.clipping(r)
+        return True
+
+    def do_cut(self):
+        if not self.view.region():
+            self.box(E_REGION)
+        elif self.editable():
+            self.do_copy()
+            self.erase()
+
+    def do_clear(self):
+        if not self.view.region():
+            self.box(E_REGION)
+        elif self.editable():
+            self.erase()
+
+    def do_paste(self):
+        if not self.clip or not self.editable():
+            return
+        v, d = self.view, self.doc
+        if v.region():
+            self.erase()
+        kind, L = self.clip
+        if d.enc != "utf-8" and not all(d.takes(s) for s in L):
+            self.term.beep()
+            return
+        if kind == "lines":
+            d.insert(v.cy, L)
+        else:
+            i = self.pad()
+            s = d.text(v.cy)
+            d.set(v.cy, s[:i] + L[0] + s[i:])
+        v.mark = None
+
+    def do_find(self):
+        f = self.find
+        w = self.word_here()
+        c = [Ctl("label", 3, 1, 10, 1, "Fi&nd What:"), Ctl("field", 14, 1, 33, 1, key="what", value=w or f["what"]),
+             Ctl("check", 3, 3, 25, 1, "Match &Whole Word Only", "word", f["word"]), Ctl("check", 3, 4, 14, 1, "Match &Case", "case", f["case"]),
+             Ctl("button", 5, 7, 9, 2, "  OK  ", "ok"), Ctl("button", 20, 7, 11, 2, " Cancel ", "cancel"), Ctl("button", 37, 7, 9, 2, " &Help ", "help")]
+        d = Dialog(self, "Find", None, None, 50, 10, c, 3)
+        d.pressed = lambda b: Dialog.pressed(d, b) if b.key != "ok" else self.find_now(d)
+        d.run()
+
+    def find_now(self, d):
+        """OK of the Find box: it stays when there is nothing"""
+        if not d["what"].value:
+            return "ok"
+        self.find.update(what=d["what"].value, word=d["word"].value, case=d["case"].value)
+        self.modal.remove(d)
+        try:
+            y, k = self.here()
+            m = self.lookup(y, k)
+        except KeyboardInterrupt:
+            m = ()
+        finally:
+            self.modal.append(d)
+        if m:
+            self.show_match(m)
+        elif m is None:
+            self.box(E_NOMATCH)
+            return False
+        return "ok"
+
+    def word_here(self):
+        """the marked text of one line is the proposal"""
+        r = self.view.region()
+        return self.clipping(r)[1][0] if r and r[0] == "part" else ""
+
+    def pattern(self):
+        f = self.find
+        p = re.escape(f["what"])
+        if f["word"]:
+            p = r"(?<!\w)" + p + r"(?!\w)"
+        return re.compile(p, 0 if f["case"] else re.I)
+
+    def lookup(self, y, k):
+        """first match at or after letter k of line y, to the end of the file -> (line, from, to) or None"""
+        d, p = self.doc, self.pattern()
+        t0 = time.monotonic()
+        for i in range(y, len(d.lines)):
+            m = p.search(d.text(i), k if i == y else 0)
+            if m:
+                return i, m.start(), m.end()
+            if i % 2000 == 1999 and time.monotonic() - t0 > 0.3:
+                t0 = time.monotonic()
+                if self.busy(S_SEARCH % (i + 1)):
+                    raise KeyboardInterrupt
+        return None
+
+    def do_again(self):
+        if not self.find["what"]:
+            self.do_find()
+        else:
+            self.search()
+
+    def here(self):
+        v = self.view
+        return v.cy, self.doc.cells(v.cy, self.tab).index(v.cx)
+
+    def search(self):
+        """from the cursor to the end of the file (as the original: it does not begin again at the top)"""
+        y, k = self.here()
+        r = self.view.region()
+        if r and r[0] == "part":                         # behind the match that is marked
+            k = self.doc.cells(y, self.tab).index(r[3])
+        try:
+            m = self.lookup(y, k)
+        except KeyboardInterrupt:
+            return
+        if not m:
+            self.box(E_NOMORE)
+        else:
+            self.show_match(m)
+
+    def show_match(self, m):
+        """marks it, the cursor at its beginning; at the sixth row from below at most, so that the small box fits under it"""
+        v = self.view
+        c = self.doc.cells(m[0], self.tab)
+        same = v.cy == m[0]
+        v.cy, v.cx = m[0], c.col(m[1])
+        v.mark = (m[0], c.col(m[2]))
+        n = max(0, v.h - 6)
+        if not same and not v.top <= v.cy <= v.top + n:
+            v.top = max(0, v.cy - n)
+        self.reach()
+
+    def do_replace(self):
+        f = self.find
+        w = self.word_here()
+        c = [Ctl("label", 3, 1, 10, 1, "Fi&nd What:"), Ctl("field", 17, 1, 38, 1, key="what", value=w or f["what"]),
+             Ctl("label", 3, 3, 13, 1, "Re&place With:"), Ctl("field", 17, 3, 38, 1, key="with", value=f["with"]),
+             Ctl("check", 3, 5, 25, 1, "Match &Whole Word Only", "word", f["word"]), Ctl("check", 3, 6, 14, 1, "Match &Case", "case", f["case"]),
+             Ctl("button", 2, 9, 12, 2, " &Replace ", "one"), Ctl("button", 16, 9, 16, 2, " Replace &All ", "all"),
+             Ctl("button", 34, 9, 11, 2, " Cancel ", "cancel"), Ctl("button", 47, 9, 9, 2, " &Help ", "help")]
+        d = Dialog(self, "Replace", None, None, 58, 12, c, 4)
+        d.pressed = lambda b: Dialog.pressed(d, b) if b.key not in ("one", "all") else self.replace_now(d, b.key)
+        d.run()
+
+    def replace_now(self, d, how):
+        """a button of the Replace box; it stays when there is nothing"""
+        f = self.find
+        if not d["what"].value:
+            return "ok"
+        f.update(what=d["what"].value, word=d["word"].value, case=d["case"].value)
+        f["with"] = d["with"].value
+        self.modal.remove(d)
+        v = self.view
+        back = v.top, v.left, v.cy, v.cx
+        n = 1
+        try:
+            if not self.editable():
+                return "ok"
+            if not self.doc.takes(f["with"]):
+                self.term.beep()
+                return "ok"
+            n = self.replace_all() if how == "all" else self.replace_some()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            v.mark = None
+            v.top, v.left, v.cy, v.cx = back
+            v.clamp()
+            if not n:
+                self.box(E_NOMATCH)
+            self.modal.append(d)
+        return "ok" if n else False
+
+    def put_match(self, i, a, b):
+        s = self.doc.text(i)
+        self.doc.set(i, s[:a] + self.find["with"] + s[b:])
+
+    def replace_some(self):
+        """one after the other from the cursor to the end of the file"""
+        v = self.view
+        y, k = self.here()
+        found = False
+        while True:
+            m = self.lookup(y, k)
+            if not m:
+                break
+            found = True
+            self.show_match(m)
+            row = v.y0 + 1 + v.cy - v.top
+            b = [Ctl("info", 11, 1, 23, 1, "Replace this occurence?"), Ctl("button", 3, 3, 12, 2, " &Replace ", "yes"),
+                 Ctl("button", 19, 3, 9, 2, " &Skip ", "skip"), Ctl("button", 32, 3, 11, 2, " Cancel ", "cancel")]
+            r = Dialog(self, "Replace", None, 4 - (self.h - 25) if row >= self.h - 8 else 17, 45, 6, b, 4).run()
+            if r is None:
+                return True
+            if r == "yes":
+                self.put_match(*m)
+                y, k = m[0], m[1] + len(self.find["with"])
+            else:
+                y, k = m[0], m[2]
+        if found:
+            self.box(E_DONE)
+        return found
+
+    def replace_all(self):
+        d, p, w = self.doc, self.pattern(), self.find["with"]
+        n, t0 = 0, time.monotonic()
+        y, x = self.here()
+        for i in range(y, len(d.lines)):
+            s = d.text(i)
+            if i > y or not x:
+                s, k = p.subn(lambda _m: w, s)
+            else:                                        # the line of the cursor: from there on
+                a, e, k = [s[:x]], x, 0
+                for m in p.finditer(s, x):
+                    a += [s[e:m.start()], w]
+                    e, k = m.end(), k + 1
+                s = "".join(a) + s[e:]
+            if k:
+                n += k
+                d.set(i, s)
+            if i % 2000 == 1999 and time.monotonic() - t0 > 0.3:
+                t0 = time.monotonic()
+                if self.busy(S_SEARCH % (i + 1)):
+                    break
+        self.view.mark = None
+        if n:
+            self.box(E_DONE)
+        return n
+
+    def do_split(self):
+        if len(self.views) == 2:
+            return
+        v = self.view
+        n = View(v.doc)
+        n.top, n.left, n.cy, n.cx, n.mark = v.top, v.left, v.cy, v.cx, v.mark
+        n.y0 = 1 + (self.h - 2) // 2
+        self.views.append(n)
+        self.active = 1
+        self.layout()
+        self.reach(v)
+        self.reach()
+
+    def do_unsplit(self, which=None):
+        if len(self.views) == 2:
+            v = self.views[self.active if which is None else which]
+            v.show(v.doc)
+            self.views.remove(v)
+            self.active = 0
+            self.layout()
+            self.reach()
+
+    def do_size(self):
+        if len(self.views) != 2:
+            return
+        b = self.views[1]
+        old, self.sizing = b.y0, b.y0
+        self.status = S_SIZE
+        try:
+            while True:
+                e = self.next()
+                if e[0] == "key":
+                    if e[1] == "up":
+                        self.sizing = self.fit(self.sizing - 1)
+                    elif e[1] == "down":
+                        self.sizing = self.fit(self.sizing + 1)
+                    elif e[1] == "esc":
+                        self.sizing = old
+                        self.layout()
+                        break
+                    elif e[1] == "enter":
+                        break
+        finally:
+            self.sizing = self.status = None
+        self.layout()
+        for v in self.views:
+            self.reach(v)
+
+    def do_settings(self):
+        ports = ["LPT1", "LPT2", "LPT3", "COM1", "COM2"]
+        at = [(19, 3), (19, 4), (19, 5), (31, 3), (31, 4)]
+        c = [Ctl("label", 5, 1, 10, 1, "&Tab Stops:"), Ctl("field", 19, 1, 11, 1, key="tab", value=str(self.tab)),
+             Ctl("label", 5, 3, 13, 1, "&Printer Port:")]
+        c += [Ctl("radio", x, y, 8, 1, p, "port", p == self.port) for p, (x, y) in zip(ports, at)]
+        c += [Ctl("button", 3, 7, 9, 2, "  OK  ", "ok"), Ctl("button", 17, 7, 11, 2, " Cancel ", "cancel"), Ctl("button", 33, 7, 9, 2, " &Help ", "help")]
+        d = Dialog(self, "Settings", None, None, 45, 10, c, 10)
+        d.pressed = lambda b: Dialog.pressed(d, b) if b.key != "ok" else self.settings_now(d)
+        d.run()
+
+    def settings_now(self, d):
+        t = d["tab"].value.strip()
+        if t.isascii() and t.isdigit() and 1 <= int(t[:4]) <= 60:
+            self.tab, self.port = int(t), d.group("port")
+            self.write_settings()
+            for v in self.views:
+                self.reach(v)
+            return "ok"
+        self.box(E_TAB, title="Invalid Tab Spacing")
+        d.go(1)
+        return False
+
+    def do_colors(self):
+        r = ColorBox(self)
+        if r.run() == "ok":
+            self.color = r.colors
+            if not self.mono:
+                self.write_settings()
+
+    def do_commands(self):
+        self.help(1)
+
+    def do_about(self):
+        rows = ["MS-DOS Editor", "Version 2.0.026", "    Copyright (c) Microsoft Corp 1995.   "]
+        self.box("\n".join(rows), title="About Edit")
+
+    def command(self, name):
+        if name.startswith("file"):
+            i = int(name[4:])
+            if i < len(self.docs):
+                self.view.show(self.docs[i])
+        else:
+            getattr(self, "do_" + name)()
+
+    def can(self, name):
+        r = bool(self.view.region())
+        return {"cut": r, "copy": r, "clear": r, "paste": bool(self.clip), "split": len(self.views) == 1, "size": len(self.views) == 2,
+                "unsplit": len(self.views) == 2}.get(name, True)
+
+    def items(self, m):
+        """the lines of a menu"""
+        if MENUS[m][3] is not None:
+            return MENUS[m][3]
+        names = [os.path.basename(d.path) if d.path else d.shown for d in self.docs]
+        names = [compact(n, 40) for n in names]
+        n = max([7] + [len(x) for x in names] + [0])
+        L = [("&Split Window  %s Ctrl+F6" % (" " * max(0, n - 13)), "split", "Opens a second edit window", 131),
+             ("S&ize Window   %s Ctrl+F8" % (" " * max(0, n - 13)), "size", "Resizes the edit windows", 132),
+             ("&Close Window  %s Ctrl+F4" % (" " * max(0, n - 13)), "unsplit", "Closes the second edit window", 133), None]
+        w = len(L[0][0]) - 1
+        return L + [("&%d %s%s Alt+%d" % (i + 1, x, " " * (w - 8 - len(x)), i + 1), "file%d" % i, "Selects a file to view", 134)
+                    for i, x in enumerate(names)]
+
+    def menu(self, m=None, mouse=False):
+        """the menu bar; m: this one open"""
+        b = MenuBar(self, m, mouse)
+        r = b.run()
+        self.alt = False
+        if r:
+            self.command(r)
+
+    # -- moving
+    def reach(self, v=None, margin=None):
+        """scrolls so that the cursor is in the window"""
+        v = v or self.view
+        v.clamp()
+        w = self.w - 2
+        if v.cy < v.top:
+            v.top = v.cy
+        elif v.cy >= v.top + max(1, v.h):
+            v.top = v.cy - max(1, v.h) + 1
+        if v.cx < v.left:
+            v.left = v.cx
+        elif v.cx >= v.left + w:
+            v.left = v.cx - w + 1
+
+    def place(self, y, x, select=False):
+        v = self.view
+        if select:
+            if v.mark is None:
+                v.mark = (v.cy, v.cx)
+        else:
+            v.mark = None
+        v.cy = max(0, min(y, len(self.doc.lines) - 1))
+        v.cx = max(0, x)
+        c = self.doc.cells(v.cy, self.tab)
+        if v.cx < len(c) and c.disp[v.cx] == "":
+            v.cx -= 1
+        self.reach()
+
+    def scroll(self, n):
+        """n lines, the cursor stays on its row of the screen"""
+        v = self.view
+        most = max(0, len(self.doc.lines) - v.h)
+        t = max(0, min(most, v.top + n))
+        d, v.top = t - v.top, t
+        return d
+
+
+
+    def word(self, d):
+        """place of the next or previous word"""
+        v, doc = self.view, self.doc
+        y, k = self.here()
+        s = doc.text(y)
+        w = lambda c: c.isalnum() or c == "_"
+        if d > 0:
+            while k < len(s) and w(s[k]):
+                k += 1
+            while True:
+                while k < len(s) and not w(s[k]):
+                    k += 1
+                if k < len(s):
+                    break
+                if y + 1 >= len(doc.lines):
+                    return v.cy, v.cx
+                y, k = y + 1, 0
+                s = doc.text(y)
+        else:
+            k = min(k, len(s))
+            while True:
+                while k and not w(s[k - 1]):
+                    k -= 1
+                if k:
+                    break
+                if not y:
+                    return v.cy, v.cx
+                y -= 1
+                s = doc.text(y)
+                k = max(0, len(s) - 1)                   # the original begins one letter before the end, too
+            while k and w(s[k - 1]):
+                k -= 1
+        return y, doc.cells(y, self.tab).col(k)
+
+    MOVES = {"ctrl-s": "left", "ctrl-d": "right", "ctrl-e": "up", "ctrl-a": "ctrl-left", "ctrl-f": "ctrl-right", "ctrl-r": "pgup",
+             "ctrl-w": "ctrl-up", "ctrl-z": "ctrl-down"}
+
+    def move(self, k):
+        """a key that moves the cursor; False when it is another one"""
+        k = self.MOVES.get(k, k)
+        sel = "shift-" in k
+        k = k.replace("shift-", "")
+        v, d = self.view, self.doc
+        y, x = v.cy, v.cx
+        if sel and v.mark is None:
+            v.mark = (y, x)
+        if k == "up":
+            y -= 1
+        elif k == "down":
+            y += 1
+        elif k == "left":
+            x -= 1
+        elif k == "right":
+            c = d.cells(y, self.tab)
+            x += 2 if x + 1 < len(c) and c.disp[x + 1] == "" else 1
+        elif k == "home":
+            x = 0
+        elif k == "end":
+            x = len(d.cells(y, self.tab))
+        elif k in ("pgup", "pgdn"):
+            n = max(1, v.h) * (1 if k == "pgdn" else -1)
+            y += self.scroll(n)
+            if y == v.cy:
+                y += n
+        elif k in ("ctrl-up", "ctrl-down"):
+            t = v.top
+            self.scroll(1 if k == "ctrl-down" else -1)
+            if v.top != t:
+                y = max(v.top, min(y, v.top + v.h - 1))
+        elif k == "ctrl-home":
+            y = x = 0
+        elif k == "ctrl-end":
+            y, x = len(d.lines) - 1, 0
+        elif k in ("ctrl-left", "ctrl-right"):
+            y, x = self.word(1 if k == "ctrl-right" else -1)
+        elif k in ("ctrl-pgdn", "ctrl-pgup"):
+            n = (self.w - 2) * (1 if k == "ctrl-pgdn" else -1)
+            n = max(n, -v.left)
+            v.left += n
+            x += n
+        else:
+            return False
+        self.place(y, x, sel)
+        return True
+
+    # -- changing
+    def pad(self):
+        """room for a letter at the cursor: blanks up to it, a tab under it becomes blanks -> letter index"""
+        v, d = self.view, self.doc
+        s, c = d.text(v.cy), d.cells(v.cy, self.tab)
+        if d.wrap:                                       # binary: no byte that nobody typed
+            return min(v.cx, len(s))
+        if v.cx > len(c):
+            d.set(v.cy, s + " " * (v.cx - len(c)))
+            return len(s) + v.cx - len(c)
+        i = c.index(v.cx)
+        if c.start is not None and i < len(s) and s[i] == "\t" and c.col(i) != v.cx:
+            a = c.col(i)
+            b = c.col(i + 1)
+            d.set(v.cy, s[:i] + " " * (b - a) + s[i + 1:])
+            return i + v.cx - a
+        return i
+
+    def erase(self):
+        """the selected text goes"""
+        v, d = self.view, self.doc
+        r = v.region()
+        v.mark = None
+        if not r:
+            return
+        if r[0] == "lines":
+            del d.lines[r[1]:r[2]]
+            d.changed = True
+            v.cy = r[1]
+        else:
+            v.cx = r[3]
+            j = self.pad()
+            v.cx = r[2]
+            i = self.pad()
+            s = d.text(r[1])
+            d.set(r[1], s[:i] + s[j:])
+        d.fresh = False
+        for o in self.views:
+            o.clamp()
+        self.reach()
+
+    def insert(self, t):
+        """letters at the cursor"""
+        if not self.editable():
+            return
+        d, v = self.doc, self.view
+        if not d.takes(t):
+            self.term.beep()                             # the encoding of this file has no such letter
+            return
+        if v.region():
+            self.erase()
+        i = self.pad()
+        s = d.text(v.cy)
+        e = i
+        if self.over:
+            e = i + len(t)
+            if s[i:i + 1] == "\t":
+                c = d.cells(v.cy, self.tab)
+                s = s[:i] + " " * (c.col(i + 1) - c.col(i)) + s[i + 1:]
+        d.set(v.cy, s[:i] + t + s[e:])
+        v.mark = None
+        v.cx = d.cells(v.cy, self.tab).col(i + len(t))
+        d.fresh = False
+        self.reach()
+
+    def paste_text(self, t):
+        """text from the console window, as it is"""
+        L = re.split(r"\r\n|\r|\n", t)
+        L = ["".join(c for c in x if c >= " " and c != "\x7f" or c == "\t") for x in L]
+        if len(L) == 1:
+            if L[0]:
+                over, self.over = self.over, False
+                self.insert(L[0])
+                self.over = over
+            return
+        if not self.editable():
+            return
+        v, d = self.view, self.doc
+        if not all(d.takes(x) for x in L):
+            self.term.beep()
+            return
+        if v.region():
+            self.erase()
+        i = self.pad()
+        s = d.text(v.cy)
+        d.set(v.cy, L[-1] + s[i:])
+        d.insert(v.cy, [s[:i] + L[0]] + L[1:-1])
+        v.cy += len(L) - 1
+        v.cx = d.cells(v.cy, self.tab).col(len(L[-1]))
+        v.mark = None
+        d.fresh = False
+        self.reach()
+
+    def indent_of(self, i):
+        c = self.doc.cells(i, self.tab)
+        n, x = 0, self.view.cx
+        while n < x and (n >= len(c) or c.disp[n] == " "):
+            n += 1
+        return n
+
+    def newline(self):
+        v, d = self.view, self.doc
+        if not self.editable():
+            return
+        if d.wrap:                                       # binary: the two bytes, at the end of the first part
+            s = d.lines[v.cy]
+            i = min(v.cx, len(s))
+            d.lines[v.cy:v.cy + 1] = [s[:i] + "\r\n", s[i:]]
+            d.changed = True
+            self.place(v.cy + 1, 0)
+            return
+        v.mark = None                                    # Enter and Backspace leave the selected text alone, as in the original
+        n = self.indent_of(v.cy)
+        s = d.text(v.cy)
+        if v.cx >= len(d.cells(v.cy, self.tab)):
+            d.split(v.cy, len(s))
+        else:
+            d.split(v.cy, self.pad())
+        d.fresh = False
+        self.place(v.cy + 1, n)
+
+    def back(self):
+        v, d = self.view, self.doc
+        if not self.editable():
+            return
+        v.mark = None
+        if v.cx == 0:
+            if v.cy:
+                n = len(d.cells(v.cy - 1, self.tab))
+                d.join(v.cy - 1)
+                self.place(v.cy - 1, n)
+            return
+        c = d.cells(v.cy, self.tab)
+        if v.cx > len(c):
+            self.place(v.cy, v.cx - 1)
+            return
+        x = v.cx - 1
+        if c.disp[x] == "":
+            x -= 1
+        i = c.index(v.cx)
+        s = d.text(v.cy)
+        if s[i - 1:i] == "\t" and c.col(i) == v.cx:      # a tab: one blank less, as the original does with it
+            a = c.col(i - 1)
+            d.set(v.cy, s[:i - 1] + " " * (v.cx - a - 1) + s[i:])
+        else:
+            i = self.pad()
+            s = d.text(v.cy)
+            d.set(v.cy, s[:i - 1] + s[i:])
+        d.fresh = False
+        self.place(v.cy, x)
+
+    def delete(self):
+        v, d = self.view, self.doc
+        if not self.editable():
+            return
+        if v.region():
+            self.erase()
+            return
+        if v.cx >= len(d.cells(v.cy, self.tab)):
+            if v.cy + 1 < len(d.lines):
+                self.pad()
+                d.join(v.cy)
+        else:
+            i = self.pad()
+            s = d.text(v.cy)
+            if s[i] == "\t":
+                c = d.cells(v.cy, self.tab)
+                s = s[:i] + " " * (c.col(i + 1) - c.col(i)) + s[i + 1:]
+            d.set(v.cy, s[:i] + s[i + 1:])
+        d.fresh = False
+
+    def tabkey(self, back=False):
+        v, d = self.view, self.doc
+        r = v.region()
+        if d.wrap:
+            if not back:
+                v.mark = None
+                self.insert("\t")
+            return
+        if r and r[0] == "lines":
+            if not self.editable():
+                return
+            for i in range(r[1], r[2]):
+                s = d.text(i)
+                if not back:
+                    if s:
+                        d.set(i, " " * self.tab + s)
+                elif s[:1] == "\t":
+                    d.set(i, s[1:])
+                else:
+                    n = min(len(s) - len(s.lstrip(" ")), self.tab)
+                    d.set(i, s[n:])
+            return
+        if back:
+            return
+        n = self.tab - v.cx % self.tab
+        if v.cx >= len(d.cells(v.cy, self.tab)):
+            self.place(v.cy, v.cx + n)
+        else:
+            over, self.over = self.over, False
+            self.insert(" " * n)
+            self.over = over
+
+    def line_away(self):
+        v, d = self.view, self.doc
+        if not self.editable():
+            return
+        if v.cy == len(d.lines) - 1:
+            d.set(v.cy, "")
+        else:
+            del d.lines[v.cy]
+            d.changed = True
+        d.fresh = False
+        v.mark = None
+        for o in self.views:
+            o.clamp()
+        self.reach()
+
+    def rest_away(self):
+        v, d = self.view, self.doc
+        if self.editable():
+            if v.cx < len(d.cells(v.cy, self.tab)):
+                i = self.pad()
+                d.set(v.cy, d.text(v.cy)[:i])
+            d.fresh = False
+            v.mark = None
+
+    # -- the keyboard
+    KEYS = {"f3": "again", "ctrl-l": "again", "ctrl-c": "copy", "ctrl-x": "cut", "ctrl-v": "paste", "ctrl-ins": "copy", "shift-del": "cut",
+            "shift-ins": "paste", "ctrl-f6": "split", "ctrl-f8": "size", "ctrl-f4": "unsplit"}
+
+    def key(self, k):
+        v = self.view
+        if self.prefix:
+            p, self.prefix = self.prefix, None
+            if p == "P":
+                m = {"tab": "\t", "enter": "\r", "bs": "\b", "esc": "\x1b"}.get(k) or \
+                    (chr(ord(k[5]) & 31) if len(k) == 6 and k.startswith("ctrl-") else None)
+                if m and not (m == "\r" and self.doc.crlf and v.cx >= len(self.doc.cells(v.cy, self.tab))):
+                    self.insert(m)
+                elif k == "f1":
+                    self.help(1)
+                    self.prefix = "P"
+                return
+            k = k[5:] if len(k) == 6 and k.startswith("ctrl-") else k
+            if k in "fa" and len(k) == 1:
+                self.do_find() if k == "f" else self.do_replace()
+            elif k == "y":
+                self.rest_away()
+            elif k in ("s", "d"):
+                self.move("home" if k == "s" else "end")
+            elif k == "f1":
+                self.help(1)
+            return
+        if self.move(k):
+            return
+        if k in self.KEYS:
+            self.command(self.KEYS[k])
+        elif k == "enter":
+            self.newline()
+        elif k == "bs":
+            self.back()
+        elif k in ("del", "ctrl-g"):
+            self.delete()
+        elif k in ("tab", "shift-tab"):
+            self.tabkey(k != "tab")
+        elif k == "ins":
+            self.over = not self.over
+        elif k == "esc":
+            v.mark = None
+        elif k == "ctrl-y":
+            self.line_away()
+        elif k in ("ctrl-q", "ctrl-p"):
+            self.prefix = k[5].upper()
+        elif k == "f1":
+            self.help(1)
+        elif k == "f6":
+            if len(self.views) == 2:
+                self.active = 1 - self.active
+        elif k == "f8":
+            d = self.docs
+            v.show(d[(d.index(v.doc) + 1) % len(d)])
+        elif len(k) == 5 and k.startswith("alt-"):
+            c = k[4]
+            if c in "123456789":
+                self.command("file%d" % (int(c) - 1))
+            for i, m in enumerate(MENUS):
+                if plain(m[0])[0][0].lower() == c:
+                    self.menu(i)
+        elif len(k) == 6 and k.startswith("ctrl-"):
+            self.insert(chr(ord(k[5]) & 31))
+
+    def mouse(self, x, y, what):
+        v = self.view
+        if what in ("wheelup", "wheeldown"):
+            w = next((w for w in self.views if w.y0 <= y <= w.y0 + w.h), v)
+            w.top = max(0, min(max(0, len(w.doc.lines) - w.h), w.top + (3 if what == "wheeldown" else -3)))
+            y = max(w.top, min(w.cy, w.top + max(1, w.h) - 1))
+            if y != w.cy:
+                w.cy, w.mark = y, None
+            return
+        if what != "down":
+            return
+        if y == 0:
+            for i, (m, a) in enumerate(zip(MENUS, TITLES_AT)):
+                if a - 1 <= x <= a + len(plain(m[0])[0]):
+                    self.menu(i, True)
+                    return
+            return
+        for i, w in enumerate(self.views):
+            if y == w.y0:
+                self.active = i
+                if i == len(self.views) - 1:
+                    self.drag_title(y)
+                return
+            if w.y0 < y <= w.y0 + w.h:
+                was, self.active = self.active, i
+                if x == self.w - 1:
+                    if was == i:
+                        self.drag_bar(w, y)
+                else:
+                    self.drag_text(w, x, y)
+                return
+
+    def drag_text(self, v, x, y):
+        """marks text; outside of the window the cursor goes on step by step while the button is down"""
+        first, wait = True, 0.35
+        while True:
+            t, k = y - v.y0 - 1, x - 1
+            out = not (0 <= t < v.h and 0 <= k < self.w - 2)
+            if first or not out:
+                self.place(v.top + t, v.left + k, not first)
+                wait = 0.35
+            first = False
+            e = self.next(wait if out else None)
+            if e[0] == "none":
+                self.place(v.cy + (t >= v.h) - (t < 0), max(0, v.cx + (k >= self.w - 2) - (k < 0)), True)
+                wait = 0.06
+            elif e[0] == "mouse" and e[3] in ("drag", "up"):
+                x, y = e[1], e[2]
+                if e[3] == "up":
+                    if v.mark == (v.cy, v.cx):
+                        v.mark = None
+                    return
+            elif e[0] != "mouse":
+                return
+
+    def drag_bar(self, v, y):
+        first = True
+        while True:
+            t = bar_click(y - v.y0 - 1, v.h, v.top, len(self.doc.lines), first)
+            d, v.top = t - v.top, t
+            if d:
+                v.cy += d
+                v.mark = None
+                v.clamp()
+            t1, n, _ = bar_state(v.h - 2, v.top, len(self.doc.lines), v.h)
+            on = first and not t1 <= y - v.y0 - 2 < t1 + n
+            first = False
+            t0 = 0.4
+            while True:
+                e = self.next(t0 if on else None)
+                if e[0] == "none":                       # the button stays down: again and again
+                    t = bar_click(y - v.y0 - 1, v.h, v.top, len(self.doc.lines), True)
+                    d, v.top = t - v.top, t
+                    v.cy += d
+                    v.clamp()
+                    t0 = 0.06
+                    continue
+                break
+            if e[0] != "mouse" or e[3] == "up":
+                return
+            y = e[2]
+            if on:
+                first = True
+
+    def drag_title(self, y):
+        split = len(self.views) == 2
+        last = self.h - 2
+        at = y
+        try:
+            while True:
+                if split:
+                    self.sizing = max(1, at)
+                    self.status = S_DRAG if self.opening else S_CLTOP if at <= 1 else S_CLBOT if at > last else S_MSIZE
+                else:
+                    self.status, self.sizing = S_DRAG, 0
+                e = self.next()
+                if e[0] != "mouse":
+                    if e[0] == "key" and e[1] == "esc" or e[0] == "resize":
+                        break
+                    continue
+                at = e[2]
+                if not split and at > 1 and e[3] == "drag":
+                    self.sizing = None
+                    self.do_split()
+                    split = self.opening = True
+                if e[3] == "up":
+                    break
+        finally:
+            self.sizing = self.status = None
+            self.opening = False
+        if split:
+            self.views[1].y0 = self.fit(at)
+            self.layout()
+            if at <= 1:
+                self.do_unsplit(0)
+            elif at > last:
+                self.do_unsplit(1)
+            else:
+                for v in self.views:
+                    self.reach(v)
+
+    # -- all of it
+    def start(self, names, ro=False, wrap=0):
+        self.how = [ro, bool(wrap), wrap or 70]          # the Open box keeps what was chosen last
+        self.views = [View(self.blank())]
+        self.empty = True                                # no file yet: messages stand over an empty frame
+        for n in names:
+            t, p = n if isinstance(n, tuple) else (n, n)
+            if len(self.docs) >= MAXFILES:
+                self.box(E_TOOMANY)
+                break
+            while True:
+                try:
+                    if p is None:
+                        up = self.W.userpath(t)
+                        raise Trouble((E_NODRIVE if up is None else E_ACCESS if os.path.isdir(os.path.dirname(up)) else E_PATH) % t, 204)
+                    d = self.read(p, wrap)
+                    d.ro = ro
+                    self.docs.append(d)
+                except Trouble as e:
+                    if self.trouble(e):
+                        continue
+                break
+        self.empty = False
+        if not self.docs:
+            self.docs.append(self.blank())
+        self.views = [View(self.docs[0])]
+
+    def loop(self):
+        while True:
+            try:
+                e = self.next()
+                if e[0] == "char":
+                    if self.prefix == "Q":
+                        self.key(e[1].lower())
+                    else:
+                        self.prefix = None
+                        self.insert(e[1])
+                elif e[0] == "key":
+                    self.key(e[1])
+                elif e[0] == "paste":
+                    self.paste_text(e[1])
+                elif e[0] == "mouse":
+                    self.mouse(*e[1:])
+                elif e[0] == "alt" and e[1]:
+                    self.alt = True
+                    e = self.next()
+                    if e == ("alt", False):
+                        self.menu()
+                    else:
+                        self.alt = False
+                        if e[0] == "key":
+                            self.key(e[1])
+                        elif e[0] == "mouse":
+                            self.mouse(*e[1:])
+                        elif e[0] == "char":
+                            self.insert(e[1])
+            except MemoryError:
+                self.box(E_MEMORY)
+
+    def rescue(self):
+        """The window was closed with text that is not saved: a copy of it goes to the Temp folder."""
+        folder = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "Temp")   # %TEMP% of the prompt
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError:
+            folder = "/tmp"
+        for d in self.docs:
+            if d.changed:
+                try:
+                    n = re.sub(r"[^\w.-]", "_", os.path.basename(d.path) if d.path else d.shown)[:80]
+                    fd, _p = tempfile.mkstemp(prefix="EDIT-", suffix="-" + n, dir=folder)
+                    with os.fdopen(fd, "wb") as f:
+                        for b in d.pieces():
+                            f.write(b)
+                except OSError:
+                    pass
+
+
+class MenuBar:
+    topic = None
+
+    def __init__(self, app, m, mouse):
+        self.app, self.open = app, m is not None
+        self.m = m or 0
+        self.sel = -1 if mouse else 0
+        self.away = False                                # the mouse is dragged outside
+        app.alt = True
+
+    @property
+    def status(self):
+        if self.open and self.sel >= 0:
+            return " " + self.app.items(self.m)[self.sel][2]
+        return " " + MENUS[self.m][2] if not self.away else self.app.main_status()
+
+    def place(self):
+        L = self.app.items(self.m)
+        w = max(len(plain(i[0])[0]) for i in L if i) + 4
+        return max(0, min(MENUS[self.m][1], self.app.w - w - 2)), 1, w, len(L) + 2, L
+
+    def draw(self, s):
+        A = self.app
+        a = A.color[MENUBAR]
+        acc = lambda b: (b & 0xF0) | A.color[ACCEL] & 15
+        t = plain(MENUS[self.m][0])[0]
+        s.put(TITLES_AT[self.m] - 1, 0, " " + t + " ", swap(a))
+        if not self.open:
+            s.put(TITLES_AT[self.m], 0, t[0], acc(swap(a)))
+            return
+        for (n, _x, _d, _i), x in zip(MENUS, TITLES_AT):
+            s.put(x, 0, plain(n)[0][0], a if n != MENUS[self.m][0] else swap(a))
+        x, y, w, h, L = self.place()
+        s.box(x, y, w, h, a)
+        s.shadow(x, y, w, h)
+        for i, it in enumerate(L):
+            if it is None:
+                s.put(x, y + 1 + i, "├" + "─" * (w - 2) + "┤", a)
+                continue
+            t, k = plain(it[0])
+            on = A.can(it[1])
+            b = swap(a) if i == self.sel else a
+            s.put(x + 1, y + 1 + i, " " + t.ljust(w - 4) + " ", b if on or i == self.sel else A.greyed(b))
+            if on:
+                s.put(x + 2 + k, y + 1 + i, t[k], acc(b))
+
+    def step(self, d):
+        L = self.app.items(self.m)
+        i = self.sel
+        if i < 0:
+            i = -1 if d > 0 else len(L)
+        while True:
+            i = (i + d) % len(L)
+            if L[i]:
+                break
+        self.sel = i
+
+    def choose(self, i):
+        it = self.app.items(self.m)[i]
+        return it[1] if it and self.app.can(it[1]) else None
+
+    def run(self):
+        A = self.app
+        A.modal.append(self)
+        try:
+            while True:
+                e = A.next()
+                if e[0] == "mouse":
+                    r = self.mouse(*e[1:])
+                    if r is not None:
+                        return r
+                elif e[0] == "alt":
+                    if e[1]:
+                        return ""
+                elif e[0] in ("key", "char"):
+                    k = e[1].lower() if e[0] == "char" else e[1]
+                    if k.startswith("alt-") and len(k) == 5:
+                        k = k[4]                         # Alt goes on with the letters of what is shown
+                    if k == "esc":
+                        return ""
+                    if k in ("left", "right"):
+                        self.m = (self.m + (1 if k == "right" else -1)) % len(MENUS)
+                        self.sel = 0
+                    elif k == "f1":
+                        t = A.items(self.m)[self.sel][3] if self.open and self.sel >= 0 else 1
+                        A.help(t)
+                    elif not self.open:
+                        if k in ("enter", "down", "up"):
+                            self.open, self.sel = True, 0
+                        for i, m in enumerate(MENUS):
+                            if plain(m[0])[0][0].lower() == k:
+                                self.m, self.open, self.sel = i, True, 0
+                    elif k in ("up", "down"):
+                        self.step(1 if k == "down" else -1)
+                    elif k == "enter":
+                        r = self.choose(self.sel) if self.sel >= 0 else None
+                        if r:
+                            return r
+                    elif len(k) == 1:
+                        for i, it in enumerate(A.items(self.m)):
+                            if it and plain(it[0])[0][plain(it[0])[1]].lower() == k:
+                                r = self.choose(i)
+                                if r:
+                                    return r
+        finally:
+            A.modal.remove(self)
+
+    def mouse(self, x, y, what):
+        if what in ("wheelup", "wheeldown"):
+            return None
+        self.away = False
+        t = next((i for i, (m, a) in enumerate(zip(MENUS, TITLES_AT)) if y == 0 and a - 1 <= x <= a + len(plain(m[0])[0])), None)
+        x0, y0, w, h, L = self.place()
+        i = y - y0 - 1 if self.open and x0 < x < x0 + w - 1 and 0 <= y - y0 - 1 < len(L) else None
+        if what in ("down", "drag"):
+            if t is not None:
+                if t != self.m or not self.open:
+                    self.m, self.open = t, True
+                self.sel = -1
+            elif i is not None:
+                self.sel, self.away = (i, False) if L[i] else (-1, True)
+            elif what == "down":
+                self.app.later = ("mouse", x, y, what)   # the press is also one in the text
+                return ""
+            elif self.open:
+                self.sel, self.away = -1, True
+        elif what == "up":
+            if t is not None:
+                self.sel = 0
+            elif i is not None:
+                return self.choose(i) if L[i] else ""
+            else:
+                return ""
+        return None
+
+
+class HelpBox:
+    """A topic of the help; as long as there are lines"""
+    status = S_HELP
+    topic = None
+
+    def __init__(self, app, title, lines):
+        self.app, self.title, self.lines, self.top = app, title, lines, 0
+        self.grab = self.b = None
+
+    def place(self):
+        A = self.app
+        w = min(72, A.w - 2)
+        n = min(len(self.lines), A.h - 10)
+        h = n + 5
+        return (A.w - w) // 2, (A.h - h) // 2, w, h, n
+
+    def draw(self, s):
+        A = self.app
+        x, y, w, h, n = self.place()
+        a = A.color[DIALOGS]
+        for j in range(h):
+            s.put(x, y + j, " " * w, a)
+        t = " " * ((w - len(self.title)) // 2) + self.title
+        if A.mono:
+            t = ("─" * ((w - len(self.title) - 2) // 2) + " " + self.title + " ").ljust(w, "─")
+        s.put(x, y, t.ljust(w), A.color[DTITLE])
+        s.shadow(x, y, w, h)
+        self.top = max(0, min(self.top, len(self.lines) - n))
+        for j in range(n):
+            s.put(x + 3, y + 2 + j, self.lines[self.top + j][:w - 7], a)
+        if len(self.lines) > n:
+            bar(s, x + w - 3, y + 2, n, self.top, len(self.lines), A.color[DSCROLL])
+        self.b = self.b or Ctl("button", (w - 8) // 2, 0, 9, 2, "  OK  ", "ok")
+        self.b.x, self.b.y = (w - 8) // 2, h - 3
+        Dialog.draw_button(self, s, x + self.b.x, y + 1 + self.b.y, self.b, a, True, self.b)
+
+    def run(self):
+        A = self.app
+        A.modal.append(self)
+        try:
+            while True:
+                e = A.next()
+                x, y, w, h, n = self.place()
+                if e[0] == "key":
+                    k = e[1]
+                    if k in ("esc", "enter"):
+                        return
+                    d = {"up": -1, "down": 1, "pgup": -n, "pgdn": n, "home": -len(self.lines), "end": len(self.lines)}.get(k, 0)
+                    self.top += d
+                elif e == ("char", " "):
+                    return
+                elif e[0] == "mouse":
+                    b = y + 1 + self.b.y == e[2] and x + self.b.x <= e[1] < x + self.b.x + 8
+                    if e[3] in ("wheelup", "wheeldown"):
+                        self.top += 3 if e[3] == "wheeldown" else -3
+                    elif e[3] == "down":
+                        self.grab = self.b if b else None
+                        if e[1] == x + w - 3 and y + 2 <= e[2] < y + 2 + n and len(self.lines) > n:
+                            self.top = bar_click(e[2] - y - 2, n, self.top, len(self.lines), True)
+                            self.grab = "bar"
+                    elif e[3] == "drag" and self.grab == "bar":
+                        self.top = bar_click(e[2] - y - 2, n, self.top, len(self.lines), False)
+                    elif e[3] == "up":
+                        g, self.grab = self.grab, None
+                        if b and g is self.b:
+                            return
+        finally:
+            A.modal.remove(self)
+
+
+class FileBox(Dialog):
+    """File Open and File Save As"""
+    def __init__(self, app, save, doc=None):
+        self.save, self.saved = save, doc
+        y = 1 if save else 0
+        b = [Ctl("button", 4, 19, 9, 2, "  OK  ", "ok"), Ctl("button", 19, 19, 11, 2, " Cancel ", "cancel"), Ctl("button", 37, 19, 9, 2, " &Help ", "help")]
+        name = ""
+        if save:
+            if doc.path:
+                name = os.path.basename(doc.path)
+                app.dir = os.path.dirname(doc.path) or "/"
+        c = [Ctl("label", 2, 1, 10, 1, "File &Name:"), Ctl("field", 13, 1, 34, 1, key="name", value=name), Ctl("info", 2, 2 + y, 45, 1, "", "where"),
+             Ctl("label", 3, 3 + 2 * y, 15, 1, "Existing &Files:" if save else "&Files:"), Ctl("list", 2, 4 + 2 * y, 23, 12 if save else 14, key="files"),
+             Ctl("label", 27, 3 + 2 * y, 12, 1, "&Directories:"), Ctl("list", 26, 4 + 2 * y, 21, 12 if save else 10, key="dirs")]
+        if not save:
+            c += [Ctl("check", 27, 14, 18, 1, "Open &Read-only", "ro", app.how[0]), Ctl("check", 27, 15, 15, 1, "Open &Binary", "bin", app.how[1]),
+                  Ctl("label", 27, 17, 11, 1, "Line &Width:", "wl"), Ctl("field", 39, 17, 7, 1, key="width", value=str(app.how[2]))]
+            c[-1].on = c[-2].on = app.how[1]
+        Dialog.__init__(self, app, "Save As" if save else "Open", None, 1, 49, 22, c + b, 6 if save else 5)
+        self.mask = "*.*" if save else app.mask
+        self["name"].value = name or ("" if save else self.mask)
+        self.select()
+        if not os.path.isdir(app.dir):
+            app.dir = self.app.W.HOME if hasattr(self.app.W, "HOME") else "/"
+        self.fill()
+
+    def fill(self):
+        A = self.app
+        F, D = self["files"], self["dirs"]
+        files, dirs = [], []
+        try:
+            with os.scandir(A.dir) as it:
+                for e in it:
+                    if e.name.startswith("."):
+                        continue
+                    try:
+                        if e.is_dir():
+                            dirs.append((e.name, e.name))
+                        elif self.fits(e.name):
+                            files.append((e.name, e.name))
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+        k = lambda t: (t[0].lower(), t[0])
+        shown = A.win(A.dir)
+        up = [("..", "..")] if not re.fullmatch(r"[A-Z]:\\|\\\\[^\\]+\\[^\\]+", shown) else []
+        F.items = sorted(files, key=k)
+        D.items = up + sorted(dirs, key=k) + [("[-%s-]" % l, l + ":") for l in sorted(A.W.drives())]
+        F.sel = D.sel = F.top = D.top = 0
+        F.lit = D.lit = False
+        self["where"].text = compact(shown, 45)
+
+    def fits(self, name):
+        m = self.mask.lower()
+        if m in ("*.*", "*"):
+            return True
+        import fnmatch
+        n = name.lower()
+        return any(fnmatch.fnmatchcase(n + ("" if "." in n or "." not in x else "."), x.replace("[", "[[]")) for x in m.split(";") if x)
+
+    def changed(self, c):
+        n = self["name"]
+        if c.key == "files" and c.items:
+            self["dirs"].lit = False
+            n.value = c.items[c.sel][1]
+        elif c.key == "dirs" and c.items:
+            self["files"].lit = False
+            t = c.items[c.sel][1]
+            n.value = t + ("" if t.endswith(":") else "\\") + self.mask
+        elif c.key == "bin":
+            self["width"].on = self["wl"].on = c.value
+            return
+        else:
+            return
+        n.pos, n.off, n.all = len(n.value), 0, False
+        if len(n.value) > n.w - 2:
+            self.reach(n)
+
+    def pressed(self, c):
+        if c.key == "ok":
+            return self.enter()
+        return Dialog.pressed(self, c)
+
+    def enter(self):
+        A = self.app
+        c = self.current()
+        if c.kind == "button" and c.key != "ok":
+            return self.pressed(c)
+        n = self["name"]
+        t = n.value.strip().strip('"')
+        if not t:
+            A.box("You must specify a filename")
+            return False
+        head, tail = re.fullmatch(r"(?s)(.*[\\/]|[A-Za-z]:)?(.*)", t).groups()
+        p = A.real(t)
+        if p is None:
+            A.trouble(Trouble(E_NODRIVE % t, 204))
+            return False
+        there = os.path.lexists(p)
+        if not there and re.search(r"[*?]", tail) or os.path.isdir(p):
+            d = p if os.path.isdir(p) else A.real(head) if head else A.dir
+            if d is None or not os.path.isdir(d):
+                A.trouble(Trouble(E_PATH % (A.win(p) if d else t), 204))
+                return False
+            if not os.access(d, os.R_OK | os.X_OK):
+                A.trouble(Trouble(E_PATH % A.win(d), 204))
+                return False
+            if not os.path.isdir(p):
+                self.mask = tail
+                if not self.save:
+                    A.mask = tail
+            A.dir = d
+            self.fill()
+            n.value = os.path.basename(self.saved.path or "") if self.save and os.path.isdir(p) else self.mask
+            n.pos, n.off, n.all = 0 if self.save and os.path.isdir(p) else len(n.value), 0, self.current() is n
+            return False
+        return self.take(p)
+
+    def take(self, p):
+        A = self.app
+        if self.save:
+            bad = Trouble(E_CREATE % A.win(p), 204)
+            if not os.path.isdir(os.path.dirname(p)):
+                bad = Trouble(E_PATH % A.win(p), 204)
+            elif os.path.exists(p) or not re.search(r'[<>:"|?*\\]', os.path.basename(p)):
+                bad = None
+            if bad:
+                A.trouble(bad)
+                return False
+            if os.path.exists(p) and A.box("Replace existing file?", ("ok", "cancel")) != "ok":
+                return False
+            return "saved" if A.save(self.saved, p) else False
+        wrap = 0
+        if self["bin"].value:
+            w = self["width"].value.strip()
+            wrap = max(1, min(int(w[:4]), 1000)) if w.isascii() and w.isdigit() else 70
+        A.how = [self["ro"].value, bool(wrap), wrap or A.how[2]]
+        A.dir = os.path.dirname(p) or "/"
+        A.modal.remove(self)                             # the message of a file that cannot be read stands alone
+        try:
+            return "opened" if A.load(p, self["ro"].value, wrap) else False
+        finally:
+            A.modal.append(self)
+
+
+class ColorBox(Dialog):
+    def __init__(self, app):
+        self.colors = list(app.color)
+        c = [Ctl("label", 3, 1, 5, 1, "&Item:"), Ctl("list", 2, 2, 26, 9, key="item"), Ctl("label", 31, 1, 11, 1, "&Foreground:"),
+             Ctl("list", 30, 2, 14, 9, key="fg"), Ctl("label", 47, 1, 11, 1, "&Background:"), Ctl("list", 46, 2, 14, 9, key="bg"),
+             Ctl("info", 15, 12, 32, 1, " Choose the colors for the item ", "sample", value=0x17),
+             Ctl("button", 4, 14, 12, 2, " &Default ", "default"), Ctl("button", 20, 14, 9, 2, "  OK  ", "ok"),
+             Ctl("button", 33, 14, 11, 2, " Cancel ", "cancel"), Ctl("button", 49, 14, 9, 2, " &Help ", "help")]
+        Dialog.__init__(self, app, "Colors", None, None, 62, 17, c, 9)
+        self["item"].items = [(t, t) for t in ITEMS]
+
+        self["item"].lit = self["fg"].lit = self["bg"].lit = True
+        self.show()
+
+    def default(self):
+        c = self.current()
+        return c if c.kind == "button" else self["ok"]
+
+    def names(self):
+        return [0, 7, 8, 15] if self.app.mono else range(16)
+
+    def show(self):
+        """the two colour lists for the item"""
+        i = self["item"].sel
+        a = self.colors[i]
+        f, b = a & 15, a >> 4
+        for k, cur in (("fg", f), ("bg", b)):
+            c = self[k]
+
+            c.items = [(COLORNAMES[n], n) for n in self.names()]
+            c.sel = next((j for j, t in enumerate(c.items) if t[1] == cur), 0)
+            n = c.h - 2
+            c.top = min(max(c.top, c.sel - n + 1), c.sel)
+        self["sample"].value = a
+
+    def changed(self, c):
+        i = self["item"].sel
+        a = self.colors[i]
+        if c.key == "fg":
+            self.colors[i] = (a & 0xF0) | c.items[c.sel][1]
+        elif c.key == "bg":
+            self.colors[i] = (a & 15) | c.items[c.sel][1] << 4
+        self.show()
+
+    def pressed(self, c):
+        if c.key == "default":
+            self.colors = list(MONO if self.app.mono else DEFAULT)
+            self["item"].sel = self["item"].top = 0
+            self.show()
+            return False
+        return Dialog.pressed(self, c)
+
+
+# ---- helpers ---------------------------------------------------------------------------------------------------
+def compact(p, n):
+    """a path that fits into n cells: the folders in the middle go"""
+    p = "".join(glyph(c) if width(c) == 1 else "·" for c in p)
+    if len(p) <= n:
+        return p
+    q = "'" if p[:1] == p[-1:] == "'" else ""
+    if q:
+        return q + compact(p[1:-1], n - 2) + q
+    m = re.match(r"([A-Za-z]:\\|\\\\)", p)
+    head = m.group(1) if m else ""
+    parts = p[len(head):].split("\\")
+    while len(parts) > 1:
+        parts.pop(0)
+        t = head + "...\\" + "\\".join(parts)
+        if len(t) <= n:
+            return t
+    t = parts[-1]
+    return t[:max(1, n - 3)] + "..."
+
+
+_help = None
+
+
+def help_text(topic):
+    """(title, lines) of a topic, or None"""
+    global _help
+    if _help is None:
+        _help = {}
+        try:
+            with open(HELPFILE, encoding="utf-8") as f:
+                for m in re.finditer(r"(?ms)^==(\d+)\n(.*?)(?=^==\d+$|\Z)", f.read()):
+                    L = m.group(2).split("\n")
+                    _help[int(m.group(1))] = (L[0], L[2:-1] if not L[1] else L[1:-1])
+        except OSError:
+            pass
+    return _help.get(topic)
+
+
+def send_to_printer(port, text, title, W=None):
+    """LPTn is the printer that Windows prints to by default (the print command does the same) or the serial port that MODE LPTn=COMm
+    named; COMn is the serial port itself."""
+    dev = W.lpt_route(port) if W and port.startswith("LPT") else ""
+    if port.startswith("LPT") and not dev:
+        try:
+            r = subprocess.run(["lp", "-s", "-t", title, "-"], input=text.encode("utf-8", "replace"), stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=60)
+            return r.returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+    try:
+        import termios
+        fd = os.open(dev or "/dev/ttyS%d" % (int(port[3]) - 1), os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            termios.tcgetattr(fd)
+            b = text.replace("\n", "\r\n").encode("cp437", "replace")
+            end = time.monotonic() + 30
+            while b and time.monotonic() < end:
+                if select.select([], [fd], [], 1)[1]:
+                    b = b[os.write(fd, b):]
+            return not b
+        finally:
+            os.close(fd)
+    except (OSError, termios.error):
+        return False
+
+
+def options(args):
+    """-> (flags, width, names) or None for the help"""
+    fl, wrap, names = set(), 0, []
+    for a in args:
+        while a.startswith("/") and len(a) > 1:
+            m = re.match(r"(?i)/(?:([bhrs])|(\d+))(?=/|$)", a)
+            if not m:
+                return None
+            if m.group(1):
+                fl.add(m.group(1).lower())
+            else:
+                wrap = int(m.group(2)[:5])
+            a = a[m.end():]
+        if a:
+            names.append(a)
+    if wrap and not 1 <= wrap <= 1000:
+        return None
+    return fl, wrap, names
+
+
+def main(args, W=None, oem="cp437"):
+    if W is None:
+        W = wincmd()
+    o = options(args)
+    if o is None:
+        sys.stdout.write(USAGE.replace("\n", "\n"))
+        return 1 if "/?" not in args else 0
+    fl, wrap, names = o
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        sys.stderr.write("The system cannot execute the specified program.\n")
+        return 1
+    files = [(s, os.path.abspath(p) if p is not None else None) for s, p in W.expand(names)]
+    sys.stdout.flush()
+    size = os.get_terminal_size()
+    big = "h" in fl and size.lines < 50
+    if big:                                              # as the original's 50 lines of a VGA: the window grows
+        sys.stdout.write("\x1b[8;50;%dt" % size.columns)
+        sys.stdout.flush()
+        for _ in range(20):
+            time.sleep(0.05)
+            if os.get_terminal_size().lines >= 50:
+                break
+    d = os.environ.get("XDG_RUNTIME_DIR")
+    mark = os.path.join(d, "ment2k-dos-%d" % os.getpgrp()) if d and os.path.isdir(d) else None
+    config = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(W.HOME, ".config"), "ment2k", "edit.ini")
+    t = Term()
+    ed = None
+    try:
+        ed = Editor(t, W, oem, "b" in fl, config, mark)
+        try:
+            ed.start(files, "r" in fl, wrap)
+            ed.loop()
+        except Quit:
+            pass
+    except BaseException:
+        if ed:
+            ed.rescue()
+        raise
+    finally:
+        if t.gone and ed:
+            ed.rescue()
+        if big and not t.gone:
+            t.write("\x1b[8;%d;%dt" % (size.lines, size.columns))
+        t.close()
+        if mark:
+            try:
+                os.unlink(mark)
+            except OSError:
+                pass
+    return 1 if t.gone else 0
+
+
+def wincmd():
+    import importlib.machinery
+    import importlib.util
+    k = "ment2k_wincmd"
+    if k not in sys.modules:
+        sys.path.insert(0, LIB) if LIB not in sys.path else None
+        loader = importlib.machinery.SourceFileLoader(k, os.path.join(LIB, "wincmd"))
+        m = importlib.util.module_from_spec(importlib.util.spec_from_loader(k, loader))
+        sys.modules[k] = m
+        loader.exec_module(m)
+    return sys.modules[k]
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
