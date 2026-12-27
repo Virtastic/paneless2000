@@ -1,0 +1,7 @@
+DIALOG 0,0 243x132 style=80c800c0 title='New Security Template' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  228x8    style=50020000 ex=00000000 '&Template name:'
+  EDIT               id=341      7,  17  228x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  42  228x8    style=50020000 ex=00000000 '&Description:'
+  EDIT               id=215      7,  52  228x48   style=50810084 ex=00000000 ''
+  BUTTON             id=1      133, 112   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      187, 112   50x14   style=50010000 ex=00000000 'Cancel'

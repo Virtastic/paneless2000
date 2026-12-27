@@ -1,0 +1,8 @@
+DIALOG 0,0 231x83 style=90c800c0 title='Add Value' font=MS Shell Dlg 8
+  STATIC             id=65535    4,  10   42x8    style=50020000 ex=00000000 '&Value Name:'
+  EDIT               id=302     63,   7  156x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535    4,  46   40x8    style=50020000 ex=00000000 '&Data Type:'
+  COMBOBOX           id=301     63,  43   98x52   style=50210103 ex=00000000 ''
+  BUTTON             id=1       48,  63   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2       95,  63   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=109    142,  63   40x14   style=50010000 ex=00000000 '&Help'

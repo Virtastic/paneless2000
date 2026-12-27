@@ -6,6 +6,11 @@
   device-enable  <sysfs device path>   rebind the driver recorded at disable time
   device-wake <sysfs device path> on|off
                                        Power Management: may this device wake the computer; kept over a restart
+  driver-start <name> | driver-stop <name>
+                                       Device Manager, Non-Plug and Play Drivers: load a driver again that was stopped here or belongs to
+                                       the start of the system, and unload one that nothing uses. Only the drivers of DRIVER_KINDS.
+  driver-startup <name> demand|disabled
+                                       the same drivers: whether anything may load it; two lines in MODPROBE, taken out again
   drive-letter <device> <letter>       Disk Management: the letter a volume has in My Computer, D to Z; kept for the next time
   journal-clear                        Event Viewer "Clear all Events": rotate + vacuum journal
   journal-limit <KB> <days>            Event Viewer, log properties: size of the event log and how many days it keeps (0 = all)
@@ -48,6 +53,11 @@ NO_SPACE = ('There is not enough space on this drive to create the page file siz
 NO_MEMORY = 'Insufficient memory for this operation;\n\nclose one or more Windows applications to increase available memory.'
 WAKE = '/etc/udev/rules.d/90-ment2k-device-wake.rules'
 GREETER = '/etc/lightdm/ment2k-greeter.conf'
+MODPROBE, STOPPED = '/etc/modprobe.d/90-ment2k-drivers.conf', '/run/ment2k-admintools/drivers'
+# The drivers that may be started and stopped by hand, by their place below /lib/modules/VERSION/kernel. Everything else is refused:
+# disks, graphics, keyboard and mouse, sound, network, buses, power and the parts of the processor are needed by the running computer.
+DRIVER_KINDS = re.compile(r'(?:fs/(?!autofs|binfmt_misc|efivarfs|fuse|overlayfs|squashfs|nls|configfs|pstore)[a-z0-9_]+/|drivers/char/(?:lp|ppdev)\.'
+                          r'|drivers/block/(?:floppy|brd|nbd)\.|drivers/macintosh/mac_hid\.|drivers/firmware/dmi-sysfs\.|arch/x86/kernel/(?:msr|cpuid)\.)')
 CHECKS, MANY = '/run/ment2k-admintools/disk-check', 16000
 LOGON_MESSAGE, LONGEST = '/etc/ment2k/logon-message.json', {'title': 127, 'text': 2048}      # read by the logon screen (greeter)
 CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
@@ -119,6 +129,114 @@ def device_wake(p, value):
     except FileNotFoundError:
         old = []
     write(WAKE, '\n'.join(['# Device Manager, Power Management'] + old[-99:] + [rule + word + '"']) + '\n')
+
+
+def driver_place(name):
+    """Where the installed file of a driver is, below this kernel's folder; '' if there is none"""
+    if not re.fullmatch(r'[a-z0-9][a-z0-9_]{0,55}', name):
+        return ''
+    top = os.path.realpath('/lib/modules/%s/kernel' % os.uname().release) + '/'
+    p = subprocess.run(['modinfo', '-n', '--', name], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    fn = os.path.realpath(p.stdout.strip()) if p.returncode == 0 and p.stdout.startswith('/') else ''
+    return fn[len(top):] if fn.startswith(top) and re.split(r'\.ko', os.path.basename(fn))[0].replace('-', '_') == name else ''
+
+
+def loaded_drivers():
+    """{name: how many use it}"""
+    with open('/proc/modules') as f:
+        return {w[0]: 99 if '[permanent]' in line or w[4] != 'Live' or not w[2].isdigit() else int(w[2]) for line in f for w in [line.split()]}
+
+
+def driver_busy(name):
+    """What stands against stopping a driver, '' for nothing. Read again right before it is done; the kernel itself refuses, too."""
+    here = '/sys/module/' + name
+    if name not in loaded_drivers():
+        return 'The service has not been started.'
+    if not DRIVER_KINDS.match(driver_place(name)):
+        return 'The requested control is not valid for this service.'
+    if loaded_drivers()[name] or os.listdir(here + '/holders'):
+        return 'A stop control has been sent to a service that other running services are dependent on.'
+    if os.path.isdir(here + '/drivers'):
+        for d in os.listdir(here + '/drivers'):         # a device it drives
+            if any(os.path.islink(os.path.join(here, 'drivers', d, x)) and x != 'module' for x in os.listdir(os.path.join(here, 'drivers', d))):
+                return 'The requested control is not valid for this service.'
+    return 'The requested control is not valid for this service.' if name in file_systems() else ''
+
+
+def file_systems():
+    """The kinds of file systems in use, or wanted at the start of the system"""
+    return {w[2].replace('-', '_') for w in (x.split() for x in lines('/proc/self/mounts') + lines('/etc/fstab')) if len(w) > 2}
+
+
+def needed(name):
+    """Must this driver not be disabled? One in use; one the start of the system loads; a file system in use or wanted at the start,
+    with every driver it is built on (vfat needs fat)."""
+    if loaded_drivers().get(name) or name in system_drivers():
+        return True
+    for kind in file_systems():
+        if name == kind:
+            return True
+        if re.fullmatch(r'[a-z0-9_.]+', kind):
+            p = subprocess.run(['modprobe', '-C', '/dev/null', '-D', '--', 'fs-' + kind], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+            for w in (x.split() for x in p.stdout.splitlines()):
+                if len(w) > 1 and re.split(r'\.ko', os.path.basename(w[1]))[0].replace('-', '_') == name:
+                    return True
+    return False
+
+
+def lines(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            return [x.strip() for x in f if x.strip() and x.strip()[0] not in '#;']
+    except OSError:
+        return []
+
+
+def system_drivers():
+    """Drivers the system loads at every start. They come from the start files (initrd), which hold their own copy of the lists: a line in
+    MODPROBE does not keep them out, so they cannot be disabled."""
+    names = ['dmi_sysfs'] + lines('/etc/modules')
+    for d in ('/etc/modules-load.d', '/usr/lib/modules-load.d'):
+        if os.path.isdir(d):
+            for n in sorted(os.listdir(d)):
+                names += lines(os.path.join(d, n)) if n.endswith('.conf') else []
+    return {n.replace('-', '_') for n in names}
+
+
+def disabled_drivers():
+    return [w[1] for w in (x.split() for x in lines(MODPROBE)) if len(w) == 2 and w[0] == 'blacklist']
+
+
+def driver(act, name, word=''):
+    if not DRIVER_KINDS.match(driver_place(name)):
+        die('Error 5: Access is denied.')
+    if act == 'driver-startup':
+        if word not in ('demand', 'disabled'):
+            die('Invalid setting.')
+        if word == 'disabled' and needed(name):    # needed, or loaded, by the start of the system
+            die('Error 5: Access is denied.')
+        names = [n for n in disabled_drivers() if n != name] + ([name] if word == 'disabled' else [])
+        if names:
+            write(MODPROBE, '# Device Manager, Non-Plug and Play Drivers: startup type Disabled\n' + ''.join('blacklist %s\ninstall %s /usr/bin/false\n' % (n, n) for n in names[-99:]))
+        elif os.path.exists(MODPROBE):
+            os.unlink(MODPROBE)
+        return
+    stopped = lines(STOPPED)
+    if act == 'driver-stop':
+        wrong = driver_busy(name)
+        if wrong:
+            die(wrong)
+        if subprocess.run(['rmmod', '--', name], stderr=subprocess.PIPE, stdin=subprocess.DEVNULL).returncode or name in loaded_drivers():     # never forced
+            die('The requested control is not valid for this service.')
+        write(STOPPED, ''.join(n + '\n' for n in sorted(set(stopped + [name]))))
+        return
+    if name in disabled_drivers():
+        die('The specified service is disabled and cannot be started.')
+    if name not in stopped and name not in system_drivers():
+        die('Error 5: Access is denied.')
+    if subprocess.run(['modprobe', '-b', '--', name], stderr=subprocess.PIPE, stdin=subprocess.DEVNULL).returncode or name not in loaded_drivers():
+        die('The service did not start.')
+    write(STOPPED, ''.join(n + '\n' for n in stopped if n != name))
 
 
 def drive_letter(dev, new):
@@ -567,6 +685,10 @@ def main():
         os.unlink(sf)
     elif act == 'device-wake' and len(sys.argv) == 4:
         device_wake(devpath(sys.argv[2]), sys.argv[3])
+    elif act in ('driver-start', 'driver-stop') and len(sys.argv) == 3:
+        driver(act, sys.argv[2])
+    elif act == 'driver-startup' and len(sys.argv) == 4:
+        driver(*sys.argv[1:])
     elif act == 'drive-letter' and len(sys.argv) == 4:
         drive_letter(sys.argv[2], sys.argv[3])
     elif act == 'journal-clear' and len(sys.argv) == 2:

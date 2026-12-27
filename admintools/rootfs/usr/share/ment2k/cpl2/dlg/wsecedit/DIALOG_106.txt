@@ -1,0 +1,9 @@
+DIALOG 0,0 252x220 style=80c800c0 title='Template Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#244'
+  STATIC             id=228     40,   7  205x24   style=50020000 ex=00000000 'Configure privilege grant list'
+  BUTTON             id=304      7,  41  236x10   style=50012403 ex=00000000 '&Define these policy settings in the template:'
+  LISTBOX            id=287      7,  56  237x103  style=50a10903 ex=00000000 ''
+  BUTTON             id=246      7, 168   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=247     61, 168   50x14   style=50010000 ex=00000000 '&Remove'
+  BUTTON             id=1      141, 200   50x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2      195, 200   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,11 @@
+DIALOG 0,0 391x167 style=90c800c0 title='Binary Editor' font=MS Shell Dlg 8
+  STATIC             id=65535   25,   3   20x8    style=50020000 ex=00000000 '&Data:'
+  STATIC             id=709     27,  20  356x13   style=50000000 ex=00000000 ''
+  EDIT               id=705     25,  33  357x71   style=50a10044 ex=00000000 ''
+  BUTTON             id=202     25, 116  100x25   style=50020007 ex=00000000 'Data Format'
+  BUTTON             id=706     40, 127   35x10   style=50010009 ex=00000000 '&Binary'
+  BUTTON             id=708     77, 127   28x10   style=50000009 ex=00000000 'He&x'
+  BUTTON             id=1      103, 149   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      150, 149   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=109    197, 149   40x14   style=50010000 ex=00000000 '&Help'
+  STATIC             id=710      3,  35   22x71   style=50020000 ex=00000000 ''

@@ -287,7 +287,7 @@ def devs(classes=None, problem=False):
     def f():
         out = []
         for d in devices.scan():
-            if problem and d.status == 'ok':
+            if problem and d.status in ('ok', 'stopped'):
                 continue
             if classes and d.cls not in classes:
                 continue

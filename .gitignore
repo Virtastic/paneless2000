@@ -69,7 +69,6 @@ refs/
 !/winapps/*/*.md
 !/winapps/*/*.tsv
 # parts agents are still working on: take a line out when the part is checked and merged
-/qa/round21/consoles/
 /qa/round21/office/
 /qa/round22/files/
 /qa/round22/power/

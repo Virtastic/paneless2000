@@ -348,10 +348,26 @@ def long_time(ts):
     return '%s, %s %d, %d %s' % (time.strftime('%A', lt), time.strftime('%B', lt), lt.tm_mday, lt.tm_year, w2kui.win_time(lt))
 
 
+def not_reached(win, name):
+    """els.dll 298: the logs of another computer cannot be read from here"""
+    import selcomp
+    w2kui.msgbox(win, 'Unable to connect to the computer "%s".  The error was:\n\n%s' % (name.upper(), selcomp.why(name, win)), 'Event Viewer', 'error')
+
+
 class LogsRootView(mmc.ChildrenView):
     def __init__(self, win, node):
         super().__init__(win, node, [('Name', 120), ('Type', 50), ('Description', 170),
                                      ('Size', 70)])
+
+    def actions(self):
+        items = super().actions()
+        if self.win.on_line() or not self.node.standalone:      # in Computer Management the computer is chosen at the top
+            return items
+        return [('_Connect to another computer...', self.connect_to, True)] + items
+
+    def connect_to(self):
+        import selcomp
+        selcomp.page(self.win, 'els', False, not_reached)
 
     def row_values(self, c):
         desc = LOGS[c.log][2]
@@ -1027,8 +1043,10 @@ class LogNode(mmc.Node):
 
 def make_node(standalone=False):
     logs = [LogNode(k, standalone) for k in ('app', 'sec', 'sys')]
-    return mmc.Node('Event Viewer (Local)' if standalone else 'Event Viewer', 'eventvwr',
-                    children=logs, view=LogsRootView, help_text=HELP)
+    n = mmc.Node('Event Viewer (Local)' if standalone else 'Event Viewer', 'eventvwr',
+                 children=logs, view=LogsRootView, help_text=HELP)
+    n.standalone = standalone
+    return n
 
 
 def main():

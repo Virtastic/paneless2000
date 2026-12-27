@@ -1,0 +1,7 @@
+DIALOG 0,0 244x78 style=80c800c0 title='Perform Analysis' font=MS Shell Dlg 8
+  STATIC             id=228      7,   7  229x8    style=50020000 ex=00000000 '&Error log file path:'
+  EDIT               id=335      7,  17  174x14   style=50810080 ex=00000000 ''
+  BUTTON             id=336    187,  17   50x14   style=50010000 ex=00000000 '&Browse ...'
+  STATIC             id=338      8,  41  228x8    style=50020000 ex=00000000 ''
+  BUTTON             id=1      133,  57   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      187,  57   50x14   style=50010000 ex=00000000 'Cancel'

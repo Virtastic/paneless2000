@@ -1,0 +1,7 @@
+DIALOG 0,0 252x114 style=80c800c0 title='Template Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#244'
+  STATIC             id=228     38,   7  207x24   style=50020000 ex=00000000 'Dialog name'
+  BUTTON             id=304      7,  41  238x10   style=50012403 ex=00000000 '&Define this policy setting in the template:'
+  COMBOBOX           id=343     19,  51  226x61   style=50210103 ex=00000000 ''
+  BUTTON             id=1      141,  93   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195,  93   50x14   style=50010000 ex=00000000 'Cancel'

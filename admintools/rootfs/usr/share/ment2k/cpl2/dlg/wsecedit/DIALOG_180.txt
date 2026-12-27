@@ -1,0 +1,9 @@
+DIALOG 0,0 252x130 style=80c800c0 title='Template Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#244'
+  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Audit file access'
+  BUTTON             id=304      7,  41  238x10   style=50012403 ex=00000000 '&Define these policy settings in the template'
+  STATIC             id=372     20,  56  224x9    style=50020000 ex=00000000 'Audit these attempts:'
+  BUTTON             id=271     20,  71  224x10   style=50012403 ex=00000000 '&Success'
+  BUTTON             id=272     20,  86  224x10   style=50012403 ex=00000000 '&Failure'
+  BUTTON             id=1      141, 109   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 109   50x14   style=50010000 ex=00000000 'Cancel'

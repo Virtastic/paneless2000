@@ -124,7 +124,7 @@ fc-cache -f /usr/share/fonts/truetype/ment2k
 
 log "Administrative Tools: Computer Management, Device Manager, Disk Management, Services, Event Viewer, Registry Editor, System Information"
 cp -a "$S/admintools/rootfs/." /
-chmod 0755 /usr/local/libexec/ment2k-admintools-helper /usr/local/bin/{compmgmt,devmgmt,diskmgmt,services,eventvwr,regedit,msinfo32}
+chmod 0755 /usr/local/libexec/ment2k-admintools-helper /usr/local/bin/{compmgmt,devmgmt,diskmgmt,services,eventvwr,regedit,regedt32,msinfo32}
 chown root:root /usr/local/libexec/ment2k-admintools-helper /usr/share/polkit-1/actions/org.ment2k.admintools.policy
 gtk-update-icon-cache -f -q /usr/share/icons/Win2K || true
 update-desktop-database -q /usr/local/share/applications || true

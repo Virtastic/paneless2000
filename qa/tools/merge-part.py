@@ -58,5 +58,6 @@ for what, src, dst, data in jobs:
     if what == 'link':
         if os.path.lexists(dst): os.unlink(dst)
         os.symlink(os.readlink(src), dst); continue
+    if os.path.islink(dst): os.unlink(dst)                    # a link that becomes a file: never write through it into its target
     open(dst, 'wb').write(data); shutil.copymode(src, dst)
 print('written:', len(jobs))

@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Entry point of the MENT2K Administrative Tools.
 
-usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|msinfo32|perfmon|
+usage: main.py compmgmt|devmgmt|diskmgmt|services|eventvwr|regedit|regedt32|msinfo32|perfmon|
                dxdiag|sigverif|drwtsn32 [args]
 """
 import os
@@ -24,6 +24,7 @@ TOOLS = {
     'services': ('snap_services', 'Services'),
     'eventvwr': ('snap_events', 'Event Viewer'),
     'regedit': ('regedit', 'Registry Editor'),
+    'regedt32': ('regedt32', 'Registry Editor'),
     'msinfo32': ('snap_sysinfo', 'System Information'),
     'perfmon': ('snap_perf', 'Performance'),
     'dxdiag': ('dxdiag', 'DirectX Diagnostic Tool'),
@@ -31,7 +32,7 @@ TOOLS = {
     'drwtsn32': ('drwtsn32', 'Dr. Watson for Windows 2000'),
 }
 ALIASES = {'compmgmt.msc': 'compmgmt', 'devmgmt.msc': 'devmgmt', 'diskmgmt.msc': 'diskmgmt',
-           'services.msc': 'services', 'eventvwr.msc': 'eventvwr', 'regedt32': 'regedit',
+           'services.msc': 'services', 'eventvwr.msc': 'eventvwr',
            'msinfo32.exe': 'msinfo32', 'winmsd': 'msinfo32'}
 
 
@@ -84,7 +85,7 @@ def main():
         sys.exit(__doc__)
     GLib.set_prgname('ment2k-' + tool)
     GLib.set_application_name(TOOLS[tool][1])
-    if tool == 'regedit' and policy.on('DisableRegistryTools'):
+    if tool in ('regedit', 'regedt32') and policy.on('DisableRegistryTools'):
         policy.refuse('DisableRegistryTools')
         sys.exit(1)
     mod = __import__(TOOLS[tool][0])

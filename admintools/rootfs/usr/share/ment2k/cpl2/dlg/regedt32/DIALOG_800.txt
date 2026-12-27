@@ -1,0 +1,6 @@
+DIALOG 0,0 248x56 style=90c800c0 title='String Editor' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   5   20x8    style=50020000 ex=00000000 '&String:'
+  EDIT               id=705      5,  14  238x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1       57,  38   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      104,  38   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=109    151,  38   40x14   style=50010000 ex=00000000 '&Help'

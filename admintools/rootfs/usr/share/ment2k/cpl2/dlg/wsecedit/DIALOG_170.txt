@@ -1,0 +1,12 @@
+DIALOG 0,0 252x191 style=80c800c0 title='Analyzed Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#247'
+  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Audit file access'
+  BUTTON             id=304      7,  75  238x10   style=50012403 ex=00000000 '&Define this policy in the database'
+  STATIC             id=372     20,  90  225x8    style=50020000 ex=00000000 'Audit these attempts:'
+  BUTTON             id=243     20, 105  225x10   style=50012403 ex=00000000 '&Success'
+  BUTTON             id=244     20, 120  224x10   style=50012403 ex=00000000 '&Failure'
+  STATIC             id=370      7, 141  238x24   style=50020000 ex=00000000 'These settings affect the database only. They do not change current computer settings.'
+  BUTTON             id=1      141, 171   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 171   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=381      7,  41  235x8    style=50020000 ex=00000000 'Computer setting:'
+  EDIT               id=301      7,  51  237x14   style=50830884 ex=00000000 ''

@@ -76,7 +76,7 @@ class DevMgrView(mmc.ResultView):
                     cls, 'dev-unknown')), cls, ('class', cls)])
                 for d in sorted(classes[cls], key=lambda d: d.name.lower()):
                     self.store.append(it, [w2kicons.surface(d.icon, 16, d.overlay), d.name, d])
-                if any(d.status != 'ok' for d in classes[cls]):
+                if any(d.overlay for d in classes[cls]):
                     expand.append(it)
         elif self.mode == 'connection':
             by_path = {d.syspath: d for d in devs if d.syspath}
@@ -251,7 +251,8 @@ class DeviceProperties(w2kui.PropertySheet):
         tv.set_cursor_visible(False)
         tv.set_wrap_mode(Gtk.WrapMode.WORD)
         tv.set_left_margin(2)
-        tv.get_buffer().set_text(d.status_text + '\n\n' + d.advice)
+        show = self.show_status = lambda: tv.get_buffer().set_text((d.status_text + '\n\n' + d.advice).strip())
+        show()
         st.pack_start(w2kui.white_scroller(tv, -1, 72), False, False, 0)
         bl = {'nodriver': 'Re_install Driver...', 'disabled': 'E_nable Device'}.get(d.status, '_Troubleshooter...')
         b = w2kui.button(bl, width=110)
@@ -274,7 +275,8 @@ class DeviceProperties(w2kui.PropertySheet):
         self.on_apply = self._apply_usage
 
         # Driver -------------------------------------------------------------------------
-        if d.cls not in ('Storage volumes',):
+        self.apply_driver = self._driver_page(d) if d.cls == 'Non-Plug and Play Drivers' else None
+        if d.cls not in ('Storage volumes', 'Non-Plug and Play Drivers'):
             mi = devices.modinfo(d.module or d.driver)
             p = self.page('Driver')
             p.pack_start(w2kui.header_row(w2kicons.image(icon, 32), 32, d.name), False, False, 0)
@@ -351,7 +353,71 @@ class DeviceProperties(w2kui.PropertySheet):
             view = self.win.view
             if isinstance(view, DevMgrView):
                 view.set_enabled(self.d, want_enabled)
+        if self.apply_driver and not self.apply_driver():
+            return False
         return self.apply_power() if self.apply_power else True
+
+    def _driver_page(self, d):
+        """The Driver page of a driver without a device (syssetup.dll 1086): status, Start, Stop, startup type"""
+        import tpl
+        rules, mod, mi = devices.driver_rules(), d.module, devices.modinfo(d.module)
+        p = tpl.page(self, 'syssetup', 1086)
+        tpl.icon(p, 1100, w2kicons.surface(d.icon, 32))
+        p.text(1101, d.name)
+        p.text(1087, mod)
+        p.text(1089, mi.get('description') or mod)
+        for c in (1087, 1089):
+            if isinstance(p.w[c], Gtk.Entry):
+                p.w[c].set_editable(False)
+        ours = bool(rules) and bool(rules.DRIVER_KINDS.match(rules.driver_place(mod)))
+        own = 'System' if rules and mod in rules.system_drivers() else 'Demand'
+        state = {}
+
+        def look():
+            on = not rules or mod in rules.loaded_drivers()
+            state['off'] = bool(rules) and mod in rules.disabled_drivers()
+            p.text(1094, 'Started' if on else 'Stopped')
+            p.sensitive(1095, not on and ours and not state['off'])
+            p.sensitive(1096, on and ours and not rules.driver_busy(mod))
+            p.combo(1099, [own, 'Disabled'] if ours and own == 'Demand' else [own], 'Disabled' if state['off'] else own)
+            if ours:
+                d.status = 'ok' if on else 'unwanted' if state['off'] else 'stopped'
+                self.show_status()
+
+        def again():
+            if isinstance(self.win.view, DevMgrView):
+                self.win.view.rescan()
+
+        def control(word):
+            def done(res):
+                ok, err = res if isinstance(res, tuple) else (False, str(res))
+                self.set_sensitive(True)
+                if not ok and err:
+                    w2kui.msgbox(self, err, d.name, 'error')
+                look()
+                if ok:
+                    again()
+            self.set_sensitive(False)
+            w2kui.bg(lambda: privileged.run(word, mod), done)
+        p.click(1095, lambda: control('driver-start'))
+        p.click(1096, lambda: control('driver-stop'))
+        p.click(1109, lambda: self._details(mi))
+        look()                                           # after click(), which makes a button usable
+        p.sensitive(1099, ours and (state['off'] or own == 'Demand' and not rules.needed(mod)))
+        p.w[1099].connect('changed', lambda *_: p.w[1099].get_active_text() and (p.w[1099].get_active_text() == 'Disabled') != state['off'] and self.changed())
+
+        def apply():
+            want = p.w[1099].get_active_text() == 'Disabled'
+            if not ours or want == state['off']:
+                return True
+            ok, err = privileged.run('driver-startup', mod, 'disabled' if want else 'demand')
+            if not ok and err:
+                w2kui.msgbox(self, err, d.name, 'error')
+            if ok:
+                look()
+                again()
+            return ok
+        return apply
 
     def _enable(self):
         view = self.win.view

@@ -28,11 +28,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 126 | 15 | 20 | 3 | 1 | 1 |
-| [Administrative Tools](#consoles) | 161 | 7 | 11 | 0 | 21 | 5 |
+| [Administrative Tools](#consoles) | 164 | 8 | 11 | 0 | 15 | 5 |
 | [Explorer, network and sharing](#shellnet) | 107 | 7 | 16 | 4 | 8 | 5 |
 | [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
 | [Command Prompt](#cmdline) | 110 | 7 | 0 | 0 | 3 | 3 |
-| **All** | **659** | **46** | **58** | **7** | **42** | **18** |
+| **All** | **662** | **47** | **58** | **7** | **36** | **18** |
 
 <a id="controlpanel"></a>
 
@@ -217,7 +217,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>205 functions</b></summary>
+<summary><b>203 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -253,11 +253,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | View > Large Icons, Small Icons, List, Detail | every list | same list | yes |
 | Export List | every list | text file | yes |
 | Type the first letters to find a row | every list |  | yes |
-| Filter rows | every list |  | no |
 | View > Customize: hide toolbars, tree | every console | the console window | yes |
 | F1, Help > Help Topics | every console | message with the text of the snap-in | yes |
 | Computer Management: all 36 pages | Computer Management | real data or a text that says why not | yes |
-| Connect to another computer | Computer Management > Action |  | no |
+| Connect to another computer | Computer Management > Action |  | yes |
 | WMI Control | Computer Management > Services and Applications |  | no |
 | Indexing Service | Computer Management > Services and Applications | plocate, updated every day | yes |
 | Removable Storage (30 help pages) | Computer Management > Storage |  | not possible |
@@ -287,7 +286,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Print | Device Manager > View |  | yes |
 | USB hub: Power and Bandwidth pages | Device Manager > Properties | lsusb data from sysfs | yes |
 | Power Management page of a device | Device Manager > Properties | power/wakeup of the device, udev rule | yes |
-| Non-Plug and Play drivers: start, stop | Device Manager > hidden devices | kernel modules | no |
+| Non-Plug and Play drivers: start, stop | Device Manager > hidden devices | kernel modules | yes |
 | New User, Delete, Set Password | Local Users and Groups | useradd, gpasswd, chage; asks for the password | yes |
 | Groups: New Group, members, Delete | Local Users and Groups | useradd, gpasswd, chage; asks for the password | yes |
 | Account disabled, cannot change password, groups of a user | Local Users and Groups | useradd, gpasswd, chage; asks for the password | yes |
@@ -304,7 +303,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Public Key Policies, IP Security Policies | Local Security Policy |  | partly |
 | Certificates: trusted roots, open one | certmgr.msc | /etc/ssl/certs | yes |
 | Certificates: Export | certmgr.msc | .cer file | yes |
-| Security Templates, Security Configuration and Analysis | mmc |  | no |
+| Security Templates, Security Configuration and Analysis | mmc |  | partly |
 | Group Policy | gpedit.msc | the same | yes |
 | Read the three logs, details, sort, refresh | Event Viewer | systemd journal | yes |
 | Filter | Event Viewer > View |  | yes |
@@ -313,7 +312,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Open Log File, New Log View | Event Viewer > Action | .evt file | yes |
 | Log size, Restore Defaults | Event Viewer > Properties | journald, asks for the password | yes |
 | Clear all Events | Event Viewer > Action | journalctl | yes |
-| Select another computer | Event Viewer |  | no |
+| Select another computer | Event Viewer |  | yes |
 | Audit files and folders; halt when the log is full | Event Viewer | auditd, not installed | no |
 | Start, Stop, Restart, startup type | Services | systemd | yes |
 | Pause, Resume | Services | systemctl freeze, thaw; asks for the password | yes |
@@ -391,7 +390,6 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | System journal | Event Viewer | journalctl | yes |
 | Log size and age | Event Viewer > Properties | journald.conf.d | yes |
 | Services (systemd) | Services | systemctl | yes |
-| System timers (apt, logrotate, fstrim, man-db ...) |  | systemd timers | no |
 | Password rules (login.defs) | Local Security Policy > Password Policy | /etc/login.defs | yes |
 | Lockout after wrong passwords (faillock) | Local Security Policy > Account Lockout Policy | not switched on | yes |
 | Who may do what (polkit) | Local Security Policy > User Rights Assignment | polkit | partly |

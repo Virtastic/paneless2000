@@ -1,0 +1,57 @@
+[Profile Description]
+Default security settings of Windows 2000 Professional. User rights are not included.
+
+[System Access]
+PasswordHistorySize = 0
+MaximumPasswordAge = 0
+MinimumPasswordAge = 0
+MinimumPasswordLength = 6
+PasswordComplexity = 0
+ClearTextPassword = 0
+LockoutBadCount = 0
+
+[Event Audit]
+AuditAccountLogon = 3
+AuditAccountManage = 3
+AuditDSAccess = 0
+AuditLogonEvents = 3
+AuditObjectAccess = 2
+AuditPolicyChange = 0
+AuditPrivilegeUse = 3
+AuditProcessTracking = 1
+AuditSystemEvents = 3
+
+[Registry Values]
+MACHINE\System\CurrentControlSet\Control\Lsa\RestrictAnonymous = 4,2
+MACHINE\Software\Microsoft\Windows\CurrentVersion\Policies\System\ShutdownWithoutLogon = 4,1
+MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\AllocateDASD = 1,2
+MACHINE\System\CurrentControlSet\Services\LanManServer\Parameters\AutoDisconnect = 4,10080
+MACHINE\System\CurrentControlSet\Control\Lsa\AuditBaseObjects = 4,0
+MACHINE\System\CurrentControlSet\Control\Lsa\FullPrivilegeAuditing = 3,0
+MACHINE\System\CurrentControlSet\Control\Session Manager\Memory Management\ClearPageFileAtShutdown = 4,0
+MACHINE\System\CurrentControlSet\Services\LanmanWorkstation\Parameters\RequireSecuritySignature = 4,0
+MACHINE\System\CurrentControlSet\Services\LanmanWorkstation\Parameters\EnableSecuritySignature = 4,1
+MACHINE\System\CurrentControlSet\Services\LanManServer\Parameters\RequireSecuritySignature = 4,0
+MACHINE\System\CurrentControlSet\Services\LanManServer\Parameters\EnableSecuritySignature = 4,1
+MACHINE\Software\Microsoft\Windows\CurrentVersion\Policies\System\DisableCAD = 4,1
+MACHINE\Software\Microsoft\Windows\CurrentVersion\Policies\System\DontDisplayLastUserName = 4,0
+MACHINE\System\CurrentControlSet\Control\Lsa\LmCompatibilityLevel = 4,5
+MACHINE\System\CurrentControlSet\Services\Netlogon\Parameters\DisablePasswordChange = 4,0
+MACHINE\System\CurrentControlSet\Control\Print\Providers\LanMan Print Services\Servers\AddPrinterDrivers = 4,1
+MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\PasswordExpiryWarning = 4,7
+MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Setup\RecoveryConsole\SecurityLevel = 4,1
+MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Setup\RecoveryConsole\SetCommand = 4,1
+MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\AllocateCDRoms = 1,0
+MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\AllocateFloppies = 1,1
+MACHINE\System\CurrentControlSet\Services\Netlogon\Parameters\RequireSignOrSeal = 4,1
+MACHINE\System\CurrentControlSet\Services\Netlogon\Parameters\SealSecureChannel = 4,1
+MACHINE\System\CurrentControlSet\Services\Netlogon\Parameters\SignSecureChannel = 4,1
+MACHINE\System\CurrentControlSet\Services\Netlogon\Parameters\RequireStrongKey = 4,1
+MACHINE\System\CurrentControlSet\Services\LanmanWorkstation\Parameters\EnablePlainTextPassword = 4,0
+MACHINE\System\CurrentControlSet\Control\Lsa\CrashOnAuditFail = 4,0
+MACHINE\System\CurrentControlSet\Control\Session Manager\ProtectionMode = 4,1
+MACHINE\Software\Microsoft\Driver Signing\Policy = 3,1
+
+[Version]
+signature="$CHICAGO$"
+Revision=1

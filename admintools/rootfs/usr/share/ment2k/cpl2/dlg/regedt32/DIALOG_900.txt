@@ -1,0 +1,10 @@
+DIALOG 0,0 440x161 style=90c800c0 title='Binary Data' font=MS Shell Dlg 8
+  STATIC             id=502      4,   6   20x8    style=50020000 ex=00000000 'D&ata:'
+  LISTBOX            id=501      4,  15  433x71   style=50a10001 ex=00000000 ''
+  BUTTON             id=503      4,  92  163x35   style=50020007 ex=00000000 'Format'
+  BUTTON             id=504     24, 105   30x10   style=50000009 ex=00000000 '&Byte'
+  BUTTON             id=505     64, 105   35x10   style=50000009 ex=00000000 '&Word'
+  BUTTON             id=506    109, 105   39x10   style=50000009 ex=00000000 '&Dword'
+  BUTTON             id=1      161, 137   40x14   style=50030001 ex=00000000 'OK'
+  STATIC             id=65535  195,  98   44x8    style=50020000 ex=00000000 'Value Type:'
+  STATIC             id=901    243,  98   58x8    style=50020000 ex=00000000 ''

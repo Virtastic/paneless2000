@@ -1,0 +1,11 @@
+DIALOG 0,0 252x181 style=80c800c0 title='Analyzed Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#247'
+  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Secure systems objects'
+  BUTTON             id=304      7,  75  237x10   style=50032003 ex=00000000 '&Define this policy in the database:'
+  BUTTON             id=237     20,  90  225x10   style=50032409 ex=00000000 '&Enabled'
+  BUTTON             id=238     20, 105  225x10   style=50012409 ex=00000000 'Di&sabled'
+  STATIC             id=370      7, 131  238x24   style=50020000 ex=00000000 'This setting affects the database only. It does not change current computer settings.'
+  BUTTON             id=1      141, 160   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 160   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=381      7,  41  238x8    style=50020000 ex=00000000 'Computer setting:'
+  EDIT               id=229      7,  51  238x14   style=50810880 ex=00000000 ''

@@ -1,0 +1,10 @@
+DIALOG 0,0 252x119 style=80c800c0 title='Template Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#244'
+  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Edit numeric attribute'
+  BUTTON             id=304      7,  41  238x9    style=50012403 ex=00000000 '&Define this policy setting in the template'
+  STATIC             id=316     21,  56  224x8    style=50020000 ex=00000000 '&Lock out account after:'
+  EDIT               id=275     20,  66   45x14   style=50832080 ex=00000000 ''
+  msctls_updown32    id=233     55,  66   11x14   style=50000034 ex=00000000 'Spin2'
+  STATIC             id=235     69,  69  176x8    style=50020000 ex=00000000 'failed attempts'
+  BUTTON             id=1      140,  97   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      194,  97   50x14   style=50010000 ex=00000000 'Cancel'

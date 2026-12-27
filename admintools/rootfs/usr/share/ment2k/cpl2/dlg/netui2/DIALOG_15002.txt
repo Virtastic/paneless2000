@@ -1,0 +1,12 @@
+DIALOG 0,0 222x190 style=80c800c0 title='Select Computer' font=MS Shell Dlg 8
+  BUTTON             id=1      176,   6   40x14   style=50030000 ex=00000000 'OK'
+  BUTTON             id=2      176,  23   40x14   style=50030000 ex=00000000 'Cancel'
+  BUTTON             id=80     176,  40   40x14   style=50030000 ex=00000000 '&Help'
+  STATIC             id=65535    6,  26   35x8    style=50020000 ex=00000000 '&Computer:'
+  EDIT               id=104     44,  24  124x12   style=50830488 ex=00000000 ''
+  STATIC             id=107      6,  48   74x8    style=50000000 ex=00000000 '&Select Computer:'
+  LISTBOX            id=106      6,  60  210x90   style=58a10413 ex=00000000 ''
+  STATIC             id=108    220, 155    2x2    style=50020000 ex=00000000 ''
+  BUTTON             id=109      6, 155  100x10   style=50010003 ex=00000000 '&Low Speed Connection'
+  STATIC             id=111      6, 167  210x20   style=50000000 ex=00000000 ''
+  EDIT               id=110      6,  60  210x90   style=58810804 ex=00000000 ''

@@ -1,0 +1,12 @@
+DIALOG 0,0 263x250 style=80c800c0 title='Analysis Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#247'
+  STATIC             id=228     39,   7  217x24   style=50020000 ex=00000000 'Access this computer from network'
+  BUTTON             id=304      7,  41  249x9    style=50012403 ex=00000000 '&Define this policy in the database'
+  STATIC             id=355      7,  63   83x8    style=50030000 ex=00000000 'A&ssigned To'
+  STATIC             id=356    120,  63   63x9    style=50020001 ex=00000000 'Database Setting'
+  STATIC             id=357    183,  63   63x8    style=50020001 ex=00000000 'Computer setting'
+  CHECKLIST_SCE      id=305      7,  74  249x90   style=50810002 ex=00010200 'CheckList'
+  STATIC             id=370      7, 200  249x24   style=50020000 ex=00000000 'These settings affect the database only. They do not change current computer settings.'
+  BUTTON             id=246      7, 174   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=1      153, 229   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      207, 229   50x14   style=50010000 ex=00000000 'Cancel'

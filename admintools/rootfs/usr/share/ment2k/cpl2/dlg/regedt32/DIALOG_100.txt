@@ -1,0 +1,8 @@
+DIALOG 0,0 235x85 style=90c800c0 title='Add Key' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   9   37x8    style=50020000 ex=00000000 '&Key Name:'
+  EDIT               id=104     68,   8  156x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  47   22x8    style=50020000 ex=00000000 '&Class:'
+  EDIT               id=106     68,  44  156x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1       50,  65   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2       97,  65   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=109    144,  65   40x14   style=50010000 ex=00000000 '&Help'

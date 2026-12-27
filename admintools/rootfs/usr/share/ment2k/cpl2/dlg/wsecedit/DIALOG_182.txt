@@ -1,0 +1,8 @@
+DIALOG 0,0 252x109 style=80c800c0 title='Template Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#244'
+  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Enable/disable attribute'
+  BUTTON             id=304      7,  41  238x10   style=50032403 ex=00000000 '&Define this policy setting in the template:'
+  BUTTON             id=237     20,  56  225x10   style=50032409 ex=00000000 '&Enabled'
+  BUTTON             id=238     20,  71  225x10   style=50012409 ex=00000000 'Di&sabled'
+  BUTTON             id=1      141,  88   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195,  88   50x14   style=50010000 ex=00000000 'Cancel'

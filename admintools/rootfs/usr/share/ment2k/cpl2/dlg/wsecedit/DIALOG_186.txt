@@ -1,0 +1,5 @@
+DIALOG 0,0 256x166 style=90c800c0 title='Save Security Templates' font=MS Shell Dlg 8
+  STATIC             id=353      7,   7  242x8    style=50020000 ex=00000000 '&Select to save:'
+  LISTBOX            id=295      7,  17  242x120  style=50b10903 ex=00000000 ''
+  BUTTON             id=1      142, 145   50x14   style=50010000 ex=00000000 'Yes'
+  BUTTON             id=2      199, 145   50x14   style=50010000 ex=00000000 'No'

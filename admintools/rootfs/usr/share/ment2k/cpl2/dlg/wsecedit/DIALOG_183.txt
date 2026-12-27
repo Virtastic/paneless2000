@@ -1,0 +1,7 @@
+DIALOG 0,0 252x106 style=80c800c0 title='Template Security Policy Setting' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#244'
+  STATIC             id=228     39,   7  206x24   style=50020000 ex=00000000 'Rename administrator account'
+  BUTTON             id=304      7,  41  238x10   style=50012403 ex=00000000 '&Define this policy setting in the template:'
+  EDIT               id=283     19,  51  226x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1      141,  85   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195,  85   50x14   style=50010000 ex=00000000 'Cancel'

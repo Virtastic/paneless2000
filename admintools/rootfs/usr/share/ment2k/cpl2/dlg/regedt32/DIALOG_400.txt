@@ -1,0 +1,6 @@
+DIALOG 0,0 250x120 style=90c800c0 title='Multi-String Editor' font=MS Shell Dlg 8
+  STATIC             id=402      8,   5   20x8    style=50020000 ex=00000000 '&Data:'
+  EDIT               id=401      8,  15  233x74   style=50b110c4 ex=00000000 ''
+  BUTTON             id=1       58, 102   40x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      105, 102   40x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=109    152, 102   40x14   style=50010000 ex=00000000 '&Help'

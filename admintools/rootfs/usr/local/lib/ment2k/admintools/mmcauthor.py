@@ -62,7 +62,11 @@ SNAPINS = {
     'indexing': ('Indexing Service', 'indexing', MS, 'Shows whether the Indexing Service of this computer is running.', of('snap_misc', 'indexing_node')),
     'lusrmgr': ('Local Users and Groups', 'lusrmgr', MS, 'Manages the users and groups of this computer.', of('snap_misc', 'users_node')),
     'perflogs': ('Performance Logs and Alerts', 'perflogs', MS, 'Collects performance data in logs and sends alerts.', of('snap_misc', 'perflogs_node')),
+    'sca': ('Security Configuration and Analysis', 'secpol', MS, 'Security Configuration and Analysis is an MMC snap-in that provides security configuration and analysis for '
+            'Windows computers using security template files.', of('snap_sectmpl', 'make_analysis')),
     'secpol': ('Security Settings', 'secpol', MS, 'Shows the security settings of this computer.', of('snap_secpol', 'make_node')),
+    'sectmpl': ('Security Templates', 'secpol', MS, 'Security Templates is an MMC snap-in that provides editing capabilities for security template files.',
+                of('snap_sectmpl', 'make_templates')),
     'services': ('Services', 'services', MS, 'Starts, stops, and configures the services of this computer.', of('snap_services', 'make_node', True)),
     'shares': ('Shared Folders', 'shares', MS, 'Displays shared folders, current sessions, and open files.', of('snap_misc', 'shares_node')),
     'sysinfo': ('System Information', 'sysinfo', MS, 'Collects and displays system configuration information.', of('snap_sysinfo', 'make_node')),
@@ -70,6 +74,17 @@ SNAPINS = {
 # the consoles of the system, for mmc NAME.msc /a
 SYSTEM = {'compmgmt': 'compmgmt', 'devmgmt': 'devmgr', 'diskmgmt': 'disk', 'services': 'services', 'eventvwr': 'events', 'lusrmgr': 'lusrmgr', 'fsmgmt': 'shares',
           'secpol': 'secpol', 'certmgr': 'certs', 'dfrg': 'defrag', 'gpedit': 'gpedit', 'ciadv': 'indexing'}
+
+
+# snap-ins that ask which computer they are to manage: the module with the page
+WHICH = {'compmgmt': 'mycomput', 'events': 'els'}
+
+
+def which_computer(parent, kind):
+    import selcomp
+    import snap_compmgmt
+    import snap_events
+    return selcomp.page(parent, WHICH[kind], True, snap_compmgmt.refused if kind == 'compmgmt' else snap_events.not_reached)
 
 
 def offered():
@@ -460,6 +475,7 @@ class Frame(Gtk.Window):
 
     def __init__(self, path=None, author=False, system=None):
         self.live, self.name = False, 'Console1'
+        self.askers = {}                                    # {item of a snap-in: its question before the console closes}
         super().__init__(title='Console1')
         w2kui.init_css()
         self.connect('delete-event', lambda *_: not self.may_close())
@@ -534,6 +550,7 @@ class Frame(Gtk.Window):
             self.desk.remove(c)
             c.destroy()
         self.desk.active = None
+        self.askers.clear()
         self.path = path
         self.name = str(doc.get('name') or 'Console1')
         self.icon = str(doc.get('icon') or 'mmc')
@@ -768,6 +785,8 @@ class Frame(Gtk.Window):
     # ---- files
     def may_close(self):
         """Save console settings? False: the user wants to stay"""
+        if not all(ask() for ask in list(self.askers.values())):     # what a snap-in has not saved yet
+            return False
         if self.clean is None or self.state() == self.clean:
             return True
         if self.mode != 'author':                       # a user's changes to the view are kept without a question, unless the author said no
@@ -1093,6 +1112,8 @@ class SnapinSheet(w2kui.PropertySheet):
         def put():
             k, at = cur(), self.here()
             if not k:
+                return
+            if k in WHICH and not which_computer(d, k):
                 return
             try:
                 n = new_node(k)

@@ -117,10 +117,10 @@ def line(name, kind, data, narrow=False):
 
 
 class Node:
-    __slots__ = ('name', 'kids', '_vals', '_body')
+    __slots__ = ('name', 'kids', '_vals', '_body', 'time')
 
     def __init__(self, name):
-        self.name, self.kids, self._vals, self._body = name, {}, None, None
+        self.name, self.kids, self._vals, self._body, self.time = name, {}, None, None, None
 
     @property
     def vals(self):
@@ -171,9 +171,10 @@ def _from_file(name):
             text = f.read().decode('utf-8', 'replace')
     except OSError:
         return root
-    heads = list(re.finditer(r'^\[(.*)\] \d+[ \t]*\r?$', text, re.M))
+    heads = list(re.finditer(r'^\[(.*)\] (\d+)[ \t]*\r?$', text, re.M))
     for i, m in enumerate(heads):
         n = _walk(root, W.unescape(m.group(1)), True)
+        n.time = int(m.group(2)) or None                 # last write time
         n._body = True, text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
     return root
 
@@ -203,6 +204,20 @@ def forget():
     _roots.clear()
 
 
+def _read(hive):
+    there = os.path.isfile(os.path.join(PFX, HIVES[hive])) and not os.path.exists(os.path.join(PFX, '.ment2k-creating'))
+    return (server_runs() and _from_server(hive) or _from_file(HIVES[hive])) if there else Node('')
+
+
+def read_all():
+    """Both hives as they are now, for take(); may run beside the window"""
+    return {h: _read(h) for h in HIVES}
+
+
+def take(roots):
+    _roots.update(roots)
+
+
 def find(path):
     """The Node of a full path, or None"""
     hive, _, rest = path.partition('\\')
@@ -210,8 +225,7 @@ def find(path):
     if hive not in HIVES:
         return None
     if hive not in _roots:
-        there = os.path.isfile(os.path.join(PFX, HIVES[hive])) and not os.path.exists(os.path.join(PFX, '.ment2k-creating'))
-        _roots[hive] = (server_runs() and _from_server(hive) or _from_file(HIVES[hive])) if there else Node('')
+        _roots[hive] = _read(hive)
     return _walk(_roots[hive], _linked(rest), False)
 
 

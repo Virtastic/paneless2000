@@ -9,6 +9,7 @@ import glob
 import os
 import re
 import subprocess
+import sys
 import time
 
 import ment2k_region as region
@@ -36,7 +37,7 @@ CLASS_ICONS = {
     'Modems': 'dev-modem',
     'Monitors': 'dev-monitor',
     'Network adapters': 'dev-net',
-    'Non-Plug and Play Drivers': 'dev-unknown',
+    'Non-Plug and Play Drivers': 'dev-legacy',
     'Other devices': 'dev-unknown',
     'PCMCIA adapters': 'dev-pcmcia',
     'Ports (COM & LPT)': 'dev-ports',
@@ -67,6 +68,9 @@ STATUS = {
                   TROUBLE),
     # the drive no longer answers
     'gone': ('This device is not present, is not working properly, or does not have all its drivers installed. (Code 24)', TROUBLE),
+    # drivers without a device: stopped by hand; startup type Disabled
+    'stopped': ('This device is not started.', ''),
+    'unwanted': ('A driver for this device was not required, and has been disabled. (Code 32)', TROUBLE),
 }
 
 ACPI_NAMES = {
@@ -142,7 +146,7 @@ class Device:
 
     @property
     def overlay(self):
-        return {'ok': None, 'disabled': 'ovl-disabled'}.get(self.status, 'ovl-problem')
+        return {'ok': None, 'stopped': None, 'disabled': 'ovl-disabled'}.get(self.status, 'ovl-problem')
 
     @property
     def status_text(self):
@@ -731,7 +735,35 @@ def scan(show_all=True):
             continue
         devs.append(Device('Non-Plug and Play Drivers', mod, manufacturer='', hidden=True,
                            driver=mod, module=mod, location=''))
+    rules = driver_rules()                                  # and those of them that are stopped now
+    if rules:
+        loaded = rules.loaded_drivers()
+        off = rules.disabled_drivers()
+        for mod in sorted(set(rules.lines(rules.STOPPED)) | set(off) | rules.system_drivers()):
+            if mod not in loaded and rules.DRIVER_KINDS.match(rules.driver_place(mod)):
+                devs.append(Device('Non-Plug and Play Drivers', mod, hidden=True, driver=mod, module=mod,
+                                   status='unwanted' if mod in off else 'stopped'))
     return devs
+
+
+def driver_rules():
+    """The helper's own rules about drivers (which may be stopped, which are stopped), read from the helper: one place for both"""
+    global _rules
+    if _rules is None:
+        import importlib.machinery
+        import importlib.util
+        try:
+            load = importlib.machinery.SourceFileLoader('ment2k_admintools_helper', '/usr/local/libexec/ment2k-admintools-helper')
+            _rules = importlib.util.module_from_spec(importlib.util.spec_from_loader(load.name, load))
+            keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+            load.exec_module(_rules)
+            sys.dont_write_bytecode = keep
+        except (OSError, ImportError, SyntaxError, AttributeError):
+            _rules = False
+    return _rules
+
+
+_rules = None
 
 
 _modinfo_cache = {}
