@@ -1,12 +1,12 @@
 # What changed
 
-The number of an update file is the number of its release. The name shown on the screen is one lower: `Windows2000-Update-19.deb` is "Update Rollup 18".
+The number of an update file is the number of its release. The name shown on the screen is one lower: `Windows2000-Update-20.deb` is "Update Rollup 19".
 Every update contains all earlier ones.
 
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
-## Release 20 (not finished)
+## Release 20 (27 December 2026, not published)
 
 - **System:** Virtual Memory changes the real paging file, Performance Options gives programs or services more of the processor, Startup and Recovery chooses which system starts.
 - **Administrative Tools:** Local Security Policy, Registry Editor (new, rename, delete, import, export) and the Indexing Service do real work. F1 opens help in every console.

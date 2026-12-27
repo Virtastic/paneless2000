@@ -16,8 +16,8 @@
 #   CHECK(key, title, do, expect, fail, undo)   one hardware check
 
 ISO = "windows-2000-pixelbook-amd64.iso"
-BUILD = "a79cc567"           # first 8 characters of the checksum of the build described here
-UPDATED = "26 December 2026"
+BUILD = "dc7ce6e6"           # first 8 characters of the checksum of the build described here
+UPDATED = "27 December 2026"
 
 
 def H3(t, i=None): return ("h3", t, i)
@@ -653,11 +653,11 @@ section("7", "limits", "Limits", "Differences and untested parts", [
     ]),
     H3("Known faults in build " + BUILD, "faults"),
     UL([
-        "**Office:** the pictures in the menus are a little soft on the Pixelbook's screen, "
+        "**Office:** the Customize window and the menus inside an opened chart are LibreOffice's own, "
         "and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one "
         "that LibreOffice does not have.",
         "**Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.",
-        "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Outlook Express, Word and Excel were not checked in schemes other than Windows Standard.",
+        "**Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer and Outlook Express follow after you start them again. In High Contrast Black, black strokes in Word's and Excel's button pictures cannot be seen.",
         "**Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.",
         "**Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.",
         "**Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.",
@@ -726,7 +726,7 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-19.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-20.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),

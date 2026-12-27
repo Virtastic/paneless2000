@@ -44,7 +44,7 @@ Your own templates: save a document as a template in your template folder (**Too
 
 ## A newer version of this Windows 2000, without installing again
 
-Improvements come as one small file, for example `Windows2000-Update-19.deb`. It works on every older version. Your documents, programs, accounts, passwords and settings stay, and you don't need the USB stick.
+Improvements come as one small file, for example `Windows2000-Update-20.deb`. It works on every older version. Your documents, programs, accounts, passwords and settings stay, and you don't need the USB stick.
 
 Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs.
 

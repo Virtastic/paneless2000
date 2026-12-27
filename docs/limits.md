@@ -18,11 +18,11 @@
 
 <a id="faults"></a>
 
-## Known faults in build a79cc567
+## Known faults in build dc7ce6e6
 
-- **Office:** the pictures in the menus are a little soft on the Pixelbook's screen, and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one that LibreOffice does not have.
+- **Office:** the Customize window and the menus inside an opened chart are LibreOffice's own, and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one that LibreOffice does not have.
 - **Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.
-- **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Outlook Express, Word and Excel were not checked in schemes other than Windows Standard.
+- **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer and Outlook Express follow after you start them again. In High Contrast Black, black strokes in Word's and Excel's button pictures cannot be seen.
 - **Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.
 - **Log off and shut down:** Notepad and similar programs ask before unsaved text is lost. Not every program does, so save your work first.
 - **Try-out from the stick:** the first Windows program or `.bat` file needs about 1.3 GB of memory. Install first if you want to use those.

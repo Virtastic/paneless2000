@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MENT2K office-ppt: Impress menu bar laid out as Microsoft PowerPoint 2000 (full menus).
+     PowerPoint items without a LibreOffice equivalent are omitted; see office-ppt/INTEGRATION.md. -->
+<menu:menubar xmlns:menu="http://openoffice.org/2001/menu" menu:id="menubar">
+  <menu:menu menu:id=".uno:PickList" menu:label="~File">
+    <menu:menupopup>
+      <menu:menuitem menu:id="ment2k.office:NewDialog" menu:label="~New..."/>
+      <menu:menuitem menu:id=".uno:Open" menu:label="~Open..."/>
+      <menu:menuitem menu:id=".uno:CloseDoc" menu:label="~Close" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:Save" menu:label="~Save"/>
+      <menu:menuitem menu:id=".uno:SaveAs" menu:label="Save ~As..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:ExportTo" menu:label="Save as Web Pa~ge..."/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:WebHtml" menu:label="We~b Page Preview" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:SlideSetup" menu:label="Page Set~up..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:Print" menu:label="~Print..."/>
+      <menu:menuseparator/>
+      <menu:menu menu:id=".uno:SendToMenu" menu:label="Sen~d To">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:SendMail" menu:label="~Mail Recipient (as Attachment)..."/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:SetDocumentProperties" menu:label="Propert~ies" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:RecentFileList" menu:label="Recent ~Files"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:Quit" menu:label="E~xit" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:EditMenu" menu:label="~Edit">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:Undo"/>
+      <menu:menuitem menu:id=".uno:Redo"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:Cut" menu:label="Cu~t"/>
+      <menu:menuitem menu:id=".uno:Copy" menu:label="~Copy"/>
+      <menu:menuitem menu:id=".uno:Paste" menu:label="~Paste"/>
+      <menu:menuitem menu:id=".uno:PasteSpecial" menu:label="Paste ~Special..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:Delete" menu:label="Cle~ar" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:SelectAll" menu:label="Select A~ll" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:CopyObjects" menu:label="Dup~licate" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:DeleteSlide" menu:label="~Delete Slide" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:SearchDialog" menu:label="~Find..."/>
+      <menu:menuitem menu:id="slot:5961" menu:label="R~eplace..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:ManageLinks" menu:label="Lin~ks..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:ObjectMenue" menu:label="~Object"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:ViewMenu" menu:label="~View">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:NormalMultiPaneGUI" menu:label="~Normal" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:DiaMode" menu:label="Sli~de Sorter" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:NotesMode" menu:label="Notes ~Page" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:Presentation" menu:label="Slide Sho~w" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menu menu:id="vnd.openoffice.org:CustomMenu1" menu:label="~Master">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:SlideMasterPage" menu:label="~Slide Master" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:HandoutMode" menu:label="~Handout Master" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:NotesMasterPage" menu:label="~Notes Master" menu:style="text"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:OutputQualityBlackWhite" menu:label="~Black and White" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:AvailableToolbars" menu:label="~Toolbars"/>
+      <menu:menuitem menu:id=".uno:ShowRuler" menu:label="~Ruler" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:HelplinesVisible" menu:label="~Guides" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:HeaderAndFooter" menu:label="~Header and Footer..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:ShowAnnotations" menu:label="Co~mments" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:Zoom" menu:label="~Zoom..." menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:InsertMenu" menu:label="~Insert">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:InsertSlide" menu:label="New ~Slide..."/>
+      <menu:menuitem menu:id=".uno:DuplicateSlide" menu:label="~Duplicate Slide" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:InsertSlideField" menu:label="Slide ~Number" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:InsertDateFieldVar" menu:label="Date and ~Time..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:InsertSymbol" menu:label="Sy~mbol..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:InsertAnnotation" menu:label="Comm~ent"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:ImportSlideFromFile" menu:label="Slides from ~Files..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menu menu:id=".uno:GraphicMenu" menu:label="~Picture">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:Gallery" menu:label="~Clip Art..."/>
+          <menu:menuitem menu:id=".uno:InsertGraphic" menu:label="~From File..."/>
+          <menu:menuitem menu:id=".uno:BasicShapes" menu:label="~AutoShapes"/>
+          <menu:menuitem menu:id=".uno:FontworkGalleryFloater" menu:label="~WordArt..."/>
+          <menu:menuitem menu:id=".uno:TwainTransfer" menu:label="From ~Scanner..." menu:style="text"/>
+          <menu:menuitem menu:id=".uno:InsertObjectChart" menu:label="C~hart"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuitem menu:id=".uno:Text" menu:label="Te~xt Box"/>
+      <menu:menuseparator/>
+      <menu:menu menu:id="vnd.openoffice.org:CustomMenu2" menu:label="Mo~vies and Sounds">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:InsertAVMedia" menu:label="~Movie from File..." menu:style="text"/>
+          <menu:menuitem menu:id=".uno:InsertAVMedia" menu:label="~Sound from File..." menu:style="text"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuitem menu:id=".uno:InsertObjectChart" menu:label="C~hart..."/>
+      <menu:menuitem menu:id=".uno:InsertTable" menu:label="Ta~ble..."/>
+      <menu:menuitem menu:id=".uno:InsertObject" menu:label="~Object..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:HyperlinkDialog" menu:label="Hyperl~ink..."/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:FormatMenu" menu:label="F~ormat">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:FontDialog" menu:label="~Font..."/>
+      <menu:menuitem menu:id=".uno:OutlineBullet" menu:label="~Bullets and Numbering..."/>
+      <menu:menu menu:id=".uno:TextAlign" menu:label="~Alignment">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:LeftPara" menu:label="Align ~Left" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:CenterPara" menu:label="~Center" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:RightPara" menu:label="Align ~Right" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:JustifyPara" menu:label="~Justify" menu:style="text"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuitem menu:id=".uno:ParagraphDialog" menu:label="Line ~Spacing..." menu:style="text"/>
+      <menu:menu menu:id="vnd.openoffice.org:CustomMenu3" menu:label="C~hange Case">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:ChangeCaseToSentenceCase" menu:label="~Sentence case." menu:style="text"/>
+          <menu:menuitem menu:id=".uno:ChangeCaseToLower" menu:label="~lowercase" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:ChangeCaseToUpper" menu:label="~UPPERCASE" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:ChangeCaseToTitleCase" menu:label="~Title Case" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:ChangeCaseToToggleCase" menu:label="t~OGGLE cASE" menu:style="text"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuseparator/>
+      <menu:menu menu:id=".uno:SlideLayoutMenu" menu:label="Slide ~Layout">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=0" menu:label="Title Slide" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=1" menu:label="Bulleted List" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=3" menu:label="2 Column Text" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=12" menu:label="Text &amp; Object" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=15" menu:label="Object &amp; Text" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=14" menu:label="Object over Text" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=16" menu:label="Text over Object" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=18" menu:label="4 Objects" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=19" menu:label="Title Only" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=32" menu:label="Centered Text" menu:style="text"/>
+          <menu:menuitem menu:id=".uno:AssignLayout?WhatLayout:long=20" menu:label="Blank" menu:style="text"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuitem menu:id=".uno:ThemeDialog" menu:label="Slide ~Color Scheme..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:SlideSetup" menu:label="Bac~kground..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:PresentationLayout" menu:label="Apply Design ~Template..."/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:FormatArea" menu:label="C~olors and Lines..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:TransformDialog" menu:label="Pla~ceholder..." menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:ToolsMenu" menu:label="~Tools">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:SpellDialog" menu:label="~Spelling..."/>
+      <menu:menu menu:id=".uno:LanguageMenu" menu:label="~Language">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:SetLanguageAllTextMenu"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuitem menu:id=".uno:AutoCorrectDlg" menu:label="~AutoCorrect..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menu menu:id=".uno:MacrosMenu" menu:label="~Macro">
+        <menu:menupopup>
+          <menu:menuitem menu:id=".uno:RunMacro" menu:label="~Macros..."/>
+          <menu:menuitem menu:id=".uno:MacroSignature" menu:label="~Security..." menu:style="text"/>
+          <menu:menuseparator/>
+          <menu:menuitem menu:id=".uno:BasicIDEAppear" menu:label="~Visual Basic Editor"/>
+        </menu:menupopup>
+      </menu:menu>
+      <menu:menuitem menu:id=".uno:NoAddIns" menu:label="Add-~Ins..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id="ment2k.office:Customize" menu:label="~Customize..." menu:style="text"/>
+      <menu:menuitem menu:id="ment2k.office:Options" menu:label="~Options..." menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:SlideShowMenu" menu:label="Sli~de Show">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:Presentation" menu:label="~View Show" menu:style="text"/>
+      <menu:menuitem menu:id=".uno:RehearseTimings" menu:label="~Rehearse Timings"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:PresentationDialog" menu:label="~Set Up Show..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:AnimationEffects" menu:label="Act~ion Settings..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:CustomAnimation" menu:label="Custo~m Animation..." menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:SlideChangeWindow" menu:label="Slide ~Transition..." menu:style="text"/>
+      <menu:menuitem menu:id=".uno:HideSlide" menu:label="~Hide Slide"/>
+      <menu:menuitem menu:id=".uno:CustomShowDialog" menu:label="Custom Sho~ws..." menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:WindowList" menu:label="~Window">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:NewWindow" menu:label="~New Window" menu:style="text"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:ZoomPage" menu:label="~Fit to Page" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+  <menu:menu menu:id=".uno:HelpMenu" menu:label="~Help">
+    <menu:menupopup>
+      <menu:menuitem menu:id=".uno:HelpIndex" menu:label="Microsoft PowerPoint ~Help"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:ExtendedHelp" menu:label="What's ~This?"/>
+      <menu:menuseparator/>
+      <menu:menuitem menu:id=".uno:About" menu:label="~About Microsoft PowerPoint" menu:style="text"/>
+    </menu:menupopup>
+  </menu:menu>
+</menu:menubar>
