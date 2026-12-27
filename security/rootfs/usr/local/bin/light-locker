@@ -1,0 +1,6 @@
+#!/bin/sh
+# light-locker as it is, with its cover window in the blue of the logon screen (ment2k-lockcover-module.c). Found before /usr/bin by the
+# session's autostart entry and by ment2k-lock. Without the module light-locker starts all the same.
+M=/usr/local/lib/ment2k/security/libment2k-lockcover.so
+if [ -r $M ]; then GTK3_MODULES=${GTK3_MODULES:+$GTK3_MODULES:}$M; export GTK3_MODULES; fi
+exec /usr/bin/light-locker "$@"

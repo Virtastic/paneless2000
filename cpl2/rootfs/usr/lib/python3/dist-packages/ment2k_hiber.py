@@ -75,8 +75,8 @@ def enabled():
 
 
 def alone():
-    """May the session of this user hibernate the computer with nobody there to type a password (the lid, an empty battery, no key pressed)?
-    Ubuntu forbids it to everyone but root, and we leave that as it is: then those go to standby, and Shut Down > Hibernate asks for the password."""
+    """May this session hibernate the computer now, with nobody there to answer a question? Yes for the user at the screen
+    (10-ment2k-hibernate.rules); no while another user is logged on, too: then a password is asked, as for standby."""
     if not enabled():
         return False
     try:

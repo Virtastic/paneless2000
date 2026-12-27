@@ -1,0 +1,8 @@
+// Windows 2000: whoever sits at the screen may hibernate the computer, as he may put it on standby. Ubuntu's own rule
+// (com.ubuntu.desktop.rules, read after this one) forbids it to everybody but root.
+// This only answers "may he?". Whether the computer hibernates at all is the check box "Enable hibernate support" (password of an
+// administrator): without it logind refuses everyone. Other users logged on, a program that asks to wait: asked as for standby.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.login1.hibernate" && subject.local && subject.active && subject.user != "lightdm")
+        return polkit.Result.YES;
+});

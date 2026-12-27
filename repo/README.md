@@ -160,7 +160,7 @@ gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --c
 **Windows** (PowerShell)
 
 ```powershell
-gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber; cmd /c copy /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
+gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber; cmd /c copy /y /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
 ```
 
 `OK` at the end means that `paneless2000-amd64.iso` is complete and undamaged.
@@ -179,7 +179,7 @@ curl -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/l
 Windows (PowerShell):
 
 ```powershell
-curl.exe -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/latest/download/{paneless2000-amd64.iso.part1,paneless2000-amd64.iso.part2,SHA256SUMS}"; cmd /c copy /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
+curl.exe -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/latest/download/{paneless2000-amd64.iso.part1,paneless2000-amd64.iso.part2,SHA256SUMS}"; cmd /c copy /y /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
 ```
 
 </details>

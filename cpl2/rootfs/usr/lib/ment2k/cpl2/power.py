@@ -157,7 +157,7 @@ class PowerProperties(Sheet):
     def __init__(self, tab=None):
         super().__init__('Power Options Properties', 'preferences-system-power', apply_cb=self.save)
         self.laptop = has_battery()
-        self.hibernates, self.alone = hiber.enabled(), hiber.alone()
+        self.hibernates = hiber.enabled()
         self.disks = spindown_disks()
         self.load_schemes()
         self.build_schemes()
@@ -331,8 +331,8 @@ class PowerProperties(Sheet):
         area.set_border_width(0)
         area.pack_start(p, False, False, 0)
         p.check(1603, a['sound']); p.check(1605, a['text']); p.check(1600, a['act']); p.check(1611, a['run'])
-        p.combo(1601, [('suspend', S('powercfg', 153, 'Standby'))] + [('hibernate', S('powercfg', 154, 'Hibernate'))] * self.alone +
-                [('halt', S('powercfg', 155, 'Shutdown'))], a['action'] if self.alone or a['action'] != 'hibernate' else 'suspend')
+        p.combo(1601, [('suspend', S('powercfg', 153, 'Standby'))] + [('hibernate', S('powercfg', 154, 'Hibernate'))] * self.hibernates +
+                [('halt', S('powercfg', 155, 'Shutdown'))], a['action'] if self.hibernates or a['action'] != 'hibernate' else 'suspend')
         p.sensitive(1602, False)
 
         def grey(*_):
@@ -394,8 +394,8 @@ class PowerProperties(Sheet):
         """The lists of the lid and the buttons; "Hibernate" is in them while hibernate support is on"""
         lid = [('0', S('powercfg', 113, 'No action')), ('1', S('powercfg', 153, 'Standby'))]
         hib = [('2', S('powercfg', 154, 'Hibernate'))]
-        btn = lid + hib * self.hibernates + [('4', S('powercfg', 156, 'Power Off')), ('3', 'Ask me what to do')]
-        lid += hib * self.alone                                # nobody there who could type the password
+        lid += hib * self.hibernates
+        btn = lid + [('4', S('powercfg', 156, 'Power Off')), ('3', 'Ask me what to do')]
         for cid, items in ((1301, lid), (1303, btn), (1311, lid)):
             v = now.get(cid) or '1'
             self.adv.combo(cid, items, '1' if v == '2' and '2' not in dict(items) else v)
@@ -437,7 +437,6 @@ class PowerProperties(Sheet):
         now = {cid: self.adv.w[cid].get_active_id() for cid in (1301, 1303, 1311)}
         done = admin(self, 'hibernate', 'on' if want else 'off')
         self.hibernates = want if DRY else hiber.enabled()
-        self.alone = not DRY and hiber.alone()
         self.show_hibernate()
         self.hibernate_row()
         self.loading = True
@@ -446,7 +445,7 @@ class PowerProperties(Sheet):
         self.on_scheme(initial=True)
         if self.laptop:
             for kind, a in self.alarm.items():
-                if a['action'] == 'hibernate' and not self.alone:
+                if a['action'] == 'hibernate' and not self.hibernates:
                     a['action'] = 'suspend'
                 self.show_alarm(kind)
         return done

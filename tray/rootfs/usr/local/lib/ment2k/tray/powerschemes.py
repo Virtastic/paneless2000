@@ -57,21 +57,23 @@ def store(order, schemes, current):
 
 def settings(scheme):
     """[(property, type, value)] of the power manager for {ac, dc}"""
-    out, on = [("dpms-enabled", "bool", True)], hiber is not None and hiber.enabled()
-    hib = on and can_hibernate()
+    out, on = [("dpms-enabled", "bool", True)], enabled()
     for side, name in (("ac", "ac"), ("dc", "battery")):
         mon, standby, mode = scheme[side][0], scheme[side][2], 1
-        if hib and scheme[side][3] and (not standby or scheme[side][3] <= standby):      # no standby before it
+        if on and scheme[side][3] and (not standby or scheme[side][3] <= standby):       # no standby before it
             standby, mode = scheme[side][3], 2
-        elif on and scheme[side][3] and not standby:                                    # standby first, see deposit()
-            standby = scheme[side][3]
         out += [("dpms-on-%s-off" % name, "uint", mon), ("dpms-on-%s-sleep" % name, "uint", max(0, mon - 1) if mon else 0),
                 ("inactivity-on-" + name, "uint", standby), ("inactivity-sleep-mode-on-" + name, "uint", mode)]
     return out
 
 
+def enabled():
+    """Is "Enable hibernate support" ticked?"""
+    return hiber is not None and hiber.enabled()
+
+
 def can_hibernate():
-    """With nobody there: the lid, an empty battery, no key pressed"""
+    """Now, with nobody there to answer a question (an empty battery)"""
     return hiber is not None and hiber.alone()
 
 
@@ -79,7 +81,7 @@ def deposit(scheme):
     """Tell ment2k-hibernate how long to wait in standby. The user's own folder; it takes two numbers and nothing else from there."""
     t = [max(1, scheme[s][3] - (scheme[s][2] or scheme[s][3])) if scheme[s][3] else 0 for s in ("ac", "dc")]
     try:
-        if hiber is not None and hiber.enabled():
+        if enabled():
             with open(AFTER + ".tmp", "w") as f:
                 f.write("%d %d\n" % tuple(min(9999, int(v)) for v in t))
             os.replace(AFTER + ".tmp", AFTER)
@@ -89,7 +91,8 @@ def deposit(scheme):
         print("ment2k-tray: power schemes:", e, file=sys.stderr)
 
 
-BUTTONS = ("lid-action-on-battery", "lid-action-on-ac", "sleep-button-action")       # the power button has somebody who can type a password
+ACTIONS = ("lid-action-on-battery", "lid-action-on-ac", "sleep-button-action", "power-button-action", "inactivity-sleep-mode-on-ac",
+           "inactivity-sleep-mode-on-battery")
 
 
 def logged_on(laptop):
@@ -97,9 +100,9 @@ def logged_on(laptop):
     turned off, whatever was set to hibernate goes to standby instead. It must not do nothing: the lid, an empty battery."""
     order, schemes, cur = load(laptop)
     deposit(schemes[cur])
-    if can_hibernate():
+    if enabled():
         return
-    for prop in BUTTONS + (() if hiber is not None and hiber.enabled() else ("power-button-action",)) + ("inactivity-sleep-mode-on-ac", "inactivity-sleep-mode-on-battery"):
+    for prop in ACTIONS:
         if _query(prop) == "2":
             _put(prop, "uint", 1)
     import alarms

@@ -750,7 +750,7 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
         "Save your work and close your programs. Choose **Start > Shut Down > Hibernate**.",
         "Press the power button. You see \"Resuming Windows...\" and then **Computer Locked**.",
     ]),
-    P("If it starts normally instead, or something does not work after waking, untick the box. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed."),
+    P("If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, and a lid that is set to Hibernate only locks. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed."),
     H3("Encrypted files", "efs"),
     STEPS("efs", [
         "Right-click a folder and choose **Properties > Advanced**. Tick **Encrypt contents to secure data** and click **OK** twice.",

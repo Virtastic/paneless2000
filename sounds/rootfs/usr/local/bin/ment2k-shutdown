@@ -59,9 +59,9 @@ case "$choice" in
 esac
 
 if [ "$choice" = hibernate ]; then
-  # Ubuntu lets nobody but root hibernate: where that stands, the password is asked for each time (126, 127 = question closed)
+  # Hibernation turned off meanwhile, or another user is logged on, too (it is refused then): standby, as the battery alarm does
   [ "$(busctl --system call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>/dev/null)" = 's "yes"' ] ||
-    { pkexec /usr/local/libexec/ment2k-admintools-helper hibernate now >/dev/null 2>&1; exit 0; }
+    choice=suspend
 fi
 if [ -x "$LOGOUT" ] && [ -n "${SESSION_MANAGER:-}${XDG_CURRENT_DESKTOP:-}" ]; then
   "$LOGOUT" "--$choice" && exit 0

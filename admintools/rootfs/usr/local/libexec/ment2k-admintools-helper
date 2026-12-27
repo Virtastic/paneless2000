@@ -24,7 +24,7 @@
                                        at most 500), whether the computer restarts by itself after a system failure, and which system
                                        of the list starts by itself (its id in /boot/grub/ment2k-systems)
   paging-file <MB>                     System > Performance Options > Virtual Memory: the size of /swap.img (0 = no paging file)
-  hibernate on|off|now                  Power Options, Hibernate: C:\\hiberfil.sys and what belongs to it (ment2k-hibernate does it)
+  hibernate on|off                     Power Options, Hibernate: C:\\hiberfil.sys and what belongs to it (ment2k-hibernate does it)
   ups none | ups <setting>=<value> ...
                                        Power Options, UPS: the UPS of this computer and what the service does (ment2k_ups.check)
   optimize applications|services       System > Performance Options: the standard, or three times the processor share for the services
@@ -879,8 +879,6 @@ def main():
         policy(*sys.argv[2:])
     elif act == 'paging-file' and len(sys.argv) == 3:
         paging_file(number(sys.argv[2], 0, LARGEST))
-    elif act == 'hibernate' and sys.argv[2:] == ['now']:         # through logind: the sessions lock their screens first
-        os.execv('/usr/bin/systemctl', ['systemctl', 'hibernate', '--check-inhibitors=no'])
     elif act == 'hibernate' and sys.argv[2:] in (['on'], ['off']):
         p = subprocess.run(['/usr/local/libexec/ment2k-hibernate', sys.argv[2]], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         if p.returncode:                               # the last line is for the person, the ones before it for the log
