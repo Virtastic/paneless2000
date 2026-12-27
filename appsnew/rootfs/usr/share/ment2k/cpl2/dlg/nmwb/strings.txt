@@ -1,0 +1,147 @@
+  701 Whiteboard
+  702 Windows system menu
+  703 Contains commands for managing Whiteboard documents.
+  704 Contains commands for editing the Whiteboard contents.
+  705 Contains commands for changing window options.
+  706 Contains commands for drawing on the Whiteboard.
+  707 Contains commands for displaying Help.
+  708 Changes the width of the current drawing tool.
+  713 Clears the current page.
+  714 Are you sure you want to clear the whole page?
+  715 Error
+  716 Another Whiteboard has one or more objects locked on this page.
+  717 Whiteboard contents
+  721 Untitled
+  722 in use by %d other(s)
+  723 Not in a call
+  724  - 
+  729 Paste
+  730 Whiteboard was unable to paste data from the Clipboard.
+  731 Save
+  732 Whiteboard was unable to save the file.
+  733 Lock
+  734 Unable to lock the Whiteboard.  Another user may have already locked it.
+  735 Delete Page
+  736 Are you sure you want to delete the page?
+  742 Shows a sample of how text will appear with the specified font settings
+  748 Copies the selection and puts it on the Clipboard
+  749 Whiteboard was unable to copy the object to the Clipboard.
+  750 This file is read only. You must save to a different filename.
+  751 Joining call
+  752 Initializing
+  800 All files  (*.*)
+  801 *.*
+  802 Whiteboard (*.NMW)
+  803 *.NMW
+  804 NMW
+  805 Whiteboard Files (*.nmw)|*.nmw|Image Files  (*.bmp;*.jpg)|*.bmp;*.jpg|All Files  (*.*)|*.*||
+  850 NetMeeting cannot add any more pages to the Whiteboard. Remove some pages, and then try again.
+  851 Whiteboard Error
+  852 An unexpected error has occurred. Please quit Whiteboard.
+  854 Whiteboard was not able to join the new meeting. You will not be able to use Whiteboard in this meeting.
+  858 Out of Windows resources.
+  859 NetMeeting could not perform this task. Another person may be performing a task that has temporarily locked the Whiteboard. Try again later.
+  860 Another user currently has this graphic locked - try again later.
+  861 You must have the lock to use this function. Request the lock and try again.
+  862 Whiteboard cannot open files if the contents are locked or if all participants' pages are not synchronized.
+  863 Whiteboard was unable to open the file. Make sure the file is the correct format, and then try again.
+  865 The Whiteboard is temporarily busy. Please try again later.
+  866 An error occurred accessing the Call Manager. The Whiteboard will be closed.
+  867 An error occurred accessing the Application Loader. Whiteboard cannot start.
+  869 An error occurred while printing.
+  871 Whiteboard could not start on the remote computer. It has not been correctly installed.
+  872 Whiteboard could not start on the remote computer. The program is missing.
+  873 Whiteboard could not start on the remote computer. The program has been corrupted.
+  874 Whiteboard could not start on the remote computer.  The computer is out of resources.
+  875 Whiteboard cannot close because there is a dialog open. You must close the dialogs first.
+  876 There was a problem copying the screen image to the Whiteboard. Try selecting a smaller window or a smaller area.
+  884     LOCKED BY: 
+  885 This operation may cause other users to lose changes they have made to the current drawing. Other users cannot be automatically warned to save their changes if you continue.\n\nAre you sure you want to continue?
+  900 Selector
+  901 Eraser
+  902 Text
+  903 Highlighter
+  904 Pen
+  905 Line
+  906 Unfilled Rectangle
+  907 Filled Rectangle
+  908 Unfilled Ellipse
+  909 Filled Ellipse
+  910 Zoom
+  911 Reduce
+  912 Remote Pointer On
+  913 Remote Pointer Off
+  914 Lock Contents
+  915 Unlock Contents
+  916 Synchronize
+  917 Unsynchronize
+  918 Select Area
+  919 Select Window
+  930 Smallest Width
+  931 Small Width
+  932 Large Width
+  933 Largest Width
+  940 First Page
+  941 Previous Page
+  942 Page
+  943 Next Page
+  944 Last Page
+  945 Insert New Page
+ 1004 Font Options...
+ 2000 Whiteboard is not active
+ 2001 Whiteboard is active
+ 2002 %s - Whiteboard - Not in a call
+ 2003 %s - Whiteboard - using whiteboard with %d other(s)
+12288 Displays program information, version number, and copyright.
+12289 Opens Help Topics.
+12544 Selects an area of the Whiteboard page.
+12545 Erases an area of the Whiteboard page.
+12546 Inserts text into the picture.
+12547 Draws a free-form line by using the highlight color and the selected line width.
+12548 Draws a free-form line by using the pen color and the selected line width.
+12549 Draws a straight line with the selected line width.
+12550 Draws an unfilled rectangle with the selected line width.
+12551 Draws a filled rectangle.
+12552 Draws an unfilled ellipse with the selected line width.
+12553 Draws a filled ellipse.
+13313 Selects smallest line width.
+13314 Selects small line width.
+13315 Selects large line width.
+13316 Selects largest line width.
+13824 Closes Whiteboard.
+13825 Clears the current page.
+13826 Changes the font used by the text tool.
+13828 Saves the active Whiteboard document.
+13829 Saves the active Whiteboard document with a new name.
+13830 Shows or hides the toolbar.
+13832 Shows or hides the status bar.
+13835 Opens a Whiteboard file.
+13836 Cuts the selection and puts it on the Clipboard.
+13837 Copies the selection and puts it on the Clipboard.
+13838 Inserts the contents of the Clipboard.
+13839 Clears the Whiteboard contents.
+13840 Copies an area of the desktop to the Whiteboard page.
+13841 Copies a program window to the Whiteboard page.
+13843 Prints the Whiteboard contents.
+13844 Places selected graphic in the foreground.
+13845 Places the selected graphic in the background.
+13847 Deletes the selected graphic.
+13848 Restores the last deleted graphic.
+13852 Inserts a new page after the current page.
+13853 Deletes the current page.
+13854 Enables or disables remote pointer.
+13855 Synchronizes or unsynchronizes number and position with remote users.
+13856 Locks or unlocks Whiteboard contents.
+13858 Changes the width of the pen or highlighter.
+13859 Selects a page.
+13860 Go to this user's current page or position.
+13861 Go to this user's current pointer page or position.
+13862 Magnifies the page contents.
+40024 Changes the color of the current drawing tool.
+40025 Selects all of the Whiteboard contents.
+61440 Changes the window size.
+61456 Changes the window position.
+61472 Reduces the window to an icon.
+61488 Enlarges the window to full size.
+61536 Closes the active window and asks if you want to save changes.
+61728 Restores the window to normal size.

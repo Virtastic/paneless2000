@@ -1,0 +1,7 @@
+DIALOG 0,0 280x143 style=90c000c0 title='NetMeeting' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x147  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535  100,   0  180x18   style=50020000 ex=00000000 'Specify the speed of your connection to the network you will be using to make NetMeeting calls.'
+  BUTTON             id=1082   100,  25  106x8    style=50000009 ex=00000000 '&14400 bps modem'
+  BUTTON             id=1083   100,  37  106x8    style=50000009 ex=00000000 '&28800 bps or faster modem'
+  BUTTON             id=1085   100,  49  106x10   style=50000009 ex=00000000 '&Cable, xDSL or ISDN'
+  BUTTON             id=1084   100,  61   79x10   style=50000009 ex=00000000 '&Local Area Network'

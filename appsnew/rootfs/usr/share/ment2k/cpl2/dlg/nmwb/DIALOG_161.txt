@@ -1,0 +1,3 @@
+DIALOG 0,0 154x62 style=800008c0 title='' font=Ms Shell Dlg 8
+  STATIC             id=65535    4,   8  133x8    style=50020001 ex=00000000 'Finding other Whiteboards in the meeting'
+  SysAnimate32       id=1042     4,  18  146x40   style=50010000 ex=00000000 'Animate1'

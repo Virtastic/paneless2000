@@ -1,0 +1,6 @@
+DIALOG 0,0 204x82 style=80c800c0 title='Advanced Compression Settings' font=Ms Shell Dlg 8
+  BUTTON             id=1138     7,   7  188x10   style=50010003 ex=00000000 '&Manually configure compression settings'
+  STATIC             id=1139     7,  23  186x8    style=50020000 ex=00000000 'Preferred codec for audio compression:'
+  BUTTON             id=1       89,  59   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      147,  59   50x14   style=50010000 ex=00000000 'Cancel'
+  COMBOBOX           id=1196     7,  35  190x59   style=50210003 ex=00000000 ''

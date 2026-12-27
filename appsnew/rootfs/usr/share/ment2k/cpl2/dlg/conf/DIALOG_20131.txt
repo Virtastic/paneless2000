@@ -1,0 +1,7 @@
+DIALOG 0,0 257x143 style=80c000c0 title='Remote Desktop Sharing' font=Ms Shell Dlg 8
+  STATIC             id=1071     0,   0   81x140  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535   90,   4  167x25   style=50020000 ex=00000000 'As an added safety feature, Windows can start a password-protected screen saver if a Remote Desktop Sharing session is interrupted.'
+  STATIC             id=65535   90,  38  167x25   style=50020000 ex=00000000 'It is highly recommended that you do this, to ensure that no one else can work on this computer while you are controlling it from another computer.'
+  STATIC             id=65535   90,  70  167x17   style=50020000 ex=00000000 'Do you want to enable a password-protected screen saver now?'
+  BUTTON             id=1000    90,  95  167x11   style=50000009 ex=00000000 '&Yes, enable password-protected screen saver.'
+  BUTTON             id=1001    90, 114  167x8    style=50000009 ex=00000000 'N&o, I will do this later.'

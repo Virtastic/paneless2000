@@ -1,0 +1,6 @@
+DIALOG 0,0 218x61 style=90c808c0 title='Whiteboard' font=Ms Shell Dlg 8
+  STATIC             id=101     34,   7  177x8    style=50020000 ex=00000000 'Do you want to save your current Whiteboard contents?'
+  BUTTON             id=6       29,  40   50x14   style=50010000 ex=00000000 '&Yes'
+  BUTTON             id=7       84,  40   50x14   style=50010000 ex=00000000 '&No'
+  BUTTON             id=2      139,  40   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#32515'

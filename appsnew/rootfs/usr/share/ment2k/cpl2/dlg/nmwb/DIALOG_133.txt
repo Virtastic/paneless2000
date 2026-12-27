@@ -1,0 +1,4 @@
+DIALOG 0,0 160x46 style=80c800c0 title='Lock' font=Ms Shell Dlg 8
+  STATIC             id=101     27,   7  106x8    style=50020001 ex=00000000 'Locking Whiteboard contents.'
+  BUTTON             id=2       60,  25   40x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   16x16   style=50000003 ex=00000000 '#32516'

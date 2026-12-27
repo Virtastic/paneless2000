@@ -1,0 +1,8 @@
+DIALOG 0,0 280x143 style=80c800c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=65535    0,   0   80x139  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535  100,   0  170x25   style=50020000 ex=00000000 'You should check to make sure that your speakers or headphones are connected and that playback volume is acceptable.'
+  STATIC             id=1172    97,  29  170x25   style=50020000 ex=00000000 ''
+  BUTTON             id=1171   100,  54  170x36   style=50000007 ex=00000000 '&Volume'
+  msctls_trackbar32  id=1000   104,  65  161x22   style=50010001 ex=00000000 ''
+  BUTTON             id=1001   100,  95   49x15   style=50010000 ex=00000000 '&Test'
+  STATIC             id=1173    97, 114  172x25   style=50020000 ex=00000000 ''

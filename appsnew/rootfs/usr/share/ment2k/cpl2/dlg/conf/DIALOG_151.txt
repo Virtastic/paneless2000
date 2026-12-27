@@ -1,0 +1,5 @@
+DIALOG 0,0 154x26 style=80c000c0 title='NetMeeting - Incoming Call' font=Ms Shell Dlg 8
+  STATIC             id=1051    28,   9    8x10   style=5002008c ex=00000000 ''
+  BUTTON             id=1       40,   7   50x14   style=50010001 ex=00000000 '&Accept'
+  BUTTON             id=2       96,   7   50x14   style=50010000 ex=00000000 '&Ignore'
+  STATIC             id=65535    2,   2   20x20   style=50000003 ex=00000000 '#2'

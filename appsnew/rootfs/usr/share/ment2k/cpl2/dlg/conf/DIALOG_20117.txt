@@ -1,0 +1,5 @@
+DIALOG 0,0 280x143 style=90c000c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x148  style=5000100e ex=00000000 '#10'
+  STATIC             id=1081   100,   0   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=1079   129,   0  150x29   style=50020000 ex=00000000 ''
+  STATIC             id=1080   100,  39  179x44   style=50020000 ex=00000000 ''

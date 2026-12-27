@@ -15,6 +15,12 @@ Internet, E-mail, and Communications
     Fax Queue|fax_queue_welcome.htm
     Fax Service Management|fax_mgmt_welcome.htm
     Fax Cover Page Editor|fcpe_cover_page_overview.htm
+  NetMeeting
+    Calling and answering|conf.htm
+    Chat|nmchat.htm
+    Whiteboard|nmwb.htm
+    Sending and receiving files|nmft.htm
+    Sharing programs and the desktop|nmas.htm
   Phone Dialer|dialer_whatis_intro.htm
   Phone and Modem Options|tapi.htm
 Working with Programs
@@ -41,6 +47,7 @@ Personalizing Your Computer
   Control Panel|controlpanel.htm
   Desktop background|display.htm
 Hardware
+  Using a camera|camera.htm
   Using the keyboard on your Pixelbook|keyboard.htm
   Volume and power on the taskbar|tray.htm
 Printing

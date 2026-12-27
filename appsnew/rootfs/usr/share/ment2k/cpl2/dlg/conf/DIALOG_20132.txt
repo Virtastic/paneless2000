@@ -1,0 +1,7 @@
+DIALOG 0,0 246x98 style=80c820c0 title='Remote Desktop Sharing Settings' font=Ms Shell Dlg 8
+  BUTTON             id=1       65,  77   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      131,  77   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=6001    20,  23  186x16   style=50010003 ex=00000000 '&Enable Remote Desktop Sharing on this computer'
+  BUTTON             id=1003    20,  45   62x14   style=50010000 ex=00000000 '&Wizard...'
+  BUTTON             id=6003    89,  45   81x14   style=50010000 ex=00000000 '&Change Password...'
+  BUTTON             id=65535    7,   7  232x62   style=50000007 ex=00000000 'Settings'

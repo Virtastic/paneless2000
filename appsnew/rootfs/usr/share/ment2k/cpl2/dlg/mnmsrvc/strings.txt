@@ -1,0 +1,2 @@
+  101 NetMeeting Remote Desktop Sharing
+  102 Allows authorized people to remotely access your Windows desktop using NetMeeting.

@@ -1,0 +1,7 @@
+DIALOG 0,0 280x143 style=90c000c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x143  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535  100,   0  180x18   style=50020000 ex=00000000 'NetMeeting will use the following wave device for audio.'
+  STATIC             id=65535  100,  26   36x8    style=50020000 ex=00000000 '&Recording'
+  COMBOBOX           id=1072   138,  22  130x44   style=50210003 ex=00000000 ''
+  STATIC             id=65535  100,  43   32x10   style=50020000 ex=00000000 '&Playback'
+  COMBOBOX           id=1085   138,  41  130x44   style=50210003 ex=00000000 ''

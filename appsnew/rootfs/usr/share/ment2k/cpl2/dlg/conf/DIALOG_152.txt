@@ -1,0 +1,10 @@
+DIALOG 0,0 236x158 style=80c800c0 title='About Windows NetMeeting' font=Arial 8
+  BUTTON             id=1      179, 139   50x14   style=50010001 ex=00000000 'OK'
+  STATIC             id=65535    6,   7   20x20   style=50000003 ex=00000000 '#2'
+  STATIC             id=65535   38,  14  170x8    style=50020000 ex=00000000 ' Windows® NetMeeting®'
+  STATIC             id=1052    39,  26  170x8    style=50020000 ex=00000000 'Version 3.01 (%s)'
+  STATIC             id=65535   39,  38  190x16   style=50020000 ex=00000000 'Copyright © Microsoft Corporation 1996-1999.\nAll rights reserved.'
+  STATIC             id=65535   39,  61  190x16   style=50020000 ex=00000000 'Contains software from DataBeam Corporation.\nPortions: Copyright © 1994 DataBeam Corporation.'
+  STATIC             id=1141    39,  83  190x48   style=50020000 ex=00000000 ''
+  STATIC             id=1018    68, 135  108x23   style=50020000 ex=00000000 ''
+  STATIC             id=1019     7, 135   52x10   style=50020000 ex=00000000 'IP Addresses:'

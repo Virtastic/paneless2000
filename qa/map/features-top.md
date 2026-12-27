@@ -17,7 +17,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | | Why |
 |---|---|
-| NetMeeting | in work |
+| NetMeeting's calls to programs of its own time (H.323) | nothing in Ubuntu speaks it any more; NetMeeting here calls other computers with this system and today's SIP programs |
 | Joining a company domain | not built |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |

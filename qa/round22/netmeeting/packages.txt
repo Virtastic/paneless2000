@@ -1,0 +1,4 @@
+# No new package for the image: everything NetMeeting and the camera window use is in it already
+# (python3-gi, python3-gi-cairo, GStreamer with base, good, ugly, libav and gtk3, openssl, avahi, pactl).
+# Services, groups, polkit actions: none. Menu entry: NetMeeting. Tray icon: only if its user turns it on.
+# Only inside the test machine, never in the image: baresip-core, baresip-ffmpeg, v4l2loopback, v4l-utils

@@ -1,0 +1,10 @@
+DIALOG 0,0 257x86 style=80c800c0 title='Password' font=Ms Shell Dlg 8
+  STATIC             id=1187     5,   5  190x20   style=50020000 ex=00000000 'Enter password for Remote Desktop Sharing.'
+  STATIC             id=1194     5,  27   46x8    style=50020000 ex=00000000 '&Old Password:'
+  EDIT               id=1181    88,  25   75x12   style=508100a0 ex=00000000 ''
+  STATIC             id=1195     5,  46   50x8    style=50020000 ex=00000000 '&New Password:'
+  EDIT               id=1196    88,  44   75x12   style=508100a0 ex=00000000 ''
+  STATIC             id=1185     5,  65   76x8    style=50020000 ex=00000000 '&Confirm New Password:'
+  EDIT               id=1186    88,  63   75x12   style=508100a0 ex=00000000 ''
+  BUTTON             id=1      189,  25   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      189,  45   50x14   style=50010000 ex=00000000 'Cancel'

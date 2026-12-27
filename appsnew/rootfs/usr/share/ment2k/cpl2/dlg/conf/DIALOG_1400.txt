@@ -1,0 +1,10 @@
+DIALOG 0,0 204x106 style=80c800c0 title='Place A Call' font=Ms Shell Dlg 8
+  STATIC             id=1011     7,   7  190x16   style=50020000 ex=00000000 'Enter the address of the person to call.'
+  STATIC             id=1401     7,  34   25x8    style=50020000 ex=00000000 '&To:'
+  ComboBoxEx32       id=1402    36,  32  161x66   style=50210042 ex=00000000 ''
+  STATIC             id=1405     7,  50   21x8    style=50020000 ex=00001000 '&Using:'
+  COMBOBOX           id=1403    36,  48  161x69   style=50210003 ex=00000000 ''
+  BUTTON             id=2000     7,  66  180x10   style=58010003 ex=00000000 '&Require security for this call (data only)'
+  BUTTON             id=1406     7,  86   22x15   style=50010040 ex=00000000 ''
+  BUTTON             id=1       89,  86   50x14   style=58010001 ex=00000000 '&Call'
+  BUTTON             id=2      147,  86   50x14   style=50010000 ex=00000000 'Cancel'

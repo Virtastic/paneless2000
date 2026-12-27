@@ -1,0 +1,7 @@
+DIALOG 0,0 257x143 style=80c000c0 title='Remote Desktop Sharing Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1071     0,   0   81x140  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535   90,   0  167x12   style=50020000 ex=00000000 'Congratulations...'
+  STATIC             id=65535   90,  17  166x17   style=50020000 ex=00000000 'You have successfully set up this computer to use Remote Desktop Sharing. '
+  STATIC             id=65535   90,  41  165x32   style=50020000 ex=00000000 'The next time you close NetMeeting, you can activate this computer\'s desktop for remote sharing by clicking the NetMeeting system tray icon, and then clicking Activate Remote Desktop Sharing.'
+  STATIC             id=65535   90,  80  167x17   style=50020000 ex=00000000 'You can then log off, go to another computer, and then call this computer using NetMeeting.'
+  STATIC             id=65535   90, 104  167x24   style=50020000 ex=00000000 'To change Remote Desktop Sharing settings, click the NetMeeting Tools menu, and then click Remote Desktop Sharing.'

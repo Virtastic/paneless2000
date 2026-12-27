@@ -1,0 +1,12 @@
+DIALOG 0,0 202x199 style=80c80ac0 title='Remote Desktop Sharing Password' font=Ms Shell Dlg 8
+  STATIC             id=65535    7,  28   35x8    style=50020000 ex=00000000 '&User name:'
+  EDIT               id=1013    54,  28  141x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  44   34x12   style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1000    54,  44  141x12   style=508100a0 ex=00000000 ''
+  STATIC             id=65535    7,  60   34x12   style=50020000 ex=00000000 '&Domain:'
+  EDIT               id=1014    54,  60  141x12   style=50810080 ex=00000000 ''
+  BUTTON             id=1       87, 178   50x14   style=58010001 ex=00000000 'OK'
+  BUTTON             id=2      145, 178   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7  188x17   style=50020000 ex=00000000 'You must type an administrator account name and password to gain remote access to this computer\'s desktop.'
+  STATIC             id=65535    7,  76  188x12   style=50020000 ex=00000000 'Host computer certificate:'
+  EDIT               id=1015     7,  92  188x80   style=50810844 ex=00000000 ''

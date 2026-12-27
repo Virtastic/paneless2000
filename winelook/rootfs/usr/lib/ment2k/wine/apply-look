@@ -29,7 +29,7 @@
 #  * My Documents, My Pictures, Desktop: C:\home\<user>\...; programs Wine lacks (Calculator, Paint ...).
 #  * Every login: refreshes the prefix's copies of the DLLs that wine-ment2k-look replaces.
 set -u
-LOOK_VERSION=10
+LOOK_VERSION=11
 LIB=${MENT2K_WINE_LIB:-/usr/lib/ment2k/wine}
 
 force=0; print=0
@@ -136,7 +136,7 @@ refresh_builtins() {
 
 # Programs of Windows 2000 that Wine does not have: under their name stands a small program that opens the desktop's own
 # (w2kapp.c, run-ours). Never over a file that is there already.
-W2KAPPS="calc charmap cdplayer cleanmgr clipbrd dvdplay eudcedit eventvwr freecell hypertrm magnify mmc mobsync mplay32 mspaint narrator \
+W2KAPPS="calc charmap cdplayer cleanmgr clipbrd conf dvdplay eudcedit eventvwr freecell hypertrm magnify mmc mobsync mplay32 mspaint narrator \
 ntbackup osk pbrush perfmon pinball regedt32 sndrec32 sndvol32 sol sysedit taskman utilman winmine winmsd"
 stand_ins() {
     local a src dir n known

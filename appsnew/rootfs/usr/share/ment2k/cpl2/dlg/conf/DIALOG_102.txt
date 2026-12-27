@@ -1,0 +1,7 @@
+DIALOG 0,0 280x143 style=90c000c0 title='NetMeeting' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x147  style=5000100e ex=00000000 '#10'
+  BUTTON             id=1065   100,  39  176x12   style=50032003 ex=00000000 '&Log on to a directory server when NetMeeting starts'
+  STATIC             id=65535  100,   0  164x32   style=50020000 ex=00000000 'A directory server lists people you can call using NetMeeting. If you log onto a directory server, people will see your name and will be able to call you.'
+  STATIC             id=1004   112,  56   46x8    style=50000000 ex=00000000 '&Server name:'
+  COMBOBOX           id=1055   166,  54  110x99   style=502100c2 ex=00000000 ''
+  BUTTON             id=1054   100,  69  125x11   style=50012403 ex=00000000 'Do not l&ist my name in the directory.'

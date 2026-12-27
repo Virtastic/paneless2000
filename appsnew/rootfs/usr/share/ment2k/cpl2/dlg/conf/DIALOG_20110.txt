@@ -1,0 +1,4 @@
+DIALOG 0,0 280x143 style=90c000c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x147  style=5000100e ex=00000000 '#10'
+  STATIC             id=1073   100,   0  180x8    style=50020000 ex=00000000 'This wizard will help you tune your audio settings.'
+  STATIC             id=65535  100,  16  180x18   style=50020000 ex=00000000 'Close all other programs that play or record sound, and click Next to continue.'

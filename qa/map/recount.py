@@ -4,7 +4,7 @@ round 9 and 10 (qa/round10/MAP.tsv) + round 11's rows + later.tsv + round 20's t
 whenever a function is finished; one that round 20 has a line for is changed in its TABLE.tsv)."""
 import collections, csv, glob, os, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-MERGED = ('22/vpn', '22/telephony', '21/consoles2', '22/offline', '22/power', '22/files', '21/cmdline', '21/consoles', '22/logon', '22/input')           # parts of rounds 21 and 22 whose files are in the project: add one when it is merged
+MERGED = ('23/servicepack', '22/netmeeting', '22/vpn', '22/telephony', '21/consoles2', '22/offline', '22/power', '22/files', '21/cmdline', '21/consoles', '22/logon', '22/input')           # parts of rounds 21 and 22 whose files are in the project: add one when it is merged
 STATES = {'works', 'partial', 'greyed', 'missing', 'n/a', 'untested', 'impossible'}
 read = lambda p: [r for r in csv.reader(open(p, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if r]
 rows = [r for r in read('round10/MAP.tsv') if len(r) > 6 and r[6].strip() in STATES]

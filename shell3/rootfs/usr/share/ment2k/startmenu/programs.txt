@@ -70,6 +70,8 @@ mshta	/usr/local/lib/ment2k/winprogs mshta
 fontview	ment2k-cpl2 fontview
 mobsync	ment2k-cpl2 sync
 # Internet and communications
+conf	/usr/local/bin/conf	/usr/local/bin/conf
+mnmsrvc	/usr/local/bin/mnmsrvc	/usr/local/bin/mnmsrvc
 hypertrm	/usr/local/bin/hypertrm	/usr/local/bin/hypertrm
 hypertrm	gtkterm
 icwconn1	ment2k-icw

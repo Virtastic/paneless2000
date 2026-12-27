@@ -1,0 +1,6 @@
+DIALOG 0,0 270x61 style=80c808c0 title='NetMeeting' font=Ms Shell Dlg 8
+  BUTTON             id=1       80,  40   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      138,  40   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1054    37,  25  147x8    style=50010003 ex=00000000 '&Don\'t show me this message again'
+  STATIC             id=1055    37,   7  226x8    style=50020080 ex=00000000 ''
+  STATIC             id=1056     7,   7   20x20   style=50000003 ex=00000000 ''

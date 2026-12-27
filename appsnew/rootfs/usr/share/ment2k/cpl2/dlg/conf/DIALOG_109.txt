@@ -1,0 +1,5 @@
+DIALOG 0,0 257x143 style=80c000c0 title='Remote Desktop Sharing Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1071     0,   0   81x140  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535   90,   0  167x25   style=50020000 ex=00000000 'When you use NetMeeting to call this computer from another computer, you will be asked to supply a user name and a password to connect. '
+  STATIC             id=65535   90,  53  167x26   style=50020000 ex=00000000 'Only users with administrator privilege accounts on this computer can access it using Remote Desktop Sharing.'
+  STATIC             id=65535   90,  31  167x17   style=50020000 ex=00000000 'You must use your administrator password to gain Remote Desktop Sharing access to this computer.'

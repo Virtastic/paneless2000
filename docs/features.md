@@ -17,7 +17,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | | Why |
 |---|---|
-| NetMeeting | in work |
+| NetMeeting's calls to programs of its own time (H.323) | nothing in Ubuntu speaks it any more; NetMeeting here calls other computers with this system and today's SIP programs |
 | Joining a company domain | not built |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |
@@ -26,19 +26,19 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 129 | 16 | 17 | 3 | 1 | 0 |
+| [Control Panel](#controlpanel) | 139 | 16 | 17 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 167 | 8 | 10 | 0 | 14 | 5 |
 | [Explorer, network and sharing](#shellnet) | 121 | 6 | 13 | 4 | 7 | 5 |
-| [Programs and accessories](#programs) | 145 | 12 | 9 | 0 | 6 | 3 |
+| [Programs and accessories](#programs) | 149 | 12 | 9 | 0 | 5 | 2 |
 | [Command Prompt](#cmdline) | 110 | 9 | 0 | 0 | 2 | 2 |
-| **All** | **686** | **51** | **49** | **7** | **30** | **15** |
+| **All** | **700** | **51** | **49** | **7** | **29** | **14** |
 
 <a id="controlpanel"></a>
 
 ## Control Panel
 
 <details>
-<summary><b>166 functions</b></summary>
+<summary><b>176 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -208,6 +208,16 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Log off, wrong password at log on, first log on of a second user | Shut Down Windows; Log On to Windows | lightdm, Xfce session | yes |
 | Stand by from Shut Down Windows, waking, unlocking; shutting down | Shut Down Windows | systemd suspend, lock screen | yes |
 | ment2k-session-setup --force (update of a user) | none: our own step | startmenu-panel-setup | yes |
+| Service pack must be installed separately |  |  | yes |
+| Service pack download with progress, cancel, resume |  |  | yes |
+| Service pack installation from Windows Update |  |  | yes |
+| Service pack removal in Add/Remove Programs |  |  | yes |
+| Service pack signature check |  |  | yes |
+| Service pack replay and downgrade |  |  | yes |
+| Service pack in Installation History |  |  | yes |
+| Service pack notice of Automatic Updates |  |  | yes |
+| Service pack name in winver, System Properties |  |  | yes |
+| Windows Update while the project is private |  |  | yes |
 
 </details>
 
@@ -600,7 +610,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Programs and accessories
 
 <details>
-<summary><b>175 functions</b></summary>
+<summary><b>177 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -670,7 +680,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | HyperTerminal: phone calls, wait for a call | Call | needs a modem | yes |
 | Phone Dialer: phone and Internet calls, speed dial, log | dialer |  | partly |
 | Fax: send, receive, queue, status, cover pages | Printers > Fax; Fax folder |  | yes |
-| NetMeeting: calls, video, chat, whiteboard, sharing | conf |  | not possible |
+| NetMeeting: calls, video, chat, whiteboard, sharing | conf |  | yes |
 | Internet Connection Wizard: proxy, script, automatic discovery, exceptions | Communications > Internet Connection Wizard | Firefox settings | yes |
 | Internet Connection Wizard: mail account | last pages | Outlook Express's own wizard | partly |
 | Internet Connection Wizard: sign up, transfer an account | first page | Microsoft's referral service is closed; modem | greyed out |
@@ -747,7 +757,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | PDF: read, search, print |  | Atril | yes |
 | Scanning | Imaging | Imaging with SANE; Simple Scan hidden | yes |
 | Print | every File > Print | CUPS | yes |
-| Camera (built in) |  |  | no |
+| Camera (built in) |  |  | yes |
 | Camera or phone over USB: copy pictures | My Computer | GVfs mtp | yes |
 | Notes |  | Notepad | yes |
 | Installing programs | Add/Remove Programs, Windows Update | apt | yes |
@@ -779,6 +789,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Game icons: Civilization II | Games | present stand-in | no |
 | Icons and type names of .vcf, .mht, .shs | Explorer | Win2K icon theme, shellns.py | yes |
 | Set Program Access and Defaults | Add/Remove Programs, fourth button | GIO default programs of the user (progdefaults.py) | partly |
+| NetMeeting: Remote Desktop Sharing |  |  | yes |
+| NetMeeting: safety against a hostile caller |  |  | yes |
 
 </details>
 

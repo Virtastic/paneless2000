@@ -1,6 +1,7 @@
 # What changed
 
-The number of an update file is the number of its release. The name shown on the screen is one lower: `Windows2000-Update-20.deb` is "Update Rollup 19".
+The number of an update file is the number of its release. From 21 on the screen says "Windows 2000 Service Pack 5" and so on;
+before, the name was one lower: `Windows2000-Update-20.deb` is "Update Rollup 19".
 Every update contains all earlier ones.
 
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
@@ -26,6 +27,9 @@ All tests ran in virtual machines.
   you make the icon; a key of at least 20 characters, and only the users you tick.
 - **VPN by WireGuard** in the Network Connection Wizard, with the file from the server. Dialling out by L2TP is left out: Ubuntu's part for it has a security hole.
 - **Internet Connection Sharing:** its page appears again, and the laptop can be a wireless hotspot.
+- **NetMeeting:** calls with sound and picture, Chat, Whiteboard, File Transfer, Sharing with control, Remote Desktop Sharing. It listens only while it is open, and every call,
+  file and request for control is a question first. Sound and picture are not encrypted, as in the original.
+- **Camera:** a window for the built-in camera, opened from Control Panel > Scanners and Cameras: Take Picture, Record Clip.
 - **Service packs:** a release is now called a service pack, this one Windows 2000 Service Pack 5, in the update wizard, `winver`, System Properties, Add/Remove Programs
   and Windows Update. Windows Update can find and install later ones by itself once the project is public and its owner signs them.
 - **Security check of the whole project:** a shortcut from outside (a download, a USB stick, an archive) shows its real command and asks before it

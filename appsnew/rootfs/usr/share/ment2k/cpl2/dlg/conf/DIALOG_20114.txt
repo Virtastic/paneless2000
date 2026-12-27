@@ -1,0 +1,5 @@
+DIALOG 0,0 280x143 style=90c000c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   18x20   style=5000100e ex=00000000 '#10'
+  STATIC             id=65535  100,   0  180x10   style=50020000 ex=00000000 'You have tuned your settings. '
+  STATIC             id=65535   99,  14  180x18   style=50020000 ex=00000000 'If the other person in your meeting has trouble hearing you, you should run this wizard again.'
+  STATIC             id=65535   99,  36  180x18   style=50020000 ex=00000000 'To run this wizard again, choose Audio Tuning Wizard from the Tools menu.'

@@ -1,0 +1,6 @@
+DIALOG 0,0 254x71 style=80c808c0 title='Whiteboard Select Area' font=Ms Shell Dlg 8
+  BUTTON             id=1       72,  50   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      130,  50   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1002    35,  32  147x11   style=50010003 ex=00000000 '&Don\'t show me this message again'
+  STATIC             id=65535   35,   7  212x20   style=50020000 ex=00000000 'Select an area on the screen to paste into the Whiteboard.'
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#32516'

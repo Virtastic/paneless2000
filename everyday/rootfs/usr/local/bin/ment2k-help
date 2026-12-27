@@ -844,7 +844,7 @@ treeview.view.ment2k-help-tree:selected, treeview.view.ment2k-help-tree:selected
 
 
 PROGRAMS = ("calc", "charmap", "freecell", "mplayer2", "mspaint", "notepad", "sndrec32", "sol", "winmine", "wordpad",
-            "cdplayer", "hypertrm", "sndvol32", "office")
+            "cdplayer", "hypertrm", "sndvol32", "office", "conf", "camera")
 
 
 def main(argv):

@@ -1,0 +1,12 @@
+DIALOG 0,0 211x153 style=80c808c0 title='Create SpeedDial' font=Ms Shell Dlg 8
+  STATIC             id=1071     7,   7  197x16   style=50020000 ex=00000000 'By filling in the information below, you can create a SpeedDial to save in your SpeedDial list or give to other people.'
+  BUTTON             id=1152     7,  29  197x50   style=50000007 ex=00000000 'SpeedDial information'
+  STATIC             id=1011    15,  44   37x10   style=50020000 ex=00000000 'Addr&ess:'
+  EDIT               id=1060    56,  42  141x12   style=50810080 ex=00000000 ''
+  STATIC             id=1012    15,  62   37x10   style=50020000 ex=00000000 '&Call using:'
+  COMBOBOX           id=1059    56,  60  141x63   style=50210003 ex=00000000 ''
+  BUTTON             id=1151     7,  81  197x41   style=50000007 ex=00000000 'After creating the SpeedDial'
+  BUTTON             id=1037    15,  95  180x10   style=50020009 ex=00000000 '&Add to SpeedDial list'
+  BUTTON             id=1035    15, 109  180x10   style=50000009 ex=00000000 'Save on the &desktop'
+  BUTTON             id=1       96, 132   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      154, 132   50x14   style=50010000 ex=00000000 'Cancel'

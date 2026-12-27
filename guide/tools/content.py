@@ -789,6 +789,15 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
     ]),
     P("Receiving is off, as in Windows 2000: turn it on in **Fax Service Management > Devices > Properties > Enable receive**. **Phone Dialer** is in the same menu. "
       "A dial-up connection is made with **Network and Dial-up Connections > Make New Connection**."),
+    H3("NetMeeting and the camera", "netmeeting"),
+    STEPS("netmeeting", [
+        "**Start > Programs > Accessories > Communications > NetMeeting**. Fill in your name and go through the Audio Tuning Wizard. A headset avoids echo.",
+        "Type the other computer's name or address and press Enter. The other side clicks **Accept**.",
+        "The four buttons at the bottom are Share Program, Chat, Whiteboard and Transfer Files. The button under the picture sends your camera.",
+    ]),
+    P("It works between computers on one network. Over the Internet the other computer has to be reachable, for example through a VPN. Sound and picture are not encrypted. "
+      "**Tools > Remote Desktop Sharing** lets you use this computer from another one, with a password of its own; it is off until you turn it on."),
+    P("**Camera alone:** Control Panel > **Scanners and Cameras**, double-click the camera. The Pixelbook's own camera, microphone and speakers have not been tried with either program yet."),
     H3("Calling this computer over the Internet", "incoming"),
     STEPS("incoming", [
         "**Network and Dial-up Connections > Make New Connection > Accept incoming connections**, then **Allow virtual private connections**.",

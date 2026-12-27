@@ -1,0 +1,56 @@
+   60 Moves, sizes, or closes the window
+  203 another person
+  205 Everyone In Chat 
+  213 Chat - Not in a call
+  214 Chat - chatting with %d other(s)
+  217 Chat is active
+  218 Chat is not active
+  220 Send To:
+  221 private
+  222 to 
+  240 Message:
+  241 Chat Files (*.htm;*.html)|*.htm;*.html|Text Files  (*.doc;*.txt)|*.doc;*.txt|All Files  (*.*)|*.*||
+  283 Send Message
+  293 Opens help topics
+  294 Cuts the selection and moves it to the clipboard
+  295 Copies the selection to the clipboard
+  296 Inserts the clipboard contents at the insertion point
+  297 Changes the appearance of the messages
+  298 Changes the way messages appear on the screen
+  299 Displays program information, version number, and copyright
+  300 Saves and clears the current messages
+  327 Shows or hides the toolbar
+  328 Shows or hides the status bar
+  329 Sends a new message to another person
+  330 Saves the current messages
+  331 Saves the current messages to a new file
+  332 Print the current messages
+  333 Quits Chat
+  335 Save, print message or quit Chat
+  336 Contains commands for customizing this window
+  338 Contains commands for getting help
+  339 Contains commands for modifying message text
+  341 Shows or hides the message entry area
+  342 NetMeeting Chat Log
+  343 NetMeeting Chat Log\nPrinted 
+  344 [Private to %s] 
+  345 [Private] 
+  346 The directory %s does not exist.  Would you like to create it?
+  347 Could not create directory %s
+  348 You do not have access to %s
+  349 Could not save chat log as %s
+  350 Your chat has ended.  Would you like to save a log of the messages?
+  351 NetMeeting Chat
+  352 *.htm
+  353 Chat
+  354 %d Point, %s
+  355 Contains command for formatting Chat messages
+  356 ==> Conference Ended <==
+  357 NetMeeting Chat
+  358 Save changes to chat?
+61440 Changes the window size
+61456 Changes the window position
+61472 Reduces the window to an icon
+61488 Enlarges the window to full size
+61536 Closes the window
+61728 Restores the window to normal size

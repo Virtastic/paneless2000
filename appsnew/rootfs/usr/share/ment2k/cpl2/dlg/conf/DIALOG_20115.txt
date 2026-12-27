@@ -1,0 +1,4 @@
+DIALOG 0,0 280x143 style=90c000c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x147  style=5000000e ex=00000000 '#10'
+  STATIC             id=65535  100,   0   20x20   style=50000003 ex=00000000 '#20116'
+  STATIC             id=1073   100,  38  180x27   style=50020000 ex=00000000 'Your computer does not have a sound card.  You will not be able to use the audio features of NetMeeting.'

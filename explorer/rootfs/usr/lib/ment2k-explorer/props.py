@@ -34,6 +34,7 @@ FOLDERS = {'explorer': '%SystemRoot%', 'regedit': '%SystemRoot%', 'hh': '%System
            'wordpad': 'C:\\Program Files\\Windows NT\\Accessories', 'hypertrm': 'C:\\Program Files\\Windows NT',
            'mplayer2': 'C:\\Program Files\\Windows Media Player', 'excel': 'C:\\Program Files\\Microsoft Office\\Office',
            'winword': 'C:\\Program Files\\Microsoft Office\\Office', 'powerpnt': 'C:\\Program Files\\Microsoft Office\\Office',
+           'conf': 'C:\\Program Files\\NetMeeting', 'mnmsrvc': 'C:\\Program Files\\NetMeeting',
            'discord': 'C:\\Program Files\\Discord'}
 OURS = 'ment2k'                                            # the project's old name: never on the screen
 

@@ -1,0 +1,5 @@
+DIALOG 0,0 184x67 style=80c80840 title='' font=Ms Shell Dlg 8
+  STATIC             id=65535    6,  15   18x20   style=50000003 ex=00000000 '#32514'
+  STATIC             id=50      39,   7  138x36   style=50000080 ex=00000000 ''
+  BUTTON             id=1       37,  46   50x14   style=50030001 ex=00000000 '&Accept'
+  BUTTON             id=2       97,  46   50x14   style=50030000 ex=00000000 '&Reject'

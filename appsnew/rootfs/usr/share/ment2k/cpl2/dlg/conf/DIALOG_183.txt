@@ -1,0 +1,7 @@
+DIALOG 0,0 287x45 style=80c000c0 title='NetMeeting' font=Ms Shell Dlg 8
+  STATIC             id=1051    28,   9  252x10   style=5002008c ex=00000000 ''
+  BUTTON             id=1      120,  25   50x14   style=50010001 ex=00000000 '&Accept'
+  BUTTON             id=2      175,  25   50x14   style=50010000 ex=00000000 '&Ignore'
+  BUTTON             id=1533   230,  25   50x14   style=50010000 ex=00000000 '&Details >>'
+  EDIT               id=1008     7,  25  273x70   style=48b10804 ex=00000000 ''
+  STATIC             id=65535    2,   2   20x20   style=50000003 ex=00000000 '#2'

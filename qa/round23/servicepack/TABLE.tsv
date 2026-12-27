@@ -1,11 +1,11 @@
 Service pack listed in Windows Update	works	window scanned a test server: Critical Updates and Service Packs (1), at 1x and 2x
-Service pack must be installed separately	works	both questions of the original site seen, OK and Cancel, compare-list.png, window-exclusive.png
-Service pack download with progress, cancel, resume	works	canceled at 64000 bytes, next request asked for bytes=64000-
-Service pack installation from Windows Update	works	one password question, Setup Wizard, restart; RELEASE 20 to 21, both test files in place
-Service pack removal in Add/Remove Programs	works	RELEASE back to 20, changed file as before, new file gone
-Service pack signature check	works	tests/cases.py: stranger, other purpose, none, changed file refused; accepted without the check
-Service pack replay and downgrade	works	tests/cases.py: 21 offered as 22, 19 and 20 on 20 refused
-Service pack in Installation History	works	Successful with time and source; canceled one not listed
-Service pack notice of Automatic Updates	works	counted 1 when offered, 0 when turned off or private; asked once for two calls
-Service pack name in winver, System Properties	works	Service Pack 5 at release 21, seen on the screen
-Windows Update while the project is private	works	real address answered 404: no critical updates available, no message
++controlpanel: Service pack must be installed separately	works	both questions of the original site seen, OK and Cancel, compare-list.png, window-exclusive.png
++controlpanel: Service pack download with progress, cancel, resume	works	canceled at 64000 bytes, next request asked for bytes=64000-
++controlpanel: Service pack installation from Windows Update	works	one password question, Setup Wizard, restart; RELEASE 20 to 21, both test files in place
++controlpanel: Service pack removal in Add/Remove Programs	works	RELEASE back to 20, changed file as before, new file gone
++controlpanel: Service pack signature check	works	tests/cases.py: stranger, other purpose, none, changed file refused; accepted without the check
++controlpanel: Service pack replay and downgrade	works	tests/cases.py: 21 offered as 22, 19 and 20 on 20 refused
++controlpanel: Service pack in Installation History	works	Successful with time and source; canceled one not listed
++controlpanel: Service pack notice of Automatic Updates	works	counted 1 when offered, 0 when turned off or private; asked once for two calls
++controlpanel: Service pack name in winver, System Properties	works	Service Pack 5 at release 21, seen on the screen
++controlpanel: Windows Update while the project is private	works	real address answered 404: no critical updates available, no message

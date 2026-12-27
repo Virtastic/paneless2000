@@ -1,0 +1,8 @@
+DIALOG 0,0 259x108 style=90c808c0 title='Whiteboard' font=Ms Shell Dlg 8
+  STATIC             id=101     35,   7  217x8    style=50020000 ex=00000000 'Do you want to save your current Whiteboard contents?'
+  BUTTON             id=6       67,  87   50x14   style=50010000 ex=00000000 '&Yes'
+  BUTTON             id=7      133,  87   50x14   style=50010000 ex=00000000 '&No'
+  STATIC             id=65535    7,   7   18x20   style=50000003 ex=00000000 '#32515'
+  STATIC             id=65535   35,  20  217x18   style=50020000 ex=00000000 'The new meeting you are joining will clear the current Whiteboard contents.'
+  STATIC             id=65535   35,  43  217x25   style=50020000 ex=00000000 'Click Yes to save the contents. This will clear the current Whiteboard window, but you can open the saved contents in the new meeting or future meetings.'
+  STATIC             id=65535   35,  73  217x8    style=50020000 ex=00000000 'Click No to clear the window without saving the current contents.'

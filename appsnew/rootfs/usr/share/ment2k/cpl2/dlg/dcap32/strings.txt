@@ -1,0 +1,16 @@
+  200 Zoom
+  201 Focus
+  202 Tilt
+  203 Exposure
+  204 Iris
+  205 Pan
+  206 Roll
+  207 Brightness
+  208 Contrast
+  209 Hue
+  210 Saturation
+  211 Sharpness
+  212 White Balance
+  213 Gamma
+  214 Backlight Comp.
+  215 Unknown device name

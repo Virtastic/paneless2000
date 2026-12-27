@@ -1,0 +1,56 @@
+    2 Restore
+  100 Arial
+  101 %s's programs%s
+  102 %s's desktop%s
+  103  - controllable
+  104  - controlled by %s
+  110 Send &Ctrl+Alt+Del
+  111 &Request Control
+  112 Cancel &Requesting Control
+  113 &Release Control
+  114 No Programs
+  115 Hidden Window
+  116 Nothing
+  117 Desktop
+  118 desktop
+  119 Programs
+  120 programs
+  121 Not in a call
+  122 Sharing - %s
+  123 Always on &Top
+  124 Allow &Control
+  125 Prevent &Control
+  126 Click to prevent other people from controlling your shared programs or desktop.
+  127 Click to allow other people to control your shared programs or desktop.
+  150 Waiting for control
+  151 Control is paused
+  200 Request Control Failed
+  202 %s is busy right now.
+  203 %s did not accept your request.
+  204 %s isn't controllable.
+  205 %s did not respond to your request.
+  250 Request Control
+  251 %s would like to take control of your shared %s.
+  252 Grant Control
+  253 %s would like to grant you control of his/her shared %s.
+  254 Forward Control
+  255 %s would like to forward control of your shared %s to %s.
+  256 Forward Control
+  257 %s would like to forward control of %s's shared %s to you.
+  400 Contains commands for controlling the host's shared programs or desktop.
+  401 Contains commands for customizing this window.
+  402 Contains commands for activating the host's shared programs.
+  403 Contains commands for displaying Help.
+  404 Contains commands for forwarding control to other people in the meeting.
+  405 Activates this shared program.
+  406 Forwards control to thsi person.
+  600 Keeps the window on top of all others.
+  601 Asks this person to let you control what is shared.
+  602 Stops controlling what is shared.
+  603 Cancels asking the host to let you control what is shared.
+  604 Sends the special logon/logoff/shutdown key sequence.
+  605 Shows or hides the status bar.
+  606 Shows or hides the shared window bar.
+  607 Makes this window take over the entire screen.
+  608 Opens Help topics.
+  609 Displays program information, version number, and copyright.

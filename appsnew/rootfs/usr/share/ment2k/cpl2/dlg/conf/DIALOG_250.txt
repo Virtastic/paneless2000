@@ -1,0 +1,4 @@
+DIALOG 0,0 246x62 style=80c808c0 title='Remote Control Service In Use' font=Ms Shell Dlg 8
+  BUTTON             id=1181    47,  41   65x14   style=50010001 ex=00000000 '&Start NetMeeting'
+  BUTTON             id=1182   128,  41   70x14   style=50010000 ex=00000000 'E&xit'
+  STATIC             id=65535    7,   7  232x30   style=50020000 ex=00000000 'This computer is currently being controlled via NetMeeting Remote Desktop Sharing.  Do you want to start NetMeeting and end the Remote Desktop Sharing session?'

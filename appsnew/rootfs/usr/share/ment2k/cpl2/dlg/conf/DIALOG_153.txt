@@ -1,0 +1,4 @@
+DIALOG 0,0 94x24 style=80c000c0 title='NetMeeting' font=Ms Shell Dlg 8
+  SysAnimate32       id=136      2,   2   20x20   style=50000002 ex=00000000 ''
+  STATIC             id=1051    28,   9    8x10   style=5002008c ex=00000000 ''
+  BUTTON             id=2       40,   7   50x14   style=50010001 ex=00000000 'Cancel'

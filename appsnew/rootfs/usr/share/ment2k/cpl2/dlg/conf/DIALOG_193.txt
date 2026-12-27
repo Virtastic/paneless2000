@@ -1,0 +1,9 @@
+DIALOG 0,0 244x106 style=80c800c0 title='Network Bandwidth' font=Ms Shell Dlg 8
+  STATIC             id=65535    7,   6   20x20   style=50000003 ex=00000000 '#218'
+  STATIC             id=65535   39,   6  198x18   style=50020000 ex=00000000 'Specify the speed of your connection to the network you will be using to make NetMeeting calls.'
+  BUTTON             id=1082    39,  28  106x8    style=50030009 ex=00000000 '&14400 bps modem'
+  BUTTON             id=1083    39,  40  106x8    style=50010009 ex=00000000 '&28800 bps or faster modem'
+  BUTTON             id=1085    39,  52  106x10   style=50010009 ex=00000000 '&Cable, xDSL or ISDN'
+  BUTTON             id=1084    39,  64   79x10   style=50010009 ex=00000000 '&Local Area Network'
+  BUTTON             id=1       64,  85   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      130,  85   50x14   style=50010000 ex=00000000 'Cancel'

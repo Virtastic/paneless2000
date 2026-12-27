@@ -1,0 +1,8 @@
+DIALOG 0,0 212x83 style=80c80ac0 title='Enter Password' font=Ms Shell Dlg 8
+  STATIC             id=65535    7,   7  188x12   style=50020000 ex=00000000 'You must supply a password to join this meeting'
+  STATIC             id=65535    7,  44   34x12   style=50020000 ex=00000000 '&Password:'
+  EDIT               id=1000    57,  42  148x12   style=508100a0 ex=00000000 ''
+  STATIC             id=65535    7,  25   44x12   style=50020000 ex=00000000 'Meeting:'
+  EDIT               id=1002    57,  23  148x12   style=50810880 ex=00000000 ''
+  BUTTON             id=1      100,  62   50x14   style=58010001 ex=00000000 'OK'
+  BUTTON             id=2      155,  62   50x14   style=50010000 ex=00000000 'Cancel'

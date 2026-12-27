@@ -1,0 +1,5 @@
+DIALOG 0,0 280x143 style=80c800c0 title='NetMeeting' font=Ms Shell Dlg 8
+  STATIC             id=65535   90,   0  190x26   style=50020000 ex=00000000 'To help make NetMeeting easier to find, you can put a shortcut on your desktop, and/or on the Quick Launch portion of your taskbar.'
+  BUTTON             id=0       95,  31  184x13   style=50010003 ex=00000000 '&Put a shortcut to NetMeeting on my desktop.'
+  BUTTON             id=1       95,  46  184x13   style=50010003 ex=00000000 'Put a shortcut to NetMeeting on my &Quick Launch bar.'
+  STATIC             id=1070     0,   0   81x140  style=5000100e ex=00000000 '#10'

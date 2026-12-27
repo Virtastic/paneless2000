@@ -1,0 +1,6 @@
+DIALOG 0,0 280x143 style=80c000c0 title='Remote Desktop Sharing Wizard' font=Ms Shell Dlg 8
+  STATIC             id=65535   90,   0  189x34   style=50020000 ex=00000000 'Welcome to the Remote Desktop Sharing wizard. This wizard will help you set up your computer to share out its desktop when you call it from another computer running NetMeeting.'
+  STATIC             id=65535   90,  39  190x26   style=50020000 ex=00000000 'Remote Desktop Sharing will not interfere with regular NetMeeting calls, because it can only be activated when NetMeeting is not running.'
+  STATIC             id=65535   90,  71  190x26   style=50020000 ex=00000000 'NetMeeting will now configure your computer to listen for Remote Desktop Sharing calls when NetMeeting is not running.'
+  STATIC             id=65535   90, 103  189x11   style=50020000 ex=00000000 'Click Next to continue.'
+  STATIC             id=1071     0,   0   81x140  style=5000100e ex=00000000 '#10'

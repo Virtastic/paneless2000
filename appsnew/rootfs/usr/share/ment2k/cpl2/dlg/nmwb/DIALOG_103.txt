@@ -1,0 +1,6 @@
+DIALOG 0,0 254x69 style=80c808c0 title='Whiteboard Select Window' font=Ms Shell Dlg 8
+  BUTTON             id=1       72,  48   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      130,  48   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1001    31,  32  147x11   style=50010003 ex=00000000 '&Don\'t show me this message again'
+  STATIC             id=65535   31,   7  209x20   style=50020000 ex=00000000 'The next window you click on will be pasted into the Whiteboard.'
+  STATIC             id=65535    7,   7   18x20   style=50000003 ex=00000000 '#32516'

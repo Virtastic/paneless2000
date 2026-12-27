@@ -394,6 +394,7 @@ W2K_APPS = {
     # Accessories > Communications
     "icw": (["ment2k-icw.desktop"], None),
     "hyperterm": (["ment2k-hypertrm.desktop", "gtkterm.desktop", "cutecom.desktop", "putty.desktop"], None),
+    "netmeeting": (["ment2k-netmeeting.desktop"], None),
     # Accessories > Entertainment
     "cdplayer": (["ment2k-cdplayer.desktop", "org.gnome.SoundJuicer.desktop", "xfmpc.desktop"], None),
     "sndrec": (["org.gnome.SoundRecorder.desktop", "audio-recorder.desktop"], None),
@@ -1086,6 +1087,8 @@ def build_programs(links=None):
       "using either a modem or a null-modem cable.")
     w(AC, "icw", "Internet Connection Wizard", ["ment2k-icw", "network-workgroup"],
       "Sets up your computer to access the Internet")
+    w(AC, "netmeeting", "NetMeeting", ["ment2k-netmeeting", "network-workgroup"],
+      "Talks to other people over the network with sound, video, Chat, Whiteboard and shared programs.")
     if have("dialer"):
         add(AC, Item("Phone Dialer", ["ment2k-dialer", "phone"], Target(argv=["dialer"]),
                      "Dials telephone numbers and makes calls over the Internet or your network."))

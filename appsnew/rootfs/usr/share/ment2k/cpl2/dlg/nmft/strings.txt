@@ -1,0 +1,78 @@
+ 1000 Exit File Transfer
+ 1001 Adds selected files to the list of files to send
+ 1002 Removes selected files from the list
+ 1003 Sends files to selected meeting participants
+ 1004 Sends a selected file
+ 1005 Cancels sending files
+ 1006 Open the received files folder
+ 1007 Change the received files folder
+ 1200 Help
+ 1201 Information about File Transfer
+ 1210 Send to...
+ 1997 0409
+ 1998 File Transfer - Not in a call
+ 1999 File Transfer - In a call
+ 2000 Name
+ 2001 Size
+ 2002 Status
+ 2003 Modified
+ 2010 Sent
+ 2011 Sending...
+ 2012 Canceled
+ 2013 Failed
+ 2020 Select Files to Send
+ 2021 All Files  (*.*)|*.*|Documents  (*.doc;*.txt)|*.doc;*.txt||
+ 2022 &Add
+ 2031 Copy of %s
+ 2032 Copy (%d) - %s
+ 2033 Invalid Name %d
+ 2040 Not in a call
+ 2041 Not sending a file
+ 2042 Sending %s
+ 2043 In a call
+ 2045 Select a folder for files sent to you. Current folder:  %s
+ 2048 Commands for File Transfer
+ 2049 Commands for Help
+ 2050 Add Files...
+ 2051 Remove Files
+ 2052 Send All
+ 2053 Send A File
+ 2054 Stop Sending
+ 2055 View received files
+ 2056 Change Received Folder
+ 2057 Exit File Transfer
+ 2058 Select the person you want to send files
+ 2060 The transfer of '%s' was canceled
+ 2061 There was a problem transferring the file '%s'.
+ 2062 '%s' was sent successfully.
+ 2063 One or more people did not accept the file '%s'.
+ 2064 File '%s' can't be sent.
+ 2065 The receiving directory does not exist. The transfer of '%s' was canceled.
+ 2066 The disk does not have enough space for %d bytes. The transfer of '%s' was canceled.
+ 2067 Can not create file '%s'. The transfer was canceled.
+ 2070 To send a file, you must be in a meeting with another person.
+ 2071 NetMeeting was unable to save a file in '%s'.\r\n It may be invalid or read-only, or your hard drive may be full.\r\nTo save received files in a different folder, click OK.
+ 2072 Sending files is prevented by a system policy.
+ 2073 Unable to send file.\r\nYour system administrator has specified that files exceeding %d K cannot be sent.\r\n%s exceeds this size limit.
+ 2074 You are currently sending a file.  Are you sure you want to quit and stop the sending?
+ 2075 You are currently sending a file.  Are you sure you want to hang up?
+ 2076 You are currently receiving a file. Are you sure you want to quit and stop the receiving?
+ 2077 You are currently receiving a file. Are you sure you want to hangup?
+ 2078 You have just received some files. Are you sure you want to discard the files and quit?
+ 2079 You have just received some files. Are you sure you want to discard the files and hangup?
+ 2080 %sReceived Files
+ 2100 Close
+ 2101 There was a problem transferring the file
+ 2102 The transfer was canceled.
+ 2103 %s - NetMeeting
+ 2104 %d of %d
+ 2105 Starting transfer...
+ 2106 Time remaining: %d seconds
+ 2107 Time remaining: %d minutes
+ 2108 Transfer complete
+ 2109 Everyone
+ 2110 The directory '%s' does not exist. \r\n Do you want to choose another directory for the received file?
+ 2111 The directory '%s' does not have enough disk space for the file. \r\n Do you want to choose another directory for the received file?
+ 2112 Sender canceled the file transfer
+ 2120 The file '%s' already exists. \r\n Do you want to overwrite it?
+ 2121 NetMeeting File Transfer Save As...

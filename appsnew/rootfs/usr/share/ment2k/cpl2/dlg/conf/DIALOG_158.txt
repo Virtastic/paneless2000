@@ -1,0 +1,6 @@
+DIALOG 0,0 228x199 style=80c800c0 title='Security' font=Ms Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#256'
+  STATIC             id=1013    48,  11  170x8    style=5002008c ex=00000000 ''
+  STATIC             id=65535    7,  32  213x1    style=50000010 ex=00000000 ''
+  EDIT               id=1184     7,  42  216x130  style=50b10804 ex=00000000 ''
+  BUTTON             id=1197     7, 180   75x14   style=50010000 ex=00000000 '&View Certificate'

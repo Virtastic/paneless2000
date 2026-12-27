@@ -1,0 +1,9 @@
+DIALOG 0,0 280x143 style=90c000c0 title='Audio Tuning Wizard' font=Ms Shell Dlg 8
+  STATIC             id=1070     0,   0   88x143  style=5000100e ex=00000000 '#10'
+  STATIC             id=65535  100,   0  170x17   style=50020000 ex=00000000 'The wizard will make sure that the microphone is working and the record volume is appropriate.'
+  STATIC             id=65535  100,  22  170x10   style=50020000 ex=00000000 'Please read the following text into your microphone:'
+  STATIC             id=65535  100,  36  170x25   style=50020000 ex=00000000 '" I am using the microphone setup wizard. It is checking to see whether my microphone is plugged in and working properly. "'
+  BUTTON             id=65535  100,  73  170x37   style=50000007 ex=00000000 '&Record Volume'
+  msctls_trackbar32  id=1004   104,  85  161x22   style=50010001 ex=00000000 ''
+  STATIC             id=1174    98, 114  170x23   style=50020000 ex=00000000 ''
+  STATIC             id=1007    97,  67  170x3    style=50020000 ex=00000000 ''

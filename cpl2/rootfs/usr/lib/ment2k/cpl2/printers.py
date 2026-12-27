@@ -1,9 +1,12 @@
 """Printers folder (Add Printer + CUPS queues; Properties: printerprops.py) and Scanners and
 Cameras (sticpl.cpl Devices tab; Add... runs the Win2K Scanner and Camera Installation Wizard frame
 and hands off to simple-scan)."""
+import fcntl
+import glob
 import os
 import re
 import shutil
+import struct
 import threading
 
 import hwinfo
@@ -155,6 +158,29 @@ def sane_devices():
     return [(m.group(1), m.group(2).strip()) for m in re.finditer(r"device `([^']+)' is a (.+)", out)]
 
 
+def cameras():
+    """[(/dev/videoN, name)] of the cameras of this computer. Looking does not turn a camera on"""
+    out = []
+    for p in sorted(glob.glob('/dev/video*'), key=lambda p: (len(p), p)):
+        try:
+            fd = os.open(p, os.O_RDWR | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            raw = bytearray(104)
+            fcntl.ioctl(fd, 0x80685600, raw)            # VIDIOC_QUERYCAP
+            caps, dev = struct.unpack_from('<II', raw, 84)
+            if (dev if caps & 0x80000000 else caps) & 1:    # it takes pictures; the second device of a USB camera does not
+                name = raw[16:48].split(b'\0')[0].decode('utf-8', 'replace')
+                a = name.split(': ')                    # "Integrated Camera: Integrated C"
+                out.append((p, a[0] if len(a) > 1 and a[1].startswith(a[0][:8]) else name))
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
+    return out
+
+
 def scanner_device(sane):
     """the USB device behind a scanner's name like genesys:libusb:001:004, as Device Manager lists it; None for one in the network"""
     at = re.search(r'libusb:0*(\d+):0*(\d+)$', sane)
@@ -182,26 +208,38 @@ class ScannersAndCameras(Sheet):
         # `scanimage -L` probes every SANE backend (8-15 s): show the sheet at once, like sticpl.cpl,
         # and fill the list when the probe returns.
         def fill(devs):
+            m, it = tv.get_selection().get_selected()
+            was = m[it][2] if it else None
             store.clear()
+            for dev, name in cameras():
+                store.append(['ment2k-nm-camera', name, dev])
             for sane, name in devs:
-                store.append(['scanner', name, sane])
+                if not sane.startswith('v4l:'):         # SANE's name for the same cameras
+                    store.append(['scanner', name, sane])
             p.sensitive(1002, False)                    # until one is selected
             if len(store):
-                tv.get_selection().select_path(0)
+                tv.get_selection().select_path(next((n for n, r in enumerate(store) if r[2] == was), 0))
             return False
         self.look = lambda: threading.Thread(target=lambda: GLib.idle_add(fill, sane_devices()), daemon=True).start()
         self.look()
         tv.get_selection().connect('changed', lambda s: p.sensitive(1002, s.get_selected()[1] is not None))
-        tv.connect('row-activated', lambda *_: dry_spawn(['simple-scan']))
+        fill([])                                        # the cameras are known at once
+        tv.connect('row-activated', lambda t, path, _c: self.use(t.get_model()[path][2]))
         fit_sheet(self)
         self.show_all()
         p.hide(1042)
         if hasattr(self, 'apply'):
             self.apply.set_sensitive(False)
 
+    def use(self, dev):
+        """double-click: a camera's window with its picture, or the scanning program"""
+        dry_spawn(['ment2k-camera', dev] if dev.startswith('/dev/video') else ['simple-scan'])
+
     def properties(self):
-        """Device Manager's Properties of the scanner; one in the network is no device of this computer: the scanning program"""
+        """a camera's own Properties; Device Manager's Properties of the scanner; one in the network is no device of this computer: the scanning program"""
         m, it = self.p.w[1000].get_selection().get_selected()
+        if it and m[it][2].startswith('/dev/video'):
+            return dry_spawn(['ment2k-camera', '--properties', m[it][2]])
         d = scanner_device(m[it][2]) if it else None
         if d is not None:
             hwinfo.properties(d)
