@@ -1,0 +1,5 @@
+DIALOG 0,0 317x143 style=80c000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,  24  275x8    style=50020000 ex=00000000 '&Device for this connection:'
+  COMBOBOX           id=7056    21,  34  275x125  style=50210003 ex=00000000 ''
+  STATIC             id=65535   21,   1  275x17   style=50020000 ex=00000000 'Devices other than the one you select are not affected, and may be enabled for use by other connections.'
+  BUTTON             id=7061   236,  53   60x14   style=50030000 ex=00000000 'P&roperties'

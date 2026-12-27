@@ -20,12 +20,12 @@ SYSTEM = {'systemd-journald': 'services.exe', 'systemd-logind': 'lsass.exe', 'po
           'thunderbird': 'msimn.exe', 'wineserver': 'ntvdm.exe', 'winedevice.exe': 'services.exe', 'bwrap': 'dllhost.exe', 'glycin-image-rs': 'dllhost.exe',
           'glycin-svg': 'dllhost.exe', 'glycin-heif': 'dllhost.exe', 'glycin-jxl': 'dllhost.exe', 'glycin-thumbnailer': 'dllhost.exe', 'xterm': 'cmd.exe',
           'subiquity-server': 'setup.exe', 'ubuntu-desktop-bootstrap': 'setup.exe', 'speech-dispatcher': 'narrator.exe', 'orca': 'narrator.exe',
-          'onboard': 'osk.exe', 'gvfsd-trash': 'explorer.exe', 'offlined.py': 'mobsync.exe', 'ment2k-mobsync': 'mobsync.exe', 'offlinefs': 'explorer.exe', 'fcitx5': 'internat.exe', 'mozc_server': 'imejpmgr.exe'}
+          'onboard': 'osk.exe', 'gvfsd-trash': 'explorer.exe', 'offlined.py': 'mobsync.exe', 'ment2k-mobsync': 'mobsync.exe', 'offlinefs': 'explorer.exe', 'fcitx5': 'internat.exe', 'mozc_server': 'imejpmgr.exe', 'charon': 'lsass.exe', 'starter': 'lsass.exe'}
 SERVICES = ('/usr/libexec/', '/usr/lib/systemd/', '/usr/sbin/', '/usr/lib/polkit-1/', '/usr/lib/x86_64-linux-gnu/xfce4/', '/snap/snapd-desktop-integration/',
             '/usr/lib/cups/', '/usr/lib/bluetooth/', '/usr/lib/ment2k', '/usr/local/lib/ment2k', '/usr/lib/NetworkManager/')
 HOSTED = {'dbus-daemon', 'dbus-broker', 'dbus-broker-launch', 'pipewire', 'pipewire-pulse', 'wireplumber', 'mpris-proxy', 'xfsettingsd', 'xiccd', 'pactl',
           'gdbus', '(sd-pam)', 'fusermount3', 'avahi-daemon', 'networkd-dispatcher', 'ment2k-session-sounds', 'keyd', 'spice-vdagent', 'pulseaudio', 'inotifywait',
-          'gpg-agent', 'ssh-agent', 'udevadm', 'dbus-monitor', 'xprop', 'xev', 'zed', 'fluidsynth'}
+          'gpg-agent', 'ssh-agent', 'udevadm', 'dbus-monitor', 'xprop', 'xev', 'zed', 'fluidsynth', 'ment2k-rasd', 'xl2tpd'}
 SHELLS = ('python', 'bash', 'sh', 'dash', 'perl', 'env', 'pyrun', 'sudo', 'sudo-rs', 'pkexec')
 _prog, _seen = {}, {}
 

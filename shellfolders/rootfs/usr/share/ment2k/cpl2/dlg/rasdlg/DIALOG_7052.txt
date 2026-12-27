@@ -1,0 +1,5 @@
+DIALOG 0,0 317x143 style=80c000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x17   style=50020000 ex=00000000 'Virtual private connections to your computer through the Internet are possible only if your computer has a known name or IP address on the Internet.'
+  BUTTON             id=7053    31,  39  265x10   style=50032409 ex=00000000 '&Allow virtual private connections'
+  BUTTON             id=7054    31,  54  265x10   style=50002409 ex=00000000 '&Do not allow virtual private connections'
+  STATIC             id=65535   21,  24  275x8    style=50020000 ex=00000000 'Choose whether to allow virtual private connections:'

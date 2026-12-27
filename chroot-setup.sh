@@ -856,12 +856,16 @@ PKG22=(
   nut-server                                          # power: drivers for a UPS; its own services are masked (rootfs/etc/systemd/system/nut*)
   efax                                                # telephony: sends and receives faxes; started only by ment2k-faxd
   fscrypt libpam-fscrypt quota                        # files: Encrypting File System, disk quotas; both off (recipe 35-efs-quota)
+  # vpn: Incoming Connections; all four by name, or apt takes go-l2tp. Never network-manager-l2tp: a user could become root through it (qa/round22/vpn)
+  xl2tpd strongswan-starter strongswan-swanctl libstrongswan-standard-plugins
   fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
 )
 for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! round22: package $p missing"; done
 python3 -I /usr/local/lib/ment2k/security/acctpolicy.py repair || [ $? = 10 ]     # libpam-pwquality switches its own rules on when it is installed
 rm -f /etc/avahi/services/nut.service               # would announce a UPS server that never runs
 sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/35-efs-quota" apply || [ $? = 10 ]
+sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/37-vpn-services" apply || [ $? = 10 ]
+for u in xl2tpd strongswan-starter ment2k-ras; do ! systemctl is-enabled -q $u.service 2>/dev/null || echo "  !! round22: $u would start by itself"; done
 if grep -rnE '^[^#]*(pwquality|faillock|pwhistory|pam_fscrypt)' /etc/pam.d; then echo "  !! round22: rules for passwords are on in a fresh system"; fi
 
 log "syserr: Windows 2000's words for the system's own errors (\"Access is denied.\"), viewer title, console greeting"

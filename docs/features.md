@@ -28,10 +28,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 129 | 16 | 17 | 3 | 1 | 0 |
 | [Administrative Tools](#consoles) | 167 | 8 | 10 | 0 | 14 | 5 |
-| [Explorer, network and sharing](#shellnet) | 118 | 6 | 13 | 4 | 6 | 5 |
+| [Explorer, network and sharing](#shellnet) | 121 | 6 | 13 | 4 | 7 | 5 |
 | [Programs and accessories](#programs) | 145 | 12 | 9 | 0 | 6 | 3 |
 | [Command Prompt](#cmdline) | 110 | 9 | 0 | 0 | 2 | 2 |
-| **All** | **683** | **51** | **49** | **7** | **29** | **15** |
+| **All** | **686** | **51** | **49** | **7** | **30** | **15** |
 
 <a id="controlpanel"></a>
 
@@ -432,7 +432,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Explorer, network and sharing
 
 <details>
-<summary><b>152 functions</b></summary>
+<summary><b>156 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -530,7 +530,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Network Connection Wizard: VPN (PPTP, OpenVPN) | Make New Connection | NetworkManager plugins | yes |
 | Network Connection Wizard: direct cable | Make New Connection | NetworkManager shared cable | partly |
 | Network Connection Wizard: dial-up by modem or ISDN | Make New Connection | ppp, ModemManager | partly |
-| Accept incoming connections | Make New Connection |  | greyed out |
+| Accept incoming connections | Make New Connection |  | yes |
 | VPN by L2TP/IPSec | VPN Properties |  | no |
 | X.25, SLIP, IPX, NetBEUI, AppleTalk, logon scripts, callback | dial-up pages |  | not possible |
 | Dial-up Preferences, autodial, Operator-Assisted Dialing, Advanced Settings (bindings) | Advanced menu |  | greyed out |
@@ -576,13 +576,17 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Wireless | Wireless Network Connection | NetworkManager | yes |
 | Mobile broadband | Network and Dial-up Connections | ModemManager | not tested |
 | WireGuard |  | NetworkManager | no |
-| Hotspot (own wireless network) |  | NetworkManager | no |
+| Hotspot (own wireless network) |  | NetworkManager | yes |
 | Access rights (ACL) | Security page | acl | yes |
 | Several users logged on at once | Computer Locked > other user | logind, lightdm | yes |
 | Thumbnails | View > Thumbnails | Explorer, tumbler | yes |
 | Desktop search index | Indexing Service |  | greyed out |
 | Folder > Properties: Sharing and Security pages | Explorer | sharing.py | yes |
 | Phones and cameras (MTP) | My Computer | GVfs mtp in our Explorer | yes |
+| VPN by L2TP/IPSec: certificate for a dialled connection |  |  | no |
+| Accept incoming connections: modem and callback |  |  | greyed out |
+| Accept incoming connections: PPTP callers |  |  | no |
+| Network Connection Wizard: VPN (WireGuard) |  |  | yes |
 | EFS: recovery agent (Local Security Policy, Encrypted Data Recovery Agents) |  |  | yes |
 | EFS: password change by the user, by an administrator, automatic logon |  |  | yes |
 | EFS: copy, move, stick, Backup, shares, Wine |  |  | yes |

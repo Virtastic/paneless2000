@@ -1,0 +1,10 @@
+DIALOG 0,0 252x218 style=48c02040 title='Authentication Method' font=MS Shell Dlg 8
+  STATIC             id=210     12,  10   20x20   style=50010003 ex=00000000 '#209'
+  STATIC             id=65535   50,   7  195x35   style=50020000 ex=00000000 'The authentication method specifies how trust is established between the computers. '
+  STATIC             id=65535    7,  45  238x1    style=50001007 ex=00000000 ''
+  BUTTON             id=310      7,  54  238x10   style=50020009 ex=00000000 'Windows 2000 &default (Kerberos V5 protocol)'
+  BUTTON             id=333      7,  69  238x10   style=50000009 ex=00000000 'Use a &certificate from this certificate authority (CA):'
+  BUTTON             id=334      7, 105  238x10   style=50000009 ex=00000000 'Use this &string to protect the key exchange (preshared key):'
+  EDIT               id=258     23,  82  163x14   style=50810880 ex=00000000 ''
+  BUTTON             id=312    195,  82   50x14   style=50010000 ex=00000000 '&Browse...'
+  EDIT               id=311     24, 120  221x91   style=50a11044 ex=00000000 ''

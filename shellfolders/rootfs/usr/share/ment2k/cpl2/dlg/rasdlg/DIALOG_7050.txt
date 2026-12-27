@@ -1,0 +1,5 @@
+DIALOG 0,0 317x143 style=80c000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x10   style=50020000 ex=00000000 'Select the check box next to each device you want to use for incoming connections.'
+  STATIC             id=65535   21,  16  275x8    style=50020000 ex=00000000 '&Connection devices:'
+  SysListView32      id=7011    21,  26  275x87   style=5083440d ex=00000000 ''
+  BUTTON             id=7013   236, 120   60x14   style=50030000 ex=00000000 'P&roperties'

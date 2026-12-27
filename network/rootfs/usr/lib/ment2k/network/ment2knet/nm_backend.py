@@ -12,6 +12,8 @@ import re
 import socket
 import struct
 import subprocess
+import sys
+import threading
 import time
 import uuid as uuidlib
 
@@ -28,7 +30,9 @@ AP_PRIVACY = 0x1
 NAMES_FILE = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'network-names')
 STATE_DIR = os.path.join(GLib.get_user_runtime_dir(), 'ment2k-net')
 ACT_FILE = os.path.join(STATE_DIR, 'activated.json')
-DIAL = 'conn:'                 # key of a dialled connection: this and its uuid
+DIAL = 'conn:'                 # key of a dialled connection: this and its uuid; in:INTERFACE for somebody who has dialled in to this computer
+PART = 'ment2k-vpn-part-'      # shellfolders netconns.py: the PPTP attempt of an "Automatic" VPN connection, this and the uuid it stands for
+CPL2_LIB = os.environ.get('MENT2K_CPL2_LIB', '/usr/lib/ment2k/cpl2')
 
 
 def link_speed_kbit(iface):
@@ -95,6 +99,37 @@ def pppd_log(iface, since):
         return ''
     pid = re.findall(r'pppd\[(\d+)\]: Using interface %s$' % re.escape(iface), t, re.M)
     return '\n'.join(l for l in t.splitlines() if 'pppd[%s]' % pid[-1] in l) if pid else ''
+
+
+def ipsec_cipher(since):
+    """'AES_CBC_256' : what strongSwan agreed on for the packets of the tunnel that was opened at this time; '' for who may not read the log"""
+    try:
+        t = subprocess.run(['journalctl', '-q', '-b', '-o', 'cat', '--no-pager', '--since=@%d' % (since - 60), '--until=@%d' % (since + 3),
+                            '--grep=selected proposal: ESP:'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           timeout=5, text=True, errors='replace').stdout
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    found = re.findall(r'selected proposal: ESP:([A-Z0-9_]+)', t)
+    return found[-1] if found else ''
+
+
+def ipsec_words(cipher):
+    """a string number of netshell.dll, or words made like it"""
+    if cipher in ('', 'DES_CBC', '3DES_CBC'):
+        return {'DES_CBC': 23096, '3DES_CBC': 23098}.get(cipher, '')
+    bits = re.search(r'_(56|1\d\d|2\d\d)$', cipher)
+    return 'IPSec, ESP %s%s' % (cipher.split('_')[0], '-' + bits.group(1) if bits else '')
+
+
+def incoming():
+    """rasconf.py of the Control Panel: who has dialled in; None when that part is not installed"""
+    if CPL2_LIB not in sys.path:
+        sys.path.append(CPL2_LIB)
+    try:
+        import rasconf
+        return rasconf
+    except ImportError:
+        return None
 
 
 class Adapter:
@@ -252,6 +287,8 @@ class NMBackend:
                     'active-connection-removed', 'connection-added', 'connection-removed',
                     'notify::wireless-enabled', 'notify::connectivity'):
             c.connect(sig, self._changed)
+        for sig in ('device-added', 'device-removed'):
+            c.connect(sig, self._line)
         self._hooked = set()
         self._hook_devices()
         self._hook_dialups()
@@ -282,6 +319,11 @@ class NMBackend:
         self._hook_dialups()
         for cb in list(self.listeners):
             cb()
+
+    def _line(self, _client, d):
+        """the line of a caller: who he is stands there a moment after the interface"""
+        if (d.get_iface() or '').startswith('ras'):
+            GLib.timeout_add_seconds(3, lambda: self._changed() and False)
 
     def subscribe(self, cb):
         self.listeners.append(cb)
@@ -404,16 +446,18 @@ class NMBackend:
 
     # ---------------------------------------------------------------- connections that are dialled: VPN, broadband, direct cable
     def dialups(self, uuid=None):
-        """The open VPN and broadband connections; with a uuid only that one, of any kind. Windows counts them in bytes, not in packets."""
-        res = []
+        """The open VPN and broadband connections and the callers; with a uuid only that one, of any kind. Windows counts them in bytes, not in packets."""
+        res = self.callers(uuid)
+        if (uuid or '').startswith('in:'):
+            return res
         for ac in self.client.get_active_connections():
-            typ = ac.get_connection_type()
-            if ac.get_uuid() != uuid if uuid else typ not in ('vpn', 'pppoe'):
+            typ, stands = ac.get_connection_type(), self.stands_for(ac)
+            if uuid not in (ac.get_uuid(), stands) if uuid else typ not in ('vpn', 'pppoe', 'wireguard'):
                 continue
             st = ac.get_state()
             if st not in (NM.ActiveConnectionState.ACTIVATING, NM.ActiveConnectionState.ACTIVATED):
                 continue
-            a = Adapter(key=DIAL + ac.get_uuid(), name=ac.get_id(), uuid=ac.get_uuid(), kind='dial', product=typ, iface='',
+            a = Adapter(key=DIAL + stands, name=ac.get_id(), uuid=stands, active=ac.get_uuid(), kind='dial', product=typ, iface='',
                         state='connected' if st == NM.ActiveConnectionState.ACTIVATED else 'connecting')
             devs = ac.get_devices()
             ip = ac.get_ip4_config()
@@ -436,14 +480,46 @@ class NMBackend:
             res.append(a)
         return res
 
+    @staticmethod
+    def stands_for(ac):
+        """the uuid of the connection as the user knows it"""
+        c = ac.get_connection()
+        s = c.get_setting_connection() if c else None
+        mark = (s.get_stable_id() if s else None) or ''
+        return mark[len(PART):] if mark.startswith(PART) else ac.get_uuid()
+
+    @staticmethod
+    def callers(uuid=None):
+        """who has dialled in to this computer (Incoming Connections)"""
+        ras, res = incoming(), []
+        if ras is None or uuid and not uuid.startswith(ras.IN):
+            return res
+        cfg = ras.config() or {}
+        for c in ras.callers():
+            key = ras.IN + c['iface']
+            if uuid in (None, key) and (uuid or cfg.get('tray', True)):         # "Show icon in taskbar when connected" is one tick for all of them
+                res.append(Adapter(key=DIAL + key, name=c.get('user') or cfg.get('name', ''), uuid=key, kind='dial', product='incoming', iface=c['iface'],
+                                   state='connected', since=c.get('since'), speed_kbit=100000, caller=c))
+        return res
+
     def dial_details(self, a):
         """{string number of netshell.dll: value} for the Details page. Only what this computer really knows: a row without a value is left out,
         as in the original."""
-        c = next((c for c in self.client.get_connections() if c.get_uuid() == a.uuid), None)
+        if a.product == 'incoming':
+            c = a.caller
+            res = {23063: 23057, 23064: 23059, 23072: c.get('auth') and {'PAP': 23076}.get(c['auth'], 23080), 23074: ipsec_words(c.get('cipher', '')),
+                   23075: 23105, 23065: c.get('local'), 23066: c.get('address'), 23068: c.get('from')}
+            return {k: v for k, v in res.items() if v}
+        c = next((c for c in self.client.get_connections() if c.get_uuid() == a.active), None)
         vpn = c.get_setting_vpn() if c else None
         service = vpn.get_service_type() if vpn else ''
-        ppp = a.product == 'pppoe' or service.endswith(('.pptp', '.Dialup'))
-        res = {23063: 23057 if ppp else service.rsplit('.', 1)[-1].replace('openvpn', 'OpenVPN'), 23064: 23059}
+        l2tp = service.endswith('.l2tp')
+        ppp = a.product == 'pppoe' or l2tp or service.endswith(('.pptp', '.Dialup'))
+        res = {23063: 23057 if ppp else 'WireGuard' if a.product == 'wireguard' else service.rsplit('.', 1)[-1].replace('openvpn', 'OpenVPN'), 23064: 23059}
+        if a.product == 'wireguard':
+            res[23073] = 'ChaCha20-Poly1305'                  # it has no other
+        if l2tp and vpn.get_data_item('ipsec-enabled') == 'yes':
+            res[23074] = ipsec_words(ipsec_cipher(a.since or time.time()))
         if ppp:
             log = pppd_log(a.iface, a.since or time.time())
             sp = c.get_setting_ppp() if c else None
@@ -472,6 +548,8 @@ class NMBackend:
             if m or log:
                 res[23075] = m.group(1) if m else 23105
             res[23113] = 23115                                # NetworkManager opens one line only
+        if res.get(23074) and res.get(23073) == 23105:        # IPSec encrypts, so there is no second encryption inside
+            del res[23073]
         far = interface_address(a.iface, 0x8917) if a.iface else ''
         near = interface_address(a.iface) if a.iface else ''
         res[23065] = far if far not in ('', '0.0.0.0', near) else getattr(a, 'gateway', '')
@@ -479,7 +557,13 @@ class NMBackend:
         return {k: v for k, v in res.items() if v}
 
     def hang_up(self, a, done=None):
-        ac = next((x for x in self.client.get_active_connections() if x.get_uuid() == a.uuid), None)
+        if a.product == 'incoming':
+            def ask():
+                rc, out = incoming().helper({'do': 'disconnect', 'iface': a.iface})
+                GLib.idle_add(lambda: rc not in (126, 127) and done and done(not rc, '' if not rc else str(out)) and False)
+            threading.Thread(target=ask, daemon=True).start()
+            return None
+        ac = next((x for x in self.client.get_active_connections() if x.get_uuid() == a.active), None)
         if ac is None:
             return done and done(True, '')
 

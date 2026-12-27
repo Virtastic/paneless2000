@@ -455,6 +455,11 @@ class Network(Provider):
             self.nc, self.conns = netconns, netconns.Connections()
         except (ImportError, GLib.Error) as e:
             print('shellfolders: no dial-up connections:', e, flush=True)
+        try:
+            import rasconf                       # Incoming Connections and who has dialled in
+            self.ras = rasconf
+        except ImportError:
+            self.ras = None
 
     # NetworkManager objects belong to the main loop's thread: no fetch() in a thread here
     def load(self, done):
@@ -468,6 +473,7 @@ class Network(Provider):
                 if self.conns is not None:
                     items += [self.item('conn:' + c.uuid, c.name, self._conn_icon(c), 1, c=c, type=c.type_text, status=c.status_text,
                                         device=c.device_text, owner=c.owner) for c in self.conns.list()]
+                items += self._incoming()
             except Exception as e:
                 done(None, '%s: %s' % (type(e).__name__, e))
                 return False
@@ -475,9 +481,20 @@ class Network(Provider):
             return False
         GLib.idle_add(go)
 
-    @staticmethod
-    def _signature(ads):
-        return [(a.key, a.name, a.state, a.product, a.uuid) for a in ads]
+    def _incoming(self):
+        """the icon of Incoming Connections and one for every caller"""
+        cfg = self.ras.config() if self.ras is not None else None
+        if cfg is None:
+            return []
+        on = self.ras.callers()
+        kind, up = 'Incoming', 'Connected'                       # netshell.dll 1021, 1042, 1040
+        res = [self.item('incoming', cfg['name'], 'ment2k-conn-incoming', 1, inc=cfg, type=kind, status=up if on else 'Disconnected', device='',
+                         owner='System')]
+        return res + [self.item(self.ras.IN + c['iface'], c.get('user') or cfg['name'], 'ment2k-conn-caller', 1, caller=c, type=kind, status=up,
+                                device='WAN Miniport (L2TP)', owner='System') for c in on]
+
+    def _signature(self, ads):
+        return [(a.key, a.name, a.state, a.product, a.uuid) for a in ads] + [(c['iface'], c.get('user')) for c in (self.ras.callers() if self.ras else [])]
 
     @staticmethod
     def _conn_icon(c):
@@ -486,10 +503,13 @@ class Network(Provider):
     def start(self):
         if self.conns is not None:
             self.conns.watch(self.changed)
+        if self.ras is not None and os.path.isdir(os.path.dirname(self.ras.CONF)):
+            self.watch_paths(os.path.dirname(self.ras.CONF))
 
     def stop(self):
         if self.conns is not None:
             self.conns.unwatch()
+        self.unwatch_paths()
 
     def _nm_changed(self):
         # access points come and go all the time: only a visible change is worth a refresh
@@ -500,6 +520,11 @@ class Network(Provider):
         c = it.extra.get('c')
         if c is not None:
             return [('text', detail('Type', c.type_text)), ('text', detail('Status', c.status_text)), ('text', c.host or c.device_text)]
+        if 'a' not in it.extra:
+            why = self.ras.trouble() if 'inc' in it.extra else ''
+            who = it.extra.get('caller') or {}
+            return [('text', detail('Type', it.extra['type'])), ('text', detail('Status', it.extra['status']))] + \
+                [('text', t) for t in (why, who.get('address')) if t]
         a = it.extra['a']
         return [('text', detail('Type', a.type_text)), ('text', detail('Status', a.folder_status)), ('text', a.product)]
 
@@ -536,10 +561,44 @@ class Network(Provider):
         win._sep(m)
         win._mi(m, 'P_roperties', lambda: self.properties(win, sel), sensitive=one, help='Displays the properties of the selected items.')
 
+    def _in_menu(self, win, m, sel):
+        """netshell.dll menu 11030 of Incoming Connections, 11032 of a caller"""
+        it, one = sel[0], len(sel) == 1
+        if 'caller' in it.extra:
+            win._mi(m, 'Disc_onnect', lambda: self._send_away(win, it), sensitive=one, help='Disconnects the selected connection.')
+            win._mi(m, 'Stat_us', lambda: self.activate(win, it), sensitive=one, bold=True, help='Displays the status of the selected connection.')
+            win._sep(m)
+            win._mi(m, '_Delete', None, sensitive=False)
+        else:
+            win._mi(m, 'Stat_us', None, sensitive=False)
+            win._sep(m)
+            win._mi(m, '_Delete', lambda: self.delete(win, sel), help='Deletes the selected items.')
+            win._mi(m, 'Rena_me', win.rename_selected, sensitive=one, help='Renames the selected item.')
+        win._sep(m)
+        win._mi(m, 'P_roperties', lambda: self.properties(win, sel), sensitive=one, bold='inc' in it.extra,
+                help='Displays the properties of the selected items.')
+
+    def _ask_helper(self, win, title, **req):
+        """a change of Incoming Connections; a closed password question says nothing"""
+        def run():
+            rc, out = self.ras.helper(req)
+            return '' if rc in (0, 126, 127) else str(out) or 'Access is denied.'
+        self.busy(win, run, error_title=title)
+
+    def _send_away(self, win, it):
+        self._ask_helper(win, 'Error Disconnecting', do='disconnect', iface=it.extra['caller']['iface'])
+
     def can_delete(self, sel):
-        return bool(sel) and all('c' in it.extra for it in sel)
+        return bool(sel) and all('c' in it.extra or 'inc' in it.extra for it in sel)
 
     def delete(self, win, sel):
+        inc = [it for it in sel if 'inc' in it.extra]
+        if inc:
+            if self.ras.callers():
+                msg(win, 'Error Deleting Connection', 'You cannot delete an active connection. Please disconnect and try again.', 'dialog-error')
+            elif ask(win, 'Confirm Connection Delete', "Are you sure you want to delete '%s'?" % inc[0].name):
+                self._ask_helper(win, 'Error Deleting Connection', do='delete')
+            sel = [it for it in sel if 'inc' not in it.extra]
         cs = [it.extra['c'] for it in sel if 'c' in it.extra]
         if any(c.active for c in cs):
             msg(win, 'Error Deleting Connection', 'Cannot delete a connection while it is active. Disconnect it first.', 'dialog-error')
@@ -558,6 +617,10 @@ class Network(Provider):
         a = it.extra.get('a')
         if 'c' in it.extra:
             self._connect(win, it.extra['c'])
+        elif 'inc' in it.extra:
+            self.properties(win, [it])
+        elif 'caller' in it.extra:
+            self.spawn(win, ['ment2k-netstatus', 'conn:' + it.extra['key']])
         elif a is None:
             self._new(win)
         elif a.state == 'disabled':        # Win2K: double-clicking a disabled connection enables it
@@ -570,6 +633,9 @@ class Network(Provider):
         a = it.extra.get('a')
         if 'c' in it.extra:
             self._conn_menu(win, m, sel)
+            return
+        if 'inc' in it.extra or 'caller' in it.extra:
+            self._in_menu(win, m, sel)
             return
         if a is None:
             win._mi(m, '_New Connection...', lambda: self._new(win), bold=True, help='Creates a new connection.')
@@ -625,13 +691,15 @@ class Network(Provider):
         a = items[0].extra.get('a') if items else None
         if a is not None:
             self.st.open_properties(a, win)
+        elif items and ('inc' in items[0].extra or 'caller' in items[0].extra):
+            self.spawn(win, ['ment2k-cpl2', 'netprops', 'incoming'])
         elif items and 'c' in items[0].extra:
             c = items[0].extra['c']
             ours = os.path.exists(os.path.join(os.path.dirname(self.nc.__file__), 'netprops.py'))
             self.spawn(win, ['ment2k-cpl2', 'netprops', c.uuid] if ours else ['nm-connection-editor', '--edit=' + c.uuid])
 
     def can_rename(self, it):
-        return 'a' in it.extra or 'c' in it.extra
+        return 'a' in it.extra or 'c' in it.extra or 'inc' in it.extra
 
     def rename(self, win, it, new):
         new = new.strip()
@@ -644,13 +712,16 @@ class Network(Provider):
                 'already exists. Specify a different name.', 'dialog-error')
         elif new and 'c' in it.extra:                # NetworkManager keeps this name (and may ask who you are)
             self.conns.rename(it.extra['c'], new, self._done(win, 'Error Renaming Connection'))
+        elif new and 'inc' in it.extra:
+            self._ask_helper(win, 'Error Renaming Connection', do='rename', name=new)
         elif new:
             self.nm.save_name(it.extra['key'], new)
             self.changed()
 
     def _names(self):
         return [(a.name, a.key) for a in self.be.adapters()] + \
-            [(c.name, 'conn:' + c.uuid) for c in (self.conns.list() if self.conns is not None else [])]
+            [(c.name, 'conn:' + c.uuid) for c in (self.conns.list() if self.conns is not None else [])] + \
+            [(cfg['name'], 'incoming') for cfg in [self.ras.config() if self.ras else None] if cfg]
 
 
 # =================================================================================================

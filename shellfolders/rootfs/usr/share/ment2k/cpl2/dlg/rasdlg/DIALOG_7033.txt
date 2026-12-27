@@ -1,0 +1,4 @@
+DIALOG 0,0 214x50 style=80c820c0 title='Incoming Protocol Properties' font=MS Shell Dlg 8
+  BUTTON             id=7034     7,   7  200x12   style=50012503 ex=00000000 'Allow &callers to access my local area network'
+  BUTTON             id=1      101,  29   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      157,  29   50x14   style=50010000 ex=00000000 'Cancel'

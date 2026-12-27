@@ -4,8 +4,13 @@ the error window (111, which dials again by itself), "Your credentials have fail
 NetworkManager makes the connection; what the progress window says comes from what pppd and pptp write while they work. Error numbers and texts are
 those of mprmsg.dll. What was read from rasdlg.dll: the text of 111 is "what it was doing, empty line, Error N: text" and the window grows or
 shrinks with it; "Redial = 60" counts down while attempts are left and is plain "Redial" afterwards; a wrong password never dials again
-by itself but asks (498)."""
+by itself but asks (498).
+
+"Automatic" (netcfg_w.chm, "Data encryption": "L2TP, and its associated IPSec encryption, will be attempted first, then PPTP") needs a preshared key or
+a certificate for its first attempt; without one it goes on to PPTP at once, as Windows 2000 does without a computer certificate.  The errors
+786 to 793 of IPSec come from what strongSwan writes."""
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -26,6 +31,15 @@ FAILED = ((r'authentication failed|Login incorrect|Access denied|E=691', 691), (
           (r'MPPE (required|disabled)', 742), (r'Timeout waiting for PAD|Unable to complete PPPoE', 678), (r'LCP: timeout sending', 718),
           (r'[Nn]o network protocols running|Could not determine .* IP address', 733), (r'No response to \d+ echo-requests', 721))
 GOES = ((r'Outgoing call established', 428), (r'authentication succeeded', 426), (r'^local +IP address', 438))
+# the same for L2TP: strongSwan (IPSec) and xl2tpd; pppd's lines stay as above
+SECURITY = ((r'Connection closed .*\(No available IP address', 676), (r'NO_PROPOSAL_CHOSEN|no (acceptable|matching) proposal|no proposal found', 788),
+            (r'no trusted .*public key|no issuer certificate|signature validation failed|certificate .*(expired|not valid|rejected)', 790),
+            (r'AUTHENTICATION_FAILED|INVALID_ID_INFORMATION|ID_PROT response .*could not|no shared key found|constraint check failed', 787),
+            (r'(HASH|INFORMATIONAL|message) .*(verification|parsing) failed|INVALID_HASH|PAYLOAD_MALFORMED|INVALID_KE|integrity check failed|'
+             r'could not decrypt|ignoring? .*unprotected INFORMATIONAL', 789),
+            (r'giving up after \d+ retransmits|peer not responding|establishing IKE_SA failed, peer not responding', 792),
+            (r'no private key found|loading .*(certificate|private key).* failed', 786), (r'charon has died|IPsec connection failed|failed to start charon', 791),
+            (r'Maximum retries exceeded for tunnel|Host name lookup failed|Unable to connect to', 678))
 # NetworkManager's own reason, when nothing was written
 REASONS = {3: 628, 5: 738, 6: 678, 7: 711, 8: 711, 9: 691, 10: 691, 11: 623, 12: 769, 13: 608, 14: 608}
 
@@ -46,7 +60,8 @@ class Log:
     def __init__(self, cb):
         self.cb, self.rest = cb, b''
         try:
-            self.p = subprocess.Popen(['journalctl', '-q', '-f', '-n', 'all', '--since=@%.3f' % time.time(), '-o', 'cat', '_COMM=pppd', '+', '_COMM=pptp'], stdin=subprocess.DEVNULL,
+            self.p = subprocess.Popen(['journalctl', '-q', '-f', '-n', 'all', '--since=@%.3f' % time.time(), '-o', 'cat', '_COMM=pppd', '_COMM=pptp', '_COMM=charon', '_COMM=xl2tpd',
+                                       '_COMM=nm-l2tp-service', '_COMM=starter', '_COMM=ipsec'], stdin=subprocess.DEVNULL,
                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
         except OSError:
             self.p = self.watch = None
@@ -95,6 +110,7 @@ class Dialer:
         self.win = self.agent = self.stop = self.log = None
         self.active, self.busy, self.error, self.doing, self.tick = '', False, 0, '', 0
         self.left = option(c.uuid, 'redials', 3)
+        self.way, self.late, self.look = '', 0, 0               # way: how it is being dialled now, 'l2tp', 'pptp' or '' for the other kinds
 
     def begin(self):
         if option(self.c.uuid, 'prompt', True) or self.c.needs_login and not (self.save and self.c.user):
@@ -176,9 +192,10 @@ class Dialer:
     # ---- Connecting
     def start(self):
         c, user = self.c, self.user
-        self.busy, self.error, self.active = True, 0, ''
+        self.busy, self.error, self.active, self.heard, self.through = True, 0, '', False, False       # heard: IPSec had an answer
         self.doing = (S('rasdlg', 521, 'Connecting to %1...').replace('%1', c.host) if c.kind == 'vpn' else S('rasdlg', 433, 'Connecting over cable...')
                       if c.kind == 'direct' else S('rasdlg', 430, 'Connecting through %1...').replace('%1', c.device_text))
+        self.way = 'l2tp' if c.service == nc.L2TP else ''
         self.close()
         if option(c.uuid, 'progress', True):
             d = window(113, c.name)
@@ -187,6 +204,11 @@ class Dialer:
             d.page.text(1097, self.doing)
             self.show(d)
         self.log = Log(self.line)
+        if self.way and not c.has_key:                # "Automatic" is PPTP then. With a key there is no way back to it: whoever holds
+            if not c.auto:                            # IPSec's packets back would get the logon without IPSec around it
+                self.fail(786)
+                return
+            self.way = 'pptp'
         if not c.needs_login or self.kept and user == c.user and not nc.weak(c):
             self.activate()
             return
@@ -200,12 +222,32 @@ class Dialer:
             elif self.save:
                 self.activate()
             else:
-                self.agent = nc.PasswordAgent(self.nm, c.uuid, self.pw, lambda: self.fail(691))
-                self.agent.register(lambda e: self.fail(e) if e else self.activate())
+                self.with_agent(c.uuid, self.pw, self.activate)
         if not self.save and user == c.user and c.flags == nc.NOT_SAVED and not nc.weak(c):
             ready()
         else:
-            self.nm.update(c, s, ready)
+            self.nm.update_keeping(c, s, ready)
+
+    def with_agent(self, uuid, password, then):
+        self.agent = nc.PasswordAgent(self.nm, uuid, password, lambda: self.fail(691))
+        self.agent.register(lambda e: self.fail(e) if e else then())
+
+    def by_pptp(self, start):
+        """the PPTP attempt of an "Automatic" connection: start(function) hands over the profile"""
+        c = self.nm.find(self.c.uuid) or self.c
+        s = nc.pptp_part(c, self.user)
+        uuid = s['connection']['uuid'].get_string()
+
+        def go(password):
+            if not self.busy:
+                return
+            if self.agent:
+                self.agent.close()
+            self.with_agent(uuid, password, lambda: start(s))
+        if self.pw and self.pw != SAVED or not self.kept:
+            go(self.pw)
+        else:
+            self.nm.secrets(c, lambda got, err: self.fail(err) if err else go(got.get('password', '')))
 
     def activate(self):
         def done(active, err):
@@ -216,12 +258,18 @@ class Dialer:
                 self.fail(err)
                 return
             self.active = active
+            if self.stop:
+                self.stop()
             self.stop = self.nm.on_state(active, self.state)
             try:
                 self.state(self.nm.prop(active, nc.NMI + '.Connection.Active', 'State'), 0)
             except GLib.Error:                        # it failed before we could look
                 GLib.timeout_add(400, self.failed, 0)
-        self.nm.activate(self.c, done)
+        self.active = ''
+        if self.way == 'pptp':
+            self.by_pptp(lambda s: self.nm.activate_part(s, done))
+        else:
+            self.nm.activate(self.c, done)
 
     def say(self, text):
         self.doing = text
@@ -231,29 +279,85 @@ class Dialer:
     def line(self, t):
         if not self.busy:
             return
+        if self.way == 'l2tp' and 'received packet: from' in t:
+            self.heard = True
+        if self.way == 'l2tp' and 'Connection established to' in t:      # xl2tpd: IPSec is behind us
+            self.through = True
         if not self.error:
-            self.error = next((n for r, n in FAILED if re.search(r, t)), 0)
+            self.error = next((n for r, n in FAILED + (SECURITY if self.way == 'l2tp' else ()) if re.search(r, t)), 0)
+        if self.error == 676 and self.active:                         # xl2tpd would wait for its time limit
+            self.nm.deactivate(self.active, lambda err: None)
+            self.fail(676)
+            return
         if self.error:
             return
         n = next((n for r, n in GOES if re.search(r, t)), 428 if self.c.kind == 'pppoe' and t.startswith('Connect: ') else 0)
         if n:
             self.say(S('rasdlg', n))
-        elif t.startswith('Modem hangup') and self.c.kind == 'vpn' and self.doing.endswith(self.c.host + '...'):
+        elif t.startswith('Modem hangup') and self.way != 'l2tp' and self.c.kind == 'vpn' and self.doing.endswith(self.c.host + '...'):
             self.error = 678                          # nobody took the call
 
     def state(self, st, reason):
         if not self.busy:
             return
-        if st == 2:
-            self.finish()
-            self.close()
-            complete(self.c)
-            self.quit()
+        if st == 2 and self.c.service == nc.WIREGUARD and not self.look:
+            self.answer_from_there()
+        elif st == 2 and not self.look:
+            self.connected()
         elif st == 4:
             GLib.timeout_add(400, self.failed, reason)        # pppd's last words may still be on their way
 
-    def failed(self, reason):
-        self.fail(self.error or REASONS.get(reason, 628))
+    def connected(self):
+        self.finish()
+        self.close()
+        complete(self.c)
+        self.quit()
+
+    def answer_from_there(self):
+        """WireGuard counts as connected as soon as this computer is ready, whether anybody is there or not: a packet goes out, and only an answer
+        (the other computer's part of the handshake) makes it a connection"""
+        iface, till = self.c.settings['connection']['interface-name'].get_string(), time.monotonic() + 15
+        peer = self.c.settings['wireguard']['peers'].unpack()[0]
+        import ipaddress
+        nets = [ipaddress.ip_network(a, strict=False) for a in peer.get('allowed-ips', [])]
+        to = next((str(n[1] if n.num_addresses > 1 else n[0]) if n.prefixlen else '192.0.2.1' for n in nets if n.version == 4), None)
+
+        def received():
+            try:
+                with open('/sys/class/net/%s/statistics/rx_bytes' % iface) as f:
+                    return int(f.read())
+            except (OSError, ValueError):
+                return 0
+
+        def check():
+            if not self.busy:
+                return False
+            if received():
+                self.look = 0
+                self.connected()
+            elif time.monotonic() > till:
+                self.look = 0
+                self.nm.deactivate(self.active, lambda err: None)
+                self.fail(678)
+            else:
+                try:
+                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                        s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, iface.encode())
+                        to and s.sendto(b'', (to, 9))
+                except OSError:
+                    pass
+                return True
+            return False
+        self.look = GLib.timeout_add(500, check)
+
+    def failed(self, reason, last=False):
+        if not self.busy:
+            return False
+        if not self.error and not last:
+            GLib.timeout_add(1200, self.failed, reason, True)     # the journal can be slow to pass them on
+            return False
+        why = self.error or ((789 if self.heard else 792) if self.way == 'l2tp' and not self.through and reason in (0, 7, 8) else REASONS.get(reason, 628))
+        self.fail(why)
         return False
 
     def finish(self):
@@ -269,6 +373,7 @@ class Dialer:
     def cancel(self):
         if self.active:
             self.nm.deactivate(self.active, lambda err: None)
+        self.look = 0
         self.finish()
         self.quit()
 

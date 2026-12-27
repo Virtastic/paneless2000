@@ -1,0 +1,14 @@
+#!/bin/sh
+# Incoming Connections: Ubuntu's packages switch their services on when they are installed, and those would listen on the network at once.
+# Ours starts the same programs itself, with files of its own, and only while the Incoming Connections icon exists (ment2k-ras.service)
+# Recipe interface: $1 = check | apply; exit 0 = nothing to do, 10 = drift found / redone
+R=0
+for u in xl2tpd.service strongswan-starter.service strongswan.service ipsec.service; do
+  if [ -n "$(find /etc/systemd/system -name "$u" 2>/dev/null)" ]; then
+    R=10; [ "$1" = apply ] && systemctl disable "$u" >/dev/null 2>&1
+  fi
+done
+if [ -n "$(find /etc/rc[2-5].d -name 'S*xl2tpd' 2>/dev/null)" ]; then
+  R=10; [ "$1" = apply ] && update-rc.d xl2tpd disable >/dev/null 2>&1
+fi
+exit $R

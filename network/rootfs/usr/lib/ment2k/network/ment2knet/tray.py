@@ -130,7 +130,7 @@ class NetTray:
 
     # ---------------------------------------------------------------- network
     def visible_adapters(self):
-        return [a for a in self.adapters if a.state != 'disabled' and trayconf.get('net.' + a.key)]
+        return [a for a in self.adapters if a.product == 'incoming' or a.state != 'disabled' and trayconf.get('net.' + a.key)]
 
     @staticmethod
     def title(a, adapters):

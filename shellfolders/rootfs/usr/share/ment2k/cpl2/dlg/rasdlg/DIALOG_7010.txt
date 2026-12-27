@@ -1,0 +1,10 @@
+DIALOG 0,0 227x215 style=40c02040 title='General' font=MS Shell Dlg 8
+  BUTTON             id=65535    7,   7  213x108  style=50020007 ex=00000000 'Incoming connections'
+  STATIC             id=65535   17,  19  193x8    style=50020000 ex=00000000 'Allow incoming connections on these devices.'
+  STATIC             id=65535   17,  31   29x8    style=50020000 ex=00000000 '&Devices:'
+  SysListView32      id=7011    17,  41  193x47   style=50834405 ex=00000200 ''
+  BUTTON             id=7012    17,  96   65x10   style=50032403 ex=00000000 '&Enable multilink'
+  BUTTON             id=7013   150,  94   60x14   style=50030000 ex=00000000 'P&roperties'
+  BUTTON             id=65535    7, 120  213x49   style=50020007 ex=00000000 'Virtual private network'
+  BUTTON             id=7014    17, 133  193x27   style=50032403 ex=00000000 'Allo&w others to make private connections to my computer by tunneling through the Internet or other network'
+  BUTTON             id=7015     7, 176  203x10   style=50032403 ex=00000000 '&Show icons on taskbar when connected'

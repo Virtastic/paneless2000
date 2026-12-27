@@ -1,0 +1,9 @@
+DIALOG 0,0 227x215 style=40c02040 title='Users' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  213x8    style=50020000 ex=00000000 '&Users allowed to connect:'
+  SysListView32      id=7043     7,  19  213x83   style=5083440d ex=00000200 ''
+  BUTTON             id=7044     7, 107   67x14   style=50030000 ex=00000000 '&New...'
+  BUTTON             id=7045    80, 107   67x14   style=50030000 ex=00000000 '&Delete'
+  BUTTON             id=7046   153, 107   67x14   style=50030000 ex=00000000 'P&roperties'
+  BUTTON             id=7048     7, 151  213x15   style=50012403 ex=00000000 'Re&quire all users to secure their passwords and data.'
+  BUTTON             id=7049     7, 166  213x28   style=50012403 ex=00000000 '&Always allow directly connected devices such as palmtop computers to connect without providing a password.'
+  STATIC             id=65535    7, 125  212x23   style=50020000 ex=00000000 'Note that other factors, such as a disabled user account, may affect a user\'s ability to connect.'

@@ -130,6 +130,9 @@ ufw	Internet Connection Firewall	SharedAccess	Protects this computer from unwant
 unattended-upgrades	Automatic Updates	wuauserv	Enables the download and installation of critical Windows updates.
 update-notifier-download	Additional Downloads	AddDown	Downloads files that some programs need.
 update-notifier-motd	New Version Check	NewVer	Checks whether a new version is available.
+ment2k-ras	Routing and Remote Access	RemoteAccess	Lets the users you allowed connect to this computer (Incoming Connections).
+strongswan-starter	IPSEC Policy Agent	PolicyAgent	Manages IP security and starts the ISAKMP/Oakley (IKE) and the IP security driver.
+xl2tpd	Remote Access L2TP Service	RasL2tp	Carries virtual private connections of the type L2TP.
 upower	Power Management	Power	Watches the batteries and the power supply of this computer.
 usbmuxd	Apple Device Support	AppleMux	Connects to Apple devices over USB.
 uuidd	Unique ID Generator	UidGen	Creates unique numbers for programs.

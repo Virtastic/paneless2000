@@ -1,0 +1,11 @@
+DIALOG 0,0 212x103 style=80c820c4 title='General' font=MS Shell Dlg 8
+  STATIC             id=65535    7,  10   83x12   style=50020200 ex=00000000 '&User name:'
+  EDIT               id=7001    97,   7  108x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  28   83x12   style=50020000 ex=00000000 '&Full name:'
+  EDIT               id=7002    97,  25  108x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  46   83x12   style=50020000 ex=00000000 '&Password:'
+  EDIT               id=7003    97,  43  108x14   style=508100a0 ex=00000000 ''
+  STATIC             id=65535    7,  64   83x12   style=50020000 ex=00000000 '&Confirm password:'
+  EDIT               id=7004    97,  61  108x14   style=508100a0 ex=00000000 ''
+  BUTTON             id=1       98,  82   50x14   style=50010000 ex=00000000 'OK'
+  BUTTON             id=2      155,  82   50x14   style=50010000 ex=00000000 'Cancel'

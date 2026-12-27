@@ -788,6 +788,16 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
     ]),
     P("Receiving is off, as in Windows 2000: turn it on in **Fax Service Management > Devices > Properties > Enable receive**. **Phone Dialer** is in the same menu. "
       "A dial-up connection is made with **Network and Dial-up Connections > Make New Connection**."),
+    H3("Calling this computer over the Internet", "incoming"),
+    STEPS("incoming", [
+        "**Network and Dial-up Connections > Make New Connection > Accept incoming connections**, then **Allow virtual private connections**.",
+        "Click **IPSec Settings** and type a preshared key of at least 20 characters. Tick the users who may call and type their logon passwords.",
+        "Your router has to pass UDP 500 and 4500 to this computer. The caller chooses L2TP and types the key, the user name and the password.",
+    ]),
+    P("One caller at a time. Under **Networking > TCP/IP** you decide whether callers reach only this computer or your whole network. To switch it off, delete the icon **Incoming Connections**. "
+      "Tried between two test computers only, not with a real Windows PC or telephone."),
+    P("**VPN to somewhere else:** the same wizard, **Connect to a private network through the Internet**, offers PPTP, OpenVPN and WireGuard. "
+      "**Hotspot:** open the Properties of the connection to the Internet, choose **Sharing**, and pick the wireless connection as the local network."),
     H3("Uninterruptible power supply", "ups"),
     P("Open **Control Panel > Power Options > UPS** and click **Select**. Choose the maker, the model and the port (USB for a USB cable), then click **Finish** and **Apply**. Checked with a simulated UPS only."),
 ])

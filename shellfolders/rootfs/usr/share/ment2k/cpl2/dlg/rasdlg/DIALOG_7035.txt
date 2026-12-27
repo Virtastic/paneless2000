@@ -1,0 +1,8 @@
+DIALOG 0,0 227x215 style=80c820c0 title='Networking' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7  213x9    style=50020000 ex=00000000 '&Network components:'
+  SysListView32      id=7036     7,  17  213x89   style=5081440d ex=00000200 ''
+  BUTTON             id=7037     7, 113   67x14   style=50030000 ex=00000000 '&Install...'
+  BUTTON             id=7038    80, 113   67x14   style=50030000 ex=00000000 '&Uninstall'
+  BUTTON             id=7039   153, 113   67x14   style=50030000 ex=00000000 'P&roperties'
+  BUTTON             id=65535    7, 138  213x69   style=50000007 ex=00000000 'Description'
+  STATIC             id=7040    17, 150  193x48   style=50020000 ex=00000000 '<protocol description>'

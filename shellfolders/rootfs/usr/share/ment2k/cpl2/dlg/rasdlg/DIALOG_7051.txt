@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=80c000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x20   style=50020000 ex=00000000 'Select the check box next to the name of each networking component you want to enable for incoming connections.'
+  STATIC             id=65535   21,  24  262x8    style=50020000 ex=00000000 'Networking &components:'
+  SysListView32      id=7036    21,  34  275x33   style=5081440d ex=00000000 ''
+  BUTTON             id=7037   108,  74   60x14   style=50030000 ex=00000000 '&Install...'
+  BUTTON             id=7038   172,  74   60x14   style=50030000 ex=00000000 '&Uninstall'
+  BUTTON             id=7039   236,  74   60x14   style=50030000 ex=00000000 'P&roperties'
+  STATIC             id=7040    21, 105  275x38   style=50020000 ex=00000000 '<protocol description>'
+  STATIC             id=65535   21,  95  275x8    style=50020000 ex=00000000 'Description:'

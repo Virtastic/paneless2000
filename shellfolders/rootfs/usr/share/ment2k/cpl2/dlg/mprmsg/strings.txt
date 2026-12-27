@@ -4,6 +4,7 @@
   647 The account is disabled.
   648 The password for this account has expired.
   649 The account does not have permission to dial in.
+  676 The phone line is busy.
   678 There was no answer.
   691 Access was denied because the username and/or password was invalid on the domain.
   711 The Remote Access Service Manager could not start. Additional information is provided in the event log.
@@ -13,3 +14,12 @@
   738 The server did not assign an address.
   742 The remote computer does not support the required data encryption type.
   769 The specified destination is not reachable.
+  781 The encryption attempt failed because no valid certificate was found.
+  786 The L2TP connection attempt failed because there is no valid machine certificate on your computer for security authentication.
+  787 The L2TP connection attempt failed because the security layer could not authenticate the remote computer.
+  788 The L2TP connection attempt failed because the security layer could not negotiate compatible parameters with the remote computer.
+  789 The L2TP connection attempt failed because the security layer encountered a processing error during initial negotiations with the remote computer.
+  790 The L2TP connection attempt failed because certificate validation on the remote computer failed.
+  791 The L2TP connection attempt failed because security policy for the connection was not found.
+  792 The L2TP connection attempt failed because security negotiation timed out.
+  793 The L2TP connection attempt failed because an error occurred while negotiating security.

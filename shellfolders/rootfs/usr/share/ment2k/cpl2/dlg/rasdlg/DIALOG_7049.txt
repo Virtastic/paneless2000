@@ -1,0 +1,7 @@
+DIALOG 0,0 317x143 style=80c000c0 title='' font=MS Shell Dlg 8
+  STATIC             id=65535   21,   1  275x27   style=50020000 ex=00000000 'Select the check box next to the name of each user you want to allow to connect to this computer.  Note that other factors, such as a disabled user account, may affect a user\'s ability to connect.'
+  STATIC             id=65535   21,  31  275x8    style=50020000 ex=00000000 'Us&ers allowed to connect:'
+  SysListView32      id=7043    21,  42  275x73   style=5083440d ex=00000000 ''
+  BUTTON             id=7044    21, 122   60x14   style=50030000 ex=00000000 '&Add...'
+  BUTTON             id=7045    85, 122   60x14   style=50030000 ex=00000000 '&Delete'
+  BUTTON             id=7046   149, 122   60x14   style=50030000 ex=00000000 'P&roperties'

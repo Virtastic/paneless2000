@@ -1,0 +1,5 @@
+# Incoming Connections: the password of a caller who sends it (only inside IPSec, only if the owner allows it), and the rules of his account.
+# Not common-auth: its counter of wrong logons (Account Lockout Policy) would let a caller lock out the people who sit at this computer.
+# Callers have a counter of their own, and an account that is locked out here may not call: rascore.standing() and attempt().
+auth	required	pam_unix.so
+@include common-account

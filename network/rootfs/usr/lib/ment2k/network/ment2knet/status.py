@@ -48,7 +48,7 @@ def open_properties(a, parent=None):
     """Win2K 'Properties' of a connection (tray/: ment2k-cpl2 connection). Its TCP/IP Properties open the
     NetworkManager connection editor, which also stands in when the sheet is not installed."""
     if a.kind == 'dial':
-        common.spawn(['ment2k-cpl2', 'netprops', a.uuid])
+        common.spawn(['ment2k-cpl2', 'netprops', 'incoming' if a.product == 'incoming' else a.uuid])
     elif os.path.exists('/usr/lib/ment2k/cpl2/connprops.py') and not common.MOCK:
         common.spawn(['ment2k-cpl2', 'connection', a.key, a.name, a.product, a.kind, a.uuid or ''])
     elif a.uuid and not a.uuid.startswith('mock'):
@@ -193,7 +193,7 @@ def make_class():
             view = self.details.w[PROPERTY_LIST].view
             model = view.get_model()
             model.clear()
-            for n in (23063, 23064, 23072, 23073, 23075, 23113, 23065, 23066):              # the original's order
+            for n in (23063, 23064, 23072, 23073, 23074, 23075, 23113, 23065, 23066, 23068):              # the original's order
                 if n in rows:
                     v = rows[n]
                     model.append([S('netshell', n), S('netshell', v, str(v)) if isinstance(v, int) else v])

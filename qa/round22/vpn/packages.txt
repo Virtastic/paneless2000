@@ -1,0 +1,12 @@
+# package | why | installed size with new dependencies | services, menu entries, tray icons, groups
+# Ubuntu 26.04 universe/main; apt-get install --no-install-recommends xl2tpd strongswan-starter strongswan-swanctl libstrongswan-standard-plugins (name all four: apt may otherwise take go-l2tp)
+# NOT to be installed: network-manager-l2tp 1.52.0-2 (dialling by L2TP); a logged-on user could probably become root through it, see INTEGRATION.md "Left out"
+xl2tpd 1.3.20-1 | L2TP, for Incoming Connections (started by ment2k-ras) | 251 KB | xl2tpd.service: switched ON by the package, has to be disabled
+strongswan-starter 6.0.4-1ubuntu3.2 | IPSec for Incoming Connections | 662 KB | strongswan-starter.service: switched ON by the package, has to be disabled; user "strongswan" (nologin); debconf questions, all with safe defaults (noninteractive is fine)
+strongswan-swanctl 6.0.4-1ubuntu3.2 | loads the server's IPSec settings and key | 576 KB | none started
+strongswan-charon 6.0.4-1ubuntu3.2 | dependency: IKE daemon | 294 KB | none
+strongswan-libcharon 6.0.4-1ubuntu3.2 | dependency | 1053 KB | none
+libstrongswan 6.0.4-1ubuntu3.2 | dependency | 1428 KB | none
+libstrongswan-standard-plugins 6.0.4-1ubuntu3.2 | dependency | 376 KB | none
+# In the image already and used: ppp, network-manager-pptp, network-manager-openvpn, nftables, dnsmasq-base (sharing, hotspot), WireGuard (kernel and NetworkManager, no package).
+# No package asks for a running service; unpacking with dpkg under SYSTEMD_OFFLINE=1 only leaves the two services enabled: disable them afterwards.

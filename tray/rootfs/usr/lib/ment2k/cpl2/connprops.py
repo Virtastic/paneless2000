@@ -81,7 +81,7 @@ class ConnectionProperties(cpl.Sheet):
         self.ics = None
         try:
             import ics
-            self.ics = ics.page(device, name, self.changed)
+            self.ics = ics.page(key, name, self.changed)          # the card, not its product name
         except Exception as e:                      # no NetworkManager library: the other pages work without it
             log('Internet Connection Sharing: %s: %s' % (type(e).__name__, e))
         if self.ics is not None:

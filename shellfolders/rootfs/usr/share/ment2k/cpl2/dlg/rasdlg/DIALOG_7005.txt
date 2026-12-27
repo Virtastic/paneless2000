@@ -1,0 +1,5 @@
+DIALOG 0,0 227x215 style=40c02040 title='Callback' font=MS Shell Dlg 8
+  BUTTON             id=7009     7,   7  213x10   style=50032409 ex=00000000 '&Do not allow callback'
+  BUTTON             id=7006     7,  20  213x10   style=50002409 ex=00000000 'All&ow the caller to set the callback number'
+  BUTTON             id=7007     7,  33  213x10   style=50002409 ex=00000000 'Al&ways use the following callback number:'
+  EDIT               id=7008    19,  44  201x14   style=50830080 ex=00000000 ''
