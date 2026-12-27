@@ -499,7 +499,7 @@ class Checks:
     def workstreams(self):
         R.start("workstreams", "Folders marked 'merged' in CLAUDE.md are really in the build; patches are applied")
         st = payload.workstreams(self.tree)
-        late = any(os.path.getmtime(os.path.join(self.tree, f)) > self.isotime for f in ("build.sh", "chroot-setup.sh", "CLAUDE.md"))
+        late = any(os.path.getmtime(os.path.join(self.tree, f)) > self.isotime for f in ("build.sh", "chroot-setup.sh"))
         staged = {w for _, w in self.exp.values()} | {"plymouth"}
         top = {os.path.relpath(s, self.tree).split("/")[0] for s, _ in self.exp.values()}
         scripts = open(os.path.join(self.tree, "build.sh")).read() + open(os.path.join(self.tree, "chroot-setup.sh")).read()

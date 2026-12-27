@@ -179,6 +179,8 @@ def expected(tree):
 def workstreams(tree):
     """CLAUDE.md table: folder -> status text."""
     st = {}
+    if not os.path.exists(os.path.join(tree, "CLAUDE.md")):       # a clone of the repository: the table stays with the owner
+        return st
     for line in open(os.path.join(tree, "CLAUDE.md"), encoding="utf-8"):
         m = re.match(r"^\|\s*(`[^|]+?)\s*\|(.*)\|\s*([^|]+?)\s*\|\s*$", line)
         if m:

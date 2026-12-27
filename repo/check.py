@@ -21,8 +21,12 @@ SECRET = [(n, re.compile(rx)) for n, rx in (
     ("password in an address", rb"[a-z]+://[^/\s:@\"'{}$%<>]+:[^/\s:@\"'{}$%<>]{4,}@[a-z0-9]"),
     ("path or name of this machine", rb"(?i)/home/" + re.escape(user) + rb"\b|\b" + re.escape(user) + rb"\b|scratch-work" rb"spaces/|/tmp/claude-\d+/"),
 )]
+PRIVATE = re.compile(r"(^|/)(CLAUDE(\.local)?\.md|AGENTS\.md|GEMINI\.md|\.claude|\.cursor|\.mcp\.json|\.env(\..*)?|testpw|id_(rsa|ed25519).*|\.netrc|\.git-credentials)(/|$)"
+                     r"|\.(pem|key|p12|pfx|jks|kdbx|pw)$", re.I)
 faults, size = [], 0
 for n in names:
+    if PRIVATE.search(n):
+        faults.append(f"{n}: belongs on the owner's computer only")
     p = os.path.join(clone, n)
     if os.path.islink(p):
         if re.search(SECRET[-1][1], os.readlink(p).encode()):

@@ -13,9 +13,8 @@ desktop, parts of Wine), so its security updates keep arriving.
 | Install packages and our files inside the new system | `chroot-setup.sh` (runs in the new system) |
 | Our files, laid out as they lie on the disk | `rootfs/` and `<part>/rootfs/` |
 
-Each folder is one part: `explorer/`, `startmenu/`, `cplreal/` (Control Panel), `admintools/`, `wine/` and so on. Three places explain them:
+Each folder is one part: `explorer/`, `startmenu/`, `cplreal/` (Control Panel), `admintools/`, `wine/` and so on. Read [the rules](#the-rules-that-matter-most) before you change anything. Two places explain the parts:
 
-- [`CLAUDE.md`](../CLAUDE.md): the goal, the rules and one row for every part. **Read it before you change anything.**
 - `INTEGRATION.md` in the part's folder: how it works, how to build and test it, what is still open.
 - [Features](features.md): which part of the system stands behind each Windows 2000 function.
 

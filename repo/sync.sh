@@ -39,6 +39,8 @@ sync() {
   # git keeps neither empty folders nor modes other than 644/755: written down here, repo/prepare-clone.sh puts them back
   ( cd "$CLONE" && find . -path ./.git -prune -o -path '*rootfs*' \( -type d -empty -printf 'd %m %P\n' -o -type f ! -perm 644 ! -perm 755 -printf 'f %m %P\n' \) | sort ) > "$CLONE/repo/layout.txt"
   python3 -I "$HERE/repo/clean-paths.py" "$HERE" "$CLONE"
+  # rsync leaves ignored files alone, also those an older sync had put there: take them out of the clone and out of git
+  git -C "$CLONE" ls-files -z -ci --exclude-standard | xargs -0 -r git -C "$CLONE" rm -q -f --
   git -C "$CLONE" add -A
   python3 -I "$HERE/repo/check.py" "$CLONE"
   python3 -I "$HERE/repo/checklinks.py" "$CLONE"

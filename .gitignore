@@ -4,6 +4,53 @@
 # git folders of the two parts that have their own local history (discordwin, claudewin)
 .git
 
+# notes and settings for AI assistants: they stay on the owner's computer
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+agents.md
+GEMINI.md
+.claude/
+.cursor/
+.mcp.json
+/qa/AGENT-RULES.md
+/qa/*/BRIEF.md
+/winapps/BRIEF.md
+/winapps/PLAN.md
+
+# passwords, keys, sign-ins
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.pw
+testpw
+id_rsa*
+id_ed25519*
+.netrc
+.npmrc
+.pypirc
+.git-credentials
+
+# editors and file managers
+*.swp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.code-workspace
+
+# Python environments
+.venv/
+venv/
+
 # build output, caches, logs, disks
 __pycache__/
 *.pyc
@@ -70,6 +117,8 @@ refs/
 !/winapps/*/*.tsv
 # parts agents are still working on: take a line out when the part is checked and merged
 /qa/round21/office/
+/qa/round22/power2/
+/qa/round23/
 
 
 /qa/round22/vpn/
