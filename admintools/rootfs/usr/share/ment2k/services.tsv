@@ -28,6 +28,7 @@ dbus	COM+ Event System	EventSystem	Carries messages between programs and service
 dbus-broker	COM+ Event System	EventSystem	Carries messages between programs and services.
 dmesg	Startup Log	StartLog	Saves the messages of the last start.
 dpkg-db-backup	Installed Programs Backup	ProgBackup	Backs up the list of installed programs every day.
+dracut-shutdown	Shutdown Files	ShutFiles	Prepares the files Windows needs for the last step of shutting down.
 e2scrub_all	Disk Error Checking	DiskCheck	Checks the disks for errors.
 e2scrub_reap	Disk Error Checking Cleanup	DiskCheckCl	Removes what is left of earlier disk checks.
 esm-cache	Extended Updates List	ExtUpd	Keeps the list of extended security updates.

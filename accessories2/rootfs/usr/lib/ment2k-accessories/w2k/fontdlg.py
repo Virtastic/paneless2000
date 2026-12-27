@@ -107,6 +107,7 @@ class SimpleCombo(Gtk.Box):
         sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         sw.add(self.view)
         sw.set_size_request(-1, 95)                             # LBS: whole rows only, 7 of them and the edge
+        self.scroll = sw
         self.pack_start(sw, False, False, 0)
         self.view.get_selection().connect("changed", self.picked)
         self.entry.connect("changed", self.typed)
@@ -216,6 +217,9 @@ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effe
             p.w[label].set_mnemonic_widget(boxes[cid].entry)
     if p.dw < 250:                                         # sstext3d's own template keeps the unused controls off its edge
         boxes.pop(1138, None)
+        boxes[1137].scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.EXTERNAL)     # no room kept for a bar: all four fit
+        for b in boxes.values():
+            b.scroll.set_size_request(-1, 56)                   # 54 units instead of 76: 4 whole rows, above the Sample frame
         for cid in [c.id for c in p.ctrls if c.x > p.dw or c.y > p.dh]:
             if cid in p.outer:
                 p.outer[cid].set_no_show_all(True)
