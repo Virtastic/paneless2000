@@ -3,7 +3,7 @@
 Office started like this and nothing else on the screen:
   ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'      (excel --calc, powerpnt --impress)
   customize.py word|excel|powerpoint [STEP ...]          one line for each check; exit code 1 if one failed
-Steps: ways lists toolbars commands menus modify mouse options keyboard keep    (keep: leaves an own toolbar; "kept" looks for it after a restart)
+Steps: ways lists toolbars commands menus modify resets mouse options keyboard keep    (keep: leaves an own toolbar; "kept" looks for it after a restart)
 """
 import configparser
 import ctypes
@@ -18,7 +18,7 @@ import uno
 from com.sun.star.awt import KeyEvent
 from com.sun.star.beans import PropertyValue
 
-app, steps = sys.argv[1], sys.argv[2:] or ['ways', 'lists', 'toolbars', 'commands', 'menus', 'modify', 'mouse', 'options', 'keyboard', 'keep']
+app, steps = sys.argv[1], sys.argv[2:] or ['ways', 'lists', 'toolbars', 'commands', 'menus', 'modify', 'resets', 'mouse', 'options', 'keyboard', 'keep']
 MODULE = {'word': 'com.sun.star.text.TextDocument', 'excel': 'com.sun.star.sheet.SpreadsheetDocument', 'powerpoint': 'com.sun.star.presentation.PresentationDocument'}[app]
 FORMATTING = 'private:resource/toolbar/' + {'word': 'textobjectbar', 'excel': 'formatobjectbar', 'powerpoint': 'pptformatting'}[app]
 DRAWING = 'private:resource/toolbar/' + ('toolbar' if app == 'powerpoint' else 'drawbar')
@@ -337,6 +337,10 @@ def category(name):
 
 def commands_():
     url = make('Mine')
+    if commands(url):                                                       # left from an earlier run: empty again
+        none = ui.createSettings()
+        none.UIName = 'Mine'
+        ui.replaceSettings(url, none); wait(0.5)
     tab('Commands'); category('File')
     ox, oy = corner('Customize')
     drag(ox + 200, oy + 88 + 22, *bar_place(url, 0))                      # the second line: Open...
@@ -405,7 +409,7 @@ def modify():
     while len(commands(url)) < 3:
         category('File'); at('Customize', 200, 88 + 22 * (1 + len(commands(url))), twice=True); wait(0.6)
     click(*bar_place(url, 1))
-    c = commands(url)[1]
+    c, first = commands(url)[1], items(url)[1]
     menu_key('t'); check('Text Only (Always)', items(url)[1]['Style'] == 2048, items(url)[1])
     menu_key('a'); check('Image and Text', items(url)[1]['Style'] == 2048 | 128, items(url)[1])
     menu_key('o'); check('Text Only (in Menus)', items(url)[1]['Style'] == 128, items(url)[1])
@@ -431,9 +435,23 @@ def modify():
     check('Copy and Paste Button Image', size() not in (old, b''), len(size()))
     at('Customize', 218, 240); wait(0.6); key('n'); wait(0.3); press('ctrl+a'); write('My words'); key('Return'); wait(1)
     check('Name:', items(url)[1]['Label'] == 'My words', items(url)[1])
-    menu_key('r'); check('Reset', items(url)[1]['Label'] == '' and items(url)[1]['Style'] == 0 and size() == old, items(url)[1])
+    menu_key('r'); check('Reset', (items(url)[1]['Label'], items(url)[1]['Style']) == (first['Label'], first['Style']) and size() == old, (first, items(url)[1]))
     n = len(commands(url))
     menu_key('d'); check('Delete', len(commands(url)) == n - 1 and c not in commands(url), commands(url))
+
+
+def resets():
+    """Reset of one button: one that has words only (a font, else New...), and one of Standard with words of our own"""
+    url = make('Words')
+    tab('Commands'); category('Fonts' if app == 'word' else 'File'); at('Customize', 200, 88, twice=True); wait(0.6)
+    std = BAR + 'standardbar'
+    n = next(i for i, d in enumerate(items(std)) if d['CommandURL'] and i)
+    for u, i in ((url, 0), (std, n)):
+        old = items(u)[i]
+        click(*bar_place(u, i)); at('Customize', 218, 240); wait(0.6); key('n'); wait(0.3); press('ctrl+a'); write('My words'); key('Return'); wait(1)
+        new = items(u)[i]
+        menu_key('a'); menu_key('r')
+        check('Reset after another name: ' + repr(old['Label']), new['Label'] == 'My words' and (items(u)[i]['Label'], items(u)[i]['Style']) == (old['Label'], old['Style']) and (u == std or bool(old['Label'])), (old, new, items(u)[i]))
 
 
 def mouse():

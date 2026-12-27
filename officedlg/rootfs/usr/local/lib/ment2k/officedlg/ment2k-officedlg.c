@@ -1479,6 +1479,23 @@ no_splash (GtkWidget *w)                                     /* started with --n
   cairo_region_destroy (none);
 }
 
+static gboolean
+tip_keys (void)                                 /* Tools > Customize > Options > Show shortcut keys in ScreenTips (ment2k_customize.py writes it) */
+{
+  static gchar *path;
+  GKeyFile *f = g_key_file_new ();
+  gchar *v = NULL;
+  gboolean on;
+  if (!path)
+    path = g_build_filename (g_get_user_config_dir (), "ment2k", "office.ini", NULL);
+  if (g_key_file_load_from_file (f, path, G_KEY_FILE_NONE, NULL))
+    v = g_key_file_get_string (f, "tips", "shortcuts", NULL);
+  on = v && g_str_equal (v, "yes");
+  g_free (v);
+  g_key_file_free (f);
+  return on;
+}
+
 /* The New button has no controller of its own (office/INTEGRATION.md, round 3), so LibreOffice puts its state, an address, into the tooltip. */
 static void
 tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
@@ -1494,7 +1511,7 @@ tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
     g_free (s);
   }
   else if (g_str_has_suffix (t, ")") && !strchr (t, '\n') && (k = g_strrstr (t, " (")) && k > t &&
-           (g_str_has_prefix (k, " (Ctrl+") || g_str_has_prefix (k, " (Shift+") || g_str_has_prefix (k, " (Alt+") || (k[2] == 'F' && g_ascii_isdigit (k[3])))) {
+           (g_str_has_prefix (k, " (Ctrl+") || g_str_has_prefix (k, " (Shift+") || g_str_has_prefix (k, " (Alt+") || (k[2] == 'F' && g_ascii_isdigit (k[3]))) && !tip_keys ()) {
     gchar *s = g_strndup (t, k - t);
     gtk_label_set_text (l, s);
     g_free (s);

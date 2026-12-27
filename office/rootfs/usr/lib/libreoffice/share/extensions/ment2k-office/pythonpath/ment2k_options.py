@@ -22,7 +22,7 @@ NEW = "/usr/lib/ment2k/office-options/new.py"
 STARTUP = "/usr/local/bin/ment2k-powerpoint-startup"
 MODULE = {"word": "swriter", "excel": "scalc", "powerpoint": "simpress"}
 STATUSBAR = "private:resource/statusbar/statusbar"
-INSERT = 1286                                   # com.sun.star.awt.Key.INSERT
+INSERT = 1285                                   # com.sun.star.awt.Key.INSERT
 FACTORY = {"word": "com.sun.star.text.TextDocument", "excel": "com.sun.star.sheet.SpreadsheetDocument",
            "powerpoint": "com.sun.star.presentation.PresentationDocument"}
 FILTERS = {"word": ("MS Word 97", "MS Word 2007 XML", "Rich Text Format", "writer8"),
@@ -507,7 +507,7 @@ class Window:
             groups.append(g)
             wall = Gtk.Window(type=Gtk.WindowType.POPUP)            # never shown
             g.add_window(wall)
-            wall.connect("button-press-event", lambda *_: self.tell({"show": True}) or True)
+            wall.connect("button-press-event", self.pressed)
             wall.connect("key-press-event", lambda *_: True)
             wall.realize()
             wall.grab_add()
@@ -515,6 +515,11 @@ class Window:
         self.top = tops[0] if tops else None
         _open.append(self)
         threading.Thread(target=self.listen, daemon=True).start()
+
+    def pressed(self, _wall, _ev):
+        """a click on Office while the window is open"""
+        self.tell({"show": True})
+        return True
 
     def tell(self, what):
         try:

@@ -174,7 +174,7 @@ MENUS = [
      (".uno:BasicIDEAppear", "~Visual Basic Editor"),
    ]),
    (".uno:ExtensionManager", "Add-~Ins..."),
-   (".uno:ConfigureDialog", "~Customize..."),
+   ("ment2k.office:Customize", "~Customize..."),
    ("ment2k.office:Options", "~Options..."),
  ]),
  (".uno:DataMenu", "~Data", [

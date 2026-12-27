@@ -518,15 +518,17 @@ class Bars:
             return at
         s = self.get(url)
         at = min(max(at, 0), s.getCount())
-        plain = not r["c"].startswith(".uno:") or "?" in r["c"]
-        d = {"CommandURL": r["c"], "Label": self.office_words(r), "Type": 0, "Style": TEXT if plain or r["t"] and not self.picture([r["c"]]) else 0,
-             "IsVisible": True}
+        d = {"CommandURL": r["c"], "Label": self.office_words(r), "Type": 0, "Style": self.first_style(r), "IsVisible": True}
         if url == MENU:                                     # straight into the menu bar: a word like the others there
             d = dict(d, HelpURL="", Style=0, Label=r["l"])
             del d["IsVisible"]
         insert(s, at, d)
         self.save(url, s)
         return at
+
+    def first_style(self, r):
+        plain = not r["c"].startswith(".uno:") or "?" in r["c"]
+        return TEXT if plain or r["t"] and not self.picture([r["c"]]) else 0
 
     def office_words(self, r):
         """the name of the new button; empty where LibreOffice calls the command as Office does"""
@@ -605,6 +607,27 @@ class Bars:
             d["Label"] = new["name"].replace("&&", "\0").replace("&", "~").replace("\0", "&")
         if "style" in new:
             d["Style"] = d.get("Style", 0) & ~(TEXT | ICON) | STYLES[new["style"]]
+        replace(s, at, d)
+        self.save(url, s)
+
+    def as_new(self, url, at, c):
+        """Reset of one button: name and style as in the built-in toolbar, else as when it was dragged out of the list"""
+        s = self.get(url)
+        d = props(s.getByIndex(at))
+        d["Label"], d["Style"] = "", 0
+        was = None
+        if not self.own(url):
+            try:
+                o = self.ui.getDefaultSettings(url)
+                was = next((i for i in (props(o.getByIndex(n)) for n in range(o.getCount())) if i.get("CommandURL") == c), None)
+            except Exception as e:
+                log("customize", "default", type(e).__name__, e)
+        if was is not None:
+            d["Label"], d["Style"] = was.get("Label", ""), was.get("Style", 0)
+        else:
+            row = next((r for n, what in CATEGORIES[self.app] if what not in ("all", "newmenu", "menus") for r in self.commands(n) if r["c"] == c), None)
+            if row is not None:
+                d["Label"], d["Style"] = self.office_words(row), self.first_style(row)
         replace(s, at, d)
         self.save(url, s)
 
@@ -851,7 +874,7 @@ class Customize(Window):
             if url == MENU:
                 b.change(url, at, name=b.menu_label(c).replace("~", "&") or "")
             else:
-                b.change(url, at, name="", style="default" if c.startswith(".uno:") and "?" not in c else "text")
+                b.as_new(url, at, c)
                 b.picture_reset([c])
         elif op == "name":
             b.change(url, at, name=m["name"])
@@ -1179,8 +1202,32 @@ class Instead(unohelper.Base, XDispatchProviderInterceptor, XInterceptorInfo):
 _frames = []                                    # [(frame, Instead)]
 
 
+def free_delete(ctx):
+    """Releases 18 to 20: a click on "Use the INS key for paste" gave its command to the Delete key.  Once for every user it is taken away from there;
+    Word has no command on Delete itself"""
+    ini = Ini()
+    if ini.get("repairs", "delete", "no") == "yes":
+        return
+    ini.put("repairs", "delete", "yes")
+    keys = ctx.ServiceManager.createInstanceWithContext("com.sun.star.ui.ModuleUIConfigurationManagerSupplier", ctx) \
+        .getUIConfigurationManager(FACTORY["word"]).getShortCutManager()
+    e = Keys.event((1286, 0))
+    try:
+        c = keys.getCommandByKeyEvent(e)
+    except Exception:                                            # nothing there: as it should be
+        return
+    if c in (".uno:Paste", ".uno:InsertMode"):
+        keys.removeKeyEvent(e)
+        keys.store()
+
+
 def watch(frame, handler):
     """once for every frame"""
+    if not _frames:
+        try:
+            free_delete(handler.ctx)
+        except Exception as e:
+            log("customize", "delete key", type(e).__name__, e)
     for f, _ in _frames:
         if f == frame:
             return

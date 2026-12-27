@@ -104,15 +104,27 @@ class Titles(unohelper.Base, XJob):
             model = env.get("Model")
             if model is not None:
                 _apply(model)
+                self.catch(model)
         except Exception:
             pass
         return None
+
+    def catch(self, model):
+        """LibreOffice's own ways to its Customize window lead to ours"""
+        ctrl = model.getCurrentController()
+        if ctrl is None or ctrl.getFrame() is None or not _kind(model):
+            return
+        from ment2k_customize import watch
+        c = Commands(self.ctx)
+        c.frame = ctrl.getFrame()
+        watch(c.frame, c)
 
 
 class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
     """ment2k.office:New (a blank document: toolbar), vnd.sun.star.script.ment2k:PowerPoint (start without a file; soffice only takes
     commands that begin with .uno, slot, macro or vnd.sun.star.script from its command line) and ment2k.office:Options, ment2k.office:NewDialog (Tools > Options,
-    File > New: pythonpath/ment2k_options.py); any other name is a greyed command"""
+    File > New: pythonpath/ment2k_options.py), ment2k.office:Customize (Tools > Customize) and ment2k.office:AutoText?GROUP&NAME (an AutoText entry on a
+    toolbar; both pythonpath/ment2k_customize.py); any other name is a greyed command"""
     def __init__(self, ctx):
         self.ctx, self.frame = ctx, None
 
@@ -120,8 +132,8 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
         self.frame = args[0] if args else None
 
     def queryDispatch(self, url, target, flags):
-        return self if url.Complete in ("ment2k.office:New", "ment2k.office:NewDialog", "ment2k.office:Options",
-                                         "vnd.sun.star.script.ment2k:PowerPoint") else None
+        return self if url.Complete in ("ment2k.office:New", "ment2k.office:NewDialog", "ment2k.office:Options", "ment2k.office:Customize",
+                                         "vnd.sun.star.script.ment2k:PowerPoint") or url.Complete.startswith("ment2k.office:AutoText?") else None
 
     def queryDispatches(self, requests):
         return tuple(self.queryDispatch(r.FeatureURL, r.FrameName, r.SearchFlags) for r in requests)
@@ -135,6 +147,12 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
                 _last[0] = "Presentation"
                 ment2k_options.powerpoint(self.ctx)
                 return
+            if name.startswith("AutoText?"):
+                from ment2k_customize import autotext
+                autotext(self.ctx, self.frame or desk.getCurrentFrame(), url.Complete.partition("?")[2])
+                return
+            if name.startswith("ConfigureDialog"):                  # LibreOffice's own rows, see ment2k_customize.py
+                name = "Customize"
             self.window(self.frame or desk.getCurrentFrame(), name)
         except Exception as e:
             print("ment2k office:", type(e).__name__, e, file=sys.stderr)
@@ -150,10 +168,17 @@ class Commands(unohelper.Base, XInitialization, XDispatchProvider, XDispatch):
             if name == "New" or name == "NewDialog" and ctrl_held():
                 blank(self.ctx, frame, app)
                 return
-            if show(self.ctx, frame, app, New if name == "NewDialog" else Window):
+            what = New if name == "NewDialog" else Window
+            if name == "Customize":
+                from ment2k_customize import Customize as what
+            if show(self.ctx, frame, app, what):
                 return
         except Exception as e:
             print("ment2k office:", type(e).__name__, e, file=sys.stderr)
+        if name == "Customize":
+            from ment2k_customize import original
+            original(self.ctx, frame)
+            return
         self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.DispatchHelper", self.ctx).executeDispatch(
             frame, ".uno:NewDoc" if name != "Options" else ".uno:OptionsTreeDialog", "", 0, ())
 

@@ -112,6 +112,7 @@ class Heading(Gtk.DrawingArea):
 class Tabs(Gtk.EventBox):
     """A tab control whose tabs stand in rows, each as wide as the page.  The row of the chosen tab comes to the page."""
     H = 18
+    DROP = 0                                        # how much lower the names stand than usual
 
     def __init__(self, rows, book, changed):
         super().__init__()
@@ -167,7 +168,7 @@ class Tabs(Gtk.EventBox):
         lay = self.create_pango_layout(name)
         tw, th = lay.get_pixel_size()
         rgb(cr, (0, 0, 0))
-        tx, ty = x + (w - tw) // 2, y + (4 if on else 3)
+        tx, ty = x + (w - tw) // 2, y + (4 if on else 3) + self.DROP
         cr.move_to(tx, ty)
         PangoCairo.show_layout(cr, lay)
         if on and self.has_focus() and self.get_toplevel().get_focus_visible():

@@ -46,6 +46,8 @@ if [ -z "$running" ]; then
   elif ! grep -q '"SymbolStyle"' "$reg"; then
     sed -i "s|</oor:items>|<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"SymbolStyle\" oor:op=\"fuse\"><value>$want</value></prop></item>\n</oor:items>|" "$reg"
   fi
+  # Word's blue header tag: every profile up to release 20 has the old value stored; ment2k-word.xcd says no
+  grep -q 'UseHeaderFooterMenu.*<value>true<' "$reg" 2>/dev/null && sed -i '/"UseHeaderFooterMenu".*<value>true<\/value>/d' "$reg"
   [ -e "$mark" ] || { mkdir -p "${mark%/*}" && : > "$mark"; } 2>/dev/null
   # LibreOffice keeps the pictures it has drawn once and never looks whether ours have changed (an update)
   cache="$cfg/libreoffice/4/cache"

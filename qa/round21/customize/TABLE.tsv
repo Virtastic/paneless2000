@@ -1,0 +1,32 @@
+control	what is behind it	state	proof (tests/customize.py = real mouse and keyboard, every answer asked from Office over UNO; Word, Excel, PowerPoint, 1x and 2x)
+Tools > Customize..., View > Toolbars > Customize..., right click on a toolbar or on the menu bar > Customize...	ment2k.office:Customize; the rows LibreOffice makes itself (.uno:ConfigureDialog) are caught by a dispatch interceptor of each window	works	step ways, all three programs; window without a document opened from Tools in all three
+Toolbars: list with check boxes	LayoutManager showElement/hideElement; without a document the window state service, used by the next document	works	step toolbars: every listed toolbar on and off; PowerPoint without a document: Drawing off and two rows, seen in the next presentation
+Toolbars: New...	a toolbar of its own in the module configuration (custom_toolbar_*), on a row of its own; the same name twice is refused	works	steps toolbars, keep, kept: there, filled and on the screen after a restart, listed in View > Toolbars (seen)
+Toolbars: Rename...	UIName of the settings	works	step toolbars; greyed for the built-in ones
+Toolbars: Delete	removeSettings, window state removed	works	step toolbars: Cancel keeps it, OK removes it; greyed for the built-in ones
+Toolbars: Reset...	removeSettings: LibreOffice goes back to our own file	works	steps mouse, menus: Standard and the menu bar as before, isDefaultSettings; greyed for own toolbars
+Toolbars: Attach... (Excel)	nothing: a workbook cannot carry toolbars here	greyed	-
+Word: Make toolbar available to, Save in, Save changes in	only Normal.dot (the module configuration)	works, one entry	compare-toolbars-new.png
+Commands: Categories, Commands	menus, toolbars, fonts, styles, AutoText, Basic macros, all commands of the program	works	step lists: every category has rows, no name from inside LibreOffice
+Commands: drag a command onto a toolbar	insertByIndex + replaceSettings	works	step commands: onto an empty one, to the end, to the beginning; let go elsewhere: nothing
+Commands: drag a command onto a menu	at the end of that menu	works	step menus
+Commands: drag Built-in Menus / New Menu	onto the menu bar	works	steps menus, commands
+Commands: double click (ours, for the keyboard and the touchpad)	next to the marked button, else at the end of the newest own toolbar, else of Standard	works	step commands
+Toolbar buttons while the window is open: click marks, drag moves, Ctrl+drag copies, off the toolbar removes	settings of the toolbars; places through the accessibility tree	works	step mouse, also from one toolbar to another
+Commands: Description	yellow box with a text of our own	works	seen (tests by hand)
+Modify Selection: Reset, Delete, Name	label, style, picture of the item; item	works	steps modify, resets (Reset gives back the name of a font button and of a button of Standard)
+Modify Selection: Copy, Paste, Reset, Edit, Change Button Image	ImageManager of the program, small and large picture; clipboard	works	step modify: the picture is read back from Office and compared
+Modify Selection: Default Style, Text Only (Always), Text Only (in Menus), Image and Text	Style of the item (0, 2048, 128, 2176)	works	step modify
+Modify Selection: Begin a Group	a line in front of the item	works	step modify
+Modify Selection: Assign Hyperlink, Assign Macro...	nothing	greyed	a macro is added from the category Macros instead
+Button Editor	16 x 16 pixels, 16 colours, Erase, Clear, Move, Preview	works	step modify: Clear, one pixel, OK: Office has the new picture
+Options: Standard and Formatting toolbars share one row	dockWindow; without a document DockPos of the window state	works	step options (getElementPos)
+Options: Menus show recently used commands first, Show full menus after a short delay, Reset my usage data	nothing: LibreOffice has no short menus	greyed	-
+Options: Large icons	Common/Misc/SymbolSet	works	step options
+Options: List font names in their font	Common/Font/View/ShowFontBoxWYSIWYG	works	step options
+Options: Show ScreenTips on toolbars	Common/Help/Tip	works	step options
+Options: Show shortcut keys in ScreenTips (Word, PowerPoint)	~/.config/ment2k/office.ini [tips], read by libment2k-officedlg.so	works, not on Save	step options; "Open (Ctrl+O)" seen
+Options: Menu animations	~/.config/ment2k/office.ini [menus], read by libment2k-effects.so in Office only	works	step options; tests/animation.py measures the Tools menu picture by picture
+Word: Keyboard... > Customize Keyboard: Assign, Remove, Current keys, Currently assigned to	accelerator table of Word	works	step keyboard: free key and a key that had a command
+Customize Keyboard: Reset All...	what each key did before its first change here, [keys] of office.ini	works	step keyboard: both keys as before (reset() of LibreOffice does nothing)
+"?" in the title bar, help button, Close, Esc	What is This texts of our own	works	ways (Esc), keyboard (Close); eleven controls clicked with the ? and the help button, seen by hand

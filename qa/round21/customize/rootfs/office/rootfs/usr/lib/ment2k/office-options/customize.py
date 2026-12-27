@@ -19,7 +19,7 @@ from window import (Frame, Tabs, Heading, Page, Px, OPEN, say, width, w2kdlg, Gt
                     fill, edge, rgb, message, FACE, SHADOW, DKSHADOW, HILIGHT, WINDOW)
 from cplbase import SELBG, SELTEXT, TEXT, GRAY  # noqa: E402
 import ment2k_menu  # noqa: E402
-from descriptions import DESCRIPTIONS  # noqa: E402
+from descriptions import DESCRIPTIONS, WHATS  # noqa: E402
 
 TITLE = {'word': 'Microsoft Word', 'excel': 'Microsoft Excel', 'powerpoint': 'Microsoft PowerPoint'}
 W, H = 366, 312                                 # inside the frame
@@ -117,6 +117,12 @@ class PageTabs(Tabs):
         return False
 
 
+def explain(widget, name):
+    """the text for the "?" of the title bar"""
+    if w2kdlg.ment2k_helpbtn:
+        w2kdlg.ment2k_helpbtn.set_help(widget, WHATS[name])
+
+
 class Sheet:
     """collects the controls of a page or a window; every add_...() gives the number of the control"""
     def __init__(self, shift=lambda x, y: (x - EDGE, y - CAPTION)):
@@ -165,6 +171,12 @@ class Sheet:
         p.size = (w, h)
         p.set_size_request(w, h)
         p.set_halign(Gtk.Align.START); p.set_valign(Gtk.Align.START)
+        said = None
+        for c in self.ctrls:
+            text = w2kdlg.plain(c.text) if c.text else None
+            said = text or said
+            if said in WHATS and c.id in p.w:
+                explain(p.w[c.id], said)
         return p
 
 
@@ -652,11 +664,14 @@ class Customize(Frame):
         q.add(HelpMark())
         q.connect('clicked', lambda b: self.help(b, TOPIC[self.tabs.at]))
         area.put(q, 6, 283)
+        explain(q, 'Help')
         self.closer = cpl.button('Close', self.destroy)
+        explain(self.closer, 'Close')
         row = [(self.closer, 286, 74)]
         if self.app == 'word':
             k = cpl.button('_Keyboard...', self.keyboard)
             k.set_use_underline(True)
+            explain(k, 'Keyboard...')
             row.insert(0, (k, 205, 74))
             where = Sheet()
             where.label(49, 307, '&Save in:')

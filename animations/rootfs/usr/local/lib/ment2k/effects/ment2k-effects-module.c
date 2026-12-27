@@ -19,6 +19,8 @@
  *
  * Costs nothing while nothing moves: no timer, no thread, no copy is kept without an open menu.
  * Switch: ~/.config/ment2k/menu-effect holds fade, scroll or none (Display Properties > Effects); no file = fade.
+ * Word, Excel and PowerPoint have a choice of their own for menus, as Office 2000 has (Tools > Customize > Options > Menu animations):
+ * ~/.config/ment2k/office.ini, [menus] animation = none, random, unfold (from the corner) or slide (from the edge); no file = none.
  * MENT2K_NO_EFFECTS=1 turns the module off for one program.
  * Build: gcc -shared -fPIC -O2 -Wall $(pkg-config --cflags gtk+-3.0) -o libment2k-effects.so ment2k-effects-module.c \
  *            $(pkg-config --libs gtk+-3.0) -lX11 -lXext -lXrender -lpthread
@@ -45,7 +47,7 @@
 #define KEY "ment2k-effect"
 
 enum { NONE = 0, MENU, TOOLTIP, COMBO };
-enum { OFF = 0, FADE, SCROLL };
+enum { OFF = 0, FADE, SCROLL, SLIDE };   /* SCROLL: from the corner; SLIDE: straight down */
 
 typedef struct {
   int kind, effect;                     /* effect: OFF once it is over */
@@ -99,6 +101,41 @@ effect_setting (void)
       g_free (s);
     }
   return value;
+}
+
+static gboolean
+in_office (void)
+{
+  static int is = -1;
+  char exe[512];
+  ssize_t n;
+
+  if (is < 0)
+    {
+      n = readlink ("/proc/self/exe", exe, sizeof exe - 1);
+      exe[MAX (n, 0)] = 0;
+      is = g_str_has_suffix (exe, "/soffice.bin");
+    }
+  return is;
+}
+
+static int
+office_setting (void)                   /* the menus of Word, Excel and PowerPoint; read each time: a few bytes, at a click */
+{
+  static char *path;
+  GKeyFile *f = g_key_file_new ();
+  char *s;
+  int v = OFF;
+
+  if (!path)
+    path = g_build_filename (g_get_user_config_dir (), "ment2k", "office.ini", NULL);
+  if (g_key_file_load_from_file (f, path, G_KEY_FILE_NONE, NULL) && (s = g_key_file_get_string (f, "menus", "animation", NULL)))
+    {
+      v = !strcmp (s, "unfold") ? SCROLL : !strcmp (s, "slide") ? SLIDE : !strcmp (s, "random") ? (g_random_boolean () ? SCROLL : SLIDE) : OFF;
+      g_free (s);
+    }
+  g_key_file_free (f);
+  return v;
 }
 
 static int
@@ -218,7 +255,7 @@ my_draw (GtkWidget *win, cairo_t *cr)
     }
   /* slide: the finished picture moves in from its edge */
   {
-    double hx = e->kind == MENU ? (e->left ? -1 : 1) : 0, dy = e->up ? 1 : -1, v = e->h * t, u = hx ? e->w * t : e->w;
+    double hx = e->kind == MENU && e->effect != SLIDE ? (e->left ? -1 : 1) : 0, dy = e->up ? 1 : -1, v = e->h * t, u = hx ? e->w * t : e->w;
     cairo_pattern_t *p;
 
     cairo_push_group (cr);
@@ -269,7 +306,7 @@ effect_begin (GtkWidget *win, int kind)
 {
   GdkWindow *gw = gtk_widget_get_window (win);
   gint64 now = g_get_monotonic_time ();
-  int set = effect_setting (), px, py;
+  int set = kind == MENU && in_office () ? office_setting () : effect_setting (), px, py;
   GdkDisplay *disp;
   gboolean quick;
   Effect *e;
@@ -311,7 +348,7 @@ effect_begin (GtkWidget *win, int kind)
       return;
     }
   e->effect = kind == COMBO ? SCROLL : set;
-  e->ms = e->effect == SCROLL ? SLIDE_MS : kind == MENU ? MENU_MS : TOOLTIP_MS;
+  e->ms = e->effect != FADE ? SLIDE_MS : kind == MENU ? MENU_MS : TOOLTIP_MS;
   /* direction: away from the pointer (menus, tooltips) or from the field (lists) */
   disp = gtk_widget_get_display (win);
   gdk_device_get_position (gdk_seat_get_pointer (gdk_display_get_default_seat (disp)), NULL, &px, &py);

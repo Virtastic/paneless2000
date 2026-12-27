@@ -1479,7 +1479,6 @@ no_splash (GtkWidget *w)                                     /* started with --n
   cairo_region_destroy (none);
 }
 
-/* The New button has no controller of its own (office/INTEGRATION.md, round 3), so LibreOffice puts its state, an address, into the tooltip. */
 static gboolean
 tip_keys (void)                                 /* Tools > Customize > Options > Show shortcut keys in ScreenTips (ment2k_customize.py writes it) */
 {
@@ -1497,6 +1496,7 @@ tip_keys (void)                                 /* Tools > Customize > Options >
   return on;
 }
 
+/* The New button has no controller of its own (office/INTEGRATION.md, round 3), so LibreOffice puts its state, an address, into the tooltip. */
 static void
 tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
 {
@@ -1520,6 +1520,51 @@ tip_text (GtkLabel *l, GParamSpec *p, gpointer d)
 
 #include "sheet-tabs.h"
 
+/* A document that is not there any more. LibreOffice: "/home/user/x.doc does not exist."; Word 2000's words: Microsoft KB 224016; Excel's: the Office
+ * 2007 form of its article 325573 (the original could not be read). PowerPoint's own words were not found: LibreOffice's sentence, with the Windows path. */
+static void
+missing_file (GObject *label, GParamSpec *p, gpointer d)
+{
+  GtkWindow *w = d;
+  static const gchar tail[] = " does not exist.";
+  const gchar *app = program_of (w);
+  gchar *text = NULL, *name, *win, *ours, *c;
+  if (g_object_get_data (G_OBJECT (w), "ment2k-missing"))
+    return;
+  text = g_strdup (gtk_label_get_text (GTK_LABEL (label)));
+  if (text && text[0] == '/' && !strchr (text, '\n') && g_str_has_suffix (text, tail)) {
+    g_object_set_data (G_OBJECT (w), "ment2k-missing", w);
+    if (!app)                                                  /* started with that document: there is no window yet */
+      app = app_names[last_program ()];
+    gtk_window_set_title (w, app);
+    name = g_strndup (text, strlen (text) - (sizeof tail - 1));
+    if (g_str_has_prefix (name, "/media/") || g_str_has_prefix (name, "/mnt/") || g_str_has_prefix (name, "/run/"))
+      win = g_path_get_basename (name);                        /* on another drive: its letter is not known here */
+    else {
+      win = g_strconcat ("C:", name, NULL);
+      for (c = win; *c; c++)
+        if (*c == '/')
+          *c = '\\';
+    }
+    if (g_str_equal (app, app_names[0]))
+      ours = g_strdup_printf ("The document name or path is not valid. Try these suggestions:\n* Check the file permissions for the document or drive.\n"
+                              "* Use the File Open dialog box to locate the document.\n(%s)", win);
+    else if (g_str_equal (app, app_names[1])) {
+      gchar *base = g_path_get_basename (name);
+      ours = g_strdup_printf ("'%s' could not be found. Check the spelling of the file name, and verify that the file location is correct.\n\n"
+                              "If you are trying to open the file from your list of most recently used files on the File menu, make sure that the file "
+                              "has not been renamed, moved, or deleted.", base);
+      g_free (base);
+    } else
+      ours = g_strconcat (win, tail, NULL);
+    gtk_label_set_text (GTK_LABEL (label), ours);
+    g_free (ours);
+    g_free (win);
+    g_free (name);
+  }
+  g_free (text);
+}
+
 /* the buttons of the question arrive in the box while it is being built */
 static gboolean
 on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
@@ -1527,6 +1572,11 @@ on_hierarchy (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer da
   gpointer w = g_value_get_object (v);
   if (GTK_IS_MENU_ITEM (w) && gtk_widget_get_parent (w) && g_object_get_data (G_OBJECT (gtk_widget_get_parent (w)), "ment2k-ours") && !g_object_get_data (G_OBJECT (w), "ment2k-row"))
     gtk_widget_hide (w);        /* LibreOffice fills its list of toolbars again while ours is in it */
+  /* gtk_message_dialog_new() writes its text straight into the label, after the box and its buttons are there: no notify::text */
+  if (GTK_IS_LABEL (w) && GTK_IS_MESSAGE_DIALOG (gtk_widget_get_toplevel (w)) && !g_object_get_data (G_OBJECT (w), "ment2k-text")) {
+    g_object_set_data (G_OBJECT (w), "ment2k-text", w);
+    g_signal_connect_object (w, "notify::label", G_CALLBACK (missing_file), gtk_widget_get_toplevel (w), 0);
+  }
   if (GTK_IS_BUTTON (w)) {
     GtkWidget *top = gtk_widget_get_toplevel (w);
     if (GTK_IS_MESSAGE_DIALOG (top) && g_str_equal (id_of (top), "QuerySaveDialog") && !g_object_get_data (G_OBJECT (top), "ment2k-save")) {
@@ -1773,6 +1823,16 @@ context_menu (GtkWidget *menu)
     return;
   }
   rows = gtk_container_get_children (GTK_CONTAINER (menu));
+  if (GTK_IS_ENTRY (gtk_menu_get_attach_widget (GTK_MENU (menu))) || row_named (menu, "Insert Emoji")) {      /* a text field: GTK's emoji, LibreOffice's character box */
+    for (l = rows; l; l = l->next) {
+      gchar *s = row_name (l->data);
+      if (g_str_equal (s, "Insert Emoji") || g_str_has_prefix (s, "Special Character"))
+        gtk_widget_hide (l->data);
+      g_free (s);
+    }
+    g_list_free (rows);
+    return;
+  }
   for (l = rows, i = 0; l; l = l->next, i++) {
     gchar *s = row_name (l->data);
     gint k;
@@ -1837,6 +1897,8 @@ on_show (GSignalInvocationHint *hint, guint n, const GValue *v, gpointer data)
   else if (GTK_IS_WINDOW (w)) {
     const gchar *id = id_of (w);
     const gchar *t = gtk_window_get_title (w), *app = GTK_IS_MESSAGE_DIALOG (w) ? program_of (w) : NULL;
+    if (GTK_IS_MESSAGE_DIALOG (w) && !app)                      /* no window yet: the program that is starting */
+      app = app_names[last_program ()];
     if (app && (!t || !*t || g_str_equal (t, "Windows")))       /* Office 2000's message boxes carry the program's name */
       gtk_window_set_title (w, app);
     if (!GTK_IS_DIALOG (w) && gtk_window_get_window_type (w) == GTK_WINDOW_TOPLEVEL && !g_object_get_data (w, "ment2k-frame")) {

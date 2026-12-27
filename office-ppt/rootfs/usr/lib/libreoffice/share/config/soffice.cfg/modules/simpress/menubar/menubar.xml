@@ -182,7 +182,7 @@
       </menu:menu>
       <menu:menuitem menu:id=".uno:NoAddIns" menu:label="Add-~Ins..." menu:style="text"/>
       <menu:menuseparator/>
-      <menu:menuitem menu:id=".uno:ConfigureDialog" menu:label="~Customize..." menu:style="text"/>
+      <menu:menuitem menu:id="ment2k.office:Customize" menu:label="~Customize..." menu:style="text"/>
       <menu:menuitem menu:id="ment2k.office:Options" menu:label="~Options..." menu:style="text"/>
     </menu:menupopup>
   </menu:menu>
