@@ -29,6 +29,9 @@ for p in sorted(glob.glob('round11/*/MAP.tsv')):
             at[key(name)].append(len(rows)); rows.append(full); new += 1
 gone = set()
 for r in read('map/later.tsv') + [r for p in sorted(glob.glob('round20/*/TABLE.tsv')) + ['round%s/TABLE.tsv' % m for m in MERGED] if 'officemenus' not in p for r in read(p)[1:]]:
+    if r[0].startswith('+'):                                                            # a function that no earlier list had: "+area: name"
+        k, name = r[0][1:].split(': ', 1); r = [name] + r[1:]
+        if key(name) not in at: at[key(name)].append(len(rows)); rows.append([k, k, name, '', '', '', '', '', ''])
     if key(r[0]) not in at: sys.exit('later.tsv or rounds 20 to 22: no such function: ' + r[0])
     if r[1] == 'drop': gone.update(at[key(r[0])]); continue                              # another row says the same, better
     if r[1] not in STATES: sys.exit('later.tsv or rounds 20 to 22: no such state: ' + r[1])

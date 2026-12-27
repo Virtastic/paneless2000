@@ -19,6 +19,6 @@ Where a row names no part, the program does the work itself. Parts that only exi
 |---|---|
 | Fax, Phone Dialer, NetMeeting | they need a modem, or services that have closed |
 | Hibernate | on purpose. Sleep works |
-| Joining a company domain, disk quotas, Offline Files, Briefcase | not built |
-| Encrypted and compressed files | the disk's file system has neither |
+| Joining a company domain, Offline Files, Briefcase | not built |
+| Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |

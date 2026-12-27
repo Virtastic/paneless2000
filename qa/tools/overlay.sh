@@ -6,4 +6,5 @@ OUT=$(realpath -m "$1"); cd "$(dirname "$0")/../.."; R=/var/tmp/ment2k-repo; BAS
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 git -C "$R" -c core.quotepath=off diff --name-only --diff-filter=ACMRT "$BASE" HEAD | grep '/rootfs/' | grep -v '^qa/\|^winapps/\|^animations/marco' | while IFS= read -r f; do
   d="$T/${f#*rootfs/}"; mkdir -p "$(dirname "$d")"; rm -f "$d"; cp -a "$f" "$d"; done
-tar czf "$OUT" --owner=0 --group=0 -C "$T" .; tar tzf "$OUT" | grep -vc '/$'
+# files and links only: a folder in the archive would give its own rights to the one of the machine (once / became 0700)
+(cd "$T" && find . \( -type f -o -type l \) -print0 | tar czf "$OUT" --owner=0 --group=0 --null -T -); tar tzf "$OUT" | grep -vc '/$'

@@ -19,8 +19,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 |---|---|
 | Fax, Phone Dialer, NetMeeting | they need a modem, or services that have closed |
 | Hibernate | on purpose. Sleep works |
-| Joining a company domain, disk quotas, Offline Files, Briefcase | not built |
-| Encrypted and compressed files | the disk's file system has neither |
+| Joining a company domain, Offline Files, Briefcase | not built |
+| Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |
 
 ## In numbers
@@ -29,10 +29,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 126 | 15 | 20 | 3 | 1 | 1 |
 | [Administrative Tools](#consoles) | 164 | 8 | 11 | 0 | 15 | 5 |
-| [Explorer, network and sharing](#shellnet) | 107 | 7 | 16 | 4 | 8 | 5 |
+| [Explorer, network and sharing](#shellnet) | 114 | 7 | 15 | 4 | 7 | 5 |
 | [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
-| [Command Prompt](#cmdline) | 110 | 7 | 0 | 0 | 3 | 3 |
-| **All** | **662** | **47** | **58** | **7** | **36** | **18** |
+| [Command Prompt](#cmdline) | 110 | 8 | 0 | 0 | 3 | 2 |
+| **All** | **669** | **48** | **57** | **7** | **35** | **17** |
 
 <a id="controlpanel"></a>
 
@@ -432,7 +432,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Explorer, network and sharing
 
 <details>
-<summary><b>147 functions</b></summary>
+<summary><b>152 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -461,12 +461,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Advanced: Auditing | Security > Advanced... | auditd | no |
 | Advanced Attributes: ready for archiving | Properties > General > Advanced... | user.DOSATTRIB | yes |
 | Advanced Attributes: compress |  | btrfs chattr +c | greyed out |
-| Advanced Attributes: encrypt (EFS) |  |  | greyed out |
+| Advanced Attributes: encrypt (EFS) |  |  | yes |
 | Drive Properties > General: label, space, Disk Cleanup | My Computer > drive > Properties | UDisks SetLabel | yes |
 | Drive Properties > Tools > Check Now | Tools | UDisks Check/Repair | yes |
 | Drive Properties > Tools > Backup Now, Defragment Now | Tools | Backup, Disk Defragmenter | yes |
 | Drive Properties > Hardware | Hardware | lsblk, /sys state | yes |
-| Drive Properties > Quota | Quota |  | no |
+| Drive Properties > Quota | Quota |  | yes |
 | \\server\share typed in the Address bar, with password question | Explorer | GVfs SMB | yes |
 | \\server: list of its shares, open one | Explorer | GVfs smb-browse | yes |
 | Map Network Drive with letter | Tools menu, My Computer | GVfs mount + letter | yes |
@@ -583,6 +583,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Desktop search index | Indexing Service |  | greyed out |
 | Folder > Properties: Sharing and Security pages | Explorer | sharing.py | yes |
 | Phones and cameras (MTP) | My Computer | GVfs mtp in our Explorer | yes |
+| EFS: recovery agent (Local Security Policy, Encrypted Data Recovery Agents) |  |  | yes |
+| EFS: password change by the user, by an administrator, automatic logon |  |  | yes |
+| EFS: copy, move, stick, Backup, shares, Wine |  |  | yes |
+| Quota Entries, New Quota Entry, Quota Settings |  |  | yes |
+| Quota: user reaches the limit |  |  | yes |
 
 </details>
 
@@ -854,7 +859,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | net help, helpmsg | Command Prompt, console program | texts | yes |
 | at: add, /every, /next, list, id, /delete /yes | Command Prompt, console program | user jobs | yes |
 | cacls show, /e /g /r /p /t | Command Prompt, console program | file rights, ACL | yes |
-| cipher, compact | Command Prompt, console program | texts, "not supported" | not possible |
+| cipher, compact | Command Prompt, console program | texts, "not supported" | partly |
 | chkdsk (read only) | Command Prompt, console program | file system | yes |
 | chkdsk /f | Command Prompt, console program | UDisks through diskops.guard() | yes |
 | chkntfs | Command Prompt, console program | disk state | yes |
