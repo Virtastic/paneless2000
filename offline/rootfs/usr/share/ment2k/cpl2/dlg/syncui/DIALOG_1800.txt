@@ -1,0 +1,9 @@
+DIALOG 0,0 227x215 style=90c822c4 title='Update Status' font=MS Shell Dlg 8
+  STATIC             id=1310    10,   9   18x20   style=50000003 ex=00000000 ''
+  EDIT               id=1030    40,  15  140x12   style=50000880 ex=00000000 ''
+  STATIC             id=65535   10,  40  207x1    style=50000010 ex=00000000 ''
+  STATIC             id=1339    10,  46  207x32   style=50020000 ex=00000000 ''
+  recaction          id=1029    10,  84  207x48   style=50010001 ex=00000000 ''
+  BUTTON             id=1324    10, 142   60x14   style=50010000 ex=00000000 '&Update'
+  BUTTON             id=1329    75, 142   75x14   style=50010000 ex=00000000 '&Split From Original'
+  BUTTON             id=1328   156, 142   60x14   style=50010000 ex=00000000 '&Find Original...'

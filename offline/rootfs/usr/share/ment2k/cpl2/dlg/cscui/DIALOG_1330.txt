@@ -1,0 +1,10 @@
+DIALOG 0,0 236x233 style=80c800c8 title='Confirm File Delete' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#1209'
+  STATIC             id=2152    36,   7  186x33   style=50000000 ex=00000000 'You have chosen to delete the offline versions of files stored on your computer.  Versions on the network will not be deleted.'
+  STATIC             id=4301    36,  40  180x16   style=50000000 ex=00000000 '&Delete offline files for the following checked shared folders.'
+  SysListView32      id=2195    36,  60  180x72   style=5081401d ex=00000000 'List1'
+  STATIC             id=4302    36, 141  187x25   style=50000000 ex=00000000 'Do you want to delete only temporary offline files or do you want to delete temporary offline files as well as offline files that are always available offline?'
+  BUTTON             id=2150    36, 170  187x10   style=50032409 ex=00000000 'Delete only the &temporary offline versions'
+  BUTTON             id=2151    36, 184  187x20   style=50012409 ex=00000000 'Delete &both the temporary offline versions and the versions that are always available offline.'
+  BUTTON             id=1      123, 212   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      179, 212   50x14   style=50010000 ex=00000000 'Cancel'

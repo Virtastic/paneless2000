@@ -1,0 +1,10 @@
+DIALOG 0,0 227x170 style=90c800c8 title='Offline Files - Edit Custom Action' font=MS Shell Dlg 8
+  STATIC             id=2141     7,  10   20x20   style=50000003 ex=00000000 '#1200'
+  STATIC             id=2142    40,  12  174x20   style=50000000 ex=00000000 'Set up how your computer behaves when the computer becomes unavailable.'
+  STATIC             id=2143    10,  40   38x8    style=50000000 ex=00000000 'Computer:'
+  STATIC             id=2112    49,  40  168x8    style=50000000 ex=00000000 'Static'
+  BUTTON             id=2106     7,  56  213x44   style=50000007 ex=00000000 'When a network connection is lost'
+  BUTTON             id=2108    15,  68  184x10   style=50030409 ex=00000000 '&Notify me and begin working offline'
+  BUTTON             id=2109    15,  82  184x10   style=50000409 ex=00000000 'Ne&ver allow my computer to go offline'
+  BUTTON             id=1      116, 149   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      170, 149   50x14   style=50010000 ex=00000000 'Cancel'

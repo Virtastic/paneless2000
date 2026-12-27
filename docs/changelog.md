@@ -16,6 +16,7 @@ All tests ran in virtual machines.
 - **Administrative Tools:** `regedt32` has its own window. Device Manager shows Non-Plug and Play Drivers and can stop and start some of them. Security Templates with Security Configuration and Analysis. "Connect to another computer" in Computer Management and Event Viewer.
 - **Files:** "Encrypt contents to secure data" and `cipher`, with a recovery certificate that is made and saved before the first file is touched. Disk quotas: the Quota page of a drive, Quota Entries, events.
 - **Power:** Hibernate (off until "Enable hibernate support" is ticked) with "Hibernating..." and "Resuming Windows..."; "System hibernates" in Power Schemes; the UPS page with a real UPS service.
+- **Files on two computers:** Briefcase, Offline Files with the wizard, its icon near the clock and Synchronization Manager.
 - **Logon:** Ctrl+Alt+Del before logging on (Control Panel > Users and Passwords > Advanced), a logon message, password rules and account lockout (Local Security Policy, `net accounts`), expiry reminder, failed logons in the Security Log. All of it is off in a fresh system, as in Windows 2000.
 - **Languages:** typing in Japanese, Chinese (simplified and traditional) and Korean with the EN/JP/CH/KO indicator beside the clock and Windows 2000's own bars and lists. Add one under Control Panel > Regional Options > Input Locales; with English only nothing is started. "Set default..." chooses the language of old Windows programs.
 

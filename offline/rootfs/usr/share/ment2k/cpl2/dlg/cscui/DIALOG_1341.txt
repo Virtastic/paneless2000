@@ -1,0 +1,7 @@
+DIALOG 0,0 252x110 style=80c800c8 title='Remove Offline Folders' font=MS Shell Dlg 8
+  STATIC             id=65535   34,   7  204x20   style=50020000 ex=00000000 'You have specified that you no longer want this folder available offline.  Does this include all subfolders?'
+  BUTTON             id=2144    34,  56  211x10   style=50030009 ex=00000000 'No,  I still want the subfolders available offline'
+  BUTTON             id=2145    34,  34  211x20   style=50002409 ex=00000000 'Yes, I no longer want this folder and its subfolders available offline'
+  BUTTON             id=1      140,  89   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      195,  89   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#1200'

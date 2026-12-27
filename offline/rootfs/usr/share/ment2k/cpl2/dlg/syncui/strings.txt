@@ -1,0 +1,160 @@
+ 4096 Some of the files were read-only. They were not updated.
+ 4099 Cannot create a sync relationship with this folder at this location in the Briefcase.\n\nCheck to make sure this folder isn't already in the Briefcase at another location.
+ 4101 %1 is already in the Briefcase. You cannot copy a file or folder over itself.
+ 4103 The file cannot be created or updated because the disk is full.\n\nRemove some files from the disk, or move the Briefcase to another disk.
+ 4105 One Briefcase cannot be added to another.\n\nTo add files from another Briefcase, select specific files and drag them to this Briefcase.
+ 4106 A Briefcase already exists at this location.\n\nDouble-click the icon to open it.
+ 4107 The Briefcase '%1' cannot be created.\n\nDelete one or more files and try again.
+ 4108 The Briefcase is in use on another computer.\n\nClose the Briefcase on that computer, and then try again.
+ 4109 The Briefcase cannot be updated because a disk is inaccessible.
+ 4110 Some of the files had been changed by another process. They were not updated.
+ 4111 The source file cannot be opened.\n\nCheck to see if another program has the file opened, and close the file before updating the Briefcase.
+ 4112 This file cannot be added to the Briefcase because the disk is inaccessible.\n\nVerify that the disk is accessible.
+ 4113 This folder cannot be added to the Briefcase because the disk is inaccessible.\n\nVerify that the disk is accessible.
+ 4114 This Briefcase requires a newer version of the software.
+ 4115 The files cannot be added to the Briefcase because it is on a read-only disk or share.\n\nMake the Briefcase writable, then click Update All to create the files.
+ 4116 The files cannot be added to the Briefcase because the disk is full.\n\nRemove some files from the disk, or move the Briefcase to another disk, then click Update All to create the files.
+ 4117 The files cannot be added to the Briefcase because the source cannot be opened.\n\nVerify that the files are accessible, then click Update All to create the files.
+ 4118 The files cannot be added to the Briefcase because the disk is inaccessible.\n\nVerify that the disk is accessible, then click Update All to create the files.
+ 4119 The Briefcase database cannot be saved because the disk is inaccessible. Any files you have recently added to the Briefcase will be orphans.
+ 4120 The disk where the Briefcase database is located is inaccessible.\n\nVerify that the disk is accessible.
+ 4121 This Briefcase cannot be opened because the disk is inaccessible.\n\nVerify that the disk is accessible.
+ 4122 This operation cannot be done because the disk is inaccessible.\n\nVerify that the disk is accessible, then try again.
+ 4123 Cannot open the Briefcase because it is in a folder that has a sync copy in the Briefcase.\n\nMove the Briefcase to another folder.
+ 4124 The Briefcase cannot be opened.\n\nCheck that the disk is not full and that you have both read and write priviledges to the disk.
+ 4125 '%1' will not be updated because its merge handler cannot be loaded.
+ 4126 Cannot add '%1' because the filename is invalid or too long.\n\nSpecify a different filename.
+ 4127 Cannot add '%1' because the folder name is invalid or too long.\n\nSpecify a different folder name.
+ 4128 The Briefcase cannot be opened because the name is invalid or too long.\n\nSpecify a different briefcase name.
+ 4129 The Briefcase cannot be created here because the complete path is too long.\n\nCreate a Briefcase in a different folder.
+ 4130 '%1' cannot be added because it already has a sync copy in this Briefcase.
+ 4131 '%1' cannot be added because it already has a sync copy or it contains a file or folder that has a sync copy in this Briefcase.
+ 4132 Sync copies cannot be created in '%1' because the folder itself already has or is a sync copy.\n\nTo add files to this folder, move them into the folder and click Update All.
+ 4133 Sync copies cannot be created from '%1' because the folder itself already has a sync copy.
+ 4134 A Briefcase cannot be created inside another Briefcase.\n\nCreate the Briefcase in a different folder.
+ 4352 %1%2
+ 4353 You cannot split a file if it is in a folder that has its own sync copy.\n\n
+ 4354 Instead, split the entire folder by selecting the parent folder sync copy and choosing the Split command from the Briefcase menu.
+ 4356 %1%2
+ 4357 This Briefcase database is corrupt. The files in the Briefcase are okay, but they are no longer in a sync relationship with files outside the Briefcase.\n\n
+ 4358 When you open the Briefcase again, drag the files out of the Briefcase, and then drag them in again to create a new sync relationship.
+ 4360 %1%2
+ 4361 The Briefcase database cannot be saved because the disk is full. Any files you have recently added to the Briefcase will be orphans.\n\n
+ 4362 Remove some files, or move the Briefcase to another disk, and then add the files to the Briefcase again.
+ 6144 There is not enough memory to add anything to the Briefcase.\n\nQuit some files or programs, and then try again.
+ 6145 There is not enough memory to change the type of this folder.\n\nQuit some files or programs, and then try again.
+ 6146 There is not enough memory to view the Update Status property sheet.\n\nQuit some files or programs, and then try again.
+ 6147 There is not enough memory to view the Update Info property sheet.\n\nQuit some files or programs, and then try again.
+ 6148 There is not enough memory to completely fill the file types listbox, so this list is incomplete.\n\nQuit some files or programs, and then try again.
+ 6149 There is not enough memory to view the Update dialog box.\n\nQuit some files or programs, and then try again.
+ 6150 There is not enough memory to open the Briefcase database.\n\nQuit some files or programs, and then try again.
+ 6151 There is not enough memory to update the Briefcase.\n\nQuit some files or programs, and then try again.
+ 6152 There is not enough memory to add this folder to the Briefcase.\n\nQuit some files or programs, and then try again.
+ 8208 You must specify the type of file to include.
+ 8209 The Briefcase has been created and placed on the desktop. To open it, double-click the My Briefcase icon.
+ 8210 The Briefcase has been created and placed in %1. To open it, double-click the My Briefcase icon.
+ 8211 The original file cannot be found.
+ 8212 Are you sure you want to prevent any future updates of '%1'?
+ 8213 Are you sure you want to prevent any future updates of '%1'?
+ 8214 Are you sure you want to prevent any future updates of these %1!d! files?
+ 8215 '%1' is already an orphan. The file will not be updated in the future.
+ 8216 '%1' is already an orphan. The folder will not be updated in the future.
+ 8217 '%1' has been made an orphan because its sync copy was previously deleted or moved. The file will not be updated in the future.
+ 8218 '%1' has been made an orphan because its sync copy was previously deleted or moved. The folder will not be updated in the future.
+ 8219 You have just docked this computer. Do you want to update '%1'?
+ 8220 You are about to undock this computer. Do you want to update '%1' before you undock?
+ 8221 No files were created or updated because no files exist that match the file types specified for this folder.
+ 8222 Please wait while Briefcase checks your files...
+ 8256 There are no files in the Briefcase. To add a file, drag it into the Briefcase.
+ 8257 The files in the Briefcase are orphans. They will not be updated.
+ 8258 The Briefcase cannot find any files that need to be updated. All of your files are up-to-date.
+ 8259 Some files in the Briefcase have sync copies that are inaccessible. These files will not be updated until the sync copies are accessible from this computer.
+ 8260 '%1' is an orphan. It was not updated.
+ 8261 '%1' is an orphan. It was not updated.
+ 8262 '%1' is already up-to-date.
+ 8263 '%1' and its contents are already up-to-date.
+ 8264 '%1' has a sync copy that is inaccessible. This file will not be updated until the sync copy is accessible from this computer.
+ 8265 '%1' has a sync copy that is inaccessible. This folder will not be updated until the sync copy is accessible from this computer.
+ 8266 '%1' is contained within another folder in the Briefcase. This folder will not be updated.\n\nUpdate the parent folder to update this folder.
+ 8272 %1!d! of the files are orphans. They were not updated.
+ 8273 The %1!d! files are already up-to-date.
+ 8274 The %1!d! files are orphans or already up-to-date. They will not be updated.
+ 8275 %1!d! of the files have sync copies that are inaccessible. These files will not be updated until the sync copies are accessible from this computer.
+ 8276 %1!d! of the folders are contained within other folders in the Briefcase. These folders will not be updated.\n\nTo update these folders, update the parent folders.
+10240 Replace
+10241 Create
+10242 &What's This?
+10244 &Update
+10245 &Update All
+10246 Skip
+10247 Merge
+10248 Delete
+10249 Don't Delete
+10256 Add To Briefcase
+10257 Update Briefcase
+10258 Update Info
+10259 Open Briefcase
+10260 Update Status
+10261 Save Briefcase
+10262 Create a Briefcase
+10264 Confirm Folder Replace
+10265 Confirm Split from Original
+10266 Confirm Multiple Split from Original
+10267 Split from Original
+10268 Update %s
+10269 Updating Briefcase...
+10270 Checking Briefcase...
+10496 &Yes
+10497 &No
+10498 OK
+10499 Cancel
+10500 &Retry
+10501 Yes to &All
+10513 In %1
+10514 In Briefcase%1
+10515 %s bytes
+10516 Copy # of corrupt Briefcase database
+10517 Briefcase Database
+10518 My Briefcase
+10519 %1\nmodified on %2, %3
+10520 %sKB
+10521 %sMB
+10522 %sGB
+10523 %sTB
+10524 Briefcas
+10525 MyBriefC
+10526 (%1) %2
+11008 This folder is contained within another folder in the Briefcase. To update this folder, update the parent folder.
+11009 This folder is an orphan. It does not have a sync relationship with any folder outside the Briefcase.
+11010 This file is an orphan. It does not have a sync relationship with any file outside the Briefcase.
+11011 The sync copy outside the Briefcase is up-to-date with the one in the Briefcase.
+11012 To update, click the Update button.
+11013 The sync copy outside the Briefcase is inaccessible at this time. It cannot be updated until it is accessible.
+11014 To change the update action, click the file with the right mouse button. To update, click Update.
+11015 Both copies of the file have changed. To change the update action, click the file with the right mouse button. To update, click Update.
+11077 The Briefcase already contains a file called '%1'.
+11078 The Briefcase already contains a read-only file called '%1'.
+11079 The Briefcase already contains a system file called '%1'.
+11080 The Briefcase already contains a folder called '%1'.\n\nWould you like to replace the files of the existing folder with the files of the folder you are moving whenever they have the same name?
+11136 Copying from '%1' to '%2'
+11137 Merging files in '%1' and '%2'
+11138 Deleting from '%1'
+11264 Create
+11265 Replace
+11266 Skip
+11267 Skip (both changed)
+11268 Merge
+11269 Up-to-date
+11270 Needs updating
+11271 Orphan
+11272 Subfolder sync copy
+11273 Modified
+11274 Unmodified
+11275 New file
+11276 Unavailable
+11277 Unchanged in Briefcase
+11278 System File
+11279 Delete
+11280 Don't Delete
+11281 Does not exist
+11282 Deleted

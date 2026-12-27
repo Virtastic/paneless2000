@@ -49,9 +49,19 @@ def is_root(uri):
     return bool(p) and (p == '/' or os.path.ismount(p) and ns.DRIVES.for_path(p)[1] == p)
 
 
+def into_briefcase(dest, uris):
+    """files from outside go into a Briefcase: they get sync copies there"""
+    import briefcase
+    p = ns.path_of(dest) if dest and dest.startswith('file:') else None
+    home = briefcase.home_of(p) if p else None
+    return bool(home) and not any(briefcase.home_of(ns.path_of(u) or '/') == home for u in uris or () if u.startswith('file:'))
+
+
 def default_action(dest, uris):
     """no key held: a shortcut for a drive or My Documents, moved on the same drive, copied to another"""
     A = Gdk.DragAction
+    if into_briefcase(dest, uris):
+        return A.COPY
     if dest.startswith('trash:'):
         return A.MOVE
     if uris and all(is_root(u) or ns.path_of(u) == ns.DOCS for u in uris if u.startswith('file:')) and uris[0].startswith('file:'):

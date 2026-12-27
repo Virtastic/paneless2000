@@ -19,6 +19,7 @@ GRACE = 4         # s a window may stay after its question was answered (it may 
 FRONT = 2         # s without an answer: bring the program to the front, its question may be behind other windows
 STUCK = 20        # s without an answer: "End Program" (Windows' own WaitToKillAppTimeout)
 WINE = "/usr/lib/ment2k/wine/ment2k-wine"
+SYNC = "/usr/local/bin/ment2k-mobsync"
 WINE_END = 12     # s the Windows programs without a window of their own (notification area) get for their WM_ENDSESSION
 EXIT = 2          # s that closed programs get to finish writing their settings (behind the box)
 LIMIT = 100       # s the box may stay; the session manager itself gives a silent program 60 s
@@ -237,6 +238,19 @@ def start_box():
         return None
 
 
+def synchronize(a):
+    """Offline Files and Synchronization Manager: what is to be synchronized at logoff. Returns at once when there is nothing or no server"""
+    if not os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "ment2k-offline.json")):
+        return
+    try:
+        p = subprocess.Popen([SYNC, "--logoff"], stdin=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        return
+    while p.poll() is None:                          # its window has a Stop button; this program goes on drawing meanwhile
+        a.windows()
+        time.sleep(0.05)
+
+
 def finish(choice, box):
     """-> (go on?, process number of the box or 0)"""
     lock = only_one()
@@ -245,6 +259,7 @@ def finish(choice, box):
     a = Asker()
     if not a.ask() or not a.end_wine():
         return False, 0
+    synchronize(a)
     pid = 0
     if box is not None:
         try:

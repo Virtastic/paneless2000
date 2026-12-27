@@ -1,0 +1,49 @@
+    1 &Details <<
+    2 &Details >>
+    3 Progress
+    4 Results
+    5 Synchronization Complete
+    6 Synchronizing
+    7 Synchronization complete
+    8 Errors occurred while Windows was synchronizing your data. 
+    9 Warnings occurred while Windows was synchronizing your data. 
+   11 There are no offline items to synchronize.
+   12 LAN Connection
+   13 No errors reported.
+   14 Synchronization Manager
+   15 %d of %d items are complete
+   16 Would you like to cancel the synchronization that is in progress?
+   17 You cannot quit because the settings dialog is active.
+   18 You cannot quit because an item's property page is open.
+   19 You cannot quit because an error dialog is open.
+   20 A synchronization handler does not seem to be responding.\nDo you want to cancel it now?
+   21 %ws synchronization does not seem to be responding.\nDo you want to cancel it now?
+   22 Synchronizing Error
+   40 &Stop
+   41 Clo&se
+   50 Stopped
+   51 Skipped
+   52 Pending
+   53 Synchronizing
+   54 Succeeded
+   55 Failed
+   56 Paused
+   57 Resuming
+   58 For more information, click here.
+   60 Stopping synchronization of %ws
+   61 Skipping synchronization of %ws
+   62 %ws synchronization pending
+   63 Synchronizing %ws
+   64 %ws synchronization succeeded
+   65 %ws synchronization failed
+   66 Pausing synchronization for  %ws
+   67 Resuming synchonization for %ws
+   70 Name
+   71 Last Updated
+   72 Additional information
+   73 Name
+   74 Status
+   80 %ws (%ws): %ws
+   81 %ws: %ws
+   82 %ws
+ 2000 An undefine error occured while dialing.

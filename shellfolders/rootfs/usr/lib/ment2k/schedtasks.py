@@ -26,7 +26,7 @@ import ment2k_region as region
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 NTH = ['first', 'second', 'third', 'fourth', 'last']
-PREFIX = 'ment2k-task-'
+PREFIX = 'ment2k-task-'                                                        # Synchronization Manager's schedules are ment2k-sync-N: run here, listed there
 HOME = os.path.expanduser('~')
 UNITS = os.path.join(os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config', 'systemd/user')
 STATE = os.path.join(os.environ.get('XDG_DATA_HOME') or HOME + '/.local/share', 'ment2k/tasks')
@@ -646,6 +646,6 @@ def execute(unit):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] in ('exec', 'idle') and re.fullmatch(PREFIX + r'[a-z0-9-]+', sys.argv[2]):
+    if len(sys.argv) == 3 and sys.argv[1] in ('exec', 'idle') and re.fullmatch(r'ment2k-(task|sync)-[a-z0-9-]+', sys.argv[2]):
         sys.exit((execute if sys.argv[1] == 'exec' else watch_idle)(sys.argv[2]))
     sys.exit(__doc__)

@@ -7,6 +7,8 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib
 import ment2k_region as region
 import netdrives
+import netpath
+netpath.install(Gio)
 import exts
 from exts import EXT_NAMES
 
@@ -357,7 +359,7 @@ class Drives:
             if d['letter'] in used:
                 continue
             used.add(d['letter'])
-            m = next((m for base, m in online if (netdrives.norm(d['uri']) + '/').startswith(base)), None)
+            m = next((m for base, m in online if (netdrives.norm(d['uri']) + '/').startswith(base)), None) or netpath.path_of(d['uri'])
             out.append((d['letter'], netdrives.label(d['uri'], d['letter']), Gio.File.new_for_uri(d['uri']),
                         'ment2k-network-drive' if m else 'ment2k-network-drive-off', 'Network Drive', m))
         vols = [v for v in self.monitor.get_volumes() if v.get_mount() is None]
@@ -437,6 +439,7 @@ DRIVES = Drives()
 
 
 def norm_uri(uri):
+    uri = netpath.back(uri)
     if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS:
         return uri
     if uri.startswith('trash:'):
@@ -494,6 +497,7 @@ def touched():
 
 def display_name(uri):
     """Window title / tree label of a location (Win2K: folder name only)."""
+    uri = netpath.back(uri)
     if uri == DESKTOP:
         return 'Desktop'
     if uri == MYCOMPUTER:
@@ -513,7 +517,7 @@ def display_name(uri):
     if uri.startswith('trash:'):
         return 'Recycle Bin' if uri.rstrip('/') in ('trash:', 'trash://') else Gio.File.new_for_uri(uri).get_basename()
     p = path_of(uri)
-    if p and os.path.dirname(p).endswith('/gvfs') and not uri.startswith('file:'):
+    if p and (os.path.dirname(p).endswith('/gvfs') or p.startswith(netpath.NET + '/')) and not uri.startswith('file:'):
         p = None                 # the share itself: its name on the network, not the name of the mount
     if p:
         if p in SPECIAL:
@@ -545,6 +549,7 @@ def display_name(uri):
 
 def win_path(uri, full=False):
     """Address bar text (full=True: always the C:\\... path, as Properties > Location shows)."""
+    uri = netpath.back(uri)
     if uri in (DESKTOP, MYCOMPUTER, CONTROLPANEL, NETWORK, ENTIRENET, NEARME, FOUND) or uri in VFOLDERS or \
             uri.rstrip('/') in ('trash:', 'trash://'):
         return display_name(uri)
@@ -684,6 +689,7 @@ def from_win(text):
 
 
 def parent_of(uri):
+    uri = netpath.back(uri)
     if uri == DESKTOP:
         return None
     if uri == FOUND:
@@ -695,7 +701,7 @@ def parent_of(uri):
     if uri in VFOLDERS:
         return VFOLDERS[uri].get('parent') or CONTROLPANEL
     if uri.split(':', 1)[0] in SERVERS + ('mtp', 'gphoto2', 'afc'):        # never the folder it is mounted on
-        par = Gio.File.new_for_uri(uri).get_parent()
+        par = getattr(Gio.File.new_for_uri, 'plain', Gio.File.new_for_uri)(uri).get_parent()      # by its address, also while the server is away
         par = par and par.get_uri()
         return par if par and par.split('://', 1)[-1].strip('/') else NETWORK if uri.split(':', 1)[0] in SERVERS else MYCOMPUTER
     p = path_of(uri)
@@ -743,6 +749,9 @@ def location_icon(uri):
     if p:
         if p in SPECIAL:
             return SPECIAL[p][1]
+        import briefcase
+        if uri.startswith('file:') and briefcase.is_briefcase(p):
+            return 'ment2k-briefcase'
         if p == '/':
             return 'drive-harddisk'
         if p == ADMIN_DIR:
@@ -1018,6 +1027,8 @@ def alias_uri(name):
 
 def fs_location(uri):
     """Properties 'Location:' - the real parent folder as a Windows path."""
+    if netpath.back(uri or '').startswith('smb:'):
+        return win_path(parent_of(uri), full=True)
     gf = gfile_for(norm_uri(uri)) if uri else None
     par = gf.get_parent() if gf is not None and gf.get_path() else None
     if par is not None:                       # folders of ours that stand for one of Windows'

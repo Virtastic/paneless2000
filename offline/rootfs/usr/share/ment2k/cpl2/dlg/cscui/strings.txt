@@ -1,0 +1,172 @@
+   33 Unknown user
+   35 Temporary Offline Files
+   36 Temporary Offline files are local copies of recently used network files that are automatically cached for you, enabling you to access them when you are disconnected from the network.
+   37 Error
+   38 Make A&vailable Offline
+   39 S&ynchronize
+   40 Guarantee that this item will be available offline.
+   41 Synchronize the selected items now.
+   43 Encrypted file '%1' in folder %2 was copied without encryption.
+   44 &View Files
+   45 Offline Files
+   46 Offline files are local copies of network files that you specifically made available offline, enabling you to access them when you are disconnected from the network.
+   47 %1 (%2 v%3)%4
+   51 Online
+   52 Offline
+   54 Computer
+   96 Unable to make '%1' available offline on %2.  %3
+   97 Unable to synchronize '%1.'  %2
+   98 Unable to merge offline changes on '%1.'  %2
+   99 '%1' saved as '%2' on %3
+  100 Restoring '%1' on %2
+  101 Scanning '%1' on %2
+  102 Deleted '%1' on %2
+  103 '%1' is in use on %2
+  104 The server disk is full.
+  105 The local disk is full.
+  106 Unable to access '%1' on %2.  %3
+  107 Unable to resolve conflict for '%1' on %2.  %3
+  108 Access to '%1' is denied on %2
+  109 Unable to connect to '%1.'  %2
+  110 Error accessing '%1' on %2.  %3
+  111 Offline changes on '%1' were not synchronized because there are open files.
+  112 File is synchronized
+  113 Folder on server has been renamed or deleted
+  114 Local copy may be corrupted
+  115 Server copy has been modified
+  116 Local copy attributes have been modified
+  117 Local copy date/time has been modified
+  118 Local copy data has been modified
+  119 Only local copy exists
+  120 Local copy is incomplete
+  129 The selected file(s) will no longer be available while offline. Any offline changes that have not been synchronized will be lost.\n\nPress OK to continue.
+  130 '%1' is encrypted. If made available offline, the offline copy will not be encrypted.
+  140 Do this for e&very deleted file on '%1'.
+  160 System policy prohibits use of the Offline Files folder.
+  162 Cannot delete '%1'.
+  163 Cannot delete '%1'.\n\nThe file is currently in use.
+  167 %1 (%2%% of drive)
+  168 %%1 bytes
+  169 %%1 KB
+  170 %%1 MB
+  171 %%1 GB
+  172 %%1 TB
+  173 %%1 PB
+  174 %%1 EB
+  180 View Files
+  188 Select a computer
+  189 '%1' is not a valid computer name.  Enter a name formatted as 'Computer' or '\\\\Computer'.
+  195 &Details >>
+  196 No computers are available for synchronization.\n\nDo you want to view the status of Offline Files?
+  202 Offline Files Settings
+  203 Behavior
+  204 Work offline
+  205 Never go offline
+  207 Computer '%1' is either invalid or currently not available. \n\n%2\nAdd action anyway?
+  209 An action for computer '%1' exists.  Replace it?
+  210 The action for '%1' has been set by system policy.  It cannot be changed or deleted.
+  212 %1 ( policy )
+  213 Multiple selected
+  214 The Offline Files cache is corrupt.  Restart the computer to correct the cache.
+  219 You must restart your computer before the new settings will take effect.\n\nDo you want to restart your computer now?
+  223 << &Details
+  225 Scanning for offline files to delete...
+  226 Deleting local copies of offline files...
+  227 Always available offline
+  228 Temporarily available offline
+  229 Name
+  230 Type
+  231 Synchronization
+  232 Availability
+  233 Location
+  234 Size
+  235 Modified
+ 4101 Server Status
+ 4103 Offline Files - 
+ 4104 Offline Files - 
+ 4106 Working offline
+ 4107 You are no longer connected to '%1'.  You can continue working normally.
+ 4108 You are no longer connected to the computers on the network.  You can continue working normally.
+ 4109 '%1' is still offline.
+ 4110 Computers are still offline.
+ 4111 Click this icon to view status.
+ 4112 Click this icon to synchronize and work online.
+ 4114 Need to synchronize
+ 4115 Computer available
+ 4116 '%1' is available for reconnection.
+ 4117 Computers are available for reconnection.
+ 4118 Offline changes on '%1' need to be synchronized.
+ 4119 Offline changes need to be synchronized.
+ 4120 '%1' is still available for reconnection.
+ 4121 Computers are still available for reconnection.
+ 4122 Offline changes on '%1' are still not synchronized.
+ 4123 Offline changes on multiple computers are still not synchronized.
+ 4124 Click this icon to synchronize and work online.
+ 4125 Settings
+ 4131 Make Network Files Available Offline
+ 4132 Learn how to make network files available for offline use.
+ 4133 Work Offline
+ 4134 Learn about working with offline files.
+ 4135 Offline Files Options
+ 4136 Set some common options for offline files.
+ 4137 Synchronize Offline Files
+ 4138 Learn about synchronizing file changes.
+ 4139 16
+ 4140 Error registering for synchronization at logon and logoff.
+ 4141 Network Unavailable
+ 4142 The network is not available.
+ 4144 Status
+ 4145 Computer
+ 4146 Status
+ 4147 Information
+ 4148 Offline Files - 
+ 4149 Computer(s) offline
+ 4150 Computer(s) offline
+ 4151 Computer(s) available for reconnection
+ 4152 Computer(s) available for reconnection
+ 4153 Offline changes not synchronized.
+ 4154 Offline changes not synchronized
+ 4155 The network is not available
+ 4156 Offline Files Status
+ 4157 You are working offline on '%1' and may continue working normally.  Changes to any offline files will be copied back to '%2' when you synchronize.
+ 4158 You can now connect to '%1'.\n\nYou may continue working offline.  To synchronize your offline changes on '%2' and begin working online, click OK.
+ 4159 You are working online on '%1', but changes you made offline have not been synchronized.\n\nTo access your offline changes on '%2', click OK.
+ 4162 Synchronize
+ 4163 You are working offline and may continue working normally.  Changes to any offline files will be copied back to computers on the network when you synchronize.
+ 4164 You can now connect to the computers on the network.\n\nYou may continue working offline.  To synchronize your offline changes and begin working online, click OK.
+ 4165 You are working online, but changes you made offline have not been synchronized.\n\nTo access your offline changes, click OK.
+ 4166 Need to synchronize, %1!d! file(s) modified offline
+ 4167 Available for reconnect,  %1!d! modified file(s)
+ 4168 Unavailable for reconnect, %1!d! modified file(s)
+ 4169 Available for reconnect
+ 4170 Unavailable for reconnect
+ 4171  
+ 4172 The Offline Files cache on the local computer will be re-initialized.  Any changes that have not been synchronized with computers on the network will be lost.  Any files or folders made available offline will no longer be available offline.  A computer restart is required.\n\nDo you wish to re-initialize the cache?
+ 4173 The network is not available.  If this is unexpected, check your network connection.  You may continue working normally with offline files.  Changes to any offline files will be copied back to computers on the network when you synchronize.\n\nPress OK to attempt to synchronize and reconnect to the network.
+ 4174 %1 %2
+ 4175 %1\n%2\n
+ 4176 Deleted %1!d! files (%2).
+ 4177 Deleted %1!d! file (%2).
+ 4178 Deleting offline copy of...
+ 4179 Error deleting local copy of '%1'.
+ 4180 Shortcut to Offline Files
+ 4181 Due to files open on the computer, a restart is required to disable Offline Files.\n\nTo avoid a restart of the computer, close all open files.  Press OK to continue.
+ 4182 Offline Files cannot be disabled.
+ 4183 Offline Files cannot be enabled.
+ 4184 Access
+ 4185 N
+ 4186 R
+ 4187 W
+ 4188 R/W
+ 4189 No offline edits found
+ 4190 All files are up to date
+ 4191 Offline changes to '%1' have not been synchronized.  By deleting the offline version, these changes will be lost.\n\nDo you wish to delete this file?
+ 4192 The selected file(s) cannot be made available offline at this time.  Synchronization of Offline Files is in progress.\n\nRetry this operation when the synchronization is complete.
+ 4193 Synchronization cannot be performed at this time.  Synchronization of Offline Files is already in progress.\n\nRetry this operation when the current synchronization is complete.
+ 4194 The computer(s) cannot be placed online at this time.  Synchronization of Offline Files is in progress.\n\nRetry this operation when the synchronization is complete.
+ 4195 Files of this type cannot be made available offline.
+ 4296 File deletion complete.
+ 4297 &Delete
+ 4298 Deletes local copy of the selected items.
+ 4300 &Close
+ 4303 There are no offline files to delete at this time.

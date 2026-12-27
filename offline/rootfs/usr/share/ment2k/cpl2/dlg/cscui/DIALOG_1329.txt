@@ -1,0 +1,6 @@
+DIALOG 0,0 250x94 style=80c80ac8 title='Close Open Files' font=MS Shell Dlg 8
+  STATIC             id=2133     7,   7   20x20   style=50000003 ex=00000000 ''
+  STATIC             id=65535   35,   7  208x26   style=50020000 ex=00000000 'Reconnecting to the network causes a synchronization to occur. In order to begin synchronizing, all of your files and folders must be closed.'
+  STATIC             id=65535   35,  38  208x26   style=50020000 ex=00000000 'Please close all of your files and folders then press OK. Any remaining open files will be forcibly closed by Windows.'
+  BUTTON             id=1      138,  73   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      193,  73   50x14   style=50010000 ex=00000000 'Cancel'

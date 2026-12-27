@@ -1,0 +1,9 @@
+DIALOG 0,0 280x126 style=80c80ac8 title='Network Version of Folder Missing' font=MS Shell Dlg 8
+  STATIC             id=2133     7,   7   20x20   style=50000003 ex=00000000 '#1208'
+  EDIT               id=2147    35,  12  238x12   style=50020880 ex=00000000 ''
+  STATIC             id=65535   35,  30  238x26   style=50020000 ex=00000000 'You have a version of this folder available for offline use, however the network version has been deleted.'
+  BUTTON             id=2148    35,  58  238x8    style=50030009 ex=00000000 '&Keep my offline version and copy it to the network'
+  BUTTON             id=2149    35,  70  238x16   style=50002009 ex=00000000 '&Delete my version of the folder so that it and any files it contains are no longer available offline'
+  BUTTON             id=2193    35,  89  238x8    style=50030003 ex=00000000 'Do this for e&very deleted folder on this network share.'
+  BUTTON             id=1      168, 105   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      223, 105   50x14   style=50010000 ex=00000000 'Cancel'

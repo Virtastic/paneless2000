@@ -682,6 +682,7 @@ cp -a "$S/sweep/rootfs/." /               # Map Network Drive, Add Network Place
 apt-get "${APT[@]}" install -y -qq --no-install-recommends samba smbclient >/dev/null || echo "  !! samba missing (no folder sharing)"
 systemctl disable smbd.service nmbd.service samba-ad-dc.service >/dev/null 2>&1 || true
 cp -a "$S/shellnet/rootfs/." /
+cp -a "$S/offline/rootfs/." /             # Briefcase, Offline Files, Synchronization Manager: nothing runs until something is made available offline
 chmod 755 /usr/local/libexec/ment2k-*-helper              # all of them: `patch` drops the mark on new files
 chown root:root /usr/local/libexec/ment2k-share-helper /usr/share/polkit-1/actions/org.ment2k.sharing.policy /etc/samba/smb.conf
 

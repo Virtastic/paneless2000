@@ -524,6 +524,12 @@ class Ops(GObject.Object):
         dest = ns.gfile_for(dest_uri) if not dest_uri.startswith('file:') else Gio.File.new_for_uri(dest_uri)
         if dest_uri.startswith('trash:'):
             return self.trash(parent, [Gio.File.new_for_uri(u) for u in uris], undoable)
+        if action != 'link' and dest.get_path():       # into a Briefcase: sync copies, the originals stay
+            import briefcase
+            if briefcase.home_of(dest.get_path()):
+                import briefui
+                if briefui.add(parent, uris, dest.get_path()):
+                    return
         srcs = [Gio.File.new_for_uri(u) for u in uris]
         into = [s for s in srcs if self._inside(dest, s)] if action != 'link' else []      # a shortcut to C: may lie on C:
         srcs = [s for s in srcs if s not in into]
@@ -614,6 +620,9 @@ class Ops(GObject.Object):
                 # no Undo for what went into something that was already there: it would take that along
                 if r and not (merged if action == 'move' else existed):
                     (moved if action == 'move' else created).append((s, target))
+                if r and action == 'move':
+                    import briefcase
+                    briefcase.follow(s.get_path(), target.get_path())
         finally:
             def fin():
                 dlg._done = True
@@ -1040,6 +1049,8 @@ class Ops(GObject.Object):
                 msgbox(parent, 'Error Renaming File or Folder', 'Cannot rename %s: %s' % (item.name, _win_reason(e)),
                        'dialog-error')
             return False
+        import briefcase
+        briefcase.follow(p, nf.get_path())
         ns.touched()
         self._set_undo('Undo Rename', lambda: nf.set_display_name(old, None), "Rename of '%s' to '%s'" % (old, nf.get_basename()))
         return nf

@@ -13,6 +13,8 @@ from w2kdlg import DlgPage, S, mx, my, Etched
 
 sys.path.append('/usr/lib/ment2k-explorer')
 import netdrives as ND  # noqa: E402
+import netpath  # noqa: E402
+plain = getattr(Gio.File.new_for_uri, 'plain', Gio.File.new_for_uri)          # the server itself, never the offline files that stand in for it
 
 WARN = Gtk.MessageType.WARNING
 TITLE = 'Map Network Drive'
@@ -161,7 +163,7 @@ def reachable(uri, dlg):
 
 def mount(parent, uri, user=None, password=None, quiet=False, title=TITLE):
     """Connect to a share, asking for a password when the server wants one. None = connected, else the error text ('' = cancelled)."""
-    f = Gio.File.new_for_uri(uri)
+    f = plain(uri)
     try:
         f.find_enclosing_mount(None)
         return None
@@ -469,7 +471,7 @@ def disconnect(*args):
 
 def unmount(parent, x):
     try:
-        m = Gio.File.new_for_uri(x['uri']).find_enclosing_mount(None)
+        m = plain(x['uri']).find_enclosing_mount(None)
     except GLib.Error:
         return True                                              # not connected now: only the letter goes
     loop, res = GLib.MainLoop(), {}
@@ -498,10 +500,24 @@ def unmount(parent, x):
     return False
 
 
+def there(uri):
+    import socket
+    m = re.match(r'^smb://(?:[^/@]*@)?([^/:]+)', uri)
+    try:
+        socket.create_connection((m[1], 445), 2).close()
+        return True
+    except (OSError, TypeError):
+        return False
+
+
 def restore(*args):
     """at logon: connect the drives that were mapped with 'Reconnect at logon'; with a letter: connect that one and open it"""
     for x in ND.load()['drives']:
         if x['letter'] == args[0][:1].upper() if args else x['reconnect']:
+            if netpath.kept(x['uri']) and not (args and there(x['uri'])):     # its offline files are used, and they ask for the password themselves (once)
+                if args:
+                    spawn(['ment2k-explorer', x['uri']])
+                continue
             err = mount(None, x['uri'], x['user'] or None, None, quiet=not args)
             if err is None and args:
                 spawn(['ment2k-explorer', x['uri']])

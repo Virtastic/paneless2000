@@ -1,0 +1,10 @@
+DIALOG 0,0 298x138 style=88c000c0 title='Scheduled Synchronization Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535   88,  38   65x11   style=50020000 ex=00000000 'Enter &user name:'
+  EDIT               id=4027   175,  35  123x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535   88,  71   65x9    style=50020000 ex=00000000 'Enter &password:'
+  EDIT               id=4028   175,  68  123x14   style=508100a0 ex=00000000 ''
+  STATIC             id=65535   88,  90   71x9    style=50020000 ex=00000000 '&Confirm password:'
+  EDIT               id=4029   175,  88  123x14   style=508100a0 ex=00000000 ''
+  STATIC             id=4013     0,   0   78x138  style=5000000e ex=00000000 '#3112'
+  STATIC             id=65535   88,   0  210x21   style=50020000 ex=00000000 'Enter the name and password of a user.  The task will run as if it were started by that user.'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

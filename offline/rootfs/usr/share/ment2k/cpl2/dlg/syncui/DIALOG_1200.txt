@@ -1,0 +1,6 @@
+DIALOG 0,0 280x200 style=90c822c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   18x20   style=50000003 ex=00000000 '#132'
+  STATIC             id=1201    38,   9  229x17   style=50020000 ex=00000000 'The following files need to be updated. To change the update action, use the right mouse button to click the file you want to change.'
+  recaction          id=1029     7,  34  265x138  style=50010000 ex=00000000 ''
+  BUTTON             id=1      149, 178   60x14   style=50010001 ex=00000000 'Update'
+  BUTTON             id=2      213, 178   60x14   style=50010000 ex=00000000 'Cancel'

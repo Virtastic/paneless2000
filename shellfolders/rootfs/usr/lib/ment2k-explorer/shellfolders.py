@@ -1035,7 +1035,99 @@ class Tasks(Provider):
 
 
 # =================================================================================================
-PROVIDERS = {'printers': Printers, 'network': Network, 'fonts': Fonts, 'tasks': Tasks}
+class OfflineFiles(Provider):
+    """the local copies of network files (netpath.py, usr/lib/ment2k/offline), as cscui.dll shows them (strings 229-235, 112-120, 227, 228)"""
+    kind = 'File'
+    columns = [('name', 'Name', 150, 0), ('type', 'Type', 110, 0), ('x:sync', 'Synchronization', 190, 0), ('x:avail', 'Availability', 150, 0),
+               ('x:where', 'Location', 180, 0), ('size', 'Size', 70, 1), ('mtime', 'Modified', 120, 0)]
+    arrange = [('by _Name', 'name'), ('by _Type', 'type'), ('by Si_ze', 'size'), ('by _Date', 'mtime')]
+
+    def fetch(self):
+        import stat
+        np, out = ns.netpath, []
+        if not np.shares() and np.enabled():                       # nobody has asked for offline files since logon: wake the program that has them
+            try:
+                Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync('org.ment2k.OfflineFiles', '/org/ment2k/OfflineFiles', 'org.ment2k.OfflineFiles', 'State',
+                                                                      None, None, 0, 15000, None)
+            except GLib.Error:
+                pass
+            time.sleep(.35)
+        for s in np.shares():
+            for top, dirs, files in os.walk(s['cache']):
+                rel = os.path.relpath(top, s['cache'])
+                rel = '' if rel == '.' else rel
+                for n in files:
+                    p = os.path.join(top, n)
+                    try:
+                        st = os.lstat(p)
+                    except OSError:
+                        continue
+                    if stat.S_ISREG(st.st_mode):
+                        out.append((s, os.path.join(rel, n), st.st_size, int(st.st_mtime), np.attr(p, 'dirty'), np.attr(p, 'base'), np.attr(p, 'pin')))
+        return out
+
+    def build(self, data):
+        import exts
+        np, items = ns.netpath, []
+        for s, rel, size, mtime, dirty, base, pin in data:
+            name = os.path.basename(rel)
+            path = os.path.join(np.NET, s['server'], s['share'], rel)
+            ct = ns.file_type(Gio.content_type_guess(name, None)[0], name)
+            where = np.uri_of(os.path.dirname(path))
+            it = self.item(path, name, 'text-x-generic', 1, net=np.uri_of(path), where=ns.netdrives.unc(where),
+                           sync='File is synchronized' if dirty != '1' else 'Local copy data has been modified' if base else 'Only local copy exists',
+                           avail='Always available offline' if pin == '1' else 'Temporarily available offline')
+            it.gfile, it.gicon = Gio.File.new_for_path(path), exts.icon(ct, name) or Gio.content_type_get_icon(ct)
+            it.tname, it.size, it.mtime = ns.type_name(ct, name, False), size, mtime
+            it.offline = pin == '1'
+            items.append(it)
+        return items
+
+    def start(self):
+        self._sig = Gio.bus_get_sync(Gio.BusType.SESSION, None).signal_subscribe(None, 'org.ment2k.OfflineFiles', 'Changed', '/org/ment2k/OfflineFiles', None, 0,
+                                                                               lambda *_: self.changed())
+
+    def stop(self):
+        if self._sig:
+            Gio.bus_get_sync(Gio.BusType.SESSION, None).signal_unsubscribe(self._sig)
+            self._sig = None
+
+    def details(self, it):
+        return [('text', it.tname), ('text', detail('Modified', ns.fmt_date(it.mtime))), ('text', detail('Size', ns.fmt_bytes(it.size))),
+                ('text', detail('Location', it.extra['where'])), ('text', detail('Synchronization', it.extra['sync'])), ('text', detail('Availability', it.extra['avail']))]
+
+    def activate(self, win, it):
+        win.app.launch_file(it.gfile, win)
+
+    def item_menu(self, win, m, sel):
+        uris = [i.extra['net'] for i in sel]
+        win._mi(m, '_Open', lambda: [self.activate(win, i) for i in sel[:16]], bold=True, help='Opens the selected items.')
+        win._sep(m)
+        win._mi(m, 'S_ynchronize', lambda: ns.netpath.call('Synchronize', uris), help='Synchronize the selected items now.')
+        win._mi(m, 'Make A_vailable Offline', lambda: ns.netpath.call('Toggle', uris), check=all(i.offline for i in sel),
+                help='Guarantee that this item will be available offline.')
+        win._sep(m)
+        win._mi(m, '_Delete', lambda: self.delete(win, sel), help='Deletes local copy of the selected items.')
+        win._sep(m)
+        win._mi(m, 'P_roperties', lambda: self.properties(win, sel), help='Displays the properties of the selected items.')
+
+    def background_extra(self, win, m):
+        win._mi(m, 'S_ynchronize', lambda: ns.netpath.call('Synchronize', [ns.netpath.uri_of(os.path.join(ns.netpath.NET, s['server'], s['share'])) for s in ns.netpath.shares()]),
+                sensitive=bool(ns.netpath.shares()))
+
+    def properties(self, win, items):
+        if items:
+            win.app.show_properties([i.extra['net'] for i in items])
+
+    def can_delete(self, sel):
+        return bool(sel)
+
+    def delete(self, win, sel):
+        ns.netpath.call('Delete', [i.extra['net'] for i in sel])
+
+
+# =================================================================================================
+PROVIDERS = {'printers': Printers, 'network': Network, 'fonts': Fonts, 'tasks': Tasks, 'offline': OfflineFiles}
 _cache = {}
 
 

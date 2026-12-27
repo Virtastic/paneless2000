@@ -1,0 +1,11 @@
+DIALOG 0,0 235x213 style=48c02040 title='Password' font=MS Shell Dlg 8
+  STATIC             id=1076     7,   7  221x24   style=50020000 ex=00000000 'You can choose to have the scheduled synchonization run only when you are logged on, or at any time the computer is on.  '
+  BUTTON             id=1078     7,  34  221x18   style=50012409 ex=00000000 '&Run this synchronization according to the schedule, only if I am logged on.'
+  BUTTON             id=1079     7,  58  221x18   style=50012409 ex=00000000 'R&un this scheduled synchronization according to the schedule, regardless of whether or not I am logged on.'
+  STATIC             id=1070    19,  87   70x10   style=58020000 ex=00000000 'Ru&n As:'
+  EDIT               id=4027    99,  86  112x14   style=58810080 ex=00000000 ''
+  STATIC             id=1073    19, 108   70x10   style=58020000 ex=00000000 '&Password:'
+  EDIT               id=4055    99, 106  112x14   style=588100a0 ex=00000000 ''
+  STATIC             id=1074    19, 128   70x10   style=58020000 ex=00000000 '&Confirm Password:'
+  EDIT               id=4030    99, 126  112x14   style=588100a0 ex=00000000 ''
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

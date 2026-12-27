@@ -1,0 +1,6 @@
+DIALOG 0,0 294x154 style=40c000c8 title='Offline Files Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  100,  18  125x27   style=50020000 ex=00000000 'Offline files are marked with a visual indicator so they are easy to identify.'
+  STATIC             id=65535  100,  58  180x27   style=50020000 ex=00000000 'Click Synchronize on the File menu of Windows Explorer to update the files on your computer and on the network.'
+  STATIC             id=65535  234,  10   38x38   style=5080020e ex=00000020 '#1350'
+  BUTTON             id=2165   100,  95  180x27   style=50012403 ex=00000000 '&Automatically synchronize the Offline Files when I log on and log off my computer'
+  STATIC             id=65535    0,   0   88x154  style=5000020e ex=00000000 '#1340'

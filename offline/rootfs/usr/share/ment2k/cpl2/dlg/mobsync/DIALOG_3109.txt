@@ -1,0 +1,7 @@
+DIALOG 0,0 235x213 style=48c02040 title='Synchronization Items' font=MS Shell Dlg 8
+  STATIC             id=1076     7,   7  221x8    style=50020000 ex=00000000 '&Choose a network connection for this synchronization.'
+  ComboBoxEx32       id=4015     7,  17  221x77   style=50210003 ex=00000000 ''
+  STATIC             id=4053     7,  40  221x9    style=50020000 ex=00000000 '&On this connection, synchronize these items:'
+  SysListView32      id=4016     7,  51  221x98   style=50815001 ex=00000000 '&On this connection, synchronize these items:'
+  BUTTON             id=4050     7, 156  221x21   style=50012403 ex=00000000 '&If my computer is not connected when this scheduled synchronization begins, automatically connect for me.'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

@@ -460,10 +460,61 @@ w2k_is_hidden (gpointer icon)
   return hide;
 }
 
+/* a Briefcase: a folder whose desktop.ini names the Briefcase's class (briefcase.py) */
+#define BRIEFCASE "{85BBD920-42A0-1069-A2E4-08002B30309D}"
+
+static gboolean
+is_briefcase (GFile *f)
+{
+  const gchar *p = f ? g_file_peek_path (f) : NULL;
+  gchar buf[1024], *ini;
+  gsize n = 0;
+  if (!p)
+    return FALSE;
+  ini = g_build_filename (p, "desktop.ini", NULL);
+  FILE *h = fopen (ini, "re");
+  g_free (ini);
+  if (!h)
+    return FALSE;
+  n = fread (buf, 1, sizeof buf - 1, h);
+  fclose (h);
+  buf[n] = 0;
+  return strcasestr (buf, BRIEFCASE) != NULL;
+}
+
+/* made under another name and then renamed: nobody ever sees it half finished */
+static gboolean
+make_briefcase (const gchar *path)
+{
+  static const gchar ini[] = "[.ShellClassInfo]\r\nCLSID=" BRIEFCASE "\r\nConfirmFileOp=0\r\n", hidden[] = "desktop.ini\nBriefcase Database\n";
+  gchar *dir = g_path_get_dirname (path), *tmp = g_build_filename (dir, ".briefcase-XXXXXX", NULL);
+  gboolean ok = FALSE;
+  if (g_mkdtemp_full (tmp, 0755)) {
+    gchar *a = g_build_filename (tmp, "desktop.ini", NULL), *b = g_build_filename (tmp, ".hidden", NULL);
+    ok = g_file_set_contents (a, ini, -1, NULL) && g_file_set_contents (b, hidden, -1, NULL) && g_rename (tmp, path) == 0;
+    if (!ok) {
+      g_unlink (a);
+      g_unlink (b);
+      g_rmdir (tmp);
+    }
+    g_free (a);
+    g_free (b);
+  }
+  g_free (tmp);
+  g_free (dir);
+  return ok;
+}
+
 static GIcon *
 w2k_get_gicon (gpointer icon)
 {
   GFileInfo *i = X.peek_info (icon);
+  if (i && g_file_info_get_file_type (i) == G_FILE_TYPE_DIRECTORY && is_briefcase (X.peek_file (icon))) {
+    GIcon *b = g_themed_icon_new ("ment2k-briefcase");
+    g_file_info_set_icon (i, b);
+    g_object_unref (b);
+    return orig_get_gicon (icon);
+  }
   GIcon *own = program_icon (icon, i);
   if (own) {
     g_file_info_set_icon (i, own);
@@ -1769,7 +1820,7 @@ on_activate (GtkMenuItem *mi, gpointer data)
     break;
   case A_NEW_FOLDER: case A_NEW_BRIEFCASE: {
     gchar *p = unique_child (desk, act == A_NEW_FOLDER ? "New Folder" : "New Briefcase", "");
-    if (p && g_mkdir (p, 0755) == 0)
+    if (p && (act == A_NEW_FOLDER ? g_mkdir (p, 0755) == 0 : make_briefcase (p)))
       created (c, p);
     g_free (p);
     break;
@@ -2398,7 +2449,7 @@ build_desktop (GtkWidget *m, Ctx *c)
   pic (nw, "&Folder", A_NEW_FOLDER, c, TRUE, icon ("folder"));
   pic (nw, "&Shortcut", A_NEW_SHORTCUT, c, TRUE, link_icon ());
   sep (nw);
-  item (nw, "Briefcase", A_NEW_BRIEFCASE, c, FALSE, FALSE);      /* as in Explorer's New menu: there is no Briefcase, only a folder of that name */
+  pic (nw, "Briefcase", A_NEW_BRIEFCASE, c, TRUE, icon ("ment2k-briefcase"));
   pic (nw, "Bitmap Image", A_NEW_BMP, c, TRUE, icon ("image-bmp"));
   pic (nw, "WordPad Document", A_NEW_WORDPAD, c, TRUE, icon ("application-rtf"));
   pic (nw, "Text Document", A_NEW_TXT, c, TRUE, icon ("text-x-generic"));

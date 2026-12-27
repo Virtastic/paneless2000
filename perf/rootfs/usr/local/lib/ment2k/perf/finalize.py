@@ -46,7 +46,7 @@ PY_FILES = ['/usr/lib/python3/dist-packages/ment2k_helpbtn.py', '/usr/lib/python
 KEEP = re.compile(r'(systools|admintools)-helper|/helper$|greeter|security/(lockscreen|changepw)|polkit-agent|'
                   r'installer/|ment2k-setup$|pixelbook|perf/|theme-fixes/(patch|recolor)|xcursor-add|gtk-theme-add|'
                   r'marco-vectorize|notepad-patch|branding/uca-merge|'
-                  r'/wine/|arp\.d/|office|powerpoint|pkgsetup|pkginstall|update-notifier|winupdate/|updatesafe')
+                  r'/wine/|arp\.d/|office|powerpoint|pkgsetup|pkginstall|update-notifier|winupdate/|updatesafe|offline/offlined|ment2k-mobsync')
 PYRUN = '/usr/lib/ment2k/pyrun'
 
 

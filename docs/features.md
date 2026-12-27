@@ -18,7 +18,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | | Why |
 |---|---|
 | Fax, Phone Dialer, NetMeeting | they need a modem, or services that have closed |
-| Joining a company domain, Offline Files, Briefcase | not built |
+| Joining a company domain | not built |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |
 
@@ -26,12 +26,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 126 | 16 | 19 | 3 | 1 | 1 |
+| [Control Panel](#controlpanel) | 127 | 16 | 18 | 3 | 1 | 1 |
 | [Administrative Tools](#consoles) | 165 | 8 | 10 | 0 | 15 | 5 |
-| [Explorer, network and sharing](#shellnet) | 114 | 7 | 15 | 4 | 7 | 5 |
-| [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
+| [Explorer, network and sharing](#shellnet) | 118 | 5 | 14 | 4 | 6 | 5 |
+| [Programs and accessories](#programs) | 142 | 10 | 10 | 0 | 9 | 4 |
 | [Command Prompt](#cmdline) | 110 | 8 | 0 | 0 | 3 | 2 |
-| **All** | **670** | **49** | **55** | **7** | **35** | **17** |
+| **All** | **676** | **47** | **52** | **7** | **34** | **17** |
 
 <a id="controlpanel"></a>
 
@@ -97,7 +97,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | View: hidden files, extensions, path in title | Control Panel > Folder Options > View | our Explorer | yes |
 | View: the other settings, Like Current Folder, Reset | Control Panel > Folder Options > View | our Explorer | yes |
 | File Types: list, New, Delete, Change, Advanced | Control Panel > Folder Options > File Types | MIME database | yes |
-| Offline Files | Control Panel > Folder Options > Offline Files |  | greyed out |
+| Offline Files | Control Panel > Folder Options > Offline Files |  | yes |
 | Fonts folder: install | Control Panel > Fonts | fontconfig | yes |
 | Fonts folder: open, delete, List Fonts By Similarity | Control Panel > Fonts | fontconfig | yes |
 | List, test page | Control Panel > Game Controllers | joystick devices | yes |
@@ -440,7 +440,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | User limit: Maximum allowed / Allow N users | Sharing page | max connections | yes |
 | Share permissions (Full Control, Change, Read, Allow/Deny) | Sharing > Permissions | Samba share ACL (sharesec) | yes |
 | Select Users, Computers, or Groups | Permissions > Add..., Security > Add... | accounts and groups of this computer | yes |
-| Caching Settings (offline access) | Sharing > Caching | csc policy of the share | partly |
+| Caching Settings (offline access) | Sharing > Caching | csc policy of the share | yes |
 | New Share / Remove Share (one folder, several names) | Sharing page | second share of the same path | yes |
 | Hidden shares (name$) | Sharing page | browseable = no | yes |
 | Administrative shares C$, ADMIN$ |  |  | not possible |
@@ -518,9 +518,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Web folders | Add Network Place | GVfs dav | yes |
 | Lost network drive | My Computer | Restoring Network Connections message | yes |
 | Disconnect Network Drive | Tools menu | GVfs unmount | yes |
-| Offline Files: Make Available Offline | File menu |  | no |
-| Synchronize | Tools menu | mobsync window | partly |
-| My Briefcase | New menu, desktop |  | greyed out |
+| Offline Files: Make Available Offline | File menu |  | yes |
+| Synchronize | Tools menu | mobsync window | yes |
+| My Briefcase | New menu, desktop |  | yes |
 | Local Area Connection: status, disable, enable | Network and Dial-up Connections | NetworkManager | yes |
 | TCP/IP: address, gateway, DNS, metric | LAN Properties > TCP/IP | netplan, NetworkManager | yes |
 | TCP/IP Advanced: WINS, LMHOSTS, NetBIOS, IPSec, filtering, parent suffixes | TCP/IP > Advanced |  | greyed out |
@@ -677,8 +677,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Chat | Run: winchat | NetDDE | not possible |
 | Object Packager | Run: packager | OLE | yes |
 | Scraps: drag text to the desktop | drag |  | yes |
-| My Briefcase: create, update files | New > Briefcase |  | greyed out |
-| Synchronize | Accessories > Synchronize | Offline Files are not there | partly |
+| My Briefcase: create, update files | New > Briefcase |  | partly |
+| Synchronize | Accessories > Synchronize | Offline Files are not there | yes |
 | Windows Update: scan, choose, install, history | Start > Windows Update | apt | yes |
 | Help: Contents, Index, Search, Favorites, Options, Print | Start > Help | own viewer, own texts | yes |
 | Help: files of old programs (.chm, .hlp) | double click | Wine | yes |

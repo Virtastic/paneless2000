@@ -1,0 +1,54 @@
+ 3003 Verdana Bold
+ 3006 12
+ 3011 Synchronization
+ 3014 The passwords do not match. Please try again.
+ 3016 An unrecoverable error has occurred. Unable to continue.
+ 3018 Insufficient memory to continue. Please close some applications and try again.
+ 3019 No items have been selected.  Please select one or more items to synchronize.
+ 3020 Current Synchronization Schedules
+ 3021 Logon/Logoff
+ 3022 On Idle
+ 3023 Scheduled
+ 3024 Synchronization Settings
+ 3025 LAN Connection
+ 3026 '%ws' on '%ws' 
+ 3027 Network Version Modified by '%ws' on '%ws'
+ 3028 Local Version Modified by '%ws' on '%ws'
+ 3029 Unable to query service status.
+ 3030 Unable to stop the service.
+ 3031 Unable to pause the service.
+ 3032 Unable to continue the service.
+ 3033 Task Scheduler
+ 3034 The Schedule service seems to be hung. Do you want to retry?
+ 3035 The service is currently stopped.  No tasks will run unless the service is started. Do you want to start the service now?
+ 3036 The service is currently paused.  No tasks will run unless the service is continued. Do you want to continue the service now?
+ 3037 The service is starting. Please wait.
+ 3038 The synchronization schedule was not created because the Schedule Service cannot be started.  
+ 3039 The synchronization schedule could not be opened because the schedule service cannot be started.  
+ 3040 The schedule name is invalid or in use.  Please try again.
+ 3041 This synchronization schedule will run %ws.
+ 3042 This schedule was last synchronized:  %ws, at %ws.
+ 3043 Next scheduled synchronization:  %ws, at %ws.
+ 3044 This schedule has not yet run.
+ 3045 This synchronization is not scheduled to run.
+ 3046 mobsync.exe
+ 3047 The schedule name is already in use.  Please select another schedule name.
+ 3049 Unable to save the schedule.
+ 3050 This synchronization is not scheduled to run again.
+ 3051 when idle
+ 3052 at system startup
+ 3053 at logon
+ 3054 Next synchronization scheduled %ws.
+ 3152 Logon
+ 3153 You can specify items to be synchronized when you log on.  The choice of items can be different for each network connection.
+ 4515 An error occurred setting the schedule information:\r\nUnable to establish the existence of the account specified.  Ensure the account name is valid.
+ 4516 No version information for local file
+ 4517 No version information for network file
+ 4519 (Unknown date)
+ 4521 Network Version Modified on '%ws'
+ 4522 Local Version Modified on '%ws'
+ 4600 Confirm Schedule Delete
+ 4601 Are you sure you want to delete '%ws'?
+ 4602 My Scheduled Update
+ 4700 Synchronize
+ 4701 Synchronization Manager

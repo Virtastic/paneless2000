@@ -1,0 +1,9 @@
+DIALOG 0,0 252x88 style=80c803c4 title='' font=MS Shell Dlg 8
+  STATIC             id=1911     7,   2   18x20   style=50000003 ex=00000000 '#120'
+  SysAnimate32       id=1417    30,   4  187x25   style=50000002 ex=00000000 ''
+  STATIC             id=1912   223,   2   18x20   style=50000003 ex=00000000 '#135'
+  STATIC             id=1030     7,  32  236x10   style=5000008b ex=00000000 ''
+  STATIC             id=1410     7,  43  236x10   style=5000008b ex=00000000 ''
+  STATIC             id=1027     7,  54  236x10   style=5000008b ex=00000000 ''
+  msctls_progress32  id=1414     7,  68  180x10   style=50000000 ex=00000000 ''
+  BUTTON             id=2      194,  66   50x14   style=50000001 ex=00000000 'Cancel'

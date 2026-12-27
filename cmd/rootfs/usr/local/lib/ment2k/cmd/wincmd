@@ -100,20 +100,44 @@ def drives():
     return m
 
 
+def netpath():
+    """Explorer's module for network folders with offline files (the same path whether the server is there or not), or None"""
+    global _netpath
+    if _netpath is None:
+        d = os.environ.get("MENT2K_EXPLORER_DIR", "/usr/lib/ment2k-explorer")
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("netpath", os.path.join(d, "netpath.py"))
+            _netpath = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(_netpath)
+        except (OSError, ImportError):
+            _netpath = False
+    return _netpath or None
+
+
+_netpath = None
+
+
 def mapped():
     """{letter: folder} of the network drives (NET USE, Map Network Drive) that are connected now"""
     base = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "gvfs")
     try:
         with open(os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "ment2k", "mapped-drives.json"), encoding="utf-8") as f:
             d = json.load(f)
-        live = os.listdir(base)
     except (OSError, ValueError):
         return {}
+    try:
+        live = os.listdir(base)
+    except OSError:
+        live = []
     m = {}
     from urllib.parse import unquote
     for k, v in d.items() if isinstance(d, dict) else ():
         u = re.match(r"smb://(?:[^/@]*@)?([^/]+)/([^/]+)(.*)$", str(v.get("uri", "")) if isinstance(v, dict) else "", re.I)
-        if u and re.fullmatch(r"[A-Z]:", k):
+        kept = netpath() and netpath().path_of(v["uri"]) if u and re.fullmatch(r"[A-Z]:", k) else None
+        if kept:
+            m[k[0]] = kept
+        elif u and re.fullmatch(r"[A-Z]:", k):
             want = ["smb-share", "server=" + u.group(1).lower(), "share=" + unquote(u.group(2)).lower()]
             for n in live:
                 t, _c, rest = n.partition(":")
@@ -356,6 +380,10 @@ def smb_uri(unc):
 
 def share_mount(server, share):
     """The folder where a connected \\\\server\\share is"""
+    from urllib.parse import quote
+    kept = netpath() and netpath().path_of("smb://%s/%s" % (quote(server), quote(share)))
+    if kept:
+        return kept
     try:
         names = os.listdir(GVFS)
     except OSError:
@@ -393,6 +421,10 @@ def share_path(w):
 
 def share_name(p):
     """The other way: a path below a connected share -> \\\\server\\share\\x"""
+    kept = netpath() and netpath().uri_of(p)
+    if kept and netpath().split(kept)[1]:
+        s, h, r = netpath().split(kept)
+        return "\\\\%s\\%s%s" % (netpath().host(s), h, ("/" + r if r else "").replace("/", "\\"))
     m = re.match(re.escape(GVFS) + r"/smb-share:(?:[^/]*,)?server=([^,/]+)[^/]*,share=([^,/]+)[^/]*(/.*)?$", p)
     return "\\\\%s\\%s%s" % (re.sub(r"(?i)\.local$", "", m.group(1)), m.group(2), (m.group(3) or "").rstrip("/").replace("/", "\\")) if m else None
 

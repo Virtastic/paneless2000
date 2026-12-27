@@ -1,0 +1,13 @@
+DIALOG 0,0 227x215 style=90c820c8 title='Offline Files - Advanced Settings' font=MS Shell Dlg 8
+  STATIC             id=2141     7,  10   20x20   style=50000003 ex=00000000 '#1200'
+  STATIC             id=2142    40,  12  174x23   style=50000000 ex=00000000 'Set up how your computer behaves when the connection to another computer on the network is lost.'
+  BUTTON             id=2143     7,  41  213x44   style=50000007 ex=00000000 'When a network connection is lost'
+  BUTTON             id=2108    15,  53  184x10   style=50030409 ex=00000000 '&Notify me and begin working offline'
+  BUTTON             id=2109    15,  67  184x10   style=50000409 ex=00000000 'Ne&ver allow my computer to go offline'
+  BUTTON             id=2114     7,  93  213x86   style=50020007 ex=00000000 'E&xception list'
+  SysListView32      id=2110    14, 107  199x45   style=50830009 ex=00000004 'List1'
+  BUTTON             id=2104    55, 159   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=2103   109, 159   50x14   style=58010000 ex=00000000 '&Edit'
+  BUTTON             id=2105   163, 159   50x14   style=58010000 ex=00000000 '&Remove'
+  BUTTON             id=1      115, 194   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      170, 194   50x14   style=50010000 ex=00000000 'Cancel'

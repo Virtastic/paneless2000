@@ -81,7 +81,7 @@ SOURCES = {'ntfs-quota': 'Ntfs', 'systemd': 'Service Control Manager', 'kernel':
            'packagekitd': 'AppMgmt', 'xorg': 'Display', '/usr/lib/xorg/xorg': 'Display', 'unattended-upgrade': 'wuauserv', 'fwupd': 'FwUpdate',
            'audit': 'Security', 'systemd-coredump': 'DrWatson', 'dhclient': 'Dhcp', 'iio-sensor-proxy': 'Sensors', '(systemd)': 'Service Control Manager',
            'systemd-xdg-autostart-generator': 'Service Control Manager', 'casper-md5check': 'Setup', '-m': 'Setup', 'im-config': 'Input',
-           'obexd': 'BthFile', 'spice-vdagent': 'VMAgent'}
+           'offlined.py': 'Offline Files', 'offlinefs': 'Offline Files', 'obexd': 'BthFile', 'spice-vdagent': 'VMAgent'}
 
 
 def source(ident, unit=''):

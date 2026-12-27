@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Offline Files
+Exec=/usr/lib/ment2k/offline/offlined.py --logon
+NoDisplay=true
+OnlyShowIn=XFCE;

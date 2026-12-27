@@ -1,0 +1,6 @@
+DIALOG 0,0 298x138 style=88c000c0 title='Scheduled Synchronization Wizard' font=MS Shell Dlg 8
+  STATIC             id=4013     0,   0   78x138  style=5000000e ex=00000000 '#3112'
+  STATIC             id=65535   88,   0  210x9    style=50020000 ex=00000000 '&Type a name for this scheduled synchronization:'
+  EDIT               id=4014    88,  12  210x12   style=50810080 ex=00000000 ''
+  STATIC             id=65535   88,  28  120x11   style=50020000 ex=00000000 'Click Next to continue.'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

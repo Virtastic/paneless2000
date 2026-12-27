@@ -1,6 +1,6 @@
 # MENT2K shell2 - Windows 2000 "Folder Options" (Control Panel > Folder Options, Explorer Tools menu).
 #
-# Tabs: General, View, File Types, Offline Files (Offline Files is shown greyed: no CSC on Linux).
+# Tabs: General, View, File Types, Offline Files (offlinepage.py).
 # Settings live in ~/.config/ment2k/folder-options.ini (read by ment2k-explorer / ment2k-search;
 # keys documented in shell2/INTEGRATION.md).  The ones Thunar/xfdesktop understand are mirrored
 # to xfconf so the Thunar fallback and the desktop behave the same.
@@ -760,40 +760,14 @@ class FolderOptionsSheet(Sheet):
 
     # ---------------------------------------------------------------- Offline Files
     def build_offline(self):
-        p = self.page('Offline Files')
-        p.set_spacing(6)
-        en = Gtk.CheckButton.new_with_mnemonic('_Enable Offline Files')
-        p.pack_start(en, False, False, 0)
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        inner.set_margin_start(18)
-        for t in ('_Synchronize all offline files before logging off',
-                  'Enable reminders'):
-            inner.pack_start(Gtk.CheckButton.new_with_mnemonic(t), False, False, 0)
-        r = Gtk.Box(spacing=6)
-        r.set_margin_start(18)
-        r.pack_start(label('Display reminder balloon every'), False, False, 0)
-        sp = Gtk.SpinButton.new_with_range(1, 9999, 1)
-        sp.set_value(60)
-        sp.set_width_chars(4)
-        r.pack_start(sp, False, False, 0)
-        r.pack_start(label('minutes.'), False, False, 0)
-        inner.pack_start(r, False, False, 0)
-        inner.pack_start(Gtk.CheckButton.new_with_mnemonic('_Place shortcut to Offline Files folder on the desktop'),
-                         False, False, 0)
-        inner.pack_start(label('Amount of disk space to use for temporary offline files:'), False, False, 6)
-        sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
-        sc.set_value(10)
-        sc.set_draw_value(False)
-        inner.pack_start(sc, False, False, 0)
-        inner.pack_start(label('0 MB (10% of drive)', xalign=0.5), False, False, 0)
-        bb = Gtk.Box(spacing=6)
-        bb.set_halign(Gtk.Align.END)
-        for t in ('_Delete Files...', 'Vie_w Files', 'Ad_vanced...'):
-            bb.pack_start(button(t, None), False, False, 0)
-        inner.pack_start(bb, False, False, 10)
-        p.pack_start(inner, False, False, 0)
-        # Offline Files (client-side caching) has no Linux backend: the page is shown greyed
-        p.set_sensitive(False)
+        """cscui's page and what lies behind it: offlinepage.py, usr/lib/ment2k/offline"""
+        import offlinepage
+        self.offline = offlinepage.Page(self)
+        self.page('Offline Files', self.offline.page).set_border_width(0)
+        for w in self.offline.page.get_children():          # its place on the sheet as in the real one (386x468)
+            x, y, *size = w._w2k_rect
+            w._w2k_rect = (x - 3, y - 3, *size)
+            self.offline.page.move(w, x - 3, y - 3)
 
     # ---------------------------------------------------------------- save
     def save(self):
@@ -813,6 +787,7 @@ class FolderOptionsSheet(Sheet):
         now = fo.get('view', 'show_mydocs_desktop')
         if now != docs or not now:                      # an icon that the user deleted stays deleted
             apply_mydocs_desktop(now)
+        self.offline.save()
         notify_explorer()
 
 

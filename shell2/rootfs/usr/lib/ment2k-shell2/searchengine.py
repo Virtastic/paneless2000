@@ -18,7 +18,7 @@ import time
 
 PSEUDO_FS = {'proc', 'sysfs', 'devtmpfs', 'devpts', 'tmpfs', 'cgroup', 'cgroup2', 'securityfs', 'pstore',
              'debugfs', 'tracefs', 'configfs', 'fusectl', 'mqueue', 'hugetlbfs', 'bpf', 'autofs', 'binfmt_misc',
-             'efivarfs', 'rpc_pipefs', 'nsfs', 'ramfs', 'squashfs', 'overlay', 'fuse.gvfsd-fuse', 'fuse.portal',
+             'efivarfs', 'rpc_pipefs', 'nsfs', 'ramfs', 'squashfs', 'overlay', 'fuse.gvfsd-fuse', 'fuse.offlinefs', 'fuse.portal',
              'fuse.snapfuse', 'nfsd'}
 SKIP_ROOT = ('/proc', '/sys', '/dev', '/run', '/snap', '/tmp/.X11-unix', '/var/lib/snapd', '/lost+found')
 CONTENT_CAP = int(os.environ.get('MENT2K_SEARCH_CONTENT_CAP', str(64 * 1024 * 1024)))   # bytes per file

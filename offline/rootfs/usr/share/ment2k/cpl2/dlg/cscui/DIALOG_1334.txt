@@ -1,0 +1,7 @@
+DIALOG 0,0 294x154 style=40c000c8 title='Offline Files Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  180x27   style=50020000 ex=00000000 'While you are offline, a message appears periodically to remind you that you are not connected to the network.'
+  STATIC             id=65535  100,  86  180x27   style=50020000 ex=00000000 'Whether you are working online or offline, you can access your Offline Files in the same network folders or in the Offline Files folder.'
+  STATIC             id=65535  196,  44   64x28   style=5080020e ex=00000000 '#1346'
+  BUTTON             id=2155   100,  53   76x10   style=50010003 ex=00000000 '&Enable reminders'
+  BUTTON             id=2166   100, 123  180x20   style=50012403 ex=00000000 '&Create a shortcut to the Offline Files folder on my desktop'
+  STATIC             id=65535    0,   0   88x154  style=5000020e ex=00000000 '#1340'

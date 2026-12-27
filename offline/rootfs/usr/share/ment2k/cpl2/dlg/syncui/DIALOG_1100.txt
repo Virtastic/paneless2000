@@ -1,0 +1,8 @@
+DIALOG 0,0 227x215 style=90c822c4 title='Add \'%s\' to the Briefcase' font=MS Shell Dlg 8
+  BUTTON             id=1110    10,  10  207x152  style=50000007 ex=00000000 'Include files of type'
+  BUTTON             id=1111    20,  25   92x10   style=50020009 ex=00000000 'All &types '
+  BUTTON             id=1112    20,  40   91x10   style=50000009 ex=00000000 '&Selected types:'
+  LISTBOX            id=1113    31,  55  172x94   style=50a3118b ex=00000000 ''
+  BUTTON             id=1114    10, 170  208x10   style=50012c03 ex=00000000 '&Include subfolders of the folder \'%s\''
+  BUTTON             id=1      113, 191   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      167, 191   50x14   style=50010000 ex=00000000 'Cancel'

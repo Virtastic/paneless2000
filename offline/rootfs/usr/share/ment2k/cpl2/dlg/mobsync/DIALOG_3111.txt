@@ -1,0 +1,8 @@
+DIALOG 0,0 298x138 style=88c000c0 title='Scheduled Synchronization Wizard' font=MS Shell Dlg 8
+  STATIC             id=4013     0,   0   78x138  style=5000000e ex=00000000 '#3112'
+  STATIC             id=65535   90,   0  196x20   style=50020000 ex=00000000 'You have successfully scheduled the following synchronization:'
+  STATIC             id=65535   90,  48  196x8    style=50020000 ex=00000000 'Windows will perform this task:'
+  STATIC             id=4048    90,  64  196x31   style=50020000 ex=00000000 'Default Schedule Time'
+  STATIC             id=65535   90,  96  196x17   style=50020000 ex=00000000 'Click Finish to add this synchronization task to your Windows schedule.'
+  SysListView32      id=4083    90,  21  196x10   style=5001e001 ex=00000020 'Schedule name'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

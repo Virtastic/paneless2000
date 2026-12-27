@@ -1,0 +1,6 @@
+DIALOG 0,0 212x82 style=80c800c8 title='Confirm Offline Encrypted Files' font=MS Shell Dlg 8
+  BUTTON             id=1      100,  63   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      155,  63   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#1200'
+  STATIC             id=2191    34,   7  164x30   style=50020000 ex=00000000 ''
+  BUTTON             id=2190    34,  42  171x10   style=50030003 ex=00000000 'Skip encrypted files'

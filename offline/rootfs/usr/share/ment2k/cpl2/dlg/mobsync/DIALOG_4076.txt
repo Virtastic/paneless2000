@@ -1,0 +1,9 @@
+DIALOG 0,0 235x213 style=48c02040 title='General' font=MS Shell Dlg 8
+  SysListView32      id=4083    31,  11  180x10   style=5000e001 ex=00000020 'Schedule name'
+  STATIC             id=4080     6,  29  216x17   style=50020000 ex=00000000 'Publisher\'s Schedule here'
+  STATIC             id=4081     7,  49  216x17   style=50020000 ex=00000000 'Last Run Time'
+  STATIC             id=4082     7,  73  216x17   style=50020000 ex=00000000 'Next Run Time'
+  STATIC             id=1081     6,  98  108x10   style=50020000 ex=00000000 'Schedule &name:'
+  EDIT               id=1072     6, 109  221x14   style=50830080 ex=00000000 ''
+  STATIC             id=1076     7,   7   20x20   style=50000003 ex=00000000 '#3129'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

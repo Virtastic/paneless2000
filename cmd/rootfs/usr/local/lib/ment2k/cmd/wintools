@@ -1206,7 +1206,7 @@ def chkntfs(args):
             rc = 3
             continue
         dev = (run(["findmnt", "-n", "-o", "SOURCE,FSTYPE", "--target", root]).split() + ["", ""])[:2]
-        if dev[1] in ("cifs", "nfs", "nfs4", "fuse.sshfs", "fuse.gvfsd-fuse"):
+        if dev[1] in ("cifs", "nfs", "nfs4", "fuse.sshfs", "fuse.gvfsd-fuse", "fuse.offlinefs"):
             err("CHKNTFS cannot be used for the network drive %s." % d)
             rc = 1
             continue
@@ -1874,6 +1874,8 @@ def rundll32(args):
         return away(["ment2k-lock"])
     if d == "user32" and f == "swapmousebutton":
         return away(["ment2k-cpl2", "mouse"])
+    if d == "syncui" and f.startswith("briefcase_create"):
+        return away(["/usr/bin/python3", "/usr/lib/ment2k-explorer/briefcase.py"])
     if d in ("rnaui", "netshell") or d == "netplwiz" and f == "usersrundll":
         return away(["ment2k-cpl2", "users"] if d == "netplwiz" else ["ment2k-ncpa"])
     if d == "mshtml" and f == "printhtml":

@@ -1,0 +1,12 @@
+DIALOG 0,0 315x201 style=80c800c8 title='Offline Files Status' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#1200'
+  STATIC             id=2178    38,   7  212x52   style=50020000 ex=00000000 'Static'
+  BUTTON             id=1      258,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      258,  25   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=2171   258,  43   50x14   style=50010000 ex=00000000 ''
+  STATIC             id=2179     7,  81  301x1    style=50001004 ex=00000000 ''
+  BUTTON             id=2183     7,  65  212x10   style=50010003 ex=00000000 '&Work online without synchronizing changes'
+  SysListView32      id=2174     7,  92  301x80   style=50810005 ex=00000000 'List1'
+  STATIC             id=4299     7, 177  187x16   style=50020000 ex=00000000 'Place a check next to the items above you wish to synchronize.'
+  BUTTON             id=2176   204, 179   50x14   style=50010000 ex=00000000 'Se&ttings'
+  BUTTON             id=2175   258, 179   50x14   style=50010000 ex=00000000 '&View Files'

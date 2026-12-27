@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.ment2k.OfflineFiles
+Exec=/usr/lib/ment2k/offline/offlined.py

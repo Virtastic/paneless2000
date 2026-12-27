@@ -1,0 +1,13 @@
+DIALOG 0,0 294x154 style=90c802c4 title='Welcome to the Windows Briefcase' font=MS Shell Dlg 8
+  STATIC             id=65535    0,   0   88x154  style=5000000e ex=00000000 '#118'
+  STATIC             id=65535  100,   7  187x22   style=50020000 ex=00000000 'You can use the Windows Briefcase to help you organize and keep your documents up-to-date between two PCs.'
+  STATIC             id=65535  100,  31  187x10   style=50020000 ex=00000000 'There are four easy steps:'
+  STATIC             id=65535  121,  43  166x11   style=50020000 ex=00000000 'Drag your important files into the Briefcase.'
+  STATIC             id=65535  121,  56  166x28   style=50020000 ex=00000000 'Take the Briefcase with you as you travel by keeping it on your laptop computer or dragging it onto a floppy disk.'
+  STATIC             id=65535  121,  85  166x20   style=50020000 ex=00000000 'Make changes either to the files inside the Briefcase or to the original files.'
+  STATIC             id=65535  121, 106  166x16   style=50020000 ex=00000000 'Click Update All on the Briefcase menu to bring your files up-to-date.'
+  STATIC             id=65535  100, 131  187x17   style=50020000 ex=00000000 'To learn more about how to use the Briefcase, look up Briefcase in the Help Index.'
+  STATIC             id=65535  109,  43    8x8    style=50020000 ex=00000000 '1.'
+  STATIC             id=65535  109,  56    8x8    style=50020000 ex=00000000 '2.'
+  STATIC             id=65535  109,  85    8x8    style=50020000 ex=00000000 '3.'
+  STATIC             id=65535  109, 106    8x8    style=50020000 ex=00000000 '4.'

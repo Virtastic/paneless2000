@@ -1,0 +1,8 @@
+DIALOG 0,0 254x62 style=80c828c0 title='Microsoft Outlook' font=MS Shell Dlg 8
+  BUTTON             id=1      197,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      197,  25   50x14   style=50010000 ex=00000000 'Cancel'
+  ComboBoxEx32       id=3017    40,  18  146x60   style=50210003 ex=00000000 ''
+  BUTTON             id=3015    40,  46  132x10   style=50010003 ex=00000000 'Set as the &default startup connection'
+  STATIC             id=1076     7,   7   20x20   style=50000003 ex=00000000 '#3101'
+  STATIC             id=3013    40,   7  140x8    style=50020000 ex=00000000 '&Select the connection you would like to dial:'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

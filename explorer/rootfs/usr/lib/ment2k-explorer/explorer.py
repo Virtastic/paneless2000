@@ -395,10 +395,13 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         tops = []
         for title, builder in (('_File', self._fill_file), ('_Edit', self._fill_edit), ('_View', self._fill_view),
                                ('F_avorites', self._fill_favorites), ('_Tools', self._fill_tools),
-                               ('Adva_nced', self._fill_advanced), ('_Help', self._fill_help)):
+                               ('Adva_nced', self._fill_advanced), ('_Briefcase', self._fill_briefcase), ('_Help', self._fill_help)):
             mi = Gtk.MenuItem.new_with_mnemonic(title)
             if builder == self._fill_advanced:      # only in folders that have one (navigate)
                 self._adv_top = mi
+                mi.set_no_show_all(True)
+            if builder == self._fill_briefcase:     # only in a Briefcase
+                self._brief_top = mi
                 mi.set_no_show_all(True)
             m = Gtk.Menu()
             m.set_accel_group(self.accel)
@@ -444,6 +447,71 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if self.vf is not None:
             self.vf.fill_advanced(self, m)
 
+    # ---- a window that shows a Briefcase, or a folder in one (briefcase.py, briefui.py)
+    def _brief_rels(self, sel=None):
+        import briefcase
+        b = briefcase.Briefcase(self.brief)
+        return [b.rel(it.path) for it in (self._acting() if sel is None else sel) if it.path]
+
+    def _brief_update(self, rels=None, folder=None):
+        import briefui
+        briefui.update(self, folder or self.brief, rels)
+
+    def _brief_split(self):
+        import briefui
+        briefui.split(self, self.brief, self._brief_rels())
+
+    def _fill_briefcase(self, m):                       # shell32 menu 250, strings 4785-4787
+        sel = [it for it in self._acting() if it.path] if self.brief else []
+        self._mi(m, 'Update _All...', self._brief_update, help='Updates the entire Briefcase.')
+        self._mi(m, '_Update Selection', lambda: self._brief_update(self._brief_rels()), help='Updates the selected items.', sensitive=bool(sel))
+        self._sep(m)
+        self._mi(m, '_Split from Original', self._brief_split, help='Splits the selected items.', sensitive=bool(sel))
+
+    def _brief_look(self, folder=None):
+        """the columns Status and Sync Copy In"""
+        if self.brief and folder in (None, self.brief):
+            self.brief_col.look(self.view.items)
+
+    def _brief_show(self, found):
+        for it in self.view.items:
+            st, where = found.get(it.path, (None, None))
+            if st is not None:
+                it.extra['bstatus'], it.extra['bwhere'] = st, where
+        if self.view.sort[0] in ('x:bstatus', 'x:bwhere'):
+            self.view.resort(*self.view.sort)
+        self.view.queue_draw()
+
+    def _brief_enter(self, uri):
+        import briefcase
+        p = ns.path_of(uri) if uri.startswith('file:') else None
+        self.brief = briefcase.home_of(p) if p else None
+        self._brief_top.set_visible(bool(self.brief))
+        if self.brief:
+            import briefui
+            self.brief_col = briefui.Column(p, self._brief_show)
+            if self._brief_look not in briefui.watchers:
+                briefui.watchers.append(self._brief_look)
+                self.connect('destroy', lambda *_: self._brief_look in briefui.watchers and briefui.watchers.remove(self._brief_look))
+                self.connect('notify::is-active', lambda *_: self.props.is_active and self._brief_look())      # something was changed meanwhile
+            if briefcase.true_path(p) == self.brief:
+                GLib.timeout_add(300, lambda h=self.brief: self.brief == h and self.get_mapped() and briefui.welcome(self, h) and False)
+
+    def new_briefcase(self):
+        if not self._is_fs():
+            return
+        import briefcase
+        dest = ns.path_of(self.uri) if self.uri != ns.DESKTOP else ns.DESKDIR
+        try:
+            p = briefcase.create(dest)
+        except briefcase.BriefError as e:
+            import briefui
+            briefui.say(self, e.number, *e.values, title=10262, icon='dialog-error')
+            return
+        ns.touched()
+        self._expect([os.path.basename(p)])
+        self._select_then_rename(Gio.File.new_for_path(p).get_uri())
+
     def _fill_file(self, m):
         sel = self._acting()
         if self.vf is not None:
@@ -467,6 +535,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 self._windows_entries(m, sel)
                 if not (it.path and dropping.PROGRAM.search(os.path.realpath(it.path))):
                     self._open_with_menu(m, it, ct, sel)
+            if it.kind in ('file', 'launcher'):
+                self._offline_entries(m, [x.uri for x in sel])
             if self.uri == ns.FOUND:
                 self._mi(m, 'Open Containing _Folder', lambda: self._open_container(sel), help='Opens the folder that contains the item.')
             self._sep(m)
@@ -514,6 +584,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         self._mi(m, '_Folder', at(self.new_folder), help='Creates a new, empty folder.', icon=ic('folder'))
         self._mi(m, '_Shortcut', at(self.new_shortcut), help='Creates a new, empty shortcut.', icon='shortcut')
         self._sep(m)
+        self._mi(m, 'Briefcase', at(self.new_briefcase), help='Creates a new, empty Briefcase.', icon=ic('ment2k-briefcase'))
         self._mi(m, 'Bitmap Image', at(lambda: self._new_file('New Bitmap Image', '.bmp', _empty_bmp())),
                  help='Creates a new, empty Bitmap Image.', icon=ic('image-bmp'))
         self._mi(m, 'WordPad Document', at(lambda: self._new_file('New WordPad Document', '.rtf',
@@ -526,7 +597,6 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         for name, ext, path in openlist.new_items():
             self._mi(m, name.replace('_', '__'), at(lambda name=name, ext=ext, path=path: self._new_from(name, ext, path)),
                      help='Creates a new, empty %s.' % name, icon=Gio.content_type_get_icon(Gio.content_type_guess('x' + ext, None)[0]))
-        self._mi(m, 'Briefcase', None, help='Creates a new, empty Briefcase.', sensitive=False)
 
     def _new_from(self, name, ext, path):
         try:
@@ -951,6 +1021,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         kind = 'trash' if uri.startswith('trash:') else (
             uri if uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.FOUND) or uri in ns.VFOLDERS else None)
         self._adv_top.set_visible(self.vf is not None and bool(self.vf.advanced))
+        self._brief_enter(uri)
+        kind = 'briefcase' if self.brief else kind
         self.view.set_columns(default_columns(kind))
         st = self.conf.get(uri) if self.app.opt_remember_views else None
         st = st if isinstance(st, dict) else {}
@@ -1096,18 +1168,22 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 self.view.set_items([])
             if loaded:
                 self.view.places_loaded()
+            self._brief_look()
             if self._pending_select:
                 if self.view.select_uri(ns.norm_uri(self._pending_select)):
                     pass
                 self._pending_select = None
             if getattr(self, '_pending_rename', None):        # a new folder or file: its name is asked for at once
-                u, self._pending_rename = self._pending_rename, None
+                u, self._pending_rename = ns.netpath.back(self._pending_rename), None
                 it = next((x for x in self.view.items if x.uri == u), None)
                 if it is not None:
                     self.view.select_uri(u)
                     self.view.begin_edit(it)
             self._update_status()
             self._update_pane()
+            if (self.uri or '').startswith('smb:'):
+                ns.netpath.policy(self.uri)              # asked for in the background: the menus need it
+                GLib.idle_add(self._ask_share)
 
     def _on_items(self, m, batch):
         keep = getattr(self, '_refresh_keep', None)
@@ -1145,6 +1221,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         them. None = connected, False = nothing to connect, else what went wrong ('' = Cancel)."""
         if uri.split(':')[0] not in ('smb', 'sftp', 'ftp', 'ftps', 'dav', 'davs', 'nfs', 'afp'):
             return False
+        if ns.netpath.path_of(uri):              # offline files stand in for the server
+            return False
         try:
             Gio.File.new_for_uri(uri).find_enclosing_mount(None)
             return False
@@ -1161,6 +1239,33 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if no is None and real != uri:
             self.uri = real
         return no
+
+    # ---- Offline Files (netpath.py, usr/lib/ment2k/offline)
+    def _offline_entries(self, m, uris, helps=False):
+        """Make Available Offline (with its check mark) and Synchronize: only for what lies in a network folder (cscui 38-41)"""
+        np = ns.netpath
+        uris = [np.back(u) for u in uris if u]
+        if not uris or not np.enabled() or any(not (np.split(u) or ('', ''))[1] for u in uris) or \
+                np.policy(uris[0]) == 3 and not any(np.cached(u) for u in uris):
+            return
+        on = [np.pinned(u) for u in uris]
+        self._sep(m)
+        self._mi(m, 'Make A_vailable Offline', lambda: np.call('Toggle', uris), check=all(on), help='Guarantee that this item will be available offline.')
+        if any(on) or any(os.path.lexists((np.cached(u) or ('', '', '/nonexistent'))[2]) for u in uris):
+            self._mi(m, 'S_ynchronize', lambda: np.call('Synchronize', uris), help='Synchronize the selected items now.')
+
+    def _ask_share(self):
+        """the folder is shown from the offline files although its server is there: it wants a password. Asked once, as the folder is opened"""
+        s, _rel = ns.netpath.share_of(self.uri) if (self.uri or '').startswith('smb:') else (None, None)
+        if s is None or s['online'] or not s.get('reach') or s['id'] in self.app.asked_shares:
+            return False
+        self.app.asked_shares.add(s['id'])
+        pages.load()
+        import netdrive
+        no = netdrive.mount(self, 'smb://%s/%s' % (s['server'], GLib.uri_escape_string(s['share'], None, True)), title=ns.win_path(self.uri))
+        if no:
+            msgbox(self, ns.win_path(self.uri), '%s is not accessible.\n\n%s' % (ns.win_path(self.uri), no), 'dialog-error')
+        return False
 
     def _on_error(self, m, msg):
         self.throbber.stop()
@@ -1454,6 +1559,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             st = self.conf.setdefault(self.uri, {})
             kind = 'trash' if self.uri.startswith('trash:') else (
                 self.uri if self.uri in (ns.MYCOMPUTER, ns.CONTROLPANEL, ns.FOUND) or self.uri in ns.VFOLDERS else None)
+            kind = 'briefcase' if self.brief else kind
             cols, sort = columns.state(self.view), list(self.view.sort)
             new = {'mode': self.view.mode,
                    'cols': st.get('cols') if self.uri == ns.FOUND and self.find is not None and self.find.mode == 'computers' else
@@ -1633,6 +1739,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     def _delete_items(self, sel, permanent=False):
         if self.uri.startswith('trash:') and sel[0].kind == 'trashitem' or fileops.no_bin([it.gfile for it in sel]):
             permanent = True
+        if self._brief_open(sel, 6473):
+            return
         sel = self.ops.confirm_delete(self, sel, permanent)
         if not sel:
             return
@@ -1659,6 +1767,15 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
     def _can_label(it):
         return bool(it.gfile and it.gfile.get_path()) and it.tname not in ('Network Drive', 'Compact Disc')
 
+    def _brief_open(self, sel, number):
+        """a Briefcase in use is neither renamed nor deleted (shell32 6472, 6473)"""
+        for it in sel:
+            if it.tname == 'Briefcase' and it.path and any(getattr(w, 'brief', None) == it.path for w in self.app.windows()):
+                import w2kdlg
+                msgbox(self, 'Error %s File or Folder' % ('Renaming' if number == 6472 else 'Deleting'), w2kdlg.S('shell32', number), 'dialog-error')
+                return True
+        return False
+
     def _rename(self, it, new):
         if it.kind == 'drive':
             if new.strip() != re.sub(r' \(\w:\)$', '', it.name):
@@ -1666,6 +1783,8 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             return
         if self.vf is not None:
             self.vf.rename(self, it, new)
+            return
+        if it.tname == 'Briefcase' and self._brief_open([it], 6472):
             return
         ext = it.extra.get('ext')        # extension hidden by Folder Options: keep it
         typed = new
@@ -1807,8 +1926,15 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if act == int(A.ASK):
             m = Gtk.Menu()
             usual = dropping.default_action(dest, uris)             # in bold: what the left button would have done
-            for label, a in (('_Move Here', A.MOVE), ('_Copy Here', A.COPY), ('Create _Shortcut(s) Here', A.LINK)):
-                self._mi(m, label, lambda a=a: self._drop(uris, dest, int(a)), bold=a == usual)
+            if dropping.into_briefcase(dest, uris):                 # shell32 menu 207; the original always stays where it is
+                import briefui
+                self._mi(m, 'Make Sync _Copy', lambda: self._drop(uris, dest, int(A.COPY)), bold=True)
+                if any(os.path.isdir(ns.path_of(u) or '') for u in uris):
+                    self._mi(m, 'Make Sync Copy of _Type...', lambda: briefui.add(self, uris, ns.path_of(dest), True))
+                self._mi(m, 'Create _Shortcut(s) Here', lambda: self._drop(uris, dest, int(A.LINK)))
+            else:
+                for label, a in (('_Move Here', A.MOVE), ('_Copy Here', A.COPY), ('Create _Shortcut(s) Here', A.LINK)):
+                    self._mi(m, label, lambda a=a: self._drop(uris, dest, int(a)), bold=a == usual)
             self._sep(m)
             self._mi(m, 'Cancel', None)
             m.show_all()
@@ -1851,6 +1977,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             self._mi(m, 'S_haring...', lambda: self.app.run_cmd(['ment2k-drive-properties', where, 'Sharing']),
                      sensitive=bool(where) and item.tname != 'Network Drive' and pages.sharing_here())
             obj = item.extra.get('obj')
+            if item.tname == 'Network Drive' and item.gfile is not None and obj is not None:
+                self._offline_entries(m, [item.gfile.get_uri()])
+                self._sep(m)
             if item.tname == 'Network Drive':
                 self._mi(m, 'Dis_connect', lambda: self.app.run_cmd(['ment2k-cpl2', 'disconnectdrive', item.extra['letter']]))
             elif obj is not None and hasattr(obj, 'can_eject') and obj.can_eject():
@@ -1903,6 +2032,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 self._mi(m, 'E_xplore', lambda: self.app.open_window(item.location, explore=True))
                 self._mi(m, 'S_earch...', lambda: self._search(item.location))
                 self._sep(m)
+                if item.tname == 'Briefcase' and len(sel) == 1:                   # syncui 10245
+                    self._mi(m, '_Update All', lambda: self._brief_update(folder=item.path))
+                    self._sep(m)
                 self._mi(m, 'S_haring...', lambda: PropertiesDialog(self, [item], self.uri, 'Sharing'), sensitive=pages.can_share(item))
                 self._windows_entries(m, sel, shift)
             else:
@@ -1913,8 +2045,12 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                 self._windows_entries(m, sel, shift)
                 if item.kind != 'launcher' and (not prog or shift):
                     self._open_with_menu(m, item, ct, sel)
+            self._offline_entries(m, [x.uri for x in sel])
             if self.uri == ns.FOUND:
                 self._mi(m, 'Open Containing _Folder', lambda: self._open_container(sel))
+            if self.brief:                                                       # syncui 10244
+                self._sep(m)
+                self._mi(m, '_Update', lambda: self._brief_update(self._brief_rels(sel)))
             self._sep(m)
             self._fill_sendto(self._sub(m, 'Se_nd To'), sel)
             self._sep(m)
@@ -2041,6 +2177,9 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
         if uri not in ns.VFOLDERS:
             self._mi(m, 'S_earch...', lambda: self._search(uri))
         self._sep(m)
+        if uri.startswith('smb:') and it is not None:
+            self._offline_entries(m, [uri])
+            self._sep(m)
         if real:
             self._mi(m, 'S_haring...', lambda: self._folder_properties(uri, 'Sharing'), sensitive=pages.sharing_here())
             self._sep(m)
@@ -2456,6 +2595,10 @@ class ExplorerApp(Gtk.Application):
             return st['mode']
         if trash or uri == ns.FOUND:
             return DETAILS
+        if uri.startswith('file:') and ns.path_of(uri):
+            import briefcase
+            if briefcase.home_of(ns.path_of(uri)):
+                return DETAILS
         return self.opt_like_view or ns.VFOLDERS.get(uri, {}).get('view') or LARGE
 
     def reload_options(self):
@@ -2521,6 +2664,12 @@ class ExplorerApp(Gtk.Application):
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        self.asked_shares = set()
+        try:                                             # Offline Files: a server went away or came back, something was synchronized
+            Gio.bus_get_sync(Gio.BusType.SESSION, None).signal_subscribe(None, 'org.ment2k.OfflineFiles', 'Changed', '/org/ment2k/OfflineFiles', None, 0,
+                                                                         lambda *_: ns.touched())
+        except GLib.Error:
+            pass
         self.ops = fileops.Ops()
         self.ops.connect('undo-changed', lambda o: self._keep_undo())
         self.clip = fileops.Clip()

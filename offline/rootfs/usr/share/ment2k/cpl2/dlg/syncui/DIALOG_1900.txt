@@ -1,0 +1,13 @@
+DIALOG 0,0 275x141 style=80c803c4 title='Confirm File Replace' font=MS Shell Dlg 8
+  BUTTON             id=1034    41, 120   53x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1026    99, 120   53x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1025   157, 120   53x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1024   215, 120   53x14   style=50010000 ex=00000000 ''
+  STATIC             id=1910    10,  10   18x20   style=50000003 ex=00000000 '#130'
+  STATIC             id=1033    41,  10  222x22   style=50020000 ex=00000000 ''
+  STATIC             id=65535   41,  35  180x10   style=50020080 ex=00000000 'Would you like to replace the existing file'
+  STATIC             id=1031    84,  51  184x18   style=50020080 ex=00000000 ''
+  STATIC             id=1913    56,  49   18x20   style=50000003 ex=00000000 ''
+  STATIC             id=65535   41,  75  180x10   style=50020080 ex=00000000 'with this one?'
+  STATIC             id=1032    84,  91  184x18   style=50020080 ex=00000000 ''
+  STATIC             id=1914    56,  89   18x20   style=50000003 ex=00000000 ''

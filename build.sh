@@ -121,6 +121,7 @@ mkdir -p "$STAGE/appsreal" && rsync -a --exclude __pycache__ "$HERE/appsreal/roo
 mkdir -p "$STAGE/toolsreal" && rsync -a --exclude __pycache__ "$HERE/toolsreal/rootfs" "$STAGE/toolsreal/"
 mkdir -p "$STAGE/sweep" && rsync -a --exclude __pycache__ "$HERE/sweep/rootfs" "$STAGE/sweep/"
 mkdir -p "$STAGE/shellnet" && rsync -a --exclude __pycache__ "$HERE/shellnet/rootfs" "$STAGE/shellnet/"
+mkdir -p "$STAGE/offline" && rsync -a --exclude __pycache__ --exclude "*.c" "$HERE/offline/rootfs" "$STAGE/offline/"
 mkdir -p "$STAGE/winupdate" && rsync -a --exclude __pycache__ "$HERE/winupdate/rootfs" "$STAGE/winupdate/"
 mkdir -p "$STAGE/futureapps" && cp -a "$HERE/futureapps/rootfs" "$STAGE/futureapps/"
 mkdir -p "$STAGE/shellfolders" && cp -a "$HERE/shellfolders/rootfs" "$STAGE/shellfolders/"

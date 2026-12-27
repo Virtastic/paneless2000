@@ -10,6 +10,7 @@ import diskquota
 import nearby
 import openlist
 import exts
+import briefcase
 
 ATTRS = ','.join([
     'standard::name', 'standard::display-name', 'standard::type', 'standard::size', 'standard::icon',
@@ -22,13 +23,14 @@ ATTRS = ','.join([
 
 class Item:
     __slots__ = ('uri', 'name', 'gfile', 'info', 'is_dir', 'size', 'mtime', 'tname', 'gicon', 'kind',
-                 'extra', 'hidden', 'link', 'shared', 'sortname', '_lo')
+                 'extra', 'hidden', 'link', 'shared', 'offline', 'sortname', '_lo')
 
     def __init__(self, uri, name, gfile=None, info=None, is_dir=False, size=-1, mtime=0, tname='',
                  gicon=None, kind='file', extra=None, hidden=False, link=False):
         self.uri = uri; self.name = name; self.gfile = gfile; self.info = info; self.is_dir = is_dir
         self.size = size; self.mtime = mtime; self.tname = tname; self.gicon = gicon; self.kind = kind
         self.extra = extra or {}; self.hidden = hidden; self.link = link
+        self.offline = False              # the double arrow: made available offline
         self.shared = bool(is_dir and not link and gfile is not None and gfile.get_path() in ns.shared_folders())
         self.sortname = name.casefold(); self._lo = None
 
@@ -84,6 +86,8 @@ def item_from_info(parent, info, folder_uri=None):
     if is_dir and gicon is not None and path and path not in ns.SPECIAL:
         # GIO gives folder-documents etc. for XDG dirs; Win2K shows plain folders outside My Documents
         gicon = gicon_named('folder')
+        if '/gvfs/' not in (os.path.realpath(path) if link else path) and briefcase.is_briefcase(path):
+            gicon, extra['briefcase'] = gicon_named('ment2k-briefcase', 'folder'), not link
     if name.endswith('.desktop') and not is_dir and path:
         de = ns.read_desktop(path)
         if de:
@@ -112,6 +116,8 @@ def item_from_info(parent, info, folder_uri=None):
     if kind in ('file', 'trashitem') and not is_dir:
         gicon = exts.icon(ctype, disp) or gicon
     tname = ns.type_name(ctype, disp if kind != 'launcher' else name, is_dir)
+    if extra.get('briefcase'):
+        tname = 'Briefcase'
     if link and not is_dir and kind == 'file':
         tname = 'Shortcut'
     if kind == 'trashitem' and disp.endswith('.desktop') and tgt:      # a deleted shortcut: its name and icon
@@ -335,7 +341,7 @@ class FolderModel(GObject.Object):
         self._cancel = Gio.Cancellable()
         cancel = self._cancel
         self._gf = gf
-        if gf.get_uri_scheme() in ns.SERVERS:         # a server tells nobody what changes there
+        if gf.get_uri_scheme() in ns.SERVERS or (gf.get_path() or '').startswith(ns.netpath.NET + '/'):         # a server tells nobody what changes there
             ns.WATCHERS.add(self)
         try:
             self._monitor = gf.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
@@ -384,6 +390,9 @@ class FolderModel(GObject.Object):
                 if self.uri == ns.NEARME and not ns.re.match(r'smb://[^/]', info.get_attribute_string('standard::target-uri') or ''):
                     continue
                 it = item_from_info(gf, info, self.uri)
+                if self.uri.startswith('smb:'):
+                    it.uri = ns.netpath.back(it.uri)
+                    it.offline = ns.netpath.pinned(it.uri)
                 if it.hidden and self.uri == ns.CONTROLPANEL:
                     continue                 # no folder in Win2K: its helper files never show
                 if it.hidden and not self.show_hidden:

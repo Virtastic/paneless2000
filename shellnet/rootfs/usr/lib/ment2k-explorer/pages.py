@@ -37,7 +37,7 @@ def sharing_here():
 
 
 def can_share(it):
-    if not it.path or re.match(r'/run/user/\d+/gvfs/', it.path):      # a folder of another computer (ftp, sftp, a network share)
+    if not it.path or re.match(r'/run/user/\d+/(gvfs|net)/', it.path):      # a folder of another computer (ftp, sftp, a network share)
         return False
     return bool(it.is_dir and not it.link and it.kind != 'trashitem' and sharing_here())
 
@@ -59,6 +59,13 @@ def compatibility(it, changed):
 def pages(it, changed):
     """[page] for one item; each has a title, apply() -> False = stay open"""
     out = compatibility(it, changed)
+    try:
+        import briefcase
+        if it.path and briefcase.home_of(os.path.dirname(it.path)):      # a sync copy: Update Status, Update Info
+            import briefui
+            out += briefui.sheet_pages(it, changed)
+    except Exception as e:
+        sys.stderr.write('Briefcase pages: %s: %s\n' % (type(e).__name__, e))
     if not it.path or it.link or it.kind not in ('file', 'folder', 'launcher', 'dir') or not os.path.exists(os.path.join(CPL2_LIB, 'sharing.py')):
         return out
     try:

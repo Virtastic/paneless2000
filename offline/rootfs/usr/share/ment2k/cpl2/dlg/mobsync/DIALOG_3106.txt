@@ -1,0 +1,8 @@
+DIALOG 0,0 235x213 style=48c02040 title='Property Page' font=MS Shell Dlg 8
+  STATIC             id=1081     7,  30  217x8    style=50020000 ex=00000000 '&Current synchronization tasks:'
+  SysListView32      id=4007     7,  41  221x91   style=5081401d ex=00000000 '&Current synchronization tasks:'
+  BUTTON             id=4008     7, 137   71x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=4010    82, 137   71x14   style=58010000 ex=00000000 '&Remove'
+  BUTTON             id=4009   157, 137   71x14   style=58010000 ex=00000000 '&Edit...'
+  STATIC             id=1076     7,   7  215x20   style=50020000 ex=00000000 'You can add synchronization tasks to your schedule and remove or edit existing ones.'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

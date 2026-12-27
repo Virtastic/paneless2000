@@ -36,6 +36,9 @@ def default_columns(kind):
     if kind == 'trash':
         return [('name', 'Name', 120, 0), ('orig', 'Original Location', 120, 0), ('deleted', 'Date Deleted', 108, 0),
                 ('type', 'Type', 120, 0), ('size', 'Size', 48, 1)]
+    if kind == 'briefcase':                 # shell32 8982
+        return [('name', 'Name', 120, 0), ('x:bstatus', 'Status', 108, 0), ('x:bwhere', 'Sync Copy In', 144, 0), ('size', 'Size', 72, 1), ('type', 'Type', 108, 0),
+                ('mtime', 'Modified', 108, 0)]
     if kind == ns.CONTROLPANEL:
         return [('name', 'Name', 140, 0), ('comment', 'Comment', 300, 0)]
     # widths measured on refs/wh-win2000_03.png (Name 120, Size 96) and gbg-trashcan.png (Type 120, dates 108)
@@ -642,8 +645,8 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
                 D.paint_icon(cr, surf, ix + (iw - 32) // 2, iy + (ih - 32) // 2, False, ghost)
                 if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL, ns.NETWORK):
                     D.overlay_link(cr, ix + (iw - 32) // 2, iy + (ih - 32) // 2, 32, scale)
-                elif it.shared:
-                    D.overlay_link(cr, ix + (iw - 32) // 2, iy + (ih - 32) // 2, 32, scale, 'share')
+                elif it.shared or it.offline:
+                    D.overlay_link(cr, ix + (iw - 32) // 2, iy + (ih - 32) // 2, 32, scale, 'offline' if it.offline else 'share')
             if sel:
                 bc = D.SEL if focused else D.FACE
                 for k in range(2):
@@ -662,8 +665,8 @@ class ShellView(places.Places, dropping.DropSide, Gtk.Layout):
             D.paint_icon(cr, surf, ix, iy, isel, ghost, size)
             if it.link or it.kind == 'launcher' and self.folder_uri not in (ns.CONTROLPANEL, ns.NETWORK):
                 D.overlay_link(cr, ix, iy, size, scale)
-            elif it.shared:
-                D.overlay_link(cr, ix, iy, size, scale, 'share')
+            elif it.shared or it.offline:
+                D.overlay_link(cr, ix, iy, size, scale, 'offline' if it.offline else 'share')
         if self._editing is not None and self._editing[0] == i:
             return
         lo = self._label_layout(i, full=self._is_full(i))

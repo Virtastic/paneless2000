@@ -1,0 +1,7 @@
+DIALOG 0,0 250x94 style=80c800c0 title='Confirm File Delete' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#1209'
+  STATIC             id=2187    36,   7  207x48   style=50020000 ex=00000000 '<static>'
+  BUTTON             id=7       85,  73   50x14   style=50010001 ex=00000000 '&No'
+  BUTTON             id=5      139,  73   50x14   style=50010000 ex=00000000 'No to &All'
+  BUTTON             id=2      193,  73   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=6       31,  73   50x14   style=50010000 ex=00000000 '&Yes'

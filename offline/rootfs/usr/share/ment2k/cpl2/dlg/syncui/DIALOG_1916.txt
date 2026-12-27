@@ -1,0 +1,7 @@
+DIALOG 0,0 275x85 style=90c80ac4 title='Confirm Folder Replace' font=MS Shell Dlg 8
+  BUTTON             id=1034    41,  64   53x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1026    99,  64   53x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1025   157,  64   53x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1024   215,  64   53x14   style=50010000 ex=00000000 ''
+  STATIC             id=65535   10,  10   18x20   style=50000003 ex=00000000 '#131'
+  STATIC             id=1033    41,  10  222x53   style=50020080 ex=00000000 ''

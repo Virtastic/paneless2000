@@ -1,0 +1,6 @@
+DIALOG 0,0 298x138 style=88c000c0 title='Scheduled Synchronization Wizard' font=MS Shell Dlg 8
+  STATIC             id=4013     0,   0   78x138  style=5000000e ex=00000000 '#3112'
+  SysListView32      id=4016    90,  36  199x69   style=50814001 ex=00000000 'Items to synchronize'
+  STATIC             id=65535   90,  26  112x9    style=50020000 ex=00000000 '&Synchronize these items:'
+  STATIC             id=4049    90,  17  198x10   style=50020000 ex=00000000 '&On this connection, synchronize these items:'
+  NativeFontCtl      id=65535    0,   0    0x0    style=50000010 ex=00000000 ''

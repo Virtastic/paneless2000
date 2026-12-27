@@ -1,0 +1,6 @@
+DIALOG 0,0 219x92 style=80c800c8 title='Confirm File Delete' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#1209'
+  STATIC             id=65535   36,   7  170x34   style=50020000 ex=00000000 'You have chosen to delete the offline versions of the selected files.  Versions on the network will not be deleted.  The deleted files will no longer be available offline.'
+  BUTTON             id=1      106,  71   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      162,  71   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=2186    36,  48  175x10   style=50010003 ex=00000000 '&Never show this again.'

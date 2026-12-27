@@ -1,0 +1,6 @@
+DIALOG 0,0 294x154 style=40c000c8 title='Offline Files Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535    0,   0   88x154  style=5000020e ex=00000000 '#1340'
+  STATIC             id=2168   100,   7  187x32   style=50020000 ex=00000000 'Welcome to the Offline Files Wizard'
+  STATIC             id=65535  100,  74  180x18   style=50020000 ex=00000000 'Offline Files are most useful when you are working on a laptop or remotely over a slow network connection.'
+  STATIC             id=65535  100,  46  180x18   style=50020000 ex=00000000 'Using Offline Files, you can work with network files when you are not connected to the network.'
+  STATIC             id=65535  100, 100  180x8    style=50020000 ex=00000000 'To continue, click Next.'

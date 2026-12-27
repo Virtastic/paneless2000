@@ -173,6 +173,20 @@ def relinfo():
 
 
 # ------------------------------------------------------------------ the work
+def unsent():
+    """users with files changed offline that are not on their server yet; only looks, never follows a link"""
+    out = []
+    for u in pwd.getpwall():
+        if 1000 <= u.pw_uid < 60000:
+            for d, _dirs, files in os.walk(os.path.join(u.pw_dir, '.local/share/ment2k/offline/files')):
+                for n in files:
+                    try: mark = os.getxattr(os.path.join(d, n), 'user.offline.dirty', follow_symlinks=False)
+                    except OSError: continue
+                    if mark == b'1' and u.pw_name not in out: out.append(u.pw_name)
+                if u.pw_name in out: break
+    return out
+
+
 class Engine:
     def __init__(self, report=lambda **k: None):
         self.report, self.cancel, self.lock, self.index = report, threading.Event(), None, None
@@ -543,6 +557,9 @@ class Engine:
         efs = '/usr/local/libexec/ment2k-efs-helper'                              # without it and its packages nobody could open an encrypted file any more
         if os.path.exists(efs) and any(o['p'] == efs and o['before']['t'] == '-' for o in (load(self.archive(release) + '/undo.json') or {}).get('ops', [])) and run('env', '-u', 'PKEXEC_UID', efs, 'left')[0]:
             raise Stop('This computer has encrypted files, which could not be opened any more without this update. Clear "Encrypt contents to secure data" in the Properties of every encrypted file and folder, also of other users, and then remove the update.')
+        off = '/usr/lib/ment2k/offline/offlined.py'                               # without it nothing brings files changed offline to their server
+        if os.path.exists(off) and any(o['p'] == off and o['before']['t'] == '-' for o in (load(self.archive(release) + '/undo.json') or {}).get('ops', [])) and (who := unsent()):
+            raise Stop('Files that were changed while working offline are not on the network yet (%s). Click Synchronize on the Tools menu of a folder window, also as the other users, and then remove the update.' % ', '.join(who))
         self.take_lock(); inh = inhibit()
         try:
             self.check_power(); self.healthy(); save(PENDING, {'phase': 'undoing', 'tries': 0, 'release': release}); self.report(type='nocancel'); self.undo_run(load(PENDING))

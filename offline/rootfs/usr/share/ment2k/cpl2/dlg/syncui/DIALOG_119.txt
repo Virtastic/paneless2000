@@ -1,0 +1,6 @@
+DIALOG 0,0 227x64 style=90c80ac4 title='' font=MS Shell Dlg 8
+  BUTTON             id=1026    58,  40   50x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1025   112,  40   50x14   style=50010000 ex=00000000 ''
+  BUTTON             id=1024   166,  40   50x14   style=50010000 ex=00000000 ''
+  STATIC             id=1028    10,  10   18x20   style=50000003 ex=00000000 ''
+  STATIC             id=1027    40,  10  176x24   style=50020000 ex=00000000 ''

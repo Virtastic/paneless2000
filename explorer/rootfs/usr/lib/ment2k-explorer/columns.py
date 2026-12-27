@@ -16,7 +16,7 @@ MORE = [('attr', 'Attributes', 60, 0), ('doc:comment', 'Comment', 120, 0), ('cre
 
 def spare(cols):
     """columns that can be added to these"""
-    return list(MORE) if [c[0] for c in cols] == ['name', 'size', 'type', 'mtime'] else []
+    return list(MORE) if [c[0] for c in cols] in (['name', 'size', 'type', 'mtime'], ['name', 'x:bstatus', 'x:bwhere', 'size', 'type', 'mtime']) else []
 
 
 def attributes(it):

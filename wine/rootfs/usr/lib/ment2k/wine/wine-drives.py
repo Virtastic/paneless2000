@@ -59,17 +59,18 @@ def network():
     have = {}
     for n in os.listdir(DOS):
         p = os.path.join(DOS, n)
-        if len(n) == 2 and os.path.islink(p) and '/gvfs/' in os.readlink(p):
+        if len(n) == 2 and os.path.islink(p) and re.match(r'/run/user/\d+/(gvfs|net)/', os.readlink(p)):
             have[n] = os.readlink(p)
     if not mapped and not have:
         return
     want = {}
     if isinstance(mapped, dict) and mapped:
-        from gi.repository import Gio
+        sys.path.append('/usr/lib/ment2k-explorer')
+        import netpath                                                       # with offline files: one path, whether the server is there or not
         for k, v in mapped.items():
             if re.fullmatch(r'[D-Y]:', k) and isinstance(v, dict) and isinstance(v.get('uri'), str):
-                path = Gio.File.new_for_uri(v['uri']).get_path()             # only when it is connected
-                if path and '/gvfs/' in path:
+                path = netpath.connected(v['uri'])                           # only when it is connected
+                if path:
                     want[k.lower()] = path
     news = []
     for n in set(have) - set(want):
