@@ -57,7 +57,7 @@ case "${1:-}" in
       echo "On Windows: \`copy /b $NAME.part1 + $NAME.part2 $NAME\`"; echo
       echo "Checksum of the joined ISO: \`$(head -1 "$OUT/SHA256SUMS" | cut -d' ' -f1)\`"; echo
       echo "**Already installed?** You only need \`$(basename "$3")\`."; echo
-      echo "Made by Virtastic. Not affiliated with, sponsored or endorsed by Microsoft. Private: do not pass these files on, see NOTICE.md."
+      echo "Made by Virtastic. Not affiliated with, sponsored or endorsed by Microsoft. See NOTICE.md."
     } > "$OUT/notes.md"
     gh release create "$TAG" -R "$REPO" --draft --target "$BRANCH" --title "Paneless 2000, release $N" --notes-file "$OUT/notes.md" "$OUT/$NAME".part* "$3" "$OUT/SHA256SUMS" $(ls -- "$OUT"/*.deb.sig "$OUT/latest.json" 2>/dev/null || true) ;;
   publish)

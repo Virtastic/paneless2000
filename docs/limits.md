@@ -12,7 +12,6 @@
 - **Some programs are look-alikes or restyled.** Internet Explorer is Firefox and Outlook Express is Thunderbird. Explorer, WordPad and many tools were rebuilt to match the originals.
 - **Setup's advanced pages look modern.** The normal pages match Windows 2000; disk encryption and own partitions use Ubuntu's installer.
 - **Wi-Fi:** the windows for wireless networks follow those of Windows 2000 Service Pack 4. The list of networks to choose from and the Bluetooth windows are our own design, made from Windows 2000 parts: the original had none.
-- **No hibernate**, on purpose.
 - **Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally, and Active Desktop web content is not available. `chkdsk` only reads.
 - **Linux programs you install later** appear in the Start menu too.
 
@@ -20,7 +19,7 @@
 
 ## Known faults in build dc7ce6e6
 
-- **Office:** the Customize window and the menus inside an opened chart are LibreOffice's own, and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one that LibreOffice does not have.
+- **Office:** the menus inside an opened chart are LibreOffice's own, and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one that LibreOffice does not have.
 - **Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.
 - **Colour schemes:** all of Windows 2000's schemes are there and can be changed. Internet Explorer and Outlook Express follow after you start them again. In High Contrast Black, black strokes in Word's and Excel's button pictures cannot be seen.
 - **Sharing folders:** checked between test computers only, not with a real Windows PC. Nothing is shared until you share something.
@@ -32,7 +31,7 @@
 - **Company networks:** wireless networks with user names or certificates (802.1X) were checked with a test access point only. The same settings for a cable were not tried.
 - **Network:** a Wi-Fi network that hides its name is added with a right-click on the list, Add. The settings and certificates of an OpenVPN connection come from its .ovpn file and cannot be changed in its Properties.
 - **Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. Copy-protected DVDs do not play.
-- **Left out:** Fax, NetMeeting and Phone Dialer. Discord is not included any more: install it yourself, or use it in Internet Explorer.
+- **Left out:** Discord is not included any more: install it yourself, or use it in Internet Explorer.
 - **Windows programs:** two installers can run at the same time, which Windows 2000 refuses. Programs that need a driver of their own do not run.
 - **Updates of Wine** (the part that runs Windows programs) wait until we have rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.
 - **Games:** a few show a general icon until you import your files. The Heroes III map editor in **Game Engines** tells you which files are missing.

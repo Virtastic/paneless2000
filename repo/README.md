@@ -32,11 +32,6 @@ Xubuntu 26.04 underneath, rebuilt window by window to look and work like the cla
 > **Paneless 2000 is not a Microsoft product.** It is an independent project by Virtastic. It is not affiliated with, authorized,
 > sponsored, endorsed or supported by Microsoft Corporation. [Read the full notice](#not-affiliated-with-microsoft).
 
-> [!WARNING]
-> **This repository is private, and has to stay so in its present form.** The branch `windows-2000` and the ISO made from it contain
-> artwork, icons, sounds, texts and fonts that belong to Microsoft. The license below does not cover them, and nobody
-> may publish them or pass them on.
-
 ## What it is
 
 Paneless 2000 takes the stock Xubuntu ISO and turns it into a new one that you can try from a USB stick and install. The kernel, the

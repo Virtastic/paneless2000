@@ -9,8 +9,8 @@
 
 You need two files, kept in the same folder:
 
-- `windows-2000-pixelbook-amd64.iso` (about 2.8 GB)
-- `windows-2000-pixelbook-amd64.iso.sha256` (its checksum)
+- `paneless2000-amd64.iso` (about 2.8 GB), [joined from its two parts](../README.md#download)
+- `SHA256SUMS` (the checksums)
 
 <a id="verify"></a>
 
@@ -21,14 +21,14 @@ This proves that the file is complete and undamaged. Do it on the computer that 
 **Linux.** Go to the folder that holds the files, then run the check:
 
 ```bash
-cd ~/Downloads/xubuntu-iso
-sha256sum -c windows-2000-pixelbook-amd64.iso.sha256
+cd ~/Downloads
+sha256sum -c --ignore-missing SHA256SUMS
 ```
 
 **macOS** (Terminal, in the folder that holds the files):
 
 ```bash
-shasum -a 256 -c windows-2000-pixelbook-amd64.iso.sha256
+shasum -a 256 -c --ignore-missing SHA256SUMS
 ```
 
 Both must answer with the file name followed by `OK`. If it says `FAILED`, copy the file again and do not use it.
@@ -36,8 +36,8 @@ Both must answer with the file name followed by `OK`. If it says `FAILED`, copy 
 **Windows** (PowerShell, in the folder that holds the files):
 
 ```bash
-Get-FileHash .\windows-2000-pixelbook-amd64.iso
-Get-Content .\windows-2000-pixelbook-amd64.iso.sha256
+Get-FileHash .\paneless2000-amd64.iso
+Get-Content .\SHA256SUMS
 ```
 
 The two long codes must match. Capital or small letters make no difference.
@@ -93,9 +93,9 @@ nvme0n1 476.9G nvme Internal SSD
 > If you type the wrong name, `dd` destroys that disk without asking. Read the line twice before you press Enter.
 
 ```bash
-cd ~/Downloads/xubuntu-iso
+cd ~/Downloads
 sudo umount /dev/sdX*
-sudo dd if=windows-2000-pixelbook-amd64.iso of=/dev/sdX bs=4M conv=fsync status=progress
+sudo dd if=paneless2000-amd64.iso of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
 *“not mounted” from umount is fine.*
@@ -103,7 +103,7 @@ sudo dd if=windows-2000-pixelbook-amd64.iso of=/dev/sdX bs=4M conv=fsync status=
 Optional: read the stick back and compare it with the file. It prints `SAME` if every byte matches.
 
 ```bash
-sudo cmp -n $(stat -c %s windows-2000-pixelbook-amd64.iso) windows-2000-pixelbook-amd64.iso /dev/sdX && echo SAME
+sudo cmp -n $(stat -c %s paneless2000-amd64.iso) paneless2000-amd64.iso /dev/sdX && echo SAME
 ```
 
 Prefer a window to a command? Ubuntu recommends the Disks app: Drive Options, then Restore Disk Image. [Ubuntu's page](https://ubuntu.com/desktop/docs/en/latest/how-to/create-a-bootable-usb-stick/) has the steps, and the `dd` steps for macOS.

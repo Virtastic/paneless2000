@@ -252,7 +252,7 @@ If it does not wake, hold the power button until it turns off, then start it aga
 
 **Undo**
 
-The image changes nothing here, so there is nothing to undo. Hibernate is left out on purpose.
+The image changes nothing here, so there is nothing to undo. Hibernate is separate, see [section 9](extras.md#hibernate).
 
 <a id="check-9"></a>
 

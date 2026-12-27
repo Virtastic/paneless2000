@@ -14,6 +14,7 @@ By [Virtastic](https://virtastic.app) · [Discord](https://discord.gg/PzFfDkbSue
 | **[6. Add the games](games.md)** | Install the engines, import your own copies |
 | **[7. Differences and untested parts](limits.md)** | What is not like Windows 2000, known faults |
 | **[8. Programs, mail and updates](programs.md)** | Windows and Linux programs, Office, Gmail, updating |
+| **[9. Security, network and extras](extras.md)** | Passwords, encryption, Hibernate, fax, NetMeeting, VPN: how to switch them on |
 
 ## Know it
 
@@ -26,10 +27,8 @@ By [Virtastic](https://virtastic.app) · [Discord](https://discord.gg/PzFfDkbSue
 ## Good to know
 
 - **Names:** the project is called Paneless 2000. The desktop itself, and so these pages, say Windows 2000.
-- **File name:** pages 1 to 8 call the image `windows-2000-pixelbook-amd64.iso`. On the Releases page it is `paneless2000-amd64.iso`, in two parts.
-  [Joining them](../README.md#download) comes first.
 - **Newest release:** the pages describe the newest build. The one on the Releases page can be older: see the [changelog](changelog.md).
-- **Without internet:** [`guide/GUIDE.html`](../guide/GUIDE.html) has pages 1 to 8 in a single file. Download it, then open it in a browser.
+- **Without internet:** [`guide/GUIDE.html`](../guide/GUIDE.html) has pages 1 to 9 in a single file. Download it, then open it in a browser.
 
 ## Questions
 

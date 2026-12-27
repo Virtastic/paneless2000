@@ -35,7 +35,7 @@ def paint(cr, name, x, y):
 def label(text='', w=None, size=None, bold=False):
     l = Gtk.Label(xalign=0, yalign=0); a = GLib.markup_escape_text(text)
     if bold: l.set_markup('<b>%s</b>' % a)
-    elif size: l.set_markup('<span face="Verdana" size="%d">%s</span>' % (size * 1024, a))
+    elif size: l.set_markup('<span font_family="MENT2K Verdana 16,Verdana" weight="bold" size="%d">%s</span>' % (size * 1024, a))
     else: l.set_text(text)
     if w: l.set_line_wrap(True); l.set_line_wrap_mode(Pango.WrapMode.WORD); l.set_max_width_chars(1); l.set_size_request(w, -1)
     return l
