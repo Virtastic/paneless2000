@@ -10,7 +10,7 @@ time). One request as JSON on standard input, so that no password is ever on a c
   {"do": "server", "on", "card"}  the same for one network card: the service gets no traffic from it (systemd's RestrictNetworkInterfaces)
   {"do": "workgroup", "name"}
   {"do": "security", "key", "value"}   Local Security Policy: "sign-client" or "sign-server" with true (every message must be signed) or
-                                  false (as shipped: signed when the other side asks for it), "idle" with 0 to 99999 minutes
+                                  false (as shipped: signed when the other side asks for it), "idle" with 0 to 99999 minutes; "later": true: smb.conf only, the service starts afterwards
   {"do": "account", "password"}   the account that asks may connect from other computers. Samba keeps passwords in a form of its
                                   own, so it needs the logon password once; a wrong one is refused
   {"do": "close", "pid"}          disconnect one session
@@ -325,7 +325,7 @@ def do(d, act, r):
             if n != 1:
                 die('The settings of File and Printer Sharing cannot be read.')
         write(CONF, head + mark_ + rest)
-        if d['on'] and d['shares']:
+        if d['on'] and d['shares'] and r.get('later') is not True:
             service(d)
     elif act == 'account':
         account(d, r.get('password'))

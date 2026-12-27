@@ -61,6 +61,7 @@ ment2k-oe-update	Outlook Express Updates	OEUpdate	Installs security updates for 
 ment2k-quiet-end	Shutdown Screen	ShutScreen	Shows the shutdown screen.
 ment2k-reapply	Windows File Protection	WFP	Checks that updates have not replaced protected Windows files.
 ment2k-ups	Uninterruptible Power Supply	UPS	Manages an uninterruptible power supply (UPS) connected to the computer.
+ment2k-security-set	Security Configuration	SecConfig	Completes a change of the security settings that a power failure interrupted.
 ModemManager	Telephony	TapiSrv	Provides support for modems and mobile broadband devices.
 motd-news	Message of the Day	Motd	Downloads the message of the day.
 netplan-configure	Network Setup	NetSetup	Prepares the network settings at startup.

@@ -2,8 +2,9 @@
 
 A template is a file of the form Windows writes (.inf: [System Access], [Event Audit], [Registry Values], [Privilege Rights]); those that
 come with the system are our own, in C:\\WINNT\\security\\templates, and hold only settings this system has. They can be looked at, changed and
-kept. Analyze Computer Now compares a template with the values Local Security Policy reads (snap_secpol). Nothing here changes the computer:
-Configure Computer Now stays grey. A database (.sdb) is our own file: the template taken in, and what the last analysis found."""
+kept. Analyze Computer Now compares a template with the values Local Security Policy reads (snap_secpol). Configure Computer Now, and Import
+Policy of Local Security Policy, set what Local Security Policy can change, with one question for the password, everything or nothing
+(snap_secpol.change_all); what this system has nothing for stays as it is and the log says so. A database (.sdb) is our own file: the template taken in, and what the last analysis found."""
 import configparser
 import json
 import os
@@ -30,7 +31,7 @@ TEMPLATES, ANALYSIS = 'Security Templates', 'Security Configuration and Analysis
 NOTDEF, NOTDONE = 'Not defined', 'Not Analyzed'
 HELP = {TEMPLATES: 'Security Templates\n\nShows the security templates of this computer and lets you change them. A template by itself changes nothing.',
         ANALYSIS: 'Security Configuration and Analysis\n\nCompares the security settings of this computer with a security template. Open a database, '
-                  'import a template and click Analyze Computer Now.'}
+                  'import a template and click Analyze Computer Now. Configure Computer Now changes the settings to those of the template.'}
 CV, LM = 'MACHINE\\System\\CurrentControlSet\\', 'MACHINE\\Software\\Microsoft\\'
 WINLOGON, POLICIES = LM + 'Windows NT\\CurrentVersion\\Winlogon\\', LM + 'Windows\\CurrentVersion\\Policies\\System\\'
 SERVER, CLIENT, NETLOGON = (CV + 'Services\\%s\\Parameters\\' % s for s in ('LanManServer', 'LanmanWorkstation', 'Netlogon'))
@@ -369,6 +370,8 @@ class PolicyList(mmc.ListView):
 
 
 def same(item, a, b):
+    if item.kind == 'text':
+        return (a or '') == (b or '')
     if b is None:
         return False
     return sorted(x.lower() for x in a) == sorted(x.lower() for x in b) if item.kind == 'rights' else a == b
@@ -826,10 +829,14 @@ START = ('<b><big>Security Configuration and Analysis</big></b>\n\n<b>To Open an
          '    3.  Select a database, and then click <b>Open</b>\n\n<b>To Create a New Database</b>\n\n'
          '    1.  Right-click the <i>Security Configuration and Analysis</i> scope item\n    2.  Click <b>Open Database</b>\n'
          '    3.  Type a new database name, and then click <b>Open</b>\n    4.  Select a security template to import, and then click <b>Open</b>')
-READY = ('<b><big>%s</big></b>\n\nYou can now analyze your computer by using the security settings in this database.\n\n'
+CONFIGURED = '\n\nThe computer was configured by the following template.\nAnalysis was not performed.\n'
+READY = ('<b><big>%s</big></b>\n\nYou can now configure or analyze your computer by using the security settings in this database.\n\n'
+         '<b>To Configure Your Computer</b>\n\n    1.  Right-click the <i>Security Configuration and Analysis</i> scope item\n'
+         '    2.  Select <b>Configure Computer Now</b>\n    3.  In the dialog, type the name of the log file you wish to view, and then click <b>OK</b>\n\n'
+         '<b>NOTE:</b> After configuration is complete, you must perform an analysis to view the information in your database\n\n'
          '<b>To Analyze Your Computer Security Settings</b>\n\n    1.  Right-click the <i>Security Configuration and Analysis</i> scope item\n'
          '    2.  Select <b>Analyze Computer Now</b>\n    3.  In the dialog, type the log file path, and then click <b>OK</b>\n\n'
-         '<b>NOTE:</b> To view the log file created during an analysis, select <b>View Log File</b> on the <i>Security Configuration and Analysis</i> '
+         '<b>NOTE:</b> To view the log file created during a configuration or analysis, select <b>View Log File</b> on the <i>Security Configuration and Analysis</i> '
          'context menu.')
 
 
@@ -838,6 +845,7 @@ class Analysis(mmc.Node):
         super().__init__(ANALYSIS, 'secpol', children=[], view=AnalysisView, help_text=HELP[ANALYSIS],
                          desc='Compares the security settings of this computer with a security template.')
         self.path, self.store, self.done, self.log, self.show_log = None, None, 0, '', False
+        self.configured = 0                                 # when the computer was configured from this database, 0 after an analysis
 
     def load(self, path):
         with open(path, encoding='utf-8') as f:
@@ -847,11 +855,13 @@ class Analysis(mmc.Node):
         self.path, self.store = path, Store(inf, True)
         self.store.found = {i.name: found[i.name] for items, _f in LISTS.values() for i in items if fits(i, found.get(i.name))}
         self.done, self.log = float(d.get('done') or 0), str(d.get('log') or '')
+        self.configured = float(d.get('configured') or 0)
         self.arrange()
 
     def save(self, win):
         try:
-            write_file(self.path, json.dumps({'template': self.store.inf.text(), 'found': self.store.found, 'done': self.done, 'log': self.log}, indent=1))
+            write_file(self.path, json.dumps({'template': self.store.inf.text(), 'found': self.store.found, 'done': self.done,
+                                             'configured': self.configured, 'log': self.log}, indent=1))
         except OSError as e:
             w2kui.msgbox(win.top, 'Access to the database is denied.' if isinstance(e, PermissionError) else e.strerror, ANALYSIS, 'error')
             return False
@@ -874,6 +884,20 @@ def fits(item, v):
     return isinstance(v, {'choice': bool, 'text': str}.get(item.kind, int)) and (item.kind != 'list' or 0 <= v < len(item.data)) and (item.kind != 'audit' or 0 <= v <= 3)
 
 
+def progress(top, configuring=False):
+    w = tpl.dlg(top, 'wsecedit', 199, title='Configuring Computer Security' if configuring else None)
+    for c in list(range(322, 337)):
+        if c not in (330, 331):
+            w.page.hide(c)                                   # the areas this system has nothing for are not passed off as done
+    if configuring:
+        w.page.text(340, 'Configuring:')
+    bar = w.page.w.get(321)
+    w.step = lambda part: isinstance(bar, Gtk.ProgressBar) and w.get_visible() and bar.set_fraction(part) or False
+    w.set_deletable(False)
+    w.show_all()
+    return w
+
+
 class AnalysisView(mmc.ResultView):
     def __init__(self, win, node):
         super().__init__(win, node)
@@ -889,6 +913,8 @@ class AnalysisView(mmc.ResultView):
         text = START if n.store is None else READY % GLib.markup_escape_text(devpages.shown(n.path))
         if n.done:
             text += '\n\nLast analysis was performed on\n' + GLib.markup_escape_text(region.stamp(n.done))
+        elif n.configured:
+            text += CONFIGURED + GLib.markup_escape_text(n.store.inf.description())
         b.insert_markup(b.get_end_iter(), '<span face="Arial" size="10pt">%s</span>' % text, -1)
 
     def again(self):
@@ -899,7 +925,7 @@ class AnalysisView(mmc.ResultView):
     def actions(self):
         n = self.node
         have = n.store is not None
-        return [('O_pen database...', self.open, True), ('_Analyze Computer Now...', self.analyze, have), ('Con_figure Computer Now...', None, False),
+        return [('O_pen database...', self.open, True), ('_Analyze Computer Now...', self.analyze, have), ('Con_figure Computer Now...', self.configure, have),
                 mmc.SEP, ('_Save', lambda: (n.save(self.win), self.win.update_ui()), have and n.store.dirty),
                 ('_Import Template...', self.import_, have), ('_Export Template...', self.export, have), mmc.SEP,
                 ('View Log File', self.log, have and bool(n.log), 'check-on' if n.show_log else 'check')]
@@ -936,17 +962,17 @@ class AnalysisView(mmc.ResultView):
         except (OSError, ValueError):
             return w2kui.msgbox(self.win.top, 'Windows cannot import the template from %s' % devpages.shown(p), ANALYSIS, 'error')
         if new or n.store is None or clear:
-            old = (n.path, n.store, n.done, n.log)
-            n.path, n.store, n.done, n.log = path, Store(inf, True), 0, ''
+            old = (n.path, n.store, n.done, n.configured, n.log)
+            n.path, n.store, n.done, n.configured, n.log = path, Store(inf, True), 0, 0, ''
             if not n.save(self.win):
-                n.path, n.store, n.done, n.log = old
+                n.path, n.store, n.done, n.configured, n.log = old
                 return
         else:
             for items, _f in LISTS.values():
                 for i in items:
                     if i.read(inf) is not None:
                         i.write(n.store.inf, i.read(inf))
-            n.done, n.store.found = 0, {}
+            n.done, n.configured, n.store.found = 0, 0, {}
             n.save(self.win)
         n.show_log = False
         n.arrange()
@@ -963,10 +989,11 @@ class AnalysisView(mmc.ResultView):
             except OSError:
                 w2kui.msgbox(self.win.top, 'An error occurred while exporting the stored template.', ANALYSIS, 'error')
 
-    def analyze(self):
+    def ask_log(self, dialog):
+        """Perform Analysis (215) or Configure System (212): where the log goes, or None"""
         n, top = self.node, self.win.top
         default = os.path.join(own('Logs'), os.path.splitext(os.path.basename(n.path))[0] + '.log')
-        d = tpl.dlg(top, 'wsecedit', 215)
+        d = tpl.dlg(top, 'wsecedit', dialog)
         d.page.text(335, devpages.shown(default))
 
         def browse():
@@ -985,14 +1012,43 @@ class AnalysisView(mmc.ResultView):
                 w2kui.msgbox(d, 'Open Error Log File\n\n%s' % d.page.text(335), ANALYSIS, 'error')
                 log = None
         d.destroy()
+        return log
+
+    def configure(self):
+        n, top = self.node, self.win.top
+        log = self.ask_log(212)
         if not log:
             return
-        w = tpl.dlg(top, 'wsecedit', 199)
-        for c in list(range(322, 337)):
-            if c not in (330, 331):
-                w.page.hide(c)                               # the areas this system has nothing for are not passed off as done
-        w.set_deletable(False)
-        w.show_all()
+        w = progress(top, True)
+
+        def over(res):
+            w.destroy()
+            if isinstance(res, Exception):
+                return w2kui.msgbox(top, 'Windows cannot update the policies.\n\n%s' % res, ANALYSIS, 'error')
+            done, err, text, _left = res
+            if not done and not err:                         # the question for the password was closed: nothing has happened
+                return
+            try:
+                with open(log, 'a', encoding='utf-8') as f:
+                    f.write(text)
+            except OSError as e:
+                w2kui.msgbox(top, e.strerror, ANALYSIS, 'error')
+            n.log = text
+            if done:
+                n.done, n.configured, n.store.found = 0, time.time(), {}
+            n.save(self.win)
+            n.arrange()
+            self.again()
+            if err:
+                w2kui.msgbox(top, 'Windows cannot update the policies.\n\n%s' % err, ANALYSIS, 'error')
+        w2kui.bg(set_computer, over, n.store.inf, w.step)
+
+    def analyze(self):
+        n, top = self.node, self.win.top
+        log = self.ask_log(215)
+        if not log:
+            return
+        w = progress(top)
         found, left, lines = {}, list(LISTS), ['-' * 43, region.full(), '----Analysis engine is initialized successfully.----', '',
                                                '----Reading Configuration info...', '', '----Analyze Security Policy...']
 
@@ -1007,7 +1063,7 @@ class AnalysisView(mmc.ResultView):
                 for i in LISTS[title][0]:
                     v = i.read(n.store.inf)
                     if v is not None and not same(i, v, found.get(i.name)):
-                        lines.append('    Mismatch    - %s.' % i.name)
+                        lines.append('\t\tMismatch       - %s.' % i.name)
                 lines.append('')
             bar = w.page.w.get(321)
             if isinstance(bar, Gtk.ProgressBar):
@@ -1016,7 +1072,7 @@ class AnalysisView(mmc.ResultView):
                 title = left.pop(0)
                 return w2kui.bg(lambda: (title, {p.name: p.value for p in LISTS[title][1]() if p.value is not None}), step)
             lines.extend(['----Event Log, Restricted Groups, System Services, Registry and File System are not analyzed.', '', '----Un-initialize analysis engine...'])
-            n.store.found, n.done, n.log = found, time.time(), '\n'.join(lines) + '\n'
+            n.store.found, n.done, n.configured, n.log = found, time.time(), 0, '\n'.join(lines) + '\n'
             try:
                 with open(log, 'a', encoding='utf-8') as f:
                     f.write(n.log)
@@ -1027,6 +1083,117 @@ class AnalysisView(mmc.ResultView):
             w.destroy()
             self.again()
         step(None)
+
+
+# ---- a template onto the computer
+
+HEADS = {'Password Policy': 'password information', 'Account Lockout Policy': 'account lockout information', 'Audit Policy': 'event audit settings',
+         'User Rights Assignment': 'user rights', 'Security Options': 'other policy settings'}
+
+
+def plan(inf, step=None):
+    """What a template means for this computer -> ({policy: new value}, {list: [(policy, 'set', 'same' or 'left')]})"""
+    want, said = {}, {}
+    times = ('Account lockout duration', 'Reset account lockout counter after')
+    for title, (items, now) in LISTS.items():
+        have, rows = {p.name: p for p in now()}, said.setdefault(title, [])
+        if step:
+            GLib.idle_add(step, len(said) / (len(LISTS) + 2))
+        for i in items:
+            v, p = i.read(inf), have.get(i.name)
+            if v is None:
+                continue
+            if p is not None and same(i, v, p.value):
+                rows.append((i.name, 'same'))
+            elif p is not None and secpol.takes(p, v):
+                want[i.name] = v
+                rows.append((i.name, 'set'))
+            else:
+                rows.append((i.name, 'left'))
+        if title == 'Account Lockout Policy' and have:
+            limit = 'Account lockout threshold'
+            if not want.get(limit, have[limit].value):               # nobody is locked out: the two times mean nothing
+                for n in times:
+                    want.pop(n, None)
+                said[title] = [(n, 'left' if n in times and how == 'set' else how) for n, how in rows]
+            elif not have[limit].value:                              # the times that belong to it, as Suggested Value Changes would set them
+                more = max(30, want.get(times[1], 30)), min(30, want.get(times[0]) or 30)
+                for n, minutes in zip(times, more):
+                    if n not in want:
+                        want[n] = minutes
+                        rows.append((n, 'set'))
+    return want, said
+
+
+def set_computer(inf, step=None):
+    """A template onto this computer, everything it can take or nothing -> (done, error text, the log, [policies left as they are])"""
+    want, said = plan(inf, step)
+    lines = ['-' * 43, region.full(), '----Configuration engine is initialized successfully.----', '', '----Reading Configuration template info...', '',
+             '----Configure Security Policy...']
+    done, err = secpol.change_all(want) if want else (True, '')
+    word = {'set': '\tConfigure %s.', 'same': '\tMatch          - %s.', 'left': '\tNot Configured - %s.'}
+    if not done:
+        word['set'] = '\tError configuring %s.'
+    for title, rows in said.items():
+        if not rows:
+            continue
+        if title == 'User Rights Assignment':
+            lines.append('----Configure User Rights...')
+        else:
+            lines.append('\tConfigure %s.' % HEADS[title] if any(how == 'set' for _n, how in rows) else '\t%s:' % title)
+        lines += ['\t' + word[how] % n for n, how in rows] + ['']
+    if want and done:
+        lines += ['\tSystem Access configuration completed successfully.', '']
+    if not done:
+        lines += ['\tSystem Access configuration completed with error.', '\t' + ' '.join(err.split()), '']
+    lines += ['----Event Log, Restricted Groups, System Services, Registry and File System are not configured.', '', '----Un-initialize configuration engine...']
+    return done, err, '\n'.join(lines) + '\n', [n for rows in said.values() for n, how in rows if how == 'left']
+
+
+LOCAL = 'Local Security Settings'
+
+
+def import_policy(win):
+    """Local Security Policy, Import Policy"""
+    p = choose(win, 'Import Policy From', Gtk.FileChooserAction.OPEN, '_Open', INF, SYSTEM)
+    if not p:
+        return
+    try:
+        inf = read_inf(p)
+    except (OSError, ValueError):
+        return w2kui.msgbox(win.top, 'Windows cannot import the template from %s' % devpages.shown(p), LOCAL, 'error')
+    if w2kui.msgbox(win.top, 'You are about to import new template information into the local computer policy for this computer.  Doing so will change your '
+                    'computer security settings.  Do you want to continue?', LOCAL, 'warning', ('_Yes', '_No'), 1) != 0:
+        return
+    w = progress(win.top, True)
+
+    def over(res):
+        w.destroy()
+        if isinstance(res, Exception):
+            return w2kui.msgbox(win.top, 'Import Failed\n\n%s' % res, LOCAL, 'error')
+        done, err, _text, left = res
+        if err:
+            w2kui.msgbox(win.top, 'Import Failed\n\n%s' % err, LOCAL, 'error')
+        elif done and left:
+            w2kui.msgbox(win.top, 'The settings were imported. These settings of the template cannot be changed on this computer:\n\n%s' % '\n'.join(
+                left[:12] + ['...'] * (len(left) > 12)), LOCAL, 'info')
+    w2kui.bg(set_computer, over, inf, w.step)
+
+
+def export_policy(win):
+    """Local Security Policy, Export Policy: what applies on this computer is what is set on it, so both rows write the same"""
+    p = choose(win, 'Export Policy To', Gtk.FileChooserAction.SAVE, '_Save', INF, own('Templates'), '')
+    if not p:
+        return
+
+    def over(res):
+        try:
+            if isinstance(res, Exception):
+                raise OSError(str(res))
+            write_file(p, res.text())
+        except OSError:
+            w2kui.msgbox(win.top, 'An error occurred while exporting the stored template.', LOCAL, 'error')
+    w2kui.bg(fresh, over)
 
 
 def real(text):

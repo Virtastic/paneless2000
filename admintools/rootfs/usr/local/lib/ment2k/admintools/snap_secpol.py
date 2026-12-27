@@ -24,6 +24,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 sys.path.append('/usr/local/lib/ment2k/security')
 import acctpolicy  # noqa: E402
+sys.path.remove('/usr/local/lib/ment2k/security')       # its w2k.py would hide the accessories' package w2k (Import Template, Export Registry File)
 import mmc  # noqa: E402
 import privileged  # noqa: E402
 import snap_certs  # noqa: E402
@@ -450,6 +451,41 @@ def suggested(parent, p, value):
     return more if ok else None
 
 
+ACCOUNT = {**{p[1]: p[0] for p in PASSWORDS + LOCKOUTS}, COMPLEX: 'complex', WARN: 'warn'}
+
+
+def takes(p, value):
+    """True if this policy can be set here, and to this value"""
+    if p.change is None:
+        return False
+    if p.kind == 'number':
+        return p.low <= value <= p.top
+    return p.kind == 'choice' or p.kind == 'text' and len(value) <= p.top and value.isprintable()
+
+
+def change_all(values):
+    """{policy: value}, all of them with one question for the password, everything or nothing -> (done, error text, '' = closed)"""
+    r = {}
+    for n, v in values.items():
+        if n in ACCOUNT:
+            r.setdefault('policy', {})[ACCOUNT[n]] = None if v is None else int(v)
+        elif n in LOGON:
+            r.setdefault('logon', {})[LOGON[n][0]] = v == LOGON[n][1]
+        elif n in MESSAGE:
+            r.setdefault('message', {})[MESSAGE[n][0]] = v
+        elif n in SHARING:
+            r.setdefault('sharing', {})[SHARING[n]] = v
+        elif n.startswith('Clear virtual memory pagefile'):
+            r['clear-pagefile'] = v
+        else:
+            return False, 'The parameter is incorrect.'
+    try:                                                    # said before anybody has typed a password for nothing
+        acctpolicy.checked(r.get('policy', {}))
+    except acctpolicy.Refused:
+        return False, 'The settings for passwords and account lockout contradict each other. No setting was changed.'
+    return privileged.run('security-set', text=json.dumps(r)) if r else (True, '')
+
+
 def do(change, *args):
     """Run a change while its window keeps drawing -> (done, error text; '' = the password question was closed)"""
     out, loop = [], GLib.MainLoop()
@@ -728,13 +764,25 @@ class FolderView(mmc.ChildrenView):
         return [c.title, c.desc]
 
 
+class SettingsView(FolderView):
+    """Security Settings itself: templates in and out"""
+
+    def actions(self):
+        if self.win.on_line() and self.selected() is not None:
+            return super().actions()
+        import snap_sectmpl as tm
+        return [('Reload', lambda: self.win.select_node(self.node), True), ('_Import Policy...', lambda: tm.import_policy(self.win), True),
+                ('E_xport policy', [('Local Policy ...', lambda: tm.export_policy(self.win), True),
+                                    ('Effective Policy ...', lambda: tm.export_policy(self.win), True)], True)]
+
+
 def make_node():
     agents = mmc.Node('Encrypted Data Recovery Agents', 'folder', children=[], view=AgentsView, help_text=HELP)
     ipsec = mmc.Node('IP Security Policies on Local Machine', 'sec-policy', children=[], view=EmptyView,
                      desc='Internet Protocol Security (IPSec) Administration. Manage IPSec policies for secure communication with other computers.',
                      help_text=HELP)
     ipsec.columns = [('Name', 150), ('Description', 250), ('Policy Assigned', 90)]
-    return mmc.Node('Security Settings', 'sec-folder', view=FolderView, help_text=HELP, children=[
+    return mmc.Node('Security Settings', 'sec-folder', view=SettingsView, help_text=HELP, children=[
         mmc.Node('Account Policies', 'sec-policy', view=FolderView, desc='Password and account lockout policies', help_text=HELP,
                  children=[PolicyNode('Password Policy', password_policies), PolicyNode('Account Lockout Policy', lockout_policies)]),
         mmc.Node('Local Policies', 'sec-policy', view=FolderView, desc='Auditing, user rights and security options policies', help_text=HELP,

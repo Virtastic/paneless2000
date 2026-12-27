@@ -27,11 +27,11 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
 | [Control Panel](#controlpanel) | 127 | 16 | 18 | 3 | 1 | 1 |
-| [Administrative Tools](#consoles) | 165 | 8 | 10 | 0 | 15 | 5 |
+| [Administrative Tools](#consoles) | 166 | 8 | 10 | 0 | 15 | 5 |
 | [Explorer, network and sharing](#shellnet) | 118 | 5 | 14 | 4 | 6 | 5 |
 | [Programs and accessories](#programs) | 142 | 10 | 10 | 0 | 9 | 4 |
 | [Command Prompt](#cmdline) | 110 | 8 | 0 | 0 | 3 | 2 |
-| **All** | **676** | **47** | **52** | **7** | **34** | **17** |
+| **All** | **677** | **47** | **52** | **7** | **34** | **17** |
 
 <a id="controlpanel"></a>
 
@@ -216,7 +216,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>203 functions</b></summary>
+<summary><b>204 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -423,6 +423,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Allow system to be shut down without having to log on | Local Security Policy > Security Options | logon screen setting, ment2k-admintools-helper | yes |
 | Disable CTRL+ALT+DEL requirement | Local Security Policy > Security Options | logon screen setting | yes |
 | Menu of one line of a list (event, volume, folder) and of the item in the tree | right click; Action | mmc.py on\_line() | yes |
+| Local Security Policy: Import Policy, Export Policy |  |  | yes |
 
 </details>
 

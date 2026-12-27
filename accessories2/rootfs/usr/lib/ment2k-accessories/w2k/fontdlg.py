@@ -211,6 +211,9 @@ def choose(parent, font, module="comdlg32", dlg_id=1543, sample="AaBbYyZz", effe
     d = dialog(parent, module, dlg_id, custom={1136: combo(names, font["Font"], outline), 1137: combo([s[0] for s in STYLES], style),
                                                1138: combo(SIZES, str(font.get("Size", 10))), 1092: frame})
     p = d.page
+    for label, cid in ((1088, 1136), (1089, 1137), (1090, 1138)):       # the letter of the label goes to the edit field of its list
+        if label in p.w and cid in boxes:
+            p.w[label].set_mnemonic_widget(boxes[cid].entry)
     if p.dw < 250:                                         # sstext3d's own template keeps the unused controls off its edge
         boxes.pop(1138, None)
         for cid in [c.id for c in p.ctrls if c.x > p.dw or c.y > p.dh]:

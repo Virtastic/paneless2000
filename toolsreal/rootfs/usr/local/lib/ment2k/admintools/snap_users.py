@@ -17,6 +17,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 sys.path.append('/usr/local/lib/ment2k/security')
 import acctpolicy  # noqa: E402
+sys.path.remove('/usr/local/lib/ment2k/security')       # its w2k.py would hide the accessories' package w2k (Import Template, Export Registry File)
 import mmc  # noqa: E402
 import tpl  # noqa: E402
 import w2kicons  # noqa: E402

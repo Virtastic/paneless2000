@@ -4,11 +4,11 @@ import subprocess
 HELPER = '/usr/local/libexec/ment2k-admintools-helper'
 
 
-def run(*args):
-    """Returns (ok, error_text). The polkit agent of the session shows the prompt."""
+def run(*args, text=None):
+    """Returns (ok, error_text). The polkit agent of the session shows the prompt.  text: for the helper's standard input"""
     try:
         p = subprocess.run(['pkexec', HELPER] + [str(a) for a in args],
-                           capture_output=True, text=True, timeout=300)
+                           capture_output=True, text=True, timeout=300, input=text)
     except (OSError, subprocess.SubprocessError) as e:
         return False, str(e)
     if p.returncode == 0:

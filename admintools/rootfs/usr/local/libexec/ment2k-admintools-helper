@@ -31,9 +31,15 @@
   logon-setting <key> true|false       Local Security Policy: one of LOGON_KEYS of the logon screen
   logon-message title|text <text>      Local Security Policy: the box everybody has to answer before the logon ("" = none)
   clear-pagefile on|off                Local Security Policy: zeros over /swap.img at every shutdown (ment2k-clear-pagefile.service)
+  security-set                         Security Configuration and Analysis, Import Policy: a set of settings as JSON on standard input, everything
+                                       or nothing: {"policy": {account policy: number}, "logon": {LOGON_KEYS: true|false}, "message":
+                                       {"title"|"text": text}, "clear-pagefile": true|false, "sharing": {"sign-client"|"sign-server":
+                                       true|false, "idle": minutes}}. A power failure in the middle: the next start completes it
+  security-finish                      that completion (ment2k-security-set.service)
   disk-check <mount point> on|off      chkdsk /F, chkntfs /C, Check Now: a full check of a disk of /etc/fstab at the next start, once
 """
 import fcntl
+import importlib.util
 import json
 import os
 import re
@@ -66,6 +72,8 @@ LOGON_MESSAGE, LONGEST = '/etc/ment2k/logon-message.json', {'title': 127, 'text'
 CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
 WHY = 'WHY: '                # ment2k-hibernate puts this before the sentence for the person
 LOGON_KEYS = ('require-ctrl-alt-del', 'remember-last-user', 'show-shutdown')
+SECURITY, SMB, SHARE_HELPER = '/etc/ment2k/security-set.pending', '/etc/samba/smb.conf', '/usr/local/libexec/ment2k-share-helper'
+SECURITY_FILES = (GREETER, LOGON_MESSAGE, CLEAR_PAGEFILE, SMB)
 
 
 def die(msg, code=1):
@@ -620,6 +628,128 @@ def clear_pagefile(value):
         os.unlink(CLEAR_PAGEFILE)
 
 
+def account_rules():
+    """acctpolicy.py: the one place that writes Password and Account Lockout Policy"""
+    spec = importlib.util.spec_from_file_location('acctpolicy', '/usr/local/lib/ment2k/security/acctpolicy.py')
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def security_checked(r, rules):
+    """The set as it may be applied: names and values of the kinds above and nothing else"""
+    parts = [r.get(k, {}) for k in ('policy', 'logon', 'message', 'sharing')] if isinstance(r, dict) else [None]
+    if not all(isinstance(p, dict) for p in parts) or not r or set(r) - {'policy', 'logon', 'message', 'sharing', 'clear-pagefile'}:
+        die('Invalid setting.')
+    policy, logon, message, sharing = parts
+    if not (all(k in LOGON_KEYS and type(v) is bool for k, v in logon.items())
+            and all(k in LONGEST and isinstance(v, str) and len(v) <= LONGEST[k] and v.isprintable() for k, v in message.items())
+            and all(k in ('sign-client', 'sign-server') and type(v) is bool or k == 'idle' and type(v) is int and 0 <= v <= 99999
+                    for k, v in sharing.items())
+            and type(r.get('clear-pagefile', True)) is bool):
+        die('Invalid setting.')
+    if policy:
+        rules.checked(policy)
+    return r
+
+
+def security_apply(r, rules, starting):
+    """Every step can be done again without harm.  The account policies are the last one: they have their own way back"""
+    for k, v in r.get('logon', {}).items():
+        logon_setting(k, 'true' if v else 'false')
+    for k, v in r.get('message', {}).items():
+        logon_message(k, v)
+    if r.get('sharing'):
+        jobs = [{'do': 'security', 'key': k, 'value': v, 'later': starting} for k, v in r['sharing'].items()]
+        p = subprocess.run([SHARE_HELPER], input=json.dumps({'do': 'many', 'jobs': jobs}), capture_output=True, text=True,
+                           env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'PKEXEC_UID': os.environ.get('PKEXEC_UID', '0')})
+        if p.returncode:
+            die(p.stderr.strip()[-400:] or 'The settings of File and Printer Sharing could not be changed.')
+    if 'clear-pagefile' in r:
+        clear_pagefile('on' if r['clear-pagefile'] else 'off')
+    if r.get('policy'):
+        rules.change(r['policy'])
+
+
+def whole(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def security_back(before, starting):
+    """The files as they were before the set was begun"""
+    for path in SECURITY_FILES:
+        old = before.get(path)
+        if whole(path) == old:
+            continue
+        if old is None:
+            os.unlink(path)
+        else:
+            write(path, old)
+        if path == SMB and not starting:
+            subprocess.run(['systemctl', 'try-reload-or-restart', 'smbd.service'], capture_output=True)
+
+
+def security_done(rules):
+    for path in SECURITY_FILES:
+        if os.path.isdir(os.path.dirname(path)):
+            rules.sync_folder(path)
+    os.unlink(SECURITY)
+    rules.sync_folder(SECURITY)
+
+
+def security_finish(rules, starting=True):
+    """Complete what a power failure interrupted; if that is not possible, everything is as it was before"""
+    text_ = whole(SECURITY)
+    if text_ is None:
+        return
+    try:
+        d = json.loads(text_)
+        new, before = d['set'], {str(k): v for k, v in d['before'].items() if v is None or isinstance(v, str)}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        new, before = {}, None
+    try:
+        if new:
+            security_apply(security_checked(new, rules), rules, starting)
+        elif before is not None:
+            security_back(before, starting)
+    except (SystemExit, rules.Refused, OSError, ValueError) as e:
+        print('security settings: not completed:', e, file=sys.stderr)
+        security_back(before, starting)
+    security_done(rules)
+
+
+def security_set(text_):
+    rules = account_rules()
+    lock = os.open('/run/ment2k-security-set.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    security_finish(rules, False)
+    try:
+        r = security_checked(json.loads(text_), rules)
+    except ValueError:
+        die('Invalid setting.')
+    except rules.Refused as e:
+        die(str(e))
+    before = {p: whole(p) for p in SECURITY_FILES}
+    rules.write(SECURITY, json.dumps({'set': r, 'before': before}), 0o600)
+    try:
+        security_apply(r, rules, False)
+    except (SystemExit, rules.Refused, OSError, ValueError) as e:
+        try:                                                         # a power failure from here on: the way back is completed
+            rules.write(SECURITY, json.dumps({'set': {}, 'before': before}), 0o600)
+        except OSError:                                              # the disk is full
+            pass
+        security_back(before, False)
+        security_done(rules)
+        if isinstance(e, SystemExit):                                # die() has said why
+            raise
+        die(str(e))
+    security_done(rules)
+
+
 def disk_check(where, value):
     """The file system's own count of starts without a check is set to its limit: e2fsck then checks everything at the next start and
     begins to count anew, so this happens once and nothing has to be undone. The note for chkntfs is in /run and is gone after the start."""
@@ -769,6 +899,10 @@ def main():
         logon_message(*sys.argv[2:])
     elif act == 'clear-pagefile' and len(sys.argv) == 3:
         clear_pagefile(sys.argv[2])
+    elif act == 'security-set' and len(sys.argv) == 2:
+        security_set(sys.stdin.read(65536))
+    elif act == 'security-finish' and len(sys.argv) == 2:
+        security_finish(account_rules())
     elif act == 'disk-check' and len(sys.argv) == 4:
         disk_check(*sys.argv[2:])
     else:

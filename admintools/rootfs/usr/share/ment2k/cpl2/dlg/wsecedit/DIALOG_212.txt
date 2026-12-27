@@ -1,0 +1,7 @@
+DIALOG 0,0 244x78 style=80c800c0 title='Configure System' font=MS Shell Dlg 8
+  BUTTON             id=1      133,  57   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      187,  57   50x14   style=50010000 ex=00000000 'Cancel'
+  EDIT               id=335      7,  17  174x14   style=50810080 ex=00000000 ''
+  BUTTON             id=336    187,  17   50x14   style=50010000 ex=00000000 '&Browse ...'
+  STATIC             id=338     13,  39  218x8    style=50020000 ex=00000000 ''
+  STATIC             id=306      7,   7  230x8    style=50020000 ex=00000000 '&Error log file path:'
