@@ -32,7 +32,8 @@ PURPOSES = {'1.3.6.1.5.5.7.3.1': [3372], '1.3.6.1.5.5.7.3.2': [3373], '1.3.6.1.5
 ALL = [3372, 3373, 3386, 3369, 3375, 3378]
 EKU = {'1.3.6.1.5.5.7.3.1': 'Server Authentication', '1.3.6.1.5.5.7.3.2': 'Client Authentication', '1.3.6.1.5.5.7.3.3': 'Code Signing',
        '1.3.6.1.5.5.7.3.4': 'Secure Email', '1.3.6.1.5.5.7.3.8': 'Time Stamping', '1.3.6.1.5.5.7.3.9': 'OCSP Signing',
-       '1.3.6.1.4.1.311.10.3.4': 'Encrypting File System', '2.5.29.37.0': 'Any Purpose'}
+       '1.3.6.1.4.1.311.10.3.4': 'Encrypting File System', '1.3.6.1.4.1.311.10.3.4.1': 'File Recovery',
+       '2.5.29.37.0': 'Any Purpose'}
 USAGE = (('digital_signature', 'Digital Signature'), ('content_commitment', 'Non-Repudiation'),
          ('key_encipherment', 'Key Encipherment'), ('data_encipherment', 'Data Encipherment'),
          ('key_agreement', 'Key Agreement'), ('key_cert_sign', 'Certificate Signing'), ('crl_sign', 'CRL Signing'))

@@ -1,0 +1,16 @@
+[Unit]
+Description=Encrypting File System
+Documentation=file:///usr/local/libexec/ment2k-efs-helper
+ConditionPathExists=/var/lib/ment2k/efs/config.json
+ConditionPathExists=/usr/bin/fscrypt
+After=local-fs.target
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/ment2k-efs-helper boot
+TimeoutStartSec=45
+
+[Install]
+WantedBy=multi-user.target

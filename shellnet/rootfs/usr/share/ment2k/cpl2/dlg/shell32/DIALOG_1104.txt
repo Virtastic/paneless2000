@@ -1,0 +1,10 @@
+DIALOG 0,0 252x146 style=80c801cc title='Encryption Warning' font=MS Shell Dlg 8
+  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 '#32515'
+  STATIC             id=65535   36,   7  209x54   style=50020000 ex=00000000 'You have chosen to encrypt a file that is not in an encrypted folder. The file can become decrypted when it is modified.\n\nBecause files saved in encrypted folders are encrypted by default, it is recommended that you encrypt the file and the parent folder.'
+  STATIC             id=65535   36,  63  117x8    style=50020000 ex=00000000 'What do you want to do?'
+  BUTTON             id=14160   36,  93   77x10   style=50000009 ex=00000000 '&Encrypt the file only'
+  BUTTON             id=14161   36,  79  130x10   style=50000009 ex=00000000 'Encrypt the file and the &parent folder'
+  STATIC             id=13095    7, 119  238x1    style=50000010 ex=00000000 ''
+  BUTTON             id=4610     7, 127  115x10   style=50010003 ex=00000000 '&Always encrypt only the file'
+  BUTTON             id=1      141, 125   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 125   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,5 @@
+# package | why | installed size with new dependencies | services, menu entries, tray icons, groups
+fscrypt 0.3.5-1syncable1build1 (universe) | Encrypting File System: keys of encrypted folders | 6375 KB, no new dependency | none (bash completion only)
+libpam-fscrypt 0.3.5-1syncable1build1 (universe) | the logon password opens the key, a new password is taken over | 5622 KB, no new dependency | PAM profile "fscrypt", "Default: yes": has to be switched off after the installation, see INTEGRATION.md 2
+quota 4.09-1build1 (main) | Drive Properties > Quota: quotacheck, quotaon, repquota | 1204 KB, no new dependency | quota.service, quotarpc.service: disable both; /etc/cron.daily/quota does nothing without /etc/fstab entries
+# No program here has a window, a menu entry, a tray icon or a user group of its own.

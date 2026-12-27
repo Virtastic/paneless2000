@@ -44,7 +44,7 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
   ment2k-cpl2 runas SHORTCUT | runas -- COMMAND ...
                               Run As Other User
   ment2k-cpl2 drivelabel FOLDER LABEL | customize FOLDER
-  ment2k-cpl2 driveprops FOLDER [PAGE] | sharing FOLDER [NAME]
+  ment2k-cpl2 driveprops FOLDER [PAGE] | quotaentries FOLDER | sharing FOLDER [NAME]
                               Properties of the drive a folder is on / share a folder on the network
   ment2k-cpl2 mouse [TAB]     Mouse Properties (apps/ settings code on the original main.cpl pages)
   ment2k-cpl2 keyboard [TAB]  Keyboard Properties (likewise)
@@ -149,6 +149,7 @@ APPLETS = {
     'customize': ('foldercust', 'FolderWizard'),
     'driveprops': ('driveprops', 'DriveProperties'),
     'drivelabel': ('driveprops', 'rename'),
+    'quotaentries': ('quota', 'Entries'),
     'sharing': ('sharing', 'FolderSharing'),
 }
 

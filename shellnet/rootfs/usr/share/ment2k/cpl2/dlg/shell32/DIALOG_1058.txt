@@ -1,0 +1,9 @@
+DIALOG 0,0 241x89 style=80c801cc title='Error Applying Attributes' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#32515'
+  STATIC             id=65535   36,   7  198x9    style=50020000 ex=00000000 'An error occurred applying attributes to the file:'
+  STATIC             id=102     36,  23  198x9    style=50020000 ex=00000000 ''
+  STATIC             id=13168   36,  39  198x18   style=50020000 ex=00000000 ''
+  BUTTON             id=5       22,  71   50x14   style=50010001 ex=00000000 '&Ignore'
+  BUTTON             id=10      76,  71   50x14   style=50010000 ex=00000000 'I&gnore All'
+  BUTTON             id=4      130,  71   50x14   style=50010000 ex=00000000 '&Retry'
+  BUTTON             id=2      184,  71   50x14   style=50010000 ex=00000000 '&Cancel'

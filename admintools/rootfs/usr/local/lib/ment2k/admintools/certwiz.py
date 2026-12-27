@@ -174,7 +174,9 @@ def import_wizard(parent, done):
     return d
 
 
-def export_wizard(parent, cert):
+def export_wizard(parent, cert, secret=None, saved=None):
+    """secret: the key of a certificate that is in no store (a new recovery certificate): only the file with the key can be made, and it is read
+    again before saved(path) is called"""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.serialization import pkcs7
     key = bkwizard.Whole()
@@ -184,6 +186,10 @@ def export_wizard(parent, cert):
     yes = key.at(Gtk.RadioButton.new_with_mnemonic(None, '_Yes, export the private key'), 35, 82)
     no = key.first = key.at(radio(yes, 'N_o, do not export the private key'), 35, 97)
     no.set_active(True)
+    if secret is not None:
+        yes.set_active(True)
+        no.set_sensitive(False)
+        key.first = yes
     form = bkwizard.Whole()
     form.text('Select the format you want to use:', 21, 44, 200)
     der = form.at(Gtk.RadioButton.new_with_mnemonic(None, '_DER encoded binary X.509 (.CER)'), 33, 59)
@@ -263,13 +269,19 @@ def export_wizard(parent, cert):
         try:
             path = target()
             if yes.get_active():
-                owncerts.write_pfx(path, cert, p1.get_text())
+                owncerts.write_pfx(path, cert, p1.get_text(), secret)
+                if secret is not None:
+                    k, c, _n = owncerts.read_file(path, p1.get_text())
+                    if c != cert or k.private_numbers() != secret.private_numbers():
+                        raise owncerts.Refused('The export failed.')
             else:
                 data = pkcs7.serialize_certificates([cert], serialization.Encoding.DER) if p7b.get_active() else cert.public_bytes(
                     serialization.Encoding.PEM if b64.get_active() else serialization.Encoding.DER)
                 with open(path, 'wb') as f:
                     f.write(data)
             w2kui.msgbox(parent, 'The export was successful.', OUT, 'info')
+            if saved is not None:
+                saved(path)
         except owncerts.Refused as e:
             w2kui.msgbox(parent, str(e), OUT, 'error')
         except OSError as e:

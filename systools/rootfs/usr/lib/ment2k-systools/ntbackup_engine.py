@@ -24,6 +24,8 @@ import subprocess
 import tarfile
 import time
 
+import ntbackup_efs
+
 STATE = '::systemstate'          # "System State": the settings and start files of this computer, as far as this user may read them
 STATE_PATHS = ('/etc', '/boot/grub', '/var/lib/dpkg/status', '/var/lib/dpkg/diversions', '/var/lib/apt/extended_states')
 TYPES = ('Normal', 'Copy', 'Differential', 'Incremental', 'Daily')
@@ -178,7 +180,7 @@ def walk(roots, excludes, masks=(), mounted=False):
             dns[:] = keep
             for fn in sorted(fns):
                 p = os.path.join(dp, fn)
-                if _excluded(p, excludes) or masked(p, masks):
+                if _excluded(p, excludes) or masked(p, masks) or fn == '.aquota.user':        # the drive's own count of the disk quotas
                     continue
                 try:
                     ls = os.lstat(p)
@@ -267,16 +269,21 @@ def backup(dest, roots, excludes, label, progress=None, cancel=None, kind='Norma
                     continue
                 if ti.isreg():
                     f = open(p, 'rb')
+                    src = _Exact(f, ti.size)
+                    data = ntbackup_efs.seal(ti, p, src)       # an encrypted file stays encrypted in the backup
+                elif isdir:
+                    ntbackup_efs.folder(ti, p)
             except (OSError, tarfile.TarError) as e:
                 rep['skipped'].append('%s (%s)' % (p, getattr(e, 'strerror', None) or e))
+                if f is not None:
+                    f.close()
                 continue
             # an error from here on is the backup file's (disk full): it ends the backup
             if f is None:
                 tf.addfile(ti)
             else:
                 with f:
-                    src = _Exact(f, ti.size)
-                    tf.addfile(ti, src)
+                    tf.addfile(ti, data)
                 if src.error:
                     rep['skipped'].append('%s (%s)' % (p, src.error))
                 elif kind in ('Normal', 'Incremental'):
@@ -329,7 +336,7 @@ def verify(archive, progress=None, cancel=None):
             rep['files'] += not m.isdir()
             try:
                 if m.isreg():
-                    a = tf.extractfile(m)
+                    a = ntbackup_efs.contents(tf, m)
                     with open(p, 'rb') as b:
                         while True:
                             x, y = a.read(1 << 20), b.read(1 << 20)
@@ -387,11 +394,17 @@ def restore(archive, names, target, progress=None, cancel=None, replace='never',
                     continue
                 swap = '%s.~restore%d' % (name, os.getpid())
             try:
-                if swap:
+                if ntbackup_efs.is_sealed(m):
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    ntbackup_efs.write(tf, m, dst)
+                elif swap:
                     tf.extract(m.replace(name=swap, deep=False), target, filter='data')
                     os.replace(os.path.join(target, swap), dst)
                 else:
+                    new = m.isdir() and not os.path.isdir(dst)
                     tf.extract(m.replace(name=name, deep=False) if flat else m, target, filter='data')
+                    if new:
+                        ntbackup_efs.make_folder(m, dst)
             except (OSError, tarfile.TarError, KeyError) as e:
                 rep['skipped'].append('%s (%s)' % (dst, e))
                 if swap and os.path.lexists(os.path.join(target, swap)):

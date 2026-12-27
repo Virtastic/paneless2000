@@ -10,6 +10,7 @@ import os, subprocess, sys
 LIBC = [
  ("Operation not permitted", "Access is denied.", 5),
  ("Permission denied", "Access is denied.", 5),
+ ("Required key not available", "Access is denied.", 5),                    # an encrypted file whose key is closed
  ("No such file or directory", "The system cannot find the file specified.", 2),
  ("Input/output error", "The request could not be performed because of an I/O device error.", 1117),
  ("No such device or address", "The system cannot find the device specified.", 20),
@@ -30,7 +31,7 @@ LIBC = [
  ("Directory not empty", "The directory is not empty.", 145),
  ("Function not implemented", "This function is only valid in Win32 mode.", 120),
  ("Operation not supported", "The network request is not supported.", 50),
- ("Disk quota exceeded", "Not enough quota is available to process this command.", 1816),
+ ("Disk quota exceeded", "There is not enough space on the disk.", 112),   # what NTFS says to a program over its limit
  ("Network is unreachable", "A socket operation was attempted to an unreachable network.", 10051),
  ("No route to host", "A socket operation was attempted to an unreachable host.", 10065),
  ("Connection reset by peer", "An existing connection was forcibly closed by the remote host.", 10054),

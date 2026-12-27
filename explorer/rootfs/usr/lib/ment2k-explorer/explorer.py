@@ -6,6 +6,7 @@
 import os, re, sys, json, subprocess, shlex, configparser
 os.environ.setdefault('GTK_OVERLAY_SCROLLING', '0')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.append('/usr/lib/ment2k')
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
@@ -17,8 +18,10 @@ from model import FolderModel, Item
 from views import ShellView, DetailsHeader, FolderTree, LARGE, SMALL, LIST, DETAILS, THUMBS, default_columns
 from chrome import (Etched, Grip, Spacer, TbButton, TbSeparator, Throbber, AddressBar, StatusBar,
                     WebViewPane)
+import diskquota
 import discs
 import dropping
+import efs
 import scraps
 import columns
 import docprops
@@ -1256,7 +1259,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
             if p and uri not in (ns.CONTROLPANEL, ns.ADMIN_URI):
                 try:
                     st = os.statvfs(p)
-                    text += ' (Disk free space: %s)' % ns.fmt_bytes(st.f_bavail * st.f_frsize)
+                    text += ' (Disk free space: %s)' % ns.fmt_bytes(diskquota.space(p, st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize)[1])
                 except OSError:
                     pass
             fsize = sum(it.size for it in items if not it.is_dir and it.size > 0)
@@ -1383,8 +1386,7 @@ class ExplorerWindow(searchbar.SearchSide, Gtk.ApplicationWindow):
                     if p == root:
                         try:
                             st = os.statvfs(p)
-                            tot = st.f_blocks * st.f_frsize
-                            free = st.f_bavail * st.f_frsize
+                            tot, free = diskquota.space(p, st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize)
                             B += self._capacity_blocks(tot, free)
                         except OSError:
                             pass
@@ -2300,6 +2302,8 @@ def _attrs(it):
         pass
     if it.hidden:
         out.append('Hidden')
+    if efs.encrypted(p):
+        out.append('Encrypted')
     return ', '.join(out) if out else '(normal)'
 
 

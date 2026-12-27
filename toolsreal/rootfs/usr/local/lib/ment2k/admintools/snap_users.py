@@ -292,6 +292,13 @@ class SetPassword:
             return
         if not same(d, self.a, self.b) or not given(d, self.a):
             return
+        import sys
+        if '/usr/lib/ment2k' not in sys.path:
+            sys.path.append('/usr/lib/ment2k')
+        import efs
+        lost = efs.locked_out(self.p.pw_name)
+        if lost and w2kui.msgbox(d, lost, TITLE, 'warning', ('Yes', 'No'), 1) != 0:
+            return
         d.set_sensitive(False)
 
         def done(ok):

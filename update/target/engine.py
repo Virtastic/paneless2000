@@ -540,6 +540,9 @@ class Engine:
     def uninstall(self, release):
         inst = load(V + '/installed.json', [])
         if not inst or inst[-1]['release'] != release or not inst[-1]['archive']: raise Stop('The files that are needed to remove this update were not archived.')
+        efs = '/usr/local/libexec/ment2k-efs-helper'                              # without it and its packages nobody could open an encrypted file any more
+        if os.path.exists(efs) and any(o['p'] == efs and o['before']['t'] == '-' for o in (load(self.archive(release) + '/undo.json') or {}).get('ops', [])) and run('env', '-u', 'PKEXEC_UID', efs, 'left')[0]:
+            raise Stop('This computer has encrypted files, which could not be opened any more without this update. Clear "Encrypt contents to secure data" in the Properties of every encrypted file and folder, also of other users, and then remove the update.')
         self.take_lock(); inh = inhibit()
         try:
             self.check_power(); self.healthy(); save(PENDING, {'phase': 'undoing', 'tries': 0, 'release': release}); self.report(type='nocancel'); self.undo_run(load(PENDING))
@@ -552,6 +555,9 @@ class Engine:
         log('undo of release', pend['release'], 'try', pend['tries']); self.undoing = True; n = max(len(plan['ops']), 1)
         acct = '/usr/local/lib/ment2k/security/acctpolicy.py'                      # its rules for logons and passwords must not outlive it
         if os.path.exists(acct) and any(o['p'] == acct and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', acct, 'off')
+        for h in ('efs', 'quota'):                                                # what they switched on goes with them: PAM profile, units, quotas of the drives
+            h = '/usr/local/libexec/ment2k-%s-helper' % h
+            if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run('env', '-u', 'PKEXEC_UID', h, 'off')
         for p, t in plan['divert']['drop']: self.divert(p, t)
         new = [o for o in plan['ops'] if o['before']['t'] == '-']                 # put back first, then take away what was new, deepest first
         for i, o in enumerate([o for o in plan['ops'] if o['before']['t'] != '-'] + sorted(new, key=lambda o: o['p'], reverse=True)):

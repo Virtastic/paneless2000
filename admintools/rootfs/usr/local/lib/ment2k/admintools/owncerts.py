@@ -193,14 +193,16 @@ def private_key(cert):
     return serialization.load_der_private_key(der, pw)
 
 
-def write_pfx(path, cert, password):
-    """New files belong to the user alone (0600)"""
+def write_pfx(path, cert, password, key=None):
+    """New files belong to the user alone (0600), are on the disk when this returns, and replace an old one only when they are complete"""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.serialization import pkcs12
-    data = pkcs12.serialize_key_and_certificates(None, private_key(cert), cert, None, serialization.BestAvailableEncryption(password.encode()))
+    data = pkcs12.serialize_key_and_certificates(None, key or private_key(cert), cert, None, serialization.BestAvailableEncryption(password.encode()))
     fd = os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'wb') as f:
         f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(path + '.new', path)
 
 

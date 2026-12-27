@@ -1,13 +1,14 @@
 # MENT2K Explorer - file operations with the Windows 2000 dialogs:
 # Confirm File/Folder/Multiple File Delete, Confirm File Replace, the "Copying..." progress dialog with
 # the flying-paper animation, error boxes, Recycle Bin restore/empty, Undo.
-import json, os, sys, threading, time, stat
+import errno, json, os, sys, threading, time, stat
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GObject, Pango
 import w2kdraw as D
 import shellns as ns
 sys.path.append('/usr/lib/ment2k')
+import efs
 import w2kclip                              # the real clips of shell32.dll
 
 YES, NO, YESALL, CANCEL, OK = 1, 2, 3, 4, 5
@@ -393,6 +394,27 @@ def _copy_large(s, target, existed, cancel, prog, step=8 << 20):
                 pass
 
 
+def _copy_encrypted(s, target, existed, cancel, prog):
+    """the copy of an encrypted file is encrypted, too, wherever on this disk it goes"""
+    src, dst = s.get_path(), target.get_path()
+    out = os.path.join(os.path.dirname(dst), '.copy-%s' % GLib.uuid_string_random()) if existed else dst
+    done, size = [0], os.path.getsize(src)
+
+    def tick(n):
+        done[0] += n
+        prog(done[0], size)
+    try:
+        efs.put(src, out, cancel.is_cancelled, tick)
+        if existed:
+            os.rename(out, dst)
+    except efs.Cancelled:
+        cancel.set_error_if_cancelled()
+    except efs.EfsError as e:
+        raise GLib.Error.new_literal(Gio.io_error_quark(), e.strerror, Gio.IOErrorEnum.NO_SPACE if e.code == 112 else Gio.IOErrorEnum.FAILED) from None
+    except OSError as e:
+        raise GLib.Error.new_literal(Gio.io_error_quark(), os.strerror(e.errno), Gio.io_error_from_errno(e.errno)) from None
+
+
 # ------------------------------------------------------------------------------------------------
 class Ops(GObject.Object):
     """Runs file jobs in a worker thread (GIO sync calls + Cancellable); UI stays responsive."""
@@ -740,7 +762,9 @@ class Ops(GObject.Object):
                 GLib.idle_add(dlg.update, s.get_basename(), ns.display_name(s.get_parent().get_uri()),
                               dest_disp, state['done'], state['total'])
         try:
-            if not _copy_large(s, target, existed, cancel, prog):
+            if s.get_path() and target.get_path() and not os.path.islink(s.get_path()) and efs.keeps(s.get_path(), os.path.dirname(target.get_path())):
+                _copy_encrypted(s, target, existed, cancel, prog)
+            elif not _copy_large(s, target, existed, cancel, prog):
                 s.copy(target, Gio.FileCopyFlags.OVERWRITE | Gio.FileCopyFlags.NOFOLLOW_SYMLINKS |
                        Gio.FileCopyFlags.ALL_METADATA, cancel, prog, None)
         except GLib.Error as e:
@@ -1091,9 +1115,11 @@ def _win_reason(e):
     q = Gio.io_error_quark()
     if not isinstance(e, GLib.Error):
         return str(e)
+    if e.message.endswith(os.strerror(errno.ENOKEY)):                      # GIO has no number of its own for a file whose key is closed
+        return 'Access is denied.\n\nMake sure the disk is not full or write-protected and that the file is not currently in use.'
     if e.matches(q, Gio.IOErrorEnum.PERMISSION_DENIED):
         return 'Access is denied.\n\nMake sure the disk is not full or write-protected and that the file is not currently in use.'
-    if e.matches(q, Gio.IOErrorEnum.NO_SPACE):
+    if e.matches(q, Gio.IOErrorEnum.NO_SPACE) or e.message.endswith(os.strerror(errno.EDQUOT)):       # the user's quota: the same words
         return 'There is not enough free disk space.\n\nDelete one or more files to free disk space, and then try again.'
     if e.matches(q, Gio.IOErrorEnum.NOT_FOUND):
         return 'The system cannot find the file specified.'

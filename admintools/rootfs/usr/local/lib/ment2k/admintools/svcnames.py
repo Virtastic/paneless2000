@@ -70,7 +70,7 @@ def component(unit):
 
 
 # Event Viewer: who wrote an event (its syslog identifier) as Windows 2000 names the source
-SOURCES = {'systemd': 'Service Control Manager', 'kernel': 'Kernel', 'systemd-journald': 'EventLog', 'cupsd': 'Print', 'dbus-daemon': 'EventSystem',
+SOURCES = {'ntfs-quota': 'Ntfs', 'systemd': 'Service Control Manager', 'kernel': 'Kernel', 'systemd-journald': 'EventLog', 'cupsd': 'Print', 'dbus-daemon': 'EventSystem',
            'dbus-broker': 'EventSystem', 'dbus-broker-launch': 'EventSystem', 'chronyd': 'W32Time', 'polkitd': 'seclogon', 'pkexec': 'seclogon',
            'sudo': 'seclogon', 'su': 'seclogon', 'udisksd': 'dmserver', 'cron': 'Schedule', 'bluetoothd': 'BthServ', 'upowerd': 'UPS', 'lightdm': 'Winlogon',
            'lightdm-gtk-greeter': 'Winlogon', 'login': 'Winlogon', 'unix_chkpwd': 'SamSs', 'useradd': 'SAM', 'usermod': 'SAM', 'userdel': 'SAM',
@@ -122,6 +122,8 @@ def event(mid, unit, msg):
     """(event ID or None, text) of a journal message"""
     if mid in _LOG:
         return _LOG[mid]
+    if mid.startswith('6d656e74326b4e7466735175'):                 # ment2k-quota-helper: ntfs.sys 36-39
+        return int(mid[24:], 16), msg
     if mid in _M and unit.endswith('.service'):
         r = lookup(unit)
         n, t = _M[mid]

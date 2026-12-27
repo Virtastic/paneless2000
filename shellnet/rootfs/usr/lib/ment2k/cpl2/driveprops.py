@@ -325,6 +325,12 @@ class DriveProperties(cpl.Sheet):
         st = os.statvfs(i['mountpoint'])
         total, free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
         used = total - st.f_bfree * st.f_frsize
+        if '/usr/lib/ment2k' not in sys.path:
+            sys.path.append('/usr/lib/ment2k')
+        import diskquota
+        if diskquota.mine(i['mountpoint']):                  # with a quota limit a user sees his own share of the drive
+            total, free = diskquota.space(i['mountpoint'], total, free)
+            used = total - free
         pie = Pie(used / total if total else 0)
         p = self.gen = DlgPage('shell32', '1080', custom={14403: lambda _c: box(BLUE), 14404: lambda _c: box(MAGENTA), 14411: lambda _c: pie})
         img = p.w[14400]
@@ -367,6 +373,9 @@ class DriveProperties(cpl.Sheet):
             self.extra.append(add_page(self, sharing.SharingPage(i['mountpoint'], i['letter'] or i['name'], self.changed)))
         if security.possible(i['mountpoint']):
             self.extra.append(add_page(self, security.SecurityPage(i['mountpoint'], True, self.changed)))
+        import quota
+        if i['fs'] == 'NTFS' and quota.Q.administrator(os.getuid()):       # as in the original only administrators have this page
+            self.extra.append(add_page(self, quota.QuotaPage(self, i, self.changed)))
 
     # ---- OK / Apply
     def on_apply(self):

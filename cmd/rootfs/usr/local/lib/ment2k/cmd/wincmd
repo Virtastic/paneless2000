@@ -517,6 +517,14 @@ def userpath(a):
     return resolve_ci(up) if up is not None else None
 
 
+def space(p, total, free):
+    """to a user with a quota limit Windows shows what is left of that"""
+    if "/usr/lib/ment2k" not in sys.path:
+        sys.path.append("/usr/lib/ment2k")
+    import diskquota
+    return diskquota.space(p if os.path.isdir(p) else os.path.dirname(p) or "/", total, free)
+
+
 # ---- volume info ----------------------------------------------------------------------------
 def vol_info(p):
     try:
@@ -642,7 +650,7 @@ def win_error(e):
     import errno
     return {errno.ENOENT: "The system cannot find the file specified.",
             errno.EACCES: "Access is denied.", errno.EPERM: "Access is denied.",
-            errno.ENOSPC: "There is not enough space on the disk.",
+            errno.ENOSPC: "There is not enough space on the disk.", errno.EDQUOT: "There is not enough space on the disk.",
             errno.EEXIST: "A duplicate file name exists, or the file\ncannot be found.",
             errno.ENOTEMPTY: "The directory is not empty.",
             errno.EBUSY: "The process cannot access the file because it is being used by another process.",
@@ -957,7 +965,7 @@ def cmd_dir(args):
         return failed
     try:
         st = os.statvfs(jobs[0][0])
-        free = st.f_bavail * st.f_frsize
+        free = space(jobs[0][0], st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize)[1]
     except OSError:
         free = 0
     if o["s"]:
@@ -1248,8 +1256,21 @@ def cmd_copy(args):
 
 
 def copy_file(f, target):
-    """As CopyFile: contents, time of the last change and attributes; the right to write is the new owner's."""
-    shutil.copyfile(f, target)
+    """As CopyFile: contents, time of the last change and attributes; the right to write is the new owner's.
+    The copy of an encrypted file is encrypted, too (on this disk)."""
+    if "/usr/lib/ment2k" not in sys.path:
+        sys.path.append("/usr/lib/ment2k")
+    try:
+        import efs
+        keep = efs.keeps(f, os.path.dirname(os.path.abspath(target)))
+    except ImportError:
+        keep = False
+    if keep:
+        new = "%s.%d~" % (target, os.getpid())
+        efs.put(f, new)
+        os.replace(new, target)
+    else:
+        shutil.copyfile(f, target)
     st = os.stat(f)
     try:
         os.chmod(target, stat.S_IMODE(st.st_mode) & 0o777 | (0o200 if os.access(f, os.W_OK) and st.st_mode & 0o222 else 0))

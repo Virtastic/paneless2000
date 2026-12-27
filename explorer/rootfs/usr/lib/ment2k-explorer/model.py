@@ -1,9 +1,12 @@
 # MENT2K Explorer - folder contents (async GIO enumeration, virtual shell folders, file monitors)
 import os
+import sys
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gio, GLib, GObject
 import shellns as ns
+sys.path.append('/usr/lib/ment2k')
+import diskquota
 import nearby
 import openlist
 import exts
@@ -160,6 +163,7 @@ def special_items(which):
                     fi = root.query_filesystem_info('filesystem::size,filesystem::free,filesystem::type', None)
                     it.extra['total'] = fi.get_attribute_uint64('filesystem::size')
                     it.extra['free'] = fi.get_attribute_uint64('filesystem::free')
+                    it.extra['total'], it.extra['free'] = diskquota.space(root.get_path(), it.extra['total'], it.extra['free'])
                     it.extra['fstype'] = fi.get_attribute_string('filesystem::type') or ''
                 except GLib.Error:
                     pass

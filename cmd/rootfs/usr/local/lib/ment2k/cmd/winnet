@@ -585,6 +585,12 @@ def user_change(names, opts):
                          "fixed": o["passwordchg"] == "no" if "passwordchg" in o else None, "disabled": o["active"] == "no" if "active" in o else locked(u),
                          "expires": o.get("expires")})
         if pw is not None:
+            if "/usr/lib/ment2k" not in sys.path:
+                sys.path.append("/usr/lib/ment2k")
+            import efs
+            lost = efs.locked_out(u.pw_name)
+            if lost and W.ask(lost.replace("\n\n", "\n") + " (Y/N) [N]: ", "YN") != "Y":
+                return 1
             jobs.append({"do": "user-password", "name": u.pw_name, "password": pw})
         if "homedir" in o and W.unixpath(o["homedir"]) != u.pw_dir:
             jobs.append({"do": "user-home", "name": u.pw_name, "home": (W.unixpath(o["homedir"]) or "").rstrip("/")})

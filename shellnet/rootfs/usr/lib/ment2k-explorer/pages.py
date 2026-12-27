@@ -83,13 +83,16 @@ def dos(path):
 
 
 def state(path):
-    """{'archive', 'compress'}; compress is None where the file system cannot"""
+    """{'archive', 'compress', 'encrypt'}; compress and encrypt are None where the file system cannot"""
     fs = subprocess.run(['findmnt', '-no', 'FSTYPE', '--target', path], capture_output=True, text=True).stdout.split()
     comp = None
     if fs and fs[-1] == 'btrfs':
         r = subprocess.run(['lsattr', '-d', '--', path], capture_output=True, text=True)
         comp = 'c' in r.stdout.split(' ')[0] if r.returncode == 0 else None
-    return {'archive': bool(dos(path) & ARCHIVE), 'compress': comp}
+    if '/usr/lib/ment2k' not in sys.path:
+        sys.path.append('/usr/lib/ment2k')
+    import efs
+    return {'archive': bool(dos(path) & ARCHIVE), 'compress': comp, 'encrypt': efs.encrypted(path) if efs.disk_ok(path) else None}
 
 
 def store(path, change):
@@ -116,9 +119,13 @@ def advanced(parent, it, now):
     p.check(13158, any(os.path.exists('/usr/bin/' + n) for n in ('plocate', 'locate')))
     p.sensitive(13158, False)                # the index takes every folder or none
     p.sensitive(13105, now['compress'] is not None)
-    p.sensitive(13159, False)                # single files cannot be encrypted here
+    p.sensitive(13159, now.get('encrypt') is not None)
+    p.check(13159, bool(now.get('encrypt')))
+    for a, b in ((13105, 13159), (13159, 13105)):                        # never both: the other tick goes, as in the original
+        p.w[a].connect('toggled', lambda c, b=b: c.get_active() and p.check(b, False))
     d.show_all()
     ok = d.run() == Gtk.ResponseType.OK
-    new = {'archive': p.check(13077), 'compress': p.check(13105) if now['compress'] is not None else None}
+    new = {'archive': p.check(13077), 'compress': p.check(13105) if now['compress'] is not None else None,
+           'encrypt': p.check(13159) if now.get('encrypt') is not None else None}
     d.destroy()
     return new if ok else None

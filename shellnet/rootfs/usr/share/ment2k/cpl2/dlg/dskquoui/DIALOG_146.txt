@@ -1,0 +1,5 @@
+DIALOG 0,0 208x58 style=80c808c0 title='Find Quota Entry' font=MS Shell Dlg 8
+  STATIC             id=1048     7,   8   47x10   style=50020000 ex=00001000 'Logon &Name:'
+  COMBOBOX           id=1047    61,   7  139x46   style=50210042 ex=00000000 ''
+  BUTTON             id=1       96,  37   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      150,  37   50x14   style=50010000 ex=00000000 'Cancel'

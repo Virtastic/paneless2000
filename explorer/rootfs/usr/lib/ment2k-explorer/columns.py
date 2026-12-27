@@ -1,10 +1,12 @@
 # MENT2K Explorer - the columns of the Details view: which there are, which are shown, how wide and in which order
-import os, pwd
+import os, pwd, sys
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib
 import docprops
 import shellns as ns
+sys.path.append('/usr/lib/ment2k')
+import efs
 
 # shell32 8978-8999; the first four are shown in a new folder
 MORE = [('attr', 'Attributes', 60, 0), ('doc:comment', 'Comment', 120, 0), ('created', 'Created', 108, 0),
@@ -25,7 +27,11 @@ def attributes(it):
             out += 'R'
     except OSError:
         pass
-    return out + ('H' if it.hidden else '')
+    if it.hidden:
+        out += 'H'
+    if p and not it.link and efs.encrypted(p):
+        out += 'E'
+    return out
 
 
 def _stat(it):

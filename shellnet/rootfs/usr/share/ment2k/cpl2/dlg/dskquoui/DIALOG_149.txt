@@ -1,0 +1,7 @@
+DIALOG 0,0 268x85 style=80c802c0 title='Dialog' font=MS Shell Dlg 8
+  STATIC             id=1052    39,  11  219x26   style=50020000 ex=00000000 'Your \ntext \ngoes here.'
+  BUTTON             id=1051    39,  46  213x10   style=50010003 ex=00000000 'Do this for &all quota entries.'
+  BUTTON             id=6      103,  64   50x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=7      157,  64   50x14   style=50010000 ex=00000000 '&No'
+  BUTTON             id=2      211,  64   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   20x20   style=50000003 ex=00000000 '#32514'

@@ -708,7 +708,7 @@ def show_acl(p):
 
 
 def listing(args, letters, what, per_file):
-    """The common part of CIPHER and COMPACT: they show; no file system of this computer lets them change something."""
+    """The common part of CIPHER and COMPACT: the letters of the options and the names"""
     o, names = set(), []
     for a in args:
         if a[:1] == "/" and not os.path.exists(a):
@@ -725,30 +725,232 @@ def listing(args, letters, what, per_file):
     return o, names
 
 
+def efs():
+    if "/usr/lib/ment2k" not in sys.path:
+        sys.path.append("/usr/lib/ment2k")
+    import efs as m
+    return m
+
+
+def cipher_window(what):
+    """the first key, /K and a closed key: their questions are windows of their own (ment2k-efs), as every password question here"""
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        err("There are no EFS keys defined for the user.")
+        return False
+    return subprocess.run(["ment2k-efs", what], stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def cipher_wipe(p):
+    """/W: what is free on the volume is written over three times.  Something stays free, or every other program would fail meanwhile"""
+    try:
+        d = os.path.join(p, "EFSTMPWP")
+        os.mkdir(d, 0o700)
+    except OSError as e:
+        err(efs().windows(e).strerror)
+        return 1
+    out("To remove as much data as possible, please close all other applications while\nrunning CIPHER /W.")
+    keep = 256 << 20
+    try:
+        for name, make in (("0x00", lambda n: bytes(n)), ("0xFF", lambda n: b"\xff" * n), ("Random Numbers", os.urandom)):
+            sys.stdout.write("Writing %s\n" % name)
+            n = 0
+            while True:
+                v = os.statvfs(d)
+                room = v.f_bavail * v.f_frsize - keep
+                if room <= 0:
+                    break
+                n += 1
+                f = os.open(os.path.join(d, "%d.tmp" % n), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                try:
+                    left = min(room, 1 << 30)
+                    while left > 0:
+                        os.write(f, make(min(left, 1 << 20)))
+                        left -= 1 << 20
+                    os.fsync(f)
+                finally:
+                    os.close(f)
+                sys.stdout.write(".")
+                sys.stdout.flush()
+            out()
+            for x in os.listdir(d):
+                os.unlink(os.path.join(d, x))
+            os.sync()
+    except KeyboardInterrupt:
+        return 1
+    except OSError as e:
+        out()
+        err(efs().windows(e).strerror)
+        return 1
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    return 0
+
+
+def cipher_agent(name):
+    """/R: a certificate for a recovery agent, with its key as NAME.PFX and without as NAME.CER"""
+    import getpass
+    sys.path[:0] = ["/usr/local/lib/ment2k/admintools"]
+    from cryptography.hazmat.primitives import serialization
+    import efssetup
+    import owncerts
+    p = userpath(name)
+    if p is None or not os.path.isdir(os.path.dirname(os.path.abspath(p))):
+        err("The system cannot find the path specified.")
+        return 1
+    for x in (p + ".PFX", p + ".CER"):
+        if os.path.exists(x) and W.ask("Overwrite %s? (Yes/No): " % winpath(os.path.abspath(x)), "YN") != "Y":
+            return 1
+    try:
+        a = getpass.getpass("Type the password that protects the .PFX file: ")
+        if not a:
+            err("To maintain security, you must protect the private key by using a password.")
+            return 1
+        if getpass.getpass("Retype the password to confirm: ") != a:
+            err("The passwords do not match.")
+            return 1
+    except (EOFError, KeyboardInterrupt):
+        out()
+        return 1
+    key, cert = efssetup.recovery_certificate()
+    try:
+        owncerts.write_pfx(p + ".PFX", cert, a, key)
+        with open(p + ".CER", "wb") as f:
+            f.write(cert.public_bytes(serialization.Encoding.DER))
+    except OSError as e:
+        err(efs().windows(e).strerror)
+        return 1
+    out("\nYour .CER file was created successfully.\nYour .PFX file was created successfully.")
+    return 0
+
+
 @tool("cipher")
 def cipher(args):
+    for a in args:
+        k = a[:3].lower()
+        if k in ("/w:", "/r:") and len(a) > 3:
+            p = userpath(a[3:])
+            if k == "/r:":
+                return cipher_agent(a[3:])
+            if p is None or not os.path.isdir(p):
+                err("The system cannot find the path specified.")
+                return 1
+            return cipher_wipe(p)
     o, names = listing(args, ("e", "d", "s", "a", "i", "f", "q", "h", "k"), "encrypted", None)
     if names is None:
         return o
-    if o & {"e", "d", "k"}:
-        for n in names or ["."]:
-            p = userpath(n)
-            if p is None or not os.path.exists(p):
-                err("The system cannot find the file specified.")
-            else:
-                err("%s: The file system does not support encryption." % winpath(os.path.abspath(p)))
-        return 1
+    E = efs()
+    if "k" in o:
+        if not cipher_window("new-key"):
+            return 1
+        out("\nYour new file encryption certificate thumbnail information on the PC named %s is:\n\n  %s\n" % (
+            host_name(), " ".join(re.findall("....", E.account()["policies"][-1].upper()))))
+        return 0
+    below = [a[3:] for a in args if a[:3].lower() == "/s:"]
+    if o & {"e", "d"}:
+        return cipher_change(E, o, names or ["."], below)
+    seen = [0, 0, 0]                                             # files, folders, encrypted ones
     for n in names or ["."]:
         p = userpath(n)
         if p is None:
             err("Invalid drive specification: %s" % n)
             return 1
+        if not os.path.exists(p) and not W.wild(n):
+            err("The system cannot find the file specified.")
+            return 1
         d, pat = (p, "*") if os.path.isdir(p) and not W.wild(n) else (os.path.dirname(p) or ".", os.path.basename(p))
-        out("\n Listing %s\n New files added to this directory will not be encrypted.\n" % winpath(os.path.abspath(d)).rstrip("\\").ljust(3, "\\"))
-        for dirs in (True, False):
-            for f in W.walk_files(d, pat, False, "" if "h" in o else None, dirs):
-                out("U " + os.path.basename(f))
+        for x in [d] + ([y for y in W.walk_files(d, "*", True, "", True)] if n in below else []):
+            seen[1] += 1
+            if "q" not in o:
+                out("\n Listing %s\n New files added to this directory will %sbe encrypted.\n" % (
+                    winpath(os.path.abspath(x)).rstrip("\\").ljust(3, "\\"), "" if E.encrypted(x) else "not "))
+            for dirs in (True, False):
+                for f in W.walk_files(x, pat, False, "" if "h" in o else None, dirs):
+                    on = E.encrypted(f)
+                    seen[0] += not dirs
+                    seen[2] += on and not dirs
+                    if "q" not in o:
+                        out(("E " if on else "U ") + os.path.basename(f))
+    if "q" in o:
+        out("\nOf %d file(s) within %d directorie(s)\n%d are encrypted and %d are not encrypted.\n" % (seen[0], seen[1], seen[2], seen[0] - seen[2]))
     return 0
+
+
+def cipher_change(E, o, names, below):
+    """/E and /D.  A folder that has something in it can only be encrypted together with that (/A), so without /A it says so and changes nothing"""
+    on = "e" in o
+    ids = E.account().get("policies", [])
+    if on and not (ids and E.key_open(ids[-1])) and not cipher_window("unlock" if ids else "setup"):
+        return 1
+    folders, files = [], []
+    for n in names:
+        p = userpath(n)
+        if p is None:
+            err("Invalid drive specification: %s" % n)
+            return 1
+        p = os.path.abspath(p)
+        if p.startswith("/run/user/"):
+            err("Encryption of network files is not supported: %s" % n)
+            return 1
+        if os.path.isdir(p) and not W.wild(n):
+            folders.append((p, n in below))
+        else:
+            hit = [os.path.abspath(f) for f in W.walk_files(os.path.dirname(p), os.path.basename(p), False, "" if "h" in o else None)]
+            if not hit and not (W.wild(n) or os.path.exists(p)):
+                err("The system cannot find the file specified.")
+                return 1
+            files += hit if "a" in o else []
+            if hit and "a" not in o:                                     # without /A only folders are meant
+                out("[Skipping %s]" % n)
+    done, places, bad = [0], set(), []
+
+    def ask(path, e):
+        bad.append(path)
+        out("%s: %s" % (winpath(path), e.strerror))
+        return "ignore" if "i" in o else "cancel"
+
+    def one(paths, deep):
+        k = len(bad)
+        j = E.run(paths, on, deep, ask, force="f" in o)
+        return len(bad) == k, j.done
+
+    def report(name, good):
+        out("%-19s %s" % (name, "[OK]" if good else "[ERR]")) if "q" not in o or not good else None
+    try:
+        for p, deep in folders:
+            up = os.path.dirname(p)
+            out("\n %s directories in %s\n" % ("Encrypting" if on else "Decrypting", winpath(up).rstrip("\\") + "\\")) if "q" not in o else None
+            full = any(True for _ in os.scandir(p))
+            if on and full and not ("a" in o) and not E.encrypted(p):
+                report(os.path.basename(p), False)
+                err("The directory is not empty. On this disk an encrypted directory can only contain\nencrypted files: use CIPHER /E /A to encrypt them, too.")
+                bad.append(p)
+                if "i" not in o:
+                    break
+                continue
+            good, n = one([p], on or deep or "a" in o)
+            report(os.path.basename(p), good)
+            places.add(up)
+            done[0] += n if deep or "a" in o else good
+        else:
+            for f in files:
+                up = os.path.dirname(f)
+                if up not in places and "q" not in o:
+                    out("\n %s files in %s\n" % ("Encrypting" if on else "Decrypting", winpath(up).rstrip("\\") + "\\"))
+                places.add(up)
+                good, n = one([f], False)
+                report(os.path.basename(f), good)
+                done[0] += good
+    except E.Cancelled:
+        pass
+    except E.EfsError as e:
+        err(e.strerror)
+        return 1
+    out("\n%d %s within %d directorie(s) were %s.\n" % (done[0], "file(s) [or directorie(s)]" if "a" in o or files else "directorie(s)", max(1, len(places)),
+                                                     "encrypted" if on else "decrypted"))
+    if on and done[0] and ("a" in o):
+        out("Converting files from plaintext to ciphertext may leave sections of old\nplaintext on the disk volume(s). It is recommended to use command\n"
+            "CIPHER /W:directory to clean up the disk after all converting is done.")
+    return 1 if bad else 0
 
 
 @tool("compact")

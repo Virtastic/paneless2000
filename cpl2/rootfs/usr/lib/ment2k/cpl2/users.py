@@ -418,6 +418,22 @@ class UsersAndPasswords(Sheet):
         pw = self.ask_password(S('netplwiz', 116, 'Set Password'), u) if False else self.ask_password('Set Password', u)
         if pw is None:
             return
+        import sys
+        if '/usr/lib/ment2k' not in sys.path:
+            sys.path.append('/usr/lib/ment2k')
+        import efs
+        lost = efs.locked_out(u)
+        if lost:
+            from ment2k_words import plain
+            d = Gtk.MessageDialog(transient_for=self, modal=True, text=plain(lost), message_type=Gtk.MessageType.WARNING)
+            d.set_title('Set Password')
+            d.add_button('_No', Gtk.ResponseType.NO)
+            d.add_button('_Yes', Gtk.ResponseType.YES)
+            d.set_default_response(Gtk.ResponseType.NO)
+            r = d.run()
+            d.destroy()
+            if r != Gtk.ResponseType.YES:
+                return
         why = ask('user-password', name=u, password=pw)
         pw = None
         if why:

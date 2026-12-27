@@ -430,11 +430,11 @@ class FileProperties(cpl.Sheet):
             self.more_new = new
             self.changed()
 
-    def ask_deep(self, change, one):
-        """True: with everything inside; None: Cancel"""
+    def ask_deep(self, change, one, encrypt=None):
+        """True: with everything inside; None: Cancel.  encrypt: True, False or None = no change of it"""
         what = S('shell32', 28961, 'this folder') if one else S('shell32', 28962, 'the selected items')
         words = [S('shell32', a if v else b, d).strip().rstrip(',') for v, a, b, d in
-                 zip(change, (28944, 28946), (28945, 28947), ('read-only', 'hide')) if v is not None]
+                 zip(list(change) + [encrypt], (28944, 28946, 28954), (28945, 28947, 28955), ('read-only', 'hide', 'encrypt')) if v is not None]
         d = w2kdlg.dialog(self, 'shell32', '1056')
         p = d.page
         p.w[13162].get_buffer().set_text(', '.join(words))
@@ -443,6 +443,10 @@ class FileProperties(cpl.Sheet):
             text = c.text.replace('%s', what)
             p.text(n, text) if n == 13164 else p.w[n].get_child().set_text(text)
         p.check(13163, True)
+        if encrypt:                                        # what is in an encrypted folder is encrypted here, always
+            p.check(13165, True)
+            p.sensitive(13163, False)
+            p.w[13163].set_tooltip_text('An encrypted folder can only contain encrypted files on this disk.')
         d.show_all()
         ok, deep = d.run() == Gtk.ResponseType.OK, p.check(13165)
         d.destroy()
@@ -479,21 +483,41 @@ class FileProperties(cpl.Sheet):
                 return False
         if ns.shared_folders() != before:
             self.look_again()                              # the hand under the folder
+        encrypt = None
         if self.more is not None and self.more_new != self.more:
+            other = {k: v for k, v in self.more_new.items() if v != self.more[k]}
+            encrypt = other.pop('encrypt', None)
             try:
-                pages.store(path, {k: v for k, v in self.more_new.items() if v != self.more[k]})
-                self.more = dict(self.more_new)
+                if other:
+                    pages.store(path, other)
+                    self.more.update(other)
             except OSError as e:
                 self.failed(path, e.strerror or e)
                 return False
         now = self.ticks()
         change = [n if n is not None and n != o else None for n, o in zip(now, self.orig)]
-        if change != [None, None]:
+        paths = [path]
+        if encrypt is not None:
+            import efsui
+            if encrypt:
+                paths = [path] if it.is_dir else efsui.which(self, path)
+                if not paths:                              # Cancel in the warning
+                    return False
+        if change != [None, None] or encrypt is not None:
             deep = False
-            if any(i.is_dir and not i.link and i.path for i in self.items):
-                deep = self.ask_deep(change, len(self.items) == 1)
+            if any(i.is_dir and not i.link and i.path for i in self.items) and (change != [None, None] or efsui.filled(path)):
+                deep = self.ask_deep(change, len(self.items) == 1, encrypt)
                 if deep is None:
                     return False
+            if encrypt and not efsui.ready(self):          # Cancel in the certificate's wizard or in the password question
+                return False
+            if encrypt is not None:
+                if change[0] is False:                     # a file that loses "Read-only" and gets encrypted: in this order
+                    props._set_attributes([path], [False, None], deep)
+                if not efsui.apply(self, paths, encrypt, deep or len(paths) == 1 and paths[0] != path):
+                    self.look_again()
+                    return False
+                self.more['encrypt'] = encrypt
             bad = props._set_attributes([i.path for i in self.items if i.path], change, deep)
             if bad:
                 self.failed(bad, 'Access is denied.')

@@ -216,6 +216,8 @@ def to_event(e, log):
     key = mid or (ident + ':' + re.sub(r'0x[0-9a-f]+|\d+', '#', msg)[:80])
     ev.event = str(number or zlib.crc32(key.encode('utf-8', 'replace')) % 9999 + 1)
     ev.user = _user(_text(e.get('_UID'))) if e.get('_TRANSPORT') != 'kernel' else 'N/A'
+    if ident == 'ntfs-quota' and e.get('_UID') == '0' and e.get('OBJECT_UID'):
+        ev.user = _user(_text(e.get('OBJECT_UID')))                     # whose limit it was
     if log == 'sec' and e.get('_TRANSPORT') == 'kernel':
         number, ev.category, user, ev.message = refused(msg)
         ev.event, ev.source, ev.user = str(number), 'Security', user or 'SYSTEM'

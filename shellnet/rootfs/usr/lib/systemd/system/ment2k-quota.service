@@ -1,0 +1,20 @@
+[Unit]
+Description=Disk Quotas
+ConditionPathExists=/usr/sbin/quotaon
+ConditionDirectoryNotEmpty=/var/lib/ment2k/quota
+After=local-fs.target systemd-remount-fs.service systemd-journald.socket
+Before=systemd-user-sessions.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/libexec/ment2k-quota-helper serve
+RuntimeDirectory=ment2k-quota
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=no
+# a drive that needs longer than this starts without quotas; the computer starts in any case
+TimeoutStartSec=120
+TimeoutStopSec=20
+MemoryHigh=64M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+DIALOG 0,0 250x112 style=80c801cc title='Encrypting File System' font=MS Shell Dlg 8
+  STATIC             id=13057    7,   7   21x20   style=50000003 ex=00000000 '#174'
+  STATIC             id=101     36,   7  207x40   style=50020000 ex=00000000 'Your encrypted files are opened with your logon password. Type it to go on.'
+  STATIC             id=65535   36,  52   60x8    style=50020000 ex=00000000 'User name:'
+  STATIC             id=102     98,  52  145x8    style=50020000 ex=00000000 ''
+  STATIC             id=65535   36,  68   60x8    style=50020000 ex=00000000 '&Password:'
+  EDIT               id=103     98,  66  145x12   style=508100a0 ex=00000000 ''
+  BUTTON             id=1      139,  91   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      193,  91   50x14   style=50010000 ex=00000000 'Cancel'

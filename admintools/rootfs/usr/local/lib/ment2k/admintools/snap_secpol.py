@@ -26,8 +26,13 @@ sys.path.append('/usr/local/lib/ment2k/security')
 import acctpolicy  # noqa: E402
 import mmc  # noqa: E402
 import privileged  # noqa: E402
+import snap_certs  # noqa: E402
 import w2kicons  # noqa: E402
 import w2kui  # noqa: E402
+
+if '/usr/lib/ment2k' not in sys.path:
+    sys.path.append('/usr/lib/ment2k')
+import efs  # noqa: E402
 
 GREETER = '/etc/lightdm/ment2k-greeter.conf'
 CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
@@ -589,6 +594,132 @@ class EmptyView(mmc.ListView):
         super().__init__(win, node, node.columns)
 
 
+class AgentsView(snap_certs.CertView):
+    """Encrypted Data Recovery Agents: whose certificate opens every encrypted file of this computer (efs.py, ment2k-efs-helper).  Texts and
+    commands from certmgr.dll (strings 303-397, the Add Recovery Agent Wizard from its templates 102-104)"""
+
+    def refresh(self):
+        w2kui.bg(self.read, self._loaded)
+
+    @staticmethod
+    def certs():
+        from cryptography import x509
+        return [x509.load_pem_x509_certificate(a.encode()) for a in efs.config().get('agents') or []]
+
+    def read(self):
+        import certview as cv
+        return [('cert', [cv.short(c.subject), cv.short(c.issuer), cv.day(c.not_valid_after_utc), 'File Recovery'], c,
+                 {3: c.not_valid_after_utc.timestamp()}) for c in self.certs()]
+
+    def status(self):
+        return ''
+
+    def change(self, *requests):
+        """as administrator; a closed password question changes nothing"""
+        for r in requests:
+            p = subprocess.run(['pkexec', '--disable-internal-agent', '/usr/local/libexec/ment2k-efs-helper'], input=json.dumps(r),
+                               capture_output=True, text=True)
+            if p.returncode in (126, 127):
+                break
+            if p.returncode:
+                w2kui.msgbox(self.win, p.stderr.strip()[-300:], 'Encrypted Data Recovery Agents', 'error')
+                break
+        self.refresh()
+
+    @staticmethod
+    def pem(cert):
+        from cryptography.hazmat.primitives import serialization
+        return cert.public_bytes(serialization.Encoding.PEM).decode()
+
+    def add_agent(self):
+        from cryptography import x509
+        import certview as cv
+        import certwiz
+        first, last = certwiz.bkwizard.Whole(), certwiz.bkwizard.Whole()
+        first.text('This wizard helps you designate selected users as recovery agents for files that have been encrypted by other users. Recovery agents '
+                   'can decrypt files using their certificates and public keys.', 115, 40, 189)
+        first.text('In Group Policy Editor, you can specify the scope (domain or organizational unit) of a recovery agent.', 115, 79, 189)
+        first.text('To continue, click Next.', 115, 102, 189)
+        page = certwiz.bkwizard.Whole()
+        page.text('Select the users you want to designate as recovery agents. You may select the users directly from Active Directory if the certificates '
+                  'are published in the directory. Otherwise, you need certificate (.cer) files for the users you want to designate.', 21, 44, 275)
+        got, stores = [], []
+
+        def users(where, x, y, w, h):
+            s = Gtk.ListStore(str, str)
+            tv = Gtk.TreeView(model=s)
+            for n, (t, width) in enumerate((('Users', 130), ('Certificates', 160))):
+                c = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=n)
+                c.set_fixed_width(width)
+                c.set_resizable(True)
+                tv.append_column(c)
+            where.at(w2kui.white_scroller(tv), x, y, w, h)
+            stores.append(s)
+            return tv
+        page.text('_Recovery agents:', 21, 78, 200, for_=users(page, 21, 88, 195, 88))
+
+        def browse():
+            f = certwiz.choose(d, 'Open', Gtk.FileChooserAction.OPEN, [('Certificate Files (*.cer;*.crt)', ['*.cer', '*.crt', '*.CER', '*.CRT'])])
+            if not f:
+                return
+            try:
+                with open(f, 'rb') as fh:
+                    b = fh.read(1 << 20)
+                c = x509.load_pem_x509_certificate(b) if b.lstrip().startswith(b'-----') else x509.load_der_x509_certificate(b)
+                uses = {u.dotted_string for u in c.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value}
+            except (OSError, ValueError, x509.ExtensionNotFound):
+                uses = set()
+            if '1.3.6.1.4.1.311.10.3.4.1' not in uses:
+                w2kui.msgbox(d, 'The file contains no certificates suitable for Encrypted File System Recovery.  Please select another file or user.',
+                             'Add Recovery Agent', 'error')
+            elif c not in got:
+                got.append(c)
+                for s in stores:                                         # "Adding a recovery agent from a file identifies the user as USER_UNKNOWN"
+                    s.append(['USER_UNKNOWN', cv.short(c.subject)])
+        page.at(w2kui.button('Browse _Directory...', width=105), 226, 88).set_sensitive(False)     # needs a domain
+        page.first = page.at(w2kui.button('Browse _Folders...', browse, width=105), 226, 106)
+        last.text('You have successfully completed the Add Recovery Agent wizard.', 115, 40, 190)
+        last.text('The following users have been designated as recovery agents:', 115, 59, 190)
+        users(last, 115, 80, 190, 85)
+        last.text('To close this wizard, click Finish.', 115, 173, 190)
+
+        def check(i):
+            return i != 1 or bool(got)
+        d = certwiz.bkwizard.wizard(self.win, 'Add Recovery Agent Wizard', [
+            ('Welcome to the Add Recovery Agent Wizard', '', first),
+            ('Select Recovery Agents', 'Only users who have recovery agent certificates can be designated as recovery agents.', page),
+            ('Completing the Add Recovery Agent Wizard', '', last)],
+            lambda: self.change(*[{'do': 'agent-add', 'agent': self.pem(c)} for c in got]), check=check, look='cert')
+
+    def create(self):
+        """a new certificate for file recovery; no authority is asked, the computer signs it itself, as it does for its first one"""
+        import certwiz
+        import efssetup
+        key, cert = efssetup.recovery_certificate()
+        certwiz.export_wizard(self.win, cert, key, lambda _path: self.change({'do': 'agent-add', 'agent': self.pem(cert)}))
+
+    def delete(self):
+        cert = self.selected()
+        if cert is not None and w2kui.msgbox(self.win, 'You will not be able to decrypt data encrypted using this certificate.\nDo you wish to delete this '
+                                             'certificate?', 'Encrypted Data Recovery Agents', 'warning', ('Yes', 'No'), 1) == 0:
+            self.change(self.gone(cert))
+
+    @staticmethod
+    def gone(cert):
+        from cryptography.hazmat.primitives import hashes
+        return {'do': 'agent-remove', 'print': cert.fingerprint(hashes.SHA1()).hex()}
+
+    def delete_policy(self):
+        if w2kui.msgbox(self.win, 'Are you sure you want to delete the encrypted data recovery policy from this group policy object?',
+                        'Encrypted Data Recovery Agents', 'warning', ('Yes', 'No'), 1) == 0:
+            self.change(*[self.gone(c) for c in self.certs()])
+
+    def actions(self):
+        if self.selected() is not None:
+            return [('_Open', self.open, True), ('All Tas_ks', [('_Export...', self.export, True)], True), mmc.SEP, ('_Delete', self.delete, True)]
+        return [('_Add...', self.add_agent, True), ('_Create...', self.create, True), mmc.SEP, ('_Delete Policy', self.delete_policy, bool(self.count))]
+
+
 class FolderView(mmc.ChildrenView):
     def __init__(self, win, node):
         super().__init__(win, node, [('Name', 200), ('Description', 260)])
@@ -598,8 +729,7 @@ class FolderView(mmc.ChildrenView):
 
 
 def make_node():
-    agents = mmc.Node('Encrypted Data Recovery Agents', 'folder', children=[], view=EmptyView, help_text=HELP)
-    agents.columns = [('Issued To', 120), ('Issued By', 120), ('Expiration Date', 100), ('Intended Purposes', 120)]
+    agents = mmc.Node('Encrypted Data Recovery Agents', 'folder', children=[], view=AgentsView, help_text=HELP)
     ipsec = mmc.Node('IP Security Policies on Local Machine', 'sec-policy', children=[], view=EmptyView,
                      desc='Internet Protocol Security (IPSec) Administration. Manage IPSec policies for secure communication with other computers.',
                      help_text=HELP)
