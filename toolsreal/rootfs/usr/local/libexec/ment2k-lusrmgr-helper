@@ -9,7 +9,12 @@ every time). One request as JSON on standard input, so that no password is ever 
   {"do": "autologin", "name"}                                           who is logged on when the computer starts, null = nobody
   {"do": "user-set", "name", "full", "desc", "fixed", "disabled"}      fixed = user cannot change the password,
                                                                        null = leave it as it is
-                                                                       user-add and user-set: "expires": "2027-01-31" or "never", left out = as it is
+                                                                       user-add and user-set: "expires": "2027-01-31" or "never", left out = as it is;
+                                                                       "must": true = the password has to be changed at the next logon;
+                                                                       "never": true = the password never expires, false = as the policy says
+  {"do": "user-unlock", "name"}                                         the lockout of this account ends
+  {"do": "policy", "values": {policy: number}}                          Account Policies of Local Security Policy and "net accounts";
+                                                                       names and limits in acctpolicy.py
   {"do": "user-password", "name", "password"}
   {"do": "user-rename", "name", "new"}                                  the home folder keeps its name; not while logged on
   {"do": "user-home", "name", "home"}                                   move the home folder: /home/<new folder>; not while logged on
@@ -19,13 +24,14 @@ every time). One request as JSON on standard input, so that no password is ever 
   {"do": "group-add", "name", "members": [user, ...]}   {"do": "group-delete", "name"}
   {"do": "members", "add": [[user, group], ...], "remove": [[user, group], ...]}
   {"do": "several", "jobs": [...]}                                      what one Apply of a user's Properties or one "net user" changes: user-set,
-                                                                       user-password, user-home and members, one after the other, the password asked once
+                                                                       user-password, user-home, user-unlock and members, one after the other, the password asked once
 
 It never touches root, system accounts or system groups, never the account that asks (delete, disable), and always
 leaves one administrator who can log on.
 """
 import datetime
 import grp
+import importlib.util
 import json
 import os
 import pwd
@@ -33,6 +39,10 @@ import re
 import shutil
 import subprocess
 import sys
+
+_spec = importlib.util.spec_from_file_location('acctpolicy', '/usr/local/lib/ment2k/security/acctpolicy.py')
+acctpolicy = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(acctpolicy)
 
 NAME = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
 HOME = re.compile(r'/home/[A-Za-z0-9_][A-Za-z0-9._-]{0,63}')
@@ -116,6 +126,34 @@ def autologin(u):
     os.replace(AUTOLOGIN + '.new', AUTOLOGIN)
     if os.path.isfile(LIGHTDM):
         run(['sed', '-i', r'/^[[:space:]]*autologin-user[[:space:]]*=/d', LIGHTDM])
+
+
+def set_password(u, pw):
+    """The rules for passwords apply here too; Windows' words when they refuse one"""
+    p = subprocess.run(['chpasswd'], input='%s:%s\n' % (u, pw), capture_output=True, text=True, env=ENV)
+    if p.returncode:
+        die(acctpolicy.why_not(p.stderr) or p.stderr.strip()[-400:] or 'The password could not be changed.')
+
+
+def ageing(u, fixed, must, never):
+    """User cannot change password, must change it at the next logon, password never expires; None = as it is.  A password that has to
+    be changed and cannot be would keep its owner out: refused"""
+    f = shadow(u)
+    was = f[3] == '99999', f[2] == '0', acctpolicy.never_expires(f)
+    fixed, must, never = (w if v is None else v for v, w in zip((fixed, must, never), was))
+    if must and (fixed or never):
+        die('A password that must be changed at the next logon can neither be fixed nor never expire.')
+    if (fixed, must, never) == was:
+        return
+    p = acctpolicy.read()
+    run(['chage', '-m', '99999' if fixed else str(p['min_age']), '-M', '-1' if never else str(99999 if fixed else p['max_age'] or 99999), u])
+    if must != was[1]:
+        run(['chage', '-d', '0' if must else datetime.date.today().isoformat(), u])
+
+
+def choice(r, k):
+    """true, false, or None when the request leaves it as it is"""
+    return None if r.get(k) is None else flag(r, k)
 
 
 def flag(r, k):
@@ -209,6 +247,12 @@ def rename(p, new):
                 h.write(text)
             os.chmod(f + '.new', 0o644)
             os.replace(f + '.new', f)
+    try:                                             # the passwords it had before, for the policy "Enforce password history"
+        with open('/etc/security/opasswd') as h:
+            old = h.read()
+        acctpolicy.write('/etc/security/opasswd', re.sub(r'^%s:' % re.escape(p.pw_name), new + ':', old, flags=re.M), 0o600)
+    except OSError:
+        pass
     try:                                             # the picture and the last session of the logon screen
         os.rename('/var/lib/AccountsService/users/' + p.pw_name, '/var/lib/AccountsService/users/' + new)
     except OSError:
@@ -295,7 +339,7 @@ def main():
     try:
         r = json.loads(sys.stdin.read(65536))
         jobs = r['jobs'] if r['do'] == 'several' else [r]
-        if r['do'] == 'several' and not (isinstance(jobs, list) and 0 < len(jobs) <= 4 and all(j['do'] in ('user-set', 'user-password', 'user-home', 'members') for j in jobs)):
+        if r['do'] == 'several' and not (isinstance(jobs, list) and 0 < len(jobs) <= 5 and all(j['do'] in ('user-set', 'user-password', 'user-home', 'user-unlock', 'members') for j in jobs)):
             raise ValueError
     except (ValueError, KeyError, TypeError):
         die('Invalid request.', 2)
@@ -313,18 +357,17 @@ def change(r):
             except KeyError:
                 continue
             die('The account already exists.')
-        fixed, off, more = flag(r, 'fixed'), flag(r, 'disabled'), groups(r.get('groups', []))
+        fixed, off, more, must, never = flag(r, 'fixed'), flag(r, 'disabled'), groups(r.get('groups', [])), choice(r, 'must'), choice(r, 'never')
         run(['useradd', '-m', '-s', '/bin/bash', '-c', gecos(full, desc), '--', n])
         try:
-            run(['chpasswd'], '%s:%s\n' % (n, pw))
+            set_password(n, pw)
             for g in more:
                 run(['gpasswd', '-a', n, g])
             expires(n, r.get('expires'))
+            ageing(n, fixed, must, never)
         except SystemExit:                           # half an account is of no use to anybody
             subprocess.run(['userdel', '-r', n], capture_output=True, env=ENV)
             raise
-        if fixed:
-            run(['chage', '-m', '99999', n])
         disable(n, off)
     elif act == 'user-set':
         p = user(r.get('name'))
@@ -334,8 +377,7 @@ def change(r):
         c = gecos(full, desc, p.pw_gecos)
         if c != p.pw_gecos:
             run(['usermod', '-c', c, p.pw_name])
-        if fixed is not None and fixed != (shadow(p.pw_name)[3] == '99999'):
-            run(['chage', '-m', '99999' if fixed else '0', p.pw_name])
+        ageing(p.pw_name, fixed, choice(r, 'must'), choice(r, 'never'))
         expires(p.pw_name, r.get('expires'))
     elif act == 'user-level':
         p, full, desc, new = user(r.get('name')), text(r.get('full'), 'full name'), text(r.get('desc'), 'description'), groups(r.get('groups'))
@@ -355,10 +397,19 @@ def change(r):
     elif act == 'user-password':
         p = user(r.get('name'))
         off = not usable(p.pw_name) and shadow(p.pw_name)[7] == '1'
-        run(['chpasswd'], '%s:%s\n' % (p.pw_name, password(r.get('password'))))
+        set_password(p.pw_name, password(r.get('password')))
         network(p.pw_name, r['password'])
         if off:                                      # chpasswd unlocks: a disabled account stays disabled
             run(['usermod', '-L', p.pw_name])
+    elif act == 'user-unlock':
+        run(['faillock', '--user', user(r.get('name')).pw_name, '--reset'])
+    elif act == 'policy':
+        if not isinstance(r.get('values'), dict) or not r['values']:
+            die('Invalid request.')
+        try:
+            acctpolicy.change(r['values'])
+        except acctpolicy.Refused as e:
+            die(str(e))
     elif act == 'user-rename':
         p, new = user(r.get('name')), name(r.get('new'))
         not_me(p.pw_name, 'rename')

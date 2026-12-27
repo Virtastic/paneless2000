@@ -7,6 +7,7 @@ import json
 import pwd
 import re
 import subprocess
+import sys
 
 import gi
 
@@ -14,6 +15,8 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
+sys.path.append('/usr/local/lib/ment2k/security')
+import acctpolicy  # noqa: E402
 import mmc  # noqa: E402
 import tpl  # noqa: E402
 import w2kicons  # noqa: E402
@@ -48,7 +51,6 @@ def shown(name):
 
 
 OWNED = ('installer', 'hardinfo2')      # made by Setup and by a system tool for themselves
-MUST = 'This computer\'s logon screen cannot ask for a new password'
 
 
 def ask_helper(req):
@@ -86,13 +88,30 @@ def description(p):
 
 def disabled(p):
     """The accounts service tells everybody if an account is locked."""
+    return bool(account(p, 'Locked'))
+
+
+def account(p, what):
+    """A property of the account from the accounts service (Locked; PasswordMode: 1 = a new password is due at the next logon)"""
     try:
         bus, name = Gio.bus_get_sync(Gio.BusType.SYSTEM, None), 'org.freedesktop.Accounts'
         path = bus.call_sync(name, '/org/freedesktop/Accounts', name, 'FindUserById', GLib.Variant('(x)', (p.pw_uid,)), None, 0, 3000, None).unpack()[0]
-        return bool(bus.call_sync(name, path, 'org.freedesktop.DBus.Properties', 'Get', GLib.Variant('(ss)', (name + '.User', 'Locked')),
-                                  None, 0, 3000, None).unpack()[0])
+        return bus.call_sync(name, path, 'org.freedesktop.DBus.Properties', 'Get', GLib.Variant('(ss)', (name + '.User', what)),
+                             None, 0, 3000, None).unpack()[0]
     except GLib.Error:
-        return False
+        return None
+
+
+def one_or_other(g, own=True):
+    """A password that has to be changed at the next logon can neither be fixed nor never expire: the boxes grey each other, as in localsec.dll"""
+    def look(*_):
+        must, other = g.check(257), any(g.check(c) and not g.w[c].get_inconsistent() for c in (258, 1078))
+        g.sensitive(257, own and not other)
+        for c in (258, 1078):
+            g.sensitive(c, own and not must)
+    for c in (257, 258, 1078):
+        g.w[c].connect('toggled', look)
+    look()
 
 
 def fail(parent, text):
@@ -300,10 +319,8 @@ class NewUser:
         for e in self.e[3:]:
             e.set_max_length(256)
             e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-        g.check(1078, True)
-        for cid in (257, 1078):                          # nothing behind these two here
-            g.sensitive(cid, False)
-        g.w[257].set_tooltip_text(MUST)
+        g.check(257, True)
+        one_or_other(g)
         g.click(1170, self.create)
         g.w[1170].grab_default()
         d.connect('response', lambda *_: d.destroy())
@@ -333,11 +350,12 @@ class NewUser:
                 return
             for e in self.e:
                 e.set_text('')
-            g.check(258, False)
-            g.check(260, False)
+            for c in (258, 1078, 260):
+                g.check(c, False)
+            g.check(257, True)
             self.e[0].grab_focus()
         self.view.job({'do': 'user-add', 'name': name, 'full': full, 'desc': desc, 'password': self.e[3].get_text(),
-                       'fixed': g.check(258), 'disabled': g.check(260)}, done, d,
+                       'fixed': g.check(258), 'disabled': g.check(260), 'must': g.check(257), 'never': g.check(1078)}, done, d,
                       'The following error occurred while attempting to create the user %s on computer %s:\n\n' % (name, w2kui.computer_name()))
 
 
@@ -354,18 +372,23 @@ class UserProperties(w2kui.PropertySheet):
         self.full.set_text(p.pw_gecos.split(',')[0] if p.pw_uid else '')
         self.desc.set_text(description(p))
         self.c_off.set_active(self.off)
-        self.c_fix.set_inconsistent(own)             # only administrators can read it: grey until somebody sets it
-        g.check(1078, True)
-        g.w[257].set_tooltip_text(MUST)
-        for cid in (257, 1078, 1165):                # nothing behind these three here
-            g.sensitive(cid, False)
-        for w in (self.full, self.desc, self.c_fix, self.c_off):
+        self.c_must, self.c_never, self.c_lock = (g.w[c] for c in (257, 1078, 1165))
+        for c in (self.c_fix, self.c_never):         # only administrators can read these two: grey until somebody sets them
+            c.set_inconsistent(own)
+        self.c_must.set_active(account(p, 'PasswordMode') == 1)
+        self.locked = own and bool(acctpolicy.locked_out(p.pw_name))
+        self.c_lock.set_active(self.locked)
+        self.c_lock.set_sensitive(self.locked)       # only the system locks an account out; here the lockout ends
+        for w in (self.full, self.desc, self.c_off):
             w.set_sensitive(own)
         for w in (self.full, self.desc):
             w.connect('changed', self.changed)
-        for w in (self.c_fix, self.c_off):
+        for w in (self.c_fix, self.c_never):
+            w.connect('toggled', lambda c: c.set_inconsistent(False))
+        for w in (self.c_fix, self.c_off, self.c_must, self.c_never, self.c_lock):
             w.connect('toggled', self.changed)
-        self.c_fix.connect('toggled', lambda c: c.set_inconsistent(False))
+        one_or_other(g, own)
+        self.ages = self.asked()
         try:
             self.primary = grp.getgrgid(p.pw_gid).gr_name
         except KeyError:
@@ -409,15 +432,21 @@ class UserProperties(w2kui.PropertySheet):
         self.fill()
         self.changed()
 
+    def asked(self):
+        """User cannot change password, must change it, never expires; None = nobody has touched the box"""
+        return tuple(None if c.get_inconsistent() else c.get_active() for c in (self.c_fix, self.c_must, self.c_never))
+
     def commit(self):
         """OK and Apply: the sheet closes only after the system has taken the change."""
         n = self.p.pw_name
         jobs = []
-        old = (self.p.pw_gecos.split(',')[0], description(self.p), None, self.off)
-        new = (self.full.get_text().strip(), self.desc.get_text().strip(), None if self.c_fix.get_inconsistent() else self.c_fix.get_active(),
-               self.c_off.get_active())
+        old = (self.p.pw_gecos.split(',')[0], description(self.p), self.ages, self.off)
+        new = (self.full.get_text().strip(), self.desc.get_text().strip(), self.asked(), self.c_off.get_active())
         if self.p.pw_uid and new != old:
-            jobs.append({'do': 'user-set', 'name': n, 'full': new[0], 'desc': new[1], 'fixed': new[2], 'disabled': new[3]})
+            fixed, must, never = new[2]
+            jobs.append({'do': 'user-set', 'name': n, 'full': new[0], 'desc': new[1], 'fixed': fixed, 'disabled': new[3], 'must': must, 'never': never})
+        if self.locked and not self.c_lock.get_active():
+            jobs.append({'do': 'user-unlock', 'name': n})
         path = self.prof.text(1032).strip().rstrip('\\/')
         home = re.sub(r'^[Cc]:', '', path).replace('\\', '/')
         if self.p.pw_uid and home != self.p.pw_dir:
@@ -431,7 +460,9 @@ class UserProperties(w2kui.PropertySheet):
                 self.view.refresh()
                 return False
         self.was = set(self.now)
-        self.p, self.off = pwd.getpwnam(n), new[3]
+        self.p, self.off, self.ages = pwd.getpwnam(n), new[3], new[2]
+        self.locked = self.locked and self.c_lock.get_active()
+        self.c_lock.set_sensitive(self.locked)
         self.view.refresh()
         return True
 

@@ -110,6 +110,43 @@ def refused(msg):
          ('Process ID', f.get('pid', '-'))] + who + [('Accesses', '\n\t\t\t'.join(rights) or '-'), ('Privileges', '-')])
 
 
+# What PAM writes about logons and passwords, as the events of msaudite.dll
+LOGONS = {'lightdm': (2, 'User32'), 'login': (2, 'Advapi'), 'sshd': (3, 'Advapi'), 'sudo': (2, 'Advapi'), 'su': (2, 'Advapi'), 'su-l': (2, 'Advapi'), 'polkit-1': (2, 'Advapi')}
+NOT_AN_EVENT = 'pam_pwhistory: unknown option: conf='     # said at every change of a password although the module reads the file (Local Security Policy)
+
+
+def audited(msg):
+    """(event ID, failure, category, user, text) of a logon or a change of a password, None for any other line"""
+    m = re.match(r'pam_(unix|faillock)\(([\w-]+):\w+\): (.*)', msg)
+    if not m:
+        return None
+    pc, service, said = w2kui.computer_name().split('.')[0].upper(), m[2], m[3]
+    kind, process = LOGONS.get(service, (None, None))
+    tabs = lambda rows: '\n'.join('\t%s:\t%s' % r for r in rows)  # noqa: E731
+    how = [('Logon Type', kind), ('Logon Process', process), ('Authentication Package', '-'), ('Workstation Name', pc)]
+    bad = re.match(r'authentication failure;.*\buser=(\S+)', said) or re.match(r'(?:account (\S+) has expired|expired password for user (\S+))', said)
+    if bad and kind:
+        number, why = (529, 'Unknown user name or bad password') if said.startswith('auth') else (532, 'The specified user account has expired') if bad[1] else \
+            (535, "The specified account's password has expired")
+        return number, True, 'Logon/Logoff', 'SYSTEM', 'Logon Failure:\n' + tabs([('Reason', '\t' + why), ('User Name', bad[1] or bad[2]), ('Domain', '\t' + pc)] + how)
+    seen = re.match(r'session (opened|closed) for user ([^\s(]+)', said)
+    if seen and service in ('lightdm', 'login', 'sshd'):
+        who = [('User Name', seen[2]), ('Domain', '\t' + pc), ('Logon ID', '\t-')]
+        return (528, False, 'Logon/Logoff', seen[2], 'Successful Logon:\n' + tabs(who + how)) if seen[1] == 'opened' else \
+            (538, False, 'Logon/Logoff', seen[2], 'User Logoff:\n' + tabs(who + how[:1]))
+    caller = [('Caller User Name', '-'), ('Caller Domain', '-'), ('Caller Logon ID', '-')]
+    out = re.match(r'Consecutive login failures for user (\S+) account temporarily locked', said)
+    if out:
+        return 644, False, 'Account Management', 'SYSTEM', 'User Account Locked Out:\n' + tabs(
+            [('Target Account Name', out[1]), ('Target Account ID', '-'), ('Caller Machine Name', pc)] + caller)
+    new = re.match(r'password changed for (\S+)', said)
+    if new:
+        who = [('Target Account Name', new[1]), ('Target Domain', pc), ('Target Account ID', '-')]
+        return (628, False, 'Account Management', 'SYSTEM', 'User Account password set:\n' + tabs(who + caller)) if service == 'chpasswd' else \
+            (627, False, 'Account Management', new[1], 'Change Password Attempt:\n' + tabs(who + caller + [('Privileges', '-')]))
+    return None
+
+
 def classify(e):
     comm = _text(e.get('_COMM'))
     ident = _text(e.get('SYSLOG_IDENTIFIER'))
@@ -182,6 +219,13 @@ def to_event(e, log):
     if log == 'sec' and e.get('_TRANSPORT') == 'kernel':
         number, ev.category, user, ev.message = refused(msg)
         ev.event, ev.source, ev.user = str(number), 'Security', user or 'SYSTEM'
+    # any program can write such a line; it counts as an event only if a program with the system's rights wrote it
+    ours = _text(e.get('_UID')) == '0' or _text(e.get('_EXE')) in ('/usr/bin/su', '/usr/bin/sudo', '/usr/bin/passwd', '/usr/lib/cargo/bin/sudo', '/usr/lib/cargo/bin/su')
+    known = audited(msg) if log == 'sec' and ours else None
+    if known:
+        number, fail, ev.category, ev.user, ev.message = known
+        ev.event, ev.source = str(number), 'Security'
+        ev.type, ev.icon = ('Failure Audit', 'ev-failure') if fail else ('Success Audit', 'ev-success')
     ev.computer = (_text(e.get('_HOSTNAME')) or w2kui.computer_name()).split('.')[0].upper()
     return ev
 
@@ -216,7 +260,7 @@ def read_log(log, n=MAX_EVENTS):
     else:
         raw = _journal(['_UID=%d' % os.getuid(), '+', '--user'], n * 2) if False else \
             _journal(['_UID=%d' % os.getuid()], n * 2)
-    evs = [to_event(e, log) for e in raw if classify(e) == log]
+    evs = [to_event(e, log) for e in raw if classify(e) == log and NOT_AN_EVENT not in _text(e.get('MESSAGE'))]
     return evs[:n]
 
 

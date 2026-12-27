@@ -21,6 +21,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import acctpolicy  # noqa: E402
 import w2k  # noqa: E402
 from w2k import Gdk, GLib, Gtk  # noqa: E402
 
@@ -326,16 +327,17 @@ class LockScreen:
                 self.win.present()
                 self.e_pass.grab_focus()
             else:
-                self.failed()
+                self.failed(acctpolicy.logon_refused(messages))
         self.backend.login(user, self.e_pass.get_text(), done)
 
-    def failed(self):
+    def failed(self, text=None):
         """Win2K message box drawn in place (title of the owner dialog)."""
-        probe = Gtk.Label()
-        tw, th = w2k.text_size(probe, TXT_FAILED, width=413)
-        m = DrawnDialog("Unlock Computer", 488, 101, closable=True)
+        text = text or TXT_FAILED
+        tw, th = w2k.text_size(self.win, text, width=413)
+        cw = 62 + min(tw, 413) + 13
+        m = DrawnDialog("Unlock Computer", cw, 62 + max(32, th), closable=True)
         m.icon(None, ["dialog-warning"], 11, 11)
-        m.label(TXT_FAILED, 62, 11, width=413)
+        m.label(text, 62, 11, width=413)
         overlay_prev = self.current
 
         def close():
@@ -344,7 +346,7 @@ class LockScreen:
             self.e_pass.set_text("")
             self.e_pass.grab_focus()
             self.msg = None
-        ok = m.button("OK", 206, 67, close)
+        ok = m.button("OK", (cw - 75) // 2, m.ch - 34, close)
         m.close_cb = close
         self.block(True)
         x = self.mx + (self.mw - m.W) // 2

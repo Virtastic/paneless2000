@@ -1,0 +1,5 @@
+DIALOG 0,0 324x119 style=80c800c0 title='Suggested Value Changes' font=MS Shell Dlg 8
+  STATIC             id=345      7,   7  309x26   style=50020000 ex=00000000 'Because the value of %s is now %s, the settings for the following items will be changed to the suggested values.'
+  SysListView32      id=344      7,  36  310x52   style=50810111 ex=00000000 'List1'
+  BUTTON             id=1      213,  98   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      267,  98   50x14   style=50010000 ex=00000000 '&Cancel'

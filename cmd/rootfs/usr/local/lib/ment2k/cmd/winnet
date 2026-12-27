@@ -491,7 +491,8 @@ def change(req):
     if p.returncode == 0:
         return done()
     t = (p.stderr or p.stdout).strip()
-    n = {"The account already exists.": 2224, "The user name could not be found.": 2221, "The group name could not be found.": 2220, "The group already exists.": 2223}.get(t)
+    n = {"The account already exists.": 2224, "The user name could not be found.": 2221, "The group name could not be found.": 2220, "The group already exists.": 2223,
+         msg(2245).strip(): 2245, msg(2246).strip(): 2246}.get(t)
     if n:
         return fail(n)
     if p.returncode in (126, 127) or not t:
@@ -968,49 +969,61 @@ def net_view(a):
     return done()
 
 
+ACCOUNT_OPTS = {"minpwlen": "min_len", "maxpwage": "max_age", "minpwage": "min_age", "uniquepw": "history",       # net help accounts
+                "lockoutthreshold": "threshold", "lockoutduration": "duration", "lockoutwindow": "reset"}
+
+
 def net_accounts(a):
-    if any(x.lower().split(":")[0] in ("/forcelogoff", "/minpwlen", "/maxpwage", "/minpwage", "/uniquepw") for x in a):
-        err("The rules for passwords and logon belong to the system and cannot be changed with this command.\n")
-        return 2
-    if any(x.lower() == "/sync" for x in a):
-        return fail(2106)
-    if any(x.lower() != "/domain" for x in a):
-        return net_syntax(["ACCOUNTS"], to=err)
-    d = {}
-    try:
-        for l in open("/etc/login.defs"):
-            p = l.split()
-            if len(p) == 2 and p[0].startswith("PASS_"):
-                d[p[0]] = p[1]
-    except OSError:
-        pass
-    mx = d.get("PASS_MAX_DAYS", "99999")
-    n = "6"
-    for f in ("/etc/pam.d/common-password",):
-        try:
-            m = re.search(r"minlen=(\d+)", open(f).read())
-            n = m.group(1) if m else n
-        except OSError:
-            pass
-    def rules(module, f):
-        """The options of a line of PAM, as Local Security Policy reads them"""
-        try:
-            with open("/etc/pam.d/" + f) as h:
-                m = re.search(r"^[^#\n]*" + re.escape(module) + r"(.*)$", h.read(), re.M)
-        except OSError:
-            m = None
-        return None if m is None else dict(re.findall(r"(\w+)=(\d+)", m.group(1)))
-    past, lock = rules("pam_pwhistory.so", "common-password"), rules("pam_faillock.so", "common-auth")
-    if lock is not None:
-        try:
-            with open("/etc/security/faillock.conf") as h:
-                lock = {**dict(re.findall(r"^\s*(\w+)\s*=\s*(\d+)", h.read(), re.M)), **lock}
-        except OSError:
-            pass
-    for k, v in ((4570, "Never"), (4572, d.get("PASS_MIN_DAYS", "0")), (4573, "Unlimited" if int(mx) > 9999 else mx), (4574, n), (4575, "None" if past is None else past.get("remember", "10")),
-                 (4578, "Never" if lock is None else lock.get("deny", "3")), *(() if lock is None else (
-                     (4579, str(int(lock.get("unlock_time", 600)) // 60)), (4580, str(int(lock.get("fail_interval", 900)) // 60)))), (4576, "WORKSTATION")):
-        pair(msg(k).strip(), v, 54)
+    """The policies of Local Security Policy > Account Policies, read and written by the same module"""
+    sys.path.append("/usr/local/lib/ment2k/security")
+    import acctpolicy as P
+    now, new = P.read(), {}
+    for x in a:
+        k, _, v = x[1:].lower().partition(":")
+        fit = [n for n in (*ACCOUNT_OPTS, "forcelogoff", "domain", "sync") if n == k] or [n for n in (*ACCOUNT_OPTS, "forcelogoff", "domain", "sync") if k and n.startswith(k)]
+        if x[:1] != "/":
+            return net_syntax(["ACCOUNTS"], to=err)
+        if len(fit) != 1:
+            return fail(3507 if fit else 3506, x.partition(":")[0].upper())
+        k = fit[0]
+        if k == "sync":
+            return fail(2106)
+        if k == "domain":
+            continue
+        if k == "forcelogoff":                                  # there are no logon hours here that could end
+            if v != "no":
+                return fail(3952, "/FORCELOGOFF")
+            continue
+        key = ACCOUNT_OPTS[k]
+        lo, hi, _std = P.RANGE[key]
+        n = 0 if k == "maxpwage" and v == "unlimited" else int(v) if re.fullmatch(r"[0-9]{1,5}", v) else -1
+        if k == "maxpwage" and v != "unlimited" and n == 0 or not (0 if k == "minpwlen" else lo) <= n <= hi:
+            return fail(3952, "/" + k.upper())
+        if n < lo:
+            err("A password on this computer has at least %d characters.\n" % lo)
+            return 2
+        new[key] = n
+    if new:
+        for key in ("threshold", "duration", "reset"):          # 30 minutes come with the threshold, as in the console
+            if key in new:
+                for k, v in P.suggest({**now, **new, **({"threshold": now["threshold"]} if key == "threshold" else {})}, key, new[key]).items():
+                    if k != "threshold":
+                        new.setdefault(k, v)
+        both = {**now, **new}
+        if not both["threshold"] and ("duration" in new or "reset" in new) and "threshold" not in new:
+            err("Accounts are not locked out on this computer. Set /LOCKOUTTHRESHOLD first.\n")
+            return 2
+        if both["max_age"] and both["min_age"] >= both["max_age"]:
+            return fail(3952, "/MINPWAGE" if "min_age" in new else "/MAXPWAGE")
+        if both["threshold"] and both["duration"] and both["reset"] > both["duration"]:
+            return fail(3952, "/LOCKOUTWINDOW" if "reset" in new else "/LOCKOUTDURATION")
+        return change({"do": "policy", "values": new})
+    if a and any(x.lower().startswith("/f") for x in a):
+        return done()
+    for k, v in ((4570, "Never"), (4572, now["min_age"]), (4573, now["max_age"] or "Unlimited"), (4574, now["min_len"]), (4575, now["history"] or "None"),
+                 (4578, now["threshold"] or "Never"), (4579, 30 if now["duration"] is None else now["duration"] or "Never"), (4580, now["reset"] or 30),
+                 (4576, "WORKSTATION")):
+        pair(msg(k).strip(), str(v), 54)
     return done()
 
 

@@ -1,14 +1,13 @@
 """Local Security Settings (secpol.msc): what this computer's security really is, in the words of Windows 2000.
 
 Names from wsecedit.dll and sceregvl.inf, dialogs by their templates (wsecedit 226-235).  Where the values come from:
-  Password Policy         /etc/login.defs, /etc/pam.d/common-password
-  Account Lockout Policy  pam_faillock in /etc/pam.d/common-auth
+  Password Policy, Account Lockout Policy    acctpolicy.py: what PAM and /etc/login.defs really do
   Audit Policy            what the event log records of its own accord (AUDIT)
   User Rights Assignment  polkit's rules for the session's user, the capabilities only root has
   Security Options        the logon screen's settings, the kernel, swap, polkit, Samba (testparm)
-A policy nothing here stands behind is "Not defined".  The three settings of the logon screen (LOGON) and three of file sharing (SHARING)
-can be changed, with an administrator's password (ment2k-admintools-helper, ment2k-share-helper).  The others are read-only on
-purpose: a wrong password or lockout rule keeps the owner out of the computer, and a protection that is on stays on.
+A policy nothing here stands behind is "Not defined".  The account policies, the settings of the logon screen (LOGON, MESSAGE), those of
+file sharing (SHARING) and the clearing of the paging file can be changed, with an administrator's password (ment2k-lusrmgr-helper, ment2k-admintools-helper,
+ment2k-share-helper).  The others are read-only on purpose: a protection that is on stays on.
 """
 import configparser
 import grp
@@ -16,18 +15,22 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 import gi
 
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
+sys.path.append('/usr/local/lib/ment2k/security')
+import acctpolicy  # noqa: E402
 import mmc  # noqa: E402
 import privileged  # noqa: E402
 import w2kicons  # noqa: E402
 import w2kui  # noqa: E402
 
 GREETER = '/etc/lightdm/ment2k-greeter.conf'
+CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
 NOTDEF = 'Not defined'
 ONOFF = ('Disabled', 'Enabled')
 HELP = ('Local Security Settings\n\nShows the security settings of this computer. The Local Setting is what is set here, the '
@@ -36,6 +39,8 @@ HELP = ('Local Security Settings\n\nShows the security settings of this computer
 LOGON = {'Disable CTRL+ALT+DEL requirement for logon': ('require-ctrl-alt-del', False, False),
          'Do not display last user name in logon screen': ('remember-last-user', False, True),
          'Allow system to be shut down without having to log on': ('show-shutdown', True, True)}
+# policy: (part of the logon message, its limit)
+MESSAGE = {'Message text for users attempting to log on': ('text', 2048), 'Message title for users attempting to log on': ('title', 127)}
 AUDIT = (('Audit account logon events', 3), ('Audit account management', 3), ('Audit directory service access', 0),
          ('Audit logon events', 3), ('Audit object access', 2), ('Audit policy change', 0), ('Audit privilege use', 3),
          ('Audit process tracking', 1), ('Audit system events', 3))
@@ -48,21 +53,6 @@ def read(path):
             return f.read()
     except OSError:
         return ''
-
-
-def login_defs(key, default):
-    m = re.findall(r'^%s\s+(-?\d+)' % key, read('/etc/login.defs'), re.M)
-    return int(m[-1]) if m else default
-
-
-def pam(service, module):
-    """The options of a PAM module in a service, None when it is not used"""
-    for line in read('/etc/pam.d/' + service).splitlines():
-        line = line.split('#')[0].split()
-        for i, w in enumerate(line):
-            if w == module:
-                return dict((o.split('=', 1) + ['1'])[:2] for o in line[i + 1:])
-    return None
 
 
 def number(d, key, default):
@@ -90,11 +80,15 @@ def polkit(action):
 
 
 class Policy:
-    """One line: kind is number, choice (yes or no), list, audit, rights or text; `change(value)` where it can be changed"""
+    """One line: kind is number, choice (yes or no), list, audit, rights or text; `change(value)` where it can be changed.
+    heading of a number: the sentence above it, or two: for 0 and for any other"""
 
-    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None, top=999):
+    def __init__(self, name, value, kind='choice', unit='', heading='', data=None, change=None, top=999, low=0, key=None):
         self.name, self.value, self.kind, self.unit, self.heading, self.data, self.change = name, value, kind, unit, heading, data, change
-        self.top = top
+        self.top, self.low, self.key = top, low, key
+
+    def head(self, value):
+        return self.heading if isinstance(self.heading, str) else self.heading[bool(value)]
 
     def text(self):
         if self.value is None:
@@ -112,37 +106,37 @@ class Policy:
         return self.value
 
 
-def number_policy(name, unit, value, zero, many):
-    return Policy(name, value, 'number', unit, zero if not value else many)
+# Account Policies: key of acctpolicy.py, name, unit, the two sentences above the number (wsecedit.dll 345 to 357)
+PASSWORDS = (('history', 'Enforce password history', 'passwords remembered', 'Do not keep password history:', 'Keep password history:'),
+             ('max_age', 'Maximum password age', 'days', 'Password will not expire:', 'Passwords expire in:'),
+             ('min_age', 'Minimum password age', 'days', 'Password can be changed immediately:', 'Password can be changed after:'),
+             ('min_len', 'Minimum password length', 'characters', 'No password required:', 'Password must be at least:'))
+LOCKOUTS = (('duration', 'Account lockout duration', 'minutes', 'Account is locked out until administrator unlocks it:', 'Account is locked out for:'),
+            ('threshold', 'Account lockout threshold', 'invalid logon attempts', 'Account will not lock out:', 'Account will lock out after:'),
+            ('reset', 'Reset account lockout counter after', 'minutes', 'Reset account lockout counter after:', 'Reset account lockout counter after:'))
+COMPLEX = 'Passwords must meet complexity requirements'
+
+
+def account_policy(line):
+    key, name, unit, zero, many = line
+    return Policy(name, acctpolicy.read()[key], 'number', unit, (zero, many), change=lambda v: set_account({key: v}), key=key,
+                  low=acctpolicy.RANGE[key][0], top=acctpolicy.RANGE[key][1])
 
 
 def password_policies():
-    unix = pam('common-password', 'pam_unix.so') or {}
-    qual = pam('common-password', 'pam_pwquality.so')
-    hist = pam('common-password', 'pam_pwhistory.so')
-    top = login_defs('PASS_MAX_DAYS', 99999)
-    return [
-        number_policy('Enforce password history', 'passwords remembered', number(hist, 'remember', 10) if hist is not None else 0,
-                      'Do not keep password history:', 'Keep password history:'),
-        number_policy('Maximum password age', 'days', 0 if top < 0 or top >= 99999 else top, 'Password will not expire:', 'Passwords expire in:'),
-        number_policy('Minimum password age', 'days', max(0, login_defs('PASS_MIN_DAYS', 0)), 'Password can be changed immediately:',
-                      'Password can be changed after:'),
-        number_policy('Minimum password length', 'characters', number(qual, 'minlen', 8) if qual is not None else number(unix, 'minlen', 6),
-                      'No password required:', 'Password must be at least:'),
-        Policy('Passwords must meet complexity requirements', qual is not None and number(qual, 'minclass', 0) >= 3),
+    return [account_policy(p) for p in PASSWORDS] + [
+        Policy(COMPLEX, bool(acctpolicy.read()['complex']), change=lambda v: set_account({'complex': int(v)})),
         Policy('Store password using reversible encryption for all users in the domain', False)]
 
 
 def lockout_policies():
-    lock = pam('common-auth', 'pam_faillock.so')
-    conf = dict(re.findall(r'^\s*(\w+)\s*=\s*(\d+)', read('/etc/security/faillock.conf'), re.M))
-    n = number(lock, 'deny', int(conf.get('deny', 3))) if lock is not None else 0
+    return [account_policy(p) for p in LOCKOUTS]
 
-    def minutes(key):
-        return number(lock, key, int(conf.get(key, 900 if key == 'fail_interval' else 600))) // 60 if lock is not None else None
-    return [Policy('Account lockout duration', minutes('unlock_time'), 'number', 'minutes', 'Account is locked out for:'),
-            number_policy('Account lockout threshold', 'invalid logon attempts', n, 'Account will not lock out:', 'Account will lock out after:'),
-            Policy('Reset account lockout counter after', minutes('fail_interval'), 'number', 'minutes', 'Reset account lockout counter after:')]
+
+def set_account(values):
+    """Account policies, through the helper of Users and Groups (asks for an administrator's password)"""
+    import snap_users
+    return snap_users.ask_helper({'do': 'policy', 'values': values})
 
 
 def audit_policies():
@@ -202,7 +196,9 @@ def rights():
 
 
 def pagefile_cleared():
-    """True if what was paged out is gone when the computer is off: every paging file is in the memory itself"""
+    """True if what was paged out is gone when the computer is off: ment2k-clear-pagefile does it, or every paging file is in the memory itself"""
+    if os.path.exists(CLEAR_PAGEFILE):
+        return True
     swaps = [line.split()[0] for line in read('/proc/swaps').splitlines()[1:] if line.strip()]
     return all(os.path.basename(s).startswith('zram') for s in swaps)
 
@@ -245,6 +241,7 @@ def rescue_shell():
     return 'SYSTEMD_SULOGIN_FORCE=1' in read('/etc/grub.d/42_ment2k_f8')
 
 
+WARN = 'Prompt user to change password before expiration'
 DRIVER = ('Silently succeed', 'Warn but allow installation', 'Do not allow installation')
 # the lines of sceregvl.inf: name, kind (0 yes/no, 1 number, 2 text, 3 list) and its unit or choices
 OPTIONS = (
@@ -295,6 +292,14 @@ SHARING = {'Digitally sign client communication (always)': 'sign-client', 'Digit
            'Amount of idle time required before disconnecting session': 'idle'}
 
 
+def logon_message(part):
+    """The box that Winlogon shows before the logon; the logon screen reads the same file"""
+    try:
+        return str(json.loads(read('/etc/ment2k/logon-message.json')).get(part, ''))
+    except (ValueError, AttributeError):
+        return ''
+
+
 def options():
     smb = smb_settings()
     known = {
@@ -303,7 +308,7 @@ def options():
         'Audit use of Backup and Restore privilege': False,
         'Clear virtual memory pagefile when system shuts down': pagefile_cleared(),
         'Prevent users from installing printer drivers': polkit('org.opensuse.cupspkhelper.mechanism.printeraddremove') == ['Administrators'],
-        'Prompt user to change password before expiration': login_defs('PASS_WARN_AGE', 7),
+        WARN: acctpolicy.read()['warn'],
         'Recovery Console: Allow automatic administrative logon': rescue_shell(),
         'Recovery Console: Allow floppy copy and access to all drives and all folders': rescue_shell(),
         'Restrict CD-ROM access to locally logged-on user only': group_empty('cdrom'),
@@ -336,10 +341,18 @@ def options():
             key, when, default = LOGON[n]
             v = greeter(key, default) == when
             change = lambda on, key=key, when=when: set_logon(key, on == when)  # noqa: E731
+        elif n in MESSAGE:
+            key, top = MESSAGE[n]
+            out.append(Policy(n, logon_message(key) or None, 'text', top=top, change=lambda v, key=key: privileged.run('logon-message', key, v or '')))
+            continue
+        elif n.startswith('Clear virtual memory pagefile') and os.path.exists('/swap.img'):
+            change = lambda on: privileged.run('clear-pagefile', 'on' if on else 'off')  # noqa: E731
         elif n in SHARING and smb:
             change = lambda v, key=SHARING[n]: set_sharing(key, v)  # noqa: E731
-        if kind == 1:
-            out.append(Policy(n, v, 'number', more[0], more[2] if v else more[1], change=change, top=99999))
+        if n == WARN:
+            out.append(Policy(n, v, 'number', more[0], more[1:], change=lambda v: set_account({'warn': v})))
+        elif kind == 1:
+            out.append(Policy(n, v, 'number', more[0], more[1:], change=change, top=99999))
         else:
             out.append(Policy(n, v, ('choice', '', 'text', 'list')[kind], data=more, change=change))
     return out
@@ -392,8 +405,57 @@ class Rights(Gtk.DrawingArea):
         return True
 
 
+def said(key, value):
+    """A value as the list shows it"""
+    return Policy('', value, 'number', next(p[2] for p in PASSWORDS + LOCKOUTS if p[0] == key)).text()
+
+
+def suggested(parent, p, value):
+    """wsecedit.dll 238: other policies change together with this one.  Their new values, None after Cancel"""
+    import tpl
+    now = acctpolicy.read()
+    more = acctpolicy.suggest(now, p.key, value)
+    if not more:
+        return {}
+    d = tpl.dlg(parent, 'wsecedit', 238)
+    d.get_style_context().add_class('ment2k-no-letter-keys')
+    g = d.page
+    g.text(345, 'Because the value of %s is now %s, the settings for the following items will be changed to the suggested values.' % (
+        p.name, said(p.key, value)))
+    view, store = g.w[344], Gtk.ListStore(str, str, str)
+    for c in view.get_columns():
+        view.remove_column(c)
+    view.set_model(store)
+    width = tpl.mx(310) - 4
+    for i, (t, share) in enumerate((('Policy', .45), ('Database Setting', .275), ('Suggested Setting', .275))):       # 45 % as in the original
+        c = Gtk.TreeViewColumn(t, Gtk.CellRendererText(), text=i)
+        c.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
+        c.set_fixed_width(int(width * share))
+        view.append_column(c)
+    for line in PASSWORDS + LOCKOUTS:
+        if line[0] in more:
+            store.append([line[1], said(line[0], now[line[0]]), said(line[0], more[line[0]])])
+    for cid in (1, 2):
+        g.sensitive(cid, True)
+    d.show_all()
+    g.w[1].grab_focus()
+    GLib.idle_add(lambda: view.get_selection().unselect_all())
+    ok = d.run() == tpl.OK
+    d.destroy()
+    return more if ok else None
+
+
+def do(change, *args):
+    """Run a change while its window keeps drawing -> (done, error text; '' = the password question was closed)"""
+    out, loop = [], GLib.MainLoop()
+    w2kui.bg(change, lambda r: (out.append(r if isinstance(r, tuple) else (False, str(r))), loop.quit()), *args)
+    loop.run()
+    return out[0]
+
+
 def open_policy(win, p, done):
-    """The dialog of a policy.  OK changes it where Policy.change is there; else its fields are grey."""
+    """The dialog of a policy.  OK changes it where Policy.change is there; else its fields are grey.  It stays open, with what was typed,
+    until the system has taken the change"""
     import tpl
     number_ = {'number': 228, 'choice': 227, 'audit': 226, 'rights': 231, 'text': 230, 'list': 235}[p.kind]
     custom = {}
@@ -406,13 +468,19 @@ def open_policy(win, p, done):
     g.text(228, p.name)
     text = p.text()
     if p.kind == 'number':
-        g.text(331, p.heading)
-        g.text(332, p.heading)
+        field = g.w[234]
+
+        def typed(*_):
+            g.text(332, p.head(int(field.get_text() or 0)))
+        g.text(331, p.head(p.value))
         g.text(229, text)
-        g.text(234, '' if p.value is None else str(p.value))
+        field.set_text('' if p.value is None else str(p.value))
+        field.connect('insert-text', lambda w, s, _n, _p: None if s.isascii() and s.isdigit() else w.stop_emission_by_name('insert-text'))
+        field.connect('changed', typed)
+        typed()
         g.text(235, p.unit)
-        g.updown(233, 234, 0, p.top)
-        g.w[234].set_max_length(len(str(p.top)))
+        g.updown(233, 234, p.low, p.top)
+        field.set_max_length(len(str(p.top)))
         lock = (234, 233, 332, 235)
     elif p.kind == 'audit':
         g.text(301, text)
@@ -431,6 +499,7 @@ def open_policy(win, p, done):
     elif p.kind == 'text':
         g.text(229, text)
         g.text(234, '' if p.value is None else text)
+        g.w[234].set_max_length(p.top)
         lock = (234,)
     elif p.kind == 'list':
         g.text(229, text)
@@ -443,25 +512,37 @@ def open_policy(win, p, done):
     if not p.change:
         for cid in lock:
             g.sensitive(cid, False)
-    d.show_all()
-    ok = d.run() == tpl.OK
-    new = p.value
-    if ok and p.change:
-        if p.kind == 'number':
-            new = min(int(g.text(234)), p.top) if g.text(234).isdigit() else p.value
-        else:
-            new = g.check(237)
-    if new != p.value:
-        d.destroy()
 
-        def after(res):
-            ok, err = res if isinstance(res, tuple) else (False, str(res))
-            if not ok and err:
-                w2kui.msgbox(win, err, 'Local Security Settings', 'error')
-            done()
-        w2kui.bg(p.change, after, new)
-        return
+    def answer():
+        if p.kind == 'number':
+            if not g.text(234):
+                return p.value
+            v = max(p.low, min(int(g.text(234)), p.top))
+            g.text(234, str(v))
+            return v
+        if p.kind == 'text':
+            return g.text(234).strip() or None
+        if p.kind == 'list':
+            return g.w[343].get_active()
+        return p.value if p.value is None and not g.check(237) and not g.check(238) else g.check(237)
+    d.connect('delete-event', lambda *_: not d.get_sensitive())
+    d.show_all()
+    while d.run() == tpl.OK and p.change:
+        new = answer()
+        if new == p.value:
+            break
+        more = suggested(d, p, new) if p.key else {}
+        if more is None:
+            continue
+        d.set_sensitive(False)
+        ok, err = do(set_account, {**more, p.key: new}) if p.key else do(p.change, new)
+        d.set_sensitive(True)
+        if ok:
+            break
+        if err:
+            w2kui.msgbox(d, err, 'Local Security Settings', 'error')
     d.destroy()
+    done()
 
 
 class PolicyView(mmc.ListView):

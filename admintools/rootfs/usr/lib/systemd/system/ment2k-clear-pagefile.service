@@ -1,0 +1,18 @@
+[Unit]
+Description=Clear the paging file when the computer shuts down
+ConditionPathExists=/etc/ment2k/clear-pagefile
+DefaultDependencies=no
+# it is stopped after every ordinary service and before the drives go: nothing is in the paging file any more then
+After=local-fs.target swap.target
+Before=sysinit.target umount.target
+Conflicts=umount.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/local/libexec/ment2k-clear-pagefile
+TimeoutStopSec=5min
+
+[Install]
+WantedBy=sysinit.target

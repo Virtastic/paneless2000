@@ -846,6 +846,15 @@ systemctl enable ment2k-allusers.path >/dev/null 2>&1 || echo "  !! panelmenus: 
 mkdir -p /usr/share/ment2k/pkginstall; dpkg-query -W -f '${Package}\n' | sort -u > /usr/share/ment2k/pkginstall/base-packages.txt
 apt-get clean
 
+log "functions that waited for the owner's decision (qa/round22/, user 2026-12-27: \"All of them\"): their Ubuntu packages"
+# one line a part; everything these packages start by themselves is switched off below, the Windows 2000 windows switch it on
+PKG22=(
+  libpam-pwquality                                    # logon: Password Policy (acctpolicy.py)
+)
+for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! round22: package $p missing"; done
+python3 -I /usr/local/lib/ment2k/security/acctpolicy.py repair || [ $? = 10 ]     # libpam-pwquality switches its own rules on when it is installed
+if grep -rnE '^[^#]*(pwquality|faillock|pwhistory)' /etc/pam.d; then echo "  !! round22: rules for passwords are on in a fresh system"; fi
+
 log "syserr: Windows 2000's words for the system's own errors (\"Access is denied.\"), viewer title, console greeting"
 cp -a "$S/syserr/rootfs/." /             # late: nothing in the build itself reads these texts
 for r in 32-atril-name 33-console-greeting; do sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/$r" apply || [ $? = 10 ]; done

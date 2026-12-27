@@ -27,12 +27,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 124 | 15 | 20 | 3 | 3 | 1 |
-| [Administrative Tools](#consoles) | 155 | 8 | 14 | 1 | 21 | 5 |
-| [Explorer, network and sharing](#shellnet) | 106 | 6 | 16 | 5 | 9 | 5 |
+| [Control Panel](#controlpanel) | 125 | 15 | 19 | 3 | 3 | 1 |
+| [Administrative Tools](#consoles) | 161 | 7 | 11 | 0 | 21 | 5 |
+| [Explorer, network and sharing](#shellnet) | 107 | 7 | 16 | 4 | 8 | 5 |
 | [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
-| [Command Prompt](#cmdline) | 109 | 8 | 0 | 0 | 3 | 3 |
-| **All** | **649** | **47** | **61** | **9** | **45** | **18** |
+| [Command Prompt](#cmdline) | 110 | 7 | 0 | 0 | 3 | 3 |
+| **All** | **658** | **46** | **57** | **7** | **44** | **18** |
 
 <a id="controlpanel"></a>
 
@@ -144,7 +144,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Performance Options, Startup and Recovery | Control Panel > System > Advanced | swap, GRUB | yes |
 | Add, Remove, Properties, Set Password, automatic log on | Control Panel > Users and Passwords > Users | accounts, LightDM | yes |
 | Advanced User Management | Control Panel > Users and Passwords > Advanced | Computer Management | yes |
-| Require Ctrl+Alt+Del before logging on | Control Panel > Users and Passwords > Advanced | possible in our own greeter | greyed out |
+| Require Ctrl+Alt+Del before logging on | Control Panel > Users and Passwords > Advanced | possible in our own greeter | yes |
 | Certificates | Control Panel > Users and Passwords > Advanced |  | greyed out |
 | Desktop Themes | Control Panel |  | yes |
 | Letters choose in open drop-down lists, chosen line in sight | every dialog | our GTK module | yes |
@@ -217,7 +217,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 ## Administrative Tools
 
 <details>
-<summary><b>204 functions</b></summary>
+<summary><b>205 functions</b></summary>
 
 | Function | Where | What does the job | Works |
 |---|---|---|---|
@@ -294,13 +294,13 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Rename a user | Local Users and Groups | usermod, groupmod through ment2k-lusrmgr-helper | yes |
 | Profile page: path, logon script, home folder | Local Users and Groups | home folder of the account (usermod -d -m) | yes |
 | Password Policy: look | Local Security Policy > Account Policies | login.defs, pam\_unix | yes |
-| Password Policy: change | Local Security Policy > Account Policies | login.defs, libpam-pwquality (not installed) | greyed out |
-| Account Lockout Policy | Local Security Policy > Account Policies | pam\_faillock (not in use) | greyed out |
+| Password Policy: change | Local Security Policy > Account Policies | login.defs, libpam-pwquality (not installed) | yes |
+| Account Lockout Policy | Local Security Policy > Account Policies | pam\_faillock (not in use) | yes |
 | Audit Policy | Local Security Policy > Local Policies | systemd journal | yes |
 | User Rights Assignment | Local Security Policy > Local Policies | polkit rules | yes |
 | Security Options: look | Local Security Policy > Local Policies | logon screen, kernel, swap, Samba client | yes |
 | Do not display last user name in logon screen | Local Security Policy > Security Options | /etc/lightdm/ment2k-greeter.conf | yes |
-| Message title and text for users attempting to log on | Local Security Policy > Security Options | the logon screen has no such box | greyed out |
+| Message title and text for users attempting to log on | Local Security Policy > Security Options | the logon screen has no such box | yes |
 | Public Key Policies, IP Security Policies | Local Security Policy |  | partly |
 | Certificates: trusted roots, open one | certmgr.msc | /etc/ssl/certs | yes |
 | Certificates: Export | certmgr.msc | .cer file | yes |
@@ -392,7 +392,8 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Log size and age | Event Viewer > Properties | journald.conf.d | yes |
 | Services (systemd) | Services | systemctl | yes |
 | System timers (apt, logrotate, fstrim, man-db ...) |  | systemd timers | no |
-| Password rules (login.defs) | Local Security Policy > Password Policy | /etc/login.defs | partly |
+| Password rules (login.defs) | Local Security Policy > Password Policy | /etc/login.defs | yes |
+| Lockout after wrong passwords (faillock) | Local Security Policy > Account Lockout Policy | not switched on | yes |
 | Who may do what (polkit) | Local Security Policy > User Rights Assignment | polkit | partly |
 | Trusted certificates | certmgr.msc; Internet Options | ca-certificates | yes |
 | Compressed memory (zram) | Task Manager, System Information: Page File | zram0 | yes |
@@ -423,7 +424,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | msinfo32: Print | Action > Print; toolbar | mmcprint.py, CUPS | yes |
 | Device Manager: Print | View > Print | devpages.py, CUPS | yes |
 | Allow system to be shut down without having to log on | Local Security Policy > Security Options | logon screen setting, ment2k-admintools-helper | yes |
-| Disable CTRL+ALT+DEL requirement | Local Security Policy > Security Options | logon screen setting | not tested |
+| Disable CTRL+ALT+DEL requirement | Local Security Policy > Security Options | logon screen setting | yes |
 | Menu of one line of a list (event, volume, folder) and of the item in the tree | right click; Action | mmc.py on\_line() | yes |
 
 </details>
@@ -549,10 +550,10 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Unlock by an administrator logs the other user off | Computer Locked | second session | partly |
 | Users: add, delete, rename, disable, groups | Local Users and Groups | accounts | yes |
 | Disabled account and network access | Local Users and Groups | Samba account disabled too | yes |
-| Locked account after wrong passwords | Local Security Policy > Account Lockout Policy | shown read-only | no |
+| Locked account after wrong passwords | Local Security Policy > Account Lockout Policy | shown read-only | yes |
 | Limited user: other profiles closed, sharing needs an administrator | Explorer | modes, polkit | yes |
 | Roaming, mandatory profile, logon script, home folder on a server | Local Users and Groups > Profile |  | not possible |
-| Require Ctrl+Alt+Del, logon without password | Users and Passwords | greeter, accounts | not tested |
+| Require Ctrl+Alt+Del, logon without password | Users and Passwords | greeter, accounts | partly |
 | Run as... | menu of a program | su (runas.py) | yes |
 | Autorun of a CD | insert CD | Explorer (discs.py) | partly |
 | Create a peer-to-peer network, small network overview |  | the rows above together | yes |
@@ -847,7 +848,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | net user, add, \*, /active, /fullname, /delete | Command Prompt, console program | password-protected account helper | yes |
 | net user /comment /passwordchg /random /times ... | Command Prompt, console program | same helper | partly |
 | net localgroup: list, new group, add and remove members, delete | Command Prompt, console program | same helper | yes |
-| net accounts | Command Prompt, console program | login.defs | partly |
+| net accounts | Command Prompt, console program | login.defs | yes |
 | net share, session, file, config server | Command Prompt, console program | Samba helper of area shellnet | yes |
 | net start, stop, pause, continue | Command Prompt, console program | services | yes |
 | net statistics, config workstation, print, time /querysntp, name | Command Prompt, console program | system | yes |

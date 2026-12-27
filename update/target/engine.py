@@ -550,6 +550,8 @@ class Engine:
         pend['tries'] = pend.get('tries', 0) + 1; save(PENDING, pend); A = self.archive(pend['release']); plan = load(A + '/undo.json'); src = A + '/b'
         if not plan or pend['tries'] > TRIES: log('!! undo given up'); save(V + '/failed', {'name': plan['name'] if plan else 'Update', 'undo': False}, 0o644); drop(PENDING); raise Stop('Setup could not restore all files. See C:\\WINNT\\svcpack.log.')
         log('undo of release', pend['release'], 'try', pend['tries']); self.undoing = True; n = max(len(plan['ops']), 1)
+        acct = '/usr/local/lib/ment2k/security/acctpolicy.py'                      # its rules for logons and passwords must not outlive it
+        if os.path.exists(acct) and any(o['p'] == acct and o['before']['t'] == '-' for o in plan['ops']): run('/usr/bin/python3', '-I', acct, 'off')
         for p, t in plan['divert']['drop']: self.divert(p, t)
         new = [o for o in plan['ops'] if o['before']['t'] == '-']                 # put back first, then take away what was new, deepest first
         for i, o in enumerate([o for o in plan['ops'] if o['before']['t'] != '-'] + sorted(new, key=lambda o: o['p'], reverse=True)):

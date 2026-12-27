@@ -2,22 +2,21 @@
 
 The logon and unlock screens (LightDMBackend in ment2k-greeter.py) call ask() when PAM wants a new password after the right
 old one was given, and finished() when PAM is done.  The box is the one of Windows Security > Change Password; the texts are
-msgina.dll's (strings 1502, 1507, 1508, 1512, 1515, 1554).  Nothing is written down: the passwords go only to LightDM.
+msgina.dll's (strings 1502, 1507, 1512, 1513, 1515, 1554, 1824).  Nothing is written down: the passwords go only to LightDM.
 """
+import acctpolicy
 import w2k
 from changepw import MSG_CHANGED, MSG_MISMATCH, ChangePasswordDialog
 
 EXPIRED = "Your password has expired and must be changed."
 FIRST = "You are required to change your password at first logon."
-POLICY = ("Your new password does not meet the minimum length or password history and complexity requirements.  "
-          "Please type a different password.")
 BADOLD = ("The User name or old password is incorrect.  Letters in passwords must be typed using the correct case.  "
           "Make sure that Caps Lock is not accidentally on.")
 
 
 class _Dialog(ChangePasswordDialog):
     def __init__(self, user, answer, cancel):
-        self.answer, self.cancelled, self.first = answer, cancel, True
+        self.answer, self.cancelled, self.first, self.retry = answer, cancel, True, None
         super().__init__(user=user)
         self.e_user.set_sensitive(False)
 
@@ -42,9 +41,13 @@ class _Dialog(ChangePasswordDialog):
         if new != self.e_conf.get_text():
             self.msg(MSG_MISMATCH, "warning", self.again)
         elif not new:                       # an empty answer makes PAM give up
-            self.msg(POLICY, "warning", self.again)
+            self.msg(acctpolicy.refusal(), "warning", self.again)
         else:
             self.d.set_sensitive(False)
+            if self.retry is not None:      # PAM has given up: a new logon with the same old password
+                retry, self.retry = self.retry, None
+                retry(old, new)
+                return
             first, self.first = self.first, False
             self.answer(*((old, new, new) if first else (new, new)))
 
@@ -56,7 +59,8 @@ class ExpiredPassword:
     def ask(self, said, first, answer, cancel, user=""):
         """said: what PAM wrote so far.  answer(*passwords) goes on, cancel() ends the logon."""
         if not first and self.box is not None and self.box.d is not None:       # PAM did not take the new password
-            self.box.msg(POLICY, "warning", self.box.again)
+            self.box.answer, self.box.cancelled, self.box.first = answer, cancel, False
+            self.box.msg(acctpolicy.refusal(), "warning", self.box.again)
             return
         # only a hint for the choice between two texts that are both true: another language gives the general one
         text = FIRST if any("administrator" in m.lower() for m in said) else EXPIRED
@@ -65,11 +69,18 @@ class ExpiredPassword:
             self.box = _Dialog(user, answer, cancel)
         w2k.message_box(None, "Logon Message", text, icon="warning", on_done=go, winlogon=True)
 
-    def finished(self, ok, then):
-        box, self.box = self.box, None
+    def finished(self, ok, then, said=(), retry=None):
+        """said: what PAM wrote; retry(old, new) starts the logon again when only the new password was refused"""
+        box = self.box
         if box is None or box.d is None:
+            self.box = None
             then()
             return
+        if not ok and retry and acctpolicy.why_not("\n".join(said)):
+            box.retry, box.cancelled = retry, then
+            box.msg(acctpolicy.refusal(), "warning", box.again)
+            return
+        self.box = None
 
         def end(_i=None):
             box.gone()

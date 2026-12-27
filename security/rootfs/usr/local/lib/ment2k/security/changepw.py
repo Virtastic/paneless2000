@@ -17,6 +17,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import acctpolicy  # noqa: E402
 import w2k  # noqa: E402
 from w2k import Gdk, GLib, Gtk  # noqa: E402
 
@@ -24,8 +25,6 @@ MSG_CHANGED = "Your password has been changed."
 MSG_MISMATCH = "The passwords you typed do not match.  Type the new password in both text boxes."
 MSG_BADOLD = ("The user name or old password is incorrect.  Letters in passwords must be typed "
               "using the correct case.")
-MSG_POLICY = ("Unable to update the password.  The value provided for the new password does not "
-              "meet the length, complexity, or history requirements of the domain.")
 MSG_DENIED = "You do not have permission to change the password for this account."
 MSG_FAILED = "Unable to change the password.  The password change failed."
 
@@ -36,7 +35,7 @@ RE_NEW = re.compile(r"new[^\n:]*password[^\n:]*: *$", re.I)
 
 def run_passwd(user, old, new, timeout=30):
     """Change `user`'s password with passwd(1) over a PTY.
-    Returns (status, transcript) with status in ok|badold|policy|denied|failed."""
+    Returns (status, transcript) with status in ok|badold|policy|toonew|denied|failed."""
     me = os.environ.get("USER") or ""
     argv = ["passwd"] if user in ("", me) else ["passwd", user]
     pid, fd = pty.fork()
@@ -103,6 +102,8 @@ def run_passwd(user, old, new, timeout=30):
         low = transcript.lower()
         if code == 0 and ("success" in low or "updated" in low or sent_retype):
             status = "ok"
+        elif "wait longer" in low:
+            status = "toonew"
         elif "may not view or modify" in low or "permission denied" in low or "only root" in low:
             status = "denied"
         elif ("authentication token manipulation" in low or "authentication failure" in low
@@ -110,7 +111,7 @@ def run_passwd(user, old, new, timeout=30):
             status = "badold"
         elif ("bad password" in low or "too simple" in low or "too short" in low or "longer password" in low
               or "palindrome" in low or "too similar" in low or "unchanged" in low or "is the same" in low
-              or "dictionary" in low or "were used" in low):
+              or "dictionary" in low or "were used" in low or acctpolicy.why_not(low)):
             status = "policy"
         elif "authentication token manipulation" in low:
             status = "badold"
@@ -226,7 +227,9 @@ class ChangePasswordDialog:
                 self.e_new.set_text("")
                 self.e_conf.set_text("")
                 self.e_new.grab_focus()
-            self.msg(MSG_POLICY, "warning", again)
+            self.msg(acctpolicy.refusal(), "warning", again)
+        elif status == "toonew":            # younger than the policy allows, or an account that may not change it at all
+            self.msg(acctpolicy.too_new() or acctpolicy.TOO_NEW, "warning")
         elif status == "denied":
             self.msg(MSG_DENIED, "error")
         else:

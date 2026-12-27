@@ -261,12 +261,12 @@ def caption_button(cr, x, y, kind="close"):
     """16x14 caption button (close)."""
     raised(cr, x, y, 16, 14)
     fill(cr, x + 2, y + 2, 12, 10, FACE)
-    if kind == "close":
-        cr.set_source_rgb(*BLACK)
+    for dx, colour in {"close": ((0, BLACK),), "grey": ((1, WHITE), (0, SHADOW))}.get(kind, ()):
+        cr.set_source_rgb(*colour)
         for i in range(7):                      # 8 x 7, as in the real Logon Message
             k = min(i, 6 - i)
-            cr.rectangle(x + 4 + k, y + 3 + i, 2, 1)
-            cr.rectangle(x + 10 - k, y + 3 + i, 2, 1)
+            cr.rectangle(x + 4 + k + dx, y + 3 + i + dx, 2, 1)
+            cr.rectangle(x + 10 - k + dx, y + 3 + i + dx, 2, 1)
         cr.fill()
 
 
@@ -377,7 +377,7 @@ class FixedDialog(Gtk.Window):
         caption(cr, w, 3, 3, W - 6, self.get_title(), active=self.is_active(), close=self.chrome_close)
         fill(cr, 3, 21, W - 6, 1, FACE)
         if self.chrome_close:
-            caption_button(cr, W - 21, 5)
+            caption_button(cr, W - 21, 5, "close" if self.cancel_cb else "grey")
         return False
 
     def _chrome_press(self, _w, ev):
@@ -545,7 +545,8 @@ def message_box(parent, title, msg, icon="warning", buttons=("OK",), default=0, 
         btn = d.button(b, x0 + i * 81, by, (lambda i=i: finish(i)), default=(i == default))
         if i == default:
             btn.grab_focus()
-    d.cancel_cb = lambda: finish(len(buttons) - 1 if nb > 1 else 0)
+    if [strip_mnemonic(b).replace("_", "") for b in buttons] != ["Yes", "No"]:       # such a box waits for one of its two answers, its X is grey
+        d.cancel_cb = lambda: finish(len(buttons) - 1 if nb > 1 else 0)
     d.connect("destroy", lambda *_: on_done and on_done(result["i"]))
     d.connect("delete-event", lambda *_: (finish(result["i"]), True)[1])
     d.present_keyboard()

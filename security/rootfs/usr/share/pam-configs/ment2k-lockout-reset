@@ -1,0 +1,6 @@
+Name: Account lockout: a good logon resets the counter
+Default: no
+Priority: 1100
+Auth-Type: Additional
+Auth:
+	optional	pam_faillock.so authsucc conf=/etc/ment2k/lockout.conf

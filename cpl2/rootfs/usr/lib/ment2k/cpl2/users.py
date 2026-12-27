@@ -2,12 +2,14 @@
 Properties (General + Group Membership), Set Password, Automatically Log On.
 Backend: /etc/passwd + groups (read); every change goes through the helper of Local Users and Groups
 (pkexec asks for the password each time; new passwords go in on stdin and are never stored)."""
+import configparser
 import glob
 import grp
 import json
 import os
 import pwd
 import re
+import sys
 
 from cplbase import pixbuf, GdkPixbuf, Gtk, GLib, Sheet, DRY, act, log, read, message, dry_spawn, pick_tab, image
 import w2kdlg
@@ -18,6 +20,23 @@ HELPER = '/usr/local/libexec/ment2k-lusrmgr-helper'          # also keeps the pa
 AUTOLOGIN_CONF = '/etc/lightdm/lightdm.conf.d/60-ment2k-autologin.conf'
 LIGHTDM_CONF = '/etc/lightdm/lightdm.conf'
 ADMIN_GROUPS = ('sudo', 'admin', 'wheel')
+LOGON_HELPER, LOGON_CONF = '/usr/local/libexec/ment2k-admintools-helper', '/etc/lightdm/ment2k-greeter.conf'      # the logon screen's settings
+sys.path.append('/usr/local/lib/ment2k/security')
+
+
+def refused(why):
+    """True if the password policy (Local Security Policy) did not take the password"""
+    import acctpolicy
+    return why == acctpolicy.REFUSED
+
+
+def needs_ctrl_alt_del():
+    c = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        c.read(LOGON_CONF)
+        return c.getboolean('greeter', 'require-ctrl-alt-del', fallback=False)
+    except (configparser.Error, ValueError):
+        return False
 
 
 def ask(what, **more):
@@ -215,6 +234,8 @@ class UsersAndPasswords(Sheet):
     # ------------------------------------------------------------------ add / remove / properties
     def ask_password(self, title, user):
         d = w2kdlg.dialog(self, 'netplwiz', '116', title=title)
+        for cid in (1013, 1009):                 # the template has no default button: Windows takes Enter for OK then
+            d.page.w[cid].connect('activate', lambda *_: d.response(Gtk.ResponseType.OK))
         d.show_all()
         while True:
             r = d.run()
@@ -308,7 +329,8 @@ class UsersAndPasswords(Sheet):
                       fixed=False, disabled=False, groups=self.groups_from(p3).split())
             if why is not None:                         # the password stays typed: Finish can be pressed again
                 if why:
-                    message(d, S('netplwiz', 12187, 'An unexpected error has occurred while trying to add the user.') + '\n\n' + why,
+                    message(d, S('netplwiz', 12205, '').replace('%1', p1.text(1010).strip()) if refused(why) else
+                            S('netplwiz', 12187, 'An unexpected error has occurred while trying to add the user.') + '\n\n' + why,
                             Gtk.MessageType.ERROR, title=d.get_title())
                 return
             p2.text(1013, ''); p2.text(1009, '')
@@ -399,7 +421,8 @@ class UsersAndPasswords(Sheet):
         why = ask('user-password', name=u, password=pw)
         pw = None
         if why:
-            message(self, S('netplwiz', 12202, 'The password for %1 could not be set.').replace('%1', u) + '\n\n' + why, Gtk.MessageType.ERROR, title='Set Password')
+            message(self, S('netplwiz', 12199, '') if refused(why) else
+                    S('netplwiz', 12202, 'The password for %1 could not be set.').replace('%1', u) + '\n\n' + why, Gtk.MessageType.ERROR, title='Set Password')
 
     # ------------------------------------------------------------------ Advanced tab (DIALOG 118)
     def build_advanced(self):
@@ -412,12 +435,30 @@ class UsersAndPasswords(Sheet):
         for cid in (1031, 1049):                            # no personal certificate store here: programs keep their own
             p.sensitive(cid, False)
         p.click(1005, lambda: dry_spawn(['/usr/local/lib/ment2k/admintools/console.py', 'lusrmgr']))
-        p.check(1048, False)
-        p.sensitive(1048, False)
-        p.w[1048].set_tooltip_text('The Log On to Windows screen always asks for a user name and password.')
+        self.keys = needs_ctrl_alt_del()
+        p.check(1048, self.keys)
+        p.w[1048].connect('toggled', lambda *_: self.changed())
+        self.pv = p
 
     # ------------------------------------------------------------------ apply
+    def on_apply(self):
+        self.save()                                         # a password question that was closed: the window stays as it is
+        self.apply.set_sensitive(self.auto_new != self.auto or self.pv.check(1048) != self.keys)
+
+    def on_ok(self):
+        if self.apply.get_sensitive():
+            self.on_apply()
+        if not self.apply.get_sensitive():
+            self.destroy()
+
     def save(self):
+        keys = self.pv.check(1048)
+        if keys != self.keys:
+            rc, out = act([LOGON_HELPER, 'logon-setting', 'require-ctrl-alt-del', 'true' if keys else 'false'], root=True)
+            if rc == 0:
+                self.keys = keys
+            elif rc not in (126, 127):
+                message(self, out.strip()[-300:] or 'Access is denied.', Gtk.MessageType.ERROR, title=S('netplwiz', 12182, 'Users and Passwords'))
         if self.auto_new == self.auto:
             return
         why = ask('autologin', name=self.auto_new or None)

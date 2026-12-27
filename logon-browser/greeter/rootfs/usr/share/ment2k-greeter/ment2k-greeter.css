@@ -100,3 +100,18 @@ checkbutton > label { padding: 0 1px; }
 
 /* the custom drop-down list and its popup are drawn in Python; this only sets their font */
 .w2k-combo, .w2k-list { font-family: Tahoma; font-size: 11px; }
+
+/* ---------- "Welcome to Windows": the Help link (msgina.dll 1400, Link Window) ---------- */
+button.link, button.link:hover, button.link:active {
+  border-width: 0;
+  background-color: transparent;
+  box-shadow: none;
+  outline-offset: -1px;
+}
+button.link label, button.link:active > label { color: #00f; margin-left: 0; }
+.press { font-size: 12px; }                  /* 9 pt */
+.heading { font-weight: bold; }
+
+/* a long message to everybody who logs on (msgina.dll 2500) */
+.notice, .notice text { background-color: #fff; color: #000; }
+scrolledwindow.notice { border: 1px solid #808080; border-right-color: #fff; border-bottom-color: #fff; }

@@ -13,6 +13,7 @@ Config: /etc/lightdm/ment2k-greeter.conf (see the shipped file for keys).
 """
 import argparse
 import configparser
+import json
 import os
 import sys
 
@@ -43,6 +44,18 @@ CAPTION_B = (0xa6 / 255, 0xca / 255, 0xf0 / 255)
 TXT_LOGON_FAILED = ("The system could not log you on. Make sure your User name and domain are "
                     "correct, then type your password again. Letters in passwords must be typed "
                     "using the correct case. Make sure that Caps Lock is not accidentally on.")
+# msgina.dll 1810, dialog 1400, 8200
+TXT_PRESS = "Press Ctrl-Alt-Delete to begin."
+TXT_WHY = "Ctrl-Alt-Del helps keep your password secure. Click Help for more information."
+TXT_HELP = ("To log on, press the Delete key while holding down the Ctrl and Alt keys. This key combination is recognized only by Windows, so "
+            "pressing it before logging on ensures that you are giving your password only to Windows.\n\n"
+            "This applies only to your Windows or domain password. Passwords associated with Web pages or specific applications will not "
+            "require you to press Ctrl-Alt-Delete.")
+TXT_NO_DELETE = "If your keyboard has no Delete key, press Ctrl+Alt+Backspace. Without a keyboard, tap the Welcome to Windows box."
+MESSAGE = "/etc/ment2k/logon-message.json"        # Local Security Policy: message title and text for users attempting to log on
+IDLE = 120                                        # seconds after which an untouched Log On box goes back to Welcome to Windows
+# the clip of Logon Help: how many steps of 70 ms each picture of logon-help-keys.png stays
+CLIP = (1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 4, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 2, 3, 2, 13, 9)
 SHUTDOWN_CHOICES = [
     ("shutdown", "Shut down", "Ends your session and shuts down Windows so that you can safely turn off power."),
     ("restart", "Restart", "Ends your session, shuts down Windows, and starts Windows again."),
@@ -51,6 +64,39 @@ SHUTDOWN_CHOICES = [
     ("hibernate", "Hibernate", "Saves your session and turns off the computer. The next time you turn on "
                                "the computer, your session is restored."),
 ]
+
+
+def said(messages):
+    """What Windows says about a logon that the system refused; None: the usual words about name and password"""
+    try:
+        sys.path.append("/usr/local/lib/ment2k/security")
+        import acctpolicy
+        return acctpolicy.logon_refused(messages)
+    except Exception as e:
+        print("ment2k-greeter:", type(e).__name__, e, file=sys.stderr)
+        return None
+
+
+def logon_message():
+    """(title, text) that everybody has to answer before the logon; both empty in a fresh system"""
+    try:
+        with open(MESSAGE, encoding="utf-8") as f:
+            d = json.load(f)
+        return str(d.get("title", ""))[:127].strip(), str(d.get("text", ""))[:2048].strip()
+    except (OSError, ValueError, AttributeError):
+        return "", ""
+
+
+def no_delete_key():
+    """A Pixelbook, whose keyboard has none, or any computer with a touch screen"""
+    try:
+        with open("/sys/class/dmi/id/product_name") as f:
+            if f.read().strip().lower() == "eve":
+                return True
+    except OSError:
+        pass
+    seat = Gdk.Display.get_default().get_default_seat()
+    return bool(seat and seat.get_capabilities() & Gdk.SeatCapabilities.TOUCH)
 
 
 def hexrgb(s):
@@ -86,9 +132,10 @@ class LightDMBackend:
     def hint_user(self):
         return self.g.get_select_user_hint() or ""
 
-    def login(self, user, password, cb):
+    def login(self, user, password, cb, answers=()):
+        """answers: old, new and new password for the change that PAM will ask for (the Change Password box is still open)"""
         self._cb, self._password, self._messages = cb, password, []
-        self._answers, self._asked, self._user = [], False, user
+        self._answers, self._asked, self._user = list(answers), bool(answers), user
         if self.g.get_in_authentication():
             self.g.cancel_authentication()
         self.g.authenticate(user)
@@ -144,7 +191,8 @@ class LightDMBackend:
         ok = g.get_is_authenticated()
         if self._asked and self.new_password is not None:
             self._answers = []
-            self.new_password.finished(ok, lambda: cb(ok, None))
+            user = self._user                 # not taken: the box stays open and the logon starts again with the next try
+            self.new_password.finished(ok, lambda: cb(ok, None), self._messages, lambda old, new: self.login(user, old, cb, (old, new, new)))
         else:
             cb(ok, self._messages)
 
@@ -192,7 +240,7 @@ class MockBackend:
     def hint_user(self):
         return ""
 
-    def login(self, user, password, cb):
+    def login(self, user, password, cb, answers=()):
         GLib.timeout_add(900, lambda: (cb(password == "password", []), False)[1])
 
     def cancel(self):
@@ -275,6 +323,7 @@ class Dialog(Gtk.Fixed):
         self.cancel_cb = None
         self.icons = []          # (surface, x, y)
         self.stripe_offset = 0.0
+        self.white_from = None   # Welcome to Windows is white below the banner
         if closable:
             b = Gtk.Button()
             b.get_style_context().add_class("caption")
@@ -396,6 +445,8 @@ class Dialog(Gtk.Fixed):
         R(1, h - 2, w - 2, 1, SHADOW)
         R(w - 1, 0, 1, h, DKSHADOW)
         R(0, h - 1, w, 1, DKSHADOW)
+        if self.white_from:
+            R(3, self.white_from, w - 6, h - self.white_from - 3, WHITE)
         # caption
         g = cairo.LinearGradient(3, 0, w - 3, 0)
         g.add_color_stop_rgb(0, *CAPTION_A)
@@ -631,6 +682,8 @@ class Greeter:
         self.stack = []          # dialogs, top = active
         self.shields = {}
         self.anim_id = None
+        self.idle_id = None
+        self.ctrl_alt_del = conf.getboolean("require-ctrl-alt-del", False)
 
         self.win = Gtk.Window(type=Gtk.WindowType.POPUP if cover else Gtk.WindowType.TOPLEVEL)   # cover: see logon-cover
         self.win.set_title("Log On to Windows")
@@ -659,9 +712,14 @@ class Greeter:
         if not cover:
             self.win.present()
 
-        screen = start_screen or ("welcome" if conf.getboolean("require-ctrl-alt-del", False) else "logon")
+        screen = start_screen or ("welcome" if self.ctrl_alt_del else "message")
         if screen == "welcome":
             self.show_welcome()
+        elif screen == "help":
+            self.show_welcome()
+            self.show_logon_help()
+        elif screen == "message":
+            self.begin()
         else:
             self.show_dialog(self.logon, *self._logon_pos())
             if screen == "collapsed":
@@ -762,8 +820,9 @@ class Greeter:
             ctrl_alt = (st & Gdk.ModifierType.CONTROL_MASK) and (st & Gdk.ModifierType.MOD1_MASK)
             if ctrl_alt and k in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete, Gdk.KEY_BackSpace):
                 self.hide_dialog(dlg)
-                self.show_dialog(self.logon, *self._logon_pos())
+                self.begin()
                 return True
+        self._wake()
         focus = self.win.get_focus()
         if isinstance(focus, W2KCombo) and focus.popup is not None:
             return focus._key(focus, ev)
@@ -781,7 +840,7 @@ class Greeter:
             dlg.cancel()
             return True
         if k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not isinstance(focus, Gtk.Entry):
-            if isinstance(focus, Gtk.Button) and focus in dlg.focus_order:
+            if isinstance(focus, Gtk.Button) and not isinstance(focus, Gtk.ToggleButton) and focus in dlg.focus_order:
                 focus.clicked()
             elif dlg.default_button is not None and dlg.default_button.get_sensitive():
                 dlg.default_button.clicked()
@@ -820,7 +879,38 @@ class Greeter:
             dlg.stripe_offset = 0
             dlg.queue_draw()
 
-    # ---------------------------------------------------------------- Log On to Windows
+    # ---------------------------------------------------------------- Ctrl-Alt-Delete, message, Log On to Windows
+    def begin(self):
+        """After Ctrl-Alt-Delete, or at once where that is not asked for: the owner's message, then the logon"""
+        title, text = logon_message()
+
+        def logon():
+            self.show_dialog(self.logon, *self._logon_pos())
+            self._wake()
+        if title or text:
+            self.notice(title, text, logon)
+        else:
+            logon()
+
+    def _wake(self):
+        """Back to Welcome to Windows when nobody types, as Winlogon does it"""
+        if self.idle_id:
+            GLib.source_remove(self.idle_id)
+            self.idle_id = None
+        if self.ctrl_alt_del:
+            self.idle_id = GLib.timeout_add_seconds(IDLE, self._idle)
+
+    def _idle(self):
+        self.idle_id = None
+        if self.stack == [self.logon] and self.btn_ok.get_sensitive():
+            self.back()
+        return False
+
+    def back(self):
+        self.password.set_text("")
+        self.hide_dialog(self.logon)
+        self.show_welcome()
+
     def _logon_pos(self):
         # Win2K puts the logon dialog at y = H/3 - 86 (74 @480, 114 @600), not centred
         return self.mx + (self.mw - 417) // 2, self.my + max(0, self.mh // 3 - 86)
@@ -853,18 +943,19 @@ class Greeter:
         self._dialup_label = lab
         self.btn_ok = d.button("OK", 86, 219, self.on_ok, default=True)
         self.btn_cancel = d.button("Cancel", 167, 219, self.on_logon_cancel)
-        self.btn_cancel.set_sensitive(False)
+        self.btn_cancel.set_sensitive(self.ctrl_alt_del)       # without Ctrl-Alt-Delete there is nothing to go back to
         self.btn_shutdown = d.button("_Shutdown...", 248, 219, self.show_shutdown)
         self.btn_options = d.button("_Options <<", 329, 219, self.toggle_options)
         if not self.conf.getboolean("show-shutdown", True):
             self.btn_shutdown.set_sensitive(False)
         self.expanded = True
-        d.cancel_cb = None
+        d.cancel_cb = self.on_logon_cancel if self.ctrl_alt_del else None
         # last / hinted user
-        user = self.backend.hint_user() or self._load_last_user()
-        if not user:
+        user = ""
+        if self.conf.getboolean("remember-last-user", True):          # else no name at all, not even the only one there is
             users = self.backend.users()
-            user = users[0] if len(users) == 1 or self.conf.getboolean("mock", False) else ""
+            user = self.backend.hint_user() or self._load_last_user() or \
+                (users[0] if len(users) == 1 or self.conf.getboolean("mock", False) else "")
         self.username.set_text(user)
         d.initial_focus = self.password if user else self.username
 
@@ -904,7 +995,7 @@ class Greeter:
     def _set_logon_busy(self, busy):
         for w in (self.username, self.password, self.dialup, self.btn_ok, self.btn_shutdown, self.btn_options):
             w.set_sensitive(not busy)
-        self.btn_cancel.set_sensitive(False)
+        self.btn_cancel.set_sensitive(self.ctrl_alt_del and not busy)
         self.animate(self.logon, busy)
 
     def on_ok(self):
@@ -916,8 +1007,8 @@ class Greeter:
         self.backend.login(user, self.password.get_text(), self.on_login_result)
 
     def on_logon_cancel(self):
-        self.backend.cancel()
-        self._set_logon_busy(False)
+        if self.btn_ok.get_sensitive():          # not while the password is being checked
+            self.back()
 
     def on_login_result(self, ok, messages):
         self._set_logon_busy(False)
@@ -933,15 +1024,12 @@ class Greeter:
             self.win.present()
             self.password.grab_focus()
             return
-        text = TXT_LOGON_FAILED
-        extra = [m for m in messages if m and "password" not in m.lower()[:9]]
-        if extra:
-            text = "\n\n".join(extra)
+        text = said(messages)
 
         def after():
             self.password.set_text("")
             self.password.grab_focus()
-        self.message_box("Logon Message", text, "info", after)
+        self.message_box("Logon Message", text or TXT_LOGON_FAILED, "warning" if text else "info", after)
 
     def _start_session(self, user):
         if not self.backend.start_session(user, self.session):
@@ -975,6 +1063,7 @@ class Greeter:
         h = btn_y + 23 + 12 + 3
         d = Dialog(self, title, cw, h, banner=None, closable=True)
         icon = self.art.icon({"info": ["dialog-information", "gtk-dialog-info"],
+                              "warning": ["dialog-warning", "gtk-dialog-warning"],
                               "error": ["dialog-error", "gtk-dialog-error"]}.get(kind, ["dialog-information"]), 32)
         d.icon(icon, 3 + 11, client_top + 11)
         lab = Gtk.Label(label=text)
@@ -1023,17 +1112,128 @@ class Greeter:
         d.initial_focus = combo
         self.show_dialog(d)
 
-    # ---------------------------------------------------------------- Welcome to Windows
+    # ---------------------------------------------------------------- Welcome to Windows (msgina.dll 1400)
     def show_welcome(self):
-        d = Dialog(self, "Welcome to Windows", 417, 256, banner="big")
-        d.is_welcome = True
-        d.icon(self.art.icon(["input-keyboard", "keyboard", "preferences-desktop-keyboard"], 32), 21, 128)
-        d.label("Press Ctrl-Alt-Delete to begin.", 69, 140)
-        d.label("Requiring users to press Ctrl-Alt-Delete before logging on helps keep your "
-                "computer secure.", 69, 166, wrap=330)
-        d.label("For more information, click Help.", 69, 205)
-        d.button("_Help", 328, 219, None, default=True)
-        self.show_dialog(d, *self._place(d, None, self.my + max(0, self.mh // 3 - 86)))
+        d = Dialog(self, "Welcome to Windows", 417, 220, banner="big")
+        d.is_welcome, d.white_from = True, 115
+        d.icon(self.art._surface("keyboard", True), 14, 126)
+        press = d.label(TXT_PRESS, 56, 146)
+        press.get_style_context().add_class("press")
+        d.move(press, 56, round(146 - baseline_of(press)))
+        d.label(TXT_WHY, 14, 181)
+        b = Gtk.Button()
+        b.get_style_context().add_class("link")
+        lab = Gtk.Label(label=" Help")
+        lab.set_xalign(0)
+        lab.set_yalign(0)
+        lab.connect_after("draw", lambda _w, cr: (cr.set_source_rgb(0, 0, 1), cr.rectangle(0, round(baseline_of(lab)) + 1, 24, 1), cr.fill())[2])
+        b.add(lab)
+        b.set_size_request(27, 15)
+        b.connect("clicked", lambda *_: self.show_logon_help())
+        b.connect("realize", lambda w: w.get_event_window().set_cursor(Gdk.Cursor.new_from_name(w.get_display(), "pointer")))
+        d.put(b, 377, round(202 - baseline_of(lab)))
+        d.focus_order.append(b)
+        # no Ctrl-Alt-Delete without a keyboard (a folded Pixelbook): a tap with finger or pen on the box stands for it
+        pad = Gtk.EventBox()
+        pad.set_visible_window(False)
+        pad.set_size_request(417, 180)
+        pad.add_events(Gdk.EventMask.TOUCH_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
+        pad.connect("touch-event", self._tap, d)
+        pad.connect("button-release-event", self._tap, d)
+        d.put(pad, 0, 0)
+        self.show_dialog(d, self.mx + (self.mw - 417) // 2, self.my + max(0, (self.mh - 220) // 3))
+        self.win.set_focus(None)
+
+    def _tap(self, _w, ev, d):
+        dev = ev.get_source_device()
+        if ev.type == Gdk.EventType.TOUCH_END or ev.type == Gdk.EventType.BUTTON_RELEASE and dev is not None and \
+                dev.get_source() in (Gdk.InputSource.PEN, Gdk.InputSource.TOUCHSCREEN):
+            if self.stack and self.stack[-1] is d:
+                self.hide_dialog(d)
+                self.begin()
+        return True
+
+    # ---------------------------------------------------------------- Logon Help (msgina.dll 109)
+    def show_logon_help(self):
+        more = 13 if no_delete_key() else 0
+        d = Dialog(self, "Logon Help", 384, 378 + more, closable=True)
+        d.label("Using Ctrl-Alt-Delete", 14, 44).get_style_context().add_class("heading")
+        for text, x in (("Ctrl", 113), ("Alt", 156), ("Delete", 225)):
+            d.label(text, x, 195)
+        d.label(TXT_HELP + ("\n\n" + TXT_NO_DELETE if more else ""), 14, 219, wrap=357)
+        pic, step = GdkPixbuf.Pixbuf.new_from_file(DATADIR + "/logon-help-keys.png").add_alpha(True, 255, 255, 255), [0, 0]
+        da = Gtk.DrawingArea()
+        da.set_size_request(200, 120)
+
+        def draw(_w, cr):
+            f = pic.new_subpixbuf(0, 120 * step[0], 200, 120)
+            k = self.art.k
+            Gdk.cairo_set_source_pixbuf(cr, f.scale_simple(200 * k, 120 * k, GdkPixbuf.InterpType.NEAREST), 0, 0) if k == 1 else \
+                cr.set_source_surface(Gdk.cairo_surface_create_from_pixbuf(f.scale_simple(200 * k, 120 * k, GdkPixbuf.InterpType.NEAREST), k, None), 0, 0)
+            cr.paint()
+
+        def tick():
+            step[1] += 1
+            if step[1] >= CLIP[step[0]]:
+                step[:] = [(step[0] + 1) % len(CLIP), 0]
+                da.queue_draw()
+            return True
+        da.connect("draw", draw)
+        d.put(da, 108, 64)
+        clip = GLib.timeout_add(70, tick)
+
+        def close():
+            GLib.source_remove(clip)
+            self.hide_dialog(d)
+            self.win.set_focus(None)
+        d.initial_focus = d.button("OK", 296, 340 + more, close, default=True)
+        d.cancel_cb = close
+        self.show_dialog(d)
+
+    # ---------------------------------------------------------------- the owner's message before the logon
+    def notice(self, title, text, then):
+        """MessageBox without a picture; what is too much for the screen comes in the window with a scroll bar (msgina.dll 2500)"""
+        probe = Gtk.Label(label=text)
+        widest = (self.mw * 5 + 4) // 8 - 6 - 22                 # user32's rule, as in security/w2k.py
+        lay = probe.get_layout()
+        wide = lay.get_pixel_size()[0] > widest
+        if wide:
+            lay.set_width(widest * Pango.SCALE)
+            lay.set_wrap(Pango.WrapMode.WORD_CHAR)
+        tw, th = lay.get_pixel_size()
+
+        def close():
+            self.hide_dialog(d)
+            then()
+        if th + 90 <= self.mh * 3 // 4:
+            fd = Pango.FontDescription.from_string("Tahoma Bold")
+            fd.set_absolute_size(11 * Pango.SCALE)
+            head = self.win.create_pango_layout(title)
+            head.set_font_description(fd)
+            cw = min(max(15 + tw + 7 + (4 if wide else 0), 97, head.get_pixel_size()[0] + 30), self.mw - 6)
+            d = Dialog(self, title, cw + 6, 62 + th + 25, closable=True)
+            lab = Gtk.Label(label=text)
+            lab.set_xalign(0)
+            if wide:
+                lab.set_line_wrap(True)
+                lab.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                lab.set_max_width_chars(1)
+                lab.set_size_request(widest, -1)
+            d.put(lab, 3 + 15, 22 + 11)
+            b = d.button("OK", 3 + (cw - 75) // 2, 22 + 62 + th - 34, close, default=True)
+        else:
+            d = Dialog(self, title, 426, 350, closable=True)
+            view = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=3, right_margin=3)
+            view.get_buffer().set_text(text)
+            sw = Gtk.ScrolledWindow()
+            sw.get_style_context().add_class("notice")
+            view.get_style_context().add_class("notice")
+            sw.set_size_request(390, 254)
+            sw.add(view)
+            d.put(sw, 18, 38)
+            b = d.button("OK", 175, 308, close, default=True)
+        d.initial_focus, d.cancel_cb = b, close
+        self.show_dialog(d)
 
     # ---------------------------------------------------------------- Please wait...
     def show_wait(self):
@@ -1104,7 +1304,7 @@ def apply_settings(conf, scale):
 def main():
     ap = argparse.ArgumentParser(description="MENT2K Windows 2000 LightDM greeter")
     ap.add_argument("--mock", action="store_true", help="run without LightDM (password: password)")
-    ap.add_argument("--screen", choices=["welcome", "logon", "collapsed", "error", "shutdown", "list", "wait"])
+    ap.add_argument("--screen", choices=["welcome", "logon", "collapsed", "error", "shutdown", "list", "wait", "message", "help"])
     ap.add_argument("--scale", type=int)
     ap.add_argument("--config", default=CONFIG)
     args = ap.parse_args()

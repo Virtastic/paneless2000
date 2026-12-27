@@ -21,6 +21,8 @@
   paging-file <MB>                     System > Performance Options > Virtual Memory: the size of /swap.img (0 = no paging file)
   optimize applications|services       System > Performance Options: the standard, or three times the processor share for the services
   logon-setting <key> true|false       Local Security Policy: one of LOGON_KEYS of the logon screen
+  logon-message title|text <text>      Local Security Policy: the box everybody has to answer before the logon ("" = none)
+  clear-pagefile on|off                Local Security Policy: zeros over /swap.img at every shutdown (ment2k-clear-pagefile.service)
   disk-check <mount point> on|off      chkdsk /F, chkntfs /C, Check Now: a full check of a disk of /etc/fstab at the next start, once
 """
 import fcntl
@@ -47,6 +49,8 @@ NO_MEMORY = 'Insufficient memory for this operation;\n\nclose one or more Window
 WAKE = '/etc/udev/rules.d/90-ment2k-device-wake.rules'
 GREETER = '/etc/lightdm/ment2k-greeter.conf'
 CHECKS, MANY = '/run/ment2k-admintools/disk-check', 16000
+LOGON_MESSAGE, LONGEST = '/etc/ment2k/logon-message.json', {'title': 127, 'text': 2048}      # read by the logon screen (greeter)
+CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
 LOGON_KEYS = ('require-ctrl-alt-del', 'remember-last-user', 'show-shutdown')
 
 
@@ -468,6 +472,32 @@ def logon_setting(key, value):
     write(GREETER, '\n'.join(out) + '\n')
 
 
+def logon_message(part, value):
+    if part not in LONGEST or len(value) > LONGEST[part] or not value.isprintable():
+        die('Invalid setting.')
+    try:
+        with open(LOGON_MESSAGE, encoding='utf-8') as f:
+            d = json.load(f)
+        d = {k: str(d.get(k, '')) for k in LONGEST}
+    except (OSError, ValueError, AttributeError):
+        d = dict.fromkeys(LONGEST, '')
+    d[part] = value.strip()
+    write(LOGON_MESSAGE, json.dumps(d, ensure_ascii=False) + '\n')
+
+
+def clear_pagefile(value):
+    if value not in ('on', 'off'):
+        die('Invalid setting.')
+    if value == 'on':
+        write(CLEAR_PAGEFILE, '')
+        env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+        if subprocess.run(['systemctl', 'start', 'ment2k-clear-pagefile.service'], capture_output=True, env=env).returncode:
+            os.unlink(CLEAR_PAGEFILE)
+            die('The service did not respond to the start or control request in a timely fashion.')
+    elif os.path.exists(CLEAR_PAGEFILE):
+        os.unlink(CLEAR_PAGEFILE)
+
+
 def disk_check(where, value):
     """The file system's own count of starts without a check is set to its limit: e2fsck then checks everything at the next start and
     begins to count anew, so this happens once and nothing has to be undone. The note for chkntfs is in /run and is gone after the start."""
@@ -560,6 +590,10 @@ def main():
         startup_options(*sys.argv[2:])
     elif act == 'logon-setting' and len(sys.argv) == 4:
         logon_setting(*sys.argv[2:])
+    elif act == 'logon-message' and len(sys.argv) == 4:
+        logon_message(*sys.argv[2:])
+    elif act == 'clear-pagefile' and len(sys.argv) == 3:
+        clear_pagefile(sys.argv[2])
     elif act == 'disk-check' and len(sys.argv) == 4:
         disk_check(*sys.argv[2:])
     else:

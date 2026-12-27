@@ -50,7 +50,9 @@ lightdm	Winlogon	Winlogon	Provides the logon screen and starts the desktop.
 lm-sensors	Hardware Sensors	HwSensors	Sets up temperature and fan sensors.
 logrotate	Event Log Maintenance	LogMaint	Archives and removes old log files.
 man-db	Help Index	HelpIdx	Updates the index of the command reference.
+ment2k-account-policy	Account Policies	AcctPolicy	Completes a change of the account policies that a power failure interrupted.
 ment2k-allusers	All Users Start Menu	AllUsers	Shows the shared Start menu to everyone who uses this computer.
+ment2k-clear-pagefile	Virtual Memory Cleanup	ClearPage	Clears the paging file when the computer shuts down, if Local Security Policy asks for it.
 ment2k-firefox-snap-cleanup	Internet Explorer Cleanup	IECleanup	Removes an unused copy of the browser once after Setup.
 ment2k-installer-branding	Windows 2000 Setup	Setup	Prepares Windows 2000 Setup.
 ment2k-installer-strings	Windows 2000 Setup Text	SetupText	Prepares the texts of Windows 2000 Setup.

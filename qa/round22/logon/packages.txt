@@ -1,0 +1,5 @@
+# package | why | installed size with new dependencies | services, menu entries, tray icons, groups
+libpam-pwquality 1.4.5-5build1 | complexity and minimum length of new passwords (pam_pwquality) | about 40 KB; libpwquality1 and its word list are in the image already | none
+# Notes
+# The package's own profile /usr/share/pam-configs/pwquality has "Default: yes": installing it would put its rules into common-password at once.
+# So "pwquality" has to be in /var/lib/pam/seen before it is installed (see INTEGRATION.md, step 2). pam_pwhistory and pam_faillock are in libpam-modules.
