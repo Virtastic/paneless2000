@@ -770,7 +770,7 @@ class MockBackend:
 
     def adapters(self):
         wifi = Adapter(key='wlan0', iface='wlan0', kind='wifi',
-                       product='Intel Corporation Wireless 7265', hw='34:F6:4B:12:9A:7C')
+                       product='Intel Corporation Wireless 7265', hw='00:00:5E:00:53:7C')
         if not self._wifi_on:
             wifi.state = 'disabled'
         elif self._connected:

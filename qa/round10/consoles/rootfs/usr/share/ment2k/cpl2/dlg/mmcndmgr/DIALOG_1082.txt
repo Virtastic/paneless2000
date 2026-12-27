@@ -1,6 +1,0 @@
-DIALOG 0,0 252x218 style=80c800c0 title='Task Icon' font=MS Shell Dlg 8
-  SysListView32      id=4113   19,  45  215x145  style=5081c00c ex=00000000 'List1'
-  STATIC             id=65535  19,   7   67x12   style=50020000 ex=00000000 'Icon symbolizes:'
-  EDIT               id=4003   92,   7  138x12   style=50000880 ex=00000000 ''
-  STATIC             id=65535  19,  19   73x8    style=50020000 ex=00000000 'Alternate meaning:'
-  EDIT               id=4004   92,  19  142x21   style=50000844 ex=00000000 ''

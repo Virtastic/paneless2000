@@ -32,7 +32,7 @@ sync() {
     [ ! -d "$HERE/$d/.git" ] || [ "$(git -C "$HERE/$d" symbolic-ref --short HEAD)" = main ] || { echo "$d is not on its main branch: stopped"; exit 1; }
   done
   # -c: compare contents, because the clone's copies of some files are rewritten below. "P" = never delete these in the clone.
-  rsync -rlpc --delete --filter='P /.git' --filter='P *.msi' --exclude-from="$HERE/repo/gitignore" "$HERE/" "$CLONE/"
+  rsync -rlpc --delete --filter='P /.git' --filter='P *.msi' --exclude-from="$HERE/repo/gitignore" --exclude-from="$HERE/repo/unfinished" "$HERE/" "$CLONE/"
   cp "$HERE/repo/README.md" "$HERE/repo/NOTICE.md" "$HERE/repo/LICENSE" "$CLONE/"      # GitHub looks for them at the top
   mkdir -p "$CLONE/.github" && cp -r "$HERE/repo/github/." "$CLONE/.github/"                 # contributing, security, forms for issues
   cp "$HERE/repo/gitignore" "$CLONE/.gitignore"

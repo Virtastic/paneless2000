@@ -1,5 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   8  142x8    style=50020000 ex=00000000 'Select the icon size you want:'
-  BUTTON             id=1120    7,  38   94x87   style=5003100b ex=00000000 'Normal Icon'
-  BUTTON             id=1121  110,  38   94x87   style=5000100b ex=00000000 'Large Icon'
-  BUTTON             id=1122  213,  38   94x87   style=5000100b ex=00000000 'Extra Large Icon'

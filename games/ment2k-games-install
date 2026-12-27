@@ -209,12 +209,15 @@ build_source() { # build_source id owner/repo@tag opts  -> CMake build of a gith
   [ $DRY = 1 ] && { info "[dry-run] git clone --depth 1 --branch $tag; cmake -B build; cmake --build build; install $bin into $d"; return 0; }
   src=$(mktemp -d /var/tmp/ment2k-build-"$id".XXXXXX) || return 1
   local log="$src/build.log"
-  if [ "$tag" = HEAD ]; then git clone -q --depth 1 "https://github.com/$repo.git" "$src/src" >"$log" 2>&1
-  else git clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$src/src" >"$log" 2>&1; fi \
+  # somebody else's build script runs here: as "nobody", never as root
+  chown nobody: "$src"; install -o nobody -m 644 /dev/null "$log"
+  local as=(runuser -u nobody -- env HOME="$src" PATH=/usr/bin:/bin)
+  if [ "$tag" = HEAD ]; then "${as[@]}" git clone -q --depth 1 "https://github.com/$repo.git" "$src/src" >"$log" 2>&1
+  else "${as[@]}" git clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$src/src" >"$log" 2>&1; fi \
     || { tail -5 "$log" | sed 's/^/   | /'; rm -rf -- "$src"; return 1; }
   # CMake 4 (Ubuntu 26.04) refuses projects declaring support below 3.5 unless told otherwise
-  if ! cmake -S "$src/src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >>"$log" 2>&1 \
-     || ! cmake --build "$src/build" -j"$(nproc)" >>"$log" 2>&1; then
+  if ! "${as[@]}" cmake -S "$src/src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >>"$log" 2>&1 \
+     || ! "${as[@]}" cmake --build "$src/build" -j"$(nproc)" >>"$log" 2>&1; then
     tail -8 "$log" | sed 's/^/   | /'
     install -d "$STATE_DIR"; cp -f "$log" "$STATE_DIR/build-$id.log" 2>/dev/null
     info "!! build failed (full log: $STATE_DIR/build-$id.log)"; rm -rf -- "$src"; return 1
@@ -222,7 +225,7 @@ build_source() { # build_source id owner/repo@tag opts  -> CMake build of a gith
   exe=$(find "$src/src/bin" "$src/build" -type f -name "${bin:-*}" -perm -u+x 2>/dev/null | head -1)
   [ -n "$exe" ] || { info "!! built program ${bin:-?} not found"; rm -rf -- "$src"; return 1; }
   install -d "$d"
-  install -m755 "$exe" "$d/$(basename "$exe")"
+  "${as[@]}" cat "$exe" >"$d/$(basename "$exe")" && chmod 755 "$d/$(basename "$exe")" || { rm -rf -- "$src"; return 1; }
   ln -sfn "$d/$(basename "$exe")" "$d/run"
   echo "$repo@$tag" >"$d/VERSION"
   rm -rf -- "$src"
@@ -239,8 +242,9 @@ install_download() { # install_download id "name<TAB>url"
   curl -fL --retry 3 -sS "$url" -o "$f.part" && mv "$f.part" "$f" || return 1
   case "$f" in
     *.zip|*.7z) 7z x -y -o"$d" "$f" >/dev/null || return 1 ;;
-    *.tar.*|*.tgz) tar -xf "$f" -C "$d" || return 1 ;;
+    *.tar.*|*.tgz) tar --no-same-owner --no-same-permissions -xf "$f" -C "$d" || return 1 ;;
   esac
+  chown -hR root:root "$d"; chmod -R go-w,u-s,g-s "$d"      # nobody but root changes a program that everybody starts
   img=$(find "$d" -maxdepth 2 -iname '*.AppImage' -print -quit)
   if [ -n "$img" ]; then
     unpack_appimage "$img" "$d" || { info "!! could not unpack $(basename "$img")"; return 1; }

@@ -1,7 +1,0 @@
-DIALOG 240,50 252x225 style=80c800c0 title='Add Standalone Snap-in' font=MS Shell Dlg 8
-  SysListView32      id=1049    7,  17  238x120  style=508101dd ex=00000000 'List1'
-  BUTTON             id=1     139, 205   50x14   style=50010001 ex=00000000 '&Add'
-  BUTTON             id=2     195, 204   50x14   style=50010000 ex=00000000 'Close'
-  STATIC             id=65535   7,   7  188x8    style=50020000 ex=00000000 'Available Standalone Snap-ins:'
-  BUTTON             id=65535   7, 143  238x49   style=50000007 ex=00000000 'Description'
-  STATIC             id=4007   15, 156  223x31   style=50020000 ex=00000000 ''

@@ -1,5 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   8  275x16   style=50020000 ex=00000000 'If you are deaf or hard of hearing, you may want to see captions for speech and sounds.'
-  BUTTON             id=1077   21,  46   68x10   style=50000009 ex=00000000 '&Yes'
-  BUTTON             id=1111   21,  61   60x10   style=50000009 ex=00000000 'N&o'
-  STATIC             id=65535  21,  31  281x15   style=50020000 ex=00000000 'Do you want programs that offer this feature to display captions for speech and sounds?'

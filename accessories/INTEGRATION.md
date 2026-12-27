@@ -87,7 +87,7 @@ None needed. Settings live in `~/.config/ment2k/<app>/<app>.ini`:
 
 Optional line for `ment2k-session-setup`: if the user has a cards.dll in `~/`, run `ment2k-import-cards ~/cards.dll`.
 
-## Desktop-file IDs for the Start menu agent
+## Desktop-file IDs for the Start menu
 The `X-MENT2K-StartMenu` key in each file names its folder.
 | ID | Name | Folder (Programs/…) | Icon |
 |---|---|---|---|
@@ -104,14 +104,14 @@ The `X-MENT2K-StartMenu` key in each file names its folder.
 | ment2k-freecell.desktop | FreeCell | Accessories/Games | aisleriot |
 
 Other Accessories entries:
-- **Notepad and Command Prompt** belong to the apps/ and cmd/ agents.
+- **Notepad and Command Prompt** belong to apps/ and cmd/.
 - **Address Book, Synchronize, Phone Dialer:** skipped. Nothing in the archive maps to them sensibly, and Evolution is too heavy and not Win2K-like.
 - **Pinball** (Accessories/Games): `space-cadet-pinball` is not in resolute. Add it to the games package instead:
   - build it from https://github.com/k4zmu2a/SpaceCadetPinball (SDL2);
   - the user imports their own `PINBALL.DAT` and the other data files into `~/.local/share/SpaceCadetPinball/`. Don't ship the data.
   - Suggested ID: `ment2k-pinball.desktop` with `TryExec=SpaceCadetPinball`.
 
-## Notes for other agents
+## Notes for other parts
 - **icons/:** the Win2K dump has no `sndrec32.exe` icon, no WordPad application icon (only the document icon, 154) and no `kodakimg.exe` icon.
   - We therefore use `audio-input-microphone`, `x-office-document` and `org.xfce.ristretto` (which shows the Paint icon).
   - If you can extract those three icons, map them to new names and we'll switch.

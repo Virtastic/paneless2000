@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 try:
     import PIL                                                          # noqa: F401
 except ImportError:
-    for py in [os.environ.get("SMOKE_PYTHON", "")] + sorted(glob.glob("/tmp/claude-*/s/*/scratchpad/venv/bin/python")):
+    for py in [os.environ.get("SMOKE_PYTHON", ""), os.path.expanduser("~/.cache/ment2k-smoke/bin/python")]:
         if py and os.access(py, os.X_OK) and not os.environ.get("SMOKE_REEXEC"):
             os.environ["SMOKE_REEXEC"] = "1"
             os.execv(py, [py, os.path.abspath(__file__)] + sys.argv[1:])

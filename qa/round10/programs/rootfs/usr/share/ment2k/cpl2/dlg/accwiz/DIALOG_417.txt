@@ -1,6 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  BUTTON             id=1037   21,  33  275x16   style=50022409 ex=00000000 '&Turn off StickyKeys, FilterKeys, ToggleKeys, and High Contrast features when the computer has been idle for:'
-  BUTTON             id=1089   21,  76  252x10   style=50000009 ex=00000000 '&Leave accessibility features on'
-  STATIC             id=65535  80,  57   56x8    style=50020000 ex=00000000 '&minutes'
-  COMBOBOX           id=1038   34,  55   42x100  style=50210003 ex=00000000 ''
-  STATIC             id=65535  21,   8  275x16   style=50020000 ex=00000000 'If more than one person uses this computer, you might want Windows to turn off accessibility settings automatically when you\'ve finished using the computer.'

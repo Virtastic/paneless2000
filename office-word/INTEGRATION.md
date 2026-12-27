@@ -148,7 +148,7 @@ the Columns dialog, not Word's drop-down grid. Zoom is a button that opens the Z
 7. "Lock Toolbars" is on (hidden from View > Toolbars since release 20),
    so there are no grab handles, while Word 2000 toolbars have the double-bar handle.
 
-## QA (CLAUDE.md rule): refs/ + compare-*.png
+## QA: refs/ + compare-*.png
 - **refs/:**
   - wikipedia-office2000-win2000.png: real Word 2000 default window, one-row personalized toolbars,
     status bar.

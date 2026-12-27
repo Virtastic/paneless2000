@@ -1,8 +1,0 @@
-DIALOG 0,0 252x218 style=80c800c0 title='Appearance' font=MS Shell Dlg 8
-  STATIC             id=1148    7,  30  114x8    style=50020000 ex=00000000 '&Item:'
-  LISTBOX            id=306     7,  40  114x120  style=50a10101 ex=00000000 ''
-  STATIC             id=1150  130,  40  115x8    style=50020000 ex=00000000 '&Color:'
-  COMBOBOX           id=146   130,  50  115x72   style=50210223 ex=00000000 ''
-  STATIC             id=1151  130,  71  115x8    style=50020000 ex=00000000 '&Pattern:'
-  COMBOBOX           id=148   130,  81  115x68   style=50210223 ex=00000000 ''
-  STATIC             id=1149    7,   7  238x16   style=50020000 ex=00000000 'Set the color and pattern for each of the disk regions that appear in the Details pane.'

@@ -82,7 +82,7 @@ needed to re-render the banner (`tools/render_winver_banner.py`, already rendere
   admintools, logon-browser) are fallbacks only (`desktop-owners.txt`). Theirs win because of `cp -n`
   and the order above.
 - Thunar app name = "Windows Explorer"; the window title is the folder name only.
-- winver: other agents can call `winver --app "Task Manager" --icon <icon>` for an app About box.
+- winver: other parts can call `winver --app "Task Manager" --icon <icon>` for an app About box.
 - The GTK module needs `winver` in PATH (`/usr/local/bin`).
 
 ## Known gaps

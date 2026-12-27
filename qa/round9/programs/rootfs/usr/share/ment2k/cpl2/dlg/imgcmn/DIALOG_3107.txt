@@ -1,7 +1,0 @@
-DIALOG 0,0 173x108 style=48c00044 title='Resolution' font=MS Shell Dlg 8
-  STATIC             id=4026          6,   6   38x8    style=50020000 ex=00000000 '&Resolution:'
-  COMBOBOX           id=4029         49,   6  102x51   style=50210003 ex=00000000 ''
-  STATIC             id=4011         49,  26    8x8    style=50020000 ex=00000000 '&X:'
-  EDIT               id=4031         62,  26   41x12   style=50810080 ex=00000000 ''
-  STATIC             id=4014         49,  43    8x8    style=50020000 ex=00000000 '&Y:'
-  EDIT               id=4033         62,  43   41x12   style=50810080 ex=00000000 ''

@@ -1,9 +1,0 @@
-DIALOG 0,0 317x186 style=48c00040 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=2092  115,   8  188x24   style=50020000 ex=00000000 'Completing the Accessibility Wizard'
-  STATIC             id=65535 115,  51  176x8    style=50020000 ex=00000000 'You made the following changes:'
-  EDIT               id=1110  115,  61  176x55   style=50a008c4 ex=00000000 ''
-  STATIC             id=65535 115, 121  188x17   style=50020000 ex=00000000 'For more information about using Windows for users with disabilities:'
-  STATIC             id=65535 115, 143  188x8    style=50020000 ex=00000000 'Look up accessibility in Windows Help.'
-  LinkWindow         id=7050  115, 156  188x19   style=50010000 ex=00000000 'See the Microsoft Accessibility and Disabilities Web page at: <A>http://www.microsoft.com/enable/</A>'
-  STATIC             id=65535 115, 178  188x8    style=50020000 ex=00000000 'To close the wizard, click Finish.'
-  STATIC             id=65535 115,  40  188x8    style=50020000 ex=00000000 'You have successfully completed the Accessibility wizard.'

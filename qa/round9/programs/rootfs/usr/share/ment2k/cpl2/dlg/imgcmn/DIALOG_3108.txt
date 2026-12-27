@@ -1,4 +1,0 @@
-DIALOG 0,0 180x103 style=48c00044 title='File Type' font=MS Shell Dlg 8
-  BUTTON             id=4003         11,  10  158x10   style=50020009 ex=00000000 '&TIFF'
-  BUTTON             id=4006         11,  21  158x10   style=50000009 ex=00000000 '&BMP'
-  BUTTON             id=4007         11,  32  158x10   style=50000009 ex=00000000 '&JPG'

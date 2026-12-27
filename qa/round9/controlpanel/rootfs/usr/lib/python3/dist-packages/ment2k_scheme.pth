@@ -1,1 +1,0 @@
-import os; os.geteuid() and __import__('ment2k_scheme_hook')

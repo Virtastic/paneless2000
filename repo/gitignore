@@ -1,10 +1,10 @@
 # What stays out of the repository. One list for two readers: .gitignore of the clone, and rsync --exclude-from in repo/sync.sh.
 # Only plain patterns here (no "!" lines, rsync does not know them).
 
-# git folders of the two parts that have their own local history (discordwin, claudewin)
+# git folders of parts with a local history of their own
 .git
 
-# notes and settings for AI assistants: they stay on the owner's computer
+# notes and settings of tools on the maintainers' computers
 CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
@@ -20,6 +20,7 @@ GEMINI.md
 
 # the owner's list for the day the repository goes public
 /repo/GOING-PUBLIC.md
+/repo/unfinished
 # its files are copied to .github/
 /repo/github/
 
@@ -43,6 +44,9 @@ id_ed25519*
 
 # editors and file managers
 *.swp
+*.kate-swp
+*.tmp
+.directory
 *.bak
 *~
 .DS_Store
@@ -64,6 +68,13 @@ __pycache__/
 *.rej
 *.iso
 *.img
+*.iso.part*
+*.part
+/Windows2000-Update-*.deb
+/*.png
+nohup.out
+.pytest_cache/
+.ruff_cache/
 *.raw
 *.qcow2
 *.squashfs
@@ -98,7 +109,7 @@ refs/
 /qa/*/*/*.png
 /qa/*/*/*.jpg
 
-# rebuilt packages that a newer one replaced (build.sh takes marco +ment2k10 and xfce4-panel +ment2k5 from animations/)
+# rebuilt packages that a newer one replaced (build.sh takes marco and xfce4-panel from animations/ and names marco's version)
 /games2/marco/debs/
 /hidpi2/marco/debs/
 /hidpi2/xfce4-panel/debs/
@@ -107,6 +118,15 @@ refs/
 /tray/xfce4-panel/debs/
 /qa/**/debs/
 /animations/marco/debs/*+ment2k8_*.deb
+/animations/marco/debs/*+ment2k1[0-4]_*.deb
+/helpbtn/debs/
+/wmpolish/debs/
+
+# parked, or taken out again
+/claudewin/
+/linuxapps/removed/
+/assets/obsolete/
+/taskbar2/files/
 
 # Wine Mono and Gecko, 185 MB: repo/fetch-wine-addons.sh gets them
 /wine/rootfs/usr/share/wine/mono/*.msi
@@ -115,24 +135,76 @@ refs/
 # Visual Basic and MFC libraries from the Windows 2000 CD: wine/tools/get-runtimes.sh takes them from your own CD
 /wine/rootfs/usr/lib/ment2k/wine/w2k/
 
-# Windows programs: the work itself is merged into wine/, winelook/, explorer/ ...; only the reports and tables come along
-/winapps/shots/
-/winapps/*/*
-!/winapps/*/*.md
-!/winapps/*/*.tsv
-# parts agents are still working on: take a line out when the part is checked and merged
-/qa/round21/office/
-/qa/round22/power2/
-/qa/round23/
+# Windows programs: the work itself is merged into wine/, winelook/, explorer/ ...
+/winapps/
 
-
-/qa/round22/vpn/
-/qa/round22/netmeeting/
-
-
-/qa/round22/domain/
-# merged parts: the files themselves lie in the project, the agents' copies are not needed
+# merged parts: the files themselves lie in the project, these are older copies and changes already made
 /qa/round21/*/rootfs/
 /qa/round21/*/patches/
 /qa/round22/*/rootfs/
 /qa/round22/*/patches/
+/qa/round22/telephony/with-vpn/
+/qa/round10/consoles/patches/
+/qa/round10/consoles/rootfs/
+/qa/round10/look/patches/
+/qa/round10/look/rootfs/
+/qa/round10/programs/patches/
+/qa/round10/programs/rootfs/
+/qa/round10/shell/patches/
+/qa/round10/shell/rootfs/
+/qa/round10/system/patches/
+/qa/round10/system/rootfs/
+/qa/round11/dialogs/patches/
+/qa/round11/dialogs/rootfs/
+/qa/round11/frames/patches/
+/qa/round11/tools/patches/
+/qa/round11/tools/rootfs/
+/qa/round12/sheets/patches/
+/qa/round12/sheets/rootfs/
+/qa/round13/admin/rootfs-changes/
+/qa/round13/network/rootfs-changes/
+/qa/round13/shortcuts/rootfs-changes/
+/qa/round20/consoles/patches/
+/qa/round20/consoles/rootfs/
+/qa/round20/shell/patches/
+/qa/round20/shell/rootfs/
+/qa/round20/system/patches/
+/qa/round20/system/rootfs/
+/qa/round2/patches/
+/qa/round3/patches/
+/qa/round5/patches/
+/qa/round6/feel/patches/
+/qa/round6/programs/patches/
+/qa/round6/shell/patches/
+/qa/round6/shell/rootfs/
+/qa/round6/traces/patches/
+/qa/round6/traces/syserr/rootfs/
+/qa/round7/apps/patches/
+/qa/round7/apps/rootfs/
+/qa/round7/logoff/patches/
+/qa/round7/logoff/rootfs/
+/qa/round7/printnet/patches/
+/qa/round7/printnet/rootfs/
+/qa/round7/printnet/rootfs2/
+/qa/round7/scan-events/patches/
+/qa/round7/scan-events/rootfs/
+/qa/round7/scan-programs/patches/
+/qa/round7/scan-programs/rootfs/
+/qa/round7/setup/patches/
+/qa/round7/setup/rootfs/
+/qa/round8/explorer/patches/
+/qa/round8/explorer/rootfs/
+/qa/round8/laptop/patches/
+/qa/round8/laptop/rootfs/
+/qa/round8/setup/rootfs/
+/qa/round8/taskbar/rootfs/
+/qa/round9/cmdline/patches/
+/qa/round9/cmdline/rootfs/
+/qa/round9/consoles/patches/
+/qa/round9/consoles/rootfs/
+/qa/round9/controlpanel/patches/
+/qa/round9/controlpanel/rootfs/
+/qa/round9/programs/patches/
+/qa/round9/programs/rootfs/
+/qa/round9/shellnet/patches/
+/qa/round9/shellnet/rootfs/

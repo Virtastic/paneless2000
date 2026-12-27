@@ -1,7 +1,0 @@
-DIALOG 0,0 252x71 style=80c820c0 title='Set Password' font=MS Shell Dlg 8
-  STATIC             id=65535    7,  10   49x11   style=50020000 ex=00000000 '&New password:'
-  EDIT               id=1172    92,   7  153x14   style=508100a0 ex=00000000 ''
-  STATIC             id=65535    7,  28   65x11   style=50020000 ex=00000000 '&Confirm password:'
-  EDIT               id=1173    92,  25  153x14   style=508100a0 ex=00000000 ''
-  BUTTON             id=1      141,  51   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2      195,  51   50x14   style=50010000 ex=00000000 'Cancel'

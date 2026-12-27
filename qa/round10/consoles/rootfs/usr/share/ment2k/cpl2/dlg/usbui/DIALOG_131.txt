@@ -1,8 +1,0 @@
-DIALOG 0,0 258x183 style=80c00040 title='Power' font=MS Shell Dlg 8
-  BUTTON             id=65535   7,   7  244x54   style=50000007 ex=00000000 'Hub Information'
-  STATIC             id=1009   18,  25  200x8    style=50020000 ex=00000000 'Hub is self powered'
-  STATIC             id=1007   18,  40  228x8    style=50020200 ex=00000000 'Total Power Available:  '
-  STATIC             id=1005    7,  70   65x8    style=50020000 ex=00000000 '&Devices on this Hub'
-  SysListView32      id=1001    7,  82  244x73   style=508101c5 ex=00000000 'List1'
-  BUTTON             id=1004  201, 162   50x14   style=50010001 ex=00000000 '&Refresh'
-  BUTTON             id=1032  201, 162   50x14   style=48010000 ex=00000000 '&Close'

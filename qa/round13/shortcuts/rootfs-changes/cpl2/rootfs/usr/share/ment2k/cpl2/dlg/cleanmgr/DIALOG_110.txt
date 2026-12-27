@@ -1,9 +1,0 @@
-DIALOG 0,0 235x215 style=80c800c0 title='Disk Cleanup' font=MS Shell Dlg 8
-  BUTTON             id=1017     7,   7  221x93   style=50000007 ex=00000000 'Windows components'
-  STATIC             id=1016    13,  22   20x20   style=50000003 ex=00000000 '#113'
-  STATIC             id=1018    44,  22  179x18   style=50020000 ex=00000000 'You can free more disk space by removing optional Windows components that you do not use.'
-  BUTTON             id=1019   166,  48   55x14   style=50010000 ex=00000000 'C&lean up...'
-  BUTTON             id=1022     7, 105  221x93   style=50000007 ex=00000000 'Installed programs'
-  STATIC             id=1020    13, 123   20x20   style=50000003 ex=00000000 '#113'
-  STATIC             id=1024    44, 123  179x25   style=50020000 ex=00000000 'You can free more disk space by removing programs that you do not use.'
-  BUTTON             id=1025   166, 149   55x14   style=50010000 ex=00000000 'Cl&ean up...'

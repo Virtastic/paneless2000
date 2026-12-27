@@ -1,7 +1,0 @@
-DIALOG 0,0 212x188 style=00c820cc title='Browse for Folder' font=MS Shell Dlg 8
-  STATIC             id=14146    7,   7  197x20   style=50020000 ex=00000000 ''
-  STATIC             id=14147    7,  27  197x12   style=50020000 ex=00000000 ''
-  EDIT               id=14148    7,  27  197x12   style=50810080 ex=00000000 ''
-  SysTreeView32      id=14145    7,  42  197x112  style=50010007 ex=00000000 ''
-  BUTTON             id=1      100, 166   50x14   style=50030001 ex=00000000 'OK'
-  BUTTON             id=2      154, 166   50x14   style=50030000 ex=00000000 'Cancel'

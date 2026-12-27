@@ -1,8 +1,0 @@
-DIALOG 0,0 252x218 style=80c800c0 title='Advanced' font=MS Shell Dlg 8
-  STATIC             id=2000     7,   7   20x20   style=50000003 ex=00000000 '#201'
-  STATIC             id=65535   40,  12  205x8    style=50020000 ex=00000000 'The following telephony providers are installed on this computer:'
-  STATIC             id=65535    7,  35  238x8    style=50020000 ex=00000000 '&Providers:'
-  LISTBOX            id=1033     7,  46  238x147  style=50a10103 ex=00000000 ''
-  BUTTON             id=1005    87, 197   50x14   style=50010000 ex=00000000 'A&dd...'
-  BUTTON             id=1024   141, 197   50x14   style=50010000 ex=00000000 '&Remove'
-  BUTTON             id=1031   195, 197   50x14   style=50010000 ex=00000000 '&Configure...'

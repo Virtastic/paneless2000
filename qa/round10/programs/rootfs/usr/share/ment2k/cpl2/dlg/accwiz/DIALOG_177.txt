@@ -1,2 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   8  273x16   style=50020000 ex=00000000 'You did not select any areas to configure.  Click Back to return to the options page, or click Next to continue.'

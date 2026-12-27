@@ -1,6 +1,0 @@
-DIALOG 0,0 206x60 style=80c800c0 title='Personal Program Group Properties' font=MS Shell Dlg 8
-  STATIC             id=65535    6,  14   45x12   style=50000000 ex=00000000 '&Description:'
-  EDIT               id=100      6,  28  126x12   style=50810080 ex=00000000 ''
-  BUTTON             id=1      160,   6   40x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2      160,  23   40x14   style=50010000 ex=00000000 'Cancel'
-  BUTTON             id=127    160,  40   40x14   style=50010000 ex=00000000 '&Help'

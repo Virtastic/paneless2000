@@ -1,5 +1,0 @@
-DIALOG 0,0 355x107 style=54010440 title='' font=MS Shell Dlg 8
-  BUTTON             id=101     0,   0   50x14   style=50010000 ex=00000000 '&Add'
-  BUTTON             id=212    57,   0   61x14   style=50010000 ex=00000000 'Chec&k Names'
-  STATIC             id=224     0, 100    0x1    style=50020001 ex=00000000 '&Selected Objects'
-  RichEdit20W        id=214     0,  21  353x84   style=50210044 ex=00000200 ''

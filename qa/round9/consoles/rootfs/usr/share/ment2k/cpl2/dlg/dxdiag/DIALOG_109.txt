@@ -1,7 +1,0 @@
-DIALOG 0,0 395x209 style=40000040 title='' font=MS Shell Dlg 8
-  BUTTON             id=65535   3,   1  390x78   style=50000007 ex=00000000 'Input Devices'
-  SysListView32      id=1003    7,  11  382x63   style=50810041 ex=00000000 'List1'
-  BUTTON             id=65535   3,  81  390x73   style=50000007 ex=00000000 'Installed Drivers'
-  SysListView32      id=1004    7,  91  382x56   style=50810041 ex=00000000 'List1'
-  BUTTON             id=65535   3, 158  390x49   style=50000007 ex=00000000 'Notes'
-  RICHEDIT           id=1008    7, 167  382x36   style=50a10844 ex=00000000 ''

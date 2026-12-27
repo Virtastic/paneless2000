@@ -1,7 +1,0 @@
-DIALOG 0,0 232x178 style=90c821c4 title='Edit Binary Value' font=MS Shell Dlg 8
-  STATIC             id=65535    6,  33  220x8    style=50020000 ex=00000000 '&Value data:'
-  HEX                id=1001     6,  44  220x110  style=50a10000 ex=00000200 ''
-  BUTTON             id=1      120, 158   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2      176, 158   50x14   style=50010000 ex=00000000 'Cancel'
-  STATIC             id=65535    6,   6  220x8    style=50020000 ex=00000000 'Value &name:'
-  EDIT               id=1000     6,  17  220x12   style=50810880 ex=00000000 ''

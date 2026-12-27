@@ -461,15 +461,15 @@ class Setup(Gtk.Window):
         GLib.idle_add(self.finished, rc, err)
 
     def install_deb(self):
-        return self.run_helper(['install-deb', self.pkg.path])
+        return self.run_helper(['install-deb', self.pkg.path] + self.pkg.sum())
 
     def install_snap(self):
-        return self.run_helper(['install-snap', self.pkg.path] + (['classic'] if self.pkg.classic else []))
+        return self.run_helper(['install-snap', self.pkg.path] + (['classic'] if self.pkg.classic else []) + self.pkg.sum())
 
     def install_appimage(self):
         p = self.pkg
         return self.run_helper(['install-appimage', p.path, p.id, p.name, p.version or '',
-                                p.desktop or '', p.icon if p.icon and p.icon.startswith('/') else ''])
+                                p.desktop or '', p.icon if p.icon and p.icon.startswith('/') else ''] + p.sum())
 
     def install_flatpakref(self):
         return self._flatpak(['--from', self.pkg.path])
@@ -732,7 +732,7 @@ def main(argv):
             error_box('Windows 2000 Update', 'This update is already installed on this computer.' if have == new else 'The version of Windows 2000 on this computer is newer '
                       'than the update you are trying to install. There is no need to install this update.')
             return 1
-        r = subprocess.run(['pkexec', HELPER, 'install-deb', path], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        r = subprocess.run(['pkexec', HELPER, 'install-deb', path] + pkg.sum(), stdin=subprocess.DEVNULL, capture_output=True, text=True)
         if r.returncode and not (r.returncode == 126 and 'STATUS' not in r.stdout):
             err = [l[6:] for l in r.stdout.splitlines() if l.startswith('ERROR ')]
             error_box('Windows 2000 Update', 'You must be an administrator to install this update.' if r.returncode == 127 else

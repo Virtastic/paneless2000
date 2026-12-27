@@ -1,5 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   8  275x36   style=50020000 ex=00000000 'If you find it difficult to hold down several keys at once, you may have trouble with key combinations (such as CTRL+ALT+DELETE).  Instead of pressing and holding several keys at once, you can press each key one at a time.  This applies to key combinations that use SHIFT, CTRL, or ALT.'
-  BUTTON             id=1077   21,  61   81x10   style=50000009 ex=00000000 '&Yes'
-  BUTTON             id=1111   21,  75   78x10   style=50000009 ex=00000000 'N&o'
-  STATIC             id=65535  21,  47  275x8    style=50020000 ex=00000000 'Do you want to press keys in key combinations one at a time?'

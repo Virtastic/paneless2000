@@ -230,7 +230,8 @@ You need a Linux PC with root rights, about 30 GB of free space in `/var/tmp`, a
    sudo ./build.sh path/to/xubuntu-26.04.1-desktop-amd64.iso path/to/paneless2000-amd64.iso
    ```
 
-4. Test the result in a virtual machine:
+4. Test the result in a virtual machine. `static.sh` needs `binutils`; `boot.py` needs QEMU, OVMF, access to `/dev/kvm` and a Python with
+   Pillow (`SMOKE_PYTHON=/path/to/python`):
 
    ```bash
    qa/smoke/static.sh path/to/paneless2000-amd64.iso

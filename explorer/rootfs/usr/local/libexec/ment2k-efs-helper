@@ -140,6 +140,14 @@ def certificate(pem):
 
 
 # ---- the computer
+def configured():
+    try:
+        with open('/etc/fscrypt.conf', encoding='utf-8') as f:
+            return bool(json.load(f).get('source'))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def ready():
     """the file system and fscrypt itself; each step only if it is still to be done"""
     if not shutil.which('fscrypt'):
@@ -148,11 +156,16 @@ def ready():
     if kind != 'ext4' or os.stat(BASE).st_dev != os.stat('/').st_dev:
         raise Refused('The file system does not support encryption.')
     feature(dev)
-    if not os.path.exists('/etc/fscrypt.conf'):
+    if not configured():
+        try:                                                             # a cut while it was being written left it empty, and fscrypt then refuses everything
+            os.unlink('/etc/fscrypt.conf')
+        except FileNotFoundError:
+            pass
         run(['fscrypt', 'setup', '--quiet'], 'n\n', ok=True)
+        os.sync()
     if not os.path.isdir(META):
         run(['fscrypt', 'setup', '/', '--quiet'], ok=True)
-    if not os.path.isdir(META) or not os.path.exists('/etc/fscrypt.conf'):
+    if not os.path.isdir(META) or not configured():
         raise Refused('The encryption could not be set up.')
     pam(True)
     run(['systemctl', 'enable', 'ment2k-efs.service'])
@@ -265,6 +278,21 @@ def folder(path, mode, u=None):
         os.close(fd)
 
 
+def work_folder(uid, name=None):
+    """the user's work folder, or one in it, as an open folder: never through a link, and only his own"""
+    fd = os.open(os.path.join(BASE, 'work', str(uid)), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if name:
+            up, fd = fd, os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(up)
+        if os.fstat(fd).st_uid != uid:
+            raise Refused('Access is denied.')
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
 def logins(name):
     """the user's logon password as fscrypt knows it: at most one, after a cut in the middle more; or one that he made himself, by hand"""
     found = re.findall(r'^([0-9a-f]{16})\s.*login protector for (\S+)\s*$', run(['fscrypt', 'status', '/']).stdout, re.M)
@@ -324,7 +352,11 @@ def new_policy(u, acc, password, agents):
     work = os.path.join(BASE, 'work', str(u.pw_uid))
     folder(work, 0o700, u)
     folder(os.path.join(work, 'plain'), 0o700, u)
-    enc = os.path.join(work, 'key-' + pol)
+    new = os.path.join(BASE, 'new')                                     # made where only root gets in.  In the user's own folder a program of
+    folder(new, 0o700)                                                  # his could exchange it for a link between two steps
+    for n in os.listdir(new):                                           # left by a power cut: nobody was given that key yet
+        shutil.rmtree(os.path.join(new, n))
+    enc = os.path.join(new, 'key-' + pol)
     folder(enc, 0o700, u)
     fscrypt('encrypt', enc, '--policy=/:' + pol, '--unlock-with=/:' + r, '--user=' + u.pw_name, key=raw)
     keep = os.path.join(enc, 'recovery.key')                            # itself encrypted with the key: for a change of the agents or of the automatic logon
@@ -333,6 +365,11 @@ def new_policy(u, acc, password, agents):
     os.fsync(fd)
     os.fchown(fd, u.pw_uid, u.pw_gid)
     os.close(fd)
+    to = work_folder(u.pw_uid)
+    try:
+        os.rename(enc, 'key-' + pol, dst_dir_fd=to)
+    finally:
+        os.close(to)
     acc.setdefault('protector', {})[pol] = r
     acc.setdefault('policies', []).append(pol)
     acc['login'], acc['name'] = login, u.pw_name
@@ -344,7 +381,11 @@ def new_policy(u, acc, password, agents):
 
 def recovery_key(uid, pol):
     """readable only while the key is open"""
-    fd = os.open(os.path.join(BASE, 'work', str(uid), 'key-' + pol, 'recovery.key'), os.O_RDONLY | os.O_NOFOLLOW)
+    d = work_folder(uid, 'key-' + pol)
+    try:
+        fd = os.open('recovery.key', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=d)
+    finally:
+        os.close(d)
     try:
         return os.read(fd, 33)
     finally:

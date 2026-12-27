@@ -1,9 +1,0 @@
-DIALOG 0,0 252x97 style=80c822c0 title='Add New Drive Letter or Path' font=MS Shell Dlg 8
-  STATIC             id=263     7,   7  238x8    style=50020000 ex=00000000 'Add a new drive letter or drive path.'
-  BUTTON             id=1160    7,  20   80x10   style=50032409 ex=00000000 '&Assign a drive letter:'
-  COMBOBOX           id=266    90,  19   30x50   style=50210103 ex=00000000 ''
-  BUTTON             id=1104    7,  35  238x10   style=50012409 ex=00000000 '&Mount in this NTFS folder:'
-  EDIT               id=1102   19,  47  171x14   style=50810080 ex=00000000 ''
-  BUTTON             id=1103  195,  47   50x14   style=50010000 ex=00000000 '&Browse...'
-  BUTTON             id=1     141,  75   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2     195,  75   50x14   style=50010000 ex=00000000 'Cancel'

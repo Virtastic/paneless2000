@@ -14,7 +14,8 @@ OURS = {"winelook/rootfs/usr/lib/ment2k/wine/drwtsn32.exe", "winelook/rootfs/usr
 BADEXT = re.compile(r"\.(exe|dll|cpl|ocx|cab|msc|sys|drv|scr|msi|chm|iso|img|raw|qcow2|vmdk|vdi|squashfs|fd|pyc|[a-z]{2}_)$", re.I)
 SECRET = [(n, re.compile(rx)) for n, rx in (
     ("GitHub token", rb"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"),
-    ("API key", rb"sk-ant-[A-Za-z0-9_-]{20,}|\bsk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abprs]-[A-Za-z0-9-]{20,}|GOCSPX-[A-Za-z0-9_-]{20,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}"),
+    ("API key", rb"sk-(ant|proj)-[A-Za-z0-9_-]{20,}|\bsk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abprs]-[A-Za-z0-9-]{20,}|GOCSPX-[A-Za-z0-9_-]{20,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}"),
+    ("AWS secret key", rb"(?i)aws_secret_access_key\s*[=:]\s*[\"']?[A-Za-z0-9/+]{40}"),
     ("signed token", rb"eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\."),
     ("private key", rb"-----BEGIN [A-Z ]*PRIVATE KEY"),
     ("Wi-Fi password", rb"(?i)^\s*(wpa-)?psk\s*=\s*\S{8,}"),

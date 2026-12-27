@@ -1,8 +1,0 @@
-DIALOG 0,0 275x103 style=90c80acc title='Confirm Shortcut Delete' font=MS Shell Dlg 8
-  BUTTON             id=6      157,  45   53x14   style=50010001 ex=00000000 '&Yes'
-  BUTTON             id=7      215,  45   53x14   style=50010000 ex=00000000 '&No'
-  STATIC             id=12304    7,  10   18x20   style=50000003 ex=00000000 '#142'
-  STATIC             id=12296   41,  10  220x28   style=50020080 ex=00000000 'Are you sure you want to delete the shortcut to %1? This will not uninstall the program.'
-  STATIC             id=65535    7,  66  261x1    style=50001000 ex=00000000 ''
-  STATIC             id=12326    7,  73   18x20   style=50000003 ex=00000000 ''
-  Link Window        id=12325   41,  76  230x20   style=50010000 ex=00000000 'To uninstall %1, use <A>Add/Remove Programs</A> in Control Panel.'

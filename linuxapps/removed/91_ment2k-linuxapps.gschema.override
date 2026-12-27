@@ -1,5 +1,0 @@
-# MENT2K linuxapps: Rhythmbox keeps Xubuntu's 'alternative-toolbar' plugin (it provides the classic menu bar);
-# show the volume button on the toolbar
-[org.gnome.rhythmbox.plugins.alternative_toolbar]
-volume-control=true
-inline-label=true

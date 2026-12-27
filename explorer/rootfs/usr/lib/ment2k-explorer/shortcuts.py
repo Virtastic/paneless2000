@@ -19,15 +19,71 @@ def trust(path):
         pass
 
 
-def known(path):
-    """a shortcut that belongs to the system, or that already starts without asking"""
+SYSTEM = ('/usr/', '/etc/', '/opt/', '/var/lib/', '/snap/')
+HOME = os.path.realpath(os.path.expanduser('~'))
+OWN = tuple(HOME + d for d in ('/.local/share/applications/', '/.local/share/flatpak/', '/.config/'))      # programs were installed there
+
+
+MENUS = ('/usr/share/applications', '/usr/local/share/applications', '/usr/share/ment2k/desktop', '/usr/share/ment2k/Control Panel',
+         '/usr/share/ment2k/Administrative Tools', '/usr/share/ment2k/All Users', '/etc/skel/Desktop', '/var/lib/snapd/desktop/applications',
+         '/var/lib/flatpak/exports/share/applications')
+
+
+def command(path):
+    k = GLib.KeyFile()
     try:
-        if os.stat(path).st_uid == 0:
+        k.load_from_file(path, GLib.KeyFileFlags.NONE)
+        return ' '.join(k.get_string('Desktop Entry', 'Exec').split())
+    except GLib.Error:
+        return ''
+
+
+def _command(path):
+    """what a shortcut starts, or None when it has anything else that decides about it (a folder to start in)"""
+    k = GLib.KeyFile()
+    k.load_from_file(path, GLib.KeyFileFlags.NONE)
+    keys = k.get_keys('Desktop Entry')[0]
+    if 'Path' in keys and k.get_string('Desktop Entry', 'Path').strip() or 'Exec' not in keys:
+        return None
+    return ' '.join(re.sub(r'%[a-zA-Z]', '', k.get_string('Desktop Entry', 'Exec')).split())
+
+
+def installed(path):
+    """does it start exactly what a program installed for everybody starts from the Start menu?"""
+    try:
+        want = _command(path)
+    except GLib.Error:
+        return False
+    if not want:
+        return False
+    for top in MENUS:
+        for d, _, names in os.walk(top):
+            for n in names:
+                p = os.path.join(d, n)
+                try:
+                    if n.endswith('.desktop') and os.stat(os.path.realpath(p)).st_uid == 0 and _command(p) == want:
+                        return True
+                except (OSError, GLib.Error):
+                    pass
+    return False
+
+
+def known(path):
+    """a shortcut that belongs to the system, or that already starts without asking.  The owner alone says nothing: a stick may hold
+    files of "root" """
+    try:
+        real = os.path.realpath(path)
+        if real.startswith(SYSTEM) and os.stat(real).st_uid == 0 or real.startswith(OWN):
             return True
         with open(path, 'rb') as f:
             h = hashlib.sha256(f.read()).hexdigest()
         i = Gio.File.new_for_path(path).query_info('metadata::xfce-exe-checksum', 0, None)
-        return i.get_attribute_string('metadata::xfce-exe-checksum') == h
+        if i.get_attribute_string('metadata::xfce-exe-checksum') == h:
+            return True
+        if installed(path):                                              # the icons of a new user, or one whose text has changed since it was marked
+            trust(path)
+            return True
+        return False
     except (OSError, GLib.Error):
         return False
 

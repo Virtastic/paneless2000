@@ -1,8 +1,0 @@
-DIALOG 0,0 240x194 style=48c00040 title='Backup Log' font=MS Shell Dlg 8
-  BUTTON             id=1223   12,  20  171x11   style=50032409 ex=00000000 '&Detailed'
-  BUTTON             id=1224   12,  63  171x11   style=50012409 ex=00000000 '&Summary'
-  BUTTON             id=1225   12, 106  171x11   style=50012409 ex=00000000 '&None'
-  STATIC             id=65535  24,  33  202x20   style=50020000 ex=00000000 'Logs all information, including the names of all the files and folders.'
-  STATIC             id=65535  24,  76  202x24   style=50000000 ex=00000000 'Logs only key operations, such as loading a tape, starting the backup, or failing to open a file.'
-  STATIC             id=65535  24, 119  202x14   style=50000000 ex=00000000 'Do not log.'
-  BUTTON             id=65535   7,   7  226x131  style=50020007 ex=00000000 'Information'

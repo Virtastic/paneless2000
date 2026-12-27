@@ -5,7 +5,7 @@ start with the per-app splash and open Document1 / Book1 / Presentation1 with Of
 office2000 icons (pixel-exact at 1x and 2x), Win2K combo boxes, real Times New Roman 12 / Arial 10.
 Screens: `screenshots/compare-1x-word-excel-ppt-chrome.png` (real Office 2000 above, ours below),
 `compare-2x-word-toolbar-crisp.png`, `word-1x-full.png`, `word-2x-full.png`, `splash-word-1x.png`.
-Per-app agents read `SHARED.md` (decisions + files they must not touch).
+For the per-app folders, read `SHARED.md` (decisions + files they must not touch).
 
 ## 1. chroot-setup.sh (after LibreOffice is installed and after the theme/fonts/icons steps)
 ```bash

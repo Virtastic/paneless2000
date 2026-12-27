@@ -1,7 +1,0 @@
-DIALOG 18,13 167x69 style=80c800c0 title='Find' font=MS Shell Dlg 8
-  STATIC             id=100     6, 12  31x10    style=50000002 ex=00000000 '&Find:'
-  EDIT               id=401    43, 11  114x12   style=50810000 ex=00000000 ''
-  BUTTON             id=403    19, 28  137x12   style=50010002 ex=00000000 '&Case Sensitive'
-  BUTTON             id=1      11, 48  45x14    style=50010001 ex=00000000 'Next'
-  BUTTON             id=402    63, 48  45x14    style=50010000 ex=00000000 'Previous'
-  BUTTON             id=2     116, 48  43x14    style=50010000 ex=00000000 'Cancel'

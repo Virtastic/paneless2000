@@ -1,4 +1,0 @@
-DIALOG 0,0 252x218 style=40c00040 title='General' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   7   21x20   style=50000003 ex=00000000 ''
-  STATIC             id=1022   40,  12  205x8    style=50020000 ex=00000000 'Static'
-  STATIC             id=65535   7,  34  238x1    style=50001004 ex=00000000 ''

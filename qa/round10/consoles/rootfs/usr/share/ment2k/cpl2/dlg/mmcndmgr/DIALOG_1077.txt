@@ -1,9 +1,0 @@
-DIALOG 0,0 317x143 style=80c800c0 title='New Task Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   7   64x8    style=50020000 ex=00000000 'Command &source:'
-  COMBOBOX           id=4153   97,   7  153x55   style=50210103 ex=00000000 ''
-  STATIC             id=4154   21,  25  275x20   style=50020000 ex=00000000 'The menu command you select can be applied to any of the items in the details pane. When you run the task, you must select the item you want to apply it to.'
-  STATIC             id=4159   21,  48   45x8    style=50020000 ex=00000000 '&Console Tree:'
-  SysTreeView32      id=4069   21,  58  135x84   style=50810023 ex=00000000 ''
-  STATIC             id=4068  161,  48   68x8    style=50020000 ex=00000000 'Available c&ommands:'
-  LISTBOX            id=4067  161,  58  135x84   style=50b10101 ex=00000000 ''
-  SysListView32      id=4110   21,  58  135x84   style=5081504d ex=00000000 'List1'

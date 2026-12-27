@@ -1,5 +1,0 @@
-DIALOG 0,0 317x193 style=80c800c0 title='New Task Wizard' font=MS Shell Dlg 8
-  STATIC             id=4099  115,   8  189x24   style=50020000 ex=00000000 'Welcome to the New Task Wizard'
-  STATIC             id=65535   0,   0   95x179  style=5000000e ex=00000000 ''
-  STATIC             id=65535 115,  40  189x8    style=50020000 ex=00000000 'This wizard helps you create a task for this taskpad.'
-  STATIC             id=65535 115,  56  189x8    style=50020000 ex=00000000 'To continue, click Next.'

@@ -15,10 +15,10 @@ YES, NO, YESALL, CANCEL, OK = 1, 2, 3, 4, 5
 BTN_LABEL = {YES: '_Yes', NO: '_No', YESALL: 'Yes to _All', CANCEL: 'Cancel', OK: 'OK'}
 
 
-def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=None):
+def msgbox(parent, title, text, icon='dialog-warning', buttons=(OK,), default=None, asks=False):
     """A Win2K MessageBox; the layout is libment2k-msgbox.so's, measured on real ones."""
     from ment2k_words import plain
-    dlg = Gtk.MessageDialog(transient_for=parent, modal=True, text=plain(text), message_type={
+    dlg = Gtk.MessageDialog(transient_for=parent, modal=True, text=plain(text, asks=asks), message_type={
         'dialog-error': Gtk.MessageType.ERROR, 'dialog-warning': Gtk.MessageType.WARNING, 'dialog-question': Gtk.MessageType.QUESTION,
         'dialog-information': Gtk.MessageType.INFO}.get(icon, Gtk.MessageType.OTHER))
     dlg.set_title(title)

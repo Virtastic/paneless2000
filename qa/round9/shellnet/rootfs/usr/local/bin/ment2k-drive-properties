@@ -1,3 +1,0 @@
-#!/bin/sh
-# Properties of a drive: the window is cpl2/driveprops.py. ment2k-drive-properties [FOLDER] [PAGE]
-exec /usr/local/bin/ment2k-cpl2 driveprops "$@"

@@ -497,7 +497,7 @@ class Checks:
         R.note("%d rules" % len(inv))
 
     def workstreams(self):
-        R.start("workstreams", "Folders marked 'merged' in CLAUDE.md are really in the build; patches are applied")
+        R.start("workstreams", "Folders marked merged in the project table are really in the build; patches are applied")
         st = payload.workstreams(self.tree)
         late = any(os.path.getmtime(os.path.join(self.tree, f)) > self.isotime for f in ("build.sh", "chroot-setup.sh"))
         staged = {w for _, w in self.exp.values()} | {"plymouth"}
@@ -534,7 +534,7 @@ class Checks:
                 elif not merged and pct < 70 and "OPTIONAL" not in pf:
                     R.info("%s/patches/%s: not applied yet (%d/%d lines)" % (ws, pf, hit, n))
             if not merged and direct:
-                R.info("%s is staged by the build but CLAUDE.md says %r" % (ws, status))
+                R.info("%s is staged by the build but the project table says %r" % (ws, status))
         R.note("%d folders marked merged" % sum(s.startswith("merged") for s in st.values()))
 
     # ------------------------------------------------------------------------------------------------ scripts

@@ -1,6 +1,0 @@
-DIALOG 0,0 236x170 style=48c00040 title='Speakers' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   7   20x20   style=50000003 ex=00000000 '#4379'
-  STATIC             id=65535  36,   8  191x18   style=50020000 ex=00000000 'Select the speaker setup that is closest to the setup you have on your computer.'
-  STATIC             id=5376   23,  31  187x102  style=5000020e ex=00000020 '#110'
-  COMBOBOX           id=5401   52, 150  139x200  style=50210003 ex=00000000 ''
-  STATIC             id=8502   52, 140   55x10   style=50020000 ex=00000000 'S&peaker Setup:'

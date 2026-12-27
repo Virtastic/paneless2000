@@ -1,6 +1,0 @@
-DIALOG 20,60 212x71 style=80c800c0 title='PPP Settings' font=MS Shell Dlg 8
-  BUTTON             id=1423    7,   7  198x10   style=50012403 ex=00000000 '&Enable LCP extensions'
-  BUTTON             id=1424    7,  20  198x10   style=50012403 ex=00000000 'E&nable software compression'
-  BUTTON             id=1557    7,  33  198x10   style=50012403 ex=00000000 'Negotiate &multi-link for single link connections'
-  BUTTON             id=1      99,  49   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2     155,  49   50x14   style=50010000 ex=00000000 'Cancel'

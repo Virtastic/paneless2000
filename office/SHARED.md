@@ -1,4 +1,4 @@
-# office/ — shared LibreOffice-as-Office-2000 layer (read this, per-app agents)
+# office/ — shared LibreOffice-as-Office-2000 layer (read this before you change office-word, office-excel or office-ppt)
 
 Image facts: LibreOffice 26.2.5 (Ubuntu debs), installed at /usr/lib/libreoffice; packages
 libreoffice-gtk3, -gnome, -style-colibre/elementary/yaru. Fonts: real Arial / Times New Roman /
@@ -68,7 +68,7 @@ Courier New from the owner's Win2K CD (office/ ships them; Liberation stays as f
 - LibreOffice's own Templates window (.uno:NewDoc, no longer in the menus) lists the templates in /usr/lib/libreoffice/share/template/common/:
   give each app one blank entry there (Word: ment2k-word/Normal.ott, Excel: ment2k-excel/Workbook.ots).
 
-## Files owned by office/ — per-app agents must NOT edit or replace these
+## Files owned by office/ — the per-app folders must NOT replace these
 - /usr/lib/libreoffice/share/registry/ment2k-office.xcd   (all shared/global registry defaults:
   Common/Misc, Setup/Product, Setup/Office/Factories (UI names, default filters), VCL fonts,
   Writer DefaultFont, Jobs/UpdateCheck, Events bindings, Accelerators)
@@ -83,7 +83,7 @@ Courier New from the owner's Win2K CD (office/ ships them; Liberation stays as f
   (NoDisplay overrides), /usr/share/applications/mimeapps.list additions (via INTEGRATION.md)
 - /usr/share/icons/hicolor/*/apps/msoffice-{winword,excel,powerpnt}.png
 
-## What per-app agents own
+## What the per-app folders own
 - soffice.cfg module XML (menubar/toolbar/statusbar/popupmenu) under
   /usr/lib/libreoffice/share/config/soffice.cfg/modules/{swriter,scalc,simpress}/ — use your own
   xcd for module-specific registry (e.g. share/registry/ment2k-word.xcd, ment2k-excel.xcd,

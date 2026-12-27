@@ -1,5 +1,0 @@
-DIALOG 0,0 227x215 style=80c000c0 title='General' font=MS Shell Dlg 8
-  STATIC             id=1430    7,   7  213x8    style=50020000 ex=00000000 '&Select a device:'
-  COMBOBOX           id=1437    7,  17  213x166  style=50210043 ex=00000000 ''
-  BUTTON             id=1120    7, 198  213x10   style=50012403 ex=00000000 'Sho&w icon in taskbar when connected'
-  BUTTON             id=1130  170,  33   50x14   style=50010000 ex=00000000 'C&onfigure...'

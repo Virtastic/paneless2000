@@ -25,7 +25,7 @@ VOLID="Windows 2000"   # max 32 chars
 [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
 [ -f "$SRC_ISO" ] || { echo "missing $SRC_ISO"; exit 1; }
 [ ! "$SRC_ISO" -ef "$OUT_ISO" ] || { echo "output would overwrite the source ISO"; exit 1; }
-for t in unsquashfs mksquashfs xorriso git cpio rsync; do command -v $t >/dev/null || { echo "need $t"; exit 1; }; done
+for t in unsquashfs mksquashfs xorriso git cpio rsync python3 curl; do command -v $t >/dev/null || { echo "need $t"; exit 1; }; done
 
 M="$WORK/mnt"; ROOT="$WORK/root"; UPPER="$WORK/upper"; OVLW="$WORK/ovlwork"; OUT="$WORK/out"
 mkdir -p "$M/iso" "$M/min" "$M/std" "$ROOT" "$WORK/src" "$OUT"
@@ -54,6 +54,13 @@ for d in oexpress oedialogs oesweep; do
   done || exit 1
 done
 
+# the release this project is made for; another Xubuntu needs its own test first
+ISO_SUM=0cd5160f72ae6b7a26be7a29248b60cbd579b9e6aa8fbd274e95264da0ade43d
+if [ "${ANY_ISO:-0}" != 1 ]; then
+  echo "== checking $(basename "$SRC_ISO")"
+  [ "$(sha256sum < "$SRC_ISO" | cut -d' ' -f1)" = "$ISO_SUM" ] || { echo "$SRC_ISO is not the genuine xubuntu-26.04.1-desktop-amd64.iso (ANY_ISO=1 builds with it all the same)"; exit 1; }
+fi
+
 echo "== mounting base layers"
 mountpoint -q "$M/iso" || mount -o loop,ro "$SRC_ISO" "$M/iso"
 mountpoint -q "$M/min" || mount -o loop,ro "$M/iso/casper/minimal.squashfs" "$M/min"
@@ -65,13 +72,14 @@ fetch() { # repo commit dir
   [ -d "$d/.git" ] || git clone -q "https://github.com/$1.git" "$d"
   git -C "$d" fetch -q --depth 1 origin "$2" 2>/dev/null || true
   git -C "$d" -c advice.detachedHead=false checkout -q "$2"
+  [ "$(git -C "$d" rev-parse HEAD)" = "$2" ] || { echo "$1 is not at the pinned commit"; exit 1; }      # a branch or tag can have any name
 }
 # Pinned so rebuilds are reproducible; bump deliberately.
-fetch User738git/MENT2K                 711173f MENT2K
-fetch matthewmx86/Redmond97              f33bc05 Redmond97
-fetch WeirdTreeThing/chromebook-linux-audio 84b700e chromebook-linux-audio
-fetch WeirdTreeThing/alsa-ucm-conf-cros  109a493 alsa-ucm-conf-cros
-fetch WeirdTreeThing/cros-keyboard-map   965a683 cros-keyboard-map
+fetch User738git/MENT2K                 711173f06ffd6a88f4ac94fcca28baba5c749c99 MENT2K
+fetch matthewmx86/Redmond97              f33bc057a01f091de774adbbf6abe226f0cb46e0 Redmond97
+fetch WeirdTreeThing/chromebook-linux-audio 84b700e271145df82ae71d0497af11705a2bb166 chromebook-linux-audio
+fetch WeirdTreeThing/alsa-ucm-conf-cros  109a49349d5a9cd1a3a3e42c88da67453bc35ce9 alsa-ucm-conf-cros
+fetch WeirdTreeThing/cros-keyboard-map   965a6839dcf17627e717dc07bfde0650f882679b cros-keyboard-map
 
 echo "== assembling overlay (fresh upper layer)"
 rm -rf "$UPPER" "$OVLW"; mkdir -p "$UPPER" "$OVLW"
@@ -94,7 +102,7 @@ cp -a "$HERE/evepower/rootfs" "$STAGE/evepower-rootfs"
 cp -a "$HERE/chroot-setup.sh" "$STAGE/"
 cp -a "$HERE/plymouth" "$STAGE/plymouth"
 cp -a "$HERE/sounds" "$STAGE/sounds"
-mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/debs" "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
+mkdir -p "$STAGE/wmpolish" && cp -a "$HERE/wmpolish/fix-frames.py" "$STAGE/wmpolish/"
 mkdir -p "$STAGE/fidelity4" && cp -a "$HERE/fidelity4/fix-caption-gradient.py" "$STAGE/fidelity4/"   # Win2K caption gradient
 
 mkdir -p "$STAGE/hidpi2/marco/debs" "$STAGE/hidpi2/xfce4-panel" && cp -a "$HERE"/animations/marco/debs/*+ment2k15_*.deb "$STAGE/hidpi2/marco/debs/" \
@@ -107,7 +115,7 @@ mkdir -p "$STAGE/dragicons" && cp -a "$HERE/dragicons/rootfs" "$HERE/dragicons/x
 mkdir -p "$STAGE/tray" && cp -a "$HERE/tray/rootfs" "$STAGE/tray/"
 mkdir -p "$STAGE/appsnew" && rsync -a --exclude __pycache__ "$HERE/appsnew/rootfs" "$STAGE/appsnew/"
 mkdir -p "$STAGE/whatsthis" && rsync -a "$HERE/whatsthis/rootfs" "$STAGE/whatsthis/"   # never stage whatsthis/src (Microsoft CD files)
-rsync -a --exclude screenshots --exclude tools --exclude refs --exclude "marco/source" "$HERE/helpbtn/" "$STAGE/helpbtn/"
+rsync -a --exclude screenshots --exclude tools --exclude refs --exclude debs --exclude "marco/source" "$HERE/helpbtn/" "$STAGE/helpbtn/"
 rsync -a --exclude screenshots --exclude tools --exclude refs "$HERE/filedlg/" "$STAGE/filedlg/"
 rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/combos/" "$STAGE/combos/"
 rsync -a --exclude screenshots --exclude tools --exclude refs --exclude patches "$HERE/deskmenu/" "$STAGE/deskmenu/"

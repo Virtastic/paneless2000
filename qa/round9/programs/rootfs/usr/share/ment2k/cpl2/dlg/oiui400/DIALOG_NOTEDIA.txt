@@ -1,7 +1,0 @@
-DIALOG 10,10 203x84 style=80c820c4 title='Attach-a-Note Properties' font=MS Shell Dlg 8
-  CustomColors      id=764           6,  17  132x36   style=5001000a ex=00000000 ''
-  BUTTON             id=743         146,  18   50x14   style=50030000 ex=00000000 '&Font...'
-  BUTTON             id=742         146,  36   50x14   style=50010000 ex=00000000 '&Palette...'
-  BUTTON             id=1            92,  63   50x14   style=50030001 ex=00000000 'OK'
-  BUTTON             id=2           146,  63   50x14   style=50010000 ex=00000000 'Cancel'
-  STATIC             id=749           7,   6   40x8    style=50020000 ex=00000000 'Note &color:'

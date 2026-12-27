@@ -1,9 +1,0 @@
-DIALOG 0,0 212x188 style=90c800cc title='General' font=MS Shell Dlg 8
-  STATIC             id=1000    7,   7   75x10   style=50020000 ex=00000000 'Size of drive:'
-  STATIC             id=1003   95,   7   26x8    style=50020000 ex=00000000 ''
-  STATIC             id=1001    7,  20   75x10   style=50020000 ex=00000000 'Space reserved:'
-  STATIC             id=1004   95,  20   30x8    style=50020000 ex=00000000 ''
-  BUTTON             id=1006    7,  38  154x20   style=50032403 ex=00000000 '&Do not move files to the Recycle Bin. Remove files immediately when deleted'
-  STATIC             id=1011   18, 103  181x18   style=50020000 ex=00000000 '&Maximum size of Recycle Bin (percent of drive)'
-  msctls_trackbar32  id=1007   18,  68  151x20   style=50010401 ex=00000000 ''
-  STATIC             id=1008   18,  90  151x10   style=50020001 ex=00000000 ''

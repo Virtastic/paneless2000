@@ -1,3 +1,0 @@
-DIALOG 0,0 226x38 style=80c000c0 title='Rescanning Disks' font=MS Shell Dlg 8
-  STATIC             id=65535  44,  12  128x9    style=50020000 ex=00000000 'Disk rescan in progress, please wait...'
-  STATIC             id=65535   7,   7   21x18   style=5000000e ex=00000000 ''

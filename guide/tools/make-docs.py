@@ -60,6 +60,14 @@ def md(blocks, level=2):
         else: raise ValueError(k)
     return "\n\n".join(out)
 
+# the file on the Releases page has another name than the owner's own copy, comes in two parts and has one list of checksums
+FILES = [("`%s.sha256` (its checksum)" % C.ISO, "`SHA256SUMS` (the checksums)"), ("`%s` (about 2.8 GB)" % C.ISO, "`paneless2000-amd64.iso` (about 2.8 GB), [joined from its two parts](../README.md#download)"),
+         ("sha256sum -c %s.sha256" % C.ISO, "sha256sum -c --ignore-missing SHA256SUMS"), ("shasum -a 256 -c %s.sha256" % C.ISO, "shasum -a 256 -c --ignore-missing SHA256SUMS"),
+         ("Get-Content .\\%s.sha256" % C.ISO, "Get-Content .\\SHA256SUMS"), (C.ISO, "paneless2000-amd64.iso"), ("~/Downloads/xubuntu-iso", "~/Downloads")]
+def names(t):
+    for a, b in FILES: t = t.replace(a, b)
+    return t
+
 (DOCS / "img").mkdir(parents=True, exist_ok=True)
 S = C.SECTIONS
 for i, (num, sid, nav, title, bl) in enumerate(S):
@@ -69,5 +77,5 @@ for i, (num, sid, nav, title, bl) in enumerate(S):
     if i + 1 < len(S): steps.append("[%s →](%s.md)" % (S[i + 1][3], S[i + 1][1]))
     foot = "\n\n---\n\n" + " · ".join(steps) + "\n"
     top = "<!-- written by guide/tools/make-docs.py: change guide/tools/content.py instead -->\n\n"
-    (DOCS / (sid + ".md")).write_text(top + "# %s. %s\n\n%s%s" % (num, title, md(bl), foot), encoding="utf-8")
+    (DOCS / (sid + ".md")).write_text(top + "# %s. %s\n\n%s%s" % (num, title, names(md(bl)), foot), encoding="utf-8")
 print("%d pages in docs/" % len(S))

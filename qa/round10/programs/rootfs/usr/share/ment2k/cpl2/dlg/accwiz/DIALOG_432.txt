@@ -1,5 +1,0 @@
-DIALOG 0,0 317x186 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=2092  115,   8  185x24   style=50020000 ex=00000000 'Welcome to the Accessibility Wizard'
-  STATIC             id=65535 115, 102  150x13   style=50020000 ex=00000000 'To continue, click Next'
-  STATIC             id=65535 115,  40  185x18   style=50020000 ex=00000000 'This wizard helps you configure Windows for your vision, hearing, and mobility needs.'
-  STATIC             id=65535 115,  63  185x34   style=50020000 ex=00000000 'If you are using an input device other than a mouse, instead of clicking, use the appropriate action to complete commands or select items throughout the wizard.'

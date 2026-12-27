@@ -1,8 +1,0 @@
-DIALOG 0,0 209x119 style=80c80ac4 title='Log Settings' font=MS Shell Dlg 8
-  BUTTON             id=1021    7,  10  195x10   style=50012003 ex=00000000 '&Save the file signature verification results to a log file.'
-  BUTTON             id=1020   20,  41  178x10   style=50000009 ex=00000000 '&Append to existing log file.'
-  BUTTON             id=1019   20,  54  178x10   style=50000009 ex=00000000 '&Overwrite existing log file.'
-  BUTTON             id=1022  141,  79   50x14   style=50010000 ex=00000000 '&View Log'
-  STATIC             id=65535  22,  68   93x8    style=50020000 ex=00000000 '&Log file name:'
-  EDIT               id=1018   22,  80  108x12   style=50810080 ex=00000000 ''
-  BUTTON             id=65535   7,  25  195x80   style=50000007 ex=00000000 'Logging options'

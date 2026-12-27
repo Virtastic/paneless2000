@@ -1,5 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  BUTTON             id=1116    7,  52  304x22   style=5003100b ex=00000000 'Use usual text size for Windows'
-  BUTTON             id=1117    7,  80  304x24   style=5000100b ex=00000000 'Use large titles and menus'
-  BUTTON             id=1118    7, 110  304x27   style=5000100b ex=00000000 'Use Microsoft Magnifier, and large titles and menus'
-  STATIC             id=2091    7,   3  309x41   style=50020000 ex=00000000 'Click or use the arrow keys to select the smallest text you can read:'

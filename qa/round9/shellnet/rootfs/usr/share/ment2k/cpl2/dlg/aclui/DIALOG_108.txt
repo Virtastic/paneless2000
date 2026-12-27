@@ -1,7 +1,0 @@
-DIALOG 0,0 306x209 style=50c00040 title='Owner' font=MS Shell Dlg 8
-  STATIC             id=5005    8,   4   90x8    style=50020000 ex=00000000 'Current owner of this item:'
-  EDIT               id=5001    8,  16  292x12   style=50810880 ex=00000200 ''
-  STATIC             id=5006    8,  32   70x8    style=50020000 ex=00000000 'Change &owner to:'
-  SysListView32      id=5002    8,  44  292x110  style=5001801d ex=00000200 ''
-  BUTTON             id=5003  232, 156   62x14   style=50010000 ex=00000000 'De&fault'
-  BUTTON             id=5004    8, 156  170x10   style=50010003 ex=00000000 '&Replace owner on subcontainers and objects'

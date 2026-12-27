@@ -1,5 +1,0 @@
-DIALOG 0,0 227x63 style=90c800c0 title='TCP/IP Domain Suffix' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   7   55x8    style=50020000 ex=00000000 '&Domain suffix:'
-  EDIT               id=1056    7,  18  214x14   style=50810080 ex=00000000 ''
-  BUTTON             id=1     117,  43   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2     171,  43   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Local Security Policy
-Comment=View and modify local security policy, such as user rights and audit policies.
-Icon=ment2k-admin-secpol
-Exec=/usr/local/lib/ment2k/admintools/console.py secpol
-Terminal=false
-StartupNotify=true

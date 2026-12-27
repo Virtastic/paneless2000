@@ -1,9 +1,0 @@
-DIALOG 0,0 252x218 style=50c00048 title='Drivers' font=MS Shell Dlg 8
-  SysListView32      id=1092     7,  52  237x140  style=50810009 ex=00000000 ''
-  BUTTON             id=1080     7, 198   55x14   style=50010000 ex=00000000 'A&dd...'
-  BUTTON             id=1081    67, 198   55x14   style=50010000 ex=00000000 '&Remove'
-  BUTTON             id=1105   127, 198   55x14   style=50010000 ex=00000000 '&Update'
-  BUTTON             id=1091   187, 198   58x14   style=50010000 ex=00000000 'Prop&erties...'
-  STATIC             id=1166    40,  12  203x8    style=5002008c ex=00000000 'Server name'
-  STATIC             id=425      7,   7   20x20   style=50000003 ex=00000000 '#425'
-  STATIC             id=4319     7,  42  237x8    style=50020000 ex=00000000 'Installed printer drivers:'

@@ -1,6 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  LookPreview        id=1470  152,  26  161x116  style=50000000 ex=00000000 ''
-  STATIC             id=65535   7,   1  152x8    style=50020000 ex=00000000 'Select the color scheme you want:'
-  LISTBOX            id=1074    7,  26  137x116  style=50a10101 ex=00000000 ''
-  STATIC             id=65535   7,  15   93x8    style=50020000 ex=00000000 '&Color schemes:'
-  STATIC             id=65535 152,  15   71x8    style=50020000 ex=00000000 'Preview:'

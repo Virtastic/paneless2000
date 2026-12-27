@@ -1,5 +1,0 @@
-DIALOG 0,0 240x194 style=48c00040 title='Restore' font=MS Shell Dlg 8
-  BUTTON             id=4010   14,  21  212x20   style=50032409 ex=00000000 '&Do not replace the file on my computer (recommended).'
-  BUTTON             id=4012   14,  47  212x20   style=50002409 ex=00000000 '&Replace the file on disk only if the file on disk is older.'
-  BUTTON             id=4014   14,  73  212x20   style=50002409 ex=00000000 'A&lways replace the file on my computer.'
-  BUTTON             id=65535   7,   7  226x93   style=50020007 ex=00000000 'When restoring a file that is already on my computer'

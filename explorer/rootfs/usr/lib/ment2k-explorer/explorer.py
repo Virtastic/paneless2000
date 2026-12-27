@@ -2975,11 +2975,29 @@ class ExplorerApp(Gtk.Application):
         p = ns.path_of(uri)
         try:
             if p.endswith('.desktop'):
+                if not self.may_start(p, parent):
+                    return
                 Gio.DesktopAppInfo.new_from_filename(p).launch_uris(uris, self.launch_context())
             elif os.path.exists(WINE_RUN):
                 self.run_cmd([WINE_RUN, 'open', os.path.realpath(p)] + [ns.path_of(u) or u for u in uris])
         except (TypeError, GLib.Error) as e:
             msgbox(parent, ns.shortcut_name(Gio.File.new_for_uri(uri)), getattr(e, 'message', str(e)), 'dialog-error')
+
+    def may_start(self, path, parent):
+        """A shortcut can call itself "Invoice.pdf", have any picture and start any command.  One that came from outside (a download, a
+        stick, an archive) is asked about once; those of the system, of installed programs and the user's own start at once."""
+        if shortcuts.known(path):
+            return True
+        de = ns.read_desktop(path)
+        cmd = shortcuts.command(path)                                    # read the way it is started: a file may hold the line twice
+        r = msgbox(parent, 'Open File', "The shortcut '%s' is not known to this computer. It starts this command:\n\n%s\n\n"
+                   'Some files can harm your computer. If you do not trust the source of this shortcut, do not open it.\n\nDo you want to open it?'
+                   % (' '.join((de.get('Name') or os.path.basename(path)).split())[:80], cmd if len(cmd) < 300 else cmd[:300] + ' ...'),
+                   'dialog-warning', (fileops.YES, fileops.NO), fileops.NO, asks=True)
+        if r != fileops.YES:
+            return False
+        shortcuts.trust(path)
+        return True
 
     def launch_desktop(self, path, parent):
         de = ns.read_desktop(path)
@@ -3007,6 +3025,8 @@ class ExplorerApp(Gtk.Application):
             what = os.path.basename(what[0].strip('"')) if what else de.get('Name', '')
             msgbox(parent, 'Problem with Shortcut', "The item '%s' that this shortcut refers to has been changed or moved, "
                    "so this shortcut will no longer work properly." % what, 'dialog-warning')
+            return
+        if not self.may_start(path, parent):
             return
         ctx = self.launch_context()
         try:

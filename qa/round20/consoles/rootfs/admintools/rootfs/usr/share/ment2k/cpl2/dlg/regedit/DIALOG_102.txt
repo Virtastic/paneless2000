@@ -1,7 +1,0 @@
-DIALOG 0,0 252x84 style=90c821c4 title='Edit String' font=MS Shell Dlg 8
-  STATIC             id=65535    6,  35  161x8    style=50020000 ex=00000000 '&Value data:'
-  EDIT               id=1001     6,  46  240x12   style=50810080 ex=00000000 ''
-  BUTTON             id=1      142,  64   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2      196,  64   50x14   style=50010000 ex=00000000 'Cancel'
-  STATIC             id=65535    6,   6  134x8    style=50020000 ex=00000000 'Value &name:'
-  EDIT               id=1000     6,  17  240x12   style=50810880 ex=00000000 ''

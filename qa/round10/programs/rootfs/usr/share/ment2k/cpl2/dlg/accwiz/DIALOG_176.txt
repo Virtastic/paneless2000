@@ -1,6 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  33,  35  263x16   style=50020000 ex=00000000 'Use my accessibility settings when I log on, and apply my settings to new user accounts.'
-  STATIC             id=65535  21,   8  275x16   style=50020000 ex=00000000 'Do you want to make these settings the default?'
-  BUTTON             id=1000   21,  23   57x10   style=50000009 ex=00000000 '&Yes'
-  BUTTON             id=1043   21,  58   49x10   style=50000009 ex=00000000 'N&o'
-  STATIC             id=65535  33,  70  263x16   style=50020000 ex=00000000 'Save these settings for the current user profile only.'

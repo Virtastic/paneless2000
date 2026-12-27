@@ -1,6 +1,0 @@
-DIALOG 132,64 227x60 style=80c820c4 title='Save Scheme' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   7  144x9    style=50020000 ex=00000000 'Save this cursor scheme as:'
-  EDIT               id=300     7,  17  212x14   style=50810080 ex=00000000 ''
-  BUTTON             id=1     116,  39   50x14   style=50030001 ex=00000000 'OK'
-  BUTTON             id=2     169,  39   50x14   style=50030000 ex=00000000 'Cancel'
-

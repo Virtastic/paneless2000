@@ -728,6 +728,33 @@ trust_launcher (const gchar *path)
   g_free (sum); g_free (data);
 }
 
+/* does it start without a question already?  A copy or a new name of a foreign shortcut must not make it so */
+static gboolean
+launcher_trusted (const gchar *path)
+{
+  gboolean yes = FALSE;
+  gchar *real = realpath (path, NULL);
+  struct stat st;
+  if (real && !stat (real, &st) && st.st_uid == 0
+      && (g_str_has_prefix (real, "/usr/") || g_str_has_prefix (real, "/etc/") || g_str_has_prefix (real, "/opt/") || g_str_has_prefix (real, "/var/lib/")))
+    yes = TRUE;
+  free (real);
+  gchar *data = NULL;
+  gsize len = 0;
+  if (yes || !g_file_get_contents (path, &data, &len, NULL))
+    return yes;
+  gchar *sum = g_compute_checksum_for_data (G_CHECKSUM_SHA256, (const guchar *) data, len);
+  GFile *f = g_file_new_for_path (path);
+  GFileInfo *i = g_file_query_info (f, "metadata::xfce-exe-checksum", G_FILE_QUERY_INFO_NONE, NULL, NULL);
+  if (i) {
+    yes = !g_strcmp0 (g_file_info_get_attribute_string (i, "metadata::xfce-exe-checksum"), sum);
+    g_object_unref (i);
+  }
+  g_object_unref (f);
+  g_free (sum); g_free (data);
+  return yes;
+}
+
 static gchar *
 launcher_name (GFile *f)
 {
@@ -1170,6 +1197,7 @@ rename_finish (Rename *r, gboolean commit)
           g_strfreev (keys);
           g_key_file_set_string (k, G_KEY_FILE_DESKTOP_GROUP, G_KEY_FILE_DESKTOP_KEY_NAME, txt);
           gchar *target = g_strdup (path);
+          gboolean known = launcher_trusted (path);
           if (!r->special) {      /* shortcuts: the file name follows the name, like a .lnk */
             gchar *dir = g_path_get_dirname (path), *fn = g_strdup_printf ("%s.desktop", txt);
             g_free (target);
@@ -1189,7 +1217,8 @@ rename_finish (Rename *r, gboolean commit)
               g_object_unref (n);
             }
             g_chmod (target, 0755);
-            trust_launcher (target);
+            if (known)
+              trust_launcher (target);
           }
           g_free (target);
         }
@@ -1553,7 +1582,8 @@ create_shortcut (Ctx *c)
         g_key_file_set_string (k, G_KEY_FILE_DESKTOP_GROUP, G_KEY_FILE_DESKTOP_KEY_NAME, title);
         if (g_key_file_save_to_file (k, dst, NULL)) {
           g_chmod (dst, 0755);
-          trust_launcher (dst);
+          if (launcher_trusted (src))
+            trust_launcher (dst);
         }
       }
       g_key_file_unref (k);

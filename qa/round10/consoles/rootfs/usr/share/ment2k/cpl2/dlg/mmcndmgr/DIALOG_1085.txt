@@ -1,6 +1,0 @@
-DIALOG 0,0 317x193 style=80c800c0 title='New Taskpad View Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,  24   20x8    style=50020000 ex=00000000 'N&ame'
-  EDIT               id=1001   81,  22  193x12   style=50810080 ex=00000000 ''
-  STATIC             id=65535  21,  40   38x8    style=50020000 ex=00000000 '&Description:'
-  EDIT               id=4091   81,  38  193x12   style=50810080 ex=00000000 ''
-  STATIC             id=65535  21,   7  259x8    style=50020000 ex=00000000 'Type the taskpad information below.'

@@ -1,7 +1,0 @@
-DIALOG 0,0 294x154 style=90c800cc title='Create Shortcut' font=MS Shell Dlg 8
-  STATIC             id=1019     0,   0   80x154  style=5000080e ex=00000000 ''
-  STATIC             id=65535  100,   7  187x28   style=50020000 ex=00000000 'This wizard helps you to create shortcuts to local or network programs, files, folders, computers, or Internet addresses.'
-  STATIC             id=1002   100,  37  187x8    style=50020000 ex=00000000 '&Type the location of the item:'
-  EDIT               id=1003   100,  47  133x14   style=50810080 ex=00000000 ''
-  BUTTON             id=1004   237,  47   50x14   style=50010000 ex=00000000 'B&rowse...'
-  STATIC             id=65535  100,  77  133x8    style=50020000 ex=00000000 'Click Next to continue.'

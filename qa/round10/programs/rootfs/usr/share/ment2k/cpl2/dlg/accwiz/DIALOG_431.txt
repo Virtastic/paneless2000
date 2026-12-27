@@ -1,5 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   8  264x8    style=50020000 ex=00000000 'It\'s easier to see and follow the mouse pointer if it leaves a trail.'
-  BUTTON             id=1077   21,  36   28x10   style=50000009 ex=00000000 '&Yes'
-  BUTTON             id=1111   21,  50   25x10   style=50000009 ex=00000000 'N&o'
-  STATIC             id=65535  21,  22  204x8    style=50020000 ex=00000000 'Do you want the mouse pointer to leave a trail?'

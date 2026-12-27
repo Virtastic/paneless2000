@@ -19,6 +19,11 @@ All tests ran in virtual machines.
 - **Files on two computers:** Briefcase, Offline Files with the wizard, its icon near the clock and Synchronization Manager.
 - **Security settings:** Configure Computer Now applies a whole template with one password question, all or nothing; Import and Export Policy; way back: import "setup security".
 - **Telephone:** Fax (Send Fax Wizard, Fax printer, Fax Service Management, Cover Page Editor), Phone Dialer, dialing rules, dial-up connections and calls in HyperTerminal. Tried with simulated modems only.
+- **Security check of the whole project:** a shortcut from outside (a download, a USB stick, an archive) shows its real command and asks before it
+  starts for the first time. Installing a program never copies anything the user could not read, and refuses a file that was changed after
+  Setup had shown it. The recovery key of encrypted files is made where only the system gets in. The folder of a deleted account is closed, and
+  a new account with the same name gets a folder of its own.
+- **Encryption:** a power cut in the first second of switching it on no longer blocks it for good.
 - **Logon:** Ctrl+Alt+Del before logging on (Control Panel > Users and Passwords > Advanced), a logon message, password rules and account lockout (Local Security Policy, `net accounts`), expiry reminder, failed logons in the Security Log. All of it is off in a fresh system, as in Windows 2000.
 - **Languages:** typing in Japanese, Chinese (simplified and traditional) and Korean with the EN/JP/CH/KO indicator beside the clock and Windows 2000's own bars and lists. Add one under Control Panel > Regional Options > Input Locales; with English only nothing is started. "Set default..." chooses the language of old Windows programs.
 

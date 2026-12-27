@@ -1,3 +1,0 @@
-DIALOG 0,0 320x193 style=80cd0a44 title='Signature Verification Results' font=MS Shell Dlg 8
-  STATIC             id=1017     6,   6  307x14   style=50020000 ex=00000000 'The following files have not been digitally signed:'
-  BUTTON             id=2        0,   0   50x14   style=50010000 ex=00000000 '&Close'

@@ -1,8 +1,0 @@
-DIALOG 0,0 240x49 style=90c821c4 title='Create New Extension' font=MS Shell Dlg 8
-  STATIC             id=1027    7,  10   80x8    style=50020000 ex=00000000 '&File Extension:'
-  EDIT               id=1023   91,   7   37x14   style=50810080 ex=00000000 ''
-  BUTTON             id=1024  183,   7   50x14   style=50010000 ex=00000000 'Ad&vanced >>'
-  STATIC             id=1026    7,  31   80x8    style=40020000 ex=00000000 '&Associated File Type:'
-  COMBOBOX           id=1025   91,  28  142x230  style=40210103 ex=00000000 ''
-  BUTTON             id=1     129,  28   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2     183,  28   50x14   style=50010000 ex=00000000 'Cancel'

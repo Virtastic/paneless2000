@@ -353,6 +353,32 @@ def main():
         change(j)
 
 
+def new_home(n):
+    """The folder of an earlier account with this name stays its own: the new one gets NAME.COMPUTER, then NAME.COMPUTER.000, as in Windows"""
+    base = '/home/' + n
+    host = re.sub(r'[^A-Za-z0-9-]', '', os.uname().nodename.split('.')[0]).upper()[:15] or 'COMPUTER'
+    for path in [base, '%s.%s' % (base, host)] + ['%s.%s.%03d' % (base, host, i) for i in range(1000)]:
+        if not os.path.lexists(path):
+            return path
+    die('The user profile could not be created.')
+
+
+def left_home(p):
+    """The home folder stays, as in Windows, but the next new account may get the same number: only administrators may look into it."""
+    if not HOME.fullmatch(p.pw_dir):
+        return
+    try:
+        fd = os.open(p.pw_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        return
+    try:
+        if os.fstat(fd).st_uid == p.pw_uid:
+            os.fchown(fd, 0, 0)
+            os.fchmod(fd, 0o700)
+    finally:
+        os.close(fd)
+
+
 def change(r):
     act = r['do']
     if act == 'user-add':
@@ -364,7 +390,7 @@ def change(r):
                 continue
             die('The account already exists.')
         fixed, off, more, must, never = flag(r, 'fixed'), flag(r, 'disabled'), groups(r.get('groups', [])), choice(r, 'must'), choice(r, 'never')
-        run(['useradd', '-m', '-s', '/bin/bash', '-c', gecos(full, desc), '--', n])
+        run(['useradd', '-m', '-d', new_home(n), '-s', '/bin/bash', '-c', gecos(full, desc), '--', n])
         try:
             set_password(n, pw)
             for g in more:
@@ -446,6 +472,7 @@ def change(r):
         idle(p)
         network(p.pw_name)                           # first: Samba looks the name up in /etc/passwd
         run(['userdel', p.pw_name])
+        left_home(p)
         efs('forget', str(p.pw_uid))
     elif act == 'group-add':
         n, names = name(r.get('name')), r.get('members', [])

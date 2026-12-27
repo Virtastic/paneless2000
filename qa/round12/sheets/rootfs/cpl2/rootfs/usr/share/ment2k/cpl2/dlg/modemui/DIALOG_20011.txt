@@ -1,7 +1,0 @@
-DIALOG 0,0 252x218 style=90c808c4 title='Modems' font=MS Shell Dlg 8
-  STATIC             id=1057     7,   7   20x20   style=50000003 ex=00000000 '#5100'
-  STATIC             id=65535   40,  13  168x9    style=50020000 ex=00000000 'The following &modems are  installed:'
-  SysListView32      id=113      7,  35  238x158  style=50810849 ex=00000200 ''
-  BUTTON             id=110     87, 197   50x14   style=50010000 ex=00000000 'A&dd...'
-  BUTTON             id=112    141, 197   50x14   style=50010000 ex=00000000 '&Remove'
-  BUTTON             id=109    195, 197   50x14   style=50010000 ex=00000000 '&Properties'

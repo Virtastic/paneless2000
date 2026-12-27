@@ -1,6 +1,0 @@
-DIALOG 0,0 240x194 style=48c00040 title='Backup Type' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   7  226x34   style=50020000 ex=00000000 'This page allows you to select a default backup type. Which options you select here depend on how often you back up, how quickly you want to restore, and how much storage space you have.'
-  STATIC             id=1361    7,  53   70x8    style=50020000 ex=00000000 '&Default Backup Type:'
-  COMBOBOX           id=1350    7,  64  226x63   style=50210003 ex=00000000 ''
-  STATIC             id=1349   14,  90  212x30   style=50020000 ex=00000000 ''
-  BUTTON             id=65535   7,  78  226x49   style=50000007 ex=00000000 'Description'

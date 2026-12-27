@@ -1,9 +1,0 @@
-DIALOG 0,0 307x151 style=80c80ac4 title='File Signature Verification' font=MS Shell Dlg 8
-  STATIC             id=1001  119,   7  179x33   style=50020000 ex=00000000 'To help maintain the integrity of your system, critical files have been digitally signed so that any changes to these files can be quickly detected.'
-  progress           id=1008  119, 107  178x14   style=40810000 ex=00000000 ''
-  BUTTON             id=1006  140, 129   50x14   style=50010001 ex=00000000 '&Start'
-  BUTTON             id=2     194, 129   50x14   style=50010000 ex=00000000 '&Close'
-  BUTTON             id=1011  248, 129   50x14   style=50010000 ex=00000000 '&Advanced'
-  STATIC             id=1025  119,  48  179x34   style=50020000 ex=00000000 'Click Advanced to customize verification options.\nClick Start to check for any system files that are not digitally signed.'
-  STATIC             id=1024  119,  94  179x8    style=50020000 ex=00000000 ''
-  STATIC             id=1000    6,   7  103x115  style=5000020e ex=00000000 '#102'

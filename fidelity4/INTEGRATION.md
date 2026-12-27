@@ -111,7 +111,7 @@ This is done in the metacity theme format. No marco change is needed.
   - shellfolders `08-shellfolders-theme-fixes.patch` already fails against the current tree in its hunk 2 (line 46). That is unrelated to patches 01 and 02, and it fails the same way with or without them.
 - **Host change at 08:34 today:** the host's Xvfb was upgraded from 21.1.26 to 26.1.0. That version reports its RandR monitor as 1280x1024 whatever `-screen` says.
   - This breaks Xvfb harnesses: maximized windows become 1280 px wide, and xfdesktop lays out on the wrong monitor size.
-  - `tools/desk.sh` now starts Xvfb with `-noreset` and runs `xrandr --setmonitor eDP-1 WxH...`. Other agents' harnesses (for example `helpbtn/tools/run.sh`) need the same fix.
+  - `tools/desk.sh` now starts Xvfb with `-noreset` and runs `xrandr --setmonitor eDP-1 WxH...`. Other harnesses (for example `helpbtn/tools/run.sh`) need the same fix.
 - **Tools:**
   - `tools/desk.sh`: desktop harness.
   - `tools/cgtry.sh` and `tools/cgshots.sh`: caption tests on top of `helpbtn/tools/run.sh`.

@@ -1,9 +1,0 @@
-DIALOG 0,0 317x143 style=80c800c0 title='Customize This Folder Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   8  279x8    style=50020000 ex=00000000 'What would you like to do?'
-  BUTTON             id=1026   21,  20  279x10   style=50010009 ex=00000000 '&Customize'
-  BUTTON             id=1028   34,  32  265x10   style=50000003 ex=00000000 'Choose or edit an &HTML template for this folder'
-  BUTTON             id=1027   34,  44  265x10   style=50000003 ex=00000000 'Modify background &picture and filename appearance'
-  BUTTON             id=1024   34,  57  265x10   style=50000003 ex=00000000 'Add &folder comment'
-  BUTTON             id=1011   21,  74  279x10   style=50000009 ex=00000000 '&Remove customizations'
-  STATIC             id=1003   27, 103  266x28   style=50020000 ex=00000000 ''
-  BUTTON             id=65535  19,  90  280x48   style=50000007 ex=00000000 'Task Description'

@@ -1,7 +1,0 @@
-DIALOG 0,0 275x85 style=90c80acc title='Confirm File Delete' font=MS Shell Dlg 8
-  BUTTON             id=6       41,  64   53x14   style=50010001 ex=00000000 '&Yes'
-  BUTTON             id=12807   99,  64   53x14   style=50010000 ex=00000000 'Yes to &All'
-  BUTTON             id=7      157,  64   53x14   style=50010000 ex=00000000 '&No'
-  BUTTON             id=2      215,  64   53x14   style=50010000 ex=00000000 'Cancel'
-  STATIC             id=12304   10,  10   18x20   style=50000003 ex=00000000 '#142'
-  STATIC             id=12291   38,  10  220x40   style=50020080 ex=00000000 'The folder \'%1\' contains items whose name is too long for the Recycle Bin.\n\nDo you want to permanently delete it?'

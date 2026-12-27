@@ -53,7 +53,7 @@ Try it on an installed machine with the oldest release and with the newest one. 
 | Sections 1 to 8, and `guide/GUIDE.html` | `guide/tools/content.py`, then run `guide/tools/make-guide.py` and `guide/tools/make-docs.py` |
 | [Features](features.md) | `qa/map/later.tsv`, then run `qa/map/recount.py` |
 | README, NOTICE, LICENSE | in `repo/`. The sync copies them to the top |
-| Contributing, security, forms for issues | in `repo/github/`. The sync copies them to `.github/` |
+| Contributing, security, forms for issues | in `.github/` (maintainers: `repo/github/`, the sync copies them) |
 | Contents page, this page, changelog | directly in `docs/` |
 
 ## What is not in the repository
@@ -65,11 +65,11 @@ Try it on an installed machine with the oldest release and with the newest one. 
 | Visual Basic 5/6 and MFC libraries (`wine/rootfs/usr/lib/ment2k/wine/w2k`) | `wine/tools/get-runtimes.sh` (your own Windows 2000 CD). Without them the build still works |
 | The base theme, Redmond97 and the three Chromebook projects | `build.sh` fetches them from GitHub at fixed commits |
 | Files from the Windows 2000 CD (`whatsthis/src`, `whatsthis2/src`) | your own CD. The build does not need them, only some tools that extract texts and pictures do |
-| Test screenshots, comparisons and downloaded reference pictures | only on the main PC. Some notes and tools name them |
+| Test screenshots, comparisons and downloaded reference pictures | only on the maintainers' computer. Some notes and tools name them |
 | Work folders, logs, virtual disks, finished ISOs | made again when needed. Finished ISOs are on the Releases page |
 | Older versions of our rebuilt marco and xfce4-panel packages | replaced by those in `animations/` |
 
-The full list is `repo/gitignore`. In scripts and notes, folders of the main PC are replaced by `/path/to/paneless2000`,
+The full list is `repo/gitignore`. In scripts and notes, folders of the maintainers' computer are replaced by `/path/to/paneless2000`,
 `/tmp/ment2k-scratch` and `/home/user`: set them to your own before you run a test tool that uses them.
 
 ## Syncing and releasing
@@ -85,7 +85,7 @@ repo/release.sh publish                 # check the draft's files, then show it 
 ```
 
 The clone is `/var/tmp/ment2k-repo` (`CLONE=folder` for another place). `repo/check.py` runs every time and stops at Windows
-binaries, files over 50 MB, paths of the main PC and things that look like passwords or keys. Changes made directly in the
+binaries, files over 50 MB, paths of the maintainers' computer and things that look like passwords or keys. Changes made directly in the
 clone are lost at the next sync: make them in the working folder.
 
 `repo/compare-stage.sh PROJECT CLONE EMPTY-FOLDER` proves that a clone gives `build.sh` the same files as the working folder.

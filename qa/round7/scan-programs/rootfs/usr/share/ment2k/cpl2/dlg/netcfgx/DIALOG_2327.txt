@@ -1,6 +1,0 @@
-DIALOG 0,0 252x218 style=50c00040 title='Options' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   7   76x8    style=50020000 ex=00000000 '&Optional settings:'
-  SysListView32      id=1100    7,  17  238x48   style=5081400d ex=00000000 'List1'
-  BUTTON             id=1001  185,  71   60x14   style=50010000 ex=00000000 '&Properties'
-  BUTTON             id=65535   7,  97  238x77   style=50000007 ex=00000000 'Description:'
-  STATIC             id=1002   16, 111  219x57   style=50020000 ex=00000000 'Some description text of the selected option ...'

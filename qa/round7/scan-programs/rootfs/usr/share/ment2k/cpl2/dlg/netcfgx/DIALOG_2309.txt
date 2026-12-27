@@ -1,7 +1,0 @@
-DIALOG 0,0 212x70 style=90c800c0 title='TCP/IP Gateway Address' font=MS Shell Dlg 8
-  STATIC             id=65535   7,   9   31x8    style=50020000 ex=00000000 '&Gateway:'
-  SysIPAddress32     id=1027   80,   7   83x12   style=50010080 ex=00000000 ''
-  STATIC             id=65535   7,  27   22x8    style=50020000 ex=00000000 '&Metric:'
-  EDIT               id=1028   80,  25   83x14   style=50812080 ex=00000000 ''
-  BUTTON             id=1     101,  49   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2     155,  49   50x14   style=50010000 ex=00000000 'Cancel'

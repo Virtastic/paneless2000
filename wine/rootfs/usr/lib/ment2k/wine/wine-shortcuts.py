@@ -11,7 +11,7 @@
 #   * a shortcut in the StartUp folder goes to our Start > Programs > Startup (~/.config/autostart): it starts at log on, after the
 #     desktop (wine-startup.py); deleting it there deletes the .lnk too;
 #   * hides a desktop .lnk when its .desktop twin is shown (Wine's Desktop folder is the real Desktop).
-import configparser, glob, os, re, shlex, sys, time
+import configparser, glob, hashlib, os, re, shlex, subprocess, sys, time
 
 PFX = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/.wine'))
 HOME = os.path.expanduser('~')
@@ -21,6 +21,18 @@ APPS = os.path.join(DATA, 'applications')
 WINE_APPS = os.path.join(APPS, 'wine')
 MENUS = os.path.join(CONF, 'menus', 'applications-merged')
 RUNNER = '/usr/lib/ment2k/wine/ment2k-wine'
+
+
+def trust(path):
+    """made by a program that was installed here: Explorer opens it without its question about unknown shortcuts"""
+    try:
+        data = open(path, 'rb').read()
+        if any(l.startswith(b'Exec=') and not l[5:].lstrip(b'"').startswith(RUNNER.encode()) for l in data.split(b'\n')):
+            return
+        subprocess.run(['gio', 'set', path, 'metadata::xfce-exe-checksum', hashlib.sha256(data).hexdigest()], timeout=10,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 TYPE_ICONS = {'.url': 'text-html', '.htm': 'text-html', '.html': 'text-html', '.mht': 'text-html', '.txt': 'text-plain', '.log': 'text-plain',
@@ -363,6 +375,7 @@ def main():
             os.chmod(p, 0o755)              # xfdesktop/Explorer trust executable launchers
         except OSError:
             pass
+        trust(p)
         if twin in names:
             want_hidden.add(twin)
     if want_hidden != hidden:

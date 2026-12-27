@@ -1,5 +1,0 @@
-DIALOG 0,0 252x218 style=48c00040 title='Explain' font=MS Shell Dlg 8
-  STATIC             id=202     7,   7  235x10   style=50024080 ex=00000000 ''
-  BUTTON             id=204     7, 199   75x14   style=50010000 ex=00000000 '&Previous Policy'
-  BUTTON             id=205    86, 199   75x14   style=50010000 ex=00000000 '&Next Policy'
-  EDIT               id=226     7,  19  238x176  style=50a10844 ex=00000000 ''

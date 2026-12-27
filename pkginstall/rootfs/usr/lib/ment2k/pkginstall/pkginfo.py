@@ -5,6 +5,7 @@ kind: deb | appimage | flatpakref | flatpak | snap | run
 """
 import configparser
 import glob
+import hashlib
 import os
 import re
 import shutil
@@ -62,6 +63,12 @@ def publisher_of(maint):
     return re.sub(r'\s*<[^>]*>', '', maint or '').strip()
 
 
+def inside(root, path):
+    """The real place of a file of the package; None if a link in it leads out of the package."""
+    p = os.path.realpath(path)
+    return p if os.path.isfile(p) and p.startswith(os.path.realpath(root) + os.sep) else None
+
+
 class Package:
     def __init__(self, path):
         self.path = os.path.abspath(path)
@@ -78,11 +85,18 @@ class Package:
         self.classic = False
         self.tmp = tempfile.mkdtemp(prefix='ment2k-setup-')
         self.error = None
+        self.sha256 = ''
         try:
+            if self.kind in ('deb', 'snap', 'appimage'):                # before anything is read from it: this very file gets installed
+                with open(self.path, 'rb') as f:
+                    self.sha256 = hashlib.file_digest(f, 'sha256').hexdigest()
             getattr(self, 'inspect_' + (self.kind or 'none'))()
         except Exception as e:          # never crash the wizard on a strange package
             print('pkginfo: %r' % e, file=sys.stderr)
             self.inspect_none()
+
+    def sum(self):
+        return ['sha256:' + self.sha256] if self.sha256 else []
 
     def cleanup(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -113,13 +127,14 @@ class Package:
         os.makedirs(ex)
         _run(['dpkg-deb', '-x', self.path, ex], 120)
         desks = sorted(glob.glob(ex + '/usr/share/applications/*.desktop'))
+        desks = [d for d in desks if inside(ex, d)]
         if desks:
             kv = parse_desktop(open(desks[0], encoding='utf-8', errors='replace').read())
             self.name = kv.get('Name', self.name)
             self.icon = self.find_icon(ex, kv.get('Icon', ''))
         cp = os.path.join(ex, 'usr/share/doc', self.id, 'copyright')
         for c in (cp, cp + '.gz'):
-            if os.path.isfile(c) and not os.path.islink(c):
+            if inside(ex, c) and not os.path.islink(c):
                 if c.endswith('.gz'):
                     import gzip
                     self.licence = gzip.open(c, 'rt', encoding='utf-8', errors='replace').read()
@@ -132,14 +147,14 @@ class Package:
         if not name:
             return None
         if name.startswith('/'):
-            p = root + name
-            return p if os.path.isfile(p) else name
+            return inside(root, root + name) or name
         best = None
         for size in ('48x48', '32x32', '64x64', '128x128', '256x256', 'scalable'):
             for p in glob.glob('%s/usr/share/icons/hicolor/%s/apps/%s.*' % (root, size, name)):
-                return p
+                if inside(root, p):
+                    return inside(root, p)
         for p in glob.glob('%s/usr/share/pixmaps/%s.*' % (root, name)):
-            best = p
+            best = inside(root, p) or best
         return best or name
 
     # ------------------------------------------------------------------ AppImage
@@ -157,6 +172,7 @@ class Package:
         base = re.sub(r'[-_](x86_64|amd64|aarch64|i386)$', '', base)
         m = re.match(r'^(.*?)[-_]v?(\d[\w.]*)$', base)
         self.name, self.version = (m.group(1), m.group(2)) if m else (base, '')
+        desks = [inside(root, d) for d in desks if inside(root, d)]
         if desks:
             self.desktop = desks[0]
             kv = parse_desktop(open(desks[0], encoding='utf-8', errors='replace').read())
@@ -168,12 +184,12 @@ class Package:
                 _run([exe, '--appimage-extract', iname + '.png'], 60, cwd=self.tmp)
                 _run([exe, '--appimage-extract', iname + '.svg'], 60, cwd=self.tmp)
                 for ext in ('.png', '.svg'):
-                    if os.path.isfile(os.path.join(root, iname + ext)):
-                        self.icon = os.path.join(root, iname + ext)
+                    self.icon = inside(root, os.path.join(root, iname + ext))
+                    if self.icon:
                         break
         di = os.path.join(root, '.DirIcon')
-        if not self.icon and os.path.isfile(di):
-            self.icon = di
+        if not self.icon:
+            self.icon = inside(root, di)
         self.id = re.sub(r'[^A-Za-z0-9._-]', '', self.name.replace(' ', '')) or 'AppImage'
 
     # ------------------------------------------------------------------ Flatpak

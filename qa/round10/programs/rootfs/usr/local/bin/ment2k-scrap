@@ -1,6 +1,0 @@
-#!/usr/lib/ment2k/pyrun -I
-"""ment2k-scrap FILE.shs: opens a scrap in WordPad.  ment2k-scrap --new FOLDER: makes one there from what is on stdin (deskmenu/)."""
-import sys
-sys.path.insert(0, '/usr/lib/ment2k-explorer')
-import scraps  # noqa: E402
-sys.exit(scraps.main(sys.argv[1:]))

@@ -1,5 +1,0 @@
-DIALOG 32,24 191x65 style=90c801c4 title='Add to Favorites' font=MS Shell Dlg 8
-  STATIC             id=65535   7,  15   75x8    style=50020000 ex=00000000 '&Favorite name:'
-  EDIT               id=1190    7,  27  120x12   style=50810080 ex=00000000 ''
-  BUTTON             id=1     133,   7   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2     133,  24   50x14   style=50010000 ex=00000000 'Cancel'

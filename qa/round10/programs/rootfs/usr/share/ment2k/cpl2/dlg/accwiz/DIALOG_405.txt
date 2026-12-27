@@ -1,6 +1,0 @@
-DIALOG 0,0 317x143 style=90c800c0 title='Accessibility Wizard' font=MS Shell Dlg 8
-  STATIC             id=65535  21,   3  202x8    style=50030000 ex=00000000 'Select the scroll bar and window border size you want:'
-  BUTTON             id=1123   21,  15   45x120  style=5003100b ex=00000000 'Scroll bar - Normal'
-  BUTTON             id=1124   80,  15   54x120  style=5000100b ex=00000000 'Scroll bar - Large'
-  BUTTON             id=1125  148,  15   59x120  style=5000100b ex=00000000 'Scroll bar - Extra Large'
-  BUTTON             id=1126  221,  15   71x120  style=5000100b ex=00000000 'Scroll bar - Largest'

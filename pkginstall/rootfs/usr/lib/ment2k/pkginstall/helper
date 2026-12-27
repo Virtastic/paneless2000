@@ -2,6 +2,7 @@
 """MENT2K pkginstall root helper. Run ONLY through pkexec (polkit action org.ment2k.pkginstall.run,
 auth_admin): the Win2K-style polkit agent asks for the password, nothing is stored.
 
+  (install-*: a last word sha256:HEX is the sum of the file the wizard has shown)
   helper install-deb FILE.deb            apt-get install ./FILE.deb (dependencies resolved by apt)
   helper remove-deb PACKAGE              apt-get remove PACKAGE
   helper install-snap FILE.snap [classic] snap install --dangerous [--classic] FILE.snap
@@ -13,10 +14,13 @@ auth_admin): the Win2K-style polkit agent asks for the password, nothing is stor
 
 Progress goes to stdout as lines "STATUS <percent> <phase>" (phase: download|prepare|copy|register|
 shortcuts|remove), everything else to /var/log/ment2k-pkginstall.log. Exit code = the tool's."""
+import hashlib
 import json
 import os
+import pwd
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -51,13 +55,49 @@ def die(msg, rc=2):
     sys.exit(rc)
 
 
-def regular_file(path, exts):
-    p = os.path.realpath(path)
-    if not os.path.isfile(p):
-        die('not a file: %s' % path)
-    if not p.lower().endswith(tuple(exts)):
+def opened(path, link=True):
+    """The file with the rights of the user who asked, never with root's: what is copied from here is readable for everybody afterwards,
+    and a link in a downloaded program may lead to any file."""
+    try:
+        who = pwd.getpwuid(int(os.environ.get('PKEXEC_UID') or 0))
+    except (ValueError, KeyError):
+        die('unknown user')
+    groups = os.getgroups()
+    try:
+        if who.pw_uid:
+            os.initgroups(who.pw_name, who.pw_gid)
+            os.setegid(who.pw_gid)
+            os.seteuid(who.pw_uid)
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | (0 if link else os.O_NOFOLLOW))
+    except OSError:
+        return None
+    finally:
+        os.seteuid(0)
+        os.setegid(0)
+        os.setgroups(groups)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        return None
+    return os.fdopen(fd, 'rb')
+
+
+def own_copy(path, exts, dst, want=None):
+    """A copy that only root can change, checked against what the wizard has shown."""
+    if not path.lower().endswith(tuple(exts)):
         die('unsupported file type: %s' % path)
-    return p
+    src = opened(path)
+    if src is None:
+        die('not a file: %s' % path)
+    h = hashlib.sha256()
+    with src, open(dst + '.part', 'wb') as out:
+        for b in iter(lambda: src.read(1 << 20), b''):
+            h.update(b)
+            out.write(b)
+    if want and h.hexdigest() != want:
+        os.unlink(dst + '.part')
+        die('The file was changed after Setup had opened it. Start Setup again.')
+    os.replace(dst + '.part', dst)
+    return dst
 
 
 def run_logged(argv, phase_cb=None):
@@ -109,11 +149,13 @@ def apt(args):
     return p.returncode
 
 
-def install_deb(path):
-    path = regular_file(path, ('.deb',))
+def cached(path):
     os.makedirs(CACHE, mode=0o755, exist_ok=True)
-    dst = os.path.join(CACHE, re.sub(r'[^A-Za-z0-9._+~-]', '_', os.path.basename(path)))
-    shutil.copyfile(path, dst)                    # root-owned copy: _apt can read it, user can't swap it
+    return os.path.join(CACHE, re.sub(r'[^A-Za-z0-9._+~-]', '_', os.path.basename(path)))
+
+
+def install_deb(path, want=None):
+    dst = own_copy(path, ('.deb',), cached(path), want)       # root-owned copy: _apt can read it, user can't swap it
     os.chmod(dst, 0o644)
     status(1, 'prepare')
     again = ['--reinstall'] if subprocess.run(['dpkg-deb', '-f', dst, 'Package'], capture_output=True, text=True).stdout.strip() == 'windows-2000-update' else []
@@ -151,11 +193,12 @@ def fake_progress(start, end, secs):
     return cb
 
 
-def install_snap(path, classic=False):
-    path = regular_file(path, ('.snap',))
+def install_snap(path, classic=False, want=None):
     status(5, 'prepare')
+    path = own_copy(path, ('.snap',), cached(path), want)
     argv = ['snap', 'install', '--dangerous'] + (['--classic'] if classic else []) + [path]
     rc = run_logged(argv, fake_progress(5, 95, 40))
+    os.unlink(path)
     if rc == 0:
         status(100, 'shortcuts')
     return rc
@@ -176,33 +219,39 @@ def safe_dir_name(name):
     return n[:64]
 
 
-def install_appimage(path, app_id, name, version, desktop=None, icon=None):
+def install_appimage(path, app_id, name, version, desktop=None, icon=None, want=None):
     if not ID_RE.match(app_id):
         die('bad id')
-    src = os.path.realpath(path)
-    if not os.path.isfile(src):
-        die('not a file: %s' % path)
+    name, version = (re.sub(r'[\x00-\x1f\x7f]', ' ', t) for t in (name, version))       # each is one line of a file for every user
     folder = os.path.join(PROGRAM_FILES, safe_dir_name(name))
     status(5, 'prepare')
+    made = not os.path.isdir(folder)
     os.makedirs(folder, mode=0o755, exist_ok=True)
     exe = os.path.join(folder, app_id + '.AppImage')
     status(20, 'copy')
-    shutil.copyfile(src, exe)
+    try:
+        own_copy(path, ('',), exe, want)
+    except SystemExit:
+        if made:
+            os.rmdir(folder)
+        raise
     os.chmod(exe, 0o755)
     status(70, 'register')
     icon_path = ''
-    if icon and os.path.isfile(icon):
+    pic = opened(icon, link=False) if icon else None
+    if pic:
         ext = os.path.splitext(icon)[1].lower() if os.path.splitext(icon)[1].lower() in ('.png', '.svg', '.xpm') else '.png'
         icon_path = os.path.join(folder, app_id + ext)
-        shutil.copyfile(icon, icon_path)
+        with pic, open(icon_path, 'wb') as out:
+            out.write(pic.read(16 << 20))
         os.chmod(icon_path, 0o644)
     # .desktop entry: keep the AppImage's own Name/Comment/Categories/MimeType, point Exec/Icon at Program Files
     kv = {}
-    if desktop and os.path.isfile(desktop):
+    entry = opened(desktop, link=False) if desktop else None
+    if entry:
         sect = False
-        with open(desktop, encoding='utf-8', errors='replace') as f:
-            for line in f:
-                line = line.rstrip('\n')
+        with entry:
+            for line in entry.read(1 << 20).decode('utf-8', 'replace').split('\n'):
                 if line.startswith('['):
                     sect = line.strip() == '[Desktop Entry]'
                 elif sect and '=' in line and not line.startswith('#'):
@@ -285,18 +334,20 @@ def main(a):
         die('must run through pkexec', 1)
     if not a:
         die('usage', 1)
-    cmd, rest = a[0], a[1:]
+    cmd, rest, want = a[0], a[1:], None
+    if cmd.startswith('install-') and rest and re.fullmatch(r'sha256:[0-9a-f]{64}', rest[-1]):
+        want = rest.pop()[7:]
     log('helper', cmd, rest, 'uid', os.environ.get('PKEXEC_UID', '?'))
     if cmd == 'install-deb' and len(rest) == 1:
-        return install_deb(rest[0])
+        return install_deb(rest[0], want)
     if cmd == 'remove-deb' and len(rest) == 1:
         return remove_deb(rest[0])
     if cmd == 'install-snap' and len(rest) in (1, 2):
-        return install_snap(rest[0], len(rest) == 2 and rest[1] == 'classic')
+        return install_snap(rest[0], len(rest) == 2 and rest[1] == 'classic', want)
     if cmd == 'remove-snap' and len(rest) == 1:
         return remove_snap(rest[0])
     if cmd == 'install-appimage' and 4 <= len(rest) <= 6:
-        return install_appimage(*rest)
+        return install_appimage(*rest, want=want)
     if cmd == 'remove-appimage' and len(rest) == 1:
         return remove_appimage(rest[0])
     if cmd == 'ensure-flatpak' and not rest:

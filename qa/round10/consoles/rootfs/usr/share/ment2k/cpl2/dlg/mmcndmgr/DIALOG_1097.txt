@@ -1,7 +1,0 @@
-DIALOG 0,0 317x193 style=40c000c0 title='New Taskpad View Wizard' font=MS Shell Dlg 8
-  STATIC             id=4100  115,   8  189x24   style=50000000 ex=00000000 'Completing the New Taskpad View Wizard'
-  STATIC             id=65535 115,  40  189x16   style=50020000 ex=00000000 'You have successfully completed the New Taskpad View wizard.'
-  BUTTON             id=1018  115,  89  189x18   style=50012403 ex=00000000 'Start New Task wizard '
-  STATIC             id=65535 115, 115  189x8    style=50020000 ex=00000000 'To close this wizard, click Finish.'
-  STATIC             id=65535   0,   0   97x179  style=5000000e ex=00000000 ''
-  STATIC             id=65535 115,  63  189x17   style=50020000 ex=00000000 'To add new tasks to this taskpad view after the wizard closes, select the following check box.'

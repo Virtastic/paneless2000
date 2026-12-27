@@ -1,5 +1,0 @@
-DIALOG 0,0 118x49 style=90c800c4 title='Zoom Custom' font=MS Shell Dlg 8
-  EDIT               id=1023         44,   7   40x12   style=50810080 ex=00000000 ''
-  BUTTON             id=1             7,  27   50x14   style=50010001 ex=00000000 'OK'
-  BUTTON             id=2            61,  27   50x14   style=50010000 ex=00000000 'Cancel'
-  STATIC             id=1021          7,   8   35x12   style=50020000 ex=00000000 '&Zoom To:'
