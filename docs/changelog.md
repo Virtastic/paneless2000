@@ -6,6 +6,10 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
+## Release 21 (not finished)
+
+- **Office:** a document that is not there any more gets Word's and Excel's own message, with the Windows path. The right-click menu of the Font and Size boxes no longer offers "Insert Emoji".
+
 ## Release 20 (27 December 2026, not published)
 
 - **System:** Virtual Memory changes the real paging file, Performance Options gives programs or services more of the processor, Startup and Recovery chooses which system starts.
