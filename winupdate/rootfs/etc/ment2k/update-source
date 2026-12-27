@@ -1,0 +1,6 @@
+# Where Windows Update looks for service packs: one line, the first that is not a comment. Only an administrator can change it.
+#   https://api.github.com/repos/OWNER/NAME/releases/latest     the newest release of a public project (files: latest.json, the update, its .sig)
+#   https://server/folder/                                      a folder with latest.json, the update file and its .sig
+#   /folder/on/this/computer    or    \\server\share\folder      the same three files; the server must let guests read
+# No line = never look. No user name, password or key belongs here: none is ever sent.
+https://api.github.com/repos/Virtastic/paneless2000/releases/latest

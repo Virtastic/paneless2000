@@ -7,7 +7,7 @@ passwords and settings stay. You do not need the installation USB stick.
 2. Plug in the charger. Close your programs.
 3. Double-click the file. If a wizard called "Windows 2000 Update Setup" opens first, click Next and then Install.
 4. Type your password when Windows asks for it.
-5. In the wizard "Windows 2000 Update Rollup ..." click Next. Leave "Archive Files" selected, and click Next again.
+5. In the wizard "Windows 2000 Service Pack 5..." click Next. Leave "Archive Files" selected, and click Next again.
    It takes one to three minutes.
 6. Click Finish. The computer restarts.
 
@@ -16,7 +16,7 @@ You can use the same file on every older version; you never have to install the 
 If the computer loses power while the files are being replaced, just start it again. "Please wait while Windows updates your
 files..." appears under the logo, and Setup finishes its work before you can log on.
 
-To remove an update: Start, Settings, Control Panel, Add/Remove Programs, "Windows 2000 Update Rollup ...", Change/Remove. Only the
+To remove an update: Start, Settings, Control Panel, Add/Remove Programs, "Windows 2000 Service Pack 5...", Change/Remove. Only the
 latest update can be removed, and only if "Archive Files" was selected.
 
 Files that you changed yourself are kept. What Setup did is in C:\WINNT\svcpack.log.

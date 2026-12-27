@@ -26,6 +26,8 @@ All tests ran in virtual machines.
   you make the icon; a key of at least 20 characters, and only the users you tick.
 - **VPN by WireGuard** in the Network Connection Wizard, with the file from the server. Dialling out by L2TP is left out: Ubuntu's part for it has a security hole.
 - **Internet Connection Sharing:** its page appears again, and the laptop can be a wireless hotspot.
+- **Service packs:** a release is now called a service pack, this one Windows 2000 Service Pack 5, in the update wizard, `winver`, System Properties, Add/Remove Programs
+  and Windows Update. Windows Update can find and install later ones by itself once the project is public and its owner signs them.
 - **Security check of the whole project:** a shortcut from outside (a download, a USB stick, an archive) shows its real command and asks before it
   starts for the first time. Installing a program never copies anything the user could not read, and refuses a file that was changed after
   Setup had shown it. The recovery key of encrypted files is made where only the system gets in. The folder of a deleted account is closed, and

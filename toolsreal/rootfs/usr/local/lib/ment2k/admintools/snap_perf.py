@@ -21,6 +21,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
+import ment2k_release  # noqa: E402
 import mmc  # noqa: E402
 import perfdata  # noqa: E402
 import w2kicons  # noqa: E402
@@ -1486,7 +1487,7 @@ class SysmonNode(mmc.Node):
         self.settings, self.control = settings, None
 
 
-ABOUT = ('Microsoft Management Console\n\nVersion 1.2 : Service Pack 4\n\nPerformance: System Monitor and Performance Logs and Alerts, '
+ABOUT = ('Microsoft Management Console\n\nVersion 1.2 : ' + ment2k_release.service_pack() + '\n\nPerformance: System Monitor and Performance Logs and Alerts, '
          'measured by this computer\'s own system.')
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # MENT2K Windows Update: the update sources next to apt, as the user (each service asks for rights itself).
-#   sources list [snap] [flatpak] [firmware] [oe]     JSON: {"updates": [...], "errors": [...]}
+#   sources list [snap] [flatpak] [firmware] [oe] [svcpack]     JSON: {"updates": [...], "errors": [...]}
 #   sources install KIND ID [NAME...]                 lines "P <0-100|-1> <text>", last "OK" or "FAIL <reason>"
 #   sources history                                   JSON: what snapd, Flatpak and fwupd did here
 # SIGTERM stops an installation only where its service can undo it (snap, Flatpak).
@@ -206,6 +206,15 @@ def oe_list():
              'desc': 'Security issues have been identified that could allow an attacker to read files on your computer, or cause a program to run. Close Outlook Express before you install this update.'}] if m else []
 
 
+# ------------------------------------------------------------------------------------- service packs of this system
+def svcpack_list():
+    o = json.loads(run(['/usr/bin/python3', '-I', os.path.dirname(os.path.abspath(__file__)) + '/svcpack.py', 'offer'], 60).stdout or '{}')
+    if not o:
+        return []
+    return [{'id': 'svcpack:%d' % o['release'], 'kind': 'svcpack', 'title': 'Windows 2000 ' + o['name'], 'size': o['size'], 'names': [str(o['release'])], 'items': [], 'restart': True, 'log': o['changes'],
+             'desc': '%s for Windows 2000 provides the latest updates to the Windows 2000 operating system in one package. It includes the updates contained in previous Windows 2000 service packs. After you install this item, you must restart your computer.' % o['name']}]
+
+
 # --------------------------------------------------------------------------------------------- history
 def history():
     out = []
@@ -248,11 +257,13 @@ def history():
 def main(a):
     if a[:1] == ['list']:
         r = {'updates': [], 'errors': []}
-        for k, f, name in (('snap', snap_list, 'programs'), ('flatpak', flatpak_list, 'games'), ('firmware', firmware_list, 'firmware'), ('oe', oe_list, 'Outlook Express')):
+        for k, f, name in (('snap', snap_list, 'programs'), ('flatpak', flatpak_list, 'games'), ('firmware', firmware_list, 'firmware'), ('oe', oe_list, 'Outlook Express'), ('svcpack', svcpack_list, '')):
             if k in a[1:]:
                 try:
                     r['updates'] += f()
                 except Exception as e:
+                    if not name:            # no service pack to be had is no news
+                        continue
                     t = str(e).rstrip('.'); t = 'its server did not answer' if re.search(r'lookup|dial tcp|resolv|timed? ?out|refused|unreachable|connect', t, re.I) else t
                     r['errors'].append('Windows Update could not look for updates for %s: %s.' % (name, t))
         json.dump(r, sys.stdout)

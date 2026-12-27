@@ -4,6 +4,7 @@
 #              never interrupted); aptinfo describes the updates
 #   the rest   "sources" (snap, Flatpak, firmware) and "helper" (as administrator: Outlook Express, repair)
 import glob, gzip, json, os, re, signal, time
+import ment2k_release, svcpack
 from gi.repository import Gio, GLib
 import group
 from group import Update, size_text
@@ -16,11 +17,15 @@ PKEXEC = [] if os.environ.get('MENT2K_WU_HELPER') else ['pkexec']
 APTLOG = os.environ.get('MENT2K_WU_APTLOG', '/var/log/apt/history.log')
 DATA = os.path.join(GLib.get_user_data_dir(), 'ment2k', 'winupdate')
 CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'winupdate.json')
+SPLIST = os.environ.get('MENT2K_WU_SPLIST', '/var/lib/ment2k/update/installed.json')      # the service packs on this computer, written by their Setup
+WIZARD = '/usr/lib/ment2k/update/setup'
 LOCKS = os.environ.get('MENT2K_WU_LOCKS', '/var/lib/dpkg/lock-frontend:/var/lib/dpkg/lock').split(':')
 
 PKN, PKP, PKT = 'org.freedesktop.PackageKit', '/org/freedesktop/PackageKit', 'org.freedesktop.PackageKit.Transaction'
 SIMULATE, TRUSTED = 1 << 2, 1 << 1
 E_NONET, E_DOWNLOAD, E_DEPS, E_CANCEL, E_LOCK, E_NOTHING, E_SPACE, E_AUTH, E_CONFIG, E_INSTALL, E_SOURCES, E_UNFINISHED, E_LOCKREQ = 2, 10, 13, 17, 26, 27, 46, 48, 56, 58, 64, 66, 67
+READFIRST = ('Save your work and close all programs before you start.', 'Service packs must be installed separately from all other updates. After the download, the Setup Wizard of the service pack opens and guides you through the installation.',
+             'On a portable computer, connect the power adapter. Do not turn off your computer while Setup is updating it.', 'Setup can archive the files that it replaces. You can then remove the service pack later with Add/Remove Programs in Control Panel.')
 
 NONET = ('Windows Update cannot connect to the Internet', 'Windows Update could not reach the update servers. Make sure that this computer is connected to the Internet, and then try again.\n\n'
          'To check your connection, open Network and Dial-up Connections in Control Panel.', '0x80072EE7')
@@ -62,7 +67,7 @@ def running(own):
 class Child:
     """helper program: each(line) while it runs, done(exit code, all output, errors) at the end"""
     def __init__(self, argv, done, each=None, talk=False):
-        self.done, self.each, self.dead = done, each, False
+        self.done, self.each, self.dead, self.talk = done, each, False, talk
         try:
             self.p = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | (Gio.SubprocessFlags.STDERR_PIPE if not each else Gio.SubprocessFlags.NONE) | (Gio.SubprocessFlags.STDIN_PIPE if talk else Gio.SubprocessFlags.NONE))
         except GLib.Error as e:
@@ -249,7 +254,7 @@ class Backend:
             if lock_owner():                # started meanwhile: half of it would look like a broken installation
                 return fail(running(lock_owner()))
             r['info'] = i; r['updates'], r['aside'] = group.group_apt(i); step(77, 99)
-            self.work = [Child([SOURCES, 'list'] + [k for k in ('snap', 'flatpak', 'firmware') if self.prefs[k]] + ['oe'], others)]
+            self.work = [Child([SOURCES, 'list'] + [k for k in ('snap', 'flatpak', 'firmware') if self.prefs[k]] + ['oe', 'svcpack'], others)]
         def others(rc, out, err):
             if not live():
                 return
@@ -258,8 +263,11 @@ class Backend:
             except ValueError:
                 o = {'updates': [], 'errors': ['Windows Update could not look for updates for other programs.']}
             for d in o['updates']:
-                u = Update(d['id'], d['kind'], d['title'], d['desc'], 'critical' if d.get('security') else 'driver' if d['kind'] == 'firmware' else 'windows', d.get('size', 0), [tuple(x) for x in d['items']], bool(d.get('security')) and d['kind'] != 'firmware', bool(d.get('restart')))
-                u.names, u.log, u.eula, u.security = d['names'], d.get('log', ''), d.get('eula', ''), bool(d.get('security')); r['updates'].append(u)
+                u = Update(d['id'], d['kind'], d['title'], d['desc'], 'critical' if d.get('security') or d['kind'] == 'svcpack' else 'driver' if d['kind'] == 'firmware' else 'windows', d.get('size', 0), [tuple(x) for x in d['items']], bool(d.get('security')) and d['kind'] != 'firmware', bool(d.get('restart')))
+                u.names, u.log, u.eula, u.security = d['names'], d.get('log', ''), d.get('eula', ''), bool(d.get('security'))
+                if u.kind == 'svcpack':     # first in the list, never selected by itself
+                    u.exclusive, u.release, u.first = True, int(d['names'][0]), list(READFIRST); r['updates'].insert(0, u)
+                else: r['updates'].append(u)
             r['notes'] += o['errors']; self.runs += 1; self.pct = 100; prog(100); GLib.timeout_add(150, lambda: done(r) and False)
         GLib.timeout_add(150, creep); step(1, 50); refresh()
 
@@ -306,6 +314,9 @@ class Backend:
         """what installing these really does: PackageKit's own simulation names the removals"""
         ids = []; p = {'remove': [], 'need': sum(int(u.size * 2.5) for u in us if u.kind != 'apt'), 'free': -1}
         if not any(u.kind == 'apt' for u in us):
+            if any(u.kind == 'svcpack' for u in us):
+                if not os.path.exists(svcpack.SIGNERS): p['error'] = ('', svcpack.UNPROVEN % us[0].title, '')       # before anybody types a password
+                elif lock_owner(): p['error'] = ('', BUSY % lock_owner(), 'lock')
             try:
                 s = os.statvfs('/'); p['free'] = s.f_bavail * s.f_frsize
             except OSError:
@@ -373,7 +384,7 @@ class Backend:
                 progress(p)
             def end():
                 jobs.pop(0); before[0] += w; nxt()
-            (self.apt_job if j[0].kind == 'apt' else self.other_job)(j, r, prog, end, accept_eula)
+            {'apt': self.apt_job, 'svcpack': self.svcpack_job}.get(j[0].kind, self.other_job)(j, r, prog, end, accept_eula)
 
         def over():
             self.job = None; flag = '/run/reboot-required'
@@ -389,6 +400,7 @@ class Backend:
     def cancel(self):
         self.asked = True
         if isinstance(self.job, Transaction): self.job.cancel()
+        elif self.job and self.job.talk: self.job.answer('cancel')      # root's helper cannot get a signal from here
         elif self.job: self.job.term()
 
     def apt_job(self, us, r, prog, end, accept):
@@ -500,6 +512,41 @@ class Backend:
             end()
         self.job = Child(PKEXEC + [HELPER, 'oe-update'] if u.kind == 'oe' else [SOURCES, 'install', u.kind] + [n for x in us for n in x.names], finished, each)
 
+    def svcpack_job(self, us, r, prog, end, accept):
+        """root's helper fetches and checks the file and opens its Setup; that wizard does the rest (App.follow)"""
+        u = us[0]; last = ['']; size = u.size; st = {'t0': 0.0, 'n0': 0}
+        prog({'phase': 'download', 'item': 'Waiting for the administrator password...', 'frac': 0.0, 'size': '0 KB of ' + size_text(size), 'left': '', 'inst': 0.0, 'cancel': False})
+
+        def each(l):
+            if l.startswith('D '):
+                n = int(l[2:]); f = min(1.0, n / size); now = time.time()
+                if not st['t0']: st['t0'], st['n0'] = now, n            # it may go on where an earlier download stopped
+                gone, got = now - st['t0'], n - st['n0']
+                prog({'phase': 'download', 'item': 'Downloading %s...' % u.title, 'frac': f, 'size': '%s of %s' % (size_text(n) if n else '0 KB', size_text(size)), 'left': left(gone * (size - n) / got) if got and gone > 2 else '', 'cancel': not self.asked})
+            elif l.startswith('P '):
+                n, t = l.split(' ', 2)[1:]; n = int(n)
+                prog({'phase': 'install', 'item': t, 'frac': 1.0, 'size': size_text(size), 'left': '', 'inst': n / 100.0 if n >= 0 else None, 'cancel': False} if not t.startswith('Preparing') else {'item': t, 'cancel': not self.asked})
+            else:
+                last[0] = l
+
+        def finished(rc, out, err):
+            if last[0] == 'OK' and rc == 0: r['setup'] = u; self.save_rows(self.recorded() + [self.row(u, 'Started', time.time())])
+            elif last[0] == 'FAIL canceled': r['cancelled'] = True
+            elif rc in (126, 127) and not last[0]: r['closed'] = True       # the password question was closed: nothing happened, nothing to say
+            else: r['failed'].append((u, last[0][5:].strip() or 'The service pack could not be installed. (0x80004005)'))
+            end()
+        self.job = Child(PKEXEC + [HELPER, 'service-pack', str(u.release)], finished, each, talk=True)
+
+    @staticmethod
+    def setup_open():
+        """is the wizard of a service pack on this person's screen?"""
+        for d in glob.glob('/proc/[0-9]*'):
+            try:
+                if os.stat(d).st_uid == os.getuid() and WIZARD.encode() in open(d + '/cmdline', 'rb').read().split(b'\0'): return True
+            except OSError:
+                pass
+        return False
+
     # ------------------------------------------------------------------------------------------ repair
     def repair(self, progress, done, confirm):
         last = ['']
@@ -539,9 +586,14 @@ class Backend:
     # ------------------------------------------------------------------------------------------ history
     def record(self, r, start):
         """what apt's own log does not know: titles, failures, and the other sources"""
-        rows = self.recorded(); now = time.time()
-        row = lambda u, s, note='': {'when': now, 'status': s, 'title': u.title, 'source': 'Windows Update', 'kind': u.kind, 'items': ['%s  %s' % (i[0], i[3]) for i in u.items], 'note': note, 'start': start}
-        rows += [row(u, 'Successful') for u in r['ok']] + [row(u, 'Failed', w) for u, w in r['failed']]
+        self.save_rows(self.recorded() + [self.row(u, 'Successful', start) for u in r['ok']] + [self.row(u, 'Failed', start, w) for u, w in r['failed']])
+
+    @staticmethod
+    def row(u, status, start, note=''):
+        return {'when': time.time(), 'status': status, 'title': u.title, 'source': 'Windows Update', 'kind': u.kind, 'items': ['%s  %s' % (i[0], i[3]) for i in u.items], 'note': note, 'start': start}
+
+    @staticmethod
+    def save_rows(rows):
         try:
             os.makedirs(DATA, exist_ok=True)
             with open(DATA + '/history.json.new', 'w') as f:
@@ -559,7 +611,10 @@ class Backend:
 
     def history(self, more=None):
         """rows for the page; apt's log is read at once, the other services answer later through more()"""
-        own = self.recorded(); rows = []
+        own = self.recorded(); new = svcpack_history(own); rows = []
+        if new:                             # kept, also when the service pack is removed again
+            own += new; self.save_rows(own)
+        own = [x for x in own if x['status'] != 'Started']
         for t in apt_history(own):
             rows.append(t)
         rows += [x for x in own if x['status'] == 'Failed' or x.get('kind') not in ('apt', 'snap', 'flatpak', 'firmware') or x.get('kind') != 'apt' and self.other_rows is not None and not any(abs(o['when'] - x['when']) < 1800 for o in self.other_rows)]
@@ -574,6 +629,26 @@ class Backend:
                 more()
             Child([SOURCES, 'history'], got)
         return rows
+
+
+def svcpack_history(own):
+    """service packs that their Setup has put on this computer and that this list does not know yet. The computer restarts at the
+    end of Setup, and a file that was opened by hand never came through this window: only Setup's own list knows both."""
+    try:
+        inst = [x for x in json.load(open(SPLIST)) if isinstance(x, dict) and x.get('name') and x.get('date')]
+    except (OSError, ValueError, TypeError):
+        return []
+    out = []
+    for x in inst:
+        t = 'Windows 2000 %s' % x['name']; mine = [o for o in own if o['title'] == t]
+        try:
+            when = x.get('time') or time.mktime(time.strptime(x['date'] + ' 12', '%Y-%m-%d %H'))
+        except (ValueError, OverflowError):
+            continue
+        if not any(o['status'] == 'Successful' and (not x.get('time') or abs(o['when'] - when) < 86400) for o in mine):
+            asked = any(o['status'] == 'Started' and -86400 < when - o['when'] < 86400 for o in mine)
+            out.append({'when': when, 'status': 'Successful', 'title': t, 'source': 'Windows Update' if asked else 'Other', 'kind': 'svcpack', 'items': [], 'note': ''})
+    return out
 
 
 def sources_by_name():
@@ -611,6 +686,7 @@ def apt_history(own):
         mine = {i.split('  ')[0]: x for x in own if x.get('kind') == 'apt' and x['status'] == 'Successful' and x.get('start', x['when']) - 60 <= t0 <= x['when'] + 60 for i in x['items']} if by == 'Windows Update' else {}
         parts = {}
         for n, old, new in re.findall(r'(\S+?):\S+ \(([^,()]*), ([^()]*)\)', k['Upgrade']):
+            if n == 'windows-2000-update': continue        # only carries a service pack's Setup, also of one that was canceled: svcpack_history() knows
             f = group.family(src.get(n, n)); key = mine[n]['title'] if n in mine else 'Update for ' + (f[1] if f else 'Other Windows 2000 Components')
             parts.setdefault(key, []).append('%s  %s \u2192 %s' % (n, old, new.split(',')[0]))
         for title, items in parts.items():

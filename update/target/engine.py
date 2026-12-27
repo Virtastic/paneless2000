@@ -538,7 +538,7 @@ class Engine:
             if isinstance(e, OSError) and e.errno not in (5, 28, 30): pass
             return self.give_up(plan)
         self.step(97, 'Finishing installation', 'Performing cleanup')
-        inst = [x for x in load(V + '/installed.json', []) if x['release'] != plan['release']] + [{'release': plan['release'], 'name': plan['name'], 'from': plan['from'], 'date': time.strftime('%Y-%m-%d'), 'archive': plan['keep_archive'],
+        inst = [x for x in load(V + '/installed.json', []) if x['release'] != plan['release']] + [{'release': plan['release'], 'name': plan['name'], 'from': plan['from'], 'date': time.strftime('%Y-%m-%d'), 'time': int(time.time()), 'archive': plan['keep_archive'],
                 'size': sum(os.path.getsize(f) for f in glob.glob(self.archive(plan['release']) + '/*/*')) if plan['keep_archive'] else 0}]
         save(V + '/installed.json', inst, 0o644); save(V + '/steps.json', {'release': plan['release'], 'from': plan['from'], 'steps': plan['steps']}, 0o644); save(CLEANUP, {}); os.sync()
         drop(PENDING); drop(PLAN); drop(V + '/failed'); shutil.rmtree(STAGE, ignore_errors=True)

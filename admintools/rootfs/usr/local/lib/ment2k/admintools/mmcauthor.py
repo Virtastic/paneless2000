@@ -19,6 +19,7 @@ gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 import mdi  # noqa: E402
+import ment2k_release  # noqa: E402
 import mmc  # noqa: E402
 import tpl  # noqa: E402
 import w2kicons  # noqa: E402
@@ -758,7 +759,7 @@ class Frame(Gtk.Window):
         return [('_Help Topics', lambda: self.desk.active.pane.do_help(), True), mmc.SEP, ('_About Microsoft Management Console...', self.about, True)]
 
     def about(self):
-        w2kui.msgbox(self, 'Microsoft Management Console 1.2\nVersion 5.0 : Service Pack 4', 'About Microsoft Management Console', 'info')
+        w2kui.msgbox(self, 'Microsoft Management Console 1.2\nVersion 5.0 : ' + ment2k_release.service_pack(), 'About Microsoft Management Console', 'info')
 
     def _key(self, _w, ev):
         ctrl, k = ev.state & Gdk.ModifierType.CONTROL_MASK, Gdk.keyval_to_lower(ev.keyval)

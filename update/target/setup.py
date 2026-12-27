@@ -235,7 +235,7 @@ def main(a):
             if css is None: sys.path.insert(0, '/usr/lib/ment2k/cpl2'); import cplbase; css = cplbase.cpl.CSS
             p = Gtk.CssProvider(); p.load_from_data(css); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         except Exception: pass
-    name = dict(re.findall(r'^(\w+)=(.*)$', open(ART + '/about').read(), re.M)).get('NAME', 'Update') if os.path.exists(ART + '/about') else 'Update Rollup 1'
+    name = dict(re.findall(r'^(\w+)=(.*)$', open(ART + '/about').read(), re.M)).get('NAME', 'Update') if os.path.exists(ART + '/about') else 'Update'
     if a[:1] == ['--page']:
         if a[1] == 'extract': b = Extract(Gtk.main_quit); b.f.set_text('i386\\EXPLORER.EXE'); b.bar.set(.04); b.show_all(); front(b)
         else:

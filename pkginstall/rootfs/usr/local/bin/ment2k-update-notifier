@@ -6,11 +6,14 @@ never open the Software Updater window.
   after logon, then hourly. When updates are waiting: the Automatic Updates tray icon (globe) and a
   Win2K balloon "New updates are ready to install"; clicking either opens Windows Update
   (ment2k-windowsupdate --updates; everyday/).
+- Once a day it also asks whether a service pack of this system is offered (winupdate/ svcpack.py). It only says so: a service pack is
+  never downloaded or installed by itself. Automatic Updates turned off in Control Panel = it does not ask.
 - When unattended-upgrades or Windows Update left /var/run/reboot-required: balloon + the Automatic
   Updates restart dialog ("Updating your computer is almost complete...", Restart Now / Restart Later).
 
   ment2k-update-notifier [--once] [--demo-updates N] [--demo-restart]
 """
+import json
 import os
 import re
 import shutil
@@ -52,6 +55,14 @@ def snap_count():
         p = subprocess.run(['snap', 'refresh', '--list'], capture_output=True, text=True, timeout=60)
         return max(0, len([l for l in p.stdout.splitlines() if l.strip()]) - 1)
     except (OSError, subprocess.SubprocessError):
+        return 0
+
+
+def svcpack_count():
+    try:
+        p = subprocess.run(['/usr/bin/python3', '-I', '/usr/lib/ment2k/winupdate/svcpack.py', 'daily'], capture_output=True, text=True, timeout=60)
+        return 1 if json.loads(p.stdout or '{}').get('release') else 0
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
         return 0
 
 
@@ -143,7 +154,7 @@ class Notifier:
     # -- check
     def check(self):
         restart = self.demo_restart or (self.demo_n is None and os.path.exists(REBOOT_FLAG))
-        n = self.demo_n if self.demo_n is not None else (apt_count() + snap_count())
+        n = self.demo_n if self.demo_n is not None else (apt_count() + snap_count() + svcpack_count())
         if restart:
             self.show_icon('Updating your computer is almost complete. Click here to restart.', 'restart')
             if not self.notified[1]:

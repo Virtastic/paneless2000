@@ -45,6 +45,11 @@ def message(parent, title, text, icon='info', buttons=('OK',), default=0):
     return buttons[r] if 0 <= r < len(buttons) else 'Cancel' if 'Cancel' in buttons else 'No' if 'No' in buttons else buttons[-1]
 
 
+def confirm(parent, text):
+    """the page's own confirm(): OK or Cancel"""
+    return message(parent, 'Microsoft Internet Explorer', text, 'question', ('OK', 'Cancel')) == 'OK'
+
+
 def restart(parent):
     return message(parent, 'Microsoft Internet Explorer', 'You must restart your computer to complete the installation.\nIf you want to restart later, or close other programs first, click Cancel, and then restart your computer manually.\n\n'
                    'Do you want to restart now?', 'question', ('OK', 'Cancel')) == 'OK'
@@ -124,6 +129,8 @@ class Details:
 
     def fill(self):
         u = self.u; b = [Heading(u.title), Gap(12), Text('Download size: ', B(size_text(u.size) if u.size else 'unknown')), Gap(4), Text(u.desc), Gap(12)]
+        if u.first:
+            b += [Text('Read this first', bold=True), Gap(4)] + [H((Text('\u2022'), 12), (V(Text(t), pad=(0, 0, 4, 0)), None)) for t in u.first] + [Gap(8)]
         if u.items:
             n = len(u.items); t = A(('Hide' if self.more else 'Show') + ' the %d component%s in this update' % (n, '' if n == 1 else 's'), self.toggle)
             b += [H((Img('minus' if self.more else 'plus', cb=self.toggle), 17), (Text(t), None))]

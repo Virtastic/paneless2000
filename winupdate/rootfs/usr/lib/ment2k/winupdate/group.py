@@ -5,11 +5,13 @@ import re
 
 
 class Update:
-    """One line of the list. kind: apt | snap | flatpak | firmware | oe"""
+    """One line of the list. kind: apt | snap | flatpak | firmware | oe | svcpack"""
     def __init__(self, id, kind, title, desc, category, size=0, items=(), selected=False, restart=False):
         self.id, self.kind, self.title, self.desc, self.category = id, kind, title, desc, category
         self.size, self.items, self.selected, self.restart = size, list(items), selected, restart
         self.security = False
+        self.exclusive = False              # a service pack: installed separately from all other updates
+        self.first = []                     # "Read this first"
         self.needs, self.drops = [], []     # new packages / removed packages (names)
         self.eula = ''                      # licence text that must be accepted first
         self.note = ''

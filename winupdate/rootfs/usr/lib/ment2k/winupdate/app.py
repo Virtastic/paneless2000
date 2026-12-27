@@ -9,6 +9,7 @@ from ment2k_menu import popup_at
 from page import *
 from site_ import Header, Footer, Toc, Item
 import ieframe, group, dialogs, backend
+import ment2k_release
 from ieframe import spawn
 from group import size_text
 
@@ -30,6 +31,7 @@ class App(Gtk.Application):
         self.win = None; self.be = backend.make(); self.state = 'new'       # new -> scanning -> done | error
         self.updates, self.aside, self.info, self.other_errors = [], {}, {}, []
         self.page = None; self.back, self.fwd = [], []; self.open_items = set(); self.sort = (1, True); self.installing = None
+        self.setup = None               # a service pack whose own Setup is open
 
     # ------------------------------------------------------------------------------------------ window
     def do_command_line(self, cl):
@@ -40,7 +42,7 @@ class App(Gtk.Application):
         if '--history' in args:
             self.show('history')
         elif '--updates' in args:       # from the tray balloon: go straight to the list
-            if not self.installing and self.state != 'scanning':
+            if not self.installing and not self.setup and self.state != 'scanning':
                 self.scan(quick=True)
         elif first:
             self.show('checking'); GLib.timeout_add(int(os.environ.get('MENT2K_WU_CHECK', '900')), self.checked)
@@ -99,7 +101,7 @@ class App(Gtk.Application):
         elif name == 'home':
             self.go('welcome')
         elif name == 'refresh':
-            if self.installing:
+            if self.installing or self.setup:
                 return
             if self.state == 'done' and self.page not in ('welcome', 'history', 'about', 'support', 'personalize'):
                 self.scan()
@@ -189,7 +191,7 @@ class App(Gtk.Application):
 
     # ------------------------------------------------------------------------------------------ pages
     def show(self, page, push=True):
-        if self.installing and page not in ('busy',):
+        if (self.installing or self.setup) and page not in ('busy',):
             page = 'busy'
         if page in ('pick', 'review', 'critical', 'windows', 'driver', 'office') and self.state != 'done':
             page = 'scanning' if self.state == 'scanning' else 'error' if self.state == 'error' else 'welcome'
@@ -205,7 +207,7 @@ class App(Gtk.Application):
         self.stack.set_visible_child_name('one'); self.body.cv.set(V(*blocks, pad=pad)); self.body.cv.grab_focus()
 
     def fill_toc(self):
-        on = self.state == 'done' and not self.installing; pg = self.page; n = lambda c: [u for u in self.updates if u.category == c]
+        on = self.state == 'done' and not self.installing and not self.setup; pg = self.page; n = lambda c: [u for u in self.updates if u.category == c]
         sel = [u for u in self.updates if u.selected]
         rows = [Item('Welcome', lambda: self.go('welcome'), 'Go to the Windows Update welcome page.', True, pg in ('welcome', 'checking', 'scanning', 'error'))]
         rows.append(Item('Pick updates to install', lambda: self.go('pick'), 'See which updates are available for your computer. Windows Update may need to scan your computer first.', on, pg == 'pick', expanded=on or None))
@@ -241,7 +243,7 @@ class App(Gtk.Application):
         self.one(Heading('Please wait while the current installation completes.'))
 
     def p_pick(self):
-        crit = [u for u in self.updates if u.category == 'critical']; rest = [u for u in self.updates if u.category != 'critical']
+        sp = [u for u in self.updates if u.exclusive]; crit = [u for u in self.updates if u.category == 'critical' and not u.exclusive]; rest = [u for u in self.updates if u.category != 'critical']
         extra = self.notes()
         if not self.updates:
             self.one(Heading('There are no updates available at this time'), Gap(14), para('There are no updates available for your computer. Please check back later.'), *extra)
@@ -251,6 +253,10 @@ class App(Gtk.Application):
         if crit:
             b += [para('Windows Update has found %d critical update%s for your computer.' % (len(crit), '' if len(crit) == 1 else 's')), Gap(13),
                   self.arrow_link('Review and install updates' if rest else 'Review and install critical updates', lambda: self.go('review'), "View the updates you've selected, and start the installation process."), Gap(13)]
+        for u in sp:
+            b += [para('Windows Update has %sfound ' % ('also ' if crit else ''), B(u.title), ' for your computer. It must be installed separately from all other updates.'), Gap(13),
+                  self.arrow_link('View ' + u.title, lambda: self.go('critical'), 'Read about the service pack, and select it for installation.'), Gap(13)]
+        if crit or sp:
             if rest:
                 b.append(para('Windows Update has also found other updates for your computer. ' + other))
         else:
@@ -312,7 +318,8 @@ class App(Gtk.Application):
         else:
             us = [u for u in self.updates if u.category == c]; t = dict((x[0], x[1]) for x in CATS)[c]
             none = {'critical': 'There are no critical updates available at this time.', 'windows': 'There are no updates for Windows 2000 available at this time.', 'driver': 'There are no driver updates available at this time.'}[c]
-        text = {'critical': 'These updates fix known security issues. Windows Update has selected all of them for you. You can remove any item you do not want.',
+        text = {'critical': 'These updates fix known security issues. Windows Update has selected all of them for you. You can remove any item you do not want.' if not any(u.exclusive for u in us) else
+                            'Updates that fix known security issues are selected for you. A service pack must be installed separately from all other updates, so it is not selected: to install it, click Add.',
                 'driver': 'Pick from a list of updates for your hardware devices. To select an item, click Add.'}.get(c, 'To select an item, click Add. When you have finished, click Review and install updates.')
         bar = H((self.arrow_link('Review and install updates', lambda: self.go('review'), "View the updates you've selected, and start the installation process."), None, 'm'),
                 (Text(self.total(), align='right'), 200, 'm'), pad=(0, 34, 0, 0), minh=50)
@@ -322,6 +329,8 @@ class App(Gtk.Application):
         col = '#000000' if not u.note or u.selected else '#000000'
         more = A('Read more...', lambda: self.details(u), 'Read about this update, and see what it contains.')
         b = [para(B(u.title), colour=col), Gap(4), para('Download size: ', B(size_text(u.size) if u.size else 'unknown'), colour=col), para(u.desc + ' ', more, colour=col)]
+        if u.exclusive:
+            b.append(para(B('This item must be installed separately from all other updates.')))
         if u.needs:
             b.append(para(A('Show installation prerequisites', lambda: self.details(u), 'See the items that are installed automatically with this update.')))
         if u.drops:
@@ -329,6 +338,8 @@ class App(Gtk.Application):
         if u.note:
             b.append(para(u.note, colour='#808080'))
         def pick(on):
+            if on and not self.alone(u):
+                return
             u.selected = on; keep = self.list.cv.adj.get_value(); self.show(self.page, push=False); GLib.idle_add(lambda: self.list.cv.adj.set_value(keep) and False)
         if basket:
             btn = H((Gap(0), None), (Button('Remove', lambda: pick(False), align='right'), 80), pad=(2, 6, 0, 0))
@@ -336,6 +347,23 @@ class App(Gtk.Application):
             btn = H((para(B('Selected for installation') if u.selected else '', align='right'), None, 'm'), (Button('Add', lambda: pick(True), enabled=not u.selected, minw=77), 77),
                     (Button('Remove', lambda: pick(False), enabled=u.selected), 77), gap=12, pad=(2, 6, 0, 0))
         return V(V(*b, btn, pad=(0, 0, 5, 1), border=(0, 0, 1, 0), bc=SILVER), pad=(4, 8, 0, 9))
+
+    def alone(self, u):
+        """before u is added: a service pack and other updates cannot be selected together. The questions are the site's own."""
+        rest = [x for x in self.updates if x.selected and x is not u]; ex = next((x for x in rest if x.exclusive), None)
+        if u.exclusive and rest:
+            t = ('%s must be installed separately from all other updates.\n\nIf you add %s to your list of total selected updates, Windows Update automatically removes any other items from your list.\n\n'
+                 'To remove all other items and add %s, click OK.\nTo return to browsing without adding %s, click Cancel.') % ((u.title,) * 4)
+        elif ex:
+            t = ('Your list of total selected updates currently contains %s, which is an exclusive item and must be installed separately from all other updates.\n\n'
+                 'To remove %s from your list, and add %s instead, click OK.\nTo keep %s, without adding %s, click Cancel.') % (ex.title, ex.title, u.title, ex.title, u.title)
+        else:
+            return True
+        if not dialogs.confirm(self.win, t):
+            return False
+        for x in rest if u.exclusive else [ex]:
+            x.selected = False
+        return True
 
     def details(self, u):
         dialogs.Details(self.win, u, self.be)
@@ -420,7 +448,7 @@ class App(Gtk.Application):
 
     # ------------------------------------------------------------------------------------------ scan
     def scan(self, quick=False):
-        if self.installing or self.state == 'scanning':
+        if self.installing or self.setup or self.state == 'scanning':
             return
         self.state, self.pct = 'scanning', 0; self.win.busy(True); self.show('scanning')
         self.be.scan(self.scan_progress, self.scan_done, quick)
@@ -484,8 +512,16 @@ class App(Gtk.Application):
     # ------------------------------------------------------------------------------------------ install
     def install(self):
         s = [u for u in self.updates if u.selected]
-        if not s or self.installing:
+        if not s or self.installing or self.setup:
             return
+        ex = next((u for u in s if u.exclusive), None)
+        if ex:
+            s = [ex]
+            if any(u.category == 'critical' and u is not ex for u in self.updates) and not dialogs.confirm(self.win, (
+                    'Your list of total selected updates currently contains %s, which is an exclusive item and must be installed separately from all other updates.\n\n'
+                    'To continue installing %s, click OK. To install the remaining updates when installation is complete, click Review and install updates, and then click Install Now. '
+                    'To return to your total selected updates without installing %s, click Cancel.') % ((ex.title,) * 3)):
+                return
         self.win.status.set('Checking the selected updates...'); self.win.busy(True)
         self.be.plan(s, lambda p: self.planned(s, p))
 
@@ -521,13 +557,40 @@ class App(Gtk.Application):
         return dialogs.eula(self.win, [(type('U', (), {'title': title}), text)])
 
     def installed(self, s, d, r):
-        d.finish(); self.installing = None; self.result = r
+        d.finish(); self.installing = None
+        if r.get('closed'):
+            return self.show('review', push=False)
+        if r.get('setup'):
+            return self.follow(s, d, r)
+        self.result = r
         done = {id(u) for u in r['ok']}; self.updates = [u for u in self.updates if id(u) not in done]
         self.back = []; self.page = None; self.show('complete')
         if r.get('repair'):         # never restart into a half-installed system without offering this
             self.info = r['repair']; self.offer_repair()
-        elif r.get('restart') and dialogs.restart(self.win):
+        elif r.get('restart') and not r.get('told') and dialogs.restart(self.win):
             self.restart()
+
+    def follow(self, s, d, r):
+        """the service pack's Setup is open: wait for it, then say what became of it. This window may be closed meanwhile."""
+        u = self.setup = r.pop('setup'); self.show('busy'); seen = [0]
+
+        def look():
+            if self.be.setup_open():
+                seen[0] = 99
+                return True
+            seen[0] += 1
+            if seen[0] < 10:                # it needs a moment to open
+                return True
+            self.setup = None
+            if ment2k_release.release() >= u.release:
+                r['ok'] = [u]; r['restart'] = r['told'] = True; self.be.record(r, 0)       # Setup has asked about the restart already
+            elif seen[0] < 99:
+                r['failed'] = [(u, 'Setup did not start. Your system has not been modified. (0x80070643)')]; self.be.record(r, 0)
+            else:
+                r['cancelled'] = True
+            d.finish = lambda: None; self.installed(s, d, r)
+            return False
+        GLib.timeout_add(1000, look)
 
     def restart(self):
         self.be.restart()

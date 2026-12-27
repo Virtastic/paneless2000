@@ -31,6 +31,7 @@ gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 import hives  # noqa: E402
+import ment2k_release  # noqa: E402
 import w2kicons  # noqa: E402
 import w2klist  # noqa: E402
 import w2kui  # noqa: E402
@@ -483,7 +484,7 @@ def hklm_software():
     except KeyError:
         owner = ''
     cv = Key('CurrentVersion', [Key('Winlogon', values=[sz('Shell', 'explorer.exe')])], values=[
-        sz('CSDVersion', 'Service Pack 4'), sz('CurrentBuildNumber', '2195'),
+        sz('CSDVersion', ment2k_release.service_pack()), sz('CurrentBuildNumber', '2195'),
         sz('CurrentType', 'Uniprocessor Free'), sz('CurrentVersion', '5.0'),
         sz('ProductName', 'Microsoft Windows 2000'), sz('RegisteredOrganization', ''),
         sz('RegisteredOwner', owner), sz('SystemRoot', 'C:\\WINNT')])
@@ -1588,7 +1589,7 @@ class RegEdit(Gtk.Window):
         try:
             subprocess.Popen(['winver', '--app', 'Registry Editor', '--icon', 'ment2k-admin-regedit'], start_new_session=True)
         except OSError:
-            w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: Service Pack 4)', 'About Registry Editor', 'info')
+            w2kui.msgbox(self, 'Registry Editor\nVersion 5.0 (Build 2195: %s)' % ment2k_release.service_pack(), 'About Registry Editor', 'info')
 
     # favorites: name -> path of a key, for this user
     FAV = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'regedit-favorites.json')

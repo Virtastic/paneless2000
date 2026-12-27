@@ -725,19 +725,20 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     H3("Windows Update", "updates"),
     P("**Start > Windows Update** shows the real updates of Xubuntu and installs them. The Windows 2000 look is put back by itself after every update."),
     H3("A newer version of this Windows 2000, without installing again", "rollup"),
-    P("Improvements come as one small file, for example `Windows2000-Update-20.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
+    P("Improvements come as one small file, for example `Windows2000-Update-21.deb`. It works on every older version. Your documents, programs, accounts, passwords and "
       "settings stay, and you don't need the USB stick."),
     P("Update 8 also takes off Discord and the Snap packages that nothing here uses, about 1 GB. If you installed a Snap yourself, all Snaps stay. "
       "The other small programs that are missing from the new image stay on your computer until you remove them in Add/Remove Programs."),
     STEPS("rollup", [
         "Copy the file to the desktop, or open the stick it is on in My Computer. Plug in the charger and close your programs.",
         "Double-click the file. If **Windows 2000 Update Setup** opens first, click **Next**, then **Install**. Type your password when you are asked.",
-        "In **Windows 2000 Update Rollup**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
+        "In the wizard, for example **Windows 2000 Service Pack 5**, click **Next**, leave **Archive Files** selected and click **Next** again. It takes one to three minutes.",
         "Click **Finish**. The computer restarts.",
     ]),
     P("If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove "
       "Programs**. The latest update can be removed if **Archive Files** was selected."),
     P("Security updates still come through Windows Update. This file does not replace them."),
+    P("**Service packs in Windows Update:** once the project is public, a newer version also appears there as a service pack, under Critical Updates and Service Packs. Until then you open the file yourself."),
 ])
 
 # ------------------------------------------------------------------------------------------------ 9

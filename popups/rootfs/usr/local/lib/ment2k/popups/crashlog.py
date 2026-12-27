@@ -4,6 +4,7 @@ import os
 import pwd
 import re
 import time
+import ment2k_release
 
 LOG = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'ment2k', 'drwtsn32.log')
 CONF = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'ment2k', 'drwtsn32.json')
@@ -70,6 +71,6 @@ def add(prog, pid, signal):
         prog, pid, now.tm_mon, now.tm_mday, now.tm_year, time.strftime('%H:%M:%S', now), CODES.get(signal, 'unknown'))
     text += '*----> System Information <----*\n        Computer Name: %s\n        User Name: %s\n        Number of Processors: %d\n        Processor Type: %s\n' % (
         os.uname().nodename.split('.')[0].upper(), pwd.getpwuid(os.getuid()).pw_name, n, cpu)
-    text += '        Windows 2000 Version: 5.0\n        Current Build: 2195\n        Service Pack: 4\n        Current Type: Uniprocessor Free\n'.replace(
-        'Uniprocessor', 'Multiprocessor' if n > 1 else 'Uniprocessor')
+    text += '        Windows 2000 Version: 5.0\n        Current Build: 2195\n        Service Pack: %d\n        Current Type: Uniprocessor Free\n'.replace(
+        'Uniprocessor', 'Multiprocessor' if n > 1 else 'Uniprocessor') % ment2k_release.number()
     save(((entries() if c['append'] else []) + [text])[-c['save']:])

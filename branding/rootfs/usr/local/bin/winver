@@ -15,6 +15,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gtk  # noqa: E402
+import ment2k_release  # noqa: E402
 
 SHARE = os.environ.get("MENT2K_BRANDING_SHARE", "/usr/share/ment2k/branding")
 CSS = b"""
@@ -153,7 +154,7 @@ def build(app_name, icon_name, extra):
         fx.put(icon, 32, 89)
 
     first = "Microsoft (R) Windows" if is_windows else f"Microsoft (R) {app_name}"
-    for i, t in enumerate((first, "Version 5.0 (Build 2195: Service Pack 4)",
+    for i, t in enumerate((first, "Version 5.0 (Build 2195: %s)" % ment2k_release.service_pack(),
                            "Copyright (C) 1981-1999 Microsoft Corp.")):
         label(t, TEXT_X, (89, 106, 122)[i])
     if extra:

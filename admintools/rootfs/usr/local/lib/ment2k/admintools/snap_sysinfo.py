@@ -15,6 +15,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 import ment2k_pagefile as pagefile  # noqa: E402
+import ment2k_release  # noqa: E402
 import mmc  # noqa: E402
 import w2kui  # noqa: E402
 
@@ -105,7 +106,7 @@ def summary():
         cpu.get('vendor_id', ''), mhz)
     rows = [
         ('OS Name', 'Microsoft Windows 2000 Professional'),
-        ('Version', '5.0.2195 Service Pack 4 Build 2195'),
+        ('Version', '5.0.2195 %s Build 2195' % ment2k_release.service_pack()),
         ('OS Manufacturer', 'Microsoft Corporation'),
         ('System Name', w2kui.computer_name()),
         ('System Manufacturer', _read(DMI + 'sys_vendor')),

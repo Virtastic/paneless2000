@@ -13,6 +13,7 @@ import subprocess
 import threading
 import time
 
+import ment2k_release
 from cplbase import Gtk, GLib, Pango, cpl, message, read, run, spawn, pick_tab
 from mouse import BareCell
 from w2kdlg import DlgPage, S, add_page, fit_sheet
@@ -110,7 +111,7 @@ class SystemProperties(cpl.Sheet):
         # presentation only (like winver): the real system and kernel stay untouched in /etc/os-release and uname
         p.text(11, c.get('system1', p.text(11)))
         p.text(52, c.get('system2', '5.00.2195'))
-        p.text(53, c.get('system3', 'Service Pack 4'))
+        p.text(53, c.get('system3', ment2k_release.service_pack()))
         p.text(54, c.get('registered1', full_name()))
         p.text(55, c.get('registered2', ''))
         p.text(56, c.get('product_id', product_id()))

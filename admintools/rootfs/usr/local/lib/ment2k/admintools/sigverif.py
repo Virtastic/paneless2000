@@ -19,6 +19,7 @@ import gi  # noqa: E402
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk  # noqa: E402
 
+import ment2k_release  # noqa: E402
 import tpl  # noqa: E402
 import w2kicons  # noqa: E402
 import w2klist  # noqa: E402
@@ -295,7 +296,7 @@ class Main:
             now = time.localtime()
             with open(LOG, 'a' if c['append'] else 'w', newline='\r\n', encoding='utf-8') as f:
                 f.write('********************************\n\nMicrosoft Signature Verification\n\nLog file generated on %s at %s\n' % (w2kui.win_date(now), w2kui.win_time(now)))
-                f.write('OS Platform:  Windows 2000, Version:  5.0, Build: 2195, CSDVersion:  Service Pack 4\n')
+                f.write('OS Platform:  Windows 2000, Version:  5.0, Build: 2195, CSDVersion:  %s\n' % ment2k_release.service_pack())
                 if c['other']:
                     f.write('User-specified search path:  %s\nUser-specified search pattern:  %s\n\n' % (win(c['folder']), c['pattern']))
                 f.write('Scan Results:  Total Files: %d, Signed: %d, Unsigned: %d, Not Scanned: %d\n\n' % (n, n - len(bad) - len(skipped), len(bad), len(skipped)))

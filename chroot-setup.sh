@@ -874,7 +874,7 @@ for r in 32-atril-name 33-console-greeting; do sh "$S/updatesafe/rootfs/usr/lib/
 
 log "update: release number of this image (raise update/RELEASE before each image that goes to a machine)"
 N=$(cat "$S/update/RELEASE"); install -d /usr/share/ment2k
-printf "RELEASE=%s\nNAME=Update Rollup %s\nBUILT=%s\n" "$N" "$((N-1))" "$(date +%F)" > /usr/share/ment2k/release
+printf "RELEASE=%s\nNAME=%s\nBUILT=%s\n" "$N" "$(python3 -I /usr/lib/python3/dist-packages/ment2k_release.py name "$N")" "$(date +%F)" > /usr/share/ment2k/release
 
 log "updatesafe: keep our changes across Ubuntu updates (must stay after the last apt run and the last file edit)"
 cp -a "$S/updatesafe/rootfs/." /

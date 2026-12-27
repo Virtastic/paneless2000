@@ -23,6 +23,7 @@ import configparser, os, signal, sys, time  # noqa: E402
 sys.path.insert(0, os.environ.get('MENT2K_ACC_LIB', '/usr/lib/ment2k-accessories'))
 from w2k import filetools  # noqa: E402
 import ment2k_region as region  # noqa: E402
+import ment2k_release  # noqa: E402
 
 APP = 'Notepad'
 CONF = os.path.join(GLib.get_user_config_dir(), 'ment2k', 'notepad.ini')
@@ -605,7 +606,7 @@ class Notepad(Gtk.Window):
                     return
                 except GLib.Error:
                     pass
-        message(self, 'Notepad\nVersion 5.0 (Build 2195: Service Pack 4)', kind=Gtk.MessageType.INFO)
+        message(self, 'Notepad\nVersion 5.0 (Build 2195: %s)' % ment2k_release.service_pack(), kind=Gtk.MessageType.INFO)
 
 
 def main():
