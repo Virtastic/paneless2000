@@ -1,0 +1,10 @@
+DIALOG 0,0 252x124 style=80c800c0 title='Wait for' font=MS Shell Dlg 8
+  STATIC             id=2000     7,   7  238x16   style=50020000 ex=00000000 'Select the type of prompt to wait for before continuing with the dialing sequence.'
+  BUTTON             id=1009     7,  31  238x10   style=50030009 ex=00000000 'Wait for a &dial tone'
+  BUTTON             id=1016     7,  47  238x10   style=50000009 ex=00000000 'Wait for a &voice message to complete'
+  BUTTON             id=1048     7,  63  238x10   style=50000009 ex=00000000 'Wait for a specific length of &time:'
+  STATIC             id=65535   58,  80  187x8    style=50020000 ex=00000000 '&seconds'
+  EDIT               id=1050    18,  77   36x14   style=50830080 ex=00000000 ''
+  msctls_updown32    id=1049    42,  77   11x14   style=50000036 ex=00000000 'Spin1'
+  BUTTON             id=1      141, 103   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 103   50x14   style=50010000 ex=00000000 'Cancel'

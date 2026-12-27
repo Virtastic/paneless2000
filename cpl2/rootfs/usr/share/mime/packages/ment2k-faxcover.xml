@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-ment2k-faxcover">
+    <comment>Fax Coverpage File</comment>
+    <glob pattern="*.cov" weight="80"/>
+    <icon name="ment2k-faxcover"/>
+  </mime-type>
+</mime-info>

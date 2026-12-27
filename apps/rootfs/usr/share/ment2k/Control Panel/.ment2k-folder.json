@@ -69,6 +69,13 @@
       "exec": "ment2k-cpl display"
     },
     {
+      "file": "fax.desktop",
+      "name": "Fax",
+      "description": "Changes your personal Fax options",
+      "icon": "ment2k-fax",
+      "exec": "ment2k-cpl2 fax"
+    },
+    {
       "file": "folders.desktop",
       "name": "Folder Options",
       "description": "Customizes the display of files and folders, changes file associations, and makes network files available offline",

@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=50c00040 title='Send Fax Wizard' font=MS Shell Dlg 8
+  STATIC             id=1500    22,   0  285x8    style=50020000 ex=00000000 'When do you want to send this fax?'
+  BUTTON             id=1501    22,  13  120x8    style=50020009 ex=00000000 'N&ow'
+  BUTTON             id=1502    22,  26  120x8    style=50000009 ex=00000000 'When &discount rates apply'
+  BUTTON             id=1503    22,  39  120x8    style=50000009 ex=00000000 'Specific &time in the next 24 hours:'
+  SysDateTimePick32  id=1504   147,  36   60x14   style=50030009 ex=00000000 '#65535'
+  STATIC             id=65535   22,  55  285x8    style=50020000 ex=00000000 'You may include a billing code.'
+  STATIC             id=1505    22,  71   70x8    style=50020000 ex=00000000 'Billing &code (optional):'
+  EDIT               id=1506    97,  68  145x14   style=50810080 ex=00000000 ''

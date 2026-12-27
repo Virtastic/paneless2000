@@ -31,6 +31,11 @@ Win2K dialog templates (see /usr/lib/ment2k/cpl2/w2kdlg.py), driving the real Li
   ment2k-cpl2 printqueue QUEUE | printserver [TAB]
                               A printer's documents / Print Server Properties
   ment2k-cpl2 printwatch      The printer icon in the notification area (started by ment2k-printwatch)
+  ment2k-cpl2 fax [TAB] | faxqueue [PRINTER] | faxsend [--printed] | faxcover [FILE] | faxwatch
+                              | faxadmin service | faxadmin device ID
+                              Control Panel > Fax / Fax Queue / Send Fax Wizard / Fax Cover Page Editor / the Fax Monitor in the
+                              notification area
+  ment2k-cpl2 dialer [NUMBER] Phone Dialer (a number is shown, never dialed by itself)
   ment2k-cpl2 netwizard | netconnect UUID | netprops UUID
                               Network Connection Wizard / Connect dialog or status of a VPN, PPPoE or direct connection
   ment2k-cpl2 scanners        Scanners and Cameras
@@ -127,6 +132,13 @@ APPLETS = {
     'printqueue': ('printqueue', 'show'),
     'printserver': ('printserver', 'PrintServerProperties'),
     'printwatch': ('printwatch', 'PrintWatch'),
+    'fax': ('faxcpl', 'FaxProperties'),
+    'faxadmin': ('faxadmin', 'show'),
+    'faxqueue': ('faxqueue', 'show'),
+    'faxsend': ('faxwiz', 'show'),
+    'faxcover': ('faxcoved', 'show'),
+    'faxwatch': ('faxmon', 'FaxWatch'),
+    'dialer': ('phonedial', 'show'),
     'netwizard': ('netconwiz', 'NetworkConnectionWizard'),
     'netconnect': ('netconwiz', 'connect'),
     'netprops': ('netprops', 'show'),

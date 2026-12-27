@@ -1,0 +1,12 @@
+DIALOG 0,0 212x188 style=90c800c4 title='Options' font=MS Shell Dlg 8
+  BUTTON             id=1004    10,  10  192x54   style=50000007 ex=00000000 'Connection control'
+  BUTTON             id=1000    25,  25  150x10   style=50010003 ex=00000000 'Bring up terminal window &before dialing'
+  BUTTON             id=1001    25,  42  150x10   style=50010003 ex=00000000 'Bring up terminal window a&fter dialing'
+  BUTTON             id=1005    10,  74  192x57   style=50000007 ex=00000000 'Dial control'
+  BUTTON             id=1002    25,  90  150x10   style=50010003 ex=00000000 'Operator assisted or &manual dial'
+  STATIC             id=1007    25, 108   79x8    style=50020000 ex=00000000 '&Wait for credit card tone:'
+  EDIT               id=1008   107, 107   25x12   style=50830002 ex=00000000 ''
+  msctls_updown32    id=1009   120, 107   12x12   style=50820036 ex=00000000 ''
+  STATIC             id=1010   136, 108   29x8    style=50020000 ex=00000000 'seconds'
+  BUTTON             id=1006    10, 141  192x37   style=50000007 ex=00000000 'Status control'
+  BUTTON             id=1003    25, 157  115x10   style=50010003 ex=00000000 'Display modem &status'

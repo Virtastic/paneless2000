@@ -5,6 +5,7 @@ import re
 
 from cplbase import Gtk, GLib, message, dry_spawn, log
 import netconns as nc
+import dialup
 from hdwwiz import text
 from wizard97 import Wizard, art_plug, art_globe, radio, sized
 from printadmin import valid_host
@@ -12,7 +13,7 @@ from printadmin import valid_host
 ICON = 'ment2k-conn-new'
 
 
-def shortcut(name, uuid):
+def shortcut(name, uuid, icon='ment2k-conn-dial'):
     """an icon on the desktop that starts the connection; trusted by its checksum like the shell's own shortcuts"""
     import hashlib
     from gi.repository import Gio
@@ -22,8 +23,8 @@ def shortcut(name, uuid):
     while os.path.exists(path):
         n += 1
         path = os.path.join(desk, '%s (%d).desktop' % (base, n))
-    data = '[Desktop Entry]\nType=Application\nName=%s\nExec=ment2k-cpl2 netconnect %s\nIcon=ment2k-conn-dial\nTerminal=false\n' % (
-        base.replace('\\', '\\\\').replace('\n', ' '), uuid)
+    data = '[Desktop Entry]\nType=Application\nName=%s\nExec=ment2k-cpl2 netconnect %s\nIcon=%s\nTerminal=false\n' % (
+        base.replace('\\', '\\\\').replace('\n', ' '), uuid, icon)
     try:
         os.makedirs(desk, exist_ok=True)
         with open(path, 'x', encoding='utf-8') as f:
@@ -59,7 +60,7 @@ class NetworkConnectionWizard(Wizard):
         vpn = nc.PPTP in self.plug or nc.OPENVPN in self.plug
         self.kinds, first = {}, None
         for k, (key, title, sub, can) in enumerate((
-                ('dialup', 'Dial-up to private network', 'Connect using my phone line (modem or ISDN).', False),
+                ('dialup', 'Dial-up to private network', 'Connect using my phone line (modem or ISDN).', dialup.ready()),
                 ('pppoe', 'Dial-up to the Internet', 'Connect to the Internet using my broadband line (PPPoE).', ppp),
                 ('vpn', 'Connect to a private network through the Internet', "Create a Virtual Private Network (VPN) connection or 'tunnel' "
                  'through the Internet.', vpn),
@@ -73,6 +74,8 @@ class NetworkConnectionWizard(Wizard):
         use = next((r for r in self.kinds.values() if r.get_sensitive()), None)
         if use:
             use.set_active(True)
+
+        dialup.wizard_page(self, text)
 
         p = self.interior('dest', 'Destination Address', 'What is the name or address of the destination?')
         p.at(text('Type the host name or IP address of the computer or network to which you are connecting.'), 43, 71, 400)
@@ -171,6 +174,8 @@ class NetworkConnectionWizard(Wizard):
                 w.set_sensitive(ov)
             self.host.set_sensitive(not ov)
             return self.ovpn is not None if ov else self.host.get_text().strip()
+        if n == 'phone':
+            return dialup.wizard_ready(self)
         if n == 'isp':
             return self.user.get_text().strip()
         if n == 'finish':
@@ -179,7 +184,7 @@ class NetworkConnectionWizard(Wizard):
 
     def entered(self, n):
         if n == 'finish':
-            base = {'vpn': 'Virtual Private Connection', 'pppoe': 'Internet Connection', 'direct': 'Direct Connection'}[self.kind]
+            base = {'dialup': 'Dial-up Connection', 'vpn': 'Virtual Private Connection', 'pppoe': 'Internet Connection', 'direct': 'Direct Connection'}[self.kind]
             if not self.name.get_text() or self.name.get_text() == getattr(self, 'suggested', None):
                 self.taken = {x.casefold() for x in self.nm.names()}
                 k, name = 1, base
@@ -188,7 +193,7 @@ class NetworkConnectionWizard(Wizard):
                     name = '%s %d' % (base, k)
                 self.suggested = name
                 self.name.set_text(name)
-        return {'type': self.kinds.get(self.kind), 'dest': self.host if self.host.get_sensitive() else self.vtype, 'isp': self.user,
+        return {'type': self.kinds.get(self.kind), 'phone': self.dial.num, 'dest': self.host if self.host.get_sensitive() else self.vtype, 'isp': self.user,
                 'role': self.rhost if self.rhost.get_active() else self.rguest, 'device': self.dev2,
                 'avail': self.everyone if self.everyone.get_active() else self.mine, 'finish': self.name}.get(n)
 
@@ -197,7 +202,7 @@ class NetworkConnectionWizard(Wizard):
         if n == 'welcome':
             return 'type'
         if n == 'type':
-            return {'vpn': 'dest', 'pppoe': 'isp', 'direct': 'role'}[k]
+            return {'dialup': 'phone', 'vpn': 'dest', 'pppoe': 'isp', 'direct': 'role'}[k]
         if n == 'dest':
             if self.host.get_sensitive() and not valid_host(self.host.get_text().strip()):
                 message(self, 'The host name or IP address is not valid.', Gtk.MessageType.WARNING)
@@ -205,7 +210,7 @@ class NetworkConnectionWizard(Wizard):
             return 'avail'
         if n == 'role':
             return 'device'
-        if n in ('isp', 'device'):
+        if n in ('phone', 'isp', 'device'):
             return 'avail'
         if n == 'avail':
             return 'finish'
@@ -222,7 +227,9 @@ class NetworkConnectionWizard(Wizard):
             message(self, 'A connection with the name you specified already exists. Specify a different name.', Gtk.MessageType.WARNING)
             return
         k = self.kind
-        if k == 'pppoe':
+        if k == 'dialup':
+            s = dialup.wizard_profile(self, name, uuid, all_)
+        elif k == 'pppoe':
             s = nc.pppoe_profile(name, uuid, self.dev1.get_active_id(), self.user.get_text().strip(), self.serv.get_text().strip(), all_)
         elif k == 'direct':
             s = nc.direct_profile(name, uuid, self.dev2.get_active_id(), self.rhost.get_active(), all_)
@@ -238,7 +245,7 @@ class NetworkConnectionWizard(Wizard):
                 message(self, 'The connection could not be created.\n\n%s' % err, Gtk.MessageType.ERROR)
                 return
             if self.desk.get_active():
-                shortcut(name, uuid)
+                shortcut(name, uuid, 'ment2k-conn-modem' if k == 'dialup' else 'ment2k-conn-dial')
             if k != 'direct':                               # Win2K opens the new connection's Connect dialog
                 dry_spawn(['ment2k-cpl2', 'netconnect', uuid])
             self.destroy()
@@ -257,6 +264,6 @@ def connect(uuid, *_):
         dry_spawn(['ment2k-netstatus', 'conn:' + c.uuid])
         return None
     from dialer import Dialer
-    d = Dialer(nm, c)
+    d = (dialup.DialupDialer if c.kind == 'dialup' else Dialer)(nm, c)
     d.begin()
     return d

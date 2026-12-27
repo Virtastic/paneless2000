@@ -1,0 +1,5 @@
+DIALOG 0,0 252x180 style=10cd0a45 title='Terminal Mode' font=MS Shell Dlg 8
+  EDIT               id=1150     8,   8  235x140  style=50b10004 ex=00000000 ''
+  BUTTON             id=1151     8,   8   50x14   style=40010001 ex=00000000 'Enter'
+  BUTTON             id=1       58, 155   54x14   style=50010000 ex=00000000 'Co&ntinue'
+  BUTTON             id=2      125, 155   54x14   style=50010000 ex=00000000 '&Cancel'

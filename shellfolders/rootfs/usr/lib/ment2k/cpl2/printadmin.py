@@ -113,6 +113,8 @@ def port_name(uri, info=''):
         return name or info, 'Network printer'
     if scheme == 'file':
         return 'FILE:', 'Print to File'
+    if scheme == 'ment2kfax':
+        return 'MSFAX:', 'Fax Monitor Port'
     return (info or uri), 'Local Port'
 
 

@@ -74,7 +74,7 @@ refs/
 
 /qa/round22/vpn/
 /qa/round22/netmeeting/
-/qa/round22/telephony/
+
 
 /qa/round22/domain/
 # merged parts: the files themselves lie in the project, the agents' copies are not needed

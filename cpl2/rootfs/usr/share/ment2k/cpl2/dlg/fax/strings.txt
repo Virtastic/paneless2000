@@ -1,0 +1,25 @@
+  101 Fax
+  102 Fax Properties
+  103 Fax Properties
+  500 Cannot resolve shortcut file '%s'.
+  501 Confirm Cover Page Delete
+  502 Are you sure you want to delete '%s'?
+  503 Could not delete '%s'.
+  504 Cannot create shortcut from '%s' to '%s'.
+  505 Cannot copy file '%s' to '%s'.
+  506 Cover page filename is too long.
+  507 Cover page file '%s' has already been added.
+  508 Cover page directory has not been configured.
+  509 Cover page files must have %s extension.
+  510 Browse for New Cover Page File
+  511 Cover Page Files
+  512 Cannot start cover page editor '%s'.
+  513 Cannot locate the cover page editor program.
+  514 Error
+  515 %systemroot%\\system32\\faxserv.msc
+  516 %systemroot%\\help\\faxmgmt.chm
+  517 %systemroot%\\system32\\shell32.dll
+  518 Fax
+  519 Add a Fax Printer
+  520 The Fax printer was created successfully.
+  521 The Fax printer could not be created.  Please verify your modem is installed correctly.

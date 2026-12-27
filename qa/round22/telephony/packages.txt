@@ -1,0 +1,3 @@
+# package | why | installed size with new dependencies | services, menu entries, tray icons, groups
+efax 0.9a-25 (universe) | sends and receives the fax itself (class 1 and 2 modems); started only by ment2k-faxd | 249 KB, no new dependencies (apt-get install -s --no-install-recommends) | no service, menu entry, tray icon or user group; no debconf question, installs with SYSTEMD_OFFLINE=1. Brings /etc/cron.weekly/efax, which tidies efax's own spool folder; we do not use that folder
+# already in the image and used: ppp, modemmanager, network-manager, cups, ghostscript, python3-serial

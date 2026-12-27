@@ -1,0 +1,6 @@
+DIALOG 0,0 227x82 style=80c800c0 title='' font=MS Shell Dlg 8
+  STATIC             id=1003     7,   7  213x8    style=50020000 ex=00000000 ''
+  STATIC             id=1039     7,  23  213x8    style=50020000 ex=00000000 ''
+  EDIT               id=1031     7,  34  213x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1      116,  61   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      170,  61   50x14   style=50010000 ex=00000000 'Cancel'

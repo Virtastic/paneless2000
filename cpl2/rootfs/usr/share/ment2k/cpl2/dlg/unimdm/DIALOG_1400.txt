@@ -1,0 +1,7 @@
+DIALOG 0,0 211x90 style=90c80ac5 title='Operator Assisted or Manual Dial' font=MS Shell Dlg 8
+  STATIC             id=65535   10,  10   21x20   style=50000003 ex=00000000 '#102'
+  STATIC             id=65535   42,   9  157x24   style=50020000 ex=00000000 'Pick up the handset and dial (or ask the operator to dial). Press OK immediately after dialing, then replace the handset.\n'
+  BUTTON             id=1400    94,  66   51x14   style=50010001 ex=00000000 '&OK'
+  BUTTON             id=2      150,  66   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=65535   42,  43   50x8    style=50020000 ex=00000000 'Phone Number:'
+  STATIC             id=1011    97,  43  105x8    style=50020000 ex=00000000 ''

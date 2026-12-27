@@ -523,6 +523,13 @@ def _only_one(queue):
 
 
 def show(queue):
+    try:
+        fax = (cupsipp.printer(queue).get('device-uri') or [''])[0].startswith('ment2kfax:')
+    except (cupsipp.IppError, cupsipp.Unreachable):
+        fax = False
+    if fax:                                                  # what waits for the telephone line is in the Fax Queue
+        import faxqueue
+        return faxqueue.show(queue)
     mine, bus = _only_one(queue)
     if not mine:
         return None

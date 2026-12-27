@@ -1,0 +1,48 @@
+[Unit]
+Description=Fax Service
+Documentation=file:/usr/share/ment2k/help/fax.chm
+After=dbus.service cups.service
+
+[Service]
+Type=dbus
+BusName=org.ment2k.Fax
+ExecStart=/usr/lib/ment2k/fax/ment2k-faxd
+ExecReload=/bin/kill -HUP $MAINPID
+User=uucp
+Group=uucp
+# dialout: the modem ports; lpadmin: the group of this computer's administrators, who may open My Faxes
+SupplementaryGroups=dialout lpadmin
+StateDirectory=ment2k-fax
+StateDirectoryMode=0755
+RuntimeDirectory=ment2k-fax
+UMask=0007
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=yes
+MemoryMax=2G
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=no
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+DevicePolicy=closed
+DeviceAllow=char-ttyS rw
+DeviceAllow=char-ttyUSB rw
+DeviceAllow=char-ttyACM rw
+DeviceAllow=char-pts rw
+DeviceAllow=char-ptmx rw
+
+[Install]
+WantedBy=multi-user.target

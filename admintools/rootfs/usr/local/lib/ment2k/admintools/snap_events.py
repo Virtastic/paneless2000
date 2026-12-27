@@ -156,9 +156,17 @@ def classify(e):
     if e.get('_TRANSPORT') == 'kernel':
         return 'sec' if REFUSED in _text(e.get('MESSAGE')) else 'sys'
     uid = _text(e.get('_UID'))
+    if w2k_event(e):
+        return 'app' if _text(e.get('W2K_LOG')) == 'app' else 'sys'
     if e.get('_SYSTEMD_USER_UNIT') or (uid.isdigit() and int(uid) >= 1000):
         return 'app'
     return 'sys'
+
+
+def w2k_event(e):
+    """an event a service of ours wrote with its Windows 2000 number and category (the fax service); a user's program cannot pass for one"""
+    uid = _text(e.get('_UID'))
+    return bool(e.get('W2K_EVENT')) and uid.isdigit() and int(uid) < 1000
 
 
 class Event:
@@ -228,6 +236,8 @@ def to_event(e, log):
         number, fail, ev.category, ev.user, ev.message = known
         ev.event, ev.source = str(number), 'Security'
         ev.type, ev.icon = ('Failure Audit', 'ev-failure') if fail else ('Success Audit', 'ev-success')
+    if w2k_event(e):
+        ev.event, ev.category, ev.user = _text(e.get('W2K_EVENT')), _text(e.get('W2K_CATEGORY')) or 'None', 'N/A'
     ev.computer = (_text(e.get('_HOSTNAME')) or w2kui.computer_name()).split('.')[0].upper()
     return ev
 
@@ -261,7 +271,7 @@ def read_log(log, n=MAX_EVENTS):
         raw = _journal(['--system'], n * 2)
     else:
         raw = _journal(['_UID=%d' % os.getuid(), '+', '--user'], n * 2) if False else \
-            _journal(['_UID=%d' % os.getuid()], n * 2)
+            _journal(['_UID=%d' % os.getuid(), '+', 'W2K_LOG=app'], n * 2)
     evs = [to_event(e, log) for e in raw if classify(e) == log and NOT_AN_EVENT not in _text(e.get('MESSAGE'))]
     return evs[:n]
 

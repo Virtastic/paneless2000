@@ -1,0 +1,10 @@
+DIALOG 0,0 298x80 style=80800040 title='' font=MS Shell Dlg 8
+  STATIC             id=1053   133,   3   59x44   style=50000212 ex=00000000 ''
+  STATIC             id=65535    2,   1  194x78   style=50000012 ex=00000000 ''
+  STATIC             id=1056     5,   3  124x10   style=50020000 ex=00000000 ''
+  STATIC             id=1051     5,  14  124x33   style=50020000 ex=00000000 ''
+  SysAnimate32       id=1050     6,  53   20x20   style=50010003 ex=00000000 'Animate1'
+  STATIC             id=1052    30,  57  162x17   style=50020000 ex=00000000 ''
+  STATIC             id=1057   133,  47   58x11   style=40000007 ex=00000000 ''
+  STATIC             id=1054   200,   3   94x65   style=40830000 ex=00000000 ''
+  STATIC             id=1055   268,  67   28x11   style=40820000 ex=00000000 ''

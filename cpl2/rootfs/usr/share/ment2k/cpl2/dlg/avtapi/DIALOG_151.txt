@@ -1,0 +1,5 @@
+DIALOG 0,0 225x39 style=80c828c0 title='Add Directory Server' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   7   56x8    style=50020000 ex=00000000 '&Directory Name:'
+  COMBOBOX           id=208     61,   5  157x67   style=50210102 ex=00000000 ''
+  BUTTON             id=261    113,  21   50x14   style=50010001 ex=00000000 '&Add'
+  BUTTON             id=2      168,  21   50x14   style=50010000 ex=00000000 'Cancel'

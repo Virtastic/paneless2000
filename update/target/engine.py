@@ -575,7 +575,8 @@ class Engine:
         for h in ('efs', 'quota'):                                                # what they switched on goes with them: PAM profile, units, quotas of the drives
             h = '/usr/local/libexec/ment2k-%s-helper' % h
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run('env', '-u', 'PKEXEC_UID', h, 'off')
-        for h, cmd in (('/usr/local/libexec/ment2k-hibernate', None), ('/usr/local/libexec/ment2k-ups', ('systemctl', 'disable', '--now', 'ment2k-ups.service'))):     # C:\hiberfil.sys is as large as the memory
+        for h, cmd in (('/usr/local/libexec/ment2k-hibernate', None), ('/usr/local/libexec/ment2k-ups', ('systemctl', 'disable', '--now', 'ment2k-ups.service')), ('/usr/lib/ment2k/fax/ment2k-faxd', ('systemctl', 'disable', '--now', 'ment2k-fax.service')),
+                       ('/usr/lib/cups/backend/ment2kfax', ('sh', '-c', "lpstat -v 2>/dev/null | sed -n 's|^device for \\([A-Za-z0-9_-]*\\): ment2kfax:/.*|\\1|p' | while read -r p; do lpadmin -x \"$p\"; done"))):     # C:\hiberfil.sys is as large as the memory
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run(*(cmd or (h, 'off')))
         for p, t in plan['divert']['drop']: self.divert(p, t)
         new = [o for o in plan['ops'] if o['before']['t'] == '-']                 # put back first, then take away what was new, deepest first

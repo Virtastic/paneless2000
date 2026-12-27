@@ -1,0 +1,13 @@
+DIALOG 0,0 187x170 style=80c800c0 title='Speed Dial' font=MS Shell Dlg 8
+  STATIC             id=3206     5,   5   20x20   style=50000003 ex=00000000 '#118'
+  STATIC             id=3207    35,   5  145x20   style=50020000 ex=00000000 'Enter a display name and phone number or network address'
+  STATIC             id=3204    10,  30   46x8    style=50020000 ex=00000000 '&Display Name:'
+  EDIT               id=3201    10,  41  170x14   style=50810080 ex=00000000 ''
+  STATIC             id=3205    10,  59  101x8    style=50020000 ex=00000000 '&Number or Address:'
+  EDIT               id=3203    10,  69  170x14   style=50810080 ex=00000000 ''
+  BUTTON             id=65535   10,  89  170x51   style=50000007 ex=00000000 'Dial As'
+  BUTTON             id=1157    25, 102   50x10   style=50030009 ex=00000000 '&Phone Call'
+  BUTTON             id=1158    25, 113   81x10   style=50000009 ex=00000000 '&Internet Call'
+  BUTTON             id=1159    25, 124   83x10   style=50000009 ex=00000000 'Internet &Conference'
+  BUTTON             id=1       75, 150   50x14   style=50030001 ex=00000000 'OK'
+  BUTTON             id=2      130, 150   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,4 @@
+DIALOG 0,0 317x143 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x19   style=50020000 ex=00000000 'Your modem has been set up successfully.'
+  STATIC             id=65535  100,  30  185x32   style=50020000 ex=00000000 'If you want to change these settings, double-click the Phone and Modem Options icon in Control Panel, click the Modems tab, select this modem, and then click Properties.'
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

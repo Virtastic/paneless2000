@@ -1,0 +1,12 @@
+DIALOG 0,0 212x210 style=90c800c4 title='Advanced' font=MS Shell Dlg 8
+  BUTTON             id=1018     7,   7  201x70   style=50000007 ex=00000000 'Extra Settings'
+  STATIC             id=1011    15,  23   92x8    style=50020000 ex=00000000 'E&xtra initialization commands:'
+  EDIT               id=1016    17,  34  181x13   style=50810080 ex=00000000 ''
+  STATIC             id=1007    17,  57   79x8    style=40020000 ex=00000000 '&Wait for credit card tone:'
+  EDIT               id=1008    99,  56   25x12   style=40830002 ex=00000000 ''
+  msctls_updown32    id=1009   111,  56   12x12   style=40820036 ex=00000000 ''
+  STATIC             id=1010   127,  57   29x8    style=40020000 ex=00000000 'seconds'
+  BUTTON             id=1012     7,  80  201x75   style=50000007 ex=00000000 '&Country Select'
+  COMBOBOX           id=1013    17,  95  181x50   style=50210003 ex=00000000 ''
+  BUTTON             id=1100    97, 170  102x14   style=50010000 ex=00000000 '&Advanced Port Settings'
+  BUTTON             id=3       97, 188  102x14   style=50010001 ex=00000000 'Change &Default Preferences...'

@@ -1,0 +1,123 @@
+  100 Fax MMC Snapin
+  101 Fax Service on 
+  102 Cover Pages
+  103 Devices
+  104 Logging
+  105 Printers
+  106 Priority
+  107 Status
+  108 Local Computer
+  109 Category                                        
+  110 Level of detail
+  111 None
+  112 Minimum
+  113 Medium
+  114 Maximum
+  115 Do not log this type of event.
+  116 Log this event type at the minimum detail level.
+  117 Log this event type at a medium detail level.
+  118 Log this event type at the maximum detail level.
+  119 Set the logging detail level for the selected event type.
+  130 Name                   
+  131 Description                                            
+  132 \\FAX$\\coverpg\\*.cov
+  140 Device Name                                            
+  141 TSID                   
+  142 CSID                   
+  143 Send
+  144 Receive
+  145 Device Status                 
+  146 Dialing
+  147 Sending
+  148 Receiving
+  149 Completed
+  150 Handled
+  151 Unavailable
+  152 Busy
+  153 No answer
+  154 Bad address
+  155 No dial tone
+  156 Disconnected
+  157 Fatal error
+  158 Not a fax call
+  159 Call delayed
+  160 Call blacklisted
+  161 Initializing
+  162 Offline
+  163 Ringing
+  166 Available
+  167 Aborting
+  168 Routing
+  169 Answered
+  170 Unknown
+  171 Enable
+  172 Enable receive or send.
+  173 Enable Send on the selected device.
+  174 Enable Receive on the selected device.
+  175 Send Priority
+  176 The CSID and TSID may only contain ASCII characters.
+  177 You must enter a CSID and TSID.
+  178 Could not change settings for this device because it is in use.  Please try again when the device is idle.
+  179 Manual Answer is enabled for this device.  The new receive settings will take effect when Manual Answer is disabled.
+  180 The rings before answer must be in the range 1-99.
+  250 Name                             
+  251 Description                                                  
+  252 Change the logging levels for fax events.
+  253 Set a fax device to send or receive faxes or change its TSID and CSID.
+  254 Change the priority of a fax device.
+  255 Set the security settings for the Fax Service.
+  270 Node
+  271 Reconnect
+  272 Reconnect to the fax service.
+  300 Security
+  301 Fax Security ACL
+  302 Access Right                                                  
+  303 Object                         
+  304 Allow
+  305 View fax jobs
+  306 Submit fax jobs
+  307 View fax service
+  308 Manage fax service
+  309 View fax devices
+  310 Manage fax devices
+  311 Manage fax jobs
+  501 Fax Service Management
+  502 Fax Service Management
+  503 Out of Memory
+  504 Could not communicate with MMC.
+  505 Could not open a connection to the fax service.\r\n\r\nThe fax service might not be started, or the computer name may be incorrect.
+  506 Could not restore snapin state.
+  507 Could not save snapin state.
+  508 Could not retrieve logging information.\r\n\r\nThe fax service may be down.
+  509 Could not retrieve device information.\r\n\r\nThe fax service may be down.
+  510 The archive location you chose could not be created.\r\nPlease select a different location.
+  511 Could not lock the service control database.
+  512 Could not query lock status on the service control database.
+  513 Could not open the fax service for startup configuration changes.
+  514 Could not change the fax service startup configuration.
+  515 Could not lock the service control database. \r\n It has been locked by %s for %d seconds.
+  516 Could not connect to the service control manager. \r\n The machine may be down or you may not have sufficient security privileges.
+  517 Please close all Fax Service Management property sheets.
+  518 You must specify an archive location.
+  519 <None>
+  575 Yes
+  576 No
+  600 Fax service management.
+  601 Microsoft Corporation
+  602 1.0
+ 1002 Connect to Computer
+ 1102 General
+ 1201 General
+ 1220 Select Archive Directory
+ 1221 The directory name is too long.\r\nPlease select a different archive location.
+ 1224 h : mm tt
+ 1227 H : mm
+ 1228 tt h : mm
+ 1300 Raise Priority
+ 1301 Raise the send priority of this device.
+ 1302 Lower Priority
+ 1303 Lower the send priority of this device.
+ 1401 Routing Priority
+ 1406 %s
+ 1407  
+ 1408  [Disabled] 

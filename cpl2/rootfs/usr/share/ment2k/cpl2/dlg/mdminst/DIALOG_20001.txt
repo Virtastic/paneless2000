@@ -1,0 +1,6 @@
+DIALOG 0,0 317x154 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=1005   100,   7  187x26   style=50020000 ex=00000000 ''
+  STATIC             id=65535  100,  33  187x18   style=50020000 ex=00000000 'You may then choose to install the detected modem on multiple ports.'
+  STATIC             id=65535  100,  55  187x10   style=50020000 ex=00000000 'On which port do you want to run detection?'
+  LISTBOX            id=1006   100,  65  187x67   style=50a10003 ex=00000000 ''
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

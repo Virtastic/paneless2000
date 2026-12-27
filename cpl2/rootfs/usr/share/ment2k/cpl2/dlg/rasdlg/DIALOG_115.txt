@@ -1,0 +1,12 @@
+DIALOG 0,0 228x170 style=80c800c0 title='Connect %1' font=MS Shell Dlg 8
+  STATIC             id=1100     8,   6  219x84   style=5000100e ex=00000000 '#100'
+  STATIC             id=1412    14, 103   48x8    style=50020000 ex=00000000 'D&ial:'
+  COMBOBOX           id=1416    62, 100  154x112  style=50210042 ex=00000000 ''
+  STATIC             id=1415    14, 119   46x8    style=50020000 ex=00000000 'Dialing &from:'
+  COMBOBOX           id=1414    62, 118   87x112  style=50210103 ex=00000000 ''
+  BUTTON             id=1108   155, 117   60x14   style=50010000 ex=00000000 'Dialing &Rules'
+  STATIC             id=65535    7, 140  214x1    style=5002100c ex=00000000 ''
+  BUTTON             id=1590     8, 149   50x14   style=50010001 ex=00000000 '&Dial'
+  BUTTON             id=1591    62, 149   50x14   style=50010000 ex=00000000 'Cancel'
+  BUTTON             id=1107   116, 149   50x14   style=50010000 ex=00000000 'Pr&operties'
+  BUTTON             id=1592   170, 149   50x14   style=50010000 ex=00000000 '&Help'

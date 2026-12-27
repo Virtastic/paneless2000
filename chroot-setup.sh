@@ -854,6 +854,7 @@ PKG22=(
   # input: Chinese, Japanese and Korean typing; nothing starts until a user adds such an input locale. array30-large, not array30
   fcitx5 fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-frontend-qt5 fcitx5-frontend-qt6 fcitx5-mozc fcitx5-pinyin fcitx5-chewing fcitx5-hangul fcitx5-table
   nut-server                                          # power: drivers for a UPS; its own services are masked (rootfs/etc/systemd/system/nut*)
+  efax                                                # telephony: sends and receives faxes; started only by ment2k-faxd
   fscrypt libpam-fscrypt quota                        # files: Encrypting File System, disk quotas; both off (recipe 35-efs-quota)
   fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
 )

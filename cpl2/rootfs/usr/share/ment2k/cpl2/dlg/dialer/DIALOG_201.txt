@@ -1,0 +1,10 @@
+DIALOG 0,0 252x137 style=80c820c0 title='Edit Speed Dial List' font=MS Shell Dlg 8
+  BUTTON             id=1166     5,   5  180x125  style=50010007 ex=00000000 'Entrie&s'
+  SysListView32      id=3143    19,  20  160x100  style=5081000f ex=00000200 'List1'
+  BUTTON             id=1      195,  10   50x14   style=50010001 ex=00000000 '&OK'
+  BUTTON             id=2      195,  25   50x14   style=50010000 ex=00000000 '&Cancel'
+  BUTTON             id=3140   195,  48   50x14   style=50010000 ex=00000000 'Move &Up'
+  BUTTON             id=3141   195,  63   50x14   style=50010000 ex=00000000 'Move &Down'
+  BUTTON             id=3145   195,  86   50x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=3144   195, 101   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=3142   195, 116   50x14   style=50010000 ex=00000000 '&Remove'

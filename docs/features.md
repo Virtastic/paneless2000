@@ -17,7 +17,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | | Why |
 |---|---|
-| Fax, Phone Dialer, NetMeeting | they need a modem, or services that have closed |
+| NetMeeting | in work |
 | Joining a company domain | not built |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |
@@ -26,12 +26,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 127 | 16 | 18 | 3 | 1 | 1 |
-| [Administrative Tools](#consoles) | 166 | 8 | 10 | 0 | 15 | 5 |
-| [Explorer, network and sharing](#shellnet) | 118 | 5 | 14 | 4 | 6 | 5 |
-| [Programs and accessories](#programs) | 142 | 10 | 10 | 0 | 9 | 4 |
-| [Command Prompt](#cmdline) | 110 | 8 | 0 | 0 | 3 | 2 |
-| **All** | **677** | **47** | **52** | **7** | **34** | **17** |
+| [Control Panel](#controlpanel) | 129 | 16 | 17 | 3 | 1 | 0 |
+| [Administrative Tools](#consoles) | 167 | 8 | 10 | 0 | 14 | 5 |
+| [Explorer, network and sharing](#shellnet) | 118 | 6 | 13 | 4 | 6 | 5 |
+| [Programs and accessories](#programs) | 145 | 12 | 9 | 0 | 6 | 3 |
+| [Command Prompt](#cmdline) | 110 | 9 | 0 | 0 | 2 | 2 |
+| **All** | **683** | **51** | **49** | **7** | **29** | **15** |
 
 <a id="controlpanel"></a>
 
@@ -90,7 +90,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Several monitors: icons, drag, Extend, Primary, Identify, 15 second question | Control Panel > Display > Settings | xrandr, stored in the display profile | yes |
 | Advanced: Adapter, Monitor, List All Modes | Control Panel > Display > Settings | xrandr | yes |
 | Advanced: Troubleshooting (acceleration), Color Management | Control Panel > Display > Settings | accel.py + root helper; colourprof.py over colord | yes |
-| Fax: user information, cover pages, status monitor | Control Panel > Fax |  | not possible |
+| Fax: user information, cover pages, status monitor | Control Panel > Fax |  | yes |
 | General: single or double click | Control Panel > Folder Options > General | our Explorer | yes |
 | General: web content in folders, same or own window | Control Panel > Folder Options > General | our Explorer | yes |
 | Active Desktop choice | Control Panel > Folder Options > General |  | greyed out |
@@ -115,7 +115,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Pointer shadow, Snap to default | Control Panel > Mouse > Pointers, Motion |  | greyed out |
 | Speed, acceleration (mouse and touchpad) | Control Panel > Mouse > Motion | libinput | yes |
 | Folder, status, Enable, Disable | Control Panel > Network and Dial-up Connections | NetworkManager | yes |
-| Dialing Rules | Control Panel > Phone and Modem Options > Dialing Rules |  | greyed out |
+| Dialing Rules | Control Panel > Phone and Modem Options > Dialing Rules |  | yes |
 | Modems, Advanced | Control Panel > Phone and Modem Options > | ModemManager | yes |
 | Schemes with the CD's own times | Control Panel > Power Options > Power Schemes | power manager | yes |
 | Alarms: defaults 10 % and 3 % | Control Panel > Power Options > Alarms | tray | yes |
@@ -242,7 +242,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | ntmsmgr.msc | Start > Run |  | no |
 | ntmsoprq.msc | Start > Run |  | no |
 | comexp.msc | Start > Run |  | no |
-| faxserv.msc, Fax Service Management | Fax |  | no |
+| faxserv.msc, Fax Service Management | Fax |  | yes |
 | mmc without a console: own consoles, Add/Remove Snap-in | Start > Run > mmc | ment2k-mmc (mmcauthor.py), .msc files of our own | yes |
 | Console menu: New, Open, Save, Save As | Performance | the consoles' own files | yes |
 | Favorites tab, Organize Favorites | mmc | in the .msc file | yes |
@@ -529,7 +529,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Network Connection Wizard: Internet (PPPoE) | Make New Connection | NetworkManager pppoe | yes |
 | Network Connection Wizard: VPN (PPTP, OpenVPN) | Make New Connection | NetworkManager plugins | yes |
 | Network Connection Wizard: direct cable | Make New Connection | NetworkManager shared cable | partly |
-| Network Connection Wizard: dial-up by modem or ISDN | Make New Connection | ppp, ModemManager | greyed out |
+| Network Connection Wizard: dial-up by modem or ISDN | Make New Connection | ppp, ModemManager | partly |
 | Accept incoming connections | Make New Connection |  | greyed out |
 | VPN by L2TP/IPSec | VPN Properties |  | no |
 | X.25, SLIP, IPX, NetBEUI, AppleTalk, logon scripts, callback | dial-up pages |  | not possible |
@@ -602,7 +602,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 |---|---|---|---|
 | Start menu: names, order and folders of a fresh Windows 2000 Professional | Start > Programs | ment2k-startmenu | yes |
 | Start menu: Accessibility Wizard | Accessories > Accessibility | ment2k-cpl2 accwiz | yes |
-| Start menu: Fax, NetMeeting, Phone Dialer | Accessories > Communications |  | no |
+| Start menu: Fax, NetMeeting, Phone Dialer | Accessories > Communications |  | partly |
 | Start menu: Pinball | Accessories > Games | games installer (3D Pinball decompilation needs the owner's file) | partly |
 | Run: names of the CD's windowed programs | Start > Run | programs.txt | yes |
 | Notepad: edit, find, replace, go to, wrap, font | Notepad | GTK replica | yes |
@@ -663,14 +663,14 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Internet Explorer: Content Advisor, Profile Assistant | Internet Options > Content |  | greyed out |
 | Internet Explorer: proxy, security zones, cache, AutoComplete | Internet Options | Firefox settings | yes |
 | HyperTerminal: serial line, TCP/IP, files both ways, capture | HyperTerminal | own program | yes |
-| HyperTerminal: phone calls, wait for a call | Call | needs a modem | not possible |
-| Phone Dialer: phone and Internet calls, speed dial, log | dialer |  | no |
-| Fax: send, receive, queue, status, cover pages | Printers > Fax; Fax folder |  | no |
+| HyperTerminal: phone calls, wait for a call | Call | needs a modem | yes |
+| Phone Dialer: phone and Internet calls, speed dial, log | dialer |  | partly |
+| Fax: send, receive, queue, status, cover pages | Printers > Fax; Fax folder |  | yes |
 | NetMeeting: calls, video, chat, whiteboard, sharing | conf |  | not possible |
 | Internet Connection Wizard: proxy, script, automatic discovery, exceptions | Communications > Internet Connection Wizard | Firefox settings | yes |
 | Internet Connection Wizard: mail account | last pages | Outlook Express's own wizard | partly |
 | Internet Connection Wizard: sign up, transfer an account | first page | Microsoft's referral service is closed; modem | greyed out |
-| Internet Connection Wizard: phone line | second page | Network Connection Wizard, only with a mobile modem | greyed out |
+| Internet Connection Wizard: phone line | second page | Network Connection Wizard, only with a mobile modem | yes |
 | Network and Dial-up Connections and its wizard | Communications | NetworkManager | yes |
 | ClipBook Viewer: show, clear, save, open the Clipboard | Run: clipbrd | desktop clipboard | yes |
 | ClipBook Viewer: Local ClipBook, contents, thumbnails, full page | Run: clipbrd | own pages in the user's folder | yes |
@@ -894,7 +894,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | gpedit faxserv ciadv ntmsmgr wmimgmt comexp .msc | Start > Run, name typed | programs.txt | partly |
 | .cpl: access hdwwiz inetcpl intl joy main mmsys ncpa powercfg sticpl sysdm telephon timedate appwiz | Start > Run, name typed | control panels | yes |
 | desk.cpl | Start > Run, name typed | Display Properties | yes |
-| irprops.cpl, odbccp32.cpl, fax.cpl | Start > Run, name typed |  | no |
+| irprops.cpl, odbccp32.cpl, fax.cpl | Start > Run, name typed |  | partly |
 | control and its names: mouse keyboard printers fonts desktop color date/time international folders admintools schedtasks netconnections userpasswords2 telephony | Start > Run, name typed | control panels | yes |
 | Folders: . .. \ C:\ C: "My Documents" %USERPROFILE% %TEMP% %WINDIR% | Start > Run, name typed | Explorer | yes |
 | UNC paths | Start > Run, name typed | GVfs | yes |

@@ -1,0 +1,9 @@
+DIALOG 0,0 317x150 style=80c800c0 title='About Phone Dialer' font=MS Shell Dlg 8
+  BUTTON             id=1020     7, 126  120x14   style=50010000 ex=00000000 '&More Information'
+  BUTTON             id=1      270,   5   40x14   style=50030001 ex=00000000 'OK'
+  STATIC             id=65535  135,   8  130x8    style=50020080 ex=00000020 'Phone Dialer 1.00'
+  STATIC             id=65535  135,  16  131x26   style=50020000 ex=00000000 'Developed for Microsoft by Active Voice.  (C)1998 Active Voice Corporation.\nAll rights reserved.'
+  EDIT               id=1160   134,  45  176x35   style=50a01844 ex=00000000 ''
+  STATIC             id=65535  135,  87  175x25   style=50020000 ex=00000020 'Active Voice offers a full range of messaging and communications software designed for Microsoft Windows(R) and BackOffice(tm).'
+  STATIC             id=65535  135, 117  175x25   style=50020000 ex=00000000 'For more information, a free upgrade to the latest version of this program, or other software, visit: http://www.activevoice.com/dialer'
+  STATIC             id=1019     7,   7  120x111  style=50021000 ex=00000000 ''

@@ -18,6 +18,7 @@ All tests ran in virtual machines.
 - **Power:** Hibernate (off until "Enable hibernate support" is ticked) with "Hibernating..." and "Resuming Windows..."; "System hibernates" in Power Schemes; the UPS page with a real UPS service.
 - **Files on two computers:** Briefcase, Offline Files with the wizard, its icon near the clock and Synchronization Manager.
 - **Security settings:** Configure Computer Now applies a whole template with one password question, all or nothing; Import and Export Policy; way back: import "setup security".
+- **Telephone:** Fax (Send Fax Wizard, Fax printer, Fax Service Management, Cover Page Editor), Phone Dialer, dialing rules, dial-up connections and calls in HyperTerminal. Tried with simulated modems only.
 - **Logon:** Ctrl+Alt+Del before logging on (Control Panel > Users and Passwords > Advanced), a logon message, password rules and account lockout (Local Security Policy, `net accounts`), expiry reminder, failed logons in the Security Log. All of it is off in a fresh system, as in Windows 2000.
 - **Languages:** typing in Japanese, Chinese (simplified and traditional) and Korean with the EN/JP/CH/KO indicator beside the clock and Windows 2000's own bars and lists. Add one under Control Panel > Regional Options > Input Locales; with English only nothing is started. "Set default..." chooses the language of old Windows programs.
 

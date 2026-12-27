@@ -1,0 +1,6 @@
+  100 Windows Telephony Service Provider for Universal Modem Driver
+  101 Pre-Dial Terminal Screen
+  102 Post-Dial Terminal Screen
+ 1000 Modem Settings
+ 1001 Universal Modem Service Provider needs to be installed only once.
+ 1002 The wait period is invalid or out of range.\nRe-enter a new number.

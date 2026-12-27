@@ -1,0 +1,5 @@
+DIALOG 0,0 252x126 style=80c800c0 title='Select Fax Printer' font=MS Shell Dlg 8
+  STATIC             id=65535   10,  10  232x16   style=50020000 ex=00000000 'There is more than one fax printer installed on your computer.  Select the one you want to use:'
+  LISTBOX            id=1000    10,  28  232x66   style=50a10103 ex=00000000 ''
+  BUTTON             id=1       73, 108   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      129, 108   50x14   style=50010000 ex=00000000 'Cancel'

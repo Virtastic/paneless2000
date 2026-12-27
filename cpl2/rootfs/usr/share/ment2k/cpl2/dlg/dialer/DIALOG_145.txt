@@ -1,0 +1,11 @@
+DIALOG 0,0 172x106 style=80c800c0 title='Confirm Phone Dialer Exit' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   5   20x20   style=50000003 ex=00000000 '#102'
+  STATIC             id=65535   35,   5  116x20   style=50020000 ex=00000000 'You have requested to stop Phone Dialer. If you proceed, you will not:'
+  STATIC             id=65535   43,  25  120x8    style=50020000 ex=00000000 'Receive notice of incoming calls'
+  STATIC             id=65535   43,  35  120x8    style=50020000 ex=00000000 'Be able to accept Internet calls'
+  STATIC             id=65535   35,  49   79x8    style=50020000 ex=00000000 'Stop Phone Dialer now?'
+  BUTTON             id=1       33,  85   50x14   style=50010000 ex=00000000 '&Yes'
+  BUTTON             id=2       88,  85   50x14   style=50010001 ex=00000000 'Cancel'
+  STATIC             id=1154    35,  27    5x5    style=40000007 ex=00000000 ''
+  STATIC             id=1155    35,  37    5x5    style=40000007 ex=00000000 ''
+  BUTTON             id=2003    23,  70  125x10   style=50010003 ex=00000000 '&Don\'t show this confirmation again'

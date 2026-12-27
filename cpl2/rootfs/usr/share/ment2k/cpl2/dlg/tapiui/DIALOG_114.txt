@@ -1,0 +1,6 @@
+DIALOG 0,0 252x127 style=90c820c0 title='Add Provider' font=MS Shell Dlg 8
+  STATIC             id=2000     7,   7  241x8    style=50020000 ex=00000000 'Select the provider you wish to install from the list below, and click Add.'
+  STATIC             id=65535    7,  23  144x10   style=50020000 ex=00000000 '&Telephony providers:'
+  LISTBOX            id=1055     7,  34  238x74   style=50a10003 ex=00000000 ''
+  BUTTON             id=1005   141, 106   50x14   style=50010000 ex=00000000 '&Add'
+  BUTTON             id=2      195, 106   50x14   style=50010001 ex=00000000 'Cancel'

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""lusrmgr.msc, fsmgmt.msc, secpol.msc, gpedit.msc and certmgr.msc: a console window of its own, as in Windows 2000.
+"""lusrmgr.msc, fsmgmt.msc, secpol.msc, gpedit.msc, faxserv.msc and certmgr.msc: a console window of its own, as in Windows 2000.
 
 usage: console.py NAME[.msc]"""
 import os
@@ -27,6 +27,7 @@ CONSOLES = {'lusrmgr': ('Local Users and Groups', 'lusrmgr', snap_misc.users_nod
             'secpol': ('Local Security Settings', 'secpol', node('snap_secpol')),
             'ciadv': ('Indexing Service', 'indexing', snap_misc.indexing_node),
             'gpedit': ('Group Policy', 'gpedit', node('snap_gpedit')),
+            'faxserv': ('Fax Service Management', 'faxserv', node('snap_fax')),
             'certmgr': ('Certificates', 'certs', node('snap_certs'))}
 
 

@@ -451,7 +451,7 @@ section("5", "first-boot", "First boot", "First boot on the Pixelbook", [
              "**Repeat check 2 after waking**, before you play any sound.")],
           [P("If it does not wake, hold the power button until it turns off, then start it again. Until this is solved, shut down "
              "instead of closing the lid. In tablet mode, brushing the folded touchpad may wake it.")],
-          [P("The image changes nothing here, so there is nothing to undo. Hibernate is left out on purpose.")]),
+          [P("The image changes nothing here, so there is nothing to undo. Hibernate is separate, see [section 9](#hibernate).")]),
 
     CHECK("c9", "Keyboard keys",
           [P("Try each of these:"),
@@ -646,14 +646,13 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Setup's advanced pages look modern.** The normal pages match Windows 2000; disk encryption and own partitions use Ubuntu's installer.",
         "**Wi-Fi:** the windows for wireless networks follow those of Windows 2000 Service Pack 4. The list of networks to choose from and the Bluetooth "
         "windows are our own design, made from Windows 2000 parts: the original had none.",
-        "**No hibernate**, on purpose.",
         "**Some items are only for show.** Directory Services Restore Mode in the F8 menu starts normally, and Active Desktop web "
         "content is not available. `chkdsk` only reads.",
         "**Linux programs you install later** appear in the Start menu too.",
     ]),
     H3("Known faults in build " + BUILD, "faults"),
     UL([
-        "**Office:** the Customize window and the menus inside an opened chart are LibreOffice's own, "
+        "**Office:** the menus inside an opened chart are LibreOffice's own, "
         "and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one "
         "that LibreOffice does not have.",
         "**Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.",
@@ -669,7 +668,7 @@ section("7", "limits", "Limits", "Differences and untested parts", [
         "**Network:** a Wi-Fi network that hides its name is added with a right-click on the list, Add. The settings and certificates of an OpenVPN connection come from its .ovpn file and cannot be changed in its Properties.",
         "**Discs:** Windows Media Player shows the films on a home-made DVD as single files, without the disc's menus. "
         "Copy-protected DVDs do not play.",
-        "**Left out:** Fax, NetMeeting and Phone Dialer. Discord is not included any more: install it yourself, or use it in Internet Explorer.",
+        "**Left out:** Discord is not included any more: install it yourself, or use it in Internet Explorer.",
         "**Windows programs:** two installers can run at the same time, which Windows 2000 refuses. Programs that need a driver of their own do not run.",
         "**Updates of Wine** (the part that runs Windows programs) wait until we have rebuilt its Windows 2000 look. Old Outlook Express mail folders (`.dbx`) cannot be imported.",
         "**Games:** a few show a general icon until you import your files. The Heroes III map editor in **Game Engines** tells you which files are missing.",
@@ -739,6 +738,58 @@ section("8", "programs", "Programs", "Programs, mail and updates", [
     P("If the power fails meanwhile, start the computer again: Setup finishes its work before you can log on. To remove the update, use **Control Panel > Add/Remove "
       "Programs**. The latest update can be removed if **Archive Files** was selected."),
     P("Security updates still come through Windows Update. This file does not replace them."),
+])
+
+# ------------------------------------------------------------------------------------------------ 9
+section("9", "extras", "Extras", "Windows 2000 features that are off at first", [
+    P("As in Windows 2000, these do nothing until you turn them on. All of them were tested in virtual machines only."),
+    H3("Hibernate", "hibernate"),
+    P("The laptop saves everything that is open to the disk and turns itself off. **Not yet tried on a real Pixelbook**, so save your work before the first try."),
+    STEPS("hibernate", [
+        "Open **Control Panel > Power Options > Hibernate**, tick **Enable hibernate support** and click **Apply**. It takes about half a minute and as much disk space as the laptop has memory.",
+        "Save your work and close your programs. Choose **Start > Shut Down > Hibernate**.",
+        "Press the power button. You see \"Resuming Windows...\" and then **Computer Locked**.",
+    ]),
+    P("If it starts normally instead, or something does not work after waking, untick the box. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed."),
+    H3("Encrypted files", "efs"),
+    STEPS("efs", [
+        "Right-click a folder and choose **Properties > Advanced**. Tick **Encrypt contents to secure data** and click **OK** twice.",
+        "The first time, Windows makes a recovery certificate. **Save it on a USB stick and remember its password.**",
+    ]),
+    BOX("stop", "Lost password and lost certificate", [P("Then the encrypted files are gone for good. Nobody can bring them back.")]),
+    P("Your files open by themselves after you log on; other users get \"Access is denied.\". Copies on a USB stick are not encrypted. An update cannot be removed while something is encrypted. "
+      "With automatic logon, the key lies on the same disk and protects little."),
+    H3("Files on two computers", "briefcase"),
+    P("**Briefcase:** right-click the desktop and choose **New > Briefcase**. Drag files into it, move it to a USB stick and work on them elsewhere. Back home, choose **Briefcase > Update All**."),
+    P("**Offline Files:** right-click a file or folder of another computer in My Network Places and choose **Make Available Offline**. It opens without the network too. "
+      "Back at the network, click the small computer beside the clock, or use **Start > Programs > Accessories > Synchronize**. If both sides were changed, Windows asks which one to keep. The copies are not encrypted."),
+    H3("Japanese, Chinese and Korean", "ime"),
+    STEPS("ime", [
+        "Open **Control Panel > Regional Options > Input Locales** and click **Add**. Choose the language and click **OK** twice.",
+        "**EN** appears beside the clock. Click it, or press Left Alt+Shift, to change the language.",
+        "Japanese: type the sound, press Space to choose and Enter to take it. Chinese: type the sound, then a number. Korean: Right Alt changes between Korean and English.",
+        "Log off and on once after adding the first one.",
+    ]),
+    H3("Rules for logging on", "logon-rules"),
+    UL([
+        "**Ctrl+Alt+Del before logon:** Control Panel > Users and Passwords > Advanced. On the Pixelbook press Ctrl+Alt+Backspace, or tap the box.",
+        "**Password rules, lockout, a message before logon:** Administrative Tools > Local Security Policy.",
+        "**A whole template at once:** in Local Security Policy, right-click Security Settings and choose **Import Policy**. `setup security` puts every setting back.",
+        "**Disk space for each user:** My Computer, right-click C:, Properties > Quota.",
+    ]),
+    P("Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt** and type this:"),
+    CMD("python3 -I /usr/local/lib/ment2k/security/acctpolicy.py off"),
+    H3("Fax, telephone and dial-up", "fax"),
+    P("These need a USB fax modem and a telephone line. Tried with simulated modems only."),
+    STEPS("fax", [
+        "Plug in the modem. Open **Control Panel > Phone and Modem Options**, enter the country and area code, then **Modems > Add**.",
+        "Open **Control Panel > Fax**, fill in **User Information** and choose **Advanced Options > Add a Fax Printer**.",
+        "Send with **Start > Programs > Accessories > Communications > Fax > Send Cover Page Fax**, or print to **Fax** from any program.",
+    ]),
+    P("Receiving is off, as in Windows 2000: turn it on in **Fax Service Management > Devices > Properties > Enable receive**. **Phone Dialer** is in the same menu. "
+      "A dial-up connection is made with **Network and Dial-up Connections > Make New Connection**."),
+    H3("Uninterruptible power supply", "ups"),
+    P("Open **Control Panel > Power Options > UPS** and click **Select**. Choose the maker, the model and the port (USB for a USB cable), then click **Finish** and **Apply**. Checked with a simulated UPS only."),
 ])
 
 # ------------------------------------------------------------------------------------------- sources

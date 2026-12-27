@@ -1,0 +1,7 @@
+DIALOG 0,0 215x141 style=80c800c0 title='Send Page' font=MS Shell Dlg 8
+  STATIC             id=65535    2,   2   12x8    style=50020000 ex=00000000 'To:'
+  STATIC             id=2011    19,   2  131x18   style=50020000 ex=00000000 'Static'
+  BUTTON             id=1      162,   2   50x14   style=50010001 ex=00000000 '&Send'
+  EDIT               id=2012     2,  23  210x94   style=50811044 ex=00000000 ''
+  STATIC             id=65535    4, 123   29x8    style=50020000 ex=00000000 '&Website:'
+  EDIT               id=2010    35, 120  177x14   style=50810080 ex=00000000 ''

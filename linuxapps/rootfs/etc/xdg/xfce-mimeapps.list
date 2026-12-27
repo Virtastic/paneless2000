@@ -5,6 +5,8 @@
 application/x-mimearchive=ment2k-mht.desktop;
 application/x-ms-shs=ment2k-scrap.desktop;
 application/x-ment2k-acw=ment2k-accwiz.desktop;
+application/x-ment2k-faxcover=ment2k-faxcover.desktop;
+x-scheme-handler/tel=ment2k-dialer.desktop;
 multipart/related=ment2k-mht.desktop;
 text/vcard=ment2k-wab.desktop;
 text/x-vcard=ment2k-wab.desktop;

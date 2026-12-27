@@ -1,0 +1,275 @@
+    2 Fax Cover Page Editor\nCover Page\nCover Page Editor Document\nFax Cover Page Files (*.cov)\n.cov\nFaxCover.Document\nFax Cover Page
+   20 Displays or hides the Style toolbar.
+   21 Displays or hides the Drawing toolbar.
+   22 Displays or hides the Grid lines.
+  100 Server is still busy.
+  101 OLE 2.0 initialization failed.  Make sure that the OLE libraries are the correct version.
+  102 Failed to create object.  Make sure the object is entered in the system registry.
+  135 Usage: FAXCOVER [/w] [[/p] file]\n\t/? - display this message\n\t/p - print file\n\t/w - make windows directory the default\n
+  201 Change the line or text color.\nLine
+  202 Changes the background color.
+  203 Moves object to front of drawing.\nBring To Front
+  204 Moves object to back of drawing.\nSend To Back
+  205 Moves object to next position in z-order.\nForward
+  206 Moves object to previous position in z-order.\nBack
+  208 Aligns objects along their left edges.\nAlign Left
+  209 Aligns objects along their right edges.\nAlign Right
+  210 Aligns objects along their top edges.\nAlign Top
+  211 Aligns objects along their bottom edges.\nAlign Bottom
+  212 Centers objects along a common horizontal line.\nAlign horizontal center
+  213 Centers objects along a common vertical line.\nAlign vertical center
+  214 Spaces objects evenly across.\nSpace Across
+  215 Spaces objects evenly down.\nSpace Down
+  216 Centers objects with the vertical center of the page.\nAlign horizontal center
+  217 Centers objects with the horizontal center of the page.\nAlign horizontal center
+  301 Change paper color displayed while editing
+  302 Toggle OLE object indication
+  400 Changes borders and colors for objects and text.
+  501 Chooses selection tool.\nSelect
+  502 Chooses text tool.\nText
+  503 Chooses line drawing tool.\nLine
+  504 Chooses rectangle drawing tool.\nRectangle
+  505 Chooses rounded rectangle drawing tool.\nRounded Rectangle
+  506 Chooses polygon drawing tool.\nPolygon
+  507 Chooses ellipse drawing tool.\nEllipse
+  600 Changes text in selected frames to bold.\nBold
+  601 Changes text in selected frames to italic.\nItalic
+  602 Underlines text in selected frames.\nUnderline
+  603 Justifies text to the left.\nAlign Left
+  604 Centers text.\nCenter
+  605 Justifies text to the right.\nAlign Right
+  650 Sets the font for selected text frames.\nFont Name
+  651 Sets the font size for selected text frames.\nFont Size
+  700 Specifies the font, font style, and font size for all text in selected frames.\nFont
+  750 Displays helpful tips.
+ 1001 Adds the recipient's name.
+ 1002 Adds the recipient's fax number.
+ 1003 Adds the recipient's company.
+ 1004 Adds the recipient's street address.
+ 1005 Adds the recipient's title.
+ 1006 Adds the recipient's department.
+ 1007 Adds the recipient's office location.
+ 1008 Adds the recipient's home telephone number.
+ 1009 Adds the recipient's office telephone number.
+ 1010 Adds the entire recipient To: list.
+ 1011 Adds the entire recipient CC: list.
+ 1012 Adds the sender's name.
+ 1013 Adds the sender's fax number.
+ 1014 Adds the sender's company.
+ 1015 Adds the sender's address.
+ 1016 Adds the sender's title.
+ 1017 Adds the sender's department.
+ 1018 Adds the sender's office location.
+ 1019 Adds the sender's home telephone number.
+ 1020 Adds the sender's office telephone number.
+ 1021 Adds the subject of the message.
+ 1022 Adds the time the message is sent.
+ 1023 Adds the number of pages in the message.
+ 1024 Adds the number of attachments sent with message.
+ 1025 Adds the billing code for the message.
+ 1026 Adds the message text.
+ 1027 Adds the recipient's city.
+ 1028 Adds the recipient's state.
+ 1029 Adds the recipient's zip code.
+ 1030 Adds the recipient's country.
+ 1032 Adds a brief note to the message.
+ 1033 Windows 95 Fax Cover Page Files (*.cpe)
+ 1100 Style
+ 1101 Drawing
+ 2001 {Recipient's Name}
+ 2002 To:
+ 2003 {Recipient's Fax #}
+ 2004 Fax #:
+ 2005 {Recipient's Company}
+ 2006 Company:
+ 2007 {Recipient's Street Address}
+ 2008 Address:
+ 2009 {Recipient's Title}
+ 2010 Title:
+ 2011 {Recipient's Department}
+ 2012 Department:
+ 2013 {Recipient's Office Location}
+ 2014 Office:
+ 2015 {Recipient's Home Telephone #}
+ 2016 Home Telephone #:
+ 2017 {Recipient's Office Telephone #}
+ 2018 Office Telephone #:
+ 2019 {To: List}
+ 2020 To:
+ 2021 {Cc: List}
+ 2022 Cc:
+ 2023 {Sender's Name}
+ 2024 From:
+ 2025 {Sender's Fax #}
+ 2026 Fax #:
+ 2027 {Sender's Company}
+ 2028 Company:
+ 2029 {Sender's Address}
+ 2030 Address:
+ 2031 {Sender's Title}
+ 2032 Title:
+ 2033 {Sender's Department}
+ 2034 Department:
+ 2035 {Sender's Office Location}
+ 2036 Office:
+ 2037 {Sender's Home Telephone #}
+ 2038 Home Telephone #:
+ 2039 {Sender's Office Telephone #}
+ 2040 Office Telephone #:
+ 2041 {Subject}
+ 2042 Subject:
+ 2043 {Date/Time Sent}
+ 2044 Date/Time:
+ 2045 {# of Pages}
+ 2046 Pages:
+ 2047 {# of Attachments}
+ 2048 Attachments:
+ 2049 {Billing Code}
+ 2050 Billing code:
+ 2053 {Recipient's City}
+ 2054 City:
+ 2055 {Recipient's State}
+ 2056 State:
+ 2057 {Recipient's Zip Code}
+ 2058 Zip Code:
+ 2059 {Recipient's Country}
+ 2060 Country:
+ 2061 {Post Office Box}
+ 2062 Post office box:
+ 2063 {Note}
+ 2064 Note:
+ 2100 Contains commands for working with cover page files.
+ 2101 Contains commands for editing text and objects.
+ 2102 Contains commands for displaying or hiding the toolbars and status bar.
+ 2103 Contains commands for inserting objects and fax information fields.
+ 2104 Contains commands for specifying text and object properties.
+ 2105 Contains commands for changing the placement of cover page objects.
+ 2106 Contains commands for displaying Help for and information about Cover Page Editor.
+ 2107 Contains commands for spacing objects.
+ 2108 Contains commands for centering objects.
+ 2109 Contains commands for aligning text.
+ 2110 Contains commands for adding recipient information fields.
+ 2111 Contains commands for adding sender information fields.
+ 2112 Contains commands for adding message information fields.
+ 2113 Contains commands for aligning objects.
+ 2115 Border/line thickness must be between 0 and 72.
+ 2116 This object can not be edited.  To insert objects which can be edited, try Insert.Object... instead.
+ 2200 Unavailable
+ 2209 %lu KB Free
+ 2210 Not present
+ 2211 Present
+ 2212 %lu KB
+ 2213 The Cover Page Editor does not recognize "%s" as a valid cover page document.\n
+ 2214 The file "%s"\nis corrupt.  Please try to open another cover page file.\n
+ 2300 Fax
+ 2301 Fax
+ 2302 Microsoft Cover Page Editor
+ 2303 Information Message
+ 2304 Warning Message
+ 2305 Important Message
+ 2309 FaxCover
+ 2310 Error: 
+ 2311 \n\nID No: 
+ 2312 Cover Page Editor
+ 2400 Cu&t
+ 2401 &Copy
+ 2402 &Paste
+ 2403 &Font...
+ 2404 &Align Text
+ 2405 &Left
+ 2406 &Center
+ 2407 &Right
+ 2408 &Line, Fill and Color...
+ 2409 Bring to &Front
+ 2410 Send to &Back
+ 2411 &Style Toolbar
+ 2412 &Drawing Toolbar
+ 2413 S&tatus Bar
+ 2414 &Grid Lines
+ 2501 The Cover Page Editor is used for doing layout of cover page forms.  You choose the fields you want, position them, and then save the cover page form with an appropriate name.  When you send a fax, you choose a cover page by name, and then type the text to go in each field.
+ 2502 This editor can update a document created by the Windows 95 Fax Cover Page Editor.\n\nOnly files with the new format and ".COV" extension can be used for sending faxes.
+ 2503 You can paste information from other programs into a cover page.\n\nOn the Insert menu, click Object. You can use existing information, or create new information.
+ 2504 You can select multiple items to work with as a unit.\n\nClick above the group, drag diagonally to create a temporary box around the group, and then release the mouse button.  Or, hold down the control key as you click individual items.
+ 2505 Cover Page Editor comes with several sample cover pages.\n\nOn the File menu, click Open, and then look in your CoverPage folder for Fax Cover Page Files.
+ 2506 You can align a group of items to the left, right, top, or bottom.\n\nTo align items, select the group, click the Layout menu, and then click Align Objects.
+ 2507 You can 'cycle through' each item on a cover page until you select the one you want.\n\nTo do this, click one, and then press the TAB key repeatedly. To select in reverse order, press SHIFT+TAB.
+ 2508 You can duplicate most objects as you drag them.\n\nFirst select the objects. Then, holding CONTROL + SHIFT with the 'move' cursor present, press the right mouse button to drag.\n\nThis doesn't apply to the "Note" field.
+ 2509 You can delete an item by selecting it and then pressing the DELETE key.
+ 2510 You can save an item for later use by dragging it to the gray area on either side of a cover page. Items in this area will not print.
+ 2511 You can move an item quickly in front of or behind others.\n\nTo do this, click the item, click the Layout menu, and then click Bring To Front or Send To Back.
+ 2520 The Cover Page Editor cannot locate the file "%s".\nPlease try to open another cover page file.\n
+ 2521 Not able to locate function PageSetupDlgA.
+ 2522 Not able to locate COMMDLG32.DLL.
+ 2999 Did you know...
+ 3000 There are no fax information fields on the cover page.  (For more information on how to create fax information fields, see the procedures in Help.) Do you want to continue?
+ 3006 Black
+ 3007 White
+ 3008 Light gray
+ 3009 Dark gray
+ 3010 Medium gray
+ 3011 -xxxx,  -xxxx
+ 3012 Nothing more to undo.
+ 3013 Click and drag to insert a freeform polygon, double click to end.
+ 3014 xxxxx X xxxxx
+ 4000 Arial
+ 4001 MS Shell Dlg
+57344 Cover Page Editor
+57345 Ready
+57600 Creates a new document.\nNew
+57601 Opens an existing document.\nOpen
+57602 Closes the active document.\nClose
+57603 Saves the active document.\nSave
+57604 Saves the active document with a new name.\nSave As
+57605 Changes the printing options.\nPage Setup
+57606 Changes the printer and printing options.\nPrint Setup
+57607 Prints the active document.\nPrint
+57609 Displays the entire cover page.\nPrint Preview
+57616 Opens this document.
+57617 Opens this document.
+57618 Opens this document.
+57619 Opens this document.
+57632 Erases the selection.
+57633 Erase everything.
+57634 Copies the selection and puts it on the Clipboard.\nCopy
+57635 Cuts the selection and puts it on the Clipboard.\nCut
+57636 Find the specified text.
+57637 Inserts the contents of the Clipboard.\nPaste
+57638 Insert Clipboard contents and a link to its source.
+57639 Insert Clipboard contents with options.
+57640 Repeat the last action.
+57641 Replace specific text with different text.
+57642 Selects the entire document.
+57643 Undoes the last action.
+57644 Performs the previously undone action again.
+57648 Open another window for the active document
+57649 Arrange icons at the bottom of the window
+57650 Arrange windows so they overlap
+57651 Arrange windows as non-overlapping tiles
+57652 Arrange windows as non-overlapping tiles
+57653 Split the active window into panes
+57664 Displays program information, version number, and copyright.
+57665 Quits the application and saves the open document.
+57666 Opens Help for Fax.
+57680 Switch to the next window pane
+57681 Switch back to the previous window pane
+57856 Insert new linked or embedded object
+57857 Edit linked objects
+57858 Convert object to different type
+57872 Opens embedded or linked object in its original program.
+59136 EXT
+59137 CAP
+59138 NUM
+59139 SCRL
+59140 OVR
+59141 REC
+59393 Displays or hides the Status toolbar.
+61184 Change the window size
+61185 Change the window position
+61186 Reduce the window to an icon
+61187 Enlarge the window to full size
+61188 Switch to the next document window
+61189 Switch to the previous document window
+61190 Close the active window and prompts to save the documents
+61202 Restore the window to normal size
+61203 Activate Task List
+61215 Activate this window

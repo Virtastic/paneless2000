@@ -1,0 +1,6 @@
+DIALOG 0,0 210x90 style=90c80ac5 title='Call Status' font=MS Shell Dlg 8
+  STATIC             id=65535   10,  10   20x20   style=50000003 ex=00000000 '#102'
+  STATIC             id=65535   42,  10  158x11   style=50020000 ex=00000000 'Lift the receiver and click Talk.'
+  STATIC             id=65535   42,  26  145x16   style=50020000 ex=00000000 'To disconnect, click Hang Up and replace the receiver.'
+  BUTTON             id=1300    94,  66   51x14   style=50010001 ex=00000000 '&Talk'
+  BUTTON             id=1301   150,  66   50x14   style=50010000 ex=00000000 'Hang &Up'

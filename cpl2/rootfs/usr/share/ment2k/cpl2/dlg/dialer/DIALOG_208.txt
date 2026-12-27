@@ -1,0 +1,1 @@
+DIALOG 0,0 73x65 style=80c820c0 title='Touchtone Keypad' font=MS Shell Dlg 8

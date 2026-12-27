@@ -1,0 +1,11 @@
+DIALOG 0,0 212x210 style=90c800c4 title='General' font=MS Shell Dlg 8
+  STATIC             id=1018     9,   8   20x10   style=50020000 ex=00000000 'Port:'
+  STATIC             id=1095    31,   8   43x10   style=50020000 ex=00000000 'Com port'
+  BUTTON             id=1029     9,  26  192x44   style=50000007 ex=00000000 '&Speaker volume'
+  msctls_trackbar32  id=1032    66,  40   66x20   style=50030001 ex=00000000 ''
+  STATIC             id=1045    41,  43   18x8    style=50020002 ex=00000000 'Off'
+  STATIC             id=1001   139,  43   21x8    style=50020000 ex=00000000 'High'
+  BUTTON             id=1031     9,  81  192x46   style=50000007 ex=00000000 '&Maximum Port Speed'
+  COMBOBOX           id=1036    44, 100  110x69   style=50210003 ex=00000000 ''
+  BUTTON             id=1060     9, 140  192x51   style=50000007 ex=00000000 'Dial Control'
+  BUTTON             id=1003    43, 160  154x10   style=50010003 ex=00000000 '&Wait for dial tone before dialing'

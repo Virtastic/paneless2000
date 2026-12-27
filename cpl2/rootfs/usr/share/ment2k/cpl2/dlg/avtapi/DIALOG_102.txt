@@ -1,0 +1,10 @@
+DIALOG 0,0 217x117 style=80c808c0 title='Dial' font=MS Shell Dlg 8
+  STATIC             id=207      5,   0   20x20   style=50000003 ex=00000000 '#202'
+  STATIC             id=206     30,   3  175x20   style=50020000 ex=00000000 'Enter a phone number.'
+  COMBOBOX           id=204     10,  25  199x123  style=50210212 ex=00000000 ''
+  BUTTON             id=65535   10,  44  200x31   style=50000007 ex=00000000 'Dial As'
+  BUTTON             id=228     47,  57   51x10   style=50000009 ex=00000000 '&Phone Call'
+  BUTTON             id=229    129,  57   65x10   style=50000009 ex=00000000 '&Internet Call'
+  BUTTON             id=270     10,  80  120x10   style=50010003 ex=00000000 '&Add Number To Speed Dial List'
+  BUTTON             id=257    105,  95   50x14   style=50010001 ex=00000000 'Place &Call'
+  BUTTON             id=2      161,  95   50x14   style=50010000 ex=00000000 'Cancel'

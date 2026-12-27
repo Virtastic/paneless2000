@@ -1,0 +1,7 @@
+DIALOG 0,0 170x135 style=80c800c0 title='More Speed Dial Entries' font=MS Shell Dlg 8
+  STATIC             id=3128     5,   5   20x20   style=50000003 ex=00000000 '#118'
+  STATIC             id=3129    30,   5  140x20   style=50020200 ex=00000000 'Select Entry to Dial'
+  SysListView32      id=3125     5,  30  160x75   style=5081000f ex=00000200 'List1'
+  BUTTON             id=3126     5, 115   50x14   style=50010001 ex=00000000 'Place &Call'
+  BUTTON             id=3127    60, 115   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=2      115, 115   50x14   style=50010000 ex=00000000 'Cancel'

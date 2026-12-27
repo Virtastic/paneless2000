@@ -1,0 +1,5 @@
+DIALOG 0,0 252x218 style=48c00040 title='Routing Priority' font=MS Shell Dlg 8
+  STATIC             id=1405     6,   7  189x18   style=50020000 ex=00000000 '&Incoming faxes will be routed using the extensions listed in the following priority:'
+  LISTBOX            id=1404     7,  26  182x165  style=50a10101 ex=00000000 ''
+  BUTTON             id=1402   196,  26   49x15   style=50010000 ex=00000000 'Move &Up'
+  BUTTON             id=1403   196,  43   49x15   style=50010000 ex=00000000 'Move &Down'

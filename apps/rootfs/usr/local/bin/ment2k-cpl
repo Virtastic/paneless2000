@@ -429,6 +429,7 @@ SOUND_EVENTS = [
     ('Question', 'dialog-question'), ('Restore Down', 'window-unmaximized'),
     ('Restore Up', 'window-unminimized'), ('Start Windows', 'desktop-login'),
     ('Windows Explorer', None), ('Empty Recycle Bin', 'trash-empty'),
+    ('Incoming Fax', 'phone-incoming-call-fax'), ('Outgoing Fax', 'phone-outgoing-calling-fax'),
     ('Power Options', None), ('Critical Battery Alarm', 'battery-caution'),
     ('Low Battery Alarm', 'battery-low'),
 ]

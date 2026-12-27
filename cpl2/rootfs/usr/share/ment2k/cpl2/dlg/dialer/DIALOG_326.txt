@@ -1,0 +1,10 @@
+DIALOG 0,0 247x154 style=80c800c0 title='Add User' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   4  233x16   style=50020000 ex=00000000 'Enter the name of the user to add.  You must search the network directory to verify that the user exists.'
+  STATIC             id=65535    7,  24   18x8    style=50020000 ex=00000000 '&User:'
+  EDIT               id=2000     7,  34  177x12   style=50810080 ex=00000000 ''
+  BUTTON             id=2001   190,  33   50x14   style=50010000 ex=00000000 '&Search'
+  STATIC             id=65535    7,  52   53x8    style=50020000 ex=00000000 'Search &Results:'
+  LISTBOX            id=2002     7,  62  233x65   style=50b10103 ex=00000000 ''
+  BUTTON             id=1      136, 134   50x14   style=50010000 ex=00000000 '&Add'
+  BUTTON             id=2      190, 134   50x14   style=50010000 ex=00000000 '&Cancel'
+  BUTTON             id=2020     7, 136   50x14   style=40000001 ex=00000000 ''

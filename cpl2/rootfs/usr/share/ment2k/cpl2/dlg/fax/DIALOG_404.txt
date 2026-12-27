@@ -1,0 +1,10 @@
+DIALOG 0,0 252x218 style=50c00040 title='Advanced Options' font=MS Shell Dlg 8
+  STATIC             id=258      5,   5   20x20   style=50000003 ex=00000000 '#304'
+  STATIC             id=259     30,  11  217x8    style=50020000 ex=00000000 'Advanced Options'
+  STATIC             id=261      5,  30  242x16   style=50020000 ex=00000000 'Using the Fax Service Management console, you can set retry and archiving options and set up fax devices to send and receive.'
+  BUTTON             id=260      5,  51   24x24   style=50030040 ex=00000000 '#65535'
+  STATIC             id=262     34,  59  213x8    style=50020000 ex=00000000 'Open Fax Service Management Console'
+  BUTTON             id=263      5,  85   24x24   style=50030040 ex=00000000 '#65535'
+  STATIC             id=264     34,  93  213x8    style=50020000 ex=00000000 'Open Fax Service Management Help'
+  BUTTON             id=265      5, 121   24x24   style=50030040 ex=00000000 '#65535'
+  STATIC             id=266     34, 129  213x8    style=50020000 ex=00000000 'Add a Fax Printer'

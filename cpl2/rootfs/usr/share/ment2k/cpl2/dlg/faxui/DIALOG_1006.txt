@@ -1,0 +1,8 @@
+DIALOG 0,0 272x136 style=80c000c0 title='Select fax number' font=MS Shell Dlg 8
+  STATIC             id=1700     5,   5  262x8    style=50020000 ex=00000000 ''
+  STATIC             id=65535    5,  26  262x16   style=50020000 ex=00000000 'This address book entry has both a business and home fax number.  Please choose one to use:'
+  BUTTON             id=1701     5,  47  262x8    style=50000009 ex=00000000 '&Business Fax Number: '
+  BUTTON             id=1702     5,  60  262x8    style=50000009 ex=00000000 '&Home Fax Number: '
+  STATIC             id=65535    5,  73  262x24   style=50020000 ex=00000000 'Other entries may have both a business and home fax number.  If you always want to use the option selected above, check Always use this option.'
+  BUTTON             id=1705     5, 102  262x10   style=50010003 ex=00000000 '&Always use this option'
+  BUTTON             id=1      111, 117   50x14   style=50030001 ex=00000000 'OK'

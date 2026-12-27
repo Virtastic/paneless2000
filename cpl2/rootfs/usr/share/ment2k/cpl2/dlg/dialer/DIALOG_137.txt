@@ -1,0 +1,5 @@
+DIALOG 0,0 186x61 style=80c800c0 title='Add ILS Server' font=MS Shell Dlg 8
+  STATIC             id=65535    7,   7   49x8    style=50020000 ex=00000000 '&Server Address'
+  EDIT               id=1005     7,  18  172x15   style=50810080 ex=00000000 ''
+  BUTTON             id=1       74,  40   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      129,  40   50x14   style=50010000 ex=00000000 'Cancel'

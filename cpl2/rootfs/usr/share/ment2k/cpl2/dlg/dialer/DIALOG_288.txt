@@ -1,0 +1,8 @@
+DIALOG 0,0 250x166 style=80c800c0 title='Take Picture' font=MS Shell Dlg 8
+  BUTTON             id=65535    5,   5  240x153  style=50010007 ex=00000000 '&Video Device'
+  COMBOBOX           id=1119    15,  21  160x70   style=50210103 ex=00000000 ''
+  BUTTON             id=1120   185,  21   50x14   style=50010000 ex=00000000 '&Format...'
+  BUTTON             id=1121   185,  35   50x14   style=50010000 ex=00000000 '&Source...'
+  BUTTON             id=1122   185,  50   50x14   style=50010000 ex=00000000 '&Display...'
+  BUTTON             id=1123   185, 135   50x14   style=50010001 ex=00000000 '&Take Picture'
+  STATIC             id=1124    15,  40  160x110  style=50020201 ex=00000000 'Preview'

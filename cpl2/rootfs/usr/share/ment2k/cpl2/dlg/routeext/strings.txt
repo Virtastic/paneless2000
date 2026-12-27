@@ -1,0 +1,11 @@
+  100 Routeext
+  101 Error
+  102 Please select an e-mail profile.
+  103 Please select inbox profile.
+  104 Please enter a folder name.
+  105 Cannot save routing information.
+  106 The directory name you selected is too long.\n
+  107 Select Destination Directory for Inbound Fax\n
+  108 Received Faxes
+  109 Please select a printer.
+  110 At least one routing option must be enabled.

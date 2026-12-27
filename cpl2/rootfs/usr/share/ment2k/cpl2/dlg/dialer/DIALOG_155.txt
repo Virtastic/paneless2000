@@ -1,0 +1,2 @@
+DIALOG 0,0 125x110 style=80cc0040 title='Video' font=MS Shell Dlg 8
+  STATIC             id=1071     3,  17  119x90   style=50001007 ex=00000000 ''

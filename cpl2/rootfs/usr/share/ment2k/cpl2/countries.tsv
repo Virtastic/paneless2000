@@ -1,0 +1,241 @@
+# name<TAB>country ID<TAB>code<TAB>rule in the same area<TAB>long distance<TAB>international    (Windows 2000, tapisrv.dll)
+Afghanistan	93	93	G	0FG	00EFG
+Albania	355	355	G	0FG	00EFG
+Algeria	213	213	0FG	0FG	00,EFG
+American Samoa	684	684	G		1EFG
+Andorra	376	376	G		00EFG
+Angola	244	244	G	0FG	00EFG
+Anguilla	101	1	G	1FG	011EFG
+Antigua	102	1	G	1FG	011EFG
+Argentina	54	54	G	0FG	00EFG
+Armenia	374	374	G	0FG	00EFG
+Aruba	297	297	G		00EFG
+Ascension Island	247	247	G		01EFG
+Australia	61	61	G	0FG	0011EFG
+Austria	43	43	G	0FG	00EFG
+Azerbaijan	994	994	G	8WFG	8W10EFG
+Bahamas	103	1	G	1FG	011EFG
+Bahrain	973	973	G		0EFG
+Bangladesh	880	880	G	0FG	00EFG
+Barbados	104	1	G	1FG	011EFG
+Barbuda	120	1	G	1FG	011EFG
+Belarus	375	375	G	8WFG	8W10EFG
+Belgium	32	32	0FG	0FG	00EFG
+Belize	501	501	G	G	00EFG
+Benin	229	229	G		00EFG
+Bermuda	105	1	G	1FG	011EFG
+Bhutan	975	975	G		00EFG
+Bolivia	591	591	G	0FG	00EFG
+Bosnia and Herzegovina	387	387	G	0FG	00EFG
+Botswana	267	267	G	0FG	00EFG
+Brazil	55	55	G	0FG	00EFG
+British Virgin Islands	106	1	G	1FG	011EFG
+Brunei	673	673	G	0FG	00EFG
+Bulgaria	359	359	G	0FG	00EFG
+Burkina Faso	226	226	G		00EFG
+Burundi	257	257	G		00EFG
+Cambodia	855	855	G	0FG	00EFG
+Cameroon	237	237	G		00EFG
+Canada	107	1	G	1FG	011EFG
+Cape Verde Islands	238	238	G		0EFG
+Cayman Islands	108	1	G	1FG	011EFG
+Central African Republic	236	236	G		19EFG
+Chad	235	235	G		15EFG
+Chile	56	56	G	FG	00EFG
+China	86	86	G	0FG	00EFG
+Christmas Island	672	672	G	0FG	00EFG
+Cocos-Keeling Islands	6101	61	G	0FG	00EFG
+Colombia	57	57	G	09FG	009EFG
+Comoros	2691	269	G		10EFG
+Congo	242	242	G		00EFG
+Congo, Democratic Republic of the	243	243	G		00EFG
+Cook Islands	682	682	G		00EFG
+Costa Rica	506	506	G		00EFG
+Cote d'Ivoire	225	225	G		00EFG
+Croatia	385	385	G	0FG	00EFG
+Cuba	53	53	G	0FG	119EFG
+Cyprus	357	357	G	G	00EFG
+Czech Republic	420	420	G	G	00EFG
+Denmark	45	45	G		00EFG
+Diego Garcia	246	246	G		00EFG
+Djibouti	253	253	G		00EFG
+Dominica	109	1	G	1FG	011EFG
+Dominican Republic	110	1	G	1FG	011EFG
+Ecuador	593	593	G	0FG	00EFG
+Egypt	20	20	G	0FG	00EFG
+El Salvador	503	503	G		0EFG
+Equatorial Guinea	240	240	G		00EFG
+Eritrea	291	291	G	0FG	00EFG
+Estonia	372	372	G	0IG	00EFG
+Ethiopia	251	251	G	0FG	00EFG
+F.Y.R.O.M. (Former Yugoslav Republic of Macedonia)	389	389	G	0FG	00EFG
+Falkland Islands (Islas Malvinas)	500	500	G		0EFG
+Faroe Islands	298	298	G		00EFG
+Fiji Islands	679	679	G		05EFG
+Finland	358	358	G	0FG	00EFG
+France	33	33	0IG	0IG	00EFG
+French Antilles	5901	590	G		00,EFG
+French Guiana	594	594	0IG	0IG	00,EFG
+French Polynesia	689	689	G		00EFG
+Gabon	241	241	G		00EFG
+Gambia	220	220	G		00EFG
+Georgia	995	995	G	8WFG	8W10EFG
+Germany	49	49	G	0FG	00EFG
+Ghana	233	233	G		00EFG
+Gibraltar	350	350	G		00EFG
+Greece	30	30	G	G	00EFG
+Greenland	299	299	G		009EFG
+Grenada	111	1	G	1FG	011EFG
+Guadeloupe	590	590	0IG	0IG	00,EFG
+Guam	124	1	G	1FG	011EFG
+Guantanamo Bay	5399	53	G	0FG	00EFG
+Guatemala	502	502	G	G	00EFG
+Guinea	224	224	G		00EFG
+Guinea-Bissau	245	245	G		099EFG
+Guyana	592	592	G	0FG	001EFG
+Haiti	509	509	G		00EFG
+Honduras	504	504	G		00EFG
+Hong Kong S.A.R.	852	852	G		001EFG
+Hungary	36	36	G	06,FG	00EFG
+INMARSAT	870	870	00EFG#	00EFG#	00EFG#
+INMARSAT (Atlantic-East)	871	871	00EFG#	00EFG#	00EFG#
+INMARSAT (Atlantic-West)	874	874	00EFG#	00EFG#	00EFG#
+INMARSAT (Indian)	873	873	00EFG#	00EFG#	00EFG#
+INMARSAT (Pacific)	872	872	00EFG#	00EFG#	00EFG#
+Iceland	354	354	G	0FG	00EFG
+India	91	91	G	0FG	00EFG
+Indonesia	62	62	G	0FG	001EFG
+International Freephone Service	800	800			
+Iran	98	98	G	0FG	00EFG
+Iraq	964	964	G	FG	00EFG
+Ireland	353	353	G	0FG	00EFG
+Israel	972	972	G	0FG	00EFG
+Italy	39	39	IG	IG	00EFG
+Jamaica	112	1	G	1FG	011EFG
+Japan	81	81	G	0FG	001EFG
+Jordan	962	962	G	0FG	00EFG
+Kazakhstan	705	7	G	8WFG	8W10EFG
+Kenya	254	254	G	0FG	000EFG
+Kiribati	686	686	G		00EFG
+Korea (North)	850	850	G		00EFG
+Korea (Republic of)	82	82	G	0FG	001EFG
+Kuwait	965	965	G		00EFG
+Kyrgyzstan	996	996	G	0FG	00EFG
+Laos	856	856	G		14EFG
+Latvia	371	371	G	8,FG	00EFG
+Lebanon	961	961	G	0FG	00EFG
+Lesotho	266	266	G		00EFG
+Liberia	231	231	G		0EFG
+Libya	218	218	G	0FG	00EFG
+Liechtenstein	423	423	G	G	00EFG
+Lithuania	370	370	G	8WFG	8W10EFG
+Luxembourg	352	352	G		00EFG
+Macau S.A.R.	853	853	G		00EFG
+Madagascar	261	261	G		00EFG
+Malawi	265	265	G		101EFG
+Malaysia	60	60	G	0FG	00EFG
+Maldives	960	960	G		00EFG
+Mali	223	223	G		00EFG
+Malta	356	356	G		00EFG
+Marshall Islands	692	692	G	1FG	011EFG
+Martinique	596	596	0IG	0IG	00,EFG
+Mauritania	222	222	G		00EFG
+Mauritius	230	230	G		00EFG
+Mayotte Island	269	269	G		00EFG
+Mexico	52	52	G	01FG	00EFG
+Micronesia, Federated States of	691	691	G		011EFG
+Moldova	373	373	G	8WFG	8W10EFG
+Monaco	377	377	G		00EFG
+Mongolia	976	976	G	0FG	00EFG
+Montserrat	113	1	G	1FG	011EFG
+Morocco	212	212	G	0FG	00EFG
+Mozambique	258	258	G		00EFG
+Myanmar	95	95	G		0EFG
+Namibia	264	264	G	0FG	00EFG
+Nauru	674	674	G		00EFG
+Nepal	977	977	G		00EFG
+Netherlands	31	31	G	0FG	00EFG
+Netherlands Antilles	599	599	G	0FG	00EFG
+New Caledonia	687	687	G		00EFG
+New Zealand	64	64	G	0FG	00EFG
+Nicaragua	505	505	G	0FG	00EFG
+Niger	227	227	G		00EFG
+Nigeria	234	234	G	0FG	009EFG
+Niue	683	683	G		00EFG
+Norfolk Island	6722	672	G		0101EFG
+Norway	47	47	G		00EFG
+Oman	968	968	G		00EFG
+Pakistan	92	92	G	0FG	00EFG
+Palau	680	680	G		00EFG
+Panama	507	507	G		00EFG
+Papua New Guinea	675	675	G		05EFG
+Paraguay	595	595	G	0FG	00EFG
+Peru	51	51	G	0FG	00EFG
+Philippines	63	63	G	0FG	00EFG
+Poland	48	48	G	0FG	00EFG
+Portugal	351	351	IG	IG	00EFG
+Puerto Rico	121	1	G	1FG	011EFG
+Qatar	974	974	G		0EFG
+Reunion Island	262	262	0IG	0IG	00EFG
+Romania	40	40	G	0FG	00EFG
+Rota Island	6701	670	G	1FG	011EFG
+Russia	7	7	G	8WFG	8W10EFG
+Rwanda	250	250	G		00EFG
+Saint Lucia	122	1	G	1FG	011EFG
+Saipan Island	670	670	G	G	00EFG
+Samoa	685	685	G		0EFG
+San Marino	378	378	IG	IG	00EFG
+Sao Tome and Principe	239	239	G		00EFG
+Saudi Arabia	966	966	G	0FG	00EFG
+Senegal Republic	221	221	G		00EFG
+Seychelles	248	248	G		00EFG
+Sierra Leone	232	232	G	IG	00EFG
+Singapore	65	65	G		001EFG
+Slovakia	421	421	G	0FG	00EFG
+Slovenia	386	386	G	0FG	00EFG
+Solomon Islands	677	677	G		00EFG
+Somalia	252	252	G		19,EFG
+South Africa	27	27	G	0FG	09EFG
+Spain	34	34	IG	IG	00,EFG
+Sri Lanka	94	94	G	0FG	00EFG
+St. Helena	290	290	G		00EFG
+St. Kitts and Nevis	115	1	G	1FG	011EFG
+St. Pierre and Miquelon	508	508	G		00,EFG
+St. Vincent and the Grenadines	116	1	G	1FG	0EFG
+Sudan	249	249	G	0FG	00EFG
+Suriname	597	597	G		00EFG
+Swaziland	268	268	G		00EFG
+Sweden	46	46	G	0FG	00EFG
+Switzerland	41	41	G	0FG	00EFG
+Syria	963	963	G	0FG	00EFG
+Taiwan	886	886	G	0FG	002EFG
+Tajikistan	992	992	G	8WFG	8W10EFG
+Tanzania	255	255	G	0FG	000EFG
+Thailand	66	66	0FG	0FG	001EFG
+Tinian Island	6702	670	G	1FG	011EFG
+Togo	228	228	G		00EFG
+Tokelau	690	690	G		00EFG
+Tonga	676	676	G		00EFG
+Trinidad and Tobago	117	1	G	1FG	011EFG
+Tunisia	216	216	G	G	00EFG
+Turkey	90	90	G	0FG	00EFG
+Turkmenistan	993	993	G	8WFG	8W10EFG
+Turks and Caicos Islands	118	1	G	1FG	0EFG
+Tuvalu	688	688	G		00EFG
+Uganda	256	256	G	0FG	000EFG
+Ukraine	380	380	G	8WFG	8W10EFG
+United Arab Emirates	971	971	G	0FG	00EFG
+United Kingdom	44	44	G	0FG	00EFG
+United States Virgin Islands	123	1	G	1FG	011EFG
+United States of America	1	1	G	1FG	011EFG
+Uruguay	598	598	G	0FG	00EFG
+Uzbekistan	998	998	G	8WFG	8W10EFG
+Vanuatu	678	678	G		00EFG
+Vatican City	379	39	IG	IG	00EFG
+Venezuela	58	58	G	0FG	00EFG
+Vietnam	84	84	G	0FG	00EFG
+Wallis and Futuna Islands	681	681	G		00,EFG
+Yemen	967	967	G	0FG	00EFG
+Yugoslavia	381	381	G	0FG	99EFG
+Zambia	260	260	G	0FG	00EFG
+Zimbabwe	263	263	G	0FG	00EFG

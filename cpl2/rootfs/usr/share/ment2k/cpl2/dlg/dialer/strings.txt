@@ -1,0 +1,460 @@
+  100 OLE initialization failed.
+  102 Phone Dialer\n\nPhone Dialer\n\n\nPhoneDialer.Document\nPhoneDialer Document
+  116 Phone Dialer - call in progress
+  117 Internet Conference
+  119 Failed to create the main application window.  Shutdown extraneous applications to free resources.
+  120 Failed to access Windows Telephony Services.  Verify the Telephony driver settings in the Control Panel and if these appear to be ok, try using the command 'regsvr32 avTapi.dll' in the program directory.
+  129 Internet Call
+  132 Phone Call
+  133 Phone Dialer - waiting for call
+  135 dialer.chm
+  143 help\\
+  144 dialer.hlp
+20030 Moves back to the previous page\nBack\nBack
+20031 Moves forward to the next page\nForward\nForward
+20032 Displays the directory services home page\nHome\nHome
+20033 Opens the current page in Internet Explorer\nOpen Web Browser\nBrowser
+20034 Refreshes the current page\nRefresh Page\nRefresh
+20035 Stops retrieval of the page\nStop\nStop
+20040 Hide the Phone Dialer window and run the program in the background\nHide Dialer
+20050 Creates a new conference\nNew Conference\nNew
+20051 Deletes selected conference\nDelete
+20052 Edits selected conference\nEdit Conference\nEdit
+20053 Joins selected conference\nJoin Conference\nJoin
+20054 Displays Phone Dialer main window\nOpen Dialer\nOpen
+20060 Deletes selected contact\nDelete
+20061 Shows details about select contact\nContact Details\nDetails
+20062 Finds contact information in directories\nFind Contact\nFind
+20063 Creates a new contact\nNew Contact\nNew
+20064 Creates new group\nNew Group
+20066 Configures directory services\nConfigure Directory Services\nServices
+20067 Add a new directory server\nAdd Server
+20068 Remove directory server from list\nDelete Server
+20069 Opens Windows Address Book\nAddress Book\nBook
+20080 Stops Phone Dialer and ends call notification\nExit Phone Dialer
+20090 Displays items by using large icons\nLarge
+20091 Displays items by using small icons\nSmall
+20100 Place a phone, Internet or conference call\nDial\nDial
+20110 Shows dialer menu\nDialer Menu
+20120 Changes Dialer options\nChange Options\nOptions
+20121 Changes telephony services settings\nTelephony Services
+20130 Shows redial list\nRedial\nRedial
+20140 Cancels conference start reminder\nCancel Reminder\nCancel
+20141 Sets a start reminder for the selected conference\nSet Reminder\nRemind
+20150 Ends participation in current conference\nLeave Conference\nLeave
+20151 Minimizes view to conference window only\nMinimize Conference View\nMinimize
+20152 Opens your preview window\nPreview\nPreview
+20160 Deletes selected conference\nDelete Conference
+20161 Shows details about selected conference\nConference Details\nDetails
+20162 Finds conferences by name, purpose, or owner\nFind Conference\nFind
+20164 Configures conference services\nConfigure Conference Services\nServices
+20170 Shows speed dial list\nSpeed Dial\nSpeed
+20171 Adds item to the speed dial list\nAdd to Speed Dial\nAdd
+20172 Opens speed dial list for editing\nEdit Speed Dial
+20180 Keeps this window on top\nAlways On Top
+20181 Keeps this window on top\nAlways On Top
+20182 Changes video options\nChanges Options\nOptions
+20183 Save Picture\nSave Picture
+20190 Keeps call window on top\n&Always On Top
+20191 Hides current calls\n&Hide Calls
+20192 Keeps call window on top\n&Always On Top
+20193 Opens touchtone keypad window\nTouchtone &Keypad
+20194 Shows caller's vCard information\nShow &vCard
+20195 Opens desktop page form\nSend Page
+20196 Opens text chat window\nOpen Chat
+20197 Opens shared whiteboard window\nOpen Whiteboard
+20198 Begins application sharing session\nShare Application
+20199 Sends touchtone 1\n1
+20200 Sends touchtone 2\n2 - ABC
+20201 Sends touchtone 3\n3 - DEF
+20202 Sends touchtone 4\n4 - GHI
+20203 Sends touchtone 5\n5 - JKL
+20204 Sends touchtone 6\n6 - MNO
+20205 Sends touchtone 7\n7 - PRS
+20206 Sends touchtone 8\n8 - TUV
+20207 Sends touchtone 9\n9 - WYZ
+20208 Sends touchtone 0\n0 - Operator
+20209 Sends touchtone star\n* (Star)
+20210 Sends touchtone pound sign\n# (Pound)
+20211 Slide call windows from the left side of screen\nCalls Slide From &Left
+20212 Slide call windows from the right side of screen\nCalls Slide From &Right
+20213 Adds current call to speed dial list\n&Add to Speed Dial
+20215 Adds a text label under each toolbar button
+20220 Shows/hides current call(s)\nShow/Hide Calls
+20230 Shows contact business phone\nBusiness Phone
+20231 Shows contact company name\nCompany
+20232 Shows contact e-mail address\nE-mail Address
+20233 Shows contact first name\nFirst Name
+20234 Shows contact home phone\nHome Phone
+20235 Shows contact last name\nLast Name
+20236 Shows conference room view\nShow Room
+20237 Shows conference directory view\nConference Directory
+20238 Shows directories view\nShow Directories
+20239 Opens call log window\nCall Log
+20240 Sorts items in ascending order\nAscending
+20241 Sorts contacts by business phone\nBusiness Phone
+20242 Sorts contacts by company\nCompany
+20243 Sorts contacts in descending order\nDescending
+20244 Sorts contacts by e-mail address\nE-mail Address
+20245 Sorts contacts by first name\nFirst Name
+20246 Sorts contacts by home phone\nHome Phone
+20247 Sorts contacts by last name\nLast Name
+20248 Sorts contacts by name\nName
+20249 Shows status bar\nStatus Bar
+20250 Shows toolbars\nToolbars
+20410 Create a new folder\nNew Folder
+20411 Add an ILS Server\nAdd ILS Server
+20412 Rename the selected ILS Server\nRename ILS Server
+20413 Delete the selected ILS Server\nDelete ILS Server
+20414 Desktop &Page...
+20415 DesktopPage
+20416 There are no speed dial items to display.  To add a speed dial, use the Add To Speed Dial List command in the Edit menu.
+30010 ActiveDialerApplication
+30011 Phone Dialer
+30012 Unknown
+30020 Call &Back
+30021 &Close
+30022 &Disconnect
+30023 &Hold
+30024 Desktop &Page
+30025 Mail Messa&ge
+30026 M&onitor
+30027 Request Hold
+30028 T&ake Call
+30029 Take &Message
+30030 &Transfer
+30031 &Who Is It
+30032 Conference Room
+30033 &Reject Call
+30040 Busy
+30041 Connected
+30042 Disconnected
+30043 Holding
+30044 Leaving Message
+30045 Requesting Hold
+30046 Ringing
+30047 Transferring
+30048 Not available
+30049 Connecting...
+30060 You must supply a conference name.
+30070 You must supply a server address.
+30080 Operation: %s \r\nDetails: %s\r\nError: %s
+30081 Error: Phone Dialer
+30082 You must supply a contact to send as your vCard.
+30083 Operation: %s \r\nDetails: %s
+30090 Current Conference
+30091 Conference Directory
+30092 Directories
+30100 Call Disconnected
+30101 Incoming Call Ring
+30102 Outgoing Call Ring
+30121 Active Voice products are protected by one or more of the following United States patents: 5,070,526; 5,488,650; 5,434,906; 5,581,604; 5,533,102; 5,568,540, 5,625,676.
+30130 Make Call
+30140 Redial
+30150 Hide Current &Calls
+30151 Show Current &Calls
+30160 &Edit Speed Dial List...
+30161 &More...
+30162 {list is empty}
+30163 Speed Dial
+30164 Dialed Number
+30165 Name
+30166 Conference Room
+30205 Sorts by conference name\nConference Name
+30206 Sorts by conference description\nDescription
+30207 Sorts by conference start date and time\nConference Start
+30208 Sorts by conference stop date and time\nConference Stop
+30209 Sorts by conference originator name\nConference Originator
+30210 Shows participants in large video windows\nLarge Video
+30211 Shows participants in small video windows\nSmall Video
+30212 Shows participant names under video windows\nShow Names
+30213 There are no items to show in this view.
+30214 The selected server is not responding -- it may be down or temporarily overloaded.\nSelect Refresh to re-query the server.
+30215 The selected server is presently being queried for information.
+30216 The selected server has not been queried yet.\nSelect Refresh to immediately query the server.
+30217 There are no items to show in this view.
+30218 To add a new directory use the Add Directory command in the Edit menu.  The directories contain people and conferences that can receive Internet calls.
+30500 Company Name
+30501 Name
+30502 E-Mail
+30503 First
+30504 Last
+30505 Business Phone
+30506 Home Phone
+30507 Internet Address
+30508 Computer Name
+30509 Internet Phone
+30510 Phone
+30511 Directory Type
+30512  
+30513 This folder contains subfolders of people and conferences that may be dialed.  To see items listed in a subfolder, click on it.
+30600 0 minutes
+30601 5 minutes
+30602 10 minutes
+30603 15 minutes
+30604 30 minutes
+30605 1 hour
+30606 2 hours
+30607 3 hours
+30608 4 hours
+30609 5 hours
+30610 6 hours
+30611 7 hours
+30612 8 hours
+30613 9 hours
+30614 10 hours
+30615 11 hours
+30616 .5 day
+30617 1 day
+30618 2 days
+30619 There are no items to show in this view.  Use the Add User command on the Edit menu to add people from the network  directory.  You must be logged on to the domain to add users.
+30650 This conference is schedule to start in %1:
+30651 You were not reminded of this conference because Phone Dialer was stopped:
+30700 E-mail\r\n%1
+30701 Home Phone\r\n%1
+30702 Business Phone\r\n%1
+30703 Mobile Phone\r\n%1
+30704 Pager\r\n%1
+30705 Business Fax\r\n%1
+30706 Home Fax\r\n%1
+30707 Personal Web Page\r\n%1
+30708 Business Web Page\r\n%1
+30709 Net Phone\r\n%1
+30721 My Network Directory
+30723 Internet Directories
+30724 Directories
+30725 (My Network)
+30726 Conference Directories
+30727 People
+30728 Conferences
+30729 Creating internal program objects.
+30730 Could not create objects stored in the AVTAPI.DLL file.  Does the file exist and is it properly registered?  Use REGSVR32.EXE to register the file.
+30731 Internal program initialization.
+30732 Setting up communication with the AVTAPI.DLL objects.  Please insure that the AVTAPI.DLL file is not corrupted.
+31000 Permanently delete the selected contact(s)?
+31001 Cancel start reminder for this conference?
+31002 You are currently in a call.  Are you sure you want to quit?
+31100 Outgoing
+31101 Incoming
+31102 Conference
+31200 WAV Files (*.wav)|*.wav||""
+31201 wav
+31202 Incoming call
+31203 Outgoing call
+31204 Call holding
+31205 Call holding reminder
+31206 Conference start reminder
+31207 Requesting action
+31208 Call connected
+31209 Call disconnected
+31210 Incoming call canceled by caller
+31220 Images (*.jpg;*.bmp;*.gif)|*.jpg;*.bmp;*gif||""
+31221 JPG
+31222 BMP
+31223 GIF
+31224 Bitmap (*.bmp)|*.bmp||""
+31230 Options
+31231 Setup Wizard
+31240 Searching...
+31241 Too many matches found.  Please further qualify your name
+31242 Search failed.  Are you logged on with a valid domain account?
+31243 No matches found
+31250 No Windows Available
+31251 One of the application components (AVTAPI.DLL) is missing or not properly registered; use regsvr32.exe from the command line to register components.
+31252 Internal failure initializing the general notification object.  Some features of the application will be disabled.
+31317 Add user to buddy list\nAdd User
+31319 Remove user from buddy list\nRemove User
+31320 Refresh the contents of the selected item\nRefresh
+31321 Displays the properties of the selected item.\nProperties
+31335 Refresh the selected item.\nRefresh
+31337 Show current calls\nShow Calls
+31339 Hide Phone Dialer when it is minimized.
+31342 Join
+31345 Remove the selected item from the list.\nDelete
+31347 Send a desktop page message.\nPage
+31348 A Dialer program file appears to be corrupt or out of date.  The volume controls for audio will be disabled (check the AVWAV.DLL file).
+31351 Confernce shown at normal resolution.
+31352 Conference strectched to double normal resolution.
+31353 Conference strectched to quadruple normal resolution.
+31354 Automatically close call window when call is disconnected.\nAut&o Close
+31355 Can't add duplicate user.  '%s' is already listed in the Network Directory.
+50000 MulticastConference
+50001 Machine
+50002 PhoneNumber
+50003 SMTP
+50004 TCP/IP
+50010 VersionNumber
+50020 Microsoft
+50021 SpeedDialView
+50030 CallControl
+50031 CallControlAlwaysOnTop
+50032 CallControlHover
+50033 SlideSide
+50040 DialerExplorerWindow
+50041 SplitterPosition
+50042 ToolBarTextLabels
+50043 ShowToolBars
+50044 ShowStatusBar
+50046 SetupWizard
+50047 HideWhenMinimized
+50050 Item
+50051 Software\\Microsoft\\Dialer\\Directories
+50052 Windows Address Book
+50053 Directories
+50054 WABColumns
+50055 WABSortAscending
+50056 WABSortColumn
+50057 PrimaryILS
+50060 CONFERENCE
+50061 INTERNET
+50062 POTS
+50070 Redial
+50071 Index
+50072 Software\\Microsoft\\Dialer\\Redial
+50073 Max
+50080 Software\\Microsoft\\Dialer\\Speeddial
+50081 Speeddial
+50082 ConfirmExit
+50083 Folders
+50101 http://www.microsoft.com/isapi/redir.dll?prd=Win2000&ar=Partner&sba=ActiveVoice
+50150 vCard
+50151 Display Name
+50152 SendOnCall
+50153 SaveOnReceivedCall
+50160 Confirm
+50161 DisconnectCall
+50162 DisconnectConference
+50163 DeleteContact
+50164 DeleteConference
+50165 ShutdownDialer
+50166 StartDialer
+50170 Calls
+50171 DisconnectRingCountIncoming
+50172 DisconnectRNAIncoming
+50173 DisconnectRingCountOutgoing
+50174 DisconnectRNAOutgoing
+50175 PlayCallersRecordedName
+50180 Media\\Dialer\\
+50181 AppEvents\\Schemes\\Apps\\Dialer\\%1\\.Current
+50182 AppEvents\\Schemes\\Apps\\Dialer
+50183 Sounds
+50184 IncomingCall
+50185 OutgoingCall
+50186 Holding
+50187 HoldingReminder
+50188 ConferenceReminder
+50189 RequestAction
+50190 CallConnected
+50191 CallDisconnected
+50192 CallAbandoned
+50200 Call incoming ring.wav
+50201 Call outgoing ring.wav
+50202 Holding.wav
+50203 Holding reminder.wav
+50204 Conference reminder.wav
+50205 Request action.wav
+50206 Call connected.wav
+50207 Call disconnected.wav
+50208 Call abandoned.wav
+50210 Logging
+50211 IncomingCalls
+50212 OutgoingCalls
+50213 ConferenceCalls
+50214 LogBufferSizeDays
+50220 HoldTransfer
+50221 RemindOnHold
+50222 RemindOnHoldTime
+50223 TransferNumberPhone
+50224 TransferNumberNet
+50230 AudioVideo
+50231 PreviewWindow
+50232 PreviewWindowOnCall
+50251 Microsoft\\Dialer
+50252 %1_picture.jpg
+50253 %1_sound.wav
+50254 %1_call_log.txt
+50255 %1_buddies.dat
+50260 Conference
+50261 Reminder
+50262 ReminderMax
+50263 ReminderDefault
+50264 DisplayReminderPopup
+50265 ReminderSendEmail
+50266 ReminderEmailAddress
+50280 Redial\\AddrIP
+50281 Redial\\AddrConf
+50282 Redial\\AddrPOTS
+50283 AudioIn
+50284 AudioOut
+50285 Conference Services
+50286 HNone
+50287 HInfo
+50288 HILSDisplay
+50289 HILSComputer
+50290 HILSIP
+50291 HDSDisplay
+50292 HDSPhone
+50293 HDSIP
+50294 HDSEmail
+50295 HSDName
+50296 HSDAddress
+50297 SDSortOrder
+50298 SDSortColumn
+50299 DSSortColumn
+50300 DSSortOrder
+50301 ILSSortOrder
+50302 ILSSortColumn
+57344 Dialer
+57345 For Help, press F1
+57346 Select an object on which to get Help
+57600 Create a new document\nNew
+57601 Open an existing document\nOpen
+57602 Close the active document\nClose
+57603 Save the active document\nSave
+57604 Save the active document with a new name\nSave As
+57616 Open this document
+57617 Open this document
+57618 Open this document
+57619 Open this document
+57620 Open this document
+57621 Open this document
+57622 Open this document
+57623 Open this document
+57624 Open this document
+57625 Open this document
+57626 Open this document
+57627 Open this document
+57628 Open this document
+57629 Open this document
+57630 Open this document
+57631 Open this document
+57632 Erase the selection\nErase
+57633 Erase everything\nErase All
+57634 Copy the selection and put it on the Clipboard\nCopy
+57635 Cut the selection and put it on the Clipboard\nCut
+57636 Find the specified text\nFind
+57637 Insert Clipboard contents\nPaste
+57640 Repeat the last action\nRepeat
+57641 Replace specific text with different text\nReplace
+57642 Select the entire document\nSelect All
+57643 Undo the last action\nUndo
+57644 Redo the previously undone action\nRedo
+57653 Split the active window into panes\nSplit
+57664 Display program information, version number and copyright\nAbout
+57665 Quit the application; prompts to save documents\nExit
+57666 Opens help window\nHelp
+57667 List Help topics\nHelp Topics
+57668 Display instructions about how to use help\nHelp
+57669 Display help for clicked on buttons, menus and windows\nHelp
+57670 Display help for current task or command\nHelp
+57680 Switch to the next window pane\nNext Pane
+57681 Switch back to the previous window pane\nPrevious Pane
+61184 Change the window size
+61185 Change the window position
+61186 Reduce the window to an icon
+61187 Enlarge the window to full size
+61188 Switch to the next document window
+61189 Switch to the previous document window
+61190 Close the active window and prompts to save the documents
+61202 Restore the window to normal size
+61203 Activate Task List

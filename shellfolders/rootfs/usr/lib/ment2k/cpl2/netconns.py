@@ -17,6 +17,7 @@ PPTP, OPENVPN = NMI + '.pptp', NMI + '.openvpn'
 VPN_DIRS = ('/usr/lib/NetworkManager/VPN', '/etc/NetworkManager/VPN')
 # marks a direct cable connection. Not user.data: Ubuntu's NetworkManager keeps profiles as netplan files, which lose it.
 DIRECT = 'ment2k-direct-'
+DIALUP = 'org.ment2k.Dialup'                 # a modem calls: dialup.py
 SYSTEM, NOT_SAVED = 0, 2                    # NMSettingSecretFlags
 V = GLib.Variant
 
@@ -89,6 +90,8 @@ class Conn:
             self.user = self.data.get('username' if self.service == OPENVPN else 'user', '')
             self.host = self.data.get('remote' if self.service == OPENVPN else 'gateway', '')
             self.flags = int(self.data.get('password-flags', '0') or 0)
+            if self.service == DIALUP:
+                self.kind = 'dialup'
         elif self.type == 'pppoe':
             self.kind, self.user, self.host = 'pppoe', g('pppoe', 'username'), g('pppoe', 'service')
             self.flags = g('pppoe', 'password-flags', 0)
@@ -100,7 +103,7 @@ class Conn:
 
     @property
     def type_text(self):
-        return {'vpn': 'VPN', 'pppoe': 'Broadband', 'direct': 'Direct'}[self.kind]
+        return {'dialup': 'Dial-up', 'vpn': 'VPN', 'pppoe': 'Broadband', 'direct': 'Direct'}[self.kind]
 
     @property
     def status_text(self):
@@ -108,6 +111,8 @@ class Conn:
 
     @property
     def device_text(self):
+        if self.kind == 'dialup':
+            return self.data.get('modem-name', 'Modem')
         if self.kind == 'vpn':
             return {PPTP: 'WAN Miniport (PPTP)', OPENVPN: 'OpenVPN'}.get(self.service, self.service.rsplit('.', 1)[-1])
         return 'WAN Miniport (PPPoE)' if self.kind == 'pppoe' else 'Network cable'
@@ -117,7 +122,7 @@ class Conn:
         """does this connection take a user name and a password?"""
         if self.kind == 'vpn' and self.service == OPENVPN:
             return self.data.get('connection-type') in ('password', 'password-tls')
-        return self.kind in ('vpn', 'pppoe')
+        return self.kind in ('vpn', 'pppoe', 'dialup')
 
 
 class Connections:
@@ -221,7 +226,13 @@ class Connections:
 
     def activate(self, c, done):
         """done(active connection, error); the state comes with the signals"""
-        self.call(PATH, NMI, 'ActivateConnection', V('(ooo)', (c.path, '/', '/')), lambda r, err: done(r.unpack()[0] if r else '', err))
+        base = '/'
+        if c.kind == 'dialup':                       # needs no other connection: it stands on this computer's own (lo), which is always there
+            try:
+                base = next(a for a in self.prop(PATH, NMI, 'ActiveConnections') if self.prop(a, NMI + '.Connection.Active', 'Type') == 'loopback')
+            except (GLib.Error, StopIteration):
+                pass
+        self.call(PATH, NMI, 'ActivateConnection', V('(ooo)', (c.path, '/', base)), lambda r, err: done(r.unpack()[0] if r else '', err))
 
     def deactivate(self, active, done):
         self.call(PATH, NMI, 'DeactivateConnection', V('(o)', (active,)), lambda r, err: done(err))
@@ -359,6 +370,8 @@ class PasswordAgent:
     """Gives NetworkManager the typed password of one connection while it is being made. NetworkManager asks the agent of the program that started
     the connection first. Any other question is passed on to the session's own agent (nm-applet)."""
 
+    more = {}                                        # other secrets of this one call
+
     def __init__(self, conns, uuid, password, refused):
         """refused(): NetworkManager asks again, so the password was wrong"""
         self.bus, self.uuid, self.password, self.refused, self.given = conns.bus, uuid, password, refused, 0
@@ -401,5 +414,5 @@ class PasswordAgent:
             self.refused()
         else:
             self.given += 1
-            s = {'secrets': V('a{ss}', {'password': self.password})} if setting == 'vpn' else {'password': V('s', self.password)}
+            s = {'secrets': V('a{ss}', dict(self.more, **({'password': self.password} if self.password or not self.more else {})))} if setting == 'vpn' else {'password': V('s', self.password)}
             inv.return_value(GLib.Variant.new_tuple(to_variant({setting: s})))

@@ -1,0 +1,13 @@
+DIALOG 0,0 252x167 style=80c800c0 title='' font=MS Shell Dlg 8
+  BUTTON             id=1053     7,   7  238x92   style=50000007 ex=00000000 'Phone number'
+  STATIC             id=1055    17,  20   48x8    style=50020000 ex=00000000 '&Area code:'
+  COMBOBOX           id=1049    17,  31   48x129  style=50210002 ex=00000000 ''
+  STATIC             id=1057    71,  20  138x8    style=50000000 ex=00000000 '&Phone number:'
+  EDIT               id=1051    71,  30  163x14   style=50810080 ex=00000000 ''
+  STATIC             id=1056    17,  50  219x8    style=50000000 ex=00000000 '&Country/region code:'
+  COMBOBOX           id=1054    17,  61  218x93   style=50210103 ex=00000000 ''
+  BUTTON             id=1048    17,  81  217x10   style=50012403 ex=00000000 '&Use dialing rules'
+  BUTTON             id=1052     7, 103  238x35   style=50000007 ex=00000000 'Co&mment'
+  EDIT               id=1050    17, 115  218x14   style=50810080 ex=00000000 ''
+  BUTTON             id=1      139, 146   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 146   50x14   style=50010000 ex=00000000 'Cancel'

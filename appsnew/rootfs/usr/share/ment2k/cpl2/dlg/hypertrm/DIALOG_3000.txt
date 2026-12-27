@@ -1,0 +1,9 @@
+DIALOG 0,0 187x124 style=90c020c0 title='Connect' font=MS Shell Dlg 8
+  STATIC             id=101      7,  10   18x20   style=50000003 ex=00000000 '#102'
+  EDIT               id=103     32,  13  143x8    style=50000880 ex=00000000 ''
+  EDIT               id=104     32,  25  143x8    style=50000880 ex=00000000 ''
+  EDIT               id=105     32,  37  143x8    style=50000880 ex=00000000 ''
+  BUTTON             id=107      7,  51  173x44   style=50000007 ex=00000000 ' Status '
+  BUTTON             id=1       76, 103   50x14   style=50010000 ex=00000000 'Dial Now'
+  BUTTON             id=2      130, 103   50x14   style=50010001 ex=00000000 'Cancel'
+  STATIC             id=110     10,  72  166x8    style=50020081 ex=00000000 'Connecting'

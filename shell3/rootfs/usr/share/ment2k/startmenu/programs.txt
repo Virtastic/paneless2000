@@ -6,6 +6,10 @@
 
 # accessories
 calc	ment2k-calc
+dialer	/usr/local/bin/dialer	/usr/local/bin/dialer
+faxcover	ment2k-faxcover
+faxqueue	ment2k-cpl2 faxqueue
+faxsend	ment2k-cpl2 faxsend
 charmap	ment2k-charmap
 kodakimg	ment2k-imaging
 mspaint	ment2k-mspaint
@@ -87,6 +91,7 @@ dfrg.msc	ment2k-dfrg
 diskmgmt.msc	diskmgmt
 eventvwr	eventvwr
 eventvwr.msc	eventvwr
+faxserv.msc	/usr/local/lib/ment2k/admintools/console.py faxserv
 gpedit.msc	/usr/local/lib/ment2k/admintools/console.py gpedit
 fsmgmt.msc	/usr/local/lib/ment2k/admintools/console.py fsmgmt
 lusrmgr.msc	/usr/local/lib/ment2k/admintools/console.py lusrmgr
@@ -111,6 +116,8 @@ netplwiz	ment2k-cpl2 users
 powercfg.cpl	ment2k-cpl2 power
 sticpl.cpl	ment2k-cpl2 scanners
 sysdm.cpl	ment2k-cpl system
+fax.cpl	ment2k-cpl2 fax
+control fax	ment2k-cpl2 fax
 telephon.cpl	ment2k-cpl telephon
 timedate.cpl	ment2k-cpl2 timedate
 wuaucpl.cpl	ment2k-cpl2 wuaucpl	/usr/lib/ment2k/cpl2/wuaucpl.py

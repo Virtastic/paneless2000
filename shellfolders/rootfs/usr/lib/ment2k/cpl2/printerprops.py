@@ -446,7 +446,11 @@ class PrinterProperties(QSheet):
         p.at(sized('Print _Test Page', self.test, 117), 254, 321)
 
     def prefs(self, system):
-        Preferences(self.q, system, self)
+        if not system and self.attr.get('device-uri', '').startswith('ment2kfax:'):
+            import faxcpl
+            faxcpl.FaxOptions(self.q, self)
+        else:
+            Preferences(self.q, system, self)
 
     def test(self):
         err = wait(self, lambda: pa.test_page(self.q, self.name, self.model, pa.port_name(self.uri)[0]))
@@ -701,4 +705,7 @@ def preferences(queue):
     if queue not in cupsinfo.cups_printers():
         missing(queue)
         return None
+    if pa.attributes(queue).get('device-uri', '').startswith('ment2kfax:'):
+        import faxcpl
+        return faxcpl.FaxOptions(queue)
     return Preferences(queue)

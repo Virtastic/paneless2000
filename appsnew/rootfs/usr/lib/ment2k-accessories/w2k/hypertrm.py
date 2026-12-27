@@ -1,11 +1,12 @@
 """HyperTerminal (hypertrm.exe) for MENT2K: Windows 2000's window, toolbar and dialogs around a real terminal (VTE), over a real serial
 port or a Telnet connection (commlink.py). Connections are saved as .ht files in ~/.config/ment2k/hypertrm.
 
-This computer has no telephone modem, so the fields for dialling are greyed; what is not built (Zmodem, Kermit, printing, Input
-Translation, waiting for a call) is greyed too.
+Telephone calls are in htdial.py; without a modem the fields for dialling are greyed; what is not built (Zmodem, Kermit, printing, Input
+Translation) is greyed too.
   hypertrm [file.ht] [/t host[:port]]"""
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -21,7 +22,7 @@ from .common import (FACE, HILIGHT, SHADOW, Gdk, GLib, Gtk, MenuBuilder, about, 
                      message)
 from .commlink import BAUD, Serial, Telnet, ports  # noqa: E402
 from .res import dialog, w2kdlg  # noqa: E402
-from . import xmodem  # noqa: E402
+from . import htdial, xmodem  # noqa: E402
 
 SHARE = os.environ.get("MENT2K_HT_SHARE", "/usr/share/ment2k/hypertrm")
 ICON = "ment2k-hypertrm"
@@ -35,7 +36,7 @@ scrollbar.ht-scroll button.up:disabled, scrollbar.ht-scroll button.down:disabled
 BLACK, DARK = (0, 0, 0), (0x40 / 255,) * 3
 TCP = "TCP/IP (Winsock)"
 PORT = {"speed": "9600", "bits": "8", "parity": "None", "stop": "1", "flow": "Hardware"}
-DEFAULTS = {"name": "", "icon": 100, "via": "", "host": "", "tcpport": 23, "port": dict(PORT), "winkeys": False, "backspace": 0, "emulation": 0,
+DEFAULTS = {"name": "", "icon": 100, "via": "", "host": "", "tcpport": 23, "country": "", "area": "", "phone": "", "usecodes": True, "redial": False, "port": dict(PORT), "winkeys": False, "backspace": 0, "emulation": 0,
             "ident": "ANSI", "lines": 500, "sound": False, "cursor": 1, "blink": True, "sendlf": False, "echo": False, "linedelay": 0, "chardelay": 0,
             "addlf": False, "sevenbit": False, "wrap": True, "toolbar": True, "statusbar": True, "font": {"Font": "Terminal", "Size": 6, "Bold": False,
                                                                                                          "Italic": False}}
@@ -135,7 +136,7 @@ class Window(Gtk.Window):
         self.s, self.path, self.dirty = json.loads(json.dumps(DEFAULTS)), None, False
         self.link, self.since, self.state, self.timer = None, 0, 513, 0
         self.capture, self.paused, self.queue, self.busy = None, False, [], 0
-        self.xfer = None
+        self.xfer = self.waiting = None
         box = Gtk.VBox()
         self.add(box)
         self.mb = MenuBuilder(self)
@@ -212,7 +213,7 @@ class Window(Gtk.Window):
                 ("_Edit", [("_Copy", "<Control>c", self.copy), ("_Paste to Host", "<Control>v", self.paste), "-", ("_Select All", None, lambda: self.term.select_all())]),
                 ("_View", [("check", "_Tool Bar", None, lambda on: self.show_bar("toolbar", on), True), ("check", "_Status Bar", None, lambda on: self.show_bar("statusbar", on), True),
                            "-", ("_Font...", None, self.font), "-", ("Sna_p", None, self.snap)]),
-                ("_Call", [("_Call ", None, self.call), ("_Wait for a Call", None, None), ("_Stop Waiting", None, None), "-", ("_Disconnect", None, self.hang)]),
+                ("_Call", [("_Call ", None, self.call), ("_Wait for a Call", None, self.wait_call), ("_Stop Waiting", None, self.stop_waiting), "-", ("_Disconnect", None, self.hang)]),
                 ("_Transfer", [("_Send File...", None, self.send), ("_Receive File...", None, self.receive), ("_Capture Text...", None, self.capture_text),
                                ("Send _Text File...", None, self.send_text), "-", ("Capture to _Printer", None, None)]),
                 ("_Help", [("_Help Topics", None, lambda: help_topics(self, "hypertrm")), "-", ("_About HyperTerminal", None, lambda: about(self, S(100), ICON))])]
@@ -246,11 +247,11 @@ class Window(Gtk.Window):
         W = w.get_allocated_width()
         fill(cr, 0, 0, W, 18, FACE)
         km = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
-        st = {510: lambda: "%s %s" % (S(510), self.clock()), 513: lambda: S(513), 514: lambda: S(514), 412: lambda: "%s %s" % (S(510), self.clock())}[self.state]()
+        st = {510: lambda: "%s %s" % (S(510), self.clock()), 513: lambda: S(513), 514: lambda: S(514), 525: lambda: S(525), 412: lambda: "%s %s" % (S(510), self.clock())}[self.state]()
         dev = S(930)
         if self.link and self.state == 510:
             p = self.s["port"]
-            dev = S(523) if self.s["via"] == TCP else "%s %s-%s-%s" % (p["speed"], p["bits"], p["parity"][0], p["stop"])
+            dev = S(523) if self.s["via"] == TCP else S(522) if htdial.is_modem(self.s["via"]) else "%s %s-%s-%s" % (p["speed"], p["bits"], p["parity"][0], p["stop"])
         for a, b, t, on in ((0, 137, st, True), (140, 218, S(EMU[self.s["emulation"]][0]), True), (221, 306, dev, True), (309, 370, S(516), km.get_scroll_lock_state()),
                             (373, 415, S(517), km.get_caps_lock_state()), (418, 457, S(518), km.get_num_lock_state()), (460, max(520, W - 1), S(519), bool(self.capture))):
             fill(cr, a, 0, b - a, 1, SHADOW); fill(cr, a, 0, 1, 18, SHADOW)
@@ -323,7 +324,10 @@ class Window(Gtk.Window):
         ready = bool(s["via"])
         for n, v in (("hang", on), ("send", up), ("recv", up)):
             self.b[n].set_sensitive(v)
-        for n, v in (("Call ", not on), ("Disconnect", on), ("Send File...", up), ("Receive File...", up), ("Send Text File...", up), ("Save", ready), ("Save As...", ready)):
+        free = not on and not self.waiting
+        self.mb.items["Wait for a Call"].set_sensitive(free and htdial.is_modem(s["via"]))
+        self.mb.items["Stop Waiting"].set_sensitive(bool(self.waiting))
+        for n, v in (("Call ", free), ("Disconnect", on), ("Send File...", up), ("Receive File...", up), ("Send Text File...", up), ("Save", ready), ("Save As...", ready)):
             self.mb.items[n].set_sensitive(v)
         self.edit_state()
         self.status.queue_draw()
@@ -424,12 +428,14 @@ class Window(Gtk.Window):
 
     # -- the line
     def call(self):
-        if self.link:
+        if self.link or self.waiting:
             return
         s = self.s
         if not s["via"]:
             if not self.describe():
                 return
+        if htdial.is_modem(s["via"]):
+            return self.call_modem()
         if s["via"] == TCP:
             if not s["host"]:
                 message(self, S(100), S(619), "error")
@@ -447,6 +453,53 @@ class Window(Gtk.Window):
                 return
             self.up()
             return
+        self.update()
+
+    # -- through a modem (htdial.py)
+    def the_modem(self):
+        m = htdial.find(self.s["via"])
+        if m is None:
+            message(self, S(100), S(620).replace("\n", " "), "error")
+        return m
+
+    def call_modem(self):
+        if not self.s["phone"]:
+            message(self, S(100), S(40808), "error")
+            return self.properties()
+        if not htdial.tapirules.ensure_location(self):
+            return message(self, S(100), S(616), "error")
+        H = sys.modules[__name__]
+        what = htdial.Connect(self, H).run()
+        m = what and self.the_modem()
+        if not m:
+            return
+        self.state = 514
+        self.status.queue_draw()
+        line = htdial.Dial(self, H, m, what).run()
+        self.state = 513
+        if line:
+            self.joined(line)
+        self.update()
+
+    def joined(self, line):
+        self.waiting = None
+        self.link = htdial.ModemLink(line, self.got, self.lost)
+        self.up()
+
+    def wait_call(self):
+        m = self.the_modem()
+        if m:
+            self.waiting, self.state = htdial.Waiting(m, self.joined, self.not_waiting), 525
+            self.update()
+
+    def not_waiting(self, used):
+        self.stop_waiting()
+        message(self, S(100), S(609) if used else S(620).replace("\n", " "), "error")
+
+    def stop_waiting(self):
+        if self.waiting:
+            w, self.waiting, self.state = self.waiting, None, 513
+            w.stop()
         self.update()
 
     def sound(self, name):
@@ -495,6 +548,7 @@ class Window(Gtk.Window):
         if self.link and message(self, S(100), S(108).replace("\r", "\n"), "warning", ("Yes", "No")) != "Yes":
             return False
         self.hang()
+        self.stop_waiting()
         if self.dirty and self.s["via"]:
             r = message(self, S(100), S(106).replace("%s", self.s["name"]), "question", ("Yes", "No", "Cancel"))
             if r not in ("Yes", "No"):
@@ -551,22 +605,24 @@ class Window(Gtk.Window):
         enter_ok(d)
         d.show_all()
         f.chosen()
+        if htdial.is_modem(f.via() or ""):
+            p.w[109].grab_focus()
         while d.run() == Gtk.ResponseType.OK:
             e = f.store()
             if e:
                 message(d, S(100), S(e), "error")
                 continue
             d.destroy()
-            return s["via"] == TCP or port_sheet(self, s)
+            return s["via"] == TCP or htdial.is_modem(s["via"]) or port_sheet(self, s)
         d.destroy()
         return False
 
-    def properties(self):
+    def properties(self, parent=None):
         if not self.s["via"] and not self.s["name"]:
             if self.describe():
                 self.call()
             return
-        Properties(self).run()
+        Properties(self, parent).run()
 
     def files(self, title, save, name="", pats=((208, 209), (200, 201)), start=None):
         d = Gtk.FileChooserDialog(title=title, transient_for=self, action=Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN)
@@ -763,11 +819,22 @@ class Line:
     def __init__(self, page, s):
         self.p, self.s = page, s
         self.list = ports()
-        names = [(d, n) for n, d, _w in self.list]
+        names = htdial.modems() + [(d, n) for n, d, _w in self.list]
         if s["via"] and s["via"] != TCP and s["via"] not in dict(names):
-            names.insert(0, (s["via"], os.path.basename(s["via"]) + " (not connected)"))
+            names.insert(0, (s["via"], os.path.basename(s["via"].rpartition(":")[2]) + " (not connected)"))
         names.append((TCP, S(524)))
         page.combo(111, names, s["via"] or names[0][0])
+        country, area = htdial.home()
+        page.combo(114, htdial.countries(), s["country"] or country)
+        page.text(107, s["area"] if s["country"] else area)
+        page.text(109, s["phone"])
+        page.w[109].set_activates_default(True)
+        page.w[107].set_max_length(10)
+        page.w[109].set_max_length(60)
+        if 116 in page.w:
+            page.check(116, s["usecodes"])
+            page.check(119, s["redial"])
+            page.w[116].connect("toggled", lambda *_: self.chosen())
         page.text(214, s["host"])
         page.text(207, str(s["tcpport"]))
         page.w[214].set_activates_default(True)
@@ -786,8 +853,10 @@ class Line:
                     p.outer[i].set_visible(on)
         for lab, ed in ((213, 214), (206, 207)):
             p.w[lab].set_mnemonic_widget(p.w[ed])
-        for i in (113, 114, 106, 107, 108, 109, 105, 118, 116, 119):   # numbers to dial: there is no modem
-            p.sensitive(i, False)
+        phone = htdial.is_modem(self.via() or "")
+        codes = phone and (p.check(116) if 116 in p.w else True)
+        for i, on in ((113, codes), (114, codes), (106, codes), (107, codes), (108, phone), (109, phone), (105, phone), (118, codes), (116, phone), (119, phone)):
+            p.sensitive(i, on)
         p.sensitive(115, not tcp)
         d = next((w for _n, dv, w in self.list if dv == self.via()), None)
         p.w[111].set_tooltip_text("%s, %s" % (d, self.via()) if d else None)
@@ -799,6 +868,15 @@ class Line:
             if not h or any(c.isspace() for c in h) or not n.isdigit() or not 0 < int(n) < 65536:
                 return 619
             s["host"], s["tcpport"] = h, int(n)
+        if htdial.is_modem(v):
+            area, phone = self.p.text(107).strip(), self.p.text(109).strip()
+            if area and not area.isdigit() or not re.fullmatch(r"[0-9A-Da-d ()+.,/*#!@$TPWtpw-]*", phone):
+                return 615
+            if not phone and "phone" in s and 116 not in self.p.w:
+                return 40808
+            s["country"], s["area"], s["phone"] = self.p.w[114].get_active_id() or s["country"], area, phone
+            if 116 in self.p.w:
+                s["usecodes"], s["redial"] = self.p.check(116), self.p.check(119)
         s["via"] = v
         return 0
 
@@ -862,11 +940,11 @@ def port_sheet(parent, s):
 
 
 class Properties:
-    def __init__(self, win):
+    def __init__(self, win, parent=None):
         self.win = win
         self.s = s = json.loads(json.dumps(win.s))
         m = w2kdlg()
-        d = self.d = Gtk.Dialog(title="%s Properties" % s["name"], transient_for=win, modal=True)
+        d = self.d = Gtk.Dialog(title="%s Properties" % s["name"], transient_for=parent or win, modal=True)
         d.set_resizable(False)
         d.connect("realize", lambda w: w.get_window().set_functions(Gdk.WMFunction.MOVE | Gdk.WMFunction.CLOSE))
         nb = Gtk.Notebook()
@@ -912,6 +990,8 @@ class Properties:
 
     def configure(self):
         self.s["via"] = self.line.via()
+        if htdial.is_modem(self.s["via"]):                        # the modem's own box
+            return htdial.configure(self.d, self.s["via"])
         port_sheet(self.d, self.s)
 
     def setup(self):
@@ -959,7 +1039,7 @@ class Properties:
             s["lines"] = min(100000, int(b.text(328))) if b.text(328).isdigit() else 500
             s["sound"] = b.check(304)
             if s != w.s:
-                again = w.link and any(s[k] != w.s[k] for k in ("via", "host", "tcpport"))
+                again = w.link and any(s[k] != w.s[k] for k in ("via", "host", "tcpport", "country", "area", "phone"))
                 port = w.link and s["port"] != w.s["port"] and s["via"] != TCP
                 w.s, w.dirty = s, True
                 if again:

@@ -1,0 +1,76 @@
+  243 Preparing the Cover Page
+  244 You can customize your cover page and add a note for the recipient.
+  245 Adding a Cover Page
+  246 You can add a cover page to your document and include a note for the recipient.
+  247 Could not launch the telephony settings control panel.
+  248 At %s
+  249 <Multiple Recipients>
+  250 <None Specified>
+  251 Fax Scanning Error
+  252 You must scan the image as a black and white image.
+  253 Send Fax Wizard
+  254 The send fax wizard has detected that this is the first time it has been run.\nTo send a coverpage with complete information, it is necessary to fill in some user information in the fax control panel.\nWould you like the control panel to be launched automatically?  If you choose no, you may enter data into the control panel at a later time.
+  255 Could not launch the fax control panel.
+  256 Default
+  257 Normal (200x200 dpi)
+  258 Draft (200x100 dpi)
+  259 None - Dial exactly as typed (no prefixes)
+  260 Error
+  262 Please enter the recipient's name.
+  263 Please enter the recipient's fax number.
+  264 Please enter the recipient's area code.
+  265 Some recipients were discarded because their addresses don't appear to be fax numbers.
+  266 Cover page for: 
+  267 Couldn't send cover page to '%s'.
+  268 Fax Client Setup Wizard
+  269 Fax network client setup failed. Please contact your system administrator.
+  270 Couldn't start fax configuration applet. Please make sure it's properly installed.
+  271 Please enter something into Note and/or Subject field.
+  272 Recipient name
+  273 Fax number
+  274 Fax Server
+  275  (Common)
+  276  (Personal)
+  277 Couldn't connect to the shared fax printer because the server doesn't seem to have Fax Server installed.
+  278  (Home)
+  279  (Business)
+  280 The recipient's name must be ASCII.
+  281 The fax number may only contain letters and numbers.
+  282 The area code may only contain the digits [0-9].
+  283 Recipient and Dialing Information
+  284 Type the name and fax number of each recipient or click Address Book to find this information.
+  287 Scanning Documents
+  288 You can scan a document and include it with your fax.
+  289 Scheduling Transmission
+  290 Specify the time that you want the fax sent.
+  291 Summary
+  292 Review your recipient information. Click back to change information, click finish to send your fax.
+  293 Welcome to Send a Fax Wizard
+  294 You can send a fax with this wizard.
+  295 h  :  mm   tt
+  296 Verdana Bold
+  297 12
+  298 When discount rates apply
+  299 Now
+  500 Cannot resolve shortcut file '%s'.
+  501 Confirm Cover Page Delete
+  502 Are you sure you want to delete '%s'?
+  503 Could not delete '%s'.
+  504 Cannot create shortcut from '%s' to '%s'.
+  505 Cannot copy file '%s' to '%s'.
+  506 Cover page filename is too long.
+  507 Cover page file '%s' has already been added.
+  508 Cover page directory has not been configured.
+  509 Cover page files must have %s extension.
+  510 Browse for New Cover Page File
+  511 Cover Page Files
+  512 Cannot start cover page editor '%s'.
+  513 Cannot locate the cover page editor program.
+  514 Error
+  515 %systemroot%\\system32\\faxserv.msc
+  516 %systemroot%\\help\\faxmgmt.chm
+  517 %systemroot%\\system32\\shell32.dll
+  518 Fax
+  519 Add a Fax Printer
+  520 The Fax printer was created successfully.
+  521 The Fax printer could not be created.  Please verify your modem is installed correctly.

@@ -1,0 +1,5 @@
+DIALOG 0,0 115x114 style=10c80040 title='Fax Printers' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   5  105x8    style=50020000 ex=00000000 'Select a fax printer:'
+  LISTBOX            id=702      5,  18  105x72   style=50b10003 ex=00000000 ''
+  BUTTON             id=1        5,  95   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2       60,  95   50x14   style=50010000 ex=00000000 'Cancel'

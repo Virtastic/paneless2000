@@ -1,0 +1,7 @@
+DIALOG 0,0 317x154 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x16   style=50020000 ex=00000000 'Windows will now try to detect your modem.  Before continuing, you should:'
+  STATIC             id=65535  112,  29  130x17   style=50020000 ex=00000000 '1.  If the modem is attached to your\n     computer, make sure it is turned on.'
+  STATIC             id=1012   112,  51  130x19   style=50020000 ex=00000000 '2.  Quit any programs that may be using\n     the modem.'
+  STATIC             id=65535  100,  73  187x11   style=50020000 ex=00000000 'Click Next when you are ready to continue.'
+  BUTTON             id=1001   100,  97  187x10   style=50010003 ex=00000000 '&Don\'t detect my modem; I will select it from a list.'
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

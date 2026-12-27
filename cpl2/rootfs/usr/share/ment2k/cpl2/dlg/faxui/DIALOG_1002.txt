@@ -1,0 +1,9 @@
+DIALOG 0,0 317x143 style=50c00040 title='Send Fax Wizard' font=MS Shell Dlg 8
+  STATIC             id=1406    22,   0  285x8    style=50020000 ex=00000000 'Select a cover page template.  You must also type a subject or note for the cover page.'
+  BUTTON             id=1400    22,   0  285x10   style=50010003 ex=00000000 '&Include a cover page.  Use the following template:'
+  STATIC             id=1407    22,  18   70x8    style=50020000 ex=00000000 'Cover page &template: '
+  COMBOBOX           id=1401    97,  15  145x66   style=50210003 ex=00000000 ''
+  STATIC             id=1402    22,  34   70x8    style=50020000 ex=00000000 '&Subject line:'
+  EDIT               id=1403    22,  47  220x14   style=50810080 ex=00000000 ''
+  STATIC             id=1404    22,  66   70x8    style=50020000 ex=00000000 'N&ote:'
+  EDIT               id=1405    22,  79  220x64   style=50a11044 ex=00000000 ''

@@ -48,6 +48,7 @@ CONTROL_PANEL = [
      'and makes network files available offline', 'ment2k-folder-options', 'ment2k-folderoptions'),
     ('fonts', 'Fonts', 'Displays and manages fonts on your computer',
      'preferences-desktop-font', 'gnome-font-viewer'),
+    ('fax', 'Fax', 'Changes your personal Fax options', 'ment2k-fax', 'ment2k-cpl2 fax'),
     ('joy', 'Game Controllers', 'Adds, removes, and configures game controller hardware such as joysticks and gamepads',
      'input-gaming', 'ment2k-cpl joy'),
     ('inetcpl', 'Internet Options', 'Configures your Internet display and connections settings',

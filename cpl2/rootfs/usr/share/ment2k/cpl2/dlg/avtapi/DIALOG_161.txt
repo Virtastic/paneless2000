@@ -1,0 +1,13 @@
+DIALOG 0,0 276x141 style=40002040 title='' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   5   20x20   style=50000003 ex=00000000 '#236'
+  BUTTON             id=248     33,   6  109x14   style=50010000 ex=00000000 'Phone and Modem &Options...'
+  BUTTON             id=65535    5,  30  180x29   style=50000007 ex=00000000 'Preferred Line For Calling'
+  BUTTON             id=262     35,  43   37x10   style=50000009 ex=00000000 'Ph&one'
+  BUTTON             id=263    113,  43   45x10   style=50000009 ex=00000000 'I&nternet'
+  BUTTON             id=65535    5,  65  266x70   style=50000007 ex=00000000 'Line Used For'
+  STATIC             id=240     32,  84   59x8    style=50020000 ex=00000000 '&Phone Calls:'
+  COMBOBOX           id=225    111,  82  155x70   style=50210103 ex=00000000 ''
+  STATIC             id=241     32, 100   73x8    style=50020000 ex=00000000 '&Internet Calls:'
+  COMBOBOX           id=226    111,  98  155x69   style=50210103 ex=00000000 ''
+  STATIC             id=242     32, 116   68x8    style=50020000 ex=00000000 'Internet Con&ferences:'
+  COMBOBOX           id=227    111, 114  155x63   style=50210103 ex=00000000 ''

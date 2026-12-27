@@ -135,6 +135,7 @@ ALIASES.append((_p, 'C:\\windows'))
 # the shared Start menu folder (panelmenus/): Start button > Open All Users
 ALL_USERS = os.path.join(MENT2K_SHARE, 'All Users')
 ALIASES.append((ALL_USERS, 'C:\\home\\All Users'))
+ALIASES.append(('/var/lib/ment2k-fax/My Faxes', 'C:\\home\\All Users\\Documents\\My Faxes'))
 # Outlook Express's folder has the program's name
 OE_DIRS = ('/opt/thunderbird', '/Program Files/thunderbird')
 for _p in OE_DIRS + (os.path.join(WINE_PF, 'Outlook Express'),):

@@ -1,0 +1,7 @@
+DIALOG 0,0 226x113 style=80c800c0 title='Send Fax Wizard' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   5  216x16   style=50020000 ex=00000000 'This is the first time you have run the Send Fax Wizard.'
+  STATIC             id=65535    5,  26  216x16   style=50020000 ex=00000000 'You may edit your user information now or keep your current user information.'
+  BUTTON             id=1900     5,  47  216x8    style=50000009 ex=00000000 'Edit the user information now'
+  BUTTON             id=1901     5,  60  216x8    style=50000009 ex=00000000 'Keep the current user information'
+  STATIC             id=65535    5,  73  216x16   style=50020000 ex=00000000 'You may edit your user information at any time in the Fax Control Panel.'
+  BUTTON             id=1       88,  94   50x14   style=50030001 ex=00000000 'OK'

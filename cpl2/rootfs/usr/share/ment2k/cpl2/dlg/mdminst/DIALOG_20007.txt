@@ -1,0 +1,7 @@
+DIALOG 0,0 317x154 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x19   style=50020000 ex=00000000 'Windows detected the following modems.'
+  STATIC             id=65535  100,  30  185x32   style=50020000 ex=00000000 'Uncheck the modems you do not wish to install.\nIf you want to change any of the detected modems, select it in the list below, and click Change.'
+  STATIC             id=65535  100,  70  196x8    style=50020000 ex=00000000 'Detected modems:'
+  SysListView32      id=1101   100,  80  196x40   style=5083c85d ex=00000000 'Detected modems:'
+  BUTTON             id=1004   242, 125   54x14   style=50010000 ex=00000000 '&Change...'
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

@@ -1,0 +1,9 @@
+DIALOG 0,0 252x218 style=80c800c0 title='Area Code Rules' font=MS Shell Dlg 8
+  STATIC             id=2000     7,   7  238x16   style=50020000 ex=00000000 'An area code rule determines how phone numbers are dialed from your current area code to other area codes and within your area code.'
+  STATIC             id=65535    7,  31  238x8    style=50020000 ex=00000000 'Area &code rules:'
+  SysListView32      id=1033     7,  42  238x99   style=5081801d ex=00000200 ''
+  BUTTON             id=1030    87, 145   50x14   style=50010000 ex=00000000 '&New...'
+  BUTTON             id=1031   141, 145   50x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=1032   195, 145   50x14   style=50010000 ex=00000000 '&Delete'
+  BUTTON             id=2006     7, 166  238x45   style=50000007 ex=00000000 'Description'
+  STATIC             id=1039    14, 180  224x24   style=50020000 ex=00000000 ''

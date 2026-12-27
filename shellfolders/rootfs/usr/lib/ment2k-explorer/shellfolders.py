@@ -295,7 +295,7 @@ class Printers(Provider):
     def build(self, data):
         out = []
         for p in data:
-            out.append(self.item(p.queue, p.name, 'ment2k-printer-default' if p.default else 'ment2k-printer', 1, p=p,
+            out.append(self.item(p.queue, p.name, ('ment2k-fax' if p.uri.startswith('ment2kfax:') else 'ment2k-printer') + ('-default' if p.default else ''), 1, p=p,
                                  jobs=str(p.jobs), status=p.status, comment=p.comment, location=p.location, model=p.model))
         return out
 
@@ -481,7 +481,7 @@ class Network(Provider):
 
     @staticmethod
     def _conn_icon(c):
-        return 'ment2k-conn-dial' if c.state == 'connected' else 'ment2k-conn-dial-off'
+        return ('ment2k-conn-modem' if c.kind == 'dialup' else 'ment2k-conn-dial') + ('' if c.state == 'connected' else '-off')
 
     def start(self):
         if self.conns is not None:
@@ -529,7 +529,7 @@ class Network(Provider):
             win._mi(m, 'C_onnect...', lambda: self._connect(win, c), sensitive=one, bold=True, help='Connects the selected connection.')
             win._mi(m, 'Stat_us', None, sensitive=False)
         win._sep(m)
-        win._mi(m, 'Create _Shortcut', lambda: self.shortcut(win, c.name, ['ment2k-cpl2', 'netconnect', c.uuid], 'ment2k-conn-dial'),
+        win._mi(m, 'Create _Shortcut', lambda: self.shortcut(win, c.name, ['ment2k-cpl2', 'netconnect', c.uuid], 'ment2k-conn-modem' if c.kind == 'dialup' else 'ment2k-conn-dial'),
                 sensitive=one, help='Creates shortcuts to the selected items.')
         win._mi(m, '_Delete', lambda: self.delete(win, sel), help='Deletes the selected items.')
         win._mi(m, 'Rena_me', win.rename_selected, sensitive=one, help='Renames the selected item.')

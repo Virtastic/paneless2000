@@ -1,0 +1,9 @@
+DIALOG 0,0 252x218 style=50c00040 title='Cover Pages' font=MS Shell Dlg 8
+  STATIC             id=218      5,   5   20x20   style=50000003 ex=00000000 '#303'
+  STATIC             id=219     30,  11  217x8    style=50020000 ex=00000000 'These are your &personal cover pages.'
+  LISTBOX            id=250      5,  30  242x100  style=50a30103 ex=00000000 ''
+  BUTTON             id=251     14, 135   50x14   style=50030000 ex=00000000 '&Open'
+  BUTTON             id=252     72, 135   50x14   style=50010000 ex=00000000 '&New...'
+  BUTTON             id=253    130, 135   50x14   style=50010000 ex=00000000 'A&dd...'
+  BUTTON             id=254    188, 135   50x14   style=50010000 ex=00000000 'D&elete'
+  STATIC             id=257      5, 154  242x16   style=50020000 ex=00000000 'If your organization allows only common cover pages, your personal cover pages will not be available when you send faxes.'

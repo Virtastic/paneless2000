@@ -1,0 +1,6 @@
+DIALOG 0,0 332x141 style=80c828c0 title='Join Conference' font=MS Shell Dlg 8
+  STATIC             id=260      5,   2   20x20   style=50000003 ex=00000000 '#4000'
+  STATIC             id=258     30,   4  290x15   style=50020000 ex=00000000 'Select a conference from the list below.  All conferences shown are either in progress or about to start.'
+  SysListView32      id=212      5,  25  320x92   style=50810005 ex=00000000 'List1'
+  BUTTON             id=259    220, 123   50x14   style=50010001 ex=00000000 '&Join'
+  BUTTON             id=2      275, 123   50x14   style=50010000 ex=00000000 'Cancel'

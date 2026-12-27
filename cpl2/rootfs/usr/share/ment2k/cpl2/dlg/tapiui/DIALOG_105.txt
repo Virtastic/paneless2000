@@ -1,0 +1,13 @@
+DIALOG 0,0 252x218 style=80c800c0 title='General' font=MS Shell Dlg 8
+  STATIC             id=2000     7,   7   20x20   style=50000003 ex=00000000 '#203'
+  STATIC             id=65535   35,  12   64x8    style=50020200 ex=00000000 '&Calling card name:'
+  EDIT               id=1047   105,   9  140x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  35  238x8    style=50020000 ex=00000000 'Account &number:'
+  EDIT               id=1018     7,  46  116x14   style=50810080 ex=00000000 ''
+  STATIC             id=65535    7,  68  238x8    style=50020000 ex=00000000 '&Personal Identification Number (PIN):'
+  EDIT               id=1019     7,  79  116x14   style=50810080 ex=00000000 ''
+  STATIC             id=1056    14, 117  224x8    style=50020000 ex=00000000 'This calling card will be used when:'
+  BUTTON             id=2001     7, 105  238x66   style=50000007 ex=00000000 'Calling card details'
+  STATIC             id=1000    22, 131  216x8    style=50020000 ex=00000000 ''
+  STATIC             id=1001    22, 143  216x8    style=50020000 ex=00000000 ''
+  STATIC             id=1002    22, 155  216x8    style=50020000 ex=00000000 ''

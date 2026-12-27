@@ -1,0 +1,4 @@
+DIALOG 0,0 317x143 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x24   style=50020000 ex=00000000 'Windows did not find any new legacy (non Plug && Play) modems attached to your computer.'
+  STATIC             id=65535  100,  37  187x11   style=50020000 ex=00000000 'To select your modem from a list, click Next.'
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

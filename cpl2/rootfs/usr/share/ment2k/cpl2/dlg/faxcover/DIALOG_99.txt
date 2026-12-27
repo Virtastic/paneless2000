@@ -1,0 +1,9 @@
+DIALOG 0,0 288x127 style=80c800c0 title='Cover Page Editor Tips' font=MS Shell Dlg 8
+  EDIT               id=131      7,   7  217x101  style=58800880 ex=00000000 ''
+  STATIC             id=130     13,  13   18x20   style=50000003 ex=00000000 '#140'
+  STATIC             id=129     39,  18  142x12   style=50020000 ex=00000000 ''
+  STATIC             id=123     39,  37  175x58   style=50020000 ex=00000000 ''
+  BUTTON             id=124      7, 111  111x10   style=50010003 ex=00000000 '&Show Tips at startup'
+  BUTTON             id=1      231,   7   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=80     231,  24   50x14   style=50010000 ex=00000000 '&Previous Tip'
+  BUTTON             id=81     231,  41   50x14   style=50010000 ex=00000000 '&Next Tip'

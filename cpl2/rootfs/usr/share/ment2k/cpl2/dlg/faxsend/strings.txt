@@ -1,0 +1,3 @@
+  256 Cannot find a fax printer.  Make sure there is a fax printer installed.
+  257 Cannot access the selected fax printer.  Make sure it is installed correctly.
+  258 Fax Note

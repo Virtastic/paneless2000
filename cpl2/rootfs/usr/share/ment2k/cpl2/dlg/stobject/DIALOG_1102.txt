@@ -1,0 +1,4 @@
+DIALOG 0,0 120x37 style=10c00040 title='Incoming Call' font=MS Shell Dlg 8
+  STATIC             id=65535    5,   5  110x8    style=50020001 ex=00000000 'Answer this call?'
+  BUTTON             id=6        5,  18   50x14   style=50010001 ex=00000000 '&Yes'
+  BUTTON             id=7       60,  18   50x14   style=50010000 ex=00000000 '&No'

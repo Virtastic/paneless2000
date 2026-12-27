@@ -1,0 +1,6 @@
+DIALOG 0,0 317x186 style=80c800c0 title='Send Fax Wizard' font=MS Shell Dlg 8
+  STATIC             id=1302   122,  10  185x24   style=50020000 ex=00000000 'Welcome to the\nSend Fax Wizard'
+  STATIC             id=1303   122,  39  185x16   style=50020000 ex=00000000 'This wizard helps you send faxes using the Fax Service.'
+  STATIC             id=1304   122,  60  185x24   style=50020000 ex=00000000 'You have started this wizard from outside a document program so you can send only a cover page.'
+  STATIC             id=1305   122,  89  185x24   style=50020000 ex=00000000 'If you want to send a document, click Cancel, open or create the document, and then print the document to the installed fax printer.'
+  STATIC             id=1306   122, 118  185x8    style=50020000 ex=00000000 'To continue, click Next.'

@@ -1,0 +1,7 @@
+DIALOG 0,0 252x111 style=80c800c0 title='Destination number' font=MS Shell Dlg 8
+  STATIC             id=2000     7,   7  238x24   style=50020000 ex=00000000 'This step will place the destination number that you will be dialing into the calling card sequence.  When dialing the destination number, which parts of the number do you want to dial?'
+  BUTTON             id=1027     7,  39  238x10   style=50010003 ex=00000000 'Dial the &country/region code'
+  BUTTON             id=1034     7,  55  238x10   style=50010003 ex=00000000 'Dial the &area code'
+  BUTTON             id=1008     7,  71  238x10   style=58010003 ex=00000000 'Dial the &number'
+  BUTTON             id=1      141,  91   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195,  91   50x14   style=50010000 ex=00000000 'Cancel'

@@ -1,0 +1,3 @@
+DIALOG 0,0 317x143 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=1060   100,   7  187x19   style=50020000 ex=00000000 'Please wait while Windows installs your modem(s).'
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

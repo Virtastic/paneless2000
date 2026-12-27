@@ -1,0 +1,73 @@
+ 1001 Fax Queue
+ 1002 Fax Queue on %s
+ 1003  (Not Connected)
+ 1004  (Connecting...)
+ 1005  (Refreshing...)
+ 1006  (Paused)
+ 1007 Document Name
+ 1008 Job Type
+ 1009 Status
+ 1010 Owner
+ 1011 Size
+ 1012 Pages
+ 1013 Scheduled Time
+ 1014 Port
+ 1015 &Fax Printers...
+ 1016 Fax Queue
+ 1017 Fax Queue cannot be displayed.  The following error occured:\n%s
+ 1018 Fax Queue cannot be displayed.  An unknown error occurred.
+ 1019 Printer properties cannot be displayed.  An unknown error occurred.
+ 1020 No Document Name
+ 1021  (Deleting)
+ 1022  (Paused)
+ 1023  (Retrying)
+ 1024 Maximum Retries Exceeded
+ 1025 Send
+ 1026 Receive
+ 1027 Routing
+ 1028 Partially Received Fax
+ 1029 Dialing: %s
+ 1030 Sending
+ 1031 Receiving
+ 1032 Completed
+ 1033 Handled
+ 1034 Unavailable
+ 1035 Busy
+ 1036 No Answer
+ 1037 Bad Address
+ 1038 No Dial Tone
+ 1039 Disconnected
+ 1040 Transmission Error
+ 1041 Reception Error
+ 1042 Not a Fax Call
+ 1043 Call Delayed
+ 1044 Call Blacklisted
+ 1045 Initializing
+ 1046 Offline
+ 1047 Ringing
+ 1048 Available
+ 1049 Cancelled Fax Call
+ 1050 Routing
+ 1051 Answered
+ 1052 %s bytes
+ 1053 %s KB
+ 1054 %s MB
+ 1055 %s GB
+ 1056 Now
+ 1302 Specifies that this fax printer is the default printer.
+ 1303 Pauses faxing on this fax server.
+ 1304 Cancels all fax documents on this fax server.
+ 1305 Displays the sharing properties for this fax printer.
+ 1306 Displays the properties for this fax printer.
+ 1307 Closes the window.
+ 1308 Pauses the selected fax documents.
+ 1309 Resumes the selected fax documents.
+ 1310 Restarts the selected fax documents.
+ 1311 Cancels the selected fax documents.
+ 1312 Displays the properties of the selected fax document.
+ 1313 Shows or hides the toolbar.
+ 1314 Shows or hides the status bar.
+ 1315 Refreshes the item information.
+ 1316 Opens Help.
+ 1317 Displays program information, version number, and copyright.
+ 1405 Displays all of the fax printers.

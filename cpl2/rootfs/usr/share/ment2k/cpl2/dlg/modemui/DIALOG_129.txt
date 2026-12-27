@@ -1,0 +1,13 @@
+DIALOG 0,0 212x210 style=90c800c4 title='Advanced' font=MS Shell Dlg 8
+  BUTTON             id=1000    25,  34  150x10   style=50010003 ex=00000000 'Bring up terminal window &before dialing'
+  BUTTON             id=1001    25,  50  150x10   style=50010003 ex=00000000 'Bring up terminal window a&fter dialing'
+  STATIC             id=1024    25,  99   50x8    style=50020002 ex=00000000 '&Data bits:'
+  COMBOBOX           id=1025    82,  95  100x61   style=50210003 ex=00000000 ''
+  STATIC             id=1026    25, 120   50x8    style=50020002 ex=00000000 '&Parity:'
+  COMBOBOX           id=1028    82, 116  100x60   style=50210003 ex=00000000 ''
+  STATIC             id=1029    25, 139   50x8    style=50020002 ex=00000000 '&Stop bits:'
+  COMBOBOX           id=1030    82, 135  100x45   style=50210003 ex=00000000 ''
+  STATIC             id=1045    25, 158   50x8    style=50020002 ex=00000000 '&Modulation:'
+  COMBOBOX           id=1038    82, 154  100x69   style=50210003 ex=00000000 ''
+  BUTTON             id=1004     9,  18  195x54   style=50000007 ex=00000000 'Terminal Window'
+  BUTTON             id=1005     9,  82  193x92   style=50000007 ex=00000000 'Hardware Settings'

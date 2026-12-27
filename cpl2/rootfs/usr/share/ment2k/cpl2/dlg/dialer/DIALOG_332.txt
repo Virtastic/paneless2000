@@ -1,0 +1,6 @@
+DIALOG 0,0 214x138 style=00ca0040 title='Phone Dialer Page' font=MS Shell Dlg 8
+  STATIC             id=65535    3,   3   18x8    style=50020000 ex=00000000 'From:'
+  STATIC             id=2008    37,   3  175x18   style=50020000 ex=00000000 'Static'
+  EDIT               id=2012     2,  23  210x94   style=50810044 ex=00000000 ''
+  STATIC             id=2009     2, 123   80x8    style=50020000 ex=00000000 '&For more information see:'
+  BUTTON             id=2004    88, 121  124x14   style=50010001 ex=00000000 'Button1'

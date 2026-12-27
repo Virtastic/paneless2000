@@ -1,0 +1,4 @@
+DIALOG 0,0 189x63 style=90c008c4 title='Please Wait......' font=MS Shell Dlg 8
+  BUTTON             id=2       69,  42   50x14   style=50010001 ex=00000000 'Cancel'
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#5100'
+  STATIC             id=65535   40,   8  141x28   style=50020000 ex=00000000 'Communicating with Modem. This may take a few minutes.'

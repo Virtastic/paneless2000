@@ -20,7 +20,13 @@ ROWS = (('http', '_HTTP:'), ('ssl', '_Secure:'), ('ftp', '_FTP:'), ('gopher', '_
 
 
 def modem():
-    """a modem that NetworkManager could dial with"""
+    """a modem to dial with: one for the telephone line, or the mobile one NetworkManager knows"""
+    try:
+        import dialup
+        if dialup.ready():
+            return True
+    except ImportError:
+        pass
     try:
         out = subprocess.run(['nmcli', '-t', '-f', 'TYPE', 'device'], capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):

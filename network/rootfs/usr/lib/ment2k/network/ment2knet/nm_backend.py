@@ -427,6 +427,12 @@ class NMBackend:
                 d = devs[0]
                 a.speed_kbit = d.get_bitrate() if isinstance(d, NM.DeviceWifi) else link_speed_kbit(d.get_iface())
             a.gateway = ip.get_gateway() or '' if ip else ''
+            if devs and devs[0].get_iface() == 'lo':          # a modem's call (dialup.py): what the modem said
+                try:
+                    with open('/run/ment2k-dialup/said') as f:
+                        a.speed_kbit = int((re.findall(r'^CONNECT (\d+)$', f.read(), re.M) or ['0'])[-1]) / 1000 or None
+                except (OSError, ValueError):
+                    a.speed_kbit = None
             res.append(a)
         return res
 
@@ -436,7 +442,7 @@ class NMBackend:
         c = next((c for c in self.client.get_connections() if c.get_uuid() == a.uuid), None)
         vpn = c.get_setting_vpn() if c else None
         service = vpn.get_service_type() if vpn else ''
-        ppp = a.product == 'pppoe' or service.endswith('.pptp')
+        ppp = a.product == 'pppoe' or service.endswith(('.pptp', '.Dialup'))
         res = {23063: 23057 if ppp else service.rsplit('.', 1)[-1].replace('openvpn', 'OpenVPN'), 23064: 23059}
         if ppp:
             log = pppd_log(a.iface, a.since or time.time())

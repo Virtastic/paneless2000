@@ -39,7 +39,7 @@ class Values:
     """the PPP options, which NetworkManager keeps in vpn.data for PPTP ('yes') and in the ppp setting for broadband (true)"""
 
     def __init__(self, settings, kind):
-        self.s, self.vpn = settings, kind == 'vpn'
+        self.s, self.vpn = settings, kind in ('vpn', 'dialup')
         self.d = settings.get('vpn', {}).get('data', V('a{ss}', {})).unpack() if self.vpn else settings.get('ppp', {})
 
     def get(self, k):
@@ -97,7 +97,7 @@ def typical(kind):
 
 def shows_all(c):
     """can this window stand for the whole profile?"""
-    if c.kind == 'vpn' and c.service == nc.OPENVPN:
+    if c.kind == 'dialup' or c.kind == 'vpn' and c.service == nc.OPENVPN:
         return True
     if c.kind == 'direct':                                   # only a cable: no logon, no dialling, no encryption
         return '802-1x' not in c.settings
@@ -172,7 +172,7 @@ class AdvancedSecurity(Template):
 
 class ConnProperties(QSheet):
     def __init__(self, nm, c):
-        super().__init__('%s Properties' % c.name, 'ment2k-conn-dial')
+        super().__init__('%s Properties' % c.name, 'ment2k-conn-modem' if c.kind == 'dialup' else 'ment2k-conn-dial')
         self.nm, self.c, self.uuid = nm, c, c.uuid
         self.ovpn, self.cable = c.service == nc.OPENVPN, c.kind == 'direct'
         self.vals = Values(c.settings, c.kind)
@@ -260,7 +260,7 @@ class ConnProperties(QSheet):
             add_page(self, p, 'Security')
             return
         self.table = typical(self.c.kind)
-        items = [('unsecured', T(1559, 'Allow unsecured password'))] * (self.c.kind == 'pppoe') + [('secured', T(1560, 'Require secured password'))]
+        items = [('unsecured', T(1559, 'Allow unsecured password'))] * (self.c.kind in ('pppoe', 'dialup')) + [('secured', T(1560, 'Require secured password'))]
         p.click(1180, self.advanced)
         if self.ovpn:                                        # certificates and ciphers come from the .ovpn file: Network Connection Wizard reads a new one
             p.check(1541, True)
@@ -414,7 +414,7 @@ class ConnProperties(QSheet):
         if not self.cable and self.g.check(1120) != self.icon:
             self.icon = self.g.check(1120)
             trayconf.put('net.conn:' + self.uuid, self.icon)
-        if c.kind != 'vpn':
+        if 1437 in self.g.w:
             self.dev = self.g.w[1437].get_active_id() or self.dev
         return ''
 
@@ -444,4 +444,7 @@ def show(uuid=''):
         return None
     if not shows_all(c):
         raise ValueError('settings only the connection editor can show')
+    if c.kind == 'dialup':
+        import dialup
+        return dialup.properties(nm, c)
     return ConnProperties(nm, c)

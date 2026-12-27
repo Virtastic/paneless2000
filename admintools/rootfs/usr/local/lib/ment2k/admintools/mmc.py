@@ -29,7 +29,7 @@ COLUMNS = os.path.expanduser('~/.config/ment2k/mmc-columns.json')     # what Cho
 TOPICS = {'compmgmt': 'compmgmt', 'systools': 'compmgmt', 'storage': 'compmgmt', 'svcapps': 'compmgmt', 'eventvwr': 'eventvwr', 'eventlog-log': 'eventvwr',
           'services': 'services', 'devmgr': 'devmgr', 'disk': 'diskmgmt', 'logdrives': 'diskmgmt', 'defrag': 'defrag', 'removable': 'removable',
           'indexing': 'indexing', 'lusrmgr': 'lusrmgr', 'shares': 'shares', 'perflogs': 'perfmon', 'sysmon': 'perfmon', 'sec-folder': 'secpol',
-          'gpedit': 'gpedit', 'certs': 'certmgr', 'sysinfo': 'sysinfo'}
+          'gpedit': 'gpedit', 'certs': 'certmgr', 'sysinfo': 'sysinfo', 'faxserv': 'fax_mgmt_welcome'}
 
 
 class Node:

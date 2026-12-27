@@ -1,0 +1,9 @@
+DIALOG 0,0 210x218 style=00c82040 title='Fax Monitor' font=MS Shell Dlg 8
+  SysAnimate32       id=1001     5,   5  200x45   style=5000000b ex=00000000 ''
+  STATIC             id=1002     5,  55  200x8    style=50020000 ex=00000000 ''
+  STATIC             id=1003     5,  68  200x8    style=50020000 ex=00000000 ''
+  STATIC             id=1004     5,  81  200x8    style=50020000 ex=00000000 ''
+  BUTTON             id=1005   155,  94   50x14   style=50010001 ex=00000000 ''
+  SysListView32      id=1008     5, 113  200x100  style=50818009 ex=00000000 ''
+  BUTTON             id=1006     5,  96   90x10   style=50010003 ex=00000000 '&Answer Next Call as Fax'
+  BUTTON             id=1007   100,  94   50x14   style=50010000 ex=00000000 '&End Fax Call'

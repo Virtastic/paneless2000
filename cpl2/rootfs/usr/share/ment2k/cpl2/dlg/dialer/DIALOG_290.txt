@@ -1,0 +1,10 @@
+DIALOG 0,0 269x130 style=80c820c0 title='Dial Select Address' font=MS Shell Dlg 8
+  STATIC             id=1184     7,  31   99x8    style=50020000 ex=00000000 '&Name:'
+  LISTBOX            id=1182     7,  42   99x61   style=50a10103 ex=00000000 ''
+  STATIC             id=1185   112,  31  150x8    style=50020000 ex=00000000 '&Address to Dial:'
+  SysListView32      id=1183   112,  42  150x61   style=5081010e ex=00000000 'List2'
+  BUTTON             id=1180    98, 109   50x14   style=50010001 ex=00000000 'Place &Call'
+  BUTTON             id=1181   155, 109   50x14   style=50010001 ex=00000000 '&Browse'
+  BUTTON             id=2      211, 109   50x14   style=50010000 ex=00000000 'Cancel'
+  STATIC             id=1186     7,   7   20x20   style=50000003 ex=00000000 '#102'
+  STATIC             id=1187    30,   7  232x21   style=50020000 ex=00000000 'More information is needed to complete your call.  Please select the address to dial.'

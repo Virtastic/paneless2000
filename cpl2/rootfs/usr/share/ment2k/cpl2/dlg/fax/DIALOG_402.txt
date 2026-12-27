@@ -1,0 +1,9 @@
+DIALOG 0,0 252x218 style=50c00040 title='Status Monitor' font=MS Shell Dlg 8
+  STATIC             id=216      5,   5   20x20   style=50000003 ex=00000000 '#302'
+  STATIC             id=217     30,  11  217x8    style=50020000 ex=00000000 'Fax Status Monitor Options'
+  BUTTON             id=255      5,  32  242x65   style=50020007 ex=00000000 'Notification when a fax is sent or received:'
+  BUTTON             id=902     10,  45  120x8    style=50010003 ex=00000000 '&Display the status monitor'
+  BUTTON             id=901     10,  58  120x8    style=50010003 ex=00000000 'Status monitor always on &top'
+  BUTTON             id=900     10,  71  120x8    style=50010003 ex=00000000 'Display &icon on taskbar'
+  BUTTON             id=903     10,  84  120x8    style=50010003 ex=00000000 '&Play a sound'
+  BUTTON             id=905     10, 102  150x8    style=50010003 ex=00000000 '&Enable manual answer for the first device'

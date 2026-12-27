@@ -1086,6 +1086,18 @@ def build_programs(links=None):
       "using either a modem or a null-modem cable.")
     w(AC, "icw", "Internet Connection Wizard", ["ment2k-icw", "network-workgroup"],
       "Sets up your computer to access the Internet")
+    if have("dialer"):
+        add(AC, Item("Phone Dialer", ["ment2k-dialer", "phone"], Target(argv=["dialer"]),
+                     "Dials telephone numbers and makes calls over the Internet or your network."))
+    if have("ment2k-faxcover"):
+        AF = AC + ("Fax",)
+        for label, icon, argv, tip in (
+                ("Fax Queue", "ment2k-faxqueue", ["ment2k-cpl2", "faxqueue"], "Displays Faxes waiting for transmission and enables you to view, pause, or cancel them"),
+                ("Fax Service Management", "ment2k-faxserv", ["ment2k-faxserv"], "Changes the Fax options and the Fax devices"),
+                ("Help", "help-contents", ["ment2k-help", "fax_welcome.htm"], "Provides assistance on sending and receiving Faxes, changing Fax options, and more"),
+                ("My Faxes", "folder", ["ment2k-explorer", "/var/lib/ment2k-fax/My Faxes"], "Displays available cover pages and sent and received Faxes"),
+                ("Send Cover Page Fax", "ment2k-faxsend", ["ment2k-cpl2", "faxsend"], "Sends a Fax composed of only a cover page")):
+            add(AF, Item(label, [icon], Target(argv=argv), tip))
     w(AC, "network", "Network and Dial-up Connections",
       ["ment2k-ncpa-folder", "network-workgroup"], "Connects to other computers, networks, or the Internet.")
     # Entertainment

@@ -1,0 +1,8 @@
+DIALOG 0,0 317x154 style=90c000c4 title='' font=MS Shell Dlg 8
+  STATIC             id=65535  100,   7  187x19   style=50020000 ex=00000000 'Please wait while Windows attempts to detect your modem.  This may take several minutes.'
+  STATIC             id=1016   100,  30   36x9    style=50020000 ex=00000000 'Checking:'
+  STATIC             id=1001   149,  29  138x12   style=50001200 ex=00000000 ''
+  STATIC             id=65535  100,  47   36x9    style=50020000 ex=00000000 'Status:'
+  STATIC             id=1000   149,  45  138x12   style=50001200 ex=00000000 ''
+  STATIC             id=1002   100,  72  187x11   style=40020000 ex=00000000 'Click Next when you are ready to continue.'
+  STATIC             id=65535    0,   0   66x126  style=5000000e ex=00000000 '#101'

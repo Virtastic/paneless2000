@@ -1,0 +1,13 @@
+DIALOG 0,0 252x263 style=80c800c0 title='Alternate Phone Numbers' font=MS Shell Dlg 8
+  STATIC             id=1018     7,   7  238x16   style=50020000 ex=00000000 'Specify alternate phone numbers you want to use to make this connection.'
+  STATIC             id=1019     7,  30  238x8    style=50020000 ex=00000000 '&Phone numbers:'
+  SysListView32      id=1012     7,  41  214x144  style=5081848d ex=00000000 ''
+  BUTTON             id=1017   227,  51   18x16   style=50010040 ex=00000000 'Move &up'
+  BUTTON             id=1015   227,  72   18x16   style=50010040 ex=00000000 'Move &down'
+  BUTTON             id=1013     7, 190   68x14   style=50010000 ex=00000000 '&Add...'
+  BUTTON             id=1016    81, 190   67x14   style=50010000 ex=00000000 '&Edit...'
+  BUTTON             id=1014   154, 190   67x14   style=50010000 ex=00000000 '&Delete'
+  BUTTON             id=1011     8, 212  237x10   style=50012403 ex=00000000 'If &number fails, try next number'
+  BUTTON             id=1010     8, 225  237x10   style=50012403 ex=00000000 '&Move successful number to top of list'
+  BUTTON             id=1      140, 242   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      195, 242   50x14   style=50010000 ex=00000000 'Cancel'

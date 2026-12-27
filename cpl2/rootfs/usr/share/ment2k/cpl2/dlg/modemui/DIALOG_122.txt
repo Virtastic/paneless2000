@@ -1,0 +1,8 @@
+DIALOG 0,0 212x210 style=90c800c4 title='Diagnostics' font=MS Shell Dlg 8
+  SysListView32      id=1042     4,  17  197x58   style=5081084d ex=00000000 ''
+  SysListView32      id=1041     4,  84  197x58   style=5081084d ex=00000000 ''
+  BUTTON             id=1096   153, 149   50x14   style=50010000 ex=00000000 '&Query Modem'
+  BUTTON             id=1020     8, 183   75x10   style=50010003 ex=00000000 'Record a &Log'
+  BUTTON             id=1094   153, 180   49x14   style=58010000 ex=00000000 '&View log'
+  BUTTON             id=1047     0,   4  207x164  style=50000007 ex=00000000 'Modem Information'
+  BUTTON             id=65535    2, 171  206x30   style=50000007 ex=00000000 'Logging'

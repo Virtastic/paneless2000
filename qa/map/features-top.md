@@ -17,7 +17,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | | Why |
 |---|---|
-| Fax, Phone Dialer, NetMeeting | they need a modem, or services that have closed |
+| NetMeeting | in work |
 | Joining a company domain | not built |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |

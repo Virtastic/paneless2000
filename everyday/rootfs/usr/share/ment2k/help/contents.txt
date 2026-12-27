@@ -10,6 +10,13 @@ Files and Folders
 Internet, E-mail, and Communications
   Connect to the Internet|internet.htm
   Windows Update|update.htm
+  Fax
+    Fax overview|fax_welcome.htm
+    Fax Queue|fax_queue_welcome.htm
+    Fax Service Management|fax_mgmt_welcome.htm
+    Fax Cover Page Editor|fcpe_cover_page_overview.htm
+  Phone Dialer|dialer_whatis_intro.htm
+  Phone and Modem Options|tapi.htm
 Working with Programs
   Using the Start menu|startmenu.htm
   Program Manager|progman.htm

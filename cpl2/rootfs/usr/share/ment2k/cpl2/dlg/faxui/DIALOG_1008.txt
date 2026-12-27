@@ -1,0 +1,5 @@
+DIALOG 0,0 272x65 style=80c800c0 title='Confirm Fax or Print' font=MS Shell Dlg 8
+  BUTTON             id=1       76,  44   60x14   style=50010001 ex=00000000 'Fax'
+  BUTTON             id=2      141,  44   60x14   style=50010000 ex=00000000 'Install Printer'
+  STATIC             id=65535    7,   7   21x20   style=50000003 ex=00000000 '#32515'
+  STATIC             id=65535   40,   7  225x32   style=50020000 ex=00000000 'If you are trying to fax this document, click Fax to continue. If you are trying to print this document, this computer does not have the required printer software installed. To install a printer, click Install Printer.'
