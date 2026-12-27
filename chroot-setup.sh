@@ -205,7 +205,7 @@ chmod 755 /usr/local/lib/ment2k/theme-fixes/*.py /usr/local/lib/ment2k/theme-fix
 bash "$S/theme-fixes/apply.sh"
 
 log "helpbtn: Win2K '?' caption button (patched marco, theme-3, What's This? helper)"
-# animations/ (staged as hidpi2/marco): +ment2k14 = 1016, the X greyed on questions with only Yes and No, 1015, no size pointer after a window closed over another at 2x, 1014, dialogs stay away after Show Desktop, 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
+# animations/ (staged as hidpi2/marco): +ment2k15 = 1016, the X greyed on questions with only Yes and No, 1015, no size pointer after a window closed over another at 2x, 1014, dialogs stay away after Show Desktop, 1011, no size pointer under menus opened by keyboard, 1010, full arrow-key step at 2x, and 1006, flying captions, busy pointer, and 1007+1008 (keys/), keyboard focus, on +ment2k5 = 1005, the system menu for taskbar buttons, on hidpi2's +ment2k4 = games2 +ment2k3 (helpbtn 1001, wmpolish 1002, games2 1003: no "(as superuser)" on
 # Flatpak windows) plus patch 1004 (caption icon at 2x = 16 px mini icon pixel-doubled)
 if apt-get "${APT[@]}" install -y -qq --allow-downgrades "$S"/hidpi2/marco/debs/*.deb >/dev/null; then
   apt-mark hold marco marco-common libmarco-private2 >/dev/null   # keep the patched marco across updates
@@ -850,6 +850,9 @@ log "functions that waited for the owner's decision (qa/round22/, user 2026-12-2
 # one line a part; everything these packages start by themselves is switched off below, the Windows 2000 windows switch it on
 PKG22=(
   libpam-pwquality                                    # logon: Password Policy (acctpolicy.py)
+  # input: Chinese, Japanese and Korean typing; nothing starts until a user adds such an input locale. array30-large, not array30
+  fcitx5 fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-frontend-qt5 fcitx5-frontend-qt6 fcitx5-mozc fcitx5-pinyin fcitx5-chewing fcitx5-hangul fcitx5-table
+  fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
 )
 for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! round22: package $p missing"; done
 python3 -I /usr/local/lib/ment2k/security/acctpolicy.py repair || [ $? = 10 ]     # libpam-pwquality switches its own rules on when it is installed

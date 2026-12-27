@@ -29,7 +29,7 @@
 #  * My Documents, My Pictures, Desktop: C:\home\<user>\...; programs Wine lacks (Calculator, Paint ...).
 #  * Every login: refreshes the prefix's copies of the DLLs that wine-ment2k-look replaces.
 set -u
-LOOK_VERSION=9
+LOOK_VERSION=10
 LIB=${MENT2K_WINE_LIB:-/usr/lib/ment2k/wine}
 
 force=0; print=0
@@ -56,7 +56,11 @@ case "$scale" in 2) dpi=192 ;; *) scale=1; dpi=96 ;; esac
 # MS Sans Serif bitmap. Wine has that exact bitmap (sserife.fon), so use it at 1x. A bitmap
 # font cannot be drawn at 192 dpi (Wine picks a bigger strike and dialogs grow 2.7x and
 # break), so at 2x dialogs use Tahoma outlines like MS Shell Dlg 2.
-if [ "$scale" = 2 ]; then shelldlg=Tahoma; else shelldlg="MS Sans Serif"; fi
+# A bitmap font has no links to other fonts either (file names in Chinese were question marks): whoever has a Chinese, Japanese
+# or Korean input locale gets Tahoma at 1x too, as those editions of Windows 2000 had a dialog font of their own.
+asian=""
+grep -qsiE '^0000(0404|0804|0c04|1004|1404|0411|0412):' "${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/inputlocales" && asian=1
+if [ "$scale" = 2 ] || [ -n "$asian" ]; then shelldlg=Tahoma; else shelldlg="MS Sans Serif"; fi
 
 # Real Windows 2000 fonts (office/ and iefonts/ ship them from the Win2K CD in W2KFONTS). Wine finds them through fontconfig like any system font, so their
 # Replacements row is deleted; the clone is used only when the file is missing.
@@ -68,6 +72,41 @@ fontstate=""
 for f in arial.ttf times.ttf cour.ttf lucon.ttf verdana.ttf l_10646.ttf trebuc.ttf georgia.ttf comic.ttf pala.ttf; do
     if [ -f "$W2KFONTS/$f" ]; then fontstate="${fontstate}w"; else fontstate="${fontstate}l"; fi
 done
+
+# Chinese, Japanese and Korean characters: Wine's own list of linked fonts names Microsoft's, which are not here, and every
+# character was a box. Wine looks for a link by its file name.
+CJK=NotoSansCJK-Regular.ttc
+[ -n "$(find /usr/share/fonts -name "$CJK" -print -quit 2>/dev/null)" ] || CJK=""
+multi_sz() { printf 'hex(7):'; printf '%s\0' "$@" '' | od -An -v -tx1 | tr -d '\n' | sed 's/^ //; s/ /,/g'; }
+asian_fonts() {
+    local f n
+    [ -n "$CJK" ] || return 0
+    printf '[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\FontLink\\SystemLink]\n'
+    for f in Tahoma "Tahoma Bold" "MS Sans Serif" "Microsoft Sans Serif" "MS Serif" "Lucida Sans Unicode" Arial "Arial Bold" "Times New Roman" \
+             "Courier New" "Lucida Console" Verdana System; do
+        printf '"%s"=%s\n' "$f" "$(multi_sz "$CJK,Noto Sans CJK JP")"
+    done
+    printf '\n[HKEY_CURRENT_USER\\Software\\Wine\\Fonts\\Replacements]\n'
+    while IFS='|' read -r f n; do printf '"%s"="Noto Sans %s"\n' "$f" "$n"; done <<TAB
+MS UI Gothic|CJK JP
+MS PGothic|CJK JP
+MS PMincho|CJK JP
+MS Gothic|Mono CJK JP
+MS Mincho|Mono CJK JP
+SimSun|CJK SC
+SimHei|CJK SC
+NSimSun|Mono CJK SC
+PMingLiU|CJK TC
+MingLiU|Mono CJK TC
+Gulim|CJK KR
+Dotum|CJK KR
+Batang|CJK KR
+GulimChe|Mono CJK KR
+DotumChe|Mono CJK KR
+BatangChe|Mono CJK KR
+TAB
+    echo
+}
 
 if [ -f /usr/share/fonts/truetype/ment2k/TerminalVector.ttf ]; then confont=TerminalVector; else confont="Lucida Console"; fi
 
@@ -160,7 +199,7 @@ if [ "$print" = 0 ]; then
     # the Wine version is part of the stamp: "wineboot -u" after a Wine update re-registers
     # shell32 and resets some of the keys below, so the look is applied again then
     winever=$(wine --version 2>/dev/null | tr -c 'A-Za-z0-9.~+-' _)
-    want="look=$LOOK_VERSION scale=$scale fonts=$fontstate wine=$winever"
+    want="look=$LOOK_VERSION scale=$scale fonts=$fontstate${CJK:+c}${asian:+a} wine=$winever"
     if [ "$force" = 0 ] && [ -f "$stamp" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$want" ]; then
         exit 0
     fi
@@ -465,6 +504,7 @@ $(type_icon JSFile 'wscript.exe,3')
 $(type_icon Msi.Package 'msiexec.exe,0')
 
 EOF
+asian_fonts
 script_types
 desktop_names
 shell_folders

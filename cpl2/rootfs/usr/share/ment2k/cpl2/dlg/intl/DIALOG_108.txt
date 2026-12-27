@@ -1,0 +1,7 @@
+DIALOG 20,20 227x104 style=90c821c4 title='Select System Locale' font=MS Shell Dlg 8
+  STATIC             id=1050    7,   7  213x34   style=50020000 ex=00000000 'The system locale enables applications to display menus and dialogs in their native language.  Windows will use the code page and font settings of this language.  Menus and dialogs of Windows will not be affected.'
+  STATIC             id=1051    7,  45  110x10   style=50020000 ex=00000000 '&Select the appropriate locale.'
+  COMBOBOX           id=1052    7,  58  212x60   style=50210103 ex=00000000 ''
+  BUTTON             id=1     116,  82   52x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     169,  82   52x14   style=50010000 ex=00000000 'Cancel'
+

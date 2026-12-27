@@ -1,0 +1,16 @@
+# Sourced by /etc/X11/Xsession (sh), after 70im-config_launch. No exit here: it would end the logon.
+# im-config would start Fcitx for every user at every logon, because the package is there. The taskbar starts it (ment2k-tray, ime.py), and only
+# for a user who has added an input method in Regional Options. Programs that ask the environment (Qt, X, Wine) hear of it here, GTK's by the
+# setting Gtk/IMModule. A user who has chosen something with im-config (~/.xinputrc) keeps that.
+if [ ! -e "$HOME/.xinputrc" ]; then
+  STARTUP=${STARTUP#/usr/bin/im-launch }
+  unset GTK_IM_MODULE CLUTTER_IM_MODULE
+  for m2k_im in QT_IM_MODULE SDL_IM_MODULE XMODIFIERS; do
+    eval "m2k_v=\${$m2k_im-}"
+    case "$m2k_v" in fcitx|fcitx5|@im=fcitx|@im=fcitx5) unset $m2k_im ;; esac
+  done
+  if grep -q '^[0-9a-f]\{8\}:e' "${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/inputlocales" 2>/dev/null && [ -x /usr/bin/fcitx5 ]; then
+    export QT_IM_MODULE=fcitx SDL_IM_MODULE=fcitx XMODIFIERS=@im=fcitx
+  fi
+  unset m2k_im m2k_v
+fi

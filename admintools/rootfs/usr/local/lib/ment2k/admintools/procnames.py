@@ -20,7 +20,7 @@ SYSTEM = {'systemd-journald': 'services.exe', 'systemd-logind': 'lsass.exe', 'po
           'thunderbird': 'msimn.exe', 'wineserver': 'ntvdm.exe', 'winedevice.exe': 'services.exe', 'bwrap': 'dllhost.exe', 'glycin-image-rs': 'dllhost.exe',
           'glycin-svg': 'dllhost.exe', 'glycin-heif': 'dllhost.exe', 'glycin-jxl': 'dllhost.exe', 'glycin-thumbnailer': 'dllhost.exe', 'xterm': 'cmd.exe',
           'subiquity-server': 'setup.exe', 'ubuntu-desktop-bootstrap': 'setup.exe', 'speech-dispatcher': 'narrator.exe', 'orca': 'narrator.exe',
-          'onboard': 'osk.exe', 'gvfsd-trash': 'explorer.exe'}
+          'onboard': 'osk.exe', 'gvfsd-trash': 'explorer.exe', 'fcitx5': 'internat.exe', 'mozc_server': 'imejpmgr.exe'}
 SERVICES = ('/usr/libexec/', '/usr/lib/systemd/', '/usr/sbin/', '/usr/lib/polkit-1/', '/usr/lib/x86_64-linux-gnu/xfce4/', '/snap/snapd-desktop-integration/',
             '/usr/lib/cups/', '/usr/lib/bluetooth/', '/usr/lib/ment2k', '/usr/local/lib/ment2k', '/usr/lib/NetworkManager/')
 HOSTED = {'dbus-daemon', 'dbus-broker', 'dbus-broker-launch', 'pipewire', 'pipewire-pulse', 'wireplumber', 'mpris-proxy', 'xfsettingsd', 'xiccd', 'pactl',

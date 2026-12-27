@@ -1,0 +1,33 @@
+# Ubuntu archive only (main, universe), 26.04. Install with --no-install-recommends.
+# Together with everything new they pull in: 47 packages, about 120 MB installed, about 74 MB to download.
+# MB = installed size, measured in the test machine
+fcitx5	the framework; with its data and libraries 19.5 MB
+fcitx5-frontend-gtk3	typing in GTK 3 programs, Internet Explorer, Outlook Express, Word (with gtk4 and qt6: 5 MB)
+fcitx5-frontend-gtk4	typing in GTK 4 programs
+fcitx5-frontend-qt5	typing in Qt 5 programs (0.7 MB)
+fcitx5-frontend-qt6	typing in Qt 6 programs
+fcitx5-mozc	Japanese: MS-IME2000 (22 MB; mozc-server alone 20)
+fcitx5-pinyin	Simplified Chinese: MS-PinYin98, QuanPin, ShuangPin (48 MB: dictionary 16.5, language model 27.9)
+fcitx5-chewing	Traditional Chinese: New Phonetic, Phonetic (7 MB)
+fcitx5-hangul	Korean: MS-IME98 with Hanja (7 MB)
+fcitx5-table	runs the tables below (0.5 MB)
+fcitx5-table-cangjie3	Traditional Chinese: ChangJie, New ChangJie (0.4 MB)
+fcitx5-table-quick3	Traditional Chinese: Quick (0.35 MB)
+fcitx5-table-zhengma	Simplified Chinese: ZhengMa (2.3 MB)
+fcitx5-table-array30-large	Traditional Chinese: Array (1.6 MB). Not fcitx5-table-array30: its settings name this package's dictionary and it does not load
+fcitx5-module-fullwidth	the half moon on the status bar: full-width letters (0.1 MB)
+fcitx5-module-chttrans	the button for simplified and traditional characters (0.5 MB)
+#
+# What they bring besides files
+# services: none (no systemd unit). user groups: none. debconf questions: none
+# start by themselves: im-config (comes with fcitx5) would start Fcitx at every logon: etc/X11/Xsession.d/71ment2k-input undoes that
+# D-Bus: org.fcitx.Fcitx5 could be started by any program: usr/local/share/dbus-1/services/org.fcitx.Fcitx5.service stops it
+# menu entries: five, hidden by files of the same name in usr/local/share/applications
+# tray icon, notifications, setup window: not loaded (Fcitx is started with a fixed list of parts; its panel is our tray)
+#
+# Compared, installed size with the framework (MB) and why not
+# framework  Fcitx 5 19.5 | IBus 153 (its programs draw their own panel, emoji window and setup)
+# Japanese   mozc 41 (BSD; best conversion) | anthy 49 | kkc 41 | ibus-mozc 174
+# Simplified pinyin 68 (LGPL) | rime 31 (own schema files, traditional first) | ibus-libpinyin 210
+# Traditional chewing 27 (LGPL) | zhuyin 96 | ibus-chewing 160
+# Korean     hangul 27 (GPL/LGPL) | ibus-hangul 160

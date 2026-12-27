@@ -38,6 +38,12 @@ wine_env() {
   export WINEPREFIX="$PFX" WINEDEBUG=${WINEDEBUG:--all}
   export WINEARCH=win64     # WoW64 prefix: 32-bit and 64-bit programs, one C:\Program Files (see INTEGRATION.md)
   unset WINELOADERNOEXEC
+  # an input method added since the logon (Regional Options): Windows programs hear of it by this
+  [ -z "${XMODIFIERS-}" ] && grep -qs '^[0-9a-f]\{8\}:e' "${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/inputlocales" && export XMODIFIERS=@im=fcitx
+  # Regional Options > General > Set default...: the code page of programs without Unicode. Wine takes it from here
+  local loc=""
+  { read -r loc <"${XDG_CONFIG_HOME:-$HOME/.config}/ment2k/system-locale"; } 2>/dev/null
+  [[ $loc =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]] && [ "$(LC_ALL=$loc locale charmap 2>/dev/null)" = UTF-8 ] && export LC_CTYPE=$loc    # only while that locale is installed
   autoexec
   # Wine Mono / Wine Gecko ship in /usr/share/wine/{mono,gecko} (from winehq.org; not in the Ubuntu
   # archive). Should they be missing, Wine would show its "Wine Mono Installer" / "Wine Gecko

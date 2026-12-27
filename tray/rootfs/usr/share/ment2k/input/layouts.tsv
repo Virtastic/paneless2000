@@ -1,0 +1,98 @@
+# id	name (Windows 2000)	keyboard layout(variant), or @input method
+0000041c	Albanian	al
+00000401	Arabic (101)	ara
+00020401	Arabic (102) AZERTY	ara(azerty)
+0000042b	Armenian Eastern	am(eastern)
+0001042b	Armenian Western	am(western)
+0000082c	Azeri Cyrillic	az(cyrillic)
+0000042c	Azeri Latin	az
+00000423	Belarusian	by
+00000813	Belgian Dutch	be
+0000080c	Belgian French	be
+00000402	Bulgarian	bg
+00010402	Bulgarian (Latin)	us
+00001009	Canadian French	ca
+00000c0c	Canadian French (Legacy)	ca(fr-legacy)
+00011009	Canadian Multilingual Standard	ca(multix)
+e00e0804	Chinese (Simplified) - MS-PinYin98	@mspy
+e0010804	Chinese (Simplified) - QuanPin	@quanpin
+e0020804	Chinese (Simplified) - ShuangPin	@shuangpin
+00000804	Chinese (Simplified) - US Keyboard	us
+e0030804	Chinese (Simplified) - ZhengMa	@zhengma
+e0050404	Chinese (Traditional) - Array	@array
+e0020404	Chinese (Traditional) - ChangJie	@changjie
+e0090404	Chinese (Traditional) - New ChangJie	@newchangjie
+e0080404	Chinese (Traditional) - New Phonetic	@newphonetic
+e0010404	Chinese (Traditional) - Phonetic	@phonetic
+e0030404	Chinese (Traditional) - Quick	@quick
+00000404	Chinese (Traditional) - US Keyboard	us
+0000041a	Croatian	hr
+00000405	Czech	cz
+00010405	Czech (QWERTY)	cz(qwerty)
+00000406	Danish	dk
+00000439	Devanagari - INSCRIPT	in
+00000413	Dutch	nl
+00000425	Estonian	ee
+00000438	Faeroese	fo
+00000429	Farsi	ir
+0000040b	Finnish	fi(classic)
+0000040c	French	fr(azerty)
+00011809	Gaelic	gb(gla)
+00000437	Georgian	ge
+00000407	German	de
+00000408	Greek	gr
+00060408	Greek Polytonic	gr(polytonic)
+0000040d	Hebrew	il
+00010439	Hindi Traditional	in(bolnagri)
+0000040e	Hungarian	hu
+0001040e	Hungarian 101-key	hu(101_qwertz_comma_dead)
+0000040f	Icelandic	is
+00001809	Irish	ie
+00000410	Italian	it
+00010410	Italian (142)	it(ibm)
+00000411	Japanese	jp
+e0010411	Japanese Input System (MS-IME2000)	@mozc
+0000043f	Kazakh	kz
+00000412	Korean(Hangul)	kr
+e0010412	Korean(Hangul) (MS-IME98)	@hangul
+0000080a	Latin American	latam
+00000426	Latvian	lv
+00010426	Latvian (QWERTY)	lv(apostrophe)
+00010427	Lithuanian	lt
+00000427	Lithuanian IBM	lt(ibm)
+0000042f	Macedonian (FYROM)	mk
+0000044e	Marathi	in(marathi)
+00000414	Norwegian	no
+00010415	Polish (214)	pl(qwertz)
+00000415	Polish (Programmers)	pl
+00000816	Portuguese	pt
+00000416	Portuguese (Brazilian ABNT)	br
+00010416	Portuguese (Brazilian ABNT2)	br
+00000418	Romanian	ro(winkeys)
+00000419	Russian	ru
+00010419	Russian (Typewriter)	ru(typewriter)
+00000c1a	Serbian (Cyrillic)	rs
+0000081a	Serbian (Latin)	rs(latin)
+0000041b	Slovak	sk
+0001041b	Slovak (QWERTY)	sk(qwerty)
+00000424	Slovenian	si
+0000040a	Spanish	es
+0001040a	Spanish Variation	es(deadtilde)
+0000041d	Swedish	se
+0000100c	Swiss French	ch(fr)
+00000807	Swiss German	ch
+00000449	Tamil	in(tam)
+00000444	Tatar	ru(tt)
+0000041e	Thai Kedmanee	th
+0001041e	Thai Pattachote	th(pat)
+0001041f	Turkish F	tr(f)
+0000041f	Turkish Q	tr
+00000409	US	us
+00000422	Ukrainian	ua(winkeys)
+00000809	United Kingdom	gb
+00010409	United States-Dvorak	us(dvorak)
+00030409	United States-Dvorak for left hand	us(dvorak-l)
+00040409	United States-Dvorak for right hand	us(dvorak-r)
+00020409	United States-International	us(intl)
+00000843	Uzbek Cyrillic	uz
+0000042a	Vietnamese	vn

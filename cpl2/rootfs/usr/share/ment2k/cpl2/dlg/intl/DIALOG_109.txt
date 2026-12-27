@@ -1,0 +1,6 @@
+DIALOG 0,0 254x138 style=90c821c4 title='Advanced Regional Options' font=MS Shell Dlg 8
+  BUTTON             id=1001    7,   7  236x99   style=50000007 ex=00000000 '&Code page conversion tables'
+  SysListView32      id=1060   15,  21  218x77   style=50814011 ex=00000000 ''
+  BUTTON             id=1     138, 116   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2     193, 116   50x14   style=50010000 ex=00000000 'Cancel'
+

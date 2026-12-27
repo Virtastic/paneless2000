@@ -77,7 +77,6 @@ refs/
 /qa/round22/netmeeting/
 /qa/round22/telephony/
 /qa/round22/offline/
-/qa/round22/input/
 /qa/round22/domain/
 # merged parts: the files themselves lie in the project, the agents' copies are not needed
 /qa/round21/*/rootfs/

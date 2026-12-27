@@ -54,6 +54,6 @@ class KeyboardProperties2(cpl.KeyboardProperties):
         self.save_input()
 
 
-for _n in ('build_input', 'right_text', 'input_buttons', 'desc', 'layout', 'fill_inputs', 'render_hotkey', 'sel_input', 'add_input',
-           'remove_input', 'set_default', 'hotkey', 'save_input'):
-    setattr(KeyboardProperties2, _n, getattr(RegionalOptions, _n))
+for _n in ('build_input', 'right_text', 'input_buttons', 'layout', 'fill_inputs', 'key_name', 'KEY_NAMES', 'render_hotkey', 'sel_input',
+           'layouts_for', 'takes', 'add_input', 'input_props', 'remove_input', 'set_default', 'hotkey', 'save_input'):
+    setattr(KeyboardProperties2, _n, RegionalOptions.__dict__[_n])

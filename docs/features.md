@@ -27,12 +27,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 125 | 15 | 19 | 3 | 3 | 1 |
+| [Control Panel](#controlpanel) | 126 | 15 | 20 | 3 | 1 | 1 |
 | [Administrative Tools](#consoles) | 161 | 7 | 11 | 0 | 21 | 5 |
 | [Explorer, network and sharing](#shellnet) | 107 | 7 | 16 | 4 | 8 | 5 |
 | [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
 | [Command Prompt](#cmdline) | 110 | 7 | 0 | 0 | 3 | 3 |
-| **All** | **658** | **46** | **57** | **7** | **44** | **18** |
+| **All** | **659** | **46** | **58** | **7** | **42** | **18** |
 
 <a id="controlpanel"></a>
 
@@ -161,7 +161,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Window Manager: style, title font, button layout | Control Panel > Display > Appearance | marco | yes |
 | Window Manager: keyboard shortcuts |  | marco, xfce4-keyboard-shortcuts | partly |
 | Keyboard: repeat, blink, layouts | Control Panel > Keyboard | X server | yes |
-| Keyboard: compose key |  | XKB option | no |
+| Keyboard: compose key |  | XKB option | greyed out |
 | Mouse and touchpad: speed, buttons, pointer | Control Panel > Mouse | libinput | yes |
 | Touchpad: tap, natural scrolling, off while typing | Control Panel > Mouse (a maker's page in Windows 2000) | pixelbook-touchpad.conf | yes |
 | Colour profiles | Control Panel > Display > Settings > Advanced > Color Management | colourprof.py over colord | yes |
@@ -177,7 +177,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Removable drives: audio CD, camera, blank disc | CD Player, Scanners and Cameras | thunar-volman | not tested |
 | Log on screen: greeter settings | none (log on box is fixed) | own greeter | yes |
 | Language support | Control Panel > Regional Options > General | language-selector parts | yes |
-| Input method (Chinese, Japanese, Korean) | Regional Options > Input Locales | IBus/fcitx not installed | no |
+| Input method (Chinese, Japanese, Korean) | Regional Options > Input Locales | IBus/fcitx not installed | yes |
 | Software sources, mirror |  | software-properties-gtk, hidden | no |
 | Automatic updates | Control Panel > Automatic Updates | unattended-upgrades | yes |
 | Additional drivers | Device Manager > Update Driver | opens Windows Update window | partly |

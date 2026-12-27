@@ -1,7 +1,7 @@
 """Regional Options (intl.cpl): General, Numbers, Currency, Time, Date, Input Locales.
 Functional: General (per-user formats locale via AccountsService SetFormatsLocale + environment.d;
-system language via localectl/polkit) and Input Locales (xfconf keyboard-layout: XkbLayout,
-XkbVariant, group-switch hot key). Numbers, Time and Date: what our own programs write (ment2k_region), at once as in Windows, and the
+system language via localectl/polkit) and Input Locales (the list with Windows 2000's names in inputs.py; its keyboards in xfconf
+keyboard-layout: XkbLayout, XkbVariant; the input methods and the key sequences work in the tray: langicon.py, ime.py). Numbers, Time and Date: what our own programs write (ment2k_region), at once as in Windows, and the
 taskbar clock. Greyed there and on Currency: values that no program here reads; they show the locale's own."""
 import os
 import re
@@ -16,8 +16,9 @@ import w2kdlg
 from checklist import CheckList
 from w2kdlg import DlgPage, add_page, fit_sheet, S
 sys.path.append('/usr/local/lib/ment2k/tray')
+import inputs  # noqa: E402
 import trayconf  # noqa: E402
-from langicon import COUNTRY, lang_code  # noqa: E402
+from langicon import code_of, name_of  # noqa: E402
 
 KB = 'keyboard-layout'
 LANG_GROUPS = ['Western Europe and United States', 'Central Europe', 'Baltic', 'Greek', 'Cyrillic', 'Turkic', 'Japanese',
@@ -96,8 +97,28 @@ class LangBox(Gtk.CellRenderer):
         PangoCairo.show_layout(cr, lay)
 
 
+class RowText(Gtk.CellRendererText):
+    """A row's text and, at the right edge, its second one. Two columns would push that one out of the list when another row's text is long."""
+    __gtype_name__ = 'Ment2kRowText'
+    right = ''
+
+    def do_get_preferred_width(self, w):
+        return 40, 40
+
+    def do_render(self, cr, widget, bg, cell, flags):
+        lay = widget.create_pango_layout(self.right)
+        w, h = lay.get_pixel_size()
+        ctx = widget.get_style_context()
+        Gtk.render_layout(ctx, cr, bg.x + bg.width - w - 1, bg.y + (bg.height - h) // 2, lay)
+        if w:
+            cr.rectangle(bg.x, bg.y, bg.width - w - 6, bg.height); cr.clip()
+        Gtk.CellRendererText.do_render(self, cr, widget, bg, cell, flags)
+
+
 def install_locale(name):
     """A locale programs cannot load would put them back to plain English, so it is built first (asks for the password)."""
+    install_locale.closed = False
+
     def there():
         try:
             return subprocess.run(['locale', 'charmap'], capture_output=True, text=True, timeout=5,
@@ -108,7 +129,17 @@ def install_locale(name):
         return True
     if not re.match(r'[a-z]{2,3}(_[A-Z]{2})?\.UTF-8\Z', name):
         return False
-    return act(['/usr/sbin/locale-gen', name], root=True, timeout=300)[0] == 0 and (DRY or there())
+    code = act(['/usr/sbin/locale-gen', name], root=True, timeout=300)[0]
+    install_locale.closed = code in (126, 127)
+    return code == 0 and (DRY or there())
+
+
+SYSLOC = os.path.expanduser('~/.config/ment2k/system-locale')
+
+
+def system_locale():
+    now = read(SYSLOC).strip() or os.environ.get('LC_ALL') or os.environ.get('LC_CTYPE') or os.environ.get('LANG') or 'en_US.UTF-8'
+    return now if re.match(r'[a-z]{2,3}_[A-Z]{2}\.UTF-8\Z', now) else 'en_US.UTF-8'
 
 
 def taskbar_clock():
@@ -163,8 +194,32 @@ class RegionalOptions(Sheet):
         p.combo(1030, items, cur)
         # all scripts are there from the start (UTF-8 and the fonts): every group is ticked and stays so
         CheckList([(True, g, None) for g in sorted(LANG_GROUPS)], flat=True, view=p.w[1035], top=2)
-        p.click(1037, lambda: message(self, 'All language groups are installed on this computer.', title='Advanced Regional Options'))
+        self.sysloc = self.sysloc0 = system_locale()
+        p.click(1036, self.system_default)
+        p.click(1037, self.code_pages)
         p.w[1030].connect('changed', lambda *_: (self.new_locale(), self.changed()))
+
+    def system_default(self):
+        """The code page of programs without Unicode: here that is Windows programs (ment2k-wine gives it to Wine)"""
+        d = w2kdlg.dialog(self, 'intl', '108')
+        d.page.combo(1052, sorted(self.names.items(), key=lambda kv: kv[1].lower()), self.sysloc)
+        d.show_all()
+        if d.run() == Gtk.ResponseType.OK:
+            new = d.page.w[1052].get_active_id() or self.sysloc
+            if new != self.sysloc:
+                self.sysloc = new; self.changed()
+        d.destroy()
+
+    def code_pages(self):
+        """Only shown: the tables come with the system and no program could do without them"""
+        d = w2kdlg.dialog(self, 'intl', '109')
+        rows = []
+        for line in read('/usr/share/ment2k/cpl2/codepages.tsv').splitlines():
+            n, _t, text = line.partition('\t')
+            if os.path.exists('/usr/share/wine/nls/c_%s.nls' % n.zfill(3)):
+                rows.append((True, text, None))
+        CheckList(rows, flat=True, view=d.page.w[1060], top=2)
+        d.show_all(); d.run(); d.destroy()
 
     def fmt(self):
         return self.gen.w[1030].get_active_id() or self.fmt0
@@ -311,36 +366,36 @@ class RegionalOptions(Sheet):
         add_page(self, p)
         lay = [x.strip() for x in (xfq(KB, '/Default/XkbLayout', '') or 'us').split(',') if x.strip()]
         var = [x.strip() for x in xfq(KB, '/Default/XkbVariant', '').split(',')]
-        self.inputs = [(l, var[i] if i < len(var) else '') for i, l in enumerate(lay)]
+        self.xkb0 = [(l, var[i] if i < len(var) else '') for i, l in enumerate(lay)]
+        self.inputs, self.kept = inputs.load(self.xkb0)     # [(locale, layout)], the default one first
         self.inputs0 = list(self.inputs)
         for cid, h in ((1203, 20), (1231, 20)):             # text left, layout / key sequence right-aligned
             col = p.w[cid].get_column(0)
-            old, text = col.get_cells()[:2]
-            text.set_property('height', h)
+            text = RowText(height=h)
             col.clear()
             if cid == 1203:
                 box = LangBox()
                 col.pack_start(box, False)
-                col.set_cell_data_func(box, lambda c, r, m, it, d: setattr(r, 'code', lang_code(m[it][2][0])))
-            right = Gtk.CellRendererText(xalign=1.0, height=h)
+                col.set_cell_data_func(box, lambda c, r, m, it, d: setattr(r, 'code', code_of(m[it][2])))
             text.set_property('xpad', 0 if cid == 1203 else 1)
-            right.set_property('xpad', 1)
-            col.pack_start(text, True); col.pack_end(right, False)
-            col.add_attribute(text, 'text', 1)
-            col.set_cell_data_func(right, self.right_text)
+            col.pack_start(text, True)
+            col.set_cell_data_func(text, self.right_text)
             p.move_ctrl(cid, h=(p.outer[cid]._w2k_rect[3] - 4) // 20 * 20 + 4)      # a list box shows whole rows
         p.w[1203].get_selection().connect('changed', lambda *_: self.input_buttons())
         p.click(1204, self.add_input)
         p.click(1206, self.remove_input)
         p.click(1213, self.set_default)
-        p.click(1205, lambda: message(self, 'Keyboard layout: %s' % self.desc(*self.sel_input()), title='Input Locale Properties'))
+        p.click(1205, self.input_props)
         p.hide(1230)
         opts = xfq(KB, '/Default/XkbOptions/Group', '')
         self.caps0 = 'shift:breaks_caps' in opts                    # "To turn off Caps Lock": the Caps Lock key, or Shift
         p.check(1211 if self.caps0 else 1210, True)
         p.w[1211].connect('toggled', self.changed)
-        self.hotkey0 = 'grp:alt_shift_toggle' in opts
-        self.hk_on = self.hotkey0
+        self.grp0 = 'grp:alt_shift_toggle' in opts          # from before inputs.py: the X server's own
+        self.keys = inputs.load_keys()
+        if not self.kept:
+            self.keys['switch'] = 'alt' if self.grp0 else 'none'
+        self.keys0 = dict(self.keys)
         p.click(1235, self.hotkey)
         p.check(1218, trayconf.get('language'))              # tray/langicon.py
         p.w[1218].connect('toggled', self.changed)
@@ -348,7 +403,8 @@ class RegionalOptions(Sheet):
 
     def right_text(self, col, cell, model, it, data):
         v = model[it][2]
-        cell.set_property('text', v if isinstance(v, str) else self.layout(*v))
+        cell.set_property('text', model[it][1])
+        cell.right = v[0] if len(v) == 3 else self.layout(v)
 
     def input_buttons(self):
         """Nothing to remove, and nothing to make the default, when there is one locale / it is the default."""
@@ -356,61 +412,109 @@ class RegionalOptions(Sheet):
         self.inp.sensitive(1218, len(self.inputs) > 1)
         self.inp.sensitive(1213, self.sel_input() != self.inputs[0])
 
-    def desc(self, l, v=''):
-        if v:
-            for vv, d in self.variants.get(l, []):
-                if vv == v:
-                    return d
-        return COUNTRY.get(l) or self.laydesc.get(l, l)
+    def layout(self, e):
+        """The keyboard layout's or IME's name, as Win2K writes it; a keyboard it did not have goes by the system's name"""
+        if e[1] in inputs.layouts():
+            return inputs.layouts()[e[1]][0]
+        l, v = inputs.keyboard(e)
+        return next((d for vv, d in self.variants.get(l, []) if vv == v), '') or self.laydesc.get(l, l)
 
-    def layout(self, l, v=''):
-        """The keyboard layout's name, as Win2K writes it."""
-        return self.desc(l, v) if v else {'us': 'US', 'gb': 'United Kingdom'}.get(l) or self.laydesc.get(l, l)
-
-    def fill_inputs(self):
+    def fill_inputs(self, sel=0):
         st = self.inp.w[1203].get_model()
         st.clear()
-        for i, (l, v) in enumerate(self.inputs):
-            st.append(['', self.desc(l), (l, v)])
-        sel = self.inp.w[1203].get_selection()
-        if len(st):
-            sel.select_path(Gtk.TreePath.new_first())
+        for i, e in enumerate(self.inputs):
+            st.append(['', name_of(e) + (S('intl', 97, '    (Default)') if i == 0 and len(self.inputs) > 1 else ''), e])
+        self.inp.w[1203].get_selection().select_path(Gtk.TreePath.new_from_indices([sel]))
         self.input_buttons()
         self.render_hotkey()
 
-    def render_hotkey(self):
+    def key_name(self, k):
+        """ctrl+space: Ctrl+Space; for the input locales, where Shift goes without saying, alt+1: Left Alt+Shift+1"""
+        if k in ('', 'none', None):
+            return S('intl', 2200, '(None)')
+        if k in ('alt', 'ctrl'):
+            return S('intl', 92 if k == 'alt' else 91) + S('intl', 93).rstrip('+')
+        *mods, key = k.split('+')
+        if key.isdigit() or key in ('grave', 'asciitilde'):
+            return S('intl', 92 if mods[0] == 'alt' else 91) + S('intl', 93) + {'grave': S('intl', 2267), 'asciitilde': '~'}.get(key, key)
+        return ''.join({'ctrl': 'Ctrl+', 'alt': 'Alt+', 'shift': 'Shift+'}[m] for m in mods) + self.KEY_NAMES.get(key, key.upper())
+
+    KEY_NAMES = {'space': 'Space', 'period': '.', 'comma': ',', 'semicolon': ';', 'slash': '/', 'minus': '-', 'equal': '='}
+
+    def render_hotkey(self, sel=0):
+        """Row: text; (its keys written out, what kind, which one)"""
         st = self.inp.w[1231].get_model()
         st.clear()
-        st.append(['', 'Switch between input locales', 'Left Alt+Shift' if self.hk_on else '(None)'])
-        for l, v in self.inputs:
-            st.append(['', 'Switch to %s - %s' % (self.desc(l), self.layout(l, v)), '(None)'])
-        self.inp.w[1231].get_selection().select_path(Gtk.TreePath.new_first())
+        st.append(['', S('intl', 89), (self.key_name(self.keys['switch']), 'switch', 'switch')])
+        for e in self.inputs:
+            k = '%s:%s' % e
+            st.append(['', S('intl', 90) % ('%s - %s' % (name_of(e), self.layout(e))), (self.key_name(self.keys.get(k)), 'locale', k)])
+        for fam in ('cht', 'chs'):                              # the Chinese IMEs have key sequences of their own
+            if any(inputs.family(e) == fam for e in self.inputs):
+                for k, (sid, _v) in inputs.IME_KEYS.items():
+                    if k.startswith(fam):
+                        st.append(['', S('intl', sid), (self.key_name(self.keys[k]), 'ime', k)])
+        self.inp.w[1231].get_selection().select_path(Gtk.TreePath.new_from_indices([min(sel, len(st) - 1)]))
 
     def sel_input(self):
         m, it = self.inp.w[1203].get_selection().get_selected()
         return m[it][2] if it else self.inputs[0]
 
+    @staticmethod
+    def layouts_for(loc):
+        """The layouts to choose from for a locale: every keyboard, and the input methods of its own language"""
+        own = inputs.locales()[loc][3] if loc in inputs.locales() else []
+        return [(k, n) for k, (n, w) in inputs.layouts().items() if not w.startswith('@') or k in own or k[4:] == loc[4:]]
+
+    def takes(self, new):
+        """Can the list be NEW? Four different keyboards are the most, and an input method must be installed."""
+        if any(inputs.engine(e) for e in new) and not os.path.exists('/usr/bin/fcitx5') or inputs.plan(new) is None:
+            message(self, S('intl', 88), title='Regional Options')
+            return False
+        return True
+
     def add_input(self):
         d = w2kdlg.dialog(self, 'intl', '110')
-        langs = sorted(((l, self.desc(l)) for l, _ in self.layouts), key=lambda x: x[1].lower())
-        d.page.combo(1219, [(l, desc) for l, desc in langs], 'de')
+        loc = inputs.locales()
+        d.page.combo(1219, sorted(((k, r[2]) for k, r in loc.items()), key=lambda x: x[1].lower()), self.inputs[0][0] or '00000409')
+
         def upd(*_):
-            l = d.page.w[1219].get_active_id() or 'us'
-            d.page.combo(1220, [('', self.layout(l))] + self.variants.get(l, []), '')
+            k = d.page.w[1219].get_active_id() or '00000409'
+            d.page.combo(1220, self.layouts_for(k), loc[k][3][0])
         d.page.w[1219].connect('changed', upd); upd()
         d.show_all()
         if d.run() == Gtk.ResponseType.OK:
-            item = (d.page.w[1219].get_active_id() or 'us', d.page.w[1220].get_active_id() or '')
-            if item not in self.inputs and len(self.inputs) < 4:
+            e = (d.page.w[1219].get_active_id() or '00000409', d.page.w[1220].get_active_id() or '00000409')
+            if e not in self.inputs and self.takes(self.inputs + [e]):
                 if len(self.inputs) == 1:
-                    self.hk_on = True                       # as in Windows: Left Alt+Shift is there with the second locale
-                self.inputs.append(item); self.fill_inputs(); self.changed()
+                    self.keys['switch'] = 'alt'                 # as in Windows: Left Alt+Shift is there with the second locale
+                self.inputs.append(e); self.fill_inputs(len(self.inputs) - 1); self.changed()
+        d.destroy()
+
+    def input_props(self):
+        e = self.sel_input()
+        d = w2kdlg.dialog(self, 'intl', '111')
+        d.page.text(1222, name_of(e))
+        rows = self.layouts_for(e[0])
+        if e[1] not in inputs.layouts():
+            rows.insert(0, (e[1], self.layout(e)))
+        d.page.combo(1223, rows, e[1])
+        d.show_all()
+        if d.run() == Gtk.ResponseType.OK:
+            new = (e[0], d.page.w[1223].get_active_id() or e[1])
+            i = self.inputs.index(e)
+            if new[1] != e[1] and not new[0]:                   # a keyboard from before gets its Windows language with its Windows layout
+                new = ('0000' + new[1][4:] if '0000' + new[1][4:] in inputs.locales() else '00000409', new[1])
+            lst = self.inputs[:i] + [new] + self.inputs[i + 1:]
+            if new != e and new not in self.inputs and self.takes(lst):
+                self.inputs[:] = lst
+                self.fill_inputs(i); self.changed()
         d.destroy()
 
     def remove_input(self):
         it = self.sel_input()
         if len(self.inputs) > 1 and it in self.inputs:
-            self.inputs.remove(it); self.fill_inputs(); self.changed()
+            self.inputs.remove(it); self.keys.pop('%s:%s' % it, None); self.fill_inputs(); self.changed()
 
     def set_default(self):
         it = self.sel_input()
@@ -418,12 +522,70 @@ class RegionalOptions(Sheet):
             self.inputs.remove(it); self.inputs.insert(0, it); self.fill_inputs(); self.changed()
 
     def hotkey(self):
-        q = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
-                              buttons=Gtk.ButtonsType.YES_NO, title='Change Key Sequence',
-                              text='Enable the Left Alt+Shift key sequence to switch between input locales?')
-        r = q.run(); q.destroy()
-        self.hk_on = r == Gtk.ResponseType.YES
-        self.render_hotkey(); self.changed()
+        m, it = self.inp.w[1231].get_selection().get_selected()
+        if not it:
+            return
+        row, (_t, kind, key) = m.get_path(it).get_indices()[0], m[it][2]
+        old = self.keys.get(key) or 'none'
+        d = w2kdlg.dialog(self, 'intl', {'switch': '112', 'locale': '114', 'ime': '115'}[kind])
+        p = d.page
+        p.text(1240, m[it][1])
+        p.check(1241, old != 'none')
+        mods = [] if old == 'none' else old.split('+') if kind == 'switch' else old.split('+')[:-1]
+        ids = {'ctrl': 1237, 'alt': 1238}
+        if kind == 'ime':                                       # Shift is one of the choices here
+            shift = Gtk.CheckButton.new_with_mnemonic('_SHIFT')
+            x, y, _w, _h = p.outer[1239]._w2k_rect
+            p.hide(1239)
+            shift.set_active('shift' in mods)
+            p.put(shift, x - 4, y - 2)
+            for n in ids:
+                p.check(ids[n], n in mods)
+        else:
+            p.check(ids['ctrl' if 'ctrl' in mods else 'alt'], True)
+            lab = p.w[1238].get_child()                         # "Left ALT" is a pixel or two wider than its place: one line all the same
+            if isinstance(lab, Gtk.Label):
+                lab.set_line_wrap(False)
+        if kind != 'switch':
+            rows = [('none', S('intl', 2255))]
+            if kind == 'locale':
+                rows += [(str(n), str(n)) for n in range(10)] + [('asciitilde', S('intl', 2266)), ('grave', S('intl', 2267))]
+            else:
+                rows += [('space', S('intl', 2201))] + [('F%d' % n, 'F%d' % n) for n in range(1, 13)]
+                rows += [(k, v) for k, v in self.KEY_NAMES.items() if k != 'space'] + [(c, c.upper()) for c in 'abcdefghijklmnopqrstuvwxyz']
+            p.combo(1236, rows, old.split('+')[-1] if old != 'none' else 'none')
+
+        def grey(*_):
+            on = p.check(1241)
+            for cid in (1237, 1238, 1239, 1244, 1236):
+                p.sensitive(cid, on)
+            if kind == 'ime':
+                shift.set_sensitive(on)
+        p.w[1241].connect('toggled', grey); grey()
+        d.show_all()
+        while d.run() == Gtk.ResponseType.OK:
+            mods = [n for n in ids if p.check(ids[n])]
+            if not p.check(1241):
+                new = 'none'
+            elif kind == 'switch':
+                new = mods[0]
+            else:
+                k = p.w[1236].get_active_id()
+                if kind == 'ime' and shift.get_active():
+                    mods.append('shift')
+                new = 'none' if k in (None, 'none') else '+'.join(mods + [k])
+                if new != 'none' and not mods:                  # a bare letter would never be typed again
+                    message(d, S('intl', 95) % self.key_name(new), title=p.title)
+                    continue
+                if new != 'none' and any(v == new and o != key and o.split('.')[0][:3] in ('cht', 'chs') and o.split('.')[0] == key.split('.')[0] or
+                                         v == new and ':' in o and o != key for o, v in self.keys.items()):
+                    message(d, S('intl', 94) % self.key_name(new), title=p.title)
+                    continue
+            if new != old:
+                self.keys[key] = new
+                self.render_hotkey(row); self.changed()
+            break
+        d.destroy()
 
     # ------------------------------------------------------------------ apply
     def on_apply(self):
@@ -441,6 +603,20 @@ class RegionalOptions(Sheet):
             message(self, bad[2], title='Regional Options')
             bad[0].w[bad[1]].grab_focus()
             return False
+        if self.sysloc != self.sysloc0:
+            if not install_locale(self.sysloc):                 # the password question was closed: everything stays as it is in the window
+                if not install_locale.closed:
+                    message(self, S('intl', 71), title='Regional Options')
+                return False
+            if DRY:
+                log('would keep the system locale', self.sysloc)
+            else:
+                os.makedirs(os.path.dirname(SYSLOC), exist_ok=True)
+                with open(SYSLOC + '.new', 'w') as fh:
+                    fh.write(self.sysloc + '\n')
+                os.replace(SYSLOC + '.new', SYSLOC)
+            self.sysloc0 = self.sysloc
+            message(self, 'The new system locale takes effect when all Windows programs that are running now have been closed.', title='Regional Options')
         f = self.fmt()
         if f != self.fmt0 and not install_locale(f):
             message(self, 'The settings for %s could not be installed, so the regional settings were not changed.' % self.names.get(f, f),
@@ -476,20 +652,30 @@ class RegionalOptions(Sheet):
             taskbar_clock()
 
     def save_input(self):                                   # also Keyboard Properties' page
-        if self.inputs != self.inputs0:
-            xset(KB, '/Default/XkbDisable', 'bool', False)
-            xset(KB, '/Default/XkbLayout', 'string', ','.join(l for l, v in self.inputs))
-            xset(KB, '/Default/XkbVariant', 'string', ','.join(v for l, v in self.inputs))
-            self.inputs0 = list(self.inputs)
         caps = self.inp.check(1211)
-        if self.hk_on != self.hotkey0 or caps != self.caps0:
+        moved = self.inputs != self.inputs0 or self.keys != self.keys0
+        if moved:
+            groups = inputs.plan(self.inputs)[0]
+            if DRY:
+                log('would keep the input locales', self.inputs, self.keys)
+            else:
+                inputs.save(self.inputs)
+                inputs.save_keys(self.keys)
+            if groups != self.xkb0:
+                xset(KB, '/Default/XkbDisable', 'bool', False)
+                xset(KB, '/Default/XkbVariant', 'string', ','.join(v for l, v in groups))
+                xset(KB, '/Default/XkbLayout', 'string', ','.join(l for l, v in groups))
+            if any(map(inputs.engine, self.inputs)) != any(map(inputs.engine, self.inputs0)):       # programs take it at once
+                xset('xsettings', '/Gtk/IMModule', 'string', 'fcitx' if any(map(inputs.engine, self.inputs)) else '')
+            self.inputs0, self.keys0, self.xkb0, self.kept = list(self.inputs), dict(self.keys), groups, True
+        grp = self.grp0 and not self.kept                       # from now on the tray sees to the key sequence, for each window by itself
+        if grp != self.grp0 or caps != self.caps0:
             xset(KB, '/Default/XkbDisable', 'bool', False)
-            xset(KB, '/Default/XkbOptions/Group', 'string', ','.join(o for o, on in (('grp:alt_shift_toggle', self.hk_on),
-                                                                                    ('shift:breaks_caps', caps)) if on))
+            xset(KB, '/Default/XkbOptions/Group', 'string', ','.join(o for o, on in (('grp:alt_shift_toggle', grp), ('shift:breaks_caps', caps)) if on))
             if self.caps0 and not caps:                             # the settings service only takes back options that start with grp:
                 time.sleep(.5)                                      # after it has done its part
-                act(['setxkbmap', '-option', ''] + (['-option', 'grp:alt_shift_toggle'] if self.hk_on else []))
-            self.hotkey0, self.caps0 = self.hk_on, caps
+                act(['setxkbmap', '-option', ''] + (['-option', 'grp:alt_shift_toggle'] if grp else []))
+            self.grp0, self.caps0 = grp, caps
         if self.inp.check(1218) != trayconf.get('language'):
             if DRY:
                 log('would set tray.conf language =', self.inp.check(1218))

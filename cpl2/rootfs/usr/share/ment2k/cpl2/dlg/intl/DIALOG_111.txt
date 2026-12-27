@@ -1,0 +1,7 @@
+DIALOG 0,0 227x75 style=90c821c4 title='Input Locale Properties' font=MS Shell Dlg 8
+  STATIC             id=1221     7,   7   61x8    style=50020000 ex=00000000 'Input locale:'
+  STATIC             id=1222    73,   7  129x8    style=50020000 ex=00000000 ''
+  STATIC             id=65535    7,  21  110x10   style=50020000 ex=00000000 '&Keyboard layout/IME:'
+  COMBOBOX           id=1223     7,  32  212x60   style=50210103 ex=00000000 ''
+  BUTTON             id=1      116,  53   52x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      169,  53   52x14   style=50010000 ex=00000000 'Cancel'

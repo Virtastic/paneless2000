@@ -909,9 +909,48 @@ enter_is_ok (GtkWidget *top, GtkWidget *f)
   return gtk_window_activate_default (GTK_WINDOW (top));
 }
 
+/* ------------------------------------------------------------------ input methods (Chinese, Japanese, Korean) */
+
+static GQuark q_preedit;                                /* on a text field: characters are being composed in it */
+#define SECOND_TIME (1 << 25)                           /* an input method hands a key back that it did not want: we have seen it already */
+
+static gboolean
+preedit_hook (GSignalInvocationHint *h, guint n, const GValue *v, gpointer data)
+{
+  const gchar *s = n > 1 ? g_value_get_string (v + 1) : NULL;
+  g_object_set_qdata (g_value_get_object (v), q_preedit, GINT_TO_POINTER (s && *s ? 1 : 0));
+  return TRUE;
+}
+
+/* While something is composed, Enter, Esc, F10 and the arrows belong to the input method. The older Chinese ones show it only in their own
+   box; the taskbar, which draws that box, then puts a mark on the root window. */
+static gboolean
+composing (GtkWidget *f)
+{
+  static GtkSettings *set;
+  static GdkAtom mark;
+  gchar *im = NULL;
+  gint len = 0;
+  guchar *data = NULL;
+  if (f && g_object_get_qdata (G_OBJECT (f), q_preedit))
+    return TRUE;
+  if (!set) {
+    set = gtk_settings_get_default ();
+    mark = gdk_atom_intern_static_string ("_MENT2K_COMPOSING");
+  }
+  g_object_get (set, "gtk-im-module", &im, NULL);
+  if (im && !strcmp (im, "fcitx") && (GTK_IS_ENTRY (f) || GTK_IS_TEXT_VIEW (f)) &&
+      gdk_property_get (gdk_get_default_root_window (), mark, GDK_NONE, 0, 4, FALSE, NULL, NULL, &len, &data))
+    g_free (data);
+  g_free (im);
+  return len > 0;
+}
+
 static gboolean
 snoop (GtkWidget *grab, GdkEventKey *ev, gpointer data)
 {
+  if (ev->state & SECOND_TIME)
+    return FALSE;
   static gint own = -1;                                 /* the Start menu has its own rules */
   if (own < 0)
     own = !g_strcmp0 (g_get_prgname (), "ment2k-startmenu");
@@ -935,6 +974,10 @@ snoop (GtkWidget *grab, GdkEventKey *ev, gpointer data)
   guint m = ev->state & MODS, k = ev->keyval;
   gboolean alt = k == GDK_KEY_Alt_L || k == GDK_KEY_Alt_R;
 
+  if (!alt && !M.win && composing (gtk_window_get_focus (GTK_WINDOW (top)))) {
+    alt_win = NULL;
+    return FALSE;
+  }
   if (alt) {
     if (press) {
       if (alt_win != top)
@@ -1173,6 +1216,7 @@ gtk_module_init (gint *argc, gchar ***argv)
   q_undo = g_quark_from_static_string ("ment2k-keys-undo");
   q_quiet = g_quark_from_static_string ("ment2k-keys-quiet");
   q_cues = g_quark_from_static_string ("ment2k-keys-cues");
+  q_preedit = g_quark_from_static_string ("ment2k-keys-preedit");
   g_type_class_ref (GTK_TYPE_ENTRY);
   g_type_class_ref (GTK_TYPE_TEXT_VIEW);
   GTK_MENU_SHELL_CLASS (g_type_class_ref (GTK_TYPE_MENU))->get_popup_delay = menu_delay;
@@ -1186,6 +1230,8 @@ gtk_module_init (gint *argc, gchar ***argv)
   g_signal_add_emission_hook (g_signal_lookup ("focus-in-event", GTK_TYPE_WIDGET), 0, focus_in_hook, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("populate-popup", GTK_TYPE_ENTRY), 0, popup_hook, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("populate-popup", GTK_TYPE_TEXT_VIEW), 0, popup_hook, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("preedit-changed", GTK_TYPE_ENTRY), 0, preedit_hook, NULL, NULL);
+  g_signal_add_emission_hook (g_signal_lookup ("preedit-changed", GTK_TYPE_TEXT_VIEW), 0, preedit_hook, NULL, NULL);
   GdkScreen *scr = gdk_screen_get_default ();
   if (scr) {
     GtkCssProvider *p = gtk_css_provider_new ();

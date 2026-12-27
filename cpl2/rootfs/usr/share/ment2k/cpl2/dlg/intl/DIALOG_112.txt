@@ -1,0 +1,10 @@
+DIALOG 0,0 249x78 style=90c821c4 title='Change Key Sequence' font=MS Shell Dlg 8
+  STATIC             id=1240    16,   5  224x12   style=50020000 ex=00000000 ''
+  BUTTON             id=65535   12,  17  174x48   style=50000007 ex=00000000 ''
+  BUTTON             id=1241    17,  17   85x8    style=50010003 ex=00000000 '&Enable Key Sequence'
+  STATIC             id=1239    68,  37   27x12   style=50020000 ex=00000000 'SHIFT'
+  STATIC             id=1244    57,  37    8x9    style=50020001 ex=00000000 '+'
+  BUTTON             id=1237    24,  31   30x11   style=50030009 ex=00000000 '&CTRL'
+  BUTTON             id=1238    24,  45   40x12   style=50000009 ex=00000000 'Left &ALT'
+  BUTTON             id=1      192,  25   50x14   style=50010001 ex=00000000 'OK'
+  BUTTON             id=2      192,  47   50x14   style=50010000 ex=00000000 'Cancel'

@@ -14,6 +14,7 @@ All tests ran in virtual machines.
 - **Word:** no blue "Header" tag any more after a click near the top of a page.
 - **Command Prompt:** `edit` is the MS-DOS Editor, key for key as the original (it opened Notepad before). `debug` has its missing commands, except those that would run 16-bit code. `edlin` and `nbtstat` work, `mode con cols= lines=` really changes the window.
 - **Logon:** Ctrl+Alt+Del before logging on (Control Panel > Users and Passwords > Advanced), a logon message, password rules and account lockout (Local Security Policy, `net accounts`), expiry reminder, failed logons in the Security Log. All of it is off in a fresh system, as in Windows 2000.
+- **Languages:** typing in Japanese, Chinese (simplified and traditional) and Korean with the EN/JP/CH/KO indicator beside the clock and Windows 2000's own bars and lists. Add one under Control Panel > Regional Options > Input Locales; with English only nothing is started. "Set default..." chooses the language of old Windows programs.
 
 ## Release 20 (27 December 2026, not published)
 
