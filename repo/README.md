@@ -148,36 +148,58 @@ sorted by genre. No game data is included: you add your own copies.
 
 ## Download
 
-Every version is on the **[Releases page](https://github.com/Virtastic/paneless2000/releases)**. While the repository is private, you have to be
-signed in to GitHub with an account that has access.
+One line gets the newest version, joins its two parts (GitHub takes files up to 2 GB) and checks the result. It needs 5.6 GB of free space
+and the [GitHub command line](https://cli.github.com), signed in once with `gh auth login`.
 
-GitHub takes files up to 2 GB, so the ISO comes in two parts that you join.
-
-**1. Get the files**, in the browser or with the [GitHub command line](https://cli.github.com):
+**Linux**
 
 ```bash
-gh release download --repo Virtastic/paneless2000 --pattern '*.iso.part*' --pattern 'SHA256SUMS'
+gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber && cat paneless2000-amd64.iso.part* > paneless2000-amd64.iso && sha256sum -c --ignore-missing SHA256SUMS && rm paneless2000-amd64.iso.part*
 ```
 
-**2. Join the parts.** Linux and macOS:
+**Windows** (PowerShell)
+
+```powershell
+gh release download -R Virtastic/paneless2000 -p '*.iso.part*' -p SHA256SUMS --clobber; cmd /c copy /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
+```
+
+`OK` at the end means that `paneless2000-amd64.iso` is complete and undamaged.
+
+<details>
+<summary><b>Without the GitHub command line</b></summary>
+
+These work for everybody as soon as the repository is public. While it is private, GitHub answers "404".
+
+Linux:
 
 ```bash
-cat paneless2000-amd64.iso.part1 paneless2000-amd64.iso.part2 > paneless2000-amd64.iso
+curl -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/latest/download/{paneless2000-amd64.iso.part1,paneless2000-amd64.iso.part2,SHA256SUMS}" && cat paneless2000-amd64.iso.part* > paneless2000-amd64.iso && sha256sum -c --ignore-missing SHA256SUMS && rm paneless2000-amd64.iso.part*
 ```
 
-Windows (Command Prompt):
+Windows (PowerShell):
 
-```bat
-copy /b paneless2000-amd64.iso.part1 + paneless2000-amd64.iso.part2 paneless2000-amd64.iso
+```powershell
+curl.exe -fL --remote-name-all "https://github.com/Virtastic/paneless2000/releases/latest/download/{paneless2000-amd64.iso.part1,paneless2000-amd64.iso.part2,SHA256SUMS}"; cmd /c copy /b paneless2000-amd64.iso.part1+paneless2000-amd64.iso.part2 paneless2000-amd64.iso; if ((Get-FileHash paneless2000-amd64.iso).Hash -eq (Get-Content SHA256SUMS -TotalCount 1).Split(' ')[0]) {del paneless2000-amd64.iso.part*; 'OK'} else {'DAMAGED: download it again'}
 ```
 
-**3. Check the result.** The number has to be the same as in the line for `paneless2000-amd64.iso` in `SHA256SUMS`:
+</details>
+
+<details>
+<summary><b>By hand, or on a Mac</b></summary>
+
+1. Get both parts and `SHA256SUMS` from the **[Releases page](https://github.com/Virtastic/paneless2000/releases)**. While the repository is private, you have
+   to be signed in to GitHub with an account that has access.
+2. Join the parts. Linux and macOS: `cat paneless2000-amd64.iso.part1 paneless2000-amd64.iso.part2 > paneless2000-amd64.iso`. Windows (Command Prompt):
+   `copy /b paneless2000-amd64.iso.part1 + paneless2000-amd64.iso.part2 paneless2000-amd64.iso`
+3. Check the result: the number has to be the same as in the first line of `SHA256SUMS`.
 
 | System | Command |
 |---|---|
 | Linux | `sha256sum paneless2000-amd64.iso` |
 | macOS | `shasum -a 256 paneless2000-amd64.iso` |
 | Windows | `certutil -hashfile paneless2000-amd64.iso SHA256` |
+
+</details>
 
 ## Install
 
