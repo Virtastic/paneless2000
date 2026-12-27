@@ -18,7 +18,6 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | | Why |
 |---|---|
 | Fax, Phone Dialer, NetMeeting | they need a modem, or services that have closed |
-| Hibernate | on purpose. Sleep works |
 | Joining a company domain, Offline Files, Briefcase | not built |
 | Compressed files | the disk's file system cannot compress |
 | Programs with their own drivers or copy protection | Wine cannot load Windows drivers |
@@ -27,12 +26,12 @@ Where a row names no part, the program does the work itself. Parts that only exi
 
 | Area | Works | Partly | Greyed out | Not tested | Missing | Not possible |
 |---|---|---|---|---|---|---|
-| [Control Panel](#controlpanel) | 126 | 15 | 20 | 3 | 1 | 1 |
-| [Administrative Tools](#consoles) | 164 | 8 | 11 | 0 | 15 | 5 |
+| [Control Panel](#controlpanel) | 126 | 16 | 19 | 3 | 1 | 1 |
+| [Administrative Tools](#consoles) | 165 | 8 | 10 | 0 | 15 | 5 |
 | [Explorer, network and sharing](#shellnet) | 114 | 7 | 15 | 4 | 7 | 5 |
 | [Programs and accessories](#programs) | 141 | 10 | 11 | 0 | 9 | 4 |
 | [Command Prompt](#cmdline) | 110 | 8 | 0 | 0 | 3 | 2 |
-| **All** | **669** | **48** | **57** | **7** | **35** | **17** |
+| **All** | **670** | **49** | **55** | **7** | **35** | **17** |
 
 <a id="controlpanel"></a>
 
@@ -122,9 +121,9 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | Alarms: defaults 10 % and 3 % | Control Panel > Power Options > Alarms | tray | yes |
 | Critical alarm really goes to standby | Control Panel > Power Options > Alarms | UPower, traywatch.py | yes |
 | Power Meter | Control Panel > Power Options > Power Meter | UPower | yes |
-| Advanced: icon, password, buttons, lid | Control Panel > Power Options > Advanced | power manager | yes |
+| Advanced: icon, password, buttons, lid | Control Panel > Power Options > Advanced | power manager | partly |
 | Hibernate | Control Panel > Power Options > Hibernate | needs swap as large as memory and a resume entry | greyed out |
-| UPS | Control Panel > Power Options > UPS | none (package nut) | greyed out |
+| UPS | Control Panel > Power Options > UPS | none (package nut) | yes |
 | Printers folder, Add Printer | Control Panel > Printers | CUPS | yes |
 | Your locale | Control Panel > Regional Options > General | LC\_\* variables, taskbar clock | yes |
 | Changing single formats (Numbers, Currency, Time, Date) | Control Panel > Regional Options > | the locale's own formats, shown only | yes |
@@ -386,7 +385,7 @@ Where a row names no part, the program does the work itself. Parts that only exi
 | User profiles: delete, copy, change type | System > User Profiles | ment2k-lusrmgr-helper profile-delete | yes |
 | Hardware profiles | System > Hardware |  | greyed out |
 | Driver Signing Options | System > Hardware | package signatures, Secure Boot | greyed out |
-| UPS | Power Options > UPS | package nut, not installed | greyed out |
+| UPS | Power Options > UPS | package nut, not installed | yes |
 | System journal | Event Viewer | journalctl | yes |
 | Log size and age | Event Viewer > Properties | journald.conf.d | yes |
 | Services (systemd) | Services | systemctl | yes |

@@ -12,7 +12,7 @@ def files():
             rows = [l.split() for l in f.read().splitlines()[1:] if l.strip()]
     except OSError:
         return []
-    return [(r[0], int(r[2]) + 4, int(r[3])) for r in rows if not os.path.basename(r[0]).startswith('zram')]      # + its first page
+    return [(r[0], int(r[2]) + 4, int(r[3])) for r in rows if not os.path.basename(r[0]).startswith('zram') and r[0] != '/hiberfil.sys']      # + its first page
 
 
 def total():

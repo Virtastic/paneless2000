@@ -154,13 +154,20 @@ ${boot_prep}
 		set ment2k_def=$(sq "$default_args")
 		set vt_handoff=vt.handoff=7
 	fi
-	linux "\$1" root=${LINUX_ROOT_DEVICE} ro ${GRUB_CMDLINE_LINUX} \${ment2k_def} \${vt_handoff} \${ment2k_args}
+	linux "\$1" root=${LINUX_ROOT_DEVICE} ro ${GRUB_CMDLINE_LINUX} \${ment2k_def} \${vt_handoff} \${ment2k_args} \${ment2k_hiber}
 	if [ -n "\$2" ]; then initrd "\$2"; fi
 }
 function ment2k_boot {
 	${recordfail}
 	insmod gzio
-	if [ "\${ment2k_mode}" = lkg ]; then
+	# Hibernated (ment2k-hibernate wrote ment2k_resume): the kernel that the picture belongs to, even if an update brought a newer one.
+	# Anything chosen with F8 gives the picture up.
+	set ment2k_hiber=
+	if [ -n "\${ment2k_mode}" ]; then set ment2k_hiber=noresume; fi
+	if [ -n "\${ment2k_resume}" -a -z "\${ment2k_mode}" -a -f "$(rel /boot)/vmlinuz-\${ment2k_resume}" ]; then
+		set ment2k_hiber=ment2k.resume
+		ment2k_linux "$(rel /boot)/vmlinuz-\${ment2k_resume}" "$(rel /boot)/initrd.img-\${ment2k_resume}"
+	elif [ "\${ment2k_mode}" = lkg ]; then
 		ment2k_linux $(sq "$(rel "$lkg_k")") $(sq "${lkg_i:+$(rel "$lkg_i")}")
 	else
 		ment2k_linux $(sq "$(rel "$new_k")") $(sq "${new_i:+$(rel "$new_i")}")

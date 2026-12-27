@@ -84,6 +84,8 @@ def parse_unit_file(path):
 
 # Steps of the start-up itself, which nobody can use from the Services window: left out while they do not run
 BOOT_STEPS = ('breakpoint-', 'initrd-', 'systemd-', 'rc-local', 'emergency', 'rescue', 'debug-shell', 'casper-md5check')
+# The units of the package whose drivers "Uninterruptible Power Supply" (ment2k-ups) uses: blocked for good, so left out
+UPS_PACKAGE = ('nut-', 'ups-monitor.', 'upsd.', 'upsmon.')
 # The program a unit starts says nothing about the service itself when it is one of these
 NO_WHATIS = {'bash', 'sh', 'dash', 'true', 'false', 'env', 'systemctl', 'python3', 'perl', 'test', 'echo'}
 
@@ -134,6 +136,8 @@ def list_services(with_whatis=True):
         s.file_state = state
     for n in [n for n, s in svcs.items() if n.startswith(BOOT_STEPS) and s.active == 'inactive'
               and s.file_state not in ('enabled', 'masked')]:
+        del svcs[n]
+    for n in [n for n, s in svcs.items() if n.startswith(UPS_PACKAGE) and s.file_state == 'masked' and s.active == 'inactive']:
         del svcs[n]
     for s in svcs.values():
         if not s.file_state and '@' in s.unit:

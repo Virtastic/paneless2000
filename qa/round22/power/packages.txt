@@ -1,0 +1,13 @@
+nut-server	drivers that talk to a UPS on a serial port or USB (genericups, apcsmart, usbhid-ups, nutdrv_qx, ...); only the drivers are used. 2.8.4+really-2, resolute/main
+
+Installed with --no-install-recommends it brings nut-client, libnutscan4 and libupsclient7. Installed size: nut-server 10,576 KB, nut-client 850 KB, the two
+libraries about 300 KB; 12 MB in all. apcupsd was looked at and not taken: APC only, no choice of the signal lines, no simulated UPS.
+
+Services it brings: nut-server, nut-monitor (alias nut-client, upsmon), nut-driver-enumerator (.service, .path, -daemon...), nut-driver@, nut-logger,
+nut-udev-settle, nut.target, nut-driver.target. All masked by links to /dev/null in rootfs/etc/systemd/system, which must be in the image BEFORE apt runs.
+Tested: the package then enables nothing and nothing of it runs or listens (no port 3493).
+Network: /etc/avahi/services/nut.service would announce a UPS server to the whole network although none runs. Delete it after installing
+(rm -f; dpkg does not bring a deleted settings file back). /usr/lib/tmpfiles.d/ment2k-ups.conf also deletes it at every start.
+Menu entries, tray icons, notifications: none. Users and groups: user and group "nut" (no logon, no password). debconf questions: none.
+Update file with SYSTEMD_OFFLINE=1: installs without an error and without starting anything (tested).
+Hibernation needs no package.

@@ -43,7 +43,7 @@ config this kit applies (on EVE only). **No** = does not work. Risk: L / M / H.
 | Suspend | **S3 / deep** is what Google shipped (powerd `suspend_to_idle=0`, no S0ix in the EC). MrChromebox 2509 and newer have a setup option "Modern Standby (S0ix)" that is **on by default** on EVE; Linux then picks s2idle, although S3 is still offered | Config | TLP `MEM_SLEEP_ON_AC/BAT=deep` (91-pixelbook-eve.conf). The kernel refuses it if there is no S3. Turning the firmware option off does the same. pixelbook-check shows the mode. | M |
 | Wake sources | EC: lid, power button, key press, trackpad (EC device event). Touchscreen is not wake-capable in ACPI | OOB | Nothing to disable: the EC firmware switches trackpad wake off while the lid is closed or the laptop is folded. | L |
 | Lid switch | EC lid via ACPI | Config | xfce4-power-manager takes the lid over from logind and only **locks the screen** by default. pixelbook-power-defaults sets it to sleep, on battery and plugged in (EVE only). The 360° fold uses the separate tablet switch, not the lid switch (expected; verify). | M |
-| Hibernate | (none) | **No (by design)** | zram cannot hold a hibernation image. No swap file on the small NVMe. logind reports CanHibernate=na, so XFCE hides it. | L |
+| Hibernate | S4 of the firmware (or a plain power off), own file /hiberfil.sys as large as the memory | **Off; never tried on this laptop** | Control Panel > Power Options > Hibernate turns it on; until then nothing changes. It asks for the password each time; the lid goes to standby. The picture is refused (normal start) after any other start, a changed memory map or another kernel. What may go wrong: see "Hibernation, before the first try". | L |
 | Battery info | ACPI battery through the EC (BAT0) | OOB | Capacity, health (charge_full vs charge_full_design) and cycle count in pixelbook-check. | L |
 | Charge limit | cros_charge-control (kernel module present) | Probably partial | Thresholds need EC_CMD_CHARGE_CONTROL v2+; the 2017 EVE EC is expected to offer v1 only (`charge_behaviour`). The opt-in `pixelbook-charge-limit` service pauses charging at 80 % and resumes at 75 % using `inhibit-charge`. If thresholds exist, use TLP. | M |
 | TPM | Cr50 (GOOG0005, tpm_tis_i2c_cr50), TPM 2.0 | OOB | Usable (e.g. systemd-cryptenroll). Cr50 firmware cannot be updated from Linux (ChromeOS-only). | L |
@@ -92,3 +92,20 @@ config this kit applies (on EVE only). **No** = does not work. Risk: L / M / H.
 * No preload (it hurts on NVMe + zram). No systemd-oomd.
 * No thermald XML. No RAPL changes (the firmware DPTF tables are authoritative).
 * cups-browsed and avahi stay enabled (printing). apport/whoopsie are already purged.
+
+## Hibernation, before the first try
+
+Tested in a virtual machine only. On the Pixelbook, save everything, close every program, and try it once with nothing open.
+
+| What may go wrong | What you would see | What to do |
+|---|---|---|
+| The firmware lays out the memory differently at every start (seen with edk2 firmware) | A normal start instead of the old session, `Hibernate inconsistent memory map` in the kernel's log | Nothing is damaged, but hibernation is of no use: turn it off |
+| The USB controller does not wake (a simulated controller with MSI-X hung the kernel here) | "Resuming Windows..." or a black screen that stays | Hold the power button 10 seconds, start again: a normal start |
+| Speakers or headphones silent (max98927, rt5663, DSP firmware) | No sound after waking | Restart. The amplifier guard checks the safe values again after every wake |
+| Touchscreen or touchpad dead (WACOM, Atmel over I2C) | No reaction to a finger | Restart |
+| Wi-Fi 7265 without its firmware | No networks in the list | Turn the card off and on in Network Connections, or restart |
+| EC: tablet switch, lid, keyboard light, charge limit forget their state | Wrong rotation, dark keys, charging above 80 % | Fold and unfold once; `systemctl restart pixelbook-charge-limit` |
+
+Order: 1. `pixelbook-check`, look for "Suspend uses S3". 2. Standby and wake, twice. 3. Turn Hibernate on, hibernate with nothing open,
+start again. 4. Try sound, touch, Wi-Fi, lid and tablet. 5. Again with a saved document open. 6. Only then use it for the lid, the idle time
+or the critical alarm. `pixelbook-check` shows the last results.

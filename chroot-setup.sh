@@ -852,11 +852,13 @@ PKG22=(
   libpam-pwquality                                    # logon: Password Policy (acctpolicy.py)
   # input: Chinese, Japanese and Korean typing; nothing starts until a user adds such an input locale. array30-large, not array30
   fcitx5 fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-frontend-qt5 fcitx5-frontend-qt6 fcitx5-mozc fcitx5-pinyin fcitx5-chewing fcitx5-hangul fcitx5-table
+  nut-server                                          # power: drivers for a UPS; its own services are masked (rootfs/etc/systemd/system/nut*)
   fscrypt libpam-fscrypt quota                        # files: Encrypting File System, disk quotas; both off (recipe 35-efs-quota)
   fcitx5-table-cangjie3 fcitx5-table-quick3 fcitx5-table-zhengma fcitx5-table-array30-large fcitx5-module-fullwidth fcitx5-module-chttrans
 )
 for p in "${PKG22[@]}"; do apt-get "${APT[@]}" install -y -qq --no-install-recommends "$p" >/dev/null || echo "  !! round22: package $p missing"; done
 python3 -I /usr/local/lib/ment2k/security/acctpolicy.py repair || [ $? = 10 ]     # libpam-pwquality switches its own rules on when it is installed
+rm -f /etc/avahi/services/nut.service               # would announce a UPS server that never runs
 sh "$S/updatesafe/rootfs/usr/lib/ment2k/reapply.d/35-efs-quota" apply || [ $? = 10 ]
 if grep -rnE '^[^#]*(pwquality|faillock|pwhistory|pam_fscrypt)' /etc/pam.d; then echo "  !! round22: rules for passwords are on in a fresh system"; fi
 

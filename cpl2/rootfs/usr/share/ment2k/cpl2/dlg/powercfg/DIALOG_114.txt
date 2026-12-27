@@ -1,0 +1,10 @@
+DIALOG 0,0 280x170 style=80c800c0 title='UPS Selection' font=MS Shell Dlg 8
+  STATIC             id=1800     7,   8   94x11   style=58020000 ex=00000000 '&Select manufacturer:'
+  COMBOBOX           id=1801     7,  19  160x89   style=50210003 ex=00000000 ''
+  STATIC             id=1802     7,  41   98x11   style=58020000 ex=00000000 'Select &model:'
+  LISTBOX            id=1803     7,  52  160x81   style=50a10103 ex=00000000 ''
+  STATIC             id=1804   206,   8   52x11   style=58020000 ex=00000000 'On &port:'
+  COMBOBOX           id=1805   206,  19   67x56   style=50210103 ex=00000000 ''
+  BUTTON             id=1806   168, 149   50x14   style=50010001 ex=00000000 'Finish'
+  BUTTON             id=1807   168, 149   50x14   style=40010000 ex=00000000 '&Next >'
+  BUTTON             id=2      223, 149   50x14   style=50010000 ex=00000000 'Cancel'

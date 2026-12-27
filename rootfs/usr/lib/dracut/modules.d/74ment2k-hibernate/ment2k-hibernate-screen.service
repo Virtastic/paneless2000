@@ -1,0 +1,14 @@
+# The start menu says "ment2k.resume" when there is a picture to go back to: then the first thing on the screen is
+# "Resuming Windows..." and not the picture of a normal start. The theme looks for this file.
+[Unit]
+Description=Choose the picture of the start
+DefaultDependencies=no
+AssertPathExists=/etc/initrd-release
+ConditionKernelCommandLine=ment2k.resume
+ConditionKernelCommandLine=!noresume
+Before=plymouth-start.service
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/mkdir -p /run/ment2k-hibernate
+ExecStart=-/bin/sh -c "cat /usr/share/plymouth/themes/ment2k/resuming-640x480.png > /run/ment2k-hibernate/resuming.png"

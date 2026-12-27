@@ -87,4 +87,6 @@ class Alarms:
             except ValueError:
                 pass
         if c["act"]:                                 # the wrapper asks the programs to save first when it shuts down
-            _spawn(["ment2k-shutdown", "--" + c["action"]])
+            import powerschemes
+            act = "suspend" if c["action"] == "hibernate" and not powerschemes.can_hibernate() else c["action"]
+            _spawn(["ment2k-shutdown", "--" + act])

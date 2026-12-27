@@ -26,6 +26,7 @@ sbin
 sbin.usr-is-merged
 snap
 srv
+hiberfil.sys
 swap.img
 swapfile
 sys

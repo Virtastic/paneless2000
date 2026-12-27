@@ -24,6 +24,9 @@
                                        at most 500), whether the computer restarts by itself after a system failure, and which system
                                        of the list starts by itself (its id in /boot/grub/ment2k-systems)
   paging-file <MB>                     System > Performance Options > Virtual Memory: the size of /swap.img (0 = no paging file)
+  hibernate on|off|now                  Power Options, Hibernate: C:\\hiberfil.sys and what belongs to it (ment2k-hibernate does it)
+  ups none | ups <setting>=<value> ...
+                                       Power Options, UPS: the UPS of this computer and what the service does (ment2k_ups.check)
   optimize applications|services       System > Performance Options: the standard, or three times the processor share for the services
   logon-setting <key> true|false       Local Security Policy: one of LOGON_KEYS of the logon screen
   logon-message title|text <text>      Local Security Policy: the box everybody has to answer before the logon ("" = none)
@@ -61,6 +64,7 @@ DRIVER_KINDS = re.compile(r'(?:fs/(?!autofs|binfmt_misc|efivarfs|fuse|overlayfs|
 CHECKS, MANY = '/run/ment2k-admintools/disk-check', 16000
 LOGON_MESSAGE, LONGEST = '/etc/ment2k/logon-message.json', {'title': 127, 'text': 2048}      # read by the logon screen (greeter)
 CLEAR_PAGEFILE = '/etc/ment2k/clear-pagefile'
+WHY = 'WHY: '                # ment2k-hibernate puts this before the sentence for the person
 LOGON_KEYS = ('require-ctrl-alt-del', 'remember-last-user', 'show-shutdown')
 
 
@@ -649,6 +653,45 @@ def disk_check(where, value):
         os.unlink(note)
 
 
+def ups(args):
+    """Every setting is checked by the same rules as the window's. The program of the critical alarm never runs as root: the service
+    starts it with the rights of the person who chose it here."""
+    import ment2k_ups
+    kinds = {bool: {'yes': True, 'no': False}, type(None): {'none': None, 'positive': True, 'negative': False}}
+    conf = {}
+    if args != ['none']:
+        for a in args:
+            k, eq, v = a.partition('=')
+            if not eq or k in conf or k not in ment2k_ups.DEFAULT:
+                die('Invalid setting.')
+            old = ment2k_ups.DEFAULT[k]
+            if type(old) in kinds:
+                if v not in kinds[type(old)]:
+                    die('Invalid setting.')
+                v = kinds[type(old)][v]
+            elif type(old) is int:
+                v = number(v, 0, 9999)
+            conf[k] = v
+    try:
+        conf = ment2k_ups.check(conf)
+    except (ValueError, TypeError):
+        die('Invalid setting.')
+    if not conf['vendor']:
+        subprocess.run(['systemctl', '--quiet', 'disable', '--now', ment2k_ups.UNIT], check=False)
+        if os.path.exists(ment2k_ups.CONF):
+            os.unlink(ment2k_ups.CONF)
+        return
+    if not ment2k_ups.installed():
+        die('The UPS service is not installed on this computer.')
+    if conf['run'] and not os.access(conf['program'], os.X_OK):
+        die('The program cannot be started.')
+    who = os.environ.get('PKEXEC_UID', '')
+    write(ment2k_ups.CONF, json.dumps(dict(conf, by=int(who) if who.isdigit() else 0), indent=1) + '\n')
+    subprocess.run(['systemctl', '--quiet', 'enable', ment2k_ups.UNIT], check=False)
+    if subprocess.run(['systemctl', 'restart', ment2k_ups.UNIT], check=False).returncode:
+        die('The UPS service could not be started.')
+
+
 def main():
     if os.geteuid() != 0 or len(sys.argv) < 2:
         die('usage: pkexec %s ACTION [ARG]' % sys.argv[0], 2)
@@ -706,6 +749,16 @@ def main():
         policy(*sys.argv[2:])
     elif act == 'paging-file' and len(sys.argv) == 3:
         paging_file(number(sys.argv[2], 0, LARGEST))
+    elif act == 'hibernate' and sys.argv[2:] == ['now']:         # through logind: the sessions lock their screens first
+        os.execv('/usr/bin/systemctl', ['systemctl', 'hibernate', '--check-inhibitors=no'])
+    elif act == 'hibernate' and sys.argv[2:] in (['on'], ['off']):
+        p = subprocess.run(['/usr/local/libexec/ment2k-hibernate', sys.argv[2]], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        if p.returncode:                               # the last line is for the person, the ones before it for the log
+            lines = p.stderr.strip()
+            subprocess.run(['logger', '-t', 'ment2k-hibernate', '--', lines[-900:]], check=False)
+            die(lines[lines.rfind(WHY) + len(WHY):] if WHY in lines else 'The operation failed.')
+    elif act == 'ups' and 3 <= len(sys.argv) <= 20:
+        ups(sys.argv[2:])
     elif act == 'optimize' and len(sys.argv) == 3:
         optimize(sys.argv[2])
     elif act == 'startup-options' and len(sys.argv) in (4, 5):

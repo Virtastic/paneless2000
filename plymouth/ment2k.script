@@ -53,7 +53,7 @@ if (mode == "shutdown" || mode == "reboot") {
   layout();
   tick = 0;
   fun refresh_cb() {
-    if (Window.GetWidth() != W || Window.GetHeight() != H) { measure(); layout(); show_text(last_text); }
+    if (Window.GetWidth() != W || Window.GetHeight() != H) { measure(); layout(); show_text(last_text); show_page(page); }
     tick = tick + 1;
     f = Math.Int(tick / 3) % nframes;
     if (stripe[f]) stripe_sprite.SetImage(stripe[f]);
@@ -90,7 +90,7 @@ if (mode == "shutdown" || mode == "reboot") {
   }
   layout();
   fun band_cb() {
-    if (Window.GetWidth() != W || Window.GetHeight() != H) { measure(); layout(); show_text(last_text); }
+    if (Window.GetWidth() != W || Window.GetHeight() != H) { measure(); layout(); show_text(last_text); show_page(page); }
     global.band_step = band_step + 1;
     if (band_step >= 160) global.band_step = 0;
     x = Math.Int(band_step * W / 160);
@@ -134,6 +134,28 @@ fun display_normal_cb() {
 Plymouth.SetDisplayPasswordFunction(display_password_cb);
 Plymouth.SetDisplayNormalFunction(display_normal_cb);
 
+# ------------------------------------------------ hibernation: NTLDR's text screens (render_hiber.py), over everything else.
+# "Resuming Windows..." from the first moment if the start menu said so (the file is made by ment2k-hibernate-screen.service in the
+# start files), else when ment2k-hibernate-resume finds a picture to go back to.
+page_sprite = Sprite();
+page_sprite.SetOpacity(0);
+page = "";
+fun show_page(name) {
+  global.page = name;
+  if (name == "") { page_sprite.SetOpacity(0); return; }
+  page_sprite.SetImage(pick_or_scale(name, 640, 480));
+  page_sprite.SetPosition(0, 0, 100);
+  page_sprite.SetOpacity(1);
+}
+fun resume_status(status) {
+  if (status == "ment2k-resume") show_page("resuming");
+  else if (status == "ment2k-resume-failed:corrupt") show_page("resume-corrupt");
+  else if (status == "ment2k-resume-failed:compatible") show_page("resume-compatible");
+  else if (status == "ment2k-resume-failed:error") show_page("resume-error");
+  else show_page("");
+}
+if (mode != "shutdown" && mode != "reboot" && Image("../../../../../run/ment2k-hibernate/resuming.png")) show_page("resuming");
+
 # ------------------------------------------------ messages (they were not shown at all before: a nearly empty battery turned
 # the computer off without a word). Known ones get Windows wording, any other is shown as it comes: it may matter.
 msg_sprite = Sprite();
@@ -169,6 +191,7 @@ fun hide_message_cb(txt) { show_text(""); }
 # "fsckd:1:12:..." is the check of the Setup disc; "fsck:NAME:12" a check of a hard disk
 fun status_cb(status) {
   status = String(status);
+  if (status.SubString(0, 7) == "ment2k-") { resume_status(status); return; }
   if (status.SubString(0, 4) != "fsck") return;
   field = 0; percent = "";
   for (i = 0; i < status.Length() && field < 3; i++) {

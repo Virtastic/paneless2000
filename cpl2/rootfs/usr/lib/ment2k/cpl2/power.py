@@ -1,13 +1,18 @@
-"""Power Options Properties (powercfg.cpl): Power Schemes, Alarms and Power Meter (with a battery), Advanced, Hibernate (greyed),
-APM, UPS. Backend: xfce4-power-manager xfconf channel; schemes: tray/powerschemes.py, alarms: tray/alarms.py (ment2k-tray warns)."""
+"""Power Options Properties (powercfg.cpl): Power Schemes, Alarms and Power Meter (with a battery), Advanced, Hibernate, APM, UPS.
+Backend: xfce4-power-manager xfconf channel; schemes: tray/powerschemes.py, alarms: tray/alarms.py (ment2k-tray warns);
+hibernation: ment2k_hiber (what is there) and ment2k-hibernate, UPS: ment2k_ups and the service ment2k-ups, both through the
+Administrative Tools' helper."""
 import json
 import os
 import shutil
+import subprocess
 import sys
 
 from gi.repository import Gio
 from cplbase import (Gtk, Gdk, GLib, GdkPixbuf, Sheet, DRY, xset, xint, xbool, xfq, message, log, pick_tab, dry_spawn, pixbuf, scale_factor, edge, fill,
                      FACE, SHADOW, DKSHADOW, HILIGHT, TEXT)
+import ment2k_hiber as hiber
+import ment2k_ups as ups
 import w2kdlg
 from w2kdlg import DlgPage, add_page, dialog, fit_sheet, S
 sys.path.append('/usr/local/lib/ment2k/tray')
@@ -67,6 +72,28 @@ def minutes_label(m):
 
 def nearest(m):
     return min(MINUTES, key=lambda v: (abs(v - m), v)) if m else 0
+
+
+def admin(win, *args):
+    """The Administrative Tools' helper, with the password question. True when it is done."""
+    if DRY:
+        log('would run the helper:', *args)
+        return True
+    loop = GLib.MainLoop()
+    area = win.get_content_area() if isinstance(win, Gtk.Dialog) else win.get_child()
+    area.set_sensitive(False)
+    win.get_window().set_cursor(Gdk.Cursor.new_from_name(win.get_display(), 'wait'))
+    stay = win.connect('delete-event', lambda *_: True)              # not in the middle of a change
+    p = subprocess.Popen(['pkexec', '/usr/local/libexec/ment2k-admintools-helper'] + list(args), stderr=subprocess.PIPE,
+                         stdin=subprocess.DEVNULL, text=True)
+    GLib.timeout_add(100, lambda: p.poll() is None or bool(loop.quit()))
+    loop.run()
+    win.disconnect(stay)
+    win.get_window().set_cursor(None)
+    area.set_sensitive(True)
+    if p.returncode and p.returncode not in (126, 127):              # those two: the question was cancelled
+        message(win, p.stderr.read().strip() or 'Access is denied.', Gtk.MessageType.ERROR, title=S('powercfg', 90, 'Power Options'))
+    return p.returncode == 0
 
 
 class UpsPicture(Gtk.Button):
@@ -130,6 +157,7 @@ class PowerProperties(Sheet):
     def __init__(self, tab=None):
         super().__init__('Power Options Properties', 'preferences-system-power', apply_cb=self.save)
         self.laptop = has_battery()
+        self.hibernates, self.alone = hiber.enabled(), hiber.alone()
         self.disks = spindown_disks()
         self.load_schemes()
         self.build_schemes()
@@ -151,8 +179,13 @@ class PowerProperties(Sheet):
         cur = self.schemes[self.current]
         cur['ac'][0] = nearest(xint(CH, P + 'dpms-on-ac-off', cur['ac'][0]))
         cur['dc'][0] = nearest(xint(CH, P + 'dpms-on-battery-off', cur['dc'][0]))
-        cur['ac'][2] = nearest(xint(CH, P + 'inactivity-on-ac', cur['ac'][2]))
-        cur['dc'][2] = nearest(xint(CH, P + 'inactivity-on-battery', cur['dc'][2]))
+        for side, name in (('ac', 'ac'), ('dc', 'battery')):
+            real = nearest(xint(CH, P + 'inactivity-on-' + name, cur[side][2]))
+            if not (self.hibernates and not cur[side][2] and real == cur[side][3]):      # only the standby before it hibernates (powerschemes.settings)
+                cur[side][2] = real
+        for side, name in (('ac', 'ac'), ('dc', 'battery')):        # it hibernates at once, without a standby before
+            if self.hibernates and xint(CH, P + 'inactivity-sleep-mode-on-' + name, 1) == 2:
+                cur[side][2], cur[side][3] = 0, cur[side][2]
         self.spin0 = max([standby_minutes(int(c.get('ata-pm-standby', 0))) for c in self.disks.values()], default=0)
         if self.disks:                                      # what the disks do now
             self.schemes[self.current]['ac'][1] = self.schemes[self.current]['dc'][1] = nearest(self.spin0)
@@ -167,8 +200,7 @@ class PowerProperties(Sheet):
         self.fields = [(1007, 1008), (1016, 1017), (1005, 1006), (1019, 1020)]
         for ac, dc in self.fields:
             p.combo(ac, times, '0'); p.combo(dc, times, '0')
-        for cid in (1019, 1020, 1021):                      # hibernate is not available (greyed, as Win2K
-            p.sensitive(cid, False)                         # shows it while hibernate support is off)
+        self.hibernate_row()
         for cid in (1017,) if self.disks else (1016, 1017, 1018):       # one timer for both, on the disk itself
             p.sensitive(cid, False)
         self.fill_scheme_list()
@@ -195,9 +227,10 @@ class PowerProperties(Sheet):
         self.loading = True
         for i, (ac, dc) in enumerate(self.fields):
             side = ('ac', 'dc') if i != 1 else ('ac', 'ac')
-            self.ps.w[ac].set_active_id(str(sc[side[0]][i]) if i != 1 or self.disks else '0')
+            real = {1: bool(self.disks), 3: self.hibernates}.get(i, True)
+            self.ps.w[ac].set_active_id(str(sc[side[0]][i]) if real else '0')
             if dc in self.ps.w:
-                self.ps.w[dc].set_active_id(str(sc[side[1]][i]) if i != 1 or self.disks else '0')
+                self.ps.w[dc].set_active_id(str(sc[side[1]][i]) if real else '0')
         self.loading = False
         self.ps.text(1004, S('powercfg', 104, 'Settings for %1 power scheme').replace('%1', name))
         self.ps.sensitive(1002, len(self.order) > 1)
@@ -207,7 +240,16 @@ class PowerProperties(Sheet):
     def on_time(self, w, side, i):
         if getattr(self, 'loading', False):
             return
-        self.schemes[self.scheme_name()][side][i] = int(w.get_active_id() or 0)
+        sc = self.schemes[self.scheme_name()][side]
+        sc[i] = int(w.get_active_id() or 0)
+        if self.hibernates and i in (2, 3) and sc[2] and sc[3] and sc[3] < sc[2]:    # hibernate never comes before standby: the other
+            j = 5 - i                                                                # field follows the one that was changed
+            sc[j] = sc[i]
+            cid = self.fields[j][0 if side == 'ac' else 1]
+            if cid in self.ps.w:
+                self.loading = True
+                self.ps.w[cid].set_active_id(str(sc[j]))
+                self.loading = False
         if i == 1 and self.fields[1][1] in self.ps.w:
             self.loading = True
             self.ps.w[self.fields[1][1]].set_active_id(w.get_active_id())
@@ -289,7 +331,8 @@ class PowerProperties(Sheet):
         area.set_border_width(0)
         area.pack_start(p, False, False, 0)
         p.check(1603, a['sound']); p.check(1605, a['text']); p.check(1600, a['act']); p.check(1611, a['run'])
-        p.combo(1601, [('suspend', S('powercfg', 153, 'Standby')), ('halt', S('powercfg', 155, 'Shutdown'))], a['action'])
+        p.combo(1601, [('suspend', S('powercfg', 153, 'Standby'))] + [('hibernate', S('powercfg', 154, 'Hibernate'))] * self.alone +
+                [('halt', S('powercfg', 155, 'Shutdown'))], a['action'] if self.alone or a['action'] != 'hibernate' else 'suspend')
         p.sensitive(1602, False)
 
         def grey(*_):
@@ -334,11 +377,8 @@ class PowerProperties(Sheet):
         p.check(1307, xbool(CH, P + 'lock-screen-suspend-hibernate', True))
         p.check(1312, xint(CH, P + 'brightness-on-battery', 9) > 9)
         # lid: 0 nothing, 1 suspend, 2 hibernate, 3 lock; buttons: 0 nothing, 1 suspend, 2 hibernate, 3 ask, 4 shutdown
-        lid = [('0', S('powercfg', 113, 'No action')), ('1', S('powercfg', 153, 'Standby'))]
-        btn = lid + [('4', S('powercfg', 156, 'Power Off')), ('3', 'Ask me what to do')]
-        p.combo(1301, lid, str(xint(CH, P + 'lid-action-on-battery', 1)))
-        p.combo(1303, btn, str(xint(CH, P + 'power-button-action', 3)))
-        p.combo(1311, lid, str(xint(CH, P + 'sleep-button-action', 1)))
+        self.fill_buttons({1301: str(xint(CH, P + 'lid-action-on-battery', 1)), 1303: str(xint(CH, P + 'power-button-action', 3)),
+                           1311: str(xint(CH, P + 'sleep-button-action', 1))})
         if not self.laptop:
             for cid in (1312, 1300, 1301):
                 p.hide(cid)
@@ -350,59 +390,330 @@ class PowerProperties(Sheet):
             p.move_ctrl(1304, h=h - dy)
         p.watch(self.changed, ids=(1306, 1307, 1312, 1301, 1303, 1311))
 
-    # ------------------------------------------------------------------ hibernate (greyed)
+    def fill_buttons(self, now):
+        """The lists of the lid and the buttons; "Hibernate" is in them while hibernate support is on"""
+        lid = [('0', S('powercfg', 113, 'No action')), ('1', S('powercfg', 153, 'Standby'))]
+        hib = [('2', S('powercfg', 154, 'Hibernate'))]
+        btn = lid + hib * self.hibernates + [('4', S('powercfg', 156, 'Power Off')), ('3', 'Ask me what to do')]
+        lid += hib * self.alone                                # nobody there who could type the password
+        for cid, items in ((1301, lid), (1303, btn), (1311, lid)):
+            v = now.get(cid) or '1'
+            self.adv.combo(cid, items, '1' if v == '2' and '2' not in dict(items) else v)
+
+    # ------------------------------------------------------------------ hibernate
     def build_hibernate(self):
         p = self.hib = DlgPage('powercfg', '105')
         add_page(self, p)
         p.icon(203, 'powercfg-203-32')
-        p.check(1400, False)
-        p.sensitive(1400, False); p.sensitive(1407, False)
-        try:
-            st = os.statvfs(os.path.expanduser('~'))
-            free = st.f_bavail * st.f_frsize // (1024 * 1024)
-        except OSError:
-            free = 0
-        try:
-            with open('/proc/meminfo') as f:
-                mem = int(f.readline().split()[1]) // 1024
-        except (OSError, ValueError, IndexError):
-            mem = 0
-        p.text(1401, S('powercfg', 111, '%1 MB').replace('%1', '{:,}'.format(free)))
-        p.text(1402, S('powercfg', 111, '%1 MB').replace('%1', '{:,}'.format(mem)))
-        p.hide(1403)
+        self.note = p.w[1403].get_text()
+        self.show_hibernate()
+        p.w[1400].connect('toggled', lambda *_: getattr(self, 'loading', False) or self.changed())
 
-    # ------------------------------------------------------------------ APM / UPS (presentational)
+    def hibernate_row(self):
+        """Power Schemes: "System hibernates" is there only while hibernation is turned on (real pictures of Windows 2000)"""
+        for cid in (1019, 1020, 1021):
+            o = self.ps.outer.get(cid)
+            if o is not None:
+                o.set_no_show_all(not self.hibernates)
+                (o.show_all if self.hibernates else o.hide)()
+
+    def show_hibernate(self):
+        """What is there now. Greyed with the reason if this computer cannot do it; without enough room it can only be turned off."""
+        p, why, room = self.hib, hiber.why_not(), hiber.enough()
+        self.loading = True
+        p.check(1400, self.hibernates)
+        self.loading = False
+        for cid in (1400, 1407):
+            p.sensitive(cid, self.hibernates or (not why and room))
+        p.text(1401, S('powercfg', 111, '%1 MB').replace('%1', '{:,}'.format(hiber.free() >> 20)))
+        p.text(1402, S('powercfg', 111, '%1 MB').replace('%1', '{:,}'.format(hiber.memory() >> 20)))
+        p.text(1403, why or ('' if room or self.hibernates else self.note))
+
+    def save_hibernate(self):
+        """The check box first: the other pages offer "Hibernate" by it. False = not done (password question cancelled, no room)."""
+        want = self.hib.check(1400)
+        if want == self.hibernates:
+            return True
+        now = {cid: self.adv.w[cid].get_active_id() for cid in (1301, 1303, 1311)}
+        done = admin(self, 'hibernate', 'on' if want else 'off')
+        self.hibernates = want if DRY else hiber.enabled()
+        self.alone = not DRY and hiber.alone()
+        self.show_hibernate()
+        self.hibernate_row()
+        self.loading = True
+        self.fill_buttons(now)
+        self.loading = False
+        self.on_scheme(initial=True)
+        if self.laptop:
+            for kind, a in self.alarm.items():
+                if a['action'] == 'hibernate' and not self.alone:
+                    a['action'] = 'suspend'
+                self.show_alarm(kind)
+        return done
+
+    # ------------------------------------------------------------------ APM (presentational), UPS
     def build_apm(self):
         p = DlgPage('powercfg', '110')
         add_page(self, p)
         p.icon(202, 'powercfg-202-32')
         p.check(1500, False); p.sensitive(1500, False)
 
+    # The service "Uninterruptible Power Supply" (ment2k-ups) writes down what it knows; this page shows it, and OK or Apply gives the
+    # settings to the Administrative Tools' helper, which starts or stops the service.
     def build_ups(self):
+        self.ups = ups.load()
+        self.ups_was = dict(self.ups)
+
         def lbl(c):
-            l = Gtk.Label(label='The UPS service is currently stopped.', xalign=0, yalign=0)
+            l = Gtk.Label(label=S('powercfg', 335), xalign=0, yalign=0)
             l.set_line_wrap(True); l.set_max_width_chars(1)
             return l
-        p = DlgPage('powercfg', '111', custom={1932: lbl, 1931: lambda c: Gtk.Image.new_from_icon_name('dialog-warning', Gtk.IconSize.DND),
-                                                                                              1942: lambda c: UpsPicture()})
+        p = self.upp = DlgPage('powercfg', '111', custom={1932: lbl, 1942: lambda c: UpsPicture(),
+                                                          1931: lambda c: Gtk.Image.new_from_icon_name('dialog-warning', Gtk.IconSize.DND)})
         add_page(self, p)
         p.icon(1901, 'powercfg-200-32')
         for cid in (1901, 1931):                                     # 1 px further right than the template says
             p.move_ctrl(cid, x=p.outer[cid]._w2k_rect[0] + 1)
         p.move_ctrl(1942, w=32, h=36)                                # powercfg.cpl gives the button the size of the picture
         p.click(1942, self.ups_details)
-        for cid in (1902, 1904, 1906, 1908):
-            p.sensitive(cid, False)
-        p.text(1922, S('powercfg', 151, '(None)') if False else '(None)')
-        p.sensitive(1944, False)
-        p.sensitive(1943, False)
+        p.click(1943, self.ups_select)
+        p.click(1944, self.ups_configure)
         p.click(1940, self.ups_about)
+        if not ups.installed():
+            p.sensitive(1943, False)
+        self.show_ups()
+        t = GLib.timeout_add_seconds(2, self.show_ups)
+        self.connect('destroy', lambda *_: GLib.source_remove(t))
+
+    def show_ups(self):
+        p, c, st = self.upp, self.ups, ups.state()
+        on = bool(st.get('talking')) and c == self.ups_was
+        for cid in (1902, 1904, 1906, 1908):
+            p.sensitive(cid, on)
+        unknown = S('powercfg', 321)
+        p.text(1903, {'line': S('powercfg', 322), 'battery': S('powercfg', 323)}.get(st.get('source'), unknown) if on else '')
+        p.text(1905, '' if not on else unknown if st.get('runtime') is None else S('powercfg', 318).replace('%1!lu!', str(st['runtime'])))
+        p.text(1907, '' if not on else unknown if st.get('charge') is None else
+               S('powercfg', 320 if st.get('charging') else 319).replace('%1!lu!', str(st['charge'])).replace('%%', '%'))
+        p.text(1909, {'good': S('powercfg', 325), 'replace': S('powercfg', 326)}.get(st.get('battery'), unknown) if on else '')
+        p.text(1922, c['vendor'] or S('powercfg', 328))
+        p.text(1924, c['model'])
+        p.sensitive(1944, bool(c['vendor']))
+        if c != self.ups_was:
+            note = S('powercfg', 338)
+        elif not st:
+            note = S('powercfg', 335)
+        elif not on:
+            note = S('powercfg', 336 if st.get('starting') else 339)
+        else:
+            note = S('powercfg', 311).replace('%1!lu!', str(c['minutes'])) if c['timed'] else S('powercfg', 310)
+        p.text(1932, note)
+        name = 'dialog-information' if on else 'dialog-warning'
+        if p.w[1931].get_icon_name()[0] != name:
+            p.w[1931].set_from_icon_name(name, Gtk.IconSize.DND)
+        return True
+
+    def set_ups(self, conf):
+        self.ups = conf
+        self.show_ups()
+        self.changed()
+
+    def ups_dialog(self, number, title=None):
+        def hidden(c):                                               # "Next >" is invisible in the template
+            b = Gtk.Button.new_with_mnemonic(c.text.replace('&', '_'))
+            b.get_style_context().add_class('ment2k-button')
+            return b
+        d = dialog(self, 'powercfg', number, title=title, custom={1807: hidden})
+        return d, d.page
+
+    def ups_select(self):
+        """Dialog 114, then 115 for a UPS that Windows does not know"""
+        c, none = dict(self.ups), S('powercfg', 328)
+        c['vendor'] = c['vendor'] or ups.GENERIC
+        while True:
+            d, p = self.ups_dialog('114')
+            p.sensitive(1800, True)
+            p.combo(1801, [('', none)] + [(v, v) for v in sorted(ups.VENDORS)], c['vendor'])
+            p.combo(1805, [n for n, _dev in ups.ports()], c['port'] or None)
+            if not c['port']:
+                p.w[1805].set_active(0)
+            view = p.w[1803]
+            view.get_selection().set_mode(Gtk.SelectionMode.BROWSE)
+
+            def model():
+                m, it = view.get_selection().get_selected()
+                return m[it][1] if it else ''
+
+            def buttons(*_):
+                ask = p.w[1801].get_active_id() == ups.GENERIC and p.w[1805].get_active_text() != 'USB'
+                (p.outer[1807].show, p.outer[1807].hide)[not ask]()
+                (p.outer[1806].hide, p.outer[1806].show)[not ask]()
+                b = p.w[1807 if ask else 1806]
+                b.set_can_default(True)
+                b.grab_default()
+
+            def vendor(*_):
+                v = p.w[1801].get_active_id() or ''
+                store = view.get_model()
+                store.clear()
+                for m in ups.VENDORS.get(v, []):
+                    store.append([None, m, None])
+                if len(store):
+                    names = [r[1] for r in store]
+                    view.set_cursor(Gtk.TreePath(names.index(c['model']) if c['model'] in names else 0))
+                for cid in (1802, 1803, 1804, 1805):
+                    p.sensitive(cid, bool(v))
+                buttons()
+            for cid in (1806, 1807):
+                p.outer[cid].set_no_show_all(True)
+                p.click(cid, lambda: d.response(Gtk.ResponseType.OK))
+            view.connect('row-activated', lambda *_: d.response(Gtk.ResponseType.OK))
+            p.w[1801].connect('changed', vendor)
+            p.w[1805].connect('changed', buttons)
+            d.show_all()
+            vendor()
+            ok = d.run() == Gtk.ResponseType.OK
+            v = p.w[1801].get_active_id() or ''
+            if ok:
+                c.update(vendor=v, model=model() if v else '', port=p.w[1805].get_active_text() or '')
+            d.destroy()
+            if not ok:
+                return
+            if not v:
+                return self.set_ups(dict(ups.DEFAULT))
+            if v != ups.GENERIC or c['port'] == 'USB':
+                c.update(fail=None, low=None, off=None)
+                break
+            step = self.ups_signals(c)
+            if step == 'back':
+                continue
+            if step != 'done':
+                return
+            break
+        if ups.signalling(c) == 'simple' and c['vendor'] == ups.GENERIC and c['low'] is None:
+            c['timed'] = True                                        # it cannot say when its battery is low
+        if not ups.can_turn_off(c):
+            c['turnoff'] = False
+        self.set_ups(c)
+
+    def ups_signals(self, c):
+        """Dialog 115: which voltage means what (CTS power failure, DCD low battery, DTR turn the UPS off)"""
+        d, p = self.ups_dialog('115', title=S('powercfg', 332) + c['port'])
+        for w in p.get_children():                                   # the exclamation mark has no number of its own
+            if isinstance(w, Gtk.Image):
+                w.set_from_icon_name('dialog-warning', Gtk.IconSize.DND)
+        rows = (('fail', 1821, 1823, 1822), ('low', 1824, 1826, 1825), ('off', 1827, 1829, 1828))
+        for key, chk, neg, pos in rows:
+            p.check(chk, c[key] is not None)
+            p.w[pos if c[key] else neg].set_active(True)
+
+            def look(_w=None, chk=chk, neg=neg, pos=pos):
+                for cid in (neg, pos):
+                    p.sensitive(cid, p.check(chk))
+            p.w[chk].connect('toggled', look)
+            look()
+        p.click(1830, lambda: d.response(1))
+        p.click(1831, lambda: d.response(Gtk.ResponseType.OK))
+        p.w[1831].set_can_default(True)
+        d.show_all()
+        p.w[1831].grab_default()
+        r = d.run()
+        for key, chk, neg, pos in rows:
+            c[key] = p.check(pos) if p.check(chk) else None
+        d.destroy()
+        return {1: 'back', Gtk.ResponseType.OK: 'done'}.get(r)
+
+    def ups_configure(self):
+        """Dialog 116"""
+        c = dict(self.ups)
+        d, p = self.ups_dialog('116')
+        p.check(1840, c['notify']); p.check(1857, c['timed']); p.check(1854, c['run'])
+        for cid, key in ((1842, 'first'), (1845, 'interval'), (1849, 'minutes')):
+            p.text(cid, str(c[key]))
+        p.updown(1843, 1842, *ups.RANGES['first']); p.updown(1846, 1845, *ups.RANGES['interval']); p.updown(1850, 1849, *ups.RANGES['minutes'])
+        prog = {'path': c['program']}
+
+        def named(path):
+            prog['path'] = path
+            try:
+                import themefile
+                p.text(1858, themefile.shellns.to_win(path) if path else '')
+            except (ImportError, AttributeError):
+                p.text(1858, path)
+        named(c['program'])
+        what = [('shutdown', S('powercfg', 155))] + [('hibernate', S('powercfg', 154))] * self.hibernates
+        p.combo(1853, what, c['action'] if self.hibernates else 'shutdown')
+        p.check(1859, c['turnoff']); p.sensitive(1859, ups.can_turn_off(c))
+        silent = ups.signalling(c) == 'simple' and c['vendor'] == ups.GENERIC and c['low'] is None      # never says "low battery"
+
+        def grey(*_):
+            for cid in (1841, 1842, 1843, 1844, 1845, 1846):
+                p.sensitive(cid, p.check(1840))
+            for cid in (1849, 1850):
+                p.sensitive(cid, p.check(1857))
+            p.sensitive(1857, not silent)
+            for cid in (1855, 1858):
+                p.sensitive(cid, p.check(1854))
+        for cid in (1840, 1857, 1854):
+            p.w[cid].connect('toggled', grey)
+
+        def program():
+            f = Gtk.FileChooserDialog(title=S('powercfg', 306), transient_for=d, modal=True, action=Gtk.FileChooserAction.OPEN)
+            f.add_buttons('_Open', Gtk.ResponseType.OK, 'Cancel', Gtk.ResponseType.CANCEL)
+            if f.run() == Gtk.ResponseType.OK:
+                named(f.get_filename())
+            f.destroy()
+        p.click(1855, program)
+        d.show_all()
+        grey()
+        while d.run() == Gtk.ResponseType.OK:
+            bad = None
+            for cid, key, on, text, title in ((1842, 'first', 1840, 301, 303), (1845, 'interval', 1840, 302, 303), (1849, 'minutes', 1857, 304, 305)):
+                v = p.w[cid].get_text().strip()
+                if v.isdecimal() and ups.RANGES[key][0] <= int(v) <= ups.RANGES[key][1]:
+                    c[key] = int(v)
+                elif p.check(on):
+                    bad = bad or (cid, text, title)
+            if bad:
+                message(d, S('powercfg', bad[1]).replace('\\n', '\n'), Gtk.MessageType.WARNING, title=S('powercfg', bad[2]))
+                p.w[bad[0]].grab_focus()
+                continue
+            run = p.check(1854) and bool(prog['path'])
+            c.update(notify=p.check(1840), timed=p.check(1857), run=run, program=prog['path'] if run else '',
+                     action=p.w[1853].get_active_id() or 'shutdown', turnoff=p.check(1859) and ups.can_turn_off(c))
+            if c != self.ups:
+                self.set_ups(c)
+            break
+        d.destroy()
+
+    def save_ups(self):
+        if self.ups == self.ups_was:
+            return True
+        words = {True: 'yes', False: 'no'}
+        c, args = self.ups, ['none']
+        if c['vendor']:
+            args = ['%s=%s' % (k, {None: 'none', True: 'positive', False: 'negative'}[v] if k in ('fail', 'low', 'off') else words[v] if
+                               type(v) is bool else v) for k, v in c.items()]
+        self.upp.text(1932, S('powercfg', 336 if c['vendor'] else 337))
+        done = admin(self, 'ups', *args)
+        if done:
+            self.ups_was = dict(c)
+        self.show_ups()
+        return done
 
     def ups_details(self):
-        """A click on the picture. Nothing here talks to a UPS, so this is what Windows 2000 shows for one it knows nothing about."""
+        """A click on the picture: what the UPS says about itself"""
+        st, c = ups.state(), self.ups
         d = dialog(self, 'powercfg', '113')
-        for cid in (1921, 1922, 1923, 1924, 1886, 1887, 1888, 1889):
-            d.page.hide(cid)
+        facts = ((1921, 1922, st.get('maker') or c['vendor']), (1923, 1924, st.get('model') or c['model']),
+                 (1886, 1887, st.get('serial')), (1888, 1889, st.get('firmware')))
+        if st.get('talking') and (st.get('maker') or st.get('model')):
+            d.page.hide(1881)
+            for name, field, text in facts:
+                d.page.text(field, text or S('powercfg', 321))
+        else:
+            for name, field, _text in facts:
+                d.page.hide(name); d.page.hide(field)
         d.show_all()
         d.run()
         d.destroy()
@@ -415,7 +726,19 @@ class PowerProperties(Sheet):
         d.destroy()
 
     # ------------------------------------------------------------------ apply
+    def on_apply(self):
+        if self.save() is False:                                     # the password question was cancelled: nothing is lost, Apply stays
+            return False
+        self.apply.set_sensitive(False)
+        return True
+
+    def on_ok(self):
+        if not self.apply.get_sensitive() or self.on_apply():
+            self.destroy()
+
     def save(self):
+        if not self.save_hibernate() or not self.save_ups():
+            return False
         sc = self.schemes[self.scheme_name()]
         ac, dc = sc['ac'], sc['dc']
         for prop, typ, v in powerschemes.settings(sc):
@@ -452,3 +775,4 @@ class PowerProperties(Sheet):
             log('would write', powerschemes.CONF)
         else:
             powerschemes.store(self.order, self.schemes, self.scheme_name())
+            powerschemes.deposit(sc)

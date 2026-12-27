@@ -30,7 +30,7 @@ STATE = '::systemstate'          # "System State": the settings and start files 
 STATE_PATHS = ('/etc', '/boot/grub', '/var/lib/dpkg/status', '/var/lib/dpkg/diversions', '/var/lib/apt/extended_states')
 TYPES = ('Normal', 'Copy', 'Differential', 'Incremental', 'Daily')
 OPTIONS = {'estimate': True, 'verify': False, 'mounted': False, 'restore': 'never', 'type': 'Normal', 'log': 'summary', 'exclude': []}
-DEFAULT_EXCLUDES = ['~/.cache', '~/.local/share/Trash', '/swapfile', '/swap.img']
+DEFAULT_EXCLUDES = ['~/.cache', '~/.local/share/Trash', '/swapfile', '/swap.img', '/hiberfil.sys']
 
 
 def expand(p):

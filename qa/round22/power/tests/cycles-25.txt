@@ -1,0 +1,50 @@
+1: resumed, off after 8 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 0, tty tty8
+2: resumed, off after 6 s, back after 10 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 0, tty tty8
+3: resumed, off after 6 s, back after 10 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 0, tty tty8
+4: resumed, off after 9 s, back after 12 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 0, tty tty8
+5: resumed, off after 13 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 0, tty tty8
+6: resumed, off after 6 s, back after 63 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 0, tty tty8
+7: resumed, off after 10 s, back after 345 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units 1, tty tty8
+1: resumed, off after 6 s, back after 9 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+2: resumed, off after 6 s, back after 12 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+3: resumed, off after 9 s, back after 12 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+4: resumed, off after 7 s, back after 231 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+5: resumed, off after 5 s, back after 42 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+6: resumed, off after 7 s, back after 30 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+7: resumed, off after 7 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+8: resumed, off after 10 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+9: resumed, off after 5 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+10: resumed, off after 6 s, back after 10 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+11: resumed, off after 6 s, back after 15 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+12: resumed, off after 6 s, back after 10 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+13: resumed, off after 6 s, back after 8 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+14: resumed, off after 6 s, back after 9 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+15: resumed, off after 5 s, back after 17 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+16: resumed, off after 6 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+17: resumed, off after 5 s, back after 9 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8
+18: resumed, off after 6 s, back after 11 s
+network after 0 s, clock 0 s off, memory ok, disk ok, programs ok, second user ok, sound ok, resume 0:0, swaps /swap.img /dev/zram0 , fs errors 0, failed units , tty tty8

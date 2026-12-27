@@ -71,7 +71,7 @@ refs/
 # parts agents are still working on: take a line out when the part is checked and merged
 /qa/round21/office/
 
-/qa/round22/power/
+
 /qa/round22/vpn/
 /qa/round22/netmeeting/
 /qa/round22/telephony/

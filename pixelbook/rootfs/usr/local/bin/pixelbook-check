@@ -166,7 +166,13 @@ if have xfconf-query && xfconf-query -l >/dev/null 2>&1; then
 fi
 [ -r /sys/power/suspend_stats/success ] && info "suspend successes/failures since boot: $(rd /sys/power/suspend_stats/success)/$(rd /sys/power/suspend_stats/fail)"
 grep -q -E 'swap|zram' /proc/swaps 2>/dev/null && info "swap: $(awk 'NR>1{printf "%s(%s KiB) ", $1, $3}' /proc/swaps)"
-info "Hibernate: not supported by design (zram swap only)"
+if [ -e /etc/systemd/sleep.conf.d/90-ment2k-hibernate.conf ]; then
+  info "Hibernate: turned on (Control Panel > Power Options > Hibernate), file /hiberfil.sys $(($(stat -c %s /hiberfil.sys 2>/dev/null || echo 0) >> 20)) MB"
+  journalctl -k -b --no-pager -o cat 2>/dev/null | grep -q 'PM: hibernation: hibernation exit' && ok "Came back from hibernation since the last start"
+  journalctl -b --no-pager -o cat -t ment2k-hibernate 2>/dev/null | tail -n 3 | while read -r l; do info "        $l"; done
+else
+  info "Hibernate: turned off (Control Panel > Power Options > Hibernate). Not tried on every Pixelbook yet: save everything before the first time"
+fi
 BAT=""
 for b in /sys/class/power_supply/*; do [ "$(rd "$b/type")" = Battery ] && [ "$(rd "$b/scope")" != Device ] && { BAT=$b; break; }; done
 if [ -n "$BAT" ]; then

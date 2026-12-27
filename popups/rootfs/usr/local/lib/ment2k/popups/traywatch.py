@@ -247,6 +247,7 @@ class Watch:
             sys.path.append('/usr/local/lib/ment2k/tray')
         import alarms
         self.alarms = alarms.Alarms(self.show_alarm, self.hide_alarm)
+        self.hibernation()
         tray.power.watch(self.battery)
         self.battery()
         GLib.timeout_add_seconds(600, lambda: self.tick() or True)
@@ -416,8 +417,33 @@ class Watch:
             self.bus.call('org.freedesktop.UPower', '/org/freedesktop/UPower', 'org.freedesktop.UPower', 'GetCriticalAction',
                           None, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None, answer, None)
 
+    def hibernation(self):
+        """The power scheme's "System hibernates", now and whenever "Enable hibernate support" is ticked or cleared"""
+        import powerschemes
+        import powersrc
+        if powerschemes.hiber is None:
+            return
+
+        def look(*_):
+            self.hib_later = 0
+            powerschemes.logged_on(bool(powersrc.kernel_batteries()))
+            return False
+
+        def later(*_):
+            if not self.hib_later:
+                self.hib_later = GLib.timeout_add_seconds(2, look)
+        self.hib_later = GLib.timeout_add_seconds(3, look)
+        self.hib_watch = Gio.File.new_for_path(powerschemes.hiber.ON).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        self.hib_watch.connect('changed', later)
+
     def slept(self, _c, _s, _p, _i, _sig, args):
         if args.unpack()[0]:
+            return
+        import powerschemes
+        why = powerschemes.hiber.read(powerschemes.hiber.FAILED).strip() if powerschemes.hiber else ''
+        if why:                                               # ment2k-hibernate looked first and gave it up: nothing was lost
+            import popdlg
+            popdlg.message('System Hibernate Failed', why, 'warning')
             return
         self.bus.call('org.freedesktop.systemd1', '/org/freedesktop/systemd1/unit/systemd_2dsuspend_2eservice',
                       'org.freedesktop.DBus.Properties', 'Get', GLib.Variant('(ss)', ('org.freedesktop.systemd1.Service', 'Result')),
@@ -462,4 +488,9 @@ def start(tray):
         w.monitors = monitorpaper.Monitors()
     except Exception as e:                                # noqa: BLE001
         print('traywatch: monitorpaper: %r' % e, file=sys.stderr)
+    try:
+        import upswatch                                   # power failures: messages, and the shutdown before the UPS is empty
+        w.ups = upswatch.start(spawn)
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: upswatch: %r' % e, file=sys.stderr)
     return w

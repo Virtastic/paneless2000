@@ -134,7 +134,7 @@ def item_from_info(parent, info, folder_uri=None):
         link = False
     if kind == 'launcher' and not is_dir and folder_uri not in (ns.CONTROLPANEL, ns.NETWORK, ns.DESKTOP):
         link = True                         # a program shortcut has the arrow too
-    if path and os.path.dirname(path) == '/' and (name in ('lost+found', 'swapfile', 'swap.img') or
+    if path and os.path.dirname(path) == '/' and (name in ('lost+found', 'swapfile', 'swap.img', 'hiberfil.sys') or
                                                   ns.root_noise(path)):
         hidden = True
     return Item(gf.get_uri(), disp, gf, info, is_dir, size, mt, tname, gicon, kind, extra, hidden, link)

@@ -123,7 +123,7 @@ def options():
         opts.append(("suspend", "Stand by",
                      "Maintains your session, keeping the computer running on low power "
                      "with data still in memory."))
-    if login1_can("CanHibernate"):
+    if os.path.exists("/etc/systemd/sleep.conf.d/90-ment2k-hibernate.conf") and os.path.exists("/hiberfil.sys"):      # "Enable hibernate support"
         opts.append(("hibernate", "Hibernate",
                      "Saves your session and turns off the computer. The next time the "
                      "computer is started, your session will be restored."))

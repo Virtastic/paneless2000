@@ -1,0 +1,16 @@
+# Before anything mounts, checks or repairs drive C. Whatever goes wrong here, the normal start goes on.
+[Unit]
+Description=Resuming Windows
+DefaultDependencies=no
+AssertPathExists=/etc/initrd-release
+ConditionPathExists=/etc/ment2k-hibernate.conf
+ConditionKernelCommandLine=!noresume
+Wants=local-fs-pre.target
+Before=local-fs-pre.target systemd-fsck-root.service sysroot.mount dracut-pre-mount.service dracut-mount.service initrd-root-fs.target
+After=ment2k-hibernate-screen.service plymouth-start.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/ment2k-hibernate-resume

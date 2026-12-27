@@ -72,7 +72,7 @@ def component(unit):
 # Event Viewer: who wrote an event (its syslog identifier) as Windows 2000 names the source
 SOURCES = {'ntfs-quota': 'Ntfs', 'systemd': 'Service Control Manager', 'kernel': 'Kernel', 'systemd-journald': 'EventLog', 'cupsd': 'Print', 'dbus-daemon': 'EventSystem',
            'dbus-broker': 'EventSystem', 'dbus-broker-launch': 'EventSystem', 'chronyd': 'W32Time', 'polkitd': 'seclogon', 'pkexec': 'seclogon',
-           'sudo': 'seclogon', 'su': 'seclogon', 'udisksd': 'dmserver', 'cron': 'Schedule', 'bluetoothd': 'BthServ', 'upowerd': 'UPS', 'lightdm': 'Winlogon',
+           'sudo': 'seclogon', 'su': 'seclogon', 'udisksd': 'dmserver', 'cron': 'Schedule', 'bluetoothd': 'BthServ', 'upowerd': 'Power', 'ups': 'UPS', 'genericups': 'UPS', 'apcsmart': 'UPS', 'usbhid-ups': 'UPS', 'nutdrv_qx': 'UPS', 'ment2k-hibernate': 'Power', 'lightdm': 'Winlogon',
            'lightdm-gtk-greeter': 'Winlogon', 'login': 'Winlogon', 'unix_chkpwd': 'SamSs', 'useradd': 'SAM', 'usermod': 'SAM', 'userdel': 'SAM',
            'groupadd': 'SAM', 'groupdel': 'SAM', 'gpasswd': 'SAM', 'passwd': 'SAM', 'chpasswd': 'SAM', 'chage': 'SAM', 'chfn': 'SAM',
            'firefox': 'Internet Explorer', 'thunderbird': 'Outlook Express', 'pipewire': 'Windows Audio', 'pipewire-pulse': 'Windows Audio',
@@ -116,6 +116,7 @@ _M = {'7d4958e842da4a758f6c1cdc7b36dcc5': (7035, 'The %s service was successfull
       'd9b373ed55a64feb8242e02dbe79a49c': (7031, 'The %s service terminated unexpectedly.')}
 _LOG = {'f77379a8490b408bbe5f6940505a777b': (6005, 'The Event log service was started.'),
         'd93fb3c9c24d451a97cea615ce59c00b': (6006, 'The Event log service was stopped.')}
+_UPS = 'b5a1f4c0d2e34a7b9c6d00000000'               # ment2k-ups: the last four digits are netmsg.dll's number of the event
 
 
 def event(mid, unit, msg):
@@ -130,5 +131,7 @@ def event(mid, unit, msg):
         if msg.startswith('Finished '):
             t = _M['9d1aaa27d60140bd96365438aad20286'][1]
         return n, t % (r[0] if r else unit[:-8])
+    if mid.startswith(_UPS):
+        return int(mid[len(_UPS):]), msg
     msg = re.sub(r'\bment2k[-.:]?\s?', '', msg)         # our own helpers' names
     return None, re.sub(r'(?<![\w/.-])[\w@:.\\-]+\.(?:service|socket|timer|target|mount|slice)\b(?!/)', lambda m: component(m.group(0)), msg)

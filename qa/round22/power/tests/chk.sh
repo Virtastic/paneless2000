@@ -1,0 +1,7 @@
+for i in $(seq 20); do d=$(curl -m 2 -sI http://10.0.2.2:8157/ | tr -d "\r" | sed -n "s/^Date: //p"); [ -n "$d" ] && break; sleep .5; done; [ -n "$d" ] && o="network after $((i/2)) s, clock $(( $(date +%s) - $(date -d "$d" +%s) )) s off" || o="NO NETWORK"
+(cd /mnt/r; sha256sum --quiet -c x.sum) && o="$o, memory ok" || o="$o, MEMORY BAD"
+echo 3 > /proc/sys/vm/drop_caches; sha256sum --quiet -c /var/tmp/y.sum && o="$o, disk ok" || o="$o, DISK BAD"
+kill -0 $(cat /tmp/wine.pid) && kill -0 $(cat /tmp/note.pid) && o="$o, programs ok" || o="$o, PROGRAM GONE"
+a=$(cat /tmp/anna.n); sleep 2; [ $(cat /tmp/anna.n) -gt $a ] && o="$o, second user ok" || o="$o, SECOND USER STOPPED"
+asowner "timeout 8 paplay /usr/share/sounds/sound-icons/percussion-10.wav" && o="$o, sound ok" || o="$o, SOUND BAD"
+echo "$o, resume $(cat /sys/power/resume), swaps $(swapon --show=NAME --noheadings | tr '\n' ' '), fs errors $(dmesg | grep -c 'EXT4-fs error'), failed units $(systemctl --failed --no-legend --plain | cut -d" " -f1 | tr "\n" " "), tty $(cat /sys/class/tty/tty0/active)"
