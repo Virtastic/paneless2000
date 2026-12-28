@@ -32,7 +32,7 @@ All tests ran in virtual machines.
 - **Windows domains:** join one with Network Identification or its wizard, log on with a domain account (also when the controller is not reachable), use its shares and
   printers without another password, give permissions to its users. Leaving puts everything back. Tried with a Samba controller, not with a real Windows server.
 - **NetMeeting:** calls with sound and picture, Chat, Whiteboard, File Transfer, Sharing with control, Remote Desktop Sharing. It listens only while it is open, and every call,
-  file and request for control is a question first. Sound and picture are not encrypted, as in the original.
+  file and request for control is a question first. Sound and picture are not encrypted, as in the original; a meeting with a password is, and carries data only.
 - **Camera:** a window for the built-in camera, opened from Control Panel > Scanners and Cameras: Take Picture, Record Clip.
 - **Service packs:** a release is now called a service pack, this one Windows 2000 Service Pack 5, in the update wizard, `winver`, System Properties, Add/Remove Programs
   and Windows Update. Windows Update can find and install later ones by itself once the project is public and its owner signs them.
