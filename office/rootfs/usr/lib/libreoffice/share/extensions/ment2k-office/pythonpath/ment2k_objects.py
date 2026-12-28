@@ -123,7 +123,7 @@ class Links(Box):
         what, x, url, item = self.found()[m["row"]]
         act = m["act"]
         if act == "open":
-            self.s.new("com.sun.star.system.SystemShellExecute").execute(url, "", 0)
+            self.s.new("com.sun.star.system.SystemShellExecute").execute(url, "", 1)                # 1: addresses only, never a program
         elif act == "update":
             self.renew(what, x, url)
         elif act == "change":

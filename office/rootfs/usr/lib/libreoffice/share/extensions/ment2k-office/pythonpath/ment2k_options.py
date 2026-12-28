@@ -596,7 +596,8 @@ class New(Window):
         if then.get("open"):
             load(self.ctx, uno.systemPathToFileUrl(then["open"]), AsTemplate=True)
         elif then.get("file"):
-            load(self.ctx, uno.systemPathToFileUrl(then["file"]), MacroExecutionMode=4, UpdateDocMode=3,
+            # 3, 2: macros and links as Tools > Macro > Security and Options say, like every other way to open a file
+            load(self.ctx, uno.systemPathToFileUrl(then["file"]), MacroExecutionMode=uno.Any("short", 3), UpdateDocMode=uno.Any("short", 2),
                  InteractionHandler=self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.task.InteractionHandler", self.ctx))
         elif then.get("browse"):
             self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.frame.DispatchHelper", self.ctx).executeDispatch(

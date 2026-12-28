@@ -8,6 +8,7 @@ The power manager carries out "When I close the lid of my portable computer", bu
 The system decides whether standby is allowed, as ever: nothing here has rights of its own. While the screen is locked or another user is in
 front, logind handles the lid itself, and it does try again."""
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -34,8 +35,7 @@ class Lid:
         self.bus.signal_subscribe(LOGIN, PROPS, 'PropertiesChanged', LOGINP + '/seat/seat0', None, Gio.DBusSignalFlags.NONE, self.tell)
         self.tell()
 
-    @staticmethod
-    def tell(*_):
+    def tell(self, *_):
         """Another session comes to the front, perhaps "Computer Locked": it learns after how many minutes this user wants standby"""
         def chosen(name):
             try:
@@ -44,15 +44,18 @@ class Lid:
                 return n if 0 < n <= 1440 and n != 14 else 0            # 14: the program's own word for never
             except (OSError, ValueError, subprocess.SubprocessError):
                 return 0
-        path = '%s/%d' % (STANDBY_DIR, os.getuid())
+        # a new name every time: anybody may write in this folder, and a name known beforehand could be taken by another user
+        name = '%d.%s' % (os.getuid(), secrets.token_hex(8))
         try:
             text = b'%d %d\n' % (chosen('battery'), chosen('ac'))
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
+            fd = os.open(STANDBY_DIR + '/' + name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
             try:
-                os.ftruncate(fd, 0)
                 os.write(fd, text)
             finally:
                 os.close(fd)
+            for e in list(os.scandir(STANDBY_DIR)):
+                if e.name != name and e.stat(follow_symlinks=False).st_uid == os.getuid():
+                    os.unlink(e.path)
         except OSError as e:
             print('lidwatch: %s' % e, file=sys.stderr)
 

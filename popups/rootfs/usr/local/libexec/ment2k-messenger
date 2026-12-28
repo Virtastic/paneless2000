@@ -62,7 +62,7 @@ class Limit:
 
 class Service:
     def __init__(self):
-        self.watchers, self.aliases, self.lock = {}, {}, threading.RLock()     # socket: uid; name: uid
+        self.watchers, self.near, self.aliases, self.lock = {}, {}, {}, threading.RLock()     # socket: uid (near: every program of this computer); name: uid
         self.limit, self.calls = Limit(10, 40), threading.BoundedSemaphore(CALLS)
 
     # ---- who is here
@@ -114,11 +114,22 @@ class Service:
     # ---- the programs of this computer
     def inside(self, s):
         uid = struct.unpack('3i', s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1]
+        with self.lock:
+            here = list(self.near.values())
+            full = here.count(uid) >= 12 or len(here) >= 40                    # nobody may use up all places
+            if not full:
+                self.near[s] = uid
         try:
-            if uid < 1000 or uid == 65534:
+            if full or uid < 1000 or uid == 65534:
                 return
-            s.settimeout(5)
-            job = json.loads(s.makefile().readline(4096))
+            line, end = b'', time.monotonic() + 5
+            while b'\n' not in line and len(line) < 4096:
+                s.settimeout(max(end - time.monotonic(), 0.01))
+                part = s.recv(4096)
+                if not part:
+                    break
+                line += part
+            job = json.loads(line)
             do, name = job.get('do'), str(job.get('name', '')).upper()
             if do == 'watch':
                 s.settimeout(1)
@@ -151,6 +162,7 @@ class Service:
         finally:
             with self.lock:
                 self.watchers.pop(s, None)
+                self.near.pop(s, None)
             s.close()
 
     # ---- the network
@@ -235,7 +247,11 @@ class Service:
             for s in select.select([tcp, names, all_, near], [], [])[0]:
                 try:
                     if s is near:
-                        threading.Thread(target=self.inside, args=(near.accept()[0],), daemon=True).start()
+                        c = near.accept()[0]
+                        try:
+                            threading.Thread(target=self.inside, args=(c,), daemon=True).start()
+                        except RuntimeError:                                   # no room for another thread
+                            c.close()
                     elif s is tcp:
                         c, peer = tcp.accept()
                         if self.calls.acquire(blocking=False):

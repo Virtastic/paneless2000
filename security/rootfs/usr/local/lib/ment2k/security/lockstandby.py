@@ -2,7 +2,7 @@
 
 While the screen is locked this logon screen is the session in front. The power manager of the locked session may not put the computer on
 standby then, so an open laptop that somebody had locked and left ran until its battery was empty. lidwatch.py (ment2k-tray) writes the
-minutes its user chose in Power Options to /run/ment2k-standby/<uid> ("battery outlet"; 0 = never); after that time without a key or a
+minutes its user chose in Power Options to /run/ment2k-standby/<uid>.<any> ("battery outlet"; 0 = never); after that time without a key or a
 movement of the mouse this screen asks for standby, with the rights every session in front has. Nothing is asked while a program holds the
 computer awake: the system refuses it then, and it is tried again later."""
 import ctypes
@@ -21,7 +21,9 @@ LOGIN = ('org.freedesktop.login1', '/org/freedesktop/login1', 'org.freedesktop.l
 def minutes(uid):
     """-> (on battery, on outlet) as this user chose; (0, 0) if unknown"""
     try:
-        fd = os.open('%s/%d' % (DIR, uid), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        mine = [(e.stat(follow_symlinks=False), e.path) for e in os.scandir(DIR) if e.name.startswith('%d.' % uid)]
+        path = max((st.st_mtime_ns, p) for st, p in mine if st.st_uid == uid)[1]        # the newest; what others put there does not count
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         try:
             st = os.fstat(fd)
             if not stat.S_ISREG(st.st_mode) or st.st_uid != uid:

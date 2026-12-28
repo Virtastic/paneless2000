@@ -28,6 +28,8 @@ All tests ran in virtual machines.
   Move or Copy and more; the Chart Wizard, Chart Type, Source Data and the format windows of charts.
 - **Help** in Word, Excel and PowerPoint opens "Microsoft Word Help" (Excel, PowerPoint) with Contents, Answer Wizard and Index; it works without internet.
 - **Clip Art** in Word, Excel and charts opens Insert ClipArt. LibreOffice's side panel can no longer appear in any Office program; Document Map is a pane at the left.
+- **Security, PowerPoint:** a presentation chosen in the start-up window ran its macros without a question (releases 18 to 21; every other way of opening asked or refused). It follows Tools > Macro > Security now.
+- **Security, small things:** one user of the computer cannot stop the Messenger service or keep another user's locked laptop awake; Edit > Links > Open Source opens addresses only.
 - **Excel:** the sheet tabs stay slanted, and a sheet is renamed in its tab, after a worksheet was inserted as an object (before, they became LibreOffice's flat ones until Excel was started again).
 - **What's This?** (Shift+F1) in Word, Excel and PowerPoint is greyed: LibreOffice's own carried out the command you clicked, Print really printed.
 - **Print Preview** of Word and Excel is Office 2000's: Word's preview toolbar with Magnifier, Multiple Pages and Shrink to Fit, Excel's row of buttons with margins to drag.
