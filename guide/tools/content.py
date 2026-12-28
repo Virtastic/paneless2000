@@ -496,10 +496,11 @@ section("5", "first-boot", "First boot", "First boot on the Pixelbook", [
     ROWS([
         ("Enable VGA Mode", "Basic graphics. For a black or broken picture."),
         ("Last Known Good Configuration", "Starts the previous kernel. For trouble after an update."),
-        ("Safe Mode", "Ubuntu's recovery menu."),
-        ("Safe Mode with Networking", "Text only, with network."),
-        ("Safe Mode with Command Prompt", "A text screen with full administrator rights."),
+        ("Safe Mode", "Asks for the user name and password of an administrator, then opens Ubuntu's recovery menu."),
+        ("Safe Mode with Networking", "Text only, with network. Log on with your user name and password."),
+        ("Safe Mode with Command Prompt", "Asks for the user name and password of an administrator, then opens a text screen with full administrator rights. Type EXIT instead of a name to restart."),
     ]),
+    P("Keep your password safe: without it these modes do not open, and the computer can only be repaired from the installation stick."),
     P("If you end up at a `grub>` prompt (this can happen when `Esc` is pressed several times), hold the power button to turn "
       "the laptop off and start again."),
 
@@ -778,7 +779,7 @@ section("9", "extras", "Extras", "Windows 2000 features that are off at first", 
         "**A whole template at once:** in Local Security Policy, right-click Security Settings and choose **Import Policy**. `setup security` puts every setting back.",
         "**Disk space for each user:** My Computer, right-click C:, Properties > Quota.",
     ]),
-    P("Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt** and type this:"),
+    P("Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt**, log on there with your name and password (the lock does not count there), and type this:"),
     CMD("python3 -I /usr/local/lib/ment2k/security/acctpolicy.py off"),
     H3("Fax, telephone and dial-up", "fax"),
     P("These need a USB fax modem and a telephone line. Tried with simulated modems only."),

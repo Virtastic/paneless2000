@@ -40,6 +40,8 @@ All tests ran in virtual machines.
   starts for the first time. Installing a program never copies anything the user could not read, and refuses a file that was changed after
   Setup had shown it. The recovery key of encrypted files is made where only the system gets in. The folder of a deleted account is closed, and
   a new account with the same name gets a folder of its own.
+- **Safe Mode** (F8) asks for the name and password of an administrator before it opens a text screen. Until release 20 anybody at the computer got full rights there.
+  It works even when the logon settings are damaged or the account is locked out. The installation stick still opens without a question.
 - **Encryption:** a power cut in the first second of switching it on no longer blocks it for good.
 - **Logon:** Ctrl+Alt+Del before logging on (Control Panel > Users and Passwords > Advanced), a logon message, password rules and account lockout (Local Security Policy, `net accounts`), expiry reminder, failed logons in the Security Log. All of it is off in a fresh system, as in Windows 2000.
 - **Languages:** typing in Japanese, Chinese (simplified and traditional) and Korean with the EN/JP/CH/KO indicator beside the clock and Windows 2000's own bars and lists. Add one under Control Panel > Regional Options > Input Locales; with English only nothing is started. "Set default..." chooses the language of old Windows programs.

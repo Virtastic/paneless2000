@@ -59,7 +59,7 @@ submenu $(sq "$MENT2K_F8_TITLE") --hotkey=f8 --unrestricted --id ment2k-f8 {
 	if [ -n "\${ntldr_ok}" ]; then set theme="\${ntldr_dir}/\${ntldr_res}/advanced.txt"; fi
 	menuentry 'Safe Mode' --unrestricted --id ment2k-safe { ment2k_select safe 'recovery nomodeset dis_ucode_ldr' 1 }
 	menuentry 'Safe Mode with Networking' --unrestricted --id ment2k-safenet { ment2k_select safenet 'systemd.unit=multi-user.target nomodeset' 1 }
-	menuentry 'Safe Mode with Command Prompt' --unrestricted --id ment2k-safecmd { ment2k_select safecmd 'systemd.unit=rescue.target nomodeset systemd.setenv=SYSTEMD_SULOGIN_FORCE=1' 1 }
+	menuentry 'Safe Mode with Command Prompt' --unrestricted --id ment2k-safecmd { ment2k_select safecmd 'systemd.unit=rescue.target nomodeset' 1 }
 	menuentry ' ' --unrestricted --id ment2k-sep1 { true }
 	menuentry 'Enable Boot Logging' --unrestricted --id ment2k-bootlog { ment2k_select bootlog 'systemd.log_target=kmsg systemd.show_status=true printk.devkmsg=on' 1 }
 	menuentry 'Enable VGA Mode' --unrestricted --id ment2k-vga { ment2k_select vga 'nomodeset' '' }
