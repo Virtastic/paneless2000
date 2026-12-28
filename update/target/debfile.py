@@ -1,5 +1,5 @@
 """Read, pack again and build .deb files without dpkg-deb (the build PC has none, and an installed machine packs its old packages for undo)."""
-import gzip, hashlib, io, os, re, stat, tarfile, time
+import glob, gzip, hashlib, io, os, re, stat, tarfile, time
 
 
 def members(path):
@@ -76,12 +76,21 @@ def repack(pk, roots, outdir, divert, lenient=False, version=None, plain=False):
             if b.split(':')[0] == pk and k not in info and not os.path.islink(d + n): info[k] = open(d + n, 'rb').read()
         if 'list' in info: break
     md5 = {l.split('  ', 1)[1]: l.split('  ', 1)[0] for l in info.get('md5sums', b'').decode(errors='surrogateescape').splitlines() if l}
+    seen = set()
+    def others():
+        if not seen:
+            for r in roots:
+                for n in glob.glob(glob.escape(r) + '/var/lib/dpkg/info/*.list'):
+                    if os.path.basename(n)[:-5].split(':')[0] != pk: seen.update(open(n, errors='surrogateescape').read().splitlines())
+        return seen
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, format=tarfile.GNU_FORMAT, **({'mode': 'w'} if plain else {'mode': 'w:gz', 'compresslevel': 1})) as t:
         for p in info['list'].decode(errors='surrogateescape').splitlines():
             if p in ('/.', ''): continue
             real = _find(roots, divert.get(canon(p), p))
             if not real:
+                if p in conf: continue                                             # a settings file that the image leaves out on purpose
+                if p[1:] not in md5 and p in others(): continue                    # a folder of other packages too, in a layer that is not unpacked here
                 if lenient or p.startswith(('/usr/share/doc/', '/usr/share/man/', '/usr/share/locale/', '/usr/share/info/')): continue
                 return None
             s = os.lstat(real); i = tarfile.TarInfo('.' + p); i.mode = stat.S_IMODE(s.st_mode); i.mtime = int(s.st_mtime)

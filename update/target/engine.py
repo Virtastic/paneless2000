@@ -581,7 +581,8 @@ class Engine:
                        ('/usr/lib/cups/backend/ment2kfax', ('sh', '-c', "lpstat -v 2>/dev/null | sed -n 's|^device for \\([A-Za-z0-9_-]*\\): ment2kfax:/.*|\\1|p' | while read -r p; do lpadmin -x \"$p\"; done"))):     # C:\hiberfil.sys is as large as the memory
             if os.path.exists(h) and any(o['p'] == h and o['before']['t'] == '-' for o in plan['ops']): run(*(cmd or (h, 'off')))
         for p, t in plan['divert']['drop']: self.divert(p, t)
-        new = [o for o in plan['ops'] if o['before']['t'] == '-']                 # put back first, then take away what was new, deepest first
+        # /etc/apparmor.d/local: a removed package leaves its profile behind (a settings file), and AppArmor reports an error without the file that it includes
+        new = [o for o in plan['ops'] if o['before']['t'] == '-' and not o['p'].startswith('/etc/apparmor.d/local/')]   # put back first, then take away what was new, deepest first
         for i, o in enumerate([o for o in plan['ops'] if o['before']['t'] != '-'] + sorted(new, key=lambda o: o['p'], reverse=True)):
             self.step(5 + 45 * i / n, 'Restoring files', 'Restoring file ' + pretty(o['p'])); self.back(o, src)
         have = diversions()
@@ -609,7 +610,7 @@ class Engine:
             for x in a['add']: run('update-alternatives', '--remove', x[1], x[2])
             if a['was_auto']: run('update-alternatives', '--auto', a['name'])
             elif a['before']: run('update-alternatives', '--set', a['name'], a['before'])
-        back = {**plan, 'ops': [{'p': o['p'], 'before': o['after'], 'after': o['before']} for o in plan['ops']], 'eve_rerun': False}
+        back = {**plan, 'ops': [{'p': o['p'], 'before': o['after'], 'after': o['before']} for o in plan['ops'] if not o['p'].startswith('/etc/apparmor.d/local/')], 'eve_rerun': False}
         self.actions(back, src); self.back(plan['last'], src); inst = [x for x in load(V + '/installed.json', []) if x['release'] != pend['release']]
         save(V + '/installed.json', inst, 0o644); save(CLEANUP, {'remove': not inst}); drop(V + '/steps.json')
         if pend.get('broken'): save(V + '/failed', {'name': plan['name'], 'undo': False}, 0o644)

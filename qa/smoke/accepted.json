@@ -21,7 +21,7 @@
  },
  {
   "check": "python",
-  "match": "ment2k_(titles|options|status)\\.py:\\d+ imports com\\.sun\\.star",
+  "match": "ment2k_(titles|options|status|boxes|customize|layout|word)\\.py:\\d+ imports com\\.sun\\.star",
   "why": "UNO names are supplied at run time by python3-uno, which is in the image"
  },
  {
@@ -73,5 +73,25 @@
   "check": "workstreams",
   "match": "^qa/round11: marked merged, but 1 files from qa/round11/frames/rootfs are not in the image: build\\.sh$",
   "why": "a copy of the project's own build script, not a file for the image"
+ },
+ {
+  "check": "permissions",
+  "match": "/etc/(ipsec\\.d/private|swanctl/(ecdsa|pkcs8|private|rsa)) has mode 700|/etc/(ipsec\\.secrets|xl2tpd/l2tp-secrets) has mode 600",
+  "why": "places for private keys and passwords of a VPN server, as the packages make them: only root may read them"
+ },
+ {
+  "check": "permissions",
+  "match": "/etc/nut/[a-z.]+ has mode 640",
+  "why": "settings of the UPS programs, passwords among them, as the package makes them"
+ },
+ {
+  "check": "permissions",
+  "match": "/usr/lib/cups/backend/ment2k-domain has mode 700",
+  "why": "CUPS runs a backend as root only with this mode; it needs that to use the user's own ticket"
+ },
+ {
+  "check": "payload",
+  "match": "^offline: 1 of \\d+ files are not in the image: /usr/lib/ment2k/offline/offlinefs\\.c$",
+  "why": "source text; the program made from it is in the image"
  }
 ]

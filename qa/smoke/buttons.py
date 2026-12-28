@@ -26,7 +26,7 @@ def windows():
     r = {}
     for line in subprocess.run(['wmctrl', '-lpx'], capture_output=True, text=True).stdout.splitlines():
         f = line.split(None, 5)
-        if len(f) > 4:
+        if len(f) > 4 and f[3] not in ('xfce4-panel.Xfce4-panel', 'xfdesktop.Xfdesktop'):     # taskbar and desktop may get new windows (monitor page): never close them
             r[f[0]] = (int(f[2]), f[3], f[5] if len(f) > 5 else '')
     return r
 
