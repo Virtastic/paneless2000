@@ -56,6 +56,23 @@ def disk_id():
     return None
 
 
+def hanging_usb():
+    """A virtual machine whose USB 3 controller uses MSI-X (QEMU's and UTM's usual one): its interrupts do not come back after the picture of
+    the memory is made, and the kernel waits for it forever at "Hibernating..." (found in release 21). Real controllers are not asked."""
+    if " hypervisor" not in read("/proc/cpuinfo"):
+        return False
+    top = "/sys/bus/pci/devices"
+    try:
+        for d in os.listdir(top):
+            irqs = "%s/%s/msi_irqs" % (top, d)
+            if read("%s/%s/class" % (top, d)).startswith("0x0c0330") and os.path.isdir(irqs):
+                if any(read("%s/%s" % (irqs, n)).strip() == "msix" for n in os.listdir(irqs)):
+                    return True
+    except OSError:
+        pass
+    return False
+
+
 def why_not():
     """None if this computer can hibernate, else the reason as a sentence"""
     lock = read("/sys/kernel/security/lockdown")
@@ -63,6 +80,8 @@ def why_not():
         return "Secure Boot is turned on in this computer. It does not allow the memory to be stored on the hard disk."
     if "disk" not in read("/sys/power/state").split() or "[disabled]" in read("/sys/power/disk"):
         return "This computer does not support hibernation."
+    if hanging_usb():
+        return "The USB controller of this virtual computer does not support hibernation."
     if disk_id() is None or not os.path.isfile("/boot/grub/grub.cfg"):
         return "Windows is not installed on a hard disk of this computer that can be used for hibernation."
     if not os.path.isdir("/sys/firmware/efi/efivars"):
