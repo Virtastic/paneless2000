@@ -1098,6 +1098,7 @@ class Board(Tool):
             return
         if all(o["k"] == "text" for o in rows):
             cb.set_text("\n".join(o["t"] for o in rows), -1)
+            cb.set_can_store(None)
         else:
             b = [box(o) for o in rows]
             x, y = min(r[0] for r in b), min(r[1] for r in b)
@@ -1109,6 +1110,7 @@ class Board(Tool):
             for o in rows:
                 draw(cr, o, self.surface)
             cb.set_image(Gdk.pixbuf_get_from_surface(s, 0, 0, s.get_width(), s.get_height()))
+            cb.set_can_store(None)
         self.clip = (rows, {o["pic"]: self.doc.pics.get(o["pic"]) for o in rows if o["k"] == "pic"})
         if not getattr(self, "_oc", None):
             self._oc = cb.connect("owner-change", self.owner)

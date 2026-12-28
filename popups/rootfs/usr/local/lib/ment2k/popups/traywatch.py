@@ -540,4 +540,9 @@ def start(tray):
         w.lid = lidwatch.Lid()
     except Exception as e:                                # noqa: BLE001
         print('traywatch: lidwatch: %r' % e, file=sys.stderr)
+    try:
+        import clipkeep                                   # what was copied stays when its program is closed
+        w.clipboard = clipkeep.Keep()
+    except Exception as e:                                # noqa: BLE001
+        print('traywatch: clipkeep: %r' % e, file=sys.stderr)
     return w

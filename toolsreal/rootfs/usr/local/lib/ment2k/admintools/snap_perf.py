@@ -506,7 +506,7 @@ class SysmonControl(Gtk.Box):
             self.highlight = not self.highlight
             self.area.queue_draw()
         elif name == 'copy':
-            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(self.to_html(), -1)
+            __import__('ment2k_clip').copy(self.to_html())
         elif name == 'paste':
             Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).request_text(self._pasted)
         elif name == 'props':

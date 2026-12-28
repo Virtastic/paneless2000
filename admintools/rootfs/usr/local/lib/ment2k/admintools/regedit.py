@@ -998,7 +998,7 @@ class Hex(Gtk.DrawingArea):
         elif ctrl and k in (Gdk.KEY_c, Gdk.KEY_C, Gdk.KEY_x, Gdk.KEY_X):
             a, b = self.sel()
             if b > a:
-                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(' '.join('%02X' % v for v in self.data[a:b]), -1)
+                __import__('ment2k_clip').copy(' '.join('%02X' % v for v in self.data[a:b]))
                 if k in (Gdk.KEY_x, Gdk.KEY_X):
                     self._drop()
         elif ctrl and k in (Gdk.KEY_v, Gdk.KEY_V):
@@ -1577,8 +1577,7 @@ class RegEdit(Gtk.Window):
         self.tree.scroll_to_cell(p, None, False, 0, 0)
 
     def copy_name(self):
-        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(
-            self.key.path().split('\\', 1)[-1], -1)
+        __import__('ment2k_clip').copy(self.key.path().split('\\', 1)[-1])
 
     def help(self):
         try:

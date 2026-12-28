@@ -599,7 +599,7 @@ class Entries(Gtk.Window):
             w.writerow([T(40590).replace('%1', self.drive)])
             w.writerow([T(s, t) for s, t, _w, _f in COLS])
             w.writerows(r.cells() for r in rows)
-            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(b.getvalue(), -1)
+            __import__('ment2k_clip').copy(b.getvalue())
 
     def invert(self):
         s = self.tv.get_selection()

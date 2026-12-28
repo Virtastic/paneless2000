@@ -1025,7 +1025,7 @@ class EventProperties(w2kui.PropertySheet):
                'Date:\t\t%s\r\nTime:\t\t%s\r\nUser:\t\t%s\r\nComputer:\t%s\r\nDescription:\r\n%s'
                % (e.type, e.source, e.category, e.event, e.date, e.time, e.user, e.computer,
                   self._description(e)))
-        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(txt, -1)
+        __import__('ment2k_clip').copy(txt)
 
     def _description(self, e):
         r = e.raw

@@ -31,6 +31,9 @@ All tests ran in virtual machines.
 - **Security, PowerPoint:** a presentation chosen in the start-up window ran its macros without a question (releases 18 to 21; every other way of opening asked or refused). It follows Tools > Macro > Security now.
 - **Security, small things:** one user of the computer cannot stop the Messenger service or keep another user's locked laptop awake; Edit > Links > Open Source opens addresses only.
 - **Excel:** the sheet tabs stay slanted, and a sheet is renamed in its tab, after a worksheet was inserted as an object (before, they became LibreOffice's flat ones until Excel was started again).
+- **Clipboard:** what you copied stays when its program is closed. In every release before, this could stop working for the rest of the session (Xfce's keeper of the clipboard got stuck),
+  and Event Viewer, Registry Editor, Performance, Imaging, Quota Entries and NetMeeting never asked for it.
+- **Tools > Customize** in Word, Excel and PowerPoint: commands can be added again after a toolbar was put away; Office goes on at once when the window is closed after Copy Button Image.
 - **What's This?** (Shift+F1) in Word, Excel and PowerPoint is greyed: LibreOffice's own carried out the command you clicked, Print really printed.
 - **Print Preview** of Word and Excel is Office 2000's: Word's preview toolbar with Magnifier, Multiple Pages and Shrink to Fit, Excel's row of buttons with margins to drag.
 - **Word** no longer jumps back to the cursor when you scroll with the scroll bar.

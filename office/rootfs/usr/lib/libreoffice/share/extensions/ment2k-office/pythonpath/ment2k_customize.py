@@ -833,6 +833,7 @@ class Customize(Window):
     def answer(self, m):
         reply = None
         try:
+            self.let_go()
             reply = getattr(self, "ask_" + m["what"])(m)
         except Exception as e:
             log("customize", m.get("what"), type(e).__name__, e)
@@ -1228,6 +1229,17 @@ class Customize(Window):
             self.tell({"selected": self.selected})
         self.repaint()
 
+    def let_go(self):
+        """a button of a toolbar that was put away meanwhile (its cross) or is no longer there is not marked any more: new commands would go there unseen"""
+        if not self.selected or self.selected["url"].startswith(MENU):
+            return
+        try:
+            if self.bars.visible(self.selected["url"]) and self.bars.item(self.selected["url"], self.selected["at"]):
+                return
+        except Exception:                                   # NoSuchElementException: the toolbar is gone
+            pass
+        self.pick(None)
+
     def repaint(self):
         """the frame of the marked button and the mark of the place where a dragged one would go are painted over LibreOffice's own picture"""
         known = [w for w, _ in self.painted]
@@ -1353,6 +1365,7 @@ class Customize(Window):
                 for wall in self.walls:
                     wall.grab_add()
                 if self.walls:
+                    self.let_go()
                     self.tell({"toolbars": self.bars.toolbars()})
                     self.repaint()
                 return False

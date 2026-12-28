@@ -762,7 +762,7 @@ class Window(Gtk.Window):
         return True
 
     def copy(self, s):
-        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_image(Gdk.pixbuf_get_from_surface(s, 0, 0, s.get_width(), s.get_height()))
+        __import__('ment2k_clip').copy(image=Gdk.pixbuf_get_from_surface(s, 0, 0, s.get_width(), s.get_height()))
 
     # ---------------------------------------------------------------- the people
     def person(self, what):

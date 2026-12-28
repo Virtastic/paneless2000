@@ -3,7 +3,7 @@
 Office started like this and nothing else on the screen:
   ment2k-office winword --writer --norestore --accept='pipe,name=probe;urp'      (excel --calc, powerpnt --impress)
   customize.py word|excel|powerpoint [STEP ...]          one line for each check; exit code 1 if one failed
-Steps: ways lists toolbars commands menus openmenus free pictures modify mouse options keyboard keep resets    (keep: leaves an own toolbar; "kept" looks for it after a restart)
+Steps: ways lists toolbars commands menus openmenus free pictures modify mouse options keyboard keep resets leave    (keep: leaves an own toolbar; "kept" looks for it after a restart)
 """
 import configparser
 import ctypes
@@ -13,12 +13,13 @@ import time
 
 import gi
 gi.require_version('Gdk', '3.0')
-from gi.repository import Gdk, GLib
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gdk, GLib, Gtk
 import uno
 from com.sun.star.awt import KeyEvent, Point
 from com.sun.star.beans import PropertyValue
 
-app, steps = sys.argv[1], sys.argv[2:] or ['ways', 'lists', 'toolbars', 'commands', 'menus', 'openmenus', 'free', 'pictures', 'modify', 'mouse', 'options', 'keyboard', 'keep', 'resets']
+app, steps = sys.argv[1], sys.argv[2:] or ['ways', 'lists', 'toolbars', 'commands', 'menus', 'openmenus', 'free', 'pictures', 'modify', 'mouse', 'options', 'keyboard', 'keep', 'resets', 'leave']
 MODULE = {'word': 'com.sun.star.text.TextDocument', 'excel': 'com.sun.star.sheet.SpreadsheetDocument', 'powerpoint': 'com.sun.star.presentation.PresentationDocument'}[app]
 FORMATTING = 'private:resource/toolbar/' + {'word': 'textobjectbar', 'excel': 'formatobjectbar', 'powerpoint': 'pptformatting'}[app]
 DRAWING = 'private:resource/toolbar/' + ('toolbar' if app == 'powerpoint' else 'drawbar')
@@ -215,7 +216,7 @@ def bar_place(url, i):
     ox, oy = office()
     rows = {lm.getElementPos(u).Y for u in [BAR + 'standardbar', FORMATTING, *own().values()] if lm.isElementVisible(u)}
     row = sorted(rows).index(lm.getElementPos(url).Y)
-    x = 12
+    x = 12 + lm.getElementPos(url).X
     for n, c in enumerate(items(url)):
         w = 25 if c['CommandURL'] else 8
         if n == i:
@@ -323,15 +324,22 @@ def make(name):
     url = own()[name]
     for other in own().values():                                            # one row each is measured below: only this one
         (lm.showElement if other == url else lm.hideElement)(other)
-    if lm.isElementFloating(url):                                           # a new one lies free
+    wait(0.3)
+    if lm.isElementFloating(url) or lm.getElementPos(url).Y <= max(lm.getElementPos(u).Y for u in (BAR + 'standardbar', FORMATTING)):      # a new one lies free
         dock(url)
     wait(0.6)
     return url
 
 
 def dock(url):
-    rows = [lm.getElementPos(u).Y for u in [BAR + 'standardbar', FORMATTING, *own().values()] if u != url and lm.isElementVisible(u) and not lm.isElementFloating(u)]
-    lm.dockWindow(url, uno.Enum('com.sun.star.ui.DockingArea', 'DOCKINGAREA_TOP'), Point(0, max(rows) + 1))
+    """to a row of its own; one that is docked already is set free first, or LibreOffice leaves it where it is"""
+    top = max(lm.getElementPos(u).Y for u in [BAR + 'standardbar', FORMATTING, *own().values()] if u != url and lm.isElementVisible(u) and not lm.isElementFloating(u))
+    for y in (top + 1, top + 2, top + 3, top + 4):
+        if not lm.isElementFloating(url):
+            lm.floatWindow(url); wait(0.3)
+        lm.dockWindow(url, uno.Enum('com.sun.star.ui.DockingArea', 'DOCKINGAREA_TOP'), Point(0, y)); wait(0.3)
+        if lm.getElementPos(url).Y > top:
+            return
 
 
 def category(name):
@@ -437,6 +445,7 @@ def reset_menus():
 def openmenus():
     """menus stay open in Customize: a command goes to the very place where it is let go"""
     url = make('Mine')
+    ox, oy = corner('Customize'); drag(ox + 100, oy + 10, ox + 500, oy + 10); wait(0.6)      # aside: the open menu would lie over the categories
     tab('Commands'); category('File')
     ox, oy = corner('Customize'); fx, fy = office()
     was, title = lines(3), (fx + INSERT, fy + 8)
@@ -468,7 +477,7 @@ def openmenus():
     category('New Menu'); shown(title)
     drag(ox + 200, oy + 88, line(1)[0], line(1)[1] - 5)
     new = lines(3)
-    check('New Menu inside a menu', len(new) == len(was) + 1 and 'CustomMenu' in new[1] and lines(3, 1) == [], new[:4])
+    check('New Menu inside a menu', len(new) == len(was) + 1 and 'CustomMenu' in new[1] and lines(3, 1) == [], (new[:4], (ox + 200, oy + 88), line(1)))
     shown(title); click(*line(1)); menu_key('d')
     check('Delete: the new menu gone', lines(3) == was, lines(3)[:4])
     sub_ = next(i for i, c in enumerate(was) if c != '|' and has(3, i))
@@ -482,6 +491,7 @@ def openmenus():
     check('a menu from inside Insert onto the menu bar, whole', len(lines()) > 5 and lines(1) == inner and lines(2) == edit and was[sub_] not in lines(4), (lines(1), lines(4)))
     reset_menus()
     check('Reset...: the menus as before', ui.isDefaultSettings(MENU) and lines(3) == was)
+    ox, oy = corner('Customize'); drag(ox + 100, oy + 10, ox - 300, oy + 10); wait(0.6)
 
 
 def has(*way):
@@ -516,7 +526,7 @@ def free():
     check('docked by dragging it to the top', not lm.isElementFloating(url) and lm.isElementDocked(url), lm.getElementPos(url).Y)
     dock(url); wait(0.8)                                                     # to the beginning of a row, where bar_place() counts from
     x, y = bar_place(url, 0)
-    drag(x - 17, y, fx + 300, fy + 400); wait(0.6)
+    drag(x - 17, y, fx + 60, fy + 400); wait(0.6)                          # beside the Customize window, not below it
     check('its handle frees it again', lm.isElementFloating(url))
     e = titled('Free bar')
     if e:
@@ -613,7 +623,10 @@ def resets():
 
 
 def mouse():
-    url = make('Pictures')                                                  # pictures only: every button is 25 px wide
+    url = make('Mine')                                                      # emptied, then pictures only: every button is 25 px wide
+    none = ui.createSettings()
+    none.UIName = 'Mine'
+    ui.replaceSettings(url, none); wait(0.8)
     tab('Commands'); category('File')
     for row in (1, 3, 5):                                                   # Open, Save, Save as Web Page
         if len(commands(url)) < 3:
@@ -621,7 +634,7 @@ def mouse():
     a = commands(url)
     drag(*bar_place(url, 0), bar_place(url, 1)[0] + 9, bar_place(url, 1)[1])
     b = commands(url)
-    check('drag a button to the right', b[:2] == [a[1], a[0]], (a, b))
+    check('drag a button to the right', b[:2] == [a[1], a[0]], (a, b, [(n, lm.isElementVisible(u), lm.isElementFloating(u), lm.getElementPos(u).X, lm.getElementPos(u).Y) for n, u in own().items()], office(), bar_place(url, 0)))
     drag(*bar_place(url, 0), *bar_place(url, len(b)), ctrl=True)
     c = commands(url)
     check('with Ctrl: a copy', c == b + [b[0]], c)
@@ -701,11 +714,35 @@ def keep():
     close()
 
 
+def leave():
+    """a copied button picture must not hold Office up when the window closes, and stays on the clipboard"""
+    url = make('Mine'); tab('Commands'); category('File')
+    at('Customize', 200, 88 + 22, twice=True); wait(0.6)
+    click(*bar_place(url, 0)); menu_key('c'); wait(0.5)
+    at('Customize', 325, 317)
+    end = time.time() + 20
+    while titled('Customize') and time.time() < end:
+        wait(0.05)
+    t = time.time()
+    while not titled('Customize') and time.time() < t + 20:                 # Office takes the keys again when the window is over for it
+        press('alt+t'); wait(0.2); key('c'); wait(0.3)
+    took = time.time() - t
+    close()
+    check('after a copied picture Office answers at once', took < 2, round(took, 1))
+    wait(12)
+    check('the picture is still on the clipboard', Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_is_image_available())
+
+
 def kept():
     u = own().get('Kept bar')
     check('after a restart: there, filled and on the screen', bool(u) and len(commands(u)) > 0 and lm.isElementVisible(u))
     press('alt+v'); wait(0.5); key('t'); wait(1)
 
+
+# a window as wide as Standard and Formatting: every other toolbar then has a row of its own (in a maximized one LibreOffice puts it beside them)
+top = next((w for w in screen.get_window_stack() or [] if any('Microsoft ' + n in name_of(w) for n in ('Word', 'Excel', 'PowerPoint'))), None)
+if top is not None:
+    top.unmaximize(); wait(1); top.move_resize(20, 20, 830, 660); wait(1)
 
 for s in steps:
     print('--', app, s, flush=True)

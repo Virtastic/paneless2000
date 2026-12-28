@@ -994,6 +994,7 @@ class Customize(Frame):
     def copy_image(self):
         c = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         c.set_image(self.picture_now())
+        c.set_can_store(None)                                   # else store() does nothing
         c.store()
 
     def paste_image(self):
@@ -1149,8 +1150,20 @@ def main():
             return
     win = Customize(office.lines.pop(0), int(sys.argv[1]) if len(sys.argv) > 1 else 0, '--keys' in sys.argv)
     win.show_all()
+    gone = []
+
+    def bye(_w):
+        """Office goes on at once: GTK keeps this program for some seconds more when a button's picture was copied (it hands it to the clipboard's keeper)"""
+        gone.append(True)
+        sys.stdout.flush()
+        null = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(null, 1)
+        os.close(null)
+    win.connect('destroy', bye)
 
     def ready(_fd, _cond):
+        if gone:
+            return False
         if not office.read(False):
             os._exit(0)                                         # Office has gone: away with every window, a question too
         office.pump()

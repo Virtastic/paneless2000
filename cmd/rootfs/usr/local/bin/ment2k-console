@@ -1305,7 +1305,7 @@ class Console(Gtk.Window):
         if self.term.get_has_selection():
             self.term.copy_clipboard_format(Vte.Format.TEXT)
             # a copied block ends with its last character: a line break there would run the line when it is pasted
-            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).request_text(lambda c, t: t and t.endswith("\n") and c.set_text(t.rstrip("\n"), -1))
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).request_text(lambda c, t: t and t.endswith("\n") and __import__("ment2k_clip").copy(t.rstrip("\n")))
             self.term.unselect_all()
         self.set_mode(None)
 

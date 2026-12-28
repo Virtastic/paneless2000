@@ -311,7 +311,7 @@ class HistoryTree(FolderTree):
         m = Gtk.Menu()
         items = [('_Open', lambda: self._use(n))] if n.uri else [('Coll_apse' if n.expanded else 'Exp_and', lambda: self._use(n))]
         if n.uri:
-            items.append(('_Copy', lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(n.uri, -1)))
+            items.append(('_Copy', lambda: __import__('ment2k_clip').copy(n.uri)))
         for text, fn in items:
             mi = Gtk.MenuItem.new_with_mnemonic(text)
             mi.set_sensitive(bool(n.uri or n.children))

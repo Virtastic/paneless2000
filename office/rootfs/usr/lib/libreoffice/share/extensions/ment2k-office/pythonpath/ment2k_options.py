@@ -540,7 +540,7 @@ class Window:
             except ValueError:
                 continue
             self.later(lambda m=m: self.answer(m))
-        self.child.wait()
+        threading.Thread(target=self.child.wait, daemon=True).start()     # the window is gone; its program may still hand a copied picture to the clipboard
         self.later(self.listener_done)
 
     def listener_done(self):

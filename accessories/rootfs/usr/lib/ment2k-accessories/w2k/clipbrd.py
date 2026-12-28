@@ -265,6 +265,7 @@ class Clip:
             self.cb.set_image(ld.get_pixbuf())
         else:
             return
+        self.cb.set_can_store(None)              # else store() does nothing
         self.cb.store()
 
 

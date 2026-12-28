@@ -1869,6 +1869,7 @@ class Imaging:
         pb = GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(im.tobytes()), GdkPixbuf.Colorspace.RGB, False, 8, *im.size, im.width * 3)
         c = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         c.set_image(pb)
+        c.set_can_store(None)                    # else store() does nothing
         c.store()
         self.clip = None
 
