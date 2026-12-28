@@ -14,7 +14,7 @@ The laptop saves everything that is open to the disk and turns itself off. **Not
 2. Save your work and close your programs. Choose **Start > Shut Down > Hibernate**.
 3. Press the power button. You see "Resuming Windows..." and then **Computer Locked**.
 
-If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, and a lid that is set to Hibernate only locks. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed.
+If it starts normally instead, or something does not work after waking, untick the box. Hibernating asks for no password; waking up does. While a second user is logged on, Windows uses standby instead, and a lid that is set to Hibernate only locks. **Leave it off in a virtual machine:** with some virtual USB controllers it stops at "Hibernating..." and never turns off. Then only a restart helps, and unsaved work is lost. If a real laptop ever stops there, hold the power button for 10 seconds; the disk is not harmed. If the battery is taken out or runs empty while the laptop is waking up, what was open is lost, but the disk is not harmed.
 
 <a id="efs"></a>
 
@@ -56,7 +56,7 @@ Your files open by themselves after you log on; other users get "Access is denie
 - **A whole template at once:** in Local Security Policy, right-click Security Settings and choose **Import Policy**. `setup security` puts every setting back.
 - **Disk space for each user:** My Computer, right-click C:, Properties > Quota.
 
-Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt** and type this:
+Locked out? Wait until the time has passed, or restart. As a last way in, press F8 at the start, choose **Safe Mode with Command Prompt**, log on there with your name and password (the lock does not count there), and type this:
 
 ```bash
 python3 -I /usr/local/lib/ment2k/security/acctpolicy.py off
@@ -73,6 +73,17 @@ These need a USB fax modem and a telephone line. Tried with simulated modems onl
 3. Send with **Start > Programs > Accessories > Communications > Fax > Send Cover Page Fax**, or print to **Fax** from any program.
 
 Receiving is off, as in Windows 2000: turn it on in **Fax Service Management > Devices > Properties > Enable receive**. **Phone Dialer** is in the same menu. A dial-up connection is made with **Network and Dial-up Connections > Make New Connection**.
+
+<a id="domain"></a>
+
+## Joining a company domain
+
+1. The network has to use the domain's own DNS server (TCP/IP Properties), and the clock has to be about right.
+2. **My Computer > Properties > Network Identification > Properties**, choose **Domain**, type its name and click **OK**. **Network ID** is the wizard for the same thing.
+3. Type this computer's administrator password, then a domain account that may join computers. Restart after "Welcome to the ... domain."
+4. In Log On to Windows click **Options >>** and choose the domain or "(this computer)". Your own account keeps working, always.
+
+To leave, choose **Workgroup** in the same window. Tried with a Samba domain controller only, not with a real Windows server. Most group policies and roaming profiles are not applied.
 
 <a id="netmeeting"></a>
 

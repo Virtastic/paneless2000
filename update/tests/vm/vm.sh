@@ -9,7 +9,7 @@ O=(); [ -n "${CD:-}" ] && O+=(-cdrom "$CD" -boot d)
 rm -f "$V/$N.qmp" "$V/$N.ser" "$V/$N.qmp.size"
 exec qemu-system-x86_64 -name "w2k-upd-$N" -enable-kvm -machine q35 -cpu host -smp 4 -m "${MEM:-4096}" \
   -drive if=pflash,format=raw,readonly=on,file=$C/OVMF_CODE.4m.fd -drive if=pflash,format=raw,file="$V/$N-vars.fd" \
-  -device qemu-xhci -device usb-tablet \
+  -device ${HC:-qemu-xhci} -device usb-tablet \
   -drive file="$V/$N.raw",format=raw,if=virtio,cache=${CACHE:-writeback} "${O[@]}" -vga none -device VGA,vgamem_mb=64,$R,edid=on -display none \
   -vnc 127.0.0.1:$D -qmp unix:"$V/$N.qmp",server,nowait -serial unix:"$V/$N.ser",server,nowait \
   -device intel-hda -device hda-duplex -nic user,model=virtio-net-pci "$@" > "$V/$N.log" 2>&1

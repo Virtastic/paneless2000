@@ -17,7 +17,7 @@
 
 <a id="faults"></a>
 
-## Known faults in build dc7ce6e6
+## Known faults in build 8688fd42
 
 - **Office:** the menus inside an opened chart are LibreOffice's own, and the New window lists LibreOffice's templates and designs: Office 2000's own are not ours to include. In Tools > Options, a grey setting is one that LibreOffice does not have.
 - **Outlook Express:** invitations to meetings are shown, but have no Accept and Decline buttons.

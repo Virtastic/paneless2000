@@ -7,7 +7,7 @@ Every update contains all earlier ones.
 Releases marked "not published" passed the same tests, but are not on the [Releases page](https://github.com/Virtastic/paneless2000/releases).
 All tests ran in virtual machines.
 
-## Release 21 (not finished)
+## Release 21 (27 December 2026, published): Windows 2000 Service Pack 5
 
 - **Office:** a document that is not there any more gets Word's and Excel's own message, with the Windows path. The right-click menu of the Font and Size boxes no longer offers "Insert Emoji".
 - **Tools > Customize** in Word, Excel and PowerPoint is Office 2000's own window: toolbars, commands to drag, Modify Selection with the Button Editor, options, Word's Customize Keyboard. Menus of the three programs no longer fade in, as in Office 2000.
@@ -25,6 +25,8 @@ All tests ran in virtual machines.
 - **Download in one line** for Linux and Windows, in the README.
 - **Hibernate** works without a password for whoever sits at the screen, as in Windows 2000, once an administrator has ticked "Enable hibernate
   support". Waking up shows the plain blue of the logon screen, no text of Linux.
+- **Known fault:** in a virtual machine with a USB controller that uses MSI-X interrupts (the usual one of QEMU and UTM), Hibernate stops at "Hibernating..." every time and has to be turned off by hand.
+  Unsaved work is lost, the disk is not harmed. With MSI interrupts or USB 2 it came back in 16 of 16 tries. Not tried on a real Pixelbook.
 - **Incoming Connections:** other computers can call in over the Internet (VPN by L2TP/IPSec), as in Windows 2000 Professional one at a time. Off until
   you make the icon; a key of at least 20 characters, and only the users you tick.
 - **VPN by WireGuard** in the Network Connection Wizard, with the file from the server. Dialling out by L2TP is left out: Ubuntu's part for it has a security hole.
@@ -42,6 +44,8 @@ All tests ran in virtual machines.
   a new account with the same name gets a folder of its own.
 - **Safe Mode** (F8) asks for the name and password of an administrator before it opens a text screen. Until release 20 anybody at the computer got full rights there.
   It works even when the logon settings are damaged or the account is locked out. The installation stick still opens without a question.
+- **Update:** the file is 119 MB this time, because it brings the new programs with it. It can be taken off again; it says so and stops while something is still
+  encrypted or files changed offline have not been sent.
 - **Encryption:** a power cut in the first second of switching it on no longer blocks it for good.
 - **Logon:** Ctrl+Alt+Del before logging on (Control Panel > Users and Passwords > Advanced), a logon message, password rules and account lockout (Local Security Policy, `net accounts`), expiry reminder, failed logons in the Security Log. All of it is off in a fresh system, as in Windows 2000.
 - **Languages:** typing in Japanese, Chinese (simplified and traditional) and Korean with the EN/JP/CH/KO indicator beside the clock and Windows 2000's own bars and lists. Add one under Control Panel > Regional Options > Input Locales; with English only nothing is started. "Set default..." chooses the language of old Windows programs.

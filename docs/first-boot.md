@@ -362,9 +362,11 @@ The start-up menu is normally hidden. It appears by itself for 30 seconds after 
 |---|---|
 | **Enable VGA Mode** | Basic graphics. For a black or broken picture. |
 | **Last Known Good Configuration** | Starts the previous kernel. For trouble after an update. |
-| **Safe Mode** | Ubuntu's recovery menu. |
-| **Safe Mode with Networking** | Text only, with network. |
-| **Safe Mode with Command Prompt** | A text screen with full administrator rights. |
+| **Safe Mode** | Asks for the user name and password of an administrator, then opens Ubuntu's recovery menu. |
+| **Safe Mode with Networking** | Text only, with network. Log on with your user name and password. |
+| **Safe Mode with Command Prompt** | Asks for the user name and password of an administrator, then opens a text screen with full administrator rights. Type EXIT instead of a name to restart. |
+
+Keep your password safe: without it these modes do not open, and the computer can only be repaired from the installation stick.
 
 If you end up at a `grub>` prompt (this can happen when `Esc` is pressed several times), hold the power button to turn the laptop off and start again.
 
